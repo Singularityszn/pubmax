@@ -481,9 +481,14 @@ export const posthogBrowserConfig = {
   get_device_id: resolvePosthogDeviceId,
   opt_in_site_apps: false,
   person_profiles: "always",
-  // No feature-flag request, which before_send never sees, and no URL
-  // fragment in captured URLs, including the initial person properties.
-  advanced_disable_flags: true,
+  // Load the project's remote config, which map replay needs to start, but
+  // never evaluate a flag: /flags would send person properties that
+  // before_send never sees. lib/featureFlags.ts reads flags with the anon id
+  // only. No URL fragment in captured URLs, including the initial person
+  // properties.
+  advanced_disable_flags: false,
+  advanced_disable_feature_flags: true,
+  advanced_disable_feature_flags_on_first_load: true,
   disable_capture_url_hashes: true,
   opt_out_capturing_by_default: true,
   opt_out_persistence_by_default: true,
