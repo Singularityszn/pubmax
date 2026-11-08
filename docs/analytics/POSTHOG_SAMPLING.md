@@ -5,6 +5,7 @@ Project: PostHog EU (pubmaxxing.com).
 ## Off: heatmaps, surveys, identify and the SDK flag request
 
 - Heatmaps, surveys and the SDK's own feature-flag request are off in `posthogBrowserConfig` (`lib/posthogClient.ts`).
+- The SDK loads the project's remote config from `/ingest/array/<token>/config.js`, which carries the token only. Replay cannot start without it. `advanced_disable_feature_flags` and `advanced_disable_feature_flags_on_first_load` keep the SDK from calling `/flags`, which would send person properties that `before_send` never sees.
 - The browser SDK never calls `identify`. Every browser event carries the consented `anon_` device id only. A browser that a past release identified is reset to a fresh anonymous person when the SDK boots.
 - `before_send` (`sanitizePosthogEvent`) keeps only `$pageview`, `$pageleave`, `$web_vitals`, `$exception`, the closed `map_load_timing` shape (`lib/mapLoadTimingEvent.ts`) and map replay `$snapshot` batches. It keeps `$lib_custom_api_host`, which PostHog's reverse-proxy health check reads.
 - `$web_vitals` is the one field-vitals pipeline. There is no `web_vital` product event.
