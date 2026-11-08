@@ -27,7 +27,7 @@ import "../legal.css";
 const PAGE_TITLE = "Privacy";
 const PAGE_DESCRIPTION =
   "What PUBMAXX collects, why, who else sees it, how long we keep it, and how to get it deleted. Written against the app's behaviour.";
-const LAST_UPDATED = "7 November 2026";
+const LAST_UPDATED = "8 November 2026";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,
@@ -496,8 +496,24 @@ export default function PrivacyPage() {
             with the same standard device context and the same coarse app path
             as a page visit, so we can tell two different faults apart. Error
             messages and stack traces are redacted before they leave your
-            browser. Session recording, autocapture, heatmaps, click tracking
-            and surveys are all disabled.
+            browser. Autocapture, heatmaps, click tracking and surveys are all
+            disabled.
+          </li>
+          <li>
+            On the map only, we record about one visit in ten so we can see
+            where the map is slow or confusing. The recording keeps the layout
+            and your taps and scrolls. All text and everything you type is
+            masked, and photos, video and the map image are blocked, so it
+            shows no pub-goer&rsquo;s name, handle, photo or message. It keeps
+            only the coarse map path, never the full address, and it holds no
+            console or network log. The recording stops when you leave the map
+            or turn analytics off.
+          </li>
+          <li>
+            Some features can be switched on in stages. To check which ones
+            are on for you, the browser sends the same device identifier, and
+            nothing else, to PostHog through pubmaxxing.com. Without consent no
+            check is sent and you get the standard version.
           </li>
           <li>
             Analytics requests go through pubmaxxing.com rather than straight to
@@ -730,8 +746,9 @@ export default function PrivacyPage() {
               Product analytics, EU project, consent-gated, with pseudonymous
               person and device records for unique-user and retention analysis.
               It receives the analytics categories listed above, including the
-              raw IP on named product events. There are no session recordings
-              and no identify calls tying events to your account.
+              raw IP on named product events, and the masked map recordings
+              described above. There are no identify calls tying events or
+              recordings to your account.
             </dd>
           </div>
           <div className="legalRow">
@@ -1006,6 +1023,10 @@ export default function PrivacyPage() {
             records carry no account identity, so they can&rsquo;t be traced
             back to you after the fact, which also means we can&rsquo;t pick
             your events out to delete them individually.
+          </li>
+          <li>
+            <strong>Map recordings:</strong>{" "}PostHog deletes a map recording
+            30 days after it was made.
           </li>
           <li>
             <strong>Rate-limit records:</strong>{" "}durable limiter rows are

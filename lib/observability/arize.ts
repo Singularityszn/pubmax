@@ -276,9 +276,14 @@ export async function flushArizeTracing(): Promise<void> {
 }
 
 type ModelUsage = {
+  /** Every input token billed, cache reads and writes included. */
   promptTokens?: number;
+  cacheReadInputTokens?: number;
+  cacheCreationInputTokens?: number;
   completionTokens?: number;
   totalTokens?: number;
+  /** The provider's own charge, when it reports one. PostHog only. */
+  costUsd?: number;
 };
 
 /** A span handle the call sites fill in: tokens, output, failures. */
@@ -382,8 +387,11 @@ class ModelCallHandle implements ArizeModelSpan {
       provider: this.report.provider,
       latencyMs: Date.now() - this.started,
       promptTokens: this.usage.promptTokens,
+      cacheReadInputTokens: this.usage.cacheReadInputTokens,
+      cacheCreationInputTokens: this.usage.cacheCreationInputTokens,
       completionTokens: this.usage.completionTokens,
       totalTokens: this.usage.totalTokens,
+      costUsd: this.usage.costUsd,
       isError: this.failed,
     });
   }

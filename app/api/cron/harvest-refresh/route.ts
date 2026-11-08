@@ -19,12 +19,13 @@ import { assertCronRequest } from "@/lib/cronAuth";
 import { isFirecrawlConfigured, HARVEST_CRON_REQUEST_BUDGET } from "@/lib/harvest/firecrawl";
 import { harvestShortfallLines, summariseHarvestRun } from "@/lib/harvest/runReport";
 import { runHarvestBatch } from "@/lib/harvestRefresh.server";
+import { withCronRun } from "@/lib/cronRun";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
-export async function GET(request: Request): Promise<Response> {
+async function runJob(request: Request): Promise<Response> {
   const denied = assertCronRequest(request);
   if (denied) return denied;
 
@@ -57,3 +58,5 @@ export async function GET(request: Request): Promise<Response> {
     })),
   });
 }
+
+export const GET = withCronRun("harvest-refresh", runJob);

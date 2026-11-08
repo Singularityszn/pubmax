@@ -13,12 +13,13 @@ import { jsonNoStore } from "@/lib/apiResponses";
 import { assertCronRequest } from "@/lib/cronAuth";
 import { WHATS_ON_FEED_KEY } from "@/lib/freshnessStoreOverlay";
 import { refreshWhatsOnListings } from "@/lib/whatsOnRefresh.server";
+import { withCronRun } from "@/lib/cronRun";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-export async function GET(request: Request): Promise<Response> {
+async function runJob(request: Request): Promise<Response> {
   const denied = assertCronRequest(request);
   if (denied) return denied;
 
@@ -70,3 +71,5 @@ export async function GET(request: Request): Promise<Response> {
     kinds: result.kinds,
   });
 }
+
+export const GET = withCronRun("refresh-whats-on", runJob);

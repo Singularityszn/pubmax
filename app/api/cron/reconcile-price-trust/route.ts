@@ -9,6 +9,7 @@ import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { assertCronRequest } from "@/lib/cronAuth";
 import { drainPendingPriceTrustReconciliations } from "@/lib/priceTrustImpact.server";
+import { withCronRun } from "@/lib/cronRun";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,7 +17,7 @@ export const maxDuration = 30;
 
 const RECONCILIATION_BATCH_SIZE = 20;
 
-export async function GET(request: Request): Promise<Response> {
+async function runJob(request: Request): Promise<Response> {
   const denied = assertCronRequest(request);
   if (denied) return denied;
 
@@ -46,3 +47,5 @@ export async function GET(request: Request): Promise<Response> {
     );
   }
 }
+
+export const GET = withCronRun("reconcile-price-trust", runJob);

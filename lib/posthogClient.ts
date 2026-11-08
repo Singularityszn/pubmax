@@ -17,6 +17,12 @@ import {
   sanitizeMapLoadTimingProps,
   type MapLoadTimingProps,
 } from "@/lib/mapLoadTimingEvent";
+import {
+  isMapReplaySurface,
+  mapReplayOptions,
+  mapReplaySampled,
+  sanitizeMapReplaySnapshot,
+} from "@/lib/posthog/posthogReplay";
 
 const SAFE_EXCEPTION_TYPES = new Set([
   "AggregateError",
@@ -153,6 +159,30 @@ function takeMapLoadTimingOutbox(now: number): PendingMapLoadTiming | null {
 }
 let lastObservedPageviewPathname: string | null = null;
 let skipPreviousEngagement = false;
+let mapReplayRequested = false;
+
+/** Record a sampled session while it is on the map, and stop everywhere else. */
+function syncMapReplay(surface: string | null): void {
+  if (!client || !captureEnabled) return;
+  try {
+    if (isMapReplaySurface(surface) && mapReplaySampled(client.get_session_id())) {
+      if (mapReplayRequested) return;
+      mapReplayRequested = true;
+      client.startSessionRecording(true);
+    } else if (mapReplayRequested) {
+      mapReplayRequested = false;
+      client.stopSessionRecording();
+    }
+  } catch { /* replay is best effort; analytics keeps going */ }
+}
+
+function stopMapReplay(): void {
+  if (!mapReplayRequested) return;
+  mapReplayRequested = false;
+  try {
+    client?.stopSessionRecording();
+  } catch { /* already stopped */ }
+}
 
 const POSTHOG_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -369,6 +399,8 @@ export function sanitizePosthogEvent(event: CaptureResult | null): CaptureResult
     };
   }
 
+  if (event.event === "$snapshot") return sanitizeMapReplaySnapshot(event);
+
   if (event.event !== "$exception") return null;
 
   const distinctId = event.properties.distinct_id;
@@ -426,12 +458,15 @@ export const posthogBrowserConfig = {
   // sends the final pageleave by beacon. before_send bounds both shapes.
   capture_pageleave: true,
   capture_performance: true,
-  // Replay, heatmaps, surveys, identify and flags stay off: the privacy page
-  // promises none of them, and before_send would drop their events anyway.
-  // __tests__/posthogSdkBoundary.test.ts proves it against the real SDK.
+  // Heatmaps, surveys, identify and the SDK's own flag request stay off, as
+  // the privacy page says. Replay stays off at boot: syncMapReplay starts it
+  // for a sampled session on the map only, masked by lib/posthog/posthogReplay.ts.
+  // __tests__/posthogSdkBoundary.test.ts proves both against the real SDK.
   capture_heatmaps: false,
   capture_dead_clicks: false,
   disable_session_recording: true,
+  session_recording: mapReplayOptions,
+  enable_recording_console_log: false,
   disable_surveys: true,
   disable_product_tours: true,
   disable_conversations: true,
@@ -488,6 +523,7 @@ export function syncPosthogConsent(consentAllowed: boolean): void {
     pendingMapLoadTiming = null;
     clearMapLoadTimingOutbox();
     lastObservedPageviewPathname = null;
+    stopMapReplay();
     if (initialized) client?.opt_out_capturing();
     return;
   }
@@ -531,6 +567,8 @@ export function syncPosthogConsent(consentAllowed: boolean): void {
         ...((pageview.skipPreviousEngagement || index > 0) ? { $pubmaxx_skip_previous_engagement: true } : {}),
       });
     }
+    const lastPageview = pageviews.at(-1);
+    if (lastPageview) syncMapReplay(lastPageview.pathname);
     const pending = pendingMapLoadTiming;
     pendingMapLoadTiming = null;
     const stored = takeMapLoadTimingOutbox(Date.now());
@@ -596,6 +634,7 @@ export function capturePosthogPageview(pathname: string, anonymousId: string | n
   const analyticsSurface = analyticsPageviewSurfaceFromPath(pathname);
   if (!analyticsSurface) {
     skipPreviousEngagement = true;
+    stopMapReplay();
     return;
   }
   const skipPrevious = skipPreviousEngagement;
@@ -618,6 +657,7 @@ export function capturePosthogPageview(pathname: string, anonymousId: string | n
     $pubmaxx_anonymous_id: anonymousId,
     ...(skipPrevious ? { $pubmaxx_skip_previous_engagement: true } : {}),
   });
+  syncMapReplay(analyticsSurface);
 }
 
 export function initializePosthog(consentAllowed: boolean): void {

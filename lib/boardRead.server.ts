@@ -102,6 +102,7 @@ export async function readBoardPhoto(
             temperature: 0,
             max_tokens: BOARD_READ_MAX_TOKENS,
             provider: { require_parameters: true, zdr: true },
+            usage: { include: true },
             response_format: {
               type: "json_schema",
               json_schema: {
@@ -134,12 +135,14 @@ export async function readBoardPhoto(
             prompt_tokens: z.number().nonnegative().optional(),
             completion_tokens: z.number().nonnegative().optional(),
             total_tokens: z.number().nonnegative().optional(),
+            cost: z.number().nonnegative().optional(),
           }).optional(),
         }).parse(await response.json());
         span.setUsage({
           promptTokens: envelope.usage?.prompt_tokens,
           completionTokens: envelope.usage?.completion_tokens,
           totalTokens: envelope.usage?.total_tokens,
+          costUsd: envelope.usage?.cost,
         });
         const read = parseBoardReadAnswer(JSON.parse(envelope.choices[0]!.message.content));
         return { status: "read", ...read };

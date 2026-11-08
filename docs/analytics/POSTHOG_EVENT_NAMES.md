@@ -47,13 +47,15 @@ Authoritative registry and sanitization: `lib/analyticsEvents.ts`. This file is 
 | `$pageview` | Coarse route templates only |
 | `$web_vitals` | CLS, FCP, INP, LCP |
 | `$exception` | Redacted messages, no stacks |
-| `map_load_timing` | One per map visit: time-to-pins milestones, outcome (`painted`, `timeout`, `abandoned`), cold/warm and device class. Shape and saved p99 query: `docs/analytics/MAP_LOAD_TIMING.md` |
+| `map_load_timing` | One per map visit: time-to-pins milestones, outcome (`painted`, `timeout`, `abandoned`), cold/warm, device class and `priced_venue_count`. Shape and saved p99 query: `docs/analytics/MAP_LOAD_TIMING.md` |
+| `$snapshot` | Map replay frames for a sampled session on `/map` or `/map/[city]` only. Masked, coarse URL. See `docs/analytics/POSTHOG_SAMPLING.md` |
 
 ## Server capture (no reader behind it)
 
 | Event | Properties |
 | --- | --- |
-| `$ai_generation` | `$ai_model`, `$ai_provider`, `$ai_latency`, `$ai_input_tokens`, `$ai_output_tokens`, `$ai_total_tokens`, `$ai_total_cost_usd` (optional), `$ai_is_error` (only on failure), `route` (static API tag). No prompt or completion text. |
+| `$ai_generation` | `$ai_model`, `$ai_provider`, `$ai_latency` (seconds), `$ai_input_tokens`, `$ai_cache_read_input_tokens` and `$ai_cache_creation_input_tokens` (Anthropic, kept out of the input count), `$ai_output_tokens`, `$ai_total_tokens`, `$ai_total_cost_usd` (OpenRouter's own `usage.cost`; PostHog prices a call without one from the model and tokens), `$ai_is_error` (only on failure), `route` (static API tag: `api/pub-pal/chat`, `api/ask`, `api/board-reads`, ...). No prompt, completion, image or person data. |
+| `cron_run` | One per real scheduled run (`lib/cronRun.ts`): `job` (the `/api/cron` segment), `outcome` (`success`, `failure`), `http_status`, `duration_ms`. A failure is a throw, a 5xx or a JSON `ok: false`. A refused request (401, 403) sends nothing. |
 | `$exception` | Unhandled server rejection or exception from `instrumentation.node.ts`: safe error type only, value `Redacted (<hook>)`. |
 
 ## Identity

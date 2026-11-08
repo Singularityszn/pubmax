@@ -12,7 +12,7 @@ const POSTHOG_TIMEOUT_MS = 1_500;
 const POSTHOG_EVENTS_RELAY_LIB = "pubmaxx-events-relay";
 const POSTHOG_SERVER_LIB = "pubmaxx-server";
 
-function posthogProjectToken(): string {
+export function posthogProjectToken(): string {
   return process.env.POSTHOG_PROJECT_API_KEY?.trim()
     || process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN?.trim()
     || "";

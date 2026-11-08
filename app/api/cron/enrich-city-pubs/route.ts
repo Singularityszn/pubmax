@@ -30,6 +30,7 @@ import {
   type ScheduledEnrichmentProgress,
 } from "@/lib/tavilyPubEnrichment.server";
 import type { CityEnrichmentHealth } from "@/lib/cityEnrichmentCheckpoint";
+import { withCronRun } from "@/lib/cronRun";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -126,7 +127,7 @@ function alertOnQueueHealth(result: {
   }
 }
 
-export async function GET(request: Request): Promise<Response> {
+async function runJob(request: Request): Promise<Response> {
   const denied = assertCronRequest(request);
   if (denied) return denied;
 
@@ -291,3 +292,5 @@ export async function GET(request: Request): Promise<Response> {
     });
   }
 }
+
+export const GET = withCronRun("enrich-city-pubs", runJob);

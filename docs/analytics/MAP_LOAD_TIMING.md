@@ -56,6 +56,7 @@ to integers. It drops negative, oversized, non-finite, and non-number values.
 | `effective_type`, `save_data` | Network Information API values, `unknown` where it is missing. |
 | `device_memory`, `hardware_concurrency` | Present only where the browser exposes them. |
 | `venue_count` | The venues the map held when the outcome was recorded. |
+| `priced_venue_count` | Of those, the venues with a price (a listed price or a Pint Drop). `0` means the pins painted with no price, as in a city with no prices. |
 | `surface` | The coarse pageview surface (for example `/map`), or `other`. |
 
 ## Use the stages to locate delays

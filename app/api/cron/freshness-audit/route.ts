@@ -38,12 +38,13 @@ import {
   resolveStoreObservedAt,
 } from "@/lib/freshnessStoreOverlay";
 import { notifyFreshnessFindings } from "@/lib/freshnessNotify";
+import { withCronRun } from "@/lib/cronRun";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
-export async function GET(request: Request): Promise<Response> {
+async function runJob(request: Request): Promise<Response> {
   const denied = assertCronRequest(request);
   if (denied) return denied;
 
@@ -96,3 +97,5 @@ export async function GET(request: Request): Promise<Response> {
     unresolved: findings.unresolved,
   });
 }
+
+export const GET = withCronRun("freshness-audit", runJob);

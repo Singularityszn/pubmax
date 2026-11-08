@@ -20,13 +20,14 @@ import { publicApiError } from "@/lib/apiError";
 import { assertCronRequest } from "@/lib/cronAuth";
 import { fetchNightAreaObservations } from "@/lib/weatherProvider";
 import { weatherSnapshotStore } from "@/lib/weatherSnapshotStore";
+import { withCronRun } from "@/lib/cronRun";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 // 20 keyless provider calls in parallel; generous ceiling for a cold start.
 export const maxDuration = 60;
 
-export async function GET(request: Request): Promise<Response> {
+async function runJob(request: Request): Promise<Response> {
   const denied = assertCronRequest(request);
   if (denied) return denied;
 
@@ -66,3 +67,5 @@ export async function GET(request: Request): Promise<Response> {
     skipped,
   });
 }
+
+export const GET = withCronRun("refresh-weather", runJob);

@@ -101,7 +101,8 @@ describe("map_load_timing event shape", () => {
 
   it("keeps a bounded priced pin count and drops a bad one without losing the visit", () => {
     expect(sanitizeMapLoadTimingProps({ ...PAINTED, priced_venue_count: 0 })?.priced_venue_count).toBe(0);
-    const { priced_venue_count: _dropped, ...older } = PAINTED;
+    const older: Record<string, unknown> = { ...PAINTED };
+    delete older.priced_venue_count;
     expect(sanitizeMapLoadTimingProps(older)).toEqual(older);
     for (const bad of [-1, Number.NaN, "640", 900]) {
       expect(sanitizeMapLoadTimingProps({ ...PAINTED, priced_venue_count: bad })).toEqual(older);

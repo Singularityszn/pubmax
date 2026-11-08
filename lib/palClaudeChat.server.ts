@@ -253,6 +253,8 @@ export async function runPalClaudeChatTurn(
               message.usage.input_tokens +
               (message.usage.cache_read_input_tokens ?? 0) +
               (message.usage.cache_creation_input_tokens ?? 0),
+            cacheReadInputTokens: message.usage.cache_read_input_tokens ?? undefined,
+            cacheCreationInputTokens: message.usage.cache_creation_input_tokens ?? undefined,
             completionTokens: message.usage.output_tokens,
           });
           const reply = replyText(message);

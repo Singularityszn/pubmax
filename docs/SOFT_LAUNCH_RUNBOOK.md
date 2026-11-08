@@ -148,6 +148,19 @@ Social ships behind one server-checked launch switch:
 2. Promote a fresh production deployment and run the rollback check below.
 3. Restore the live default by removing the variable or setting it to `1` or `true`, then promote again.
 
+**PostHog flags (no deploy to switch):**
+
+Merged work can ship switched off and be turned on in PostHog. An environment flag above needs a deploy to change; a PostHog flag does not.
+
+1. Create a boolean flag in PostHog (EU project) with a kebab-case key. Leave it at 0% so it ships off.
+2. Read it with `readBrowserFlag("<key>", false)` (`lib/featureFlags.ts`) or `readServerFlag("<key>", false)` (`lib/featureFlags.server.ts`). The second argument is the safe default. It applies whenever PostHog cannot answer and, in the browser, before consent.
+3. Merge and deploy as usual. The feature stays off.
+4. To turn it on for the captain only, add the release condition "Cohort is Internal / Test users". Then set the person property `$internal_or_test_user` to `true` on the captain's `anon_` device person in PostHog.
+5. To roll out, set a percentage on the flag. The browser rolls out per consented device. A server read with no `distinctId` is one fixed id, so it is all or nothing.
+6. To roll back, set the flag to 0% or turn it off. Browsers read flags once per page, so the change applies on the next page load.
+
+A server read waits up to 800 ms. Read a flag once per request, never in a loop or on the map's first-pins path.
+
 ### 1.5 Captain demo script (Social + avatars dress rehearsal)
 
 Run after a fresh deployment with `PUBMAX_SOCIAL_FRIENDS_LAUNCH` unset, empty, `1`, or `true` in the demo environment. `0` is rollback state and must pass the rollback check below.

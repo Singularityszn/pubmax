@@ -116,7 +116,11 @@ beforeAll(async () => {
   await vi.waitFor(() => expect(posthog.__loaded).toBe(true));
 
   const { capturePosthogPageview } = await import("@/lib/posthogClient");
+  // A random session id would fall inside the map replay sample one boot in
+  // ten. This boot proves the unsampled map, so its session is outside it.
+  const bootSession = vi.spyOn(posthog, "get_session_id").mockReturnValue("019a0000-0000-7000-8000-0000ffffffff");
   capturePosthogPageview("/map", ANON);
+  bootSession.mockRestore();
   document.body.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 5, clientY: 5 }));
   // The lazy flag, recorder, heatmap and survey loads that fire after init
   // when enabled all land inside this window. Capture is batched, so the
@@ -358,6 +362,7 @@ describe("map replay at the real SDK boundary", () => {
       window.history.replaceState(null, "", "/map");
       capturePosthogPageview("/map", anonymousId);
       expect(posthog.sessionRecordingStarted()).toBe(false);
+      expect(Array.from(document.querySelectorAll("script")).filter((script) => /recorder/.test(script.src))).toEqual([]);
 
       sessionId.mockReturnValue(SAMPLED_SESSION);
       window.history.replaceState(null, "", "/terms");

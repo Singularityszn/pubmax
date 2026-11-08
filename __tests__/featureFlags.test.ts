@@ -79,7 +79,7 @@ describe("readServerFlag", () => {
   });
 
   it("answers the default when PostHog does not answer in time", async () => {
-    const fetcher = vi.fn((_url: string, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
+    const fetcher = vi.fn((_url: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
       init?.signal?.addEventListener("abort", () => reject(init.signal?.reason));
     }));
     const { readServerFlag } = await import("@/lib/featureFlags.server");

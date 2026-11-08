@@ -40,6 +40,8 @@ export type MapLoadTimingOptions = {
   mountMs: number;
   /** The venues the map holds at the moment the visit ends. */
   venueCount: () => number;
+  /** The venues among them that carry a price, read at the same moment. */
+  pricedVenueCount?: () => number;
   timeoutMs?: number;
   collectionAllowed?: () => boolean;
   capture?: (props: MapLoadTimingProps, options: { beacon?: boolean }) => void;
@@ -117,6 +119,7 @@ export function startMapLoadTiming(options: MapLoadTimingOptions): () => void {
   const {
     mountMs,
     venueCount,
+    pricedVenueCount,
     timeoutMs = MAP_LOAD_TIMEOUT_MS,
     collectionAllowed = analyticsCollectionAllowed,
     capture = capturePosthogMapLoadTiming,
@@ -166,6 +169,9 @@ export function startMapLoadTiming(options: MapLoadTimingOptions): () => void {
         viewport_height: window.innerHeight,
         effective_type: effectiveType(nav),
         venue_count: Math.max(0, Math.round(venueCount())),
+        ...(pricedVenueCount
+          ? { priced_venue_count: Math.max(0, Math.round(pricedVenueCount())) }
+          : {}),
       };
       for (const [key, mark] of Object.entries(MAP_LOAD_MILESTONES) as [MapLoadMilestone, string][]) {
         const at = firstMarkSince(mark, mountMs);

@@ -9,12 +9,13 @@ import { dispatchCheapPintPings } from "@/lib/cheapPintPingDispatch.server";
 import { isCheapPintPingWindow } from "@/lib/cheapPintPing";
 import { isVapidConfigured } from "@/lib/pushProvider";
 import { isSupabaseConfigured } from "@/lib/supabase";
+import { withCronRun } from "@/lib/cronRun";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-export async function GET(request: Request): Promise<Response> {
+async function runJob(request: Request): Promise<Response> {
   const denied = assertCronRequest(request);
   if (denied) return denied;
 
@@ -42,3 +43,5 @@ export async function GET(request: Request): Promise<Response> {
 
   return jsonNoStore({ ok: true, ...summary }, { status: 200 });
 }
+
+export const GET = withCronRun("cheap-pint-ping", runJob);

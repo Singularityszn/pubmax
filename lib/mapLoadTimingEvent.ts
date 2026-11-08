@@ -73,6 +73,8 @@ export type MapLoadTimingProps = {
   viewport_height: number;
   effective_type: MapLoadEffectiveType;
   venue_count: number;
+  /** Venues held with a price; never more than `venue_count`. */
+  priced_venue_count?: number;
   save_data?: boolean;
   device_memory?: number;
   hardware_concurrency?: number;
@@ -177,6 +179,8 @@ export function sanitizeMapLoadTimingProps(raw: unknown): MapLoadTimingProps | n
   // A timeout or abandoned visit never painted, whatever the bag claimed.
   if (outcome !== "painted") delete props.pins_visible_ms;
 
+  const pricedVenueCount = boundedInt(input.priced_venue_count, venueCount);
+  if (pricedVenueCount !== null) props.priced_venue_count = pricedVenueCount;
   const saveData = bool(input.save_data);
   if (saveData !== null) props.save_data = saveData;
   if (typeof input.device_memory === "number" && DEVICE_MEMORY_BUCKETS.has(input.device_memory)) {

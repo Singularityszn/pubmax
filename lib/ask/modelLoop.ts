@@ -326,6 +326,7 @@ export async function runAskModelLoop(input: {
               promptTokens: body.usage?.prompt_tokens,
               completionTokens: body.usage?.completion_tokens,
               totalTokens: body.usage?.total_tokens,
+              costUsd: body.usage?.cost,
             });
             if (!message) {
               const error = new Error("OpenRouter returned no message.");

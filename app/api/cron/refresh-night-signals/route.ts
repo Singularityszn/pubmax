@@ -46,13 +46,14 @@ import {
   nightSignalCandidateStore,
   nightSignalCheckpointStore,
 } from "@/lib/nightSignalStore.server";
+import { withCronRun } from "@/lib/cronRun";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 // 3 Exa queries in series; a full sweep is bounded well under this ceiling.
 export const maxDuration = 60;
 
-export async function GET(request: Request): Promise<Response> {
+async function runJob(request: Request): Promise<Response> {
   const denied = assertCronRequest(request);
   if (denied) return denied;
 
@@ -221,3 +222,5 @@ export async function GET(request: Request): Promise<Response> {
     candidateIds: save.stored,
   });
 }
+
+export const GET = withCronRun("refresh-night-signals", runJob);
