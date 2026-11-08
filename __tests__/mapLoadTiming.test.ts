@@ -48,6 +48,7 @@ const PAINTED: MapLoadTimingProps = {
   viewport_height: 844,
   effective_type: "4g",
   venue_count: 812,
+  priced_venue_count: 640,
   map_constructed_ms: 900,
   scene_built_ms: 1_700,
   first_pins_ms: 1_200,
@@ -96,6 +97,15 @@ describe("map_load_timing event shape", () => {
     expect(sanitized).not.toHaveProperty("device_memory");
     expect(sanitized).not.toHaveProperty("hardware_concurrency");
     expect(JSON.stringify(sanitized)).not.toMatch(/secret|example\.com/i);
+  });
+
+  it("keeps a bounded priced pin count and drops a bad one without losing the visit", () => {
+    expect(sanitizeMapLoadTimingProps({ ...PAINTED, priced_venue_count: 0 })?.priced_venue_count).toBe(0);
+    const { priced_venue_count: _dropped, ...older } = PAINTED;
+    expect(sanitizeMapLoadTimingProps(older)).toEqual(older);
+    for (const bad of [-1, Number.NaN, "640", 900]) {
+      expect(sanitizeMapLoadTimingProps({ ...PAINTED, priced_venue_count: bad })).toEqual(older);
+    }
   });
 
   it("rejects an unknown enum, a raw path surface or an impossible clock", () => {
@@ -363,6 +373,7 @@ describe("startMapLoadTiming", () => {
     const stop = startMapLoadTiming({
       mountMs: performance.now(),
       venueCount: () => 812,
+      pricedVenueCount: () => 640,
       capture,
       ...overrides,
     });
@@ -467,6 +478,7 @@ describe("startMapLoadTiming", () => {
     expect(options).toEqual({});
     expect(props.outcome).toBe("painted");
     expect(props.venue_count).toBe(812);
+    expect(props.priced_venue_count).toBe(640);
     expect(props.surface).toBe("/");
     for (const key of ["map_constructed_ms", "scene_built_ms", "first_pins_ms", "pins_visible_ms"] as const) {
       expect(props[key]).toBeGreaterThanOrEqual(props.mount_ms);

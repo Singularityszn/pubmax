@@ -67,7 +67,10 @@ function toolUse(id: string, name: string, input: Record<string, unknown>): Anth
   return { type: "tool_use", id, name, input } as Anthropic.ToolUseBlock;
 }
 
-function fakeClient(rounds: Round[]): { client: PalClaudeClient; bodies: Anthropic.MessageStreamParams[] } {
+function fakeClient(
+  rounds: Round[],
+  usage: Record<string, number> = { input_tokens: 10, output_tokens: 5 },
+): { client: PalClaudeClient; bodies: Anthropic.MessageStreamParams[] } {
   const bodies: Anthropic.MessageStreamParams[] = [];
   const client: PalClaudeClient = {
     stream(body) {
@@ -92,7 +95,7 @@ function fakeClient(rounds: Round[]): { client: PalClaudeClient; bodies: Anthrop
             content: round.content,
             stop_reason: round.stop_reason,
             stop_sequence: null,
-            usage: { input_tokens: 10, output_tokens: 5 },
+            usage,
           } as unknown as Anthropic.Message;
         },
       };
@@ -119,6 +122,34 @@ describe("runPalClaudeChatTurn", () => {
     expect(palClaudeConfigured()).toBe(true);
     vi.stubEnv("ANTHROPIC_API_KEY", " ");
     expect(palClaudeConfigured()).toBe(false);
+  });
+
+  it("reports cache reads apart from fresh input on $ai_generation, with no message text", async () => {
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN", "phc_test");
+    const posthog = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal("fetch", posthog);
+    try {
+      const { client } = fakeClient(
+        [{ content: [text("Try The Crown.")], stop_reason: "end_turn" }],
+        { input_tokens: 40, cache_read_input_tokens: 3_000, cache_creation_input_tokens: 500, output_tokens: 12 },
+      );
+      await runPalClaudeChatTurn({ query: "a quiet pub in Soho", ownerId: OWNER }, undefined, { client });
+      await vi.waitFor(() => expect(posthog).toHaveBeenCalled());
+      const sent = posthog.mock.calls
+        .map(([, init]) => String((init as RequestInit).body))
+        .find((body) => body.includes("$ai_generation"))!;
+      expect(JSON.parse(sent).properties).toMatchObject({
+        $ai_provider: "anthropic",
+        $ai_input_tokens: 40,
+        $ai_cache_read_input_tokens: 3_000,
+        $ai_cache_creation_input_tokens: 500,
+        $ai_output_tokens: 12,
+      });
+      expect(sent).not.toContain("quiet pub");
+      expect(sent).not.toContain("The Crown");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("asks Claude with the typed Pal prompt, every Pal tool and low effort, and returns its reply", async () => {

@@ -336,3 +336,68 @@ describe("Activity privacy at the real SDK boundary", () => {
     }
   });
 });
+
+describe("map replay at the real SDK boundary", () => {
+  // The last eight hex digits of the session id decide the sample: this one
+  // falls inside the map replay rate, the boot session's falls outside it.
+  const SAMPLED_SESSION = "019a0000-0000-7000-8000-000000000001";
+  const UNSAMPLED_SESSION = "019a0000-0000-7000-8000-0000ffffffff";
+
+  it("records a sampled map session, stops off the map, and never records an unsampled one", async () => {
+    const { capturePosthogPageview, syncPosthogConsent } = await import("@/lib/posthogClient");
+    const anonymousId = "anon_7777777777777777";
+    syncPosthogConsent(false);
+    window.localStorage.setItem("pubmaxx:analytics-id:v1", anonymousId);
+    window.history.replaceState(null, "", "/privacy");
+    syncPosthogConsent(true);
+    await vi.waitFor(() => expect(posthog.has_opted_in_capturing()).toBe(true));
+    const sessionId = vi.spyOn(posthog, "get_session_id");
+    try {
+      sessionId.mockReturnValue(UNSAMPLED_SESSION);
+      capturePosthogPageview("/privacy", anonymousId);
+      window.history.replaceState(null, "", "/map");
+      capturePosthogPageview("/map", anonymousId);
+      expect(posthog.sessionRecordingStarted()).toBe(false);
+
+      sessionId.mockReturnValue(SAMPLED_SESSION);
+      window.history.replaceState(null, "", "/terms");
+      capturePosthogPageview("/terms", anonymousId);
+      expect(posthog.sessionRecordingStarted()).toBe(false);
+      window.history.replaceState(null, "", "/map/london");
+      capturePosthogPageview("/map/london", anonymousId);
+      await vi.waitFor(() => expect(Array.from(document.querySelectorAll("script"))
+        .some((script) => /recorder/.test(script.src) && script.src.startsWith(`${window.location.origin}/ingest/`))).toBe(true));
+
+      window.history.replaceState(null, "", "/messages");
+      capturePosthogPageview("/messages", anonymousId);
+      expect(posthog.sessionRecordingStarted()).toBe(false);
+    } finally {
+      sessionId.mockRestore();
+      syncPosthogConsent(false);
+    }
+  });
+
+  it("stops recording when consent is withdrawn on the map", async () => {
+    const { capturePosthogPageview, syncPosthogConsent } = await import("@/lib/posthogClient");
+    const anonymousId = "anon_8888888888888888";
+    window.localStorage.setItem("pubmaxx:analytics-id:v1", anonymousId);
+    syncPosthogConsent(true);
+    await vi.waitFor(() => expect(posthog.has_opted_in_capturing()).toBe(true));
+    const startRecording = vi.spyOn(posthog, "startSessionRecording");
+    const stopRecording = vi.spyOn(posthog, "stopSessionRecording");
+    const sessionId = vi.spyOn(posthog, "get_session_id").mockReturnValue(SAMPLED_SESSION);
+    try {
+      window.history.replaceState(null, "", "/privacy");
+      capturePosthogPageview("/privacy", anonymousId);
+      window.history.replaceState(null, "", "/map");
+      capturePosthogPageview("/map", anonymousId);
+      expect(startRecording).toHaveBeenCalledTimes(1);
+      syncPosthogConsent(false);
+      expect(stopRecording).toHaveBeenCalled();
+    } finally {
+      startRecording.mockRestore();
+      stopRecording.mockRestore();
+      sessionId.mockRestore();
+    }
+  });
+});

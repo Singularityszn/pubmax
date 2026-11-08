@@ -459,6 +459,72 @@ describe("PostHog browser privacy boundary", () => {
     delete (globalThis as { window?: unknown }).window;
   });
 
+  it("keeps a map replay batch to rrweb DOM frames with a coarse URL and nothing else", () => {
+    const event: CaptureResult = {
+      uuid: UUID,
+      event: "$snapshot",
+      properties: {
+        distinct_id: `anon_${UUID}`,
+        $session_id: UUID,
+        $window_id: UUID,
+        $snapshot_bytes: 2048,
+        $lib: "web",
+        $lib_version: "1.438.24",
+        $current_url: "https://pubmaxxing.com/map/london?invite=secret#access_token=SECRETTOKEN",
+        $set: { email: "person@example.com" },
+        $snapshot_data: [
+          { type: 4, timestamp: 1, data: { href: "https://pubmaxxing.com/map/london?invite=secret#access_token=SECRETTOKEN", width: 390, height: 844 } },
+          { type: 2, timestamp: 2, data: "H4sIAAAA-compressed-full-snapshot" },
+          { type: 3, timestamp: 3, data: { source: 2, type: 2, id: 7, x: 10, y: 20 } },
+          { type: 5, timestamp: 4, data: { tag: "$pageview", payload: { href: "https://pubmaxxing.com/map/london?invite=secret" } } },
+          { type: 6, timestamp: 5, data: { plugin: "rrweb/console@1", payload: { payload: ["person@example.com"] } } },
+          { type: 6, timestamp: 6, data: { plugin: "rrweb/network@1", payload: { requests: [{ name: "https://pubmaxxing.com/api/me?token=secret" }] } } },
+        ],
+      },
+    };
+    const clean = sanitizePosthogEvent(event);
+    expect(clean?.event).toBe("$snapshot");
+    const frames = clean?.properties.$snapshot_data as Array<{ type: number; data: unknown }>;
+    expect(frames.map((frame) => frame.type)).toEqual([4, 2, 3]);
+    expect(frames[0]!.data).toEqual({ href: "https://pubmaxxing.com/map/[city]", width: 390, height: 844 });
+    expect(clean?.properties).toMatchObject({ distinct_id: `anon_${UUID}`, $session_id: UUID, $window_id: UUID });
+    const serialized = JSON.stringify(clean);
+    for (const secret of ["secret", "SECRETTOKEN", "person@example.com", "london"]) {
+      expect(serialized).not.toContain(secret);
+    }
+    expect(clean?.properties).not.toHaveProperty("$current_url");
+    expect(clean?.properties).not.toHaveProperty("$set");
+  });
+
+  it("masks replay attributes that can carry text or links, and replay URLs to the coarse surface", () => {
+    const replay = posthogBrowserConfig.session_recording;
+    const mask = replay.maskAttributeFn;
+    expect(mask("class", "sheet sheet--open")).toBe("sheet sheet--open");
+    expect(mask("style", "transform: translateY(12px)")).toBe("transform: translateY(12px)");
+    for (const name of ["href", "src", "alt", "title", "aria-label", "placeholder", "value", "data-handle", "srcset"]) {
+      expect(mask(name, "@karan's crawl")).not.toContain("karan");
+    }
+    const url = (name: string) => replay.maskCapturedNetworkRequestFn({ name } as never)?.name;
+    expect(url("https://pubmaxxing.com/map/london?invite=secret#access_token=SECRETTOKEN")).toBe("https://pubmaxxing.com/map/[city]");
+    expect(url("https://pubmaxxing.com/u/karan")).toBeUndefined();
+  });
+
+  it("drops a replay batch off the map, without an anonymous id, or with no frames", () => {
+    const frames = [{ type: 3, timestamp: 1, data: { source: 2 } }];
+    const snapshot = (properties: Record<string, unknown>): CaptureResult => ({
+      uuid: UUID,
+      event: "$snapshot",
+      properties: { distinct_id: `anon_${UUID}`, $session_id: UUID, $window_id: UUID, $snapshot_data: frames, ...properties },
+    });
+    expect(sanitizePosthogEvent(snapshot({}))).not.toBeNull();
+    expect(sanitizePosthogEvent(snapshot({
+      $snapshot_data: [{ type: 4, timestamp: 1, data: { href: "https://pubmaxxing.com/messages/abc" } }, ...frames],
+    }))).toBeNull();
+    expect(sanitizePosthogEvent(snapshot({ distinct_id: UUID }))).toBeNull();
+    expect(sanitizePosthogEvent(snapshot({ $session_id: "not-a-session" }))).toBeNull();
+    expect(sanitizePosthogEvent(snapshot({ $snapshot_data: [] }))).toBeNull();
+  });
+
   it("enables standard product analytics with replay, heatmaps, flags, and surveys off", () => {
     expect(posthogBrowserConfig).toMatchObject({
       api_host: "/ingest",
@@ -488,7 +554,13 @@ describe("PostHog browser privacy boundary", () => {
       opt_out_persistence_by_default: true,
       respect_dnt: true,
     });
-    expect(posthogBrowserConfig).not.toHaveProperty("session_recording");
+    expect(posthogBrowserConfig.session_recording).toMatchObject({
+      maskAllInputs: true,
+      maskTextSelector: "*",
+      recordHeaders: false,
+      recordBody: false,
+    });
+    expect(posthogBrowserConfig).toMatchObject({ enable_recording_console_log: false });
     expect(posthogBrowserConfig.before_send).toBe(sanitizePosthogEvent);
   });
 });

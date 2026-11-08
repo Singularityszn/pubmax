@@ -161,7 +161,7 @@ describe("Arize tracing is inert without the keys", () => {
         model: "anthropic/claude-sonnet-4-5",
         run: async ({ modelRound }) => {
           const round = modelRound({ prompt: "anything" });
-          round.setUsage({ promptTokens: 11, completionTokens: 5 });
+          round.setUsage({ promptTokens: 11, completionTokens: 5, costUsd: 0.002 });
           round.end();
           round.end();
           return null;
@@ -174,10 +174,11 @@ describe("Arize tracing is inert without the keys", () => {
           route: body.properties.route,
           input: body.properties.$ai_input_tokens,
           output: body.properties.$ai_output_tokens,
+          cost: body.properties.$ai_total_cost_usd,
         }));
       expect(generations).toEqual([
-        { route: "api/heritage", input: 3, output: 4 },
-        { route: "api/ask", input: 11, output: 5 },
+        { route: "api/heritage", input: 3, output: 4, cost: undefined },
+        { route: "api/ask", input: 11, output: 5, cost: 0.002 },
       ]);
     } finally {
       delete process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
