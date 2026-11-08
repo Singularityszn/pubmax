@@ -18,9 +18,9 @@ import type { CaptureResult, SessionRecordingOptions } from "posthog-js";
 import { isAnonymousAnalyticsId } from "@/lib/analyticsIdentity";
 import { analyticsPageviewSurfaceFromPath, analyticsUrlWithoutQuery } from "@/lib/analyticsPath";
 
-export const MAP_REPLAY_SURFACES: ReadonlySet<string> = new Set(["/map", "/map/[city]"]);
+const MAP_REPLAY_SURFACES: ReadonlySet<string> = new Set(["/map", "/map/[city]"]);
 /** One map session in ten. See docs/analytics/POSTHOG_SAMPLING.md. */
-export const MAP_REPLAY_SAMPLE_RATE = 0.1;
+const MAP_REPLAY_SAMPLE_RATE = 0.1;
 
 const POSTHOG_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RRWEB_FULL_SNAPSHOT = 2;
@@ -49,7 +49,7 @@ export function mapReplaySampled(sessionId: unknown, rate = MAP_REPLAY_SAMPLE_RA
 }
 
 /** A replay URL as its coarse map surface, or null for any other page. */
-export function mapReplayUrl(value: unknown): string | null {
+function mapReplayUrl(value: unknown): string | null {
   const url = analyticsUrlWithoutQuery(value);
   if (!url) return null;
   try {

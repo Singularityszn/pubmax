@@ -3,24 +3,22 @@ import "server-only";
 import { capturePosthogServerEvent } from "@/lib/posthogServer";
 
 /** Every scheduled job in vercel.json, by its route segment under /api/cron. */
-export const CRON_JOBS = [
-  "cheap-pint-ping",
-  "enrich-city-pubs",
-  "freshness-audit",
-  "harvest-refresh",
-  "moderate-social-interactions",
-  "moderate-social-posts",
-  "purge-pub-pal-turns",
-  "purge-social-media",
-  "reconcile-price-trust",
-  "refresh-night-signals",
-  "refresh-weather",
-  "refresh-whats-on",
-  "step-out-nudge",
-] as const;
-export type CronJob = (typeof CRON_JOBS)[number];
+export type CronJob =
+  | "cheap-pint-ping"
+  | "enrich-city-pubs"
+  | "freshness-audit"
+  | "harvest-refresh"
+  | "moderate-social-interactions"
+  | "moderate-social-posts"
+  | "purge-pub-pal-turns"
+  | "purge-social-media"
+  | "reconcile-price-trust"
+  | "refresh-night-signals"
+  | "refresh-weather"
+  | "refresh-whats-on"
+  | "step-out-nudge";
 
-export const CRON_RUN_EVENT = "cron_run";
+const CRON_RUN_EVENT = "cron_run";
 const CRON_DISTINCT_ID = "pubmaxx-cron";
 
 type CronHandler = (request: Request) => Promise<Response>;

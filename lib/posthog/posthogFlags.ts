@@ -22,7 +22,7 @@ export type PosthogFlagsRequest = {
 };
 
 /** Only a consented `anon_` id or the fixed server id may leave. */
-export function flagDistinctIdAllowed(distinctId: string): boolean {
+function flagDistinctIdAllowed(distinctId: string): boolean {
   return distinctId === SERVER_FLAG_DISTINCT_ID || isAnonymousAnalyticsId(distinctId);
 }
 
