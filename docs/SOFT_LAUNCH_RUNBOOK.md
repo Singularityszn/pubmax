@@ -73,12 +73,11 @@ pinned by `__tests__/migrationVersions.test.ts`; never rename an applied file
 to repair them. New work reserves `0138` for price-trust reconciliation.
 Update this reservation when each migration lands.
 
-`0139` withdraws `public.create_one_tap_price_pair` (#1292). The function is
-live in production, no app code calls it, and it cannot report the drinker's
-own figure: it builds the Pint Drop from whatever row the newer-wins shared
-upsert returns, so a stored newer price makes the drop report a figure nobody
-submitted. The honest lane is already the live two-phase write in
-`app/api/price-submit/route.ts`. `0132` stays in the ledger as the record of
+`0139` withdraws `public.create_one_tap_price_pair` (#1292), whose newer-wins
+result could substitute a stored price for the drinker's figure.
+The [community-price policy](rules/lib-prices-trust-and-drinks.md#what-a-community-price-is-allowed-to-move-is-a-policy-not-an-implementation-deta)
+owns the replacement pairing contract and its migration deployment prerequisite.
+`0132` stays in the ledger as the record of
 what production ran; `0139` records the withdrawal, and its rollback restores
 `0132`'s exact body. Before applying, run this read-only query to see whether
 any drop needs a look first, and note that no column separates a pair-written
@@ -427,6 +426,18 @@ Do all of 8.2 by Sunday 15 November. The one exception is the last migrations, w
 
 #### 8.2.1 Migrations (Owner action)
 
+Migration 0225 has a separate approval condition in its [header](../supabase/migrations/20261108090000_0225_open_crawl_share_card.sql).
+Without that approval, do not apply it or proceed with a release that requires it.
+
+Migration [0236](../supabase/migrations/20261111060000_0236_social_moderation_remainder.sql)
+is expand-only, so it follows the apply-first steps below: apply 0236, then
+release the code that claims interaction jobs with a lease token. The code served
+before it keeps its tokenless claim and completion, and neither door can finish a
+job the other door holds. Apply the later contract migration only after that code
+is live. That migration drops the tokenless claim and completion, adds the lease-pair CHECK,
+and narrows the comment and quote CHECKs. See the 0236 header for the deferred
+permission change.
+
 Production must hold every file in `supabase/migrations/` before Monday's release, because `npm run release:prod` refuses when the ledger lacks one ([release rule](rules/scripts-deploys-and-uploads.md#the-release-refuses-when-production-lacks-a-migration-and-the-check-compares-names)).
 
 **Apply them in the same sitting as a release, never days ahead.** `0215` replaces `create_plan_route_proposal_atomic` with a version that needs one more argument. The build that production served on 1 November (`e5da6c0`) calls the old version, so its route proposals fail from the moment `0215` is applied until a newer build is live. The best order is the launch plan's week 1: apply `0203` to `0216` and release `main` straight after. Then on Monday only the files added since then (`0217` to `0219`, and any later file) are applied, and the launch release follows at once (8.3.3).
@@ -474,7 +485,7 @@ Steps:
 3. If the dry run lists exactly the files that step 1 named, the captain can run `supabase db push --include-all`. If the dry run lists any other file, stop and do not push. The live ledger holds many older files under other version numbers, so a push compares versions and would run those files a second time. In that case, the captain can apply each missing file by hand, one at a time, in timestamp order. Agents must follow the policy in section 1.3. The migration apply policy specifies the ledger name.
 4. Run `npm run check:migration-ledger` again. It must pass. Then run `npm run release:prod` (8.3.3) in the same sitting. Write the date in O1.
 
-Apart from `0215`, the launch files add tables, columns, checks, policies or functions, and `0213` keeps the old call to `add_plan_action_idempotent_atomic` working through default values. Do not run a rollback file unless that migration is the fault. Read its header first: the `0218` rollback makes every unchecked price read as billed.
+The table above covers the original launch set. Later migrations can replace existing RPC signatures, so inspect their headers before applying them. `0213` keeps the old call to `add_plan_action_idempotent_atomic` working through default values. Do not run a rollback file unless that migration is the fault. Read its header first: the `0218` rollback makes every unchecked price read as billed.
 
 #### 8.2.2 Production environment values (Owner action)
 
@@ -484,7 +495,7 @@ Vercel, project `chengdu`, Settings, Environment Variables, filter Production: `
 |---|---|---|
 | `NEXT_PUBLIC_DEMO_CONTENT` | Unset, empty or `off`. Never `on`. | `on` shows seeded Pint Drops and presence counts to the public (`lib/demoContent.ts`). If the row is marked Sensitive, you cannot read it: delete the row, because unset means off. |
 | `NEXT_PUBLIC_DEMO_DRINKS` | Unset or empty | `on` shows seeded menus beside real prices. |
-| `RESEND_API_KEY` | The Resend API key, Sensitive, Production only | Without it, "Ask the pub for a table" sends nothing and says so. |
+| `RESEND_API_KEY` | The Resend API key, Sensitive, Production only | The [table request rules](rules/lib-shared-seams-stores-http-freshness-brand.md#a-table-request-is-a-message-to-a-pub-and-only-a-send-counts-as-sent) define delivery outcomes when this key is absent. |
 | `EMAIL_FROM` | A sender on a domain verified in Resend, as a bare address or `Name <address>` | Resend refuses any other sender. |
 | `PUBMAX_ALERT_WEBHOOK_URL` | The https Discord or Slack incoming-webhook URL, Sensitive | The app posts error-level events there (`lib/alertSink.ts`). Unset is silent. See 8.6.2. |
 | `NEXT_PUBLIC_SITE_URL` | `https://pubmaxxing.com` | The sign-in callback must return to the apex. |
@@ -499,7 +510,7 @@ The code caps requests, not money (launch plan C1). Set a cap in each vendor das
 
 | Vendor | Production variable | What to set | Cap set |
 |---|---|---|---|
-| OpenRouter | `OPENROUTER_API_KEY` | A credit limit on the production key. Auto top-up off. | Not set |
+| Anthropic | `ANTHROPIC_API_KEY` | A monthly spend limit in the Claude Console. Auto reload off. | Not set |
 | ElevenLabs | `ELEVENLABS_API_KEY` | Usage-based billing off, or a usage cap on it | Not set |
 | OpenAI | `OPENAI_API_KEY` | A monthly budget on the project. Auto recharge off. | Not set |
 | Vercel AI Gateway | `AI_GATEWAY_API_KEY` | Auto top-up off | Not set |
@@ -637,7 +648,7 @@ Walk every row on `https://pubmaxxing.com` after the release, on a phone and on 
 | 4 | Sign-in journey | Section 2 row. The magic link arrives within a minute and signs the browser in | | | | |
 | 5 | Handle claim | Section 2 row | | | | |
 | 6 | Map paint | Section 2 row, and the first pin within a few seconds on a phone on mobile data | | | | |
-| 7 | Venue sheet | Section 2 row. The action card shows the price with its date, the plan door, "Ask for a table" and Share | | | | |
+| 7 | Venue sheet | Section 2 row. Check the action card against the [action-card rule](rules/components-venue-plan-and-message-surfaces.md#the-venue-sheet-has-one-action-card-and-it-spends-the-sheet-s-one-coral) | | | | |
 | 8 | Plan generate | Section 2 row | | | | |
 | 9 | Plan invite share | Section 2 row | | | | |
 | 10 | Public invite RSVP | Section 2 row, for a three-stop invite and for a one-stop invite, which opens `/map?sel=<id>` | | | | |

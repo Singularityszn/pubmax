@@ -90,8 +90,8 @@ describe("Arize personal-data masking", () => {
     expect(maskPersonalData("anthropic/claude-sonnet-4-5")).toBe(
       "anthropic/claude-sonnet-4-5",
     );
-    expect(maskPersonalData("https://openrouter.ai/api/v1/chat/completions")).toBe(
-      "https://openrouter.ai/api/v1/chat/completions",
+    expect(maskPersonalData("https://api.anthropic.com/v1/messages")).toBe(
+      "https://api.anthropic.com/v1/messages",
     );
     expect(maskPersonalData("pint 4.50 in Camden")).toBe("pint 4.50 in Camden");
   });
@@ -161,7 +161,7 @@ describe("Arize tracing is inert without the keys", () => {
         model: "anthropic/claude-sonnet-4-5",
         run: async ({ modelRound }) => {
           const round = modelRound({ prompt: "anything" });
-          round.setUsage({ promptTokens: 11, completionTokens: 5, costUsd: 0.002 });
+          round.setUsage({ promptTokens: 11, completionTokens: 5 });
           round.end();
           round.end();
           return null;
@@ -174,11 +174,10 @@ describe("Arize tracing is inert without the keys", () => {
           route: body.properties.route,
           input: body.properties.$ai_input_tokens,
           output: body.properties.$ai_output_tokens,
-          cost: body.properties.$ai_total_cost_usd,
         }));
       expect(generations).toEqual([
-        { route: "api/heritage", input: 3, output: 4, cost: undefined },
-        { route: "api/ask", input: 11, output: 5, cost: 0.002 },
+        { route: "api/heritage", input: 3, output: 4 },
+        { route: "api/ask", input: 11, output: 5 },
       ]);
     } finally {
       delete process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;

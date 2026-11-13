@@ -13,8 +13,7 @@ export type PosthogAiGenerationReport = {
   cacheCreationInputTokens?: number;
   completionTokens?: number;
   totalTokens?: number;
-  /** The provider's own charge for the call (OpenRouter `usage.cost`). */
-  costUsd?: number;
+  totalCostUsd?: number;
   isError?: boolean;
 };
 
@@ -31,11 +30,11 @@ function finiteCost(value: unknown): number | undefined {
 /**
  * Fire-and-forget `$ai_generation` without prompt or completion payloads.
  * PostHog prices an Anthropic call from fresh input plus the two cache counts,
- * so cache tokens leave the input count there. Without a provider cost,
- * PostHog computes one from the model and the token counts.
+ * so cache tokens leave the input count there. Without a cost, PostHog
+ * computes one from the model and the token counts.
  */
 export function capturePosthogAiGeneration(report: PosthogAiGenerationReport): void {
-  const provider = (report.provider ?? "openrouter").slice(0, 40);
+  const provider = (report.provider ?? "unknown").slice(0, 40);
   const cacheRead = finiteToken(report.cacheReadInputTokens);
   const cacheCreation = finiteToken(report.cacheCreationInputTokens);
   const promptTokens = finiteToken(report.promptTokens);
@@ -44,7 +43,7 @@ export function capturePosthogAiGeneration(report: PosthogAiGenerationReport): v
     : promptTokens;
   const outputTokens = finiteToken(report.completionTokens);
   const totalTokens = finiteToken(report.totalTokens);
-  const totalCostUsd = finiteCost(report.costUsd);
+  const totalCostUsd = finiteCost(report.totalCostUsd);
   const latencySeconds = Math.max(0, report.latencyMs) / 1000;
 
   capturePosthogServerEvent({

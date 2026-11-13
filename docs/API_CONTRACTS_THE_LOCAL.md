@@ -267,7 +267,7 @@ The endpoint supports keyless generation. It produces a grounded draft route fro
 type GeneratePlanRequest = {
   cityId?: string;              // default "london"; validated by parseCityId
   query?: string;              // free-text night description; parsed by inferNightContext
-  context?: Partial<NightContext> | NightContext; // merged over inference; MUST resolve a nightArea
+  context?: Partial<NightContext> | NightContext; // see reconciliation below; MUST resolve a nightArea
   planStartIso?: string;
   anchor?: {                    // the accepted pub, when the person kept one first
     venueId: string;
@@ -293,7 +293,7 @@ unanchored selection path. The anchored lane answers `200` with an `outcome`:
 `anchor-conflict` is a `200` with no Stops, so a caller must branch on
 `outcome` before it treats an empty `stops` array as no match.
 
-[`reconcilePlanContext`](../lib/planGenerationContext.ts) applies query inference, explicit context corrections, then completed intake fields in that order. Recognised price limits can tighten the resulting budget as described below. `context.nightArea` must resolve. A `null` area returns `422`.
+[`reconcilePlanContext`](../lib/planGenerationContext.ts) applies query inference, explicit context corrections, then completed intake fields in that order. Area focus follows the [specific precedence below](#area-focus). Recognised price limits can tighten the resulting budget as described below. `context.nightArea` must resolve. A `null` area returns `422`.
 
 The optional `planStartIso` request field carries the displayed **First pint** time as a canonical UTC ISO timestamp.
 If present, an invalid value, including `null`, returns `400 MALFORMED_REQUEST` with "Plan start time is invalid."
@@ -305,6 +305,27 @@ Coverage: `__tests__/planAutomaticStart.test.ts` and `__tests__/planGenerationRe
 The composer always includes `context` through [`buildPlanGenerationIntakeBody`](../lib/planIntake.ts). It derives transport requirements from the current description, including empty or whitespace-only text. Removing transport wording removes the previous inferred requirement. An `explicitContext.transportConstraints` override still takes precedence. Recovered drink, food, and atmosphere choices remain intact.
 
 The composer sends requested stop intent through the [stop-count and draft recovery contract](rules/lib-venues-areas-listings-and-nights.md#a-plan-may-be-one-pub-and-lib-planstopcount-ts-is-the-whole-vocabulary). Request and component coverage live in `__tests__/planIntake.test.ts` and `__tests__/planComposerDescribeLink.test.ts`.
+
+### Area focus
+
+`piccadilly-soho` remains one Night Area. Its optional `context.areaFocus` distinguishes its sub-areas without changing the area slug.
+[`nightAreaFocus.ts`](../lib/nightAreaFocus.ts) owns the accepted values, geographic boundaries and focus labels.
+
+Focus precedence is:
+
+1. Query words naming Soho or Piccadilly decide the focus. Naming both selects the whole area.
+2. Otherwise, explicit `context.areaFocus` decides. A `null` value selects the whole area.
+3. Without either input, generation uses the whole area. The intake patch alone never establishes focus.
+
+Reconciliation removes a focus that does not belong to the resolved Night Area.
+The composer sends focus explicitly on every generation request, using description words, wizard or Tune choices, or recovered context.
+A whole-area Tune choice sends `null`. A later wizard choice replaces that choice.
+The composer persists its explicit choice with the draft and accepts the server-reconciled focus for the generated route.
+An area choice made during generation keeps priority over the response and marks that result stale.
+
+[`preparePlanGeneration`](../lib/planGeneration.server.ts) filters the shared candidate pool by focus and measures distance from its centre.
+The [Crawl planner guide](../README.md#features) owns the user-visible scope, shortfall and regeneration behaviour.
+Coverage: `__tests__/planGenerateRoute.test.ts`, `__tests__/planComposerChipIntent.test.ts` and `__tests__/planComposerAccountBoundary.test.tsx`.
 
 ### Response `200`
 
@@ -468,7 +489,7 @@ type PlanActionRequest = {
 
 New Night mode requests include both binding fields, including requests queued offline.
 The stores check the route revision and venue before inserting a bound action.
-An authorised stale binding returns a conflict even if the host removed the tapped stop.
+For a Plan that accepts new actions, an authorised stale binding returns a conflict even if the host removed the tapped stop.
 An identical accepted retry returns its original action even after a safe route revision.
 Legacy requests may omit both fields. They remain unstamped and establish neither a table location nor a completed-stop mystery reveal.
 Only bound arrivals can fulfil a signed-in owner's Wanted entry.
@@ -484,6 +505,7 @@ Full `PlanState` (with the new action in `actions[]`). Side effect: recording an
 | `404` | bad/unknown plan id |
 | `400` | malformed body, invalid action or binding, or missing/invalid idempotency key |
 | `403` | member token cannot update this Plan |
+| `409` | `PLAN_CLOSED` for a new action on a completed or abandoned Plan, with `retryable: false` |
 | `409` | `PLAN_ROUTE_CHANGED` when the route revision or the venue in that slot changed since the tap; `PLAN_IDEMPOTENCY_CONFLICT` when the same key is reused for another payload |
 | `429` | action request limit reached |
 | `503` | Plan storage unavailable |
@@ -497,7 +519,8 @@ Night mode displays this message when it handles the refused tap or its queued r
 
 Each request requires an `Idempotency-Key` header or a body `idempotencyKey`.
 The [mutation key helper](../lib/planMutationHttp.ts) defines precedence and validation.
-Identical retries return the saved action without another insertion. A different payload with the same key returns `409`.
+Identical retries return the saved action without another insertion, including after the Plan completes or is abandoned.
+A different payload with the same key returns `409`.
 
 ### Rate limit
 
@@ -521,7 +544,14 @@ type CompletePlanRequest = {
 
 - `POST` → `{ plan, completion }`. HTTP `201` when newly created, `200` when already completed (**idempotent** via `complete_plan_atomic` returning `already_completed`).
 - `GET /api/plans/:id/complete` → `{ completion: PlanCompletionDTO | null }` (public read).
-- Errors: `404` unknown plan; `400` invalid/malformed/missing terminal-for-food/`finalPintDropId` present; `403` member cannot complete; `409` route revision changed; `503` store error.
+- Errors include `404` for an unknown Plan, `400` for invalid input, `403` for a member who cannot complete, and `503` for unavailable storage.
+- Invalid input includes malformed requests, missing food terminals, a supplied `finalPintDropId`, or no qualifying arrival (`PLAN_ARRIVAL_REQUIRED`).
+- A changed route revision returns `409 PLAN_ROUTE_CONFLICT`.
+- An abandoned Plan refuses a new completion with `409 PLAN_CLOSED` and `retryable: false`.
+- After the qualifying arrival check, a new completion must pass [`canTransitionPlannedNight(status, "completed")`](../lib/plan.ts).
+  A refused transition returns `409 PLAN_CLOSED` with `retryable: false`.
+  The memory store and both SQL overloads follow this rule.
+  [`planEndedRefusesActionsMigrationEffective.test.ts`](../__tests__/planEndedRefusesActionsMigrationEffective.test.ts) checks SQL parity and completion replays.
 - Completion writes the chosen ending, ending action, completion record, and terminal status atomically (Supabase RPC `complete_plan_atomic`). A completion without `endingSelection` is rejected.
 
 **Safety invariant (#252):** the default/encouraged endings are `food` and `get_home`; `keep_going` exists but the product must never frame more drinking as success. Food terminals are late-food places, never pint-price pins (see §10).
@@ -531,6 +561,19 @@ type CompletePlanRequest = {
 The [README](../README.md#features) owns user instructions.
 The [permission matrix](security/PERMISSION_MATRIX.md#cells) owns the private read and host-write permissions.
 The routes resolve member capabilities through [the shared capability reader](../lib/planMemberCapability.ts).
+
+#### Crew status
+
+`POST /api/plans/:id/presence` and open-crawl arrival use the service-role-only `set_crew_status` RPC in Supabase.
+The RPC rejects revoked seats and, for account-bound seats, requires active social membership for the same Plan, seat and account.
+Legacy token access cannot update a social crew's Plan.
+After authority checks, a completed or abandoned Plan refuses every crew-status write without changing the seat.
+An ending Plan still accepts status writes.
+
+The private Plan endpoint returns `409 PLAN_CLOSED` with `retryable: false` when the Plan has ended.
+Open-crawl arrival returns `409 SOCIAL_CREW_CONFLICT` for the same refusal.
+The memory Plan store also refuses status writes on completed or abandoned Plans.
+The [arrival contract](WRITE_SURFACE_CERTIFICATION.md#appapisocialcrewscrewidarrival-route-89) owns the open-crawl request and time window.
 
 #### Grounded route proposals
 

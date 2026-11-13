@@ -10,7 +10,6 @@ export type CronJob =
   | "harvest-refresh"
   | "moderate-social-interactions"
   | "moderate-social-posts"
-  | "purge-pub-pal-turns"
   | "purge-social-media"
   | "reconcile-price-trust"
   | "refresh-night-signals"

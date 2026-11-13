@@ -241,7 +241,9 @@ export async function toolCheapestPintNear(
   }
 
   const limit = limitOf(args.limit, 4, 5);
-  const points = toPricedPoints(args.foodOnly === true ? venues.filter((venue) => venue.amenities.food) : venues);
+  // "Somewhere new" leaves the owner's visits out of the answers, never out of the anchor match.
+  const candidates = ctx.excludeVenueIds ? venues.filter((venue) => !ctx.excludeVenueIds!.has(venue.id)) : venues;
+  const points = toPricedPoints(args.foodOnly === true ? candidates.filter((venue) => venue.amenities.food) : candidates);
   let rows: NearMeCard[];
   let scope: "walkable" | "widened" | "none";
   if (anchorVenue && (anchor.kind === "venue" || anchorVenue.id.startsWith("night-area:"))) {
@@ -273,7 +275,7 @@ export async function toolCheapestPintNear(
     };
   }
 
-  const pricedVenues = ctx.cityId === "london" ? await getPricedVenues() : [];
+  const pricedVenues = ctx.cityId === "london" ? await getPricedVenues().catch(() => []) : [];
   const byId = new Map([...venues, ...pricedVenues].map((venue) => [venue.id, venue]));
   const cards: AskCard[] = rows.map((row) => {
     const venue = byId.get(row.id);
@@ -302,7 +304,10 @@ export async function toolCheapestPintNear(
   return {
     ok: true,
     tool: "cheapest_pint_near",
-    data: { anchor, scope, rows },
+    data: { anchor, scope, rows, venues: rows.flatMap((row) => {
+      const venue = venues.find((item) => item.id === row.id);
+      return venue ? [{ id: venue.id, lat: venue.lat, lng: venue.lng }] : [];
+    }) },
     provenance: askCardSources(cards),
     cards,
     priceEvidence: rows.map((row) => listedPintEvidence(`cheapest:${row.id}`, row.id, row.cheapestPrice)),
@@ -536,6 +541,7 @@ export async function toolVenueDrinks(
     provenance: PEOPLE_LOGGED,
   }));
 
+  const listedProvenance: AskSource = { kind: "directory", label: listedPriceReceipt(venue, now) };
   if (includeListedPint && venue.cheapestPrice != null) {
     cards.push({
       key: `${venue.id}:listed`,
@@ -544,7 +550,7 @@ export async function toolVenueDrinks(
       place: venue.area,
       note: "Current recorded pint on the listed index.",
       price: venue.cheapestPrice,
-      provenance: DIRECTORY,
+      provenance: listedProvenance,
     });
   }
 
@@ -576,7 +582,7 @@ export async function toolVenueDrinks(
     },
     provenance: [
       ...(rows.length > 0 ? [PEOPLE_LOGGED] : []),
-      ...(includeListedPint && venue.cheapestPrice != null ? [DIRECTORY] : []),
+      ...(includeListedPint && venue.cheapestPrice != null ? [listedProvenance] : []),
       ...askCardSources(menu.cards),
     ],
     cards,

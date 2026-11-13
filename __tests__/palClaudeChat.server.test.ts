@@ -7,6 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const fenceMocks = vi.hoisted(() => ({
   resolvePubPalFenceIntent: vi.fn(async () => ({ fenced: false, sobrietyOnly: false })),
 }));
+const { capturePosthogAiGeneration } = vi.hoisted(() => ({ capturePosthogAiGeneration: vi.fn() }));
+
+vi.mock("@/lib/posthog/posthogAiCapture", () => ({ capturePosthogAiGeneration }));
 
 vi.mock("@/lib/pubPalLlmFence", () => ({
   resolvePubPalFenceIntent: fenceMocks.resolvePubPalFenceIntent,
@@ -67,10 +70,7 @@ function toolUse(id: string, name: string, input: Record<string, unknown>): Anth
   return { type: "tool_use", id, name, input } as Anthropic.ToolUseBlock;
 }
 
-function fakeClient(
-  rounds: Round[],
-  usage: Record<string, number> = { input_tokens: 10, output_tokens: 5 },
-): { client: PalClaudeClient; bodies: Anthropic.MessageStreamParams[] } {
+function fakeClient(rounds: Round[]): { client: PalClaudeClient; bodies: Anthropic.MessageStreamParams[] } {
   const bodies: Anthropic.MessageStreamParams[] = [];
   const client: PalClaudeClient = {
     stream(body) {
@@ -95,7 +95,7 @@ function fakeClient(
             content: round.content,
             stop_reason: round.stop_reason,
             stop_sequence: null,
-            usage,
+            usage: { input_tokens: 10, output_tokens: 5 },
           } as unknown as Anthropic.Message;
         },
       };
@@ -107,6 +107,10 @@ function fakeClient(
 describe("runPalClaudeChatTurn", () => {
   beforeEach(() => {
     vi.stubEnv("ANTHROPIC_API_KEY", "test-key");
+    vi.stubEnv("PUB_PAL_CLAUDE_MODEL", undefined);
+    vi.stubEnv("ARIZE_API_KEY", undefined);
+    vi.stubEnv("ARIZE_SPACE_KEY", undefined);
+    capturePosthogAiGeneration.mockClear();
     fenceMocks.resolvePubPalFenceIntent.mockReset().mockResolvedValue({ fenced: false, sobrietyOnly: false });
     storeMocks.registerPubPalToolTurn.mockReset().mockResolvedValue(undefined);
     storeMocks.readOwnedPubPalToolTurn.mockReset().mockResolvedValue(null);
@@ -124,34 +128,6 @@ describe("runPalClaudeChatTurn", () => {
     expect(palClaudeConfigured()).toBe(false);
   });
 
-  it("reports cache reads apart from fresh input on $ai_generation, with no message text", async () => {
-    vi.stubEnv("NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN", "phc_test");
-    const posthog = vi.fn().mockResolvedValue({ ok: true });
-    vi.stubGlobal("fetch", posthog);
-    try {
-      const { client } = fakeClient(
-        [{ content: [text("Try The Crown.")], stop_reason: "end_turn" }],
-        { input_tokens: 40, cache_read_input_tokens: 3_000, cache_creation_input_tokens: 500, output_tokens: 12 },
-      );
-      await runPalClaudeChatTurn({ query: "a quiet pub in Soho", ownerId: OWNER }, undefined, { client });
-      await vi.waitFor(() => expect(posthog).toHaveBeenCalled());
-      const sent = posthog.mock.calls
-        .map(([, init]) => String((init as RequestInit).body))
-        .find((body) => body.includes("$ai_generation"))!;
-      expect(JSON.parse(sent).properties).toMatchObject({
-        $ai_provider: "anthropic",
-        $ai_input_tokens: 40,
-        $ai_cache_read_input_tokens: 3_000,
-        $ai_cache_creation_input_tokens: 500,
-        $ai_output_tokens: 12,
-      });
-      expect(sent).not.toContain("quiet pub");
-      expect(sent).not.toContain("The Crown");
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
   it("asks Claude with the typed Pal prompt, every Pal tool and low effort, and returns its reply", async () => {
     const { client, bodies } = fakeClient([{ content: [text("Hey. Where are you heading tonight?")], stop_reason: "end_turn" }]);
 
@@ -161,22 +137,44 @@ describe("runPalClaudeChatTurn", () => {
     expect(bodies).toHaveLength(1);
     const body = bodies[0]!;
     expect(body.model).toBe("claude-haiku-5-5");
-    expect(body.system).toBe(pubPalTypedChatSystemPrompt());
+    // The marker on the prompt caches the tools and the prompt for every
+    // caller; the top-level marker caches the turn's growing tail.
+    expect(body.system).toEqual([
+      { type: "text", text: pubPalTypedChatSystemPrompt(), cache_control: { type: "ephemeral" } },
+    ]);
+    expect(body.cache_control).toEqual({ type: "ephemeral" });
     expect(body.output_config).toEqual({ effort: "low" });
     expect(body).not.toHaveProperty("temperature");
     expect(body).not.toHaveProperty("thinking");
     expect(body.tools?.map((tool) => (tool as Anthropic.Tool).name)).toEqual([...PUB_PAL_TOOL_NAMES]);
     expect(body.messages).toHaveLength(1);
     expect(String(body.messages[0]!.content).split("\n").at(-1)).toBe("Current user message: evening");
+    expect(capturePosthogAiGeneration.mock.calls).toEqual([[{
+      route: "api/pub-pal/chat",
+      model: "claude-haiku-5-5",
+      provider: "anthropic",
+      latencyMs: expect.any(Number),
+      promptTokens: 10,
+      cacheReadInputTokens: 0,
+      cacheCreationInputTokens: 0,
+      completionTokens: 5,
+      totalTokens: 15,
+      isError: false,
+    }]]);
   });
 
-  it("uses the model the deployment names", async () => {
-    vi.stubEnv("PUB_PAL_CLAUDE_MODEL", "claude-sonnet-5-5");
+  it.each([
+    [undefined, "claude-haiku-5-5"],
+    ["", "claude-haiku-5-5"],
+    ["   ", "claude-haiku-5-5"],
+    [" claude-sonnet-5-5 ", "claude-sonnet-5-5"],
+  ])("uses the shared model setting %j as %s", async (setting, expected) => {
+    vi.stubEnv("PUB_PAL_CLAUDE_MODEL", setting);
     const { client, bodies } = fakeClient([{ content: [text("Hey.")], stop_reason: "end_turn" }]);
 
     await runPalClaudeChatTurn({ query: "evening", ownerId: OWNER }, undefined, { client });
 
-    expect(bodies[0]!.model).toBe("claude-sonnet-5-5");
+    expect(bodies[0]!.model).toBe(expected);
   });
 
   it("gives each tool its catalog arguments, with no provider correlation field", async () => {

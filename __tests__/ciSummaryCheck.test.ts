@@ -7,7 +7,7 @@ import { runInNewContext } from "node:vm";
 import { afterAll, describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
-import { browserJobCondition } from "@/__tests__/helpers/browserJobCondition";
+import { browserJobCondition, browserJobExpression, browserJobName } from "@/__tests__/helpers/browserJobCondition";
 import { defined } from "@/__tests__/helpers/defined";
 import {
   ReleaseRefusal,
@@ -37,7 +37,7 @@ const REQUIRED_CHECKS = [
 ] as const;
 
 // Jobs that never run for a pull request or the merge queue, so the summary
-// does not wait for them: the full browser suite and its scheduled failure report.
+// does not wait for them: the full browser suite and its nightly failure report.
 const NOT_PULL_REQUEST_JOBS: Record<string, string[]> = {
   "ci.yml": [],
   "e2e.yml": ["full-suite", "full-suite-gl", "nightly-failure-issue"],
@@ -46,16 +46,39 @@ const NOT_PULL_REQUEST_JOBS: Record<string, string[]> = {
   "freshness.yml": [],
 };
 
+describe("GitHub job status conditions", () => {
+  it.each(["failure", "cancelled", "skipped"])("requires an explicit status check after %s", (result) => {
+    const context = { results: ["success", result] };
+    expect(browserJobCondition(undefined, context)).toBe(false);
+    expect(browserJobCondition("${{ true }}", context)).toBe(false);
+    expect(browserJobCondition("${{ 'always()' != '' }}", context)).toBe(false);
+    expect(browserJobCondition("${{ always() }}", context)).toBe(true);
+    expect(browserJobCondition("${{ !cancelled() }}", context)).toBe(true);
+    expect(browserJobCondition("${{ success() }}", context)).toBe(false);
+    expect(browserJobCondition("${{ failure() }}", context)).toBe(result === "failure");
+    expect(browserJobExpression("${{ true }}", context)).toBe(true);
+    expect(browserJobName("${{ true && 'check' || 'other' }}", context)).toBe("check");
+  });
+
+  it("runs ordinary conditions after success and respects workflow cancellation", () => {
+    expect(browserJobCondition(undefined, { results: ["success", "success"] })).toBe(true);
+    expect(browserJobCondition("false")).toBe(false);
+    expect(browserJobCondition("true", { cancelled: true })).toBe(false);
+    expect(browserJobCondition("!cancelled()", { cancelled: true })).toBe(false);
+    expect(browserJobCondition("always()", { cancelled: true })).toBe(true);
+  });
+});
+
 describe("the required checks", () => {
   it.each(REQUIRED_CHECKS)("$file names $name and runs in the merge queue", ({ file, job, name }) => {
     const parsed = workflow(file);
-    expect(defined(parsed.jobs[job], `${file} / ${job}`).name).toBe(name);
+    expect(browserJobName(defined(parsed.jobs[job], `${file} / ${job}`).name)).toBe(name);
     expect(Object.keys(parsed.on)).toEqual(expect.arrayContaining(["pull_request", "merge_group"]));
   });
 
   it("gives every required check a name no other job shares", () => {
     const names = ["ci.yml", "e2e.yml", "rls-session.yml", "security-ci.yml", "freshness.yml"].flatMap((file) =>
-      Object.values(workflow(file).jobs).map((job) => job.name),
+      Object.values(workflow(file).jobs).map((job) => browserJobName(job.name)),
     );
     for (const { name } of REQUIRED_CHECKS) {
       expect(names.filter((candidate) => candidate === name), name).toHaveLength(1);
@@ -67,7 +90,12 @@ describe("the required checks", () => {
     const summary = defined(jobs.check, `${file} / check`);
     // A skipped summary counts as passed, so it must run even when a job it
     // needs failed or was cancelled.
-    expect(summary.if).toBe("${{ always() }}");
+    for (const result of ["success", "failure", "cancelled", "skipped"]) {
+      for (const dependency of needsOf(summary)) {
+        const results = needsOf(summary).map((id) => id === dependency ? result : "success");
+        expect(browserJobCondition(summary.if, { results, cancelled: result === "cancelled" }), `${file}: ${dependency}=${result}`).toBe(true);
+      }
+    }
     const expected = Object.keys(jobs)
       .filter((id) => id !== "check" && !defined(NOT_PULL_REQUEST_JOBS[file]).includes(id))
       .sort();
@@ -116,14 +144,190 @@ describe("the required checks", () => {
     if (status !== 0) expect(result.stdout).toContain("::error::Not green:");
   });
 
-  it("keeps the layout pins off the merge queue, as their own triggers were left", () => {
+  it("skips every unrelated-label job under a separate check name", () => {
+    const { jobs } = workflow("e2e.yml");
+    const names: Record<string, string> = {
+      "queue-proof": "Merge queue proof",
+      "law-pins": "Browser law pins",
+      "change-scope": "Change scope",
+      "layout-pins-1": "Browser layout pins (1/3)",
+      "layout-pins-2": "Browser layout pins (2/3)",
+      "layout-pins-3": "Browser layout pins (3/3)",
+      check: "Browser tests check",
+      "full-suite": "Full browser suite (1/8)",
+      "full-suite-gl": "Full browser suite (WebGL and keyless)",
+      "nightly-failure-issue": "Report a nightly full-suite failure",
+    };
+    expect(workflow("e2e.yml").on.pull_request).toEqual({ types: ["opened", "synchronize", "reopened", "labeled"] });
+    const context = { action: "labeled", label: "needs-triage", labels: ["layout-pins", "needs-triage"], results: ["failure"] };
+    for (const [id, job] of Object.entries(jobs)) {
+      expect(browserJobCondition(job.if, context), id).toBe(false);
+      const normal = defined(names[id], id);
+      expect(browserJobName(job.name), id).toBe(normal);
+      expect(browserJobName(job.name, context), id).toBe(`Not run for label - ${normal}`);
+      expect(browserJobName(job.name, { ...context, label: "layout-pins" }), id).toBe(normal);
+      for (const event of ["push", "merge_group", "workflow_dispatch"] as const) {
+        expect(browserJobName(job.name, { event }), id).toBe(normal);
+      }
+    }
+  });
+
+  it("runs the layout pins in the merge queue, and on a pull request only with its label", () => {
     const { jobs } = workflow("e2e.yml");
     for (const id of ["layout-pins-1", "layout-pins-2", "layout-pins-3"]) {
       const condition = defined(jobs[id], id).if;
-      expect(browserJobCondition(condition, { event: "merge_group" }), id).toBe(false);
-      expect(browserJobCondition(condition, { event: "pull_request" }), id).toBe(true);
-      expect(browserJobCondition(condition, { event: "push" }), id).toBe(true);
+      expect(browserJobCondition(condition, { event: "merge_group" }), id).toBe(true);
+      expect(browserJobCondition(condition, { event: "pull_request" }), id).toBe(false);
+      expect(browserJobCondition(condition, { event: "pull_request", labels: ["layout-pins"] }), id).toBe(true);
+      expect(browserJobCondition(condition, { event: "push" }), id).toBe(false);
+      expect(browserJobCondition(condition, { action: "labeled", label: "layout-pins", labels: ["layout-pins"] }), id).toBe(true);
     }
+  });
+});
+
+describe("a main push after the merge queue", () => {
+  type Event = "pull_request" | "merge_group" | "push";
+  type Proof = { result: "success" | "failure"; passed?: string };
+
+  // A proved main push keeps Review scope, which the queue does not run.
+  // The queue runs Production build, but main must save its cache
+  // for pull requests, which cannot restore caches from merge queue refs.
+  const MAIN_ONLY: Record<string, string[]> = {
+    "ci.yml": ["production-build", "review-scope"],
+    "e2e.yml": ["change-scope"],
+    "rls-session.yml": [],
+    "security-ci.yml": [],
+  };
+  const FILES = Object.keys(MAIN_ONLY);
+  const scratch = mkdtempSync(join(tmpdir(), "pubmax-queue-proof-"));
+  afterAll(() => rmSync(scratch, { recursive: true, force: true }));
+
+  // GitHub starts a job only when its `if` holds. An `if` with no status
+  // function gets an implicit success(): every ancestor job succeeded.
+  function jobsThatRun(file: string, event: Event, proof: Proof, outcomes: Record<string, string> = {}): string[] {
+    const { jobs } = workflow(file);
+    const results: Record<string, { result: string; outputs: Record<string, string> }> = {};
+    const pending = Object.keys(jobs);
+    while (pending.length > 0) {
+      const index = pending.findIndex((id) => needsOf(defined(jobs[id])).every((need) => need in results));
+      expect(index, `${file}: a job waits for a job that never reports`).toBeGreaterThanOrEqual(0);
+      const id = defined(pending.splice(index, 1)[0]);
+      const job = defined(jobs[id]);
+      const needs = Object.fromEntries(needsOf(job).map((need) => [need, defined(results[need])]));
+      const ancestors = new Set(needsOf(job));
+      for (const need of ancestors) {
+        for (const upstream of needsOf(defined(jobs[need]))) ancestors.add(upstream);
+      }
+      const allSucceeded = () => [...ancestors].every((need) => defined(results[need]).result === "success");
+      const expression = String(job.if ?? "true").trim().replace(/^\$\{\{([\s\S]*)\}\}$/, "$1");
+      const translated = expression
+        .replaceAll("needs.*.result", "Object.values(needs).map((need) => need.result)")
+        .replaceAll("github.event.pull_request.labels.*.name", "pullRequestLabels")
+        .replace(/needs\.([\w-]+)/g, 'needs["$1"]');
+      const holds = runInNewContext(`(${translated})`, {
+        github: {
+          event_name: event,
+          repository: "Singularityszn/pubmax",
+          event: { pull_request: { head: { repo: { full_name: "Singularityszn/pubmax" } } } },
+        },
+        needs,
+        pullRequestLabels: [],
+        always: () => true,
+        cancelled: () => false,
+        success: allSucceeded,
+        failure: () => false,
+        contains: (list: string[], value: string) => list.includes(value),
+      }, { timeout: 1000 });
+      const runs = Boolean(holds) && (/\b(always|cancelled|success|failure)\(/.test(expression) || allSucceeded());
+      if (!runs) results[id] = { result: "skipped", outputs: {} };
+      else if (id === "queue-proof") results[id] = { result: proof.result, outputs: proof.passed ? { passed: proof.passed } : {} };
+      else results[id] = { result: outcomes[id] ?? "success", outputs: id === "change-scope" ? { scope: "code", layout: "ui" } : {} };
+    }
+    return Object.keys(results).filter((id) => results[id]?.result !== "skipped").sort();
+  }
+
+  function provedJobs(file: string): string[] {
+    const { jobs } = workflow(file);
+    return Object.keys(jobs).filter((id) => needsOf(defined(jobs[id])).includes("queue-proof"));
+  }
+
+  it.each(FILES)("%s skips the queue's work on a proved commit and keeps the main-only jobs", (file) => {
+    expect(jobsThatRun(file, "push", { result: "success", passed: "true" })).toEqual(
+      ["check", "queue-proof", ...defined(MAIN_ONLY[file])].sort(),
+    );
+  });
+
+  it.each(FILES.flatMap((file) => [
+    { file, event: "push" as const, proof: { result: "success" as const, passed: "false" } },
+    { file, event: "push" as const, proof: { result: "failure" as const } },
+    { file, event: "pull_request" as const, proof: { result: "success" as const, passed: "true" } },
+    { file, event: "merge_group" as const, proof: { result: "success" as const, passed: "true" } },
+  ]))("$file runs every gated job on $event when the proof is $proof", ({ file, event, proof }) => {
+    const running = jobsThatRun(file, event, proof);
+    expect(provedJobs(file).length, file).toBeGreaterThan(0);
+    for (const id of provedJobs(file)) expect(running, id).toContain(id);
+    expect(running.includes("queue-proof"), "the proof runs only on a push").toBe(event === "push");
+    if (file === "ci.yml") expect(running).toContain("coverage");
+  });
+
+  it.each(["pull_request", "merge_group"] as const)("%s runs Coverage despite its skipped proof ancestor", (event) => {
+    const running = jobsThatRun("ci.yml", event, { result: "success" });
+    expect(running).not.toContain("queue-proof");
+    expect(running).toContain("unit-tests");
+    expect(running).toContain("coverage");
+  });
+
+  it.each(["failure", "cancelled", "skipped"])("skips Coverage when unit shards report %s", (result) => {
+    expect(jobsThatRun("ci.yml", "pull_request", { result: "success" }, { "unit-tests": result })).not.toContain("coverage");
+  });
+
+  it.each(FILES)("%s exposes read-only queue proof on pushes", (file) => {
+    const proof = defined(workflow(file).jobs["queue-proof"]);
+    expect(proof.if).toBe("github.event_name == 'push'");
+    expect(proof).toHaveProperty("permissions", { actions: "read" });
+    expect(proof.outputs).toEqual({ passed: "${{ steps.proof.outputs.passed }}" });
+  });
+
+  function prove(file: string, runs: Array<{ path: string }> | "error") {
+    const proofStep = defined(defined(workflow(file).jobs["queue-proof"]).steps?.find((step) => step.id === "proof"));
+    const dir = mkdtempSync(join(scratch, "proof-"));
+    const calls = join(dir, "calls");
+    const output = join(dir, "github-output");
+    writeFileSync(output, "");
+    writeFileSync(join(dir, "runs.json"), JSON.stringify({ workflow_runs: runs === "error" ? [] : runs }));
+    writeFileSync(
+      join(dir, "gh"),
+      `#!/bin/sh\nprintf '%s\\n' "$*" >> "${calls}"\n[ "${runs === "error" ? 1 : 0}" = 0 ] || exit 1\ncat "${join(dir, "runs.json")}"\n`,
+    );
+    chmodSync(join(dir, "gh"), 0o755);
+    const result = spawnSync("bash", ["-e", "-c", defined(proofStep.run)], {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        PATH: `${dir}:${process.env.PATH ?? ""}`,
+        REPO: "Singularityszn/pubmax",
+        WORKFLOW_REF: `Singularityszn/pubmax/.github/workflows/${file}@refs/heads/main`,
+        SHA: "abc123",
+        GITHUB_OUTPUT: output,
+      },
+    });
+    return { result, output: readFileSync(output, "utf8").trim(), calls: readFileSync(calls, "utf8").trim() };
+  }
+
+  describe.each(FILES)("%s queue proof", (file) => {
+    const otherPath = `.github/workflows/${file === "ci.yml" ? "e2e.yml" : "ci.yml"}`;
+    it.each<{ runs: Array<{ path: string }> | "error"; passed: string }>([
+      { runs: [{ path: otherPath }, { path: `.github/workflows/${file}` }], passed: "true" },
+      { runs: [{ path: otherPath }], passed: "false" },
+      { runs: [], passed: "false" },
+      { runs: "error", passed: "false" },
+    ])("proves a commit only by a green queue run of the same workflow: $runs", ({ runs, passed }) => {
+      const { result, output, calls } = prove(file, runs);
+      expect(result.status, result.stderr).toBe(0);
+      expect(output).toBe(`passed=${passed}`);
+      expect(calls).toBe("api repos/Singularityszn/pubmax/actions/runs?event=merge_group&status=success&head_sha=abc123&per_page=100");
+      if (runs === "error") expect(result.stdout).toContain("::warning::");
+    });
   });
 });
 
