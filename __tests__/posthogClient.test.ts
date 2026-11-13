@@ -580,6 +580,28 @@ describe("PostHog browser privacy boundary", () => {
       recordBody: false,
     });
     expect(posthogBrowserConfig).toMatchObject({ enable_recording_console_log: false });
-    expect(posthogBrowserConfig.before_send).toBe(sanitizePosthogEvent);
+    const clean = posthogBrowserConfig.before_send({
+      uuid: UUID,
+      event: "$web_vitals",
+      properties: {
+        distinct_id: `anon_${UUID}`,
+        $pathname: "/plan/private-plan",
+        $current_url: "https://pubmaxxing.com/plan/private-plan?invite=secret",
+        title: "Private plan name",
+      },
+    });
+    expect(clean?.properties).toMatchObject({
+      $pathname: "/plan/[id]",
+      $current_url: "https://pubmaxxing.com/plan/[id]",
+    });
+    expect(clean?.properties).not.toHaveProperty("title");
+    expect(posthogBrowserConfig.before_send({
+      uuid: UUID,
+      event: "$snapshot",
+      properties: {
+        distinct_id: `anon_${UUID}`, $session_id: UUID, $window_id: UUID,
+        $snapshot_data: [{ type: 3, timestamp: 1, data: { source: 2 } }],
+      },
+    })).toBeNull();
   });
 });

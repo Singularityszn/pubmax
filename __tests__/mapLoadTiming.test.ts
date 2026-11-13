@@ -599,7 +599,7 @@ describe("rendered price membership for map load timing", () => {
     const map = mapWith([
       feature("pubs-price-pill", { id: "priced", priceLabel: "£5.00" }),
       feature("pubs-price-pill-selected", { id: "priced", priceLabel: "£5.00" }),
-      feature("pubs-point-selected", { id: "selected", priceLabel: "£4.00" }),
+      feature("pubs-price-pill-selected", { id: "selected", priceLabel: "£4.00" }),
       feature("pubs-point", { id: "unpriced" }),
       feature("cluster-count", { cluster_id: 1, minPrice: 4.5 }),
       feature("cluster-count", { cluster_id: 2, minPrice: 9999 }),
@@ -608,6 +608,23 @@ describe("rendered price membership for map load timing", () => {
     expect(paintedPinCounts(map as never)).toEqual({ venueCount: 5, pricedVenueCount: 3 });
     expect(paintedPinCounts(mapWith([]) as never)).toEqual({ venueCount: 0, pricedVenueCount: 0 });
   });
+
+  it.each(["pubs-point", "pubs-point-selected"])(
+    "does not use %s glyph membership as evidence of optional price text",
+    (layer) => {
+      const map = mapWith([feature(layer, { id: "aging", priceLabel: "£5.00" })]);
+      expect(paintedPinCounts(map as never)).toEqual({ venueCount: 1, pricedVenueCount: 0 });
+    },
+  );
+
+  it.each(["pubs-price-pill", "pubs-price-pill-selected"])(
+    "does not count a %s price when its text is transparent",
+    (layer) => {
+      const map = mapWith([feature(layer, { id: "priced", priceLabel: "£5.00" })]);
+      map.getPaintProperty = (_id, property) => property === "text-opacity" ? 0 : 1;
+      expect(paintedPinCounts(map as never)).toEqual({ venueCount: 1, pricedVenueCount: 0 });
+    },
+  );
 
   it.each(["hidden", "transparent"])("does not count %s pin layers", (state) => {
     const map = mapWith([feature("pubs-price-pill", { id: "priced", priceLabel: "£5.00" })]);

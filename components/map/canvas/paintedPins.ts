@@ -82,7 +82,9 @@ export function paintedPinCounts(
       const key = `${cluster ? "cluster" : "pin"}:${id}`;
       const priced = cluster
         ? typeof props?.minPrice === "number" && props.minPrice > 0 && props.minPrice < CLUSTER_PRICE_NONE
-        : typeof props?.priceLabel === "string" && props.priceLabel.length > 0;
+        : feature.layer.id.includes("price-pill")
+          && map.getPaintProperty(feature.layer.id, "text-opacity") !== 0
+          && typeof props?.priceLabel === "string" && props.priceLabel.length > 0;
       marks.set(key, marks.get(key) === true || priced);
     }
   }

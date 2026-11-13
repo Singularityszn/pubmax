@@ -184,6 +184,7 @@ describe("explicit PostHog pageviews", () => {
       expect(posthogState.recording).toBe(true);
       syncPosthogConsent(false);
       expect(posthogState.recording).toBe(false);
+      expect(beforeSend(snapshot)).toBeNull();
     },
   );
 
