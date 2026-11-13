@@ -3,6 +3,7 @@
 // lost symbol collision, or a pub folded into a cluster, takes its mark with it.
 
 import type * as maplibregl from "maplibre-gl";
+import { CLUSTER_PRICE_NONE } from "./filters";
 
 /** The pub pin layers, as the click router and the painted-pin probe name them. */
 export const PUB_PIN_LAYERS = [
@@ -63,4 +64,38 @@ export function samePaintedPins(a: ReadonlyMap<string, PaintedPin>, b: ReadonlyM
     if (pin.coordinates.some((coordinate, axis) => coordinate !== next.coordinates[axis])) return false;
   }
   return true;
+}
+
+export function paintedPinCounts(
+  map: Pick<maplibregl.Map, "getLayer" | "getLayoutProperty" | "getPaintProperty" | "queryRenderedFeatures" | "getContainer">,
+): { venueCount: number; pricedVenueCount: number } {
+  const layers = [...PUB_PIN_LAYERS, "cluster-count"].filter((id) =>
+    Boolean(map.getLayer(id)) && map.getLayoutProperty(id, "visibility") !== "none"
+    && map.getPaintProperty(id, id === "cluster-count" ? "text-opacity" : "icon-opacity") !== 0);
+  const marks = new Map<string, boolean>();
+  if (layers.length > 0) {
+    for (const feature of map.queryRenderedFeatures({ layers })) {
+      const props = feature.properties;
+      const cluster = feature.layer.id === "cluster-count";
+      const id = cluster ? props?.cluster_id : props?.id;
+      if (typeof id !== "string" && typeof id !== "number") continue;
+      const key = `${cluster ? "cluster" : "pin"}:${id}`;
+      const priced = cluster
+        ? typeof props?.minPrice === "number" && props.minPrice > 0 && props.minPrice < CLUSTER_PRICE_NONE
+        : typeof props?.priceLabel === "string" && props.priceLabel.length > 0;
+      marks.set(key, marks.get(key) === true || priced);
+    }
+  }
+  const container = map.getContainer();
+  const viewport = container.getBoundingClientRect();
+  for (const marker of container.querySelectorAll<HTMLElement>("[data-map-cluster-id]")) {
+    const rect = marker.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0 || rect.right <= viewport.left || rect.left >= viewport.right
+      || rect.bottom <= viewport.top || rect.top >= viewport.bottom) continue;
+    const style = getComputedStyle(marker);
+    if (style.display === "none" || style.visibility === "hidden" || style.opacity === "0") continue;
+    const key = `cluster:${marker.getAttribute("data-map-cluster-id")}`;
+    marks.set(key, marker.getAttribute("data-map-priced-cluster") === "1");
+  }
+  return { venueCount: marks.size, pricedVenueCount: [...marks.values()].filter(Boolean).length };
 }

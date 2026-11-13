@@ -496,6 +496,23 @@ describe("PostHog browser privacy boundary", () => {
     expect(clean?.properties).not.toHaveProperty("$set");
   });
 
+  it.each([
+    { type: 2, data: "compressed snapshot" },
+    { type: 3, data: { source: 0, adds: "compressed adds", removes: "compressed removes", texts: "compressed texts", attributes: "compressed attributes" } },
+    { type: 3, data: { source: 8, adds: "compressed rules", removes: "compressed rules" } },
+  ])("preserves the PostHog 2024-10 compression contract for $type frames", (frame) => {
+    const compressed = { ...frame, timestamp: 1, cv: "2024-10" };
+    const clean = sanitizePosthogEvent({
+      uuid: UUID,
+      event: "$snapshot",
+      properties: {
+        distinct_id: `anon_${UUID}`, $session_id: UUID, $window_id: UUID,
+        $snapshot_data: [compressed],
+      },
+    });
+    expect(clean?.properties.$snapshot_data).toEqual([compressed]);
+  });
+
   it("masks replay attributes that can carry text or links, and replay URLs to the coarse surface", () => {
     const replay = posthogBrowserConfig.session_recording;
     const mask = replay.maskAttributeFn;

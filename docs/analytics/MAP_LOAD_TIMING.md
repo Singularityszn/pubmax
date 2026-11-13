@@ -20,9 +20,9 @@ Each visit ends in exactly one outcome.
 
 | `outcome` | When |
 | --- | --- |
-| `painted` | The pin layers first became visible (`pubmax:pins-visible`). |
-| `timeout` | The pins had not painted 30 s (`MAP_LOAD_TIMEOUT_MS`) after the map's first render. |
-| `abandoned` | The page was hidden for good (`pagehide`, sent by beacon) or the map unmounted before the pins painted or timed out. An exit before the SDK loaded is sent from the next consented page (`pubmaxx:map-load-timing-outbox:v1`, one row, a day at most, cleared when consent is withdrawn). |
+| `painted` | A rendered priced pub mark appeared after the pin reveal. This includes priced cluster discs. |
+| `timeout` | No priced pub mark rendered within 30 s (`MAP_LOAD_TIMEOUT_MS`) after the map's first render. |
+| `abandoned` | The page was hidden for good (`pagehide`, sent by beacon) or the map unmounted before a priced pub mark rendered or timing expired. An exit before the SDK loaded is sent from the next consented page (`pubmaxx:map-load-timing-outbox:v1`, one row, a day at most, cleared when consent is withdrawn). |
 
 ## Properties
 
@@ -44,7 +44,8 @@ to integers. It drops negative, oversized, non-finite, and non-number values.
 | `pubs_source_loaded_ms` | `pubmax:pubs-source-loaded`: the `pubs` source reported loaded after venue data became ready. |
 | `map_constructed_ms`, `scene_built_ms`, `first_pins_ms`, `pins_visible_ms` | The milestones. `pins_visible_ms` is present only on `painted`. |
 | `mount_ms` | When the map first rendered. It is about 0 after a cold landing and larger after an in-app navigation. |
-| `elapsed_ms` | When the outcome was recorded. |
+| `elapsed_ms` | When the outcome was recorded. On `painted`, this is the first rendered priced pub mark. |
+| `first_priced_pins_ms` | The first rendered priced pub mark after reveal. Present only on `painted`. |
 | `landed_on_map` | The document's own navigation was to this page. Filter on it for cold time-to-pins. |
 | `nav_type` | `navigate`, `reload`, `back_forward`, `prerender` or `unknown`. |
 | `sw_controlled` | A service worker controlled the page when the map rendered. |
@@ -55,8 +56,8 @@ to integers. It drops negative, oversized, non-finite, and non-number values.
 | `viewport_width`, `viewport_height` | Integer CSS pixels. |
 | `effective_type`, `save_data` | Network Information API values, `unknown` where it is missing. |
 | `device_memory`, `hardware_concurrency` | Present only where the browser exposes them. |
-| `venue_count` | The venues the map held when the outcome was recorded. |
-| `priced_venue_count` | Of those, the venues with a price (a listed price or a Pint Drop). `0` means the pins painted with no price, as in a city with no prices. |
+| `venue_count` | Rendered pub marks when the outcome was recorded. Each cluster disc counts as one mark. |
+| `priced_venue_count` | Rendered pub marks with a price. Filters, symbol placement, selected pins, and GL or DOM clusters determine membership. A map with no prices times out or is abandoned. |
 | `surface` | The coarse pageview surface (for example `/map`), or `other`. |
 
 ## Use the stages to locate delays
@@ -101,12 +102,13 @@ FROM (
     SELECT
         properties,
         if(properties.outcome = 'painted',
-           toFloat(properties.pins_visible_ms),
+           toFloat(properties.first_priced_pins_ms),
            toFloat(properties.elapsed_ms)) AS ttp_ms
     FROM events
     WHERE event = 'map_load_timing'
       AND timestamp >= now() - INTERVAL 7 DAY
       AND properties.environment = 'production'
+      AND (properties.outcome != 'painted' OR properties.first_priced_pins_ms IS NOT NULL)
       AND toString(properties.landed_on_map) = 'true'
       AND toString(properties.hidden_before_pins) = 'false'
 )

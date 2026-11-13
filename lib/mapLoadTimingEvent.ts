@@ -73,8 +73,9 @@ export type MapLoadTimingProps = {
   viewport_height: number;
   effective_type: MapLoadEffectiveType;
   venue_count: number;
-  /** Venues held with a price; never more than `venue_count`. */
+  /** Rendered pub marks with a price; never more than `venue_count`. */
   priced_venue_count?: number;
+  first_priced_pins_ms?: number;
   save_data?: boolean;
   device_memory?: number;
   hardware_concurrency?: number;
@@ -181,6 +182,8 @@ export function sanitizeMapLoadTimingProps(raw: unknown): MapLoadTimingProps | n
 
   const pricedVenueCount = boundedInt(input.priced_venue_count, venueCount);
   if (pricedVenueCount !== null) props.priced_venue_count = pricedVenueCount;
+  const firstPricedPins = boundedInt(input.first_priced_pins_ms, MAX_TIMING_MS);
+  if (outcome === "painted" && firstPricedPins !== null) props.first_priced_pins_ms = firstPricedPins;
   const saveData = bool(input.save_data);
   if (saveData !== null) props.save_data = saveData;
   if (typeof input.device_memory === "number" && DEVICE_MEMORY_BUCKETS.has(input.device_memory)) {

@@ -1,38 +1,38 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { Map } from "maplibre-gl";
 import { startMapLoadTiming } from "@/lib/mapLoadTiming";
-import type { Venue } from "@/lib/venues";
+import { paintedPinCounts } from "@/components/map/canvas/paintedPins";
 
-type TimedVenue = Pick<Venue, "cheapestPrice" | "latestContributorPrice">;
-
-function pricedCount(venues: readonly TimedVenue[]): number {
-  let count = 0;
-  for (const venue of venues) {
-    if (venue.cheapestPrice !== null || venue.latestContributorPrice !== null) count += 1;
-  }
-  return count;
-}
-
-/**
- * Time this map visit for the field: one `map_load_timing` event when the
- * pins first paint, time out or the visit ends first. The clock starts at the
- * map's first render so marks set by child effects before this one still count.
- * The venue counts are read only when the visit ends.
- */
-export function useMapLoadTiming(venues: readonly TimedVenue[]): void {
+export function useMapLoadTiming(map: Map | null): void {
   const [mountMs] = useState(() =>
     typeof performance === "undefined" ? 0 : performance.now());
-  const venuesRef = useRef(venues);
-  useEffect(() => {
-    venuesRef.current = venues;
-  }, [venues]);
+  const counts = useRef({ venueCount: 0, pricedVenueCount: 0 });
+  const onRender = useRef<(() => void) | null>(null);
   useEffect(
     () => startMapLoadTiming({
       mountMs,
-      venueCount: () => venuesRef.current.length,
-      pricedVenueCount: () => pricedCount(venuesRef.current),
+      venueCount: () => counts.current.venueCount,
+      pricedVenueCount: () => counts.current.pricedVenueCount,
+      subscribeToRender: (listener) => {
+        onRender.current = listener;
+        return () => { onRender.current = null; };
+      },
     }),
     [mountMs],
   );
+  useEffect(() => {
+    counts.current = { venueCount: 0, pricedVenueCount: 0 };
+    if (!map) return;
+    const rendered = () => {
+      if (onRender.current) {
+        counts.current = paintedPinCounts(map);
+        onRender.current();
+      }
+      if (!onRender.current) map.off("render", rendered);
+    };
+    map.on("render", rendered);
+    return () => { map.off("render", rendered); };
+  }, [map]);
 }

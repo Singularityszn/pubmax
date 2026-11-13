@@ -453,14 +453,19 @@ describe("createDonutClusterSync (M5 donut — listener lifecycle)", () => {
 
     defined(idle)();
     expect(attributes.get("aria-label")).toBe("from £4.20 · 94 pubs, tap to zoom in");
+    expect(attributes.get("data-map-cluster-id")).toBe("21");
+    expect(attributes.get("data-map-priced-cluster")).toBe("1");
 
     // A lens takes the price off every disc, and supercluster keeps the id.
     defined(idle)();
     expect(markerHarness.instances).toHaveLength(1);
     expect(attributes.get("aria-label")).toBe("94 pubs, tap to zoom in");
+    expect(attributes.get("data-map-priced-cluster")).toBe("0");
 
     defined(idle)();
     expect(attributes.get("aria-label")).toBe("from £4.20 · 94 pubs, tap to zoom in");
+    expect(attributes.get("data-map-cluster-id")).toBe("21");
+    expect(attributes.get("data-map-priced-cluster")).toBe("1");
 
     sync.destroy();
     vi.unstubAllGlobals();

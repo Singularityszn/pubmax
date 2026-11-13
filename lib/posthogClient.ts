@@ -162,16 +162,16 @@ let skipPreviousEngagement = false;
 let mapReplayRequested = false;
 
 /** Record a sampled session while it is on the map, and stop everywhere else. */
-function syncMapReplay(surface: string | null): void {
-  if (!client || !captureEnabled) return;
+function syncMapReplay(): void {
+  const surface = analyticsPageviewSurfaceFromPath(lastObservedPageviewPathname ?? "");
+  if (!client) return;
   try {
-    if (isMapReplaySurface(surface) && mapReplaySampled(client.get_session_id())) {
+    if (captureEnabled && isMapReplaySurface(surface) && mapReplaySampled(client.get_session_id())) {
       if (mapReplayRequested) return;
       mapReplayRequested = true;
       client.startSessionRecording(true);
-    } else if (mapReplayRequested) {
-      mapReplayRequested = false;
-      client.stopSessionRecording();
+    } else {
+      stopMapReplay();
     }
   } catch { /* replay is best effort; analytics keeps going */ }
 }
@@ -499,7 +499,10 @@ export const posthogBrowserConfig = {
     ? { opt_out_useragent_filter: true }
     : {}),
   respect_dnt: true,
-  before_send: sanitizePosthogEvent,
+  before_send: (event: CaptureResult) => {
+    if (event.event === "$snapshot" && !mapReplayRequested) return null;
+    return sanitizePosthogEvent(event);
+  },
 } satisfies Partial<PostHogConfig>;
 
 function loadPosthogClient(): Promise<PostHogClient | null> {
@@ -522,13 +525,13 @@ export function syncPosthogConsent(consentAllowed: boolean): void {
   const revision = ++consentRevision;
   consentAllowedNow = consentAllowed;
   captureEnabled = false;
+  stopMapReplay();
   skipPreviousEngagement = true;
   if (!consentAllowed) {
     pendingPageviews.length = 0;
     pendingMapLoadTiming = null;
     clearMapLoadTimingOutbox();
     lastObservedPageviewPathname = null;
-    stopMapReplay();
     if (initialized) client?.opt_out_capturing();
     return;
   }
@@ -572,8 +575,7 @@ export function syncPosthogConsent(consentAllowed: boolean): void {
         ...((pageview.skipPreviousEngagement || index > 0) ? { $pubmaxx_skip_previous_engagement: true } : {}),
       });
     }
-    const lastPageview = pageviews.at(-1);
-    if (lastPageview) syncMapReplay(lastPageview.pathname);
+    syncMapReplay();
     const pending = pendingMapLoadTiming;
     pendingMapLoadTiming = null;
     const stored = takeMapLoadTimingOutbox(Date.now());
@@ -635,11 +637,11 @@ export function capturePosthogPageview(pathname: string, anonymousId: string | n
 
   if (pathname === lastObservedPageviewPathname) return;
   lastObservedPageviewPathname = pathname;
+  syncMapReplay();
 
   const analyticsSurface = analyticsPageviewSurfaceFromPath(pathname);
   if (!analyticsSurface) {
     skipPreviousEngagement = true;
-    stopMapReplay();
     return;
   }
   const skipPrevious = skipPreviousEngagement;
@@ -662,7 +664,6 @@ export function capturePosthogPageview(pathname: string, anonymousId: string | n
     $pubmaxx_anonymous_id: anonymousId,
     ...(skipPrevious ? { $pubmaxx_skip_previous_engagement: true } : {}),
   });
-  syncMapReplay(analyticsSurface);
 }
 
 export function initializePosthog(consentAllowed: boolean): void {

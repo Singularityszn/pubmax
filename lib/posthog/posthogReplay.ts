@@ -98,14 +98,14 @@ export function sanitizeMapReplaySnapshot(event: CaptureResult): CaptureResult |
   if (typeof windowId !== "string" || !POSTHOG_UUID.test(windowId)) return null;
   if (!Array.isArray(properties.$snapshot_data)) return null;
 
-  const frames: Array<{ type: number; timestamp: number; data: unknown }> = [];
+  const frames: Array<{ type: number; timestamp: number; data: unknown; cv?: "2024-10" }> = [];
   for (const raw of properties.$snapshot_data as unknown[]) {
     if (!raw || typeof raw !== "object") continue;
-    const { type, timestamp, data } = raw as { type?: unknown; timestamp?: unknown; data?: unknown };
+    const { type, timestamp, data, cv } = raw as { type?: unknown; timestamp?: unknown; data?: unknown; cv?: unknown };
     if (typeof type !== "number" || !REPLAY_FRAME_TYPES.has(type)) continue;
     if (typeof timestamp !== "number" || !Number.isFinite(timestamp)) continue;
     if (type !== RRWEB_META) {
-      frames.push({ type, timestamp, data });
+      frames.push({ type, timestamp, data, ...(cv === "2024-10" ? { cv } : {}) });
       continue;
     }
     const meta = data && typeof data === "object" ? data as Record<string, unknown> : {};

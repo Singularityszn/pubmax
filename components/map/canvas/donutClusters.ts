@@ -253,6 +253,7 @@ export function createDonutClusterSync(
           existing.counts = counts;
           existing.look = look;
           existing.el.setAttribute("aria-label", label);
+          existing.el.setAttribute("data-map-priced-cluster", figure === null ? "0" : "1");
           existing.el.innerHTML = markup(counts, figure, figureColor, countCaption);
         }
         continue;
@@ -264,6 +265,8 @@ export function createDonutClusterSync(
       // A button the keyboard can reach and press, like every other control.
       el.setAttribute("tabindex", "0");
       el.setAttribute("aria-label", label);
+      el.setAttribute("data-map-cluster-id", String(clusterId));
+      el.setAttribute("data-map-priced-cluster", figure === null ? "0" : "1");
       el.innerHTML = markup(counts, figure, figureColor, countCaption);
       const marker = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]);
       // A re-used marker is moved with setLngLat above, and supercluster can

@@ -3000,7 +3000,7 @@ export default function PubMap({
   );
   const venueById = useMemo(() => new Map(venues.map((v) => [v.id, v])), [venues]);
   // Field time-to-pins for this visit (map_load_timing, consent-gated).
-  useMapLoadTiming(venues);
+  useMapLoadTiming(liveMap);
   // A shared planner link can name stops outside the opening viewport. The slim
   // shard loader quite correctly reads only the map the reader is looking at,
   // but the planner still owes the URL's ordered stops immediately. Warm those

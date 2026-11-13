@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CaptureResult } from "posthog-js";
+import { paintedPinCounts } from "@/components/map/canvas/paintedPins";
 
 import {
   MAP_LOAD_TIMEOUT_MS,
@@ -80,6 +81,13 @@ afterEach(() => {
 describe("map_load_timing event shape", () => {
   it("round-trips a painted visit unchanged", () => {
     expect(sanitizeMapLoadTimingProps(PAINTED)).toEqual(PAINTED);
+  });
+
+  it("keeps the priced paint milestone only on painted visits", () => {
+    expect(sanitizeMapLoadTimingProps({ ...PAINTED, first_priced_pins_ms: 2_350.4 })?.first_priced_pins_ms).toBe(2_350);
+    expect(sanitizeMapLoadTimingProps({ ...PAINTED, first_priced_pins_ms: Infinity })).not.toHaveProperty("first_priced_pins_ms");
+    expect(sanitizeMapLoadTimingProps({ ...PAINTED, outcome: "timeout", first_priced_pins_ms: 2_350 }))
+      .not.toHaveProperty("first_priced_pins_ms");
   });
 
   it("drops anything outside the closed shape, so no free text or URL can leave", () => {
@@ -375,6 +383,7 @@ describe("startMapLoadTiming", () => {
       mountMs: performance.now(),
       venueCount: () => 812,
       pricedVenueCount: () => 640,
+      subscribeToRender: () => () => {},
       capture,
       ...overrides,
     });
@@ -487,6 +496,39 @@ describe("startMapLoadTiming", () => {
     expect(sanitizeMapLoadTimingProps(props)).toEqual(props);
   });
 
+  it("waits beyond an empty reveal for rendered priced membership", async () => {
+    grantConsent();
+    let priced = 0;
+    let render = () => {};
+    const detach = vi.fn();
+    const { capture, stop, markPubmaxTiming } = await start({
+      pricedVenueCount: () => priced,
+      subscribeToRender: (listener) => { render = listener; return detach; },
+    });
+    markPubmaxTiming("pubmax:pins-visible");
+    render();
+    expect(capture).not.toHaveBeenCalled();
+    priced = 1;
+    render();
+    expect(capture).toHaveBeenCalledTimes(1);
+    expect(capture.mock.calls[0]?.[0]).toMatchObject({ outcome: "painted", priced_venue_count: 1 });
+    expect(capture.mock.calls[0]?.[0].first_priced_pins_ms)
+      .toBeGreaterThanOrEqual(capture.mock.calls[0]?.[0].pins_visible_ms);
+    expect(detach).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  it("records a timeout when revealed pins have no rendered prices", async () => {
+    grantConsent();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { capture, stop, markPubmaxTiming } = await start({ pricedVenueCount: () => 0 });
+    markPubmaxTiming("pubmax:pins-visible");
+    vi.advanceTimersByTime(MAP_LOAD_TIMEOUT_MS);
+    expect(capture.mock.calls[0]?.[0]).toMatchObject({ outcome: "timeout", priced_venue_count: 0 });
+    expect(capture.mock.calls[0]?.[0]).not.toHaveProperty("first_priced_pins_ms");
+    stop();
+  });
+
   it("records the tail as a timeout when pins never paint within 30 s", async () => {
     grantConsent();
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -536,5 +578,58 @@ describe("startMapLoadTiming", () => {
     const dnt = await start();
     dnt.markPubmaxTiming("pubmax:pins-visible");
     expect(dnt.capture).not.toHaveBeenCalled();
+  });
+});
+
+describe("rendered price membership for map load timing", () => {
+  const feature = (layer: string, properties: Record<string, unknown>) => ({ layer: { id: layer }, properties });
+  function mapWith(features: ReturnType<typeof feature>[]) {
+    const container = document.createElement("div");
+    vi.spyOn(container, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 390, 844));
+    return {
+      getContainer: () => container,
+      getLayer: () => ({}),
+      getLayoutProperty: (_id: string, _property: string) => "visible",
+      getPaintProperty: (_id: string, _property: string) => 1,
+      queryRenderedFeatures: ({ layers }: { layers: string[] }) => features.filter((item) => layers.includes(item.layer.id)),
+    };
+  }
+
+  it("reads filtered rendered pins, deduplicates selected copies, and includes priced clusters", () => {
+    const map = mapWith([
+      feature("pubs-price-pill", { id: "priced", priceLabel: "£5.00" }),
+      feature("pubs-price-pill-selected", { id: "priced", priceLabel: "£5.00" }),
+      feature("pubs-point-selected", { id: "selected", priceLabel: "£4.00" }),
+      feature("pubs-point", { id: "unpriced" }),
+      feature("cluster-count", { cluster_id: 1, minPrice: 4.5 }),
+      feature("cluster-count", { cluster_id: 2, minPrice: 9999 }),
+      feature("uk-base-point", { id: "base" }),
+    ]);
+    expect(paintedPinCounts(map as never)).toEqual({ venueCount: 5, pricedVenueCount: 3 });
+    expect(paintedPinCounts(mapWith([]) as never)).toEqual({ venueCount: 0, pricedVenueCount: 0 });
+  });
+
+  it.each(["hidden", "transparent"])("does not count %s pin layers", (state) => {
+    const map = mapWith([feature("pubs-price-pill", { id: "priced", priceLabel: "£5.00" })]);
+    if (state === "hidden") map.getLayoutProperty = () => "none";
+    else map.getPaintProperty = () => 0;
+    expect(paintedPinCounts(map as never)).toEqual({ venueCount: 0, pricedVenueCount: 0 });
+  });
+
+  it("counts visible desktop cluster discs and follows price removal", () => {
+    const map = mapWith([]);
+    const marker = document.createElement("div");
+    marker.setAttribute("data-map-cluster-id", "7");
+    marker.setAttribute("data-map-priced-cluster", "1");
+    vi.spyOn(marker, "getBoundingClientRect").mockReturnValue(new DOMRect(100, 100, 40, 40));
+    map.getContainer().append(marker);
+    expect(paintedPinCounts(map as never)).toEqual({ venueCount: 1, pricedVenueCount: 1 });
+    marker.setAttribute("data-map-priced-cluster", "0");
+    expect(paintedPinCounts(map as never)).toEqual({ venueCount: 1, pricedVenueCount: 0 });
+    marker.style.opacity = "0";
+    expect(paintedPinCounts(map as never)).toEqual({ venueCount: 0, pricedVenueCount: 0 });
+    marker.style.opacity = "1";
+    vi.spyOn(marker, "getBoundingClientRect").mockReturnValue(new DOMRect(500, 100, 40, 40));
+    expect(paintedPinCounts(map as never)).toEqual({ venueCount: 0, pricedVenueCount: 0 });
   });
 });

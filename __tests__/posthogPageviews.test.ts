@@ -7,6 +7,8 @@ const posthogState = vi.hoisted(() => ({
   moduleLoads: 0,
   optedOut: true,
   resetCalls: [] as boolean[],
+  recording: false,
+  replayStarts: 0,
 }));
 
 vi.mock("posthog-js", () => {
@@ -16,6 +18,9 @@ vi.mock("posthog-js", () => {
       capture: (name: string, properties: Record<string, unknown>) => {
         if (!posthogState.optedOut) posthogState.captures.push([name, properties]);
       },
+      get_session_id: () => "019a0000-0000-7000-8000-000000000001",
+      startSessionRecording: () => { posthogState.recording = true; posthogState.replayStarts += 1; },
+      stopSessionRecording: () => { posthogState.recording = false; },
       get_distinct_id: () => "anon_0123456789abcdef",
       init: (_token: string, config: Record<string, unknown>) => {
         posthogState.initCount += 1;
@@ -40,6 +45,8 @@ afterEach(() => {
   posthogState.moduleLoads = 0;
   posthogState.optedOut = true;
   posthogState.resetCalls = [];
+  posthogState.recording = false;
+  posthogState.replayStarts = 0;
   delete process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
   delete (globalThis as { window?: unknown }).window;
   delete (globalThis as { navigator?: unknown }).navigator;
@@ -143,6 +150,42 @@ describe("explicit PostHog pageviews", () => {
       }],
     ]);
   });
+
+  it.each(["/login", "/privacy", "/messages/private-thread", "/unknown"])(
+    "does not start queued map replay after navigation to %s while loading",
+    async (destination) => {
+      process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = "phc_test";
+      const { capturePosthogPageview, syncPosthogConsent } = await import("@/lib/posthogClient");
+      const anonymousId = "anon_0123456789abcdef";
+      syncPosthogConsent(true);
+      capturePosthogPageview("/map", anonymousId);
+      capturePosthogPageview(destination, anonymousId);
+      await vi.waitFor(() => expect(posthogState.optedOut).toBe(false));
+      expect(posthogState.recording).toBe(false);
+      expect(posthogState.replayStarts).toBe(0);
+      capturePosthogPageview("/map/london", anonymousId);
+      expect(posthogState.recording).toBe(true);
+      const beforeSend = posthogState.initConfig?.before_send as (event: unknown) => unknown;
+      const snapshot = {
+        uuid: "018f47a2-8e71-7a7a-9f18-8b953d45b2da",
+        event: "$snapshot",
+        properties: {
+          distinct_id: anonymousId,
+          $session_id: "019a0000-0000-7000-8000-000000000001",
+          $window_id: "019a0000-0000-7000-8000-000000000002",
+          $snapshot_data: [{ type: 3, timestamp: 1, data: { source: 2 } }],
+        },
+      };
+      expect(beforeSend(snapshot)).not.toBeNull();
+      capturePosthogPageview(destination, anonymousId);
+      expect(posthogState.recording).toBe(false);
+      expect(beforeSend(snapshot)).toBeNull();
+      capturePosthogPageview("/map", anonymousId);
+      expect(posthogState.recording).toBe(true);
+      syncPosthogConsent(false);
+      expect(posthogState.recording).toBe(false);
+    },
+  );
 
   it("discards pre-consent pageviews and starts with the current path at acceptance", async () => {
     process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN = "phc_test";

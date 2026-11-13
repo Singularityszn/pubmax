@@ -2,8 +2,8 @@
 // from the same `pubmax:*` performance marks the local profiles use, so the
 // owner's p99 time-to-pins is measured on real visitors rather than one rig.
 //
-// The visit ends in exactly one outcome: `painted` when the pin layers first
-// become visible, `timeout` when they have not after MAP_LOAD_TIMEOUT_MS, or
+// The visit ends in exactly one outcome: `painted` when a priced pin first
+// becomes visible, `timeout` when they have not after MAP_LOAD_TIMEOUT_MS, or
 // `abandoned` when the page is hidden for good or the map unmounts first. The
 // last two are the tail a paint-only metric would never see.
 //
@@ -38,10 +38,11 @@ type NavigatorWithHints = Navigator & {
 export type MapLoadTimingOptions = {
   /** performance.now() when the map visit began (its first render). */
   mountMs: number;
-  /** The venues the map holds at the moment the visit ends. */
+  /** The pub marks rendered at the moment the visit ends. */
   venueCount: () => number;
-  /** The venues among them that carry a price, read at the same moment. */
-  pricedVenueCount?: () => number;
+  /** The rendered pub marks among them that carry a price. */
+  pricedVenueCount: () => number;
+  subscribeToRender: (listener: () => void) => () => void;
   timeoutMs?: number;
   collectionAllowed?: () => boolean;
   capture?: (props: MapLoadTimingProps, options: { beacon?: boolean }) => void;
@@ -120,6 +121,7 @@ export function startMapLoadTiming(options: MapLoadTimingOptions): () => void {
     mountMs,
     venueCount,
     pricedVenueCount,
+    subscribeToRender,
     timeoutMs = MAP_LOAD_TIMEOUT_MS,
     collectionAllowed = analyticsCollectionAllowed,
     capture = capturePosthogMapLoadTiming,
@@ -132,6 +134,7 @@ export function startMapLoadTiming(options: MapLoadTimingOptions): () => void {
   let hiddenBeforePins = document.visibilityState === "hidden";
   let done = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
+  let detachRender = () => {};
 
   const onVisibility = () => {
     if (document.visibilityState === "hidden") hiddenBeforePins = true;
@@ -139,6 +142,7 @@ export function startMapLoadTiming(options: MapLoadTimingOptions): () => void {
   const detach = () => {
     if (timer !== null) clearTimeout(timer);
     timer = null;
+    detachRender();
     window.removeEventListener(PINS_VISIBLE_EVENT, onPinsVisible);
     window.removeEventListener("pagehide", onPageHide);
     document.removeEventListener("visibilitychange", onVisibility);
@@ -169,16 +173,14 @@ export function startMapLoadTiming(options: MapLoadTimingOptions): () => void {
         viewport_height: window.innerHeight,
         effective_type: effectiveType(nav),
         venue_count: Math.max(0, Math.round(venueCount())),
-        ...(pricedVenueCount
-          ? { priced_venue_count: Math.max(0, Math.round(pricedVenueCount())) }
-          : {}),
+        priced_venue_count: Math.max(0, Math.round(pricedVenueCount())),
       };
       for (const [key, mark] of Object.entries(MAP_LOAD_MILESTONES) as [MapLoadMilestone, string][]) {
         const at = firstMarkSince(mark, mountMs);
         if (at !== null) props[key] = Math.round(at);
       }
       if (outcome === "painted") {
-        props.pins_visible_ms ??= Math.round(now);
+        props.first_priced_pins_ms = Math.round(now);
       } else {
         delete props.pins_visible_ms;
       }
@@ -194,7 +196,8 @@ export function startMapLoadTiming(options: MapLoadTimingOptions): () => void {
   }
 
   function onPinsVisible(): void {
-    report("painted");
+    if (firstMarkSince(MAP_LOAD_MILESTONES.pins_visible_ms, mountMs) === null) return;
+    if (pricedVenueCount() > 0) report("painted");
   }
   function onPageHide(event: PageTransitionEvent): void {
     // A page kept in the back/forward cache may come back and paint.
@@ -202,10 +205,11 @@ export function startMapLoadTiming(options: MapLoadTimingOptions): () => void {
     report("abandoned", true);
   }
 
-  if (firstMarkSince(MAP_LOAD_MILESTONES.pins_visible_ms, mountMs) !== null) {
-    report("painted");
+  onPinsVisible();
+  if (done) {
     return () => {};
   }
+  detachRender = subscribeToRender(onPinsVisible);
   window.addEventListener(PINS_VISIBLE_EVENT, onPinsVisible);
   window.addEventListener("pagehide", onPageHide);
   document.addEventListener("visibilitychange", onVisibility);
