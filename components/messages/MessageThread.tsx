@@ -300,6 +300,7 @@ export default function MessageThread({
   const snapshotKey = messageSnapshotKey(user?.id, accountRevision, readHandle(authHandle), conversationId);
   const [handle, setHandle] = useState("");
   const [messages, setMessages] = useState<MessageDTO[]>([]);
+  const [deletionRead, setDeletionRead] = useState<{ key: ThreadReadKey; messages: MessageDTO[] } | null>(null);
   const [otherHandle, setOtherHandle] = useState("");
   const [state, setState] = useState<ThreadState>("loading");
   const [reportFailure, setReportFailure] = useState<{ owner: string; message: string } | null>(null);
@@ -319,6 +320,7 @@ export default function MessageThread({
   const [removalAccountRevision, setRemovalAccountRevision] = useState(accountRevision);
   if (removalAccountRevision !== accountRevision) {
     setRemovalAccountRevision(accountRevision);
+    setDeletionRead(null);
     setConfirming(null);
     setRemoving(false);
     setRemovalError("");
@@ -358,6 +360,7 @@ export default function MessageThread({
     setIdentity(null);
     setOtherHandle("");
     setMessages([]);
+    setDeletionRead(null);
     askedInboxForNameRef.current = false;
     conversationIdRef.current = conversationId;
   }, [conversationId]);
@@ -505,6 +508,7 @@ export default function MessageThread({
         announceIfWaitingRead(next, h);
         loadedForRef.current = requestKey;
         setViewRevision(requestKey);
+        setDeletionRead({ key: requestKey, messages: next });
         setMessages(next);
         setState("ready");
         // WHO THE THREAD IS WITH comes from the read's membership when it has
@@ -557,9 +561,11 @@ export default function MessageThread({
 
   const onStored = useCallback((stored: MessageDTO) => {
     readFloorRef.current = requestGenerationRef.current + 1;
+    setDeletionRead(null);
     rememberSentMessage(snapshotKey, stored);
     setMessages(rows => rows.some(row => row.id === stored.id) ? rows : [...rows, stored]);
-  }, [snapshotKey]);
+    void refresh();
+  }, [snapshotKey, refresh]);
   const onSignedOut = useCallback(() => setState("signedout"), []);
   const {
     sentPhotos, releaseSentPhoto, draft, setDraft, pending, setPending, outbox, sending, preparing, preparationProgress, error,
@@ -680,7 +686,11 @@ export default function MessageThread({
         : pendingRemoval.kind === "delete"
           ? CHAT_DELETE_FAILED_LINE
           : GROUP_LEAVE_FAILED_LINE;
-    if (pendingRemoval.kind === "delete" && messages.some(message => !message.visibilitySequence || !/^\d+$/.test(message.visibilitySequence))) {
+    if (pendingRemoval.kind === "delete" && (
+      !deletionRead ||
+      !sameThreadReadKey(deletionRead.key, conversationId, requestRevision) ||
+      deletionRead.messages.some(message => !message.visibilitySequence || !/^\d+$/.test(message.visibilitySequence))
+    )) {
       setRemovalError(CHAT_DELETE_FAILED_LINE);
       return;
     }
@@ -696,9 +706,8 @@ export default function MessageThread({
             action: pendingRemoval.kind,
             handle: h,
             ...(pendingRemoval.kind === "unsend" ? { messageId: pendingRemoval.messageId } : {}),
-            ...(pendingRemoval.kind === "delete" ? { throughMessageId: messages.reduce<MessageDTO | null>((latest, message) => {
-              if (!message.visibilitySequence || !/^\d+$/.test(message.visibilitySequence)) return latest;
-              return !latest || BigInt(message.visibilitySequence) > BigInt(latest.visibilitySequence!) ? message : latest;
+            ...(pendingRemoval.kind === "delete" ? { throughMessageId: deletionRead!.messages.reduce<MessageDTO | null>((latest, message) => {
+              return !latest || BigInt(message.visibilitySequence!) > BigInt(latest.visibilitySequence!) ? message : latest;
             }, null)?.id ?? null } : {}),
           }),
         },
@@ -744,7 +753,7 @@ export default function MessageThread({
     } finally {
       if (stillCurrent()) setRemoving(false);
     }
-  }, [confirming, conversationId, user, authHandle, accountRevision, snapshotKey, messages]);
+  }, [confirming, conversationId, user, authHandle, accountRevision, snapshotKey, deletionRead]);
 
   const ask = useCallback((removal: PendingRemoval) => {
     setRemovalError("");

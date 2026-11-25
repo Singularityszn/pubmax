@@ -424,6 +424,10 @@ async function requestRemoval(kind: "unsend" | "delete" | "leave"): Promise<void
     if (!item) throw new Error("Missing removal menu item");
     await act(async () => item.click());
   }
+  await confirmRemoval();
+}
+
+async function confirmRemoval(): Promise<void> {
   const dialog = document.querySelector('[role="alertdialog"]');
   if (!dialog) throw new Error("Missing confirmation");
   const confirm = [...dialog.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent !== "Cancel");
@@ -447,6 +451,41 @@ it("deletes through the latest displayed sequence", async () => {
   await requestRemoval("delete");
   expect(transport.writes[0]?.body).toMatchObject({ action: "delete", throughMessageId: "later" });
   await act(async () => transport.writes.shift()!.resolve(Response.json({ deleted: true })));
+});
+
+it.each(["pending", "failed", "remounted"] as const)("waits for a complete thread read after a sparse send (%s)", async mode => {
+  const seen = { id: "seen-10", conversationId: "conversation-a", senderHandle: "bridget", body: "Already seen", createdAt: "2026-10-04T12:00:00Z", visibilitySequence: "10", read: true, flagged: false };
+  const unseen = { ...seen, id: "unseen-11", body: "Incoming before the send", visibilitySequence: "11" };
+  const sent = { ...seen, id: "sent-12", senderHandle: "alice", body: "My reply", visibilitySequence: "12" };
+  await render();
+  await answer(Response.json({ messages: [seen] }));
+  await poll();
+  const input = host.querySelector<HTMLTextAreaElement>(".composerInput")!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(input, sent.body);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await click(".composerSend");
+  await act(async () => transport.writes.shift()!.resolve(Response.json({ message: sent })));
+  await answer(Response.json({ messages: [seen] }));
+  expect(host.textContent).toContain(sent.body);
+  expect(host.textContent).not.toContain(unseen.body);
+  if (mode === "failed") await answer(outage());
+  if (mode === "remounted") {
+    await act(async () => root.unmount());
+    root = createRoot(host);
+    await render();
+    expect(host.textContent).toContain(sent.body);
+  }
+  await requestRemoval("delete");
+  expect(transport.writes).toHaveLength(0);
+  if (mode !== "pending") await poll();
+  await answerLatest(Response.json({ messages: [seen, unseen, sent] }));
+  expect(host.textContent).toContain(unseen.body);
+  await confirmRemoval();
+  expect(transport.writes[0]?.body).toMatchObject({ action: "delete", throughMessageId: "sent-12" });
+  await act(async () => transport.writes.shift()!.resolve(Response.json({ deleted: true })));
+  expect(host.textContent).toContain("Chat deleted");
 });
 
 it.each(["unsend", "delete", "leave"] as const)("ignores a pre-%s read after the removal succeeds", async (kind) => {
