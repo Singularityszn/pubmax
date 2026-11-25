@@ -17,6 +17,7 @@ const viewer = vi.hoisted(() => ({
   current: { user: { id: "account-a" } as { id: string } | null, handle: "alice" as string | null, accountRevision: 1 },
 }));
 const transport = vi.hoisted(() => ({
+  realActions: false,
   reads: [] as Array<{ url: string; resolve: (response: Response) => void; reject: (error: Error) => void }>,
   writes: [] as Array<{ body: unknown; resolve: (response: Response) => void; reject: (error: Error) => void }>,
 }));
@@ -51,15 +52,22 @@ vi.mock("@/components/profile/ProfileImageCropper", () => ({ default: () => null
 vi.mock("@/components/messages/MessageAvatar", () => ({ default: () => null }));
 vi.mock("@/components/messages/MessagePhoto", () => ({ default: () => null }));
 vi.mock("@/components/messages/MessageVenueCard", () => ({ default: () => null }));
-vi.mock("@/lib/authedFetch", () => ({
-  authedActionFetch: (input: string, init?: RequestInit) =>
-    String(input).startsWith("/api/message-notifications")
-      ? Promise.resolve(Response.json({ enabled: false, preview: false, muted: false, registered: false }))
-      : new Promise<Response>((resolve, reject) => {
-      if (init?.method === "POST") transport.writes.push({ body: typeof init.body === "string" ? JSON.parse(init.body) : null, resolve, reject });
-      else transport.reads.push({ url: String(input), resolve, reject });
-    }),
-}));
+vi.mock("@/lib/authClient", () => ({ getAccessToken: async () => "thread-test-token" }));
+vi.mock("@/lib/authedFetch", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/authedFetch")>();
+  return {
+    authedActionFetch: (input: string, init: RequestInit, options?: { requiresIdentity: boolean }) => {
+      if (transport.realActions) return actual.authedActionFetch(input, init, options);
+      if (String(input).startsWith("/api/message-notifications")) {
+        return Promise.resolve(Response.json({ enabled: false, preview: false, muted: false, registered: false }));
+      }
+      return new Promise<Response>((resolve, reject) => {
+        if (init?.method === "POST") transport.writes.push({ body: typeof init.body === "string" ? JSON.parse(init.body) : null, resolve, reject });
+        else transport.reads.push({ url: String(input), resolve, reject });
+      });
+    },
+  };
+});
 
 import MessageThread from "@/components/messages/MessageThread";
 import { clearSurfaceCache } from "@/lib/surfaceDataCache";
@@ -143,6 +151,7 @@ beforeEach(() => {
   viewer.current = { user: { id: "account-a" }, handle: "alice", accountRevision: 1 };
   transport.reads = [];
   transport.writes = [];
+  transport.realActions = false;
   realtime.poll = null;
   realtime.signal = null;
   window.localStorage.setItem("pubmax_handle", "alice");
@@ -471,12 +480,35 @@ it.each(["success", "failed", "account-switch"] as const)("loads older history b
   if (outcome !== "success") {
     expect(transport.writes).toHaveLength(0);
     expect(host.textContent).not.toContain(older.body);
-    if (outcome === "failed") expect(host.textContent).toContain("Couldn't load the full chat. Refresh it and try again.");
+    if (outcome === "failed") expect(document.querySelector('[role="alertdialog"] [role="alert"]')?.textContent).toBe("Couldn't load the full chat. Refresh it and try again.");
     return;
   }
   expect(host.textContent).toContain(older.body);
   expect(transport.writes[0]?.body).toMatchObject({ action: "delete", throughMessageId: "recent" });
   await act(async () => transport.writes.shift()!.resolve(Response.json({ deleted: true })));
+});
+
+it("deletes a paged chat through the authenticated transport after rendering older history", async () => {
+  const recent = { id: "recent", conversationId: "conversation-a", senderHandle: "bridget", body: "Recent message", createdAt: "2026-10-04T12:00:00Z", visibilitySequence: "201", read: true, flagged: false };
+  const older = { ...recent, id: "older", body: "Previously unseen history", visibilitySequence: "1" };
+  await render();
+  await answer(Response.json({ messages: [recent], hasOlderMessages: true }));
+  const actual = await vi.importActual<typeof import("@/lib/authedFetch")>("@/lib/authedFetch");
+  actual.publishAuthActionState({ status: "signed-in", identityResolved: true });
+  transport.realActions = true;
+  const network = vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => new Promise<Response>((resolve, reject) => {
+    if (init?.method === "POST") transport.writes.push({ body: JSON.parse(String(init.body)), resolve, reject });
+    else transport.reads.push({ url: String(input), resolve, reject });
+  }));
+  onTestFinished(() => {
+    network.mockRestore();
+    actual.publishAuthActionState({ status: "signed-out", identityResolved: true });
+  });
+  await requestRemoval("delete");
+  await answer(Response.json({ messages: [older], hasOlderMessages: false }), "beforeSequence=");
+  expect(host.textContent).toContain(older.body);
+  await act(async () => transport.writes.shift()!.resolve(Response.json({ deleted: true })));
+  expect(host.textContent).toContain("Chat deleted.");
 });
 
 it.each(["pending", "failed", "remounted"] as const)("waits for a complete thread read after a sparse send (%s)", async mode => {

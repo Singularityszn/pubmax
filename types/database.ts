@@ -10800,6 +10800,15 @@ export type Database = {
         };
         Returns: string;
       };
+      record_conversation_message_page: {
+        Args: {
+          p_conversation_id: string | null;
+          p_handle: string | null;
+          p_first_id: string | null;
+          p_last_id: string | null;
+        };
+        Returns: undefined;
+      };
       record_plan_member_group_pref_atomic: {
         Args: {
           p_plan_id: string | null;

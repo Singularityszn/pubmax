@@ -89,10 +89,10 @@ describe("chat deletion sequence", () => {
 
   it("rejects unseen prefixes and gaps until every older page was read", async () => {
     const pagedChat = "77777777-7777-4777-8777-777777777777";
-    db.sql(`insert into public.conversations (id, handle_a, handle_b) values ('${pagedChat}', 'ken', 'sam');
+    db.sql(`insert into public.conversations (id, handle_a, handle_b) values ('${pagedChat}', 'ken', 'zoe');
       insert into public.messages (id, conversation_id, sender_handle, body)
-        select ('88888888-8888-4888-8888-' || lpad(n::text, 12, '0'))::uuid, '${pagedChat}', 'sam', n::text
-        from generate_series(1, 401) n order by n;`);
+        select ('88888888-8888-4888-8888-' || lpad(n::text, 12, '0'))::uuid, '${pagedChat}', 'zoe', n::text
+        from generate_series(1, 401) as series(n) order by series.n;`);
     const message = (n: number) => `88888888-8888-4888-8888-${String(n).padStart(12, "0")}`;
     const record = (first: number, last: number) => db.sql(asServiceRole(`select public.record_conversation_message_page('${pagedChat}', 'ken', '${message(first)}', '${message(last)}');`));
     const remove = () => db.sql(asServiceRole(`select public.delete_conversation_through_message('${pagedChat}', 'ken', '${message(401)}');`));
@@ -102,7 +102,7 @@ describe("chat deletion sequence", () => {
     expect(remove()).toBe("f");
     expect(db.sql(`select count(*) from public.conversation_deletions where conversation_id = '${pagedChat}';`)).toBe("0");
     record(2, 201);
-    db.sql(`insert into public.messages (conversation_id, sender_handle, body) values ('${pagedChat}', 'sam', 'unseen after snapshot');`);
+    db.sql(`insert into public.messages (conversation_id, sender_handle, body) values ('${pagedChat}', 'zoe', 'unseen after snapshot');`);
     expect(remove()).toBe("t");
     expect(db.sql(`select body from public.messages m join public.conversation_deletions d on d.conversation_id = m.conversation_id where m.conversation_id = '${pagedChat}' and d.handle = 'ken' and m.visibility_sequence > d.deleted_sequence;`)).toBe("unseen after snapshot");
     expect((await db.attempt(asServiceRole(`set local role authenticated; select public.record_conversation_message_page('${pagedChat}', 'ken', '${message(1)}', '${message(401)}');`))).ok).toBe(false);

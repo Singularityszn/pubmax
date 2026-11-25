@@ -156,7 +156,7 @@ export async function GET(request: Request, { params }: Ctx): Promise<Response> 
   const { id } = await params;
   const query = new URL(request.url).searchParams;
   const beforeSequence = query.get("beforeSequence") ?? undefined;
-  if (beforeSequence !== undefined && (!/^[1-9]\d{0,18}$/.test(beforeSequence) || BigInt(beforeSequence) > 9223372036854775807n)) {
+  if (beforeSequence !== undefined && (!/^[1-9]\d{0,18}$/.test(beforeSequence) || BigInt(beforeSequence) > BigInt("9223372036854775807"))) {
     return publicApiError("Refresh the chat and try again.", "INVALID_REQUEST", 400);
   }
   const asserted = query.get("handle") ?? "";

@@ -713,7 +713,7 @@ export default function MessageThread({
           if (!before) throw new Error("Incomplete chat history");
           const page = await authedActionFetch(
             `/api/messages/${encodeURIComponent(conversationId)}?handle=${encodeURIComponent(h)}&beforeSequence=${before}`,
-            undefined, { requiresIdentity: true },
+            {}, { requiresIdentity: true },
           );
           if (!stillCurrent()) {
             discardBody(page);

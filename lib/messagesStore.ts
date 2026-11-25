@@ -1408,8 +1408,8 @@ export const supabaseMessagesStore: MessagesStore = {
         await admin().rpc("record_conversation_message_page", {
           p_conversation_id: conversationId,
           p_handle: me,
-          p_first_id: String(rows[0].id),
-          p_last_id: String(rows[rows.length - 1].id),
+          p_first_id: String(rows[0]!.id),
+          p_last_id: String(rows[rows.length - 1]!.id),
         });
       }
       return rows.map((r) => withSeatMark(rowToMessageDTO(r, polls), me, reader.seatMark));
