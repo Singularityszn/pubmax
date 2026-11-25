@@ -5,14 +5,9 @@ import "server-only";
 // seam as notifications/reactions/comments: Supabase when env keys exist,
 // process-memory otherwise, chosen at the single messagesStore() seam.
 //
-// ─────────────────────────────────────────────────────────────────────────────
-// COURTESY-CURTAIN, NOT PRIVACY. Identity is a self-asserted `handle` (no auth).
-// The store enforces the participant check on reads (a non-participant gets
-// nothing back), but that check trusts the asserted handle — it is a courtesy
-// curtain, not cryptographic privacy. Reads are DENY-ALL at the DB (RLS on, no
-// policy — migration 0019); ALL access goes through the service-role admin client
-// here. Keep content low-sensitivity by design; `report` is the abuse seam.
-// ─────────────────────────────────────────────────────────────────────────────
+// Routes verify handle ownership before calling this service-role store.
+// Store participant checks do not authenticate callers. Database permissions:
+// docs/security/PERMISSION_MATRIX.md.
 //
 // The WRITE path (send) surfaces real failures to the route (a dropped message
 // must not silently vanish). Failed thread reads raise MessageReadUnavailableError;
@@ -197,9 +192,10 @@ export type MessagesStore = {
     messageId: string,
     handle: string,
   ): Promise<UnsendOutcome>;
-  /** Delete a whole conversation from ONE member's inbox. Everybody else
-   *  keeps it. A message sent later brings it back for this member, holding
-   *  only what was said after the delete. */
+  /** Hide one member's history through `throughMessageId`, or sequence zero
+   *  for null. Refuse if any message after the previous deletion and through
+   *  this boundary lacks a recorded page read. Later sequences stay visible,
+   *  regardless of their timestamps. Other members keep their history. */
   deleteConversationForViewer(
     conversationId: string,
     handle: string,
@@ -246,13 +242,14 @@ export type MessagesStore = {
     handle: string,
     optionIndex: number,
   ): Promise<MessagePollView | null>;
-  /** A conversation's thread, oldest-first, ONLY IF `handle` is a participant.
-   *  A non-participant (or unknown conversation) gets null — the caller turns
-   *  that into a 404 so a thread never leaks. A READ and nothing else: marking
-   *  what the viewer received as read is `markRead`, asked by the thread route
-   *  alone, so a photo send or a report (which read the thread to prove
-   *  participation) cannot mark anything read. Failed durable reads throw
-   *  MessageReadUnavailableError; a healthy empty thread returns []. */
+  /** Return a participant's visible page, oldest-first. Non-participants and
+   *  unknown conversations return null. `beforeSequence` pages older history.
+   *  Only thread GETs set `recordRead`: ordinary pages then record sequence
+   *  coverage for deleteConversationForViewer. Recording does not send read
+   *  receipts. Single-message and latest-only lookups never record coverage.
+   *  `markRead` owns receipts, so photo sends and reports cannot mark messages
+   *  read. Failed durable reads throw MessageReadUnavailableError. A healthy
+   *  empty thread returns []. */
   listMessages(conversationId: string, handle: string, options?: { messageId?: string; latestOnly?: boolean; beforeSequence?: string; recordRead?: boolean }): Promise<MessageDTO[] | null>;
   /** Mark received messages read for the viewer. Direct conversations return
    *  the changed message count. Groups return 1 when the viewer's seat advances.
@@ -420,8 +417,8 @@ function previewBody(row: Record<string, unknown>): string {
 
 /**
  * A Postgres timestamp to the microsecond, so a stored `created_at` and a
- * delete mark compare exactly. `Date.parse` stops at the millisecond, and a
- * message 400 microseconds after a delete must not read as before it.
+ * legacy delete mark compare exactly. `Date.parse` stops at the millisecond.
+ * A message 400 microseconds after a legacy mark must not read as before it.
  */
 function stampMicros(stamp: string): number {
   const fraction = /\.(\d+)/.exec(stamp)?.[1] ?? "";
@@ -1583,9 +1580,8 @@ async function deletePollVotes(messageId: string): Promise<void> {
 }
 
 /**
- * When this reader deleted this chat, or null when they never did. A read we
- * could not run THROWS: answering "never" would put back on their screen
- * every line they deleted.
+ * Return the deletion sequence, a `t:`-prefixed legacy timestamp, or null
+ * when no mark exists. Failed reads throw so deleted history stays hidden.
  */
 async function loadDeleteMark(conversationId: string, me: string): Promise<string | null> {
   try {
@@ -2380,8 +2376,6 @@ export const memoryMessagesStore: MessagesStore = {
     // rather than the sequence: the storage key is built from it.
     const id = attachment?.kind === "photo" ? attachment.messageId : `m${++memMsgSeq}`;
     if (attachment?.kind === "photo") memMsgSeq += 1;
-    // Distinct, monotonic timestamps so oldest-first ordering is stable even when
-    // two messages land in the same millisecond.
     const createdAt = new Date(Date.now() + memMsgSeq).toISOString();
     const visibilitySequence = nextMemoryVisibility(conversationId);
     const row: MemoryMessage = {

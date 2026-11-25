@@ -1,10 +1,11 @@
 // A single conversation's thread (PRD E4 / Wave I2).
-//   GET  ?handle=<handle>                              → { messages: MessageDTO[] }
+//   GET  ?handle=<handle>[&beforeSequence=<sequence>]    → { messages: MessageDTO[], hasOlderMessages, conversation? }
 //   POST { action:"send", handle, body, clientMessageId?, ...attachment } → { message }
 //   POST multipart { post: <send json>, photo: <file> }→ { message }
 //   POST { action:"report", handle, messageId }        → { flagged: boolean }
 //   POST { action:"unsend", handle, messageId }        → { unsent: true, messageId }
-//   POST { action:"delete", handle }                   → { deleted: true }
+//   POST { action:"delete", handle, throughMessageId }  → { deleted: true }
+//   throughMessageId is a message ID, or null for an empty snapshot.
 //   POST { action:"leave",  handle }                   → { left: true, line }
 //
 // Wave I2: requires a signed-in linked actor (401 without JWT). Linked-handle

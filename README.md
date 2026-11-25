@@ -622,11 +622,13 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   In a direct or group chat, tap, hover over, or focus one of your sent messages. Choose **Unsend** from the revealed actions. Confirm the removal. Everyone sees **Message unsent** instead of its text or attachment. The [permission matrix](docs/security/PERMISSION_MATRIX.md) explains access to reported content after an unsend.
 
-  Open **Chat options** in the thread header. Choose **Delete chat**. Confirm to remove the chat and its existing history from your view. Other participants keep their messages. A later message restores the chat in your inbox with only the messages sent after deletion. Deleting a group chat keeps your membership. Choose **Back to inbox** to see later messages after deletion.
+  Open **Chat options** in the thread header. Choose **Delete chat**. Confirm to hide history through the newest message in your loaded chat. The app loads any missing older history before deleting. If that history cannot load, deletion stops and asks you to refresh.
+
+  Messages that arrive after your loaded snapshot stay available, even if their timestamps are earlier. Other participants keep their messages. Deleting a group chat keeps your membership. Choose **Back to inbox** to see messages beyond the deleted history.
 
   To stop receiving group messages, open **Chat options**. Choose **Leave group**. Confirm your departure. Your earlier messages stay for the remaining members. After deletion or departure, the thread shows a confirmation until you leave that view or change accounts.
 
-  If PUBMAXX cannot check your profile, the inbox shows a retry action. A failed refresh keeps previously loaded conversations. Within the inbox limit, a failed check for new messages in one deleted chat keeps that chat and the others visible. Messages from before deletion stay hidden, and the inbox shows an availability notice. When the check succeeds, the restored chat sorts and displays its newest message time.
+  If PUBMAXX cannot check your profile, the inbox shows a retry action. A failed refresh keeps previously loaded conversations. Within the inbox limit, a failed check for new messages in one deleted chat keeps that chat and the others visible. Deleted history stays hidden, and the inbox shows an availability notice. When the check succeeds, the restored chat sorts and displays its newest message time.
 
   While a chat loads its first history or retries a failed read, **Back to inbox** remains available. The message field stays unavailable until history loads. If a later refresh fails, the chat keeps its loaded messages and offers **Try again**.
 
