@@ -128,7 +128,6 @@ describe("registerNativePush", () => {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ token: "device-token", platform: "ios" }),
-      signal: expect.any(AbortSignal),
     });
   });
 
@@ -144,7 +143,6 @@ describe("registerNativePush", () => {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ token: "device-token", platform: "android" }),
-      signal: expect.any(AbortSignal),
     });
   });
 

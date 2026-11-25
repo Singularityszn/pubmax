@@ -17,6 +17,7 @@ vi.mock("@/lib/venueIndex", () => ({
   getVenueIndexSnapshot: async () => ({ complete: true, index: new Map() }),
 }));
 vi.mock("@/lib/harvestOverlayVenue", () => ({ resolveHarvestOverlayVenue: async () => ({ status: "unknown" }) }));
+vi.mock("@/lib/serverEnv", () => ({ assertProductionSecrets: () => {} }));
 
 const emptyPacks: Record<string, unknown> = {
   "historic_pubs.json": [],
@@ -37,11 +38,17 @@ it.each(Object.keys(emptyPacks).flatMap((name) => ["unreadable", "invalid-json",
     const { answerHeritage, retrieveHeritageWithStatus, HERITAGE_UNAVAILABLE_LINE, NO_STORY_LINE } = await import("@/lib/heritage");
     const input = { venueId: "venue-test", venueName: "Test pub", question: "What is its history?" };
     expect(await retrieveHeritageWithStatus(input)).toEqual({ status: "degraded", facts: [] });
+    const { GET } = await import("@/app/api/heritage/route");
+    const request = new Request("http://localhost/api/heritage?venueId=venue-test&venueName=Test%20pub");
+    const response = await GET(request);
+    expect(response.headers.get("Cache-Control")).toContain("no-store");
+    expect(await response.json()).toEqual({ status: "degraded", facts: [] });
     const failed = await answerHeritage(input);
     expect(failed.answer).toBe(HERITAGE_UNAVAILABLE_LINE);
     expect(failed.clarifyingQuestion).toBeUndefined();
     packs.values.set(name, JSON.stringify(emptyPacks[name]));
     expect(await retrieveHeritageWithStatus(input)).toEqual({ status: "ready", facts: [] });
+    expect(await (await GET(request)).json()).toEqual({ status: "ready", facts: [] });
     expect((await answerHeritage(input)).answer).toBe(NO_STORY_LINE);
   },
 );
@@ -56,4 +63,24 @@ it("preserves verified facts while reporting another source's failure", async ()
   expect(answer.answer).toContain("Grade II listed public house");
   expect(answer.answer).toContain(HERITAGE_UNAVAILABLE_LINE);
   expect(answer.citations).toContainEqual({ source: "nhle", ref: "https://historicengland.org.uk/listing/the-list/list-entry/1111111" });
+  const { GET } = await import("@/app/api/heritage/route");
+  const response = await GET(new Request("http://localhost/api/heritage?venueId=venue-test&venueName=Test%20pub"));
+  expect(await response.json()).toEqual({ status: "degraded", facts: [
+    { source: "nhle", fact: "Grade II listed public house.", sourceRef: "https://historicengland.org.uk/listing/the-list/list-entry/1111111" },
+  ] });
+});
+
+it("reports an unexpected heritage read failure without claiming absence", async () => {
+  vi.doMock("@/lib/heritage", async (original) => ({
+    ...await original<typeof import("@/lib/heritage")>(),
+    retrieveHeritageWithStatus: async () => { throw new Error("test read failure"); },
+  }));
+  try {
+    const { GET } = await import("@/app/api/heritage/route");
+    const response = await GET(new Request("http://localhost/api/heritage?venueName=Test%20pub"));
+    expect(response.headers.get("Cache-Control")).toContain("no-store");
+    expect(await response.json()).toEqual({ status: "degraded", facts: [] });
+  } finally {
+    vi.doUnmock("@/lib/heritage");
+  }
 });

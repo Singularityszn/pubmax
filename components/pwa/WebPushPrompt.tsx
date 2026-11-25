@@ -3,10 +3,6 @@
 import { FOCUS_TRAP_EXEMPT_ATTRIBUTE, readStrictModalFocusTrap, serverStrictModalFocusTrap, subscribeStrictModalFocusTrap } from "@/lib/useFocusTrap";
 
 import { offlineOrMessage } from "@/lib/apiErrorMessage";
-import { useAuth } from "@/components/auth/authContext";
-import { compositeActionSignal } from "@/lib/authedFetch";
-import { saveDevicePushRegistration } from "@/lib/planPushRegistration";
-import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
@@ -24,7 +20,6 @@ import "@/components/native/nativePushPrompt.css";
 const WEB_PUSH_SURFACE = "web-push";
 
 export default function WebPushPrompt(): React.JSX.Element | null {
-  const { user } = useAuth();
   const [pending, setPending] = useState(false);
   const [slowSubscription, setSlowSubscription] = useState(false);
   const [error, setError] = useState("");
@@ -54,13 +49,11 @@ export default function WebPushPrompt(): React.JSX.Element | null {
   async function handleEnable() {
     if (pending) return;
     const controller = new AbortController();
-    const signal = user ? compositeActionSignal([controller.signal, readProviderAccountSignal()]) : controller.signal;
     registrationAbortRef.current = controller;
     setPending(true);
     setError("");
     try {
-      const registered = await registerWebPush(signal, () => setSlowSubscription(true), user ? (token, signal) =>
-        saveDevicePushRegistration({ token, platform: "web" }, user.id, signal) : undefined);
+      const registered = await registerWebPush(controller.signal, () => setSlowSubscription(true));
       if (controller.signal.aborted) return;
       if (registered) {
         markWebPushPromptEnabled();
@@ -93,7 +86,7 @@ export default function WebPushPrompt(): React.JSX.Element | null {
           Get the London brief
         </p>
         <p id="web-push-prompt-body" className="nativePushPrompt__body">
-          The weather verdict and one sourced pick for tonight. When signed in, changes to Plans you&rsquo;re in too.
+          The weather verdict and one sourced pick for tonight. No crew or personal alerts yet.
         </p>
         {error ? (
           <p className="nativePushPrompt__error" role="status">

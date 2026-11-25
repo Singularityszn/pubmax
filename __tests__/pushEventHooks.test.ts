@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { notifyPlanUpdateMock, maybeBroadcastMock, neverResolves, decisionState } = vi.hoisted(() => ({
-  decisionState: { decided: true },
+// Neither a public feed read nor a Plan decision should start these pushes.
+const { notifyPlanUpdateMock, maybeBroadcastMock, neverResolves } = vi.hoisted(() => ({
   notifyPlanUpdateMock: vi.fn(),
   maybeBroadcastMock: vi.fn(),
   // A promise that never settles — if a route awaited it, the test would hang.
@@ -27,7 +27,7 @@ const PROPOSAL = {
 };
 vi.mock("@/lib/planCollaborationStore", () => ({
   planCollaborationStore: () => ({
-    decideProposal: vi.fn(async () => ({ ok: true, proposal: PROPOSAL, decided: decisionState.decided })),
+    decideProposal: vi.fn(async () => ({ ok: true, proposal: PROPOSAL })),
   }),
 }));
 vi.mock("@/lib/planStore", () => ({
@@ -40,7 +40,6 @@ import { GET as nightSignalsGET } from "@/app/api/night-signals/route";
 const PLAN_ID = "11111111-1111-4111-8111-111111111111";
 
 beforeEach(() => {
-  decisionState.decided = true;
   notifyPlanUpdateMock.mockReset();
   maybeBroadcastMock.mockReset();
   notifyPlanUpdateMock.mockReturnValue(neverResolves);
@@ -52,17 +51,7 @@ afterEach(() => {
 });
 
 describe("plan proposal decision hook", () => {
-  it("does not repeat a notification for a replayed decision", async () => {
-    decisionState.decided = false;
-    const response = await decisionPOST(new Request(`http://localhost/api/plans/${PLAN_ID}/proposals/prop-1/decision`, {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ decision: "accepted", memberToken: "member-test" }),
-    }), { params: Promise.resolve({ id: PLAN_ID, proposalId: "prop-1" }) });
-    expect(response.status).toBe(200);
-    expect(notifyPlanUpdateMock).not.toHaveBeenCalled();
-  });
-
-  it("schedules a member push after accepting a proposal", async () => {
+  it("accepts a proposal without scheduling a dormant push", async () => {
     const res = await decisionPOST(
       new Request(`http://localhost/api/plans/${PLAN_ID}/proposals/prop-1/decision`, {
         method: "POST",
@@ -72,10 +61,10 @@ describe("plan proposal decision hook", () => {
       { params: Promise.resolve({ id: PLAN_ID, proposalId: "prop-1" }) },
     );
     expect(res.status).toBe(200);
-    expect(notifyPlanUpdateMock).toHaveBeenCalledWith(expect.objectContaining({ planId: PLAN_ID }));
+    expect(notifyPlanUpdateMock).not.toHaveBeenCalled();
   });
 
-  it("schedules a member push after rejecting a proposal", async () => {
+  it("rejects a proposal without scheduling a dormant push", async () => {
     const res = await decisionPOST(
       new Request(`http://localhost/api/plans/${PLAN_ID}/proposals/prop-1/decision`, {
         method: "POST",
@@ -85,7 +74,7 @@ describe("plan proposal decision hook", () => {
       { params: Promise.resolve({ id: PLAN_ID, proposalId: "prop-1" }) },
     );
     expect(res.status).toBe(200);
-    expect(notifyPlanUpdateMock).toHaveBeenCalledWith(expect.objectContaining({ planId: PLAN_ID }));
+    expect(notifyPlanUpdateMock).not.toHaveBeenCalled();
   });
 });
 

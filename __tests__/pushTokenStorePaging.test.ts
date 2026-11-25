@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 const POSTGREST_MAX_ROWS = 1000;
 
 const db = vi.hoisted(() => ({
-  rows: [] as Array<{ token: string; platform: string; created_at: string; last_seen_at: string; owner_profile_id?: string | null; owner_session_id?: string | null }>,
+  rows: [] as Array<{ token: string; platform: string; created_at: string; last_seen_at: string }>,
   ranges: [] as Array<[number, number]>,
   orders: [] as string[],
 }));
@@ -24,20 +24,6 @@ vi.mock("@/lib/storeBackend", async (importOriginal) => {
         let from = 0;
         let to = Number.POSITIVE_INFINITY;
         const chain: Record<string, unknown> = {};
-        chain.upsert = (row: Pick<(typeof db.rows)[number], "token" | "platform" | "last_seen_at"> & Partial<(typeof db.rows)[number]>) => {
-          const index = db.rows.findIndex((existing) => existing.token === row.token);
-          const saved = { created_at: "2026-01-01T00:00:00.000Z", ...db.rows[index], ...row };
-          if (index < 0) db.rows.push(saved);
-          else db.rows[index] = saved;
-          chain.single = async () => ({ data: saved, error: null });
-          return chain;
-        };
-        chain.update = (patch: Partial<(typeof db.rows)[number]>) => ({
-          eq: async (_column: string, token: string) => {
-            db.rows = db.rows.map((row) => row.token === token ? { ...row, ...patch } : row);
-            return { error: null };
-          },
-        });
         chain.select = () => chain;
         chain.order = (column: string) => {
           db.orders.push(column);
@@ -95,31 +81,4 @@ describe("durable push token list pages past the PostgREST row cap", () => {
     await pushTokenStore().list();
     expect(db.orders).toEqual(["created_at", "token"]);
   });
-});
-
-it("clears durable Plan ownership on a public refresh and can bind a new session", async () => {
-  seed(0);
-  const input = { token: "test-device", platform: "ios" as const };
-  await pushTokenStore().save(input, { profileId: "test-profile", sessionId: "old-session" });
-  await pushTokenStore().save(input);
-  expect(db.rows).toEqual([expect.objectContaining({
-    token: "test-device", owner_profile_id: null, owner_session_id: null,
-  })]);
-  await pushTokenStore().save(input, { profileId: "test-profile", sessionId: "new-session" });
-  expect(db.rows).toEqual([expect.objectContaining({
-    token: "test-device", owner_profile_id: "test-profile", owner_session_id: "new-session",
-  })]);
-});
-
-it("changes durable Plan ownership without inserting public subscriptions", async () => {
-  seed(0);
-  const owner = { profileId: "test-profile", sessionId: "test-session" };
-  await pushTokenStore().setPlanOwner("absent-device", owner);
-  expect(await pushTokenStore().list()).toEqual([]);
-  await pushTokenStore().save({ token: "test-device", platform: "ios" });
-  await pushTokenStore().setPlanOwner("test-device", owner);
-  expect(db.rows[0]).toMatchObject({ owner_profile_id: "test-profile", owner_session_id: "test-session" });
-  await pushTokenStore().setPlanOwner("test-device", null);
-  expect(db.rows[0]).toMatchObject({ owner_profile_id: null, owner_session_id: null });
-  expect(await pushTokenStore().list()).toHaveLength(1);
 });

@@ -7,8 +7,6 @@
 
 import { isNativeApp, nativePlatform } from "@/lib/nativePlatform";
 import { navigateNativeBrowser } from "@/lib/nativeNavigation";
-import { saveDevicePushRegistration } from "@/lib/planPushRegistration";
-import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 
 const APP_ORIGIN = "https://pubmaxxing.com";
 const REGISTRATION_TIMEOUT_MS = 15_000;
@@ -47,10 +45,19 @@ export function nativePushNavigationPath(
   }
 }
 
-async function postToken(token: string, planUpdatesFor: string | null, signal?: AbortSignal): Promise<boolean> {
+async function postToken(token: string): Promise<boolean> {
   const platform = nativePlatform();
-  if (!platform || signal?.aborted) return false;
-  return saveDevicePushRegistration({ token, platform }, planUpdatesFor, signal);
+  if (!platform) return false;
+  try {
+    const response = await fetch("/api/push-tokens", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ token, platform }),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -60,10 +67,8 @@ async function postToken(token: string, planUpdatesFor: string | null, signal?: 
  */
 async function registerNativePushWithPermissionRequest(
   requestPermission: boolean,
-  planUpdatesFor: string | null = null,
 ): Promise<boolean> {
   if (!isNativeApp() || !nativePushRegistrationSupported()) return false;
-  const accountSignal = readProviderAccountSignal();
   const listenerRemovers: Array<() => Promise<void>> = [];
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -92,7 +97,7 @@ async function registerNativePushWithPermissionRequest(
         settleRegistration(false);
         return;
       }
-      void postToken(token.value, planUpdatesFor, accountSignal).then(settleRegistration);
+      void postToken(token.value).then(settleRegistration);
     });
     listenerRemovers.push(() => registrationListener.remove());
 
@@ -114,8 +119,8 @@ async function registerNativePushWithPermissionRequest(
 
 /** Contextual first-time opt-in. This is the only path allowed to request the
  * operating-system notification permission. */
-export function registerNativePush(planUpdatesFor: string | null = null): Promise<boolean> {
-  return registerNativePushWithPermissionRequest(true, planUpdatesFor);
+export function registerNativePush(): Promise<boolean> {
+  return registerNativePushWithPermissionRequest(true);
 }
 
 /** Refresh an already-enabled device registration at native shell boot. This

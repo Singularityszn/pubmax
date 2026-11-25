@@ -7,7 +7,6 @@ import { collaborationErrorResponse, collaborationIdempotencyKey } from "@/lib/p
 import { planCollaborationStore } from "@/lib/planCollaborationStore";
 import { planMemberCapability } from "@/lib/planMemberCapability";
 import { planStore } from "@/lib/planStore";
-import { fireAndForgetPush, notifyPlanUpdate } from "@/lib/pushSender";
 
 type Context = { params: Promise<{ id: string; proposalId: string }> };
 
@@ -29,11 +28,5 @@ export async function POST(request: Request, context: Context): Promise<Response
     return applied.ok;
   });
   if (!result.ok) return collaborationErrorResponse(result.error);
-  if (result.decided) fireAndForgetPush(() => notifyPlanUpdate({
-    planId: id,
-    reason: decision === "accepted" ? "proposal_accepted" : "proposal_rejected",
-    title: "Plan updated",
-    body: decision === "accepted" ? "A route proposal was accepted." : "A route proposal was declined.",
-  }));
-  return jsonNoStore({ ok: true, proposal: result.proposal });
+  return jsonNoStore(result);
 }

@@ -65,7 +65,6 @@ export const POSTGRES_BACKED_SUITES = Object.freeze([
   "__tests__/occupancyMigration0109.test.ts",
   "__tests__/occupancyMigrationEffective.test.ts",
   "__tests__/offPlatformBackupEffective.test.ts",
-  "__tests__/planPushOwnersMigrationEffective.test.ts",
   "__tests__/oneTapPricePairAtomicMigrationEffective.test.ts",
   "__tests__/oneTapPricePairRemovalEffective.test.ts",
   "__tests__/openCrawlShareCardMigrationEffective.test.ts",

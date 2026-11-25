@@ -8,7 +8,8 @@
 // inside the native shell — joining a plan, starting a plan/round, or
 // confirming a route proposal — and show a small in-app explainer FIRST
 // ("Get a ping when a fresh London night signal goes live") with Turn on /
-// Not now.
+// Not now. Native tokens have no account or Plan identity, so the explainer
+// must not promise the dormant crew-scoped push seam.
 // Only "Turn on" calls registerNativePush(), so the OS dialog only appears
 // once the user has already opted in once, in-app.
 //
@@ -28,7 +29,6 @@
 // nativePushRegistrationSupported() (lib/nativePush.ts). Stored platform keeps
 // Android FCM delivery separate from iOS APNs delivery.
 
-import { hasCurrentPlanPushConsent } from "@/lib/planPushRegistration";
 import { nativePushRegistrationSupported } from "@/lib/nativePush";
 import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
 import { safeLocalStorage } from "@/lib/safeStorage";
@@ -40,7 +40,7 @@ const SEQ_KEY = "pubmax:nativePush:actionSeq:v1";
 const NATIVE_PUSH_PROMPT_EVENT = "pubmax:native-push-prompt";
 export const NATIVE_PUSH_PROMPT_COPY = {
   title: "Know when tonight changes",
-  body: "Get London updates and, when signed in, changes to Plans you're in.",
+  body: "Get a ping when something new goes up for tonight in London.",
   later: "Not now",
   enable: "Turn on",
 } as const;
@@ -161,7 +161,7 @@ export function recordPlanHighIntentAction(): void {
 export function getPushPromptVisibleSnapshot(): boolean {
   return shouldOfferPushPrompt({
     isNative: nativePushRegistrationSupported(),
-    alreadyEnabled: hasEnabledNativePush() && hasCurrentPlanPushConsent() !== false,
+    alreadyEnabled: hasEnabledNativePush(),
     dismissedAtSeq: dismissedAtSeq(),
     currentSeq: currentActionSeq(),
     triggeredThisDocument: documentTriggeredSeq === currentActionSeq(),
