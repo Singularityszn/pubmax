@@ -115,3 +115,15 @@ describe("memoryPushTokenStore", () => {
     expect(row).not.toHaveProperty("planId");
   });
 });
+
+describe("Plan device ownership", () => {
+  it("keeps a later detach when an earlier bind arrives late", async () => {
+    const store = memoryPushTokenStore;
+    await store.writePlanOwner({ token: "fake-device", platform: "ios" }, null, 2);
+    await store.writePlanOwner({ token: "fake-device", platform: "ios" }, "fake-user-a", 1);
+    expect(await store.planTargets("fake-plan", ["fake-user-a"])).toEqual([]);
+    await store.writePlanOwner({ token: "fake-device", platform: "ios" }, "fake-user-b", 3);
+    expect(await store.planTargets("fake-plan", ["fake-user-a"])).toEqual([]);
+    expect(await store.planTargets("fake-plan", ["fake-user-b"])).toEqual([{ token: "fake-device", platform: "ios" }]);
+  });
+});
