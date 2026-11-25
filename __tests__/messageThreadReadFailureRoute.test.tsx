@@ -95,6 +95,10 @@ beforeAll(async () => {
       return json(response, []);
     }
     if (path === "/rest/v1/rpc/check_rate_limit") return json(response, false);
+    if (path === "/rest/v1/rpc/record_conversation_message_page") {
+      response.writeHead(204).end();
+      return;
+    }
     if (path === "/rest/v1/conversations") {
       if (state.failMembership) return json(response, { code: "57014", message: "Synthetic membership read failure" }, 400);
       if (state.unknown) return json(response, []);
@@ -188,6 +192,7 @@ it("keeps loaded messages when a transient durable read fails through the real G
   expect(host.textContent).toContain("Meet at seven");
   expect(bridge.responses.at(-1)?.status).toBe(200);
 
+  state.mutations = [];
   state.failRead = true;
   state.status = 503;
   await act(async () => {
