@@ -8,6 +8,7 @@ import { comparableVenuePint } from "@/lib/comparableVenuePint";
 import { mapVenueListPriceEvidence } from "@/lib/mapVenueListPrice";
 import type { Venue } from "@/lib/venues";
 import { venueAreaLabel } from "@/lib/venueDisplay";
+import "./mapFallbackCard.css";
 
 /**
  * The one thing the map shows when there is no map.
