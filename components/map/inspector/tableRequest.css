@@ -29,9 +29,9 @@
   box-shadow: var(--shadow);
 }
 
-.tableRequestDialog:focus-visible {
-  outline: 2px solid var(--brass);
-  outline-offset: 2px;
+.tableRequestBackdrop .tableRequestDialog:focus-visible {
+  outline: 3px solid var(--brass-ink);
+  outline-offset: -4px;
 }
 
 .tableRequestDialog h2 {
