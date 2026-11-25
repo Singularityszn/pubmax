@@ -12,9 +12,9 @@ import { normaliseVenueName } from "@/lib/curation";
 import { heritageFactFromOverlay } from "@/lib/harvestFold";
 import { harvestOverlayStore } from "@/lib/harvestOverlayStore";
 import { resolveHarvestOverlayVenue } from "@/lib/harvestOverlayVenue";
-import { getListedBuilding } from "@/lib/heritageListings";
-import { loadHistoricPubs } from "@/lib/historic";
-import { packWikidataHistoryForVenue } from "@/lib/wikidataHistory.server";
+import { getListedBuildingWithStatus } from "@/lib/heritageListings";
+import { loadHistoricPubsWithStatus } from "@/lib/historic";
+import { packWikidataHistoryForVenueWithStatus } from "@/lib/wikidataHistory.server";
 import { getVenueIndexSnapshot, lookupCanonicalVenue } from "@/lib/venueIndex";
 import { venueKindNoun } from "@/lib/venueKindFilters";
 import type { VenueKind } from "@/lib/venues";
@@ -75,6 +75,7 @@ export async function retrieveHeritageWithStatus(input: {
   const baseVenueLookup = input.venueId
     ? await lookupCanonicalVenue(input.venueId)
     : undefined;
+  if (baseVenueLookup?.status === "unavailable") status = "degraded";
   let venueId = baseVenueLookup?.status === "found"
     ? baseVenueLookup.canonicalId
     : input.venueId;
@@ -90,7 +91,9 @@ export async function retrieveHeritageWithStatus(input: {
   // (0) Listed-building fact first — the official register (Historic England
   // NHLE), keyed by the exact venue id so it can never attach to the wrong
   // same-named pub. This is the authoritative "brass plaque" line, so it leads.
-  const listed = await getListedBuilding(input.venueId);
+  const listingRead = await getListedBuildingWithStatus(input.venueId);
+  if (listingRead.status === "degraded") status = "degraded";
+  const listed = listingRead.listing;
   if (listed) {
     facts.push({
       source: "nhle",
@@ -100,10 +103,16 @@ export async function retrieveHeritageWithStatus(input: {
     });
   }
 
-  if (input.venueId) facts.push(...(await packWikidataHistoryForVenue(input.venueId)));
+  if (input.venueId) {
+    const historyRead = await packWikidataHistoryForVenueWithStatus(input.venueId);
+    if (historyRead.status === "degraded") status = "degraded";
+    facts.push(...historyRead.facts);
+  }
 
   if (venueId) {
-    const pubs = await loadHistoricPubs();
+    const historicRead = await loadHistoricPubsWithStatus();
+    if (historicRead.status === "degraded") status = "degraded";
+    const pubs = historicRead.pubs;
     for (const pub of pubs) {
       if (pub.venueId !== venueId || !Array.isArray(pub.facts)) continue;
       for (const entry of pub.facts) {

@@ -44,6 +44,8 @@ import { encodeWebPushSubscription } from "@/lib/webPushSubscription";
 // key never leaks across tests.
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { defined } from "@/__tests__/helpers/defined";
+import { __resetMemoryPlans, memoryPlanStore, removeMemoryPlanInviteRsvpMember } from "@/lib/planStore";
+import { __resetMemoryProfiles, __seedMemoryOwnedProfile } from "@/lib/profileStore";
 
 async function seed(...tokens: string[]): Promise<void> {
   for (const token of tokens) await memoryPushTokenStore.save({ token, platform: "ios" });
@@ -53,6 +55,8 @@ beforeEach(() => {
   __resetMemoryPushTokens();
   __resetNightSignalBroadcasts();
   __resetPintDrops();
+  __resetMemoryPlans();
+  __resetMemoryProfiles();
   sendMock.mockReset();
   selectPlatformMock.mockClear();
   sendMock.mockImplementation(async (tokens) =>
@@ -268,8 +272,8 @@ describe("broadcastDailyBrief", () => {
   });
 });
 
-describe("notifyPlanUpdate (plan-scoped seam, dormant)", () => {
-  it("dispatches nothing today — no token carries plan identity", async () => {
+describe("notifyPlanUpdate", () => {
+  it("does not broadcast unowned registrations", async () => {
     await seed("tok-a", "tok-b");
     const summary = await notifyPlanUpdate({
       planId: "plan-1",
@@ -279,5 +283,31 @@ describe("notifyPlanUpdate (plan-scoped seam, dormant)", () => {
     });
     expect(sendMock).not.toHaveBeenCalled();
     expect(summary.targeted).toBe(0);
+  });
+
+  it("targets opted-in current members and stops after consent or membership is removed", async () => {
+    const member = __seedMemoryOwnedProfile("member", "member-account");
+    const stranger = __seedMemoryOwnedProfile("stranger", "stranger-account");
+    const plan = await memoryPlanStore.create({
+      title: "Test Plan", creatorName: "Host", startTime: new Date(Date.now() + 3_600_000).toISOString(),
+      stops: ["a", "b", "c"].map((id, position) => ({ venueId: `venue-${id}`, venueName: id, position })),
+    });
+    if (!plan.ok) throw new Error("Plan fixture failed");
+    const planId = plan.plan.plan.id;
+    const joined = await memoryPlanStore.join(planId, "Member", { userId: "member-account" });
+    if (!joined.ok) throw new Error("Join fixture failed");
+    await seed("public-only");
+    await memoryPushTokenStore.save({ token: "member-ios", platform: "ios" }, { profileId: member.id, sessionId: "test-session" });
+    await memoryPushTokenStore.save({ token: "member-android", platform: "android" }, { profileId: member.id, sessionId: "test-session" });
+    await memoryPushTokenStore.save({ token: "other-plan", platform: "ios" }, { profileId: stranger.id, sessionId: "other-session" });
+    await memoryPushTokenStore.save({ token: "member-ios", platform: "ios" });
+    const payload = { planId, reason: "proposal_accepted" as const, title: "Plan updated", body: "Open your Plan." };
+    expect((await notifyPlanUpdate(payload)).targeted).toBe(2);
+    expect(sendMock.mock.calls.flatMap(([tokens]) => tokens)).toEqual(["member-ios", "member-android"]);
+    await memoryPushTokenStore.save({ token: "member-ios", platform: "ios" }, null);
+    expect((await notifyPlanUpdate(payload)).targeted).toBe(1);
+    const memberId = joined.plan.crew.find((seat) => seat.name === "Member")!.id;
+    expect(removeMemoryPlanInviteRsvpMember(planId, memberId)).toBe(true);
+    expect((await notifyPlanUpdate(payload)).targeted).toBe(0);
   });
 });

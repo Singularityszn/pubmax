@@ -14,6 +14,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { registerNativePush } from "@/lib/nativePush";
+import { useAuth } from "@/components/auth/authContext";
 import { trackEvent } from "@/lib/analytics";
 import {
   getPushPromptServerSnapshot,
@@ -34,6 +35,7 @@ const PUSH_SURFACE = "native-push";
 import "./nativePushPrompt.css";
 
 export default function NativePushPrompt(): React.JSX.Element | null {
+  const { user } = useAuth();
   const [enabling, setEnabling] = useState(false);
   const pathname = usePathname();
   const visible = useSyncExternalStore(
@@ -68,7 +70,7 @@ export default function NativePushPrompt(): React.JSX.Element | null {
     if (enabling) return;
     setEnabling(true);
     trackEvent("native_push_prompt_enable");
-    const registered = await registerNativePush();
+    const registered = await registerNativePush(Boolean(user));
     if (registered) markPushPromptEnabled();
     else markPushPromptDismissed();
     setEnabling(false);

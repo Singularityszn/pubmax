@@ -58,14 +58,14 @@ describe("retrieveHeritage — trust boundary", () => {
     const cacheFact = "The Black Friar was built about 1875.";
     const [record] = await historic.loadHistoricPubs();
     if (!record) throw new Error("The heritage fixture is missing.");
-    const read = vi.spyOn(historic, "loadHistoricPubs").mockResolvedValueOnce([{
+    const read = vi.spyOn(historic, "loadHistoricPubsWithStatus").mockResolvedValueOnce({ status: "ready", pubs: [{
       ...record,
       venueId: "venue-eltcmh",
       facts: [
         { source: "wikipedia", fact: cacheFact, sourceRef: "https://example.org/history" },
         { source: "seed", fact: ` ${cacheFact} `, sourceRef: "https://example.org/archive" },
       ],
-    }]);
+    }] });
     try {
       const result = await answerHeritage({ venueName: "The Blackfriar", question: "Tell me about this pub" });
       expect(result.answer.match(/built about 1875/g)).toHaveLength(1);

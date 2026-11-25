@@ -8,8 +8,7 @@
 // inside the native shell — joining a plan, starting a plan/round, or
 // confirming a route proposal — and show a small in-app explainer FIRST
 // ("Get a ping when a fresh London night signal goes live") with Turn on /
-// Not now. Native tokens have no account or Plan identity, so the explainer
-// must not promise the dormant crew-scoped push seam.
+// Not now.
 // Only "Turn on" calls registerNativePush(), so the OS dialog only appears
 // once the user has already opted in once, in-app.
 //
@@ -40,7 +39,7 @@ const SEQ_KEY = "pubmax:nativePush:actionSeq:v1";
 const NATIVE_PUSH_PROMPT_EVENT = "pubmax:native-push-prompt";
 export const NATIVE_PUSH_PROMPT_COPY = {
   title: "Know when tonight changes",
-  body: "Get a ping when something new goes up for tonight in London.",
+  body: "Get London updates and, when signed in, changes to Plans you're in.",
   later: "Not now",
   enable: "Turn on",
 } as const;

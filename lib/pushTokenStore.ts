@@ -1,15 +1,12 @@
-// Identity-free push registry for the Capacitor shell and installed web app.
 // ONE interface, TWO storage implementations (process-memory + Supabase
 // public.push_tokens), same seam pattern as the other stores. A row is keyed by
 // its opaque native token / serialized web subscription; re-registration is an
 // idempotent last_seen_at refresh.
 //
-// No auth: native registration happens before sign-in and web registration only
-// after explicit browser permission, but neither carries identity. A row means
-// only "this device/browser can receive public pushes".
-
 import { admin, selectStore } from "@/lib/storeBackend";
 import { decodeWebPushSubscription } from "@/lib/webPushSubscription";
+import { planCrewUserIds } from "@/lib/planCrewIdentity";
+import { isProfileTombstoned, profileStore } from "@/lib/profileStore";
 
 export type PushPlatform = "ios" | "android" | "web";
 
@@ -21,6 +18,7 @@ export type PushTokenDTO = {
 };
 
 export type PushTokenInput = { token: string; platform: PushPlatform };
+export type PlanPushOwner = { profileId: string; sessionId: string };
 
 export type PushTokenValidation =
   | { ok: true; input: PushTokenInput }
@@ -53,7 +51,8 @@ export function validatePushToken(raw: {
 
 export type PushTokenStore = {
   /** Register (or refresh) a device token. Idempotent per token. */
-  save(input: PushTokenInput): Promise<PushTokenDTO>;
+  save(input: PushTokenInput, planOwner?: PlanPushOwner | null): Promise<PushTokenDTO>;
+  listForPlan(planId: string): Promise<PushTokenInput[]>;
   /** Public broadcast targets for lib/pushSender.ts.
    *  Registration scopes are documented in docs/WEB_PUSH.md. */
   list(): Promise<PushTokenDTO[]>;
@@ -71,12 +70,18 @@ export const PUSH_TOKEN_PAGE_ROWS = 1_000;
 
 // ── Supabase implementation ──────────────────────────────────────────────────
 const supabasePushTokenStore: PushTokenStore = {
-  async save(input) {
+  async save(input, planOwner) {
     const now = new Date().toISOString();
     const { data, error } = await admin()
       .from(TABLE)
       .upsert(
-        { token: input.token, platform: input.platform, last_seen_at: now },
+        {
+          token: input.token, platform: input.platform, last_seen_at: now,
+          ...(planOwner !== undefined ? {
+            owner_profile_id: planOwner?.profileId ?? null,
+            owner_session_id: planOwner?.sessionId ?? null,
+          } : {}),
+        },
         { onConflict: "token" },
       )
       .select("token, platform, created_at, last_seen_at")
@@ -88,6 +93,21 @@ const supabasePushTokenStore: PushTokenStore = {
       createdAt: String(data.created_at),
       lastSeenAt: String(data.last_seen_at),
     };
+  },
+  async listForPlan(planId) {
+    const tokens: PushTokenInput[] = [];
+    for (let offset = 0; ; offset += PUSH_TOKEN_PAGE_ROWS) {
+      const { data, error } = await admin().rpc("plan_push_targets", { p_plan_id: planId })
+        .range(offset, offset + PUSH_TOKEN_PAGE_ROWS - 1);
+      if (error) throw new Error(error.message);
+      const page = data ?? [];
+      for (const row of page) {
+        if (row.platform === "ios" || row.platform === "android" || row.platform === "web") {
+          tokens.push({ token: String(row.token), platform: row.platform });
+        }
+      }
+      if (page.length < PUSH_TOKEN_PAGE_ROWS) return tokens;
+    }
   },
   async list() {
     const tokens: PushTokenDTO[] = [];
@@ -121,9 +141,10 @@ const supabasePushTokenStore: PushTokenStore = {
 
 // ── In-memory implementation ─────────────────────────────────────────────────
 const memoryTokens = new Map<string, PushTokenDTO>();
+const memoryPlanOwners = new Map<string, PlanPushOwner>();
 
 export const memoryPushTokenStore: PushTokenStore = {
-  async save(input) {
+  async save(input, planOwner) {
     const now = new Date().toISOString();
     const existing = memoryTokens.get(input.token);
     const dto: PushTokenDTO = {
@@ -133,13 +154,30 @@ export const memoryPushTokenStore: PushTokenStore = {
       lastSeenAt: now,
     };
     memoryTokens.set(input.token, dto);
+    if (planOwner) memoryPlanOwners.set(input.token, planOwner);
+    else if (planOwner === null) memoryPlanOwners.delete(input.token);
     return dto;
+  },
+  async listForPlan(planId) {
+    const crew = await planCrewUserIds(planId);
+    if (!crew.ok) return [];
+    const users = new Set(crew.value.map((seat) => seat.userId));
+    const targets: PushTokenInput[] = [];
+    for (const [token, owner] of memoryPlanOwners) {
+      const profile = await profileStore().getById(owner.profileId);
+      const registration = memoryTokens.get(token);
+      if (registration && profile?.userId && !isProfileTombstoned(profile) && users.has(profile.userId)) {
+        targets.push({ token, platform: registration.platform });
+      }
+    }
+    return targets;
   },
   async list() {
     return [...memoryTokens.values()];
   },
   async delete(token) {
     memoryTokens.delete(token);
+    memoryPlanOwners.delete(token);
   },
 };
 
@@ -156,4 +194,5 @@ export function __listMemoryPushTokens(): PushTokenDTO[] {
 /** Test-only: clear the in-memory registry between cases. */
 export function __resetMemoryPushTokens(): void {
   memoryTokens.clear();
+  memoryPlanOwners.clear();
 }

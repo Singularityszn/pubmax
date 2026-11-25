@@ -1152,7 +1152,7 @@ h3 {
 }
 
 .featuredCrawl:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -1995,7 +1995,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 }
 
 .mapOnboardingCrawl:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -2418,7 +2418,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
   }
 }
 .mapSoftRetryBtn:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -2471,7 +2471,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 }
 
 .mapSearchEmptyAction:focus-visible {
-  outline: 2px solid var(--color-accent-strong);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -2619,7 +2619,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 }
 
 .mapFallbackDisclosureToggle:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -2666,7 +2666,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 }
 
 .mapFallbackRetry:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -3016,7 +3016,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 }
 
 .nearbyBtn:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -3502,7 +3502,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 }
 
 .priceDoor:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -3676,7 +3676,7 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 }
 
 .landlordForm input:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 1px;
   border-color: var(--brass);
 }
@@ -4842,7 +4842,7 @@ body:has(.maplibregl-canvas) .analyticsConsentPrompt {
 
 .dropComposer input:focus-visible,
 .dropComposer textarea:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 1px;
   border-color: var(--brass);
 }
@@ -4947,7 +4947,7 @@ body:has(.maplibregl-canvas) .analyticsConsentPrompt {
 }
 
 .composerMsgLink:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
@@ -5010,7 +5010,7 @@ body:has(.maplibregl-canvas) .analyticsConsentPrompt {
 }
 
 .vibeChip:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 1px;
 }
 
@@ -5065,7 +5065,7 @@ body:has(.maplibregl-canvas) .analyticsConsentPrompt {
 }
 
 .logDropBtn:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -5113,7 +5113,7 @@ body:has(.maplibregl-canvas) .analyticsConsentPrompt {
 .bandActiveCard a:focus-visible,
 .venuePickerList button:focus-visible,
 .routeList li > button:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -5822,7 +5822,7 @@ html[data-legacy="1"] .storyChaos {
      widens it and adds an offset so keyboard focus never gets lost in the
      bigger type. */
 html[data-legacy="1"] :where(button, a, input, textarea, select, [tabindex]):focus-visible {
-  outline: 3px solid var(--brass);
+  outline: 3px solid var(--brass-ink);
   outline-offset: 3px;
 }
 

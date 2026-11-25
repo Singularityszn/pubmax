@@ -1,11 +1,12 @@
 # Installed-web push runbook
 
 VAPID Web Push uses the existing `PushProvider` seam. The public registry in
-`lib/pushTokenStore.ts` remains identity-free. Native tokens and web subscriptions
-can share it, but the manual daily brief targets only web registrations.
+`lib/pushTokenStore.ts` supports public registrations and explicit account-bound
+Plan registrations. Native tokens and web subscriptions share it. The manual
+daily brief targets only web registrations.
 Private messages use a separate account-bound registry described under
 [Message alerts](#message-alerts). [Price alerts](#price-alerts) also keep their
-own account-bound subscriptions. Plan-scoped delivery remains unavailable.
+own account-bound subscriptions.
 
 ## Owner activation
 
@@ -211,8 +212,14 @@ versions cannot be reclaimed. Counts and outcomes remain attached to the version
 The forward migration preserves legacy claims. Its rollback preserves versions
 that cannot safely retry in the legacy limiter before removing the outcome store.
 
-Plan notifications remain disconnected from proposal decisions until member-scoped
-token targeting exists. Never send one Plan's updates to another Plan's devices.
+Plan proposal decisions notify only devices that opted in while signed in.
+Migration `20261125210000_0276_plan_push_owners.sql` adds the subscription's owner
+profile and session. It is not applied. Public registrations remain unowned.
+Registration derives ownership from the verified account, never a client profile ID.
+Delivery requires a live profile, an active session and current Plan membership.
+Missing migration or membership data refuses delivery. Public token refreshes do
+not grant Plan consent. Decision replays do not send another notification.
+Never send one Plan's updates to another Plan's devices.
 
 ## Step Out weekly nudge
 

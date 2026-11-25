@@ -3,18 +3,6 @@
 // (lib/pushProvider.ts), summarises the per-token results, and prunes any token
 // the provider reports invalid (APNs 410 / BadDeviceToken).
 //
-// ── IDENTITY LIMITATION (read before adding a plan-scoped send) ──────────────
-// Public-registry tokens can register PRE-AUTH after contextual permission
-// approval, so those rows carry NO user/plan identity. They cannot target
-// only a Plan's crew. Two consequences:
-//   • Broadcast (night-signal "went live") CAN send: every token is a valid
-//     target, so broadcastNightSignalLive() fans out to store.list() wholesale.
-//   • Plan-scoped events (proposal decision, get-in change) CANNOT target, so
-//     resolvePlanTokens() returns [] and notifyPlanUpdate() has no route caller.
-//     Activation rules belong to docs/WEB_PUSH.md#night-signal-broadcasts.
-// Sending to ALL tokens for a plan-scoped event would be a privacy leak (crew A
-// gets crew B's Plan updates), so that path stays closed until identity exists.
-
 import { after } from "next/server";
 
 import { BRIEFING_PUSH_URL } from "@/lib/briefingArrival";
@@ -50,10 +38,8 @@ export type NightSignalHighlight = {
   entityId: string;
 };
 
-/** Reason a plan changed — decode target once tokens gain identity. */
 type PlanUpdateReason = "proposal_accepted" | "proposal_rejected" | "getin_changed";
 
-/** Plan-scoped notification payload for the dormant PLAN-SCOPED SEAM. */
 export type PlanUpdatePayload = {
   planId: string;
   reason: PlanUpdateReason;
@@ -305,28 +291,10 @@ export function __resetNightSignalBroadcasts(): void {
   broadcastedVersions.clear();
 }
 
-// ── PLAN-SCOPED SEAM (dormant until tokens gain identity) ────────────────────
-
-/**
- * Resolve the device tokens for a Plan's crew. Returns [] today because tokens
- * carry no identity — see the IDENTITY LIMITATION at the top of this file.
- * TODO(push-identity): once a token row can be linked to a member/plan, look up
- * this plan's tokens here. Do NOT fall back to store.list(). That would leak Plan A's updates
- * to Plan B's devices.
- */
-async function resolvePlanTokens(planId: string): Promise<PushTokenInput[]> {
-  void planId; // Dormant: no token→plan link exists yet (see IDENTITY LIMITATION).
-  return [];
-}
-
-/**
- * Dormant Plan sender with no route caller. It returns without dispatch while
- * resolvePlanTokens() cannot select the Plan's members (see PLAN-SCOPED SEAM).
- */
 export async function notifyPlanUpdate(
   payload: PlanUpdatePayload,
 ): Promise<PushDispatchSummary> {
-  const targets = await resolvePlanTokens(payload.planId);
+  const targets = await pushTokenStore().listForPlan(payload.planId);
   if (targets.length === 0) return { ...EMPTY_SUMMARY };
   return dispatch(targets, {
     title: payload.title,

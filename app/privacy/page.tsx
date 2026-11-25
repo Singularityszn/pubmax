@@ -990,6 +990,10 @@ export default function PrivacyPage() {
               subscription itself belongs to your own browser&rsquo;s push service.
               We keep that stored row until the push service reports it dead or
               you ask us to remove it.
+              If you turn on Plan updates while signed in, we also link the
+              subscription to your profile and sign-in session. This link stays
+              with the stored row. Plan alerts go only to current members with
+              an active session. Public-only registrations have no account link.
               Message alerts are separate and off by default. If you enable
               them, we link your browser subscription to your account and
               sign-in session. We store your alert and preview preferences,
@@ -1039,8 +1043,10 @@ export default function PrivacyPage() {
               <code>api.sandbox.push.apple.com</code> for development builds),
               or to Firebase Cloud Messaging at <code>fcm.googleapis.com</code>.
               We keep the token until Apple or Google reports it invalid, for
-              example after you delete the app. Because the token carries no
-              account, we cannot find it from an account or email request.
+              example after you delete the app. If you enabled Plan updates
+              while signed in, the token also holds the profile and session
+              link described above. Public-only registrations carry no account,
+              so we cannot find those from an account or email request.
             </dd>
           </div>
           <div className="legalRow">
