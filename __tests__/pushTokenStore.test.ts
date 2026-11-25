@@ -120,9 +120,9 @@ describe("Plan device ownership", () => {
   it("keeps a later detach when an earlier bind arrives late", async () => {
     const store = memoryPushTokenStore;
     await store.writePlanOwner({ token: "fake-device", platform: "ios" }, null, 2);
-    await store.writePlanOwner({ token: "fake-device", platform: "ios" }, "fake-user-a", 1);
+    await store.writePlanOwner({ token: "fake-device", platform: "ios" }, "fake-user-a", 1, undefined, undefined, 0);
     expect(await store.planTargets("fake-plan", ["fake-user-a"])).toEqual([]);
-    await store.writePlanOwner({ token: "fake-device", platform: "ios" }, "fake-user-b", 3);
+    await store.writePlanOwner({ token: "fake-device", platform: "ios" }, "fake-user-b", 3, undefined, undefined, 1);
     expect(await store.planTargets("fake-plan", ["fake-user-a"])).toEqual([]);
     expect(await store.planTargets("fake-plan", ["fake-user-b"])).toEqual([{ token: "fake-device", platform: "ios" }]);
   });
@@ -132,6 +132,13 @@ it("rejects a stale session generation even when its write sequence is newer", a
   const device = { token: "fake-device", platform: "ios" as const };
   expect(await memoryPushTokenStore.writePlanOwner(device, "fake-a", 1, "fake-session", undefined, 0)).toEqual({ applied: true, generation: 0 });
   expect(await memoryPushTokenStore.writePlanOwner(device, null, 2, undefined, "fake-a")).toEqual({ applied: true, generation: 1 });
-  expect(await memoryPushTokenStore.writePlanOwner(device, "fake-a", 3, "fake-session", undefined, 0)).toEqual({ applied: false, generation: 1 });
+  expect(await memoryPushTokenStore.writePlanOwner(device, "fake-a", 3, "fake-session", undefined, 0)).toEqual({ applied: false, generation: null });
   expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([]);
+});
+
+it("lets the verified current session detach when a stale tab replaced the local binding", async () => {
+  const device = { token: "fake-device", platform: "ios" as const };
+  expect(await memoryPushTokenStore.writePlanOwner(device, "fake-b", 1, "fake-session-b", undefined, 0)).toMatchObject({ applied: true });
+  expect(await memoryPushTokenStore.writePlanOwner(device, null, 2, undefined, "fake-a", undefined, "fake-session-a", "fake-b", "fake-session-b")).toEqual({ applied: true, generation: 1 });
+  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-b"])).toEqual([]);
 });

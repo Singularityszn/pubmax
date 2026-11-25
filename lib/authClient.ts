@@ -88,7 +88,9 @@ export async function installNativeSession(
   nativeInstallation = pending;
   let established = false;
   try {
-    const installed = await auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token });
+    const { withPlanPushAccount } = await import("@/lib/planPushRegistration");
+    const installed = await withPlanPushAccount(session.access_token, () => current() ? auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token }) : Promise.resolve(null));
+    if (!installed) return null;
     established = current() && !installed.error && sameNativeSession(installed.data.session, session);
     return current() ? installed : null;
   } catch { return null; }
@@ -126,7 +128,9 @@ export async function installRecoveredSession(
   const pending = { session, current, previous: baseline.value, published: false };
   recoveryInstallation = pending;
   try {
-    const result = await client.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token });
+    const { withPlanPushAccount } = await import("@/lib/planPushRegistration");
+    const result = await withPlanPushAccount(session.access_token, () => current() && baseline.matches() ? client.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token }) : Promise.resolve(null));
+    if (!result) return "retry";
     const stored = JSON.parse(storage.getItem(key) ?? "null");
     return !result.error && !!result.data.session && sameNativeSession(stored, result.data.session) &&
       (pending.published || current()) ? "installed" : "retry";

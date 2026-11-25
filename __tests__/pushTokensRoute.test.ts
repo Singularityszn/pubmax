@@ -22,14 +22,19 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
   return { ...actual, isSupabaseConfigured: () => false };
 });
+const identity = vi.hoisted(() => ({ resolve: undefined as undefined | ((value: string) => void) }));
+vi.mock("@/lib/authServer", async (original) => {
+  const actual = await original<typeof import("@/lib/authServer")>();
+  return { ...actual, callerUserId: (request: Request) => request.headers.get("x-slow") ? new Promise<string>(resolve => { identity.resolve = resolve; }) : Promise.resolve(request.headers.get("x-user") ?? "11111111-1111-4111-8111-111111111111") };
+});
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/pintDrops", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/pintDrops")>();
   return { ...actual, isLimited: isLimitedMock };
 });
 
-import { DELETE, POST } from "@/app/api/push-tokens/route";
-import { __listMemoryPushTokens, __resetMemoryPushTokens } from "@/lib/pushTokenStore";
+import { DELETE, PATCH, POST } from "@/app/api/push-tokens/route";
+import { __listMemoryPushTokens, __resetMemoryPushTokens, memoryPushTokenStore } from "@/lib/pushTokenStore";
 import { encodeWebPushSubscription } from "@/lib/webPushSubscription";
 
 const URL_BASE = "http://localhost/api/push-tokens";
@@ -234,5 +239,32 @@ describe("POST /api/push-tokens", () => {
   it("does not spend the registration budget for invalid payloads", async () => {
     await post({ token: "", platform: "ios" });
     expect(isLimitedMock.mock.calls.map(([key]) => key)).toEqual([expect.stringMatching(/^push-tokens-admission:/)]);
+  });
+});
+
+
+describe("Plan push ordering", () => {
+  it("does not restore an account whose POST authenticates after its PATCH", async () => {
+    const user = "11111111-1111-4111-8111-111111111111";
+    const session = "22222222-2222-4222-8222-222222222222";
+    const payload = Buffer.from(JSON.stringify({ sub: user, session_id: session })).toString("base64url");
+    const headers = { "content-type": "application/json", authorization: `Bearer fake.${payload}.fake` };
+    const device = { token: "fake-device", platform: "ios" };
+    const delayed = POST(new Request(URL_BASE, { method: "POST", headers: { ...headers, "x-slow": "1" }, body: JSON.stringify({ ...device, planUpdates: true, sequence: 4, generation: 0 }) }));
+    await vi.waitFor(() => expect(identity.resolve).toBeTypeOf("function"));
+    const detach = await PATCH(new Request(URL_BASE, { method: "PATCH", headers, body: JSON.stringify({ ...device, expectedUserId: user, expectedSessionId: session, sequence: 2 }) }));
+    expect(detach.status).toBe(200);
+    const other = "33333333-3333-4333-8333-333333333333";
+    const otherSession = "44444444-4444-4444-8444-444444444444";
+    const otherPayload = Buffer.from(JSON.stringify({ sub: other, session_id: otherSession })).toString("base64url");
+    const next = await POST(new Request(URL_BASE, { method: "POST", headers: { ...headers, "x-user": other, authorization: `Bearer fake.${otherPayload}.fake` }, body: JSON.stringify({ ...device, planUpdates: true, sequence: 3, generation: 1 }) }));
+    expect(next.status).toBe(200);
+    identity.resolve!(user);
+    expect((await delayed).status).toBe(409);
+    const staleReload = await POST(new Request(URL_BASE, { method: "POST", headers, body: JSON.stringify({ ...device, planUpdates: true, sequence: 5, generation: 1 }) }));
+    expect(staleReload.status).toBe(409);
+    expect(await memoryPushTokenStore.planTargets("fake-plan", [user])).toEqual([]);
+    expect(await memoryPushTokenStore.planTargets("fake-plan", [other])).toEqual([device]);
+    expect(__listMemoryPushTokens()).toEqual([]);
   });
 });

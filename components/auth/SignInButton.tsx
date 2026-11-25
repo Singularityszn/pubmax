@@ -15,6 +15,7 @@
 // so stale capability state cannot strand someone on a raw provider error.
 // ──────────────────────────────────────────────────────────────────────────
 
+import AccountErrorNotice from "@/components/auth/AccountErrorNotice";
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -335,8 +336,11 @@ export default function SignInButton({
       const operation = Symbol();
       operationRef.current = operation;
       setBusy("out");
+      setError(null);
       try {
         await signOut(scope);
+      } catch {
+        if (mountedRef.current) { setError("Could not sign out. Check your connection and try again."); setMenuOpen(true); }
       } finally {
         if (mountedRef.current && operationRef.current === operation) {
           operationRef.current = null;
@@ -409,6 +413,7 @@ export default function SignInButton({
                 <span>Account</span>
               </span>
             </button>
+            <AccountErrorNotice error={error} />
             {menuOpen ? (
               <AccountMenu
                 id={menuId}
@@ -449,6 +454,7 @@ export default function SignInButton({
           Sign out
         </button>
         {clerkSessionAvailable ? <ClerkAccountSlot /> : null}
+        <AccountErrorNotice error={error} />
       </div>
     );
   }

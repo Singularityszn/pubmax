@@ -1,5 +1,6 @@
 "use client";
 
+import AccountErrorNotice from "@/components/auth/AccountErrorNotice";
 import type { Route } from "next";
 import Link from "next/link";
 import {
@@ -644,8 +645,11 @@ export default function LoginPage({
       const operation = Symbol();
       operationRef.current = operation;
       setBusy("out");
+      setError(null);
       try {
         await signOut(scope);
+      } catch {
+        if (mountedRef.current) setError("Could not sign out. Check your connection and try again.");
       } finally {
         if (mountedRef.current && operationRef.current === operation) {
           operationRef.current = null;
@@ -763,6 +767,8 @@ export default function LoginPage({
             addAccountHref={addAccountHref}
           />
         ) : null}
+
+        <AccountErrorNotice className="loginPageNotice" error={showSignedIn ? error : null} />
 
         {showWelcomeBack && welcomeBack ? (
           <WelcomeBackCard

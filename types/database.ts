@@ -3218,6 +3218,92 @@ export type Database = {
           },
         ];
       };
+      plan_push_claims: {
+        Row: {
+          event_id: string;
+        };
+        Insert: {
+          event_id: string;
+        };
+        Update: {
+          event_id?: string;
+        };
+        Relationships: [];
+      };
+      plan_push_owners: {
+        Row: {
+          token_hash: string;
+          token: string | null;
+          platform: string;
+          user_id: string | null;
+          session_id: string | null;
+          sequence: number;
+          generation: number;
+        };
+        Insert: {
+          token_hash: string;
+          token?: string | null;
+          platform: string;
+          user_id?: string | null;
+          session_id?: string | null;
+          sequence: number;
+          generation?: number;
+        };
+        Update: {
+          token_hash?: string;
+          token?: string | null;
+          platform?: string;
+          user_id?: string | null;
+          session_id?: string | null;
+          sequence?: number;
+          generation?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "plan_push_owners_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      plan_push_session_generations: {
+        Row: {
+          token_hash: string;
+          session_id: string;
+          user_id: string;
+          generation: number;
+        };
+        Insert: {
+          token_hash: string;
+          session_id: string;
+          user_id: string;
+          generation: number;
+        };
+        Update: {
+          token_hash?: string;
+          session_id?: string;
+          user_id?: string;
+          generation?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "plan_push_session_generations_token_hash_fkey";
+            columns: ["token_hash"];
+            isOneToOne: false;
+            referencedRelation: "plan_push_owners";
+            referencedColumns: ["token_hash"];
+          },
+          {
+            foreignKeyName: "plan_push_session_generations_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       plan_route_proposals: {
         Row: {
           id: string;
@@ -10107,6 +10193,34 @@ export type Database = {
           p_expected_route_revision?: number | null;
         };
         Returns: Json;
+      };
+      plan_push_targets: {
+        Args: {
+          p_plan_id: string | null;
+        };
+        Returns: {
+          token: string;
+          platform: string;
+        }[];
+      };
+      plan_push_write_owner: {
+        Args: {
+          p_token_hash: string | null;
+          p_token: string | null;
+          p_platform: string | null;
+          p_user_id: string | null;
+          p_session_id: string | null;
+          p_expected_user_id: string | null;
+          p_sequence: number | null;
+          p_generation: number | null;
+          p_expected_session_id: string | null;
+          p_actor_user_id: string | null;
+          p_actor_session_id: string | null;
+        };
+        Returns: {
+          applied: boolean;
+          generation: number;
+        }[];
       };
       plan_table_beacon: {
         Args: {

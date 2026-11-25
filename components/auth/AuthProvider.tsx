@@ -54,6 +54,8 @@ import {
   type AccountAuthSnapshot,
 } from "@/lib/accountBoundFetch";
 import { trackEvent } from "@/lib/analytics";
+import { messageNotificationSessionFromToken } from "@/lib/messageNotificationSession";
+import { beginPlanPushDeparture, releasePlanPush, startPlanPushSession } from "@/lib/planPushRegistration";
 import { releaseMessagePush } from "@/lib/messageNotificationLifecycle";
 import { restoreMessagePushAccount } from "@/lib/messageNotificationClient";
 import { stopLiveLocationBeforeAccountDeparture } from "@/lib/planLiveLocationShare";
@@ -377,6 +379,7 @@ export function AuthProvider({
       if (nextProviderAuthState) {
         setProviderAuthState("supabase", nextProviderAuthState);
       }
+      startPlanPushSession(nextUserId, nextUserId ? messageNotificationSessionFromToken(nextSession?.access_token ?? null, nextUserId) : null);
       setProviderIdentity("supabase", nextUserId);
       // THE BOUNDARY. Before any child re-renders on the new session, bind this
       // device's cached identity to the account that now owns it. A different
@@ -1594,9 +1597,11 @@ export function AuthProvider({
     async (scope: SignOutScope = "account"): Promise<void> => {
       sessionRecoveryVersion.current += 1;
       accountActionInFlight.current += 1;
+      const endPlanPushDeparture = beginPlanPushDeparture();
       try {
         const departing = sessionTransitions.current.currentUserId() ?? lostSessionUserId.current;
         lostSessionUserId.current = null;
+        await releasePlanPush();
         await releaseMessagePush().catch(() => undefined);
         await stopLiveLocationBeforeAccountDeparture();
         releaseDeviceAccountOwner(browserLocalStorage(), browserSessionStorage());
@@ -1647,6 +1652,7 @@ export function AuthProvider({
         if (!next) return;
         await activateRememberedAccount(next.userId);
       } finally {
+        endPlanPushDeparture();
         accountActionInFlight.current -= 1;
       }
     },
@@ -1657,6 +1663,7 @@ export function AuthProvider({
     async (userId: string): Promise<DeviceAccountSwitchOutcome> => {
       sessionRecoveryVersion.current += 1;
       accountActionInFlight.current += 1;
+      const endPlanPushDeparture = beginPlanPushDeparture();
       try {
         await lostSessionRecovery.current;
         await sessionBootstrapInFlight.current;
@@ -1675,6 +1682,7 @@ export function AuthProvider({
         if (outcome.status === "switched") trackEvent("account_switched");
         return outcome;
       } finally {
+        endPlanPushDeparture();
         accountActionInFlight.current -= 1;
       }
     },

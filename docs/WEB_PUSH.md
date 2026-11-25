@@ -5,7 +5,7 @@ VAPID Web Push uses the existing `PushProvider` seam. The public registry in
 can share it, but the manual daily brief targets only web registrations.
 Private messages use a separate account-bound registry described under
 [Message alerts](#message-alerts). [Price alerts](#price-alerts) also keep their
-own account-bound subscriptions. Plan-scoped delivery remains unavailable.
+own account-bound subscriptions. Plan alerts use separate, device-bound consent.
 
 ## Owner activation
 
@@ -211,8 +211,18 @@ versions cannot be reclaimed. Counts and outcomes remain attached to the version
 The forward migration preserves legacy claims. Its rollback preserves versions
 that cannot safely retry in the legacy limiter before removing the outcome store.
 
-Plan notifications remain disconnected from proposal decisions until member-scoped
-token targeting exists. Never send one Plan's updates to another Plan's devices.
+## Plan alerts
+
+Plan alerts are off until a signed-in person enables them for this device. A
+proposal decision targets only active account-linked members with an enabled
+device and an active sign-in session. Public push registrations are not Plan
+recipients. A device sends an ordered detach before sign-out or account switch.
+The database keeps an ordering floor and advances the device generation on detach.
+A session keeps the generation from its start, so a stale tab cannot restore its
+owner even if it issues a later request. Failed detach blocks the account transition until retry.
+A decision is claimed once before delivery. Migration 0278 is required and has
+a rollback. Applying it and deploying require separate captain instructions.
+
 
 ## Step Out weekly nudge
 

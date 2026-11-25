@@ -43,6 +43,7 @@ import { encodeWebPushSubscription } from "@/lib/webPushSubscription";
 // unconfigured in tests) — reset its bucket state between cases so a version
 // key never leaks across tests.
 import { __resetPintDrops } from "@/lib/pintDrops";
+import { memoryPlanStore, __resetMemoryPlans, __setMemoryPlanOwnerUserId, removeMemoryPlanInviteRsvpMember } from "@/lib/planStore";
 import { defined } from "@/__tests__/helpers/defined";
 
 async function seed(...tokens: string[]): Promise<void> {
@@ -51,6 +52,7 @@ async function seed(...tokens: string[]): Promise<void> {
 
 beforeEach(() => {
   __resetMemoryPushTokens();
+  __resetMemoryPlans();
   __resetNightSignalBroadcasts();
   __resetPintDrops();
   sendMock.mockReset();
@@ -268,8 +270,8 @@ describe("broadcastDailyBrief", () => {
   });
 });
 
-describe("notifyPlanUpdate (plan-scoped seam, dormant)", () => {
-  it("dispatches nothing today — no token carries plan identity", async () => {
+describe("notifyPlanUpdate with no linked members", () => {
+  it("does not send a Plan update to public registrations", async () => {
     await seed("tok-a", "tok-b");
     const summary = await notifyPlanUpdate({
       planId: "plan-1",
@@ -280,4 +282,27 @@ describe("notifyPlanUpdate (plan-scoped seam, dormant)", () => {
     expect(sendMock).not.toHaveBeenCalled();
     expect(summary.targeted).toBe(0);
   });
+});
+
+
+it("sends Plan updates only to opted-in current members", async () => {
+  const created = await memoryPlanStore.create({ title: "Fake Plan", startTime: new Date(Date.now() + 3600000).toISOString(), creatorName: "Host", stops: [{ venueId: "fake-pub", venueName: "Fake pub", position: 0 }] });
+  if (!created.ok) throw new Error("Plan setup failed");
+  const id = created.plan.plan.id;
+  __setMemoryPlanOwnerUserId(id, "fake-host");
+  const guest = await memoryPlanStore.join(id, "Guest", { userId: "fake-guest", collaborationAuthorized: true });
+  if (!guest.ok) throw new Error("Guest setup failed");
+  await memoryPushTokenStore.writePlanOwner({ token: "fake-host-device", platform: "ios" }, "fake-host", 1, undefined, undefined, 0);
+  await memoryPushTokenStore.writePlanOwner({ token: "fake-guest-device", platform: "ios" }, "fake-guest", 1, undefined, undefined, 0);
+  await memoryPushTokenStore.writePlanOwner({ token: "fake-other-device", platform: "ios" }, "fake-other", 1, undefined, undefined, 0);
+  await seed("fake-public-device");
+  const payload = { planId: id, reason: "proposal_accepted" as const, title: "Plan", body: "Updated" };
+  expect((await notifyPlanUpdate(payload)).targeted).toBe(2);
+  expect(sendMock.mock.calls[0]?.[0]).toEqual(["fake-host-device", "fake-guest-device"]);
+  const guestSeat = guest.plan.crew.find(member => member.name === "Guest");
+  if (!guestSeat) throw new Error("Guest seat missing");
+  removeMemoryPlanInviteRsvpMember(id, guestSeat.id);
+  sendMock.mockClear();
+  expect((await notifyPlanUpdate(payload)).targeted).toBe(1);
+  expect(sendMock.mock.calls[0]?.[0]).toEqual(["fake-host-device"]);
 });

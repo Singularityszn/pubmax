@@ -988,6 +988,15 @@ export default function PrivacyPage() {
               subscription itself belongs to your own browser&rsquo;s push service.
               We keep that stored row until the push service reports it dead or
               you ask us to remove it.
+              Plan alerts are separate and off by default. If you turn them on,
+              we link your device push token to your account and sign-in session.
+              Your device stores the binding and session ordering records.
+              Turning alerts off or leaving the account detaches the device.
+              We retain a hash
+              of its token, account and session IDs, and ordering numbers to
+              reject delayed requests. Plan decision IDs are kept to prevent
+              duplicate alerts. Deleting your account removes its Plan device
+              bindings and session records.
               Message alerts are separate and off by default. If you enable
               them, we link your browser subscription to your account and
               sign-in session. We store your alert and preview preferences,

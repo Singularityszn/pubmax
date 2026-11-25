@@ -1,89 +1,42 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Neither a public feed read nor a Plan decision should start these pushes.
-const { notifyPlanUpdateMock, maybeBroadcastMock, neverResolves } = vi.hoisted(() => ({
-  notifyPlanUpdateMock: vi.fn(),
-  maybeBroadcastMock: vi.fn(),
-  // A promise that never settles — if a route awaited it, the test would hang.
-  neverResolves: new Promise<never>(() => {}),
+const { send, maybeBroadcast } = vi.hoisted(() => ({
+  send: vi.fn(async (tokens: string[]) => tokens.map(token => ({ token, status: "sent" as const }))),
+  maybeBroadcast: vi.fn(),
 }));
+vi.mock("@/lib/pushProvider", async original => ({ ...await original<typeof import("@/lib/pushProvider")>(), selectPushProvider: () => ({ send }) }));
+vi.mock("@/lib/planCrewIdentity", () => ({ planCrewUserIds: async () => ({ ok: true, value: [{ memberId: "fake-member", userId: "fake-user" }] }) }));
+vi.mock("@/lib/planCollaborationStore", () => ({ planCollaborationStore: () => ({ decideProposal: async () => ({ ok: true, proposal: { id: "fake-proposal", stops: [], expectedRouteRevision: 1 } }) }) }));
+vi.mock("@/lib/planStore", () => ({ planStore: () => ({ update: async () => ({ ok: true }) }) }));
+vi.mock("@/lib/pushSender", async original => ({ ...await original<typeof import("@/lib/pushSender")>(), maybeBroadcastNightSignalLive: maybeBroadcast }));
 
-vi.mock("@/lib/pushSender", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/pushSender")>();
-  return {
-    ...actual,
-    notifyPlanUpdate: notifyPlanUpdateMock,
-    maybeBroadcastNightSignalLive: maybeBroadcastMock,
-  };
-});
+import { POST } from "@/app/api/plans/[id]/proposals/[proposalId]/decision/route";
+import { GET } from "@/app/api/night-signals/route";
+import { __resetMemoryPushTokens, memoryPushTokenStore } from "@/lib/pushTokenStore";
 
-// Keep the decision route's collaboration + plan stores off the network: a
-// successful decision so the fire-and-forget hook is reached.
-const PROPOSAL = {
-  id: "prop-1",
-  planId: "11111111-1111-4111-8111-111111111111",
-  stops: [],
-  expectedRouteRevision: 3,
-};
-vi.mock("@/lib/planCollaborationStore", () => ({
-  planCollaborationStore: () => ({
-    decideProposal: vi.fn(async () => ({ ok: true, proposal: PROPOSAL })),
-  }),
-}));
-vi.mock("@/lib/planStore", () => ({
-  planStore: () => ({ update: vi.fn(async () => ({ ok: true })) }),
-}));
+const planId = "11111111-1111-4111-8111-111111111111";
+beforeEach(() => { __resetMemoryPushTokens(); send.mockClear(); maybeBroadcast.mockClear(); });
 
-import { POST as decisionPOST } from "@/app/api/plans/[id]/proposals/[proposalId]/decision/route";
-import { GET as nightSignalsGET } from "@/app/api/night-signals/route";
-
-const PLAN_ID = "11111111-1111-4111-8111-111111111111";
-
-beforeEach(() => {
-  notifyPlanUpdateMock.mockReset();
-  maybeBroadcastMock.mockReset();
-  notifyPlanUpdateMock.mockReturnValue(neverResolves);
-  maybeBroadcastMock.mockReturnValue(neverResolves);
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
-describe("plan proposal decision hook", () => {
-  it("accepts a proposal without scheduling a dormant push", async () => {
-    const res = await decisionPOST(
-      new Request(`http://localhost/api/plans/${PLAN_ID}/proposals/prop-1/decision`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ decision: "accepted", memberToken: "member-abc" }),
-      }),
-      { params: Promise.resolve({ id: PLAN_ID, proposalId: "prop-1" }) },
-    );
-    expect(res.status).toBe(200);
-    expect(notifyPlanUpdateMock).not.toHaveBeenCalled();
-  });
-
-  it("rejects a proposal without scheduling a dormant push", async () => {
-    const res = await decisionPOST(
-      new Request(`http://localhost/api/plans/${PLAN_ID}/proposals/prop-1/decision`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ decision: "rejected", memberToken: "member-abc" }),
-      }),
-      { params: Promise.resolve({ id: PLAN_ID, proposalId: "prop-1" }) },
-    );
-    expect(res.status).toBe(200);
-    expect(notifyPlanUpdateMock).not.toHaveBeenCalled();
+describe("Plan proposal updates", () => {
+  it("delivers to the opted-in member once when a decision is retried", async () => {
+    await memoryPushTokenStore.writePlanOwner({ token: "fake-device", platform: "ios" }, "fake-user", 1, undefined, undefined, 0);
+    const submit = () => POST(new Request(`http://localhost/api/plans/${planId}/proposals/fake-proposal/decision`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ decision: "accepted", memberToken: "fake-member-token" }),
+    }), { params: Promise.resolve({ id: planId, proposalId: "fake-proposal" }) });
+    expect((await submit()).status).toBe(200);
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+    expect(send.mock.calls[0]?.[0]).toEqual(["fake-device"]);
+    expect((await submit()).status).toBe(200);
+    await vi.waitFor(async () => expect(await memoryPushTokenStore.claimPlanUpdate(`proposal:${planId}:fake-proposal`)).toBe(false));
+    expect(send).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("night-signals broadcast hook", () => {
   it("returns the signals without starting a broadcast", async () => {
-    const res = await nightSignalsGET(new Request("http://localhost/api/night-signals"));
-    expect(res.status).toBe(200);
-    expect(maybeBroadcastMock).not.toHaveBeenCalled();
-    const body = await res.json();
-    expect(body).toHaveProperty("claims");
+    const response = await GET(new Request("http://localhost/api/night-signals"));
+    expect(response.status).toBe(200);
+    expect(maybeBroadcast).not.toHaveBeenCalled();
+    expect(await response.json()).toHaveProperty("claims");
   });
 });

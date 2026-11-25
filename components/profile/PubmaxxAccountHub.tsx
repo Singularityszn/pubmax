@@ -36,6 +36,7 @@ import ChangeEmailCard from "@/components/profile/ChangeEmailCard";
 import AccountLegalRow from "@/components/profile/AccountLegalRow";
 import DeleteAccountCard from "@/components/profile/DeleteAccountCard";
 import NightMemoryStudio from "@/components/profile/NightMemoryStudio";
+import PlanPushPref from "@/components/profile/PlanPushPref";
 import StepOutNudgePref from "@/components/profile/StepOutNudgePref";
 import PriceAlertPref from "@/components/profile/PriceAlertPref";
 import AppearancePref from "@/components/profile/AppearancePref";
@@ -931,6 +932,7 @@ export default function PubmaxxAccountHub() {
           <ChangeEmailCard />
           <BlockedAccountsCard />
           <StepOutNudgePref />
+          <PlanPushPref key={user.id} />
           <PriceAlertPref />
           <AppearancePref />
           {renderAnalyticsControls(analyticsConsent, updateAnalyticsConsent)}
