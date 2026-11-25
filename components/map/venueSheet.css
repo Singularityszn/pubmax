@@ -721,13 +721,6 @@ html[data-text-scale="large"] .mobileSharedSheet .venueInspector > .inspectorTit
     padding-inline: calc(12px + env(safe-area-inset-left, 0px)) calc(12px + env(safe-area-inset-right, 0px));
   }
 
-  @media (min-width: 641px) {
-    .siteNavMoreMenu.siteNavMoreMenuPortaled,
-    .siteNavBarFloating:has(.authMenu) {
-      z-index: calc(var(--z-overlay-top) + 2);
-    }
-  }
-
   /* On detail-open the sheet covers the foot while the tab bar stays up, so
      --mobile-tab-clearance shrinks to a safe-area breathing buffer (see
      globals.css). Don't hardcode tab height. */

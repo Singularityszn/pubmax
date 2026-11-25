@@ -163,7 +163,7 @@
   position: fixed;
   top: var(--topbar-inset, 12px);
   left: 50%;
-  z-index: var(--z-modal);
+  z-index: var(--z-tabbar);
   width: var(--desktop-map-surface-width);
   max-width: none;
   transform: translateX(-50%);
@@ -368,7 +368,7 @@
   position: fixed;
   top: 0;
   right: 0;
-  z-index: var(--z-modal);
+  z-index: calc(var(--z-tabbar) + 1);
   /* Never clipped by page columns (today/feed reading shells). */
   overflow-y: auto;
   overscroll-behavior: contain;
