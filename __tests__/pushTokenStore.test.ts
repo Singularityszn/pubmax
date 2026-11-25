@@ -127,3 +127,11 @@ describe("Plan device ownership", () => {
     expect(await store.planTargets("fake-plan", ["fake-user-b"])).toEqual([{ token: "fake-device", platform: "ios" }]);
   });
 });
+
+it("rejects a stale session generation even when its write sequence is newer", async () => {
+  const device = { token: "fake-device", platform: "ios" as const };
+  expect(await memoryPushTokenStore.writePlanOwner(device, "fake-a", 1, "fake-session", undefined, 0)).toEqual({ applied: true, generation: 0 });
+  expect(await memoryPushTokenStore.writePlanOwner(device, null, 2, undefined, "fake-a")).toEqual({ applied: true, generation: 1 });
+  expect(await memoryPushTokenStore.writePlanOwner(device, "fake-a", 3, "fake-session", undefined, 0)).toEqual({ applied: false, generation: 1 });
+  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([]);
+});
