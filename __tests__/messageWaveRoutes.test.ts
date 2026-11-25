@@ -69,7 +69,11 @@ function postInbox(body: unknown): Promise<Response> {
   );
 }
 
-function postThread(id: string, body: unknown): Promise<Response> {
+async function postThread(id: string, body: unknown): Promise<Response> {
+  if (body && typeof body === "object" && "action" in body && body.action === "delete" && !("throughMessageId" in body) && "handle" in body && typeof body.handle === "string") {
+    const rows = await memoryMessagesStore.listMessages(id, body.handle);
+    body = { ...body, throughMessageId: rows?.at(-1)?.id ?? null };
+  }
   return POST_THREAD(
     new Request(`${BASE}/${id}`, {
       method: "POST",
@@ -604,19 +608,19 @@ it.each(["direct", "group"] as const)("marks only restored %s history as read fo
   ]);
 });
 
-it("does not move a memory deletion mark backwards when the clock retreats", async () => {
+it("keeps a later message when the clock retreats", async () => {
   vi.useFakeTimers();
   try {
     vi.setSystemTime(new Date("2030-01-01T19:00:00Z"));
     const id = (await memoryMessagesStore.openConversation("ken", "sam"))!;
-    await memoryMessagesStore.send(id, "sam", "old");
+    const old = await memoryMessagesStore.send(id, "sam", "old");
     vi.setSystemTime(new Date("2030-01-01T22:00:00Z"));
-    await memoryMessagesStore.deleteConversationForViewer(id, "ken");
+    await memoryMessagesStore.deleteConversationForViewer(id, "ken", old!.message.id);
     vi.setSystemTime(new Date("2030-01-01T20:00:00Z"));
-    await memoryMessagesStore.deleteConversationForViewer(id, "ken");
+    await memoryMessagesStore.deleteConversationForViewer(id, "ken", old!.message.id);
     vi.setSystemTime(new Date("2030-01-01T21:00:00Z"));
     await memoryMessagesStore.send(id, "sam", "still before the original deletion");
-    await expect(memoryMessagesStore.listMessages(id, "ken")).resolves.toEqual([]);
+    expect((await memoryMessagesStore.listMessages(id, "ken"))?.map(m => m.body)).toEqual(["still before the original deletion"]);
   } finally {
     vi.useRealTimers();
   }
@@ -628,7 +632,25 @@ it("keeps a message that arrives after the viewer's snapshot", async () => {
   const seen = await readMessages(id, "ken");
   await sendAs(id, "sam", { body: "unseen" });
   asUser("user-ken");
-  const deletion = await postThread(id, { action: "delete", handle: "ken", throughMessageId: seen[0].id });
+  const deletion = await postThread(id, { action: "delete", handle: "ken", throughMessageId: seen[0]!.id });
   expect(deletion.status).toBe(200);
   expect((await readMessages(id, "ken")).map((message) => message.body)).toEqual(["unseen"]);
+});
+
+it("keeps a message sent after deleting an empty snapshot", async () => {
+  const id = await openDirect();
+  await sendAs(id, "sam", { body: "unseen" });
+  asUser("user-ken");
+  expect((await postThread(id, { action: "delete", handle: "ken", throughMessageId: null })).status).toBe(200);
+  expect((await readMessages(id, "ken")).map(m => m.body)).toEqual(["unseen"]);
+});
+
+it("rejects a deletion without a snapshot boundary", async () => {
+  const id = await openDirect();
+  asUser("user-ken");
+  const response = await POST_THREAD(new Request(`${BASE}/${id}`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action: "delete", handle: "ken" }),
+  }), { params: Promise.resolve({ id }) });
+  expect(response.status).toBe(400);
 });

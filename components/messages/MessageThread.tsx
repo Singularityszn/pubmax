@@ -680,6 +680,10 @@ export default function MessageThread({
         : pendingRemoval.kind === "delete"
           ? CHAT_DELETE_FAILED_LINE
           : GROUP_LEAVE_FAILED_LINE;
+    if (pendingRemoval.kind === "delete" && messages.some(message => !message.visibilitySequence || !/^\d+$/.test(message.visibilitySequence))) {
+      setRemovalError(CHAT_DELETE_FAILED_LINE);
+      return;
+    }
     setRemoving(true);
     setRemovalError("");
     try {
@@ -692,6 +696,10 @@ export default function MessageThread({
             action: pendingRemoval.kind,
             handle: h,
             ...(pendingRemoval.kind === "unsend" ? { messageId: pendingRemoval.messageId } : {}),
+            ...(pendingRemoval.kind === "delete" ? { throughMessageId: messages.reduce<MessageDTO | null>((latest, message) => {
+              if (!message.visibilitySequence || !/^\d+$/.test(message.visibilitySequence)) return latest;
+              return !latest || BigInt(message.visibilitySequence) > BigInt(latest.visibilitySequence!) ? message : latest;
+            }, null)?.id ?? null } : {}),
           }),
         },
         { requiresIdentity: true },
@@ -736,7 +744,7 @@ export default function MessageThread({
     } finally {
       if (stillCurrent()) setRemoving(false);
     }
-  }, [confirming, conversationId, user, authHandle, accountRevision, snapshotKey]);
+  }, [confirming, conversationId, user, authHandle, accountRevision, snapshotKey, messages]);
 
   const ask = useCallback((removal: PendingRemoval) => {
     setRemovalError("");

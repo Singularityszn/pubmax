@@ -142,6 +142,7 @@ export type MessageDTO = {
   senderHandle: string;
   body: string;
   createdAt: string;
+  visibilitySequence?: string;
   read: boolean;
   flagged: boolean;
   attachment?: MessageAttachment;

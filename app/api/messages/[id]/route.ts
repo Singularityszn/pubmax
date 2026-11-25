@@ -516,14 +516,17 @@ async function unsendMessage(request: Request, input: ThreadActionInput): Promis
  * people in it keep it exactly as it was.
  */
 async function deleteChat(request: Request, input: ThreadActionInput): Promise<Response> {
-  const { conversationId, handle, store } = input;
+  const { conversationId, handle, store, body } = input;
   const key = `msg-delete:${handle}:${hashIp(clientIp(request))}`;
   if (await isLimited(key, key, SEND_LIMIT, SEND_WINDOW_MS)) {
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
-  const outcome = await store.deleteConversationForViewer(conversationId, handle);
+  if (!(body.throughMessageId === null || typeof body.throughMessageId === "string")) {
+    return publicApiError("Refresh the chat and try again.", "INVALID_REQUEST", 400);
+  }
+  const outcome = await store.deleteConversationForViewer(conversationId, handle, body.throughMessageId);
   if (outcome === "deleted") return jsonNoStore({ deleted: true });
   if (outcome === "unavailable") {
     return publicApiError(CHAT_DELETE_FAILED_LINE, "UNAVAILABLE", 503, { retryable: true });

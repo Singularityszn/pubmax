@@ -337,16 +337,20 @@ export type Database = {
           conversation_id: string;
           handle: string;
           deleted_at: string;
+          deleted_sequence: number;
+          deleted_sequence_text: string | null;
         };
         Insert: {
           conversation_id: string;
           handle: string;
           deleted_at?: string;
+          deleted_sequence?: number;
         };
         Update: {
           conversation_id?: string;
           handle?: string;
           deleted_at?: string;
+          deleted_sequence?: number;
         };
         Relationships: [
           {
@@ -1370,6 +1374,8 @@ export type Database = {
           attachment_poll_question: string | null;
           attachment_poll_options: Json | null;
           unsent_at: string | null;
+          visibility_sequence: number;
+          visibility_sequence_text: string | null;
         };
         Insert: {
           id?: string;
@@ -1393,6 +1399,7 @@ export type Database = {
           attachment_poll_question?: string | null;
           attachment_poll_options?: Json | null;
           unsent_at?: string | null;
+          visibility_sequence?: number;
         };
         Update: {
           id?: string;
@@ -1416,6 +1423,7 @@ export type Database = {
           attachment_poll_question?: string | null;
           attachment_poll_options?: Json | null;
           unsent_at?: string | null;
+          visibility_sequence?: number;
         };
         Relationships: [
           {
@@ -9569,6 +9577,14 @@ export type Database = {
           p_deleted_at: string | null;
         };
         Returns: string;
+      };
+      delete_conversation_through_message: {
+        Args: {
+          p_conversation_id: string | null;
+          p_handle: string | null;
+          p_message_id: string | null;
+        };
+        Returns: boolean;
       };
       dismiss_price_alert_retry: {
         Args: {

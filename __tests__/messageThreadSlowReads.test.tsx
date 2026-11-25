@@ -18,7 +18,7 @@ const viewer = vi.hoisted(() => ({
 }));
 const transport = vi.hoisted(() => ({
   reads: [] as Array<{ url: string; resolve: (response: Response) => void; reject: (error: Error) => void }>,
-  writes: [] as Array<{ resolve: (response: Response) => void; reject: (error: Error) => void }>,
+  writes: [] as Array<{ body: unknown; resolve: (response: Response) => void; reject: (error: Error) => void }>,
 }));
 const realtime = vi.hoisted(() => ({
   poll: null as (() => void) | null,
@@ -56,7 +56,7 @@ vi.mock("@/lib/authedFetch", () => ({
     String(input).startsWith("/api/message-notifications")
       ? Promise.resolve(Response.json({ enabled: false, preview: false, muted: false, registered: false }))
       : new Promise<Response>((resolve, reject) => {
-      if (init?.method === "POST") transport.writes.push({ resolve, reject });
+      if (init?.method === "POST") transport.writes.push({ body: typeof init.body === "string" ? JSON.parse(init.body) : null, resolve, reject });
       else transport.reads.push({ url: String(input), resolve, reject });
     }),
 }));
@@ -77,6 +77,7 @@ function thread(body: string, conversationId = "conversation-a"): Response {
         senderHandle: "bridget",
         body,
         createdAt: "2026-10-04T12:00:00.000Z",
+        visibilitySequence: "1",
         read: true,
         flagged: false,
       },
@@ -432,10 +433,21 @@ async function requestRemoval(kind: "unsend" | "delete" | "leave"): Promise<void
 
 function removableThread(): Response {
   return Response.json({
-    messages: [{ id: "own-message", conversationId: "conversation-a", senderHandle: "alice", body: "Take this back", createdAt: "2026-10-04T12:00:00Z", read: true, flagged: false }],
+    messages: [{ id: "own-message", conversationId: "conversation-a", senderHandle: "alice", body: "Take this back", createdAt: "2026-10-04T12:00:00Z", visibilitySequence: "1", read: true, flagged: false }],
     conversation: { kind: "group", members: ["alice", "bridget", "charlie"], title: "Friday" },
   });
 }
+
+it("deletes through the latest displayed sequence", async () => {
+  await render();
+  await answer(Response.json({ messages: [
+    { id: "later", conversationId: "conversation-a", senderHandle: "bridget", body: "later", createdAt: "2026-01-01", visibilitySequence: "12", read: true, flagged: false },
+    { id: "earlier", conversationId: "conversation-a", senderHandle: "bridget", body: "earlier", createdAt: "2026-01-02", visibilitySequence: "9", read: true, flagged: false },
+  ] }));
+  await requestRemoval("delete");
+  expect(transport.writes[0]?.body).toMatchObject({ action: "delete", throughMessageId: "later" });
+  await act(async () => transport.writes.shift()!.resolve(Response.json({ deleted: true })));
+});
 
 it.each(["unsend", "delete", "leave"] as const)("ignores a pre-%s read after the removal succeeds", async (kind) => {
   await render();
