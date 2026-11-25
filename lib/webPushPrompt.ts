@@ -2,6 +2,7 @@
 // is never requested here: this module only decides whether the app may show
 // its own explainer after a useful plan action in the current document.
 
+import { hasCurrentPlanPushConsent } from "@/lib/planPushRegistration";
 import { isStandaloneDisplay } from "@/lib/entryDecision";
 import { isNativeApp } from "@/lib/nativePlatform";
 import { safeLocalStorage } from "@/lib/safeStorage";
@@ -111,7 +112,7 @@ export function getWebPushPromptVisibleSnapshot(): boolean {
   const currentSeq = currentActionSeq();
   return shouldOfferWebPushPrompt({
     eligibleRuntime: isWebPushPromptRuntimeEligible(),
-    alreadyEnabled: readBool(ENABLED_KEY),
+    alreadyEnabled: readBool(ENABLED_KEY) && hasCurrentPlanPushConsent() !== false,
     dismissedAtSeq: dismissedAtSeq(),
     currentSeq,
     triggeredThisDocument: documentTriggeredSeq === currentSeq,

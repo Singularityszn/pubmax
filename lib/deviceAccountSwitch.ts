@@ -24,6 +24,7 @@
 // the owner a sign-in, the second keeps the token because a network fault is not
 // evidence a credential died.
 
+import { reconcilePlanPushAccount } from "@/lib/planPushRegistration";
 import { isGoTrueUserBannedError } from "@/lib/authAccountBan";
 import { ensureSupabaseBrowser } from "@/lib/authClient";
 import { browserResumePersistence } from "@/lib/authResumePersistence";
@@ -201,12 +202,24 @@ export function browserDeviceAccountSwitchDeps(): DeviceAccountSwitchDeps {
     async setSession(session) {
       const supabase = await ensureSupabaseBrowser().catch(() => null);
       if (!supabase) return { ok: false };
+      const previous = await supabase.auth.getSession();
+      if (previous.error) return { ok: false };
+      if (!await reconcilePlanPushAccount(null)) {
+        await reconcilePlanPushAccount(previous.data.session);
+        return { ok: false };
+      }
       await stopLiveLocationBeforeAccountDeparture();
-      const { error } = await supabase.auth.setSession({
-        access_token: session.access_token,
-        refresh_token: session.refresh_token,
-      });
-      return { ok: !error };
+      try {
+        const { error } = await supabase.auth.setSession({
+          access_token: session.access_token,
+          refresh_token: session.refresh_token,
+        });
+        if (error) await reconcilePlanPushAccount(previous.data.session);
+        return { ok: !error };
+      } catch {
+        await reconcilePlanPushAccount(previous.data.session);
+        return { ok: false };
+      }
     },
   };
 }

@@ -54,6 +54,7 @@ import {
   type AccountAuthSnapshot,
 } from "@/lib/accountBoundFetch";
 import { trackEvent } from "@/lib/analytics";
+import { reconcilePlanPushAccount } from "@/lib/planPushRegistration";
 import { releaseMessagePush } from "@/lib/messageNotificationLifecycle";
 import { restoreMessagePushAccount } from "@/lib/messageNotificationClient";
 import { stopLiveLocationBeforeAccountDeparture } from "@/lib/planLiveLocationShare";
@@ -430,6 +431,9 @@ export function AuthProvider({
       ) {
         rejectedContributionAuthRef.current = null;
         setRejectedContributionAuth(null);
+      }
+      if (accountActionInFlight.current === 0 || (nextUserId !== null && nextUserId !== previousUserId)) {
+        void reconcilePlanPushAccount(nextSession);
       }
       setSession(nextSession);
       return signedIn;
@@ -1595,6 +1599,10 @@ export function AuthProvider({
       sessionRecoveryVersion.current += 1;
       accountActionInFlight.current += 1;
       try {
+        if (!await reconcilePlanPushAccount(null)) {
+          await reconcilePlanPushAccount(session);
+          throw new Error("Could not disconnect Plan alerts. Try again.");
+        }
         const departing = sessionTransitions.current.currentUserId() ?? lostSessionUserId.current;
         lostSessionUserId.current = null;
         await releaseMessagePush().catch(() => undefined);
@@ -1650,7 +1658,7 @@ export function AuthProvider({
         accountActionInFlight.current -= 1;
       }
     },
-    [activateRememberedAccount, cancelPendingNativeAuth, updateSession],
+    [activateRememberedAccount, cancelPendingNativeAuth, session, updateSession],
   );
 
   const switchAccount = useCallback(

@@ -28,6 +28,7 @@
 // nativePushRegistrationSupported() (lib/nativePush.ts). Stored platform keeps
 // Android FCM delivery separate from iOS APNs delivery.
 
+import { hasCurrentPlanPushConsent } from "@/lib/planPushRegistration";
 import { nativePushRegistrationSupported } from "@/lib/nativePush";
 import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
 import { safeLocalStorage } from "@/lib/safeStorage";
@@ -160,7 +161,7 @@ export function recordPlanHighIntentAction(): void {
 export function getPushPromptVisibleSnapshot(): boolean {
   return shouldOfferPushPrompt({
     isNative: nativePushRegistrationSupported(),
-    alreadyEnabled: hasEnabledNativePush(),
+    alreadyEnabled: hasEnabledNativePush() && hasCurrentPlanPushConsent() !== false,
     dismissedAtSeq: dismissedAtSeq(),
     currentSeq: currentActionSeq(),
     triggeredThisDocument: documentTriggeredSeq === currentActionSeq(),

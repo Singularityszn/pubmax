@@ -52,6 +52,7 @@ export function validatePushToken(raw: {
 export type PushTokenStore = {
   /** Register (or refresh) a device token. Idempotent per token. */
   save(input: PushTokenInput, planOwner?: PlanPushOwner | null): Promise<PushTokenDTO>;
+  setPlanOwner(token: string, owner: PlanPushOwner | null): Promise<void>;
   listForPlan(planId: string): Promise<PushTokenInput[]>;
   /** Public broadcast targets for lib/pushSender.ts.
    *  Registration scopes are documented in docs/WEB_PUSH.md. */
@@ -70,17 +71,15 @@ export const PUSH_TOKEN_PAGE_ROWS = 1_000;
 
 // ── Supabase implementation ──────────────────────────────────────────────────
 const supabasePushTokenStore: PushTokenStore = {
-  async save(input, planOwner) {
+  async save(input, planOwner = null) {
     const now = new Date().toISOString();
     const { data, error } = await admin()
       .from(TABLE)
       .upsert(
         {
           token: input.token, platform: input.platform, last_seen_at: now,
-          ...(planOwner !== undefined ? {
-            owner_profile_id: planOwner?.profileId ?? null,
-            owner_session_id: planOwner?.sessionId ?? null,
-          } : {}),
+          owner_profile_id: planOwner?.profileId ?? null,
+          owner_session_id: planOwner?.sessionId ?? null,
         },
         { onConflict: "token" },
       )
@@ -93,6 +92,13 @@ const supabasePushTokenStore: PushTokenStore = {
       createdAt: String(data.created_at),
       lastSeenAt: String(data.last_seen_at),
     };
+  },
+  async setPlanOwner(token, owner) {
+    const { error } = await admin().from(TABLE).update({
+      owner_profile_id: owner?.profileId ?? null,
+      owner_session_id: owner?.sessionId ?? null,
+    }).eq("token", token);
+    if (error) throw new Error(error.message);
   },
   async listForPlan(planId) {
     const tokens: PushTokenInput[] = [];
@@ -144,7 +150,7 @@ const memoryTokens = new Map<string, PushTokenDTO>();
 const memoryPlanOwners = new Map<string, PlanPushOwner>();
 
 export const memoryPushTokenStore: PushTokenStore = {
-  async save(input, planOwner) {
+  async save(input, planOwner = null) {
     const now = new Date().toISOString();
     const existing = memoryTokens.get(input.token);
     const dto: PushTokenDTO = {
@@ -155,8 +161,13 @@ export const memoryPushTokenStore: PushTokenStore = {
     };
     memoryTokens.set(input.token, dto);
     if (planOwner) memoryPlanOwners.set(input.token, planOwner);
-    else if (planOwner === null) memoryPlanOwners.delete(input.token);
+    else memoryPlanOwners.delete(input.token);
     return dto;
+  },
+  async setPlanOwner(token, owner) {
+    if (!memoryTokens.has(token)) return;
+    if (owner) memoryPlanOwners.set(token, owner);
+    else memoryPlanOwners.delete(token);
   },
   async listForPlan(planId) {
     const crew = await planCrewUserIds(planId);

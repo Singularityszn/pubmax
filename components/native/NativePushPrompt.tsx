@@ -70,7 +70,7 @@ export default function NativePushPrompt(): React.JSX.Element | null {
     if (enabling) return;
     setEnabling(true);
     trackEvent("native_push_prompt_enable");
-    const registered = await registerNativePush(Boolean(user));
+    const registered = await registerNativePush(user?.id ?? null);
     if (registered) markPushPromptEnabled();
     else markPushPromptDismissed();
     setEnabling(false);

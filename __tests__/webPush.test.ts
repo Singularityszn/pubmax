@@ -161,7 +161,9 @@ describe("registerWebPush", () => {
     const { fetch } = browserHarness({
       fetch: (_input, init) => {
         requestSignals.push(init?.signal as AbortSignal);
-        return new Promise<Response>(() => undefined);
+        return new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true });
+        });
       },
     });
 

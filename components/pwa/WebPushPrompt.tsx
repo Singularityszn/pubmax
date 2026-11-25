@@ -4,7 +4,8 @@ import { FOCUS_TRAP_EXEMPT_ATTRIBUTE, readStrictModalFocusTrap, serverStrictModa
 
 import { offlineOrMessage } from "@/lib/apiErrorMessage";
 import { useAuth } from "@/components/auth/authContext";
-import { authedActionFetch, compositeActionSignal } from "@/lib/authedFetch";
+import { compositeActionSignal } from "@/lib/authedFetch";
+import { saveDevicePushRegistration } from "@/lib/planPushRegistration";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -58,13 +59,8 @@ export default function WebPushPrompt(): React.JSX.Element | null {
     setPending(true);
     setError("");
     try {
-      const registered = await registerWebPush(signal, () => setSlowSubscription(true), user ? async (token, signal) => {
-        const response = await authedActionFetch("/api/push-tokens", {
-          method: "POST", headers: { "content-type": "application/json" }, signal,
-          body: JSON.stringify({ token, platform: "web", planUpdates: true }),
-        }, { requiresIdentity: true });
-        return response.ok;
-      } : undefined);
+      const registered = await registerWebPush(signal, () => setSlowSubscription(true), user ? (token, signal) =>
+        saveDevicePushRegistration({ token, platform: "web" }, user.id, signal) : undefined);
       if (controller.signal.aborted) return;
       if (registered) {
         markWebPushPromptEnabled();

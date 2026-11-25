@@ -300,7 +300,6 @@ describe("notifyPlanUpdate", () => {
     await memoryPushTokenStore.save({ token: "member-ios", platform: "ios" }, { profileId: member.id, sessionId: "test-session" });
     await memoryPushTokenStore.save({ token: "member-android", platform: "android" }, { profileId: member.id, sessionId: "test-session" });
     await memoryPushTokenStore.save({ token: "other-plan", platform: "ios" }, { profileId: stranger.id, sessionId: "other-session" });
-    await memoryPushTokenStore.save({ token: "member-ios", platform: "ios" });
     const payload = { planId, reason: "proposal_accepted" as const, title: "Plan updated", body: "Open your Plan." };
     expect((await notifyPlanUpdate(payload)).targeted).toBe(2);
     expect(sendMock.mock.calls.flatMap(([tokens]) => tokens)).toEqual(["member-ios", "member-android"]);

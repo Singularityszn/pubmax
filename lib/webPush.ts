@@ -2,6 +2,7 @@
 // never asks permission by itself: a UI may call registerWebPush() only after a
 // real user action, preserving the shared prompt budget and consent boundary.
 
+import { saveDevicePushRegistration } from "@/lib/planPushRegistration";
 import { abortReason } from "@/lib/abortableDelay";
 import { encodeWebPushSubscription } from "@/lib/webPushSubscription";
 
@@ -148,16 +149,7 @@ export async function registerWebPush(
 
     const request = step();
     if (saveToken) return await waitForWebPushWork(saveToken(token, request), request) ? token : null;
-    const response = await waitForWebPushWork(
-      fetch("/api/push-tokens", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ token, platform: "web" }),
-        signal: request,
-      }),
-      request,
-    );
-    return response.ok ? token : null;
+    return await waitForWebPushWork(saveDevicePushRegistration({ token, platform: "web" }, null, request), request) ? token : null;
   } catch {
     return null;
   } finally {

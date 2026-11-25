@@ -7,7 +7,7 @@
 
 import { isNativeApp, nativePlatform } from "@/lib/nativePlatform";
 import { navigateNativeBrowser } from "@/lib/nativeNavigation";
-import { authedActionFetch } from "@/lib/authedFetch";
+import { saveDevicePushRegistration } from "@/lib/planPushRegistration";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 
 const APP_ORIGIN = "https://pubmaxxing.com";
@@ -47,23 +47,10 @@ export function nativePushNavigationPath(
   }
 }
 
-async function postToken(token: string, planUpdates: boolean, signal?: AbortSignal): Promise<boolean> {
+async function postToken(token: string, planUpdatesFor: string | null, signal?: AbortSignal): Promise<boolean> {
   const platform = nativePlatform();
   if (!platform || signal?.aborted) return false;
-  try {
-    const init = {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ token, platform, ...(planUpdates ? { planUpdates: true } : {}) }),
-      ...(signal ? { signal } : {}),
-    };
-    const response = planUpdates
-      ? await authedActionFetch("/api/push-tokens", init, { requiresIdentity: true })
-      : await fetch("/api/push-tokens", init);
-    return response.ok;
-  } catch {
-    return false;
-  }
+  return saveDevicePushRegistration({ token, platform }, planUpdatesFor, signal);
 }
 
 /**
@@ -73,10 +60,10 @@ async function postToken(token: string, planUpdates: boolean, signal?: AbortSign
  */
 async function registerNativePushWithPermissionRequest(
   requestPermission: boolean,
-  planUpdates = false,
+  planUpdatesFor: string | null = null,
 ): Promise<boolean> {
   if (!isNativeApp() || !nativePushRegistrationSupported()) return false;
-  const accountSignal = planUpdates ? readProviderAccountSignal() : undefined;
+  const accountSignal = readProviderAccountSignal();
   const listenerRemovers: Array<() => Promise<void>> = [];
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -105,7 +92,7 @@ async function registerNativePushWithPermissionRequest(
         settleRegistration(false);
         return;
       }
-      void postToken(token.value, planUpdates, accountSignal).then(settleRegistration);
+      void postToken(token.value, planUpdatesFor, accountSignal).then(settleRegistration);
     });
     listenerRemovers.push(() => registrationListener.remove());
 
@@ -127,8 +114,8 @@ async function registerNativePushWithPermissionRequest(
 
 /** Contextual first-time opt-in. This is the only path allowed to request the
  * operating-system notification permission. */
-export function registerNativePush(planUpdates = false): Promise<boolean> {
-  return registerNativePushWithPermissionRequest(true, planUpdates);
+export function registerNativePush(planUpdatesFor: string | null = null): Promise<boolean> {
+  return registerNativePushWithPermissionRequest(true, planUpdatesFor);
 }
 
 /** Refresh an already-enabled device registration at native shell boot. This
