@@ -55,6 +55,7 @@ export type HeritageResponse = {
 
 export const NO_STORY_LINE =
   "I've got the basics but no fuller story on record yet. I won't make one up.";
+export const HERITAGE_UNAVAILABLE_LINE = "I couldn't check all the available history. Please try again.";
 
 export type HeritageReadResult = {
   status: "ready" | "degraded";
@@ -189,8 +190,11 @@ export async function answerHeritage(input: {
     return true;
   });
 
-  const response: HeritageResponse = { answer: structuredAnswer(facts), citations };
-  if (facts.length === 0) {
+  const answer = heritageRead.status === "degraded"
+    ? [facts.length ? structuredAnswer(facts) : "", HERITAGE_UNAVAILABLE_LINE].filter(Boolean).join(" ")
+    : structuredAnswer(facts);
+  const response: HeritageResponse = { answer, citations };
+  if (facts.length === 0 && heritageRead.status === "ready") {
     response.clarifyingQuestion = `What would you like to know about this ${venueNoun}?`;
   }
   return response;

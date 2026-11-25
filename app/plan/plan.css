@@ -1300,6 +1300,7 @@
 .planComposer__lock { grid-column: 1 / -1; display: grid; gap: 8px; }
 .planComposer__submit { min-height: 56px; font-size: var(--text-base); }
 .planComposer__lockHint { margin: 0; text-align: center; color: var(--ink); font-size: var(--text-sm); font-weight: 700; }
+.planComposer__lockHint--quiet { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .planComposer__trust { margin: 0; text-align: center; color: var(--muted); font-size: var(--text-xs); }
 .planComposer__error { grid-column: 1 / -1; margin: 0; color: var(--color-negative); font-weight: 700; }
 
@@ -2178,6 +2179,9 @@ html[data-theme="dark"] .planCrew__join button { color: #090d0b; }
 /* While the hint names what is missing, it is the line that matters. */
 .planComposer[data-result="true"] .planComposer__lockHint + .planComposer__trust {
   display: none;
+}
+.planComposer[data-result="true"] .planComposer__lockHint--quiet + .planComposer__trust {
+  display: block;
 }
 @media (max-width: 640px) {
   .planComposer[data-result="true"] .planComposer__lock {

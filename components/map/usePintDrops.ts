@@ -424,6 +424,8 @@ export function usePintDrops(
   // Abort in-flight city-scoped list fetches when city changes or a newer
   // refresh supersedes an older one (avoids stale London drops painting Manchester).
   const cityListAbortRef = useRef<AbortController | null>(null);
+  const [cityDropRead, setCityDropRead] = useState<{ cityId: CityId; status: "ready" | "unavailable" } | null>(null);
+  const cityDropStatus = cityDropRead?.cityId === cityId ? cityDropRead.status : "loading";
 
   useEffect(() => {
     cityListAbortRef.current?.abort();
@@ -431,14 +433,18 @@ export function usePintDrops(
     cityListAbortRef.current = ac;
     const qs = new URLSearchParams({ city: cityId });
     fetch(`/api/pint-drops?${qs.toString()}`, { signal: ac.signal })
-      .then((response) => (response.ok ? response.json() : { drops: [] }))
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error("bad status"))))
       .then((data: { drops?: DropWithPhotos[] }) => {
         if (!ac.signal.aborted) {
           setDropsByVenueId(cityDropsWithVenueReads(groupDropsByVenueId(data.drops ?? []), venueDropReads.current));
+          setCityDropRead({ cityId, status: "ready" });
         }
       })
       .catch(() => {
-        if (!ac.signal.aborted) setDropsByVenueId(cityDropsWithVenueReads(new Map(), venueDropReads.current));
+        if (!ac.signal.aborted) {
+          setDropsByVenueId(cityDropsWithVenueReads(new Map(), venueDropReads.current));
+          setCityDropRead({ cityId, status: "unavailable" });
+        }
       });
     return () => ac.abort();
   }, [cityId]);
@@ -526,9 +532,11 @@ export function usePintDrops(
       .then((data: { drops?: DropWithPhotos[] }) => {
         if (!ac.signal.aborted) {
           setDropsByVenueId(cityDropsWithVenueReads(groupDropsByVenueId(data.drops ?? []), venueDropReads.current));
+          setCityDropRead({ cityId, status: "ready" });
         }
       })
       .catch(() => {
+        if (!ac.signal.aborted) setCityDropRead({ cityId, status: "unavailable" });
         // Keep the existing layer — a live refresh failure / abort is not a
         // reason to blank the map (unlike the initial load).
       });
@@ -1162,6 +1170,7 @@ export function usePintDrops(
 
   return {
     dropsByVenueId: mapDropsByVenueId,
+    cityDropStatus,
     venueDropStatus,
     venueSignals,
     refreshVenueDrops,

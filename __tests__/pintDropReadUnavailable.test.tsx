@@ -27,6 +27,7 @@ vi.mock("@/components/auth/authContext", () => ({
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
 import VenueOverviewTab from "@/components/map/inspector/VenueOverviewTab";
+import MapPintDropsUnavailable from "@/components/map/MapPintDropsUnavailable";
 import { usePintDrops, type DropWithPhotos, type PintDropsState } from "@/components/map/usePintDrops";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import type { Venue } from "@/lib/venues";
@@ -57,6 +58,23 @@ const DROP = {
   createdAt: new Date().toISOString(),
   authorityKey: "key-one",
 };
+
+it("offers a retry when the city Pint Drop read fails", () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const retry = vi.fn();
+  try {
+    act(() => root.render(createElement(MapPintDropsUnavailable, { onRetry: retry })));
+    expect(host.querySelector('[role="status"]')?.textContent).toContain("could not load");
+    act(() => host.querySelector("button")?.click());
+    expect(retry).toHaveBeenCalledOnce();
+  } finally {
+    act(() => root.unmount());
+    host.remove();
+  }
+});
 
 describe("what a venue holds after a drop read", () => {
   it("keeps every row it had when the read could not be run", () => {

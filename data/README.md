@@ -109,8 +109,8 @@ The [CLI header](../scripts/harvest/pub-website-amenities/hours-and-dogs.mjs)
 owns the checkpoint, carry-forward and publication rules.
 
 The 2026-09-04 re-collection read 964 pages with no errors and re-observed 2,624
-of the 2,788 priced rows (94.1%); 55 prices had moved. The other 164 priced rows
-keep the figures they held: 67 of them (the outer-London gazetteer and OSM rows)
+of the 2,788 priced rows (94.1%); 55 prices had moved. At that time the other
+164 priced rows kept their figures: 67 of them (the outer-London gazetteer and OSM rows)
 never came from this publisher at all, and the rest are pubs or pints the source
 no longer states. That run recorded no per-row read, so the rows it re-read are
 dated by what was recorded: the first full extract (`2026-07-03T23:10:47+00:00`)
@@ -122,10 +122,9 @@ The 2026-10-02 re-collection read all 32 borough pages and all 932 pub pages
 2,623 of the 2,787 priced rows (94.1%, above the 85% refusal floor) and moved 0
 prices. Those 2,623 rows are dated 2 October 2026, among them Bradley's Spanish
 Bar (MAHOU £6.00) and the seven pints the Cheshire Cheese's own page lists on
-Crutched Friars (LONDON PRIDE £5.90 among them). The other 164 priced rows keep
-their older dates: 65
-outer-London gazetteer rows, which record no read and print no collection day
-(The Harrow Inn among them); 4 outer-London rows priced from the pub's own site
+Crutched Friars (LONDON PRIDE £5.90 among them). The other 164 priced rows
+included 65 outer-London gazetteer rows with no recorded price read. Those
+figures are now removed, while the venues remain. Four outer-London rows were priced from the pub's own site
 (Boom Battle Bar, Small Beer and Langham Working Mens Club on 18 July 2026,
 Tattoo Bar on 21 August 2026); and 95 Pint Prices rows whose pub or pint the run
 could not match to a figure the source states today, which keep the first full

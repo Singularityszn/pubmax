@@ -35,6 +35,7 @@ import type { LngLat } from "@/lib/walkRoute";
 import { buildPlanGenerationIntakeBody, createPlanIntakeDraft, planIntakeNightContextPatch, skipRemainingPlanIntake } from "@/lib/planIntake";
 import { mergeSubmittedNightContext, nightAreaFromPlanQuery, reconcileGeneratedNightContext, syncPlanIntakeAreaFromQuery } from "@/lib/planComposerChipFill";
 import { memoryPlanStore } from "@/lib/planStore";
+import { planStarterGenerationRequest } from "@/lib/planStarterAdmission.server";
 
 // POST /api/plans/generate: drink rates, pint ceilings, structured limits and
 // the end-to-end route contract.
@@ -1369,6 +1370,19 @@ describe("POST /api/plans/generate", () => {
 
     expect(isLimitedMock).toHaveBeenCalledOnce();
     expect("response" in preparation ? preparation.response.status : null).toBe(429);
+  });
+
+  it("gives the internal starter a separate budget without trusting public headers", async () => {
+    isLimitedMock.mockImplementation(async (key: string) => key !== "plan-generate:starter");
+    const internal = await preparePlanGeneration(planStarterGenerationRequest(), PLAN_GENERATION_TEST_NOW);
+    expect("prepared" in internal).toBe(true);
+    const publicRequest = new Request("http://localhost/api/plans/generate", {
+      method: "POST",
+      headers: { "x-plan-starter": "true" },
+      body: JSON.stringify({ query: "Cheap pints in Shoreditch" }),
+    });
+    const external = await preparePlanGeneration(publicRequest, PLAN_GENERATION_TEST_NOW);
+    expect("response" in external ? external.response.status : null).toBe(429);
   });
 
   it("isolates plan-generation budgets by client and preserves the flat 429 contract", async () => {

@@ -4,7 +4,9 @@ import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 
-import { formatPrice, type Venue } from "@/lib/venues";
+import { comparableVenuePint } from "@/lib/comparableVenuePint";
+import { mapVenueListPriceEvidence } from "@/lib/mapVenueListPrice";
+import type { Venue } from "@/lib/venues";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 
 /**
@@ -75,7 +77,10 @@ export default function MapFallbackCard({
       ) : null}
       {venues.length > 0 ? (
         <ul className="mapFallbackVenues" aria-label="Pubs you can still browse">
-          {venues.map((venue) => (
+          {venues.map((venue) => {
+            const price = comparableVenuePint(venue, null, false);
+            const evidence = mapVenueListPriceEvidence(venue, undefined, null, null);
+            return (
             <li key={venue.id}>
               <button
                 type="button"
@@ -85,13 +90,14 @@ export default function MapFallbackCard({
                 <span className="mapFallbackVenueName">{venue.name}</span>
                 <span className="mapFallbackVenueMeta">
                   {venueAreaLabel(venue)}
-                  {venue.cheapestPrice != null
-                    ? ` · ${formatPrice(venue.cheapestPrice)}`
+                  {price != null && evidence?.priceGbp === price
+                    ? ` · ${evidence.priceLabel} · ${evidence.sourceLabel} · ${evidence.dateKind} ${evidence.dateLabel}`
                     : ""}
                 </span>
               </button>
             </li>
-          ))}
+            );
+          })}
         </ul>
       ) : null}
     </div>

@@ -63,6 +63,7 @@ function buildBaseScratch(): string {
   // Copy the real script (unmodified) and the real bundled datasets it also
   // validates, so the run reflects production data validation end-to-end.
   cpSync(SCRIPT, join(scratchScripts, "validate-data.mjs"));
+  cpSync(join(ROOT, "scripts", "lib", "priceDatasetValidation.mjs"), join(scratchScripts, "lib", "priceDatasetValidation.mjs"));
   cpSync(
     join(ROOT, "scripts", "lib", "validateLateFoodEvidence.mjs"),
     join(scratchScripts, "lib", "validateLateFoodEvidence.mjs"),
@@ -133,7 +134,7 @@ function buildBaseScratch(): string {
     join(scratchLib, "whatsOnRowShape.mjs"),
   );
   cpSync(join(ROOT, "lib", "httpUrl.mjs"), join(scratchLib, "httpUrl.mjs"));
-  for (const file of ["slimListingPrices.mjs", "comparablePint.mjs", "drinkMeasureText.mjs", "priceReadDay.mjs"]) {
+  for (const file of ["slimListingPrices.mjs", "comparablePint.mjs", "drinkMeasureText.mjs", "priceReadDay.mjs", "legacyPriceEvidence.mjs"]) {
     cpSync(join(ROOT, "lib", file), join(scratchLib, file));
   }
   cpSync(join(ROOT, "lib", "legacyOsmVenueKind.mjs"), join(scratchLib, "legacyOsmVenueKind.mjs"));

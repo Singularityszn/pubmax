@@ -18,6 +18,7 @@ import { comparablePint } from "../lib/comparablePint.mjs";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
 import { validateLateFoodEvidence } from "./lib/validateLateFoodEvidence.mjs";
+import { priceDatasetErrors } from "./lib/priceDatasetValidation.mjs";
 import { buildUkBaseOverview, UK_BASE_OVERVIEW_BUDGET_BYTES } from "./lib/ukBaseOverview.mjs";
 import {
   COFFEE_PILOT_FILE,
@@ -1113,6 +1114,7 @@ function validatePintPrices() {
   }
 
   let outOfBounds = 0;
+  priceDatasetErrors(data).forEach((error) => errs.add(error));
   data.forEach((row, i) => {
     const where = `row ${i}`;
     if (typeof row !== "object" || row === null) {

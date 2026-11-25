@@ -1423,6 +1423,21 @@ async function generateProofRoute(stopCount: 1 | 3 = 1): Promise<ReturnType<type
   return generated;
 }
 
+it("keeps the missing-name guidance available without showing an error before a lock attempt", async () => {
+  pinClock();
+  const generated = generatedProofFixture(3);
+  fetchMock.mockImplementation(async (input) => new Response(JSON.stringify(
+    String(input).includes("/api/plans/generate") ? generated : [],
+  ), { status: 200, headers: { "content-type": "application/json" } }));
+  await generateFromDescription();
+  const hint = document.querySelector<HTMLElement>("#plan-lock-hint");
+  expect(hint?.classList.contains("planComposer__lockHint--quiet")).toBe(true);
+  expect(lockButton().getAttribute("aria-describedby")).toBe("plan-lock-hint");
+  await act(async () => document.querySelector<HTMLFormElement>("#plan-composer")!.requestSubmit());
+  expect(document.activeElement?.id).toBe("plan-name");
+  expect(document.body.textContent).toContain("Add your name.");
+});
+
 function expectNoRouteSave(): void {
   expect(fetchMock.mock.calls.filter(([input]) => String(input) === "/api/plans")).toHaveLength(0);
 }

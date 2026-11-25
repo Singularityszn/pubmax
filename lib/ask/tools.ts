@@ -62,7 +62,7 @@ import {
   formatJourneyPoint,
 } from "@/lib/citymcp/client";
 import { fetchCityArea } from "@/lib/citymcp/area";
-import { retrieveHeritage } from "@/lib/heritage";
+import { HERITAGE_UNAVAILABLE_LINE, retrieveHeritageWithStatus } from "@/lib/heritage";
 import { loadWhatsOn } from "@/lib/whatsOnStore";
 import { requirementContext } from "@/lib/ask/requirementContext.server";
 import {
@@ -407,7 +407,7 @@ async function toolVenueHeritage(
   const records = await Promise.all(candidates.map(async ({ name, id }) => ({
     venueId: id,
     venueName: name,
-    facts: await retrieveHeritage({ venueId: id, venueName: name }),
+    ...(await retrieveHeritageWithStatus({ venueId: id, venueName: name })),
   })));
   const provenance: AskProvenance[] = records.flatMap(({ facts }) => facts.map((f) => ({
     label: f.source.toUpperCase(),
@@ -415,17 +415,17 @@ async function toolVenueHeritage(
     kind: "heritage" as const,
   })));
   const missingStory = "I've got the basics but no fuller story on record yet. I won't make one up.";
-  const cards: AskCard[] = records.map(({ venueId, venueName, facts }) => ({
+  const cards: AskCard[] = records.map(({ venueId, venueName, facts, status }) => ({
     key: venueId,
     venueId,
     title: venueName,
     place: "",
-    note: facts.length
+    note: [facts.length
       ? facts
         .slice(0, 3)
         .map((f) => f.fact)
         .join(" ")
-      : missingStory,
+      : status === "ready" ? missingStory : "", status === "degraded" ? HERITAGE_UNAVAILABLE_LINE : ""].filter(Boolean).join(" "),
     price: null,
     provenance: facts[0]
       ? { label: facts[0].source.toUpperCase(), ...(facts[0].sourceRef ? { url: facts[0].sourceRef } : {}), kind: "heritage" }
@@ -440,14 +440,15 @@ async function toolVenueHeritage(
   return {
     ok: true,
     tool: "venue_heritage",
+    degraded: records.some(({ status }) => status === "degraded"),
     data: records.length === 1 ? records[0] : { venues: records },
     provenance,
     cards,
     proposals,
     answerHint: [
-      ...records.map(({ venueName, facts }) => facts.length
+      ...records.map(({ venueName, facts, status }) => [facts.length
         ? `On record for ${venueName}: ${facts.length} fact${facts.length === 1 ? "" : "s"}.`
-        : missingStory),
+        : status === "ready" ? missingStory : "", status === "degraded" ? HERITAGE_UNAVAILABLE_LINE : ""].filter(Boolean).join(" ")),
       ...(ambiguous ? [HERITAGE_AMBIGUOUS_PUB_HINT] : []),
     ].join(" "),
   };

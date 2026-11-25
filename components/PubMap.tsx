@@ -32,14 +32,9 @@ const ThemeToggle = dynamic(() => import("@/components/ThemeToggle"), { ssr: fal
 import MapLiveOverlays from "@/components/map/liveOverlays/MapLiveOverlays";
 import PriceBadge from "@/components/PriceBadge";
 import VenuePeekPintPrice from "@/components/map/VenuePeekPintPrice";
+import MapPintDropsUnavailable from "@/components/map/MapPintDropsUnavailable";
 import "@/components/map/venueSheet.css";
 import "@/components/map/mapBannerStaging.css";
-// The selection notice below renders `.ukPlaceArrival` MARKUP directly, and
-// that stylesheet used to arrive only with UkPlaceArrivalBanner or
-// UkNationalBrowseBanner, both dynamically imported. A bad `?sel=` mounts
-// neither, so the note a reader needs painted unstyled at the top-left of
-// the viewport, one clipped line over the phone top bar. The shell that
-// renders the markup owns the stylesheet.
 import "@/components/map/ukPlaceArrivalBanner.css";
 import "@/components/map/mapToolbar.css";
 // The list beside the map lays out the stage, so its sheet loads with the map.
@@ -6235,7 +6230,7 @@ export default function PubMap({
             <X size={20} aria-hidden="true" />
           </button>
         </aside>
-      ) : !mapAmbientBannersVisible({ canvasUnavailable: mapCanvasUnavailable }) ? null : ukPlaceArrival ? (
+      ) : pintDrops.cityDropStatus === "unavailable" ? <MapPintDropsUnavailable onRetry={pintDrops.refreshAllDrops} /> : !mapAmbientBannersVisible({ canvasUnavailable: mapCanvasUnavailable }) ? null : ukPlaceArrival ? (
         <UkPlaceArrivalBanner arrival={ukPlaceArrival} />
       ) : ukNationalBrowse ? (
         <UkNationalBrowseBanner variant="national" />
