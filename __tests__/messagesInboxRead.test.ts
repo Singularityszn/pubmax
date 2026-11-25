@@ -61,7 +61,7 @@ function builder(table: string) {
     query.op = "delete";
     return chain;
   };
-  for (const name of ["eq", "neq", "is", "in", "or", "order", "gt", "not", "range"]) chain[name] = record(name);
+  for (const name of ["eq", "neq", "is", "in", "or", "order", "gt", "lt", "not", "range"]) chain[name] = record(name);
   chain.limit = (n: number) => {
     query.limit = n;
     return chain;
@@ -684,18 +684,56 @@ describe("removal privacy on durable reads", () => {
     expect(inbox.conversations[1]?.lastBody).toBe(read === "success" ? "Hello again" : undefined);
   });
 
+  it("pages older messages by sequence and records only the returned page", async () => {
+    const rows = [
+      { id: "first", conversation_id: C1, sender_handle: "sam", body: "first", created_at: "2026-11-10T22:00:00Z", visibility_sequence_text: "1" },
+      { id: "second", conversation_id: C1, sender_handle: "sam", body: "second", created_at: "2026-11-10T21:00:00Z", visibility_sequence_text: "2" },
+      { id: "third", conversation_id: C1, sender_handle: "sam", body: "third", created_at: "2026-11-10T20:00:00Z", visibility_sequence_text: "3" },
+    ];
+    let recorded: unknown;
+    state.answer = (q) => {
+      if (q.table === "conversations") return { data: { handle_a: "ken", handle_b: "sam" }, error: null };
+      if (q.table === "conversation_deletions") return { data: null, error: null };
+      if (q.op === "rpc") {
+        recorded = filterValue(q, "rpc")?.[0];
+        return { data: null, error: null };
+      }
+      if (q.table === "messages") {
+        const before = filterValue(q, "lt");
+        const selected = rows.filter(row => {
+          if (!before) return true;
+          const [column, value] = before;
+          if (column === "visibility_sequence") return BigInt(row.visibility_sequence_text) < BigInt(String(value));
+          if (column === "created_at") return row.created_at < String(value);
+          throw new Error(`Unsupported comparison column: ${column}`);
+        });
+        return { data: selected.slice().reverse(), error: null };
+      }
+      return { data: [], error: null };
+    };
+    const page = await supabaseMessagesStore.listMessages(C1, "ken", { beforeSequence: "3", recordRead: true });
+    expect(page?.map(message => message.body)).toEqual(["first", "second"]);
+    expect(recorded).toEqual({ p_conversation_id: C1, p_handle: "ken", p_first_id: "first", p_last_id: "second" });
+  });
+
   it("keeps deleted history unread when a new message restores the thread", async () => {
     const mark = "2";
     const rows = [
-      { id: "hidden", created_at: "2026-11-10T19:00:00Z", sequence: "1", read_at: null },
-      { id: "visible", created_at: "2026-11-10T21:00:00Z", sequence: "3", read_at: null },
-    ] as Array<{ id: string; created_at: string; sequence: string; read_at: string | null }>;
+      { id: "hidden", created_at: "2026-11-10T19:00:00Z", visibility_sequence: "1", read_at: null },
+      { id: "visible", created_at: "2026-11-10T21:00:00Z", visibility_sequence: "3", read_at: null },
+    ] as Array<{ id: string; created_at: string; visibility_sequence: string; read_at: string | null }>;
     state.answer = (q) => {
       if (q.table === "conversations") return { data: { handle_a: "ken", handle_b: "sam" }, error: null };
       if (q.table === "conversation_deletions") return { data: { deleted_sequence_text: mark }, error: null };
       if (q.op === "update") {
-        const after = filterValue(q, "gt")?.[1] as string | undefined;
-        const updated = rows.filter((row) => !after || row.sequence > after);
+        const comparison = filterValue(q, "gt");
+        const updated = rows.filter((row) => {
+          if (!comparison) return true;
+          const [column, value] = comparison;
+          if (column === "visibility_sequence") return BigInt(row.visibility_sequence) > BigInt(String(value));
+          if (column === "created_at") return row.created_at > String(value);
+          throw new Error(`Unsupported comparison column: ${column}`);
+        });
         for (const row of updated) row.read_at = "2026-11-10T22:00:00Z";
         return { data: updated, error: null };
       }

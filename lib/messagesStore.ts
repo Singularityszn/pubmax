@@ -253,7 +253,7 @@ export type MessagesStore = {
    *  alone, so a photo send or a report (which read the thread to prove
    *  participation) cannot mark anything read. Failed durable reads throw
    *  MessageReadUnavailableError; a healthy empty thread returns []. */
-  listMessages(conversationId: string, handle: string, options?: { messageId?: string; latestOnly?: boolean }): Promise<MessageDTO[] | null>;
+  listMessages(conversationId: string, handle: string, options?: { messageId?: string; latestOnly?: boolean; beforeSequence?: string; recordRead?: boolean }): Promise<MessageDTO[] | null>;
   /** Mark received messages read for the viewer. Direct conversations return
    *  the changed message count. Groups return 1 when the viewer's seat advances.
    *  A missing last_read_at column uses the legacy message count for this call.
@@ -1379,6 +1379,10 @@ export const supabaseMessagesStore: MessagesStore = {
           .eq("conversation_id", conversationId)
           .order(withSequence ? "visibility_sequence" : "created_at", { ascending: false })
           .limit(options?.messageId || options?.latestOnly ? 1 : MAX_MESSAGES);
+        if (options?.beforeSequence) {
+          if (!withSequence) throw new MessageReadUnavailableError();
+          query.lt("visibility_sequence", options.beforeSequence);
+        }
         return options?.messageId ? query.eq("id", options.messageId) : query;
       };
       const [reader, firstRead, deleteMark] = await Promise.all([
@@ -1400,6 +1404,14 @@ export const supabaseMessagesStore: MessagesStore = {
       // A thread with no poll in it costs no second read.
       const votesByMessage = await loadPollVotes(pollMessageIds(rows));
       const polls: PollReadContext = { viewer: me, votesByMessage };
+      if (options?.recordRead && !options.messageId && !options.latestOnly && rows.length > 0) {
+        await admin().rpc("record_conversation_message_page", {
+          p_conversation_id: conversationId,
+          p_handle: me,
+          p_first_id: String(rows[0].id),
+          p_last_id: String(rows[rows.length - 1].id),
+        });
+      }
       return rows.map((r) => withSeatMark(rowToMessageDTO(r, polls), me, reader.seatMark));
     } catch (err) {
       if (isMissingMessagesSchema(err) && !requiresSupabaseStore()) {
@@ -2126,6 +2138,7 @@ const memDeletions = new Map<string, Map<string, string>>(); // conversation id 
 let memConvSeq = 0;
 let memMsgSeq = 0;
 const memVisibilitySeq = new Map<string, number>();
+const memReadSequences = new Map<string, Map<string, Set<number>>>();
 
 function nextMemoryVisibility(conversationId: string): number {
   const sequence = (memVisibilitySeq.get(conversationId) ?? 0) + 1;
@@ -2334,6 +2347,11 @@ export const memoryMessagesStore: MessagesStore = {
     const marks = memDeletions.get(conversationId) ?? new Map<string, string>();
     const previous = BigInt(marks.get(me) ?? "0");
     const next = BigInt(message?.visibilitySequence ?? 0);
+    const seen = memReadSequences.get(conversationId)?.get(me);
+    const lowestUnseen = (memMessages.get(conversationId) ?? []).find(row =>
+      BigInt(row.visibilitySequence) > previous && BigInt(row.visibilitySequence) <= next && !seen?.has(row.visibilitySequence),
+    );
+    if (lowestUnseen) return "unavailable";
     marks.set(me, String(next > previous ? next : previous));
     memDeletions.set(conversationId, marks);
     return "deleted";
@@ -2443,11 +2461,19 @@ export const memoryMessagesStore: MessagesStore = {
     if (!membership || !isMember(membership, me)) return null;
     const list = memVisibleMessages(conversationId, me)
       .filter((message) => !options?.messageId || message.id === options.messageId)
+      .filter((message) => !options?.beforeSequence || BigInt(message.visibilitySequence) < BigInt(options.beforeSequence))
       .slice()
       .sort((a, b) => b.visibilitySequence - a.visibilitySequence) // newest-first cap
       .slice(0, options?.messageId || options?.latestOnly ? 1 : MAX_MESSAGES)
       .reverse(); // oldest-first display
     const seatMark = conv.seatMarks.get(me) ?? null;
+    if (options?.recordRead && !options.messageId && !options.latestOnly) {
+      const readers = memReadSequences.get(conversationId) ?? new Map<string, Set<number>>();
+      const seen = readers.get(me) ?? new Set<number>();
+      for (const message of list) seen.add(message.visibilitySequence);
+      readers.set(me, seen);
+      memReadSequences.set(conversationId, readers);
+    }
     return list.map((m) => withSeatMark(memMessageDTO(m, me), me, seatMark));
   },
 
@@ -2534,4 +2560,5 @@ export function __resetMemoryMessages(): void {
   memConvSeq = 0;
   memMsgSeq = 0;
   memVisibilitySeq.clear();
+  memReadSequences.clear();
 }

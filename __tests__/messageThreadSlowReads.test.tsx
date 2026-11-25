@@ -70,6 +70,7 @@ let scrollTo: ReturnType<typeof vi.fn>;
 
 function thread(body: string, conversationId = "conversation-a"): Response {
   return Response.json({
+    hasOlderMessages: false,
     messages: [
       {
         id: `message-${body}`,
@@ -437,6 +438,7 @@ async function confirmRemoval(): Promise<void> {
 
 function removableThread(): Response {
   return Response.json({
+    hasOlderMessages: false,
     messages: [{ id: "own-message", conversationId: "conversation-a", senderHandle: "alice", body: "Take this back", createdAt: "2026-10-04T12:00:00Z", visibilitySequence: "1", read: true, flagged: false }],
     conversation: { kind: "group", members: ["alice", "bridget", "charlie"], title: "Friday" },
   });
@@ -444,7 +446,7 @@ function removableThread(): Response {
 
 it("deletes through the latest displayed sequence", async () => {
   await render();
-  await answer(Response.json({ messages: [
+  await answer(Response.json({ hasOlderMessages: false, messages: [
     { id: "later", conversationId: "conversation-a", senderHandle: "bridget", body: "later", createdAt: "2026-01-01", visibilitySequence: "12", read: true, flagged: false },
     { id: "earlier", conversationId: "conversation-a", senderHandle: "bridget", body: "earlier", createdAt: "2026-01-02", visibilitySequence: "9", read: true, flagged: false },
   ] }));
@@ -453,12 +455,36 @@ it("deletes through the latest displayed sequence", async () => {
   await act(async () => transport.writes.shift()!.resolve(Response.json({ deleted: true })));
 });
 
+it.each(["success", "failed", "account-switch"] as const)("loads older history before deleting a capped snapshot (%s)", async outcome => {
+  const recent = { id: "recent", conversationId: "conversation-a", senderHandle: "bridget", body: "Recent message", createdAt: "2026-10-04T12:00:00Z", visibilitySequence: "201", read: true, flagged: false };
+  const older = { ...recent, id: "older", body: "Previously unseen history", visibilitySequence: "1" };
+  await render();
+  await answer(Response.json({ messages: [recent], hasOlderMessages: true }));
+  await requestRemoval("delete");
+  expect(transport.writes).toHaveLength(0);
+  expect(transport.reads.some(read => read.url.includes("beforeSequence=201"))).toBe(true);
+  if (outcome === "account-switch") {
+    viewer.current = { user: { id: "account-b" }, handle: "carol", accountRevision: 2 };
+    await render();
+  }
+  await answer(outcome === "failed" ? outage() : Response.json({ messages: [older], hasOlderMessages: false }), "beforeSequence=");
+  if (outcome !== "success") {
+    expect(transport.writes).toHaveLength(0);
+    expect(host.textContent).not.toContain(older.body);
+    if (outcome === "failed") expect(host.textContent).toContain("Couldn't load the full chat. Refresh it and try again.");
+    return;
+  }
+  expect(host.textContent).toContain(older.body);
+  expect(transport.writes[0]?.body).toMatchObject({ action: "delete", throughMessageId: "recent" });
+  await act(async () => transport.writes.shift()!.resolve(Response.json({ deleted: true })));
+});
+
 it.each(["pending", "failed", "remounted"] as const)("waits for a complete thread read after a sparse send (%s)", async mode => {
   const seen = { id: "seen-10", conversationId: "conversation-a", senderHandle: "bridget", body: "Already seen", createdAt: "2026-10-04T12:00:00Z", visibilitySequence: "10", read: true, flagged: false };
   const unseen = { ...seen, id: "unseen-11", body: "Incoming before the send", visibilitySequence: "11" };
   const sent = { ...seen, id: "sent-12", senderHandle: "alice", body: "My reply", visibilitySequence: "12" };
   await render();
-  await answer(Response.json({ messages: [seen] }));
+  await answer(Response.json({ hasOlderMessages: false, messages: [seen] }));
   await poll();
   const input = host.querySelector<HTMLTextAreaElement>(".composerInput")!;
   await act(async () => {
@@ -467,7 +493,7 @@ it.each(["pending", "failed", "remounted"] as const)("waits for a complete threa
   });
   await click(".composerSend");
   await act(async () => transport.writes.shift()!.resolve(Response.json({ message: sent })));
-  await answer(Response.json({ messages: [seen] }));
+  await answer(Response.json({ hasOlderMessages: false, messages: [seen] }));
   expect(host.textContent).toContain(sent.body);
   expect(host.textContent).not.toContain(unseen.body);
   if (mode === "failed") await answer(outage());
@@ -480,7 +506,7 @@ it.each(["pending", "failed", "remounted"] as const)("waits for a complete threa
   await requestRemoval("delete");
   expect(transport.writes).toHaveLength(0);
   if (mode !== "pending") await poll();
-  await answerLatest(Response.json({ messages: [seen, unseen, sent] }));
+  await answerLatest(Response.json({ hasOlderMessages: false, messages: [seen, unseen, sent] }));
   expect(host.textContent).toContain(unseen.body);
   await confirmRemoval();
   expect(transport.writes[0]?.body).toMatchObject({ action: "delete", throughMessageId: "sent-12" });

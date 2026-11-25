@@ -300,7 +300,7 @@ export default function MessageThread({
   const snapshotKey = messageSnapshotKey(user?.id, accountRevision, readHandle(authHandle), conversationId);
   const [handle, setHandle] = useState("");
   const [messages, setMessages] = useState<MessageDTO[]>([]);
-  const [deletionRead, setDeletionRead] = useState<{ key: ThreadReadKey; messages: MessageDTO[] } | null>(null);
+  const [deletionRead, setDeletionRead] = useState<{ key: ThreadReadKey; messages: MessageDTO[]; hasOlderMessages: boolean } | null>(null);
   const [otherHandle, setOtherHandle] = useState("");
   const [state, setState] = useState<ThreadState>("loading");
   const [reportFailure, setReportFailure] = useState<{ owner: string; message: string } | null>(null);
@@ -492,6 +492,7 @@ export default function MessageThread({
         }
         const body = (await res.json()) as {
           messages?: MessageDTO[];
+          hasOlderMessages?: boolean;
           conversation?: {
             kind?: string;
             members?: unknown;
@@ -508,7 +509,9 @@ export default function MessageThread({
         announceIfWaitingRead(next, h);
         loadedForRef.current = requestKey;
         setViewRevision(requestKey);
-        setDeletionRead({ key: requestKey, messages: next });
+        setDeletionRead(typeof body.hasOlderMessages === "boolean"
+          ? { key: requestKey, messages: next, hasOlderMessages: body.hasOlderMessages }
+          : null);
         setMessages(next);
         setState("ready");
         // WHO THE THREAD IS WITH comes from the read's membership when it has
@@ -680,7 +683,7 @@ export default function MessageThread({
       conversationIdRef.current === conversationId &&
       accountRevisionRef.current === requestRevision;
     if (!stillCurrent()) return;
-    const failedLine =
+    let failedLine =
       pendingRemoval.kind === "unsend"
         ? MESSAGE_UNSEND_FAILED_LINE
         : pendingRemoval.kind === "delete"
@@ -697,6 +700,45 @@ export default function MessageThread({
     setRemoving(true);
     setRemovalError("");
     try {
+      let throughMessageId: string | null = null;
+      if (pendingRemoval.kind === "delete") {
+        const snapshot = deletionRead!;
+        let history = snapshot.messages;
+        let hasOlderMessages = snapshot.hasOlderMessages;
+        if (hasOlderMessages) failedLine = "Couldn't load the full chat. Refresh it and try again.";
+        while (hasOlderMessages) {
+          const before = history.reduce<MessageDTO | null>((oldest, message) =>
+            !oldest || BigInt(message.visibilitySequence!) < BigInt(oldest.visibilitySequence!) ? message : oldest, null,
+          )?.visibilitySequence;
+          if (!before) throw new Error("Incomplete chat history");
+          const page = await authedActionFetch(
+            `/api/messages/${encodeURIComponent(conversationId)}?handle=${encodeURIComponent(h)}&beforeSequence=${before}`,
+            undefined, { requiresIdentity: true },
+          );
+          if (!stillCurrent()) {
+            discardBody(page);
+            return;
+          }
+          if (!page.ok) {
+            discardBody(page);
+            throw new Error("Incomplete chat history");
+          }
+          const body = await page.json() as { messages?: MessageDTO[]; hasOlderMessages?: boolean };
+          if (!stillCurrent()) return;
+          if (!Array.isArray(body.messages) || typeof body.hasOlderMessages !== "boolean" || body.messages.some(message =>
+            !message.visibilitySequence || !/^[1-9]\d*$/.test(message.visibilitySequence) || BigInt(message.visibilitySequence) >= BigInt(before),
+          ) || (body.hasOlderMessages && body.messages.length === 0)) throw new Error("Incomplete chat history");
+          history = [...body.messages, ...history];
+          hasOlderMessages = body.hasOlderMessages;
+          setMessages(history);
+          setDeletionRead({ ...snapshot, messages: history, hasOlderMessages });
+        }
+        throughMessageId = snapshot.messages.reduce<MessageDTO | null>((latest, message) =>
+          !latest || BigInt(message.visibilitySequence!) > BigInt(latest.visibilitySequence!) ? message : latest, null,
+        )?.id ?? null;
+        failedLine = CHAT_DELETE_FAILED_LINE;
+      }
+      if (!stillCurrent()) return;
       const res = await authedActionFetch(
         `/api/messages/${encodeURIComponent(conversationId)}`,
         {
@@ -706,9 +748,7 @@ export default function MessageThread({
             action: pendingRemoval.kind,
             handle: h,
             ...(pendingRemoval.kind === "unsend" ? { messageId: pendingRemoval.messageId } : {}),
-            ...(pendingRemoval.kind === "delete" ? { throughMessageId: deletionRead!.messages.reduce<MessageDTO | null>((latest, message) => {
-              return !latest || BigInt(message.visibilitySequence!) > BigInt(latest.visibilitySequence!) ? message : latest;
-            }, null)?.id ?? null } : {}),
+            ...(pendingRemoval.kind === "delete" ? { throughMessageId } : {}),
           }),
         },
         { requiresIdentity: true },

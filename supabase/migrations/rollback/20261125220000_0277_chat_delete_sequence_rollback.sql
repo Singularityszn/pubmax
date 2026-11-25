@@ -1,5 +1,7 @@
 -- Rollback cost: timestamp deletion marks can hide late messages or restore deleted ones.
 begin;
+drop function if exists public.record_conversation_message_page(uuid, text, uuid, uuid);
+drop table if exists pubmax_private.conversation_message_reads;
 drop function if exists public.delete_conversation_through_message(uuid, text, uuid);
 grant execute on function public.delete_conversation_for_viewer(uuid, text, timestamptz) to service_role;
 drop trigger if exists zz_messages_visibility_sequence on public.messages;
