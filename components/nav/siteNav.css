@@ -200,7 +200,7 @@
 }
 
 .siteNavBrand:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -256,7 +256,7 @@
 }
 
 .siteNavLink:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: -2px;
 }
 
@@ -331,7 +331,7 @@
 }
 
 .siteNavMoreBtn:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -413,7 +413,7 @@ button.siteNavMoreItem {
 }
 
 .siteNavMoreItem:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: -2px;
 }
 
@@ -458,7 +458,7 @@ button.siteNavMoreItem {
 }
 
 .siteNavCmdk:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -497,7 +497,7 @@ button.siteNavMoreItem {
   }
 }
 .siteNavBell:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 /* Unread count — a small brass badge pinned to the bell's top-right. Pops in

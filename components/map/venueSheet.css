@@ -231,7 +231,7 @@
    ring drew a second coral box around the selected pill, which is the shape
    finding 2.16 was about. */
 .venueTab:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: -2px;
 }
 
@@ -674,7 +674,7 @@ html[data-text-scale="large"] .mobileSharedSheet .venueInspector > .inspectorTit
 }
 
 .venueSheetStickyGhost:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -1207,7 +1207,7 @@ html[data-theme="dark"] .trainBadge[data-tone="risk"] {
 }
 
 .venueTabPanel .kitchenReportTap:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -1810,7 +1810,7 @@ html[data-theme="dark"] .trainBadge[data-tone="risk"] {
 }
 
 .venueTabPanel .heritageFactCite:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
