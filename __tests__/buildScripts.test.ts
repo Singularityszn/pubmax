@@ -8,7 +8,6 @@ import {
   writeFileSync,
 } from "node:fs";
 import { spawnSync } from "node:child_process";
-import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -140,7 +139,20 @@ describe("build scripts", () => {
     tempDirs.push(root);
     mkdirSync(path.join(root, "public/data"), { recursive: true });
     mkdirSync(path.join(root, "data"));
+    mkdirSync(path.join(root, "scripts"));
+    cpSync(
+      path.join(ROOT, "scripts/build_discover_board.mjs"),
+      path.join(root, "scripts/build_discover_board.mjs"),
+    );
+    cpSync(path.join(ROOT, ".npmrc"), path.join(root, ".npmrc"));
+    writeFileSync(path.join(root, "package.json"), JSON.stringify({
+      scripts: {
+        "build:discover-board": packageJson.scripts?.["build:discover-board"],
+      },
+    }));
     for (const input of [
+      "lib",
+      "node_modules",
       "data/generated",
       "public/data/pint_prices_app_dataset.json",
       "public/data/spoonme",
@@ -150,14 +162,11 @@ describe("build scripts", () => {
       symlinkSync(path.join(ROOT, input), path.join(root, input));
     }
 
-    const result = spawnSync(process.execPath, [
-      "--conditions=react-server",
-      "--import", createRequire(import.meta.url).resolve("tsx"),
-      path.join(ROOT, "scripts/build_discover_board.mjs"),
-    ], {
+    const result = spawnSync("npm", ["run", "build:discover-board"], {
       cwd: root,
       encoding: "utf8",
       env: {
+        PATH: process.env.PATH,
         NODE_ENV: "production",
         VERCEL: "1",
         VERCEL_ENV: "preview",
