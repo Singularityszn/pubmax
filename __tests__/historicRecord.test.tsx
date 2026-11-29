@@ -42,6 +42,17 @@ const PROSPECT: HistoricPub = {
   sourced: true,
 };
 
+const FORMER_ROBEY: HistoricPub = {
+  ...PROSPECT,
+  venueId: "venue-kgju04",
+  name: "The Sir George Robey",
+  slug: "the-sir-george-robey",
+  borough: "Islington",
+  hook: "pub and music venue in Finsbury Park, London, England; demolished 2015",
+  facts: [{ source: "wikidata", fact: "pub and music venue in Finsbury Park, London, England; demolished 2015", sourceRef: "https://en.wikipedia.org/wiki/The_Sir_George_Robey" }],
+  venueStatus: "demolished",
+};
+
 describe("the record says each thing once", () => {
   it("leaves out the intro and a fact the intro already says", () => {
     const record = historicRecord(PROSPECT);
@@ -75,6 +86,36 @@ describe("the record says each thing once", () => {
     // The hook is the lede once, never again as a record entry.
     expect(html.split("oldest riverside taverns").length - 1).toBe(1);
     expect(html).not.toContain("usually dated to 1520");
+  });
+});
+
+describe("former historic premises", () => {
+  it("keeps the historical map exit but removes present-day Plan and price-log invitations", () => {
+    const html = renderToStaticMarkup(
+      createElement(HistoricPubDetail, { pub: FORMER_ROBEY, listedPint: null }),
+    );
+    expect(html).toContain("Open on the map");
+    expect(html).not.toContain("Plan a night here");
+    expect(html).not.toContain("Log what you paid");
+  });
+
+  it("labels the meetup pub as separate and preserves dated source attribution", () => {
+    const html = renderToStaticMarkup(createElement(HistoricPubDetail, {
+      pub: FORMER_ROBEY,
+      listedPint: null,
+      meetupPub: {
+        name: "The Black Stock",
+        href: "/pubs/venue-1v7nb7p",
+        source: "Pint Prices",
+        observedOn: "2026-11-09",
+      },
+    }));
+    expect(html).toContain("former venue");
+    expect(html).toContain("separate, currently listed place");
+    expect(html).toContain('href="/pubs/venue-1v7nb7p"');
+    expect(html).toContain("Pub record listed by Pint Prices, collected 9 November 2026.");
+    expect(html).not.toContain("£6.00");
+    expect(html).not.toContain("250 metres");
   });
 });
 

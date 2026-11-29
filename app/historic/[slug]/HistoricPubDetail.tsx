@@ -122,8 +122,10 @@ function HistoricListedPint({
 export default function HistoricPubDetail({
   pub,
   listedPint,
+  meetupPub,
 }: {
   pub: HistoricPub;
+  meetupPub?: { name: string; href: string; source: string; observedOn: string } | null;
   /**
    * The pint the app lists for this pub. Null when it holds none, so the page
    * says so; absent when the caller read no prices, so the page claims nothing.
@@ -136,6 +138,7 @@ export default function HistoricPubDetail({
   const dateLabel = pub.dateLabel ?? pub.era;
   const grade = listedBadge(pub.listed);
   const status = venueStatusBadge(pub.venueStatus);
+  const isFormerPremises = pub.venueStatus === "closed" || pub.venueStatus === "demolished";
   const boroughSlug = pub.borough ? slugifyBorough(pub.borough) : null;
   const mapHref: Route | null = pub.venueId ? `/map?sel=${pub.venueId}` : null;
   const canonical = `/historic/${pub.slug}`;
@@ -171,13 +174,28 @@ export default function HistoricPubDetail({
           )
         }
         secondary={
-          pub.venueId ? (
+          pub.venueId && !isFormerPremises ? (
             <Link href={planNightHref(pub.venueId)}>Plan a night here</Link>
           ) : undefined
         }
       >
         {listedPint !== undefined ? (
-          <HistoricListedPint venueId={pub.venueId} listedPint={listedPint} />
+          <HistoricListedPint venueId={isFormerPremises ? null : pub.venueId} listedPint={listedPint} />
+        ) : null}
+
+        {meetupPub && isFormerPremises ? (
+          <section className="hdMeetup" aria-labelledby="hdMeetupHeading">
+            <h2 id="hdMeetupHeading" className="listingSectionTitle">Meet at a separate pub</h2>
+            <p>
+              {pub.name} is a former venue. The nearby pub below is a separate, currently listed place.
+            </p>
+            <p>
+              <Link href={meetupPub.href as Route}>{meetupPub.name}</Link>
+            </p>
+            <p className="hdMeetupSource">
+              Pub record listed by {meetupPub.source}, collected {collectedDay(meetupPub.observedOn)}.
+            </p>
+          </section>
         ) : null}
 
         {photo ? (
