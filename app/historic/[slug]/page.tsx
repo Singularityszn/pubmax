@@ -11,7 +11,11 @@ import {
   type HistoricPub,
 } from "@/lib/historic";
 import { BRAND_NAME } from "@/lib/brandNaming";
-import { getPricedVenues } from "@/lib/venuePriceIndex";
+import { getPricedVenues, getVenuePriceDataset } from "@/lib/venuePriceIndex";
+import { legacyPintPriceObservedAt, namedLegacyPintPriceSource } from "@/lib/legacyPriceEvidence.mjs";
+import { londonDayKey } from "@/lib/londonHour";
+import { isCurrentVenueRow } from "@/lib/priceRowEligibility.mjs";
+import { stableVenueIdFromKey, venueGroupingKey } from "@/lib/venues";
 import { venueListedPint, type VenueListedPint } from "@/lib/venueListedPint";
 import { signFoundingYear } from "@/lib/wildPubSign";
 import HistoricPubDetail from "./HistoricPubDetail";
@@ -152,18 +156,28 @@ async function historicListedPint(pub: HistoricPub): Promise<VenueListedPint | n
 }
 
 async function historicMeetupPub() {
-  const venue = (await getPricedVenues().catch(() => [])).find(
+  const dataset = await getVenuePriceDataset().catch(() => null);
+  const venue = dataset?.venues.find(
     (row) => row.id === "venue-1v7nb7p" && row.name === "The Black Stock",
   );
-  if (!venue) return null;
-  const listedPint = venueListedPint(venue);
-  if (!listedPint?.publisher || !listedPint.observedOn) return null;
+  if (!dataset || !venue) return null;
+
+  let evidence: { source: string; observedAt: string } | null = null;
+  for (const row of dataset.rows) {
+    if (!isCurrentVenueRow(row) || stableVenueIdFromKey(venueGroupingKey(row)) !== venue.id) continue;
+    const publisher = namedLegacyPintPriceSource(row);
+    const observedAt = legacyPintPriceObservedAt(row);
+    if (publisher && observedAt && (!evidence || observedAt > evidence.observedAt)) {
+      evidence = { source: publisher.label, observedAt };
+    }
+  }
+  if (!evidence) return null;
 
   return {
     name: venue.name,
     href: `/pubs/${encodeURIComponent(venue.id)}` as const,
-    source: listedPint.publisher.label,
-    observedOn: listedPint.observedOn,
+    source: evidence.source,
+    observedOn: londonDayKey(new Date(evidence.observedAt)),
   };
 }
 

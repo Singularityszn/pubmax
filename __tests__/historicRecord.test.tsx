@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 
+import { promises as fs } from "fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -17,6 +18,8 @@ import type { HistoricPub } from "@/lib/historic";
 import { historicRecord, recordTextContainedIn } from "@/lib/historicFilter";
 import type { LegacyPintPrice } from "@/lib/drinks";
 import { venueListedPint } from "@/lib/venueListedPint";
+import { resetVenuePriceIndexForTests } from "@/lib/venuePriceIndex";
+import type { VenuePrice } from "@/lib/venues";
 
 const HOOK =
   "The Prospect of Whitby is a Grade II* listed pub on Wapping Wall in the East End, reputed to be one of the oldest riverside taverns in London, dating from around 1520.";
@@ -90,8 +93,38 @@ describe("the historic meetup pilot", () => {
     return view;
   }
 
-  it("links the Robey story to a separate, dated meetup record", async () => {
-    const view = await renderHistoricPage("the-sir-george-robey");
+  it.each(["bundled", "out-of-band"])("keeps the dated meetup link with a %s price", async (priceCase) => {
+    const datasetPath = "public/data/pint_prices_app_dataset.json";
+    const readFile = fs.readFile.bind(fs);
+    const rows: VenuePrice[] = JSON.parse(await readFile(datasetPath, "utf8"));
+    const listings = rows.filter((row) =>
+      row.pub_name === "The Black Stock" &&
+      row.address === "284 Seven Sisters Rd, Finsbury Park, London N4 2HY",
+    );
+    const observedAt = Math.max(...listings.flatMap((row) =>
+      (row.scraped_at_values ?? "").split("|").map((value) => Date.parse(value.trim()))
+        .filter((instant) => Number.isFinite(instant) && instant <= Date.now()),
+    ));
+    const expectedDay = new Intl.DateTimeFormat("en-GB", {
+      dateStyle: "long",
+      timeZone: "Europe/London",
+    }).format(observedAt);
+
+    const readSpy = priceCase === "out-of-band"
+      ? vi.spyOn(fs, "readFile").mockImplementation(async (file, ...args) =>
+        String(file).endsWith(datasetPath)
+          ? JSON.stringify(rows.map((row) => listings.includes(row) ? { ...row, price_gbp: 1 } : row))
+          : readFile(file, ...(args as [BufferEncoding])),
+      )
+      : null;
+    resetVenuePriceIndexForTests();
+    let view: HTMLElement;
+    try {
+      view = await renderHistoricPage("the-sir-george-robey");
+    } finally {
+      readSpy?.mockRestore();
+      resetVenuePriceIndexForTests();
+    }
     expect(view.querySelector('a[href="/map?sel=venue-kgju04"]')).not.toBeNull();
     expect(view.querySelector('a[href="/map?mode=build&pubs=venue-kgju04"]')).toBeNull();
     expect(view.querySelector('a[href="/map?sel=venue-kgju04&log=1"]')).toBeNull();
@@ -99,7 +132,7 @@ describe("the historic meetup pilot", () => {
     const meetup = view.querySelector('section[aria-labelledby="hdMeetupHeading"]');
     const link = meetup?.querySelector('a[href="/pubs/venue-1v7nb7p"]');
     expect(link?.textContent).toBe("The Black Stock");
-    expect(meetup?.textContent).toContain("Pub record listed by Pint Prices, collected 9 November 2026.");
+    expect(meetup?.textContent).toContain(`Pub record listed by Pint Prices, collected ${expectedDay}.`);
     expect(meetup?.textContent).toContain("separate, currently listed place");
     expect(meetup?.textContent).not.toMatch(
       /[£$€]|\b(?:GBP|pence|pounds?)\b|\d\s*(?:p|m|km|mi|ft|yd|met(?:re|er)s?|kilomet(?:re|er)s?|miles?|feet|foot|yards?|minutes?|mins?)\b/i,
