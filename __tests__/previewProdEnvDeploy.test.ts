@@ -71,12 +71,37 @@ describe("a build names its own data revision", () => {
     ).toBe("949e0592b9ac");
   });
 
-  it("is the ONE rule: the build and its shard payloads read the same module", () => {
-    expect(read("next.config.mjs")).toContain('from "./lib/dataRevision.mjs"');
-    expect(read("scripts/lib/slimShards.mjs")).toContain('from "../../lib/dataRevision.mjs"');
-    // A second copy of the order is how a build and its data drift apart.
-    expect(read("next.config.mjs")).not.toContain("A deploy revision is required");
-    expect(read("scripts/lib/slimShards.mjs")).not.toContain("A deploy revision is required");
+  it("publishes the CLI commit prefix in Next config, shard payloads and manifests", () => {
+    const output = execFileSync(process.execPath, ["--input-type=module", "--eval", `
+      import nextConfig from "./next.config.mjs";
+      import {
+        buildShardManifest,
+        buildShardPayload,
+        buildSpatialShardManifest,
+      } from "./scripts/lib/slimShards.mjs";
+
+      console.log(JSON.stringify({
+        publicRevision: nextConfig.env.NEXT_PUBLIC_SW_VERSION,
+        shardRevision: buildShardPayload([]).revision,
+        manifestRevision: buildShardManifest({ core: [], outer: new Map() }).revision,
+        spatialManifestRevision: buildSpatialShardManifest(new Map()).revision,
+      }));
+    `], {
+      cwd: ROOT,
+      encoding: "utf8",
+      env: {
+        PATH: "",
+        NODE_ENV: "production",
+        PUBMAX_BUILD_COMMIT_SHA: "949e0592b9ac6b8ee2b6b375fd5c686171791a30",
+      },
+    });
+    const expectedRevision = "949e0592b9ac";
+    expect(JSON.parse(output)).toEqual({
+      publicRevision: expectedRevision,
+      shardRevision: expectedRevision,
+      manifestRevision: expectedRevision,
+      spatialManifestRevision: expectedRevision,
+    });
   });
 
   it("names a real production build revision from this worktree", () => {
