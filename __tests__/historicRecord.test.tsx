@@ -9,6 +9,9 @@ vi.mock("@/lib/analytics", () => ({
   analyticsCollectionAllowed: () => false,
 }));
 
+vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
+
+import HistoricDetailPage from "@/app/historic/[slug]/page";
 import HistoricPubDetail from "@/app/historic/[slug]/HistoricPubDetail";
 import type { HistoricPub } from "@/lib/historic";
 import { historicRecord, recordTextContainedIn } from "@/lib/historicFilter";
@@ -40,17 +43,6 @@ const PROSPECT: HistoricPub = {
   dateLabel: "Founded 1520",
   listed: "II*",
   sourced: true,
-};
-
-const FORMER_ROBEY: HistoricPub = {
-  ...PROSPECT,
-  venueId: "venue-kgju04",
-  name: "The Sir George Robey",
-  slug: "the-sir-george-robey",
-  borough: "Islington",
-  hook: "pub and music venue in Finsbury Park, London, England; demolished 2015",
-  facts: [{ source: "wikidata", fact: "pub and music venue in Finsbury Park, London, England; demolished 2015", sourceRef: "https://en.wikipedia.org/wiki/The_Sir_George_Robey" }],
-  venueStatus: "demolished",
 };
 
 describe("the record says each thing once", () => {
@@ -89,33 +81,39 @@ describe("the record says each thing once", () => {
   });
 });
 
-describe("former historic premises", () => {
-  it("keeps the historical map exit but removes present-day Plan and price-log invitations", () => {
-    const html = renderToStaticMarkup(
-      createElement(HistoricPubDetail, { pub: FORMER_ROBEY, listedPint: null }),
+describe("the historic meetup pilot", () => {
+  async function renderHistoricPage(slug: string) {
+    const view = document.createElement("div");
+    view.innerHTML = renderToStaticMarkup(
+      await HistoricDetailPage({ params: Promise.resolve({ slug }) }),
     );
-    expect(html).toContain("Open on the map");
-    expect(html).not.toContain("Plan a night here");
-    expect(html).not.toContain("Log what you paid");
+    return view;
+  }
+
+  it("links the Robey story to a separate, dated meetup record", async () => {
+    const view = await renderHistoricPage("the-sir-george-robey");
+    expect(view.querySelector('a[href="/map?sel=venue-kgju04"]')).not.toBeNull();
+    expect(view.querySelector('a[href="/map?mode=build&pubs=venue-kgju04"]')).toBeNull();
+    expect(view.querySelector('a[href="/map?sel=venue-kgju04&log=1"]')).toBeNull();
+
+    const meetup = view.querySelector('section[aria-labelledby="hdMeetupHeading"]');
+    const link = meetup?.querySelector('a[href="/pubs/venue-1v7nb7p"]');
+    expect(link?.textContent).toBe("The Black Stock");
+    expect(meetup?.textContent).toContain("Pub record listed by Pint Prices, collected 9 November 2026.");
+    expect(meetup?.textContent).toContain("separate, currently listed place");
+    expect(meetup?.textContent).not.toMatch(
+      /[£$€]|\b(?:GBP|pence|pounds?)\b|\d\s*(?:p|m|km|mi|ft|yd|met(?:re|er)s?|kilomet(?:re|er)s?|miles?|feet|foot|yards?|minutes?|mins?)\b/i,
+    );
   });
 
-  it("labels the meetup pub as separate and preserves dated source attribution", () => {
-    const html = renderToStaticMarkup(createElement(HistoricPubDetail, {
-      pub: FORMER_ROBEY,
-      listedPint: null,
-      meetupPub: {
-        name: "The Black Stock",
-        href: "/pubs/venue-1v7nb7p",
-        source: "Pint Prices",
-        observedOn: "2026-11-09",
-      },
-    }));
-    expect(html).toContain("former venue");
-    expect(html).toContain("separate, currently listed place");
-    expect(html).toContain('href="/pubs/venue-1v7nb7p"');
-    expect(html).toContain("Pub record listed by Pint Prices, collected 9 November 2026.");
-    expect(html).not.toContain("£6.00");
-    expect(html).not.toContain("250 metres");
+  it.each([
+    ["the-colony-room", "venue-nnvqqv"],
+    ["the-black-cap", "venue-1jh3vn9"],
+  ])("keeps the existing Plan and Pint Drop links on %s", async (slug, venueId) => {
+    const view = await renderHistoricPage(slug);
+    expect(view.querySelector(`a[href="/map?mode=build&pubs=${venueId}"]`)).not.toBeNull();
+    expect(view.querySelector(`a[href="/map?sel=${venueId}&log=1"]`)).not.toBeNull();
+    expect(view.querySelector('a[href="/pubs/venue-1v7nb7p"]')).toBeNull();
   });
 });
 

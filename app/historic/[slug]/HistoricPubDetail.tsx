@@ -122,9 +122,11 @@ function HistoricListedPint({
 export default function HistoricPubDetail({
   pub,
   listedPint,
+  isMeetupPilot = false,
   meetupPub,
 }: {
   pub: HistoricPub;
+  isMeetupPilot?: boolean;
   meetupPub?: { name: string; href: string; source: string; observedOn: string } | null;
   /**
    * The pint the app lists for this pub. Null when it holds none, so the page
@@ -138,7 +140,7 @@ export default function HistoricPubDetail({
   const dateLabel = pub.dateLabel ?? pub.era;
   const grade = listedBadge(pub.listed);
   const status = venueStatusBadge(pub.venueStatus);
-  const isFormerPremises = pub.venueStatus === "closed" || pub.venueStatus === "demolished";
+  const actionVenueId = isMeetupPilot ? null : pub.venueId;
   const boroughSlug = pub.borough ? slugifyBorough(pub.borough) : null;
   const mapHref: Route | null = pub.venueId ? `/map?sel=${pub.venueId}` : null;
   const canonical = `/historic/${pub.slug}`;
@@ -174,16 +176,16 @@ export default function HistoricPubDetail({
           )
         }
         secondary={
-          pub.venueId && !isFormerPremises ? (
-            <Link href={planNightHref(pub.venueId)}>Plan a night here</Link>
+          actionVenueId ? (
+            <Link href={planNightHref(actionVenueId)}>Plan a night here</Link>
           ) : undefined
         }
       >
         {listedPint !== undefined ? (
-          <HistoricListedPint venueId={isFormerPremises ? null : pub.venueId} listedPint={listedPint} />
+          <HistoricListedPint venueId={actionVenueId} listedPint={listedPint} />
         ) : null}
 
-        {meetupPub && isFormerPremises ? (
+        {meetupPub ? (
           <section className="hdMeetup" aria-labelledby="hdMeetupHeading">
             <h2 id="hdMeetupHeading" className="listingSectionTitle">Meet at a separate pub</h2>
             <p>

@@ -151,15 +151,7 @@ async function historicListedPint(pub: HistoricPub): Promise<VenueListedPint | n
   return venue ? venueListedPint(venue) : null;
 }
 
-// This single pilot is shown only when both bundled records still establish
-// the former venue and the separately listed meetup pub.
-async function historicMeetupPub(pub: HistoricPub) {
-  if (
-    pub.slug !== "the-sir-george-robey" ||
-    pub.venueId !== "venue-kgju04" ||
-    pub.venueStatus !== "demolished"
-  ) return null;
-
+async function historicMeetupPub() {
   const venue = (await getPricedVenues().catch(() => [])).find(
     (row) => row.id === "venue-1v7nb7p" && row.name === "The Black Stock",
   );
@@ -179,9 +171,13 @@ export default async function HistoricDetailPage({ params }: PageProps) {
   const { slug } = await params;
   const pub = getHistoricPubBySlug(slug, await loadHistoricPubs());
   if (!pub) notFound();
+  const isMeetupPilot =
+    pub.slug === "the-sir-george-robey" &&
+    pub.venueId === "venue-kgju04" &&
+    pub.venueStatus === "demolished";
   const [listedPint, meetupPub] = await Promise.all([
     historicListedPint(pub),
-    historicMeetupPub(pub),
+    isMeetupPilot ? historicMeetupPub() : null,
   ]);
 
   return (
@@ -201,7 +197,12 @@ export default async function HistoricDetailPage({ params }: PageProps) {
         />
       )}
 
-      <HistoricPubDetail pub={pub} listedPint={listedPint} meetupPub={meetupPub} />
+      <HistoricPubDetail
+        pub={pub}
+        listedPint={listedPint}
+        isMeetupPilot={isMeetupPilot}
+        meetupPub={meetupPub}
+      />
     </main>
   );
 }
