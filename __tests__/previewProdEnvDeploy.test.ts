@@ -41,6 +41,18 @@ describe("a build names its own data revision", () => {
     expect(resolveDataRevision({}, { workingTreeSha: `${sha}\n` })).toBe("949e0592b9ac");
   });
 
+  it("uses the CLI build commit stamp when neither release metadata nor Git is available", () => {
+    const env = { NODE_ENV: "production", PUBMAX_BUILD_COMMIT_SHA: "949e0592b9ac6b8ee2b6b375fd5c686171791a30" };
+    expect(requireDataRevision(env)).toBe("949e0592b9ac");
+    expect(requireDataRevision({ ...env, VERCEL_DEPLOYMENT_ID: "dpl_preview" })).toBe("dpl_preview");
+    expect(requireDataRevision(env, { workingTreeSha: "be73f9de72c1" })).toBe("be73f9de72c1");
+  });
+
+  it("refuses a production build with an invalid CLI commit stamp and no other revision", () => {
+    expect(() => requireDataRevision({ NODE_ENV: "production", PUBMAX_BUILD_COMMIT_SHA: "main" }))
+      .toThrow(NO_DATA_REVISION_REFUSAL);
+  });
+
   it("reads a branch name or an empty variable as no answer", () => {
     expect(revisionFromCommitSha("main")).toBeNull();
     expect(revisionFromCommitSha("")).toBeNull();
