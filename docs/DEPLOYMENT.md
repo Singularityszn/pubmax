@@ -496,7 +496,7 @@ so this command works from a clean worktree:
 
 | Failure | Fix |
 |---|---|
-| `A deploy revision is required for production builds` from a pulled environment (`VERCEL_GIT_COMMIT_SHA=""`, no deployment id) | `lib/dataRevision.mjs`: the working tree names the revision; only a build with no environment AND no git refuses. |
+| `A deploy revision is required for production builds` from a pulled environment (`VERCEL_GIT_COMMIT_SHA=""`, no deployment id) | See [Build data revision](#build-data-revision). |
 | `--prebuilt` refusing a `--prod` output for a preview target | The build runs in the cloud, so there is one target and no `builds.json` to edit. |
 | Upload ENOENT on `docs/**` from a whole-project trace | `lib/venueIndexOsm.ts`: the dynamic path is marked, and the two functions that traced 10,044 and 10,034 files now trace 295 and 285. |
 | `Could not load the "sharp" module using the linux-arm64 runtime` | A cloud build installs the linux binaries; `--prebuilt` is refused. |
@@ -645,6 +645,17 @@ from the runtime of every CLI deploy. `lib/buildInfo.mjs` now owns the rule,
 `PUBMAX_BUILD_TIME`. Next replaces a static `process.env.NAME` member expression
 with the build-time literal, so the route must read each name directly and never
 through a variable key. Pin: `__tests__/deploymentVersionRoute.test.ts`.
+
+### Build data revision
+
+`lib/dataRevision.mjs` resolves the revision from release metadata first, then
+Git HEAD, then the `PUBMAX_BUILD_COMMIT_SHA` stamp sent by `npm run deploy:preview`.
+The Git and CLI fallbacks use up to 12 characters of the commit SHA. A production
+build fails if none of these sources gives a revision.
+
+Next, the data shards and the Discover board generator use the same resolver.
+The generator sets `NEXT_PUBLIC_SW_VERSION` before it loads its data modules,
+because it runs before Next sets that value.
 
 ### Known GitHub check sources
 

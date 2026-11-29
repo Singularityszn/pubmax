@@ -41,6 +41,18 @@ describe("a build names its own data revision", () => {
     expect(resolveDataRevision({}, { workingTreeSha: `${sha}\n` })).toBe("949e0592b9ac");
   });
 
+  it("uses the CLI build commit stamp when neither release metadata nor Git is available", () => {
+    const env = { NODE_ENV: "production", PUBMAX_BUILD_COMMIT_SHA: "949e0592b9ac6b8ee2b6b375fd5c686171791a30" };
+    expect(requireDataRevision(env)).toBe("949e0592b9ac");
+    expect(requireDataRevision({ ...env, VERCEL_DEPLOYMENT_ID: "dpl_preview" })).toBe("dpl_preview");
+    expect(requireDataRevision(env, { workingTreeSha: "be73f9de72c1" })).toBe("be73f9de72c1");
+  });
+
+  it("refuses a production build with an invalid CLI commit stamp and no other revision", () => {
+    expect(() => requireDataRevision({ NODE_ENV: "production", PUBMAX_BUILD_COMMIT_SHA: "main" }))
+      .toThrow(NO_DATA_REVISION_REFUSAL);
+  });
+
   it("reads a branch name or an empty variable as no answer", () => {
     expect(revisionFromCommitSha("main")).toBeNull();
     expect(revisionFromCommitSha("")).toBeNull();
@@ -59,12 +71,37 @@ describe("a build names its own data revision", () => {
     ).toBe("949e0592b9ac");
   });
 
-  it("is the ONE rule: the build and its shard payloads read the same module", () => {
-    expect(read("next.config.mjs")).toContain('from "./lib/dataRevision.mjs"');
-    expect(read("scripts/lib/slimShards.mjs")).toContain('from "../../lib/dataRevision.mjs"');
-    // A second copy of the order is how a build and its data drift apart.
-    expect(read("next.config.mjs")).not.toContain("A deploy revision is required");
-    expect(read("scripts/lib/slimShards.mjs")).not.toContain("A deploy revision is required");
+  it("publishes the CLI commit prefix in Next config, shard payloads and manifests", () => {
+    const output = execFileSync(process.execPath, ["--input-type=module", "--eval", `
+      import nextConfig from "./next.config.mjs";
+      import {
+        buildShardManifest,
+        buildShardPayload,
+        buildSpatialShardManifest,
+      } from "./scripts/lib/slimShards.mjs";
+
+      console.log(JSON.stringify({
+        publicRevision: nextConfig.env.NEXT_PUBLIC_SW_VERSION,
+        shardRevision: buildShardPayload([]).revision,
+        manifestRevision: buildShardManifest({ core: [], outer: new Map() }).revision,
+        spatialManifestRevision: buildSpatialShardManifest(new Map()).revision,
+      }));
+    `], {
+      cwd: ROOT,
+      encoding: "utf8",
+      env: {
+        PATH: "",
+        NODE_ENV: "production",
+        PUBMAX_BUILD_COMMIT_SHA: "949e0592b9ac6b8ee2b6b375fd5c686171791a30",
+      },
+    });
+    const expectedRevision = "949e0592b9ac";
+    expect(JSON.parse(output)).toEqual({
+      publicRevision: expectedRevision,
+      shardRevision: expectedRevision,
+      manifestRevision: expectedRevision,
+      spatialManifestRevision: expectedRevision,
+    });
   });
 
   it("names a real production build revision from this worktree", () => {

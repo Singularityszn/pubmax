@@ -4,6 +4,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -97,20 +98,91 @@ afterEach(() => {
 
 describe("build scripts", () => {
   it("regenerates bundled data artifacts before the production build", () => {
-    // `.npmrc` sets ignore-scripts, which skips pre/post hooks, so the build
-    // names its own first steps rather than relying on a `prebuild` hook.
-    expect(packageJson.scripts?.build).toBe(
-      "npm run prepare:maplibre-worker && npm run build:places-enrichment && npm run build:slim && npm run build:city-slim && npm run build:pubmaxxing-seed && npm run build:uk-base && npm run build:discover-board && next build",
+    const root = mkdtempSync(path.join(tmpdir(), "pubmax-build-order-test-"));
+    tempDirs.push(root);
+    const steps = [
+      "prepare:maplibre-worker",
+      "build:places-enrichment",
+      "build:slim",
+      "build:city-slim",
+      "build:pubmaxxing-seed",
+      "build:uk-base",
+      "build:discover-board",
+    ];
+    const bin = path.join(root, "node_modules", ".bin");
+    mkdirSync(bin, { recursive: true });
+    writeFileSync(
+      path.join(bin, "next"),
+      '#!/bin/sh\nprintf "next %s\\n" "$*" >> build-order.log\n',
+      { mode: 0o755 },
+    );
+    writeFileSync(path.join(root, "package.json"), JSON.stringify({
+      scripts: {
+        build: packageJson.scripts?.build,
+        ...Object.fromEntries(steps.map((step) => [
+          step, `printf '%s\\n' '${step}' >> build-order.log`,
+        ])),
+      },
+    }));
+    cpSync(path.join(ROOT, ".npmrc"), path.join(root, ".npmrc"));
+
+    const result = spawnSync("npm", ["run", "build"], { cwd: root, encoding: "utf8" });
+    if (result.error) throw result.error;
+    expect(result.status, result.stderr).toBe(0);
+    expect(readFileSync(path.join(root, "build-order.log"), "utf8").trimEnd().split("\n")).toEqual(
+      [...steps, "next build"],
     );
   });
 
-  it("cuts the Discover board, because the browser no longer cuts it", () => {
-    // /social?tab=discover reads public/data/discover/board.json rather than
-    // the 6.87 MB dataset. A build that skipped this step would serve the last
-    // committed board over a dataset that had moved on.
-    expect(packageJson.scripts?.["build:discover-board"]).toBe(
-      "node --conditions=react-server --import tsx scripts/build_discover_board.mjs",
+  it("builds the Discover board in a CLI Preview before Next supplies the public revision", () => {
+    const root = mkdtempSync(path.join(tmpdir(), "pubmax-discover-build-test-"));
+    tempDirs.push(root);
+    mkdirSync(path.join(root, "public/data"), { recursive: true });
+    mkdirSync(path.join(root, "data"));
+    mkdirSync(path.join(root, "scripts"));
+    cpSync(
+      path.join(ROOT, "scripts/build_discover_board.mjs"),
+      path.join(root, "scripts/build_discover_board.mjs"),
     );
+    cpSync(path.join(ROOT, ".npmrc"), path.join(root, ".npmrc"));
+    writeFileSync(path.join(root, "package.json"), JSON.stringify({
+      scripts: {
+        "build:discover-board": packageJson.scripts?.["build:discover-board"],
+      },
+    }));
+    for (const input of [
+      "lib",
+      "node_modules",
+      "data/generated",
+      "public/data/pint_prices_app_dataset.json",
+      "public/data/spoonme",
+      "public/data/uk_prices",
+      "public/data/wetherspoons",
+    ]) {
+      symlinkSync(path.join(ROOT, input), path.join(root, input));
+    }
+
+    const result = spawnSync("npm", ["run", "build:discover-board"], {
+      cwd: root,
+      encoding: "utf8",
+      env: {
+        PATH: process.env.PATH,
+        NODE_ENV: "production",
+        VERCEL: "1",
+        VERCEL_ENV: "preview",
+        VERCEL_DEPLOYMENT_ID: "dpl_preview",
+        PUBMAX_BUILD_COMMIT_SHA: "949e0592b9ac6b8ee2b6b375fd5c686171791a30",
+        TSX_TSCONFIG_PATH: path.join(ROOT, "tsconfig.json"),
+      },
+    });
+
+    if (result.error) throw result.error;
+    expect(result.status, result.stderr).toBe(0);
+    const board = JSON.parse(
+      readFileSync(path.join(root, "public/data/discover/board.json"), "utf8"),
+    );
+    expect(board.cheapest.length).toBeGreaterThan(0);
+    expect(board.baselines.length).toBeGreaterThan(0);
   });
 
   it("regenerates bundled data artifacts before data validation", () => {
