@@ -9,6 +9,7 @@
 // phone's fold. The oracle is the message layout contract: the list scrolls,
 // the page stays still, and a read preserves the reader's chosen position.
 
+import { thread, outage, removableThread } from "@/__tests__/helpers/messageThreadResponses";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vitest";
@@ -75,31 +76,6 @@ import { clearSurfaceCache } from "@/lib/surfaceDataCache";
 let host: HTMLDivElement;
 let root: Root;
 let scrollTo: ReturnType<typeof vi.fn>;
-
-function thread(body: string, conversationId = "conversation-a"): Response {
-  return Response.json({
-    hasOlderMessages: false,
-    messages: [
-      {
-        id: `message-${body}`,
-        conversationId,
-        senderHandle: "bridget",
-        body,
-        createdAt: "2026-10-04T12:00:00.000Z",
-        visibilitySequence: "1",
-        read: true,
-        flagged: false,
-      },
-    ],
-  });
-}
-
-function outage(): Response {
-  return Response.json(
-    { error: "Messages are unavailable right now.", code: "UNAVAILABLE", retryable: true },
-    { status: 503 },
-  );
-}
 
 async function settle(): Promise<void> {
   await act(async () => {
@@ -443,14 +419,6 @@ async function confirmRemoval(): Promise<void> {
   const confirm = [...dialog.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent !== "Cancel");
   if (!confirm) throw new Error("Missing confirm action");
   await act(async () => confirm.click());
-}
-
-function removableThread(): Response {
-  return Response.json({
-    hasOlderMessages: false,
-    messages: [{ id: "own-message", conversationId: "conversation-a", senderHandle: "alice", body: "Take this back", createdAt: "2026-10-04T12:00:00Z", visibilitySequence: "1", read: true, flagged: false }],
-    conversation: { kind: "group", members: ["alice", "bridget", "charlie"], title: "Friday" },
-  });
 }
 
 it("deletes through the latest displayed sequence", async () => {

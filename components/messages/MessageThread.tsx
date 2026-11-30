@@ -32,6 +32,7 @@ import MessagePhotoRecoveryNotice from "@/components/messages/MessagePhotoRecove
 import { useMessageInputSize } from "@/components/messages/useMessageInputSize";
 import MessagePollCard from "@/components/messages/MessagePollCard";
 import MessagePollComposer from "@/components/messages/MessagePollComposer";
+import { MessageBody, ThreadReadRecovery, sameThreadReadKey, assertOlderMessagePage, retainedThreadHead, type ThreadState, type ThreadReadKey, type ThreadHead } from "@/components/messages/MessageThreadRead";
 import MessageThreadMenu from "@/components/messages/MessageThreadMenu";
 import MessageNotificationSettings from "@/components/messages/MessageNotificationSettings";
 import { useMessageThreadPresence } from "@/components/messages/useMessageThreadPresence";
@@ -74,9 +75,7 @@ import {
 import { announceMessagesRead } from "@/lib/messagesUnreadSignal";
 import type { MessagePollView } from "@/lib/messagePoll";
 import {
-  linkifyMessageBody,
   MAX_MESSAGE_BODY,
-  otherHandleFromThreadRead,
   threadHeaderPrimaryLine,
   threadCardHandle,
   threadHeaderSecondaryLine,
@@ -170,80 +169,6 @@ function subscribeMobileViewport(onStoreChange: () => void): () => void {
 function getMobileViewportSnapshot(): boolean {
   if (typeof window === "undefined") return false;
   return window.matchMedia(MOBILE_MEDIA_QUERY).matches;
-}
-
-// lib/messages validates league invitation links before they become app navigation.
-function MessageBody({ body }: { body: string }): React.JSX.Element {
-  const segments = useMemo(() => linkifyMessageBody(body), [body]);
-  return (
-    <>
-      {segments.map((seg, i) =>
-        seg.type === "mention" ? (
-          <Link key={i} href={`/u/${encodeURIComponent(seg.handle)}`} className="messageMention">
-            {seg.raw}
-          </Link>
-        ) : seg.type === "league-invite" ? (
-          <Link key={i} href={seg.href} className="messageMention">{seg.text}</Link>
-        ) : (
-          <span key={i}>{seg.text}</span>
-        ),
-      )}
-    </>
-  );
-}
-
-function ThreadReadRecovery({ visible, pending, onRetry }: { visible: boolean; pending: boolean; onRetry: () => void }) {
-  if (!visible) return null;
-  return <p className="inboxStaleNotice threadReadRecovery" role="status">
-    Couldn&rsquo;t refresh these messages. They show what loaded last.
-    <button type="button" className="threadRetryBtn" aria-disabled={pending} aria-busy={pending} onClick={onRetry}>
-      {pending ? "Trying again…" : "Try again"}
-    </button>
-  </p>;
-}
-
-type ThreadState =
-  | "loading"
-  | "ready"
-  | "notfound"
-  | "signedout"
-  | "unreachable"
-  /** This reader has just left a group. The thread stays; the way in does not. */
-  | "left"
-  /** This reader has just deleted the chat from their own inbox. */
-  | "deleted";
-
-type ThreadReadKey = {
-  conversationId: string;
-  accountRevision: number;
-};
-
-function sameThreadReadKey(
-  key: ThreadReadKey | null,
-  conversationId: string,
-  accountRevision: number,
-): boolean {
-  return key?.conversationId === conversationId && key?.accountRevision === accountRevision;
-}
-
-function assertOlderMessagePage(
-  body: { messages?: MessageDTO[]; hasOlderMessages?: boolean },
-  before: string,
-): asserts body is { messages: MessageDTO[]; hasOlderMessages: boolean } {
-  if (!Array.isArray(body.messages) || typeof body.hasOlderMessages !== "boolean" || body.messages.some(message =>
-    !message.visibilitySequence || !/^[1-9]\d*$/.test(message.visibilitySequence) || BigInt(message.visibilitySequence) >= BigInt(before),
-  ) || (body.hasOlderMessages && body.messages.length === 0)) throw new Error("Incomplete chat history");
-}
-
-type ThreadHead = { key: ThreadReadKey; identity: ThreadIdentity | null; otherHandle: string };
-
-function retainedThreadHead(key: ThreadReadKey, identity: ThreadIdentity | null, messages: MessageDTO[], viewer: string, previous: ThreadHead | null): ThreadHead {
-  const held = sameThreadReadKey(previous?.key ?? null, key.conversationId, key.accountRevision) ? previous : null;
-  return {
-    key,
-    identity: identity ?? held?.identity ?? null,
-    otherHandle: otherHandleFromThreadRead(identity, messages, viewer) || held?.otherHandle || "",
-  };
 }
 
 /** Which picker is open. One at a time, because one attachment rides at a time. */

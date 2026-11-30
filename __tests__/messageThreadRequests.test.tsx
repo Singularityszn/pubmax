@@ -4,6 +4,7 @@
 // sending a message is ONE write with the outbox bubble already on screen.
 // The POST's stored row appears before the following read fills sequence gaps.
 
+import type { MessageDTO } from "@/lib/messages";
 import { clearSurfaceCache } from "@/lib/surfaceDataCache";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -14,18 +15,8 @@ const authState = vi.hoisted(() => ({
 }));
 const selection = vi.hoisted(() => ({ value: "first", label: "First label" }));
 const photoSelection = vi.hoisted(() => ({ file: null as File | null, files: null as File[] | null, prepare: vi.fn() }));
-type ThreadRow = {
-  id: string;
-  conversationId: string;
-  senderHandle: string;
-  body: string;
-  createdAt: string;
-  read: boolean;
-  flagged: boolean;
-  visibilitySequence: string;
-};
 
-const ONE_ROW: ThreadRow[] = [
+const ONE_ROW: MessageDTO[] = [
   { id: "m1", conversationId: "c1", senderHandle: "sam", body: "hi", createdAt: "2026-09-05T10:00:00Z", read: true, flagged: false, visibilitySequence: "1" },
 ];
 
