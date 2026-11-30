@@ -87,7 +87,15 @@ describe("the record says each thing once", () => {
 });
 
 describe("the historic meetup pilot", () => {
-  async function renderHistoricPage(
+  async function renderHistoricPage(slug: string) {
+    const view = document.createElement("div");
+    view.innerHTML = renderToStaticMarkup(
+      await HistoricDetailPage({ params: Promise.resolve({ slug }) }),
+    );
+    return view;
+  }
+
+  async function renderHistoricFixture(
     pub: Pick<HistoricPub, "slug" | "name" | "venueId" | "venueStatus">,
   ) {
     const loadPubs = vi.spyOn(historic, "loadHistoricPubs").mockResolvedValue([{
@@ -102,19 +110,36 @@ describe("the historic meetup pilot", () => {
       sourced: true,
     }]);
     try {
-      const view = document.createElement("div");
-      view.innerHTML = renderToStaticMarkup(
-        await HistoricDetailPage({ params: Promise.resolve({ slug: pub.slug }) }),
-      );
-      return view;
+      return await renderHistoricPage(pub.slug);
     } finally {
       loadPubs.mockRestore();
     }
   }
 
+  it("shows the bundled Robey story and a separate meetup link", async () => {
+    const slug = "the-sir-george-robey";
+    const records: HistoricPub[] = JSON.parse(await fs.readFile("public/data/historic_pubs.json", "utf8"));
+    const robey = records.find((record) => record.slug === slug);
+    if (!robey?.hook.trim()) throw new Error("The bundled Robey record is missing its story");
+    const references = robey.facts.flatMap((fact) => fact.sourceRef ? [fact.sourceRef] : []);
+
+    const view = await renderHistoricPage(slug);
+    expect(view.querySelector('section[aria-labelledby="hdHeading"] > header')?.textContent?.toLowerCase()).toContain(robey.hook.toLowerCase());
+    const story = view.querySelector('section[aria-labelledby="hdStoryHeading"]');
+    const citations = Array.from(story?.querySelectorAll("a[href]") ?? [], (link) => link.getAttribute("href"));
+    expect(citations.some((href) => href !== null && references.includes(href))).toBe(true);
+
+    const meetup = view.querySelector('section[aria-labelledby="hdMeetupHeading"]');
+    const destination = meetup?.querySelector('a[href^="/pubs/"]')?.getAttribute("href");
+    expect(destination).toMatch(/^\/pubs\/[^/?#]+$/);
+    expect(destination).not.toBe(`/pubs/${robey.venueId}`);
+    expect(meetup?.textContent?.toLowerCase()).not.toContain(robey.hook.toLowerCase());
+  });
+
   it.each([
     { scenario: "an eligible price", price: 6 },
     { scenario: "an out-of-band price", price: 1 },
+    { scenario: "no price", price: null },
     { scenario: "an aliased venue with a corrected name", price: 6, aliased: true },
     { scenario: "a corrected Robey venue ID", price: 6, correctedRobey: true },
   ])("keeps the dated meetup link with $scenario", async ({ price, aliased, correctedRobey }) => {
@@ -195,7 +220,7 @@ describe("the historic meetup pilot", () => {
     resetVenuePriceIndexForTests();
     let view: HTMLElement;
     try {
-      view = await renderHistoricPage({
+      view = await renderHistoricFixture({
         slug: "the-sir-george-robey",
         name: "The Sir George Robey",
         venueId: correctedRobey ? "venue-corrected-robey" : "venue-kgju04",
@@ -224,7 +249,7 @@ describe("the historic meetup pilot", () => {
     { slug: "the-black-cap", name: "The Black Cap", venueId: "venue-test-black-cap" },
   ])("keeps Map, Plan and Pint Drop links on $name", async (pub) => {
     const { venueId } = pub;
-    const view = await renderHistoricPage({ ...pub, venueStatus: "closed" });
+    const view = await renderHistoricFixture({ ...pub, venueStatus: "closed" });
     expect(view.querySelector(`a[href="/map?sel=${venueId}"]`)).not.toBeNull();
     expect(view.querySelector(`a[href="/map?mode=build&pubs=${venueId}"]`)).not.toBeNull();
     expect(view.querySelector(`a[href="/map?sel=${venueId}&log=1"]`)).not.toBeNull();
