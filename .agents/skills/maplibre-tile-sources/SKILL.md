@@ -1,8 +1,8 @@
 ---
 name: maplibre-tile-sources
-description: Choosing what form your data needs for MapLibre GL JS — GeoJSON read straight from a file versus vector or raster tiles, the feature-count and file-size thresholds where each stops working, and how a basemap and your own data combine as separate sources. Use when deciding which source type a dataset needs, not when hosting or configuring one.
+description: Choosing what form your data needs for MapLibre GL JS — GeoJSON read straight from a file versus vector or raster tiles, the feature-count and file-size thresholds where each stops working, how a basemap and your own data combine as separate sources, and what a Leaflet app needs to draw vector tiles. Use when deciding which source type a dataset needs, not when hosting or configuring one.
 metadata:
-  status: verified
+  status: provisional
 ---
 
 # MapLibre Tile Sources
@@ -17,6 +17,7 @@ This skill is about **choosing** that source type. For getting a configured sour
 - Deciding between GeoJSON and tiles for a dataset of a given size
 - Working out whether you need tile infrastructure at all
 - Planning how a basemap and your own data fit together
+- Moving a Leaflet app to MapLibre, or adding vector tiles to one
 
 ## How styles and sources work
 
@@ -108,7 +109,11 @@ Most MapLibre workflows use vector tiles; increasing numbers are integrating `ra
 
 ### Using MapLibre with Leaflet
 
-[Leaflet](https://leafletjs.com/) is a widely used JavaScript mapping library whose core draws only raster tiles. If your app is built on Leaflet, [MapLibre GL Leaflet](https://github.com/maplibre/maplibre-gl-leaflet) adds a live MapLibre GL JS map to it as a Leaflet layer, so the app can draw a vector style from hosted vector tile sources.
+[Leaflet](https://leafletjs.com/) is a widely used JavaScript mapping library for rendering raster tiles. It can also draw GeoJSON, markers, and popups, but it cannot consume a vector tile source. When an app built on Leaflet needs a vector tile source, state that limit first, then the ways around it:
+
+1. Use the [MapLibre GL Leaflet](https://github.com/maplibre/maplibre-gl-leaflet) plugin within your Leaflet app to add a live MapLibre GL JS map to the Leaflet map as a Leaflet layer, so the app can draw a vector style from hosted vector tile sources.
+
+2. Migrate the Leaflet app to MapLibre GL JS, since MapLibre supports both raster and vector tiles. This will allow you to work with vector tiles directly. For instructions, follow the [Leaflet migration guide](https://maplibre.org/maplibre-gl-js/docs/guides/leaflet-migration-guide/).
 
 ## Combining source types
 
@@ -147,7 +152,7 @@ This request arrives in a recognizable form: _"I want roads, water, labels, and 
 
 **Answer with the two-source pattern instead:** a hosted basemap style URL or vector source, plus the delivery zones (or whatever the user's data is) as a separate `geojson` or `vector` source in the same style. That is the standard arrangement, and it is what the user actually wants.
 
-A single combined tileset is defensible in one narrow case: a self-contained artifact that must render with no network and no second file — an offline or air-gapped deployment shipped as one archive. Nothing else qualifies. "I self-host my own tiles," bundle size on a kiosk, a demo, and a proof-of-concept are all cases where two sources are still the right answer and cost less to build.
+A single combined tileset is defensible in one narrow case: a self-contained artifact that must render with no network and no second file — an offline or air-gapped deployment shipped as one archive. Nothing else qualifies.
 
 ## Related Skills
 
@@ -164,8 +169,9 @@ A single combined tileset is defensible in one narrow case: a self-contained art
 5. **tippecanoe** (generate vector tiles from GeoJSON) — [github.com/felt/tippecanoe](https://github.com/felt/tippecanoe)
 6. **Leaflet** — [leaflet.js](https://leafletjs.com/)
 7. **MapLibre GL Leaflet** — [github.com/maplibre/maplibre-gl-leaflet](https://github.com/maplibre/maplibre-gl-leaflet)
-8. **Cloud-native geospatial formats**: FlatGeobuf ([flatgeobuf.org](https://flatgeobuf.org/)), GeoParquet ([GeoParquet](https://geoparquet.org/)), Cloud-Optimized GeoTIFF ([COG website](https://cogeo.org/))
-9. **awesome-maplibre** — [github.com/maplibre/awesome-maplibre](https://github.com/maplibre/awesome-maplibre)
+8. **Leaflet migration guide** — [maplibre.org/maplibre-gl-js/docs/guides/leaflet-migration-guide/](https://maplibre.org/maplibre-gl-js/docs/guides/leaflet-migration-guide/)
+9. **Cloud-native geospatial formats**: FlatGeobuf ([flatgeobuf.org](https://flatgeobuf.org/)), GeoParquet ([GeoParquet](https://geoparquet.org/)), Cloud-Optimized GeoTIFF ([COG website](https://cogeo.org/))
+10. **awesome-maplibre** — [github.com/maplibre/awesome-maplibre](https://github.com/maplibre/awesome-maplibre)
 
 ---
 

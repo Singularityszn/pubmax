@@ -26,7 +26,7 @@ MapLibre renders text using **SDF (signed-distance field) glyphs** — precomput
 - **`glyphs` omitted entirely.** A first-class local-fonts mode, not just error recovery. Every `text-font` name is resolved as a web font (loaded with `@font-face` or `document.fonts.load()`) or a system font, the same way a browser resolves a CSS `font-family` list. No PBF generation, no glyph server. See the [local fonts](https://maplibre.org/maplibre-gl-js/docs/examples/style-labels-with-local-fonts/) and [web fonts](https://maplibre.org/maplibre-gl-js/docs/examples/style-labels-with-web-fonts/) examples.
 - **`glyphs` is set but a specific glyph PBF fails to load** (wrong font name, 404, etc.). The same local-render path fires per glyph range instead of failing the tile, logging `Unable to load glyph range ... Rendering codepoint U+... locally instead.` Treat this as **cosmetic**, not correctness: the text renders in a generic local/system font that varies by OS/browser, but doesn't go invisible or break the layer.
 
-The PR author's own caveat still holds: **this fallback is GL JS only.** Native has no equivalent of omitting `glyphs` (tracked, still open: [maplibre-native#165](https://github.com/maplibre/maplibre-native/issues/165)), so a style that must look the same on GL JS and Native should keep serving glyphs explicitly instead of relying on the fallback.
+**On GL JS, prefer local and web fonts to font stacks.** Omit `glyphs` and load any font the browser lacks as a web font under the name `text-font` uses. Keep serving font stacks from a `glyphs` URL only when the style must also work on older GL JS, which requires one, or on MapLibre Native, which has no equivalent of omitting it (tracked, still open: [maplibre-native#165](https://github.com/maplibre/maplibre-native/issues/165)).
 
 **`font-faces` names font files for `text-font` names, and both SDKs read it.** The style's root [`font-faces`](https://maplibre.org/maplibre-style-spec/root/#font-faces) property maps each `text-font` name to one or more font files, each optionally limited to a `unicode-range`. Characters those files cover are drawn from them, and everything else falls back to the `glyphs` URL. Native has read it since Android 11.13.0 and iOS 6.18.0, with HarfBuzz shaping, and GL JS since 6.7.0, with [`map.setFontFaces()`](https://maplibre.org/maplibre-gl-js/docs/API/classes/Map/#setfontfaces) to change it at runtime. GL JS loads the files through the browser, so each `url` must be one the browser can fetch: a Native config whose URLs point at files on the device needs URLs the web app serves before GL JS can use it.
 
@@ -51,12 +51,29 @@ The style's `glyphs` field is a URL template ending in `/{fontstack}/{range}.pbf
 
 Noto ("no tofu") is Google's open-source family built for near-universal Unicode coverage: Noto Sans covers Latin/Greek/Cyrillic, and script-specific fonts (Noto Sans Arabic, Noto Sans Devanagari, Noto Sans Thai, the region-specific Noto Sans CJK SC/TC/JP/KR) extend it. How you handle non-Latin text depends on the script, and CJK is the case people most often get wrong.
 
-**CJK (Chinese, Japanese, Korean) — rendered locally by default; do not serve CJK glyph PBFs.** GL JS's `localIdeographFontFamily` map option defaults to `'sans-serif'`, so CJK characters are generated on-device (TinySDF), and `text-font` is **ignored** for them (except the weight keyword). This exists because CJK text has poor locality across Unicode ranges: a single tile can otherwise trigger dozens of large glyph requests.[2] Leave it on; optionally point it at a nicer on-device CJK font. Setting `localIdeographFontFamily: false` restores served glyphs for CJK, which is much slower — only do it if you specifically need the served font's shapes.
+**CJK (Chinese, Japanese, Korean) — rendered locally by default; do not serve CJK glyph PBFs.** GL JS's `localIdeographFontFamily` map option defaults to `'sans-serif'`, so CJK characters are generated on-device (TinySDF). This exists because CJK text has poor locality across Unicode ranges: a single tile can otherwise trigger dozens of large glyph requests.[2] Leave it on. Setting `localIdeographFontFamily: false` restores served glyphs for CJK, which is much slower — only do it if you specifically need the served font's shapes.
+
+**Choosing the CJK font.** Since GL JS 5.11.0, `localIdeographFontFamily` reaches only layers that keep the default `text-font`; every other layer draws CJK with its own `text-font` names as CSS font families, falling back to `sans-serif` (tracked as a regression: [maplibre-gl-js#8951](https://github.com/maplibre/maplibre-gl-js/issues/8951)). To choose the font in every layer, declare the file in `font-faces` (GL JS 6.7.0 and later) under each `text-font` name the layers use, with a `unicode-range` that limits it to CJK so Latin text keeps its font. A file declared there wins over both:
+
+```json
+"font-faces": {
+  "Noto Sans Regular": [
+    {
+      "url": "https://example.com/fonts/NotoSansCJKsc-Regular.otf",
+      "unicode-range": ["U+3000-30FF", "U+3400-4DBF", "U+4E00-9FFF", "U+AC00-D7AF", "U+FF00-FFEF"]
+    }
+  ]
+}
+```
+
+At runtime, `map.setFontFaces()` takes the same object with the same keys, the quoted `'unicode-range'` included.
+
+In layers that keep the default `text-font`, the map option can name an on-device CJK font instead:
 
 ```javascript
 const map = new maplibregl.Map({
   // ...
-  localIdeographFontFamily: '"Noto Sans CJK SC", sans-serif' // optional; default is 'sans-serif'
+  localIdeographFontFamily: '"Noto Sans CJK SC", sans-serif' // default-text-font layers only; default is 'sans-serif'
 });
 ```
 
