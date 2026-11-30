@@ -204,7 +204,7 @@ const FOOD_WORDS =
  * are the two that turn a starter into a cocktail price on a pub's card, and
  * they appear on more food menus than any actual cocktail list.
  */
-const FOOD_WEARING_A_DRINK_WORD = /\b(crab|prawn|shrimp|seafood|fruit)\s+cocktail\b/i;
+const FOOD_WEARING_A_DRINK_WORD = /\b(?:crab|prawn|shrimp|seafood|fruit)\s+cocktail\b|\b(?:chocolate|mocha)\s+mousse(?=\s*(?:[£,;/|]|$))/i;
 
 /**
  * Words that mean the figure is an OFFER rather than the price of one drink.
