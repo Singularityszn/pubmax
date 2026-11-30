@@ -638,6 +638,13 @@ describe("whether a page is a drinks list at all", () => {
     expect(pageStatesADrinksList(foodMenu)).toBe(false);
   });
 
+  it("keeps the pint when a pub also uses its stout in a chocolate mousse", () => {
+    const reading = readVenueDrinkPrices(
+      "<p>Guinness chocolate mousse £7.50</p><p>Guinness pint £6.70</p>", "html",
+    );
+    expect(reading.kept.map((row) => row.priceGbp)).toEqual([6.7]);
+  });
+
   it("refuses a page stating one or two, which is what a banner states", () => {
     const banner = readVenueDrinkPrices("<p>Cask ale &pound;5.50 and a glass of wine &pound;7.00</p>");
     expect(banner.kept.length).toBeLessThan(MIN_PRICED_LINES_FOR_LIST);
