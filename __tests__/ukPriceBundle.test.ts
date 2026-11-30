@@ -252,6 +252,14 @@ describe("which rows a surface may treat as a fact", () => {
     expect(authoritativeBundleRows([valid])).toEqual([valid]);
   });
 
+  it("keeps the Talbot's listed pint when an older bundle also carries its half as a pint", () => {
+    const half = { ...listed, sourceUrl: "https://www.thetalbotbrockley.co.uk/s/Drinks-Menu.pdf",
+      priceGbp: 2.9, observedAt: "2026-09-21T18:28:49.904Z" };
+    const pint = { ...half, drinkLabel: "Brockley Brewery Guest Ale", servingSize: "pint", priceGbp: 5.5 };
+    expect(bundlePricesForCategory([half, pint], "beer").listed?.priceGbp).toBe(5.5);
+    expect(parseUkPriceBundleRows([half, pint])).toEqual([pint]);
+  });
+
   it("withholds a price whose label opens on the pence an older reader cut from it", () => {
     const truncated: UkPriceBundleRow = {
       ...listed,
