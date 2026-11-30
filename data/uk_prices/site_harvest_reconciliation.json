@@ -10789,6 +10789,118 @@
         "rowCount": 47376,
         "siteHarvestRows": 5191
       }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-thetalbotbrockley-co-uk-s-drinks-menu-pdf.json",
+      "sourceEvidenceSha256": "4e7a357d4fde4693e595899517a17e7501c9c28de964eb4e2d293fbed7329aaa",
+      "sourceUrl": "https://www.thetalbotbrockley.co.uk/s/Drinks-Menu.pdf",
+      "sourceObservedAt": "2026-11-30T23:20:29.636Z",
+      "addedRows": 12,
+      "currentLedger": {
+        "sha256": "4f5d535fc71cc0b47b7ba2c13ba02491edf66c11b157fa979e04faf7220ff631",
+        "rowCount": 5417,
+        "rowIdentitySetSha256": "8fd7b6b8db34a9b5093fd4e1b5f02a59e3e13d36285036d686af967e77f4055a"
+      },
+      "currentBundle": {
+        "rowCount": 47396,
+        "siteHarvestRows": 5211
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-thestonehengeinn-co-uk-wp-content-uploads-2025-01-drink-menu-update-rev-01-pdf.json",
+      "sourceEvidenceSha256": "437de14ba6b4cf11efeaa64780c7b9fb16fbbebec4466b4e0235a5c82e15f0ec",
+      "sourceUrl": "https://thestonehengeinn.co.uk/wp-content/uploads/2025/01/Drink_Menu_Update_REV-01.pdf",
+      "sourceObservedAt": "2026-11-30T23:20:23.776Z",
+      "addedRows": 8,
+      "currentLedger": {
+        "sha256": "a2e259544e3836823ad2eeb24ee7632f3986e1eb677e1694e916a30f0cb01576",
+        "rowCount": 5425,
+        "rowIdentitySetSha256": "cdde3d50f2d16449e41a21cf3765d79dfa2ee1550539ac2402c7cbb2ab1388d1"
+      },
+      "currentBundle": {
+        "rowCount": 47396,
+        "siteHarvestRows": 5211
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-the-chequers-ettington-co-uk-s-drinks-menu-pdf.json",
+      "sourceEvidenceSha256": "227f04f3e77c76ff3fb55de454a8a73c965e479120078fe8150ff2819f944be4",
+      "sourceUrl": "https://www.the-chequers-ettington.co.uk/s/Drinks-Menu.pdf",
+      "sourceObservedAt": "2026-11-30T23:20:29.967Z",
+      "addedRows": 2,
+      "currentLedger": {
+        "sha256": "4d65922ef76953458e4e657ddee1c18bc855200094f4f6b826c5171ec91d6adf",
+        "rowCount": 5427,
+        "rowIdentitySetSha256": "f8bd7e5f491e25931a0adc7869ffd54931864ef8b111ac0ec1fe191e3536b64e"
+      },
+      "currentBundle": {
+        "rowCount": 47396,
+        "siteHarvestRows": 5211
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-redlionpub-co-uk-images-menu-web-orl-drinks-menu-final-pdf.json",
+      "sourceEvidenceSha256": "19a7f202f054e24dff02054e4f708826f66c6c4bc7882346c3ce8345dfb10ca5",
+      "sourceUrl": "https://redlionpub.co.uk/images/menu/WEB_ORL-Drinks-Menu_Final.pdf",
+      "sourceObservedAt": "2026-11-30T23:20:24.559Z",
+      "addedRows": 2,
+      "currentLedger": {
+        "sha256": "84298e4374079bfb510df6a1e6e1e02350ac18c50ef3c875c2bb3db01a791b65",
+        "rowCount": 5429,
+        "rowIdentitySetSha256": "97f3c5ead7c137237c5f544413d6cbc9311c8f57659d2223fea7461590f85255"
+      },
+      "currentBundle": {
+        "rowCount": 47396,
+        "siteHarvestRows": 5211
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-thebrownswood-co-uk-drinks-menu.json",
+      "sourceEvidenceSha256": "bb6e877945786c185671cceece4c7abf0575de3f786772e4c5bcb738478338b3",
+      "sourceUrl": "https://thebrownswood.co.uk/drinks-menu/",
+      "sourceObservedAt": "2026-11-30T23:20:07.972Z",
+      "addedRows": 17,
+      "currentLedger": {
+        "sha256": "c0c99e3a5565273ab8917f654f63178d057d92e14f8318c9dee2bc835b383264",
+        "rowCount": 5446,
+        "rowIdentitySetSha256": "94a0725ad5ea8261a77397927d3559979c518e4c7d24c169df9c570dc4fa7121"
+      },
+      "currentBundle": {
+        "rowCount": 47396,
+        "siteHarvestRows": 5211
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-thegallimaufry-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "75f9b5ef4edf7aa56cbf933cf8199a5d7ca22b72fe13ae622e3f2e49a853182b",
+      "sourceUrl": "https://thegallimaufry.co.uk/food-drink/",
+      "sourceObservedAt": "2026-11-30T23:20:15.086Z",
+      "addedRows": 1,
+      "currentLedger": {
+        "sha256": "f4ab6df773de38e593a7f0d5ad8259ce6b7539c608ca3daff2ab0c129b46d32a",
+        "rowCount": 5447,
+        "rowIdentitySetSha256": "9228602b76af99df1f72147f61473f42628587240ff2042198d6d94b05d188ac"
+      },
+      "currentBundle": {
+        "rowCount": 47396,
+        "siteHarvestRows": 5211
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-maltandhopslondon-co-uk-menu-drinks.json",
+      "sourceEvidenceSha256": "fd1fc229678c5502157e5cc1751b71af96bda491799b5546ad5cf473ad1e0ff0",
+      "sourceUrl": "https://www.maltandhopslondon.co.uk/menu/drinks/",
+      "sourceObservedAt": "2026-11-30T23:20:12.328Z",
+      "addedRows": 1,
+      "currentLedger": {
+        "sha256": "a52a88900982e3f78ab7a9346dc5c5cf82a9e935ade44ec122fc425855ea2bc8",
+        "rowCount": 5448,
+        "rowIdentitySetSha256": "47d480bd89765051be0994bf7d8ae6abf35597da9ce5094f71946af37917e2ed"
+      },
+      "currentBundle": {
+        "rowCount": 47396,
+        "siteHarvestRows": 5211
+      }
     }
   ],
   "bundleWithdrawals": [
