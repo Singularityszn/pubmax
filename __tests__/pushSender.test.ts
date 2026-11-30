@@ -305,4 +305,7 @@ it("sends Plan updates only to opted-in current members", async () => {
   sendMock.mockClear();
   expect((await notifyPlanUpdate(payload)).targeted).toBe(1);
   expect(sendMock.mock.calls[0]?.[0]).toEqual(["fake-host-device"]);
+  sendMock.mockResolvedValueOnce([{ token: "fake-host-device", status: "invalid", reason: "BadDeviceToken" }]);
+  expect((await notifyPlanUpdate(payload)).pruned).toBe(1);
+  expect((await notifyPlanUpdate(payload)).targeted).toBe(0);
 });

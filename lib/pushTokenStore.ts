@@ -65,6 +65,7 @@ export type PushTokenStore = {
   /** Remove a token the push provider reported invalid (APNs 410 /
    *  BadDeviceToken). Idempotent — deleting an absent token is a no-op. */
   delete(token: string): Promise<void>;
+  invalidate(token: string): Promise<void>;
 };
 
 const TABLE = "push_tokens";
@@ -139,6 +140,11 @@ const supabasePushTokenStore: PushTokenStore = {
     const { error } = await admin().from(TABLE).delete().eq("token", token);
     if (error) throw new Error(error.message);
   },
+  async invalidate(token) {
+    const { error } = await admin().from("plan_push_owners").update({ token: null, user_id: null, session_id: null }).eq("token", token);
+    if (error) throw new Error(error.message);
+    await this.delete(token);
+  },
 };
 
 // ── In-memory implementation ─────────────────────────────────────────────────
@@ -203,6 +209,15 @@ export const memoryPushTokenStore: PushTokenStore = {
     return [...memoryTokens.values()];
   },
   async delete(token) {
+    memoryTokens.delete(token);
+  },
+  async invalidate(token) {
+    for (const owner of memoryPlanOwners.values()) {
+      if (owner.input.token === token) {
+        owner.userId = null;
+        owner.sessionId = undefined;
+      }
+    }
     memoryTokens.delete(token);
   },
 };

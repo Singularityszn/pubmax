@@ -142,3 +142,21 @@ it("lets the verified current session detach when a stale tab replaced the local
   expect(await memoryPushTokenStore.writePlanOwner(device, null, 2, undefined, "fake-a", undefined, "fake-session-a", "fake-b", "fake-session-b")).toEqual({ applied: true, generation: 1 });
   expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-b"])).toEqual([]);
 });
+
+it("invalidates delivery without deleting the Plan ownership ordering history", async () => {
+  const device = { token: "expired-device", platform: "ios" as const };
+  await memoryPushTokenStore.save(device);
+  await memoryPushTokenStore.writePlanOwner(device, "fake-a", 5, "session-a", undefined, 0);
+  await memoryPushTokenStore.invalidate(device.token);
+  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([]);
+  expect(await memoryPushTokenStore.list()).toEqual([]);
+  expect(await memoryPushTokenStore.writePlanOwner(device, "fake-a", 4, "session-a", undefined, 0)).toMatchObject({ applied: false });
+});
+
+it("keeps Plan eligibility when a public subscription is removed", async () => {
+  const device = { token: "shared-device", platform: "ios" as const };
+  await memoryPushTokenStore.save(device);
+  await memoryPushTokenStore.writePlanOwner(device, "fake-a", 1, "session-a", undefined, 0);
+  await memoryPushTokenStore.delete(device.token);
+  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([device]);
+});

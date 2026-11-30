@@ -121,7 +121,7 @@ async function dispatch(
   const invalid = results.filter((r) => r.status === "invalid");
   if (invalid.length > 0) {
     const store = pushTokenStore();
-    await Promise.allSettled(invalid.map((r) => store.delete(r.token)));
+    await Promise.allSettled(invalid.map((r) => store.invalidate(r.token)));
   }
 
   return {

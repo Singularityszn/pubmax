@@ -128,7 +128,19 @@ export function registerNativePush(): Promise<boolean> {
 /** Refresh an already-enabled device registration at native shell boot. This
  * recovers rotated APNs and FCM tokens without showing a permission dialog. */
 export function refreshNativePushRegistration(): Promise<boolean> {
-  return registerNativePushWithPermissionRequest(false);
+  return registerNativePushWithPermissionRequest(false, async token => {
+    const saved = await postToken(token);
+    const platform = nativePlatform();
+    if (platform) await (await import("@/lib/planPushRegistration")).refreshPlanPush(token, platform);
+    return saved;
+  });
+}
+
+export function refreshNativePlanPushRegistration(): Promise<boolean> {
+  return registerNativePushWithPermissionRequest(false, async token => {
+    const platform = nativePlatform();
+    return platform ? (await import("@/lib/planPushRegistration")).refreshPlanPush(token, platform) : false;
+  });
 }
 
 /**

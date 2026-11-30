@@ -14,6 +14,7 @@ let sessionKey: string | null = null;
 let currentSessionId: string | null = null;
 let sessionGenerations: Map<string, number> | null = null;
 type Binding = { token: string; platform: PushPlatform; userId: string; sessionId: string; enabled: boolean; sequence: number };
+let currentBinding: Binding | null = null;
 let lastSequence = 0;
 class PlanPushOwnershipConflict extends Error {}
 let departures = 0;
@@ -65,13 +66,40 @@ export function startPlanPushSession(userId: string | null, sessionId: string | 
   } catch { sessionGenerations = null; }
 }
 function readBinding(): Binding | null {
-  const raw = storage().getItem(BINDING_KEY);
-  if (!raw) return null;
+  let raw: string | null;
+  try {
+    const local = safeLocalStorage();
+    if (!local) return currentBinding;
+    raw = local.getItem(BINDING_KEY);
+  } catch { return currentBinding; }
+  if (!raw) {
+    currentBinding = null;
+    return null;
+  }
   const value: unknown = JSON.parse(raw);
   if (!value || typeof value !== "object") throw new Error("Plan alerts need device storage.");
   const row = value as Record<string, unknown>;
   if (typeof row.token !== "string" || typeof row.userId !== "string" || typeof row.sessionId !== "string" || !["web", "ios", "android"].includes(String(row.platform)) || typeof row.enabled !== "boolean" || !Number.isSafeInteger(row.sequence) || (row.sequence as number) < 1) throw new Error("Plan alerts need device storage.");
-  return row as Binding;
+  currentBinding = row as Binding;
+  return currentBinding;
+}
+function writeBinding(binding: Binding): void {
+  storage().setItem(BINDING_KEY, JSON.stringify(binding));
+  currentBinding = binding;
+}
+function clearBinding(): void {
+  storage().removeItem(BINDING_KEY);
+  currentBinding = null;
+}
+export function forgetDeletedAccountPlanPush(userId: string): void {
+  try {
+    const binding = readBinding();
+    if (binding?.userId !== userId) return;
+    const generations = readGenerations();
+    generations.delete(binding.token);
+    storage().setItem(GENERATIONS_KEY, JSON.stringify(Object.fromEntries(generations)));
+    clearBinding();
+  } catch { currentBinding = null; }
 }
 function nextSequence(): number {
   const saved = Number(storage().getItem(SEQUENCE_KEY) ?? 0);
@@ -82,17 +110,17 @@ function nextSequence(): number {
   return lastSequence;
 }
 export function planPushEnabled(userId: string): boolean {
-  try { const binding = readBinding(); return binding?.userId === userId && binding.enabled; } catch { return false; }
+  try { const binding = readBinding(); return binding?.userId === userId && binding.sessionId === currentSessionId && binding.enabled; } catch { return false; }
 }
 export async function enablePlanPush(token: string, platform: PushPlatform, userId: string, signal?: AbortSignal): Promise<boolean> {
   if (departures > 0 || !providerOwnsSession("supabase", userId) || deviceAccountOwner(storage()) !== userId) throw new Error("Account is changing. Try again.");
   if (sessionUser !== userId || !currentSessionId || !sessionGenerations) throw new Error("Account session is not ready. Try again.");
   const generation = sessionGenerations.get(token) ?? 0;
   const current = readBinding();
-  if (current && (current.userId !== userId || current.token !== token)) throw new Error("Remove the previous Plan alerts first.");
+  if (current && (current.userId !== userId || current.sessionId !== currentSessionId || current.token !== token)) throw new Error("Remove the previous Plan alerts first.");
   const sequence = nextSequence();
   const binding: Binding = { token, platform, userId, sessionId: currentSessionId, enabled: false, sequence };
-  storage().setItem(BINDING_KEY, JSON.stringify(binding));
+  writeBinding(binding);
   const response = await authedActionFetch("/api/push-tokens", {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ token, platform, planUpdates: true, sequence, generation }), signal,
@@ -101,14 +129,14 @@ export async function enablePlanPush(token: string, platform: PushPlatform, user
   if (!response.ok) return false;
   const latest = readBinding();
   if (!latest || latest.token !== token || latest.userId !== userId || latest.sequence !== sequence || signal?.aborted) return false;
-  storage().setItem(BINDING_KEY, JSON.stringify({ ...binding, enabled: true }));
+  writeBinding({ ...binding, enabled: true });
   return true;
 }
 export async function releasePlanPush(expectedUserId?: string, incomingBearer?: string): Promise<void> {
   const binding = readBinding();
   if (!binding || (expectedUserId && binding.userId !== expectedUserId)) return;
   const sequence = nextSequence();
-  storage().setItem(BINDING_KEY, JSON.stringify({ ...binding, sequence }));
+  writeBinding({ ...binding, sequence });
   const init: RequestInit = {
     method: "PATCH", headers: { "content-type": "application/json", ...(incomingBearer ? { authorization: `Bearer ${incomingBearer}` } : {}) },
     body: JSON.stringify({ token: binding.token, platform: binding.platform, sequence, expectedUserId: binding.userId, expectedSessionId: binding.sessionId }), signal: AbortSignal.timeout(3000),
@@ -120,7 +148,7 @@ export async function releasePlanPush(expectedUserId?: string, incomingBearer?: 
   if (!Number.isSafeInteger(result.generation) || (result.generation as number) < 1) throw new Error("Could not confirm Plan alert removal. Try again.");
   rememberGeneration(binding.token, result.generation as number);
   const latest = readBinding();
-  if (latest?.token === binding.token && latest.userId === binding.userId && latest.sequence === sequence) storage().removeItem(BINDING_KEY);
+  if (latest?.token === binding.token && latest.userId === binding.userId && latest.sequence === sequence) clearBinding();
 }
 
 /** Reconcile a device before a different account's session is installed. */
@@ -134,16 +162,19 @@ export async function preparePlanPushAccount(accessToken: string): Promise<void>
     if (payload) userId = (JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))) as { sub?: unknown }).sub;
   } catch { /* The auth client will reject this token. */ }
   if (typeof userId !== "string" || !userId) throw new Error("Account could not be confirmed.");
-  if (binding.userId !== userId) {
-    const incomingSession = messageNotificationSessionFromToken(accessToken, userId);
+  const incomingSession = messageNotificationSessionFromToken(accessToken, userId);
+  if (!incomingSession) throw new Error("Account could not be confirmed.");
+  if (binding.userId !== userId || binding.sessionId !== incomingSession) {
     const tabStorage = safeSessionStorage();
-    if (!incomingSession || !tabStorage) throw new Error("Account could not be confirmed.");
+    if (!tabStorage) throw new Error("Account could not be confirmed.");
     try { await releasePlanPush(binding.userId, accessToken); }
     catch (error) {
       if (!(error instanceof PlanPushOwnershipConflict) || !sessionUser || sessionUser === userId) throw error;
       await releasePlanPush(binding.userId);
     }
-    tabStorage.setItem(`${SESSION_KEY_PREFIX}${userId}:${incomingSession}`, JSON.stringify([...readGenerations()]));
+    const generations = readGenerations();
+    tabStorage.setItem(`${SESSION_KEY_PREFIX}${userId}:${incomingSession}`, JSON.stringify([...generations]));
+    if (sessionUser === userId && currentSessionId === incomingSession) sessionGenerations = generations;
   }
 }
 
@@ -153,4 +184,12 @@ export async function withPlanPushAccount<T>(accessToken: string, install: () =>
     await preparePlanPushAccount(accessToken);
     return await install();
   } finally { endDeparture(); }
+}
+
+export async function refreshPlanPush(token: string, platform: PushPlatform): Promise<boolean> {
+  const binding = readBinding();
+  if (!binding?.enabled || binding.platform !== platform || binding.userId !== sessionUser || binding.sessionId !== currentSessionId || departures > 0) return false;
+  if (binding.token !== token) await releasePlanPush(binding.userId);
+  if (sessionUser !== binding.userId || currentSessionId !== binding.sessionId || departures > 0) return false;
+  return enablePlanPush(token, platform, binding.userId);
 }

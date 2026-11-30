@@ -8,6 +8,7 @@ const {
   register,
   removeListener,
   requestPermissions,
+  refreshPlanPush,
 } = vi.hoisted(() => ({
   addListener: vi.fn(),
   checkPermissions: vi.fn(),
@@ -16,9 +17,11 @@ const {
   register: vi.fn(),
   removeListener: vi.fn(),
   requestPermissions: vi.fn(),
+  refreshPlanPush: vi.fn().mockResolvedValue(false),
 }));
 
 vi.mock("@/lib/nativePlatform", () => ({ isNativeApp, nativePlatform }));
+vi.mock("@/lib/planPushRegistration", () => ({ refreshPlanPush }));
 vi.mock("@capacitor/push-notifications", () => ({
   PushNotifications: {
     addListener,
@@ -32,6 +35,7 @@ import {
   activateNativePushNavigation,
   nativePushNavigationPath,
   refreshNativePushRegistration,
+  refreshNativePlanPushRegistration,
   registerNativePush,
 } from "@/lib/nativePush";
 
@@ -175,6 +179,16 @@ describe("registerNativePush", () => {
     expect(requestPermissions).not.toHaveBeenCalled();
     expect(register).toHaveBeenCalledOnce();
     expect(removeListener).toHaveBeenCalledTimes(2);
+    expect(refreshPlanPush).toHaveBeenCalledWith("device-token", "ios");
+  });
+
+  it.each(["ios", "android"])("refreshes Plan-only ownership on %s without enabling public pushes", async platform => {
+    nativePlatform.mockReturnValue(platform);
+    refreshPlanPush.mockResolvedValueOnce(true);
+    await expect(refreshNativePlanPushRegistration()).resolves.toBe(true);
+    expect(requestPermissions).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(refreshPlanPush).toHaveBeenCalledWith("device-token", platform);
   });
 
   it("does not open the permission dialog during a boot refresh", async () => {

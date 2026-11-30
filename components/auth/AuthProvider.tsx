@@ -55,7 +55,7 @@ import {
 } from "@/lib/accountBoundFetch";
 import { trackEvent } from "@/lib/analytics";
 import { messageNotificationSessionFromToken } from "@/lib/messageNotificationSession";
-import { beginPlanPushDeparture, releasePlanPush, startPlanPushSession } from "@/lib/planPushRegistration";
+import { beginPlanPushDeparture, forgetDeletedAccountPlanPush, planPushEnabled, releasePlanPush, startPlanPushSession } from "@/lib/planPushRegistration";
 import { releaseMessagePush } from "@/lib/messageNotificationLifecycle";
 import { restoreMessagePushAccount } from "@/lib/messageNotificationClient";
 import { stopLiveLocationBeforeAccountDeparture } from "@/lib/planLiveLocationShare";
@@ -458,6 +458,10 @@ export function AuthProvider({
   useEffect(() => {
     setProviderAuthState("supabase", configured ? "unresolved" : "signed-out");
   }, [configured]);
+  useEffect(() => {
+    if (!session || !nativePlatform() || !planPushEnabled(session.user.id)) return;
+    void import("@/lib/nativePush").then(({ refreshNativePlanPushRegistration }) => refreshNativePlanPushRegistration()).catch(() => undefined);
+  }, [session]);
   // React Strict Mode replays effects in development. Reuse one completion so
   // the callback tokens are never applied twice by the replayed mount effect.
   const callbackSessionInFlight = useRef<
@@ -1601,7 +1605,9 @@ export function AuthProvider({
       try {
         const departing = sessionTransitions.current.currentUserId() ?? lostSessionUserId.current;
         lostSessionUserId.current = null;
-        await releasePlanPush();
+        if (scope === "deleted-account") {
+          if (departing) forgetDeletedAccountPlanPush(departing);
+        } else await releasePlanPush();
         await releaseMessagePush().catch(() => undefined);
         await stopLiveLocationBeforeAccountDeparture();
         releaseDeviceAccountOwner(browserLocalStorage(), browserSessionStorage());

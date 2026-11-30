@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const auth = vi.hoisted(() => ({
   signInWithOtp: vi.fn(),
   verifyOtp: vi.fn(),
+  setSession: vi.fn(),
+  dispose: vi.fn(),
 }));
 const available = vi.hoisted(() => ({ value: true as boolean | null }));
 const persisted = vi.hoisted(() => vi.fn());
@@ -14,7 +16,10 @@ vi.mock("@/components/auth/AuthProvider", () => ({
   useAuth: () => ({ configured: true }),
 }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/lib/authClient", () => ({ ensureSupabaseBrowser: vi.fn(async () => ({ auth })) }));
+vi.mock("@/lib/authClient", () => ({
+  ensureSupabaseBrowser: vi.fn(async () => ({ auth: { setSession: auth.setSession, signInWithOtp: auth.signInWithOtp } })),
+  createIsolatedAuth: vi.fn(async () => auth),
+}));
 vi.mock("@/lib/authSessionResumeClient", () => ({ persistSessionForResume: persisted }));
 vi.mock("@/lib/authProviderAvailability", () => ({
   loadPhoneSignInAvailable: vi.fn(async () => available.value),
@@ -62,6 +67,10 @@ beforeEach(() => {
   available.value = true;
   auth.signInWithOtp.mockReset().mockResolvedValue({ error: null });
   auth.verifyOtp.mockReset();
+  auth.setSession.mockReset().mockResolvedValue({ error: null });
+  auth.dispose.mockReset();
+  localStorage.clear();
+  sessionStorage.clear();
   persisted.mockReset();
   host = document.createElement("div");
   document.body.append(host);
@@ -107,6 +116,36 @@ describe("PhoneSignIn", () => {
     await submit(byTestId<HTMLInputElement>("e2e-login-phone-code").form!);
     expect(auth.verifyOtp).toHaveBeenCalledWith({ phone: "+447700900123", token: "123456", type: "sms" });
     expect(persisted).toHaveBeenCalledWith(session);
+    expect(auth.setSession).toHaveBeenCalledWith(session);
+    expect(auth.dispose).toHaveBeenCalled();
+  });
+
+  it.each([true, false])("publishes an SMS account only after Plan detachment succeeds: %s", async detached => {
+    localStorage.setItem("pubmax:plan-push-binding", JSON.stringify({ token: "old-device", platform: "ios", userId: "old-user", sessionId: "old-session", enabled: true, sequence: 1 }));
+    const claims = btoa(JSON.stringify({ sub: "next-user", session_id: "22222222-2222-4222-8222-222222222222" }));
+    auth.verifyOtp.mockResolvedValue({ data: { session: { access_token: `fake.${claims}.fake`, refresh_token: "refresh" } }, error: null });
+    const network = vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+      expect(auth.setSession).not.toHaveBeenCalled();
+      return detached ? Response.json({ generation: 1 }) : Response.json({}, { status: 503 });
+    });
+    try {
+      await render();
+      await act(async () => byTestId<HTMLButtonElement>("e2e-login-phone-toggle").click());
+      type(byTestId<HTMLInputElement>("e2e-login-phone"), "07700900123");
+      await submit(byTestId<HTMLInputElement>("e2e-login-phone").form!);
+      type(byTestId<HTMLInputElement>("e2e-login-phone-code"), "123456");
+      await submit(byTestId<HTMLInputElement>("e2e-login-phone-code").form!);
+      if (detached) {
+        expect(auth.setSession).toHaveBeenCalledOnce();
+        expect(persisted).toHaveBeenCalledOnce();
+        expect(localStorage.getItem("pubmax:plan-push-binding")).toBeNull();
+      } else {
+        expect(auth.setSession).not.toHaveBeenCalled();
+        expect(persisted).not.toHaveBeenCalled();
+        expect(host.querySelector('[role="alert"]')).not.toBeNull();
+      }
+      expect(auth.dispose).toHaveBeenCalled();
+    } finally { network.mockRestore(); }
   });
 
   it("keeps the code step open with one plain line after a wrong code", async () => {

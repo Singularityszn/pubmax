@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ user: "fake-a", pending: undefined as undefined | ((response: Response) => void), calls: [] as Array<{ method: string; sequence: number; generation?: number }> }));
 vi.mock("@/lib/deviceAccountIdentity", () => ({ deviceAccountOwner: () => state.user }));
@@ -13,6 +13,92 @@ vi.mock("@/lib/authedFetch", () => ({ authedActionFetch: async (_url: string, in
 import { beginPlanPushDeparture, enablePlanPush, planPushEnabled, releasePlanPush, startPlanPushSession } from "@/lib/planPushRegistration";
 
 beforeEach(() => { localStorage.clear(); sessionStorage.clear(); state.user = "fake-a"; state.pending = undefined; state.calls = []; startPlanPushSession(null); startPlanPushSession("fake-a", "fake-session-a"); });
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+it.each(["getter", "read"])("allows authentication without a binding when storage fails at its %s", async (failure) => {
+  expect(planPushEnabled("fake-a")).toBe(false);
+  if (failure === "getter") vi.spyOn(window, "localStorage", "get").mockImplementation(() => { throw new Error("blocked"); });
+  else vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("blocked"); });
+  const { withPlanPushAccount } = await import("@/lib/planPushRegistration");
+  const installed = vi.fn(async () => "installed");
+  await expect(withPlanPushAccount("unused-without-binding", installed)).resolves.toBe("installed");
+  await expect(releasePlanPush()).resolves.toBeUndefined();
+  expect(installed).toHaveBeenCalledOnce();
+  expect(state.calls).toEqual([]);
+});
+
+it.each([true, false])("reconciles a new session for the same account with session already started: %s", async started => {
+  localStorage.setItem("pubmax:plan-push-binding", JSON.stringify({ token: "fake-device", platform: "ios", userId: "fake-a", sessionId: "fake-session-a", enabled: true, sequence: 1 }));
+  const sessionId = "22222222-2222-4222-8222-222222222222";
+  if (started) startPlanPushSession("fake-a", sessionId);
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ generation: 1 })));
+  const { withPlanPushAccount } = await import("@/lib/planPushRegistration");
+  const claims = btoa(JSON.stringify({ sub: "fake-a", session_id: sessionId }));
+  await withPlanPushAccount(`fake.${claims}.fake`, async () => { startPlanPushSession("fake-a", sessionId); });
+  expect(planPushEnabled("fake-a")).toBe(false);
+  const enabled = enablePlanPush("fake-device", "ios", "fake-a");
+  await vi.waitFor(() => expect(state.pending).toBeTypeOf("function"));
+  expect(state.calls[0]?.generation).toBe(1);
+  state.pending!(Response.json({ ok: true }));
+  expect(await enabled).toBe(true);
+});
+
+it("keeps alerts attached through refreshes of the same auth session", async () => {
+  const sessionId = "22222222-2222-4222-8222-222222222222";
+  startPlanPushSession("fake-a", sessionId);
+  localStorage.setItem("pubmax:plan-push-binding", JSON.stringify({ token: "fake-device", platform: "ios", userId: "fake-a", sessionId, enabled: true, sequence: 1 }));
+  const network = vi.fn();
+  vi.stubGlobal("fetch", network);
+  const { preparePlanPushAccount } = await import("@/lib/planPushRegistration");
+  const claims = btoa(JSON.stringify({ sub: "fake-a", session_id: sessionId }));
+  await preparePlanPushAccount(`fake.${claims}.fake`);
+  expect(planPushEnabled("fake-a")).toBe(true);
+  expect(network).not.toHaveBeenCalled();
+  expect(state.calls).toEqual([]);
+});
+
+it("blocks an account change when a known binding cannot be removed from storage", async () => {
+  localStorage.setItem("pubmax:plan-push-binding", JSON.stringify({ token: "fake-device", platform: "ios", userId: "fake-a", sessionId: "fake-session-a", enabled: true, sequence: 1 }));
+  expect(planPushEnabled("fake-a")).toBe(true);
+  vi.spyOn(window, "localStorage", "get").mockImplementation(() => { throw new Error("blocked"); });
+  const { withPlanPushAccount } = await import("@/lib/planPushRegistration");
+  const claims = btoa(JSON.stringify({ sub: "fake-b", session_id: "22222222-2222-4222-8222-222222222222" }));
+  const install = vi.fn();
+  await expect(withPlanPushAccount(`fake.${claims}.fake`, install)).rejects.toThrow("device storage");
+  expect(install).not.toHaveBeenCalled();
+});
+
+it("moves an enabled native registration to the rotated token", async () => {
+  localStorage.setItem("pubmax:plan-push-binding", JSON.stringify({ token: "old-token", platform: "ios", userId: "fake-a", sessionId: "fake-session-a", enabled: true, sequence: 1 }));
+  const { refreshPlanPush } = await import("@/lib/planPushRegistration");
+  const refreshed = refreshPlanPush("new-token", "ios");
+  await vi.waitFor(() => expect(state.pending).toBeTypeOf("function"));
+  expect(state.calls.map(call => call.method)).toEqual(["PATCH", "POST"]);
+  state.pending!(Response.json({ ok: true }));
+  expect(await refreshed).toBe(true);
+  expect(JSON.parse(localStorage.getItem("pubmax:plan-push-binding")!).token).toBe("new-token");
+  expect(planPushEnabled("fake-a")).toBe(true);
+});
+
+it("does not enable Plan ownership during refresh without an active opt-in", async () => {
+  const { refreshPlanPush } = await import("@/lib/planPushRegistration");
+  expect(await refreshPlanPush("new-token", "android")).toBe(false);
+  expect(state.calls).toEqual([]);
+});
+
+it("forgets the deleted owner's generation when its server record cascades away", async () => {
+  localStorage.setItem("pubmax:plan-push-binding", JSON.stringify({ token: "fake-device", platform: "ios", userId: "fake-a", sessionId: "fake-session-a", enabled: true, sequence: 1 }));
+  localStorage.setItem("pubmax:plan-push-generations", JSON.stringify({ "fake-device": 3 }));
+  const { forgetDeletedAccountPlanPush } = await import("@/lib/planPushRegistration");
+  forgetDeletedAccountPlanPush("fake-a");
+  state.user = "fake-b";
+  startPlanPushSession("fake-b", "new-session-b");
+  const enabled = enablePlanPush("fake-device", "ios", "fake-b");
+  await vi.waitFor(() => expect(state.pending).toBeTypeOf("function"));
+  expect(state.calls[0]?.generation).toBe(0);
+  state.pending!(Response.json({ ok: true }));
+  expect(await enabled).toBe(true);
+});
 
 it("fences an unfinished registration before account departure", async () => {
   const old = enablePlanPush("fake-device", "ios", "fake-a");

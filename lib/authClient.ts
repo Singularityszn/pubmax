@@ -415,14 +415,14 @@ export async function createNativeAuthClient(attemptId: string): Promise<Supabas
   });
 }
 
-export async function createPasswordRecoveryAuth(): Promise<SupabaseClient["auth"] | null> {
+export async function createIsolatedAuth(): Promise<SupabaseClient["auth"] | null> {
   if (typeof window === "undefined") return null;
   const config = resolveSupabaseConfig(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     { expectedKeyRole: "publishable", allowUnknownKeyRole: process.env.NODE_ENV !== "production" });
   if (!config) return null;
   const { createClient } = await (modulePromise ??= import("@supabase/supabase-js"));
   const client = createClient(config.url, config.key, {
-    auth: { storageKey: `pubmax-password-recovery-${crypto.randomUUID()}`, persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    auth: { storageKey: `pubmax-isolated-auth-${crypto.randomUUID()}`, persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     global: { fetch: withAuthFetchTimeout(globalThis.fetch.bind(globalThis)) },
   });
   await client.auth.initialize();

@@ -11,6 +11,7 @@ const db = vi.hoisted(() => ({
   rows: [] as Array<{ token: string; platform: string; created_at: string; last_seen_at: string }>,
   ranges: [] as Array<[number, number]>,
   orders: [] as string[],
+  owners: [] as Array<{ token: string | null; user_id: string | null; session_id: string | null; sequence: number; generation: number }>,
 }));
 
 vi.mock("@/lib/storeBackend", async (importOriginal) => {
@@ -20,11 +21,27 @@ vi.mock("@/lib/storeBackend", async (importOriginal) => {
     selectStore: <T,>(_memory: T, supabase: T) => supabase,
     admin: () => ({
       from: (table: string) => {
+        if (table === "plan_push_owners") return {
+          update: (values: Record<string, unknown>) => ({
+            eq: async (column: string, value: string) => {
+              for (const row of db.owners) {
+                if (row[column as keyof typeof row] === value) Object.assign(row, values);
+              }
+              return { error: null };
+            },
+          }),
+        };
         if (table !== "push_tokens") throw new Error(`unexpected table ${table}`);
         let from = 0;
         let to = Number.POSITIVE_INFINITY;
         const chain: Record<string, unknown> = {};
         chain.select = () => chain;
+        chain.delete = () => ({
+          eq: async (_column: string, token: string) => {
+            db.rows = db.rows.filter(row => row.token !== token);
+            return { error: null };
+          },
+        });
         chain.order = (column: string) => {
           db.orders.push(column);
           return chain;
@@ -60,6 +77,19 @@ function seed(count: number) {
 }
 
 describe("durable push token list pages past the PostgREST row cap", () => {
+  it("removes invalid targets while retaining Plan ordering records", async () => {
+    seed(2);
+    db.owners = [
+      { token: "apns-00000", user_id: "member-a", session_id: "session-a", sequence: 7, generation: 3 },
+      { token: "apns-00001", user_id: "member-b", session_id: "session-b", sequence: 9, generation: 4 },
+    ];
+    await pushTokenStore().invalidate("apns-00000");
+    expect(db.owners).toEqual([
+      { token: null, user_id: null, session_id: null, sequence: 7, generation: 3 },
+      { token: "apns-00001", user_id: "member-b", session_id: "session-b", sequence: 9, generation: 4 },
+    ]);
+    expect((await pushTokenStore().list()).map(row => row.token)).toEqual(["apns-00001"]);
+  });
   it("returns every device when there are more than 1000", async () => {
     seed(2_345);
     const tokens = await pushTokenStore().list();
