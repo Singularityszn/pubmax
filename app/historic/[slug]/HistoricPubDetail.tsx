@@ -169,10 +169,10 @@ export default function HistoricPubDetail({
         titleId="hdHeading"
         lede={lede}
         primary={
-          mapHref ? (
-            <Link prefetch={false} href={mapHref}>Open on the map</Link>
-          ) : (
-            <Link prefetch={false} href="/map">Open the map</Link>
+          isMeetupPilot ? undefined : (
+            <Link prefetch={false} href={mapHref ?? "/map"}>
+              {mapHref ? "Open on the map" : "Open the map"}
+            </Link>
           )
         }
         secondary={

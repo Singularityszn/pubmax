@@ -19,7 +19,7 @@ import type { HistoricPub } from "@/lib/historic";
 import { historicRecord, recordTextContainedIn } from "@/lib/historicFilter";
 import type { LegacyPintPrice } from "@/lib/drinks";
 import { venueListedPint } from "@/lib/venueListedPint";
-import { resetVenuePriceIndexForTests } from "@/lib/venuePriceIndex";
+import { getPricedVenues, resetVenuePriceIndexForTests } from "@/lib/venuePriceIndex";
 import { resetVenueAliasesForTests, setVenueAliasesPathForTests } from "@/lib/venueAliases";
 import type { VenuePrice } from "@/lib/venues";
 
@@ -132,6 +132,10 @@ describe("the historic meetup pilot", () => {
     const meetup = view.querySelector('section[aria-labelledby="hdMeetupHeading"]');
     const destination = meetup?.querySelector('a[href^="/pubs/"]')?.getAttribute("href");
     expect(destination).toMatch(/^\/pubs\/[^/?#]+$/);
+    const venue = (await getPricedVenues()).find(
+      (pub) => `/pubs/${encodeURIComponent(pub.id)}` === destination,
+    );
+    expect(venue?.address).toMatch(/\b284 Seven Sisters (?:Rd|Road)\b/i);
     expect(destination).not.toBe(`/pubs/${robey.venueId}`);
     expect(meetup?.textContent?.toLowerCase()).not.toContain(robey.hook.toLowerCase());
   });
@@ -231,7 +235,7 @@ describe("the historic meetup pilot", () => {
       resetVenueAliasesForTests();
       resetVenuePriceIndexForTests();
     }
-    expect(view.querySelector('a[href^="/map?"]')).toBeNull();
+    expect(view.querySelector('a[href="/map"], a[href^="/map?"]')).toBeNull();
 
     const meetup = view.querySelector('section[aria-labelledby="hdMeetupHeading"]');
     const link = meetup?.querySelector(`a[href="/pubs/${expectedId}"]`);
@@ -242,6 +246,16 @@ describe("the historic meetup pilot", () => {
     expect(meetup?.textContent).not.toMatch(
       /[£$€]|\b(?:GBP|pence|pounds?)\b|\d\s*(?:p|m|km|mi|ft|yd|met(?:re|er)s?|kilomet(?:re|er)s?|miles?|feet|foot|yards?|minutes?|mins?)\b/i,
     );
+  });
+
+  it("keeps the general map link for a non-pilot pub without a venue ID", async () => {
+    const view = await renderHistoricFixture({
+      slug: "the-colony-room",
+      name: "The Colony Room",
+      venueId: null,
+      venueStatus: "closed",
+    });
+    expect(view.querySelector('a[href="/map"]')).not.toBeNull();
   });
 
   it.each([
