@@ -187,7 +187,6 @@ export default async function HistoricDetailPage({ params }: PageProps) {
   if (!pub) notFound();
   const isMeetupPilot =
     pub.slug === "the-sir-george-robey" &&
-    pub.venueId === "venue-kgju04" &&
     pub.venueStatus === "demolished";
   const [listedPint, meetupPub] = await Promise.all([
     historicListedPint(pub),

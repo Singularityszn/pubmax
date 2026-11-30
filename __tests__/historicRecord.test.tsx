@@ -14,6 +14,7 @@ vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 
 import HistoricDetailPage from "@/app/historic/[slug]/page";
 import HistoricPubDetail from "@/app/historic/[slug]/HistoricPubDetail";
+import * as historic from "@/lib/historic";
 import type { HistoricPub } from "@/lib/historic";
 import { historicRecord, recordTextContainedIn } from "@/lib/historicFilter";
 import type { LegacyPintPrice } from "@/lib/drinks";
@@ -125,9 +126,7 @@ describe("the historic meetup pilot", () => {
       readSpy?.mockRestore();
       resetVenuePriceIndexForTests();
     }
-    expect(view.querySelector('a[href="/map?sel=venue-kgju04"]')).not.toBeNull();
-    expect(view.querySelector('a[href="/map?mode=build&pubs=venue-kgju04"]')).toBeNull();
-    expect(view.querySelector('a[href="/map?sel=venue-kgju04&log=1"]')).toBeNull();
+    expect(view.querySelector('a[href^="/map?"]')).toBeNull();
 
     const meetup = view.querySelector('section[aria-labelledby="hdMeetupHeading"]');
     const link = meetup?.querySelector('a[href="/pubs/venue-1v7nb7p"]');
@@ -139,11 +138,28 @@ describe("the historic meetup pilot", () => {
     );
   });
 
+  it("keeps the meetup pilot after a correction to the Robey venue ID", async () => {
+    const pubs = await historic.loadHistoricPubs();
+    const loadPubs = vi.spyOn(historic, "loadHistoricPubs").mockResolvedValue(
+      pubs.map((pub) => pub.slug === "the-sir-george-robey"
+        ? { ...pub, venueId: "venue-corrected-robey" }
+        : pub),
+    );
+    try {
+      const view = await renderHistoricPage("the-sir-george-robey");
+      expect(view.querySelector('a[href="/pubs/venue-1v7nb7p"]')).not.toBeNull();
+      expect(view.querySelector('a[href^="/map?"]')).toBeNull();
+    } finally {
+      loadPubs.mockRestore();
+    }
+  });
+
   it.each([
     ["the-colony-room", "venue-nnvqqv"],
     ["the-black-cap", "venue-1jh3vn9"],
   ])("keeps the existing Plan and Pint Drop links on %s", async (slug, venueId) => {
     const view = await renderHistoricPage(slug);
+    expect(view.querySelector(`a[href="/map?sel=${venueId}"]`)).not.toBeNull();
     expect(view.querySelector(`a[href="/map?mode=build&pubs=${venueId}"]`)).not.toBeNull();
     expect(view.querySelector(`a[href="/map?sel=${venueId}&log=1"]`)).not.toBeNull();
     expect(view.querySelector('a[href="/pubs/venue-1v7nb7p"]')).toBeNull();

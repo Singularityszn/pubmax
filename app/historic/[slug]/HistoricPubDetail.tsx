@@ -142,7 +142,7 @@ export default function HistoricPubDetail({
   const status = venueStatusBadge(pub.venueStatus);
   const actionVenueId = isMeetupPilot ? null : pub.venueId;
   const boroughSlug = pub.borough ? slugifyBorough(pub.borough) : null;
-  const mapHref: Route | null = pub.venueId ? `/map?sel=${pub.venueId}` : null;
+  const mapHref: Route | null = actionVenueId ? `/map?sel=${actionVenueId}` : null;
   const canonical = `/historic/${pub.slug}`;
   const shareText = buildHistoricPubShareText({ name: pub.name, hook: pub.hook });
   // The intro is the pub's own cited hook, so the record leaves it out and only
@@ -315,7 +315,7 @@ export default function HistoricPubDetail({
         </section>
 
         <section className="hdActions" aria-label="Explore this pub">
-          {mapHref ? (
+          {pub.venueId ? (
             <div className="hdActionRow">
               <Link prefetch={false} className="hdAction" href="/pal/chat">
                 <PubPalMascot size={14} circular lazy />
