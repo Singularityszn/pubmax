@@ -87,12 +87,29 @@ describe("the record says each thing once", () => {
 });
 
 describe("the historic meetup pilot", () => {
-  async function renderHistoricPage(slug: string) {
-    const view = document.createElement("div");
-    view.innerHTML = renderToStaticMarkup(
-      await HistoricDetailPage({ params: Promise.resolve({ slug }) }),
-    );
-    return view;
+  async function renderHistoricPage(
+    pub: Pick<HistoricPub, "slug" | "name" | "venueId" | "venueStatus">,
+  ) {
+    const loadPubs = vi.spyOn(historic, "loadHistoricPubs").mockResolvedValue([{
+      ...pub,
+      borough: null,
+      lat: null,
+      lng: null,
+      hook: "",
+      facts: [],
+      era: null,
+      listed: null,
+      sourced: true,
+    }]);
+    try {
+      const view = document.createElement("div");
+      view.innerHTML = renderToStaticMarkup(
+        await HistoricDetailPage({ params: Promise.resolve({ slug: pub.slug }) }),
+      );
+      return view;
+    } finally {
+      loadPubs.mockRestore();
+    }
   }
 
   it.each([
@@ -106,7 +123,6 @@ describe("the historic meetup pilot", () => {
     const originalId = "venue-1v7nb7p";
     const expectedId = aliased ? "venue-160ccl1" : originalId;
     const readFile = fs.readFile.bind(fs);
-    const pubs = await historic.loadHistoricPubs();
     const current: VenuePrice = {
       app_price_id: "black-stock-current",
       pub_name: aliased ? "Black Stock Pub" : "The Black Stock",
@@ -175,20 +191,17 @@ describe("the historic meetup pilot", () => {
       }
       return readFile(file, ...(args as [BufferEncoding]));
     });
-    const loadPubs = correctedRobey
-      ? vi.spyOn(historic, "loadHistoricPubs").mockResolvedValue(
-        pubs.map((pub) => pub.slug === "the-sir-george-robey"
-          ? { ...pub, venueId: "venue-corrected-robey" }
-          : pub),
-      )
-      : null;
     setVenueAliasesPathForTests(aliasPath);
     resetVenuePriceIndexForTests();
     let view: HTMLElement;
     try {
-      view = await renderHistoricPage("the-sir-george-robey");
+      view = await renderHistoricPage({
+        slug: "the-sir-george-robey",
+        name: "The Sir George Robey",
+        venueId: correctedRobey ? "venue-corrected-robey" : "venue-kgju04",
+        venueStatus: "demolished",
+      });
     } finally {
-      loadPubs?.mockRestore();
       readSpy.mockRestore();
       resetVenueAliasesForTests();
       resetVenuePriceIndexForTests();
@@ -207,10 +220,11 @@ describe("the historic meetup pilot", () => {
   });
 
   it.each([
-    ["the-colony-room", "venue-nnvqqv"],
-    ["the-black-cap", "venue-1jh3vn9"],
-  ])("keeps the existing Plan and Pint Drop links on %s", async (slug, venueId) => {
-    const view = await renderHistoricPage(slug);
+    { slug: "the-colony-room", name: "The Colony Room", venueId: "venue-test-colony-room" },
+    { slug: "the-black-cap", name: "The Black Cap", venueId: "venue-test-black-cap" },
+  ])("keeps Map, Plan and Pint Drop links on $name", async (pub) => {
+    const { venueId } = pub;
+    const view = await renderHistoricPage({ ...pub, venueStatus: "closed" });
     expect(view.querySelector(`a[href="/map?sel=${venueId}"]`)).not.toBeNull();
     expect(view.querySelector(`a[href="/map?mode=build&pubs=${venueId}"]`)).not.toBeNull();
     expect(view.querySelector(`a[href="/map?sel=${venueId}&log=1"]`)).not.toBeNull();
