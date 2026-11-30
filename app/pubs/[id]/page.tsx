@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import { PintPriceBadge } from "@/components/PriceBadge";
@@ -18,7 +19,10 @@ import ListedPriceSource from "@/components/venue/ListedPriceSource";
 import LastOrdersBellSlot from "@/components/wild/LastOrdersBellSlot";
 import { BRAND_NAME } from "@/lib/brandNaming";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { canonicalOsmId } from "@/lib/harvestFold";
 import { ledgerPublishedPrice } from "@/lib/ledgerPublishedPrice";
+import { isLondonVenueId, LONDON_VENUE_ID_PREFIX } from "@/lib/londonVenueShards";
+import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { mergePriceUpdates, parsePriceUpdates } from "@/lib/priceUpdates";
 import { venueUpdateKey } from "@/lib/pubMap";
 import { BUNDLE_DEFAULT_CATEGORY, bundlePricesForCategory } from "@/lib/ukPriceBundle";
@@ -29,7 +33,10 @@ import rawPriceUpdates from "@/public/data/price_updates/latest.json";
 import { getListedBuilding } from "@/lib/heritageListings";
 import { priceBandLabel, type PriceBand } from "@/lib/priceBand";
 import { pintDisplayName, pubPintRows, samePintReceipt, sharedPintReceipt } from "@/lib/pubPintRows";
-import { lookupVenueDetail } from "@/lib/venueDetailIndex";
+import { lookupUkBasePub } from "@/lib/ukBaseIndex";
+import { ukBaseIdFor, type UkBasePub } from "@/lib/ukBasePubs";
+import { lookupCanonicalVenueId } from "@/lib/venueAliases";
+import { lookupVenueDetail, type VenueDetailLookupResult } from "@/lib/venueDetailIndex";
 import { redirectLegacyVenuePage, redirectMergedVenueId } from "@/lib/venuePermalinkRedirect";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 import { nearestNightAreaForViewport } from "@/lib/nightAreas";
@@ -105,11 +112,58 @@ async function resolvePublishedPrice(venue: Venue) {
   return { priceVenue, bundle, publishedPrice };
 }
 
+const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult | { status: "base"; pub: UkBasePub }> => {
+  const londonId = isLondonVenueId(id);
+  if (!londonId && !isNationalBaseVenueId(id)) return lookupVenueDetail(id);
+  if (!canonicalOsmId(id)) return { status: "missing" };
+  const baseId = londonId ? ukBaseIdFor(id.slice(LONDON_VENUE_ID_PREFIX.length)) : id;
+  const alias = await lookupCanonicalVenueId(baseId);
+  if (alias.status === "unavailable") return alias;
+  if (!isNationalBaseVenueId(alias.venueId)) return lookupVenueDetail(alias.venueId);
+
+  const read = await lookupUkBasePub(alias.venueId);
+  if (read.status !== "ready") return read;
+  const { pub } = read;
+  if (pub.curatedVenueId) {
+    const curated = await lookupVenueDetail(pub.curatedVenueId);
+    if (curated.status === "found" || curated.status === "unavailable") return curated;
+  }
+  return { status: "base", pub };
+});
+
+function BasePubPage({ pub }: { pub: UkBasePub }) {
+  const mapHref = `${venueMapUrl(pub.id)}&at=${encodeURIComponent(formatSelectionHint(pub.lat, pub.lng))}` as Route;
+  return (
+    <main id="main" className="pubPage">
+      <SiteNav active="pubs" />
+      <div className="pubPage__inner">
+        <Screen
+          as="section"
+          title={pub.name}
+          titleId="pub-title"
+          answer={pub.address ? <p>{pub.address}</p> : undefined}
+          primary={<Link href={mapHref} prefetch={false}>Open on the map</Link>}
+        />
+        <p className="pubPage__note">
+          Location from OpenStreetMap contributors. <DataCreditsLink className="pubPage__more" />
+        </p>
+      </div>
+    </main>
+  );
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
   const closure = confirmedPubClosure(id);
   if (closure) return { title: closure.name, description: `${closure.name} is permanently closed.`, robots: { index: false, follow: true } };
-  const read = await lookupVenueDetail(id);
+  const read = await lookupPubPage(id);
+  if (read.status === "base") {
+    return {
+      title: read.pub.name,
+      alternates: { canonical: `/pubs/${encodeURIComponent(read.pub.id)}` },
+      robots: { index: false, follow: true },
+    };
+  }
   if (read.status !== "found") {
     return {
       title: read.status === "unavailable" ? "Pub" : "Pub not found",
@@ -156,7 +210,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   }
   // A read we could not run is answered before the not-found card, or the
   // card would claim a pub is missing when we simply could not look.
-  const read = await lookupVenueDetail(id);
+  const read = await lookupPubPage(id);
   if (read.status === "unavailable") {
     return (
       <main id="main" className="pubPage pubPage--empty">
@@ -170,6 +224,10 @@ export default async function PubPage({ params, searchParams }: PageProps) {
         </div>
       </main>
     );
+  }
+  if (read.status === "base") {
+    redirectMergedVenueId("/pubs", id, read.pub.id);
+    return <BasePubPage pub={read.pub} />;
   }
   if (read.status !== "found") notFound();
   const { venue } = read;

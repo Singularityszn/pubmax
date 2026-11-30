@@ -119,14 +119,11 @@ async function readShardIds(shard: ShardEntry): Promise<string[] | null> {
 async function buildIdToShardUrl(): Promise<Map<string, string> | null> {
   const manifest = await readManifest();
   if (!manifestIsUsable(manifest)) return null;
-  for (const shard of manifest.shards) {
-    if (shardIdCache.has(shard.url)) continue;
-    try {
-      const ids = await readShardIds(shard);
-      if (ids) shardIdCache.set(shard.url, ids);
-    } catch {
-      // Retry on the next call without publishing a partial authority.
-    }
+  const uncached = manifest.shards.filter((shard) => !shardIdCache.has(shard.url));
+  const shardBatchSize = 8;
+  // Bound the reads. A failed shard stays uncached so the next request can retry it.
+  for (let offset = 0; offset < uncached.length; offset += shardBatchSize) {
+    await Promise.allSettled(uncached.slice(offset, offset + shardBatchSize).map(readShardIds));
   }
   const index = new Map<string, string>();
   let expectedCount = 0;

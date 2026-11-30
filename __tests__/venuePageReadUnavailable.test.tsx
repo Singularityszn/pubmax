@@ -230,6 +230,24 @@ describe.each([
     await expect(render(page, "venue-does-not-exist")).rejects.toMatchObject(NOT_FOUND);
   });
 
+  it("opens a named UK base pub and links back to its map location", async () => {
+    const id = "venue-uk-w234967160";
+    const markup = await render(page, id);
+    expect(markup).toContain("The Turks Head");
+    expect(markup).toContain(`href="/map?sel=${id}&amp;at=49.8952%2C-6.3410"`);
+    const meta = await metadata({ params: Promise.resolve({ id }) });
+    expect(meta.alternates?.canonical).toBe(`/pubs/${id}`);
+  });
+
+  it.each([
+    ["venue-osm-w1499736517", "venue-uk-n316951209"],
+    ["venue-osm-n269255191", "venue-sy8k64"],
+  ])("redirects the map-layer ID %s to the canonical pub page", async (id, canonical) => {
+    await expect(render(page, id)).rejects.toMatchObject({
+      digest: `NEXT_REDIRECT;replace;/pubs/${canonical};308;`,
+    });
+  });
+
   it("answers a pub that left the map with a real not-found, never a live page", async () => {
     // Henman & Cooper, Birmingham: retired in public/data/cities/venue_id_aliases.json.
     await expect(render(page, "venue-bhm-y7p3wr")).rejects.toMatchObject(NOT_FOUND);
