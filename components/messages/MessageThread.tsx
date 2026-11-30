@@ -226,6 +226,15 @@ function sameThreadReadKey(
   return key?.conversationId === conversationId && key?.accountRevision === accountRevision;
 }
 
+function assertOlderMessagePage(
+  body: { messages?: MessageDTO[]; hasOlderMessages?: boolean },
+  before: string,
+): asserts body is { messages: MessageDTO[]; hasOlderMessages: boolean } {
+  if (!Array.isArray(body.messages) || typeof body.hasOlderMessages !== "boolean" || body.messages.some(message =>
+    !message.visibilitySequence || !/^[1-9]\d*$/.test(message.visibilitySequence) || BigInt(message.visibilitySequence) >= BigInt(before),
+  ) || (body.hasOlderMessages && body.messages.length === 0)) throw new Error("Incomplete chat history");
+}
+
 type ThreadHead = { key: ThreadReadKey; identity: ThreadIdentity | null; otherHandle: string };
 
 function retainedThreadHead(key: ThreadReadKey, identity: ThreadIdentity | null, messages: MessageDTO[], viewer: string, previous: ThreadHead | null): ThreadHead {
@@ -433,6 +442,13 @@ export default function MessageThread({
       const land = () => {
         readFloorRef.current = generation;
       };
+      const showReadFailure = () => {
+        setFailedRead(requestKey);
+        setViewRevision(requestKey);
+        if (!sameThreadReadKey(loadedForRef.current, conversationId, requestRevision)) {
+          setState("unreachable");
+        }
+      };
       if (!stillCurrent()) return;
       if (!user) {
         land();
@@ -482,12 +498,8 @@ export default function MessageThread({
         }
         if (!res.ok) {
           land();
-          setFailedRead(requestKey);
           discardBody(res);
-          setViewRevision(requestKey);
-          if (!sameThreadReadKey(loadedForRef.current, conversationId, requestRevision)) {
-            setState("unreachable");
-          }
+          showReadFailure();
           return;
         }
         const body = (await res.json()) as {
@@ -551,11 +563,7 @@ export default function MessageThread({
         const aborted =
           signal?.aborted || (err instanceof Error && err.name === "AbortError");
         if (!aborted && stillCurrent()) {
-          setFailedRead(requestKey);
-          setViewRevision(requestKey);
-          if (!sameThreadReadKey(loadedForRef.current, conversationId, requestRevision)) {
-            setState("unreachable");
-          }
+          showReadFailure();
         }
       }
     },
@@ -725,9 +733,7 @@ export default function MessageThread({
           }
           const body = await page.json() as { messages?: MessageDTO[]; hasOlderMessages?: boolean };
           if (!stillCurrent()) return;
-          if (!Array.isArray(body.messages) || typeof body.hasOlderMessages !== "boolean" || body.messages.some(message =>
-            !message.visibilitySequence || !/^[1-9]\d*$/.test(message.visibilitySequence) || BigInt(message.visibilitySequence) >= BigInt(before),
-          ) || (body.hasOlderMessages && body.messages.length === 0)) throw new Error("Incomplete chat history");
+          assertOlderMessagePage(body, before);
           history = [...body.messages, ...history];
           hasOlderMessages = body.hasOlderMessages;
           setMessages(history);
