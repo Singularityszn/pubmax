@@ -958,15 +958,16 @@ export function AuthProvider({
 
       const publishBootstrappedSession = (
         bootstrapped: Awaited<ReturnType<typeof bootstrapAuthSession>>,
+        readVersion: number,
       ) => {
         window.clearTimeout(loadingTimeout);
         if (bootstrapped.status === "unavailable") {
           if (readProviderAuthState("supabase") === "unresolved") {
             setProviderAuthState("supabase", "unavailable");
           }
-        } else if (bootstrapped.status === "local") {
-          // INITIAL_SESSION normally supplied this same session already. The
-          // explicit update also covers a client that did not emit that event.
+        } else if (bootstrapped.status === "local" && readVersion === sessionRecoveryVersion.current) {
+          // The SDK can return the old session before the resume hint arrives.
+          // A later sign-out, switch or token refresh owns the current session.
           updateSession(bootstrapped.session);
         } else if (bootstrapped.status === "banned") {
           setAuthBannedNotice(true);
@@ -1047,6 +1048,7 @@ export function AuthProvider({
         }
         if (exchange?.session) return;
 
+        const readVersion = sessionRecoveryVersion.current;
         sessionRestoreInFlight.current = true;
         let bootstrapped: Awaited<ReturnType<typeof bootstrapAuthSession>>;
         try {
@@ -1057,14 +1059,15 @@ export function AuthProvider({
           sessionRestoreInFlight.current = false;
         }
         if (!active) return;
-        publishBootstrappedSession(bootstrapped);
+        publishBootstrappedSession(bootstrapped, readVersion);
         retrySessionBootstrap = () => {
+          const retryVersion = sessionRecoveryVersion.current;
           sessionRestoreInFlight.current = true;
           const retry = bootstrapAuthSession(supabase.auth).catch(() => ({ status: "unavailable" } as const));
           sessionBootstrapInFlight.current = retry;
           void retry.then((retried) => {
             sessionRestoreInFlight.current = false;
-            if (active) publishBootstrappedSession(retried);
+            if (active) publishBootstrappedSession(retried, retryVersion);
             if (bootstrapRetryPending) retryBootstrap();
           });
         };
