@@ -1,3 +1,4 @@
+import { requireJsonObject } from "@/lib/boundedRequest.server";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { publicApiError } from "@/lib/apiError";
 import { isLimited } from "@/lib/pintDrops";
@@ -34,7 +35,7 @@ export async function POST(request: Request, context: Context): Promise<Response
     return publicApiError("Too many votes, slow down.", "PLAN_VIBE_VOTE_RATE_LIMITED", 429, { retryable: true });
   }
   let body: Record<string, unknown>;
-  try { body = await request.json() as Record<string, unknown>; } catch { return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400); }
+  try { body = requireJsonObject(await request.json()); } catch { return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400); }
   if (!isVibeChipId(body.vibe)) return publicApiError("Pick one of the vibe chips.", "PLAN_VIBE_INVALID", 400);
   const result = await planCollaborationStore().recordVibeVote(id, planMemberCapability(request, body.memberToken), body.vibe, collaborationIdempotencyKey(request, body));
   if (!result.ok) return collaborationErrorResponse(result.error);
