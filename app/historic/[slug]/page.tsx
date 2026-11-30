@@ -11,6 +11,7 @@ import {
   type HistoricPub,
 } from "@/lib/historic";
 import { BRAND_NAME } from "@/lib/brandNaming";
+import { lookupCanonicalVenueId } from "@/lib/venueAliases";
 import { getPricedVenues, getVenuePriceDataset } from "@/lib/venuePriceIndex";
 import { legacyPintPriceObservedAt, namedLegacyPintPriceSource } from "@/lib/legacyPriceEvidence.mjs";
 import { londonDayKey } from "@/lib/londonHour";
@@ -156,10 +157,10 @@ async function historicListedPint(pub: HistoricPub): Promise<VenueListedPint | n
 }
 
 async function historicMeetupPub() {
+  const canonical = await lookupCanonicalVenueId("venue-1v7nb7p");
+  if (canonical.status !== "resolved") return null;
   const dataset = await getVenuePriceDataset().catch(() => null);
-  const venue = dataset?.venues.find(
-    (row) => row.id === "venue-1v7nb7p" && row.name === "The Black Stock",
-  );
+  const venue = dataset?.venues.find((row) => row.id === canonical.venueId);
   if (!dataset || !venue) return null;
 
   let evidence: { source: string; observedAt: string } | null = null;

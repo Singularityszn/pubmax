@@ -20,7 +20,8 @@ import { historicRecord, recordTextContainedIn } from "@/lib/historicFilter";
 import type { LegacyPintPrice } from "@/lib/drinks";
 import { venueListedPint } from "@/lib/venueListedPint";
 import { resetVenuePriceIndexForTests } from "@/lib/venuePriceIndex";
-import type { VenuePrice } from "@/lib/venues";
+import { resetVenueAliasesForTests, setVenueAliasesPathForTests } from "@/lib/venueAliases";
+import { stableVenueIdFromKey, venueGroupingKey, type VenuePrice } from "@/lib/venues";
 
 const HOOK =
   "The Prospect of Whitby is a Grade II* listed pub on Wapping Wall in the East End, reputed to be one of the oldest riverside taverns in London, dating from around 1520.";
@@ -94,44 +95,65 @@ describe("the historic meetup pilot", () => {
     return view;
   }
 
-  it.each(["bundled", "out-of-band"])("keeps the dated meetup link with a %s price", async (priceCase) => {
+  it.each(["eligible", "out-of-band", "aliased"])("keeps the dated meetup link for a %s listing", async (listingCase) => {
     const datasetPath = "public/data/pint_prices_app_dataset.json";
+    const aliasPath = "public/data/venue_id_aliases.json";
+    const originalId = "venue-1v7nb7p";
     const readFile = fs.readFile.bind(fs);
     const rows: VenuePrice[] = JSON.parse(await readFile(datasetPath, "utf8"));
-    const listings = rows.filter((row) =>
+    const isBlackStock = (row: VenuePrice) =>
       row.pub_name === "The Black Stock" &&
-      row.address === "284 Seven Sisters Rd, Finsbury Park, London N4 2HY",
-    );
-    const observedAt = Math.max(...listings.flatMap((row) =>
-      (row.scraped_at_values ?? "").split("|").map((value) => Date.parse(value.trim()))
-        .filter((instant) => Number.isFinite(instant) && instant <= Date.now()),
-    ));
-    const expectedDay = new Intl.DateTimeFormat("en-GB", {
-      dateStyle: "long",
-      timeZone: "Europe/London",
-    }).format(observedAt);
+      row.address === "284 Seven Sisters Rd, Finsbury Park, London N4 2HY";
+    const bundled = rows.find(isBlackStock);
+    if (!bundled) throw new Error("The bundled dataset is missing The Black Stock");
 
-    const readSpy = priceCase === "out-of-band"
-      ? vi.spyOn(fs, "readFile").mockImplementation(async (file, ...args) =>
-        String(file).endsWith(datasetPath)
-          ? JSON.stringify(rows.map((row) => listings.includes(row) ? { ...row, price_gbp: 1 } : row))
-          : readFile(file, ...(args as [BufferEncoding])),
-      )
-      : null;
+    const isAliased = listingCase === "aliased";
+    const current: VenuePrice = {
+      ...bundled,
+      pub_name: isAliased ? "Black Stock Pub" : bundled.pub_name,
+      price_gbp: listingCase === "out-of-band" ? 1 : 6,
+      price_superseded: null,
+      scraped_at_values: "2025-02-03T12:00:00Z",
+    };
+    const superseded: VenuePrice = {
+      ...current,
+      app_price_id: "black-stock-former-operator",
+      scraped_at_values: "2025-02-04T12:00:00Z",
+      price_superseded: {
+        reason: "operator_change",
+        operator: "Former operator",
+        left_on: "2025-02-02",
+        evidence: "The former operator left before the current listing.",
+        evidence_urls: ["https://example.com/operator-change"],
+        recorded_on: "2025-02-05",
+      },
+    };
+    const expectedId = isAliased ? stableVenueIdFromKey(venueGroupingKey(current)) : originalId;
+    const readSpy = vi.spyOn(fs, "readFile").mockImplementation(async (file, ...args) => {
+      if (String(file).endsWith(datasetPath)) {
+        return JSON.stringify([...rows.filter((row) => !isBlackStock(row)), current, superseded]);
+      }
+      if (file === aliasPath) {
+        return JSON.stringify({ aliases: isAliased ? { [originalId]: expectedId } : {} });
+      }
+      return readFile(file, ...(args as [BufferEncoding]));
+    });
+    setVenueAliasesPathForTests(aliasPath);
     resetVenuePriceIndexForTests();
     let view: HTMLElement;
     try {
       view = await renderHistoricPage("the-sir-george-robey");
     } finally {
-      readSpy?.mockRestore();
+      readSpy.mockRestore();
+      resetVenueAliasesForTests();
       resetVenuePriceIndexForTests();
     }
     expect(view.querySelector('a[href^="/map?"]')).toBeNull();
 
     const meetup = view.querySelector('section[aria-labelledby="hdMeetupHeading"]');
-    const link = meetup?.querySelector('a[href="/pubs/venue-1v7nb7p"]');
-    expect(link?.textContent).toBe("The Black Stock");
-    expect(meetup?.textContent).toContain(`Pub record listed by Pint Prices, collected ${expectedDay}.`);
+    const link = meetup?.querySelector(`a[href="/pubs/${expectedId}"]`);
+    expect(link?.textContent).toBe(isAliased ? "Black Stock Pub" : "The Black Stock");
+    expect(meetup?.textContent).toContain("Pub record listed by Pint Prices, collected 3 February 2025.");
     expect(meetup?.textContent).toContain("separate, currently listed place");
     expect(meetup?.textContent).not.toMatch(
       /[£$€]|\b(?:GBP|pence|pounds?)\b|\d\s*(?:p|m|km|mi|ft|yd|met(?:re|er)s?|kilomet(?:re|er)s?|miles?|feet|foot|yards?|minutes?|mins?)\b/i,
