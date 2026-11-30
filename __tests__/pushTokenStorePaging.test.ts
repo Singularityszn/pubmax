@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 // LIB-S4: PostgREST answers at most max-rows (hosted default 1000) per
 // response, with or without a Range. The fake below does the same, so an
@@ -12,6 +12,7 @@ const db = vi.hoisted(() => ({
   ranges: [] as Array<[number, number]>,
   orders: [] as string[],
   owners: [] as Array<{ token: string | null; user_id: string | null; session_id: string | null; sequence: number; generation: number }>,
+  planError: null as null | { message: string },
 }));
 
 vi.mock("@/lib/storeBackend", async (importOriginal) => {
@@ -24,6 +25,7 @@ vi.mock("@/lib/storeBackend", async (importOriginal) => {
         if (table === "plan_push_owners") return {
           update: (values: Record<string, unknown>) => ({
             eq: async (column: string, value: string) => {
+              if (db.planError) return { error: db.planError };
               for (const row of db.owners) {
                 if (row[column as keyof typeof row] === value) Object.assign(row, values);
               }
@@ -65,6 +67,8 @@ vi.mock("@/lib/storeBackend", async (importOriginal) => {
 
 import { PUSH_TOKEN_PAGE_ROWS, pushTokenStore } from "@/lib/pushTokenStore";
 
+afterEach(() => { db.planError = null; });
+
 function seed(count: number) {
   db.rows = Array.from({ length: count }, (_, at) => ({
     token: `apns-${String(at).padStart(5, "0")}`,
@@ -77,6 +81,13 @@ function seed(count: number) {
 }
 
 describe("durable push token list pages past the PostgREST row cap", () => {
+  it("removes invalid public registrations before the Plan migration is available", async () => {
+    seed(2);
+    db.planError = { message: "plan_push_owners is unavailable" };
+    await expect(pushTokenStore().invalidate("apns-00000")).rejects.toThrow("plan_push_owners is unavailable");
+    expect((await pushTokenStore().list()).map(row => row.token)).toEqual(["apns-00001"]);
+  });
+
   it("removes invalid targets while retaining Plan ordering records", async () => {
     seed(2);
     db.owners = [

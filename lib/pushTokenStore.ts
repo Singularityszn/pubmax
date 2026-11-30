@@ -141,9 +141,12 @@ const supabasePushTokenStore: PushTokenStore = {
     if (error) throw new Error(error.message);
   },
   async invalidate(token) {
-    const { error } = await admin().from("plan_push_owners").update({ token: null, user_id: null, session_id: null }).eq("token", token);
-    if (error) throw new Error(error.message);
-    await this.delete(token);
+    try {
+      const { error } = await admin().from("plan_push_owners").update({ token: null, user_id: null, session_id: null }).eq("token", token);
+      if (error) throw new Error(error.message);
+    } finally {
+      await this.delete(token);
+    }
   },
 };
 

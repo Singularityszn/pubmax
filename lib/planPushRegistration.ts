@@ -13,7 +13,7 @@ let sessionUser: string | null = null;
 let sessionKey: string | null = null;
 let currentSessionId: string | null = null;
 let sessionGenerations: Map<string, number> | null = null;
-type Binding = { token: string; platform: PushPlatform; userId: string; sessionId: string; enabled: boolean; sequence: number };
+type Binding = { token: string; platform: PushPlatform; userId: string; sessionId: string; enabled: boolean; registered?: boolean; sequence: number };
 let currentBinding: Binding | null = null;
 let lastSequence = 0;
 class PlanPushOwnershipConflict extends Error {}
@@ -79,7 +79,7 @@ function readBinding(): Binding | null {
   const value: unknown = JSON.parse(raw);
   if (!value || typeof value !== "object") throw new Error("Plan alerts need device storage.");
   const row = value as Record<string, unknown>;
-  if (typeof row.token !== "string" || typeof row.userId !== "string" || typeof row.sessionId !== "string" || !["web", "ios", "android"].includes(String(row.platform)) || typeof row.enabled !== "boolean" || !Number.isSafeInteger(row.sequence) || (row.sequence as number) < 1) throw new Error("Plan alerts need device storage.");
+  if (typeof row.token !== "string" || typeof row.userId !== "string" || typeof row.sessionId !== "string" || !["web", "ios", "android"].includes(String(row.platform)) || typeof row.enabled !== "boolean" || (row.registered !== undefined && typeof row.registered !== "boolean") || !Number.isSafeInteger(row.sequence) || (row.sequence as number) < 1) throw new Error("Plan alerts need device storage.");
   currentBinding = row as Binding;
   return currentBinding;
 }
@@ -119,7 +119,7 @@ export async function enablePlanPush(token: string, platform: PushPlatform, user
   const current = readBinding();
   if (current && (current.userId !== userId || current.sessionId !== currentSessionId || current.token !== token)) throw new Error("Remove the previous Plan alerts first.");
   const sequence = nextSequence();
-  const binding: Binding = { token, platform, userId, sessionId: currentSessionId, enabled: false, sequence };
+  const binding: Binding = { token, platform, userId, sessionId: currentSessionId, enabled: current?.enabled ?? false, registered: false, sequence };
   writeBinding(binding);
   const response = await authedActionFetch("/api/push-tokens", {
     method: "POST", headers: { "content-type": "application/json" },
@@ -129,7 +129,7 @@ export async function enablePlanPush(token: string, platform: PushPlatform, user
   if (!response.ok) return false;
   const latest = readBinding();
   if (!latest || latest.token !== token || latest.userId !== userId || latest.sequence !== sequence || signal?.aborted) return false;
-  writeBinding({ ...binding, enabled: true });
+  writeBinding({ ...binding, enabled: true, registered: true });
   return true;
 }
 export async function releasePlanPush(expectedUserId?: string, incomingBearer?: string): Promise<void> {
@@ -189,7 +189,14 @@ export async function withPlanPushAccount<T>(accessToken: string, install: () =>
 export async function refreshPlanPush(token: string, platform: PushPlatform): Promise<boolean> {
   const binding = readBinding();
   if (!binding?.enabled || binding.platform !== platform || binding.userId !== sessionUser || binding.sessionId !== currentSessionId || departures > 0) return false;
-  if (binding.token !== token) await releasePlanPush(binding.userId);
+  if (binding.token === token && binding.registered !== false) return true;
+  if (binding.token !== token) {
+    const removal = releasePlanPush(binding.userId);
+    const sequence = lastSequence;
+    await removal;
+    if (Number(storage().getItem(SEQUENCE_KEY)) !== sequence) return false;
+  }
   if (sessionUser !== binding.userId || currentSessionId !== binding.sessionId || departures > 0) return false;
+  if (binding.token !== token) writeBinding({ ...binding, token, registered: false });
   return enablePlanPush(token, platform, binding.userId);
 }

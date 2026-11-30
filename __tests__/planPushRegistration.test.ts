@@ -1,18 +1,20 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ user: "fake-a", pending: undefined as undefined | ((response: Response) => void), calls: [] as Array<{ method: string; sequence: number; generation?: number }> }));
+const state = vi.hoisted(() => ({ user: "fake-a", pending: undefined as undefined | ((response: Response) => void), rejectPending: undefined as undefined | ((error: Error) => void), patchResponse: undefined as Promise<Response> | undefined, calls: [] as Array<{ method: string; sequence: number; generation?: number }> }));
 vi.mock("@/lib/deviceAccountIdentity", () => ({ deviceAccountOwner: () => state.user }));
 vi.mock("@/lib/authProviderRevision", () => ({ providerOwnsSession: (_provider: string, userId: string) => state.user === userId }));
 vi.mock("@/lib/authedFetch", () => ({ authedActionFetch: async (_url: string, init: RequestInit) => {
   const body = JSON.parse(String(init.body));
   state.calls.push({ method: String(init.method), sequence: body.sequence, generation: body.generation });
-  if (init.method === "POST") return new Promise<Response>(resolve => { state.pending = resolve; });
-  return Response.json({ ok: true, generation: 1 });
+  if (init.method === "POST") return new Promise<Response>((resolve, reject) => { state.pending = resolve; state.rejectPending = reject; });
+  const response = state.patchResponse;
+  state.patchResponse = undefined;
+  return response ?? Response.json({ ok: true, generation: 1 });
 } }));
 import { beginPlanPushDeparture, enablePlanPush, planPushEnabled, releasePlanPush, startPlanPushSession } from "@/lib/planPushRegistration";
 
-beforeEach(() => { localStorage.clear(); sessionStorage.clear(); state.user = "fake-a"; state.pending = undefined; state.calls = []; startPlanPushSession(null); startPlanPushSession("fake-a", "fake-session-a"); });
+beforeEach(() => { localStorage.clear(); sessionStorage.clear(); state.user = "fake-a"; state.pending = undefined; state.rejectPending = undefined; state.patchResponse = undefined; state.calls = []; startPlanPushSession(null); startPlanPushSession("fake-a", "fake-session-a"); });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 it.each(["getter", "read"])("allows authentication without a binding when storage fails at its %s", async (failure) => {
@@ -78,6 +80,85 @@ it("moves an enabled native registration to the rotated token", async () => {
   expect(await refreshed).toBe(true);
   expect(JSON.parse(localStorage.getItem("pubmax:plan-push-binding")!).token).toBe("new-token");
   expect(planPushEnabled("fake-a")).toBe(true);
+});
+
+it.each(["ios", "android"] as const)("does not re-register an unchanged enabled %s token", async platform => {
+  localStorage.setItem("pubmax:plan-push-binding", JSON.stringify({ token: "fake-device", platform, userId: "fake-a", sessionId: "fake-session-a", enabled: true, sequence: 1 }));
+  const { refreshPlanPush } = await import("@/lib/planPushRegistration");
+  expect(await refreshPlanPush("fake-device", platform)).toBe(true);
+  expect(state.calls).toEqual([]);
+  expect(planPushEnabled("fake-a")).toBe(true);
+});
+
+it.each((["ios", "android"] as const).flatMap(platform => ([429, 503, "network"] as const).map(failure => ({ platform, failure }))))("retains $platform consent and recovers a rotated token after $failure", async ({ platform, failure }) => {
+  localStorage.setItem("pubmax:plan-push-binding", JSON.stringify({ token: "old-token", platform, userId: "fake-a", sessionId: "fake-session-a", enabled: true, sequence: 1 }));
+  const { refreshPlanPush } = await import("@/lib/planPushRegistration");
+  const refreshed = refreshPlanPush("new-token", platform);
+  const outcome = failure === "network" ? expect(refreshed).rejects.toThrow("offline") : expect(refreshed).resolves.toBe(false);
+  await vi.waitFor(() => expect(state.pending).toBeTypeOf("function"));
+  expect(planPushEnabled("fake-a")).toBe(true);
+  if (failure === "network") state.rejectPending!(new Error("offline"));
+  else state.pending!(Response.json({ error: "unavailable" }, { status: failure }));
+  await outcome;
+  expect(planPushEnabled("fake-a")).toBe(true);
+  expect(JSON.parse(localStorage.getItem("pubmax:plan-push-binding")!).token).toBe("new-token");
+  const retried = refreshPlanPush("new-token", platform);
+  await vi.waitFor(() => expect(state.calls).toHaveLength(3));
+  expect(state.calls.map(call => call.method)).toEqual(["PATCH", "POST", "POST"]);
+  state.pending!(Response.json({ ok: true }));
+  expect(await retried).toBe(true);
+  expect(await refreshPlanPush("new-token", platform)).toBe(true);
+  expect(state.calls).toHaveLength(3);
+});
+
+it("does not retain consent after a failed first opt-in", async () => {
+  const enabled = enablePlanPush("fake-device", "ios", "fake-a");
+  await vi.waitFor(() => expect(state.pending).toBeTypeOf("function"));
+  state.pending!(Response.json({ error: "unavailable" }, { status: 503 }));
+  expect(await enabled).toBe(false);
+  expect(planPushEnabled("fake-a")).toBe(false);
+});
+
+it("detaches an unconfirmed rotated token before installing another account", async () => {
+  localStorage.setItem("pubmax:plan-push-binding", JSON.stringify({ token: "old-token", platform: "ios", userId: "fake-a", sessionId: "fake-session-a", enabled: true, sequence: 1 }));
+  const { refreshPlanPush, withPlanPushAccount } = await import("@/lib/planPushRegistration");
+  const refreshed = refreshPlanPush("new-token", "ios");
+  await vi.waitFor(() => expect(state.pending).toBeTypeOf("function"));
+  state.pending!(Response.json({ error: "unavailable" }, { status: 503 }));
+  expect(await refreshed).toBe(false);
+  const network = vi.fn(async () => Response.json({ generation: 1 }));
+  vi.stubGlobal("fetch", network);
+  const claims = btoa(JSON.stringify({ sub: "fake-b", session_id: "22222222-2222-4222-8222-222222222222" }));
+  await withPlanPushAccount(`fake.${claims}.fake`, async () => { state.user = "fake-b"; });
+  const request = network.mock.calls[0] as unknown as [string, RequestInit];
+  expect(JSON.parse(String(request[1].body))).toMatchObject({ token: "new-token", expectedUserId: "fake-a" });
+  expect(localStorage.getItem("pubmax:plan-push-binding")).toBeNull();
+});
+
+it("does not restore consent when alerts are turned off during a token refresh", async () => {
+  localStorage.setItem("pubmax:plan-push-binding", JSON.stringify({ token: "old-token", platform: "ios", userId: "fake-a", sessionId: "fake-session-a", enabled: true, sequence: 1 }));
+  const { refreshPlanPush } = await import("@/lib/planPushRegistration");
+  const refreshed = refreshPlanPush("new-token", "ios");
+  await vi.waitFor(() => expect(state.pending).toBeTypeOf("function"));
+  await releasePlanPush("fake-a");
+  state.pending!(Response.json({ ok: true }));
+  expect(await refreshed).toBe(false);
+  expect(planPushEnabled("fake-a")).toBe(false);
+  expect(localStorage.getItem("pubmax:plan-push-binding")).toBeNull();
+});
+
+it("does not restore consent when alerts are turned off during token detachment", async () => {
+  localStorage.setItem("pubmax:plan-push-binding", JSON.stringify({ token: "old-token", platform: "ios", userId: "fake-a", sessionId: "fake-session-a", enabled: true, sequence: 1 }));
+  let finish!: (response: Response) => void;
+  state.patchResponse = new Promise(resolve => { finish = resolve; });
+  const { refreshPlanPush } = await import("@/lib/planPushRegistration");
+  const refreshed = refreshPlanPush("new-token", "ios");
+  await releasePlanPush("fake-a");
+  finish(Response.json({ generation: 1 }));
+  expect(await refreshed).toBe(false);
+  expect(state.calls.map(call => call.method)).toEqual(["PATCH", "PATCH"]);
+  expect(planPushEnabled("fake-a")).toBe(false);
+  expect(localStorage.getItem("pubmax:plan-push-binding")).toBeNull();
 });
 
 it("does not enable Plan ownership during refresh without an active opt-in", async () => {
