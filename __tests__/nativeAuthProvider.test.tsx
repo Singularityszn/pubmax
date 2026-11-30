@@ -249,6 +249,22 @@ describe("tab-local private state across account events", () => {
     expect(h.signOut).not.toHaveBeenCalledWith();
   });
 
+  it("keeps the login page signed out when its earlier session read finishes", async () => {
+    h.platform = null;
+    h.session = original;
+    window.history.replaceState(null, "", "/login");
+    let finishRead!: (result: { status: "local"; session: Session }) => void;
+    vi.mocked(bootstrapAuthSession).mockReturnValueOnce(new Promise((resolve) => { finishRead = resolve; }));
+    await act(async () => {
+      root.render(createElement(AuthProvider, { key: "login", clerkIntegrationConfigured: false }, createElement(Probe)));
+    });
+    expect(container.textContent).toBe("original");
+    await act(async () => { await actions.signOut(); });
+    expect(container.textContent).toBe("signed-out");
+    await act(async () => { finishRead({ status: "local", session: original }); });
+    expect(container.textContent).toBe("signed-out");
+  });
+
   it("clears Plan inputs before the provider and cookie sign-out requests finish", async () => {
     await act(async () => { h.session = original; h.subscriber?.("SIGNED_IN", original); });
     localStorage.setItem("pubmaxx:plan-route-draft:v1", "account-a-route");
