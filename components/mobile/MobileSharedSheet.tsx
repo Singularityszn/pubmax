@@ -419,7 +419,6 @@ export default function MobileSharedSheet({
             type="button"
             className="mobileSharedSheetDetent"
             aria-label={sheetSnap === "full" ? "Collapse sheet" : "Expand sheet"}
-            onPointerDown={(event) => event.stopPropagation()}
             onClick={() => setSheetSnap(sheetSnap === "full" ? "half" : "full")}
             onKeyDown={(event) => {
               if (event.key === "ArrowUp") setSheetSnap("full");
