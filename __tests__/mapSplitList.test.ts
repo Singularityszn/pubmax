@@ -103,6 +103,28 @@ function input(overrides: Partial<MapSplitListInput>): MapSplitListInput {
 }
 
 describe("which venues the list shows", () => {
+  it("shows the selected Guinness price and its own evidence beside the map", () => {
+    const lager = { ...listedRow(2.43, "2026-10-01"), pint_name: "Bud Light" };
+    const guinness = { ...listedRow(3.32, "2026-10-28"), pint_name: "Guinness", pub_url: "https://www.pint-prices.com/pub/example" };
+    const prices = [lager, guinness] as Venue["prices"];
+    const withGuinness = venue({ id: "both", cheapestPrice: 2.43, prices });
+    const withoutGuinness = venue({ id: "lager", cheapestPrice: 2.43, prices: prices.slice(0, 1) });
+    const selection = {
+      venues: [withoutGuinness, withGuinness],
+      favoritePint: "guinness",
+    };
+    const rows = buildMapSplitListGroups(input(selection)).venues;
+
+    expect(rows[0]).toMatchObject({
+      id: "both",
+      price: { figure: "£3.32", caption: "Guinness · Pint Prices", day: "28 Oct", rankGbp: 3.32 },
+    });
+    expect(rows[1]).toMatchObject({
+      id: "lager",
+      price: { figure: null, caption: "Guinness price unavailable", rankGbp: null },
+    });
+  });
+
   it("shows a half-pint figure without allowing it to lead the pint sort", () => {
     const half = venue({ id: "half", cheapestPrice: 3.4, anchorLabel: "Half pint house lager" });
     const pint = venue({ id: "pint", cheapestPrice: 5, priceSource: "Pub menu", priceObservedAt: "2026-07-01" });
