@@ -337,4 +337,25 @@ describe("POST /api/plans/generate — anchored", () => {
       grounded: false, outcome: "anchor-conflict", reason: "ANCHOR_ROUTE_CONFLICT",
     });
   });
+
+  it("names the area conflict when the accepted pub sits outside the requested area", async () => {
+    const anchor = resolved("anchor-venue");
+    resolvePlanningAnchorMock.mockResolvedValue({
+      ...anchor,
+      canonical: { ...anchor.canonical, nightAreaSlug: "stoke-newington", coordinates: { lat: 51.561, lng: -0.074 } },
+    });
+    loadConciergeVenuesMock.mockResolvedValueOnce([
+      claphamVenue("companion-1", 1),
+      claphamVenue("companion-2", 2),
+      claphamVenue("companion-3", 3),
+    ]);
+    const response = await generate({ intake: intake(), anchor: ANCHOR });
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(body).toMatchObject({
+      grounded: false, outcome: "anchor-conflict", routeReady: false, stops: [],
+      reason: "ANCHOR_AREA_CONFLICT",
+    });
+    expect(body.message).toMatch(/Clapham/);
+  });
 });
