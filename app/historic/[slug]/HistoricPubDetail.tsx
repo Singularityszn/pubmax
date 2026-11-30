@@ -64,9 +64,8 @@ function collectedDay(isoDay: string): string {
 // THE PRICE COMES FIRST AFTER THE NAME. The figure the app already lists for
 // this pub (the map pin's figure), the drink it is for, and who listed it on
 // which day, in the landing answer card's words. A pub we hold no price for
-// says so and offers the way to log one; a pub the map cannot open gets the
-// words alone, because a log door naming a pub the map would drop is a promise
-// it cannot keep.
+// says so. A Pint Drop link needs a venue the page allows readers to open on
+// the map, because the map must select that venue to log the price.
 function HistoricListedPint({
   venueId,
   listedPint,
