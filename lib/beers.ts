@@ -6,7 +6,9 @@
 // This module is pure — no window, no Date, no random — so normalizeBeer and
 // priceForBeer are unit-testable and give identical output for identical input.
 
-import type { Venue } from "@/lib/venues";
+import { isComparablePintServing } from "@/lib/comparablePint.mjs";
+import { legacyPintPriceObservedAt, namedLegacyPintPriceSource } from "@/lib/legacyPriceEvidence.mjs";
+import type { Venue, VenuePrice } from "@/lib/venues";
 
 export type Beer = {
   id: string;
@@ -46,6 +48,14 @@ export const BEERS: Beer[] = [
   { id: "bud-light", label: "Bud Light", abv: 3.5 },
 ];
 
+export function favoriteBeerForMapPrice(beerId: string | null, priceView: {
+  drinkLens: boolean;
+  spoonsValue: boolean;
+}): Beer | undefined {
+  if (priceView.drinkLens || priceView.spoonsValue) return undefined;
+  return BEERS.find(({ id }) => id === beerId);
+}
+
 // Lowercase, trim, and collapse everything that isn't a letter/number/space into
 // a single space so "Coors Light", "COORS-LIGHT" and "coors  light" all match.
 function normalise(value: string): string {
@@ -81,12 +91,27 @@ export function normalizeBeer(pintName: string): string | null {
 // The cheapest known price for `beerId` at this venue, or null when the venue
 // serves no matching pint (the "dim it" signal for the map). Null prices are
 // ignored; a venue that only has price-less rows for the beer returns null.
-export function priceForBeer(venue: Venue, beerId: string): number | null {
-  let min: number | null = null;
+function priceRowForBeer(venue: Venue, beerId: string): VenuePrice | null {
+  let best: VenuePrice | null = null;
   for (const price of venue.prices) {
-    if (price.price_gbp === null) continue;
+    if (price.price_gbp === null || !Number.isFinite(price.price_gbp) || price.price_gbp <= 0 || price.price_superseded) continue;
+    if (!isComparablePintServing({ measure: price.measure, cheapestPint: price.pint_name })) continue;
     if (normalizeBeer(price.pint_name) !== beerId) continue;
-    if (min === null || price.price_gbp < min) min = price.price_gbp;
+    if (best?.price_gbp == null || price.price_gbp < best.price_gbp) best = price;
   }
-  return min;
+  return best;
+}
+
+export function priceForBeer(venue: Venue, beerId: string): number | null {
+  return priceRowForBeer(venue, beerId)?.price_gbp ?? null;
+}
+
+export function favoritePintPriceEvidence(venue: Venue, beerId: string) {
+  const row = priceRowForBeer(venue, beerId);
+  if (row?.price_gbp == null) return null;
+  return {
+    priceGbp: row.price_gbp,
+    publisher: namedLegacyPintPriceSource(row),
+    observedAt: legacyPintPriceObservedAt(row),
+  };
 }

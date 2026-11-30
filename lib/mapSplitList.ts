@@ -13,6 +13,7 @@
 
 import type { VenueSignal } from "@/components/map/canvas/types";
 import { peekPriceAging } from "@/components/map/VenuePeekPintPrice";
+import { BEERS, favoritePintPriceEvidence, type Beer } from "@/lib/beers";
 import { comparablePint, pintObservationTime } from "@/lib/comparablePint.mjs";
 import { comparableLensPrice, comparableVenuePint } from "@/lib/comparableVenuePint";
 import { measureFromServingSize } from "@/lib/drinkMeasure";
@@ -175,6 +176,27 @@ function anchorPresentation(venue: Venue, label: string): CompactVenueAnchor {
   };
 }
 
+function mapSplitListFavoritePintPrice(venue: Venue, beer: Beer): MapSplitListPrice {
+  const price = favoritePintPriceEvidence(venue, beer.id);
+  if (!price) return { ...NO_PRICE, caption: `${beer.label} price unavailable` };
+  const publisher = price.publisher?.label;
+  const day = mapSplitListDay(price.observedAt);
+  return {
+    ...NO_PRICE,
+    figure: formatPrice(price.priceGbp),
+    bandGbp: price.priceGbp,
+    observed: true,
+    caption: `${beer.label} · ${publisher ?? "Publisher not recorded"}`,
+    day: day ?? "Read date not recorded",
+    aging: priceAgeFor("published", price.observedAt) === "aging",
+    rankGbp: comparablePint({
+      cheapestPrice: price.priceGbp,
+      priceSource: publisher,
+      priceObservedAt: price.observedAt,
+    }),
+  };
+}
+
 /**
  * One curated venue's price, as the venue sheet would print it.
  *
@@ -193,6 +215,7 @@ export function mapSplitListPrice(
     prices: ReadonlyMap<string, MapLensPrice> | null;
     noun: string | null;
     status: CategoryPriceIndexStatus;
+    beer?: Beer;
   } = { prices: null, noun: null, status: "ready" },
   zoneIndex: ZonePintIndex | null = null,
 ): MapSplitListPrice {
@@ -219,6 +242,8 @@ export function mapSplitListPrice(
       rankGbp: comparableLensPrice(lensPrice, venue),
     };
   }
+
+  if (lens.beer) return mapSplitListFavoritePintPrice(venue, lens.beer);
 
   const bundle = venueBundlePrices(venue, zoneIndex);
   const dropLanes = dropLaneInputsFor(signal);
@@ -367,6 +392,7 @@ export type MapSplitListInput = {
   lensPrices?: ReadonlyMap<string, MapLensPrice> | null;
   lensNoun?: string | null;
   lensStatus?: CategoryPriceIndexStatus;
+  favoritePint?: string | null;
   /** The published fare-zone medians, so an unpriced pub reads its zone estimate. */
   zoneIndex?: ZonePintIndex | null;
   /** The middle of the map, [lng, lat]. */
@@ -398,6 +424,7 @@ export function buildMapSplitListGroups(input: MapSplitListInput): MapSplitListG
     prices: input.lensPrices ?? null,
     noun: input.lensNoun ?? null,
     status: input.lensStatus ?? "ready",
+    beer: BEERS.find(({ id }) => id === input.favoritePint),
   };
   const venueRows = input.venues.map<MapSplitListRow>((venue) => ({
     id: venue.id,

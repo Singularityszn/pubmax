@@ -86,10 +86,11 @@ describe("normalizeBeer", () => {
 });
 
 describe("priceForBeer", () => {
-  it("picks the minimum matching price", () => {
+  it("picks the minimum matching pint price", () => {
     const venue = makeVenue([
       makeRow({ pint_name: "Guinness", price_gbp: 6.4 }),
       makeRow({ pint_name: "GUINNESS DRAUGHT", price_gbp: 5.9 }),
+      makeRow({ pint_name: "Guinness", measure: "half", price_gbp: 3.1 }),
       makeRow({ pint_name: "Peroni", price_gbp: 5.2 }),
     ]);
     expect(priceForBeer(venue, "guinness")).toBe(5.9);
