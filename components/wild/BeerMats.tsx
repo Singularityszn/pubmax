@@ -19,7 +19,7 @@ import { formatObservedDayShort } from "@/lib/dataFreshness";
 import { formatGbp } from "@/lib/formatGbp";
 import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBand";
 import { tonightCheapPintChainLabel, tonightCheapPintHref, type TonightCheapPint } from "@/lib/tonightCheapPints";
-import { prefersReducedMotion } from "@/lib/wildMode";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
 
 import "./beerMats.css";
 

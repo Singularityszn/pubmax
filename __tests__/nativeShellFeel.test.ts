@@ -4,9 +4,9 @@ import {
   HAPTIC_OCCASIONS,
   hapticEngineFor,
   playHaptic,
-  prefersReducedMotion,
   shouldPlayHaptic,
 } from "@/lib/nativeHaptics";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
 
 type AnyGlobal = { window?: unknown };
 const g = globalThis as AnyGlobal;

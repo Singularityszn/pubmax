@@ -124,12 +124,3 @@ export function subscribeWildMode(onChange: () => void): () => void {
     if (typeof window !== "undefined") window.removeEventListener("storage", onStorage);
   };
 }
-
-/** True when the reader asked for reduced motion; false on the server. */
-export function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}

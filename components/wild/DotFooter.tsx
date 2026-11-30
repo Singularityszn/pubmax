@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import { BRAND_NAME } from "@/lib/brandNaming";
-import { prefersReducedMotion } from "@/lib/wildMode";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
 
 import {
   canvasHeight,

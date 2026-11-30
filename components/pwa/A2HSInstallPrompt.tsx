@@ -73,18 +73,10 @@ import {
   subscribeA2hsInstallPrompt,
 } from "@/lib/a2hsInstallEvent";
 import "./a2hsInstallPrompt.css";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
 
 const BUDGET_SURFACE = "a2hs";
 const EXIT_MS = 240;
-
-function prefersReducedMotion(): boolean {
-  if (typeof window === "undefined" || !window.matchMedia) return false;
-  try {
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  } catch {
-    return false;
-  }
-}
 
 function readPlatform(): A2hsPlatform {
   if (typeof navigator === "undefined") return "unsupported";

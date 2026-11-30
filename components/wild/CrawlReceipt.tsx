@@ -20,7 +20,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { BRAND_NAME } from "@/lib/brandNaming";
 import { formatPence } from "@/lib/formatGbp";
 import { priceBandClass } from "@/lib/priceBand";
-import { prefersReducedMotion } from "@/lib/wildMode";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
 import {
   RECEIPT_MAX_PEOPLE,
   RECEIPT_MIN_PEOPLE,
