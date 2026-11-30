@@ -29,6 +29,8 @@ These have no upstream. They describe this repo's own conventions and point at t
 - Commit: `22b834814a2758e8b488df0109d51d6f425a700f` (`main`)
 - Refreshed 30 Nov 2026.
 
+The local font guidance follows GL JS 6.20.0. The tile-source skill keeps the Leaflet interoperability example.
+
 Left upstream: `maplibre-pmtiles-patterns` (this app does not host PMTiles), `maplibre-mapbox-migration`, `maplibre-running-evals`, and `maplibre-skill-authoring`. Vendored copies do not link to other uninstalled MapLibre skills. PMTiles setup stays on the Protomaps docs already cited in `maplibre-tile-sources`.
 
 ### Cap-go/capgo-skills
