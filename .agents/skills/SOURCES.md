@@ -29,7 +29,9 @@ These have no upstream. They describe this repo's own conventions and point at t
 - Commit: `ccc4226a617bb851814e24ff748beeeacac32902` (`main`)
 - Refreshed 29 Oct 2026.
 
-Refreshed: `maplibre-source-wiring`, `maplibre-terrain-rendering`, `maplibre-tile-sources`, `maplibre-v6-migration`.
+Refreshed: `maplibre-terrain-rendering`, `maplibre-tile-sources`, `maplibre-v6-migration`.
+
+`maplibre-source-wiring` was refreshed separately from commit `22b834814a2758e8b488df0109d51d6f425a700f`.
 
 Added, because refreshed skills point at them and this app styles MapLibre maps: `maplibre-cartography`, `maplibre-fonts-glyphs`, `maplibre-sprites-icons`.
 

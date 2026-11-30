@@ -21,7 +21,7 @@
   "dependencies": {
     "@modelcontextprotocol/ext-apps": "2.0.4",
     "@modelcontextprotocol/sdk": "1.32.2",
-    "postcss": "8.5.30",
+    "postcss": "8.5.34",
     "tsx": "4.23.15",
     "zod": "4.6.7"
   }

@@ -185,7 +185,7 @@
     "@arizeai/openinference-semantic-conventions": "^2.18.0",
     "@arizeai/openinference-vercel": "^3.3.6",
     "@capacitor-community/in-app-review": "^8.0.0",
-    "@capacitor/android": "^8.6.2",
+    "@capacitor/android": "^8.6.3",
     "@capacitor/app": "^8.1.2",
     "@capacitor/browser": "^8.0.5",
     "@capacitor/camera": "^8.2.6",
@@ -235,9 +235,9 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@capacitor/cli": "^8.6.2",
-    "@capacitor/core": "^8.6.2",
-    "@capacitor/ios": "^8.6.2",
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3",
     "@copilotkit/aimock": "^1.48.1",
     "@elevenlabs/client": "1.38.0",
     "@maplibre/maplibre-gl-style-spec": "^26.9.0",
@@ -275,7 +275,7 @@
     "browserslist": "^4.29.3",
     "playwright": "1.65.1",
     "playwright-core": "1.65.1",
-    "postcss": "^8.5.30",
+    "postcss": "^8.5.34",
     "sharp": "$sharp",
     "@vercel/cli-config": {
       "zod": "$zod"

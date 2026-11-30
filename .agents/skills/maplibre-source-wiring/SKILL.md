@@ -2,12 +2,12 @@
 name: maplibre-source-wiring
 description: Getting a MapLibre GL JS source to actually render — TileJSON `url` versus hand-wired `tiles` templates, matching `source-layer` names to the tile schema, layer order and inserting below labels, `promoteId` and the feature ids that feature state needs, and the CORS and glyph failures behind a blank map. Use when a source is configured but nothing is drawing, or when setFeatureState does nothing.
 metadata:
-  status: provisional
+  status: verified
 ---
 
 # MapLibre Source Wiring
 
-**Use this only when a source is configured and the map is wrong with no error, in one of the ways listed below, or when choosing how a source should reference a tile endpoint.** For any other MapLibre question, such as how to style a layer that already draws, answer it as asked, assume the source works, and add no section, table, list or note about the failure modes this skill covers or any other reason a map might not render.
+**Use this only when a source is configured and the map is wrong with no error, in one of the ways listed below, or when choosing how a source should reference a tile endpoint.** For any other MapLibre question, such as how to style a layer that already draws, answer it as asked and stop when the question is answered: no troubleshooting, tips, pitfalls or gotchas section, no table of issues to check, and nothing from this skill, since none of it applies.
 
 This skill covers connecting a source to a style correctly, and the failure modes that look identical from the outside.
 
@@ -35,7 +35,7 @@ all — [maplibre-tile-sources](../maplibre-tile-sources/SKILL.md).
 
 Tiles are addressed by zoom (Z), column (X), and row (Y) — a universal scheme across raster and vector tile sources (see [the OpenStreetMap wiki](https://wiki.openstreetmap.org/wiki/Slippy_map_tilenames) for more information). In a MapLibre source, you reference tiles either directly via a `tiles` URL template or via a `url` pointing to a TileJSON endpoint.
 
-**When a TileJSON endpoint is available, prefer `url`.** MapLibre fetches the document and reads the tile URL template, zoom range, bounds, attribution, and (for vector tiles) the available source-layers automatically. Tile servers like Martin and tileserver-gl generate TileJSON endpoints for every tileset they serve, as do many hosted providers.
+**When a TileJSON endpoint is available, prefer `url`.** A hand-wired `tiles` array has no zoom range unless you supply one: MapLibre assumes `maxzoom: 22` and requests zoom levels the tileset doesn't contain, which come back empty — tiles that show and then vanish as you zoom in. With `url`, MapLibre fetches the document and reads the tile URL template, zoom range (`minzoom`/`maxzoom`), bounds, attribution, and (for vector tiles) the available source-layers automatically. Tile servers like Martin and tileserver-gl generate TileJSON endpoints for every tileset they serve, as do many hosted providers.
 
 When no TileJSON endpoint exists — for example, a raw raster tile service that gives you a URL template directly — use the `tiles` array and specify any metadata (minzoom, maxzoom, attribution) in the source definition yourself.
 
@@ -61,7 +61,7 @@ When no TileJSON endpoint exists — for example, a raw raster tile service that
 
 `{z}`, `{x}` and `{y}` are tokens MapLibre replaces with each tile's zoom, column and row before it makes a request. A template pasted into a browser with the braces still in it asks for no real tile, so its status code says nothing about the server. To check the server by hand, request a real tile inside the source's zoom range, such as `/0/0/0.pbf`.
 
-The cost of hand-wiring `tiles` is that MapLibre has no zoom range unless you supply one, and will assume `maxzoom: 22` — requesting zoom levels the tileset does not contain, which come back empty. This is why `url` is the default advice wherever a TileJSON endpoint exists. For PMTiles, use the Protomaps documentation linked by `maplibre-tile-sources`.
+For PMTiles, use the Protomaps documentation linked by `maplibre-tile-sources`.
 
 ## Nothing renders: `source-layer` and the tile schema
 
@@ -117,7 +117,7 @@ For the fallback's mechanism and its limits (it is GL JS only; Native still need
 
 Two raster-specific pitfalls that wire without error but render wrong or against the wrong assumption:
 
-**`tileSize` defaults to 512; classic OSM tiles are 256.** `tile.openstreetmap.org` and other classic slippy-map tile servers serve 256px tiles, but MapLibre's raster `tileSize` defaults to 512px. Omitting `tileSize: 256` for a 256px source doesn't error — it renders at the wrong effective zoom level, with imagery and labels appearing a zoom level off, with no error or warning:
+**`tileSize` defaults to 512, but classic OSM tiles are 256, so a 256px source left at the default renders a zoom level off (imagery and labels) with no error or warning.** `tile.openstreetmap.org` and other classic slippy-map servers serve 256px tiles. When you recommend `tileSize: 256`, state that consequence before or with the fix:
 
 ```json
 {
@@ -159,7 +159,7 @@ Hosted providers handle CORS for you. For self-hosted servers or static storage,
 
 ## Diagnosing a blank map
 
-Work down this list — the symptoms overlap heavily:
+Work down this list for a map with one of the symptoms above — they overlap heavily. It is not an appendix to, or a template for, an answer about anything else.
 
 | Symptom                                       | Check first                                                          |
 | --------------------------------------------- | -------------------------------------------------------------------- |
