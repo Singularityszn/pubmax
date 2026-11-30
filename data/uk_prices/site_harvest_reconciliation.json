@@ -10789,6 +10789,70 @@
         "rowCount": 47376,
         "siteHarvestRows": 5191
       }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-thepartridgestretton-co-uk-drinks-menu.json",
+      "sourceEvidenceSha256": "13708c10bc95c2dcc301e1b58790afef4a8dffcebdfccb7a29c27f8e56608967",
+      "sourceUrl": "https://www.thepartridgestretton.co.uk/drinks-menu/",
+      "sourceObservedAt": "2026-11-30T23:45:51.148Z",
+      "addedRows": 28,
+      "currentLedger": {
+        "sha256": "e00daa115cd38f062a9f362476e616985a4da185f6439ff53cdc812bcbd66d76",
+        "rowCount": 5433,
+        "rowIdentitySetSha256": "1a5201ce55b13f12b59481f5da9a4a5ca3b5ad5ddb358c692c4bcb8e1c84d007"
+      },
+      "currentBundle": {
+        "rowCount": 47453,
+        "siteHarvestRows": 5268
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-backlanetavern-co-uk-menu.json",
+      "sourceEvidenceSha256": "65a704f52f67c4121e6f56b3b11b930543189700092d81c850dcc52f8c11e8e0",
+      "sourceUrl": "https://backlanetavern.co.uk/menu/",
+      "sourceObservedAt": "2026-11-30T23:45:52.739Z",
+      "addedRows": 29,
+      "currentLedger": {
+        "sha256": "8b3a2f093a9fb442295ddbd8f7e1753afe22f65b0f5b1bfb4a7e92535242230b",
+        "rowCount": 5462,
+        "rowIdentitySetSha256": "e2e1a2970b707c5d511829ce45acdbce64011b2ef1bef017d712e86ad70c8572"
+      },
+      "currentBundle": {
+        "rowCount": 47453,
+        "siteHarvestRows": 5268
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-thehogget-co-uk-drinks.json",
+      "sourceEvidenceSha256": "af3b48e9aab9b18c74fed0dde61bff74f0a426c8159c0504403aa808c680779b",
+      "sourceUrl": "https://thehogget.co.uk/drinks/",
+      "sourceObservedAt": "2026-11-30T23:46:16.264Z",
+      "addedRows": 8,
+      "currentLedger": {
+        "sha256": "fc29afceea2ad013c002c5baf6cb55e890c0adc9239a99f518651a60acb99b0e",
+        "rowCount": 5470,
+        "rowIdentitySetSha256": "2d9fdd81ccad7c50b7a2d827651895a9be7350388dd733f8a21cfe100df76498"
+      },
+      "currentBundle": {
+        "rowCount": 47453,
+        "siteHarvestRows": 5268
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-thepottingshedpub-com-drinks-menu.json",
+      "sourceEvidenceSha256": "5a8f7e565e57d7acbd87f6e22fd3802203df6a0faebdc46c79f84f41c70e1dcb",
+      "sourceUrl": "https://www.thepottingshedpub.com/drinks-menu",
+      "sourceObservedAt": "2026-11-30T23:46:40.256Z",
+      "addedRows": 12,
+      "currentLedger": {
+        "sha256": "83f505702be714783493842eddd03e75e144106ca2fb79e06d95b6e5d20f860b",
+        "rowCount": 5482,
+        "rowIdentitySetSha256": "98869f39e3910af35a8e9f282c59614fdfd506ea8cbd9a1bf399c98b01f77474"
+      },
+      "currentBundle": {
+        "rowCount": 47453,
+        "siteHarvestRows": 5268
+      }
     }
   ],
   "bundleWithdrawals": [
