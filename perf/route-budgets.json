@@ -42,6 +42,15 @@
   },
   "routes": [
     {
+      "path": "/guinness-index",
+      "readySelector": "main.drinkBrandLanding",
+      "why": "The linked Guinness index. Three local production samples at 390px with the tracked throttling method had medians of 75 ms server time, 809 KB decoded JavaScript, 18 requests and 236 ms LCP. The browser used local Chrome and SwiftShader.",
+      "serverRenderMs": 150,
+      "jsDecodedKB": 900,
+      "requests": 25,
+      "lcpMs": 350
+    },
+    {
       "path": "/tools",
       "readySelector": "main.pubToolsPage",
       "why": "The public comparison form loads no map or voice SDK. Initial ceilings match the existing planner family. These are provisional ceilings pending the first isolated production measurement, not measured results.",

@@ -27,9 +27,9 @@ const UNKNOWN_RENDERED_STATE = {
 
 describe("mapPriceLegend", () => {
   it.each([
-    { city: "london", cheap: "£5.25 or less", average: "Over £5.25, up to £6.20" },
-    { city: "manchester", cheap: "£5.20 or less", average: "Over £5.20, up to £6.20" },
-  ])("uses $city thresholds for every numeric key", ({ city, cheap, average }) => {
+    { city: "london", cheap: "£5.50 or less", average: "Over £5.50, up to £6.20", expensive: "Over £6.20" },
+    { city: "manchester", cheap: "£5.45 or less", average: "Over £5.45, up to £6.25", expensive: "Over £6.25" },
+  ])("uses $city thresholds for every numeric key", ({ city, cheap, average, expensive }) => {
     const area = { city };
     const pint = mapPriceLegend({ kind: "default", renderedState: ALL_RENDERED_STATE }, area);
     const drink = mapPriceLegend({
@@ -47,12 +47,12 @@ describe("mapPriceLegend", () => {
       },
     }, area);
     for (const rows of [pint.rows, drink.rows, orientationLegendRows(area)]) {
-      expect(rows.slice(0, 3).map((row) => row.label)).toEqual([cheap, average, "Over £6.20"]);
+      expect(rows.slice(0, 3).map((row) => row.label)).toEqual([cheap, average, expensive]);
     }
     expect(mixed.rows.slice(0, 3).map((row) => row.label)).toEqual([
       `${cheap}; low for its venue type`,
       `${average}; middle for its venue type`,
-      "Over £6.20",
+      expensive,
     ]);
   });
 

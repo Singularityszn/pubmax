@@ -9,7 +9,7 @@
 
 .arrivalWelcome {
   position: fixed;
-  z-index: calc(var(--z-modal) - 1);
+  z-index: calc(var(--z-tabbar) - 1);
   /* BELOW the top bar, never over it. The greeting must not cover the wordmark,
      the nav links or the theme control: a line that hides the way out is a gate
      wearing a toast's clothes. --topbar-h is the app-shell bar height

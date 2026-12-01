@@ -1,4 +1,6 @@
-import { createElement } from "react";
+// @vitest-environment jsdom
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
@@ -18,6 +20,30 @@ const emptyBase: UkBasePubListModel = {
 };
 
 describe("MapVenueList", () => {
+  it("keeps venue controls bounded and lets a keyboard user reach the next page", () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const rows = Array.from({ length: 60 }, (_, i) => ({ id: `fake-${i}`, name: `Fake pub ${i}`, typeLabel: "Pub", priceLabel: "No price", anchor: null }));
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    try {
+      act(() => root.render(createElement(MapVenueList, {
+        model: { rows, total: 60, shown: 60, truncated: false, coverageNote: null },
+        ukBaseModel: emptyBase, cityName: "Fake city", open: true, loaded: true,
+        onOpenChange: () => {}, onSelectVenue: () => {}, onSelectUkBasePub: () => {}, onPrefetchVenue: () => {},
+      })));
+      expect(host.querySelectorAll(".mapVenueListItem")).toHaveLength(40);
+      const next = [...host.querySelectorAll("button")].find((button) => button.textContent === "Next page");
+      expect(next).toBeDefined();
+      act(() => next!.click());
+      expect(host.querySelectorAll(".mapVenueListItem")).toHaveLength(20);
+      expect(host.textContent).toContain("Fake pub 59");
+    } finally {
+      act(() => root.unmount());
+      host.remove();
+    }
+  });
+
   it("explains how to list pubs when the national map is below the shard zoom gate", () => {
     const html = renderToStaticMarkup(
       createElement(MapVenueList, {

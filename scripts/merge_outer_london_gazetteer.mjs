@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * Wave H4 — merge curated Outer London gazetteer seed into the app dataset JSON,
- * then callers rebuild the slim index. Never promotes anomaly scrape dumps.
+ * Merge curated Outer London gazetteer venues without importing seed prices.
+ * Callers then rebuild the slim index. Never promotes anomaly scrape dumps.
  *
  * Usage: node scripts/merge_outer_london_gazetteer.mjs
+ * --existing-only clears unsupported existing seed prices without adding venues.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -49,6 +50,17 @@ function main() {
   const app = JSON.parse(readFileSync(APP_PATH, "utf8"));
   if (!Array.isArray(app)) throw new Error("app dataset must be an array");
 
+  for (const row of app) {
+    if (String(row.source_datasets ?? "").split("|").includes("outer_london_gazetteer_seed") && (!row.pub_url || !row.scraped_at_values)) {
+      row.price_gbp = null;
+      row.price_text = "";
+    }
+  }
+  if (process.argv.includes("--existing-only")) {
+    writeFileSync(APP_PATH, `${JSON.stringify(app)}\n`, "utf8");
+    return;
+  }
+
   const existingKeys = new Set(
     app.map((row) => venueKey(row.pub_name, row.latitude, row.longitude)),
   );
@@ -74,8 +86,8 @@ function main() {
       app_price_id: `app_price_${String(seq).padStart(6, "0")}`,
       pub_name: name,
       pint_name: pub.pint_name || "Lager",
-      price_gbp: Number(pub.price_gbp) || null,
-      price_text: pub.price_gbp != null ? `£${Number(pub.price_gbp).toFixed(2)}` : "",
+      price_gbp: null,
+      price_text: "",
       address: pub.address || `${borough}, Greater London`,
       latitude: lat,
       longitude: lng,

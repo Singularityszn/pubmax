@@ -346,7 +346,6 @@ export default function TodayClient({
           </Link>
         }
       >
-      <PreparedBriefStamp preparedAt={nowIso} />
       {oldSnapshot ? (
         <p className="todayStale" role="status" data-testid="today-freshness-notice">
           This page was prepared over an hour ago. Some details may be out of date.
@@ -369,6 +368,8 @@ export default function TodayClient({
           <TodayGetThereStrip />
         </div>
       </div>
+
+      <PreparedBriefStamp preparedAt={nowIso} />
 
       {/* The pub of the day closes the page: something to read once the
           day's answers are in, never the first thing a reader meets. */}

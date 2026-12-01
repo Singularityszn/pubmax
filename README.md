@@ -164,7 +164,16 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   In short landscape, the map's top navigation and toolbar keep their controls inside the side safe areas.
 
+  List view shows up to 40 venues per page. Use **Previous page** and
+  **Next page** to reach the remaining venues without crossing every row with Tab.
+
   If both map styles conclusively fail before the map loads, **Map tiles unavailable** appears without waiting for the fallback timeout. **Browse all pubs** and **Retry** appear before the fallback venue rows. You do not need to scroll those rows to reach either control. The pub list and the planner remain available. A pending or uncertain fallback request keeps its eight-second timeout. A map that already loaded keeps its existing recovery notice. On desktop, you can use that notice's **Retry** button while a pub drawer is open.
+
+  Fallback venue rows show a price only with comparable pint evidence, its
+  publisher and its date. Venues without that evidence remain available without a price.
+
+  If the map cannot read Pint Drops, it shows an availability notice with
+  **Retry**. Previously verified pub reads remain visible during recovery.
 
   If the map library fails to load, **Retry** reloads the page. If search fails to load, choose **Try again**. Another chunk failure during that retry reloads the page. On phones, search reopens at the same address when browser session storage is available. If the download still fails, you can retry again after reconnecting.
 
@@ -687,6 +696,10 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 - **Embed a pint badge** - open a London borough page such as `/borough/camden`. When an eligible price is available, open **Embed this pint price** and copy the code into your website's HTML. The badge links to the borough page and shows the cheapest qualifying pint we found, its pub, publisher and observation date. The [hunt rule](docs/rules/lib-prices-trust-and-drinks.md#an-estimate-is-never-called-cheapest-and-the-hunt-has-one-owner) determines which prices qualify.
 - **Price coverage** - the map's **Drink** control counts pubs loaded so far. Pints use prices on record. Other drinks use confirmed prices from drinkers. Coffee and alcohol-free drinks also show a separate Listed menu count. Its source-read date names the newest eligible listing among loaded pubs. A failed menu read shows an unavailable message. The Shoreditch café count stays separate. Pint Index also shows coverage across its London pub list, including listed prices and published menus. Each pub counts once per drink. This total is not every pub in London, and it is separate from the borough league and CSV. Partial reads disclose incomplete counts. These listed prices do not promise today's price.
 - **The Landlord** - pub-history answers use recorded facts and keep dates attached to their sourced events, without calculating present-day ages. For typed history questions, use a complete listed pub name or recorded alias. A shared name such as The Lamb asks you to choose a pub on the map. An unlisted name produces no pub card. An unlisted or ambiguous name does not discard another uniquely matched pub in the same question.
+
+  See the [heritage retrieval contract](docs/teach.md#heritage-retrieval-and-answers)
+  for missing-story and failed-read states.
+
 - **Report a person** - when signed in, open **Report @handle** on a profile or crew page and choose a reason. If several people are listed, open **Report someone** and choose the person first. The public crew preview offers a report for its host. A report enters the moderation queue without blocking the person or removing content.
 - **Moderation** - reports from two distinct signed-in accounts hide a Pint Drop; anonymous reports queue it for moderator review without auto-hiding it. The `/admin` console reviews hidden drops. A community price or a drinker's pub observation can also be reported by anyone, but never auto-hides: only a moderator hides it (hide, never delete) through the moderator-gated admin API, one queue for both shapes. Social reports and flagged DMs have separate queues in the same console. The [Social moderation guide](docs/SOFT_LAUNCH_RUNBOOK.md#52-social-moderation-rota) covers those controls.
 

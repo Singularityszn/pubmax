@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import PriceBadge from "@/components/PriceBadge";
 import CompactVenuePrice from "@/components/map/CompactVenuePrice";
@@ -13,6 +13,10 @@ import { priceBand } from "@/lib/priceBand";
 import { priceBucket } from "@/lib/communityPrice";
 import { orientationLegendRows } from "@/lib/mapPriceLegend";
 import type { Venue } from "@/lib/venues";
+
+vi.mock("@/public/data/price_bands/thresholds.json", async () => ({
+  default: (await import("./fixtures/priceBandThresholds.json")).default,
+}));
 
 describe("rendered price bands", () => {
   describe.each([null, "https://cdn.example/pint.jpg"])("feed photo %s", (pintPhotoUrl) => {
@@ -71,6 +75,6 @@ describe("rendered price bands", () => {
   it("the pin bucket, the legend and the band module agree on one £6.50", () => {
     expect(priceBucket(6.5)).toBe(2);
     expect(priceBand(6.5)).toBe("expensive");
-    expect(orientationLegendRows()[2]).toMatchObject({ tone: "red", label: "Over £6.20" });
+    expect(orientationLegendRows()[2]).toMatchObject({ tone: "red", label: "Over £6.25" });
   });
 });

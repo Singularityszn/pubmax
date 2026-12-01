@@ -263,9 +263,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   "components/ledger/LedgerLive.tsx": [
     {"owner": "LedgerPublishedPriceRecord", "count": 2, "reason": "Displays the requested venue price and receipt."},
   ],
-  "components/map/MapFallbackCard.tsx": [
-    {"owner": "MapFallbackCard", "count": 2, "reason": "Displays ordinary map fallback venue prices."},
-  ],
   "components/map/RoutePanel.tsx": [
     {"owner": "RoutePanel", "count": 2, "reason": "Displays reader-selected route prices."},
   ],
