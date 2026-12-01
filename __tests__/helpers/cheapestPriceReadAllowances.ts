@@ -21,6 +21,9 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "toolVenuePrices", "count": 1, "reason": "Displays the requested venue record and corroborated reports, and asks for a zone estimate only when no pint is recorded."},
     {"owner": "toolProposePlan", "count": 1, "reason": "Transports stops after the shared concierge ranker."},
   ],
+  "lib/beers.ts": [
+    {"owner": "favoritePintPriceEvidence", "count": 1, "reason": "Reads a slim venue's figure only without priced detail rows, checks the selected beer, serving and age, and keeps corroborated and listed evidence distinct."},
+  ],
   "lib/boroughNeighbourhoodLinks.ts": [
     {"owner": "nightAreaBoroughSlugs", "count": 1, "reason": "Counts listed coverage to offer area links without choosing a cheapest pub."},
   ],
