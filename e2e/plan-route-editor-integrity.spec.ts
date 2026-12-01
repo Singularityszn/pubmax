@@ -106,11 +106,14 @@ const alertLine = (page: Page) => editorLines(page).and(page.locator("[role='ale
 async function openEditor(page: Page): Promise<void> {
   // The member view remounts when the account resolves, so open the editor after it.
   await expect(page.getByRole("button", { name: /Account options/ }).first()).toBeVisible();
+  const fullPlan = page.getByRole("dialog", { name: "Night mode" })
+    .getByRole("button", { name: "View full plan", exact: true });
   const edit = page.getByRole("button", { name: "Edit route" });
   // A tap that lands before React attaches is dropped, so retry the tap
   // itself until the editor answers.
   await expect(async () => {
-    await edit.click();
+    if (await fullPlan.isVisible()) await fullPlan.click({ timeout: 1_000 });
+    await edit.click({ timeout: 1_000 });
     await expect(page.getByRole("heading", { name: "Route preview" })).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 20_000 });
   await expect(page.getByRole("button", { name: "Edit route" })).toHaveCount(0);
