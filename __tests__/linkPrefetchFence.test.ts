@@ -69,6 +69,7 @@ const HEAVY_HREF_HELPERS: ReadonlySet<string> = new Set([
   "buildCrawlMapHref",
   "drinkSubtypePricedMapHref",
   "cityAwareMapPath",
+  "cityMapShareUrl",
   "curatedCrawlMapHref",
   "exploreHref",
   "hungryCuisineHref",
@@ -154,7 +155,6 @@ const PENDING_GUARD: ReadonlyArray<{ file: string }> = [
   { file: "components/profile/PintPassport.tsx" },
   { file: "components/profile/SavedListDetail.tsx" },
   { file: "components/profile/SavedPubList.tsx" },
-  { file: "components/pubpal/PubPalSummon.tsx" },
   { file: "components/pubpal/PubPalVoice.tsx" },
   { file: "components/social/ConfirmFollow.tsx" },
   { file: "components/social/PublicCrewRouteClient.tsx" },
@@ -355,6 +355,12 @@ describe("a heavy-route Link is never prefetched on sight", () => {
       "app/plan/[id]/page.tsx",
       "app/rounds/page.tsx",
       "app/tonight/TonightListingsNotice.tsx",
+      // #3552: the /map mount points whose prefetches dropped unused chunk
+      // hints into the live document - the city menu's per-city /map links
+      // and the Pal chip's /pal door.
+      "components/map/CitySwitcher.tsx",
+      "components/mobile/MobileMapShell.tsx",
+      "components/pubpal/PubPalSummon.tsx",
     ]) {
       expect(guarded.has(file), `${file} carries an unguarded heavy link`).toBe(false);
     }
