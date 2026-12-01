@@ -12261,6 +12261,246 @@
         "rowCount": 48575,
         "siteHarvestRows": 6391
       }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-greater-london-stanhope-arms-menu.json",
+      "sourceEvidenceSha256": "7976e43868e4943f29be746b9d6df31c90ba2934feba57e61c1a49c78c9196cc",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/stanhope-arms/menu",
+      "sourceObservedAt": "2026-12-01T00:18:33.237Z",
+      "addedRows": 21,
+      "currentLedger": {
+        "sha256": "6eafd248be4441d94bc55efc586115b327ccf2aa40161a739e351cab8b45e977",
+        "rowCount": 6704,
+        "rowIdentitySetSha256": "556090e357b3d9fc7f3dfa529a7f12d34b6577a6821590b49563be1e0ad9cdae"
+      },
+      "currentBundle": {
+        "rowCount": 48835,
+        "siteHarvestRows": 6651
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-greater-london-kings-arms-greenwich-menu.json",
+      "sourceEvidenceSha256": "670f73ec8af24300beef29178ae1210cd0d96b76f622ba650ed1fe3d304c782f",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/kings-arms-greenwich/menu",
+      "sourceObservedAt": "2026-12-01T00:18:40.093Z",
+      "addedRows": 25,
+      "currentLedger": {
+        "sha256": "3749160184a1bc5b6c0a1b465b1954d560c13d2a92d88c571b6852785caa28ed",
+        "rowCount": 6729,
+        "rowIdentitySetSha256": "e291ea9af072a4364fbf37a0386abe65d977527e2a1b887deee02cb298d361f5"
+      },
+      "currentBundle": {
+        "rowCount": 48835,
+        "siteHarvestRows": 6651
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-greater-london-bunch-of-grapes-menu.json",
+      "sourceEvidenceSha256": "e869dd13a118edd18bc44be9257e42e9552dff4c4d2c33f2d28e2f416738b318",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/bunch-of-grapes/menu",
+      "sourceObservedAt": "2026-12-01T00:18:46.671Z",
+      "addedRows": 24,
+      "currentLedger": {
+        "sha256": "0768ca7d61ae8407d3ce6fa342a2c6310d61170ed7550d5b5d07ef3a63fca7db",
+        "rowCount": 6753,
+        "rowIdentitySetSha256": "bba14e87b6c2d771c8cffd19e3a7ef98fd00ba508b5283e0994ab51878bf7641"
+      },
+      "currentBundle": {
+        "rowCount": 48835,
+        "siteHarvestRows": 6651
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-greater-london-goat-tavern-mayfair-menu.json",
+      "sourceEvidenceSha256": "3aa7f685f7600ba5f33e0afe9ebfe9532e567455ff054d8d24ab707ca054d5a4",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/goat-tavern-mayfair/menu",
+      "sourceObservedAt": "2026-12-01T00:18:53.376Z",
+      "addedRows": 13,
+      "currentLedger": {
+        "sha256": "a8e442529a4b152281e8054f0960614ff983977ad3d6bf8b8f97e1527bcb40ee",
+        "rowCount": 6766,
+        "rowIdentitySetSha256": "0b20fc67624fa15e0d4ecf9993a37978072d9824a733737cf85dff96802375a5"
+      },
+      "currentBundle": {
+        "rowCount": 48835,
+        "siteHarvestRows": 6651
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-cambridgeshire-fort-st-george-menu.json",
+      "sourceEvidenceSha256": "34f02c100df4e98a50afdbf6526f98e447878b2c0816bcb9e01329a9f550b459",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/cambridgeshire/fort-st-george/menu",
+      "sourceObservedAt": "2026-12-01T00:19:00.171Z",
+      "addedRows": 25,
+      "currentLedger": {
+        "sha256": "d6af5664c7f5fb616f91855dfffcdebce6c3aec415a28e5204d571b42e28068d",
+        "rowCount": 6791,
+        "rowIdentitySetSha256": "6dcbd80f11dcfc7e40e8b483f43f06ec99954b97b0a482b10487e691d97bbb7f"
+      },
+      "currentBundle": {
+        "rowCount": 48835,
+        "siteHarvestRows": 6651
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-greater-london-zetland-arms-menu.json",
+      "sourceEvidenceSha256": "e49f01e9b6716ebb2f5fa989a199464c0b2ec09ce1cb75a5205dde9b884eadd6",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/zetland-arms/menu",
+      "sourceObservedAt": "2026-12-01T00:19:07.260Z",
+      "addedRows": 24,
+      "currentLedger": {
+        "sha256": "dcc388496c48eff03d4fb9c7f6786a7e3768eab4c91ae37c246e5c306a8838d9",
+        "rowCount": 6815,
+        "rowIdentitySetSha256": "eda307136565da02d298218fc9ba0b0e6e2af95057524a302a0e785e37669657"
+      },
+      "currentBundle": {
+        "rowCount": 48835,
+        "siteHarvestRows": 6651
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-greater-london-sherlock-holmes-menu.json",
+      "sourceEvidenceSha256": "7efd972c34b8b405f5934bf26f99b44752de4d693f9f1688e6ebb67a7f8c4475",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/sherlock-holmes/menu",
+      "sourceObservedAt": "2026-12-01T00:19:14.223Z",
+      "addedRows": 29,
+      "currentLedger": {
+        "sha256": "6e36663288e46bef39aeaaaec0a47fa0f5f6fb917ae3e671c95352e83ecf132c",
+        "rowCount": 6844,
+        "rowIdentitySetSha256": "584445ad653480cc96d3b0cab8bd85e70c322c6df9c90ff89137dc00c11f1b2b"
+      },
+      "currentBundle": {
+        "rowCount": 48835,
+        "siteHarvestRows": 6651
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-greater-london-albert-menu.json",
+      "sourceEvidenceSha256": "779d17503db976fa1f25377ff2e6e012b1130ae901cbf6c067c4f246a1ebb5ef",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/albert/menu",
+      "sourceObservedAt": "2026-12-01T00:19:20.952Z",
+      "addedRows": 30,
+      "currentLedger": {
+        "sha256": "bfef563439354b5f2e9e3312f173f28d084046b44acba1e6fdce866e19ac5dfc",
+        "rowCount": 6874,
+        "rowIdentitySetSha256": "c39978fe62a1a6289dd8d2575c783f5ad399af9f5b9d7fbd6221102a269d018a"
+      },
+      "currentBundle": {
+        "rowCount": 48835,
+        "siteHarvestRows": 6651
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-oxfordshire-turf-tavern-menu.json",
+      "sourceEvidenceSha256": "1a96afd59df95c07052b9f1fb14877d5a93013b038c76b8d1eacef20072d303f",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/oxfordshire/turf-tavern/menu",
+      "sourceObservedAt": "2026-12-01T00:19:30.231Z",
+      "addedRows": 17,
+      "currentLedger": {
+        "sha256": "096e272d604d14bc3fb052b6d6368306ceec971af334c7b55896847c08547caf",
+        "rowCount": 6891,
+        "rowIdentitySetSha256": "16c2f68008e1ed89be029348185a83d5540d6a307eb3fe876fce96dcc6184ded"
+      },
+      "currentBundle": {
+        "rowCount": 48835,
+        "siteHarvestRows": 6651
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-greater-london-paxtons-head-menu.json",
+      "sourceEvidenceSha256": "a8899f2921b50af41bf1418f3408198493010b6ce6a81215efafa4aa0318567b",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/paxtons-head/menu",
+      "sourceObservedAt": "2026-12-01T00:20:04.971Z",
+      "addedRows": 23,
+      "currentLedger": {
+        "sha256": "a1fc2bc8e3554b69999d09889c283261367c77d5547056012d9bc502fdc45906",
+        "rowCount": 6914,
+        "rowIdentitySetSha256": "e735bd970f6795c353d1198a465795f2f061bc87c1193534d9923ceb0fc1db4b"
+      },
+      "currentBundle": {
+        "rowCount": 48835,
+        "siteHarvestRows": 6651
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-thescottarms-com-wp-content-uploads-2025-10-scott-arms-wine-menu-27-oct-2025-pdf.json",
+      "sourceEvidenceSha256": "9d40f7a6e60bf4ed3715dda0c3103f7fe85425b187ac181ec30a32766470dd8e",
+      "sourceUrl": "https://thescottarms.com/wp-content/uploads/2025/10/scott-arms-wine-menu-27-oct-2025.pdf",
+      "sourceObservedAt": "2026-12-01T00:32:21.777Z",
+      "addedRows": 1,
+      "currentLedger": {
+        "sha256": "4ca69f8f41930a0ea0beb412db3e9d2657b665fe07655e24dc635cf5a1a49ae8",
+        "rowCount": 6915,
+        "rowIdentitySetSha256": "385ef6bf9b68e13501cafcc14af07dca171744444e5fe71773f2638fa58236f3"
+      },
+      "currentBundle": {
+        "rowCount": 48835,
+        "siteHarvestRows": 6651
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-thecastleofcomfort-co-uk-main-menu.json",
+      "sourceEvidenceSha256": "3098ce18a7943cbe23afabd6ad132ea6aa2dca6b04fbda86a7884ff57e6da962",
+      "sourceUrl": "https://www.thecastleofcomfort.co.uk/main-menu/",
+      "sourceObservedAt": "2026-12-01T00:32:20.574Z",
+      "addedRows": 2,
+      "currentLedger": {
+        "sha256": "cac60bc5ffc1758d854530e3c12cbd24070fa1d3c011e3d2cb895ecfac404dd6",
+        "rowCount": 6917,
+        "rowIdentitySetSha256": "fddc3e60448c9778cba267e0e8d4a2349bed6a6f602427bc277ea97ebb3a4531"
+      },
+      "currentBundle": {
+        "rowCount": 48835,
+        "siteHarvestRows": 6651
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-thegreenmanandcourtyard-com.json",
+      "sourceEvidenceSha256": "ef051d8785efb7ea2136a2e9b8f5757aa56994609baba0a90a7f56017ea77d9a",
+      "sourceUrl": "https://www.thegreenmanandcourtyard.com/",
+      "sourceObservedAt": "2026-12-01T00:32:21.737Z",
+      "addedRows": 20,
+      "currentLedger": {
+        "sha256": "8efec7b9c166444835100d25e6923951d736043d27af35b456ebe25cda773eca",
+        "rowCount": 6937,
+        "rowIdentitySetSha256": "a7aade36d0a21d2a45c07a8537fc860b7f3bdfd488cd6f60e35a5a314e8a2b6f"
+      },
+      "currentBundle": {
+        "rowCount": 48835,
+        "siteHarvestRows": 6651
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-cravenheiferingleton-co-uk-wp-content-uploads-sites-214-2026-10-craven-heifer-drinks-aug26-pdf.json",
+      "sourceEvidenceSha256": "9b3ff24b00c646bc09f52eefb701ff6a4f290788e7e717af3231a41f1da926dd",
+      "sourceUrl": "https://cravenheiferingleton.co.uk/wp-content/uploads/sites/214/2026/10/Craven-Heifer-Drinks-AUG26.pdf",
+      "sourceObservedAt": "2026-12-01T00:47:07.358Z",
+      "addedRows": 12,
+      "currentLedger": {
+        "sha256": "f43a59cc9827c3d14d99a8fe55cfa7a3b1319eadc3b70546ac885d3eb14fc40f",
+        "rowCount": 6949,
+        "rowIdentitySetSha256": "bb5871d06b903b6fa96e7a5ea4f266d3935bcaacf8746d55bbe8a103f1498471"
+      },
+      "currentBundle": {
+        "rowCount": 48835,
+        "siteHarvestRows": 6651
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-theriversidedunblane-co-uk-wp-content-uploads-2026-10-rs-drinks-oct26-pdf.json",
+      "sourceEvidenceSha256": "ab4d980786d580c6282f6eec458b2876d2f6c790883818a768cfbda315468a1c",
+      "sourceUrl": "https://www.theriversidedunblane.co.uk/wp-content/uploads/2026/10/RS_Drinks_Oct26.pdf",
+      "sourceObservedAt": "2026-12-01T00:47:07.409Z",
+      "addedRows": 2,
+      "currentLedger": {
+        "sha256": "74f880088980b6195a53f6b098bfa6f376cb147011069396c3a8ee206fbcd0bc",
+        "rowCount": 6951,
+        "rowIdentitySetSha256": "9eb2462dfcdd7ebc80b53afa740fa82c52b65913e83f1f2b8bcda1eb9231c476"
+      },
+      "currentBundle": {
+        "rowCount": 48835,
+        "siteHarvestRows": 6651
+      }
     }
   ],
   "bundleWithdrawals": [
