@@ -12,7 +12,7 @@ import { boundedFormData, boundedJson } from "@/lib/boundedRequest.server";
 import { SOCIAL_PHOTO_MAX_BYTES } from "@/lib/socialPostMedia.server";
 import { socialPostConsentStore } from "@/lib/socialPostConsentStore";
 import { isSocialPostId } from "@/lib/socialPostPermalink";
-import { projectSocialPostPage } from "@/lib/socialPostProjection.server";
+import { projectSocialPostPage, projectSocialPostVideo } from "@/lib/socialPostProjection.server";
 
 assertServerEnv();
 
@@ -82,9 +82,9 @@ export async function GET(request: Request, context: Context): Promise<Response>
       : [];
     return post
       ? privateJson({
-          post: await projectSocialVenueName(post.photo
+          post: await projectSocialPostVideo(await projectSocialVenueName(post.photo
             ? { ...post, photo: { ...post.photo, tags } }
-            : post),
+            : post), access.actor),
         })
       : publicApiError("Post not found.", "NOT_FOUND", 404, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
@@ -171,7 +171,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
       : await socialPostStore().edit(postId, access.actor, validation.expectedMutationVersion, changes,
           validation.moderationSensitive);
     return privateJson({
-      post: await projectSocialVenueName(post),
+      post: await projectSocialPostVideo(await projectSocialVenueName(post), access.actor),
       audit: { fromMutationVersion: validation.expectedMutationVersion, toMutationVersion: post.mutationVersion },
     });
   } catch (error) {

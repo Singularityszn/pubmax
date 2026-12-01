@@ -29,6 +29,11 @@ async function withVideos(posts: SocialPostDTO[], viewer: { profileId: string })
   });
 }
 
+export async function projectSocialPostVideo(post: SocialPostDTO, viewer: SocialPostActor): Promise<SocialPostDTO> {
+  const video = (await socialPostVideoStore().forPosts([post.id], viewer)).get(post.id);
+  return video ? { ...post, video } : post;
+}
+
 // A score rides the post only beside a venue the viewer is allowed to see.
 async function withReviews(posts: SocialPostDTO[]): Promise<SocialPostDTO[]> {
   const scored = posts.filter((post) => post.venueProjected && post.venueId).map((post) => post.id);

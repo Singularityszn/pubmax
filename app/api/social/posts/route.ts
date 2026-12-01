@@ -15,7 +15,7 @@ import {
 import { socialPostStore, SocialPostStoreError, type SocialPostActor } from "@/lib/socialPostStore";
 import { socialPostReviewStore, SocialPostReviewError } from "@/lib/socialPostReviewStore";
 import { SocialPostVideoError, socialPostVideoStore } from "@/lib/socialPostVideoStore";
-import { projectSocialPostPage, withApprovedTags } from "@/lib/socialPostProjection.server";
+import { projectSocialPostPage, projectSocialPostVideo, withApprovedTags } from "@/lib/socialPostProjection.server";
 import { parseSocialCreateSubmission } from "@/lib/socialPostSubmission";
 import { projectSocialVenueName, resolveSocialVenueId, type SocialVenueResolution } from "@/lib/socialPostVenue.server";
 import { enrichSocialPostAuthors, isSocialPostArea, normalizeSocialHashtag, type SocialPostDTO, type SocialPostFields } from "@/lib/socialPosts";
@@ -310,10 +310,7 @@ export async function POST(request: Request): Promise<Response> {
           ...(replayExistingMedia ? { replayExistingMedia: true } : {}),
         });
     let projected: SocialPostDTO = await projectSocialVenueName(post, resolvedVenue);
-    if (video) {
-      const stored = (await socialPostVideoStore().forPosts([post.id], access.actor)).get(post.id);
-      if (stored) projected = { ...projected, video: stored };
-    }
+    if (video) projected = await projectSocialPostVideo(projected, access.actor);
     if (validation.reviewRating !== null && fields.venueId) {
       const review = await socialPostReviewStore().attach(access.actor, { id: post.id, venueId: fields.venueId }, validation.reviewRating);
       projected = { ...projected, review };
