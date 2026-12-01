@@ -4,6 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { comparablePint } from "@/lib/comparablePint.mjs";
+import { defined } from "@/__tests__/helpers/defined";
 import { buildCitySlim } from "@/scripts/build_city_slim_index.mjs";
 import { CITIES } from "@/scripts/fetch_city_osm_pubs.mjs";
 import { validateCityPackRow, validateCityVenuePacks } from "@/scripts/validate-data.mjs";
@@ -20,7 +21,7 @@ const MANCHESTER_BBOX = {
 
 it("keeps public venues in the Birmingham builder and excludes members' clubs", () => {
   const row = { lat: 52.48, lng: -1.89 };
-  const { slim } = buildCitySlim(CITIES.birmingham, { pubs: [
+  const { slim } = buildCitySlim(defined(CITIES.birmingham), { pubs: [
     { ...row, name: "Fixture Members Club", kind: "club" },
     { ...row, name: "Fixture Working Men's Club", kind: "bar" },
     { ...row, name: "Fixture Social Club" },
