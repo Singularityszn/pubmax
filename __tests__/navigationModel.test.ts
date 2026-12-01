@@ -14,10 +14,8 @@ import {
 import { socialSurfaceName } from "@/lib/socialLaunch";
 
 describe("PUBMAXX primary navigation", () => {
-  it("keeps the phone dock to five tabs and Spoons off it (captain, 1 Nov 2026)", () => {
-    // Launch plan decision 13: Explore, Tonight, Plan, Social, You.
-    expect(PHONE_NAV_ITEMS.map(({ label }) => label)).toEqual(["Explore", "Tonight", "Plan", "Social", "You"]);
-    expect(PHONE_NAV_ITEMS).toHaveLength(5);
+  it("keeps Nearby, Tonight, Plans and Social in the phone dock", () => {
+    expect(PHONE_NAV_ITEMS.map(({ label }) => label)).toEqual(["Nearby", "Tonight", "Plans", "Social"]);
     expect(PRIMARY_NAV_ITEMS.filter((item) => item.desktopOnly).map(({ key }) => key)).toEqual(["spoons"]);
   });
 
@@ -27,7 +25,7 @@ describe("PUBMAXX primary navigation", () => {
     expect(PRIMARY_NAV_ITEMS.some((item) => item.label === "Map")).toBe(false);
   });
 
-  it("keeps the five-door phone loop, Spoons on desktop only, and models Moment separately", () => {
+  it("keeps the desktop loop and models Moment separately", () => {
     // Captain, 16 Oct 2026: Social is a main tab, between Plan and You.
     expect(PRIMARY_NAV_ITEMS.map(({ label }) => label)).toEqual([
       "Explore",

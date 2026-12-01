@@ -545,7 +545,7 @@ a.lpPubPint { text-decoration: underline; text-underline-offset: 3px; }
   .lpNavActions .siteNavMoment { display: none; }
 }
 
-/* Under 641px the five-tab dock owns primary navigation, so the link row goes. */
+/* Under 641px the phone dock owns primary navigation, so the link row goes. */
 @media (max-width: 640px) {
   .lpNav { grid-template-columns: auto 1fr; }.lpPrimaryNav { display: none; }.lpNavActions { justify-self: end; }
 }

@@ -225,14 +225,14 @@ describe("the Pal's own door", () => {
 });
 
 describe("the phone dock", () => {
-  it("is the five tabs and nothing else (captain, 1 Nov 2026)", async () => {
+  it("keeps the Pub Pal out of the four tabs", async () => {
     await render(createElement(MobileTabBar));
     const links = [...host.querySelectorAll<HTMLAnchorElement>("nav[aria-label='Primary'] a")];
-    expect(links.map((link) => link.textContent)).toEqual(["Explore", "Tonight", "Plan", "Social", "You"]);
-    expect(host.querySelectorAll(".mobileTab")).toHaveLength(5);
+    expect(links.map((link) => link.textContent)).toEqual(["Nearby", "Tonight", "Plans", "Social"]);
+    expect(host.querySelectorAll(".mobileTab")).toHaveLength(4);
     expect(host.querySelector("a[href='/pal']")).toBeNull();
     const list = host.querySelector<HTMLElement>(".mobileTabList")!;
-    expect(list.style.getPropertyValue("--tab-count")).toBe("5");
+    expect(list.style.getPropertyValue("--tab-count")).toBe("4");
   });
 
   it("slides the well to each tab's own column, and fades it on /pal", async () => {

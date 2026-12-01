@@ -11,7 +11,7 @@ for (const width of [390, 1280]) {
       await expect(page.getByRole("heading", { name: "Moderator sign-in" })).toBeVisible();
       await expect(page.getByRole("tablist", { name: "Admin sections" })).toHaveCount(0);
       const link = exit === "primary"
-        ? page.getByRole("navigation", { name: width === 390 ? "Primary" : "Site navigation", exact: true }).getByRole("link", { name: "Explore", exact: true })
+        ? page.getByRole("navigation", { name: width === 390 ? "Primary" : "Site navigation", exact: true }).getByRole("link", { name: width === 390 ? "Nearby" : "Explore", exact: true })
         : page.getByRole("link", { name: "Back to the map", exact: true });
       if (exit === "keyboard") {
         await link.focus();
@@ -19,7 +19,7 @@ for (const width of [390, 1280]) {
       } else {
         await link.click();
       }
-      await expect(page).toHaveURL(/\/map(?:\?|$)/);
+      await expect(page).toHaveURL(exit === "primary" && width === 390 ? /\/nearby$/ : /\/map(?:\?|$)/);
       await expect(page.getByRole("heading", { name: "Moderator sign-in" })).toHaveCount(0);
       await expect(page.getByRole("tablist", { name: "Admin sections" })).toHaveCount(0);
       expect((await request.get("/admin")).status()).toBe(401);

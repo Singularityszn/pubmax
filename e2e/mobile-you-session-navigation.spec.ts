@@ -33,8 +33,8 @@ for (const theme of ["light", "dark"] as const) {
     const publicScreenshot = testInfo.outputPath(`public-profile-${theme}.png`);
     await page.screenshot({ path: publicScreenshot });
     await testInfo.attach("public-profile", { path: publicScreenshot, contentType: "image/png" });
-    const you = page.getByRole("navigation", { name: "Primary", exact: true })
-      .getByRole("link", { name: "You", exact: true });
+    await page.getByRole("link", { name: "Nearby", exact: true }).click();
+    const you = page.getByRole("link", { name: "You", exact: true });
     await expect(you).toHaveAttribute("href", "/u/you");
     await expect(async () => {
       await you.click();

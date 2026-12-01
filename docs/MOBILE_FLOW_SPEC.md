@@ -2,15 +2,15 @@
 
 Mobile-first contract for transitions, map URLs, back-stack behaviour, and state
 preservation. Primary navigation labels and destinations are owned by
-`components/nav/navigationModel.ts`; `MobileTabBar.tsx` composes phone-only
-actions around that model. Do not copy the current tab roster here.
+`components/nav/navigationModel.ts`; `MobileTabBar.tsx` renders its phone
+destinations. Do not copy the current tab roster here.
 
 ## 1. Primary navigation
 
 The shared navigation model is authoritative for durable destinations, display
-labels, and active-path matching. Read the roster and the match sets there;
-`/feed`, `/stories`, `/discover`, `/drinks` and `/crawls` are supporting content
-matched to one social destination, not alternate names for it.
+labels, and active-path matching. Read the roster and the match sets there.
+`SOCIAL_NAV_MATCH` owns the supporting routes matched to Social.
+`PLAN_NAV_MATCH` owns the routes matched to Plan, including crawl routes.
 
 Reachability rule: every content surface must be reachable in ≤2 taps from a tab.
 
@@ -30,7 +30,7 @@ FROM surface × intent → TO surface, with the exact mechanic. Deep-link params
 | Pint Drop composer | finished / cancelled | back where they were | Composer is a mode of Map (`?log=1`), not a page. Closing clears `log` and returns to the map beneath; if arrived from a tab, the tab's root shows. | closing composer ≠ leaving Map |
 | Invite card | "see these stops" | Map | `Open these stops on the map` is unconditional: one stop opens `?sel=`, two or more open the ordered crawl in build mode. A confirmed RSVP is remembered per Plan on the guest's own device and only changes the emphasis. See [`docs/specs/mobile-invite-rsvp-map-handoff.md`](specs/mobile-invite-rsvp-map-handoff.md). | back → invite card |
 | Plan link (shared) | "join this plan" | Map of the plan's stops | `/plan/<id>` → join → `/map?pubs=<stops>&mode=build` showing the route. | back → plan detail |
-| You | passport / activity / messages | profile sub-screens | Follow the [You and sign-in guide](../README.md#features) for the tab destination. `/activity` and `/messages` use in-tab pushes with back to the tab root. | back within You tab |
+| You | passport / activity / messages | profile sub-screens | Follow the [You and sign-in guide](../README.md#features) for account access. `/activity` and `/messages` use route pushes. | back → previous page |
 
 The Pint Drop composer is price-first. The selected Venue comes from the sheet,
 so the first step shows price quick-add controls, drink, and one `Log it` action.

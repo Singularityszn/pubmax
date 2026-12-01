@@ -64,7 +64,7 @@ export default function AccountDeletePage() {
       <section className="legalSection" aria-labelledby="how">
         <h2 id="how" className="legalH2">How to delete it</h2>
         <ol className="legalList">
-          <li>Sign in, then open the You tab.</li>
+          <li>Sign in, then open your avatar on Nearby.</li>
           <li>
             Go to Account settings and choose <strong>Delete account</strong>.
           </li>

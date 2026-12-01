@@ -56,7 +56,7 @@ for (const width of WIDTHS) {
         await nav
           .locator(".mobileTab")
           .evaluateAll((links) => links.map((link) => link.getAttribute("aria-label"))),
-      ).toEqual(["Explore", "Tonight", "Plan", "Social", "You"]);
+      ).toEqual(["Nearby", "Tonight", "Plans", "Social"]);
     });
   });
 }

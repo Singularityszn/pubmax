@@ -4,7 +4,7 @@
 // person's Been here list (launch plan 1 Nov 2026, the "Keep" row; the rules
 // are in lib/beenHere.ts).
 //
-// WHERE IT SHOWS, AND WHY THERE. On the You tab, never on the map. The map's
+// WHERE IT SHOWS, AND WHY THERE. On account and profile pages, never on the map. The map's
 // first visit already holds the arrival card, the location ask, the first-run
 // tour and the analytics consent card, and the prompt budget lets one of them
 // speak per session (docs/PROMPT_ORCHESTRATION.md). The `/u` family paints no
@@ -46,7 +46,7 @@ function withMember(set: ReadonlySet<string>, id: string, member: boolean): Set<
 export default function BeenHereFirstRun({
   handle = "",
 }: {
-  /** The signed-in owner's own handle, or empty on the signed-out You tab. */
+  /** The signed-in owner's own handle, or empty on the signed-out account page. */
   handle?: string;
 }): React.JSX.Element | null {
   const { user, identityResolved } = useAuth();

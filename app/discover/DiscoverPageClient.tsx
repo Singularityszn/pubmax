@@ -184,8 +184,8 @@ function buildEditorial(): EditorialCardData[] {
 /** Exported for unit tests. */
 export const DISCOVER_EDITORIAL = buildEditorial();
 
-// The one door from this lane to /guides, the phone's way in: the dock holds
-// five tabs, so the guides page lives off this lane and the desktop More menu.
+// Guides stays outside the phone dock. This card and the desktop More menu
+// provide its navigation entries.
 const GUIDES_CARD: EditorialCardData = {
   id: "guides",
   eyebrow: "Pub of the week",

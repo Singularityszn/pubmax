@@ -39,7 +39,7 @@ import { usePlanMapHref } from "@/components/nav/PlanMapNavigation";
 // Shared app-wide top navigation, including the landing page.
 //
 // The mobile fix: at ≤640px the app already renders a fixed bottom tab bar
-// (MobileTabBar: Explore/Tonight/Plan/Social/You). Repeating the full link list
+// (MobileTabBar: Nearby/Tonight/Plans/Social). Repeating the full link list
 // up top there caused the old `.appNav` pill to overflow the viewport on /map.
 // Mobile renders the wordmark, the Pub Pal's door, More, account controls and
 // signed-in activity. It hides the full link list (siteNav.css, @media ≤640px).
@@ -121,8 +121,7 @@ function SiteNavActions({ className = "siteNavActions" }: { className?: string }
 
   return (
     <div className={className}>
-      {/* The Pal stays in the header because the phone dock has five tabs.
-          palNav.css selects the desktop or phone form at each width. */}
+      {/* palNav.css selects the desktop or phone form at each width. */}
       <PalSiteNavButton pathname={pathname} />
       <PalTopBarButton pathname={pathname} />
       <WildNightPreviewGate />

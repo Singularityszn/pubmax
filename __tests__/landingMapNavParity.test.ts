@@ -133,28 +133,27 @@ function linksContaining(text: string): HTMLAnchorElement[] {
 }
 
 describe("landing and mobile Map navigation", () => {
-  it("uses the same preferred-city destination in both navs", async () => {
+  it("gives the phone dock a list and keeps the landing Map link city aware", async () => {
     const server = serverNavigation();
     expect(server.querySelector<HTMLAnchorElement>(".siteNavLinks a[href^='/map']")?.getAttribute("href")).toBe(
       "/map",
     );
     expect(
-      server.querySelector<HTMLAnchorElement>(".mobileTabBar a[href^='/map']")?.getAttribute("href"),
-    ).toBe("/map");
+      server.querySelector<HTMLAnchorElement>(".mobileTabBar [aria-label='Nearby']")?.getAttribute("href"),
+    ).toBe("/nearby");
 
     preferredCityState.current = "glasgow";
     await renderNavigation();
 
     expect(href(".siteNavLinks a[href^='/map']")).toBe("/map/glasgow");
-    expect(href(".mobileTabBar a[href^='/map']")).toBe("/map/glasgow");
+    expect(href(".mobileTabBar [aria-label='Nearby']")).toBe("/nearby");
     expect(href(".lpFooterNav a")).toBe("/map/glasgow");
   });
 
-  it("starts at root Map and updates both navs after the city resolves", async () => {
+  it("updates the desktop Map link when the city resolves", async () => {
     await renderNavigation();
 
     expect(href(".siteNavLinks a[href^='/map']")).toBe("/map");
-    expect(href(".mobileTabBar a[href^='/map']")).toBe("/map");
 
     preferredCityState.current = "glasgow";
     await act(async () => {
@@ -162,7 +161,6 @@ describe("landing and mobile Map navigation", () => {
     });
 
     expect(href(".siteNavLinks a[href^='/map']")).toBe("/map/glasgow");
-    expect(href(".mobileTabBar a[href^='/map']")).toBe("/map/glasgow");
   });
 
   it("keeps the city chooser reachable from the footer", async () => {
