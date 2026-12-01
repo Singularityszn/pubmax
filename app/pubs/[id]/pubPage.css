@@ -255,6 +255,15 @@
   text-underline-offset: 0.15em;
 }
 
+.pubPage__drinks {
+  min-width: 0;
+}
+
+.pubPage__drinks .pubPage__priceSource a {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
 /* The rest of the list is one whole-line door, not a word inside a sentence:
    a thumb gets the full 44px. */
 .pubPage__more {

@@ -11,6 +11,7 @@
 // old dataset index never held still opens, because the detail module folds
 // those seeds.
 
+import { ok } from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -327,7 +328,8 @@ describe.each([
       });
     }
     const document = new JSDOM(await render(page, id)).window.document;
-    const drinks = defined(document.querySelector('section[aria-labelledby="pub-drinks-title"]'));
+    const drinks = document.querySelector('section[aria-labelledby="pub-drinks-title"]');
+    ok(drinks, "The pub page must render its drink prices section");
     const items = [...drinks.querySelectorAll("li")];
     expect(items).toHaveLength(2);
     const current = defined(items.find((item) => item.textContent?.includes("Fixture spritz")));
@@ -414,10 +416,12 @@ describe.each([
       },
     });
     const document = new JSDOM(await render(page, venue.id)).window.document;
-    const pints = defined(document.querySelector('section[aria-labelledby="pub-pints-title"]'));
-    expect(pints.textContent).toContain("Fixture Pale");
+    const pints = document.querySelector('section[aria-labelledby="pub-pints-title"]');
+    ok(pints, "The pub page must render its pint prices section");
+    expect(pints.textContent).toMatch(/Fixture pale/i);
     expect(pints.textContent).toContain("£456.78");
     expect(pints.querySelector("a")?.getAttribute("href")).toBe("https://example.com/fixture-pints");
+    expect(pints.textContent).toContain("22 November 2026");
     expect(document.body.textContent).toContain("No published drink prices in this record yet");
     expect(document.body.textContent).not.toContain("No published drink prices recorded here yet");
   });

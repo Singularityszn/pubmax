@@ -139,7 +139,7 @@ function DrinkPricesSection({ prices }: {
 }) {
   const rows = authoritativeBundleRows(prices.rows);
   return (
-    <section className="pubPage__section" aria-labelledby="pub-drinks-title">
+    <section className="pubPage__section pubPage__drinks" aria-labelledby="pub-drinks-title">
       <h2 id="pub-drinks-title">Drink prices</h2>
       {prices.status === "unavailable" ? (
         <p role="status">The price record did not answer just now.</p>
