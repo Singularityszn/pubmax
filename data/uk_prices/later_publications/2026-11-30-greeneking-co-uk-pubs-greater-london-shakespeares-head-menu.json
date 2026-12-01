@@ -321,24 +321,6 @@
       "lat": 51.5136828,
       "lng": -0.1395644,
       "category": "wine",
-      "drinkLabel": "Pinot Grigio Rosé, South Africa",
-      "servingSize": "bottle",
-      "priceGbp": 31,
-      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu",
-      "observedAt": "2026-11-30T23:55:54.022Z",
-      "pubsOnHost": 1,
-      "linesOnPage": 24,
-      "renderer": "chrome"
-    },
-    {
-      "host": "greeneking.co.uk",
-      "venueId": "venue-uk-w272198115",
-      "osmId": "way/272198115",
-      "name": "The Shakespeare's Head",
-      "postcode": null,
-      "lat": 51.5136828,
-      "lng": -0.1395644,
-      "category": "wine",
       "drinkLabel": "Nani Prosecco DOC",
       "servingSize": "bottle",
       "priceGbp": 47,
@@ -438,5 +420,9 @@
       "linesOnPage": 24,
       "renderer": "chrome"
     }
-  ]
+  ],
+  "withdrawnDrinkLabels": [
+    "Pinot Grigio Rosé, South Africa"
+  ],
+  "withdrawalReason": "The current menu captured during validation lists no matching wine. Withdraw the quote from this refresh because the saved publication contains no supporting menu text."
 }
