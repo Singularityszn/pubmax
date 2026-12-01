@@ -7,9 +7,9 @@ import { isPintServingField } from "@/lib/comparablePint.mjs";
 import {
   cheapestComparablePint,
   deduplicatePriceObservations,
+  londonPriceChannel,
   readLondonPricePage,
   type LondonPriceObservation,
-  type PriceChannel,
 } from "@/lib/harvest/londonPriceCoverage";
 import { hasRecordedHarvestPermission, isHarvestableOperatorUrl } from "@/lib/harvest/sourcePolicy";
 import { foodMenuUrlsFrom, htmlLinks } from "@/lib/harvest/ukFoodCrawl";
@@ -28,9 +28,9 @@ const { values } = parseArgs({ options: {
 if (!values.out || !values["exclude-hosts"]) throw new Error("Supply --out and --exclude-hosts.");
 const out = resolve(values.out);
 if (out === resolve("public") || out.startsWith(resolve("public") + "/")) throw new Error("Use a dry-run output directory outside public.");
-const maxJudgments = Number(values["judgment-budget"]);
-if (!Number.isSafeInteger(maxJudgments) || maxJudgments < 0 || maxJudgments > 30) throw new Error("The judgment budget must be from 0 to 30.");
-if (maxJudgments && !process.env.TYPESAFE_API_KEY?.trim()) throw new Error("The enabled judgment budget requires TYPESAFE_API_KEY.");
+const requestedJudgments = Number(values["judgment-budget"]);
+if (!Number.isSafeInteger(requestedJudgments) || requestedJudgments < 0 || requestedJudgments > 30) throw new Error("The judgment budget must be from 0 to 30.");
+const maxJudgments = process.env.TYPESAFE_API_KEY?.trim() ? requestedJudgments : 0;
 
 const excludedHosts = new Set(readFileSync(values["exclude-hosts"], "utf8").split(/\r?\n/).map((line) => line.trim()).filter(Boolean));
 const { targets, known, boroughBaseline } = readCoverageInputs(excludedHosts);
@@ -49,12 +49,6 @@ type VenueResult = {
 };
 
 const isAppOnly = (host: string) => host === "jdwetherspoon.com" || host === "wetherspoon.com";
-const channel = (url: string): PriceChannel => {
-  const path = new URL(url).pathname;
-  if (/\bdelivery\b/i.test(path)) return "delivery";
-  if (/\b(?:online-order|order-online|takeaway)/i.test(path)) return "public-ordering";
-  return "in-pub";
-};
 
 function priceName(value: string): string {
   return value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -106,7 +100,7 @@ async function extract(target: Target, body: string, format: "html" | "text", ur
   const dateMs = priceDate ? Date.parse(priceDate + " UTC") : NaN;
   const observedAt = Number.isFinite(dateMs) && dateMs <= Date.parse(checkedAt)
     ? new Date(dateMs).toISOString().slice(0, 10) : null;
-  const context = { venueId: target.venueId, sourceUrl: url, channel: channel(url), checkedAt, observedAt };
+  const context = { venueId: target.venueId, sourceUrl: url, channel: londonPriceChannel(body, format, url), checkedAt, observedAt };
   const candidates = new Map<number, PrintedPriceEvidence>();
   const rows = readLondonPricePage(body, format, context, (evidence) => {
     if (evidence.admission.kind === "unclassified" && evidence.admission.allowUkContext && evidence.printedLabel.length >= 4) {
