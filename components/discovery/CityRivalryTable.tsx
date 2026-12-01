@@ -54,6 +54,7 @@ export default function CityRivalryTable({
               <Link
                 className="cityRivalryLink"
                 href={cityMapShareUrl(entry.cityId)}
+                prefetch={false}
                 onClick={() => writePreferredCity(entry.cityId)}
               >
                 <span className="leaderboardPub">{entry.displayName}</span>

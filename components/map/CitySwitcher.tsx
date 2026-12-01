@@ -132,6 +132,7 @@ function CitySwitcherList({
           <li key={city.id} role="option" aria-selected={selected}>
             <Link
               href={cityMapShareUrl(city.id)}
+              prefetch={false}
               className={selected ? "citySwitcherLink isActive" : "citySwitcherLink"}
               onClick={() => {
                 writePreferredCity(city.id);

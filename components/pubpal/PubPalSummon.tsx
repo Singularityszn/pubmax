@@ -62,7 +62,7 @@ function SignInPalChip({ pathname }: { pathname: string }) {
   const href = `/login?${new URLSearchParams({ mode: "signin", from: pathname }).toString()}` as Route;
   return (
     <div className="palSummon palSummonSignIn">
-      <Link href={href} onClick={() => trackEvent("pub_pal_summoned", { surface: "map" })}>
+      <Link href={href} prefetch={false} onClick={() => trackEvent("pub_pal_summoned", { surface: "map" })}>
         <strong>Sign in to talk to your Pal</strong>
       </Link>
       <IconButton variant="ghost" aria-label="Close" onClick={close}><X size={16} aria-hidden="true" /></IconButton>
@@ -128,7 +128,7 @@ function OwnedPubPalSummon({ ownerId, pathname }: { ownerId: string; pathname: s
     return <MapPalTalk ownerId={ownerId} pal={pal} genome={genome} cheer={cheer !== null}
       line={palSummonOutsideLondon(pathname) ? "Talks about London for now" : line} />;
   }
-  return <Link className={cheer ? "palSummon isCheering" : "palSummon"} data-pal-state={pal.muted ? "sleeping" : undefined} href="/pal" aria-label={`Summon ${pal.name}, your Pub Pal`} onClick={() => trackEvent("pub_pal_summoned", { surface: pathname === "/" ? "home" : pathname.startsWith("/map") ? "map" : "plan" })}><PubPalAvatar appearance={pal.appearance} name={pal.name} compact genome={genome}/><span><strong>{pal.name}</strong><small role="status">{line}</small></span></Link>;
+  return <Link className={cheer ? "palSummon isCheering" : "palSummon"} data-pal-state={pal.muted ? "sleeping" : undefined} href="/pal" prefetch={false} aria-label={`Summon ${pal.name}, your Pub Pal`} onClick={() => trackEvent("pub_pal_summoned", { surface: pathname === "/" ? "home" : pathname.startsWith("/map") ? "map" : "plan" })}><PubPalAvatar appearance={pal.appearance} name={pal.name} compact genome={genome}/><span><strong>{pal.name}</strong><small role="status">{line}</small></span></Link>;
 }
 
 const PAL_SUMMON_WARMING_LINE = "Warming up voice";
@@ -169,7 +169,7 @@ function MapPalTalk({ ownerId, pal, genome, cheer, line }: {
   const words = <span><strong>{pal.name}</strong><small role="status">{said}</small></span>;
   const className = cheer ? "palSummon isCheering" : "palSummon";
   if (availability === "unavailable") {
-    return <Link className={className} href="/pal" aria-label={`Summon ${pal.name}, your Pub Pal`}
+    return <Link className={className} href="/pal" prefetch={false} aria-label={`Summon ${pal.name}, your Pub Pal`}
       onClick={() => trackEvent("pub_pal_summoned", { surface: "map" })}>{face}{words}</Link>;
   }
   return <button type="button" className={className} aria-label={`Talk to ${pal.name}, your Pub Pal`}
