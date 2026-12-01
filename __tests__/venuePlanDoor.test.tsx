@@ -195,6 +195,7 @@ function PhoneSheet({
   onLog = () => {},
   onShare = async () => {},
   phone = true,
+  phonePrice = false,
   drops = [drop()],
   communityPrices,
 }: {
@@ -205,6 +206,7 @@ function PhoneSheet({
   onLog?: () => void;
   onShare?: () => Promise<void>;
   phone?: boolean;
+  phonePrice?: boolean;
   drops?: SummaryDrop[];
   communityPrices?: CommunityPrice[];
 }) {
@@ -221,6 +223,7 @@ function PhoneSheet({
     venueId: pub.id,
     venueName: pub.name,
     isPub: true,
+    ...{ phonePrice },
     mode,
     builtIds,
     drops,
@@ -289,6 +292,24 @@ function expandMore(): HTMLElement {
 }
 
 describe("the phone sheet shows one plan door that follows state", () => {
+  it("keeps price entry one tap away even when a pub has a recent drinker price", () => {
+    const log = vi.fn();
+    const accept = vi.fn();
+    act(() => root.render(createElement(PhoneSheet, {
+      initialMode: "suggest", initialBuiltIds: [], onAcceptStop1: accept, onLog: log, phonePrice: true,
+    })));
+
+    const price = host.querySelector<HTMLButtonElement>('[aria-label="Log a price at The Plan Door"]');
+    expect(price).not.toBeNull();
+    act(() => price?.click());
+    expect(log).toHaveBeenCalledOnce();
+
+    const plan = expandMore().querySelector<HTMLButtonElement>("[data-plan-door]");
+    expect(planControls()).toHaveLength(1);
+    act(() => plan?.click());
+    expect(accept).toHaveBeenCalledOnce();
+  });
+
   it("no crawl in progress: the one door is Make it Stop 1 and it hands the pub to Plan", () => {
     const accept = vi.fn();
     const toggle = vi.fn();
