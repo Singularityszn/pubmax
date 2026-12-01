@@ -126,6 +126,7 @@ vi.mock("@/lib/socialPostStore", async (importOriginal) => {
         state.calls.push({ name: "feed", args });
         return state.feedPage ?? { posts: [], nextCursor: null, scannedThrough: null };
       },
+      authorFeed: async () => ({ posts: [], nextCursor: null, scannedThrough: null }),
       read: async (...args: unknown[]) => {
         state.calls.push({ name: "read", args });
         return state.read;
@@ -152,7 +153,7 @@ import { GET as list, POST } from "@/app/api/social/posts/route";
 import { GET as read, PATCH } from "@/app/api/social/posts/[postId]/route";
 import { SocialPostStoreError } from "@/lib/socialPostStore";
 import { socialPhotoMediaId, socialPostRequestDigest } from "@/lib/socialPostIdempotency.server";
-import { __seedMemoryOwnedProfile } from "@/lib/profileStore";
+import { __seedMemoryOwnedProfile, profileStore } from "@/lib/profileStore";
 import { __resetMemoryProfileWithdrawals, __setMemoryProfileWithdrawn } from "@/lib/accountPublicAccess.server";
 
 const actor = { accountId: "account-a", profileId: "profile-a", handle: "alice" };
@@ -576,16 +577,29 @@ describe("/api/social/posts/[postId]", () => {
     });
   });
 
-  it("keeps private and held posts out of the shared link", async () => {
+  it("keeps private and held posts out of the shared link but lets the owner open the gallery", async () => {
     const shared = request(`/api/social/posts/${postId}?view=shared`);
-    state.ownedRead = { id: postId, body: "Held", moderationState: "pending", ownedByViewer: true };
+    state.ownedRead = { id: postId, body: "Held", moderationState: "pending", visibility: "private",
+      photo: null, author: { handle: "alice" }, ownedByViewer: true };
     expect((await read(shared, context)).status).toBe(404);
     expect(state.calls).toEqual([{ name: "read", args: [postId, actor] }]);
+    const gallery = request(`/api/social/posts/${postId}?view=gallery`);
+    await expect((await read(gallery, context)).json()).resolves.toMatchObject({ post: { body: "Held" } });
+    state.ownedRead = null;
+    expect((await read(gallery, context)).status).toBe(404);
     state.read = { id: postId, body: "Private", moderationState: "approved", visibility: "private" };
     const response = await read(shared, context);
     expect(response.status).toBe(404);
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await response.text()).not.toContain("Private");
+  });
+
+  it("does not list a private profile's posts to a stranger", async () => {
+    __seedMemoryOwnedProfile("quiet_reader", "private-grid-owner");
+    await profileStore().update("quiet_reader", { visibility: "private" });
+    const response = await list(request("/api/social/posts?author=quiet_reader"));
+    expect(response.status).toBe(404);
+    expect(await response.text()).not.toContain("quiet_reader");
   });
 
   it("projects a shareable post only after the normal reader check", async () => {
