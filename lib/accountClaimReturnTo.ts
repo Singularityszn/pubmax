@@ -5,6 +5,7 @@ import { safeInviteReturnTo } from "@/lib/inviteReturnTo";
 import { isPlanId } from "@/lib/planId";
 import { safeTableRequestReturnTo } from "@/lib/tableRequestIntent";
 import { safeLeagueInviteReturnTo } from "@/lib/leagueInvite";
+import { safeSocialPostPermalink } from "@/lib/socialPostPermalink";
 
 const RETURN_ORIGIN = "https://pubmax.invalid";
 
@@ -76,6 +77,7 @@ function accountClaimReturnTo(raw: string | null | undefined): Route | null {
     ?? safeTableRequestReturnTo(raw)
     ?? safePintDropDoorReturnTo(raw)
     ?? safeStillTrueReturnTo(raw)
+    ?? safeSocialPostPermalink(raw ?? "")
     ?? safePalChatReturnTo(raw);
 }
 

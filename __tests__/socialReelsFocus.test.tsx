@@ -20,6 +20,7 @@ vi.mock("next/link", () => ({
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }) }));
 vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ accountRevision: 0, identityResolved: true, user: { id: "reader" } }) }));
+vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ accountRevision: 0, identityResolved: true, user: { id: "reader" } }) }));
 vi.mock("@/components/auth/useViewerSession", () => ({ useViewerSession: () => ({ phase: "signed-in", signedIn: true, signedOut: false, unresolved: false }) }));
 vi.mock("@/components/auth/useViewerHandle", () => ({ useViewerHandle: () => null }));
 vi.mock("@/lib/deviceAccountIdentity", () => ({ subscribeDeviceIdentity: () => () => undefined }));
@@ -40,17 +41,23 @@ vi.mock("@/lib/authedFetch", () => ({
   authedActionFetch: async (url: string) => {
     if (url === "/api/social/access") return Response.json({ state: "verified" });
     if (url.startsWith("/api/social/interactions")) return Response.json({ items: [] });
-    if (url.startsWith("/api/social/posts")) return Response.json({ posts: [{
-      id: "reel-post", body: "A night at the Lamb", createdAt: "2026-11-01T19:00:00Z",
-      author: { handle: "alice" }, ownedByViewer: false, venueName: null, hashtags: [],
-      visibility: "public", kind: "standard", photo: null, venueProjected: false,
-      video: { url: "/reel.mp4", durationSeconds: 10, reviewState: "approved" },
-    }], nextCursor: null });
+    if (url.startsWith("/api/social/posts")) {
+      const post = {
+        id: "reel-post", body: "A night at the Lamb", createdAt: "2026-11-01T19:00:00Z",
+        author: { handle: "alice" }, ownedByViewer: false, venueName: null, hashtags: [],
+        visibility: "public", kind: "standard", photo: null, venueProjected: false,
+        video: { url: "/reel.mp4", durationSeconds: 10, reviewState: "approved" },
+      };
+      return Response.json(url === "/api/social/posts/reel-post?view=shared"
+        ? { post }
+        : { posts: [post], nextCursor: null });
+    }
     throw new Error(`Unexpected request: ${url}`);
   },
 }));
 
 import SocialPageClient from "@/app/social/SocialPageClient";
+import SharedSocialPost from "@/components/social/SharedSocialPost";
 
 it("shows reel downloads in the reel layer, closes a failure and restores each actual opener", async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -119,6 +126,75 @@ it("shows reel downloads in the reel layer, closes a failure and restores each a
     await act(async () => root.unmount());
     host.remove();
     error.mockRestore();
+    if (scroll) Object.defineProperty(HTMLElement.prototype, "scrollIntoView", scroll);
+    else Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+  }
+});
+
+it("opens a shared clip with reduced motion, enables sound and restores its opener", async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  let loaded!: Promise<unknown>;
+  downloads.load.mockReset().mockImplementation((load: () => Promise<unknown>) => {
+    loaded = load();
+    return loaded;
+  });
+  vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true })));
+  const observations: { target: Element; callback: IntersectionObserverCallback; observer: IntersectionObserver }[] = [];
+  vi.stubGlobal("IntersectionObserver", class {
+    callback: IntersectionObserverCallback;
+    constructor(callback: IntersectionObserverCallback) { this.callback = callback; }
+    observe(target: Element) {
+      observations.push({ target, callback: this.callback, observer: this as unknown as IntersectionObserver });
+    }
+    disconnect() {}
+  });
+  const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+  const scroll = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollIntoView");
+  Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: vi.fn() });
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  const layer = () => document.querySelector<HTMLElement>('[role="dialog"][aria-label="Reels"]');
+  try {
+    await act(async () => { root.render(<SharedSocialPost postId="reel-post" />); });
+    const opener = host.querySelector<HTMLButtonElement>('[aria-label="Watch full screen"]')!;
+    expect(opener).not.toBeNull();
+    expect(layer()).toBeNull();
+    expect(downloads.load).not.toHaveBeenCalled();
+    expect(play).not.toHaveBeenCalled();
+    opener.focus();
+    await act(async () => { opener.click(); });
+    await act(async () => { await loaded; });
+    expect(layer()).not.toBeNull();
+    const video = layer()!.querySelector("video")!;
+    expect(video.getAttribute("src")).toBe("/reel.mp4");
+    expect(layer()!.querySelectorAll("video")).toHaveLength(1);
+    const observation = observations.find(({ target }) => target === video)!;
+    expect(observation).toBeDefined();
+    await act(async () => {
+      observation.callback([{
+        target: video, isIntersecting: true, intersectionRatio: 1,
+      } as IntersectionObserverEntry], observation.observer);
+    });
+    expect(play).toHaveBeenCalled();
+    expect(video.muted).toBe(true);
+    await act(async () => { layer()!.querySelector<HTMLButtonElement>('[aria-label="Sound on"]')!.click(); });
+    expect(video.muted).toBe(false);
+    await act(async () => { layer()!.querySelector<HTMLButtonElement>('[aria-label="Sound off"]')!.click(); });
+    expect(video.muted).toBe(true);
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Close reels");
+    await act(async () => { layer()!.querySelector<HTMLButtonElement>('[aria-label="Close reels"]')!.click(); });
+    expect(layer()).toBeNull();
+    expect(document.activeElement).toBe(opener);
+    await act(async () => { opener.click(); });
+    await act(async () => { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+    expect(layer()).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    play.mockRestore();
+    vi.unstubAllGlobals();
     if (scroll) Object.defineProperty(HTMLElement.prototype, "scrollIntoView", scroll);
     else Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
   }

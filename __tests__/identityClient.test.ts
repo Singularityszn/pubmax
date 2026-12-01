@@ -168,6 +168,22 @@ describe("post-callback handle claim routing", () => {
   }
 
   it.each([
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "https://pubmaxxing.com/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "/social?post=AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA",
+  ])("keeps the shared post through callback and handle claiming: %s", async (landedUrl) => {
+    const door = landedUrl.replace("https://pubmaxxing.com", "");
+    const destination = await handleClaimRouteAfterSignIn(
+      SESSION, landedUrl, storageWith(new Map()), requestAnswering(null),
+    );
+    expect(destination).toBe(`/u/you?returnTo=${encodeURIComponent(door)}`);
+    expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${destination}`)).toBe(door);
+    await expect(handleClaimRouteAfterSignIn(
+      SESSION, landedUrl, storageWith(new Map()), requestAnswering("alice"),
+    )).resolves.toBeNull();
+  });
+
+  it.each([
     "/pal/chat",
     "https://pubmaxxing.com/pal/chat",
     "/pal/chat?draft=quiet%20pub%20with%20a%20fire%20near%20soho",
@@ -243,6 +259,10 @@ describe("post-callback handle claim routing", () => {
     "/social/leagues/join/ABCDEFG0",
     "/social/leagues/join/ABCDEFGH/extra",
     "/social/leagues/join/ABCDEFGH?next=/map",
+    "/social?post=not-a-post",
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&next=/map",
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&post=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    "/social?post=%61aaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
   ])("does not carry an unrelated callback destination through claim: %s", async (destination) => {
     await expect(
       handleClaimRouteAfterSignIn(

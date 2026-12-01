@@ -22,6 +22,7 @@ import { consumeDoorTaken, markDoorTaken, peekDoorTaken, type DoorMarkerStorage 
 import { safeLeagueInviteReturnTo } from "@/lib/leagues";
 import { safeInviteReturnTo } from "@/lib/inviteReturnTo";
 import { normalizeHandle } from "@/lib/profiles";
+import { safeSocialPostPermalink } from "@/lib/socialPostPermalink";
 
 /**
  * The one search parameter the add page reads. `?auto=1` says the person is
@@ -90,6 +91,7 @@ export function addLinkAwareDestination(
     ?? safePintDropDoorReturnTo(from)
     ?? safeLeagueInviteReturnTo(from)
     ?? safeStillTrueReturnTo(from)
+    ?? safeSocialPostPermalink(from ?? "")
     ?? safePalChatReturnTo(from);
   const claimNext = claimReturnTo
     ? `${accountPath}?returnTo=${encodeURIComponent(claimReturnTo)}`

@@ -3,18 +3,28 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { socialLazy } from "@/app/social/SocialLazy";
 import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
+import ReelsPending from "@/components/social/ReelsPending";
 import SocialPostCard from "@/components/social/SocialPostCard";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { discardBody } from "@/lib/responseBody";
 import { socialPostPermalink } from "@/lib/socialPostPermalink";
 import type { SocialPostDTO } from "@/lib/socialPosts";
 
+const ReelsViewer = socialLazy(
+  () => import("@/components/social/ReelsViewer"),
+  "Video",
+  <p role="status">Loading video…</p>,
+  (state, { opener, onClose }) => <ReelsPending opener={opener} onClose={onClose}>{state}</ReelsPending>,
+);
+
 function SharedPostContent({ postId }: { postId: string }) {
   const [state, setState] = useState<"loading" | "unavailable" | "error">("loading");
   const [post, setPost] = useState<SocialPostDTO | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [reelOpener, setReelOpener] = useState<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -39,7 +49,12 @@ function SharedPostContent({ postId }: { postId: string }) {
     return () => controller.abort();
   }, [attempt, postId]);
 
-  if (post) return <SocialPostCard post={post} interactive />;
+  if (post) return (
+    <>
+      <SocialPostCard post={post} interactive onOpenVideo={(_, opener) => setReelOpener(opener)} />
+      {reelOpener ? <ReelsViewer posts={[post]} startPostId={post.id} opener={reelOpener} onClose={() => setReelOpener(null)} /> : null}
+    </>
+  );
   if (state === "unavailable") return <p role="status">This post is unavailable.</p>;
   if (state === "error") return (
     <div role="alert">

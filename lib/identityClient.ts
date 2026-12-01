@@ -20,6 +20,7 @@ import { discardBody } from "@/lib/responseBody";
 import { safeLeagueInviteReturnTo } from "@/lib/leagueInvite";
 import { normalizeHandle } from "@/lib/profiles";
 import { clearClaimedRoundAnonymousHandle } from "@/lib/roundRequest";
+import { safeSocialPostPermalink } from "@/lib/socialPostPermalink";
 
 import {
   IDENTITY_HANDLE_CHANGED_EVENT,
@@ -177,6 +178,7 @@ export async function handleClaimRouteAfterSignIn(
     returnTo = safePintDropDoorReturnTo(destination)
       ?? safeLeagueInviteReturnTo(destination)
       ?? safeStillTrueReturnTo(destination)
+      ?? safeSocialPostPermalink(destination)
       ?? safePalChatReturnTo(destination);
   } catch {
     return null;
