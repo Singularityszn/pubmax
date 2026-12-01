@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { nearbyPints } from "@/lib/nearbyPints";
+import { londonNearbyPriceRows } from "@/lib/nearbyPricePack";
 import type { SlimVenue } from "@/lib/venuesSlim";
 
 const origin = { lat: 51.51, lng: -0.13 };
@@ -45,6 +46,25 @@ describe("Nearby price results", () => {
     const rows = nearbyPints(venues.slice(0, 5), origin, { maxPrice: 5, query: "soho", now });
     expect(rows.map(({ id }) => id)).toEqual(["two"]);
     expect(nearbyPints(venues, origin, { query: "Old Street", now })).toEqual([]);
+  });
+
+  it("keeps the same nearby answers when the pack omits unpriced, retired and non-pub venues", () => {
+    const priced = { ...base, id: "priced", sourceName: "Crown Free House" };
+    const full: SlimVenue[] = [
+      { ...base, id: "unpriced", cheapestPrice: null },
+      { ...base, id: "retired", retired: true, cheapestPrice: 1 },
+      { ...base, id: "bar", kind: "bar", cheapestPrice: 2 },
+      priced,
+    ];
+    const pack = londonNearbyPriceRows(full, now);
+
+    expect(pack).toEqual([priced]);
+    expect(nearbyPints(full, origin, { query: "free house", maxPrice: 6, now })).toEqual([
+      expect.objectContaining({ id: "priced", source: "Pub menu", observedOn: "2026-11-30" }),
+    ]);
+    expect(nearbyPints(pack, origin, { query: "free house", maxPrice: 6, now })).toEqual(
+      nearbyPints(full, origin, { query: "free house", maxPrice: 6, now }),
+    );
   });
 
   it.each([

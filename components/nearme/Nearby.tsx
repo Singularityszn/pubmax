@@ -26,7 +26,7 @@ import { appliedPintPriceCap, pintPriceCapsFor } from "@/lib/pintPriceCaps";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { formatTrustDate } from "@/lib/trustPill";
 import { venueMapUrl } from "@/lib/venueMapUrl";
-import { loadSlimVenuesForCityResult, type SlimVenue } from "@/lib/venuesSlim";
+import { loadNearbyPricedVenues, type SlimVenue } from "@/lib/venuesSlim";
 
 import "./nearby.css";
 
@@ -131,7 +131,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
   useEffect(() => {
     if (!needsIndex) return;
     let active = true;
-    void loadSlimVenuesForCityResult(cityId).then((result) => {
+    void loadNearbyPricedVenues(cityId).then((result) => {
       if (active) setRead({ cityId, rows: result.status === "ready" ? result.rows : null });
     }).catch(() => {
       if (active) setRead({ cityId, rows: null });

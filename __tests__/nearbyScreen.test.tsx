@@ -68,7 +68,7 @@ vi.mock("@/components/auth/authContext", () => ({
 }));
 const loadIndex = vi.hoisted(() => vi.fn(async () => ({ status: "ready" as const, rows: venues })));
 vi.mock("@/lib/venuesSlim", () => ({
-  loadSlimVenuesForCityResult: loadIndex,
+  loadNearbyPricedVenues: loadIndex,
 }));
 
 import Nearby from "@/components/nearme/Nearby";

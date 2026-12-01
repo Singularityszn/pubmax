@@ -48,6 +48,7 @@ import { readPlacesEnrichmentPacks } from "./lib/placesEnrichmentStamp.mjs";
 import { UK_OSM_PUBS_FILE } from "../lib/ukOsmPubsFile.mjs";
 
 const { parseUkPriceBundleRows } = await tsImport("../lib/ukPriceBundle.ts", import.meta.url);
+const { LONDON_NEARBY_PRICES_FILE, londonNearbyPriceRows } = await tsImport("../lib/nearbyPricePack.ts", import.meta.url);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -903,6 +904,7 @@ export function priceDatasetDigestFor(slim, detailText, selectionSources) {
 }
 
 async function main() {
+  const priceNow = Date.now();
   const rawText = await readFile(RAW_PATH, "utf8");
   const rows = JSON.parse(rawText);
   if (!Array.isArray(rows)) {
@@ -912,7 +914,7 @@ async function main() {
   const { groupVenuePrices } = await tsImport("../lib/venues.ts", import.meta.url);
   const { canonicalPintPriceInput } = await tsImport("../lib/canonicalPintPriceInput.ts", import.meta.url);
   const canonical = new Map(groupVenuePrices(rows).map((venue) =>
-    [venue.id, canonicalPintPriceInput(venue, Date.now())]));
+    [venue.id, canonicalPintPriceInput(venue, priceNow)]));
   const scrapedIds = await readScrapedIds();
   const bundleRows = await readBundleRows();
   const { softDrinkSubtypes, recordedPintVenueIds } = bundleSlimHints(bundleRows);
@@ -1062,7 +1064,7 @@ async function main() {
       1,
     );
   }
-  applySlimListingPrices(slim, bundleRows ?? []);
+  applySlimListingPrices(slim, bundleRows ?? [], priceNow);
   const featureHints = buildVenueFeatureHints(
     slim,
     JSON.parse(await readFile(path.join(ROOT, UK_OSM_PUBS_FILE), "utf8")).pubs,
@@ -1101,11 +1103,8 @@ async function main() {
   });
   const detailIndexText = JSON.stringify(detailIndex);
   await mkdir(GENERATED_DIR, { recursive: true });
-  // The monolithic index stays the canonical artifact server-side name
-  // resolution (lib/venueIndex.ts), the OG coverage image, and the by-id
-  // consumers (crawls, rounds) read — they need ALL venues by id, not a
-  // viewport. The sharded files below are the CLIENT MAP first-paint
-  // optimization derived from the same rows.
+  // The full index serves name resolution, the OG image and by-id consumers.
+  // Nearby and the map use subsets of those same rows.
   await writeFile(DETAIL_ROWS_PATH, detailText);
   await writeFile(DETAIL_INDEX_PATH, detailIndexText);
   // --details-only writes just the two gitignored detail files, so CI can
@@ -1116,6 +1115,7 @@ async function main() {
     return;
   }
   await writeFile(SLIM_PATH, slimText);
+  await writeFile(path.join(DATA_DIR, LONDON_NEARBY_PRICES_FILE), JSON.stringify({ ...buildShardPayload(londonNearbyPriceRows(slim, priceNow)), d: priceDatasetDigest }));
 
   // --- spatially shard the slim index for the map's first paint --------------
   const cells = classifySpatialShards(slim, SPATIAL_GRID);

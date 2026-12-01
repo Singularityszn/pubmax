@@ -24,6 +24,7 @@ import { isSampledPintEstimate } from "@/lib/sampledPintEstimate";
 import { discardBody } from "@/lib/responseBody";
 import { takeEarlyWarmJson } from "@/lib/mapEarlyWarm";
 import { getCity, type CityId, DEFAULT_CITY_ID } from "@/lib/cities";
+import { LONDON_NEARBY_PRICES_FILE } from "@/lib/nearbyPricePack";
 import { isFoodCategory, type FoodCategory } from "@/lib/food";
 import { offlineCache } from "@/lib/offlineCache";
 import { isVenueKind } from "@/lib/venueKinds";
@@ -643,6 +644,15 @@ export function loadSlimVenuesForCityResult(
   const city = getCity(cityId);
   const request = directMonolithRequest(city.slimVenuesPath);
   return loadSlimVenuesFromPathResult(request.path, request.options);
+}
+
+export async function loadNearbyPricedVenues(cityId: CityId): Promise<SlimVenueLoadResult> {
+  if (cityId === DEFAULT_CITY_ID) {
+    const { path, options } = directMonolithRequest(`/data/${LONDON_NEARBY_PRICES_FILE}`);
+    const prices = await loadSlimVenuesFromPathResult(path, options).catch(() => null);
+    if (prices?.status === "ready") return prices;
+  }
+  return loadSlimVenuesForCityResult(cityId);
 }
 
 export function retainSlimVenuesForCity(
