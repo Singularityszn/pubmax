@@ -113,7 +113,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
     };
   }, [locate]);
 
-  const needsIndex = cityId !== DEFAULT_CITY_ID || Boolean(origin || area || query.trim());
+  const needsIndex = cityId !== DEFAULT_CITY_ID || Boolean(origin || area || query.trim()) || hasPintPriceCap(maxPrice);
   useEffect(() => {
     if (!needsIndex) return;
     let active = true;
@@ -131,7 +131,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
     const cap = hasPintPriceCap(maxPrice) ? maxPrice : Infinity;
     if (index) return nearbyPints(index, area ?? origin ?? (cityId === DEFAULT_CITY_ID ? CENTRAL_PATCH : { lat: cityLat, lng: cityLng }), { query, maxPrice: cap });
     if (needsIndex) return [];
-    return initialRows.filter((row) => row.price <= cap);
+    return initialRows;
   }, [area, origin, cityId, cityLat, cityLng, initialRows, index, maxPrice, needsIndex, query]);
   const mapCenter = useMemo<[number, number]>(() => {
     const point = area ?? origin;

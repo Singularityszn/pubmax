@@ -73,6 +73,7 @@ vi.mock("@/lib/venuesSlim", () => ({
 
 import Nearby from "@/components/nearme/Nearby";
 import { nearbyPints } from "@/lib/nearbyPints";
+import { CENTRAL_PATCH } from "@/lib/nightPatches";
 
 let root: Root;
 let host: HTMLDivElement;
@@ -118,6 +119,46 @@ function mapRegion() {
 async function render(initial = true) {
   await act(async () => root.render(<Nearby initialRows={initial ? nearbyPints(venues, { lat: 51.51, lng: -0.13 }) : []} />));
 }
+
+it.each(["selected", "restored"])("widens a %s price cap before rendering the list and map", async (mode) => {
+  const fullIndex: SlimVenue[] = [
+    { ...venues[0]!, id: "near", name: "Nearby Six", lat: 51.5129, cheapestPrice: 6 },
+    { ...venues[0]!, id: "far", name: "Farther Four", lat: 51.5264, cheapestPrice: 4 },
+  ];
+  const pending = Promise.withResolvers<{ status: "ready"; rows: SlimVenue[] }>();
+  loadIndex.mockImplementationOnce(() => pending.promise);
+  if (mode === "restored") window.history.replaceState({ pubmaxNearbyFilters: "price=5" }, "");
+
+  await act(async () => root.render(<Nearby initialRows={nearbyPints(fullIndex, CENTRAL_PATCH)} />));
+  if (mode === "selected") {
+    expect(loadIndex).not.toHaveBeenCalled();
+    const list = host.querySelector('[aria-label="Listed pint prices"]')!;
+    expect(list.textContent).toContain("Nearby Six");
+    expect(list.textContent).not.toContain("Farther Four");
+    await act(async () => {
+      const select = host.querySelector<HTMLSelectElement>('[aria-label="Price"]')!;
+      select.value = "5";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
+
+  expect(host.textContent).toContain("Loading prices…");
+  expect(host.querySelector('[aria-label="Listed pint prices"]')?.querySelectorAll("a")).toHaveLength(0);
+  await act(async () => pending.resolve({ status: "ready", rows: fullIndex }));
+  const list = host.querySelector('[aria-label="Listed pint prices"]')!;
+  expect(list.textContent).toContain("Farther Four");
+  expect(list.textContent).toContain("£4.00");
+  expect(list.textContent).not.toContain("Nearby Six");
+  expect(list.querySelectorAll("a")).toHaveLength(1);
+  expect(host.textContent).not.toContain("Loading prices…");
+
+  await click("View map");
+  expect(mapRegion()?.querySelectorAll("a")).toHaveLength(1);
+  expect(mapRegion()?.querySelector("a")?.textContent).toBe("£4.00");
+  expect(mapRegion()?.querySelector("a")?.getAttribute("aria-label")).toContain("Farther Four");
+  await click("View list");
+  expect(host.querySelector('[aria-label="Listed pint prices"]')?.textContent).toContain("Farther Four");
+});
 
 it("discards an unsearched pan when reopening the map at the listed prices", async () => {
   await render();
