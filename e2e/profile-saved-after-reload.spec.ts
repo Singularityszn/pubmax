@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import {
   COMMUNITY_SHEET_FIXTURE_MAP_PATH,
+  COMMUNITY_SHEET_FIXTURE_VENUE_ID,
   COMMUNITY_SHEET_FIXTURE_VENUE_NAME,
 } from "./helpers/communitySheetFixture";
 import { ACCOUNTS, installAuthDoubles, readDeviceIdentity, seedSignedIn } from "./helpers/authDoubles";
@@ -78,6 +79,27 @@ async function installSavedPubsDouble(
 }
 
 test.describe("profile saved venues after a full reload", () => {
+  test("a pub saved from its own page can be removed after a reload", async ({ page }) => {
+    await installAuthDoubles(page);
+    await installSavedPubsDouble(page);
+    await seedSignedIn(page, "A");
+    await page.goto(`/pubs/${COMMUNITY_SHEET_FIXTURE_VENUE_ID}`);
+
+    const openLists = page.getByRole("button", { name: "Save to a list", exact: true });
+    const picker = page.getByRole("region", { name: "Save this venue to a list" });
+    const wantToVisit = picker.getByRole("button", { name: /^✓?Want to Visit$/ });
+    await openLists.click();
+    await wantToVisit.click();
+    await expect(wantToVisit).toHaveAttribute("aria-pressed", "true");
+
+    await page.evaluate((key) => window.localStorage.removeItem(key), LOCAL_SAVES_KEY);
+    await page.reload();
+    await openLists.click();
+    await expect(wantToVisit).toHaveAttribute("aria-pressed", "true");
+    await wantToVisit.click();
+    await expect(wantToVisit).toHaveAttribute("aria-pressed", "false");
+  });
+
   test("the owner sees a saved venue on a full load of their profile", async ({ page }) => {
     test.slow();
     await installAuthDoubles(page);

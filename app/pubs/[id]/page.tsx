@@ -11,6 +11,7 @@ import JsonLd from "@/components/seo/JsonLd";
 import BookingClickAnalytics from "@/components/pubs/BookingClickAnalytics";
 import PubLotReviews from "@/components/pubs/PubLotReviews";
 import RankThisPub from "@/components/pubs/RankThisPub";
+import SaveToListControl from "@/components/savedpubs/SaveToListControl";
 import AddRegularNight from "@/components/tonight/AddRegularNight";
 import Screen from "@/components/ui/screen";
 import VenueReadUnavailable from "@/components/venue/VenueReadUnavailable";
@@ -268,6 +269,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
           {venue.menuUrl ? (
             <a className="pubPage__action" href={venue.menuUrl} target="_blank" rel="noopener noreferrer">Menu</a>
           ) : null}
+          <SaveToListControl key={venue.id} venueId={venue.id} venueKind={venue.kind} />
         </div>
 
         {priceRecord}
