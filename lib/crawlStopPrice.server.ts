@@ -1,7 +1,15 @@
 import "server-only";
 
 import { comparablePint } from "@/lib/comparablePint.mjs";
+import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { CRAWL_PINT_DROP_SOURCE, selectedCrawlPriceEvidence, type CrawlPriceEvidenceRef } from "@/lib/crawlPriceEvidence";
+import { pintDropsStore } from "@/lib/pintDropsStore";
+import { parsePriceUpdates } from "@/lib/priceUpdates";
+import { venueUpdateKey } from "@/lib/pubMap";
+import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
+import { authoritativePriceDrop } from "@/lib/venues";
+import rawPriceUpdates from "@/public/data/price_updates/latest.json";
 
 export type CrawlPriceSnapshot = {
   priceGbp: number;
@@ -25,16 +33,42 @@ export function readPriceSnapshot(value: unknown): CrawlPriceSnapshot | null {
   return price === null ? null : { priceGbp: price, source, observedOn, measure };
 }
 
-export async function snapshotStopPrice(stop: { venueId: string; priceGbp: number | null }): Promise<CrawlPriceSnapshot | null> {
+export async function snapshotStopPrice(stop: {
+  venueId: string;
+  priceGbp: number | null;
+  priceEvidence?: CrawlPriceEvidenceRef;
+}): Promise<CrawlPriceSnapshot | null> {
   if (stop.priceGbp === null) return null;
   const venue = await lookupCanonicalVenue(stop.venueId);
   if (venue.status !== "found") return null;
-  const { slimVenue } = venue;
-  if (comparablePint(slimVenue) !== stop.priceGbp) return null;
-  return readPriceSnapshot({
-    priceGbp: stop.priceGbp,
-    source: slimVenue.priceSource,
-    observedOn: slimVenue.priceObservedAt?.slice(0, 10),
-    measure: "pint",
-  });
+  const { canonicalId, slimVenue } = venue;
+  const now = Date.now();
+  const expected = stop.priceEvidence;
+  const match = (amount: number | null, source: string | undefined, observedAt: string | undefined) => {
+    if (amount !== stop.priceGbp || !source || !observedAt) return null;
+    if (expected && (expected.source !== source || expected.observedAt !== observedAt)) return null;
+    if (comparablePint({ cheapestPrice: amount, priceSource: source, priceObservedAt: observedAt }, now) === null) return null;
+    return readPriceSnapshot({ priceGbp: amount, source, observedOn: observedAt.slice(0, 10), measure: "pint" });
+  };
+  const indexed = match(comparablePint(slimVenue, now), slimVenue.priceSource, slimVenue.priceObservedAt);
+  if (expected && indexed) return indexed;
+  const updates = cityIdFromVenueId(canonicalId) || isNationalBaseVenueId(canonicalId)
+    ? [] : parsePriceUpdates(rawPriceUpdates, now);
+  const lookupSourced = (key: string) => updates.find((update) => update.venueKey === key);
+  const update = lookupSourced(canonicalId);
+  const sourced = update ? match(update.price, update.source.label, update.observedAt) : null;
+  if (expected && sourced) return sourced;
+
+  const drops = await pintDropsStore().listVisible(canonicalId).catch(() => []);
+  const drop = authoritativePriceDrop(drops, now);
+  const community = drop ? match(drop.priceGbp, CRAWL_PINT_DROP_SOURCE, drop.createdAt) : null;
+  if (drop && community && (!sourced || !update || Date.parse(drop.createdAt) >= Date.parse(update.observedAt))) return community;
+  if (sourced || indexed) return sourced ?? indexed;
+
+  const detail = await lookupVenueDetail(canonicalId);
+  if (detail.status !== "found") return null;
+  const detailUpdate = lookupSourced(venueUpdateKey(detail.venue));
+  const detailSourced = detailUpdate ? match(detailUpdate.price, detailUpdate.source.label, detailUpdate.observedAt) : null;
+  const evidence = selectedCrawlPriceEvidence(detail.venue);
+  return detailSourced ?? match(detail.venue.cheapestPrice, evidence?.source, evidence?.observedAt);
 }

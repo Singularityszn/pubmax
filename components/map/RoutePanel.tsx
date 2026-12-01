@@ -11,6 +11,7 @@ import {
 import type { CrawlJourneyLegSummary } from "@/components/map/useCrawlJourneys";
 import { styleLabels, type CrawlMode } from "@/components/map/ControlRail";
 import SaveCrawlStory from "@/components/crawl/SaveCrawlStory";
+import { selectedCrawlPriceEvidence } from "@/lib/crawlPriceEvidence";
 import {
   altStyleStopNoun,
   type AltCrawlStyle,
@@ -301,6 +302,7 @@ function RoutePanel({
             venueId: venue.id,
             name: venue.name,
             priceGbp: venue.cheapestPrice,
+            priceEvidence: selectedCrawlPriceEvidence(venue),
           }))}
           defaultTitle={crawlTitle}
         />

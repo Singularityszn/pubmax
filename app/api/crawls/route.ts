@@ -18,6 +18,7 @@ import {
   type AuthoredCrawlPage,
 } from "@/lib/crawlStoryStore";
 import { authUnavailableError, publicApiError, publicApiErrorFromStatus } from "@/lib/apiError";
+import { crawlPriceEvidenceRef } from "@/lib/crawlPriceEvidence";
 import { AUTH_ACCOUNT_BANNED_MESSAGE } from "@/lib/authAccountBan";
 import { callerUserId, verifyCallerAuth } from "@/lib/authServer";
 import { jsonNoStore } from "@/lib/apiResponses";
@@ -70,12 +71,14 @@ function readStops(value: unknown): CreateCrawlStoryInput["stops"] {
     const venueId = readString(record.venueId ?? record.id ?? record.venue_id, MAX_VENUE_ID);
     if (!venueId) continue;
     const note = readString(record.note ?? record.m, MAX_NOTE);
+    const priceEvidence = crawlPriceEvidenceRef(record.priceEvidence);
     stops.push({
       venueId,
       ...(note ? { note } : {}),
       // The store's own rule, so the age gate below sees exactly the prices
       // the store would keep: a figure it would drop is not a price submission.
       priceGbp: cleanCrawlStopPrice(record.priceGbp ?? record.price ?? record.p),
+      ...(priceEvidence ? { priceEvidence } : {}),
     });
     if (stops.length >= MAX_STOPS) break;
   }

@@ -20,6 +20,7 @@ import {
 import { withdrawnHandles } from "@/lib/accountPublicAccess.server";
 import { totalGbp, VIBE_TAGS, type CrawlStory } from "@/lib/crawlStory";
 import { cleanCrawlStopPrice, readPriceSnapshot, snapshotStopPrice, type CrawlPriceSnapshot } from "@/lib/crawlStopPrice.server";
+import { crawlPriceEvidenceRef, type CrawlPriceEvidenceRef } from "@/lib/crawlPriceEvidence";
 import { identityHandleStore } from "@/lib/identityHandleStore";
 import { normalizeHandle } from "@/lib/profiles";
 import { profileStore, type ProfileRecord } from "@/lib/profileStore";
@@ -71,6 +72,7 @@ export type CreateCrawlStoryInput = {
     venueId: string;
     note?: string;
     priceGbp?: number | null;
+    priceEvidence?: CrawlPriceEvidenceRef;
   }>;
 };
 
@@ -141,17 +143,20 @@ function normaliseStops(raw: CreateCrawlStoryInput["stops"]): Array<{
   venueId: string;
   note?: string;
   priceGbp: number | null;
+  priceEvidence?: CrawlPriceEvidenceRef;
 }> {
   if (!Array.isArray(raw)) return [];
-  const stops: Array<{ venueId: string; note?: string; priceGbp: number | null }> = [];
+  const stops: Array<{ venueId: string; note?: string; priceGbp: number | null; priceEvidence?: CrawlPriceEvidenceRef }> = [];
   for (const item of raw) {
     if (!item || typeof item !== "object") continue;
     const venueId = clampText(item.venueId, MAX_VENUE_ID);
     if (!venueId) continue; // a stop with no venue can't be resolved or planned
     const note = clampText(item.note, MAX_NOTE);
+    const priceEvidence = crawlPriceEvidenceRef(item.priceEvidence);
     stops.push({
       venueId,
       priceGbp: cleanCrawlStopPrice(item.priceGbp),
+      ...(priceEvidence ? { priceEvidence } : {}),
       ...(note ? { note } : {}),
     });
     if (stops.length >= MAX_STOPS) break;
