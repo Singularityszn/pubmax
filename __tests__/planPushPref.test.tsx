@@ -12,7 +12,10 @@ const fixture = vi.hoisted(() => ({
 vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ user: { id: "fake-a" } }) }));
 vi.mock("@/lib/authProviderRevision", () => ({ providerOwnsSession: () => true }));
 vi.mock("@/lib/deviceAccountIdentity", () => ({ deviceAccountOwner: () => "fake-a" }));
-vi.mock("@/lib/authedFetch", () => ({ authedActionFetch: fixture.fetch }));
+vi.mock("@/lib/authedFetch", async importOriginal => ({
+  ...await importOriginal<typeof import("@/lib/authedFetch")>(),
+  authedActionFetch: fixture.fetch,
+}));
 vi.mock("@/lib/nativePlatform", () => ({ nativePlatform: () => fixture.platform, isNativeApp: () => fixture.platform !== null }));
 vi.mock("@capacitor/push-notifications", () => ({ PushNotifications: {
   checkPermissions: async () => ({ receive: "granted" }),
@@ -39,6 +42,9 @@ const fakeSubscription = { toJSON: () => ({
 }) } as PushSubscription;
 
 beforeEach(() => {
+  vi.stubGlobal("AbortSignal", new Proxy(AbortSignal, {
+    get: (target, key, receiver) => key === "any" || key === "timeout" ? undefined : Reflect.get(target, key, receiver),
+  }));
   localStorage.clear();
   sessionStorage.clear();
   __resetMemoryPushTokens();

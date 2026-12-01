@@ -7,6 +7,7 @@ import { enablePlanPush, planPushEnabled, releasePlanPush } from "@/lib/planPush
 import { nativePlatform } from "@/lib/nativePlatform";
 import { registerNativePlanPush } from "@/lib/nativePush";
 import { registerWebPush, webPushSupport } from "@/lib/webPush";
+import { compositeActionSignal } from "@/lib/authedFetch";
 
 const subscribe = () => () => {};
 
@@ -35,7 +36,7 @@ export default function PlanPushPref(): React.JSX.Element | null {
         let failureMessage = "";
         const save = async (token: string, platform: "web" | "ios" | "android", signal?: AbortSignal) => {
           if (controller.signal.aborted || signal?.aborted) return false;
-          const requestSignal = signal ? AbortSignal.any([controller.signal, signal]) : controller.signal;
+          const requestSignal = signal ? compositeActionSignal([controller.signal, signal]) : controller.signal;
           try { return await enablePlanPush(token, platform, user.id, requestSignal); }
           catch (error) { failureMessage = error instanceof Error ? error.message : ""; return false; }
         };

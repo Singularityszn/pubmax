@@ -156,23 +156,27 @@ export async function releasePlanPush(expectedUserId?: string, incomingBearer?: 
   if (!binding || (expectedUserId && binding.userId !== expectedUserId)) return;
   const sequence = nextSequence();
   writeBinding({ ...binding, sequence });
-  const init: RequestInit = {
-    method: "PATCH", headers: { "content-type": "application/json", ...(incomingBearer ? { authorization: `Bearer ${incomingBearer}` } : {}) },
-    body: JSON.stringify({ token: binding.token, platform: binding.platform, sequence, expectedUserId: binding.userId, expectedSessionId: binding.sessionId }), signal: AbortSignal.timeout(3000),
-  };
-  const response = incomingBearer ? await fetch("/api/push-tokens", init) : await authedActionFetch("/api/push-tokens", init, { requiresIdentity: true });
-  if (response.status === 409) throw new PlanPushOwnershipConflict("Plan alert ownership changed.");
-  if (!response.ok) throw new Error("Could not turn off Plan alerts. Try again.");
-  const result = await response.json() as { generation?: unknown };
-  if (!Number.isSafeInteger(result.generation) || (result.generation as number) < 1) throw new Error("Could not confirm Plan alert removal. Try again.");
-  const latest = readBinding();
-  if (latest?.token === binding.token && latest.userId === binding.userId && latest.sequence === sequence) {
-    rememberGeneration(binding.token, result.generation as number);
-    if (!incomingBearer && departures === 0 && sessionUser === binding.userId && currentSessionId === binding.sessionId && sessionGenerations && sessionKey) {
-      rememberSessionGeneration(binding.token, result.generation as number);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(new DOMException("Plan alert removal timed out.", "TimeoutError")), 3000);
+  try {
+    const init: RequestInit = {
+      method: "PATCH", headers: { "content-type": "application/json", ...(incomingBearer ? { authorization: `Bearer ${incomingBearer}` } : {}) },
+      body: JSON.stringify({ token: binding.token, platform: binding.platform, sequence, expectedUserId: binding.userId, expectedSessionId: binding.sessionId }), signal: controller.signal,
+    };
+    const response = incomingBearer ? await fetch("/api/push-tokens", init) : await authedActionFetch("/api/push-tokens", init, { requiresIdentity: true });
+    if (response.status === 409) throw new PlanPushOwnershipConflict("Plan alert ownership changed.");
+    if (!response.ok) throw new Error("Could not turn off Plan alerts. Try again.");
+    const result = await response.json() as { generation?: unknown };
+    if (!Number.isSafeInteger(result.generation) || (result.generation as number) < 1) throw new Error("Could not confirm Plan alert removal. Try again.");
+    const latest = readBinding();
+    if (latest?.token === binding.token && latest.userId === binding.userId && latest.sequence === sequence) {
+      rememberGeneration(binding.token, result.generation as number);
+      if (!incomingBearer && departures === 0 && sessionUser === binding.userId && currentSessionId === binding.sessionId && sessionGenerations && sessionKey) {
+        rememberSessionGeneration(binding.token, result.generation as number);
+      }
+      clearBinding();
     }
-    clearBinding();
-  }
+  } finally { clearTimeout(timeout); }
 }
 
 /** Reconcile a device before a different account's session is installed. */
