@@ -509,7 +509,7 @@ function RoundBoard({
         />
       ) : null}
 
-      {amMember && <RoundGroupTab state={state} />}
+      {amMember && <RoundGroupTab state={state} viewer={myHandle} signedIn={roundIdentity.kind === "account"} />}
       <RoundSpendHistory spends={spends} />
 
       <section className="roundMembers" aria-label="Who's in the Round">

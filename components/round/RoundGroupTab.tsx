@@ -1,9 +1,11 @@
+import RoundSettlement from "@/components/round/RoundSettlement";
+import { roundTransfers } from "@/lib/roundSettlement";
 import { formatPence } from "@/lib/formatGbp";
 import type { RoundState } from "@/lib/rounds";
 import { splitRoundTab } from "@/lib/splitRoundTab";
 import "./roundGroupTab.css";
 
-export default function RoundGroupTab({ state }: { state: RoundState }) {
+export default function RoundGroupTab({ state, viewer, signedIn }: { state: RoundState; viewer: string; signedIn: boolean }) {
   if (!state.incompleteHistory && (state.members.length < 2 || !state.spends.length)) return null;
   const tab = state.incompleteHistory ? null : splitRoundTab(state.members, state.spends);
 
@@ -33,6 +35,10 @@ export default function RoundGroupTab({ state }: { state: RoundState }) {
               );
             })}
           </ul>
+          {state.round.closedAt && (
+            <RoundSettlement key={state.round.id + viewer} transfers={roundTransfers(tab.people)}
+              viewer={viewer} signedIn={signedIn} code={state.round.code} />
+          )}
         </>
       ) : <p>The full round history is unavailable. Check the split again later.</p>}
     </section>
