@@ -14,6 +14,7 @@ import {
 } from "@/lib/drinks";
 import { priceStandingFor, type PriceStanding } from "@/lib/priceTier";
 import { venueMapUrl } from "@/lib/venueMapUrl";
+import { pintDropServingSearch, type PintDropServing } from "@/lib/pintDropServing";
 
 /** How many next-cheapest rows sit under the answer. */
 export const HERO_RAIL_SIZE = 3;
@@ -104,8 +105,9 @@ export const LANDING_FALLBACK_RECEIPT_HREF = "/map?log=1";
  * ignores anything that is not a positive GBP figure, the field stays editable,
  * and nothing is written until the drinker presses Log it.
  */
-export function pintDropDoorHref(venueId: string, priceGbp?: number): Route {
-  const door = `${venueMapUrl(venueId)}&log=1`;
+export function pintDropDoorHref(venueId: string, priceGbp?: number, serving?: PintDropServing): Route {
+  const context = serving ? `&${pintDropServingSearch(serving)}` : "";
+  const door = `${venueMapUrl(venueId)}&log=1${context}`;
   // `door` is a venueMapUrl() Route with its query open, so appending keeps it one.
   return (typeof priceGbp === "number" && Number.isFinite(priceGbp) && priceGbp > 0
     ? `${door}&price=${priceGbp.toFixed(2)}`
