@@ -61,6 +61,21 @@ export type HeritageReadResult = {
   facts: HeritageFact[];
 };
 
+async function readHistoricHeritage(venueId: string): Promise<HeritageReadResult> {
+  const historicRead = await loadHistoricPubsWithStatus();
+  const facts: HeritageFact[] = [];
+  for (const pub of historicRead.pubs) {
+    if (pub.venueId !== venueId || !Array.isArray(pub.facts)) continue;
+    for (const entry of pub.facts) {
+      if (!entry || typeof entry.fact !== "string" || !entry.fact.trim()) continue;
+      const source = storedFactSource(entry.source);
+      if (!source) continue;
+      facts.push({ source, fact: entry.fact, sourceRef: entry.sourceRef });
+    }
+  }
+  return { status: historicRead.status, facts };
+}
+
 export async function retrieveHeritageWithStatus(input: {
   venueId?: string;
   venueName: string;
@@ -109,18 +124,9 @@ export async function retrieveHeritageWithStatus(input: {
   }
 
   if (venueId) {
-    const historicRead = await loadHistoricPubsWithStatus();
+    const historicRead = await readHistoricHeritage(venueId);
     if (historicRead.status === "degraded") status = "degraded";
-    const pubs = historicRead.pubs;
-    for (const pub of pubs) {
-      if (pub.venueId !== venueId || !Array.isArray(pub.facts)) continue;
-      for (const entry of pub.facts) {
-        if (!entry || typeof entry.fact !== "string" || !entry.fact.trim()) continue;
-        const source = storedFactSource(entry.source);
-        if (!source) continue;
-        facts.push({ source, fact: entry.fact, sourceRef: entry.sourceRef });
-      }
-    }
+    facts.push(...historicRead.facts);
   }
 
   // (3) Harvest overlay lore — OSM id only. Name is never a key. Uncited
