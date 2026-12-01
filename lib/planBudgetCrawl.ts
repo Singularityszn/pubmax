@@ -69,10 +69,10 @@ export type PlanBudgetLedgerSourceStop = {
  * venue's one listed pint under the same rule the card's price stamp uses, so
  * a pub never reads priced on its card and unpriced in the total.
  */
-export function planBudgetLedgerStops(
-  stops: readonly PlanBudgetLedgerSourceStop[],
+export function planBudgetLedgerStops<T extends PlanBudgetLedgerSourceStop>(
+  stops: readonly T[],
   venues: ReadonlyMap<string, PlanVenueOption>,
-  zoneEstimateShown: (stop: PlanBudgetLedgerSourceStop) => boolean,
+  zoneEstimateShown: (stop: T) => boolean,
 ): PlanBudgetLedgerStop[] {
   return stops.map((stop) => {
     const listed = planStopListedPintFallback(stop, venues.get(stop.venueId), zoneEstimateShown(stop));
