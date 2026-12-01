@@ -142,13 +142,23 @@ function nextSequence(): number {
 export function planPushEnabled(userId: string): boolean {
   try { const binding = readBinding(); return binding?.userId === userId && binding.sessionId === currentSessionId && binding.enabled; } catch { return false; }
 }
+async function detachForReplacement(binding: Binding, userId: string, signal?: AbortSignal): Promise<boolean> {
+  const removal = releasePlanPush(userId);
+  const sequence = lastSequence;
+  await removal;
+  return !signal?.aborted && departures === 0 && sessionUser === userId && currentSessionId === binding.sessionId && !!sessionGenerations && providerOwnsSession("supabase", userId) && deviceAccountOwner(storage()) === userId && Number(storage().getItem(SEQUENCE_KEY)) === sequence;
+}
+function canUseBinding(binding: Binding, userId: string, sessionId: string, token: string): boolean {
+  return binding.userId === userId && binding.sessionId === sessionId && (binding.token === token || !binding.enabled);
+}
 export async function enablePlanPush(token: string, platform: PushPlatform, userId: string, signal?: AbortSignal): Promise<boolean> {
   if (signal?.aborted) return false;
   if (departures > 0 || !providerOwnsSession("supabase", userId) || deviceAccountOwner(storage()) !== userId) throw new Error("Account is changing. Try again.");
   if (sessionUser !== userId || !currentSessionId || !sessionGenerations) throw new Error("Account session is not ready. Try again.");
-  const generation = sessionGenerations.get(token) ?? 0;
   const current = readBinding();
-  if (current && (current.userId !== userId || current.sessionId !== currentSessionId || current.token !== token)) throw new Error("Remove the previous Plan alerts first.");
+  if (current && !canUseBinding(current, userId, currentSessionId, token)) throw new Error("Remove the previous Plan alerts first.");
+  if (current && current.token !== token && !await detachForReplacement(current, userId, signal)) return false;
+  const generation = sessionGenerations?.get(token) ?? 0;
   const sequence = nextSequence();
   const binding: Binding = { token, platform, userId, sessionId: currentSessionId, enabled: current?.enabled ?? false, registered: false, sequence };
   writeBinding(binding);
