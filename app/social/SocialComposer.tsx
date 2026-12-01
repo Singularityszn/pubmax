@@ -19,17 +19,17 @@ import { useFocusTrap } from "@/lib/useFocusTrap";
 import { SOCIAL_REVIEW_MAX, SOCIAL_REVIEW_MIN, SOCIAL_REVIEW_STEP } from "@/lib/socialPostReviews";
 import { captureSocialVideoPoster } from "@/lib/captureSocialVideoPoster";
 import {
-  formatSocialVideoDuration,
   isSocialVideoUploadType,
   SOCIAL_VIDEO_FORMAT_ERROR,
   SOCIAL_VIDEO_LENGTH_ERROR,
   SOCIAL_VIDEO_MAX_BYTES,
   SOCIAL_VIDEO_MAX_SECONDS,
   SOCIAL_VIDEO_SIZE_ERROR,
-  SOCIAL_VIDEO_UPLOAD_TYPES,
 } from "@/lib/socialPostVideos";
 import ExtraPhotosEditor, { type ExtraPhotoDraft, uploadExtraPhotos } from "@/components/social/ExtraPhotosEditor";
 import ReviewStars from "@/components/social/ReviewStars";
+
+import SocialVideoEditor from "./SocialVideoEditor";
 
 type VenueChoice = { id: string; name: string; borough: string };
 type Draft = {
@@ -84,9 +84,11 @@ function draftHasChanges(
   post: SocialPostDTO | undefined,
   photo: File | null,
   removePhoto: boolean,
+  video: File | null,
 ): boolean {
   return Boolean(
     photo ||
+      video ||
       removePhoto ||
       draft.body !== (post?.body ?? "") ||
       draft.altText !== (post?.photo?.altText ?? "") ||
@@ -256,60 +258,6 @@ function ReviewEditor({ draft, onDraft }: { draft: Draft; onDraft: (draft: Draft
   );
 }
 
-function VideoEditor({
-  video,
-  previewUrl,
-  duration,
-  onVideo,
-  onDuration,
-}: {
-  video: File | null;
-  previewUrl: string | null;
-  duration: number | null;
-  onVideo: (video: File | null) => void;
-  onDuration: (seconds: number | null) => void;
-}) {
-  const hintId = useId();
-  return (
-    <>
-      <label className="socialPhotoPicker">
-        <span className="socialPhotoCue" aria-hidden="true">+</span>
-        <span>{video ? video.name : "Add video"}</span>
-        <input
-          aria-label="Add video"
-          aria-describedby={hintId}
-          type="file"
-          accept={SOCIAL_VIDEO_UPLOAD_TYPES.join(",")}
-          onChange={(event) => onVideo(event.currentTarget.files?.[0] ?? null)}
-        />
-      </label>
-      <p id={hintId} className="socialVideoHint">
-        Up to 60 seconds and 45 MB. Your video stays private until we have watched it.
-      </p>
-      {previewUrl ? (
-        <figure className="socialComposerVideoPreview">
-          <video
-            src={previewUrl}
-            muted
-            playsInline
-            controls
-            preload="metadata"
-            onLoadedMetadata={(event) => {
-              const seconds = event.currentTarget.duration;
-              onDuration(Number.isFinite(seconds) ? seconds : null);
-            }}
-          />
-          {duration !== null ? <figcaption>{formatSocialVideoDuration(duration)}</figcaption> : null}
-        </figure>
-      ) : null}
-      {video ? (
-        <button type="button" className="socialRemovePhoto" onClick={() => onVideo(null)}>Remove video</button>
-      ) : null}
-    </>
-  );
-}
-
-/** Opens the intent, then PUTs the file where it says: Storage, or our own door when keyless. */
 async function uploadSocialVideo(video: File): Promise<string> {
   const { response, body } = await authedActionJson<{ upload?: { uploadId: string; uploadUrl: string }; error?: string }>(
     "/api/social/videos/uploads",
@@ -388,12 +336,35 @@ async function withExtraPhotos(
 }
 
 /** What only a new post carries: the pub's score, the uploaded video and a hidden name. */
-function newPostExtras(draft: Draft, videoUploadId?: string): Record<string, unknown> {
+function newPostExtras(draft: Draft, video: StagedVideo | null): Record<string, unknown> {
   return {
     ...(draft.nameHidden === true ? { nameHidden: true } : {}),
     ...(draft.venueId && draft.kind === "standard" && typeof draft.rating === "number" ? { reviewRating: draft.rating } : {}),
-    ...(videoUploadId ? { videoUploadId } : {}),
+    ...(video ? { videoUploadId: video.uploadId } : {}),
   };
+}
+
+function socialPostRequestBody(data: unknown, photo: File | null, video: StagedVideo | null): string | FormData {
+  const json = JSON.stringify(data);
+  if (!photo && !video) return json;
+  const form = new FormData();
+  form.set("post", json);
+  if (photo) form.set("photo", photo);
+  if (video) form.set("poster", video.poster);
+  return form;
+}
+
+function composerMedia(
+  draft: Draft,
+  photo: File | null,
+  video: File | null,
+  existing: SocialPostDTO | undefined,
+  removePhoto: boolean,
+) {
+  const attachedPhoto = Boolean(photo || (existing?.photo && !removePhoto));
+  const editingVideo = Boolean(existing?.video);
+  const needsBody = draft.kind === "feature_request" || (!attachedPhoto && !video && !editingVideo);
+  return { attachedPhoto, editingVideo, needsBody };
 }
 
 /** Photo or video, never both: picking one puts the other's picker away. */
@@ -416,7 +387,7 @@ function MediaEditors({
       {video ? null : photoEditor}
       {!editing && hasPhoto ? <ExtraPhotosEditor drafts={extraPhotos} onChange={onExtraPhotos} /> : null}
       {!editing && !hasPhoto ? (
-        <VideoEditor video={video} previewUrl={videoPreviewUrl} duration={videoDuration} onVideo={onVideo} onDuration={onDuration} />
+        <SocialVideoEditor video={video} previewUrl={videoPreviewUrl} duration={videoDuration} onVideo={onVideo} onDuration={onDuration} />
       ) : null}
     </>
   );
@@ -829,18 +800,11 @@ export default function SocialComposer({
         ? { tagHandles: draft.tagHandles.split(/[\s,]+/).filter(Boolean) }
         : {}),
       ...(editing && removePhoto && !photo ? { removePhoto: true } : {}),
-      ...(editing ? {} : newPostExtras(draft, media.video?.uploadId)),
+      ...(editing ? {} : newPostExtras(draft, media.video)),
     };
-    const multipart = Boolean(photo || media.video);
-    const requestBody: BodyInit = multipart
-      ? (() => {
-          const form = new FormData();
-          form.set("post", JSON.stringify(payload));
-          if (photo) form.set("photo", photo);
-          if (media.video) form.set("poster", media.video.poster);
-          return form;
-        })()
-      : JSON.stringify(payload);
+    const requestBody = socialPostRequestBody(payload, photo, media.video);
+    const headers = new Headers({ "Idempotency-Key": draft.requestKey });
+    if (typeof requestBody === "string") headers.set("Content-Type", "application/json");
     try {
       const { response, body: result } = await authedActionJson<{
         code?: string;
@@ -851,12 +815,7 @@ export default function SocialComposer({
         {
           method: editing ? "PATCH" : "POST",
           credentials: "same-origin",
-          headers: multipart
-            ? { "Idempotency-Key": draft.requestKey }
-            : {
-                "Content-Type": "application/json",
-                "Idempotency-Key": draft.requestKey,
-              },
+          headers,
           body: requestBody,
         },
         { requiresIdentity: true },
@@ -906,17 +865,17 @@ export default function SocialComposer({
     }
   }
 
-  const attachedPhoto = Boolean(photo || (basePost?.photo && !removePhoto));
-  const needsBody = draft.kind === "feature_request" || (!attachedPhoto && !video && !basePost?.video);
+  const { attachedPhoto, editingVideo, needsBody } = composerMedia(draft, photo, video, basePost, removePhoto);
   const previewSource = photoPreviewUrl ??
     (basePost?.photo && !removePhoto
       ? `/api/social/media/${basePost.photo.mediaId}`
       : null);
-  const hasDraftChanges = Boolean(video) || draftHasChanges(
+  const hasDraftChanges = draftHasChanges(
     draft,
     basePost,
     photo,
     removePhoto,
+    video,
   );
 
   return (
@@ -1017,7 +976,7 @@ export default function SocialComposer({
               editing={editing} video={video} videoPreviewUrl={videoPreviewUrl} videoDuration={videoDuration}
               hasPhoto={Boolean(photo)} onVideo={chooseVideo} onDuration={setVideoDuration}
               extraPhotos={extraPhotos} onExtraPhotos={setExtraPhotos}
-              photoEditor={basePost?.video ? null : (
+              photoEditor={editingVideo ? null : (
                 <PhotoEditor
                   post={basePost} draft={draft} photo={photo} previewSource={previewSource}
                   removePhoto={removePhoto} fileInputRef={fileInputRef} onDraft={setDraft}

@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 
 import { boundedBody, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { prepareSocialPhoto } from "@/lib/socialPostMedia.server";
+import type { SocialPostFields } from "@/lib/socialPosts";
 import {
   SOCIAL_VIDEO_MAX_BYTES,
   SOCIAL_VIDEO_SIZE_ERROR,
@@ -14,6 +15,7 @@ import {
   type SocialVideoType,
   type SocialVideoUploadType,
 } from "@/lib/socialPostVideos";
+import { SocialPostStoreError } from "@/lib/socialPostWriteRules";
 import { InvalidSocialVideo, prepareSocialVideo } from "@/lib/socialVideoPreparation.server";
 import { isMissingTableSchema, onMissingDurableWrite, selectStore } from "@/lib/storeBackend";
 import { requireSupabaseAdmin, requiresSupabaseStore, STORAGE_BUCKET } from "@/lib/supabase";
@@ -41,6 +43,7 @@ type SocialVideoUploadTicket = {
 };
 
 export type SocialVideoClip = { sourceBytes: number; byteSize: number; durationSeconds: number };
+export type SocialVideoPublication = SocialVideoClip & { uploadId: string };
 type StoredSocialVideoClip = SocialVideoClip & { bytes: Uint8Array<ArrayBuffer>; poster: ArrayBuffer };
 
 type HeldSocialVideo = { postId: string; authorProfileId: string; contentType: SocialVideoType; byteSize: number; createdAt: string; hasPoster: boolean };
@@ -99,7 +102,7 @@ type MemoryVideo = { postId: string; author: string; uploadId: string; contentTy
 export type MemorySocialPostVideoStore = SocialPostVideoStore & {
   /** The keyless stand-in for the Storage PUT. */
   receiveUpload(actor: VideoActor, uploadId: string, bytes: Uint8Array): Promise<boolean>;
-  attach(actor: VideoActor, postId: string, uploadId: string, byteSize: number, durationSeconds: number | null): Promise<SocialPostVideo>;
+  attach(actor: VideoActor, postId: string, uploadId: string, byteSize: number, durationSeconds: number | null): SocialPostVideo;
 };
 
 export function createMemorySocialPostVideoStore(options: { now?: () => Date } = {}): MemorySocialPostVideoStore {
@@ -140,7 +143,7 @@ export function createMemorySocialPostVideoStore(options: { now?: () => Date } =
       const clip = await prepareClipBytes(upload.bytes, poster);
       return upload.clip ??= clip;
     },
-    async attach(actor, postId, uploadId, byteSize, durationSeconds) {
+    attach(actor, postId, uploadId, byteSize, durationSeconds) {
       const upload = uploads.get(uploadId);
       const already = upload && upload.owner === actor.profileId && upload.claimedPostId === postId ? videos.get(postId) : undefined;
       if (already) return ownDTO(already);
@@ -435,4 +438,37 @@ export function socialPostVideoStore(): SocialPostVideoStore {
 /** The keyless upload door, or null when Storage takes the PUT directly. */
 export function memoryVideoUploadReceiver(): MemorySocialPostVideoStore | null {
   return socialPostVideoStore() === memorySocialPostVideoStore ? memorySocialPostVideoStore : null;
+}
+
+export async function createDurableShortVideoPost(
+  actor: VideoActor & { handle: string },
+  fields: SocialPostFields,
+  video: SocialVideoPublication,
+  request: { idempotencyKey?: string; requestDigest?: string },
+) {
+  const { data, error } = await requireSupabaseAdmin().rpc("create_social_short_video_post", {
+    p_author_profile_id: actor.profileId,
+    p_author_handle: actor.handle,
+    p_kind: fields.kind,
+    p_visibility: fields.visibility,
+    p_body: fields.body,
+    p_area_slug: fields.area,
+    p_venue_id: fields.venueId,
+    p_hashtags: fields.hashtags,
+    p_comment_policy: fields.commentPolicy,
+    p_name_hidden: fields.nameHidden,
+    p_idempotency_key: request.idempotencyKey ?? null,
+    p_request_digest: request.requestDigest ?? null,
+    p_upload_id: video.uploadId,
+    p_source_bytes: video.sourceBytes,
+    p_clip_bytes: video.byteSize,
+    p_duration_seconds: video.durationSeconds,
+  });
+  if (error?.message.includes("idempotency conflict")) {
+    throw new SocialPostStoreError("IDEMPOTENCY_CONFLICT", "That post request key was already used for different content.");
+  }
+  if (error) mapError(error);
+  const row = data?.[0];
+  if (!row) throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video upload is unavailable right now.");
+  return row;
 }
