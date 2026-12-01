@@ -29,6 +29,7 @@ export async function GET(request: Request, context: Context): Promise<Response>
     ? jsonNoStore({
       shortlist: result.view,
       token: result.inviteToken,
+      title: plan.plan?.plan.title,
       budgetLimitPence: plan.plan?.context?.budgetLimitPence ?? null,
       expired: result.expired,
     })

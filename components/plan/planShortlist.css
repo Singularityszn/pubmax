@@ -76,6 +76,11 @@
   color: var(--color-text-muted);
 }
 
+.planShortlistHost .screenTitle,
+.planShortlist__guest .invite__title {
+  overflow-wrap: anywhere;
+}
+
 .planShortlist__guest {
   padding: var(--space-2);
 }

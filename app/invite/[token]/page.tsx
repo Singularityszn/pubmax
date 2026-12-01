@@ -276,7 +276,7 @@ export default async function PlanInvitePage({ params }: PageProps) {
         <SiteNav />
         <main id="main" className="invite">
           <div className="invite__mat">
-            <PlanShortlistGuest key={token} initial={shortlist.view} token={token} planId={lookup.planId} />
+            <PlanShortlistGuest key={token} initial={shortlist.view} title={state.plan.title} token={token} planId={lookup.planId} />
           </div>
         </main>
       </>
