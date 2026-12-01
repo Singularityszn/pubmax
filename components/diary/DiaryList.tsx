@@ -32,6 +32,7 @@ import type { RatingValue } from "@/lib/ratings";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 
 import { deleteDiaryEntry, updateDiaryEntry } from "./diaryClient";
+import DiaryVisitStreak from "./DiaryVisitStreak";
 
 import "@/components/visits/visitReports.css";
 import "./diary.css";
@@ -111,6 +112,7 @@ export default function DiaryList(): React.JSX.Element | null {
         Every visit you log, newest first. Only you can see it. Log one from a
         pub&apos;s page on the map.
       </p>
+      {current?.status === "ready" && <DiaryVisitStreak entries={current.entries} />}
       {current === null ? (
         <p className="diaryPanel__empty" role="status">
           Opening your diary.
