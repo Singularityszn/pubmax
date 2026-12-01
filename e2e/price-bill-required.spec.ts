@@ -82,9 +82,10 @@ test("a signed-in drinker logs a price without either photo", async ({ page }) =
 
   const door = sheet.locator('[data-price-door="log"]');
   const submit = sheet.locator(".venuePriceSubmit");
-  await expect(door.or(submit).first()).toBeVisible({ timeout: 30_000 });
-  if (!(await submit.isVisible())) await door.click();
-  await expect(submit).toBeVisible();
+  await expect(async () => {
+    if (!(await submit.isVisible())) await door.click({ timeout: 2_000 });
+    await expect(submit).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
 
   await submit.getByRole("textbox", { name: /Price of a beer at/ }).fill("4.50");
   await submit.getByRole("button", { name: "Log it" }).click();
