@@ -120,16 +120,13 @@ export async function GET(request: Request): Promise<Response> {
 
     const result = await retrieveHeritageWithStatus({ venueId, venueName });
     if (result.status === "degraded") {
-      return jsonNoStore({ facts: result.facts }, { status: 200 });
+      return jsonNoStore(result, { status: 200 });
     }
     return Response.json(
-      { facts: result.facts },
+      result,
       { headers: { "Cache-Control": HERITAGE_FACTS_CACHE_CONTROL } },
     );
   } catch {
-    // Never 500 the demo — an unexpected failure degrades to "nothing on
-    // record", never a fabricated fact. no-store so a transient error can't be
-    // pinned at the CDN as an empty result.
-    return jsonNoStore({ facts: [] }, { status: 200 });
+    return jsonNoStore({ status: "degraded", facts: [] }, { status: 200 });
   }
 }

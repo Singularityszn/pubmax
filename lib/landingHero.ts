@@ -1,9 +1,7 @@
 import type { LandingPriceEvidence } from "@/lib/landingPriceEvidence";
 // Pure landing policy: no fs or React. The prerendered document cannot know
-// the reader's location, so it supplies an anchor pub. Only an already-granted
-// location permission allows the browser to replace that answer here.
-// The deliberate nearby-prices link carries the permission request to /near.
-// The homepage layout and actions are documented in README.md.
+// the reader's location, so it supplies an anchor pub.
+// README.md owns the homepage layout, actions and location behaviour.
 
 import type { Route } from "next";
 import {
@@ -14,6 +12,7 @@ import {
 } from "@/lib/drinks";
 import { priceStandingFor, type PriceStanding } from "@/lib/priceTier";
 import { venueMapUrl } from "@/lib/venueMapUrl";
+import { pintDropServingSearch, type PintDropServing } from "@/lib/pintDropServing";
 
 /** How many next-cheapest rows sit under the answer. */
 export const HERO_RAIL_SIZE = 3;
@@ -104,8 +103,9 @@ export const LANDING_FALLBACK_RECEIPT_HREF = "/map?log=1";
  * ignores anything that is not a positive GBP figure, the field stays editable,
  * and nothing is written until the drinker presses Log it.
  */
-export function pintDropDoorHref(venueId: string, priceGbp?: number): Route {
-  const door = `${venueMapUrl(venueId)}&log=1`;
+export function pintDropDoorHref(venueId: string, priceGbp?: number, serving?: PintDropServing): Route {
+  const context = serving ? `&${pintDropServingSearch(serving)}` : "";
+  const door = `${venueMapUrl(venueId)}&log=1${context}`;
   // `door` is a venueMapUrl() Route with its query open, so appending keeps it one.
   return (typeof priceGbp === "number" && Number.isFinite(priceGbp) && priceGbp > 0
     ? `${door}&price=${priceGbp.toFixed(2)}`
@@ -178,11 +178,6 @@ export const LANDING_QUIET_DOORS: readonly LandingQuietDoor[] = [
     className: "lpNearDoor",
   },
 ];
-
-/** The one line said after a location the browser would not give. */
-export const NEAR_ME_FAILED_LINE = "Location is off, so this is our pick.";
-/** Said when the fix landed nowhere the index prices. */
-export const NEAR_ME_NOTHING_LINE = "No listed prices within a walk of you yet.";
 
 export type AnswerPublisher = { label: string; url: string };
 

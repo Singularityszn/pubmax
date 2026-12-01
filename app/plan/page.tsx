@@ -3,6 +3,7 @@ import { Suspense } from "react";
 
 import PubListImport from "@/components/plan/PubListImport";
 import PlanComposer from "@/components/plan/PlanComposer";
+import PlanPubComparison from "@/components/plan/PlanPubComparison";
 import PlanShortlistEntry from "@/components/plan/PlanShortlistEntry";
 import PlanStarterRoute from "@/components/plan/PlanStarterRoute";
 import SiteNav from "@/components/nav/SiteNav";
@@ -106,6 +107,7 @@ export default async function NewPlanPage() {
       <Suspense fallback={routePlanner}>
         <PlanShortlistEntry areas={getNightAreasForCity("london").map(({ slug, name }) => ({ slug, name }))}>
           {routePlanner}
+          <PlanPubComparison />
         </PlanShortlistEntry>
       </Suspense>
     </main>

@@ -263,6 +263,7 @@ export default function MapSplitList({
   lensPrices = null,
   lensNoun = null,
   lensStatus = "ready",
+  favoritePint = null,
   zoneIndex = null,
   viewportCenter,
   reader,
@@ -290,6 +291,7 @@ export default function MapSplitList({
   lensPrices?: ReadonlyMap<string, MapLensPrice> | null;
   lensNoun?: string | null;
   lensStatus?: CategoryPriceIndexStatus;
+  favoritePint?: string | null;
   /** The published fare-zone medians (lib/zonePriceEstimate.ts). */
   zoneIndex?: ZonePintIndex | null;
   viewportCenter: [number, number] | null;
@@ -367,12 +369,13 @@ export default function MapSplitList({
         lensPrices,
         lensNoun,
         lensStatus,
+        favoritePint,
         zoneIndex,
         viewportCenter: shownView ? shownView.viewportCenter : settled.viewportCenter,
         reader,
         sort,
       }),
-    [dropSignals, lensNoun, lensPrices, lensStatus, reader, settled, shownView, sort, venues, zoneIndex],
+    [dropSignals, favoritePint, lensNoun, lensPrices, lensStatus, reader, settled, shownView, sort, venues, zoneIndex],
   );
 
   const liveListKey = shownView?.key ?? settledKey;

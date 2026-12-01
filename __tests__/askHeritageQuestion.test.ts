@@ -5,6 +5,7 @@ import { offlineFetch } from "@/evals/pal/offlineFetch";
 import { runAsk } from "@/lib/ask/runAsk";
 import { runAskTool } from "@/lib/ask/tools";
 import { retrieveHeritageWithStatus } from "@/lib/heritage";
+import * as heritage from "@/lib/heritage";
 import { GET } from "@/app/api/heritage/route";
 
 beforeEach(() => {
@@ -22,6 +23,20 @@ afterEach(() => {
 });
 
 describe("typed heritage questions", () => {
+  it("reports a failed heritage read instead of saying the story is absent", async () => {
+    const read = vi.spyOn(heritage, "retrieveHeritageWithStatus").mockResolvedValueOnce({ status: "degraded", facts: [] });
+    try {
+      const result = await runAskTool("venue_heritage", { venueId: "venue-eltcmh", venueName: "The Blackfriar" }, {
+        query: "Tell me the history of The Blackfriar", cityId: "london", skipModel: true, fetchImpl: offlineFetch,
+      });
+      expect(result.degraded).toBe(true);
+      expect(result.answerHint).toContain("couldn't check");
+      expect(result.cards[0]?.note).not.toContain("no fuller story on record");
+    } finally {
+      read.mockRestore();
+    }
+  });
+
   it.each([
     { query: "Tell me about The Blackfriar's history", expectedIds: ["venue-eltcmh"] },
     { query: "Is The Blackfriar a listed building?", expectedIds: ["venue-eltcmh"] },

@@ -4,8 +4,10 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { normalizeUkPriceBundleDrinkLabel } from "@/lib/bundleDrinkFields";
 import { defined } from "@/__tests__/helpers/defined";
 import {
+  normalizeSiteHarvestLedgerRow,
   parseSiteHarvestLedgerText,
   type SiteHarvestLedgerRow,
 } from "@/lib/siteHarvestLedgerCore";
@@ -118,7 +120,8 @@ type Reconciliation = {
   bundleWithdrawals?: Array<{
     decidedOn: string;
     rule: string;
-    reason: "source-page-names-another-branch" | "insufficient-pint-evidence" | "truncated-menu-price";
+    reason: "source-page-names-another-branch" | "insufficient-pint-evidence" | "truncated-menu-price"
+      | "category-contradicts-the-page" | "superseded-menu-quote";
     note: string;
     /** How many later publications were recorded when this was decided. */
     afterLaterPublications: number;
@@ -721,10 +724,12 @@ describe("site-harvest withdrawal reconciliation", () => {
           observedAt: identity.observedAt,
         });
         expect(ledgerRow.drinkLabel ?? null).toBe(identity.drinkLabel);
+        const item = normalizeSiteHarvestLedgerRow(ledgerRow);
+        const drinkLabel = normalizeUkPriceBundleDrinkLabel(item.drinkLabel ?? item.drinkName) ?? undefined;
         if (withdrawal.reason === "source-page-names-another-branch") {
           expect(pageNamesAnotherBranch(identity.sourceUrl ?? "", { name: ledgerRow.name ?? null })).toBe(true);
         } else {
-          expect(["insufficient-pint-evidence", "truncated-menu-price", "category-contradicts-the-page"]).toContain(
+          expect(["insufficient-pint-evidence", "truncated-menu-price", "category-contradicts-the-page", "superseded-menu-quote"]).toContain(
             withdrawal.reason,
           );
           expect(isCategoryQuarantined({
@@ -739,7 +744,8 @@ describe("site-harvest withdrawal reconciliation", () => {
             observedAt: defined(ledgerRow.observedAt),
             basis: null,
             sampleSize: null,
-            drinkLabel: ledgerRow.drinkLabel,
+            drinkLabel,
+            servingSize: item.servingSize,
           })).toBe(true);
         }
         expect(bundleRows.some((row) =>
@@ -748,7 +754,7 @@ describe("site-harvest withdrawal reconciliation", () => {
           row.observedAt === identity.observedAt &&
           row.category === identity.category &&
           row.priceGbp === identity.priceGbp &&
-          (row.drinkLabel ?? null) === identity.drinkLabel,
+          row.drinkLabel === drinkLabel && row.servingSize === item.servingSize,
         )).toBe(false);
       }
       // Each recorded row was one published bundle row.

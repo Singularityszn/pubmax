@@ -136,7 +136,8 @@
   transition: border-color var(--duration-fast) var(--ease-out);
 }
 
-.pubPage__action:nth-child(odd of .pubPage__action):nth-last-child(1 of .pubPage__action) {
+.pubPage__actions > :nth-child(odd of .pubPage__action, .saveToListToggle):nth-last-child(1 of .pubPage__action, .saveToListToggle),
+.pubPage__actions > .saveToList {
   grid-column: 1 / -1;
 }
 
@@ -150,6 +151,10 @@
   .pubPage__actions {
     display: flex;
     flex-wrap: wrap;
+  }
+
+  .pubPage__actions > .saveToList {
+    flex-basis: 100%;
   }
 }
 
@@ -253,6 +258,15 @@
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 0.15em;
+}
+
+.pubPage__drinks {
+  min-width: 0;
+}
+
+.pubPage__drinks .pubPage__priceSource a {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 /* The rest of the list is one whole-line door, not a word inside a sentence:

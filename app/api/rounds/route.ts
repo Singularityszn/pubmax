@@ -12,7 +12,7 @@
 
 import { publicApiError, publicApiErrorFromStatus } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
-import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
+import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/boundedRequest.server";
 import { clientRequestRowId } from "@/lib/clientRequestKey.server";
 import { resolveMessageHandle } from "@/lib/messageAuth";
 import { isLimited } from "@/lib/pintDrops";
@@ -31,7 +31,7 @@ export async function POST(request: Request): Promise<Response> {
   if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many Rounds, slow down.", "RATE_LIMITED", 429, { retryable: true });
   let body: Record<string, unknown>;
   try {
-    body = (await boundedJson(request)) as Record<string, unknown>;
+    body = requireJsonObject(await boundedJson(request));
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError) return publicApiError("Request body is too large.", "PAYLOAD_TOO_LARGE", 413);
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);

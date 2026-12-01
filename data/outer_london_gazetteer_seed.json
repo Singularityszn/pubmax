@@ -5,8 +5,6 @@
   "pubs": [
     {
       "pub_name": "The Moon & Stars - JD Wetherspoon",
-      "pint_name": "Lager",
-      "price_gbp": 2.49,
       "latitude": 51.5765,
       "longitude": 0.1822,
       "primary_borough": "Havering",
@@ -23,8 +21,6 @@
     },
     {
       "pub_name": "The Goose",
-      "pint_name": "Lager",
-      "price_gbp": 4.5,
       "latitude": 51.5778,
       "longitude": 0.1805,
       "primary_borough": "Havering",
@@ -41,8 +37,6 @@
     },
     {
       "pub_name": "The Bull",
-      "pint_name": "Lager",
-      "price_gbp": 4.8,
       "latitude": 51.5812,
       "longitude": 0.2195,
       "primary_borough": "Havering",
@@ -59,8 +53,6 @@
     },
     {
       "pub_name": "The Harrow Inn",
-      "pint_name": "Lager",
-      "price_gbp": 4.6,
       "latitude": 51.558,
       "longitude": 0.218,
       "primary_borough": "Havering",
@@ -77,8 +69,6 @@
     },
     {
       "pub_name": "The Upminster Tap Room",
-      "pint_name": "Lager",
-      "price_gbp": 5.2,
       "latitude": 51.5588,
       "longitude": 0.2505,
       "primary_borough": "Havering",
@@ -95,8 +85,6 @@
     },
     {
       "pub_name": "The Crumpled Horn",
-      "pint_name": "Lager",
-      "price_gbp": 4.9,
       "latitude": 51.5602,
       "longitude": 0.2488,
       "primary_borough": "Havering",
@@ -113,8 +101,6 @@
     },
     {
       "pub_name": "The Ship",
-      "pint_name": "Lager",
-      "price_gbp": 4.7,
       "latitude": 51.5125,
       "longitude": 0.1902,
       "primary_borough": "Havering",
@@ -131,8 +117,6 @@
     },
     {
       "pub_name": "The Bell",
-      "pint_name": "Lager",
-      "price_gbp": 4.4,
       "latitude": 51.584,
       "longitude": 0.1755,
       "primary_borough": "Havering",
@@ -149,8 +133,6 @@
     },
     {
       "pub_name": "The Golden Lion",
-      "pint_name": "Lager",
-      "price_gbp": 4.55,
       "latitude": 51.576,
       "longitude": 0.184,
       "primary_borough": "Havering",
@@ -167,8 +149,6 @@
     },
     {
       "pub_name": "The Mawney Arms",
-      "pint_name": "Lager",
-      "price_gbp": 4.65,
       "latitude": 51.5855,
       "longitude": 0.168,
       "primary_borough": "Havering",
@@ -185,8 +165,6 @@
     },
     {
       "pub_name": "The Orange Tree",
-      "pint_name": "Lager",
-      "price_gbp": 5.0,
       "latitude": 51.582,
       "longitude": 0.21,
       "primary_borough": "Havering",
@@ -203,8 +181,6 @@
     },
     {
       "pub_name": "The Fatling",
-      "pint_name": "Lager",
-      "price_gbp": 5.1,
       "latitude": 51.5595,
       "longitude": 0.2205,
       "primary_borough": "Havering",
@@ -221,8 +197,6 @@
     },
     {
       "pub_name": "The Railway Hotel",
-      "pint_name": "Lager",
-      "price_gbp": 4.75,
       "latitude": 51.575,
       "longitude": 0.1835,
       "primary_borough": "Havering",
@@ -239,8 +213,6 @@
     },
     {
       "pub_name": "The Nags Head",
-      "pint_name": "Lager",
-      "price_gbp": 4.5,
       "latitude": 51.5805,
       "longitude": 0.177,
       "primary_borough": "Havering",
@@ -257,8 +229,6 @@
     },
     {
       "pub_name": "The Colosseum",
-      "pint_name": "Lager",
-      "price_gbp": 4.85,
       "latitude": 51.5772,
       "longitude": 0.181,
       "primary_borough": "Havering",
@@ -275,8 +245,6 @@
     },
     {
       "pub_name": "The Crown",
-      "pint_name": "Lager",
-      "price_gbp": 4.8,
       "latitude": 51.546,
       "longitude": -0.479,
       "primary_borough": "Hillingdon",
@@ -293,8 +261,6 @@
     },
     {
       "pub_name": "The Metropolitan",
-      "pint_name": "Lager",
-      "price_gbp": 5.0,
       "latitude": 51.5465,
       "longitude": -0.4775,
       "primary_borough": "Hillingdon",
@@ -311,8 +277,6 @@
     },
     {
       "pub_name": "The Load of Hay",
-      "pint_name": "Lager",
-      "price_gbp": 4.7,
       "latitude": 51.548,
       "longitude": -0.475,
       "primary_borough": "Hillingdon",
@@ -329,8 +293,6 @@
     },
     {
       "pub_name": "The Battle of Britain",
-      "pint_name": "Lager",
-      "price_gbp": 4.6,
       "latitude": 51.495,
       "longitude": -0.42,
       "primary_borough": "Hillingdon",
@@ -347,8 +309,6 @@
     },
     {
       "pub_name": "The Angel",
-      "pint_name": "Lager",
-      "price_gbp": 4.55,
       "latitude": 51.51,
       "longitude": -0.43,
       "primary_borough": "Hillingdon",
@@ -365,8 +325,6 @@
     },
     {
       "pub_name": "The White Hart",
-      "pint_name": "Lager",
-      "price_gbp": 4.9,
       "latitude": 51.572,
       "longitude": -0.425,
       "primary_borough": "Hillingdon",
@@ -383,8 +341,6 @@
     },
     {
       "pub_name": "The Six Bells",
-      "pint_name": "Lager",
-      "price_gbp": 4.85,
       "latitude": 51.575,
       "longitude": -0.428,
       "primary_borough": "Hillingdon",
@@ -401,8 +357,6 @@
     },
     {
       "pub_name": "The Case is Altered",
-      "pint_name": "Lager",
-      "price_gbp": 5.2,
       "latitude": 51.58,
       "longitude": -0.41,
       "primary_borough": "Hillingdon",
@@ -419,8 +373,6 @@
     },
     {
       "pub_name": "The Misty Moon",
-      "pint_name": "Lager",
-      "price_gbp": 4.4,
       "latitude": 51.532,
       "longitude": -0.45,
       "primary_borough": "Hillingdon",
@@ -437,8 +389,6 @@
     },
     {
       "pub_name": "The Great Western",
-      "pint_name": "Lager",
-      "price_gbp": 4.65,
       "latitude": 51.5105,
       "longitude": -0.472,
       "primary_borough": "Hillingdon",
@@ -455,8 +405,6 @@
     },
     {
       "pub_name": "The Wishing Well",
-      "pint_name": "Lager",
-      "price_gbp": 4.5,
       "latitude": 51.505,
       "longitude": -0.46,
       "primary_borough": "Hillingdon",
@@ -473,8 +421,6 @@
     },
     {
       "pub_name": "The George",
-      "pint_name": "Lager",
-      "price_gbp": 4.75,
       "latitude": 51.54,
       "longitude": -0.465,
       "primary_borough": "Hillingdon",
@@ -491,8 +437,6 @@
     },
     {
       "pub_name": "The Red Lion",
-      "pint_name": "Lager",
-      "price_gbp": 4.8,
       "latitude": 51.559,
       "longitude": 0.07,
       "primary_borough": "Redbridge",
@@ -509,8 +453,6 @@
     },
     {
       "pub_name": "The Papermakers Arms",
-      "pint_name": "Lager",
-      "price_gbp": 4.7,
       "latitude": 51.5605,
       "longitude": 0.072,
       "primary_borough": "Redbridge",
@@ -527,8 +469,6 @@
     },
     {
       "pub_name": "The Cauliflower",
-      "pint_name": "Lager",
-      "price_gbp": 4.6,
       "latitude": 51.562,
       "longitude": 0.068,
       "primary_borough": "Redbridge",
@@ -545,8 +485,6 @@
     },
     {
       "pub_name": "The Dick Turpin",
-      "pint_name": "Lager",
-      "price_gbp": 5.0,
       "latitude": 51.575,
       "longitude": 0.055,
       "primary_borough": "Redbridge",
@@ -563,8 +501,6 @@
     },
     {
       "pub_name": "The George",
-      "pint_name": "Lager",
-      "price_gbp": 5.1,
       "latitude": 51.5765,
       "longitude": 0.028,
       "primary_borough": "Redbridge",
@@ -581,8 +517,6 @@
     },
     {
       "pub_name": "The Nightingale",
-      "pint_name": "Lager",
-      "price_gbp": 4.9,
       "latitude": 51.59,
       "longitude": 0.03,
       "primary_borough": "Redbridge",
@@ -599,8 +533,6 @@
     },
     {
       "pub_name": "The Castle",
-      "pint_name": "Lager",
-      "price_gbp": 4.85,
       "latitude": 51.605,
       "longitude": 0.035,
       "primary_borough": "Redbridge",
@@ -617,8 +549,6 @@
     },
     {
       "pub_name": "The Travellers Friend",
-      "pint_name": "Lager",
-      "price_gbp": 4.75,
       "latitude": 51.607,
       "longitude": 0.04,
       "primary_borough": "Redbridge",
@@ -635,8 +565,6 @@
     },
     {
       "pub_name": "The Cricketers",
-      "pint_name": "Lager",
-      "price_gbp": 4.65,
       "latitude": 51.595,
       "longitude": 0.05,
       "primary_borough": "Redbridge",
@@ -653,8 +581,6 @@
     },
     {
       "pub_name": "The Beehive",
-      "pint_name": "Lager",
-      "price_gbp": 4.55,
       "latitude": 51.585,
       "longitude": 0.065,
       "primary_borough": "Redbridge",
@@ -671,8 +597,6 @@
     },
     {
       "pub_name": "The Fullwell Cross",
-      "pint_name": "Lager",
-      "price_gbp": 4.5,
       "latitude": 51.59,
       "longitude": 0.075,
       "primary_borough": "Redbridge",
@@ -689,8 +613,6 @@
     },
     {
       "pub_name": "The New Fairlop Oak - JD Wetherspoon",
-      "pint_name": "Lager",
-      "price_gbp": 2.43,
       "latitude": 51.5941,
       "longitude": 0.0850607,
       "primary_borough": "Redbridge",
@@ -707,8 +629,6 @@
     },
     {
       "pub_name": "The Miller & Carter",
-      "pint_name": "Lager",
-      "price_gbp": 5.5,
       "latitude": 51.58,
       "longitude": 0.08,
       "primary_borough": "Redbridge",
@@ -725,8 +645,6 @@
     },
     {
       "pub_name": "The Valentine",
-      "pint_name": "Lager",
-      "price_gbp": 4.8,
       "latitude": 51.565,
       "longitude": 0.075,
       "primary_borough": "Redbridge",
@@ -743,8 +661,6 @@
     },
     {
       "pub_name": "The Bohemia",
-      "pint_name": "Lager",
-      "price_gbp": 5.2,
       "latitude": 51.612,
       "longitude": -0.175,
       "primary_borough": "Barnet",
@@ -761,8 +677,6 @@
     },
     {
       "pub_name": "The Elephant Inn",
-      "pint_name": "Lager",
-      "price_gbp": 4.9,
       "latitude": 51.6,
       "longitude": -0.19,
       "primary_borough": "Barnet",
@@ -779,8 +693,6 @@
     },
     {
       "pub_name": "The Orange Tree Totteridge",
-      "pint_name": "Lager",
-      "price_gbp": 6.0,
       "latitude": 51.63,
       "longitude": -0.197447,
       "primary_borough": "Barnet",
@@ -797,8 +709,6 @@
     },
     {
       "pub_name": "The Black Bull",
-      "pint_name": "Lager",
-      "price_gbp": 4.8,
       "latitude": 51.65,
       "longitude": -0.2,
       "primary_borough": "Barnet",
@@ -815,8 +725,6 @@
     },
     {
       "pub_name": "The Kings Head",
-      "pint_name": "Lager",
-      "price_gbp": 4.7,
       "latitude": 51.652,
       "longitude": -0.202,
       "primary_borough": "Barnet",
@@ -833,8 +741,6 @@
     },
     {
       "pub_name": "The Mitre",
-      "pint_name": "Lager",
-      "price_gbp": 4.85,
       "latitude": 51.648,
       "longitude": -0.198,
       "primary_borough": "Barnet",
@@ -851,8 +757,6 @@
     },
     {
       "pub_name": "The Railway Bell",
-      "pint_name": "Lager",
-      "price_gbp": 4.6,
       "latitude": 51.61,
       "longitude": -0.165,
       "primary_borough": "Barnet",
@@ -869,8 +773,6 @@
     },
     {
       "pub_name": "The Builders Arms",
-      "pint_name": "Lager",
-      "price_gbp": 4.55,
       "latitude": 51.605,
       "longitude": -0.17,
       "primary_borough": "Barnet",
@@ -887,8 +789,6 @@
     },
     {
       "pub_name": "The Bald Faced Stag",
-      "pint_name": "Lager",
-      "price_gbp": 5.0,
       "latitude": 51.59,
       "longitude": -0.165,
       "primary_borough": "Barnet",
@@ -905,8 +805,6 @@
     },
     {
       "pub_name": "The Catcher in the Rye",
-      "pint_name": "Lager",
-      "price_gbp": 5.1,
       "latitude": 51.6,
       "longitude": -0.185,
       "primary_borough": "Barnet",
@@ -923,8 +821,6 @@
     },
     {
       "pub_name": "Ye Olde Mitre Inne",
-      "pint_name": "Lager",
-      "price_gbp": 4.9,
       "latitude": 51.6515,
       "longitude": -0.2005,
       "primary_borough": "Barnet",
@@ -941,8 +837,6 @@
     },
     {
       "pub_name": "The Tally Ho",
-      "pint_name": "Lager",
-      "price_gbp": 4.75,
       "latitude": 51.613,
       "longitude": -0.176,
       "primary_borough": "Barnet",
@@ -959,8 +853,6 @@
     },
     {
       "pub_name": "The Torrington",
-      "pint_name": "Lager",
-      "price_gbp": 4.65,
       "latitude": 51.611,
       "longitude": -0.177,
       "primary_borough": "Barnet",
@@ -977,8 +869,6 @@
     },
     {
       "pub_name": "The Moon on the Hill - JD Wetherspoon",
-      "pint_name": "Lager",
-      "price_gbp": 2.43,
       "latitude": 51.5795,
       "longitude": -0.335,
       "primary_borough": "Harrow",
@@ -995,8 +885,6 @@
     },
     {
       "pub_name": "The Village Inn - JD Wetherspoon",
-      "pint_name": "Lager",
-      "price_gbp": 2.43,
       "latitude": 51.58,
       "longitude": -0.34,
       "primary_borough": "Harrow",
@@ -1013,8 +901,6 @@
     },
     {
       "pub_name": "The Case Is Altered Harrow",
-      "pint_name": "Lager",
-      "price_gbp": 5.0,
       "latitude": 51.59,
       "longitude": -0.35,
       "primary_borough": "Harrow",
@@ -1031,8 +917,6 @@
     },
     {
       "pub_name": "The Castle",
-      "pint_name": "Lager",
-      "price_gbp": 4.8,
       "latitude": 51.5805,
       "longitude": -0.337,
       "primary_borough": "Harrow",
@@ -1049,8 +933,6 @@
     },
     {
       "pub_name": "The Kings Head Harrow",
-      "pint_name": "Lager",
-      "price_gbp": 4.7,
       "latitude": 51.578,
       "longitude": -0.336,
       "primary_borough": "Harrow",
@@ -1067,8 +949,6 @@
     },
     {
       "pub_name": "The Wishing Well Harrow",
-      "pint_name": "Lager",
-      "price_gbp": 4.6,
       "latitude": 51.585,
       "longitude": -0.345,
       "primary_borough": "Harrow",
@@ -1085,8 +965,6 @@
     },
     {
       "pub_name": "The Seahorse",
-      "pint_name": "Lager",
-      "price_gbp": 4.9,
       "latitude": 51.575,
       "longitude": -0.33,
       "primary_borough": "Harrow",
@@ -1103,8 +981,6 @@
     },
     {
       "pub_name": "The Green Man",
-      "pint_name": "Lager",
-      "price_gbp": 4.85,
       "latitude": 51.595,
       "longitude": -0.355,
       "primary_borough": "Harrow",
@@ -1121,8 +997,6 @@
     },
     {
       "pub_name": "The Victory",
-      "pint_name": "Lager",
-      "price_gbp": 4.75,
       "latitude": 51.592,
       "longitude": -0.36,
       "primary_borough": "Harrow",
@@ -1139,8 +1013,6 @@
     },
     {
       "pub_name": "The Oddfellows Arms",
-      "pint_name": "Lager",
-      "price_gbp": 4.65,
       "latitude": 51.588,
       "longitude": -0.348,
       "primary_borough": "Harrow",
@@ -1157,8 +1029,6 @@
     },
     {
       "pub_name": "The Railway",
-      "pint_name": "Lager",
-      "price_gbp": 4.55,
       "latitude": 51.582,
       "longitude": -0.3355,
       "primary_borough": "Harrow",
@@ -1175,8 +1045,6 @@
     },
     {
       "pub_name": "The Three Wishes",
-      "pint_name": "Lager",
-      "price_gbp": 4.5,
       "latitude": 51.57,
       "longitude": -0.325,
       "primary_borough": "Harrow",

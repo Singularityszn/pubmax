@@ -61,8 +61,8 @@ test("public invite page renders a Plan and accepts a handle-free RSVP", async (
   // which must never render as if it were a real figure.
   await expect(page.locator(".invite")).not.toContainText("No price");
 
-  // No RSVPs yet - the honest empty state, not a fake number.
-  await expect(page.locator(".inviteRsvp__empty")).toHaveText("No RSVPs yet. Be the first.");
+  await expect(page.locator(".inviteRsvp__empty")).toBeVisible();
+  await expect(page.locator(".inviteRsvp__guests")).toHaveCount(0);
   await expect(page.locator(".inviteRsvp__count").first()).toHaveText("0");
 
   // Drive the actual RSVP write through the rendered client island.

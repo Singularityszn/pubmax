@@ -305,6 +305,7 @@ export default defineConfig({
         "**/spill-composer-keyless.spec.ts",
         "**/ui-ux-battle-test-keyless.spec.ts",
         "**/map-gl.spec.ts",
+        "**/map-price-zoom.spec.ts",
         "**/christmas-walk.spec.ts",
         "**/map-gestures.spec.ts",
         "**/map-short-walk-framing.spec.ts",
@@ -385,8 +386,8 @@ export default defineConfig({
     ...(WEBKIT_MESSAGES
       ? [{
           name: "webkit-messages",
-          testMatch: ["**/messages-thread.spec.ts"],
-          grep: /thread keyboard geometry|keyboard up/,
+          testMatch: ["**/messages-thread.spec.ts", "**/messages-group-details.spec.ts"],
+          grep: /thread keyboard geometry|keyboard up|edits group details/,
           use: { ...devices["iPhone 14"], serviceWorkers: "block" as const },
         }]
       : []),
@@ -459,6 +460,7 @@ export default defineConfig({
       // a real WebGL2 context (SwiftShader), so both run here.
       testMatch: [
         "**/map-gl.spec.ts",
+        "**/map-price-zoom.spec.ts",
         "**/christmas-walk.spec.ts",
         // A plain map that stays mounted draws the walk a locked plan links to.
         "**/map-crawl-spa-handoff.spec.ts",

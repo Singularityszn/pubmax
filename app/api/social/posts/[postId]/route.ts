@@ -25,7 +25,11 @@ function privateJson(body: unknown, init: ResponseInit = {}): Response {
 }
 
 function accessError(access: Exclude<Awaited<ReturnType<typeof requireVerifiedSocialActor>>, { ok: true }>): Response {
-  return publicApiError(access.error, access.code, access.status, { retryable: access.retryable === true, headers: { "Cache-Control": "private, no-store" } });
+  return publicApiError(access.error, access.code, access.status, {
+    retryable: access.retryable === true,
+    ...(access.gate ? { details: { gate: access.gate } } : {}),
+    headers: { "Cache-Control": "private, no-store" },
+  });
 }
 
 function storeError(error: unknown): Response {

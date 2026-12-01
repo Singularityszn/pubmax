@@ -7,7 +7,7 @@
 .tableRequestBackdrop {
   position: fixed;
   inset: 0;
-  z-index: calc(var(--z-overlay-top) + 1);
+  z-index: var(--z-modal);
   display: grid;
   place-items: center;
   padding: 1rem;
@@ -29,9 +29,9 @@
   box-shadow: var(--shadow);
 }
 
-.tableRequestDialog:focus-visible {
-  outline: 2px solid var(--brass);
-  outline-offset: 2px;
+.tableRequestBackdrop .tableRequestDialog:focus-visible {
+  outline: 3px solid var(--brass-ink);
+  outline-offset: -4px;
 }
 
 .tableRequestDialog h2 {

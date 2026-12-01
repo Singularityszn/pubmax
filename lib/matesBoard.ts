@@ -15,6 +15,7 @@ export type MatesBoardAnswer = {
   /** True when the reader has more mates than one read ranks. */
   capped: boolean;
   rows: MatesBoardRow[];
+  crewTitle?: string;
 };
 
 /**
@@ -59,6 +60,7 @@ export function parseMatesBoard(value: unknown): MatesBoardAnswer | null {
     status: answer.status,
     capped: answer.capped === true,
     rows: rows as MatesBoardRow[],
+    ...(typeof answer.crewTitle === "string" && answer.crewTitle ? { crewTitle: answer.crewTitle } : {}),
   };
 }
 
@@ -76,4 +78,13 @@ export const MATES_BOARD_COPY = {
   signIn: "Sign in to see where you stand with your mates.",
   /** The door from the profile's points card and from Social. */
   door: "See you and your mates",
+} as const;
+
+export const CREW_BOARD_COPY = {
+  title: "Crew leaderboard",
+  lede: "All-time points for you and the crew mates you follow who also follow you.",
+  noMatesTitle: "Just you on this board.",
+  noMatesBody: "Crew members appear here when you follow each other.",
+  capped: `Showing you and your first ${MATES_BOARD_MAX_MATES} mutual crew mates by handle.`,
+  signIn: "Sign in to see this crew’s points.",
 } as const;

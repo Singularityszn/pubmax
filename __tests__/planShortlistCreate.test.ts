@@ -28,6 +28,7 @@ vi.mock("@/lib/venueDetailIndex", () => ({
 }));
 
 import { POST } from "@/app/api/plans/route";
+import { GET as readHostShortlist } from "@/app/api/plans/[id]/shortlist/route";
 import { planMemberCookieCapability } from "@/lib/planMemberCapability";
 import { shortlistCandidates, shortlistFilters } from "@/lib/planShortlistCandidates.server";
 import { readPlanShortlist } from "@/lib/planShortlistStore";
@@ -38,7 +39,7 @@ const input = {
   shortlist: { filters: "area=piccadilly-soho&anchor=venue-a&pintLimit=6", venueIds: ["venue-a"], budgetLimitPence: 3000 },
 };
 
-function create(key: string, body = input) {
+function create(key: string, body: typeof input & { title?: unknown } = input) {
   return POST(new Request("http://localhost/api/plans", {
     method: "POST", headers: { "idempotency-key": key }, body: JSON.stringify(body),
   }));
@@ -90,6 +91,40 @@ describe("shortlist creation recovers a lost response from submitted intent", ()
       const freshView = await readPlanShortlist(freshBody.planId);
       expect(freshView.status === "found" && freshView.view.options[0]?.listedPint).toBeNull();
     }
+  });
+
+  it("saves the host's title and protects it behind organiser access", async () => {
+    const response = await create("named-shortlist", { ...input, title: "  Example birthday at the pub  " });
+    expect(response.status).toBe(201);
+    const { planId } = await response.json() as { planId: string };
+    const params = Promise.resolve({ id: planId });
+    const url = `http://localhost/api/plans/${planId}/shortlist`;
+    const cookie = response.headers.get("set-cookie")!.split(";")[0]!;
+    const host = await readHostShortlist(new Request(url, { headers: { cookie } }), { params });
+    expect(await host.json()).toMatchObject({ title: "Example birthday at the pub" });
+
+    const stranger = await readHostShortlist(new Request(url), { params });
+    expect(stranger.status).toBe(403);
+    expect(await stranger.text()).not.toContain("Example birthday at the pub");
+
+    const replay = await create("named-shortlist", { ...input, title: "Example birthday at the pub" });
+    expect(replay.status).toBe(201);
+    expect(await replay.json()).toEqual({ planId, created: false });
+    const changed = await create("named-shortlist", { ...input, title: "A different night" });
+    expect(changed.status).toBe(409);
+  });
+
+  it("keeps the old request key valid when the default title is submitted explicitly", async () => {
+    const response = await create("default-shortlist-title");
+    expect(response.status).toBe(201);
+    const { planId } = await response.json() as { planId: string };
+    const replay = await create("default-shortlist-title", { ...input, title: "Group night" });
+    expect(replay.status).toBe(201);
+    expect(await replay.json()).toEqual({ planId, created: false });
+  });
+
+  it("rejects a non-text title", async () => {
+    expect((await create("bad-shortlist-title", { ...input, title: 7 })).status).toBe(400);
   });
 
   it.each([

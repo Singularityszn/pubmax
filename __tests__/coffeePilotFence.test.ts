@@ -271,42 +271,29 @@ describe("coffee pilot judged harvest fence", () => {
 });
 
 describe("coffee pilot bundle regression fixture", () => {
+  type EvidenceRow = { category: string; sourceUrl: string | null; observedAt: string; drinkLabel?: string | null; priceGbp: number };
+  const rows = JSON.parse(readFileSync(BUNDLE_ROWS, "utf8")) as EvidenceRow[];
+  const reconciliation = JSON.parse(readFileSync(
+    join(process.cwd(), "data/uk_prices/site_harvest_reconciliation.json"), "utf8",
+  )) as {
+    laterPublications: Array<{ sourceUrl: string; sourceObservedAt: string }>;
+    bundleWithdrawals: Array<{ rows: EvidenceRow[] }>;
+  };
+  const coffeeEvidence = [...rows, ...reconciliation.bundleWithdrawals.flatMap(({ rows }) => rows)]
+    .filter((row) => row.category === "coffee");
+
   it("keeps 85 coffee evidence rows from the recorded 23 October cohort", () => {
-    const rows = JSON.parse(readFileSync(BUNDLE_ROWS, "utf8")) as Array<{
-      category: string;
-      sourceUrl: string | null;
-      observedAt: string;
-    }>;
-    const reconciliation = JSON.parse(readFileSync(
-      join(process.cwd(), "data/uk_prices/site_harvest_reconciliation.json"), "utf8",
-    )) as {
-      laterPublications: Array<{ sourceUrl: string; sourceObservedAt: string }>;
-      bundleWithdrawals?: Array<{ rows: Array<{ category: string; sourceUrl: string | null; observedAt: string }> }>;
-    };
     // The recorded Small Beer publication closes this historical cohort.
     // Later publications may add coffee without changing its evidence count.
     const laterSources = new Set(reconciliation.laterPublications
       .filter((publication) => publication.sourceObservedAt > "2026-10-23T16:15:47.970Z")
       .map((publication) => `${publication.sourceUrl}|${publication.sourceObservedAt}`));
-    const coffee = rows.filter((row) => row.category === "coffee" &&
-      !laterSources.has(`${row.sourceUrl}|${row.observedAt}`));
-    // A recorded bundle withdrawal leaves its row in the ledger, so it still
-    // counts as evidence for this cohort.
-    const withdrawnCoffee = (reconciliation.bundleWithdrawals ?? [])
-      .flatMap((withdrawal) => withdrawal.rows)
-      .filter((row) => row.category === "coffee" && !laterSources.has(`${row.sourceUrl}|${row.observedAt}`));
-    expect(coffee.length + withdrawnCoffee.length).toBe(85);
+    expect(coffeeEvidence.filter((row) => !laterSources.has(`${row.sourceUrl}|${row.observedAt}`))).toHaveLength(85);
   });
 
   it("flags every tea, water and affogato label the bundle already misfiled", () => {
-    const rows = JSON.parse(readFileSync(BUNDLE_ROWS, "utf8")) as Array<{
-      category: string;
-      drinkLabel?: string;
-      priceGbp: number;
-    }>;
-    const mislabeled = rows.filter(
+    const mislabeled = coffeeEvidence.filter(
       (row) =>
-        row.category === "coffee" &&
         typeof row.drinkLabel === "string" &&
         coffeePriceLabelExcluded(row.drinkLabel),
     );

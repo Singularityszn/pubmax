@@ -135,7 +135,7 @@ function isUrgentReport(input: Record<string, unknown>): boolean {
 }
 
 function bypassesSocialFreeze(action: unknown): boolean {
-  return action === "report" || action === "moderate" || action === "report_resolution";
+  return action === "remove_comment" || action === "report" || action === "moderate" || action === "report_resolution";
 }
 
 async function writeActor(

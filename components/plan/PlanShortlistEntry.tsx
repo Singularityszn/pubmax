@@ -10,7 +10,8 @@ import { trackEvent } from "@/lib/analytics";
 import { useClientReady } from "@/lib/useClientReady";
 import { errorMessageFrom, offlineOrMessage, readApiJson } from "@/lib/apiErrorMessage";
 import { authedFetch } from "@/lib/authedFetch";
-import { PLAN_SHORTLIST_MAX, PLAN_SHORTLIST_MOODS, type ShortlistOption } from "@/lib/planShortlist";
+import { PLAN_TITLE_MAX } from "@/lib/plan";
+import { cleanShortlistTitle, DEFAULT_PLAN_SHORTLIST_TITLE, PLAN_SHORTLIST_MAX, PLAN_SHORTLIST_MOODS, type ShortlistOption } from "@/lib/planShortlist";
 import { ShortlistOptionDetails } from "./PlanShortlistCard";
 
 const MOOD_LABELS: Record<(typeof PLAN_SHORTLIST_MOODS)[number], string> = {
@@ -44,6 +45,7 @@ function ShortlistForm({ areas, anchor, initialArea }: {
   const [suggestion, setSuggestion] = useState<{ filters: string; options: ShortlistOption[] } | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
   const [budget, setBudget] = useState("");
+  const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const attempt = useRef<{ key: string; selection: string; startTime: string } | null>(null);
@@ -83,7 +85,8 @@ function ShortlistForm({ areas, anchor, initialArea }: {
       return;
     }
     const shortlist = { filters: suggestion.filters, venueIds: chosen, budgetLimitPence };
-    const selection = JSON.stringify(shortlist);
+    const name = cleanShortlistTitle(title);
+    const selection = JSON.stringify({ shortlist, title: name });
     if (attempt.current?.selection !== selection) {
       attempt.current = { selection, key: crypto.randomUUID(), startTime: new Date().toISOString() };
     }
@@ -94,7 +97,7 @@ function ShortlistForm({ areas, anchor, initialArea }: {
       const response = await authedFetch("/api/plans", {
         method: "POST",
         headers: { "content-type": "application/json", "idempotency-key": attempt.current.key },
-        body: JSON.stringify({ shortlist, startTime: attempt.current.startTime }),
+        body: JSON.stringify({ shortlist, title: name, startTime: attempt.current.startTime }),
       }, { requiresIdentity: true });
       const result = await readApiJson(response) as { planId?: string; created?: boolean } | null;
       if (!response.ok || !result?.planId) throw new Error(errorMessageFrom(result, "Could not create the shortlist. Try again."));
@@ -111,6 +114,12 @@ function ShortlistForm({ areas, anchor, initialArea }: {
     <Screen title="Shortlist pubs" lede="Give the group up to three pubs to choose from.">
       <div className="planShortlist">
         <form onSubmit={findPubs} className="planShortlist__fields">
+          <label>Name your night (optional)
+            <input type="text" maxLength={PLAN_TITLE_MAX} value={title} placeholder={DEFAULT_PLAN_SHORTLIST_TITLE}
+              aria-describedby="shortlist-title-hint"
+              disabled={busy} onChange={(event) => setTitle(event.target.value)} />
+          </label>
+          <p id="shortlist-title-hint" className="planShortlist__note">Guests with the invite link can see this name.</p>
           <label>Meet in
             <select name="area" required defaultValue={initialArea}>
               <option value="" disabled>Choose a London area</option>

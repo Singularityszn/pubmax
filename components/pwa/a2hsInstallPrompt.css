@@ -9,7 +9,7 @@
 .a2hsScrim {
   position: fixed;
   inset: 0;
-  z-index: var(--z-overlay-top);
+  z-index: var(--z-modal);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -121,7 +121,7 @@
 }
 
 .a2hsClose:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -250,7 +250,7 @@
 
 .a2hsPrimary:focus-visible,
 .a2hsNever:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 

@@ -182,7 +182,7 @@ export function ContributionGateDialog({
   // A blocking dialog owes a keyboard way out. This one had a close button and
   // nothing else, so a reader who reached it with the keyboard had to tab to
   // the end of the dialog to leave.
-  useDismissOnEscape(true, onClose);
+  useDismissOnEscape(true, onClose, undefined, false, false, true);
   // It declares itself modal, so it has to BE one (review finding CMP-5): the
   // page behind goes inert, Tab cycles inside, focus lands in the dialog
   // rather than staying on the control that opened it, and goes back there

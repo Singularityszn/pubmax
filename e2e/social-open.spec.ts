@@ -205,7 +205,7 @@ test.describe("social open dress rehearsal", () => {
 
     await page.goto("/social");
     await expect(
-      page.getByRole("heading", { name: "Adult check needed for Social." }),
+      page.getByRole("status").getByText("Adult check needed for Social.", { exact: true }),
     ).toBeVisible();
     await expect(
       page.getByRole("heading", { name: "Let's get you in" }),
@@ -217,7 +217,7 @@ test.describe("social open dress rehearsal", () => {
     await page.getByRole("button", { name: "Claim handle" }).click();
 
     await expect(page.getByRole("link", { name: "Posts", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "New post" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Post", exact: true })).toBeEnabled();
   });
 
   // One line and one button, at both sizes. The prompt lives in the ordinary
@@ -243,9 +243,7 @@ test.describe("social open dress rehearsal", () => {
       await installSocialOpenBoundary(page, E2E_AUTH_USER_ID, access, true);
 
       await page.goto("/social");
-      const prompt = page.getByRole("heading", {
-        name: "Social is for over-18s.",
-      });
+      const prompt = page.getByRole("status").getByText("Social is for over-18s.", { exact: true });
       await expect(prompt).toBeVisible();
 
       const tap = page.getByRole("button", { name: "I'm 18 or over" });
@@ -255,7 +253,7 @@ test.describe("social open dress rehearsal", () => {
 
       await tap.click();
 
-      await expect(page.getByRole("button", { name: "New post" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Post", exact: true })).toBeEnabled();
       await expect(prompt).toHaveCount(0);
     });
   }

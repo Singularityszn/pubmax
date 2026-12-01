@@ -268,7 +268,15 @@ The backend is deliberately small and seam-first: **one write path** for Pint Dr
 
 **The Landlord.** [`retrieveHeritageWithStatus`](../lib/heritage.ts) reads the generated historic index by venue ID. It also reads listed-building records, Wikidata history packs, and cited harvest lore through their venue identity lookups. It no longer reads the raw heritage cache or the name-keyed `pub_heritage` table directly. A name-only request reads historic facts only when the complete venue index contains exactly one matching name. The [historic publication rules](rules/scripts-builders-and-publishers.md#the-historic-directory-publishes-through-three-gates-and-each-one-refuses-rather) govern the generated index. The [feature guide](../README.md#features) owns typed-question behaviour.
 
-[`answerHeritage`](../lib/heritage.ts) removes repeated answer facts before it reads them back. Fact deduplication ignores Unicode composition, case, extra whitespace, and trailing sentence punctuation. Citation collection uses all retrieved rows, so removing repeated text preserves distinct source references. No model is called: the answer is the stored facts, word for word, or `NO_STORY_LINE`, so a date always keeps its event and no age is ever calculated.
+[`answerHeritage`](../lib/heritage.ts) removes repeated answer facts before it reads them back. Fact deduplication ignores Unicode composition, case, extra whitespace, and trailing sentence punctuation. Citation collection uses all retrieved rows, so removing repeated text preserves distinct source references. No model is called. Dates stay attached to their recorded events, without calculated ages.
+
+`retrieveHeritageWithStatus` returns `{ status, facts }`. The status is `ready`
+only when the required reads succeed. A failed read produces `degraded`, while
+preserving facts from successful reads. `GET /api/heritage` returns that shape
+and uses `no-store` for degraded responses. Heritage answers and the Story tab
+show an availability notice after a failed read. Only a successful empty read
+can claim that no story is recorded. The Story tab also distinguishes loading
+and keeps verified facts when a refresh fails.
 
 ### Security posture
 
@@ -380,7 +388,7 @@ A successful deployment build does not prove the full local gate passed.
 | **Map** | WebGL fallback; idempotent scene assembly; crash-proof RAF; clean teardown | Depends on remote OpenMapTiles-compatible style shapes for 3-D buildings |
 | **Writes** | Single path; server validation + DB CHECKs; orphan-free photos; production-503 (never lies about durability) | Two backends not unified — fix behaviour in both |
 | **Abuse** | Durable atomic rate-limit RPC; salted-hashed IP; constant-time admin gate | Fails **open** on a Supabase outage; `x-forwarded-for` trust relies on Vercel edge |
-| **The Landlord** | See the [heritage retrieval contract](#heritage-retrieval-and-answers) | No facts produces the recorded refusal |
+| **The Landlord** | See the [heritage retrieval contract](#heritage-retrieval-and-answers) | Empty and failed reads have different meanings |
 | **Moderation** | Report ≠ hide (threshold 2); atomic increment; token-gated `/admin` | Public bucket serves hidden objects to kept URLs (needs private bucket for real takedowns) |
 | **Frontend** | Hydration-safe theme; single URL write path; reduced-motion + no-JS safe | `set-state-in-effect` is an ERROR — follow the established patterns |
 | **CI/CD** | See the [common command reference](../README.md) and [CI runbook](CI_RUNBOOK.md) | A deployment build does not prove the local gate passed. |

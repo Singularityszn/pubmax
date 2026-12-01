@@ -94,8 +94,8 @@ describe("Tonight's selected pint evidence", () => {
       const evidence = useTonightPintEvidence("near", digest, 4.5);
       return createElement("span", null, evidence ? JSON.stringify(evidence) : "waiting");
     }
-    await act(async () => { root.render(createElement(Probe)); await new Promise((resolve) => setTimeout(resolve, 20)); });
-    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)); });
+    await act(async () => { root.render(createElement(Probe)); });
+    await act(async () => { await vi.dynamicImportSettled(); });
     expect(container.textContent).toContain("First lager");
     expect(container.textContent).toContain("https://first.example/menu");
     expect(container.textContent).toContain("2026-07-03");

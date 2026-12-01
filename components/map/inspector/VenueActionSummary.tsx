@@ -1,6 +1,55 @@
 import type { ReactNode } from "react";
 
+import PriceBadge from "@/components/PriceBadge";
+import PriceSourceName from "@/components/venue/PriceSourceName";
+import { PEEK_AGING_SUFFIX } from "@/components/map/VenuePeekPintPrice";
+import { favoritePintPriceEvidence, type Beer } from "@/lib/beers";
+import { drinkLensUnknownRowLabel, type CategoryPriceIndexStatus, type MapLensPrice } from "@/lib/mapExperienceLens";
+import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
+import { priceAgeFor } from "@/lib/priceTier";
+import { formatTrustDay } from "@/lib/trustPill";
 import type { VenueActionCardWalk } from "@/lib/venueActionCard";
+import { formatPrice, type Venue } from "@/lib/venues";
+
+export function VenueActionLensPrice({ venueId, price, noun, status }: {
+  venueId: string;
+  price: MapLensPrice | null;
+  noun: string | null;
+  status: CategoryPriceIndexStatus;
+}) {
+  return (
+    <span>
+      {price ? (
+        <PriceBadge band={price.category === "beer" ? priceBand(price.priceGbp, priceBandAreaForVenue(venueId)) : null}>
+          {formatPrice(price.priceGbp)}
+        </PriceBadge>
+      ) : <strong>Unknown</strong>}
+      <small>{price?.categoryLabel ?? drinkLensUnknownRowLabel(noun?.toLowerCase() ?? "this view", status)}</small>
+    </span>
+  );
+}
+
+export function VenueActionFavoritePintPrice({ venue, beer, checking }: {
+  venue: Venue;
+  beer: Beer;
+  checking: boolean;
+}) {
+  const price = favoritePintPriceEvidence(venue, beer.id);
+  if (!price) return <span><small>{checking ? `Checking ${beer.label} price` : `${beer.label} price unavailable`}</small></span>;
+  const aging = priceAgeFor("published", price.observedAt) === "aging";
+  return (
+    <span>
+      <PriceBadge band={priceBand(price.priceGbp, priceBandAreaForVenue(venue.id))} className={aging ? "priceBadge--aging" : undefined}>
+        {formatPrice(price.priceGbp)}
+      </PriceBadge>
+      <small>{beer.label} · <PriceSourceName className="priceSourceLink" label={price.publisher?.label} url={price.publisher?.url} /></small>
+      <small>
+        {price.observedAt ? `Read ${formatTrustDay(Date.parse(price.observedAt))}` : "Read date not recorded"}
+        {aging ? PEEK_AGING_SUFFIX : null}
+      </small>
+    </span>
+  );
+}
 
 /**
  * The action card's first row: the price, the walk and the ONE coral door

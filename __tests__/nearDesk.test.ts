@@ -205,7 +205,7 @@ describe("parseOsmOpeningHours", () => {
         wifi: "yes",
         openingHours: everyDay,
       }),
-    ], { now: new Date("2026-08-16T12:00:00.000Z") });
+    ], { now: new Date("2026-08-16T12:00:00.000Z"), observedAt: "2026-08-16" });
     expect(answer.cards.map((card) => card.name)).toEqual(["Open Today", "Weekday Only"]);
     expect(answer.cards[1]?.openNow).toBe(false);
   });
@@ -268,7 +268,7 @@ describe("rankDeskNearMe", () => {
         name: "Near Closed",
       }),
     ];
-    const answer = rankDeskNearMe(here.lat, here.lng, venues, { now });
+    const answer = rankDeskNearMe(here.lat, here.lng, venues, { now, observedAt: "2026-08-16" });
     expect(answer.scope).toBe("walkable");
     expect(answer.hero?.name).toBe("Near Open");
     expect(answer.cards.map((card) => card.name)).toEqual([
@@ -334,6 +334,17 @@ describe("rankDeskNearMe", () => {
     expect(card?.hoursRaw).toBe("Mo-Fr 08:00-17:00");
     expect(card?.source).toBe("osm");
     expect(card?.checkedCaption).toMatch(/^Checked /);
+  });
+
+  it("keeps a desk visible and hides its open status when the pack is stale", () => {
+    const venue = desk("fixture-desk", "cafe", 0.001, 0, {
+      openingHours: parseOsmOpeningHours("24/7"),
+    });
+    const now = new Date("2026-08-31T12:00:00Z");
+    expect(rankDeskNearMe(here.lat, here.lng, [venue], { now, observedAt: "2026-08-01" }).hero)
+      .toMatchObject({ openNow: "unknown", hoursCaption: "Hours unknown" });
+    expect(rankDeskNearMe(here.lat, here.lng, [venue], { now, observedAt: "2026-08-02" }).hero)
+      .toMatchObject({ openNow: true, hoursCaption: "Open all day" });
   });
 });
 

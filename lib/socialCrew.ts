@@ -10,6 +10,7 @@ import type { OutOpenPlanMeetingPoint } from "@/lib/out";
 import type { OpenCrawlDetails, StillTruePublicFacts } from "@/lib/openCrawl";
 import type { OpenCrawlShareArea, OpenCrawlShareSpendBand } from "@/lib/openCrawlShareCard";
 import { PLAN_STOP_MAX } from "@/lib/plan";
+import type { CrewChat } from "@/lib/crewChatLink";
 
 const SOCIAL_CREW_ROLES = ["owner", "cohost", "member"] as const;
 export type SocialCrewRole = (typeof SOCIAL_CREW_ROLES)[number];
@@ -129,6 +130,7 @@ export type SocialCrewPageDTO = {
   nightArea: string | null;
   startsAt: string;
   authorityRevision: number;
+  chat?: CrewChat;
   viewer: { memberId: string; role: SocialCrewRole };
   owner: { memberId: string; handle: string };
   members: SocialCrewMemberDTO[];

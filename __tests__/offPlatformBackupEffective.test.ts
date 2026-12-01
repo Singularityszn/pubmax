@@ -274,7 +274,7 @@ function realtimePolicies(target: Psql, database: string) {
 // The restore runs without --exit-on-error, as docs/DR_RUNBOOK.md section 2
 // says, so it reports every statement that failed. A fresh Supabase project
 // (here the stand-in in scripts/rls/session-fixture.sql) already holds the
-// public, auth and storage schemas, auth.users, auth.uid() and storage.objects.
+// public, auth and storage schemas, auth.users, auth.sessions, auth.uid() and storage.objects.
 // The dump creates each of them again, and these are the ONLY failures a
 // complete restore may print. Anything else, such as a policy whose helper
 // schema is missing or a COPY that does not fit, means data or protection did
@@ -284,10 +284,13 @@ const EXPECTED_RESTORE_ERRORS = [
   { message: 'schema "auth" already exists', command: "CREATE SCHEMA auth;" },
   { message: 'schema "storage" already exists', command: "CREATE SCHEMA storage;" },
   { message: 'relation "users" already exists', command: "CREATE TABLE auth.users (" },
+  { message: 'relation "sessions" already exists', command: "CREATE TABLE auth.sessions (" },
   { message: 'relation "objects" already exists', command: "CREATE TABLE storage.objects (" },
   { message: 'function "uid" already exists with same argument types', command: "CREATE FUNCTION auth.uid() RETURNS uuid" },
   // The existing table keeps its own primary key, so adding the dump's fails.
   { message: 'multiple primary keys for table "users" are not allowed', command: "ALTER TABLE ONLY auth.users" },
+  { message: 'multiple primary keys for table "sessions" are not allowed', command: "ALTER TABLE ONLY auth.sessions" },
+  { message: 'constraint "sessions_user_id_fkey" for relation "sessions" already exists', command: "ALTER TABLE ONLY auth.sessions" },
   { message: 'multiple primary keys for table "objects" are not allowed', command: "ALTER TABLE ONLY storage.objects" },
 ];
 

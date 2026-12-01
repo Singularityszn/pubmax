@@ -409,6 +409,7 @@ export type Database = {
           kind: string;
           title: string | null;
           created_by_handle: string | null;
+          group_photo_generation: string | null;
         };
         Insert: {
           id?: string;
@@ -421,6 +422,7 @@ export type Database = {
           kind?: string;
           title?: string | null;
           created_by_handle?: string | null;
+          group_photo_generation?: string | null;
         };
         Update: {
           id?: string;
@@ -433,6 +435,7 @@ export type Database = {
           kind?: string;
           title?: string | null;
           created_by_handle?: string | null;
+          group_photo_generation?: string | null;
         };
         Relationships: [];
       };
@@ -499,6 +502,7 @@ export type Database = {
           pint_drop_id: string | null;
           arrived_at: string | null;
           created_at: string;
+          price_snapshot: Json | null;
         };
         Insert: {
           id?: string;
@@ -509,6 +513,7 @@ export type Database = {
           pint_drop_id?: string | null;
           arrived_at?: string | null;
           created_at?: string;
+          price_snapshot?: Json | null;
         };
         Update: {
           id?: string;
@@ -519,6 +524,7 @@ export type Database = {
           pint_drop_id?: string | null;
           arrived_at?: string | null;
           created_at?: string;
+          price_snapshot?: Json | null;
         };
         Relationships: [
           {
@@ -1376,6 +1382,7 @@ export type Database = {
           unsent_at: string | null;
           visibility_sequence: number;
           visibility_sequence_text: string | null;
+          group_event: boolean;
         };
         Insert: {
           id?: string;
@@ -1400,6 +1407,7 @@ export type Database = {
           attachment_poll_options?: Json | null;
           unsent_at?: string | null;
           visibility_sequence?: number;
+          group_event?: boolean;
         };
         Update: {
           id?: string;
@@ -1424,6 +1432,7 @@ export type Database = {
           attachment_poll_options?: Json | null;
           unsent_at?: string | null;
           visibility_sequence?: number;
+          group_event?: boolean;
         };
         Relationships: [
           {
@@ -2521,6 +2530,7 @@ export type Database = {
           receipt_photo_key: string | null;
           price_evidence: string | null;
           rating: number | null;
+          menu_prices: Json | null;
         };
         Insert: {
           id?: string;
@@ -2557,6 +2567,7 @@ export type Database = {
           receipt_photo_key?: string | null;
           price_evidence?: string | null;
           rating?: number | null;
+          menu_prices?: Json | null;
         };
         Update: {
           id?: string;
@@ -2593,6 +2604,7 @@ export type Database = {
           receipt_photo_key?: string | null;
           price_evidence?: string | null;
           rating?: number | null;
+          menu_prices?: Json | null;
         };
         Relationships: [];
       };
@@ -3211,6 +3223,92 @@ export type Database = {
             columns: ["plan_id"];
             isOneToOne: true;
             referencedRelation: "plans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      plan_push_claims: {
+        Row: {
+          event_id: string;
+        };
+        Insert: {
+          event_id: string;
+        };
+        Update: {
+          event_id?: string;
+        };
+        Relationships: [];
+      };
+      plan_push_owners: {
+        Row: {
+          token_hash: string;
+          token: string | null;
+          platform: string;
+          user_id: string | null;
+          session_id: string | null;
+          sequence: number;
+          generation: number;
+        };
+        Insert: {
+          token_hash: string;
+          token?: string | null;
+          platform: string;
+          user_id?: string | null;
+          session_id?: string | null;
+          sequence: number;
+          generation?: number;
+        };
+        Update: {
+          token_hash?: string;
+          token?: string | null;
+          platform?: string;
+          user_id?: string | null;
+          session_id?: string | null;
+          sequence?: number;
+          generation?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "plan_push_owners_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      plan_push_session_generations: {
+        Row: {
+          token_hash: string;
+          session_id: string;
+          user_id: string;
+          generation: number;
+        };
+        Insert: {
+          token_hash: string;
+          session_id: string;
+          user_id: string;
+          generation: number;
+        };
+        Update: {
+          token_hash?: string;
+          session_id?: string;
+          user_id?: string;
+          generation?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "plan_push_session_generations_token_hash_fkey";
+            columns: ["token_hash"];
+            isOneToOne: false;
+            referencedRelation: "plan_push_owners";
+            referencedColumns: ["token_hash"];
+          },
+          {
+            foreignKeyName: "plan_push_session_generations_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
             referencedColumns: ["id"];
           },
         ];
@@ -6107,6 +6205,8 @@ export type Database = {
           capacity: number | null;
           meeting_venue_id: string | null;
           description: string | null;
+          chat_link: string | null;
+          chat_link_revision: number;
         };
         Insert: {
           id?: string;
@@ -6119,6 +6219,8 @@ export type Database = {
           capacity?: number | null;
           meeting_venue_id?: string | null;
           description?: string | null;
+          chat_link?: string | null;
+          chat_link_revision?: number;
         };
         Update: {
           id?: string;
@@ -6131,6 +6233,8 @@ export type Database = {
           capacity?: number | null;
           meeting_venue_id?: string | null;
           description?: string | null;
+          chat_link?: string | null;
+          chat_link_revision?: number;
         };
         Relationships: [
           {
@@ -10125,6 +10229,13 @@ export type Database = {
           rank_key: number;
         }[];
       };
+      plan_invite_id_for_digest: {
+        Args: {
+          p_plan_id: string | null;
+          p_token_hash: string | null;
+        };
+        Returns: string;
+      };
       plan_live_location: {
         Args: {
           p_plan_id: string | null;
@@ -10152,6 +10263,34 @@ export type Database = {
           p_expected_route_revision?: number | null;
         };
         Returns: Json;
+      };
+      plan_push_targets: {
+        Args: {
+          p_plan_id: string | null;
+        };
+        Returns: {
+          token: string;
+          platform: string;
+        }[];
+      };
+      plan_push_write_owner: {
+        Args: {
+          p_token_hash: string | null;
+          p_token: string | null;
+          p_platform: string | null;
+          p_user_id: string | null;
+          p_session_id: string | null;
+          p_expected_user_id: string | null;
+          p_sequence: number | null;
+          p_generation: number | null;
+          p_expected_session_id: string | null;
+          p_actor_user_id: string | null;
+          p_actor_session_id: string | null;
+        };
+        Returns: {
+          applied: boolean;
+          generation: number;
+        }[];
       };
       plan_table_beacon: {
         Args: {
@@ -10493,6 +10632,14 @@ export type Database = {
         Args: {
           p_staff_role_id: string | null;
           p_limit: number | null;
+        };
+        Returns: Json;
+      };
+      read_social_crew_chat_link: {
+        Args: {
+          p_viewer_account_id: string | null;
+          p_viewer_profile_id: string | null;
+          p_crew_id: string | null;
         };
         Returns: Json;
       };
@@ -11284,6 +11431,13 @@ export type Database = {
         };
         Returns: string;
       };
+      save_crawl_story_with_prices: {
+        Args: {
+          p_story: Json;
+          p_stops: Json;
+        };
+        Returns: string;
+      };
       set_crew_status: {
         Args: {
           p_plan_id: string | null;
@@ -11319,6 +11473,16 @@ export type Database = {
           p_policy: string | null;
         };
         Returns: boolean;
+      };
+      set_social_crew_chat_link: {
+        Args: {
+          p_actor_account_id: string | null;
+          p_actor_profile_id: string | null;
+          p_crew_id: string | null;
+          p_link: string | null;
+          p_expected_revision: number | null;
+        };
+        Returns: Json;
       };
       set_social_crew_role_atomic: {
         Args: {
@@ -11443,6 +11607,19 @@ export type Database = {
           p_now: string | null;
         };
         Returns: boolean;
+      };
+      update_group_chat_details: {
+        Args: {
+          p_conversation_id: string | null;
+          p_handle: string | null;
+          p_title: string | null;
+          p_update_photo: boolean | null;
+          p_photo_generation: string | null;
+        };
+        Returns: {
+          event: Json;
+          previous_photo_generation: string;
+        }[];
       };
       update_legacy_plan_status_context_atomic: {
         Args: {

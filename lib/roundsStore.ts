@@ -1,7 +1,4 @@
-// The Round store. ONE store interface, TWO implementations (process-memory +
-// Supabase public.rounds/round_members/round_stops), the exact dual-backend seam
-// as notificationsStore / reactionsStore: Supabase when env keys exist, process-
-// memory otherwise, chosen at the single roundsStore() seam.
+// The Round diary uses Supabase when configured and process memory otherwise.
 //
 // The domain rules the store enforces (mirrored in BOTH backends so the contract
 // can't drift):
@@ -25,17 +22,15 @@ import {
   generateRoundCode,
   type NewRound,
   normalizeRoundCode,
-  resolveRoundPromotionStatus,
   type RoundDTO,
   type RoundMemberDTO,
   type RoundPriceSource,
   type RoundSpendDTO,
-  type RoundSpendItemDTO,
   type RoundPromotionStatus,
   type RoundState,
   type RoundStopDTO,
 } from "@/lib/rounds";
-import { isDrinkCategory } from "@/lib/drinks";
+import { spendFromRow, spendItemsFromRow } from "@/lib/roundSpendRow";
 import { normalizeHandle } from "@/lib/profiles";
 import { log } from "@/lib/log";
 import { deletePhotos, isMissingReceiptColumnError, PhotoRefusalError, preparePhoto, uploadPreparedPhoto } from "@/lib/pintDropsStore";
@@ -121,6 +116,7 @@ export type RoundsStore = {
       receipt?: File | null;
     },
   ): Promise<RecordSpendResult>;
+  markSharedLine(code: string, spend: RoundSpendDTO, index: number, actor: string, serving: string, status: "share_requested" | "promoted" | "diary_only"): Promise<TransitionSpendPromotionsResult>;
   claimSpendPromotionOwner(
     code: string,
     clientRef: string,
@@ -195,51 +191,6 @@ function stopFromRow(row: Record<string, unknown>): RoundStopDTO {
   };
 }
 
-function spendItemsFromRow(value: unknown): RoundSpendItemDTO[] {
-  if (!Array.isArray(value)) return [];
-  const items: RoundSpendItemDTO[] = [];
-  for (const item of value) {
-    if (!item || typeof item !== "object") continue;
-    const row = item as Record<string, unknown>;
-    if (
-      typeof row.drinkName !== "string" ||
-      !isDrinkCategory(row.drinkCategory) ||
-      typeof row.pricePence !== "number" ||
-      !Number.isInteger(row.pricePence)
-    ) {
-      continue;
-    }
-    const source = row.source === "demo" ? "demo" : "round";
-    items.push({
-      drinkName: row.drinkName,
-      drinkCategory: row.drinkCategory,
-      pricePence: row.pricePence,
-      source,
-      promotionStatus: resolveRoundPromotionStatus(
-        source,
-        row.promotionStatus,
-      ),
-    });
-  }
-  return items;
-}
-
-function spendFromRow(row: Record<string, unknown>): RoundSpendDTO {
-  return {
-    id: String(row.id),
-    clientRef: String(row.client_ref ?? ""),
-    payerHandle: String(row.payer_handle ?? ""),
-    recordedByHandle: String(row.recorded_by_handle ?? ""),
-    venueId: String(row.venue_id ?? ""),
-    venueName: String(row.venue_name ?? ""),
-    totalPence: Number(row.total_pence ?? 0),
-    ...(row.receipt_photo_key ? { receiptPhotoKey: String(row.receipt_photo_key) } : {}),
-    items: spendItemsFromRow(row.items),
-    recordedAt: String(row.recorded_at ?? new Date(0).toISOString()),
-  };
-}
-
-// ── Supabase implementation ──────────────────────────────────────────────────
 const supabaseRoundsStore: RoundsStore = {
   async create(input) {
     const clean = cleanNewRound(input);
@@ -317,20 +268,22 @@ const supabaseRoundsStore: RoundsStore = {
       if (!roundRow) return null;
       const round = roundFromRow(roundRow as Record<string, unknown>);
 
-      const [{ data: memberRows }, { data: stopRows }, { data: spendRows }] = await Promise.all([
-        admin().from(MEMBERS).select("handle, joined_at").eq("round_id", round.id).order("joined_at", { ascending: true }),
+      const [members, { data: stopRows }, spends] = await Promise.all([
+        admin().from(MEMBERS).select("handle, joined_at", { count: "exact" }).eq("round_id", round.id).order("joined_at", { ascending: true }),
         admin().from(STOPS).select("id, venue_id, venue_name, added_by_handle, drop_ref, created_at").eq("round_id", round.id).order("created_at", { ascending: true }),
         admin()
           .from(SPENDS)
-          .select("*")
+          .select("*", { count: "exact" })
           .eq("round_id", round.id)
           .order("recorded_at", { ascending: true }),
       ]);
+      const complete = members.count === members.data?.length && spends.count === spends.data?.length;
       return {
         round,
-        members: (memberRows ?? []).map((r) => memberFromRow(r as Record<string, unknown>)),
+        ...(!complete && { incompleteHistory: true as const }),
+        members: (members.data ?? []).map((r) => memberFromRow(r as Record<string, unknown>)),
         stops: (stopRows ?? []).map((r) => stopFromRow(r as Record<string, unknown>)),
-        spends: (spendRows ?? []).map((r) => spendFromRow(r as Record<string, unknown>)),
+        spends: (spends.data ?? []).map((r) => spendFromRow(r as Record<string, unknown>)),
       };
     } catch (err) {
       console.error("[rounds] getByCode failed:", err instanceof Error ? err.message : err);
@@ -444,6 +397,7 @@ const supabaseRoundsStore: RoundsStore = {
         total_pence: clean.totalPence,
         items: clean.items.map((item) => ({
           ...item,
+          ...(item.source === "round" && input.promotionActor ? { canShare: true } : {}),
           promotionStatus:
             item.source === "round"
               ? input.initialPromotionStatus ?? "diary_only"
@@ -481,6 +435,26 @@ const supabaseRoundsStore: RoundsStore = {
       console.error("[rounds] recordSpend failed:", err instanceof Error ? err.message : err);
       return { ok: false, error: "error" };
     }
+  },
+
+  async markSharedLine(code, spend, index, actor, serving, status) {
+    const { data: row, error } = await admin().from(SPENDS).select("items")
+      .eq("id", spend.id).eq("promotion_actor", actor).maybeSingle();
+    if (error) return { ok: false, error: "error" };
+    if (!row) return { ok: false, error: "forbidden" };
+    const items = row.items;
+    if (!Array.isArray(items) || items[index]?.source !== "round") return { ok: false, error: "invalid" };
+    const held = items[index];
+    if (held.promotionStatus !== "diary_only" && held.sharedServing !== serving) return { ok: false, error: "invalid" };
+    if (held.promotionStatus !== status && held.promotionStatus !== "promoted") {
+      const updated = items.map((item, i) => i === index ? { ...item, promotionStatus: status, sharedServing: status === "diary_only" ? null : serving } : item);
+      // Compare the original JSON so concurrent shares on adjacent lines cannot overwrite each other.
+      const result = await admin().from(SPENDS).update({ items: updated })
+        .eq("id", spend.id).eq("promotion_actor", actor).eq("items", JSON.stringify(items)).select("id").maybeSingle();
+      if (result.error || !result.data) return { ok: false, error: "error" };
+    }
+    const state = await this.getByCode(code);
+    return state ? { ok: true, state } : { ok: false, error: "error" };
   },
 
   async claimSpendPromotionOwner(code, clientRef, actor) {
@@ -794,6 +768,7 @@ export const memoryRoundsStore: RoundsStore = {
         ...(receiptPhotoKey ? { receiptPhotoKey } : {}),
         items: clean.items.map((item) => ({
           ...item,
+          ...(item.source === "round" && input.promotionActor ? { canShare: true } : {}),
           promotionStatus:
             item.source === "round"
               ? input.initialPromotionStatus ?? "diary_only"
@@ -811,6 +786,20 @@ export const memoryRoundsStore: RoundsStore = {
       }
     }
     return { ok: true, state: stateFrom(round), created, ...(created && receipt ? { receipt } : {}) };
+  },
+
+  async markSharedLine(code, spend, index, actor, serving, status) {
+    const round = memoryRounds.get(normalizeRoundCode(code));
+    if (!round) return { ok: false, error: "not_found" };
+    if (round.promotionOwners.get(spend.clientRef) !== actor) return { ok: false, error: "forbidden" };
+    const item = round.spends.find((saved) => saved.id === spend.id)?.items[index];
+    if (item?.source !== "round") return { ok: false, error: "invalid" };
+    if (item.promotionStatus !== "diary_only" && item.sharedServing !== serving) return { ok: false, error: "invalid" };
+    if (item.promotionStatus !== "promoted") {
+      item.promotionStatus = status;
+      item.sharedServing = status === "diary_only" ? undefined : serving;
+    }
+    return { ok: true, state: stateFrom(round) };
   },
 
   async claimSpendPromotionOwner(code, clientRef, actor) {

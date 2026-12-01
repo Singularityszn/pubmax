@@ -188,10 +188,10 @@ export function crewWith(host: Person, guests: Person[] = []): string {
   return crew;
 }
 
-export type Held = { said: string; finish(): Promise<void> };
+export type Held = { said: string; finish(statement?: string): Promise<void> };
 /** One real transaction that has run its statement and stays open until finish(). */
-export async function hold(statement: string, role: "service_role" | "postgres" = "service_role", end: "commit" | "rollback" = "commit"): Promise<Held> {
-  const child = spawn(db().psql, [...db().databaseArgs, "-X", "-qAt"], { stdio: ["pipe", "pipe", "pipe"] });
+export async function hold(statement: string, role: "service_role" | "postgres" = "service_role", end: "commit" | "rollback" = "commit", database = db()): Promise<Held> {
+  const child = spawn(database.psql, [...database.databaseArgs, "-X", "-qAt"], { stdio: ["pipe", "pipe", "pipe"] });
   let output = "";
   let errors = "";
   child.stderr.on("data", (chunk) => { errors += String(chunk); });
@@ -213,10 +213,10 @@ export async function hold(statement: string, role: "service_role" | "postgres" 
   child.stdin.write(`begin; ${asRole}${statement};\n\\echo HELD\n`);
   const said = await ready;
   let finished = false;
-  const finish = async () => {
+  const finish = async (finalStatement?: string) => {
     if (finished) return;
     finished = true;
-    child.stdin.end(`${end};\n`);
+    child.stdin.end(`${finalStatement ? `${finalStatement};\n` : ""}${end};\n`);
     await exited;
   };
   return { said, finish };

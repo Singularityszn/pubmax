@@ -2,6 +2,7 @@
 // the receipt each figure stands on. A pure read over the venue's price rows.
 
 import { answerEvidenceFor, type AnswerPublisher } from "@/lib/landingHero";
+import { isLivePintPriceRow } from "@/lib/priceRowEligibility.mjs";
 import type { VenuePrice } from "@/lib/venues";
 
 export type PintReceipt = { publisher: AnswerPublisher | null; observedOn: string | null };
@@ -20,7 +21,7 @@ export function pintDisplayName(name: string): string {
 export function pubPintRows(prices: readonly VenuePrice[]): PubPintRow[] {
   const cheapest = new Map<string, { name: string; price: number; rows: VenuePrice[] }>();
   for (const row of prices) {
-    if (typeof row.price_gbp !== "number" || !Number.isFinite(row.price_gbp) || row.price_gbp <= 0 || !row.pint_name.trim()) continue;
+    if (typeof row.price_gbp !== "number" || !Number.isFinite(row.price_gbp) || !row.pint_name.trim() || !isLivePintPriceRow(row)) continue;
     const key = row.pint_name.trim().toLowerCase();
     const held = cheapest.get(key);
     if (held) {

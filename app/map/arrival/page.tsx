@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
+import MapLoadingSkeleton from "@/components/map/MapLoadingSkeleton";
+import CuratedWalkOpening from "@/components/map/route/CuratedWalkOpening";
 import PintIndexMapArrival from "@/components/pintindex/PintIndexMapArrival";
 import PubMaxingShell from "@/components/PubMaxingShell";
+import { curatedCrawls } from "@/lib/curatedCrawls";
 import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
 import { firstSearchParam, stopCountFromPubsParam } from "@/lib/cityShare";
 import { londonMapMetadata } from "@/lib/londonMapMetadata";
+import { isDrinkShapeArrival } from "@/lib/mapArrival";
 import { mapPricesReadLineFor } from "@/lib/mapPricesReadLine.server";
 import { pintShareCardVenue, pintShareMetadata } from "@/lib/pintShare";
 import { resolveUkPlaceMapArrival } from "@/lib/ukPlaceIndex.server";
@@ -44,17 +49,15 @@ function placeArrivalFor(
   );
 }
 
-function nationalBrowseFor(
+function arrivalParams(
   sp: Record<string, string | string[] | undefined> | undefined,
-  placeArrival: ReturnType<typeof placeArrivalFor>,
 ) {
-  if (placeArrival) return false;
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(sp ?? {})) {
     const first = firstSearchParam(value);
-    if (first) params.set(key, first);
+    if (first !== undefined) params.set(key, first);
   }
-  return isUkNationalBrowse(params);
+  return params;
 }
 
 export async function generateMetadata({
@@ -62,7 +65,7 @@ export async function generateMetadata({
 }: MapArrivalPageProps): Promise<Metadata> {
   const sp = searchParams ? await searchParams : undefined;
   const placeArrival = placeArrivalFor(sp);
-  if (nationalBrowseFor(sp, placeArrival)) {
+  if (!placeArrival && isUkNationalBrowse(arrivalParams(sp))) {
     const title = UK_NATIONAL_BROWSE_COPY.title;
     const description = UK_NATIONAL_BROWSE_COPY.body;
     return {
@@ -136,8 +139,27 @@ export default async function MapArrivalPage({
 }: MapArrivalPageProps) {
   const sp = searchParams ? await searchParams : undefined;
   const placeArrival = placeArrivalFor(sp);
+  const params = arrivalParams(sp);
+  const ukNationalBrowse = !placeArrival && isUkNationalBrowse(params);
+  const sharedWalk = placeArrival || ukNationalBrowse || isDrinkShapeArrival(`?${params}`)
+    ? undefined
+    : curatedCrawls.find((crawl) => crawl.walk && crawl.id === params.get("crawl"));
+  if (!sharedWalk?.walk) return MapArrivalShell({ placeArrival, ukNationalBrowse });
+  return (
+    <>
+      <CuratedWalkOpening name={sharedWalk.name} walk={sharedWalk.walk} />
+      <Suspense fallback={<MapLoadingSkeleton routeLevel />}>
+        <MapArrivalShell placeArrival={placeArrival} ukNationalBrowse={ukNationalBrowse} />
+      </Suspense>
+    </>
+  );
+}
+
+async function MapArrivalShell({ placeArrival, ukNationalBrowse }: {
+  placeArrival: ReturnType<typeof placeArrivalFor>;
+  ukNationalBrowse: boolean;
+}) {
   const zonePintIndex = await loadZonePintIndex();
-  const ukNationalBrowse = nationalBrowseFor(sp, placeArrival);
   // London's bundled prices date the London map only: a UK-wide browse or an
   // uncovered place arrival opens somewhere those prices do not describe.
   const pricesReadLine =

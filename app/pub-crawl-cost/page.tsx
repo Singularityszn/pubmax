@@ -111,9 +111,7 @@ export default async function PubCrawlCostPage() {
         <p className="legalBody">
           This address will not change:{" "}
           <span className="crawlCostUrl">{SITE_URL}/pub-crawl-cost</span>. You can
-          link to it from a guide or an article at no cost.{" "}
-          <Link href="/press" className="legalLink">Press and citations</Link>{" "}
-          has our figures and the credit line.
+          link to it from a guide or an article at no cost.
         </p>
       </section>
     </main>

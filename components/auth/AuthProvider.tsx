@@ -54,6 +54,8 @@ import {
   type AccountAuthSnapshot,
 } from "@/lib/accountBoundFetch";
 import { trackEvent } from "@/lib/analytics";
+import { messageNotificationSessionFromToken } from "@/lib/messageNotificationSession";
+import { beginPlanPushDeparture, forgetDeletedAccountPlanPush, planPushEnabled, releasePlanPush, startPlanPushSession } from "@/lib/planPushRegistration";
 import { releaseMessagePush } from "@/lib/messageNotificationLifecycle";
 import { restoreMessagePushAccount } from "@/lib/messageNotificationClient";
 import { stopLiveLocationBeforeAccountDeparture } from "@/lib/planLiveLocationShare";
@@ -129,6 +131,7 @@ import {
   AUTH_SESSION_BOOTSTRAP_TIMEOUT_MS,
   bootstrapAuthSession,
 } from "@/lib/authSessionBootstrap";
+import { waitForNativeEmailReadiness } from "@/lib/nativeEmailReadiness";
 import {
   clearPersistedSession,
   fetchResumeHint,
@@ -201,15 +204,6 @@ function signedInAsMessage(user: User): string {
   return address ? `Signed in as ${address}.` : "Signed in.";
 }
 
-/**
- * Copy an account's OWN canonical handle onto its OWN row in the remembered
- * account lane, so the switcher lists people rather than email addresses.
- *
- * This is not a second identity authority. The row is keyed by the account id
- * the handle was read for, nothing reads "who is signed in" from the lane, and a
- * row is only ever activated by minting that row's own session. The one place
- * identity binds is still `updateSession`.
- */
 function rememberAccountHandle(userId: string, handle: string | null): void {
   if (!handle) return;
   rememberDeviceAccount(
@@ -239,20 +233,6 @@ async function prepareAuthCallback(
   );
   if (!attempt.ok) return attempt;
   return withReferralSignupProof(attempt, currentUrl, fetch);
-}
-
-async function waitForNativeEmailReadiness(): Promise<boolean> {
-  const state = () => readProviderAuthState("supabase");
-  if (state() !== "unresolved") return state() === "signed-out";
-  return new Promise((resolve) => {
-    let stop = () => {};
-    const finish = (ready: boolean) => { window.clearTimeout(timer); stop(); resolve(ready); };
-    const timer = window.setTimeout(() => finish(false), AUTH_SESSION_BOOTSTRAP_TIMEOUT_MS);
-    stop = subscribeProviderIdentityRevision(() => {
-      if (state() !== "unresolved") finish(state() === "signed-out");
-    });
-    if (state() !== "unresolved") finish(state() === "signed-out");
-  });
 }
 
 /** How far a sign-out reaches: this account, or every account on this device. */
@@ -377,6 +357,7 @@ export function AuthProvider({
       if (nextProviderAuthState) {
         setProviderAuthState("supabase", nextProviderAuthState);
       }
+      startPlanPushSession(nextUserId, nextUserId ? messageNotificationSessionFromToken(nextSession?.access_token ?? null, nextUserId) : null);
       setProviderIdentity("supabase", nextUserId);
       // THE BOUNDARY. Before any child re-renders on the new session, bind this
       // device's cached identity to the account that now owns it. A different
@@ -455,6 +436,10 @@ export function AuthProvider({
   useEffect(() => {
     setProviderAuthState("supabase", configured ? "unresolved" : "signed-out");
   }, [configured]);
+  useEffect(() => {
+    if (!session || !nativePlatform() || !planPushEnabled(session.user.id)) return;
+    void import("@/lib/nativePush").then(({ refreshNativePlanPushRegistration }) => refreshNativePlanPushRegistration()).catch(() => undefined);
+  }, [session]);
   // React Strict Mode replays effects in development. Reuse one completion so
   // the callback tokens are never applied twice by the replayed mount effect.
   const callbackSessionInFlight = useRef<
@@ -1594,9 +1579,13 @@ export function AuthProvider({
     async (scope: SignOutScope = "account"): Promise<void> => {
       sessionRecoveryVersion.current += 1;
       accountActionInFlight.current += 1;
+      const endPlanPushDeparture = beginPlanPushDeparture();
       try {
         const departing = sessionTransitions.current.currentUserId() ?? lostSessionUserId.current;
         lostSessionUserId.current = null;
+        if (scope === "deleted-account") {
+          if (departing) forgetDeletedAccountPlanPush(departing);
+        } else await releasePlanPush();
         await releaseMessagePush().catch(() => undefined);
         await stopLiveLocationBeforeAccountDeparture();
         releaseDeviceAccountOwner(browserLocalStorage(), browserSessionStorage());
@@ -1647,6 +1636,7 @@ export function AuthProvider({
         if (!next) return;
         await activateRememberedAccount(next.userId);
       } finally {
+        endPlanPushDeparture();
         accountActionInFlight.current -= 1;
       }
     },
@@ -1657,6 +1647,7 @@ export function AuthProvider({
     async (userId: string): Promise<DeviceAccountSwitchOutcome> => {
       sessionRecoveryVersion.current += 1;
       accountActionInFlight.current += 1;
+      const endPlanPushDeparture = beginPlanPushDeparture();
       try {
         await lostSessionRecovery.current;
         await sessionBootstrapInFlight.current;
@@ -1675,6 +1666,7 @@ export function AuthProvider({
         if (outcome.status === "switched") trackEvent("account_switched");
         return outcome;
       } finally {
+        endPlanPushDeparture();
         accountActionInFlight.current -= 1;
       }
     },

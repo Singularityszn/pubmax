@@ -33,6 +33,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { billFixtureFile } from "./helpers/billFixture";
+import { assertCrewChatEdits, CREW_CHAT_LINK } from "./helpers/crewChatPermissionCases";
 import { defined } from "@/__tests__/helpers/defined";
 
 vi.mock("server-only", () => ({}));
@@ -2067,8 +2068,6 @@ function crewRequest(
   path: string,
   options: { bearer?: string; body?: Record<string, unknown>; method?: string; key?: string; headers?: Record<string, string> } = {},
 ): Request {
-  // Every Crew write demands its own idempotency key, so one is minted per call
-  // unless a cell is deliberately replaying.
   const key = options.key ?? `pm-crew-${Math.random().toString(16).slice(2)}-${Date.now()}`;
   return request(path, { ...options, key });
 }
@@ -2080,6 +2079,10 @@ const crew: { id: string; bobMemberId: string; bobInvitationId: string; carolInv
   bobInvitationId: "",
   carolInvitationId: "",
 };
+const crewChatWrite = (bearer: string, chatLink: string | null, expectedChatRevision: number) => defined(handlers.updateCrew)(
+  crewRequest(`/api/social/crews/${crew.id}`, { bearer, method: "PATCH", body: { chatLink, expectedChatRevision } }),
+  context({ crewId: crew.id }),
+);
 
 describe("Social Crew: the owner builds it through the real doors", () => {
   it("only the account holding the Plan's host seat may raise a Crew over it", async () => {
@@ -2158,8 +2161,6 @@ describe("Social Crew: invitation, acceptance and the block", () => {
     expect(byStranger.status).toBeGreaterThanOrEqual(400);
     expect(truth(`select count(*) from public.social_crew_invitations where crew_id = '${crew.id}'`)).toBe("0");
 
-    // Carol is a mutual follower, so the block is the only thing left to
-    // refuse her.
     const blocked = await defined(handlers.inviteToCrew)(
       crewRequest(`/api/social/crews/${crew.id}/invitations`, {
         bearer: BEARER_ALICE,
@@ -2184,8 +2185,7 @@ describe("Social Crew: invitation, acceptance and the block", () => {
   });
 
   it("an invitation is the target's alone: nobody else may spend it, and holding one is not yet a read", async () => {
-    // Dave is not the target. The invitation stays pending, so the refusal
-    // cost the invitation nothing.
+    expect((await crewChatWrite(BEARER_ALICE, CREW_CHAT_LINK, 0)).status).toBe(200);
     const stolen = await defined(handlers.decideInvitation)(
       crewRequest(`/api/social/crews/${crew.id}/invitations/${crew.bobInvitationId}`, {
         bearer: BEARER_DAVE,
@@ -2196,18 +2196,14 @@ describe("Social Crew: invitation, acceptance and the block", () => {
     );
     expect(stolen.status).toBeGreaterThanOrEqual(400);
     expectNoDisclosure(await readJson(stolen));
-    expect(
-      truth(`select state from public.social_crew_invitations where id = '${crew.bobInvitationId}'`),
-    ).toBe("pending");
+    expect(truth(`select state from public.social_crew_invitations where id = '${crew.bobInvitationId}'`)).toBe("pending");
 
-    // Bob holds the invitation and STILL reads nothing: an invitation is a way
-    // in, never a view.
     const beforeAccepting = await defined(handlers.readCrew)(
       crewRequest(`/api/social/crews/${crew.id}`, { bearer: BEARER_BOB }),
       context({ crewId: crew.id }),
     );
     expect(beforeAccepting.status).toBeGreaterThanOrEqual(400);
-    expectNoDisclosure(await readJson(beforeAccepting));
+    expectNoDisclosure(await readJson(beforeAccepting), [...CREW_SECRETS, CREW_CHAT_LINK]);
   });
 
   it("the target accepts, and acceptance is what opens the read", async () => {
@@ -2226,10 +2222,11 @@ describe("Social Crew: invitation, acceptance and the block", () => {
       context({ crewId: crew.id }),
     );
     expect(read.status, await read.clone().text()).toBe(200);
+    expect(await readJson(read)).toMatchObject({ chat: { url: CREW_CHAT_LINK, revision: 1 } });
+    await assertCrewChatEdits(crewChatWrite, BEARER_ALICE, [BEARER_BOB, BEARER_CAROL, BEARER_DAVE]);
 
-    crew.bobMemberId = truth(
-      `select id from public.social_crew_members where crew_id = '${crew.id}' and social_account_id = '${BOB_ACCOUNT}'`,
-    );
+    crew.bobMemberId = truth(`select id from public.social_crew_members
+      where crew_id = '${crew.id}' and social_account_id = '${BOB_ACCOUNT}'`);
   });
 
   it("a member is not an owner: he may not invite, remove or re-set the Crew", async () => {
@@ -2334,9 +2331,11 @@ describe("Social Crew: the removed member", () => {
       context({ crewId: crew.id }),
     );
     expect(read.status).toBeGreaterThanOrEqual(400);
-    expectNoDisclosure(await readJson(read));
+    expectNoDisclosure(await readJson(read), [...CREW_SECRETS, CREW_CHAT_LINK]);
 
-    // The spent invitation is not a second door back in.
+    expect((await crewChatWrite(BEARER_ALICE, null, 1)).status).toBe(200);
+    expect(truth(`select chat_link is null from public.social_crews where id = '${crew.id}'`)).toBe("true");
+
     const replayed = await defined(handlers.decideInvitation)(
       crewRequest(`/api/social/crews/${crew.id}/invitations/${crew.bobInvitationId}`, {
         bearer: BEARER_BOB,
@@ -2397,20 +2396,21 @@ describe("Social Crew: at the table", () => {
       }
     }
 
-    // The Crew RPCs are `security definer` and take the actor as an ARGUMENT,
-    // so an EXECUTE grant to a browser role would be impersonation by
-    // parameter. They are service-only, and this is the cell that says so.
     for (const call of [
       `select public.read_social_crew_snapshot('${BOB_ACCOUNT}'::uuid, '${BOB_PROFILE}'::uuid, '${crew.id}'::uuid)`,
+      `select public.read_social_crew_chat_link('${BOB_ACCOUNT}', '${BOB_PROFILE}', '${crew.id}')`,
+      `select public.set_social_crew_chat_link('${ALICE_ACCOUNT}', '${ALICE_PROFILE}', '${crew.id}', null, 0)`,
       `select public.remove_social_crew_member_atomic('${BOB_ACCOUNT}'::uuid, '${crew.id}'::uuid, '${crew.bobMemberId}'::uuid, 'pm-matrix-key-000000', repeat('a', 64))`,
       `select public.social_relationship_between_profiles('${ALICE_PROFILE}'::uuid, '${BOB_PROFILE}'::uuid)`,
       `select public.read_social_crew_block_cases_admin('${UNKNOWN_ID}'::uuid, 1)`,
       `select public.decide_social_crew_block_case_admin('${UNKNOWN_ID}'::uuid, '${UNKNOWN_ID}'::uuid, array[]::uuid[], 'kept', null, 'pm-matrix reason')`,
       `select public.purge_expired_social_crew_block_cases(1)`,
     ]) {
-      const attempted = attemptAsRole("authenticated", BOB, call);
-      expect(attempted.ok, call).toBe(false);
-      expect(attempted.err).toMatch(/permission denied/i);
+      for (const [role, sub] of [["anon", null], ["authenticated", BOB]] as const) {
+        const attempted = attemptAsRole(role, sub, call);
+        expect(attempted.ok, call).toBe(false);
+        expect(attempted.err).toMatch(/permission denied/i);
+      }
     }
   });
 });

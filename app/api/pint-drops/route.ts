@@ -20,10 +20,9 @@ import { qualifyCheapPintForAccountId } from "@/lib/cheapPintPingQualify.server"
 import { publicApiError, publicApiErrorFromStatus } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { enrichItemsWithAvatarUrls } from "@/lib/avatarResolve";
-import { boundedFormData, boundedJson } from "@/lib/boundedRequest.server";
+import { boundedFormData, boundedJson, requireJsonObject } from "@/lib/boundedRequest.server";
 import { parseCityId } from "@/lib/cities";
 import { cityIdFromVenueId } from "@/lib/cityVenueIds";
-import { RECEIPT_REQUIRED_LINE } from "@/lib/pintDropReceipt";
 import { resolveViewerContextFromRequest } from "@/lib/pintDropViewer";
 import { log } from "@/lib/log";
 import { LONDON_BOROUGH_NAMES } from "@/lib/londonBoroughNames.mjs";
@@ -42,7 +41,6 @@ import {
 } from "@/lib/pintDrops";
 import {
   isPintDropDailyCapError,
-  isUncheckedPriceNotStorableError,
   PhotoRefusalError,
   PintDropReplayConflictError,
   pintDropsStore,
@@ -194,7 +192,7 @@ async function parseBody(
   }
   try {
     return {
-      fields: (await boundedJson(request)) as Record<string, unknown>,
+      fields: requireJsonObject(await boundedJson(request)),
       photos: { pint: null, venue: null, receipt: null },
     };
   } catch (err) {
@@ -614,13 +612,6 @@ export async function POST(request: Request): Promise<Response> {
     }
     if (isPintDropDailyCapError(err)) {
       return publicApiError(DAILY_PRICE_CAP_REFUSAL, "CONFLICT", 409);
-    }
-    // THE DEPLOY RAN AHEAD OF MIGRATION 0218. The store cannot write the word
-    // "unchecked", and a typed price saved without it would read as billed and
-    // mark the pin, so the drinker gets exactly the answer this door gave
-    // before decision 9: add the bill. It stops the moment 0218 is applied.
-    if (isUncheckedPriceNotStorableError(err)) {
-      return publicApiError(RECEIPT_REQUIRED_LINE, "RECEIPT_REQUIRED", 400);
     }
     // A REFUSED FILE IS THE DRINKER'S TO FIX, and the CLASS says which one it
     // is. This asked whether the message started with "Photo must", so the one

@@ -13,6 +13,7 @@ import {
   type Visibility,
 } from "@/lib/pintDrops";
 import { cleanDrinkMeasureLabel, statedDrinkMeasure, type DrinkMeasure } from "@/lib/drinkMeasure";
+import { menuPricesFrom, type MenuPrice } from "@/lib/menuCheck";
 import { cleanPriceEvidence, type PriceEvidence } from "@/lib/pintDropReceipt";
 import { isPintDropRating, type PintDropRating } from "@/lib/pintDropRating";
 import { resolveStorageUrl } from "@/lib/pintDropsStore";
@@ -41,9 +42,9 @@ import { resolveStoredVenue, venueMapUrl } from "@/lib/venueIndex";
 // The exact, public-only column list. NEVER add report_*/moderator_*/moderated_*
 // here — a hidden drop's photo keys and moderation trail must not leave the DB.
 const PUBLIC_COLUMNS =
-  "id,venue_id,handle,drink,measure,measure_label,price_gbp,price_evidence,rating,passed_down_note,era,provenance,created_at,vibe_tags,visibility,pint_photo_key,venue_photo_key,author_retired_at";
+  "id,venue_id,handle,drink,measure,measure_label,price_gbp,price_evidence,menu_prices,rating,passed_down_note,era,provenance,created_at,vibe_tags,visibility,pint_photo_key,venue_photo_key,author_retired_at";
 
-const OPTIONAL_PUBLIC_COLUMNS = ["rating", "measure", "measure_label", "price_evidence", "author_retired_at"];
+const OPTIONAL_PUBLIC_COLUMNS = ["menu_prices", "rating", "measure", "measure_label", "price_evidence", "author_retired_at"];
 
 function isMissingPublicColumnError(
   error: { code?: string; message?: string } | null,
@@ -73,6 +74,7 @@ export type PublicDrop = {
   priceGbp: number | null;
   /** What the bill check found (lib/pintDropReceipt.ts); absent on old rows. */
   priceEvidence?: PriceEvidence;
+  menuPrices?: MenuPrice[];
   note: string;
   era: string;
   provenance: string;
@@ -99,6 +101,7 @@ type VisibleRow = {
   measure_label?: unknown;
   price_gbp: number | string | null;
   price_evidence?: unknown;
+  menu_prices?: unknown;
   passed_down_note: string | null;
   era: string | null;
   provenance: string | null;
@@ -180,6 +183,7 @@ type EnrichFields = {
   measureLabel?: string;
   priceGbp: number | null;
   priceEvidence?: PriceEvidence;
+  menuPrices?: MenuPrice[];
   note: string;
   era: string;
   provenance: string;
@@ -398,6 +402,7 @@ export async function getPintDropById(
             signedPhotoUrl(row.pint_photo_key),
             signedPhotoUrl(row.venue_photo_key),
           ]);
+          const menuPrices = menuPricesFrom(row.venue_id, row.menu_prices);
           return await enrich({
             id: String(row.id),
             venueId: String(row.venue_id),
@@ -407,6 +412,7 @@ export async function getPintDropById(
             ...measureFields(row.measure, row.measure_label),
             priceGbp: toPrice(row.price_gbp),
             ...evidenceField(row.price_evidence),
+            ...(menuPrices ? { menuPrices } : {}),
             note: String(row.passed_down_note ?? ""),
             era: String(row.era ?? ""),
             provenance: String(row.provenance ?? "anecdote"),
@@ -441,6 +447,7 @@ export async function getPintDropById(
       ...measureFields(hit.measure, hit.measureLabel),
       priceGbp: hit.priceGbp,
       ...evidenceField(hit.priceEvidence),
+      ...(hit.menuPrices ? { menuPrices: hit.menuPrices } : {}),
       note: hit.passedDownNote,
       era: hit.era,
       provenance: hit.provenance,

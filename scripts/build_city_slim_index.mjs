@@ -36,6 +36,9 @@ import {
 import { cityVenueIdForPub as sharedCityVenueIdForPub } from "../lib/cityVenueId.mjs";
 import { mergeCityVenueSources } from "./lib/parallelVenueDiscovery.mjs";
 import { indexUkBeerEstimates } from "./lib/ukEstimateProjection.mjs";
+import { isBirminghamMembersClub } from "./lib/birminghamMemberClubs.mjs";
+
+export { isBirminghamMembersClub } from "./lib/birminghamMemberClubs.mjs";
 
 const { parseUkPriceBundleRows, bundlePricesForCategory } = await tsImport("../lib/ukPriceBundle.ts", import.meta.url);
 
@@ -121,6 +124,7 @@ export function buildCitySlim(city, pack, bundleRows = []) {
     const lng = Number(pub.lng);
     const name = String(pub.name ?? "").trim();
     if (!name || !Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+    if (city.id === "birmingham" && isBirminghamMembersClub(pub)) continue;
     if (!inBbox(lat, lng, city.bbox)) {
       droppedOob += 1;
       continue;

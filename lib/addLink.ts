@@ -22,6 +22,7 @@ import { consumeDoorTaken, markDoorTaken, peekDoorTaken, type DoorMarkerStorage 
 import { safeLeagueInviteReturnTo } from "@/lib/leagues";
 import { safeInviteReturnTo } from "@/lib/inviteReturnTo";
 import { normalizeHandle } from "@/lib/profiles";
+import { safeSocialPostPermalink } from "@/lib/socialPostPermalink";
 
 /**
  * The one search parameter the add page reads. `?auto=1` says the person is
@@ -77,9 +78,7 @@ export function addLinkDoors(handle: string): AddLinkDoors | null {
  * handle yet. An add link may not be dropped with it: the claim surface and the
  * onboarding sheet both hand a person back to their `?returnTo=`, so threading
  * it through is what brings a stranger back to the friend they came to add.
- * The Pint Drop composer's door rides the same way, so a new drinker who
- * picks "New here" still lands back on the pub and price they set. Any other
- * `from` changes nothing.
+ * The return-path validators below restrict which destinations survive.
  */
 export function addLinkAwareDestination(
   intent: ArrivalIntent,
@@ -90,6 +89,7 @@ export function addLinkAwareDestination(
     ?? safePintDropDoorReturnTo(from)
     ?? safeLeagueInviteReturnTo(from)
     ?? safeStillTrueReturnTo(from)
+    ?? safeSocialPostPermalink(from ?? "")
     ?? safePalChatReturnTo(from);
   const claimNext = claimReturnTo
     ? `${accountPath}?returnTo=${encodeURIComponent(claimReturnTo)}`

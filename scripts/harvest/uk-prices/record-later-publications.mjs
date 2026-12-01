@@ -293,7 +293,9 @@ export function readCapturedSectionPrices(text, candidateNames = [], omissions) 
       });
     }
     dropped.sort((a, b) => a.at - b.at);
-    for (const { at, ...entry } of dropped) omissions.push(entry);
+    for (const { priceGbp, verbatim, section, reason } of dropped) {
+      omissions.push({ priceGbp, verbatim, section, reason });
+    }
   }
   return rows;
 }

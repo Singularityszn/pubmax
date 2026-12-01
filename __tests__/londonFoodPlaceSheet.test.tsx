@@ -78,7 +78,7 @@ afterEach(async () => {
 });
 
 describe("the London counter's sheet", () => {
-  it("reads the counter's prices and logs a Coke Zero or Diet Coke with the bill", async () => {
+  it.each([false, true])("logs a Coke Zero or Diet Coke with optional bill=%s", async (withBill) => {
     submit.mockResolvedValue({
       ok: true,
       attribution: { status: "credited", handle: "lucia_goat" },
@@ -97,7 +97,7 @@ describe("the London counter's sheet", () => {
       setter?.call(input, "1.79");
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
-    await attachBill(container);
+    if (withBill) await attachBill(container);
     const logButton = container.querySelector<HTMLButtonElement>(".vpsubLog");
     if (!logButton) throw new Error("Log it did not render");
     await act(async () => {
@@ -111,7 +111,7 @@ describe("the London counter's sheet", () => {
         drinkCategory: "soft-drink",
         drinkSubtype: "soft-drink-lucia-special",
         priceGbp: "1.79",
-        receiptPhoto: expect.any(File),
+        receiptPhoto: withBill ? expect.any(File) : null,
       }),
       { accessToken: "test-access-token" },
     );

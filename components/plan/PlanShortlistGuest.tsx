@@ -7,13 +7,15 @@ import { getAnonId } from "@/lib/anonId";
 import { trackEvent } from "@/lib/analytics";
 import { errorMessageFrom, offlineOrMessage, readApiJson } from "@/lib/apiErrorMessage";
 import { restorePlanCapability } from "@/lib/planSessionCapability";
-import type { ShortlistView } from "@/lib/planShortlist";
+import { DEFAULT_PLAN_SHORTLIST_TITLE, type ShortlistView } from "@/lib/planShortlist";
+import ShortlistDrinkComparison from "./ShortlistDrinkComparison";
 import { ConfirmedShortlist, ShortlistOptionDetails } from "./PlanShortlistCard";
 
 export default function PlanShortlistGuest({
-  initial, token, planId,
+  initial, title, token, planId,
 }: {
   initial: ShortlistView;
+  title: string;
   token: string;
   planId: string;
 }) {
@@ -96,10 +98,14 @@ export default function PlanShortlistGuest({
     }
   }
 
+  const heading = view
+    ? title === DEFAULT_PLAN_SHORTLIST_TITLE && view.confirmed ? "Group night confirmed" : title
+    : "Group night invite unavailable";
   return (
     <div className="planShortlist planShortlist__guest">
-      <h1 className="invite__title">{view?.confirmed ? "Group night confirmed" : "Group night"}</h1>
-      {view?.confirmed ? <ConfirmedShortlist view={view} /> : null}
+      <h1 className="invite__title">{heading}</h1>
+      {view?.confirmed ? <ConfirmedShortlist view={view} priceReporting /> : null}
+      {view ? <ShortlistDrinkComparison options={view.options} /> : null}
       {view && !view.confirmed ? (
         <>
           <p>Pick one pub. You can change your vote until the organiser confirms.</p>

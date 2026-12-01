@@ -16,7 +16,7 @@ import type {
 // module with no rows is no section: the heading never stands over an empty
 // list, and nothing prints a zero.
 
-export function TodayWorkSpots({ module }: { module: TodayWorkSpotsModule | null }) {
+export function TodayWorkSpots({ module, hoursFresh }: { module: TodayWorkSpotsModule | null; hoursFresh: boolean }) {
   if (!module || module.rows.length === 0) return null;
   return (
     <section className="todayCard" aria-labelledby="today-work-title" data-testid="today-work-spots">
@@ -29,7 +29,7 @@ export function TodayWorkSpots({ module }: { module: TodayWorkSpotsModule | null
           <RowListItem
             key={row.id}
             title={row.name}
-            meta={[row.kindLabel, row.amenityLine, row.hoursCaption].filter(Boolean).join(" · ")}
+            meta={[row.kindLabel, row.amenityLine, hoursFresh ? row.hoursCaption : "Hours unknown"].filter(Boolean).join(" · ")}
           />
         ))}
       </RowList>
