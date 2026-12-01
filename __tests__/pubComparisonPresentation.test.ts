@@ -34,6 +34,7 @@ describe("pub comparison decisions", () => {
     expect(text).toContain("The Bell");
     expect(text).toContain("Order incomplete");
     expect(text).toContain("https://pubmaxxing.com/pubs/venue-a#ledger");
+    expect(text).toContain("https://pubmaxxing.com/plan#compare-pubs");
     expect(text).not.toContain("?sel=");
     expect(text).not.toContain("£10");
   });

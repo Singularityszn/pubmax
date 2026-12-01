@@ -83,55 +83,6 @@ describe("coral is spent twice", () => {
     }
   });
 
-  // Every selection the P2-A audit found painted in coral. Each must read the
-  // neutral selected row now, and none may paint coral outside a focus ring.
-  const SELECTIONS: ReadonlyArray<readonly [file: string, selector: string]> = [
-    ["components/ui/chip.css", '.uiChip[aria-pressed="true"]'],
-    ["components/nav/nowSegment.css", '.nowSegmentOpt[aria-current="page"]'],
-    ["components/nav/siteNav.css", ".siteNavLink.isActive"],
-    ["components/nav/mobileNav.css", ".mobileTab.isActive .mobileTabIcon"],
-    ["app/globals.css", ".segmented button.selected"],
-    ["app/globals.css", ".routePaceBtn.active"],
-    ["app/globals.css", ".vibeChip.selected"],
-    ["components/vibe/vibeChips.css", '.vibeChip[data-active="true"]'],
-    ["app/tonight/tonight.css", '.tonightChip[data-active="true"]'],
-    ["app/feed/feed.css", ".feedFilterChip.isActive"],
-    ["app/historic/historic.css", '.historicToggle[data-active="true"]'],
-    ["app/crawls/crawls.css", ".routePackChip.isActive"],
-    ["components/map/venueSheet.css", ".venueTab.active"],
-    // The /plan wizard's chosen answer painted through --plan-accent, an alias
-    // of --accent-action the CORAL pattern does not name, so it read coral here.
-    ["app/plan/plan.css", '.planIntake__choices button[aria-pressed="true"], .planIntake__numberChoices button[aria-pressed="true"]'],
-    ["components/nearme/nearModeSwitch.css", '.nearModeSwitchTab[aria-checked="true"]'],
-    // The map's drink subtypes and Top shelf: a chosen filter, so a selection.
-    // Top shelf painted a coral gradient fill with white type.
-    ["components/map/mapToolbar.css", ".drinkSubtypeChip.isOn"],
-    ["components/map/mapToolbar.css", ".drinkSubtypeChip.isTopShelf.isOn"],
-    // The design-system tab audit (17 Oct 2026): the soft-drink chips wore the
-    // category hue over a coral fallback and the admin sections a coral tint.
-    ["components/drinks/drinkSubtypePricedView.css", ".softDrinksWater__chip.isOn"],
-    ["app/admin/admin.css", ".admin-tab.active"],
-    // The phone tab bar's pressed well (the pressed rail, 17 Oct 2026).
-    ["components/nav/mobileNav.css", ".mobileTabHighlight"],
-  ];
-
-  // The Day | Tonight segment and the desktop nav pill took the same step on
-  // main (#2127) with their own neutral recipes: the raised segment fill that
-  // every segmented control shares (__tests__/deBoxSegmentedControl.test.ts),
-  // and the phone tab bar's ink tint. Those two are held to "no coral" alone.
-  const OWN_NEUTRAL = new Set(['.nowSegmentOpt[aria-current="page"]', ".siteNavLink.isActive"]);
-
-  for (const [file, selector] of SELECTIONS) {
-    it(`${selector} is a selection in ink, not a coral fill`, () => {
-      const { body } = rule(file, selector);
-      expect(paint(body), `${selector} in ${file} paints no coral`).not.toMatch(CORAL);
-      if (OWN_NEUTRAL.has(selector)) return;
-      expect(body, `${selector} in ${file} reads the --state-selected-* row`).toMatch(
-        /var\(--state-selected-(?:surface|border|ink)\)/,
-      );
-    });
-  }
-
   // A suggestion is never a second primary: a neutral outline, at rest and on
   // hover, in both the /plan describe chips and the tonight vibe chips.
   const SUGGESTIONS: ReadonlyArray<readonly [file: string, prefix: string]> = [

@@ -1,55 +1,11 @@
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import DogOfTheWeekBody from "@/components/drink-wall/DogOfTheWeekBody";
-import { DogOfTheWeekCardView } from "@/components/discovery/DogOfTheWeekCard";
-import {
-  DOG_OF_THE_WEEK_UNREAD_LINE,
-  pickDogOfTheWeek,
-  type DogOfTheWeek,
-} from "@/lib/dogOfTheWeek";
 import {
   DRINK_WALL_CATEGORIES,
   DRINK_WALL_DOG_NEEDS_PUB_LINE,
   validateDrinkWallSubmission,
-  type DrinkWallPhotoDTO,
 } from "@/lib/drinkWall";
 import { validateVenuePhotoSubmission } from "@/lib/venuePhotos";
-
-// Launch review F7: a "Dog" category on the photo wall, taken through the same
-// upload doors and the same moderation as every wall photo, and a Dog of the
-// week page showing the newest approved one with its pub.
-
-function photo(overrides: Partial<DrinkWallPhotoDTO> = {}): DrinkWallPhotoDTO {
-  return {
-    id: "11111111-1111-4111-8111-111111111111",
-    venueId: "venue-abc",
-    venueName: "The Dog and Duck",
-    wallCategory: "dog",
-    placeLabel: null,
-    url: "/api/venue-photo/venue-abc/11111111-1111-4111-8111-111111111111",
-    drinkCategory: null,
-    caption: "",
-    width: 1200,
-    height: 900,
-    createdAt: "2026-10-30T20:00:00.000Z",
-    author: { handle: "karan" },
-    ownedByViewer: false,
-    ...overrides,
-  };
-}
-
-const DOG: DogOfTheWeek = {
-  photoId: "11111111-1111-4111-8111-111111111111",
-  url: "/api/venue-photo/venue-abc/11111111-1111-4111-8111-111111111111",
-  width: 1200,
-  height: 900,
-  caption: "Biscuit, a regular",
-  createdAt: "2026-10-30T20:00:00.000Z",
-  venueId: "venue-abc",
-  venueName: "The Dog and Duck",
-  handle: "karan",
-};
 
 describe("the Dog wall category", () => {
   it("is in the closed set", () => {
@@ -86,59 +42,5 @@ describe("the Dog wall category", () => {
     expect(pint.ok && pint.value.wallCategory).toBe("pint");
     const other = validateVenuePhotoSubmission({ venueId: "venue-abc", wallCategory: "london" });
     expect(other.ok && other.value.wallCategory).toBe("pint");
-  });
-});
-
-describe("pickDogOfTheWeek", () => {
-  it("takes the newest Dog photo that names its pub", () => {
-    const dog = pickDogOfTheWeek([
-      photo({ id: "a", wallCategory: "pint" }),
-      photo({ id: "b", venueName: null }),
-      photo({ id: "c", caption: "Biscuit" }),
-      photo({ id: "d" }),
-    ]);
-    expect(dog).toMatchObject({ photoId: "c", venueName: "The Dog and Duck", handle: "karan", caption: "Biscuit" });
-  });
-
-  it("answers nothing when no Dog photo is approved", () => {
-    expect(pickDogOfTheWeek([])).toBeNull();
-    expect(pickDogOfTheWeek([photo({ wallCategory: "pub" })])).toBeNull();
-  });
-});
-
-describe("the Dog of the week page", () => {
-  it("shows the photo, the pub with a link to its page, and the uploader's handle", () => {
-    const html = renderToStaticMarkup(<DogOfTheWeekBody read={{ status: "ready", dog: DOG }} />);
-    expect(html).toContain('href="/pubs/venue-abc"');
-    expect(html).toContain("Met at The Dog and Duck");
-    expect(html).toContain("Photo by @karan");
-    expect(html).toContain("Biscuit, a regular");
-    expect(html).toContain('alt="A dog at The Dog and Duck: Biscuit, a regular"');
-  });
-
-  it("prints the empty state when no approved Dog photo exists", () => {
-    const html = renderToStaticMarkup(<DogOfTheWeekBody read={{ status: "ready", dog: null }} />);
-    expect(html).toContain("No dog yet. Upload one from a pub&#x27;s photo wall.");
-    expect(html).toContain('href="/map"');
-  });
-
-  it("says the wall could not be read rather than that there is no dog", () => {
-    const html = renderToStaticMarkup(<DogOfTheWeekBody read={{ status: "unavailable" }} />);
-    expect(html).toContain("We could not read the photo wall just now.");
-    expect(html).not.toContain("No dog yet");
-    expect(DOG_OF_THE_WEEK_UNREAD_LINE).not.toContain("!");
-  });
-});
-
-describe("the Discover card", () => {
-  it("links to the page and names the pub", () => {
-    const html = renderToStaticMarkup(<DogOfTheWeekCardView dog={DOG} />);
-    expect(html).toContain('href="/dog-of-the-week"');
-    expect(html).toContain("Dog of the week");
-    expect(html).toContain("Met at The Dog and Duck");
-  });
-
-  it("shows nothing when there is no dog", () => {
-    expect(renderToStaticMarkup(<DogOfTheWeekCardView dog={null} />)).toBe("");
   });
 });

@@ -45,10 +45,8 @@ const DAY_AFTER_NEWEST_UPDATE = new Date(Date.parse(`${NEWEST_UPDATE}T00:00:00Z`
 // /time-machine, the pint price time machine over the dated history file.
 // The public /feedback, /updates and /pal pages also belong in this list, and
 // so does /today since its ISR stale window is one hour (SEO audit #2126).
-// /press and /pub-crawl-cost are the two pages other sites are asked to link
-// to (docs/growth/BACKLINK_PLAYBOOK.md). /tools is the public pub comparison
-// explanation and form; personal choices never enter its URL. /guides is the
-// pub of the week, short crawl guides and the oldest cited pubs.
+// /pub-crawl-cost is the public calculator. /guides carries pub of the week,
+// short crawl guides and the oldest cited pubs.
 //
 // /pint-index is NOT here. Captain decision D10 holds its row until a month
 // carries the admission floor of priced pubs in at least one borough, and the
@@ -56,7 +54,7 @@ const DAY_AFTER_NEWEST_UPDATE = new Date(Date.parse(`${NEWEST_UPDATE}T00:00:00Z`
 // row returning is a conscious test edit, the same as a change to the list
 // above; the gate itself is proved in both directions by the fixture-driven
 // describe at the foot of this file. The ROUTE is unaffected either way.
-const STATIC_HUB_COUNT = 28;
+const STATIC_HUB_COUNT = 26;
 
 // Wave S1.2 — sitemap sanity. Runs the real generator against the bundled
 // dataset (process.cwd() is the repo root in tests, so public/data/*.json is
@@ -188,9 +186,9 @@ describe("sitemap()", () => {
     }
   });
 
-  it("lists every dated Pint Index edition, whatever the live month holds", () => {
+  it("lists published Pint Index editions and omits the retired June page", () => {
     expect(familyCount("/pint-index/")).toBe(expected.editions);
-    expect(expected.editions).toBeGreaterThan(0);
+    expect(urls).not.toContain(`${SITE}/pint-index/2026-06`);
   });
 
   // D10: the shipped snapshot is empty, so the hub row is held. The route is
@@ -212,7 +210,6 @@ describe("sitemap()", () => {
       "/about",
       "/spoons-value",
       "/price-pulse",
-      "/press",
       "/pub-crawl-cost",
     ]) {
       expect(urls).toContain(`${SITE}${hub}`);
@@ -235,7 +232,7 @@ describe("sitemap()", () => {
       const entry = entries.find((item) => item.url === `${SITE}${path}`);
       expect(new Date(entry!.lastModified!).toISOString().slice(0, 10)).toBe(date);
     }
-    for (const path of ["/about", "/feedback", "/pal", "/how-we-estimate", "/press", "/pub-crawl-cost", "/crawls", "/tools", "/places", "/credits", "/founders", ...landmarks.map((landmark) => `/landmark/${landmark.id}`)]) {
+    for (const path of ["/about", "/feedback", "/pal", "/how-we-estimate", "/pub-crawl-cost", "/crawls", "/places", "/credits", "/founders", ...landmarks.map((landmark) => `/landmark/${landmark.id}`)]) {
       const entry = entries.find((item) => item.url === `${SITE}${path}`);
       expect(entry, path).toBeDefined();
       expect(entry!.lastModified, path).toBeUndefined();
