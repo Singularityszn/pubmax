@@ -527,7 +527,6 @@ describe("/api/social/posts/[postId]", () => {
     expect(response.status).toBe(404);
     expect(state.calls).toEqual([]);
   });
-
   it("returns 404 for a post hidden by visibility or moderation", async () => {
     const response = await read(request("/api/social/posts/post-1"), context);
     expect(response.status).toBe(404);
@@ -579,6 +578,34 @@ describe("/api/social/posts/[postId]", () => {
     await expect(response.json()).resolves.toMatchObject({
       post: { photo: { tags: [{ handle: "bob" }] } },
     });
+  });
+
+  it("keeps private and held posts out of the shared link", async () => {
+    const shared = request(`/api/social/posts/${postId}?view=shared`);
+    state.ownedRead = { id: postId, body: "Held", moderationState: "pending", ownedByViewer: true };
+    expect((await read(shared, context)).status).toBe(404);
+    expect(state.calls).toEqual([{ name: "read", args: [postId, actor] }]);
+    state.read = { id: postId, body: "Private", moderationState: "approved", visibility: "private" };
+    const response = await read(shared, context);
+    expect(response.status).toBe(404);
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(await response.text()).not.toContain("Private");
+  });
+
+  it("projects a shareable post only after the normal reader check", async () => {
+    state.read = {
+      id: postId,
+      body: "Shared night",
+      author: { handle: "alice" },
+      moderationState: "approved",
+      visibility: "friends",
+      venueId: null,
+      venueProjected: false,
+      photo: null,
+    };
+    const response = await read(request(`/api/social/posts/${postId}?view=shared`), context);
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({ post: { id: postId, body: "Shared night" } });
   });
 
   it("edits through the stable internal actor and reuses strict validation", async () => {
