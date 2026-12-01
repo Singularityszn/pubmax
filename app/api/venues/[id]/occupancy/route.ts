@@ -12,6 +12,7 @@ import { callerUserId } from "@/lib/authServer";
 import { occupancyNowFromReports, parseOccupancyLevel } from "@/lib/occupancy";
 import { occupancyStore } from "@/lib/occupancyStore";
 import { isLimited } from "@/lib/pintDrops";
+import { makeIpRateLimiter } from "@/lib/ipRateLimit";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashActor, hashIp } from "@/lib/supabase";
 import { readString } from "@/lib/textClean";
@@ -20,6 +21,7 @@ import { resolveWritableVenueId } from "@/lib/venueWriteTarget.server";
 
 /** A moderator clears a queue a tap at a time, so this is per minute and wide. */
 const MODERATION_WRITE_LIMIT = 60;
+const isActivityLimited = makeIpRateLimiter("tonight-public-activity");
 
 assertServerEnv();
 
@@ -30,13 +32,18 @@ function venueIdFrom(raw: string): string {
 }
 
 export async function GET(
-  _request: Request,
+  request: Request,
   context: RouteContext,
 ): Promise<Response> {
   const { id: rawId } = await context.params;
   const venueId = venueIdFrom(rawId);
   if (!venueId) {
     return publicApiError("Choose a venue.", "INVALID_REQUEST", 400);
+  }
+  if (new URL(request.url).searchParams.get("view") === "public-activity") {
+    if (await isActivityLimited(request)) return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429);
+    const { readTonightPubActivity } = await import("@/lib/tonightPubActivity.server");
+    return jsonNoStore(await readTonightPubActivity(venueId));
   }
   try {
     const canonicalId = await resolveCanonicalVenueId(venueId);
