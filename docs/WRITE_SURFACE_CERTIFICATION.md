@@ -440,11 +440,15 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
   and the response is null. Changing a post to standard clears its displayed
   feature metadata. Changing it back restores the latest update from history.
 - **Failure and rollback:** the [Social freeze policy](OPS_FREEZE_RUNBOOK.md#what-stays-up-deliberately)
-  owns the exceptions. Frozen writes stop before identity, limiter or storage
-  work. Exempt writes retain authentication, target checks and rate limits.
+  owns the exceptions. Safety floors stay open: verified reports, removal of
+  owned root comments and replies, named staff moderation and report resolution,
+  and private block/mute controls bypass the freeze. Exempt writes retain
+  authentication and target/authority checks. Rate limits still apply, except
+  for immediate threat and doxxing reports as described above. Frozen writes
+  stop before identity, limiter or storage work.
   Deployed production selects the durable store and fails closed when
   required migrations are unavailable. Migration 0073 supplies the original
-  interaction tables and RPCs. Migration 0283 adds comment threads and removal.
+  interaction tables and RPCs. Migration 0285 adds comment threads and removal.
   Its rollback removes reply text and thread links while preserving root
   comments and author removals. The original 0073 rollback removes its
   interaction tables and RPCs, leaving Social posts, profiles and follows intact.
