@@ -4,7 +4,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import { isPlanTerminal } from "@/lib/planTerminal";
 import { isPlanId, type PlanMemberRole, type PlanState, type PlanStopDTO } from "@/lib/plan";
-import { grantMemoryPlanCollaboration, hashPlanMemberToken, isPlanIdempotencyKey, planIdempotencyDigest, planIdempotentUuid, planMemberIdentity, planMemberIdentityResult, planRequestDigest, planStateResult, planStore, reconcileMemoryPlanAccountJoin } from "@/lib/planStore";
+import { grantMemoryPlanCollaboration, hashPlanMemberToken, isMissingDatabaseFunction, isPlanIdempotencyKey, planIdempotencyDigest, planIdempotentUuid, planMemberIdentity, planMemberIdentityResult, planRequestDigest, planStateResult, planStore, reconcileMemoryPlanAccountJoin } from "@/lib/planStore";
 import { cleanText } from "@/lib/textClean";
 import { selectStore } from "@/lib/storeBackend";
 import { requireSupabaseAdmin } from "@/lib/supabase";
@@ -718,10 +718,11 @@ const supabaseStore: PlanCollaborationStore = {
     if (data !== "upgraded" && data !== "already_authorized") {
       return { ok: false, error: data === "expired" ? "expired" : data === "revoked" ? "revoked" : data === "replayed" ? "replayed" : data === "forbidden" ? "forbidden" : "not_found" };
     }
-    // Read-only lookup, no schema/RPC change: the atomic function only
-    // returns a status string, so the invite's own row id (safe to emit —
-    // see CUSTOM_PROP_VALIDATORS.inviteId in lib/analyticsEvents.ts) is
-    // fetched separately purely for the invite_redeemed metrics event.
+    const lookup = await admin.rpc("plan_invite_id_for_digest", { p_plan_id: planId, p_token_hash: tokenHash });
+    if (!isMissingDatabaseFunction(lookup.error)) {
+      return { ok: true, collaborationAuthorized: true, inviteId: typeof lookup.data === "string" ? lookup.data : null };
+    }
+    // During rollout, a database without the RPC still stores the original digest.
     const found = await admin.from(INVITES).select("id").eq("plan_id", planId).eq("token_hash", tokenHash).maybeSingle();
     const inviteId = found.data ? String((found.data as Record<string, unknown>).id) : null;
     return { ok: true, collaborationAuthorized: true, inviteId };

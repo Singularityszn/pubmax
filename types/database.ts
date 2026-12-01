@@ -10064,6 +10064,13 @@ export type Database = {
           rank_key: number;
         }[];
       };
+      plan_invite_id_for_digest: {
+        Args: {
+          p_plan_id: string | null;
+          p_token_hash: string | null;
+        };
+        Returns: string;
+      };
       plan_live_location: {
         Args: {
           p_plan_id: string | null;
