@@ -558,6 +558,7 @@ async function nonPintPriceResponse(input: {
       // No community price exists for this figure, and saying so explicitly is
       // what stops a client inferring one from an omitted field.
       price: null,
+      reportedAt: drop.drop.createdAt,
       measure: input.measure,
       measureName: drinkMeasureName(input.measure, input.measureLabel),
     },

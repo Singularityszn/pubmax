@@ -85,6 +85,7 @@ type CommunityPriceSubmitResult =
       ok: true;
       attribution: CommunityPriceAttribution;
       price: CommunityPrice | null;
+      reportedAt?: string;
       /**
        * The venue's pint trust state as the SERVER read it after this write
        * (battle test D07). Present on a beer write whose read landed, null
@@ -1000,8 +1001,6 @@ export function useCommunityPrices(): CommunityPricesState {
 
   const submit = useCallback<CommunityPricesState["submit"]>(
     async (input, auth) => {
-      // Run the SAME validator the route runs, so an out-of-bounds price is
-      // refused in-place with the identical sentence and never leaves the phone.
       const parsed = validateCommunityPrice(input);
       if (!parsed.ok) return { ok: false, error: parsed.error, reason: "invalid" };
       const { venueId, drinkCategory, priceGbp } = parsed.value;
@@ -1081,6 +1080,7 @@ export function useCommunityPrices(): CommunityPricesState {
         const data = (await res.json().catch(() => null)) as
           | {
               price?: CommunityPrice;
+              reportedAt?: unknown;
               attribution?: unknown;
               pintTrust?: unknown;
               confirmationOutcome?: unknown;
@@ -1121,6 +1121,7 @@ export function useCommunityPrices(): CommunityPricesState {
           ok: true,
           attribution: readCommunityPriceAttribution(data?.attribution),
           price: stored ?? null,
+          ...(typeof data?.reportedAt === "string" ? { reportedAt: data.reportedAt } : {}),
           pintTrust: readPintTrustState(data?.pintTrust),
           confirmationOutcome: parseConfirmationOutcome(data?.confirmationOutcome),
         };

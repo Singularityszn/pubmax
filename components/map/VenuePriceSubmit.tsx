@@ -179,15 +179,17 @@ function submittedReachNote(
 function NonPintReceipt({
   priceGbp,
   measureName,
+  reportedAt,
 }: {
   priceGbp: number;
   measureName: string;
+  reportedAt?: string;
 }) {
   return (
     <>
       <strong className="vpsubStampPrice">{formatPrice(priceGbp)}</strong>
       <span className="vpsubStampMeta">
-        {measureName} · On this pub&rsquo;s page
+        {[measureName, reportedPriceDate(reportedAt), "On this pub’s page"].filter(Boolean).join(" · ")}
       </span>
     </>
   );
@@ -295,7 +297,7 @@ export default function VenuePriceSubmit({
      * dated Pint Drop alone), so the receipt carries the figure and the serving
      * this tap sent. Absent on every pint log, which reads the stamped record.
      */
-    nonPint?: { priceGbp: number; measureName: string };
+    nonPint?: { priceGbp: number; measureName: string; reportedAt?: string };
   } | null>(null);
   const { requestContribution, contributionGateDialog } =
     useContributionGate();
@@ -535,6 +537,7 @@ export default function VenuePriceSubmit({
                 nonPint: {
                   priceGbp: Number(price.replace(",", ".")),
                   measureName: drinkMeasureName(submittedMeasure, measureLabel),
+                  reportedAt: result.reportedAt,
                 },
               }),
         });
