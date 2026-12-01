@@ -78,6 +78,10 @@ function cellText(node: Html.Node): string {
   return "childNodes" in node ? node.childNodes.map(cellText).join(" ").replace(/\s+/g, " ").trim() : "";
 }
 
+function hasPromotionTerms(text: string): boolean {
+  return Boolean(explicitHeadingOffer(text) || text.match(OFFER_TIMES) || /\bmembers?(?:hip)?\b/i.test(text));
+}
+
 function inlineServingTables(source: string): string {
   const document = parse(source);
   for (const table of elementsWithin(document, "table")) {
@@ -110,7 +114,7 @@ function inlineServingTables(source: string): string {
       node.parentNode = wrapper;
       wrapper.childNodes.push(node);
     };
-    if (context) appendText(explicitHeadingOffer(context) || channelFromEvidence(context) !== undefined ? "h6" : "p", context);
+    if (context) appendText(hasPromotionTerms(context) || channelFromEvidence(context) !== undefined ? "h6" : "p", context);
     if (converted) {
       for (const line of lines) if (line !== null) appendText("p", line);
     } else {
@@ -183,11 +187,12 @@ function contextsByLine(page: MenuPage, format: UkPriceSourceFormat, fallback: P
   return contexts;
 }
 
-function offerFromEvidence(page: MenuPage, evidence: PrintedPriceEvidence, headings: readonly string[]): MenuItem["offer"] {
-  if (evidence.admission.kind !== "refused" || evidence.admission.drop !== "offer-not-a-menu-price") return null;
+function offerFromEvidence(
+  page: MenuPage, evidence: PrintedPriceEvidence, headings: readonly string[], ownedBlock: PrintedPriceEvidence["line"],
+): MenuItem["offer"] {
   const { text } = page;
   const { line, scopedOffer } = evidence;
-  const printedLine = text.slice(line.start, line.end);
+  const ownedText = text.slice(ownedBlock.start, ownedBlock.end);
   let heading: string | null = null;
   if (scopedOffer) {
     let start = text.lastIndexOf("\n", scopedOffer.start - 1) + 1;
@@ -203,7 +208,9 @@ function offerFromEvidence(page: MenuPage, evidence: PrintedPriceEvidence, headi
   const schedule = heading && /happy hour/i.test(heading)
     ? /\bhappy hour runs\s*:\s*([^\n]+)/i.exec(text.slice(Math.max(0, line.start - 240), line.start))?.[1]
     : undefined;
-  const terms = [...new Set([...headings, heading, schedule, printedLine].filter((part): part is string => Boolean(part)))].join("\n");
+  const terms = [...new Set([...headings, heading, schedule, ownedText].filter((part): part is string => Boolean(part)))].join("\n");
+  if (!(evidence.admission.kind === "refused" && evidence.admission.drop === "offer-not-a-menu-price") &&
+      !hasPromotionTerms(terms)) return null;
   const times = [...new Set([...terms.matchAll(OFFER_TIMES)].map((match) => match[0]))].join("; ");
   return { terms: terms || null, times: times || null };
 }
@@ -236,6 +243,14 @@ export function readLondonPricePage(
   const food = readVenueFoodPrices(menuSource, format).kept;
   const { page, layout } = readPrintedPriceLayout(menuSource, format);
   const contexts = contextsByLine(page, format, context.channel);
+  const ownedBlocks = new Map<number, PrintedPriceEvidence["line"]>();
+  for (const evidence of layout.prices.values()) {
+    const previous = ownedBlocks.get(evidence.line.start) ?? evidence.line;
+    ownedBlocks.set(evidence.line.start, {
+      start: Math.min(previous.start, evidence.name.start, evidence.leadingDescription?.start ?? evidence.line.start),
+      end: Math.max(previous.end, evidence.description.end),
+    });
+  }
   const foodOffsets = new Set(layout.lines.filter((line) => line.menuSection === "food").flatMap((line) => line.priceOffsets));
   const handledLines = new Set<number>();
 
@@ -246,7 +261,7 @@ export function readLondonPricePage(
     }, item));
     const { raw, printedLabel, admission, pair, qualifier } = evidence;
     const pricePence = Math.round(raw.priceGbp * 100);
-    const statedOffer = offerFromEvidence(page, evidence, scoped?.headings ?? []);
+    const statedOffer = offerFromEvidence(page, evidence, scoped?.headings ?? [], ownedBlocks.get(evidence.line.start) ?? evidence.line);
     const offer = statedOffer ?? pageOffer;
     const text = printedPriceItem(page.text, evidence).text;
     if (!printedLabel || pricePence <= 0) return [];

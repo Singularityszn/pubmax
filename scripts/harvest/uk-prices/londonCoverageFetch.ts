@@ -37,10 +37,10 @@ export function coverageFetcher() {
   const robotsChecker: typeof checkRobots = async (url) => {
     const decision = await checkRobots(url);
     const host = new URL(url).hostname.replace(/^www\./, "");
-    if (decision.crawlDelayMs && !delays.has(host)) {
-      const spacing = Math.max(MIN_DELAY_MS, decision.crawlDelayMs);
+    if (decision.crawlDelayMs && decision.crawlDelayMs > (delays.get(host) ?? MIN_DELAY_MS)) {
+      const spacing = decision.crawlDelayMs;
       delays.set(host, spacing);
-      nextRequest.set(host, Date.now() + spacing);
+      nextRequest.set(host, Math.max(nextRequest.get(host) ?? 0, Date.now() + spacing));
     }
     return decision;
   };

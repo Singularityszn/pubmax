@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   cheapestComparablePint,
@@ -7,7 +7,12 @@ import {
   readLondonPricePage,
   type LondonPriceObservation,
 } from "@/lib/harvest/londonPriceCoverage";
-import { termsRestrictCollection } from "@/scripts/harvest/uk-prices/londonCoverageFetch";
+import { coverageFetcher, termsRestrictCollection } from "@/scripts/harvest/uk-prices/londonCoverageFetch";
+import type { Target } from "@/scripts/harvest/uk-prices/londonCoverageRoster";
+
+vi.mock("node:timers/promises", () => ({ setTimeout: async () => undefined }));
+
+afterEach(() => vi.unstubAllGlobals());
 
 const menu = {
   venueId: "venue-test",
@@ -111,6 +116,46 @@ describe("London price coverage", () => {
     expect(deal?.offer?.terms).toContain("Members only Tue–Fri 17:00–21:30");
     expect(deal?.offer?.terms).toContain("with a meal");
     expect(deal?.offer?.times).toBe("Tue–Fri 17:00–21:30");
+    expect(cheapestComparablePint(rows)?.pricePence).toBe(760);
+  });
+
+  it.each([
+    ["Guinness pint £4.80", [480]],
+    ["Guinness rarebit £7.00", [700]],
+    ["Beef burger £8.00", [800]],
+    ["Guinness HALF £3.00 | PINT £4.80", [300, 480]],
+    ["Guinness PINT £4.80 | HALF £3.00", [480, 300]],
+  ] as const)("retains wrapped restrictions for %s", (item, prices) => {
+    const restriction = "Tue–Fri 17:00–21:30, members only";
+    const rows = readLondonPricePage(
+      `<h2>Happy hour</h2><p>${item}<br>${restriction}</p>` +
+      "<h2>Standard drinks</h2><p>Guinness pint £7.60</p>", "html", menu,
+    );
+    expect(rows.filter((row) => row.offer).map((row) => row.pricePence)).toEqual(prices);
+    for (const row of rows.filter((row) => row.offer)) {
+      expect(row.offer?.terms).toContain(`${item}\n${restriction}`);
+      expect(row.offer?.times).toBe("Tue–Fri 17:00–21:30");
+    }
+    expect(cheapestComparablePint(rows)?.pricePence).toBe(760);
+  });
+
+  it("retains a promotion's owned leading description", () => {
+    const rows = readLondonPricePage(
+      "<h2>Happy hour</h2><p>Members only<br>Guinness pint £4.80</p>", "html", menu,
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.offer?.terms).toContain("Members only\nGuinness pint £4.80");
+    expect(cheapestComparablePint(rows)).toBeNull();
+  });
+
+  it.each(["17:00–21:30", "Membership prices"])("excludes %s table prices without a happy hour label", (restriction) => {
+    const rows = readLondonPricePage(
+      `<table><caption>${restriction}</caption><tr><th>Drink</th><th>HALF</th><th>PINT</th></tr>` +
+      "<tr><td>Guinness</td><td>£3.00</td><td>£4.80</td></tr></table>" +
+      "<p>Guinness pint £7.60</p>", "html", menu,
+    );
+    expect(rows.filter((row) => row.offer).map((row) => row.pricePence)).toEqual([300, 480]);
+    for (const row of rows.filter((row) => row.offer)) expect(row.offer?.terms).toContain(restriction);
     expect(cheapestComparablePint(rows)?.pricePence).toBe(760);
   });
 
@@ -296,5 +341,38 @@ describe("London price coverage", () => {
     const copy = { ...walkIn, sourceUrl: "https://example.org/copied-menu", provenance: "third-party-reported" as const };
     expect(deduplicatePriceObservations([copy, delivery, conflict, walkIn])).toEqual([walkIn, delivery, conflict]);
     expect(cheapestComparablePint([delivery, walkIn, conflict])).toBe(walkIn);
+  });
+});
+
+describe("London coverage redirect permissions", () => {
+  it.each([
+    ["https://example.com", "https://www.example.com"],
+    ["http://example.com", "https://example.com"],
+  ])("checks the stricter origin when %s redirects to %s", async (origin, canonical) => {
+    for (const rules of ["Allow: /\nCrawl-delay: 120", "Disallow: /", "Allow: /\nCrawl-delay: 3"]) {
+      const requests: string[] = [];
+      vi.stubGlobal("fetch", async (input: string | URL | Request) => {
+        const url = input instanceof Request ? input.url : String(input);
+        requests.push(url);
+        if (url === `${origin}/robots.txt`) return new Response("User-agent: *\nAllow: /\nCrawl-delay: 2");
+        if (url === `${origin}/menu`) return new Response(null, { status: 301, headers: { location: `${canonical}/menu` } });
+        if (url === `${canonical}/robots.txt`) return new Response(`User-agent: *\n${rules}`);
+        if (url === `${canonical}/menu`) return new Response("<p>Guinness pint £6.00</p>", { headers: { "content-type": "text/html" } });
+        throw new Error(`Unexpected request: ${url}`);
+      });
+      const target: Target = {
+        venueId: menu.venueId, name: "Test pub", kind: "pub", address: "1 Test Street", postcode: null,
+        borough: "Camden", url: `${origin}/menu`, host: "example.com", chain: false,
+      };
+      const result = coverageFetcher()(target.url, target);
+      if (rules.endsWith("3")) {
+        await expect(result).resolves.toMatchObject({ finalUrl: `${canonical}/menu`, format: "html" });
+        expect(requests).toContain(`${canonical}/menu`);
+      } else {
+        await expect(result).rejects.toThrow(rules.includes("120") ? /request interval/ : /robots.txt refused/);
+        expect(requests).not.toContain(`${canonical}/menu`);
+      }
+      expect(requests).toContain(`${canonical}/robots.txt`);
+    }
   });
 });
