@@ -9,11 +9,12 @@
 // The full run stores five samples for six journeys. Smoke stores one.
 // WebKit is unthrottled. Chromium uses CDP 150ms / 1.6Mbps / 4x CPU throttling.
 
-import { appendFile, mkdir, readFile, stat } from "node:fs/promises";
-import { execFileSync } from "node:child_process";
+import { appendFile, mkdir, readFile } from "node:fs/promises";
+import { performance } from "node:perf_hooks";
 import path from "node:path";
 import process from "node:process";
 import { chromium, webkit } from "@playwright/test";
+import { normalizeCommitSha } from "../lib/buildInfo.mjs";
 
 const ROOT = process.cwd();
 const RESULTS = path.join(ROOT, "data/pubmax-speed/results.md");
@@ -24,6 +25,7 @@ const PR_URL = process.env.PUBMAX_SPEED_PR_URL ?? "UNKNOWN";
 const BASE_HOST = new URL(BASE_URL).hostname;
 const TARGET = ["127.0.0.1", "localhost", "::1"].includes(BASE_HOST) ? "local" : "live";
 const CHROMIUM_PRICE_PUB = "/pubs/venue-e1srzr";
+const METRIC = "journey-ready-v2 (ms)";
 
 function profileFor(engine) {
   const profile = engine === "webkit" ? "webkit-phone-unthrottled" : "chromium-4g-4x";
@@ -35,11 +37,13 @@ const journeys = [
     name: "first-priced-pin",
     path: "/map",
     ready: (page) => page.waitForFunction(() => {
-      const early = document.querySelector(".mapEarlyButton");
-      if (early) {
-        const style = getComputedStyle(early);
-        if (style.display !== "none" && style.visibility === "visible") return true;
-      }
+      const earlyVisible = [...document.querySelectorAll(".mapEarlyButton")].some((early) => {
+        if (!early.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
+        const rect = early.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.right > 0
+          && rect.top < innerHeight && rect.left < innerWidth;
+      });
+      if (earlyVisible) return true;
       const probe = window.__pubmaxPaintedMapTapPoints;
       return typeof probe === "function" && probe().some((mark) => Number.isFinite(mark.priceGbp));
     }),
@@ -60,27 +64,36 @@ const journeys = [
       await search.waitFor({ state: "visible" });
       await search.click();
       await search.fill("Friend At Hand");
-      await page.getByRole("listbox", { name: "Search suggestions" }).getByRole("option").first().waitFor({ state: "visible" });
+      await search.and(page.locator('[aria-busy="false"]')).waitFor({ state: "visible" });
+      await page.getByRole("listbox", { name: "Search suggestions" })
+        .getByRole("option").filter({ hasText: /\bFriend At Hand\b/i }).first().waitFor({ state: "visible" });
     },
   },
   {
     name: "plan",
     path: "/plan",
-    ready: (page) => page.locator("main h1").first().waitFor({ state: "visible" }),
+    ready: async (page) => {
+      await page.locator("#plan-describe-first-query").waitFor({ state: "visible" });
+      await page.waitForFunction(() => {
+        const input = document.querySelector("#plan-describe-first-query");
+        return input instanceof HTMLInputElement && !input.readOnly && !input.disabled;
+      });
+    },
   },
   {
     name: "social",
     path: "/social",
-    ready: (page) => page.locator("main h1").first().waitFor({ state: "visible" }),
+    ready: (page) => page.waitForFunction(() => {
+      const main = document.querySelector("main.socialPage");
+      return Boolean(main?.querySelector(".socialDoor .socialLondonEmpty"))
+        && !main.querySelector('[aria-busy="true"], .socialFeedError, .socialDoorSlot[role="alert"]');
+    }),
   },
   {
     name: "christmas-walks",
-    path: "/crawls",
+    path: "/map?mode=build&crawl=london-christmas-walk",
+    optional: true,
     ready: async (page) => {
-      const mapLink = page.getByRole("link", { name: "Map the Christmas walk", exact: true });
-      await mapLink.waitFor({ state: "visible" });
-      await mapLink.click();
-      await page.waitForURL(/\/map\?mode=build&crawl=london-christmas-walk/);
       await page.locator(".mapCanvasWrap").waitFor({ state: "visible" });
       await page.locator(".mapLoading").waitFor({ state: "hidden" });
       await page.getByRole("button", { name: "Show whole walk", exact: true }).waitFor({ state: "visible" });
@@ -94,11 +107,17 @@ function median(samples) {
   return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
-function gitHead() {
+async function targetHead() {
   try {
-    return execFileSync("git", ["rev-parse", "--short", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
+    const response = await fetch(new URL("/api/version", BASE_URL), {
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) return "UNKNOWN";
+    const { gitCommitSha } = await response.json();
+    return normalizeCommitSha(gitCommitSha) ?? "UNKNOWN";
   } catch {
-    return "unknown";
+    return "UNKNOWN";
   }
 }
 
@@ -126,15 +145,21 @@ async function measureJourney(browser, journey, engine) {
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
   }
 
-  const response = await page.goto(new URL(journey.path, BASE_URL).href, { waitUntil: "domcontentloaded" });
-  if (!response || !response.ok()) {
+  try {
+    const startedAt = performance.now();
+    const response = await page.goto(new URL(journey.path, BASE_URL).href, { waitUntil: "domcontentloaded" });
+    if (journey.optional && [404, 410].includes(response?.status())) return null;
+    if (!response || !response.ok()) {
+      throw new Error(`${journey.name} returned ${response?.status() ?? "no response"}`);
+    }
+    await journey.ready(page);
+    return performance.now() - startedAt;
+  } catch (error) {
+    if (journey.optional && error.name === "TimeoutError") return null;
+    throw error;
+  } finally {
     await context.close();
-    throw new Error(`${journey.name} returned ${response?.status() ?? "no response"}`);
   }
-  await journey.ready(page);
-  const durationMs = await page.evaluate(() => performance.now());
-  await context.close();
-  return durationMs;
 }
 
 async function runEngine(engineName) {
@@ -145,10 +170,16 @@ async function runEngine(engineName) {
     for (const journey of journeys) {
       const samples = [];
       for (let run = 0; run < RUNS; run += 1) {
-        samples.push(await measureJourney(browser, journey, engineName));
+        const durationMs = await measureJourney(browser, journey, engineName);
+        if (durationMs === null) {
+          samples.length = 0;
+          console.log(`${engineName} ${journey.name}: NOT AVAILABLE`);
+          break;
+        }
+        samples.push(durationMs);
         console.log(`${engineName} ${journey.name} ${run + 1}/${RUNS}: ${Math.round(samples.at(-1))} ms`);
       }
-      results.push({ journey: journey.name, engine: engineName, samples, medianMs: Math.round(median(samples)) });
+      results.push({ journey: journey.name, engine: engineName, samples, medianMs: samples.length ? Math.round(median(samples)) : null });
     }
   } finally {
     await browser.close();
@@ -164,10 +195,10 @@ async function main() {
   }
 
   const engines = ENGINE === "both" ? ["webkit", "chromium"] : [ENGINE];
+  const head = await targetHead();
   const allResults = [];
   for (const engine of engines) allResults.push(...await runEngine(engine));
 
-  const head = gitHead();
   const date = new Date().toISOString();
   await mkdir(path.dirname(RESULTS), { recursive: true });
   let priorResults = "";
@@ -180,21 +211,24 @@ async function main() {
   for (const line of priorResults.split("\n").reverse()) {
     if (!line.startsWith("|")) continue;
     const fields = line.split("|").map((field) => field.trim());
-    if (fields.length < 11 || fields[3] === "journey") continue;
+    if (fields.length < 11 || fields[5] !== METRIC) continue;
     const key = `${fields[3]}:${fields[4]}`;
     if (!previous.has(key) && Number.isFinite(Number(fields[8]))) previous.set(key, Number(fields[8]));
   }
   const lines = allResults.map(({ journey, engine, medianMs, samples }) => {
     const profile = profileFor(engine);
     const before = previous.get(`${journey}:${profile}`);
+    if (medianMs === null) {
+      return `| ${date} | ${head} | ${journey} | ${profile} | ${METRIC} | NOT AVAILABLE | ${before ?? "UNKNOWN"} | NOT AVAILABLE | UNKNOWN | ${PR_URL} |`;
+    }
     const change = before === undefined ? "UNKNOWN" : String(medianMs - before);
-    return `| ${date} | ${head} | ${journey} | ${profile} | journey-ready (ms) | ${samples.map(Math.round).join(", ")} | ${before ?? "UNKNOWN"} | ${medianMs} | ${change} | ${PR_URL} |`;
+    return `| ${date} | ${head} | ${journey} | ${profile} | ${METRIC} | ${samples.map(Math.round).join(", ")} | ${before ?? "UNKNOWN"} | ${medianMs} | ${change} | ${PR_URL} |`;
   });
   await appendFile(RESULTS, `${lines.join("\n")}\n`);
   console.log("\nMedian journey-ready times");
   for (const { journey, engine, medianMs } of allResults) {
     const profile = profileFor(engine);
-    console.log(`${journey} (${profile}): ${medianMs} ms`);
+    console.log(`${journey} (${profile}): ${medianMs === null ? "NOT AVAILABLE" : `${medianMs} ms`}`);
   }
   console.log(`Appended ${lines.length} rows to ${path.relative(ROOT, RESULTS)}.`);
 }
