@@ -409,6 +409,7 @@ export type Database = {
           kind: string;
           title: string | null;
           created_by_handle: string | null;
+          group_photo_generation: string | null;
         };
         Insert: {
           id?: string;
@@ -421,6 +422,7 @@ export type Database = {
           kind?: string;
           title?: string | null;
           created_by_handle?: string | null;
+          group_photo_generation?: string | null;
         };
         Update: {
           id?: string;
@@ -433,6 +435,7 @@ export type Database = {
           kind?: string;
           title?: string | null;
           created_by_handle?: string | null;
+          group_photo_generation?: string | null;
         };
         Relationships: [];
       };
@@ -499,6 +502,7 @@ export type Database = {
           pint_drop_id: string | null;
           arrived_at: string | null;
           created_at: string;
+          price_snapshot: Json | null;
         };
         Insert: {
           id?: string;
@@ -509,6 +513,7 @@ export type Database = {
           pint_drop_id?: string | null;
           arrived_at?: string | null;
           created_at?: string;
+          price_snapshot?: Json | null;
         };
         Update: {
           id?: string;
@@ -519,6 +524,7 @@ export type Database = {
           pint_drop_id?: string | null;
           arrived_at?: string | null;
           created_at?: string;
+          price_snapshot?: Json | null;
         };
         Relationships: [
           {
@@ -1376,6 +1382,7 @@ export type Database = {
           unsent_at: string | null;
           visibility_sequence: number;
           visibility_sequence_text: string | null;
+          group_event: boolean;
         };
         Insert: {
           id?: string;
@@ -1400,6 +1407,7 @@ export type Database = {
           attachment_poll_options?: Json | null;
           unsent_at?: string | null;
           visibility_sequence?: number;
+          group_event?: boolean;
         };
         Update: {
           id?: string;
@@ -1424,6 +1432,7 @@ export type Database = {
           attachment_poll_options?: Json | null;
           unsent_at?: string | null;
           visibility_sequence?: number;
+          group_event?: boolean;
         };
         Relationships: [
           {
@@ -5559,6 +5568,7 @@ export type Database = {
           payload_digest: string;
           created_at: string;
           updated_at: string;
+          parent_comment_id: string | null;
         };
         Insert: {
           id?: string;
@@ -5572,6 +5582,7 @@ export type Database = {
           payload_digest: string;
           created_at?: string;
           updated_at?: string;
+          parent_comment_id?: string | null;
         };
         Update: {
           id?: string;
@@ -5585,6 +5596,7 @@ export type Database = {
           payload_digest?: string;
           created_at?: string;
           updated_at?: string;
+          parent_comment_id?: string | null;
         };
         Relationships: [
           {
@@ -5592,6 +5604,13 @@ export type Database = {
             columns: ["author_profile_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "social_comments_parent_comment_id_fkey";
+            columns: ["parent_comment_id"];
+            isOneToOne: false;
+            referencedRelation: "social_comments";
             referencedColumns: ["id"];
           },
           {
@@ -9496,6 +9515,24 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      create_social_comment_reply: {
+        Args: {
+          p_actor: string | null;
+          p_post_id: string | null;
+          p_parent_comment_id: string | null;
+          p_author_handle: string | null;
+          p_body: string | null;
+          p_idempotency_key_hash: string | null;
+          p_payload_digest: string | null;
+        };
+        Returns: Database["public"]["Tables"]["social_comments"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "social_comments";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       create_social_crew_atomic: {
         Args: {
           p_actor_account_id: string | null;
@@ -10510,6 +10547,23 @@ export type Database = {
           created_at: string;
         }[];
       };
+      read_social_comment_thread: {
+        Args: {
+          p_viewer: string | null;
+          p_post_id: string | null;
+          p_before_created_at: string | null;
+          p_before_id: string | null;
+          p_limit: number | null;
+          p_parent_comment_id: string | null;
+        };
+        Returns: Database["public"]["Tables"]["social_comments"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "social_comments";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       read_social_comments: {
         Args: {
           p_viewer: string | null;
@@ -11118,6 +11172,13 @@ export type Database = {
         };
         Returns: string;
       };
+      remove_social_comment: {
+        Args: {
+          p_actor: string | null;
+          p_comment_id: string | null;
+        };
+        Returns: boolean;
+      };
       remove_social_crew_member_atomic: {
         Args: {
           p_actor_account_id: string | null;
@@ -11337,6 +11398,13 @@ export type Database = {
         };
         Returns: string;
       };
+      save_crawl_story_with_prices: {
+        Args: {
+          p_story: Json;
+          p_stops: Json;
+        };
+        Returns: string;
+      };
       set_crew_status: {
         Args: {
           p_plan_id: string | null;
@@ -11506,6 +11574,19 @@ export type Database = {
           p_now: string | null;
         };
         Returns: boolean;
+      };
+      update_group_chat_details: {
+        Args: {
+          p_conversation_id: string | null;
+          p_handle: string | null;
+          p_title: string | null;
+          p_update_photo: boolean | null;
+          p_photo_generation: string | null;
+        };
+        Returns: {
+          event: Json;
+          previous_photo_generation: string;
+        }[];
       };
       update_legacy_plan_status_context_atomic: {
         Args: {

@@ -49,6 +49,8 @@ export type SocialRelationship = {
 export type SocialCommentDTO = {
   id: string;
   postId: string;
+  parentId: string | null;
+  ownedByViewer: boolean;
   body: string;
   author: { handle: string };
   moderationState: SocialModerationState;
@@ -95,7 +97,7 @@ export type SocialContentReportDTO = {
   createdAt: string;
 };
 
-export type SocialCommentInput = { body: string; idempotencyKey: string };
+export type SocialCommentInput = { body: string; idempotencyKey: string; parentId?: string };
 export type SocialQuoteInput = {
   body: string;
   visibility: SocialPostVisibility;

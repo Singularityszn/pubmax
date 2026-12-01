@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageCircle, Search, SquarePen, UsersRound } from "lucide-react";
+import { MessageCircle, Search, SquarePen } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,6 +11,7 @@ import Screen from "@/components/ui/screen";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import MessageAvatar from "@/components/messages/MessageAvatar";
+import GroupChatAvatar from "@/components/messages/GroupChatAvatar";
 import { IconButton } from "@/components/ui/icon-button";
 import MessageNotificationSettings from "@/components/messages/MessageNotificationSettings";
 import { invalidateMessagesInbox } from "@/lib/messagesInboxClient";
@@ -296,9 +297,8 @@ export default function MessagesInboxClient({
                     aria-current={active ? "page" : undefined}
                   >
                     {c.kind === "group" ? (
-                      <span className="messageAvatar messageAvatarGroup" style={{ "--message-avatar-size": "56px" } as React.CSSProperties} aria-hidden="true">
-                        <UsersRound size={24} />
-                      </span>
+                      <GroupChatAvatar key={`${accountRevision}:${c.id}:${c.photoGeneration}`}
+                        conversationId={c.id} generation={c.photoGeneration} handle={handle} size={56} />
                     ) : (
                       <MessageAvatar handle={c.otherHandle} avatarUrl={c.otherAvatarUrl} label={c.otherDisplayName} size={56} />
                     )}
@@ -316,7 +316,7 @@ export default function MessagesInboxClient({
                       <div className="conversationPreview">
                         {c.kind === "group" ? <span className="conversationGroupLabel">Group · </span> : null}
                         {c.lastBody
-                          ? `${c.lastFromMe ? "You: " : ""}${c.lastBody}`
+                          ? `${c.lastFromMe && !c.lastGroupEvent ? "You: " : ""}${c.lastBody}`
                           : "No messages yet"}
                       </div>
                     </div>

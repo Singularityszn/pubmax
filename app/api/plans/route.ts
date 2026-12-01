@@ -119,14 +119,20 @@ async function createShortlist(
   });
   let created = await replayPlanCreation(idempotencyKey, requestHash);
   if (!created) {
-    const suggested = await shortlistCandidates(filters);
+    let suggested;
+    try {
+      suggested = await shortlistCandidates(filters);
+    } catch {
+      return publicApiError("Could not check the listings. Try again.", "UNAVAILABLE", 503);
+    }
     const options = suggested.filter((option) => ids.includes(option.venueId));
     if (options.length !== ids.length) {
       return publicApiError("Some options have changed. Find pubs again.", "CONFLICT", 409);
     }
+    const fixture = options[0]?.screening?.fixture;
     const context = { ...inferNightContext("evening").context, nightArea: filters.area.slug, budgetLimitPence: budget ?? null };
     created = await planStore().create(
-      { title, creatorName: "Organiser", startTime, stops: options, context },
+      { title: title === DEFAULT_PLAN_SHORTLIST_TITLE ? fixture?.title ?? title : title, creatorName: "Organiser", startTime: fixture?.kickoff ?? startTime, stops: options, context },
       { idempotencyKey, shortlist: { options, requestHash } },
     );
   }

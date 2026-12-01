@@ -296,3 +296,11 @@ export function createFailSoftGuard(opts: {
     },
   };
 }
+export function isMissingDatabaseFunction(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const code = (error as { code?: unknown }).code;
+  if (code === "PGRST202" || code === "42883") return true;
+  const message = (error as { message?: unknown }).message;
+  return typeof message === "string" && /could not find the function/i.test(message);
+}
+

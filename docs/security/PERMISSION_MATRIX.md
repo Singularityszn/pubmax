@@ -223,6 +223,8 @@ no side effect, as above.
 | Unsend a message (`action: "unsend"`) | denied | denied, message unchanged | denied | n/a | sender only | denied | Sender only. Other participants are refused. |
 | Delete a chat for yourself (`action: "delete"`) | denied | denied, no mark written | denied | n/a | own inbox only | denied | allowed, for the caller's own inbox only |
 | Leave a group (`action: "leave"`) | denied | denied | denied | n/a | allowed | repeated leave succeeds without restoring membership | Allowed. Direct conversations cannot be left. |
+| Change group details or read a group photo (`/api/messages/[id]`) | denied | no group details | no group details | n/a | allowed while a member | no group details | Live members only. Writes require an eligible account. The photo reader serves only the current generation. |
+| Group photo generation and details events at the table | denied | no rows | no rows | n/a | read only | no rows | Live members may read. Only the service role can call `update_group_chat_details`. |
 | `conversation_deletions`, `record_conversation_message_page` and `delete_conversation_through_message` at the database | denied | denied | denied | n/a | denied | denied | Denied. Service role only. |
 | `pubmax_private.message_visibility_counters` and `pubmax_private.conversation_message_reads` at the table | denied | denied | denied | n/a | denied | denied | Denied, including direct service-role access. Security-definer functions manage these tables. |
 | Legacy `delete_conversation_for_viewer` at the database after migration `0277` | denied | denied | denied | n/a | denied | denied | Denied, including service-role execution. |
@@ -382,6 +384,14 @@ cells; asserting Carol's current answer here would write the gap down as intent.
 A Social mute (`social_mutes`, migration `0188`) is narrower still: it moves only
 the muter's own post lanes, and no browser role holds the table or its two
 functions (`__tests__/socialMutesMigrationEffective.test.ts`).
+
+### Social comments
+
+Only the service role can read the comment rows or execute the comment RPCs.
+The route requires a verified Social account. The post audience and blocks
+govern comment reads and replies. A reply also requires a visible, approved
+root comment on the same post. A comment's author can remove it. Removing a
+root also hides its replies. See `__tests__/socialCommentThreadsMigrationEffective.test.ts`.
 
 ## The URL allow-list
 

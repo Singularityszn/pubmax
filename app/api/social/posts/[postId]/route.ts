@@ -11,6 +11,8 @@ import { hashActor } from "@/lib/supabase";
 import { boundedFormData, boundedJson } from "@/lib/boundedRequest.server";
 import { SOCIAL_PHOTO_MAX_BYTES } from "@/lib/socialPostMedia.server";
 import { socialPostConsentStore } from "@/lib/socialPostConsentStore";
+import { isSocialPostId } from "@/lib/socialPostPermalink";
+import { projectSocialPostPage } from "@/lib/socialPostProjection.server";
 
 assertServerEnv();
 
@@ -23,7 +25,11 @@ function privateJson(body: unknown, init: ResponseInit = {}): Response {
 }
 
 function accessError(access: Exclude<Awaited<ReturnType<typeof requireVerifiedSocialActor>>, { ok: true }>): Response {
-  return publicApiError(access.error, access.code, access.status, { retryable: access.retryable === true, headers: { "Cache-Control": "private, no-store" } });
+  return publicApiError(access.error, access.code, access.status, {
+    retryable: access.retryable === true,
+    ...(access.gate ? { details: { gate: access.gate } } : {}),
+    headers: { "Cache-Control": "private, no-store" },
+  });
 }
 
 function storeError(error: unknown): Response {
@@ -39,10 +45,6 @@ function storeError(error: unknown): Response {
     return publicApiError(error.message, error.code, status, { headers: { "Cache-Control": "private, no-store" } });
   }
   return publicApiError("Social posts are unavailable right now.", "SOCIAL_POSTS_UNAVAILABLE", 503, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
-}
-
-function validId(value: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
 async function readPatchInput(request: Request): Promise<{ input: unknown; photo: File | null }> {
@@ -61,10 +63,24 @@ export async function GET(request: Request, context: Context): Promise<Response>
   const access = await requireVerifiedSocialActor(request);
   if (!access.ok) return accessError(access);
   const { postId } = await context.params;
-  if (!validId(postId)) return publicApiError("Post not found.", "NOT_FOUND", 404, { headers: { "Cache-Control": "private, no-store" } });
+  if (!isSocialPostId(postId)) return publicApiError("Post not found.", "NOT_FOUND", 404, { headers: { "Cache-Control": "private, no-store" } });
+  const shared = new URL(request.url).searchParams.get("view") === "shared";
+  if (shared) {
+    const rateKey = `social-post-share-read:${hashActor(access.actor.profileId)}`;
+    if (await isLimited(rateKey, rateKey, 60, 60_000)) {
+      return publicApiError("Too many Social reads. Slow down.", "RATE_LIMITED", 429, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
+    }
+  }
   try {
     const store = socialPostStore();
-    const post = await store.read(postId, access.actor) ?? await store.readOwned(postId, access.actor);
+    const readable = await store.read(postId, access.actor);
+    if (shared) {
+      const [post] = readable?.visibility !== "private" && readable?.moderationState === "approved"
+        ? await projectSocialPostPage([readable], access.actor)
+        : [];
+      return post ? privateJson({ post }) : publicApiError("Post not found.", "NOT_FOUND", 404, { headers: { "Cache-Control": "private, no-store" } });
+    }
+    const post = readable ?? await store.readOwned(postId, access.actor);
     const tags = post?.photo
       ? (await socialPostConsentStore.approvedTags(access.actor, [post.id])).get(post.id) ?? []
       : [];
@@ -86,7 +102,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   const access = await requireVerifiedSocialActor(request);
   if (!access.ok) return accessError(access);
   const { postId } = await context.params;
-  if (!validId(postId)) return publicApiError("Post not found.", "NOT_FOUND", 404, { headers: { "Cache-Control": "private, no-store" } });
+  if (!isSocialPostId(postId)) return publicApiError("Post not found.", "NOT_FOUND", 404, { headers: { "Cache-Control": "private, no-store" } });
   let input: unknown;
   let photo: File | null = null;
   try {

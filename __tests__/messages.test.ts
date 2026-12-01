@@ -41,6 +41,28 @@ describe("league invitations in messages", () => {
   });
 });
 
+describe("Social posts in messages", () => {
+  const postPath = "/social?post=11111111-1111-4111-8111-111111111111";
+  it.each([postPath, `https://pubmaxxing.com${postPath}`])("opens the post from %s", (link) => {
+    expect(linkifyMessageBody(`From last night ${link} @sam`)).toEqual([
+      { type: "text", text: "From last night " },
+      { type: "social-post", href: postPath, text: link },
+      { type: "text", text: " " },
+      { type: "mention", handle: "sam", raw: "@sam" },
+    ]);
+  });
+
+  it.each([
+    `https://elsewhere.example${postPath}`,
+    `https://pubmaxxing.com.elsewhere.example${postPath}`,
+    `${postPath}&next=//elsewhere.example`,
+    `${postPath}#anything`,
+    "/social?post=not-a-post",
+  ])("keeps an unsupported destination as text: %s", (text) => {
+    expect(linkifyMessageBody(text)).toEqual([{ type: "text", text }]);
+  });
+});
+
 describe("normalizePair — lexicographic order + validity", () => {
   it("orders a pair the same regardless of argument order", () => {
     const a = normalizePair("ken", "sam");

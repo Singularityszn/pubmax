@@ -324,6 +324,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
           venueArea={venueAreaLabel(venue)}
           width={960}
           height={540}
+          sizes="(max-width: 760px) 100vw, 760px"
           priority
         />
         <Screen
