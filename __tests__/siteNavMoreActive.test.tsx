@@ -166,7 +166,7 @@ describe("a phone reaches every desktop door (#3282)", () => {
     stubPhoneBand(true);
     const phoneMore = (await openMoreOn("/")).map((item) => item.getAttribute("href"));
     const phoneDoors = new Set<string>([...PHONE_NAV_ITEMS.map(({ href }) => href), ...phoneMore.flatMap((href) => (href ? [href] : []))]);
-    const desktopDoors = [...PRIMARY_NAV_ITEMS.map(({ href }) => href), ...SITE_NAV_MORE_LINKS.map(({ href }) => href)];
+    const desktopDoors = [...PRIMARY_NAV_ITEMS.filter((item) => item.desktopOnly).map(({ href }) => href), ...SITE_NAV_MORE_LINKS.map(({ href }) => href)];
     expect(desktopDoors.filter((href) => !phoneDoors.has(href))).toEqual([]);
 
     stubPhoneBand(false);

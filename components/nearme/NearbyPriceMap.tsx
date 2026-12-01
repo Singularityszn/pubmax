@@ -1,0 +1,105 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import * as maplibregl from "maplibre-gl";
+import "maplibre-gl/dist/maplibre-gl.css";
+
+import { FALLBACK_STYLES, MAP_STYLES, OSM_ATTRIBUTION, STYLE_LOAD_TIMEOUT_MS } from "@/components/map/canvas/tokens";
+import { formatGbp } from "@/lib/formatGbp";
+import { MAPLIBRE_WORKER_URL } from "@/lib/maplibreWorkerAssets";
+import type { NearbyOrigin, NearbyPint } from "@/lib/nearbyPints";
+import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBand";
+import { formatTrustDate } from "@/lib/trustPill";
+import { venueMapUrl } from "@/lib/venueMapUrl";
+
+maplibregl.setWorkerUrl(MAPLIBRE_WORKER_URL);
+
+export default function NearbyPriceMap({ rows, onPan, onUnavailable }: {
+  rows: NearbyPint[];
+  onPan: (point: NearbyOrigin) => void;
+  onUnavailable: () => void;
+}) {
+  const host = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const container = host.current;
+    const first = rows[0];
+    if (!container || !first) return;
+    const readTheme = (): "dark" | "light" => document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+    let theme = readTheme();
+    let map: maplibregl.Map;
+    try {
+      map = new maplibregl.Map({
+        container,
+        center: [first.lng, first.lat],
+        zoom: 15,
+        pitch: 0,
+        style: MAP_STYLES[theme],
+        scrollZoom: false,
+        pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+        attributionControl: { compact: true, customAttribution: OSM_ATTRIBUTION },
+      });
+    } catch {
+      onUnavailable();
+      return;
+    }
+
+    const bounds = new maplibregl.LngLatBounds();
+    const markers = rows.map((row) => {
+      bounds.extend([row.lng, row.lat]);
+      const link = document.createElement("a");
+      const price = formatGbp(row.price);
+      link.className = `nearbyMapPin ${priceBandClass(priceBand(row.price, priceBandAreaForVenue(row.id)))}`;
+      link.href = venueMapUrl(row.id);
+      link.textContent = price;
+      link.title = `${row.source} · ${formatTrustDate(Date.parse(row.observedOn))}`;
+      link.setAttribute("aria-label", `${row.name}, ${price}. ${link.title}`);
+      return new maplibregl.Marker({ element: link }).setLngLat([row.lng, row.lat]).addTo(map);
+    });
+    if (rows.length > 1) map.fitBounds(bounds, { padding: 45, maxZoom: 16, duration: 0 });
+    map.on("dragend", () => {
+      const { lat, lng } = map.getCenter().wrap();
+      onPan({ lat, lng });
+    });
+
+    let fallback = false;
+    let mapError = false;
+    let timeout: ReturnType<typeof setTimeout>;
+    const waitForStyle = () => {
+      clearTimeout(timeout);
+      timeout = setTimeout(() => {
+        if (fallback) return onUnavailable();
+        fallback = true;
+        mapError = false;
+        map.setStyle(FALLBACK_STYLES[theme]);
+        waitForStyle();
+      }, STYLE_LOAD_TIMEOUT_MS);
+    };
+    map.on("error", () => { mapError = true; });
+    map.on("idle", () => {
+      if (!map.isStyleLoaded() || (mapError && map.queryRenderedFeatures().length === 0)) return;
+      clearTimeout(timeout);
+      container.dataset.mapReady = "true";
+    });
+    waitForStyle();
+    const observer = new MutationObserver(() => {
+      if (readTheme() === theme) return;
+      theme = readTheme();
+      fallback = false;
+      mapError = false;
+      delete container.dataset.mapReady;
+      map.setStyle(MAP_STYLES[theme]);
+      waitForStyle();
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => {
+      clearTimeout(timeout);
+      observer.disconnect();
+      for (const marker of markers) marker.remove();
+      map.remove();
+      delete container.dataset.mapReady;
+    };
+  }, [rows, onPan, onUnavailable]);
+
+  return <div className="nearbyMap" ref={host} role="region" aria-label="Map of listed pint prices" />;
+}

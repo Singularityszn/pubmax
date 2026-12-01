@@ -1,4 +1,3 @@
-import type { Route } from "next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -309,9 +308,6 @@ describe("Places sets the one city Map and Near follow", () => {
     expect(readPreferredCity()).toBe("manchester");
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe("manchester");
     expect(preferredCityMapHref()).toBe("/map/manchester");
-    expect(buildTabs("/u/you" as Route, preferredCityMapHref()).find(
-      (tab) => tab.label === "Explore",
-    )?.href).toBe("/map/manchester");
   });
 
   it("Near reads the same stored city Places wrote", () => {
@@ -374,11 +370,10 @@ describe("Places is a setting, not a tab", () => {
       "you",
     ]);
     expect(buildTabs().map((tab) => tab.label)).toEqual([
-      "Explore",
+      "Nearby",
       "Tonight",
-      "Plan",
+      "Plans",
       "Social",
-      "You",
     ]);
     expect(primaryNavKeyForPath("/places")).toBeUndefined();
   });

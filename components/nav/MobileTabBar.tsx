@@ -5,9 +5,6 @@ import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition, type CSSProperties } from "react";
-import { useViewerHandle } from "@/components/auth/useViewerHandle";
-import { useViewerSession } from "@/components/auth/useViewerSession";
-import { profilePath } from "@/lib/appLink";
 import { useNowHref } from "@/lib/useNowHref";
 import { warmNavRoute } from "@/lib/mapWarmup";
 import {
@@ -25,11 +22,6 @@ import { socialSurfaceName } from "@/lib/socialLaunch";
 import { useSocialSurfaceName } from "@/lib/useSocialFriendsLaunch";
 import { requestMobileSheetDismiss } from "@/lib/mobileSheetDismiss";
 import {
-  preferredCityMapHref,
-  readPreferredCity,
-  subscribePreferredCity,
-} from "@/lib/cityPreference";
-import {
   readSoftKeyboardOpen,
   serverSoftKeyboardOpen,
   subscribeSoftKeyboard,
@@ -46,20 +38,9 @@ import { usePlanMapHref } from "@/components/nav/PlanMapNavigation";
 // (see mobileNav.css). On desktop it is display:none, leaving existing desktop
 // navs untouched.
 //
-// Five tabs and nothing else, in the order of the loop (navigationModel):
-// Explore, Tonight, Plan, Social, You (captain, 1 Nov 2026, launch plan
-// decision 13). Explore is the map. Out folded into Tonight and Places is a
-// setting reached from the map's city chip, so neither is a tab any more.
-//
-// Nothing else rides in this row. The Pub Pal's door is in the phone top bar
-// (PalNavButton.tsx) and on the map edge, and compose lives where each thing
-// is made: Post a moment on Social and You, Log a price on the map and the
-// venue sheet, Start a plan on Plan.
-//
 // Social is named for its launch state. While the friends launch is rolled
 // back, its accessible name is "Social preview" and the dock shows the word
-// "Social" with the preview dot, because "Social preview" in a fifth of a
-// 320px bar is cut short.
+// "Social" with the preview dot.
 //
 // Path active-state is pure (usePathname). Route warming starts from pointer,
 // hover, touch, or focus intent, and from the scheduled idle warm below.
@@ -86,17 +67,12 @@ const TAB_HELD_FRAME: Partial<Record<PrimaryNavKey, RouteHeldFrameShape>> = {
   now: "segment",
   plan: "screen",
   social: "screen",
-  you: "card",
 };
 
 const warmedTabs = new Set<string>();
-const subscribeHydration = () => () => {};
 
-// Explore follows preferred city after mount, with /map as the server fallback.
-// Exported for the tab contract test.
 export function buildTabs(
-  youHref: NextRoute = "/u/you" as NextRoute,
-  mapHref: NextRoute = "/map",
+  nearbyHref: NextRoute = "/nearby",
   socialLabel: string = socialSurfaceName(true),
   nowHref: "/today" | "/tonight" = "/tonight",
 ): Tab[] {
@@ -107,12 +83,10 @@ export function buildTabs(
       preview: primaryNavLabel(item, socialLabel) !== item.label,
       href:
         item.key === "map"
-          ? mapHref
-          : item.key === "you"
-            ? youHref
-            : item.key === "now"
-              ? nowHref
-              : item.href,
+          ? nearbyHref
+          : item.key === "now"
+            ? nowHref
+            : item.href,
       // One icon per door, shared with the desktop SiteNav (navIcons.ts).
       Icon: navIcon(item.key),
     }));
@@ -160,26 +134,7 @@ export default function MobileTabBar() {
 function MobileTabBarContent({ pathname }: { pathname: string }) {
   const router = useRouter();
   const dock = useRef<HTMLElement>(null);
-  const preferredCity = useSyncExternalStore(
-    subscribePreferredCity,
-    readPreferredCity,
-    () => null,
-  );
-  const mapHref = usePlanMapHref(preferredCity ? preferredCityMapHref() : "/map");
-  // A confirmed account with a canonical handle goes straight to its profile.
-  // A device handle alone cannot prove that the viewer is signed in. Keep
-  // signed-out and unresolved viewers on /u/you, where the account page owns
-  // the session decision, while preserving the direct signed-in navigation.
-  const youHandle = useViewerHandle();
-  const { signedIn } = useViewerSession();
-  // Auth can settle before this Suspense boundary hydrates. Match the server
-  // href on hydration, then publish the live destination on the same anchor.
-  // Otherwise React can retain /u/you despite Link receiving the new props.
-  const youHref = useSyncExternalStore(
-    subscribeHydration,
-    () => signedIn && youHandle ? profilePath(youHandle) : ("/u/you" as NextRoute),
-    () => "/u/you" as NextRoute,
-  );
+  const nearbyHref = usePlanMapHref("/nearby");
   // The bar is fixed to the LAYOUT viewport, which no phone browser shrinks for
   // the keyboard, so it floats over whatever is being typed into. lib/softKeyboard.ts
   // owns the rule (a focused text field AND a shrunken visual viewport); here it
@@ -198,8 +153,8 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
   const socialLabel = useSocialSurfaceName();
   const nowHref = useNowHref();
   const tabs = useMemo(
-    () => buildTabs(youHref, mapHref, socialLabel, nowHref),
-    [youHref, mapHref, socialLabel, nowHref],
+    () => buildTabs(nearbyHref, socialLabel, nowHref),
+    [nearbyHref, socialLabel, nowHref],
   );
   // Drives the gliding highlight pill (mobileNav.css). -1 (no match — e.g. a
   // route none of the tabs own) hides it via CSS rather than pinning it to a
@@ -289,11 +244,7 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
               <Link
                 href={tab.href}
                 // The bar sits in the viewport on every page, so Next's
-                // automatic prefetch fires for all five tab destinations while the
-                // current page is still painting. This component already owns a
-                // intent warm below replaces it. Leaving the automatic one on
-                // top downloads unrelated route code before the current page is
-                // useful.
+                // Automatic prefetch competes with the current page. Warm on intent.
                 prefetch={false}
                 className={"mobileTab pressable navPendingLink" + (lit ? " isActive" : "")}
                 aria-label={tab.ariaLabel}

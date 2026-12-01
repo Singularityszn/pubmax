@@ -261,7 +261,7 @@ test("mobile drag-sheet traps focus at half and contains it at full (#17)", asyn
   await collapse.focus();
   await page.keyboard.press("Shift+Tab");
   await expect(
-    page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "You", exact: true }),
+    page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Social", exact: true }),
   ).toBeFocused();
 
   await collapse.click();

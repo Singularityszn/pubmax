@@ -1,6 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
-import { mobileMapShellControl, tapMapLogPrice } from "./helpers/mobileMapShell";
 
 // Mobile bottom-tab navigation coverage. The assertions deliberately target
 // route DOM and accessible controls, never MapLibre's canvas or WebGL state.
@@ -72,20 +71,27 @@ test.describe("mobile bottom-tab navigation", () => {
     await expect(nav).toHaveCSS("opacity", "1");
   });
 
-  test("Explore tab routes to /map and exposes the map search control", async ({ page }) => {
+  test("Nearby opens the price list before the map", async ({ page }) => {
+    await installDeterministicMapBasemap(page);
     await page.goto("/tonight");
 
-    await primaryNav(page).getByRole("link", { name: "Explore", exact: true }).click();
-
-    await expect(page).toHaveURL(/\/map$/);
-    await (await mobileMapShellControl(page, "search")).click();
-    await expect(page.getByRole("combobox", { name: "Search pubs" })).toBeVisible();
+    await primaryNav(page).getByRole("link", { name: "Nearby", exact: true }).click();
+    await expect(page).toHaveURL(/\/nearby$/);
+    const search = page.getByRole("searchbox", { name: "Search pubs or areas" });
+    await expect(search).toBeVisible();
+    const map = page.getByRole("region", { name: "Map of listed pint prices" });
+    await expect(map).toHaveCount(0);
+    await search.fill("Hercules Pillars");
+    const list = page.getByRole("list", { name: "Listed pint prices" });
+    await expect(list.getByRole("link", { name: "Hercules Pillars", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "View map" }).click();
+    await expect(map.getByRole("link", { name: /^Hercules Pillars, £/ })).toBeVisible();
+    await page.getByRole("button", { name: "View list" }).click();
+    await expect(search).toHaveValue("Hercules Pillars");
+    await expect(list.getByRole("link", { name: "Hercules Pillars", exact: true })).toBeVisible();
   });
 
-  // The floating Create left with the five-tab dock (captain, 1 Nov 2026).
-  // Log a price is one of the map's own destinations now, in More map
-  // controls, and it asks which pub on the city map the reader is on.
-  test("Explore logs a price in the city chosen from Places", async ({ page }) => {
+  test("Nearby logs a price in the city chosen from Places", async ({ page }) => {
     test.slow();
     await installDeterministicMapBasemap(page);
     // Manchester is no longer a row on the list (it has no listed prices), so
@@ -95,12 +101,12 @@ test.describe("mobile bottom-tab navigation", () => {
     await expect(page.getByText("The map and Near now open on Manchester.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Create", exact: true })).toHaveCount(0);
 
-    const explore = primaryNav(page).getByRole("link", { name: "Explore", exact: true });
-    await expect(explore).toHaveAttribute("href", "/map/manchester");
-    await explore.click();
-    await expect(page).toHaveURL(/\/map\/manchester$/);
-    await tapMapLogPrice(page);
-    await expect(page).toHaveURL(/\/map\/manchester\?contribute=price$/);
+    await primaryNav(page).getByRole("link", { name: "Nearby", exact: true }).click();
+    await expect(page).toHaveURL(/\/nearby$/);
+    await expect(page.getByRole("combobox", { name: "City" })).toHaveValue("manchester");
+    await expect(page.getByText("No listed pints match.")).toBeVisible();
+    await page.getByRole("link", { name: "Log a price", exact: true }).click();
+    await expect(page).toHaveURL(/\/map\/manchester\?(?:contribute=price|log=1)$/);
     const picker = page.getByRole("list", { name: "Pubs near the map centre" });
     await expect(picker).toBeVisible({ timeout: 45_000 });
     await expect(picker.getByRole("button", { name: /The Bank/ })).toBeVisible();
@@ -117,14 +123,14 @@ test.describe("mobile bottom-tab navigation", () => {
     await expect(page.getByTestId("tonight-screen")).toBeVisible();
   });
 
-  test("the dock is five doors in loop order, and Out is Tonight", async ({ page }) => {
+  test("the dock has four tabs in order, and Out is Tonight", async ({ page }) => {
     await page.goto("/map");
 
     const tabs = primaryNav(page).locator(".mobileTab");
-    await expect(tabs).toHaveCount(5);
+    await expect(tabs).toHaveCount(4);
     expect(
       await tabs.evaluateAll((links) => links.map((link) => link.getAttribute("aria-label"))),
-    ).toEqual(["Explore", "Tonight", "Plan", "Social", "You"]);
+    ).toEqual(["Nearby", "Tonight", "Plans", "Social"]);
     await expect(primaryNav(page).getByRole("link", { name: "Out", exact: true })).toHaveCount(0);
     await expect(primaryNav(page).getByRole("link", { name: "Places", exact: true })).toHaveCount(0);
 
@@ -157,10 +163,10 @@ test.describe("mobile bottom-tab navigation", () => {
     await expect(primaryNav(page).locator('a[href="/social"]')).toHaveAttribute("aria-current", "page");
   });
 
-  test("You tab routes to the owned profile surface", async ({ page }) => {
-    await page.goto("/map");
+  test("You opens the owned profile from the Nearby avatar", async ({ page }) => {
+    await page.goto("/nearby");
 
-    await primaryNav(page).getByRole("link", { name: "You", exact: true }).click();
+    await page.getByRole("link", { name: "You", exact: true }).click();
 
     await expect(page).toHaveURL(/\/u\/you$/, { timeout: 30_000 });
     await expect(page.getByRole("heading", { name: "Claim your @handle." })).toBeVisible();

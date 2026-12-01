@@ -1750,29 +1750,15 @@ for (const viewport of VIEWPORTS) {
   });
 }
 
-// The phone dock leads with the loop, not Social (13 Sep 2026 audit, lane 2).
-// Explore, the map, is the dock's first door (the five-door row, Oct 2026 UX
-// audit, renamed by the captain on 1 Nov 2026), Tonight is in it, and Social
-// is in it once, after Plan (captain, 16 Oct 2026). The count-driven row must
-// close over the WHOLE primary set at every supported phone width.
-//
-// The total is read from the nav model rather than typed, because it is not
-// what this test is about: it grew from five to six when Places landed and fell
-// to four when Out and Places folded, then rose to five with Social, and a
-// number written here fails the day the row changes for a reason this file has
-// no opinion on. What it holds is that the row is the primary set entire, that
-// Explore leads it, and that every column still clears the tap floor. The Pub
-// Pal's door left the row for the top bar and the map edge (captain, 1 Nov
-// 2026), so the row is the set and nothing else.
 for (const viewport of VIEWPORTS) {
-  test(`${viewport.width}px phone chrome leads with Explore, Social after Plan`, async ({
+  test(`${viewport.width}px phone chrome leads with Nearby and keeps the tab targets usable`, async ({
     page,
   }) => {
     await openPhoneMap(page, viewport);
 
     const primary = page.getByRole("navigation", { name: "Primary" });
-    await expect(primary.locator("a").first()).toHaveAttribute("href", "/map");
-    await expect(primary.locator("a").first()).toHaveAttribute("aria-label", "Explore");
+    await expect(primary.locator("a").first()).toHaveAttribute("href", "/nearby");
+    await expect(primary.locator("a").first()).toHaveAttribute("aria-label", "Nearby");
     await expect(primary.getByRole("link", { name: "Tonight", exact: true })).toHaveCount(1);
     await expect(primary.locator('a[href="/social"]')).toHaveCount(1);
     await expect(primary.locator('a[href="/pal"]')).toHaveCount(0);
@@ -1795,13 +1781,13 @@ for (const viewport of VIEWPORTS) {
     await page.addInitScript(() => {
       window.localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
     });
-    await page.goto("/you");
+    await page.goto("/social");
     const primary = page.getByRole("navigation", { name: "Primary", exact: true });
     await expect(primary).toHaveCount(1);
     const list = primary.locator(".mobileTabList");
     await expect(list).toHaveCount(1);
     await expect(list).toBeVisible();
-    await expect(primary.getByRole("link", { name: "You", exact: true }))
+    await expect(primary.getByRole("link", { name: "Social", exact: true }))
       .toHaveAttribute("aria-current", "page");
     await expect(list.locator(".mobileTabHighlight")).toHaveCount(1);
     const fit = await list.evaluate((element) => {

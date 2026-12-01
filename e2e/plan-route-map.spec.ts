@@ -186,7 +186,7 @@ test.describe("locked plan route map", () => {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(planUrl);
-    const mobileMap = page.getByRole("navigation", { name: "Primary", exact: true }).getByRole("link", { name: "Explore", exact: true });
+    const mobileMap = page.getByRole("navigation", { name: "Primary", exact: true }).getByRole("link", { name: "Nearby", exact: true });
     await expect(mobileMap).toHaveAttribute("href", routeHref!);
     await mobileMap.click();
     await expect(page.locator(".mapCanvasWrap[data-route-stops]")).toHaveAttribute("data-route-stops", String(routeStops.length), { timeout: 60_000 });

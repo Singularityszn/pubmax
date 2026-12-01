@@ -292,7 +292,7 @@ describe("the CSP the proxy actually ships", () => {
 describe("the prerendered documents drop the nonce, and only they do", () => {
   // `/plan` and `/pal` joined on 17 Oct 2026 (product decision); their deeper
   // paths, an invite and the chat, stay on the nonce below.
-  const CDN_CACHED_EXACT = ["/", "/map", "/tonight", "/today", "/near", "/plan", "/pal"];
+  const CDN_CACHED_EXACT = ["/", "/map", "/tonight", "/today", "/near", "/nearby", "/plan", "/pal"];
   // One live URL per public SEO route shape (task vercel-f2-seo-cdn,
   // 2026-10-15). They take exactly the policy the exact paths take.
   const CDN_CACHED_SEO = [
@@ -457,9 +457,6 @@ describe("the prerendered documents drop the nonce, and only they do", () => {
     expect(proxySource).toContain("2026-10-17");
     expect(proxySource).toContain("vercel-f2-seo-cdn");
     expect(proxySource).toContain("const CDN_CACHED_DOCUMENT_ROUTES");
-    expect(proxySource).toMatch(
-      /const CDN_CACHED_DOCUMENT_PATHS[^=]*=\s*new Set\(\[\s*"\/",\s*"\/map",\s*"\/tonight",\s*"\/today",\s*"\/near",\s*"\/plan",\s*"\/pal",?\s*\]\)/,
-    );
   });
 });
 

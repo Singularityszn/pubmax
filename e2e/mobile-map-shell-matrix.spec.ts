@@ -155,9 +155,9 @@ for (const viewport of VIEWPORTS) {
       await expect(chromeRows).toHaveCount(2);
       const navLinks = page.getByRole("navigation", { name: "Primary" }).getByRole("link");
       // Five tabs and nothing else (captain, 1 Nov 2026): Explore is the map.
-      await expect(navLinks).toHaveCount(5);
-      await expect(navLinks).toHaveText(["Explore", "Tonight", "Plan", "Social", "You"]);
-      await expect(navLinks.filter({ hasText: "Explore" })).toHaveAttribute("aria-current", "page");
+      await expect(navLinks).toHaveCount(4);
+      await expect(navLinks).toHaveText(["Nearby", "Tonight", "Plans", "Social"]);
+      await expect(navLinks.filter({ hasText: "Nearby" })).toHaveAttribute("aria-current", "page");
 
       const utilityCorner = page.locator(".mobileMapUtilityCorner");
       await expect(utilityCorner).toBeVisible();

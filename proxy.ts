@@ -84,6 +84,7 @@ export const CDN_CACHED_DOCUMENT_PATHS: ReadonlySet<string> = new Set([
   "/tonight",
   "/today",
   "/near",
+  "/nearby",
   "/plan",
   "/pal",
 ]);
@@ -661,8 +662,7 @@ export const config = {
     { source: "/__clerk/:path*" },
     // City rejection must run before rendering, including router prefetches.
     { source: "/map/:city" },
-    // The CDN documents (`/`, `/map`, `/tonight`, `/today`, `/near`, `/plan`,
-    // `/pal`) are left out of the general rule below, and their policy ships
+    // The CDN documents are left out of the general rule below. Their policy ships
     // from next.config.mjs `headers()`. These entries keep the proxy on the only requests for them it
     // still acts on: the poster QR landing (`/?src=`) and a /map query that
     // needs the per-request document twin. lib/cdnDocumentEdge.mjs owns the
@@ -691,7 +691,7 @@ export const config = {
     // fence refuses a prefix that collides with an app route.
     {
       source:
-        "/((?!api|ingest|_next/static|_next/image|_next/hmr|favicon.ico|data/|brand/|fonts/|landing/|night-signals/|store-assets/|vendor/|(?:pal/)?[^/?]*\\.(?:js|json|geojson|webmanifest|png|jpg|jpeg|webp|avif|svg|ico|ttf|woff|woff2|txt)$|$|map$|tonight$|today$|near$|plan$|pal$).*)",
+        "/((?!api|ingest|_next/static|_next/image|_next/hmr|favicon.ico|data/|brand/|fonts/|landing/|night-signals/|store-assets/|vendor/|(?:pal/)?[^/?]*\\.(?:js|json|geojson|webmanifest|png|jpg|jpeg|webp|avif|svg|ico|ttf|woff|woff2|txt)$|$|map$|tonight$|today$|near$|nearby$|plan$|pal$).*)",
       // Other Next router prefetches (RSC fetches) are kept out. The browser's own
       // `Purpose: prefetch` is NOT: it marks a document prefetch or a
       // speculation-rules prerender, which the reader is then shown, so it
