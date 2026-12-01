@@ -3,7 +3,7 @@ import "server-only";
 import { planScheduledEndMs } from "@/lib/inviteExpiry";
 import { shortlistView, type PlanShortlist, type ShortlistMutation, type ShortlistView } from "@/lib/planShortlist";
 import { mutateMemoryPlanShortlist, readMemoryPlanShortlist } from "@/lib/planStore";
-import { matchScreenings } from "@/lib/sport/matchDay.server";
+import { matchScreenings, screeningConfirmations } from "@/lib/sport/matchDay.server";
 import { admin, selectStore } from "@/lib/storeBackend";
 
 const TABLE = "plan_shortlists";
@@ -24,8 +24,9 @@ async function currentShortlistView(shortlist: PlanShortlist, voterHash?: string
   const view = shortlistView(shortlist, voterHash);
   const fixture = shortlist.options[0]?.screening?.fixture;
   if (!fixture) return view;
-  if (view.confirmed && Date.parse(fixture.kickoff) <= Date.now()) return { ...view, fixture };
-  const { confirmations } = await matchScreenings(fixture.key);
+  const confirmations = view.confirmed && Date.parse(fixture.kickoff) <= Date.now()
+    ? await screeningConfirmations(fixture.key)
+    : (await matchScreenings(fixture.key)).confirmations;
   if (view.confirmed) return { ...view, fixture, screeningChanged: !confirmations.has(view.confirmed.venueId) };
   const options = view.options.filter((option) => confirmations.has(option.venueId));
   return { ...view, fixture, options };

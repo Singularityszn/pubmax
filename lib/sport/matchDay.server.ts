@@ -40,14 +40,17 @@ export function screeningEvent(fixture: MatchFixture) {
   };
 }
 
+export async function screeningConfirmations(key: string) {
+  const confirmations = new Map<string, string>();
+  for (const row of await operatorProposalsStore().listScreenings(key)) {
+    const id = canonicalBundledVenueId(row.venueId);
+    if (!confirmations.has(id)) confirmations.set(id, row.confirmedAt);
+  }
+  return confirmations;
+}
+
 export async function matchScreenings(key: string) {
   const fixture = (await matchFixtures()).find((row) => row.key === key);
-  const confirmations = new Map<string, string>();
-  if (fixture) {
-    for (const row of await operatorProposalsStore().listScreenings(key)) {
-      const id = canonicalBundledVenueId(row.venueId);
-      if (!confirmations.has(id)) confirmations.set(id, row.confirmedAt);
-    }
-  }
+  const confirmations = fixture ? await screeningConfirmations(key) : new Map<string, string>();
   return { fixture, confirmations };
 }
