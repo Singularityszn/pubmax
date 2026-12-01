@@ -97,6 +97,40 @@ html[data-text-scale="large"] .nearbyRows :is(.rowListTitle, .rowListMeta) {
   white-space: nowrap;
 }
 
+.nearbySources {
+  font-size: var(--text-sm);
+}
+
+.nearbySources > summary {
+  min-height: 44px;
+  align-content: center;
+  color: var(--brass-ink);
+  cursor: pointer;
+}
+
+.nearbySources > summary:focus-visible {
+  outline: 2px solid var(--brass-ink);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.nearbySources ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nearbySources li {
+  display: grid;
+  gap: var(--space-1);
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.nearbySources li > :last-child {
+  color: var(--color-text-muted);
+}
+
 .nearbyLinks {
   margin-top: var(--space-3);
   border-top: 1px solid var(--color-border-soft);

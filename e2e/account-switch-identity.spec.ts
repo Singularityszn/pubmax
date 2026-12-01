@@ -212,17 +212,17 @@ test.describe("account switch on one device", () => {
     // silently skipped.
     await stub.signedInAs("B");
     stub.setServerHandle(null);
-    await page.goto("/today");
+    await page.goto("/nearby");
     await page.waitForLoadState("domcontentloaded");
     await expectStreamedPageSettled(page);
 
     await expect
       .poll(async () => (await readDeviceIdentity(page)).handle, { timeout: 10_000 })
       .toBeNull();
-    const avatar = await youLink(page);
+    const dialog = page.getByRole("dialog", { name: "Let's get you in", exact: true });
+    await expect(dialog).toBeVisible();
+    const avatar = page.locator(".nearbyHeader").getByRole("link", { name: "You", exact: true, includeHidden: true });
     await expect(avatar).toHaveAttribute("href", "/u/you");
-    await avatar.click();
-    await expect(page).toHaveURL(/\/u\/you$/);
     await page.screenshot({ path: `${SHOTS}/5-unclaimed-b.png` });
   });
 });

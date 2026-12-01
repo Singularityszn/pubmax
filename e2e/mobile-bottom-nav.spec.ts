@@ -19,6 +19,62 @@ function primaryNav(page: Page) {
   return page.getByRole("navigation", { name: "Primary" });
 }
 
+test.describe("Nearby price evidence on a phone", () => {
+  test.use({ hasTouch: true });
+
+  for (const theme of ["light", "dark"] as const) {
+    test(`readers can disclose each publisher and date in both views, ${theme}`, async ({ page }) => {
+      await page.clock.setFixedTime(new Date("2026-12-01T12:00:00Z"));
+      await page.addInitScript((value) => localStorage.setItem("pubmax-theme", value), theme);
+      await installDeterministicMapBasemap(page);
+      // The network fixture is the independent price and provenance contract.
+      await page.route("**/data/venues_slim.json*", (route) => route.fulfill({ json: [
+        { id: "venue-a3iffy", name: "Hercules Pillars", lat: 51.5158, lng: -0.120874,
+          borough: "Westminster", cheapestPrice: 4.5, measure: "pint",
+          priceSource: "Pub menu", priceObservedAt: "2026-11-30" },
+        { id: "venue-k9pxln", name: "Crown & Anchor", lat: 51.5269, lng: -0.137111,
+          borough: "Westminster", cheapestPrice: 5, measure: "pint",
+          priceSource: "Venue website", priceObservedAt: "2026-11-29" },
+      ] }));
+      await page.goto("/nearby");
+      const map = page.getByRole("region", { name: "Map of listed pint prices" });
+      await expect(map).toHaveCount(0);
+      await page.getByRole("searchbox", { name: "Search pubs or areas" }).fill("Westminster");
+      const list = page.getByRole("list", { name: "Listed pint prices" });
+      await expect(list.getByRole("link")).toHaveCount(2);
+      const disclosure = page.locator("details").filter({ has: page.locator("summary", { hasText: "Price sources" }) });
+      const summary = disclosure.locator("summary");
+      const evidence = disclosure.getByRole("list", { name: "Price sources" });
+      for (const view of ["list", "map"] as const) {
+        if (view === "map") {
+          await page.getByRole("button", { name: "View map" }).tap();
+          await expect(map.getByRole("link", { name: /^Hercules Pillars, £4.50/ })).toBeVisible();
+        }
+        await expect(evidence).toBeHidden();
+        await summary.tap();
+        await expect(evidence.getByRole("listitem")).toHaveText([
+          "Hercules Pillars · £4.50Pub menu · 30 Nov 2026",
+          "Crown & Anchor · £5.00Venue website · 29 Nov 2026",
+        ]);
+        await expect(evidence).toBeVisible();
+        const accessible = await disclosure.ariaSnapshot();
+        expect(accessible).toContain("Pub menu");
+        expect(accessible).toContain("29 Nov 2026");
+        await page.getByRole("link", { name: "Rankings", exact: true }).focus();
+        await page.keyboard.press("Shift+Tab");
+        await expect(summary).toBeFocused();
+        await page.keyboard.press("Enter");
+        await expect(evidence).toBeHidden();
+        await page.keyboard.press("Space");
+        await expect(evidence).toBeVisible();
+        await summary.tap();
+      }
+      await map.getByRole("link", { name: /^Hercules Pillars, £4.50/ }).tap();
+      await expect(page.getByRole("heading", { name: "Hercules Pillars", exact: true })).toBeVisible();
+    });
+  }
+});
+
 test.describe("mobile bottom-tab navigation", () => {
   test("keeps computed route clearance while keyboard state hides the bar", async ({ page }) => {
     await page.goto("/privacy");

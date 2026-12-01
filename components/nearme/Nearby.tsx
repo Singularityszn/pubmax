@@ -68,6 +68,19 @@ function useNearbyFilters() {
   };
 }
 
+function PriceSources({ rows }: { rows: NearbyPint[] }) {
+  if (!rows.length) return null;
+  return <details className="nearbySources">
+    <summary>Price sources</summary>
+    <ul aria-label="Price sources">
+      {rows.map((row) => <li key={row.id}>
+        <span>{row.name} · {formatGbp(row.price)}</span>
+        <span>{row.source} · <time dateTime={row.observedOn}>{formatTrustDate(Date.parse(row.observedOn))}</time></span>
+      </li>)}
+    </ul>
+  </details>;
+}
+
 export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
   const preferredCity = useSyncExternalStore(subscribePreferredCity, readPreferredCity, () => null);
   const cityId = preferredCity ?? DEFAULT_CITY_ID;
@@ -208,6 +221,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
             />)}
           </RowList>
         )}
+        <PriceSources rows={rows} />
         {loading && !rows.length ? <p role="status">Loading prices…</p> : null}
         {currentRead?.rows === null ? <div className="nearbyControls">
           <p role="status">Could not load prices.</p>
