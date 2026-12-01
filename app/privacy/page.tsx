@@ -893,8 +893,8 @@ export default function PrivacyPage() {
             <dt>Board photos</dt>
             <dd>
               Photos you send for a board price check are read by an AI model.
-              We do not keep the photo from that read. Each price you then confirm is logged like any
-              other price you log, with the photo as its bill.
+              We discard the photo after the read. If you confirm the prices, we publish the menu photo,
+              the drinks and their servings under your handle with the date you checked them.
             </dd>
           </div>
           <div className="legalRow">
