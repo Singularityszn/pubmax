@@ -3,18 +3,8 @@
 //
 //   POST multipart { venueId, photo }  -> 200 { venueId, photo: { sha256 }, proposals, keptOut }
 //
-// A READ, NEVER A WRITE. Nothing here stores the photo or a price. The answer
-// is a list of proposals the page prints as cards; the drinker edits, unticks
-// and confirms, and each confirmed row goes through the existing community
-// price write (POST /api/price-submit) with this same photo as its bill. So no
-// row lands from the model's answer alone (docs/adr/0006, propose then confirm).
-//
-// THE PHOTO takes the shared owned-image journey (`prepareUploadedImage`): type,
-// size, magic bytes, metadata strip, rotate and resize, then JPEG. Only that
-// re-encoded JPEG goes to the model, and it is dropped when the answer comes
-// back. `photo.sha256` names the photo the proposals were read from, so the
-// page can say which bill they belong to; the bytes themselves ride the price
-// write as the bill, through that route's own photo checks.
+// A read writes nothing. Only confirmation sends the selected menu rows and photo to the price route.
+// The model receives a resized JPEG with its metadata removed.
 //
 // ORDER, cheapest refusal first: the contribution identity (401, 403, 409 or
 // 503 from the shared gate), the keyless line, the per-account and per-address

@@ -97,36 +97,44 @@
   overflow-wrap: anywhere;
 }
 
-.boardReaderPrice {
-  display: grid;
-  gap: var(--space-1);
-  max-width: 10rem;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--ink-soft);
-}
-
-.boardReaderPrice input {
-  width: 100%;
-  min-height: var(--control-height);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--control-radius);
-  background: var(--paper);
-  color: var(--ink);
-  font: inherit;
-  font-weight: 400;
-}
-
-.boardReaderDone {
-  margin: 0;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--ink);
-}
-
 .boardReaderError {
   margin: 0;
   color: var(--tint-ink-negative);
   font-size: var(--text-sm);
 }
+
+.boardReaderFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  min-inline-size: 0;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  border: 0;
+}
+.boardReaderFields label {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.boardReaderFields :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+.boardReaderRow:has(.boardReaderTick) {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+}
+.boardReaderEdit, .boardReaderMeta { grid-column: 1 / -1; }
+.boardReaderFigure { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+.boardReader :is(summary, .boardReaderTick) { cursor: pointer; padding-block: var(--space-2); }
+.boardReaderPhoto img { display: block; width: 100%; height: auto; }

@@ -1,11 +1,6 @@
 import "server-only";
 
-// Pint Drop storage layer. ONE interface (PintDropStore), TWO implementations:
-// process-memory (wrapping lib/pintDrops.ts, dev/demo only) and Supabase
-// (pint_drops table + Storage). The API route picks an implementation at a
-// single point and talks to the interface only (M4 / PRD P2.7). Every Supabase
-// function assumes admin access exists — if getSupabaseAdmin() is null we
-// throw, we don't silently no-op, so the route can 503 deliberately.
+// Both storage backends implement PintDropStore. A durable write failure must reach the route.
 
 import { createHash, randomUUID } from "node:crypto";
 import sharp from "sharp";
@@ -50,6 +45,7 @@ import {
   type PintDropConfirmation,
 } from "@/lib/pintDropConfirmation";
 import { confirmationPairPresent } from "@/lib/pintDropConfirmationRecord";
+import { menuPricesFrom } from "@/lib/menuCheck";
 import { cleanPriceEvidence, priceEvidenceFor } from "@/lib/pintDropReceipt";
 import {
   authorRetiredAtFromRow,
@@ -429,6 +425,7 @@ function toRow(drop: PersistableDrop, capDay: string | null = null) {
     measure: cleanDrinkMeasure(drop.measure),
     measure_label: drop.measureLabel ?? null,
     price_gbp: drop.priceGbp,
+    ...(drop.menuPrices ? { menu_prices: drop.menuPrices } : {}),
     // What stands behind the figure (migration 0218, lib/pintDropReceipt.ts).
     // Stamped by create() from what arrived, never carried in from a client.
     price_evidence: drop.priceEvidence ?? null,
@@ -532,6 +529,7 @@ function fromRow(row: Record<string, unknown>): PersistableDrop {
     // Absent on a cluster without 0218 and on every row written before it,
     // which read exactly as they always have (lib/pintDropReceipt.ts).
     priceEvidence: cleanPriceEvidence(row.price_evidence),
+    menuPrices: menuPricesFrom(String(row.venue_id), row.menu_prices) ?? undefined,
     passedDownNote: String(row.passed_down_note ?? ""),
     era: String(row.era ?? ""),
     // Re-filter on the way out too (defence in depth): a hand-edited or legacy
@@ -717,6 +715,7 @@ export function toDTO(
     venuePhotoUrl: visible ? (photoUrls?.venue ?? null) : null,
     receiptPhotoUrl: visible ? (photoUrls?.receipt ?? null) : null,
   };
+  if (visible && drop.menuPrices) dto.menuPrices = drop.menuPrices;
   if (drop.measureLabel) dto.measureLabel = drop.measureLabel;
   // PUBLIC, like the measure and for the same reason: the browser's own drop
   // lanes (lib/venues.ts) hold an unchecked price away from the pin's mark and
