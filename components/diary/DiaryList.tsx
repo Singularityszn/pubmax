@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
+import DiaryVisitStreak from "@/components/diary/DiaryVisitStreak";
 import ContributionGateDoor from "@/components/identity/ContributionGateDoor";
 import PintDropWithLine from "@/components/map/composer/PintDropWithLine";
 import StarRating from "@/components/ratings/StarRating";
@@ -32,7 +33,6 @@ import type { RatingValue } from "@/lib/ratings";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 
 import { deleteDiaryEntry, updateDiaryEntry } from "./diaryClient";
-import DiaryVisitStreak from "./DiaryVisitStreak";
 
 import "@/components/visits/visitReports.css";
 import "./diary.css";
