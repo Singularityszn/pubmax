@@ -138,6 +138,25 @@ describe("buildCrawlIcs", () => {
     expect(unfolded).toContain("LOCATION:89 Dean St\\, W1D 3SU");
   });
 
+  it("adds a display reminder inside the event only when requested", () => {
+    expect(ics).not.toContain("BEGIN:VALARM");
+    const withReminder = buildCrawlIcs(sample, { start: START, now: NOW, reminderMinutes: 60 });
+    expect(withReminder).toContain([
+      "BEGIN:VALARM",
+      "TRIGGER:-PT60M",
+      "ACTION:DISPLAY",
+      "DESCRIPTION:Victorian Soho",
+      "END:VALARM",
+      "END:VEVENT",
+    ].join("\r\n"));
+  });
+
+  it("leaves the end time out when the Plan has no confirmed duration", () => {
+    const withoutDuration = buildCrawlIcs(sample, { start: START, now: NOW, durationMinutes: null });
+    expect(withoutDuration).toContain("DTSTART:20260710T180000Z");
+    expect(withoutDuration).not.toContain("DTEND:");
+  });
+
   it("stays valid for an empty crawl (a bookable evening block)", () => {
     const empty = buildCrawlIcs(
       { id: "empty", title: "Empty crawl", stops: [] },
@@ -163,6 +182,18 @@ describe("buildCrawlIcs", () => {
     }
     // Continuation lines start with a single space.
     expect(folded.split("\r\n").some((l) => l.startsWith(" "))).toBe(true);
+  });
+
+  it("keeps emoji and accented letters when exported with UTF-8 line folds", () => {
+    const title = `${"A".repeat(66)}🎉 soirée`;
+    const calendar = buildCrawlIcs({ ...sample, title }, { start: START, now: NOW, reminderMinutes: 60 });
+    const bytes = Buffer.from(calendar, "utf8");
+
+    expect(unfold(bytes.toString("utf8"))).toContain(`SUMMARY:${title}\r\n`);
+    expect(unfold(bytes.toString("utf8"))).toContain(`DESCRIPTION:${title}\r\n`);
+    for (const line of calendar.split("\r\n")) {
+      expect(Buffer.byteLength(line, "utf8")).toBeLessThanOrEqual(75);
+    }
   });
 });
 

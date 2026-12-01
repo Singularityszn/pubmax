@@ -10,10 +10,11 @@ import ListedPriceSource from "@/components/venue/ListedPriceSource";
 import { venueListedPint, type VenueListedPint } from "@/lib/venueListedPint";
 import PlanShortlistGuest from "@/components/plan/PlanShortlistGuest";
 import { readPlanShortlist } from "@/lib/planShortlistStore";
+import PlanInviteCalendar from "@/components/plan/PlanInviteCalendar";
 import PlanInviteRsvp from "@/components/plan/PlanInviteRsvp";
 import type { PlanInviteRsvpSummary } from "@/lib/planInvite";
 import { reactionStore, rsvpStore } from "@/lib/planInviteRsvpStore";
-import { PLAN_STOP_MAX, type PlanStopDTO } from "@/lib/plan";
+import { PLAN_STOP_MAX, type PlanDTO, type PlanStopDTO } from "@/lib/plan";
 import { numberPlanStops } from "@/lib/planStopNumbers";
 import { planStateResult, resolvePlanIdByInviteToken } from "@/lib/planStore";
 import type { ReactionSummary } from "@/lib/reactions";
@@ -28,6 +29,7 @@ import { planAlcoholOptionalInviteLine } from "@/lib/planAlcoholOptional";
 import { openCrawlCrewIdForPlan } from "@/lib/openCrawlInvite.server";
 import { crewPath, isCrewId } from "@/lib/socialCrewsUi";
 import { buildInvitePrivacyPreview } from "@/lib/invitePrivacyPreview";
+import { isPlanTerminal } from "@/lib/planTerminal";
 
 import "./invite.css";
 import "@/components/plan/planShortlist.css";
@@ -93,6 +95,10 @@ function formatStartLabel(startTime: string): string {
     minute: "2-digit",
   });
   return `${day}, ${time}`;
+}
+
+function canAddInviteToCalendar(plan: PlanDTO, now = Date.now()): boolean {
+  return !isPlanTerminal(plan.status) && Date.parse(plan.startTime) > now;
 }
 
 // Bounded to PLAN_STOP_MAX (a Plan never exceeds it, but the slice is a
@@ -304,14 +310,11 @@ export default async function PlanInvitePage({ params }: PageProps) {
     <>
     <SiteNav />
     <main id="main" className="invite">
-      <div className="invite__mat">
-        <div className="invite__kicker">
-          <span className="invite__edition">You&rsquo;re invited</span>
-        </div>
-
-        {/* THE HOST FIRST (launch UX variations, V2 "Invite page"): who is
-            asking, and the night in their own words, before anything else. */}
+      <div className="invite__mat invite__mat--plan">
         <header className="invite__host">
+          <div className="invite__kicker">
+            <span className="invite__edition">You&rsquo;re invited</span>
+          </div>
           <p className="invite__eyebrow">Hosted by {hostHandle}</p>
           <h1 className="invite__title">{state.plan.title}</h1>
           <p className="invite__start">{startLabel}</p>
@@ -335,51 +338,66 @@ export default async function PlanInvitePage({ params }: PageProps) {
           {alcoholOptionalLine ? (
             <p className="invite__softNote">{alcoholOptionalLine}</p>
           ) : null}
+          {canAddInviteToCalendar(state.plan) ? (
+            <PlanInviteCalendar
+              startTime={state.plan.startTime}
+              plan={{
+                id: state.plan.id,
+                title: state.plan.title,
+                stops: numbered.map(({ venueName, address }) => ({
+                  name: venueName,
+                  address: address ?? undefined,
+                })),
+              }}
+            />
+          ) : null}
         </header>
 
-        {/* The stops as a timeline: one rail, a numbered stop on it, and the
-            listed price plaque beside each pub that has one. */}
-        <ol className="invite__stops invite__timeline" aria-label="The stops">
-          {numbered.map((stop) => (
-            <li className="invite__stop" key={`${stop.position}-${stop.venueId}`}>
-              <span className="invite__stopPosition">{stop.number}</span>
-              <div className="invite__stopName">
-                <span>{stop.venueName}</span>
-                {stop.listedPint ? <ListedPriceSource evidence={stop.listedPint} className="invite__stopSource" /> : null}
-              </div>
-              {stop.listedPint ? (
-                <PintPriceBadge className="invite__stopPrice" priceGbp={stop.listedPint.priceGbp} venueId={stop.venueId} />
-              ) : null}
-            </li>
-          ))}
-        </ol>
+        <section className="invite__reply" aria-labelledby="invite-reply-heading">
+          <h2 id="invite-reply-heading">Can you make it?</h2>
+          <PlanInviteRsvp
+            token={token}
+            planId={lookup.planId}
+            initialRsvp={summaries.rsvp}
+            initialReactions={summaries.reactions}
+            venueIds={stops.map((stop) => stop.venueId)}
+          />
+          <p className="invite__softNote">
+            Join while signed in with a claimed handle, and you and the host
+            connect in your lot.
+          </p>
+        </section>
 
-        {routePoints.length >= 2 ? (
-          <div className="invite__thumbFrame">
-            <RouteThumbnail
-              className="invite__thumb"
-              points={routePoints}
-              stopNumbers={routeStops.map((entry) => entry.number)}
-              label={`Route shape for ${state.plan.title}`}
-            />
-            <p className="invite__thumbNote">
-              Straight lines between stops, not a walking route.
-            </p>
-          </div>
-        ) : null}
+        <div className="invite__route">
+          <ol className="invite__stops invite__timeline" aria-label="The stops">
+            {numbered.map((stop) => (
+              <li className="invite__stop" key={`${stop.position}-${stop.venueId}`}>
+                <span className="invite__stopPosition">{stop.number}</span>
+                <div className="invite__stopName">
+                  <span>{stop.venueName}</span>
+                  {stop.listedPint ? <ListedPriceSource evidence={stop.listedPint} className="invite__stopSource" /> : null}
+                </div>
+                {stop.listedPint ? (
+                  <PintPriceBadge className="invite__stopPrice" priceGbp={stop.listedPint.priceGbp} venueId={stop.venueId} />
+                ) : null}
+              </li>
+            ))}
+          </ol>
 
-        <p className="invite__softNote">
-          Join while signed in with a claimed handle, and you and the host
-          connect in your lot.
-        </p>
-
-        <PlanInviteRsvp
-          token={token}
-          planId={lookup.planId}
-          initialRsvp={summaries.rsvp}
-          initialReactions={summaries.reactions}
-          venueIds={stops.map((stop) => stop.venueId)}
-        />
+          {routePoints.length >= 2 ? (
+            <div className="invite__thumbFrame">
+              <RouteThumbnail
+                className="invite__thumb"
+                points={routePoints}
+                stopNumbers={routeStops.map((entry) => entry.number)}
+                label={`Route shape for ${state.plan.title}`}
+              />
+              <p className="invite__thumbNote">
+                Straight lines between stops, not a walking route.
+              </p>
+            </div>
+          ) : null}
+        </div>
         <InvitePageView hasRsvps={summaries.rsvp.guests.length > 0} />
       </div>
     </main>
