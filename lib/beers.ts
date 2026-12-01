@@ -6,6 +6,7 @@
 import { isComparablePintServing } from "@/lib/comparablePint.mjs";
 import { legacyPintPriceObservedAt, namedLegacyPintPriceSource } from "@/lib/legacyPriceEvidence.mjs";
 import { listedPriceExpired } from "@/lib/priceTier";
+import type { PricedVenue } from "@/lib/priceUpdates";
 import type { Venue, VenuePrice } from "@/lib/venues";
 
 export type Beer = {
@@ -105,10 +106,20 @@ export function priceForBeer(venue: Venue, beerId: string): number | null {
   return favoritePintPriceEvidence(venue, beerId)?.priceGbp ?? null;
 }
 
-export function favoritePintPriceEvidence(venue: Venue, beerId: string) {
+export function favoritePintPriceEvidence(venue: Venue & Partial<Pick<PricedVenue, "sourcedPrice">>, beerId: string) {
   if (!venue.prices.some(({ price_gbp }) => price_gbp != null)) {
+    if (venue.sourcedPrice) return null;
     if (venue.cheapestPrice == null || !Number.isFinite(venue.cheapestPrice) || venue.cheapestPrice <= 0) return null;
     if (normalizeBeer(venue.cheapestPint) !== beerId) return null;
+    if (venue.latestContributorPrice === venue.cheapestPrice) {
+      if (!isComparablePintServing({ measure: "pint", cheapestPint: venue.cheapestPint })) return null;
+      if (listedPriceExpired(venue.latestContributorAt)) return null;
+      return {
+        priceGbp: venue.latestContributorPrice,
+        publisher: { label: "Corroborated Pint Drop", url: null },
+        observedAt: venue.latestContributorAt,
+      };
+    }
     if (!isComparablePintServing({ measure: venue.measure, cheapestPint: venue.cheapestPint })) return null;
     if (listedPriceExpired(venue.priceObservedAt)) return null;
     const publisher = venue.priceSource?.trim();
