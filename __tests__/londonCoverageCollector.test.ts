@@ -40,6 +40,38 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+it("reports food, drinks and conditional deals once across copied menus", async () => {
+  vi.resetModules();
+  vi.spyOn(process.stdout, "write").mockReturnValue(true);
+  state.home = "https://example.com/";
+  vi.stubGlobal("fetch", async (input: string | URL | Request) => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (url.endsWith("/robots.txt")) return new Response("User-agent: *\nAllow: /");
+    let body: string;
+    if (url === state.home) {
+      body = '<h1>Test Pub</h1><p>1 Test Street NW1 1AA</p>' +
+        '<a href="/drinks-menu">Drinks menu</a><a href="/our-menus">Our menus</a>' +
+        '<h2>In-pub menu</h2><p>Guinness pint £7.60</p><p>Guinness rarebit £7.00</p>' +
+        '<h2>Members only Tue–Fri 17:00–21:30</h2><h3>Happy hour</h3>' +
+        '<p>Guinness pint £4.80 with a meal</p>';
+    } else if (["https://example.com/drinks-menu", "https://example.com/our-menus"].includes(url)) {
+      body = '<h2>In-pub menu</h2><p>Guinness pint £7.80</p>' +
+        '<h2>Delivery menu</h2><p>Guinness pint £5.50</p>';
+    } else {
+      throw new Error(`Unexpected request: ${url}`);
+    }
+    return new Response(body, { headers: { "content-type": "text/html" } });
+  });
+  const report = new Promise<unknown>((resolve) => { state.report = resolve; });
+  await import("@/scripts/harvest/uk-prices/london-coverage");
+  expect(await report).toEqual(expect.objectContaining({
+    overall: expect.objectContaining({
+      attempted: 1, withPricedMenu: 1, withComparablePint: 1,
+      candidateQuotes: 5, food: 1, drinks: 3, deals: 1,
+    }),
+  }));
+});
+
 it.each([
   ["https://example.com/", "https://www.example.com/terms", "prohibited", 0],
   ["https://www.example.com/", "http://example.com/terms", "prohibited", 0],

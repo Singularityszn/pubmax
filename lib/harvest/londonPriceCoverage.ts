@@ -327,7 +327,7 @@ export function readLondonPricePage(
     if (!printedLabel || pricePence <= 0) return [];
     const dish = food.find((candidate) => Math.round(candidate.priceGbp * 100) === pricePence && text.includes(candidate.itemName));
     if (dish) return emit([{ kind: "food", category: dish.category, item: dish.itemName, pricePence, serving: null, offer }]);
-    if (foodOffsets.has(raw.at) || hasFoodWords(text) || FOOD_ITEM_NAME.test(printedLabel)) {
+    if (foodOffsets.has(raw.at) || hasFoodWords(offer ? printedLabel : text) || FOOD_ITEM_NAME.test(printedLabel)) {
       if (!FOOD_ITEM_NAME.test(printedLabel)) return [];
       return emit([{ kind: "food", category: "other", item: printedLabel, pricePence, serving: null, offer }]);
     }
@@ -376,7 +376,8 @@ function priceObservationKey(row: LondonPriceObservation): string {
 export function deduplicatePriceObservations(rows: readonly LondonPriceObservation[]): LondonPriceObservation[] {
   const unique = new Map<string | number, LondonPriceObservation>();
   for (const [index, row] of rows.entries()) {
-    const key = row.channel === "unknown" || (!row.standardMenu && !row.offer) ? index : priceObservationKey(row);
+    const key = row.channel === "unknown" || (row.channel === "in-pub" && !row.standardMenu && !row.offer)
+      ? index : priceObservationKey(row);
     const existing = unique.get(key);
     if (!existing || (existing.provenance === "third-party-reported" && row.provenance === "first-party")) {
       unique.set(key, row);

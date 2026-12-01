@@ -149,7 +149,9 @@ describe("London price coverage", () => {
       "<h2>In-pub menu</h2><h3>Summer selection</h3><p>Guinness pint £6.00</p>", "html", menu,
     );
     const [unknownChannel] = readLondonPricePage("<h2>Drinks</h2><p>Guinness pint £6.00</p>", "html", { ...menu, channel: "unknown" });
-    if (!standard || !unconfirmed || !unknownChannel) throw new Error("Missing menu observations");
+    if (!standard || !unconfirmed || !unknownChannel || unconfirmed.provenance !== "first-party") {
+      throw new Error("Missing first-party menu observations");
+    }
     expect(cheapestComparablePint([unconfirmed, unknownChannel])).toBeNull();
     expect(deduplicatePriceObservations([
       standard, unconfirmed, { ...unconfirmed, sourceUrl: "https://example.org/menu" }, unknownChannel,
@@ -519,10 +521,14 @@ describe("London price coverage", () => {
   it("deduplicates equivalent copies and retains channel and price conflicts", () => {
     const [walkIn] = readLondonPricePage("<p>Guinness pint £6.00</p>", "html", menu);
     if (walkIn?.provenance !== "first-party") throw new Error("Missing first-party Guinness price");
-    const delivery = { ...walkIn, channel: "delivery" as const, pricePence: 550 };
+    const [delivery] = readLondonPricePage(
+      "<h2>Delivery menu</h2><p>Guinness pint £5.50</p>", "html", menu,
+    );
+    if (delivery?.provenance !== "first-party") throw new Error("Missing first-party delivery price");
+    const deliveryCopy = { ...delivery, sourceUrl: "https://example.org/copied-menu", provenance: "third-party-reported" as const };
     const conflict = { ...walkIn, sourceUrl: "https://example.org/menu", pricePence: 620 };
     const copy = { ...walkIn, sourceUrl: "https://example.org/copied-menu", provenance: "third-party-reported" as const };
-    expect(deduplicatePriceObservations([copy, delivery, conflict, walkIn])).toEqual([walkIn, delivery, conflict]);
+    expect(deduplicatePriceObservations([copy, deliveryCopy, conflict, walkIn, delivery])).toEqual([walkIn, delivery, conflict]);
     expect(cheapestComparablePint([delivery, walkIn, conflict])).toBe(walkIn);
   });
 });
