@@ -1,4 +1,4 @@
-import { selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
+import { selectedComparableVenuePint } from "@/lib/comparableVenuePint";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import type { PricedVenue } from "@/lib/priceUpdates";
 import type { Venue } from "@/lib/venues";
@@ -17,14 +17,16 @@ export function crawlPriceEvidenceRef(value: unknown): CrawlPriceEvidenceRef | n
 
 export function selectedCrawlPriceEvidence(
   venue: Venue & Partial<Pick<PricedVenue, "sourcedPrice">>,
+  priceGbp: number | null,
 ): CrawlPriceEvidenceRef | null {
+  if (priceGbp === null) return null;
   if (venue.sourcedPrice) {
     return { source: venue.sourcedPrice.sourceLabel, observedAt: venue.sourcedPrice.observedAt };
   }
-  if (venue.cheapestPrice != null && venue.cheapestPrice === venue.latestContributorPrice && venue.latestContributorAt) {
+  if (priceGbp === venue.latestContributorPrice && venue.latestContributorAt) {
     return { source: CRAWL_PINT_DROP_SOURCE, observedAt: venue.latestContributorAt };
   }
-  const evidence = selectedVenuePintEvidence(venue);
-  if (comparablePint({ cheapestPrice: venue.cheapestPrice, anchorLabel: venue.anchorLabel, ...evidence }) === null) return null;
+  const evidence = selectedComparableVenuePint(venue, null, false);
+  if (!evidence || comparablePint(evidence) !== priceGbp) return null;
   return crawlPriceEvidenceRef({ source: evidence.priceSource, observedAt: evidence.priceObservedAt });
 }

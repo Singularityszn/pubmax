@@ -1,14 +1,15 @@
 import "server-only";
 
 import { comparablePint } from "@/lib/comparablePint.mjs";
+import { selectedComparableVenuePint } from "@/lib/comparableVenuePint";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
-import { CRAWL_PINT_DROP_SOURCE, selectedCrawlPriceEvidence, type CrawlPriceEvidenceRef } from "@/lib/crawlPriceEvidence";
+import { CRAWL_PINT_DROP_SOURCE, type CrawlPriceEvidenceRef } from "@/lib/crawlPriceEvidence";
 import { pintDropsStore } from "@/lib/pintDropsStore";
+import { pintTrustFor } from "@/lib/pintTrust";
 import { parsePriceUpdates } from "@/lib/priceUpdates";
 import { venueUpdateKey } from "@/lib/pubMap";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
-import { authoritativePriceDrop } from "@/lib/venues";
 import rawPriceUpdates from "@/public/data/price_updates/latest.json";
 
 export type CrawlPriceSnapshot = {
@@ -60,7 +61,8 @@ export async function snapshotStopPrice(stop: {
   if (expected && sourced) return sourced;
 
   const drops = await pintDropsStore().listVisible(canonicalId).catch(() => []);
-  const drop = authoritativePriceDrop(drops, now);
+  const trust = pintTrustFor(drops, now);
+  const drop = trust.state === "confirmed" || trust.state === "corroborated" ? trust.drop : null;
   const community = drop ? match(drop.priceGbp, CRAWL_PINT_DROP_SOURCE, drop.createdAt) : null;
   if (drop && community && (!sourced || !update || Date.parse(drop.createdAt) >= Date.parse(update.observedAt))) return community;
   if (sourced || indexed) return sourced ?? indexed;
@@ -69,6 +71,8 @@ export async function snapshotStopPrice(stop: {
   if (detail.status !== "found") return null;
   const detailUpdate = lookupSourced(venueUpdateKey(detail.venue));
   const detailSourced = detailUpdate ? match(detailUpdate.price, detailUpdate.source.label, detailUpdate.observedAt) : null;
-  const evidence = selectedCrawlPriceEvidence(detail.venue);
-  return detailSourced ?? match(detail.venue.cheapestPrice, evidence?.source, evidence?.observedAt);
+  const evidence = selectedComparableVenuePint(detail.venue, null, false);
+  return detailSourced ?? (evidence
+    ? match(comparablePint(evidence, now), evidence.priceSource ?? undefined, evidence.priceObservedAt ?? undefined)
+    : null);
 }

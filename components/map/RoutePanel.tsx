@@ -298,12 +298,15 @@ function RoutePanel({
 
       {route.length >= 2 && !drinkPresentation ? (
         <SaveCrawlStory
-          stops={route.map((venue) => ({
-            venueId: venue.id,
-            name: venue.name,
-            priceGbp: venue.cheapestPrice,
-            priceEvidence: selectedCrawlPriceEvidence(venue),
-          }))}
+          stops={route.map((venue) => {
+            const priceGbp = venue.cheapestPrice;
+            return {
+              venueId: venue.id,
+              name: venue.name,
+              priceGbp,
+              priceEvidence: selectedCrawlPriceEvidence(venue, priceGbp),
+            };
+          })}
           defaultTitle={crawlTitle}
         />
       ) : null}
