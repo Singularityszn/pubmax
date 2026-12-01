@@ -5568,6 +5568,7 @@ export type Database = {
           payload_digest: string;
           created_at: string;
           updated_at: string;
+          parent_comment_id: string | null;
         };
         Insert: {
           id?: string;
@@ -5581,6 +5582,7 @@ export type Database = {
           payload_digest: string;
           created_at?: string;
           updated_at?: string;
+          parent_comment_id?: string | null;
         };
         Update: {
           id?: string;
@@ -5594,6 +5596,7 @@ export type Database = {
           payload_digest?: string;
           created_at?: string;
           updated_at?: string;
+          parent_comment_id?: string | null;
         };
         Relationships: [
           {
@@ -5601,6 +5604,13 @@ export type Database = {
             columns: ["author_profile_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "social_comments_parent_comment_id_fkey";
+            columns: ["parent_comment_id"];
+            isOneToOne: false;
+            referencedRelation: "social_comments";
             referencedColumns: ["id"];
           },
           {
@@ -9505,6 +9515,24 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      create_social_comment_reply: {
+        Args: {
+          p_actor: string | null;
+          p_post_id: string | null;
+          p_parent_comment_id: string | null;
+          p_author_handle: string | null;
+          p_body: string | null;
+          p_idempotency_key_hash: string | null;
+          p_payload_digest: string | null;
+        };
+        Returns: Database["public"]["Tables"]["social_comments"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "social_comments";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       create_social_crew_atomic: {
         Args: {
           p_actor_account_id: string | null;
@@ -10519,6 +10547,23 @@ export type Database = {
           created_at: string;
         }[];
       };
+      read_social_comment_thread: {
+        Args: {
+          p_viewer: string | null;
+          p_post_id: string | null;
+          p_before_created_at: string | null;
+          p_before_id: string | null;
+          p_limit: number | null;
+          p_parent_comment_id: string | null;
+        };
+        Returns: Database["public"]["Tables"]["social_comments"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "social_comments";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       read_social_comments: {
         Args: {
           p_viewer: string | null;
@@ -11126,6 +11171,13 @@ export type Database = {
           p_rsvp_id: string | null;
         };
         Returns: string;
+      };
+      remove_social_comment: {
+        Args: {
+          p_actor: string | null;
+          p_comment_id: string | null;
+        };
+        Returns: boolean;
       };
       remove_social_crew_member_atomic: {
         Args: {

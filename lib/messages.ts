@@ -21,6 +21,8 @@ import {
   type ConversationKind,
 } from "@/lib/messageGroupThread";
 import { normalizeHandle } from "@/lib/profiles";
+import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
+import { safeSocialPostPermalink } from "@/lib/socialPostPermalink";
 import { cleanText } from "@/lib/textClean";
 
 export type { ConversationKind };
@@ -415,19 +417,22 @@ export function linkifyMentions(body: string): MessageSegment[] {
   return segments;
 }
 
-export type MessageBodySegment = MessageSegment | { type: "league-invite"; href: Route; text: string };
+export type MessageBodySegment = MessageSegment | { type: "league-invite" | "social-post"; href: Route; text: string };
 
 export function linkifyMessageBody(body: string): MessageBodySegment[] {
   return linkifyMentions(body).flatMap((segment): MessageBodySegment[] => {
     if (segment.type !== "text") return [segment];
     const parts: MessageBodySegment[] = [];
     let cursor = 0;
-    for (const match of segment.text.matchAll(/https:\/\/pubmaxxing\.com(\/social\/leagues\/join\/[^\s]+)/g)) {
-      const href = safeLeagueInviteReturnTo(match[1]);
+    for (const match of segment.text.matchAll(/\S+/g)) {
+      const text = match[0];
+      const path = text.startsWith(PRODUCTION_SITE_ORIGIN) ? text.slice(PRODUCTION_SITE_ORIGIN.length) : null;
+      const invite = path ? safeLeagueInviteReturnTo(path) : null;
+      const href = invite ?? safeSocialPostPermalink(path ?? text);
       if (!href) continue;
       if (match.index > cursor) parts.push({ type: "text", text: segment.text.slice(cursor, match.index) });
-      parts.push({ type: "league-invite", href, text: match[0] });
-      cursor = match.index + match[0].length;
+      parts.push({ type: invite ? "league-invite" : "social-post", href, text });
+      cursor = match.index + text.length;
     }
     if (cursor < segment.text.length) parts.push({ type: "text", text: segment.text.slice(cursor) });
     return parts;

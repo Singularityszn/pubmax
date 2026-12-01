@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import SiteNav from "@/components/nav/SiteNav";
+import SharedSocialPost from "@/components/social/SharedSocialPost";
 import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
 import { buildCityRivalrySnapshot } from "@/lib/cityRivalry";
 import { loadFeaturedOpenTable } from "@/lib/featuredOpenTable.server";
 import { FEATURED_OPEN_TABLE_SELECTION } from "@/lib/featuredOpenTableSelection";
 import { loadHeritageCrawls } from "@/lib/heritageCrawls";
+import { isSocialPostId } from "@/lib/socialPostPermalink";
 import { parseSocialShellSearch } from "@/lib/socialShell";
 import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV, socialDocumentRobots, socialSurfaceName } from "@/lib/socialLaunch";
 import { socialLondonLaneOpen } from "@/lib/socialLondonLane.server";
@@ -30,6 +33,10 @@ function toUrlSearchParams(input: SearchParams): URLSearchParams {
   return params;
 }
 
+function sharedPostId(input: SearchParams): string | null {
+  return Object.keys(input).length === 1 && isSocialPostId(input.post) ? input.post : null;
+}
+
 // THE TITLE FOLLOWS THE TAB (launch review, 30 Oct 2026, item 10). `/discover`
 // and `/drinks` redirect to `/social?tab=discover`, whose heading reads "Pubs
 // and pints", so a tab titled "Social" told a reader and a search result they
@@ -43,9 +50,11 @@ export async function generateMetadata(
   props: { searchParams: Promise<SearchParams> },
 ): Promise<Metadata> {
   const friendsLaunchEnabled = isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV]);
-  const state = props?.searchParams
-    ? parseSocialShellSearch(toUrlSearchParams(await props.searchParams))
-    : null;
+  const input = props?.searchParams ? await props.searchParams : {};
+  if (sharedPostId(input)) {
+    return { title: "Shared post", description: "A post on PUBMAXX.", robots: { index: false, follow: false } };
+  }
+  const state = parseSocialShellSearch(toUrlSearchParams(input));
   const discover = state?.valid === true && state.tab === "discover";
   const surface = discover ? SOCIAL_DISCOVER_TITLE : socialSurfaceName(friendsLaunchEnabled);
   const description = discover ? SOCIAL_DISCOVER_DESCRIPTION : SOCIAL_DESCRIPTION;
@@ -71,7 +80,12 @@ export default async function SocialPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
-  const state = parseSocialShellSearch(toUrlSearchParams(await searchParams));
+  const input = await searchParams;
+  const postId = sharedPostId(input);
+  if (postId) {
+    return <><SiteNav active="social" /><SharedSocialPost postId={postId} /></>;
+  }
+  const state = parseSocialShellSearch(toUrlSearchParams(input));
   if (!state.valid) redirect("/social");
 
   const friendsLaunchEnabled = isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV]);

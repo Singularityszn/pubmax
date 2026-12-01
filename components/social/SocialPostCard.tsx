@@ -56,7 +56,7 @@ export type SocialPostCardPost = Pick<
   author: { handle: string | null; avatarUrl?: string };
 } & Partial<Pick<
   SocialPostDTO,
-  "ownedByViewer" | "venueId" | "venueName" | "venueProjected" | "review" | "video" | "extraPhotos"
+  "ownedByViewer" | "venueId" | "venueName" | "venueProjected" | "review" | "video" | "extraPhotos" | "commentPolicy" | "moderationState"
 >>;
 
 /** The post's media: a carousel, one photo, or a reel, edge to edge. */
@@ -164,8 +164,8 @@ function PostTags({ hashtags, signedOut }: { hashtags: string[]; signedOut: bool
 }
 
 /** The row under a post: a reader's cheers and comments, or one quiet way to sign in. */
-function PostActionRow({ postId, interactive, signedOut, reactionRef }: {
-  postId: string;
+function PostActionRow({ post, interactive, signedOut, reactionRef }: {
+  post: SocialPostCardPost;
   interactive: boolean;
   signedOut: boolean;
   reactionRef: Ref<SocialPostReactionActions>;
@@ -177,7 +177,10 @@ function PostActionRow({ postId, interactive, signedOut, reactionRef }: {
       </p>
     );
   }
-  return interactive ? <SocialPostActions postId={postId} reactionRef={reactionRef} /> : null;
+  return interactive ? (
+    <SocialPostActions postId={post.id} reactionRef={reactionRef} commentsLocked={post.commentPolicy === "locked"}
+      shareable={post.visibility !== "private" && (!post.moderationState || post.moderationState === "approved")} />
+  ) : null;
 }
 
 export default function SocialPostCard({ post, lane, editor = null, interactive = false, signedOut = false, onOpenVideo }: { post: SocialPostCardPost; lane?: SocialPostLane; editor?: ReactNode; interactive?: boolean; signedOut?: boolean; onOpenVideo?: (postId: string, opener: HTMLButtonElement) => void }) {
@@ -234,7 +237,7 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
         </p>
       ) : null}
       <PostTags hashtags={post.hashtags} signedOut={signedOut} />
-      <PostActionRow postId={post.id} interactive={interactive} signedOut={signedOut} reactionRef={reactionRef} />
+      <PostActionRow post={post} interactive={interactive} signedOut={signedOut} reactionRef={reactionRef} />
       {post.editedAt ? <p className="socialPostEdited">Edited</p> : null}
       {lane ? <PostWhy lane={lane} post={post} areaName={area?.name ?? null} /> : null}
       {editor}
