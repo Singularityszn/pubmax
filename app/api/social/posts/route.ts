@@ -144,6 +144,7 @@ async function londonLaneRead(request: Request, params: URLSearchParams): Promis
 async function authorRead(
   request: Request,
   actor: SocialPostActor,
+  authUserId: string,
   rawAuthor: string,
   params: URLSearchParams,
   limit: number,
@@ -161,7 +162,7 @@ async function authorRead(
     if (!author || isProfileTombstoned(author)) {
       return publicApiError("We couldn't find that person.", "NOT_FOUND", 404, { headers: { "Cache-Control": "private, no-store" } });
     }
-    const profile = await resolveProfileProjection({ request, profile: author, verifyCaller: async () => actor.accountId });
+    const profile = await resolveProfileProjection({ request, profile: author, verifyCaller: async () => authUserId });
     if (profile.projection === "limited") {
       return publicApiError("We couldn't find that person.", "NOT_FOUND", 404, { headers: { "Cache-Control": "private, no-store" } });
     }
@@ -207,7 +208,7 @@ export async function GET(request: Request): Promise<Response> {
     if (!Number.isInteger(authorLimit) || authorLimit < 1 || authorLimit > 50) {
       return publicApiError("Feed size must be between 1 and 50.", "INVALID_LIMIT", 400, { headers: { "Cache-Control": "private, no-store" } });
     }
-    return authorRead(request, access.actor, author, params, authorLimit);
+    return authorRead(request, access.actor, access.authUserId, author, params, authorLimit);
   }
   const lane = params.get("lane") ?? "discover";
   if (lane !== "discover" && lane !== "nearby" && lane !== "following") {

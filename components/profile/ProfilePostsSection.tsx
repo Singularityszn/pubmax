@@ -160,10 +160,10 @@ function ProfilePosts({ authorHandle, isOwn }: Props) {
       ) : (
         <div className="socialPostList">
           {hasMedia ? (
-            <Tabs value={view} onValueChange={setView}>
+            <Tabs value={view} onValueChange={setView} className="profilePostsViews">
               <TabsList aria-label="Posts view">
-                <TabsTrigger value="grid">Grid</TabsTrigger>
-                <TabsTrigger value="list">List</TabsTrigger>
+                <TabsTrigger value="grid" className="min-h-[var(--control-height)]">Grid</TabsTrigger>
+                <TabsTrigger value="list" className="min-h-[var(--control-height)]">List</TabsTrigger>
               </TabsList>
               <TabsContent value="grid"><SocialMediaTiles posts={posts} /></TabsContent>
               <TabsContent value="list">{postList}</TabsContent>

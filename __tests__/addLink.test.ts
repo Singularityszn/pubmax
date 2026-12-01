@@ -61,6 +61,8 @@ describe("the add link survives account creation", () => {
   it.each([
     "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     "/social?post=AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA",
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&view=gallery",
+    "/social?post=AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA&view=gallery",
   ])("keeps the exact shared post through both login doors and account claiming: %s", (door) => {
     expect(loginDestination("signin", door)).toBe(door);
     const destination = loginDestination("signup", door);
@@ -81,6 +83,14 @@ describe("the add link survives account creation", () => {
     "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\\outside",
     "/social?post=%61aaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     "/ignored/../social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&view=gallery&next=https://evil.test",
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&view=gallery&view=gallery",
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&view=shared",
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&view=gallery#outside",
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&view=gallery\\outside",
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&view=%67allery",
+    "/social?post=%61aaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&view=gallery",
+    "/social?post=not-a-post&view=gallery",
   ])("does not retain an unsupported shared post through signup: %s", (door) => {
     expect(loginDestination("signup", door)).toBe("/u/you");
     const claimUrl = `https://pubmaxxing.com/u/you?returnTo=${encodeURIComponent(door)}`;

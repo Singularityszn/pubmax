@@ -16,6 +16,7 @@ export function socialPostPermalink(postId: string, view: SocialPostView = "shar
 
 export function safeSocialPostPermalink(path: string): Route | null {
   if (!path.startsWith(POST_PATH)) return null;
-  const postId = path.slice(POST_PATH.length);
-  return isSocialPostId(postId) ? socialPostPermalink(postId) : null;
+  const gallery = path.endsWith("&view=gallery");
+  const postId = path.slice(POST_PATH.length, gallery ? -"&view=gallery".length : undefined);
+  return isSocialPostId(postId) ? socialPostPermalink(postId, gallery ? "gallery" : "shared") : null;
 }
