@@ -14,6 +14,19 @@ Every insert attempt, including schema fallbacks, resolves a unique violation ag
 
 Regression coverage: `__tests__/pintDropDailyCapAtomicEffective.test.ts`, `__tests__/pintDropDailyDedupe.test.ts`, `__tests__/pintDrops.test.ts` and `__tests__/pintDropsStore.test.ts`.
 
+## JSON request bodies
+
+Auth, onboarding and Plan handlers that call `requireJsonObject` in [`lib/boundedRequest.server.ts`](../../lib/boundedRequest.server.ts) require a non-null JSON object.
+Malformed JSON, `null`, arrays and scalars return `400 MALFORMED_REQUEST` with `retryable: false` when these handlers reach body parsing.
+`POST /api/plans/:id/recap` retains `400 INVALID_JSON` for the same inputs.
+Earlier checks, including origin, authentication, rate limits and Plan lookup, can refuse a request before body parsing.
+
+`DELETE /api/plans/:id/group-prefs` and `DELETE /api/plans/:id/invites/:inviteId` accept an absent or whitespace-only body.
+Any nonblank body must satisfy the object requirement, even when a cookie or header supplies member authority.
+
+Object validation does not impose a size limit.
+Handlers that use `boundedJson` retain its byte limit and return `413 PAYLOAD_TOO_LARGE` when the body exceeds that limit.
+
 ## Keyed Pint Drop and Round creation
 
 `POST /api/pint-drops` and `POST /api/rounds` accept `clientRequestId` in their request bodies. `lib/clientRequestKey.server.ts` accepts 16 to 128 ASCII letters, digits, dots, underscores, colons or hyphens. A valid key produces a signed, deterministic row ID scoped to the request kind and actor. Pint Drops use the verified account ID when available, otherwise the resolved handle. Round creation uses the resolved handle. Missing or invalid keys retain the existing unkeyed creation behaviour.
