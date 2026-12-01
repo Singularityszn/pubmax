@@ -798,6 +798,7 @@ export function AuthProvider({
       };
       const handleAuthEvent = (event: string, nextSession: Session | null) => {
         if (!active || nativeSessionInstallationPending(nextSession) || ignoreStaleRecoverySessionEvent(nextSession)) return;
+        if (nextSession && accountActionInFlight.current > 0 && sessionBootstrapInFlight.current) return;
         const previousUserId = sessionTransitions.current.currentUserId();
         const recovering = event === "SIGNED_OUT" && !nextSession && !!previousUserId && accountActionInFlight.current === 0;
         if (nextSession) {
@@ -961,13 +962,15 @@ export function AuthProvider({
         readVersion: number,
       ) => {
         window.clearTimeout(loadingTimeout);
+        if (readVersion !== sessionRecoveryVersion.current || accountActionInFlight.current > 0) {
+          markBootstrapSettled();
+          return;
+        }
         if (bootstrapped.status === "unavailable") {
           if (readProviderAuthState("supabase") === "unresolved") {
             setProviderAuthState("supabase", "unavailable");
           }
-        } else if (bootstrapped.status === "local" && readVersion === sessionRecoveryVersion.current) {
-          // The SDK can return the old session before the resume hint arrives.
-          // A later sign-out, switch or token refresh owns the current session.
+        } else if (bootstrapped.status === "local") {
           updateSession(bootstrapped.session);
         } else if (bootstrapped.status === "banned") {
           setAuthBannedNotice(true);
@@ -1050,12 +1053,15 @@ export function AuthProvider({
 
         const readVersion = sessionRecoveryVersion.current;
         sessionRestoreInFlight.current = true;
+        const bootstrap = sessionBootstrapInFlight.current ??= bootstrapAuthSession(supabase.auth, {
+          readHint: readResumeHint,
+          current: () => readVersion === sessionRecoveryVersion.current && accountActionInFlight.current === 0,
+        }).catch(() => ({ status: "unavailable" } as const));
         let bootstrapped: Awaited<ReturnType<typeof bootstrapAuthSession>>;
         try {
-          bootstrapped = await (sessionBootstrapInFlight.current ??= bootstrapAuthSession(supabase.auth, { readHint: readResumeHint }).catch(
-            () => ({ status: "unavailable" } as const),
-          ));
+          bootstrapped = await bootstrap;
         } finally {
+          if (sessionBootstrapInFlight.current === bootstrap) sessionBootstrapInFlight.current = null;
           sessionRestoreInFlight.current = false;
         }
         if (!active) return;
@@ -1063,9 +1069,12 @@ export function AuthProvider({
         retrySessionBootstrap = () => {
           const retryVersion = sessionRecoveryVersion.current;
           sessionRestoreInFlight.current = true;
-          const retry = bootstrapAuthSession(supabase.auth).catch(() => ({ status: "unavailable" } as const));
+          const retry = bootstrapAuthSession(supabase.auth, {
+            current: () => retryVersion === sessionRecoveryVersion.current && accountActionInFlight.current === 0,
+          }).catch(() => ({ status: "unavailable" } as const));
           sessionBootstrapInFlight.current = retry;
           void retry.then((retried) => {
+            if (sessionBootstrapInFlight.current === retry) sessionBootstrapInFlight.current = null;
             sessionRestoreInFlight.current = false;
             if (active) publishBootstrappedSession(retried, retryVersion);
             if (bootstrapRetryPending) retryBootstrap();
@@ -1089,7 +1098,7 @@ export function AuthProvider({
     });
 
     const retryBootstrap = (retainReconnect = false) => {
-      if (!active) return;
+      if (!active || accountActionInFlight.current > 0) return;
       if (hasPendingAuthAttempt(browserLocalStorage())) clientTurn.releaseForSignIn();
       if (clientWaiting) {
         checkDeferredSession(true, retainReconnect);
@@ -1597,6 +1606,7 @@ export function AuthProvider({
         emitDeviceIdentityChanged();
         // A redeem response can still set a cookie after its install is cancelled.
         await lostSessionRecovery.current;
+        await sessionBootstrapInFlight.current;
         await cancelPendingNativeAuth();
         const supabase = await ensureSupabaseBrowser();
         if (!supabase) return;
@@ -1655,6 +1665,7 @@ export function AuthProvider({
       accountActionInFlight.current += 1;
       try {
         await lostSessionRecovery.current;
+        await sessionBootstrapInFlight.current;
         await cancelPendingNativeAuth();
         if (userId === sessionTransitions.current.currentUserId()) {
           return { status: "switched", userId };
