@@ -170,7 +170,7 @@ vi.mock("@/lib/authedFetch", () => ({
   authedActionFetch: vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     state.actionCalls.push(`${init?.method ?? "GET"} ${url}`);
-    if (init?.method === "POST" && url.split("?")[0].endsWith("/join-requests")) {
+    if (init?.method === "POST" && url.split("?", 1)[0]?.endsWith("/join-requests")) {
       return new Promise<Response>((resolve) => state.deferredJoin.push(resolve));
     }
     if (state.privateResponses === "deferred") {
