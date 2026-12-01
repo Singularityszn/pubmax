@@ -154,14 +154,6 @@ type ProfileGeographyRead = {
   areas: string[];
 };
 
-function profileGeographyForRead(
-  read: ProfileGeographyRead | null,
-  key: string,
-): Pick<ProfileGeographyRead, "drops" | "areas"> {
-  if (read?.key === key) return read;
-  return { drops: [], areas: [] };
-}
-
 const BADGE_EVENT_IDS = BADGE_EVENTS.map((event) => event.id);
 const BADGE_EVENT_OPT_IN_CHANGED = "pubmax-badge-event-opt-ins-changed";
 
@@ -472,7 +464,8 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
   const geographyUserId = user?.id ?? "";
   const geographyReadKey = `${accountRevision}:${geographyUserId}:${routeHandle}:${geographyIdentityReady}`;
   const [geographyRead, setGeographyRead] = useState<ProfileGeographyRead | null>(null);
-  const { drops, areas: passportAreas } = profileGeographyForRead(geographyRead, geographyReadKey);
+  const { drops, areas: passportAreas } = geographyRead?.key === geographyReadKey
+    ? geographyRead : { drops: [], areas: [] };
   const [state, setState] = useState<LoadState>("loading");
   const [pintsReadAttempt, setPintsReadAttempt] = useState(0);
   const [profileReadAttempt, setProfileReadAttempt] = useState(0);
