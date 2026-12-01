@@ -38,6 +38,7 @@ import {
   coffeePriceLabelExcluded,
 } from "@/lib/coffeePricePilot";
 import type { DrinkCategory } from "@/lib/drinks";
+import { isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
 import { parse, parseFragment, serializeOuter, type DefaultTreeAdapterTypes } from "parse5";
 
 /** Why a candidate figure on a permitted page did not become a row. */
@@ -198,12 +199,6 @@ const CATEGORY_WORDS: ReadonlyArray<{ category: DrinkCategory; pattern: RegExp }
  */
 const FOOD_WORDS =
   /\b(burger|steak|pizza|meal|roast|breakfast|brunch|lunch|dinner|supper|sandwich|wrap|curry|fish and chips|dessert|sundae|platter|sharer|combo|bundle|two courses|three courses|with a|per person|deposit|room rate|per night|bed and breakfast|starter|main course|mains|side|sides|salad|bread|butter|batter|fishcake|soup|mayonnaise|squid|calamari|scampi|prawn|crab|lobster|oyster|chicken|beef|pork|lamb|duck|sausage|chips|fries|parfait|p[aâ]t[eé]|terrine|risotto|pasta|gnocchi|pie\b|cheese|ploughman|sunday|nachos|wings|halloumi|garnish|served with|vegan|vegetarian|gluten)\b/i;
-
-/**
- * Dish names can contain drink words. Reject seafood cocktails and mousse
- * desserts before "Guinness" or "mocha" can make them appear to be drinks.
- */
-const FOOD_WEARING_A_DRINK_WORD = /\b(?:crab|prawn|shrimp|seafood|fruit)\s+cocktail\b|\b(?:chocolate|mocha)\s+mousse(?=\s*(?:[£,;/|]|$))/i;
 
 /**
  * Words that mean the figure is an OFFER rather than the price of one drink.
@@ -1135,6 +1130,7 @@ function categoryPriceDropReason(category: DrinkCategory, priceGbp: number): UkP
 }
 
 const DRINK_SECTION_HEADING = /^(?:on tap|(?:on )?(?:draught|draft)(?: beers?)?|keg|cask(?: ales?)?|beers?|wines?|cocktails?|soft drinks?|bottled beers?(?: & ciders?)?|cans?)$/i;
+const BEER_SECTION_HEADING = /^(?:on tap|(?:on )?(?:draught|draft)(?: beers?)?|keg|cask(?: ales?)?|beers?)$/i;
 
 /** A section's bottle or can measure lasts until the next printed heading. */
 function inBottledSection(text: string, at: number): boolean {
@@ -1170,7 +1166,7 @@ function namesFullPint(label: string, tail: string): boolean {
 }
 
 const DRINKS_LABEL = /\b(drinks?|bars?|beers?|wines?|cocktails?|ale|lager|stout|porter|cider|spirit|whisky|whiskey|gin|rum|vodka)\b/i;
-const FOOD_LABEL = /\b(food|kitchen|lunch|dinner|brunch|\beat\b)/i;
+const FOOD_LABEL = /\b(food|kitchen|lunch|dinner|brunch|eat|starters?|mains?|desserts?|puddings?|snacks?|merchandise)\b/i;
 const HEADING_FILLER = new Set(["and", "menu", "list"]);
 
 export type MenuKind = "drinks" | "food" | "both";
@@ -1301,6 +1297,7 @@ type PriceAdmission =
 
 export type PrintedPriceEvidence = {
   raw: UkPriceRawCandidate;
+  inBeerSection?: boolean;
   line: PrintedSpan;
   name: PrintedSpan;
   description: PrintedSpan;
@@ -1328,7 +1325,7 @@ function isPrintedSectionHeading(line: string): boolean {
 }
 
 export function hasFoodWords(text: string): boolean {
-  return FOOD_WORDS.test(text) || FOOD_WEARING_A_DRINK_WORD.test(text);
+  return FOOD_WORDS.test(text) || isNonDrinkMenuItem(text);
 }
 
 const DESCRIPTION_PREFIX = /^(?:served(?:\s+(?:with|as)\b|\s*$)|with(?:\s+a\b|\s*$)|when\s+you\b)/i;
@@ -1919,7 +1916,7 @@ export function printedPriceLayout(
   readLines();
 
   function projectParts(): void {
-    const menuHeadings: Array<ScopedHeading & { value: "drinks" | "food" | undefined }> = [];
+    const menuHeadings: Array<ScopedHeading & { value: "beer" | "drinks" | "food" | undefined }> = [];
     let menuDepth = 0;
     for (const line of lines) {
       const container = containerBreaks.get(line.start - 1);
@@ -1930,16 +1927,23 @@ export function printedPriceLayout(
       if (nameLines.has(line.start) || descriptionLines.has(line.start) || blockOfferCues.has(line.start)) continue;
       const level = headings.get(line.start);
       const heading = printedMenuHeading(line.text);
-      if (level !== undefined || heading) {
+      const beerHeading = BEER_SECTION_HEADING.test(line.text.trim());
+      if (level !== undefined || heading || beerHeading) {
         const headingLevel = level ?? 7;
         trimHeadings(menuHeadings, menuDepth, headingLevel);
-        menuHeadings.push({ value: heading?.kind, depth: menuDepth, level: headingLevel });
+        menuHeadings.push({ value: beerHeading ? "beer" : heading?.kind, depth: menuDepth, level: headingLevel });
       }
-      const menuSection = scopedHeadingValue(menuHeadings) ?? null;
+      const section = scopedHeadingValue(menuHeadings);
+      const menuSection = section === "beer" ? "drinks" : section ?? null;
       const selected = selectedByLine.get(line.start) ?? [];
       let partStart = nameStarts.get(line.start) ?? line.start;
       let priceOffsets: number[] = [];
       for (const price of selected) {
+        const evidence = prices.get(price.raw.at);
+        if (section === "beer" && evidence) evidence.inBeerSection = true;
+        if (menuSection === "food" && evidence) {
+          evidence.admission = { kind: "refused", drop: "food-word-nearby", allowUkContext: true };
+        }
         if (priceOffsets.length > 0 && price.startsItem) {
           parts.push({ start: partStart, text: text.slice(partStart, price.nameStart).replaceAll("\n", " "), priceOffsets, menuSection });
           partStart = price.nameStart;
@@ -2020,6 +2024,10 @@ function decideKeylessPrice(text: string, evidence: PrintedPriceEvidence, offerT
   if (category === "beer") {
     const measureDrop = pintServingDrop(text, evidence);
     if (measureDrop) return { drop: measureDrop };
+    if (!ownCategory && !evidence.inBeerSection && categoryFor(printedPriceItem(text, evidence).text) !== "beer") {
+      const before = text.slice(evidence.line.start, raw.at);
+      if (!/£\s*\d+(?:\.\d{1,2})?\s*[/|]\s*$/.test(before)) return { drop: "no-category-word-nearby" };
+    }
   }
   return {
     kept: {
