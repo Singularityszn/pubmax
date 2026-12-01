@@ -413,6 +413,7 @@ describe("PlanStopList", () => {
         heldVenueId: null,
         measured: new Map(),
         venues: [],
+        allowPintPrices: true,
         canAdd: true,
         refreshKey: 0,
         removable: true,
