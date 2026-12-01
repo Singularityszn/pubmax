@@ -3,6 +3,8 @@ import "server-only";
 import { promises as fs } from "fs";
 import path from "path";
 
+import { storedVenueIds } from "@/lib/venueAliases";
+
 import {
   bundleRowsByVenue,
   parseUkPriceBundleRows,
@@ -78,7 +80,8 @@ export async function ukPriceBundleRowsFor(venueId: string): Promise<{
   rows: UkPriceBundleRow[];
 }> {
   const read = await readUkPriceBundle();
-  return { status: read.status, rows: read.byVenue.get(venueId) ?? [] };
+  const ids = await storedVenueIds(venueId);
+  return { status: read.status, rows: ids.flatMap((id) => read.byVenue.get(id) ?? []) };
 }
 
 

@@ -1,9 +1,10 @@
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
-import { PintPriceBadge } from "@/components/PriceBadge";
+import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
 import { LedgerLiveProvider } from "@/components/ledger/LedgerLive";
 import VenueImage from "@/components/media/VenueImage";
 import SiteNav from "@/components/nav/SiteNav";
@@ -18,19 +19,28 @@ import VenueReadUnavailable from "@/components/venue/VenueReadUnavailable";
 import ListedPriceSource from "@/components/venue/ListedPriceSource";
 import LastOrdersBellSlot from "@/components/wild/LastOrdersBellSlot";
 import { BRAND_NAME } from "@/lib/brandNaming";
+import { categoryLabel, isDrinkCategory } from "@/lib/drinks";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { canonicalOsmId } from "@/lib/harvestFold";
 import { ledgerPublishedPrice } from "@/lib/ledgerPublishedPrice";
+import { londonDayKey } from "@/lib/londonHour";
+import { isLondonVenueId, LONDON_VENUE_ID_PREFIX } from "@/lib/londonVenueShards";
+import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { mergePriceUpdates, parsePriceUpdates } from "@/lib/priceUpdates";
 import { venueUpdateKey } from "@/lib/pubMap";
-import { BUNDLE_DEFAULT_CATEGORY, bundlePricesForCategory } from "@/lib/ukPriceBundle";
+import { authoritativeBundleRows, BUNDLE_DEFAULT_CATEGORY, bundlePricesForCategory } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { withZoneEstimate } from "@/lib/zonePriceEstimate";
 import { loadVenueZone, loadZonePintIndex } from "@/lib/zonePintIndex.server";
 import rawPriceUpdates from "@/public/data/price_updates/latest.json";
 import { getListedBuilding } from "@/lib/heritageListings";
 import { priceBandLabel, type PriceBand } from "@/lib/priceBand";
+import { listedPriceExpired, oldListedPriceLine } from "@/lib/priceTier";
 import { pintDisplayName, pubPintRows, samePintReceipt, sharedPintReceipt } from "@/lib/pubPintRows";
-import { lookupVenueDetail } from "@/lib/venueDetailIndex";
+import { lookupUkBasePub } from "@/lib/ukBaseIndex";
+import { ukBaseIdFor, type UkBasePub } from "@/lib/ukBasePubs";
+import { lookupCanonicalVenueId } from "@/lib/venueAliases";
+import { lookupVenueDetail, type VenueDetailLookupResult } from "@/lib/venueDetailIndex";
 import { redirectLegacyVenuePage, redirectMergedVenueId } from "@/lib/venuePermalinkRedirect";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 import { nearestNightAreaForViewport } from "@/lib/nightAreas";
@@ -40,7 +50,7 @@ import BarTabSection from "./BarTabSection";
 import BoardSection from "./BoardSection";
 import PriceRecordSection from "./PriceRecordSection";
 import { venueMapUrl } from "@/lib/venueMapUrl";
-import { venueAmenityStatus, venueContacts, type Venue } from "@/lib/venues";
+import { formatPrice, venueAmenityStatus, venueContacts, type Venue } from "@/lib/venues";
 import { confirmedPubClosure } from "@/lib/verifiedClosedPubs";
 
 import "./pubPage.css";
@@ -103,14 +113,105 @@ async function resolvePublishedPrice(venue: Venue) {
     bundle = withZoneEstimate(bundle, zone, zoneIndex);
   }
   const publishedPrice = ledgerPublishedPrice(priceVenue, bundle ?? {});
-  return { priceVenue, bundle, publishedPrice };
+  return { priceVenue, bundle, publishedPrice, prices: bundleRead };
+}
+
+const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult | { status: "base"; pub: UkBasePub }> => {
+  const londonId = isLondonVenueId(id);
+  if (!londonId && !isNationalBaseVenueId(id)) return lookupVenueDetail(id);
+  if (!canonicalOsmId(id)) return { status: "missing" };
+  const baseId = londonId ? ukBaseIdFor(id.slice(LONDON_VENUE_ID_PREFIX.length)) : id;
+  const alias = await lookupCanonicalVenueId(baseId);
+  if (alias.status === "unavailable") return alias;
+  if (!isNationalBaseVenueId(alias.venueId)) return lookupVenueDetail(alias.venueId);
+
+  const read = await lookupUkBasePub(alias.venueId);
+  if (read.status !== "ready") return read;
+  const { pub } = read;
+  if (pub.curatedVenueId) {
+    const curated = await lookupVenueDetail(pub.curatedVenueId);
+    if (curated.status === "found" || curated.status === "unavailable") return curated;
+  }
+  return { status: "base", pub };
+});
+
+function DrinkPricesSection({ prices }: {
+  prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
+}) {
+  const rows = authoritativeBundleRows(prices.rows);
+  return (
+    <section className="pubPage__section pubPage__drinks" aria-labelledby="pub-drinks-title">
+      <h2 id="pub-drinks-title">Drink prices</h2>
+      {prices.status === "unavailable" ? (
+        <p role="status">The price record did not answer just now.</p>
+      ) : rows.length === 0 ? (
+        <p>No published drink prices in this record yet.</p>
+      ) : (
+        <ul className="pubPage__pints">
+          {rows.map((row, index) => (
+            <li key={index}>
+              <div>
+                <span>{row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category)}</span>
+                <p>{row.servingSize ?? "Serving size not recorded"}</p>
+                <ListedPriceSource
+                  evidence={{
+                    publisher: { label: row.publisher?.trim() || row.sourceUrl || "", url: row.sourceUrl },
+                    observedOn: londonDayKey(new Date(row.observedAt)),
+                  }}
+                  kind={row.standing === "confirmed" ? "reported" : "listed"}
+                  className="pubPage__priceSource"
+                />
+              </div>
+              {row.standing === "listed" && listedPriceExpired(row.observedAt) ? (
+                <p className="pubPage__note" data-price-age="old">Old price {oldListedPriceLine(row)}.</p>
+              ) : (
+                <PriceBadge>{formatPrice(row.priceGbp)}</PriceBadge>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function BasePubPage({ pub, prices }: {
+  pub: UkBasePub;
+  prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
+}) {
+  const mapHref = `${venueMapUrl(pub.id)}&at=${encodeURIComponent(formatSelectionHint(pub.lat, pub.lng))}` as Route;
+  return (
+    <main id="main" className="pubPage">
+      <SiteNav active="pubs" />
+      <div className="pubPage__inner">
+        <Screen
+          as="section"
+          title={pub.name}
+          titleId="pub-title"
+          answer={pub.address ? <p>{pub.address}</p> : undefined}
+          primary={<Link href={mapHref} prefetch={false}>Open on the map</Link>}
+        />
+        <DrinkPricesSection prices={prices} />
+        <p className="pubPage__note">
+          Location from OpenStreetMap contributors. <DataCreditsLink className="pubPage__more" />
+        </p>
+      </div>
+    </main>
+  );
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
   const closure = confirmedPubClosure(id);
   if (closure) return { title: closure.name, description: `${closure.name} is permanently closed.`, robots: { index: false, follow: true } };
-  const read = await lookupVenueDetail(id);
+  const read = await lookupPubPage(id);
+  if (read.status === "base") {
+    return {
+      title: read.pub.name,
+      alternates: { canonical: `/pubs/${encodeURIComponent(read.pub.id)}` },
+      robots: { index: false, follow: true },
+    };
+  }
   if (read.status !== "found") {
     return {
       title: read.status === "unavailable" ? "Pub" : "Pub not found",
@@ -157,7 +258,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   }
   // A read we could not run is answered before the not-found card, or the
   // card would claim a pub is missing when we simply could not look.
-  const read = await lookupVenueDetail(id);
+  const read = await lookupPubPage(id);
   if (read.status === "unavailable") {
     return (
       <main id="main" className="pubPage pubPage--empty">
@@ -172,6 +273,11 @@ export default async function PubPage({ params, searchParams }: PageProps) {
       </main>
     );
   }
+  if (read.status === "base") {
+    redirectMergedVenueId("/pubs", id, read.pub.id);
+    const prices = await ukPriceBundleRowsFor(read.pub.id);
+    return <BasePubPage pub={read.pub} prices={prices} />;
+  }
   if (read.status !== "found") notFound();
   const { venue } = read;
   redirectLegacyVenuePage(venue.id, await searchParams);
@@ -185,7 +291,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   const pints = pubPintRows(venue.prices);
   const shownPints = pints.slice(0, SHOWN_PINTS);
   const pintsReceipt = sharedPintReceipt(shownPints);
-  const { priceVenue, bundle, publishedPrice } = await resolvePublishedPrice(venue);
+  const { priceVenue, bundle, publishedPrice, prices } = await resolvePublishedPrice(venue);
   const listedPint = publishedPrice.publishedPint;
   const band = venue.priceBand === undefined ? null : BANDS[venue.priceBand];
   const hours = venue.openingHours;
@@ -273,6 +379,8 @@ export default async function PubPage({ params, searchParams }: PageProps) {
         </div>
 
         {priceRecord}
+
+        <DrinkPricesSection prices={prices} />
 
         {pints.length > 0 ? (
           <section className="pubPage__section" aria-labelledby="pub-pints-title">
