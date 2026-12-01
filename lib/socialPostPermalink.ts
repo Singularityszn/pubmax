@@ -7,8 +7,11 @@ export function isSocialPostId(value: unknown): value is string {
   return typeof value === "string" && POST_ID.test(value);
 }
 
-export function socialPostPermalink(postId: string): Route {
-  return `${POST_PATH}${encodeURIComponent(postId)}` as Route;
+export type SocialPostView = "shared" | "gallery";
+
+export function socialPostPermalink(postId: string, view: SocialPostView = "shared"): Route {
+  const path = `${POST_PATH}${encodeURIComponent(postId)}`;
+  return (view === "gallery" ? `${path}&view=gallery` : path) as Route;
 }
 
 export function safeSocialPostPermalink(path: string): Route | null {

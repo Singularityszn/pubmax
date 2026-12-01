@@ -11177,6 +11177,20 @@ export type Database = {
           created_at: string;
         }[];
       };
+      read_social_venue_posts: {
+        Args: {
+          p_viewer_profile_id: string | null;
+          p_venue_id: string | null;
+          p_limit: number | null;
+        };
+        Returns: Database["public"]["Tables"]["social_posts"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "social_posts";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       reconcile_round_price_keys: {
         Args: {
           p_spend_id: string | null;

@@ -64,8 +64,8 @@ export async function GET(request: Request, context: Context): Promise<Response>
   if (!access.ok) return accessError(access);
   const { postId } = await context.params;
   if (!isSocialPostId(postId)) return publicApiError("Post not found.", "NOT_FOUND", 404, { headers: { "Cache-Control": "private, no-store" } });
-  const shared = new URL(request.url).searchParams.get("view") === "shared";
-  if (shared) {
+  const view = new URL(request.url).searchParams.get("view");
+  if (view === "shared" || view === "gallery") {
     const rateKey = `social-post-share-read:${hashActor(access.actor.profileId)}`;
     if (await isLimited(rateKey, rateKey, 60, 60_000)) {
       return publicApiError("Too many Social reads. Slow down.", "RATE_LIMITED", 429, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
@@ -74,13 +74,17 @@ export async function GET(request: Request, context: Context): Promise<Response>
   try {
     const store = socialPostStore();
     const readable = await store.read(postId, access.actor);
-    if (shared) {
+    if (view === "shared") {
       const [post] = readable?.visibility !== "private" && readable?.moderationState === "approved"
         ? await projectSocialPostPage([readable], access.actor)
         : [];
       return post ? privateJson({ post }) : publicApiError("Post not found.", "NOT_FOUND", 404, { headers: { "Cache-Control": "private, no-store" } });
     }
     const post = readable ?? await store.readOwned(postId, access.actor);
+    if (view === "gallery") {
+      const [projected] = post ? await projectSocialPostPage([post], access.actor) : [];
+      return projected ? privateJson({ post: projected }) : publicApiError("Post not found.", "NOT_FOUND", 404, { headers: { "Cache-Control": "private, no-store" } });
+    }
     const tags = post?.photo
       ? (await socialPostConsentStore.approvedTags(access.actor, [post.id])).get(post.id) ?? []
       : [];
