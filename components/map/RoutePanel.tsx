@@ -32,8 +32,6 @@ import VenuePicker from "@/components/map/route/VenuePicker";
 import { useRoutePois } from "@/components/map/route/useRoutePois";
 import { useCrawlProgress } from "@/components/map/route/useCrawlProgress";
 import "@/components/map/routePanel.css";
-import CuratedWalkPanel from "@/components/map/route/CuratedWalkPanel";
-import type { ZonePintIndex } from "@/lib/zones";
 
 type VenueSignals = Map<
   string,
@@ -56,7 +54,6 @@ type RoutePanelProps = {
   filteredVenues: Venue[];
   builtIds: string[];
   activeVenueId: string | undefined;
-  selectedWalkStopToken?: number;
   venueSignals: VenueSignals;
   crawlBlurb?: string;
   crawlName?: string;
@@ -78,12 +75,6 @@ type RoutePanelProps = {
   onToggleStop: (id: string) => void;
   onReverseRoute?: () => void;
   children?: React.ReactNode;
-  controls?: React.ReactNode;
-  foot?: React.ReactNode;
-  titleInSheet?: boolean;
-  onClearWalk?: () => void;
-  /** Zone medians, so a walk's unpriced pub can print its marked estimate. */
-  zoneIndex?: ZonePintIndex | null;
   /** City display name for map-route chrome (defaults to London). */
   cityDisplayName?: string;
   /** Active map city — drives share / log deep-links off London. */
@@ -98,13 +89,7 @@ type RoutePanelProps = {
   journeyTotalMinutes?: number | null;
 };
 
-export default function RoutePanelWithWalk(props: RoutePanelProps) {
-  const crawl = props.curatedCrawls.find((entry) => entry.id === props.crawlId);
-  if (crawl?.walk) return <CuratedWalkPanel crawl={crawl} walk={crawl.walk} venues={props.filteredVenues} venueSignals={props.venueSignals} zoneIndex={props.zoneIndex} mapped={props.routeMapped} onMap={props.onMapRoute} onHide={props.onHideRoute} onSelectStop={props.onSelectVenue} selectedStopId={props.activeVenueId} selectedStopToken={props.selectedWalkStopToken} titleInSheet={props.titleInSheet} onClear={props.onClearWalk} />;
-  return <>{props.controls}<RoutePanel {...props} />{props.foot}</>;
-}
-
-function RoutePanel({
+export default function RoutePanel({
   mode,
   crawlStyle,
   altStyle,

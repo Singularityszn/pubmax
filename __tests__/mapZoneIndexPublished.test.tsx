@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, createElement, isValidElement, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // F08 of the public QA pass: the map's Filters sheet rolled the fare-zone
@@ -29,6 +30,20 @@ import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 afterEach(() => vi.unstubAllGlobals());
+
+it.each([
+  "drink=beer&crawl=london-christmas-walk",
+  "cocktails=1&crawl=london-christmas-walk",
+  "crawl=london-christmas-walk&drink=beer",
+  "crawl=london-christmas-walk&cocktails=1",
+])("suppresses the walk preview for drink arrival %s", async (search) => {
+  const page = await MapArrivalPage({
+    searchParams: Promise.resolve(Object.fromEntries(new URLSearchParams(search))),
+  });
+  const host = document.createElement("div");
+  host.innerHTML = renderToString(page);
+  expect(host.querySelector('section[aria-label="Walk preview"]')).toBeNull();
+});
 
 function shellProps(page: ReactElement): Record<string, unknown> {
   const children = (page.props as { children?: unknown }).children;

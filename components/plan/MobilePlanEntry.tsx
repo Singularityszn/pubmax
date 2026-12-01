@@ -1,12 +1,11 @@
 "use client";
 
-import type { ComponentProps } from "react";
-import { MobilePlanActivation } from "./MobilePlanActivation";
 import { Button } from "@/components/ui/button";
-import { discoveredCuratedCrawls, type CuratedCrawl } from "@/lib/curatedCrawls";
+import { discoveredCuratedCrawls } from "@/lib/curatedCrawlPromotion";
+import type { CuratedCrawl } from "@/lib/curatedCrawls";
 import "./mobilePlanEntry.css";
 
-export function MobilePlanEntry({ crawls, onLoadCrawl, ...props }: ComponentProps<typeof MobilePlanActivation> & {
+export function MobileWalkEntries({ crawls, onLoadCrawl }: {
   crawls: CuratedCrawl[];
   onLoadCrawl: (crawl: CuratedCrawl) => void;
 }) {
@@ -16,6 +15,5 @@ export function MobilePlanEntry({ crawls, onLoadCrawl, ...props }: ComponentProp
       <p>{crawl.walk!.kicker}</p>
       <Button variant="secondary" aria-label={`Map ${crawl.name} with ${crawl.walk!.stops.length} stops`} onClick={() => onLoadCrawl(crawl)}><span>{crawl.name}</span><span>{crawl.walk!.stops.length} stops</span></Button>
     </div>)}
-    <MobilePlanActivation {...props} />
   </>;
 }
