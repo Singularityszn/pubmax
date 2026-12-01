@@ -93,7 +93,8 @@ import BarTabCard from "@/app/bar-tab/[id]/opengraph-image";
 import LedgerPage, { generateMetadata as barTabMetadata } from "@/app/pubs/[id]/page";
 import { clampOgText } from "@/lib/ogCardText";
 import { resetVenueAliasesForTests } from "@/lib/venueAliases";
-import { resetUkPriceBundleForTests } from "@/lib/ukPriceBundle.server";
+import { resetUkPriceBundleForTests, ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
+import * as venueDetailIndex from "@/lib/venueDetailIndex";
 import { resetVenueDetailCachesForTests, setVenueDetailIndexFileForTests, setVenueDetailRowsFileForTests } from "@/lib/venueDetailIndex";
 import { groupVenuePrices, type VenuePrice } from "@/lib/venues";
 import { defined } from "@/__tests__/helpers/defined";
@@ -351,8 +352,74 @@ describe.each([
     bundleRead.fail = false;
     bundleRead.rows = [];
     const recovered = await render(page, id);
-    expect(recovered).toContain("No published drink prices recorded here yet");
+    expect(recovered).toContain("No published drink prices in this record yet");
+    expect(recovered).not.toContain("No published drink prices recorded here yet");
     expect(recovered).not.toContain("The price record did not answer just now");
+  });
+
+  it.each([
+    ["venue-168ndjw", "venue-172mx8n"],
+    ["venue-uk-n316951209", "venue-uk-w1499736517"],
+  ])("keeps current and former-id drink evidence together for %s", async (id, formerId) => {
+    const listed = {
+      name: "Fixture pub", lane: "site-harvest", standing: "listed",
+      category: "cocktail", servingSize: "250ml", priceGbp: 123.45,
+      sourceUrl: "https://example.com/current-menu", publisher: "Current fixture menu",
+      observedAt: "2026-11-22T12:00:00Z", basis: null, sampleSize: null,
+    };
+    bundleRead.rows = [
+      { ...listed, venueId: formerId, drinkLabel: "Fixture sour", priceGbp: 234.56 },
+      { ...listed, venueId: formerId, drinkLabel: "Fixture spritz", priceGbp: 345.67,
+        sourceUrl: "https://example.com/former-menu", publisher: "Former fixture menu",
+        observedAt: "2026-04-12T12:00:00Z" },
+      { ...listed, venueId: id, drinkLabel: "Fixture spritz" },
+      { ...listed, venueId: "venue-unrelated-fixture", drinkLabel: "Unrelated fixture drink" },
+    ];
+    for (const requestedId of [id, formerId]) {
+      const read = await ukPriceBundleRowsFor(requestedId);
+      expect(read.status).toBe("ready");
+      expect(read.rows.map((row) => [row.venueId, row.drinkLabel, row.priceGbp])).toEqual([
+        [id, "Fixture spritz", 123.45],
+        [formerId, "Fixture sour", 234.56],
+        [formerId, "Fixture spritz", 345.67],
+      ]);
+    }
+    await expect(render(page, formerId)).rejects.toMatchObject({
+      digest: `NEXT_REDIRECT;replace;/pubs/${id};308;`,
+    });
+    const document = new JSDOM(await render(page, id)).window.document;
+    const drinks = [...document.querySelectorAll('section[aria-labelledby="pub-drinks-title"] li')];
+    expect(drinks).toHaveLength(3);
+    expect(drinks[0]?.querySelector(".priceBadge")?.textContent).toBe("£123.45");
+    expect(drinks[1]?.textContent).toContain("Fixture sour");
+    expect(drinks[1]?.querySelector(".priceBadge")?.textContent).toBe("£234.56");
+    const historic = defined(drinks[2]);
+    expect(historic.textContent).toContain("Fixture spritz");
+    expect(historic.querySelector(".priceBadge")).toBeNull();
+    expect(historic.querySelector('[data-price-age="old"]')?.textContent).toContain("£345.67 in April, may have changed");
+    expect(historic.querySelector("a")?.getAttribute("href")).toBe("https://example.com/former-menu");
+    expect(historic.querySelector("time")?.getAttribute("datetime")).toBe("2026-04-12");
+  });
+
+  it("keeps a missing bundle record separate from published pint evidence", async () => {
+    bundleRead.rows = [];
+    vi.spyOn(venueDetailIndex, "lookupVenueDetail").mockResolvedValue({
+      status: "found",
+      venue: {
+        ...venue,
+        prices: [{
+          ...defined(venue.prices[0]), pint_name: "Fixture pale", price_gbp: 456.78,
+          pub_url: "https://example.com/fixture-pints", scraped_at_values: "2026-11-22T12:00:00Z",
+        }],
+      },
+    });
+    const document = new JSDOM(await render(page, venue.id)).window.document;
+    const pints = defined(document.querySelector('section[aria-labelledby="pub-pints-title"]'));
+    expect(pints.textContent).toContain("Fixture Pale");
+    expect(pints.textContent).toContain("£456.78");
+    expect(pints.querySelector("a")?.getAttribute("href")).toBe("https://example.com/fixture-pints");
+    expect(document.body.textContent).toContain("No published drink prices in this record yet");
+    expect(document.body.textContent).not.toContain("No published drink prices recorded here yet");
   });
 
   it.each([
