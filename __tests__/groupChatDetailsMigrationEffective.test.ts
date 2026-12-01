@@ -8,7 +8,7 @@ import { hold } from "./helpers/crewAdmissionHarness";
 import { postgresPoll } from "./helpers/postgresPoll";
 
 const migrations = join(process.cwd(), "supabase/migrations");
-const forward = "20261201120800_0279_group_chat_details.sql";
+const forward = "20261201170640_0283_group_chat_details.sql";
 const rollback = `rollback/${forward.replace(/\.sql$/, "_rollback.sql")}`;
 const group = "99999999-0000-4000-8000-000000000002";
 const photo = "aaaaaaaa-0000-4000-8000-000000000001";
@@ -44,7 +44,7 @@ beforeAll(async () => {
 
 afterAll(async () => { await database?.stop(); });
 
-describe.skipIf(skipReason !== null)("0279 group chat details", () => {
+describe.skipIf(skipReason !== null)("group chat details migration", () => {
   it("adds a private, atomic details change and removes the feature on rollback", async () => {
     const nameChange = rename("sam", "Saturday");
     const readPhoto = `select group_photo_generation from public.conversations where id = '${group}';`;
