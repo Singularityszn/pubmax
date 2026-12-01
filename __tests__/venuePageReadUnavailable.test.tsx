@@ -410,7 +410,7 @@ describe.each([
       venue: {
         ...venue,
         prices: [{
-          ...defined(venue.prices[0]), pint_name: "Fixture pale", price_gbp: 456.78,
+          ...defined(venue.prices[0]), pint_name: "Fixture pale", price_gbp: 7.89,
           pub_url: "https://example.com/fixture-pints", scraped_at_values: "2026-11-22T12:00:00Z",
         }],
       },
@@ -419,7 +419,7 @@ describe.each([
     const pints = document.querySelector('section[aria-labelledby="pub-pints-title"]');
     ok(pints, "The pub page must render its pint prices section");
     expect(pints.textContent).toMatch(/Fixture pale/i);
-    expect(pints.textContent).toContain("£456.78");
+    expect(pints.textContent).toContain("£7.89");
     expect(pints.querySelector("a")?.getAttribute("href")).toBe("https://example.com/fixture-pints");
     expect(pints.textContent).toContain("22 November 2026");
     expect(document.body.textContent).toContain("No published drink prices in this record yet");
