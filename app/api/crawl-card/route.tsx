@@ -1,6 +1,5 @@
 import { ImageResponse } from "next/og";
 
-import { formatGbp } from "@/lib/formatGbp";
 import { ogCardRateLimitedResponse } from "@/lib/ogCardRateLimit";
 import { CrossingMark, OG_CACHE_HEADERS } from "@/lib/ogBrand";
 import { clampOgText, clampOgInt } from "@/lib/ogCardText";
@@ -29,11 +28,6 @@ export async function GET(request: Request) {
   const title = clampOgText(searchParams.get("title"), 64, "A London crawl");
   const tag = clampOgText(searchParams.get("tag"), 28);
   const stops = clampOgInt(searchParams.get("stops"), 0, 12, 0);
-  const totalRaw = clampOgText(searchParams.get("total"), 12);
-  // `total` may arrive as a formatted string or a number — normalise to £x.xx.
-  const totalNum = Number(totalRaw.replace(/[^0-9.]/g, ""));
-  const total = Number.isFinite(totalNum) && totalNum > 0 ? formatGbp(totalNum) : null;
-
   const stopLabel = stops > 0 ? `${stops} stop${stops === 1 ? "" : "s"}` : null;
 
   return new ImageResponse(
@@ -173,7 +167,7 @@ export async function GET(request: Request) {
           </div>
         </div>
 
-        {/* Footer: stops + receipt total on the left, URL on the right */}
+        {/* Footer: stops on the left, URL on the right */}
         <div
           style={{
             display: "flex",
@@ -194,20 +188,6 @@ export async function GET(request: Request) {
                 }}
               >
                 {stopLabel}
-              </div>
-            ) : null}
-            {total ? (
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  color: BRASS,
-                  fontFamily: serif,
-                  fontSize: 34,
-                  fontWeight: 700,
-                }}
-              >
-                {total} round
               </div>
             ) : null}
           </div>

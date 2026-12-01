@@ -97,6 +97,26 @@ afterEach(() => {
 });
 
 describe("build scripts", () => {
+  it("keeps gazetteer venues but removes prices without their own evidence", () => {
+    const root = mkdtempSync(path.join(tmpdir(), "fake-gazetteer-"));
+    tempDirs.push(root);
+    mkdirSync(path.join(root, "scripts"), { recursive: true });
+    mkdirSync(path.join(root, "data"), { recursive: true });
+    mkdirSync(path.join(root, "public/data"), { recursive: true });
+    cpSync(path.join(ROOT, "scripts/merge_outer_london_gazetteer.mjs"), path.join(root, "scripts/merge_outer_london_gazetteer.mjs"));
+    writeFileSync(path.join(root, "data/outer_london_gazetteer_seed.json"), JSON.stringify({ pubs: [] }));
+    writeFileSync(path.join(root, "public/data/pint_prices_app_dataset.json"), JSON.stringify([
+      { pub_name: "Fake pub", latitude: 51.5, longitude: 0, source_datasets: "outer_london_gazetteer_seed", price_gbp: 5, price_text: "£5.00", pub_url: "", scraped_at_values: "" },
+      { pub_name: "Other pub", latitude: 51.5, longitude: 0.1, source_datasets: "outer_london_gazetteer_seed", price_gbp: 6, price_text: "£6.00", pub_url: "https://example.org/menu", scraped_at_values: "2026-10-01" },
+    ]));
+    const run = spawnSync(process.execPath, [path.join(root, "scripts/merge_outer_london_gazetteer.mjs"), "--existing-only"], { encoding: "utf8" });
+    expect(run.status).toBe(0);
+    const rows = JSON.parse(readFileSync(path.join(root, "public/data/pint_prices_app_dataset.json"), "utf8"));
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ price_gbp: null, price_text: "" });
+    expect(rows[1]).toMatchObject({ price_gbp: 6 });
+  });
+
   it("regenerates bundled data artifacts before the production build", () => {
     const root = mkdtempSync(path.join(tmpdir(), "pubmax-build-order-test-"));
     tempDirs.push(root);

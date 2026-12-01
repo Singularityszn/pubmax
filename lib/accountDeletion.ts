@@ -24,6 +24,7 @@ export const ACCOUNT_DELETION_STAYS: readonly string[] = [
   "Your handle stays reserved, so nobody else can take it.",
   `The prices you logged stay on the map. Your handle comes off them and they read as from ${ANON_HANDLE_LABEL}.`,
   "A founding member number stays yours. It is never given to anybody else.",
+  "Your follow relationships remain stored against your deleted account.",
 ];
 
 /** The heading over the whole control, signed in. */
