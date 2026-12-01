@@ -1712,8 +1712,8 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         style: MAP_STYLES[themeRef.current], transformStyle: guardBasemapShieldFilters,
         ...mapViewRef.current,
         maxBounds: maxBoundsRef.current,
-        // A 3x phone draws at 2x: a third of the canvas pixels gone, and the
-        // pins still sharp (webgl.ts).
+        // Place new price symbols on the first tile frame to avoid a gap on zoom.
+        fadeDuration: 0,
         pixelRatio: mapPixelRatio(),
         // ODbL credit for the pub layers we draw ourselves. Set on the map, not
         // on a source, so it survives every style swap (theme toggle, fallback
