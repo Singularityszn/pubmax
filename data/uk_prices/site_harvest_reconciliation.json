@@ -10791,19 +10791,131 @@
       }
     },
     {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-thetalbotbrockley-co-uk-s-drinks-menu-pdf.json",
+      "sourceEvidenceSha256": "4e7a357d4fde4693e595899517a17e7501c9c28de964eb4e2d293fbed7329aaa",
+      "sourceUrl": "https://www.thetalbotbrockley.co.uk/s/Drinks-Menu.pdf",
+      "sourceObservedAt": "2026-11-30T23:20:29.636Z",
+      "addedRows": 12,
+      "currentLedger": {
+        "sha256": "4f5d535fc71cc0b47b7ba2c13ba02491edf66c11b157fa979e04faf7220ff631",
+        "rowCount": 5417,
+        "rowIdentitySetSha256": "8fd7b6b8db34a9b5093fd4e1b5f02a59e3e13d36285036d686af967e77f4055a"
+      },
+      "currentBundle": {
+        "rowCount": 47396,
+        "siteHarvestRows": 5211
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-thestonehengeinn-co-uk-wp-content-uploads-2025-01-drink-menu-update-rev-01-pdf.json",
+      "sourceEvidenceSha256": "437de14ba6b4cf11efeaa64780c7b9fb16fbbebec4466b4e0235a5c82e15f0ec",
+      "sourceUrl": "https://thestonehengeinn.co.uk/wp-content/uploads/2025/01/Drink_Menu_Update_REV-01.pdf",
+      "sourceObservedAt": "2026-11-30T23:20:23.776Z",
+      "addedRows": 8,
+      "currentLedger": {
+        "sha256": "a2e259544e3836823ad2eeb24ee7632f3986e1eb677e1694e916a30f0cb01576",
+        "rowCount": 5425,
+        "rowIdentitySetSha256": "cdde3d50f2d16449e41a21cf3765d79dfa2ee1550539ac2402c7cbb2ab1388d1"
+      },
+      "currentBundle": {
+        "rowCount": 47396,
+        "siteHarvestRows": 5211
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-the-chequers-ettington-co-uk-s-drinks-menu-pdf.json",
+      "sourceEvidenceSha256": "227f04f3e77c76ff3fb55de454a8a73c965e479120078fe8150ff2819f944be4",
+      "sourceUrl": "https://www.the-chequers-ettington.co.uk/s/Drinks-Menu.pdf",
+      "sourceObservedAt": "2026-11-30T23:20:29.967Z",
+      "addedRows": 2,
+      "currentLedger": {
+        "sha256": "4d65922ef76953458e4e657ddee1c18bc855200094f4f6b826c5171ec91d6adf",
+        "rowCount": 5427,
+        "rowIdentitySetSha256": "f8bd7e5f491e25931a0adc7869ffd54931864ef8b111ac0ec1fe191e3536b64e"
+      },
+      "currentBundle": {
+        "rowCount": 47396,
+        "siteHarvestRows": 5211
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-redlionpub-co-uk-images-menu-web-orl-drinks-menu-final-pdf.json",
+      "sourceEvidenceSha256": "19a7f202f054e24dff02054e4f708826f66c6c4bc7882346c3ce8345dfb10ca5",
+      "sourceUrl": "https://redlionpub.co.uk/images/menu/WEB_ORL-Drinks-Menu_Final.pdf",
+      "sourceObservedAt": "2026-11-30T23:20:24.559Z",
+      "addedRows": 2,
+      "currentLedger": {
+        "sha256": "84298e4374079bfb510df6a1e6e1e02350ac18c50ef3c875c2bb3db01a791b65",
+        "rowCount": 5429,
+        "rowIdentitySetSha256": "97f3c5ead7c137237c5f544413d6cbc9311c8f57659d2223fea7461590f85255"
+      },
+      "currentBundle": {
+        "rowCount": 47396,
+        "siteHarvestRows": 5211
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-thebrownswood-co-uk-drinks-menu.json",
+      "sourceEvidenceSha256": "f58ba586d916d09952a7107c8a6fcd7cfb5484f41fa2765cc598095eda2faaec",
+      "sourceUrl": "https://thebrownswood.co.uk/drinks-menu/",
+      "sourceObservedAt": "2026-11-30T23:20:07.972Z",
+      "addedRows": 17,
+      "currentLedger": {
+        "sha256": "ea583add2918e511349d0d237b5e47efc782677d0bb23bbb938d6692f732a480",
+        "rowCount": 5446,
+        "rowIdentitySetSha256": "8ad815f19f9f0d419fd0f571972052599c1bc4aa6fd87e3f819f81fb468b70a4"
+      },
+      "currentBundle": {
+        "rowCount": 47396,
+        "siteHarvestRows": 5211
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-thegallimaufry-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "75f9b5ef4edf7aa56cbf933cf8199a5d7ca22b72fe13ae622e3f2e49a853182b",
+      "sourceUrl": "https://thegallimaufry.co.uk/food-drink/",
+      "sourceObservedAt": "2026-11-30T23:20:15.086Z",
+      "addedRows": 1,
+      "currentLedger": {
+        "sha256": "f90429836343aa4038f1e08c05fd36c8ef800768965c063ee2dc049e72425eb2",
+        "rowCount": 5447,
+        "rowIdentitySetSha256": "95bc103392c10ce775cfbe7d677c8c799b30d0093b3cf1e25b2f5e81b73e1f2c"
+      },
+      "currentBundle": {
+        "rowCount": 47396,
+        "siteHarvestRows": 5211
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-maltandhopslondon-co-uk-menu-drinks.json",
+      "sourceEvidenceSha256": "fd1fc229678c5502157e5cc1751b71af96bda491799b5546ad5cf473ad1e0ff0",
+      "sourceUrl": "https://www.maltandhopslondon.co.uk/menu/drinks/",
+      "sourceObservedAt": "2026-11-30T23:20:12.328Z",
+      "addedRows": 1,
+      "currentLedger": {
+        "sha256": "2d60b4723b16eded79011503dc0caf854ac160181cbb3382e58078ddf31caf2d",
+        "rowCount": 5448,
+        "rowIdentitySetSha256": "bcbc436c789fd0cefb9ec1155a971f0ff0e1defb670afa4c537aaacd78baeb05"
+      },
+      "currentBundle": {
+        "rowCount": 47396,
+        "siteHarvestRows": 5211
+      }
+    },
+    {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-thepartridgestretton-co-uk-drinks-menu.json",
       "sourceEvidenceSha256": "13708c10bc95c2dcc301e1b58790afef4a8dffcebdfccb7a29c27f8e56608967",
       "sourceUrl": "https://www.thepartridgestretton.co.uk/drinks-menu/",
       "sourceObservedAt": "2026-11-30T23:45:51.148Z",
       "addedRows": 28,
       "currentLedger": {
-        "sha256": "e00daa115cd38f062a9f362476e616985a4da185f6439ff53cdc812bcbd66d76",
-        "rowCount": 5433,
-        "rowIdentitySetSha256": "1a5201ce55b13f12b59481f5da9a4a5ca3b5ad5ddb358c692c4bcb8e1c84d007"
+        "sha256": "5c8260526eb5e20b9b6c0c3a328ce3a3f824fcbcf3f6c61c1752a8806a3e29e0",
+        "rowCount": 5476,
+        "rowIdentitySetSha256": "d39f98e2a2312e3dfabdf02c2937a7b5459d4a68fc01a6606c6f5a383991d336"
       },
       "currentBundle": {
-        "rowCount": 47453,
-        "siteHarvestRows": 5268
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -10813,13 +10925,13 @@
       "sourceObservedAt": "2026-11-30T23:45:52.739Z",
       "addedRows": 29,
       "currentLedger": {
-        "sha256": "8b3a2f093a9fb442295ddbd8f7e1753afe22f65b0f5b1bfb4a7e92535242230b",
-        "rowCount": 5462,
-        "rowIdentitySetSha256": "e2e1a2970b707c5d511829ce45acdbce64011b2ef1bef017d712e86ad70c8572"
+        "sha256": "343034a01a39c4ffa4ef839535bbc6b3c3503b1d8e06e2633451f575536fb32a",
+        "rowCount": 5505,
+        "rowIdentitySetSha256": "68d39b10a81430db3ecee83a31989d31dd193ecab61b919a4ccf7201d9d7a3d8"
       },
       "currentBundle": {
-        "rowCount": 47453,
-        "siteHarvestRows": 5268
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -10829,13 +10941,13 @@
       "sourceObservedAt": "2026-11-30T23:46:16.264Z",
       "addedRows": 8,
       "currentLedger": {
-        "sha256": "fc29afceea2ad013c002c5baf6cb55e890c0adc9239a99f518651a60acb99b0e",
-        "rowCount": 5470,
-        "rowIdentitySetSha256": "2d9fdd81ccad7c50b7a2d827651895a9be7350388dd733f8a21cfe100df76498"
+        "sha256": "85a8a68149cb3666b969fd626a111e0eb5427897c4ddc643399ef09c199dc438",
+        "rowCount": 5513,
+        "rowIdentitySetSha256": "a186ed95359b21522837dd47e361a883969abf769fe453109b8c5d9607b8b9fc"
       },
       "currentBundle": {
-        "rowCount": 47453,
-        "siteHarvestRows": 5268
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -10845,13 +10957,13 @@
       "sourceObservedAt": "2026-11-30T23:46:40.256Z",
       "addedRows": 12,
       "currentLedger": {
-        "sha256": "83f505702be714783493842eddd03e75e144106ca2fb79e06d95b6e5d20f860b",
-        "rowCount": 5482,
-        "rowIdentitySetSha256": "98869f39e3910af35a8e9f282c59614fdfd506ea8cbd9a1bf399c98b01f77474"
+        "sha256": "5d284a76fb9d287d1e9bd0658aebf062f582f4027ae15430b1846896c6ab4a33",
+        "rowCount": 5525,
+        "rowIdentitySetSha256": "14400e60f1a278abfc03b8d4a0bb5edcf4b6981acd2477b9cbacb2e39d123a82"
       },
       "currentBundle": {
-        "rowCount": 47453,
-        "siteHarvestRows": 5268
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -10861,13 +10973,13 @@
       "sourceObservedAt": "2026-11-30T23:53:53.623Z",
       "addedRows": 19,
       "currentLedger": {
-        "sha256": "6238694f67cdd38f39325712f8ac68482ff4dbc6be21728a1b75b5962c35b76e",
-        "rowCount": 5501,
-        "rowIdentitySetSha256": "193548603f64f6566bb936c44701972253a74dcc2c41bb66f815e44865edb5f0"
+        "sha256": "74a03a450a0ff46d8fd639352be66f45ec4585025bed49430e4b1b8868a44fdc",
+        "rowCount": 5544,
+        "rowIdentitySetSha256": "62d79ab27620a8ccc5d1fbe93094c6d8b3dc16547ee8e475fbc33772a1eeaea3"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -10877,13 +10989,13 @@
       "sourceObservedAt": "2026-11-30T23:54:00.927Z",
       "addedRows": 26,
       "currentLedger": {
-        "sha256": "59f5908d4af1b3c3c63d68da2df694127b388c42c9c5499e7595ea1de8cc9de3",
-        "rowCount": 5527,
-        "rowIdentitySetSha256": "a6c75869962072934f02c5999f59e0417d14890b8d8639191a9ba33c2f98219c"
+        "sha256": "24a6f721d57887c9fcfb59d215b56e43ff9be43ec6cb7b158e0bb1bf5f5b3d9f",
+        "rowCount": 5570,
+        "rowIdentitySetSha256": "e45b06bb0d86dea786307731cb220d5ae2a05a7c3d64b706544ba2cea2a9b34c"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -10893,13 +11005,13 @@
       "sourceObservedAt": "2026-11-30T23:54:14.418Z",
       "addedRows": 26,
       "currentLedger": {
-        "sha256": "a9cb562e462c1e29d6155f335dc6d5441808b00efd966dddd300f8703b0524c9",
-        "rowCount": 5553,
-        "rowIdentitySetSha256": "3d330ec05a670cd5366c8f467d2d4ef3a26dada0224ccab572abff5dc3aca096"
+        "sha256": "9f758d35c3df9f83d11f3e6095ca8f3ab5e9e13c12f1e4eba23b44f759f76cc7",
+        "rowCount": 5596,
+        "rowIdentitySetSha256": "0d89a30a59a884fbb3fb4a1a01c8808e570c8418e907ef3b573374fee2b8afa1"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -10909,13 +11021,13 @@
       "sourceObservedAt": "2026-11-30T23:54:21.272Z",
       "addedRows": 25,
       "currentLedger": {
-        "sha256": "6655763d0ed1d88df5ed85f5ce3e06f6e027c14aaece1a276eadf11f6a23a520",
-        "rowCount": 5578,
-        "rowIdentitySetSha256": "11e873e296e2a63c909bfc4d5b12e6e235e0e0f34977b764253416b82ce1b47b"
+        "sha256": "f73ab25967c9f9d9c915ce0d93d3033716872405325a50f6d9da2cb335806874",
+        "rowCount": 5621,
+        "rowIdentitySetSha256": "f1b37c0cd2aeb226772545c5b15cccd266c5722785febf63e1073706d68f6df4"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -10925,13 +11037,13 @@
       "sourceObservedAt": "2026-11-30T23:54:28.170Z",
       "addedRows": 28,
       "currentLedger": {
-        "sha256": "95c5d4296b15080904c48fcf315de2be5ed2d0a491e94d51cf54e735645eeaa1",
-        "rowCount": 5606,
-        "rowIdentitySetSha256": "b17de8f5a1e748997870e7c3d69caa372bb50b68e4e9d6990ad8908aac172472"
+        "sha256": "9294cde62e0ce71b9c5c4e6377ce5caca6da81fd1e02a3cf926873782bd561c9",
+        "rowCount": 5649,
+        "rowIdentitySetSha256": "4b238990bf1f15fdcf59a4ec52d19e3de66e786e264027f614d2089eb65b1b33"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -10941,13 +11053,13 @@
       "sourceObservedAt": "2026-11-30T23:54:35.159Z",
       "addedRows": 25,
       "currentLedger": {
-        "sha256": "b084047f46e0f1d51044f4d2002c36442abd02652ccf1f1fafeb18ad8f2be2f8",
-        "rowCount": 5631,
-        "rowIdentitySetSha256": "04ed061811085bbd29486763bf91b3cfe00e48bc9613ceac8e142a0513197e0e"
+        "sha256": "aa8b9a8499ca91d3a8423196114ddda73ff2d74aa5012df72fe9a493bcaa1027",
+        "rowCount": 5674,
+        "rowIdentitySetSha256": "ab1098a58d0d2bf157e990b579df62e7c3ec0c707f8261ba690dc9b7356871a4"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -10957,13 +11069,13 @@
       "sourceObservedAt": "2026-11-30T23:54:41.848Z",
       "addedRows": 18,
       "currentLedger": {
-        "sha256": "624b2a36a6d94aa5c440554a2a44a4a2ed45cbf3cf9ff3fc7401e210ff724175",
-        "rowCount": 5649,
-        "rowIdentitySetSha256": "97940190c79853988b6baa905bce78f647e2a1782b4330305aca1fb6378866f6"
+        "sha256": "1a9f6995b78d7e78303491418d17e3aec45857266eb061c9e9446cee8379e156",
+        "rowCount": 5692,
+        "rowIdentitySetSha256": "162b120ddadf9afd8c71203748ef835f73ad843a6ec963c580cab0fee72ab40c"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -10973,13 +11085,13 @@
       "sourceObservedAt": "2026-11-30T23:54:49.802Z",
       "addedRows": 24,
       "currentLedger": {
-        "sha256": "a57590fdec67de8c9f7a6e794d633ee7bd7eb69bdf53c8650c2e2329123cd6ce",
-        "rowCount": 5673,
-        "rowIdentitySetSha256": "e968ccc81b280e13b818c6f07ed8695d6ee56e7ee100f66974f563bd44030772"
+        "sha256": "61c726fdea160066983ffec0b72487523d60b11c6a94b9ef822f882b7b96871c",
+        "rowCount": 5716,
+        "rowIdentitySetSha256": "0d053ec17a9f578091ee04014653ffcf4aa4ea59e87666841a46a768e3d1b703"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -10989,13 +11101,13 @@
       "sourceObservedAt": "2026-11-30T23:54:58.685Z",
       "addedRows": 26,
       "currentLedger": {
-        "sha256": "3b1c12f5c8522fccdd245e9e6783282f00fbb0435eebca64f8c9df46c62324f9",
-        "rowCount": 5699,
-        "rowIdentitySetSha256": "9cb53280e0a212d26eb24fa2c8e7565476818d31dc863b27258e400f6016ec05"
+        "sha256": "19c00dd2319d11317c368e6e8f3cfe0d1b861f3554abfee20a94c97af9d95679",
+        "rowCount": 5742,
+        "rowIdentitySetSha256": "34b9b1ff9de51b1f98d497bab3ffdba743cd1972775561a23da8a2c1a8dad671"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11005,13 +11117,13 @@
       "sourceObservedAt": "2026-11-30T23:55:05.751Z",
       "addedRows": 25,
       "currentLedger": {
-        "sha256": "1adfe851697ff663c2136f82005493f35ab966cbe04a5fff7097ccdcc0bf78e2",
-        "rowCount": 5724,
-        "rowIdentitySetSha256": "9c3f4ca95761659c5f3664080c1efd1d90a70dc4215a857748f6bdcdb6c8b5e4"
+        "sha256": "a7eb9d279919b254795f6a3b59c4dfd56d622d992b038ff804f38578d31bbf2c",
+        "rowCount": 5767,
+        "rowIdentitySetSha256": "e1a5d84b37d5200ece23c988d829228ef3deae95147f3c9d2c185a357dfb50e0"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11021,13 +11133,13 @@
       "sourceObservedAt": "2026-11-30T23:55:12.699Z",
       "addedRows": 16,
       "currentLedger": {
-        "sha256": "724a7285050422ed2cccc653b85cb2e53056d1e68d0ba989252dd04ce5c19ef0",
-        "rowCount": 5740,
-        "rowIdentitySetSha256": "01aebaf2d11c1a6e4fd9cd27d3c4896c606e821a815b3d79fafb65f415ddb553"
+        "sha256": "5570c7cb20719f9e3f979a231996c0e270edf2f00a5b002b0debc16f2049a49e",
+        "rowCount": 5783,
+        "rowIdentitySetSha256": "7c740111db72945bb68ae4990d3daee9622f17a29bff9a74ec66b8dd6a354172"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11037,13 +11149,13 @@
       "sourceObservedAt": "2026-11-30T23:55:30.074Z",
       "addedRows": 23,
       "currentLedger": {
-        "sha256": "637e8afd6749a938f5e7ba1eef68433243370a981a5f82548b1b4917b2249cd4",
-        "rowCount": 5763,
-        "rowIdentitySetSha256": "0417d7d08230b9017b49ea1f22678914fe5f5390d5b2f0e903bcb67a0feccb86"
+        "sha256": "f1f3a376ca1db7b9bdff58fd039d8d2f147c9aa931d860a3aa8f07599a46231a",
+        "rowCount": 5806,
+        "rowIdentitySetSha256": "2a83fe01550cf41767ebd9f177e15d69bdb22e085b96944c5ff8bf89755df4f0"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11053,13 +11165,13 @@
       "sourceObservedAt": "2026-11-30T23:55:38.154Z",
       "addedRows": 23,
       "currentLedger": {
-        "sha256": "d0be4a611d8a5dc499a1abb6cd74acf6bd0191ac323442f9e2a723f02f52afd0",
-        "rowCount": 5786,
-        "rowIdentitySetSha256": "e1658dd6bbe1de61478136e7476263b9cb07cb2e9ecdbd404201dec605f0e1ba"
+        "sha256": "b47208a1f66f19b62936549d49385594cbc66e22603f1271e222f33e774c2d6c",
+        "rowCount": 5829,
+        "rowIdentitySetSha256": "9040e12589c6df527762b3f0fd8d154f2fb6a03270dc991930e8942c5b5593d9"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11069,13 +11181,13 @@
       "sourceObservedAt": "2026-11-30T23:55:45.477Z",
       "addedRows": 19,
       "currentLedger": {
-        "sha256": "6e3936ed642ea45ea00a18fa286e6bf2731f5d1c64cc58fa97250c316e45c840",
-        "rowCount": 5805,
-        "rowIdentitySetSha256": "d64bf39f3f57543a23996d4d831816d131a386823e6e5d59fdb8915df7fb68de"
+        "sha256": "4634da5d7a4e937fa6ac6213b3c7372e32ed126141b2a0026cfe51671dc48c5c",
+        "rowCount": 5848,
+        "rowIdentitySetSha256": "4bbc7e0a9824d29b66ceea5060febda380863b0b264e29ba231a97afdc92da57"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11085,13 +11197,13 @@
       "sourceObservedAt": "2026-11-30T23:55:54.022Z",
       "addedRows": 23,
       "currentLedger": {
-        "sha256": "aab10eac7360d496939e8b264e5c82227280e85e7f25b626cf52ab5d1948a518",
-        "rowCount": 5828,
-        "rowIdentitySetSha256": "c950d391e49885617f5d283e791707bb70d1c1568e4013393e5eeb9475562a4d"
+        "sha256": "324112db632cb589622daca4c921fdf8a165fbbead3648b97f5f05be3533f12a",
+        "rowCount": 5871,
+        "rowIdentitySetSha256": "d749d99041c46be1c80a239816c18da558f589dab590c76cf37338a1290481a3"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11101,13 +11213,13 @@
       "sourceObservedAt": "2026-11-30T23:56:09.704Z",
       "addedRows": 24,
       "currentLedger": {
-        "sha256": "8d55486727b80e5270f9d70b20dfd1ae0f00525d830b3395c4b84bc1301524ef",
-        "rowCount": 5852,
-        "rowIdentitySetSha256": "3fa8ba062a18f14da8322d6a1c9d48cac0222204d586aac9ba8bc41958da79d8"
+        "sha256": "1644933852d8344eb44b2142534ed90f6d5d5cc2e3cf6a259575c9191c4fec71",
+        "rowCount": 5895,
+        "rowIdentitySetSha256": "84acf82ba747a35c9945ef7ecdfdbf3abc8d959b98121a3d3776357daea1edfe"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11117,13 +11229,13 @@
       "sourceObservedAt": "2026-11-30T23:56:16.842Z",
       "addedRows": 28,
       "currentLedger": {
-        "sha256": "542a33f4052cc14628d789357bfff86caf283301b8fa24c60c252dba24f4fa7e",
-        "rowCount": 5880,
-        "rowIdentitySetSha256": "5e9d80f57db57bde8b2a68bac811338d896628a4e7f1b1c2e8d1170dd22e07bb"
+        "sha256": "d5a9b5a33b9fe348927e5d10b89378aa66ce1dafa35dfb68fa676ee1169f4416",
+        "rowCount": 5923,
+        "rowIdentitySetSha256": "2827448cf47dc77e13b43ee8a808895d8c9e10480479f6a82637c9e48cc90722"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11133,13 +11245,13 @@
       "sourceObservedAt": "2026-11-30T23:56:25.907Z",
       "addedRows": 23,
       "currentLedger": {
-        "sha256": "c45dc71c3b5e3c3a0086b4620f7f579ee1f8ad555a69c95ee7e5cb4124707314",
-        "rowCount": 5903,
-        "rowIdentitySetSha256": "812f719b024dfe436c5720a3c2b95a9d15e225d4715db90fe568a5dfd66d14c9"
+        "sha256": "c5ea14bff9e51ba065704f70686587e8e019114bbcd6748a939811ec900ac259",
+        "rowCount": 5946,
+        "rowIdentitySetSha256": "f013f94d45ee8d390ac96a0df1cde6fc1e95e8eadbb701c43b5408d5f6b99895"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11149,13 +11261,13 @@
       "sourceObservedAt": "2026-11-30T23:56:33.279Z",
       "addedRows": 20,
       "currentLedger": {
-        "sha256": "213cb7929f103900aa974c66e7e78d801657fd17e8f4b397bad0a432e86908aa",
-        "rowCount": 5923,
-        "rowIdentitySetSha256": "764676badd314e2a907ca0384651fb0a37d8411a9e13ca757e4662c521635577"
+        "sha256": "ea679b7f5cfeeccda93e5dfe1d7939a11811e0cce33891a82b2697e924a6a11b",
+        "rowCount": 5966,
+        "rowIdentitySetSha256": "29fd67570aa515a084fb10e245fa4335fc7de5adefd5d76a6aecf5b89c2fa817"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11165,13 +11277,13 @@
       "sourceObservedAt": "2026-11-30T23:56:40.375Z",
       "addedRows": 22,
       "currentLedger": {
-        "sha256": "eb1d79dace235d7c9d8b698d6a2451e850d301fb2ed540f782d673bf21d5a315",
-        "rowCount": 5945,
-        "rowIdentitySetSha256": "6c62dc7efd58d6a8952769a542ebfee564b36459874f429b0830b6ce1302570a"
+        "sha256": "f66bb82b1dfe706c1db7a5b712bef305f242bf771b5cdc98febf744a34e0a102",
+        "rowCount": 5988,
+        "rowIdentitySetSha256": "14317bbbec698734a7ebea7b29aadc0fc869846c162075f909ff26bdbafcb9d1"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11181,13 +11293,13 @@
       "sourceObservedAt": "2026-11-30T23:56:47.136Z",
       "addedRows": 23,
       "currentLedger": {
-        "sha256": "8a30c0ae9adc5165d728b9f95b37433d1b92c39e30c87c4fd29b5c288f5f56f9",
-        "rowCount": 5968,
-        "rowIdentitySetSha256": "609d57d23a8482a138c9f428fc4061a14efd7e8740b24c3dd5ad2822738a7a6e"
+        "sha256": "7ea8b0c15e0b7b19a58587478cf4f3b2352e6296784bcf64ecef53eaced0f9dc",
+        "rowCount": 6011,
+        "rowIdentitySetSha256": "d25fe473028721c462f1fde28154557bb7e0c986bd2cd38843d80483580ae6d3"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11197,13 +11309,13 @@
       "sourceObservedAt": "2026-11-30T23:56:53.921Z",
       "addedRows": 29,
       "currentLedger": {
-        "sha256": "cadd4fc6380668816a7d0f3974fbf07ec31744dda672c8aa66781360ffea7594",
-        "rowCount": 5997,
-        "rowIdentitySetSha256": "8732583bd83904324d132cefded19137e1154633fe3263b1e7f3ee27690582e1"
+        "sha256": "2fb8493e24ae56eec0f2fd2707273a41619d51ae0c8f6d9d32f7d5ea41c0c99a",
+        "rowCount": 6040,
+        "rowIdentitySetSha256": "c37922a700db7f70b6e2578a15685163859de1ee2aa2d2837123e35858a7de8e"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11213,13 +11325,13 @@
       "sourceObservedAt": "2026-11-30T23:57:01.351Z",
       "addedRows": 24,
       "currentLedger": {
-        "sha256": "bc47f5a79097acbce56cd29285c4ca0d4d889c1a83f2ecf891665587dd36d30d",
-        "rowCount": 6021,
-        "rowIdentitySetSha256": "5cad144c0051ebb3c2a075f36dd03a0c3782db76247cf07bca7df5667e414b77"
+        "sha256": "c896bb6234f98f4dc5c0c98e43d693e20fa25bcc31903b6cb3717cc36b2c7b9b",
+        "rowCount": 6064,
+        "rowIdentitySetSha256": "f0c3ab28529b9d266b2f53f9da0dd37820a5dcb16d2b4d9e2e56f8642ceecd6e"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11229,13 +11341,13 @@
       "sourceObservedAt": "2026-11-30T23:58:06.259Z",
       "addedRows": 29,
       "currentLedger": {
-        "sha256": "9cb12e615b9d37d36f5dba8b6257e118b0a737486ab3016e2d6aceabeaef3978",
-        "rowCount": 6050,
-        "rowIdentitySetSha256": "3dcddbe51f350abbb110c42d7a4f9398150201c58e00db11fb68df4ae0fbf59b"
+        "sha256": "ee03ac2b481bb958a465c77e685817e9117e5318ff9b037bc8839ba188f47d81",
+        "rowCount": 6093,
+        "rowIdentitySetSha256": "3727abb6f9d00649cc28768892676a22013d396f58436bd7cb4932ddb7ef5d1f"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11245,13 +11357,13 @@
       "sourceObservedAt": "2026-11-30T23:58:28.750Z",
       "addedRows": 24,
       "currentLedger": {
-        "sha256": "1684b9695fd7127dbcb8936c3b84a39f690b903e4567d3259a10ace10b6fe0bb",
-        "rowCount": 6074,
-        "rowIdentitySetSha256": "f268af854bedbbcedb101b779ca0bff8a645537a26d9566f80106fefa853bc7d"
+        "sha256": "7acbc500ac85003029fb7542f1200033418539cd872257d4a6de4b22066870fd",
+        "rowCount": 6117,
+        "rowIdentitySetSha256": "11e0fe5960ab2d6d8cdc5b8d1198357b2aea9c755b3b19163960ef22eb6271d8"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11261,13 +11373,13 @@
       "sourceObservedAt": "2026-11-30T23:58:35.989Z",
       "addedRows": 25,
       "currentLedger": {
-        "sha256": "59cb051e5dfd7524a8d97e06efdec1a4f8f4e89d026b33a7af18393d25270d95",
-        "rowCount": 6099,
-        "rowIdentitySetSha256": "be3afab3235b2ab728f298a29314c106d319b10a4913b1762230ed19f9e6729d"
+        "sha256": "22701fd3215f79700d3ca4f64bf0c917d87d837dd47ffe4ddd9539e5921c2210",
+        "rowCount": 6142,
+        "rowIdentitySetSha256": "8f42110d3b855cdc5e127daca9fed2cb343cdf6b5b1c1091b4571498788d5c79"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11277,13 +11389,13 @@
       "sourceObservedAt": "2026-11-30T23:58:42.763Z",
       "addedRows": 24,
       "currentLedger": {
-        "sha256": "d8ca0f1cfcd5fc24ddb2a219e0ccc54ee136de94e5ebe0380611b39e5e272c4c",
-        "rowCount": 6123,
-        "rowIdentitySetSha256": "781233869939616c441d28639351312ca637805d4975ab414cbecfc2b0c204e1"
+        "sha256": "001e1650cf0391cf63d28904afc06b556ec17dea1429cae885ee2bbe90f2a13d",
+        "rowCount": 6166,
+        "rowIdentitySetSha256": "eb94a9c5926d9a125a673d71187c49b2346d5d56e0841410c4c98b99260b3380"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11293,13 +11405,13 @@
       "sourceObservedAt": "2026-11-30T23:59:19.266Z",
       "addedRows": 23,
       "currentLedger": {
-        "sha256": "994be9c20e2e857746643c386fb45107d3878a28a21b56af799e3eb9f6936e87",
-        "rowCount": 6146,
-        "rowIdentitySetSha256": "a4e740be808955a26c65ef919be3591eb1503176df07957550c45141f380f917"
+        "sha256": "b182e8210e57411d925e8f1fc2cebf901d96b51a860e1e2f9663532ae2054cc4",
+        "rowCount": 6189,
+        "rowIdentitySetSha256": "92f55c0f94fc74a0352b45950ed7b75dfce7a90e447fc25dbb3718dd3afba1a9"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11309,13 +11421,13 @@
       "sourceObservedAt": "2026-11-30T23:59:33.176Z",
       "addedRows": 23,
       "currentLedger": {
-        "sha256": "4f44e57c593ec678fbd4d5e9f5a4efde090ebaa995c03039bbdd4ae82f741468",
-        "rowCount": 6169,
-        "rowIdentitySetSha256": "723f5b1369fccf81bfb962e82bf413cc570e79e2050564dafeb65c1164653f88"
+        "sha256": "8e567db8183c152c6486919cf8958bbfd319f881c04963be9948373a74ce8e53",
+        "rowCount": 6212,
+        "rowIdentitySetSha256": "94205fac31c97e399a60013185539f6156d1cf20840f139cc1ddf7dd66585f74"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11325,13 +11437,13 @@
       "sourceObservedAt": "2026-11-30T23:59:39.980Z",
       "addedRows": 25,
       "currentLedger": {
-        "sha256": "1031ca10b34314e659b9d12e7fcd7013488eb3d9e9dd81aac03fdb01a07e33c4",
-        "rowCount": 6194,
-        "rowIdentitySetSha256": "39ac66ac5ecaeaf0374c85d07a32dde50cb827696ca72afffbb41eb5f025c252"
+        "sha256": "d17c1b6defc79b4d364148f751176e93d8895397aed9b06160c827b0e2fb95e3",
+        "rowCount": 6237,
+        "rowIdentitySetSha256": "e767bee36544dccd2ea5f5cb04fc4c2cd267e0af7a82e147c1b2f5c94257b994"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11341,13 +11453,13 @@
       "sourceObservedAt": "2026-12-01T00:00:02.838Z",
       "addedRows": 24,
       "currentLedger": {
-        "sha256": "dbb55ff87e03dc16a257aa09152596ef295af3a693a37f5e0e4ce3181ac16a2d",
-        "rowCount": 6218,
-        "rowIdentitySetSha256": "47af5c3669b8c97829895839b90b820171d797cee54cf3faf5895a2e37a22c94"
+        "sha256": "7e3ab90448e1795141094651a7639e6bf996b3bed19a95041ec61ba3f3ed4237",
+        "rowCount": 6261,
+        "rowIdentitySetSha256": "41fc3b4d26bf9643a48ac86c4094339f49122c9d3347b04c42b22abff99fa4b2"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11357,13 +11469,13 @@
       "sourceObservedAt": "2026-12-01T00:00:24.369Z",
       "addedRows": 19,
       "currentLedger": {
-        "sha256": "38ca75c43807ae66648cf77f6cd49202c1eb311b0b9fc7e25341a4abbd54b236",
-        "rowCount": 6237,
-        "rowIdentitySetSha256": "f575f987b19888d5006581aaf1715df0d5f4391e6c47aca1cf4f0be2001df04f"
+        "sha256": "f285aef1b2aa6fccbebf3ec994b596048895555baafbe4b6bffa3a0b1f25eeaf",
+        "rowCount": 6280,
+        "rowIdentitySetSha256": "1deaa3441deb1adcf8b83fc60bfd0b2f344e6c98ae9b7a204a4e0daf132b7955"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11373,13 +11485,13 @@
       "sourceObservedAt": "2026-12-01T00:00:45.669Z",
       "addedRows": 24,
       "currentLedger": {
-        "sha256": "dadab151d9832fcb789180490b77c5226339c2e18be3f8c2bde3653e53166e12",
-        "rowCount": 6261,
-        "rowIdentitySetSha256": "211a350f6002d0217af75d14043a13384bc08ff14ce42b6c0195f61ecfa0f2f1"
+        "sha256": "65f25c50f336bd4e4a708ab009772322f494dc3525b5fba98600917229497379",
+        "rowCount": 6304,
+        "rowIdentitySetSha256": "d7290aa8b6f078ce4bde9f8a1c5bad73dc70c26d89f84ab3a22441d91c32d72a"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11389,13 +11501,13 @@
       "sourceObservedAt": "2026-12-01T00:00:52.449Z",
       "addedRows": 26,
       "currentLedger": {
-        "sha256": "8ce0e090c344876f2f07ecd10a2380dcd82c556e7a0f773f9fb7e5af5ff1fca0",
-        "rowCount": 6287,
-        "rowIdentitySetSha256": "33352a81a8727a6fb9f29216457e245c952d5cb56eb022d30712827b40ab8fc7"
+        "sha256": "1d1df54945dc832a6d335464c10235fea8a10b426dbdcc4ae18773b3f60171aa",
+        "rowCount": 6330,
+        "rowIdentitySetSha256": "b0fee8d8838eb6c87bcf443bd701c1467e416eb29f81da4c5c19b0b4b12a3982"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11405,13 +11517,13 @@
       "sourceObservedAt": "2026-12-01T00:01:14.338Z",
       "addedRows": 12,
       "currentLedger": {
-        "sha256": "157662c9668ae078f78ef70e5f69bdd780441cc479e0061442f5ef926af80b4a",
-        "rowCount": 6299,
-        "rowIdentitySetSha256": "db78dbb8c55181a6efee26a2bb17c55b510a00985812d58b8d6d1560c852f10d"
+        "sha256": "fde8e39b31c9e240f0c5a0d62dbaf4084a3eda0ea5d284de7757270e79789be8",
+        "rowCount": 6342,
+        "rowIdentitySetSha256": "c49e2f92d38fe0fccf1d3535fb52a2bc7f59a260dfa60861087698c429a29147"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11421,13 +11533,13 @@
       "sourceObservedAt": "2026-12-01T00:01:21.174Z",
       "addedRows": 24,
       "currentLedger": {
-        "sha256": "fcbeaae6339ba6d3b6f6473f3126bc60a9392630e29ee6e5ad38de9d4722171a",
-        "rowCount": 6323,
-        "rowIdentitySetSha256": "8f98bb966e34c056f0189b2e07b230b464990acd6c8854a8901ee70d7cee72d4"
+        "sha256": "4fcae3743590f0457061d8970cbbf627e0a97d99d1ccfef21ef11cb53a5aba3f",
+        "rowCount": 6366,
+        "rowIdentitySetSha256": "98867db8d3fa3c8eaaf5a1bd982bf7a29849777a6ee3aaeb967ceec501dbd444"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11437,13 +11549,13 @@
       "sourceObservedAt": "2026-12-01T00:01:56.702Z",
       "addedRows": 16,
       "currentLedger": {
-        "sha256": "f1609e552c33a3826fa9b0c98f30bcd8c61356121f01305fdc47c1f180dc9c1f",
-        "rowCount": 6339,
-        "rowIdentitySetSha256": "b192ba82e10b06a0c1b91777395d8b694b628f0c9f69570d211c2fc22db34c98"
+        "sha256": "b212adc7e791d77636de68f95b225879d699666f0fa5ae623511f637d65a52aa",
+        "rowCount": 6382,
+        "rowIdentitySetSha256": "d9ad23793f907e5ea98c4e80df93782f10175cf7e573af640505f2cfa0b254fd"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11453,13 +11565,13 @@
       "sourceObservedAt": "2026-12-01T00:02:18.601Z",
       "addedRows": 26,
       "currentLedger": {
-        "sha256": "9672e8ff7b2c7eb7f44039c76f9274556f6a0367a9ac8108e601cbfcfc5e0535",
-        "rowCount": 6365,
-        "rowIdentitySetSha256": "22417ad6a9bd4f87f31e331d32ad92bebce0323d432776a2e64c67157f6682d0"
+        "sha256": "0a60ccee7ecdb3916e2e1e99011f59eec4620757bd33f07ee3094caf85f07158",
+        "rowCount": 6408,
+        "rowIdentitySetSha256": "0d5b7b01dd4ce7aab116daef8c6a19e33608c6665ef511432594859c607c1635"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11469,13 +11581,13 @@
       "sourceObservedAt": "2026-12-01T00:02:40.116Z",
       "addedRows": 24,
       "currentLedger": {
-        "sha256": "889b3af295822ce0aab960046ba5ad95dd821b4fae96ee5947d9c16423ca10b3",
-        "rowCount": 6389,
-        "rowIdentitySetSha256": "ce610f95678c130550d68858e688e2984635e96815c4f4cf7fa26c9d85ef11b1"
+        "sha256": "2dae2dd29984c0dc0202a5ac3c47411a67e256fb5197c46dfcc265bfbb35ccd6",
+        "rowCount": 6432,
+        "rowIdentitySetSha256": "46b43022918bc068d0770a5665402f30af785d73473d9a60e1a85cf8c6470e04"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11485,13 +11597,13 @@
       "sourceObservedAt": "2026-12-01T00:02:53.725Z",
       "addedRows": 25,
       "currentLedger": {
-        "sha256": "5e9a9cea83f2f64e2c9b91cf02c93faf5a43b82da6ff223674e32984d39543f4",
-        "rowCount": 6414,
-        "rowIdentitySetSha256": "e0a710ec4897f4a435c8c42f4940ec69a094df7a3d6a1cb43058ca1c9fad14d7"
+        "sha256": "039c6a6233da864ad5e54f60b430ba9b0135a3a16d428e70b710a1ea7fd399c2",
+        "rowCount": 6457,
+        "rowIdentitySetSha256": "e147a903c58a1bccd3876d196648d16d9fc046c5bdfabc524214f60e7125907b"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11501,13 +11613,13 @@
       "sourceObservedAt": "2026-12-01T00:03:15.724Z",
       "addedRows": 28,
       "currentLedger": {
-        "sha256": "b9496e14364bd0f841555426a33ddd9533db94b678c914287f967c478902b72a",
-        "rowCount": 6442,
-        "rowIdentitySetSha256": "4bb2a70c5eb69d7dc90a0b157482f5ea9a6849fd38547b4a698e3242bcc79c26"
+        "sha256": "32d629e87884b1446e104ede8b2a5ded946fec28d411cf283c792f6bd4d261a1",
+        "rowCount": 6485,
+        "rowIdentitySetSha256": "3f4977b2f2f3a31ca0cb95b2e2e96a0465ffdaf1d1748dcd94b58811b89dfd0d"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11517,13 +11629,13 @@
       "sourceObservedAt": "2026-12-01T00:03:29.670Z",
       "addedRows": 16,
       "currentLedger": {
-        "sha256": "e64a097cf4ec0b806f43f0c2959b7be75ac5f3ff98e5c731d84da017fe3fa503",
-        "rowCount": 6458,
-        "rowIdentitySetSha256": "1ddbb70ad0f614c3e5676caccb641cc50304a146bf82457c82541c65701783df"
+        "sha256": "c78306a1654f0fa38ff5932ee61de9ea7829d098e0f419b8ae6e215eca33a4b0",
+        "rowCount": 6501,
+        "rowIdentitySetSha256": "d126a46c8a9f3de97def7020680d855515fa1333f8d2b30a96f6238ed46cd9b7"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11533,13 +11645,13 @@
       "sourceObservedAt": "2026-12-01T00:04:02.268Z",
       "addedRows": 24,
       "currentLedger": {
-        "sha256": "5dcea59abc9c66902f07f7214e43c4533df9e4fca46a6d440fb4c0933e38f2a1",
-        "rowCount": 6482,
-        "rowIdentitySetSha256": "663aeafcc7d4142b9579c28523b777fff9fe7793c824233946a4dc0fb02cf31d"
+        "sha256": "71a7862d415ed7920300741e374e0317c5308d07b03ce045c5c25e472c7f81f1",
+        "rowCount": 6525,
+        "rowIdentitySetSha256": "ea0bca1424b3e1c7a7e37184aca1e28de92bfc88f276f0555c0bd54264505a94"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11549,13 +11661,13 @@
       "sourceObservedAt": "2026-12-01T00:04:10.687Z",
       "addedRows": 18,
       "currentLedger": {
-        "sha256": "1e505ca1dd651f124ab29a1a918c500faa3af069fa8e959bf66a1d1c0c9bb0a0",
-        "rowCount": 6500,
-        "rowIdentitySetSha256": "0454510de004045b763ff65a98141184ad603a0b4cdb4f41c55b9c8e039ce6c8"
+        "sha256": "e6ad75bb7c8965b91b2c1a04bb62529917d5cea4b14d40e38ad87523524ab67a",
+        "rowCount": 6543,
+        "rowIdentitySetSha256": "b59096e3881beeffe32e32cec34a1b034245fcf18ed900e7975615a96db9b1c3"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11565,13 +11677,13 @@
       "sourceObservedAt": "2026-12-01T00:04:52.736Z",
       "addedRows": 23,
       "currentLedger": {
-        "sha256": "90f57c5c761129452acbf7601b0417b3de6050aaadc4f31d9501b6a3a7621a8d",
-        "rowCount": 6523,
-        "rowIdentitySetSha256": "910960094ead74d72637a0fe3fe0985e84831feb79b6f153411853c3af3d1f3b"
+        "sha256": "03dcf39a2fba8c3a1b4be20dcb7c049b48aeb57b1d6c3c136a3a388fc1b70e20",
+        "rowCount": 6566,
+        "rowIdentitySetSha256": "f33b0583ed9dce01a44119aae249950dcde1a1fa5f89c6b74a07b67386ae8696"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11581,13 +11693,13 @@
       "sourceObservedAt": "2026-12-01T00:05:06.055Z",
       "addedRows": 23,
       "currentLedger": {
-        "sha256": "b0e0bcc6acb9ee3c1e380eaacb1a80b548524a6f58133f4fe7b353880cd80d97",
-        "rowCount": 6546,
-        "rowIdentitySetSha256": "29e8fa4d0f46b9a48a5facba69d372ec3fc710261ed68ade96b350212d3a3e5a"
+        "sha256": "79a074368408818ff9686ea058c5ecfb1a84b316c350c1a334cece933df9579c",
+        "rowCount": 6589,
+        "rowIdentitySetSha256": "8b81949bb41194ac31c7835a470c17cb1ab90fc9864827ef6f55519c539a9730"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11597,13 +11709,13 @@
       "sourceObservedAt": "2026-12-01T00:05:21.204Z",
       "addedRows": 23,
       "currentLedger": {
-        "sha256": "ccc4a2164e6659018b84b9481b80f0a99676b5fc2bf2ff6bcec626b29a32c2b3",
-        "rowCount": 6569,
-        "rowIdentitySetSha256": "29c569fcc8eaf2cf011c7793dc889863b3762ec1ee614c31e1baa042f253f9ce"
+        "sha256": "21c445882f085072e1b95e5c32582043ea6a7772a6328b7fa1ffe1ab58db74e2",
+        "rowCount": 6612,
+        "rowIdentitySetSha256": "9a8423e36badd54d8b4afea9d24382f823f3503976ff3909bb789589e6e1a904"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11613,13 +11725,13 @@
       "sourceObservedAt": "2026-12-01T00:05:48.875Z",
       "addedRows": 15,
       "currentLedger": {
-        "sha256": "0c6057974d137ceb37b802dc2665b8e133a4cc477cbcd056395814db7c4b7ef7",
-        "rowCount": 6584,
-        "rowIdentitySetSha256": "85344da46b1d577e41aa1d2b7f2aa0910569250312b19d6f4c965835a9930dfa"
+        "sha256": "39c57940c7bdec6ecea8a0a90a236b38ae8ce518c51da6028070114f34a85f14",
+        "rowCount": 6627,
+        "rowIdentitySetSha256": "25c80af8e8abf024ca8f935db29a2768dc688d6dcf50e018971c7fefc3e11cb3"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     },
     {
@@ -11629,13 +11741,13 @@
       "sourceObservedAt": "2026-12-01T00:06:09.584Z",
       "addedRows": 23,
       "currentLedger": {
-        "sha256": "22131690d430222cbb382a1f25160c8a024bfae78bb6c499f6b17cbd93db9b07",
-        "rowCount": 6607,
-        "rowIdentitySetSha256": "2c3860c2bfd13511089342256d900353e8a50ee0d93f347a00d4653eaa532429"
+        "sha256": "da9d272fbd04c1377121dc56d3f4dfb9be6325f07f273d9fdf99d7638b48807d",
+        "rowCount": 6650,
+        "rowIdentitySetSha256": "5d51fcb5061a59a5bf417bf10e4764114ae7c840224346e37aaf2933a607565d"
       },
       "currentBundle": {
-        "rowCount": 48578,
-        "siteHarvestRows": 6393
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
       }
     }
   ],
@@ -12243,6 +12355,270 @@
       "currentBundle": {
         "rowCount": 46228,
         "siteHarvestRows": 4043
+      }
+    },
+    {
+      "decidedOn": "2026-11-30",
+      "rule": "isCategoryQuarantined (lib/ukPriceBundle.ts)",
+      "reason": "insufficient-pint-evidence",
+      "note": "The menus price half pints, mixers, packaged drinks or online shop items at these figures. The readings did not establish a full pint at the pub.",
+      "afterLaterPublications": 104,
+      "rows": [
+        {
+          "sha256": "e6bcdb870ee563a665b9384a1f4b1a8fde0aa0a9fb6b937474b655900b3e77f7",
+          "host": "thetalbotbrockley.co.uk",
+          "venueId": "venue-uk-w211942078",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2.9,
+          "sourceUrl": "https://www.thetalbotbrockley.co.uk/s/Drinks-Menu.pdf",
+          "observedAt": "2026-09-21T18:28:49.904Z"
+        },
+        {
+          "sha256": "fe485451036672582b902dc3ff7488c9d381c96203926f04d9676ff6905ec620",
+          "host": "the-chequers-ettington.co.uk",
+          "venueId": "venue-uk-w218162795",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2.35,
+          "sourceUrl": "https://www.the-chequers-ettington.co.uk/s/Drinks-Menu.pdf",
+          "observedAt": "2026-09-04T17:32:27.524Z"
+        },
+        {
+          "sha256": "477453fa385ae3563a9f6bf2659ce9b5485c1f34abe85bded3c284ce2cbcc528",
+          "host": "theoldinnskye.co.uk",
+          "venueId": "venue-uk-w285558439",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2.1,
+          "sourceUrl": "http://www.theoldinnskye.co.uk/assets/drink-and-food-menu-2020.pdf",
+          "observedAt": "2026-09-04T17:48:11.446Z"
+        },
+        {
+          "sha256": "bdc17796871c1923b20d8c174c3405d7e9439404672fd8270e2b413a172292e4",
+          "host": "redlionpub.co.uk",
+          "venueId": "venue-uk-w1112471698",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 3.15,
+          "sourceUrl": "https://redlionpub.co.uk/images/menu/WEB_ORL-Drinks-Menu_Final.pdf",
+          "observedAt": "2026-09-04T17:31:11.607Z"
+        },
+        {
+          "sha256": "cdcc62f3fdf87a11086527846067888d308f5ede74c379177a127e9bf1355d40",
+          "host": "thestonehengeinn.co.uk",
+          "venueId": "venue-uk-n956444190",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2.5,
+          "sourceUrl": "https://thestonehengeinn.co.uk/wp-content/uploads/2025/01/Drink_Menu_Update_REV-01.pdf",
+          "observedAt": "2026-09-04T17:18:54.431Z"
+        },
+        {
+          "sha256": "0892bba15aa56d32f194014c32860181bc00dac2b9681557e05d3e7ca1196752",
+          "host": "thetallyhopub.co.uk",
+          "venueId": "venue-uk-n451271",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 3.5,
+          "sourceUrl": "https://thetallyhopub.co.uk/wp-content/uploads/2025/01/TALLY-HO-Drinks-compressed.pdf",
+          "observedAt": "2026-09-21T18:59:58.124Z"
+        },
+        {
+          "sha256": "6d561b26970364f5e8ea0b9a6a37aad32e34718513a806425b21b0fd8034b3e3",
+          "host": "townoframsgate.pub",
+          "venueId": "venue-uk-w425809832",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 3.05,
+          "sourceUrl": "https://townoframsgate.pub/wp-content/uploads/2026/06/Drinks-and-wine-TOR-0526.pdf",
+          "observedAt": "2026-09-21T18:38:08.195Z"
+        },
+        {
+          "sha256": "4a5eb807ed66279a4e02601715c999fff88c9bf81e4d76e08df04b64b5139e6b",
+          "host": "stonemasonsarms.co.uk",
+          "venueId": "venue-uk-w972149539",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 3.5,
+          "sourceUrl": "https://stonemasonsarms.co.uk/wp-content/uploads/2026/05/Stonemasons-Drinks-Menu-April-2026.pdf",
+          "observedAt": "2026-09-21T18:35:05.223Z"
+        },
+        {
+          "sha256": "4647e5af9c87c151c19bde42fc08aedc708027f24f23529d98d9c02cb309ec7d",
+          "host": "thehandinhandwimbledon.co.uk",
+          "venueId": "venue-uk-w450830263",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2.95,
+          "sourceUrl": "https://www.thehandinhandwimbledon.co.uk/food-drink/",
+          "observedAt": "2026-09-21T18:22:05.247Z"
+        },
+        {
+          "sha256": "2166eb9b53c0a3af40207686815fb5dbe8b44b86e9713bf18403d1bda6fbf530",
+          "host": "thescolthead.co.uk",
+          "venueId": "venue-uk-w237999207",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2,
+          "sourceUrl": "https://www.thescolthead.co.uk/scolt-head/wp-content/uploads/2022/10/TheScoltHead_WineDrinks_0525_mb_02.pdf",
+          "observedAt": "2026-09-21T18:52:44.067Z"
+        },
+        {
+          "sha256": "db99789d19dfd6a606af5130546bf7fe032be307da815ba29a71249e38e7a851",
+          "host": "queenofcups.co.uk",
+          "venueId": "venue-uk-n1845905753",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2,
+          "sourceUrl": "https://queenofcups.co.uk/wordpress2/wp-content/uploads/2026/04/Drinks-march-2026-2.pdf",
+          "observedAt": "2026-09-04T17:18:35.826Z"
+        },
+        {
+          "sha256": "834cc67cc17942dde9a025a37b64786f69faf00cfbe1d9e120a5316d2270ddc8",
+          "host": "enidstreettavern.com",
+          "venueId": "venue-uk-n11007684249",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2,
+          "sourceUrl": "https://enidstreettavern.com/taplist",
+          "observedAt": "2026-10-18T20:49:30.822Z"
+        },
+        {
+          "sha256": "7f6b9a7da1aa63e91ac2c2eacaec043c67928335570dafdf9b9fbdd065b8ba88",
+          "host": "thedukeofnorthumberland.co.uk",
+          "venueId": "venue-uk-w351503486",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2.4,
+          "sourceUrl": "https://thedukeofnorthumberland.co.uk/wp-content/uploads/2025/03/The-Duke-Price-List-April-2025.pdf",
+          "observedAt": "2026-09-04T17:44:54.586Z"
+        },
+        {
+          "sha256": "54fe34362e105ca373a19b8593606cf434e658c4a1cd53f312f6781898342f66",
+          "host": "bullhousebrewco.com",
+          "venueId": "venue-uk-w1069289177",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 3,
+          "sourceUrl": "https://bullhousebrewco.com/collections/beer",
+          "observedAt": "2026-09-04T14:12:54.961Z"
+        },
+        {
+          "sha256": "b1aac3205e12916c2d777273ee074d57ea3ea1096412cccfe207ad2cdf7a8e20",
+          "host": "talkingtides.com",
+          "venueId": "venue-uk-n12092069069",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 3,
+          "sourceUrl": "https://www.talkingtides.com/beer-shop/",
+          "observedAt": "2026-09-04T14:12:45.792Z"
+        },
+        {
+          "sha256": "8ab4719060ec30f97faffa79953fd40e5a81d8e13f279f7d22bf39ba324029c6",
+          "host": "georgeanddragonacton.co.uk",
+          "venueId": "venue-uk-n302172067",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 3.5,
+          "sourceUrl": "https://georgeanddragonacton.co.uk/drinks-menu",
+          "observedAt": "2026-09-21T18:39:30.829Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 7134,
+        "siteHarvestRows": 3019
+      },
+      "currentBundle": {
+        "rowCount": 47360,
+        "siteHarvestRows": 5175
+      }
+    },
+    {
+      "decidedOn": "2026-11-30",
+      "rule": "isCategoryQuarantined (lib/ukPriceBundle.ts)",
+      "reason": "category-contradicts-the-page",
+      "note": "The printed menus place the mixers, water, soda, liqueur and cocktails under different headings from the published categories.",
+      "afterLaterPublications": 104,
+      "rows": [
+        {
+          "sha256": "abbe6243eed0ca745846a19b6cfd49fe6abae1c43ea228e8ac8184a63348fdd0",
+          "host": "thebrownswood.co.uk",
+          "venueId": "venue-uk-w395988684",
+          "category": "beer",
+          "drinkLabel": "~ 1/2 pint Tonic, Slim Tonic, Ginger Ale / Beer-",
+          "priceGbp": 2.6,
+          "sourceUrl": "https://thebrownswood.co.uk/drinks-menu/",
+          "observedAt": "2026-09-21T18:56:51.214Z"
+        },
+        {
+          "sha256": "4c9fe9021abfd2f2658e36df2f91ad78613974c6bfa9ae8c56d103db90be9dcc",
+          "host": "thebrownswood.co.uk",
+          "venueId": "venue-uk-w395988684",
+          "category": "coffee",
+          "drinkLabel": "Liquors Amaretto Lazzaroni –",
+          "priceGbp": 4.3,
+          "sourceUrl": "https://thebrownswood.co.uk/drinks-menu/",
+          "observedAt": "2026-09-21T18:56:51.214Z"
+        },
+        {
+          "sha256": "2a624201299da35bfc2620b760b534fdbb7854c9db549528a78027ef1ab53eb0",
+          "host": "thebrownswood.co.uk",
+          "venueId": "venue-uk-w395988684",
+          "category": "rum",
+          "drinkLabel": "Paloma –",
+          "priceGbp": 8,
+          "sourceUrl": "https://thebrownswood.co.uk/drinks-menu/",
+          "observedAt": "2026-09-21T18:56:51.214Z"
+        },
+        {
+          "sha256": "ef319b1f78efd6464930c0a55c7c491f2833fe79f4a4050184764fcec57b9887",
+          "host": "thebrownswood.co.uk",
+          "venueId": "venue-uk-w395988684",
+          "category": "vodka",
+          "drinkLabel": "Virgin Bloody Mary AF –",
+          "priceGbp": 4,
+          "sourceUrl": "https://thebrownswood.co.uk/drinks-menu/",
+          "observedAt": "2026-09-21T18:56:51.214Z"
+        },
+        {
+          "sha256": "ba37cac7cf239cf822ad738146d5e609c1a0d3f3f91139c061a826daad981f3c",
+          "host": "maltandhopslondon.co.uk",
+          "venueId": "venue-uk-w490082508",
+          "category": "coffee",
+          "drinkLabel": "Highland Spring Water Sparkling",
+          "priceGbp": 1.5,
+          "sourceUrl": "https://www.maltandhopslondon.co.uk/menu/drinks/",
+          "observedAt": "2026-09-21T19:00:26.050Z"
+        },
+        {
+          "sha256": "60d08cbfdaab37d453d555a04474d513544ad0637874185c6a466357dba0f9c4",
+          "host": "thegallimaufry.co.uk",
+          "venueId": "venue-uk-w264387934",
+          "category": "wine",
+          "drinkLabel": "Ting Grapefruit Soda 330ml",
+          "priceGbp": 3,
+          "sourceUrl": "https://thegallimaufry.co.uk/food-drink/",
+          "observedAt": "2026-09-04T13:40:39.833Z"
+        },
+        {
+          "sha256": "58abdb2470e6b5a520ee77424f1acb982220413a35b2ee2137cb69521465fb9e",
+          "host": "roseandcrownn16.co.uk",
+          "venueId": "venue-uk-w238385297",
+          "category": "wine",
+          "drinkLabel": "Virgin Mary",
+          "priceGbp": 5,
+          "sourceUrl": "http://roseandcrownn16.co.uk/sunday-menu/",
+          "observedAt": "2026-09-21T18:56:24.089Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 7127,
+        "siteHarvestRows": 3012
+      },
+      "currentBundle": {
+        "rowCount": 47353,
+        "siteHarvestRows": 5168
       }
     }
   ]

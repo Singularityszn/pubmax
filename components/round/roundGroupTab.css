@@ -1,0 +1,69 @@
+.roundGroupTab {
+  padding: 18px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+  color: var(--ink);
+}
+
+.roundGroupTabHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px 14px;
+}
+
+.roundGroupTabHead h2 {
+  margin: 0;
+  font: 700 var(--text-lg)/1.2 var(--font-display);
+}
+
+.roundGroupTabHead > strong {
+  color: var(--accent-price-ink);
+  font: 700 var(--text-xl)/1.2 var(--font-mono, ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
+}
+
+.roundGroupTab > p,
+.roundGroupTab li span {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.roundGroupTab > p {
+  margin: 6px 0 0;
+}
+
+.roundGroupTab ul {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.roundGroupTab li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(48%);
+  align-items: baseline;
+  column-gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+
+.roundGroupTab li:last-child {
+  padding-bottom: 0;
+}
+
+.roundGroupTab li > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.roundGroupTab li > div:last-child {
+  margin-inline-start: auto;
+  text-align: end;
+}

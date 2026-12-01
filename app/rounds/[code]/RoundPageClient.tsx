@@ -17,10 +17,9 @@ import EmptyState from "@/components/ui/empty-state";
 import Screen from "@/components/ui/screen";
 import { useAuth } from "@/components/auth/AuthProvider";
 import SiteNav from "@/components/nav/SiteNav";
+import RoundGroupTab from "@/components/round/RoundGroupTab";
 import RoundRotaGate from "@/components/wild/RoundRotaGate";
-import {
-  type AccountAuthSnapshot,
-} from "@/lib/accountBoundFetch";
+import type { AccountAuthSnapshot } from "@/lib/accountBoundFetch";
 import {
   clearActiveRoundCode,
   writeActiveRoundCode,
@@ -510,6 +509,7 @@ function RoundBoard({
         />
       ) : null}
 
+      {amMember && <RoundGroupTab state={state} />}
       <RoundSpendHistory spends={spends} />
 
       <section className="roundMembers" aria-label="Who's in the Round">
@@ -936,7 +936,7 @@ function RoundSpendComposer({
           <div>
             <p className="roundSectionTitle">Keep this round</p>
             <p className="roundSpendIntro">
-              Record what was spent. No balances, bills or settling up.
+              Choose who paid and enter the total or the drinks.
             </p>
           </div>
           <button

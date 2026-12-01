@@ -86,6 +86,11 @@ export async function GET(request: Request): Promise<Response> {
   if (!owner.ok) return contributionReadRefusalResponse(owner);
 
   try {
+    const month = new URL(request.url).searchParams.get("wrapped");
+    if (month !== null) {
+      const { monthlyWrappedResponse } = await import("@/lib/monthlyWrapped.server");
+      return await monthlyWrappedResponse(request, owner, month);
+    }
     const result = await diaryStore().listForOwner(owner.accountId);
     const entries = await withTagsOn(owner.accountId, result.entries);
     return jsonNoStore({ ...result, entries }, { status: 200 });

@@ -263,7 +263,7 @@ export type VenuePriceStoryDrop = ThenVsNowDrop & {
   provenance: Provenance;
 };
 
-function reportedServing(drop: VenuePriceStoryDrop): string | null {
+export function reportedServing(drop: Pick<VenuePriceStoryDrop, "drink" | "measure" | "measureLabel">): string | null {
   const measure = drop.measure === undefined
     ? measureNamedInDrinkText(drop.drink ?? "") ?? "pint"
     : statedDrinkMeasure(drop.measure);
@@ -287,13 +287,17 @@ function comparableStoryPrices(baseline: VenuePriceStamp, report: VenuePriceStam
     && baselineAt !== null && reportAt !== null && baselineAt < reportAt;
 }
 
+export function isDatedPriceLog(drop: Pick<VenuePriceStoryDrop, "era" | "provenance">): boolean {
+  const era = drop.era?.trim().toLowerCase();
+  return (!era || era === "tonight") && drop.provenance === "contributor";
+}
+
 function communityPriceStamp(drop: VenuePriceStoryDrop, now: number): VenuePriceStamp | null {
   if (!isFiniteNumber(drop.priceGbp)) return null;
   const submittedAt = pintObservationTime(drop.createdAt, now);
   // Only the current log's empty era or explicit Tonight preset dates the
   // price. Other eras can describe a memory beside an unrelated price.
-  const era = drop.era?.trim().toLowerCase();
-  const priceDateKnown = (!era || era === "tonight") && drop.provenance === "contributor";
+  const priceDateKnown = isDatedPriceLog(drop);
   const isFresh = priceDateKnown && submittedAt !== null && isWithinMaxAge({ submittedAt }, now);
   const freshness = submittedAt === null ? "Log date unknown" : formatFreshness(drop.createdAt, new Date(now));
   return {

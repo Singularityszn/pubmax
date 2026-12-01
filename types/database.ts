@@ -2521,6 +2521,7 @@ export type Database = {
           receipt_photo_key: string | null;
           price_evidence: string | null;
           rating: number | null;
+          menu_prices: Json | null;
         };
         Insert: {
           id?: string;
@@ -2557,6 +2558,7 @@ export type Database = {
           receipt_photo_key?: string | null;
           price_evidence?: string | null;
           rating?: number | null;
+          menu_prices?: Json | null;
         };
         Update: {
           id?: string;
@@ -2593,6 +2595,7 @@ export type Database = {
           receipt_photo_key?: string | null;
           price_evidence?: string | null;
           rating?: number | null;
+          menu_prices?: Json | null;
         };
         Relationships: [];
       };

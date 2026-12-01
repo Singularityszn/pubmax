@@ -9,7 +9,7 @@
 .tourScrim {
   position: fixed;
   inset: 0;
-  z-index: var(--z-overlay-top);
+  z-index: var(--z-modal);
   display: grid;
   place-items: center;
   padding: var(--space-5);
@@ -129,9 +129,7 @@
 }
 
 .tourLegendRow .mapPriceDot.red {
-  /* Dearer price band, not a failure state. Keep first-visit guidance warm
-     and neutral while keeping it distinct from the middle amber band. */
-  background: color-mix(in srgb, var(--amber) 48%, var(--ink) 52%);
+  background: var(--price-band-expensive);
 }
 
 .tourLegendRow .mapPriceDot.grey {
@@ -192,7 +190,7 @@
 .tourClose:focus-visible,
 .tourSkip:focus-visible,
 .tourNext:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 

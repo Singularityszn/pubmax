@@ -5,9 +5,8 @@
 // PROPOSE THEN CONFIRM (docs/adr/0006). A board read writes nothing. The model
 // reads a photo the drinker took and answers line items; this module keeps the
 // ones a price write could hold and drops the rest. The drinker then edits,
-// unticks and confirms, and each confirmed row goes through the EXISTING
-// community price write (`/api/price-submit`) with the board photo as its
-// bill. No row reaches a store from the model's answer alone.
+// unticks and confirms, and the confirmed menu goes through
+// the community price write with one photo for all its rows. No row reaches a store from the model's answer alone.
 //
 // WHAT IS DROPPED, and why each rule is here rather than in the prompt:
 //   - a row with no price, or a price outside the community envelope, because
@@ -39,7 +38,7 @@ export const BOARD_READ_KEYLESS_CODE = "BOARD_READER_KEYLESS";
 export const BOARD_READ_FOOD_LINE = "Not a drink price, kept out.";
 
 /** The door on the venue sheet and the page's own heading. */
-export const BOARD_READ_ACTION = "Photo of the board";
+export const BOARD_READ_ACTION = "Scan a menu";
 
 /** Most rows one read proposes. A board longer than this is two photos. */
 export const BOARD_READ_MAX_ROWS = 20;

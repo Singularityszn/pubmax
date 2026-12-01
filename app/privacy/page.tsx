@@ -562,8 +562,7 @@ export default function PrivacyPage() {
         <p className="legalBody">
           Pub locations, opening hours, heritage facts, scraped and sourced
           prices, and the weather all come from public data. None of it&rsquo;s
-          personal data, and our server makes the requests for it, not your
-          browser.
+          personal data. Our server requests this data. Your browser loads landmark photos directly from Wikimedia Commons.
         </p>
       </section>
 
@@ -893,8 +892,8 @@ export default function PrivacyPage() {
             <dt>Board photos</dt>
             <dd>
               Photos you send for a board price check are read by an AI model.
-              We do not keep the photo from that read. Each price you then confirm is logged like any
-              other price you log, with the photo as its bill.
+              We discard the photo after the read. If you confirm the prices, we publish the menu photo,
+              the drinks and their servings under your handle with the date you checked them.
             </dd>
           </div>
           <div className="legalRow">
@@ -980,7 +979,8 @@ export default function PrivacyPage() {
               email uses the recipient&rsquo;s account email address, the handle
               of the person who acted, the crawl title and a link to the crawl.
               We only send these emails when email delivery is set up. If you choose
-              the weekly payday pint email, Resend receives your email address,
+              to request a table, Resend sends your request and contact details
+              to the pub so it can reply to you. If you choose the weekly payday pint email, Resend receives your email address,
               chosen station and the message. Signup requires email confirmation,
               and each email has an unsubscribe link. If you turn public notifications on,
               PUBMAXX stores your browser&rsquo;s push subscription, the endpoint
@@ -1182,8 +1182,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Rate-limit records:</strong>{" "}durable limiter rows are
-            keyed to salted hashes, never raw IP addresses. Each row expires at
-            the end of its limiter window and is deleted the next time the
+            keyed to salted hashes for IP addresses. Some keys also contain an
+            account ID or handle. Each row expires at the end of its limiter window and is deleted the next time the
             durable limiter runs. The longest current window is seven days.
           </li>
           <li>

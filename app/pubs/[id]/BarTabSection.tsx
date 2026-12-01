@@ -48,6 +48,13 @@ function Tile({ tile, venueName, venueId }: { tile: BarTabTile; venueName: strin
   const dateLabel = Number.isNaN(date.getTime()) ? "Date unknown" : new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(date);
   const source = <span className="barTabTileSource">{tile.handle} · <time dateTime={tile.createdAt}>{dateLabel}</time></span>;
 
+  if (tile.menuPriceCount) {
+    return <Link className="barTabTile barTabTile--receipt" href={`/p/${tile.id}`}>
+      <span className="barTabTileEyebrow">Menu checked</span>
+      <span className="barTabTileDrink">{tile.menuPriceCount} {tile.menuPriceCount === 1 ? "drink price" : "drink prices"}</span>
+      {source}
+    </Link>;
+  }
   if (tile.kind === "photo" && tile.photoUrl) {
     return (
       <Link className="barTabTile barTabTile--photo" href={`/p/${tile.id}`}>

@@ -231,7 +231,7 @@
    ring drew a second coral box around the selected pill, which is the shape
    finding 2.16 was about. */
 .venueTab:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: -2px;
 }
 
@@ -674,7 +674,7 @@ html[data-text-scale="large"] .mobileSharedSheet .venueInspector > .inspectorTit
 }
 
 .venueSheetStickyGhost:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -719,13 +719,6 @@ html[data-text-scale="large"] .mobileSharedSheet .venueInspector > .inspectorTit
   .mapDrawer .mapDrawerHead {
     margin-inline: calc(-1 * env(safe-area-inset-left, 0px)) calc(-1 * env(safe-area-inset-right, 0px));
     padding-inline: calc(12px + env(safe-area-inset-left, 0px)) calc(12px + env(safe-area-inset-right, 0px));
-  }
-
-  @media (min-width: 641px) {
-    .siteNavMoreMenu.siteNavMoreMenuPortaled,
-    .siteNavBarFloating:has(.authMenu) {
-      z-index: calc(var(--z-modal) + 2);
-    }
   }
 
   /* On detail-open the sheet covers the foot while the tab bar stays up, so
@@ -1207,7 +1200,7 @@ html[data-theme="dark"] .trainBadge[data-tone="risk"] {
 }
 
 .venueTabPanel .kitchenReportTap:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
 }
 
@@ -1810,7 +1803,7 @@ html[data-theme="dark"] .trainBadge[data-tone="risk"] {
 }
 
 .venueTabPanel .heritageFactCite:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }

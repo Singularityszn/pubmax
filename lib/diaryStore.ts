@@ -4,6 +4,7 @@
 
 import "server-only";
 
+import type { ReadWindow } from "@/lib/londonMonthWindow";
 import { randomUUID } from "node:crypto";
 
 import {
@@ -43,7 +44,7 @@ type DiaryListResult = {
 
 export type DiaryStore = {
   create(fields: DiaryEntryFields, now?: number): Promise<DiaryCreateResult>;
-  listForOwner(ownerUserId: string): Promise<DiaryListResult>;
+  listForOwner(ownerUserId: string, window?: ReadWindow): Promise<DiaryListResult>;
   /**
    * One entry by id, for the With tag store's owner check and its inbox line.
    * Never handed to a client as it stands: the caller checks the owner.
@@ -117,9 +118,9 @@ export const memoryDiaryStore: DiaryStore = {
     return hit ? toDTO(hit) : null;
   },
 
-  async listForOwner(ownerUserId) {
+  async listForOwner(ownerUserId, window) {
     const entries = Array.from(byId.values())
-      .filter((row) => row.ownerUserId === ownerUserId)
+      .filter((row) => row.ownerUserId === ownerUserId && (!window || (row.visitedOn >= window.from && row.visitedOn < window.until)))
       .sort(compareDiaryEntries)
       .map(toDTO);
     return { status: "ready", entries };
@@ -278,10 +279,10 @@ const supabaseDiaryStore: DiaryStore = {
     });
   },
 
-  async listForOwner(ownerUserId) {
+  async listForOwner(ownerUserId, window) {
     return guard({
       context: "list",
-      onSchemaMiss: async () => memoryDiaryStore.listForOwner(ownerUserId),
+      onSchemaMiss: async () => memoryDiaryStore.listForOwner(ownerUserId, window),
       onError: async () => ({ status: "degraded" as const, entries: [] }),
       message: "list failed",
       run: async () => {
@@ -291,6 +292,7 @@ const supabaseDiaryStore: DiaryStore = {
           let query = admin().from(TABLE).select("*")
             .eq("owner_user_id", ownerUserId)
             .order("id", { ascending: true }).limit(500);
+          if (window) query = query.gte("visited_on", window.from).lt("visited_on", window.until);
           if (afterId) query = query.gt("id", afterId);
           const { data, error } = await query;
           if (error) throw new Error(error.message);

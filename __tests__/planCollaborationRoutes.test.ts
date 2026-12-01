@@ -62,6 +62,26 @@ async function joinInvited(host: Awaited<ReturnType<typeof createPlan>>, name = 
 }
 
 describe("Plan collaboration HTTP contract", () => {
+  it.each([
+    ["join", JOIN],
+    ["actions", ACTION],
+    ["constraints", ADD_CONSTRAINT],
+    ["invites", CREATE_INVITE],
+    ["proposals", CREATE_PROPOSAL],
+  ])("rejects a request without a JSON object at %s", async (path, post) => {
+    const planId = "11111111-1111-4111-8111-111111111111";
+    for (const body of ["null", "[]", "false", "{"]) {
+      const response = await post(new Request(`${URL}/${planId}/${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body,
+      }), ctx(planId));
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ code: "MALFORMED_REQUEST", retryable: false });
+    }
+  });
+
   it("accepts a guest proposal containing the historical Horniman reference", async () => {
     const host = await memoryPlanStore.create({
       creatorName: "Host", startTime: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),

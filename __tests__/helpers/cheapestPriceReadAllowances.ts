@@ -252,7 +252,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   ],
   "components/landing/LandingHero.tsx": [
     {"owner": "nearAnswer", "count": 2, "reason": "Prints a qualified Near card."},
-    {"owner": "LandingHero", "count": 2, "reason": "Displays the qualified Near answer and its receipt."},
+    {"owner": "NearbyCard", "count": 1, "reason": "Reads the receipt for the qualified comparison pub."},
   ],
   "components/landing/LandingLondonCollage.tsx": [
     {"owner": "CollageTile", "count": 2, "reason": "Prints the qualified area minimum."},
@@ -262,9 +262,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   ],
   "components/ledger/LedgerLive.tsx": [
     {"owner": "LedgerPublishedPriceRecord", "count": 2, "reason": "Displays the requested venue price and receipt."},
-  ],
-  "components/map/MapFallbackCard.tsx": [
-    {"owner": "MapFallbackCard", "count": 2, "reason": "Displays ordinary map fallback venue prices."},
   ],
   "components/map/RoutePanel.tsx": [
     {"owner": "RoutePanel", "count": 2, "reason": "Displays reader-selected route prices."},

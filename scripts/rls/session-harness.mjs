@@ -107,7 +107,7 @@ async function bootPostgrest({ postgrest, env }) {
       throw new Error(`PostgREST failed to start:\n${restLogs.join("")}`);
     }
     await Promise.race([closed, sleep(2_000)]);
-    if (boot + 1 < REST_BOOT_ATTEMPTS && /address already in use/i.test(restLogs.join(""))) continue;
+    if (boot + 1 < REST_BOOT_ATTEMPTS && /address (?:already )?in use/i.test(restLogs.join(""))) continue;
     throw new Error(
       `PostgREST exited with code ${restProc.exitCode ?? restProc.signalCode} before it was ready:\n${restLogs.join("")}`,
     );

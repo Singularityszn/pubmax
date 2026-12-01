@@ -61,11 +61,11 @@ it.each([
 ])("repeats a supplied building statement word for word: %s", async (fact) => {
   const [record] = await historic.loadHistoricPubs();
   if (!record) throw new Error("The heritage fixture is missing.");
-  const read = vi.spyOn(historic, "loadHistoricPubs").mockResolvedValueOnce([{
+  const read = vi.spyOn(historic, "loadHistoricPubsWithStatus").mockResolvedValueOnce({ status: "ready", pubs: [{
     ...record,
     venueId: "venue-xiesdn",
     facts: [{ source: "wikipedia", fact, sourceRef: WIKIPEDIA }],
-  }]);
+  }] });
   try {
     const result = await ask();
     expect(result.answer).toContain(fact.slice(0, -1));

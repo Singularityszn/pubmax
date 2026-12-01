@@ -17,6 +17,7 @@ import type { DrinkMeasure } from "@/lib/drinkMeasure";
 // that imports this shape pulls no runtime module in behind it.
 import type { PintDropConfirmation } from "@/lib/pintDropConfirmation";
 // Type-only: lib/pintDropReceipt.ts is a pure leaf, so this stays browser-safe.
+import type { MenuPrice } from "@/lib/menuCheck";
 import type { PriceEvidence } from "@/lib/pintDropReceipt";
 import type { LastPintDecisionKind } from "@/lib/tfl";
 
@@ -129,6 +130,7 @@ export type PintDrop = {
   /** Free label an `other` measure carries, capped by the leaf module. */
   measureLabel?: string;
   priceGbp: number | null;
+  menuPrices?: MenuPrice[];
   /**
    * Server-owned price evidence. lib/pintDropReceipt.ts owns its meanings
    * and initial value. Only the bill check grants receipt evidence.

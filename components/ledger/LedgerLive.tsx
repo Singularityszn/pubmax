@@ -37,6 +37,7 @@ type LedgerLog = {
   barTab?: BarTab;
   pintPrice?: LedgerPintPrice | null;
   publicPricePresence?: import("@/lib/publicPricePresence").PublicPricePresence;
+  freshDrinkerPrice?: boolean;
   claims: VenueClaim[];
   entries: LedgerEntry[];
   familyEntries: Array<FamilyTableEntry | RedactedFamilyEntry>;

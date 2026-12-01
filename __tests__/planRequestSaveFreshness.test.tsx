@@ -184,7 +184,6 @@ async function sortAgainFromTune(): Promise<void> {
   await settle();
 }
 
-
 function seedStaleRoute(wizard = false): void {
   const intake = skipRemainingPlanIntake(createPlanIntakeDraft());
   const timed = {
@@ -602,7 +601,6 @@ describe("request save age with an unchanged stale route", () => {
   });
 });
 
-
 it("retains an explicit Tune budget edit after restoring paired route records", async () => {
   const advance = pinClock();
   const payload = btoa(JSON.stringify({ v: 1, expiresAt: T0 + 3_600_000 }));
@@ -632,7 +630,6 @@ it("retains an explicit Tune budget edit after restoring paired route records", 
   const post = fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate")).at(-1)!;
   expect(JSON.parse(String(post[1]?.body))).toMatchObject({ context: { budget: "value" } });
 });
-
 
 function seedTuneRoute(origin: "map-generated" | "plan-generated", withIntake = false): void {
   const payload = btoa(JSON.stringify({ v: 1, expiresAt: T0 + 3_600_000 }));
@@ -950,7 +947,6 @@ it("does not promote generated drink and group defaults over a new description",
   expect(reconciledGenerationContext()).toMatchObject({ zeroProof: true, partyType: "work" });
 });
 
-
 it("clears recovered authority before the first automatic URL Ask generation", async () => {
   const advance = pinClock();
   seedTuneRoute("map-generated");
@@ -972,7 +968,6 @@ it("clears recovered authority before the first automatic URL Ask generation", a
   if (!parsed.ok) throw new Error(parsed.message);
   expect(reconcilePlanContext(query, request.context, parsed.value, new Date(T0 + 2000)).context.budget).toBe("treat");
 });
-
 
 it("sends a valid time window when Tune changes an earlier exact evening to Late", async () => {
   pinClock();
@@ -1080,7 +1075,6 @@ it("retains a coherent Tune time in memory when both stores fail", async () => {
   await sortAgainFromTune();
   expect(reconciledGenerationContext()).toMatchObject({ daypart: "late_night" });
 });
-
 
 it.each([false, true])("updates successive typed stop counts while preserving real picker override: %s", async (picker) => {
   pinClock();
@@ -1356,7 +1350,6 @@ it("keeps deliberate add and remove counts distinct from picker events after rel
   expect(reconciledGenerationContext().stopCount).toBe(1);
 });
 
-
 function generatedProofFixture(stopCount: 1 | 3 = 1) {
   const payload = btoa(JSON.stringify({ v: 1, expiresAt: T0 + CLIENT_PROOF_LIFETIME }));
   return {
@@ -1422,6 +1415,21 @@ async function generateProofRoute(stopCount: 1 | 3 = 1): Promise<ReturnType<type
   await editInput("#plan-name", "Captain");
   return generated;
 }
+
+it("keeps the missing-name guidance available without showing an error before a lock attempt", async () => {
+  pinClock();
+  const generated = generatedProofFixture(3);
+  fetchMock.mockImplementation(async (input) => new Response(JSON.stringify(
+    String(input).includes("/api/plans/generate") ? generated : [],
+  ), { status: 200, headers: { "content-type": "application/json" } }));
+  await generateFromDescription();
+  const hint = document.querySelector<HTMLElement>("#plan-lock-hint");
+  expect(hint?.classList.contains("planComposer__lockHint--quiet")).toBe(true);
+  expect(lockButton().getAttribute("aria-describedby")).toBe("plan-lock-hint");
+  await act(async () => document.querySelector<HTMLFormElement>("#plan-composer")!.requestSubmit());
+  expect(document.activeElement?.id).toBe("plan-name");
+  expect(document.body.textContent).toContain("Add your name.");
+});
 
 function expectNoRouteSave(): void {
   expect(fetchMock.mock.calls.filter(([input]) => String(input) === "/api/plans")).toHaveLength(0);
@@ -2886,7 +2894,6 @@ it("reports an exact-time edit if an empty request cannot restore it", async () 
   expect(document.querySelector<HTMLInputElement>("#plan-time")?.value).not.toBe(chosen);
 });
 
-
 type SaveMatrixField = "count" | "description" | "time-preset" | "time-no-preset" | "title" | "name";
 type SaveMatrixMode = "intake-only-empty" | "session-only-valid" | "neither-empty" | "neither-valid" | "both-valid";
 const saveMatrixFields: SaveMatrixField[] = ["count", "description", "time-preset", "time-no-preset", "title", "name"];
@@ -2981,7 +2988,6 @@ it.each(saveMatrixFields.flatMap((field) => saveMatrixModes.map((mode) => ({ fie
     expect.soft(warned, "The warning must describe an edit actually lost on reload").toBe(!restored);
   },
 );
-
 
 type AutomaticNameSource = "account-handle" | "account-full-name" | "account-name" | "remembered-host";
 const automaticNameSources: AutomaticNameSource[] = ["account-handle", "account-full-name", "account-name", "remembered-host"];
@@ -3169,7 +3175,6 @@ it.each(["title", "count"] as const)("still warns when a real %s edit cannot rep
   }
 });
 
-
 const cosmeticContextChoices = [
   { id: "area", value: "piccadilly-soho", context: { nightArea: "piccadilly-soho" } },
   { id: "time", value: "late_night", context: { daypart: "late_night" } },
@@ -3305,7 +3310,6 @@ it("keeps conflicting request maps UNKNOWN instead of borrowing route inputs", a
   expect(reconciledGenerationContext()).toMatchObject({ zeroProof: false });
 });
 
-
 it.each(["v1-only", "v2-only"] as const)("preserves a readable explicit empty-map candidate across untouched conflicting %s reloads", async (format) => {
   const advance = pinClock();
   await generateProofRoute(3);
@@ -3339,7 +3343,6 @@ it.each(["v1-only", "v2-only"] as const)("preserves a readable explicit empty-ma
     expect(sessionStorage.getItem(format === "v1-only" ? "pubmax:plan-draft:v2" : "pubmaxx:plan-draft:v1")).toBe(savedOther);
   }
 });
-
 
 function seedCorrelatedLegacyWizardRequest(): string {
   const base = skipRemainingPlanIntake(createPlanIntakeDraft());
@@ -3400,7 +3403,6 @@ it("preserves correlated legacy wizard answers when only Session receives the mi
   await expectLegacyWizardGenerationInputs();
 });
 
-
 it.each(["title", "name"] as const)("preserves every legacy wizard input after a real cosmetic %s edit with local writes blocked", async (field) => {
   const advance = pinClock();
   const intakeRecord = seedCorrelatedLegacyWizardRequest();
@@ -3416,7 +3418,6 @@ it.each(["title", "name"] as const)("preserves every legacy wizard input after a
   expect(localStorage.getItem(PLAN_INTAKE_STORAGE_KEY)).toBe(intakeRecord);
   await expectLegacyWizardGenerationInputs();
 });
-
 
 it.each([false, true])("preserves Session-only wizard step state and inputs, reopened: %s", async (reopened) => {
   const advance = pinClock();
@@ -3443,7 +3444,6 @@ it.each([false, true])("preserves Session-only wizard step state and inputs, reo
   expect.soft(document.querySelector<HTMLInputElement>("#plan-context-people")?.value).toBe("6");
   await expectLegacyWizardGenerationInputs();
 });
-
 
 it.each(["v1", "v2"].flatMap((format) => ["title", "name"].map((field) => ({ format, field }))))(
   "restores a genuine $field edit and wizard inputs from only readable $format",
@@ -3477,7 +3477,6 @@ it.each(["v1", "v2"].flatMap((format) => ["title", "name"].map((field) => ({ for
     await expectLegacyWizardGenerationInputs();
   },
 );
-
 
 function seedReadableBlankHostRequest(): void {
   seedCorrelatedLegacyWizardRequest();

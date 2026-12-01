@@ -112,7 +112,7 @@ describe("getUkBaseIdIndex", () => {
     expect(second).toBe(first);
   });
 
-  it("reports unavailable instead of returning a partial authoritative index", async () => {
+  it("reports an incomplete index as unavailable and recovers after a shard failure", async () => {
     const manifestPath = path.join(
       process.cwd(),
       "public",
@@ -142,6 +142,11 @@ describe("getUkBaseIdIndex", () => {
       expect(result).toEqual({ status: "unavailable" });
     } finally {
       readSpy.mockRestore();
+    }
+    const recovered = await getUkBaseIdIndex();
+    expect(recovered.status).toBe("ready");
+    if (recovered.status === "ready") {
+      expect(recovered.ids.size).toBe(manifest.shards.reduce((total, shard) => total + shard.count, 0));
     }
   });
 

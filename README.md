@@ -43,7 +43,9 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 - **Appearance** - open **More** in the shared header and choose **Switch to light theme** or **Switch to dark theme**. The menu works on desktop, mobile web and native layouts, with or without sign-in. You can also use **Appearance** on the You page or the theme control in the map's Layers sheet. The command palette's **Toggle theme** uses the same choice.
 
   Each control keeps your choice through in-app navigation, even when the browser cannot save it. The night clock does not override your choice. When the browser can save your choice, it survives reloads and updates other open tabs for this site in the same browser. Otherwise, a reload can reset it. Without a choice, the theme follows the [automatic night-theme rule](docs/DESIGN_SYSTEM.md#daynight-coherence). Day and Tonight select content independently of the visual theme.
-- **Landing** - the home page opens with **Plan the night. See the pint prices.** Its main content is the hero, one sourced pub card, the city price list and three FAQ questions. **Plan a night** opens `/plan` for everyone, signed in or not. The crawl planner asks for sign-in only when you lock, save, send or book it. **Open the map** opens `/map` without starting a price contribution. **Cheapest pints near me** opens `/near?locate=1` and asks for location there. The homepage itself never requests permission. An already-granted location permission can replace the London answer with a nearby listed pint.
+- **Landing** - the home page opens with **Plan the night. See the pint prices.** Its main content is the hero, one sourced pub card, the city price list and three FAQ questions. **Plan a night** opens `/plan` for everyone, signed in or not. The crawl planner asks for sign-in only when you lock, save, send or book it. **Open the map** opens `/map` without starting a price contribution. **Cheapest pints near me** opens `/near?locate=1` and asks for location there. The homepage never checks or requests your location, even with permission already granted.
+
+  After you request nearby pints on `/near`, returning Home through in-app navigation can reuse that London result. The result expires when its location fix is 60 seconds old. A reload or an area choice clears it.
 
   The London card selects a qualifying Zone 1 pint with an archive row at build time. It favours lager, then the oldest source read, with lower price and pub name as tie-breakers. Its heading is **A pint with a history**, because the card is not the cheapest pint. Its zone chip names the nearest station. That station's fare zone approximates the pub's zone. If no Zone 1 pub qualifies, the London card stays hidden. **Earlier prices** keeps historical sources and comparison limits inside a disclosure.
 
@@ -96,6 +98,10 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
   **Your challenges** shows your progress, with the challenge of the month first. The sets cover every listed Red Lion, King's Head, Ship and matching trade name in London. Other sets cover one pub per listed London postcode district and the London Monopoly board. Monopoly selects one listed pub on each supported street, or within 150 metres of a stored address there. Streets without a supported pub are omitted. Open **Still to do** for the remaining targets. Pub names open on the map.
 
   A proven pub earns 5 points once per account. A scoring visit needs your Pint Drop. The nearby check-in adds the pub to **Been here** and checks a fresh location fix on the server. The [privacy notice](https://pubmaxxing.com/privacy#collect) explains location use and retention. Durable nearby check-ins require migration 0240. A nearby check-in, plain **Been here** tick, diary entry or finished Plan earns no visit points. A priced Pint Drop keeps its separate 5 points. Historical totals use this rule too.
+
+  <a id="post-visit-ranking"></a>
+
+  After a diary log, priced Pint Drop, completed Plan or confirmed nearby pub check-in, signed-in drinkers can use the optional ranking card. A plain **Been here** tick does not open it. Choose how the pub was, then compare it with other pubs in your list when available. **Skip** keeps the visit saved. The [post-visit ranking rule](docs/rules/lib-saves-nudges-rounds-reports-and-pub-pal.md#a-rank-is-asked-at-the-moment-and-tell-your-lot-is-one-consented-post) explains privacy, sharing and comparison limits.
 
   Each challenge earns points when you finish it with proven visits. One rotation through all sets selects the challenge of the month, using London time. Finishing a challenge during its selected month doubles its points. The last target's first proof date sets the finish date. Missing proof dates prevent the monthly bonus. The Pint Drop and venue alias reads must both succeed for the bonus. District and letter-area bonuses also use proven visits.
 
@@ -164,7 +170,16 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   In short landscape, the map's top navigation and toolbar keep their controls inside the side safe areas.
 
+  List view shows up to 40 venues per page. Use **Previous page** and
+  **Next page** to reach the remaining venues without crossing every row with Tab.
+
   If both map styles conclusively fail before the map loads, **Map tiles unavailable** appears without waiting for the fallback timeout. **Browse all pubs** and **Retry** appear before the fallback venue rows. You do not need to scroll those rows to reach either control. The pub list and the planner remain available. A pending or uncertain fallback request keeps its eight-second timeout. A map that already loaded keeps its existing recovery notice. On desktop, you can use that notice's **Retry** button while a pub drawer is open.
+
+  Fallback venue rows show a price only with comparable pint evidence, its
+  publisher and its date. Venues without that evidence remain available without a price.
+
+  If the map cannot read Pint Drops, it shows an availability notice with
+  **Retry**. Previously verified pub reads remain visible during recovery.
 
   If the map library fails to load, **Retry** reloads the page. If search fails to load, choose **Try again**. Another chunk failure during that retry reloads the page. On phones, search reopens at the same address when browser session storage is available. If the download still fails, you can retry again after reconnecting.
 
@@ -687,6 +702,10 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 - **Embed a pint badge** - open a London borough page such as `/borough/camden`. When an eligible price is available, open **Embed this pint price** and copy the code into your website's HTML. The badge links to the borough page and shows the cheapest qualifying pint we found, its pub, publisher and observation date. The [hunt rule](docs/rules/lib-prices-trust-and-drinks.md#an-estimate-is-never-called-cheapest-and-the-hunt-has-one-owner) determines which prices qualify.
 - **Price coverage** - the map's **Drink** control counts pubs loaded so far. Pints use prices on record. Other drinks use confirmed prices from drinkers. Coffee and alcohol-free drinks also show a separate Listed menu count. Its source-read date names the newest eligible listing among loaded pubs. A failed menu read shows an unavailable message. The Shoreditch café count stays separate. Pint Index also shows coverage across its London pub list, including listed prices and published menus. Each pub counts once per drink. This total is not every pub in London, and it is separate from the borough league and CSV. Partial reads disclose incomplete counts. These listed prices do not promise today's price.
 - **The Landlord** - pub-history answers use recorded facts and keep dates attached to their sourced events, without calculating present-day ages. For typed history questions, use a complete listed pub name or recorded alias. A shared name such as The Lamb asks you to choose a pub on the map. An unlisted name produces no pub card. An unlisted or ambiguous name does not discard another uniquely matched pub in the same question.
+
+  See the [heritage retrieval contract](docs/teach.md#heritage-retrieval-and-answers)
+  for missing-story and failed-read states.
+
 - **Report a person** - when signed in, open **Report @handle** on a profile or crew page and choose a reason. If several people are listed, open **Report someone** and choose the person first. The public crew preview offers a report for its host. A report enters the moderation queue without blocking the person or removing content.
 - **Moderation** - reports from two distinct signed-in accounts hide a Pint Drop; anonymous reports queue it for moderator review without auto-hiding it. The `/admin` console reviews hidden drops. A community price or a drinker's pub observation can also be reported by anyone, but never auto-hides: only a moderator hides it (hide, never delete) through the moderator-gated admin API, one queue for both shapes. Social reports and flagged DMs have separate queues in the same console. The [Social moderation guide](docs/SOFT_LAUNCH_RUNBOOK.md#52-social-moderation-rota) covers those controls.
 

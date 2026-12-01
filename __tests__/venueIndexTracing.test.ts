@@ -181,6 +181,21 @@ describe("runtime data-pack tracing", () => {
     }
   });
 
+  it("ships the UK base manifest and shards to every base-pub reader", () => {
+    const routes = discoverRuntimeReaderRouteGlobs(root, "lib/ukBaseIndex.ts");
+    expect(routes).toEqual(expect.arrayContaining(["/pubs/\\[id\\]", "/api/uk-base/\\[id\\]"]));
+
+    const includes = tracingIncludes();
+    for (const route of routes) {
+      expect(includes[route], `${route} must ship the UK base pack`).toEqual(
+        expect.arrayContaining([
+          "./public/data/uk_base/manifest.json",
+          "./public/data/uk_base/packs/**/*.json",
+        ]),
+      );
+    }
+  });
+
   it("ships a summon the price rows and none of the venue sheet's enrichment packs", () => {
     const includes = tracingIncludes();
     const packFiles = (id: string) => {

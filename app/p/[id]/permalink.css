@@ -336,3 +336,5 @@ html[data-theme="dark"] .permalink__primary {
   opacity: 0.55;
   cursor: default;
 }
+
+.permalink__menuPhoto { width: 100%; height: auto; }

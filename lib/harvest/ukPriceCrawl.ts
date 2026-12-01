@@ -200,11 +200,10 @@ const FOOD_WORDS =
   /\b(burger|steak|pizza|meal|roast|breakfast|brunch|lunch|dinner|supper|sandwich|wrap|curry|fish and chips|dessert|sundae|platter|sharer|combo|bundle|two courses|three courses|with a|per person|deposit|room rate|per night|bed and breakfast|starter|main course|mains|side|sides|salad|bread|butter|batter|fishcake|soup|mayonnaise|squid|calamari|scampi|prawn|crab|lobster|oyster|chicken|beef|pork|lamb|duck|sausage|chips|fries|parfait|p[aâ]t[eé]|terrine|risotto|pasta|gnocchi|pie\b|cheese|ploughman|sunday|nachos|wings|halloumi|garnish|served with|vegan|vegetarian|gluten)\b/i;
 
 /**
- * A food dish that borrows a drink's word. "Crab cocktail" and "prawn cocktail"
- * are the two that turn a starter into a cocktail price on a pub's card, and
- * they appear on more food menus than any actual cocktail list.
+ * Dish names can contain drink words. Reject seafood cocktails and mousse
+ * desserts before "Guinness" or "mocha" can make them appear to be drinks.
  */
-const FOOD_WEARING_A_DRINK_WORD = /\b(crab|prawn|shrimp|seafood|fruit)\s+cocktail\b/i;
+const FOOD_WEARING_A_DRINK_WORD = /\b(?:crab|prawn|shrimp|seafood|fruit)\s+cocktail\b|\b(?:chocolate|mocha)\s+mousse(?=\s*(?:[£,;/|]|$))/i;
 
 /**
  * Words that mean the figure is an OFFER rather than the price of one drink.

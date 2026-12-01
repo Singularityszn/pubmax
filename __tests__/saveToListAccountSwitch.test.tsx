@@ -277,7 +277,7 @@ describe("SaveToListControl nearby check-in mutations", () => {
     expect(saved).toBe(false);
   });
 
-  it.each(["http", "network", "body"])("reconciles persisted membership after a failed %s response", async (failure) => {
+  it.each(["http", "network", "body", "unconfirmed"])("reconciles persisted membership after a failed %s response", async (failure) => {
     const membership = deferred<Response>();
     let submitted = false;
     let saved = false;
@@ -294,6 +294,7 @@ describe("SaveToListControl nearby check-in mutations", () => {
       saved = true;
       if (failure === "network") throw new Error("Connection lost");
       if (failure === "body") return new Response("invalid JSON");
+      if (failure === "unconfirmed") return json({ checkedIn: false });
       return new Response(JSON.stringify({ error: "Save unavailable" }), { status: 503 });
     });
     await show();
@@ -306,6 +307,25 @@ describe("SaveToListControl nearby check-in mutations", () => {
     expect(chip("Been here").disabled).toBe(false);
     await act(async () => { chip("Been here").click(); });
     expect(saved).toBe(false);
+  });
+
+  it("opens a private comparison for the pub after a confirmed nearby visit", async () => {
+    const subject = { venueId: "venue-1", venueName: "QA Test Pub", listedPrice: null };
+    const other = { venueId: "fake-qa-pub", venueName: "QA Other Pub", listedPrice: null,
+      band: "loved", place: 1, score: 10 };
+    authedFetch.mockImplementation(async (url: string) =>
+      url.includes("/api/social/rankings") ? json({ subject, entries: [other] }) : json({ lists: [], saved: [] }));
+    authedActionFetch.mockResolvedValue(json({ checkedIn: true }));
+
+    await show();
+    await act(async () => { chip("Check in nearby").click(); });
+    expect(container.querySelector(".rankAfterVisit")).toBeNull();
+    await act(async () => { deliver(fix); });
+    const band = container.querySelector<HTMLButtonElement>(".rankAfterVisit button[data-band=loved]");
+    expect(band).not.toBeNull();
+    await act(async () => { band!.click(); });
+    expect(container.querySelector(".rankAfterVisit__pair")?.textContent).toContain(other.venueName);
+    expect(container.querySelector<HTMLInputElement>(".rankAfterVisit input")?.checked).toBe(false);
   });
 
   it("releases pending membership after a location error or a closed picker", async () => {

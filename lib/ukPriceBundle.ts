@@ -109,7 +109,7 @@ export type UkPriceBundleRow = {
  * as category and price so other drinks on these menus still publish.
  */
 const CATEGORY_QUARANTINE: ReadonlyArray<
-  Pick<UkPriceBundleRow, "sourceUrl" | "category" | "priceGbp" | "drinkLabel">
+  Pick<UkPriceBundleRow, "sourceUrl" | "category" | "priceGbp" | "drinkLabel"> & Partial<Pick<UkPriceBundleRow, "observedAt" | "servingSize">>
 > = [
   { sourceUrl: "https://www.theploughstjohnshill.co.uk/the-bar/", category: "gin", priceGbp: 9, drinkLabel: "0% Tropical Negroni Three Spirit Livener, Lyres Italian Spritz, Tanqueray 0.0%" },
   { sourceUrl: "https://www.theploughstjohnshill.co.uk/the-bar/", category: "shot", priceGbp: 12, drinkLabel: "1.50 Picante Spritz Altos Plata tequila, Beesou honey, green chilli, lime, soda" },
@@ -316,6 +316,29 @@ const CATEGORY_QUARANTINE: ReadonlyArray<
   // A cocktail and a shot the 2026-09 reads filed as beer.
   { sourceUrl: "https://www.thebullsheadhotel.co.uk/food-drink/", category: "beer", priceGbp: 12, drinkLabel: "0 Negroni Beefeater gin, Campari, Martini Rosso, Angostura bitters, brown sugar" },
   { sourceUrl: "http://the-bellinn.com/drinkmenu.html", category: "beer", priceGbp: 2.2, drinkLabel: "(red bull + J\u00e4germeister) Baby Guinness" },
+  { sourceUrl: "https://www.thetalbotbrockley.co.uk/s/Drinks-Menu.pdf", observedAt: "2026-09-21T18:28:49.904Z", category: "beer", priceGbp: 2.9 },
+  { sourceUrl: "https://www.the-chequers-ettington.co.uk/s/Drinks-Menu.pdf", observedAt: "2026-09-04T17:32:27.524Z", category: "beer", priceGbp: 2.35 },
+  { sourceUrl: "http://www.theoldinnskye.co.uk/assets/drink-and-food-menu-2020.pdf", observedAt: "2026-09-04T17:48:11.446Z", category: "beer", priceGbp: 2.1 },
+  { sourceUrl: "https://redlionpub.co.uk/images/menu/WEB_ORL-Drinks-Menu_Final.pdf", observedAt: "2026-09-04T17:31:11.607Z", category: "beer", priceGbp: 3.15 },
+  { sourceUrl: "https://thestonehengeinn.co.uk/wp-content/uploads/2025/01/Drink_Menu_Update_REV-01.pdf", observedAt: "2026-09-04T17:18:54.431Z", category: "beer", priceGbp: 2.5 },
+  { sourceUrl: "https://thetallyhopub.co.uk/wp-content/uploads/2025/01/TALLY-HO-Drinks-compressed.pdf", observedAt: "2026-09-21T18:59:58.124Z", category: "beer", priceGbp: 3.5 },
+  { sourceUrl: "https://townoframsgate.pub/wp-content/uploads/2026/06/Drinks-and-wine-TOR-0526.pdf", observedAt: "2026-09-21T18:38:08.195Z", category: "beer", priceGbp: 3.05 },
+  { sourceUrl: "https://stonemasonsarms.co.uk/wp-content/uploads/2026/05/Stonemasons-Drinks-Menu-April-2026.pdf", observedAt: "2026-09-21T18:35:05.223Z", category: "beer", priceGbp: 3.5 },
+  { sourceUrl: "https://www.thehandinhandwimbledon.co.uk/food-drink/", observedAt: "2026-09-21T18:22:05.247Z", category: "beer", priceGbp: 2.95 },
+  { sourceUrl: "https://www.thescolthead.co.uk/scolt-head/wp-content/uploads/2022/10/TheScoltHead_WineDrinks_0525_mb_02.pdf", observedAt: "2026-09-21T18:52:44.067Z", category: "beer", priceGbp: 2 },
+  { sourceUrl: "https://queenofcups.co.uk/wordpress2/wp-content/uploads/2026/04/Drinks-march-2026-2.pdf", observedAt: "2026-09-04T17:18:35.826Z", category: "beer", priceGbp: 2 },
+  { sourceUrl: "https://enidstreettavern.com/taplist", observedAt: "2026-10-18T20:49:30.822Z", category: "beer", priceGbp: 2 },
+  { sourceUrl: "https://thedukeofnorthumberland.co.uk/wp-content/uploads/2025/03/The-Duke-Price-List-April-2025.pdf", observedAt: "2026-09-04T17:44:54.586Z", category: "beer", priceGbp: 2.4 },
+  { sourceUrl: "https://bullhousebrewco.com/collections/beer", observedAt: "2026-09-04T14:12:54.961Z", category: "beer", priceGbp: 3 },
+  { sourceUrl: "https://www.talkingtides.com/beer-shop/", observedAt: "2026-09-04T14:12:45.792Z", category: "beer", priceGbp: 3 },
+  { sourceUrl: "https://georgeanddragonacton.co.uk/drinks-menu", observedAt: "2026-09-21T18:39:30.829Z", category: "beer", priceGbp: 3.5 },
+  { sourceUrl: "https://thebrownswood.co.uk/drinks-menu/", observedAt: "2026-09-21T18:56:51.214Z", category: "beer", priceGbp: 2.6, drinkLabel: "~ 1/2 pint Tonic, Slim Tonic, Ginger Ale / Beer" },
+  { sourceUrl: "https://thebrownswood.co.uk/drinks-menu/", observedAt: "2026-09-21T18:56:51.214Z", category: "coffee", priceGbp: 4.3, drinkLabel: "Liquors Amaretto Lazzaroni" },
+  { sourceUrl: "https://thebrownswood.co.uk/drinks-menu/", observedAt: "2026-09-21T18:56:51.214Z", category: "rum", priceGbp: 8, drinkLabel: "Paloma" },
+  { sourceUrl: "https://thebrownswood.co.uk/drinks-menu/", observedAt: "2026-09-21T18:56:51.214Z", category: "vodka", priceGbp: 4, drinkLabel: "Virgin Bloody Mary AF" },
+  { sourceUrl: "https://www.maltandhopslondon.co.uk/menu/drinks/", observedAt: "2026-09-21T19:00:26.050Z", category: "coffee", priceGbp: 1.5, drinkLabel: "Highland Spring Water Sparkling" },
+  { sourceUrl: "https://thegallimaufry.co.uk/food-drink/", observedAt: "2026-09-04T13:40:39.833Z", category: "wine", priceGbp: 3, servingSize: "330ml", drinkLabel: "Ting Grapefruit Soda" },
+  { sourceUrl: "http://roseandcrownn16.co.uk/sunday-menu/", observedAt: "2026-09-21T18:56:24.089Z", category: "wine", priceGbp: 5, drinkLabel: "Virgin Mary" },
 ];
 
 /**
@@ -329,7 +352,8 @@ export function isCategoryQuarantined(row: UkPriceBundleRow): boolean {
   return row.lane === "site-harvest" && row.standing === "listed" &&
     (TRUNCATED_PRICE_LABEL.test(row.drinkLabel ?? "") || CATEGORY_QUARANTINE.some((item) =>
       item.sourceUrl === row.sourceUrl && item.category === row.category &&
-      item.priceGbp === row.priceGbp && item.drinkLabel === row.drinkLabel,
+      item.priceGbp === row.priceGbp && item.drinkLabel === row.drinkLabel &&
+      (item.observedAt === undefined || (item.observedAt === row.observedAt && row.servingSize === item.servingSize)),
     ));
 }
 

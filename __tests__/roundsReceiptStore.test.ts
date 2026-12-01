@@ -450,3 +450,20 @@ it("keeps atomic close mapping after the supported pre-0199 receipt fallback", a
   expect(deleted).toHaveLength(1);
   expect(objects.size).toBe(0);
 });
+
+it.each(["round_members", "round_spends", "complete"])("uses matching row counts for the group tab (%s)", async table => {
+  vi.stubGlobal("fetch", async (...args: Parameters<typeof fetch>) => {
+    const result = await fixtureFetch(...args);
+    const [input] = args;
+    const url = new URL(input instanceof Request ? input.url : String(input));
+    if (url.pathname.endsWith("/" + table)) {
+      return Response.json([], { headers: { "content-range": "*/12" } });
+    }
+    if (url.pathname.endsWith("/round_members")) result.headers.set("content-range", "0-0/1");
+    if (url.pathname.endsWith("/round_spends")) result.headers.set("content-range", "*/0");
+    return result;
+  });
+  const state = await roundsStore().getByCode(CODE);
+  expect(state).not.toBeNull();
+  expect(Boolean(state?.incompleteHistory)).toBe(table !== "complete");
+});

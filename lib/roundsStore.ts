@@ -1,7 +1,4 @@
-// The Round store. ONE store interface, TWO implementations (process-memory +
-// Supabase public.rounds/round_members/round_stops), the exact dual-backend seam
-// as notificationsStore / reactionsStore: Supabase when env keys exist, process-
-// memory otherwise, chosen at the single roundsStore() seam.
+// The Round diary uses Supabase when configured and process memory otherwise.
 //
 // The domain rules the store enforces (mirrored in BOTH backends so the contract
 // can't drift):
@@ -317,20 +314,22 @@ const supabaseRoundsStore: RoundsStore = {
       if (!roundRow) return null;
       const round = roundFromRow(roundRow as Record<string, unknown>);
 
-      const [{ data: memberRows }, { data: stopRows }, { data: spendRows }] = await Promise.all([
-        admin().from(MEMBERS).select("handle, joined_at").eq("round_id", round.id).order("joined_at", { ascending: true }),
+      const [members, { data: stopRows }, spends] = await Promise.all([
+        admin().from(MEMBERS).select("handle, joined_at", { count: "exact" }).eq("round_id", round.id).order("joined_at", { ascending: true }),
         admin().from(STOPS).select("id, venue_id, venue_name, added_by_handle, drop_ref, created_at").eq("round_id", round.id).order("created_at", { ascending: true }),
         admin()
           .from(SPENDS)
-          .select("*")
+          .select("*", { count: "exact" })
           .eq("round_id", round.id)
           .order("recorded_at", { ascending: true }),
       ]);
+      const complete = members.count === members.data?.length && spends.count === spends.data?.length;
       return {
         round,
-        members: (memberRows ?? []).map((r) => memberFromRow(r as Record<string, unknown>)),
+        ...(!complete && { incompleteHistory: true as const }),
+        members: (members.data ?? []).map((r) => memberFromRow(r as Record<string, unknown>)),
         stops: (stopRows ?? []).map((r) => stopFromRow(r as Record<string, unknown>)),
-        spends: (spendRows ?? []).map((r) => spendFromRow(r as Record<string, unknown>)),
+        spends: (spends.data ?? []).map((r) => spendFromRow(r as Record<string, unknown>)),
       };
     } catch (err) {
       console.error("[rounds] getByCode failed:", err instanceof Error ? err.message : err);
