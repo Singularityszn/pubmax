@@ -32,7 +32,7 @@ export type MapCanvasWarmDeps = {
 
 export const MAP_INTENT_WARM_PATHS = [
   // Intent warmup can prepare the core before navigation. The document's own
-  // first-paint warmup uses only the manifest and opening cells.
+  // first-paint data requests belong to the map loader.
   "/data/venues_slim.manifest.json",
   "/data/venues_slim.core.json",
   "/data/london_pois.json",
@@ -123,9 +123,8 @@ export function warmMapIntentData({
 }
 
 /**
- * Loads the large MapLibre canvas chunk during idle time on connections that
- * have not asked us to conserve data. State lives outside this helper so a
- * failed chunk request can be retried by a later map intent.
+ * Loads the MapLibre canvas chunk with the caller's schedule on eligible connections.
+ * State lives outside this helper so a later map intent can retry a failed chunk request.
  */
 export function scheduleMapCanvasWarmup({
   navigator: nav,
