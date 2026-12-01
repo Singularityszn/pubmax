@@ -173,9 +173,19 @@ export async function runAnchoredGeneration<T extends ScoredPlanCandidate & { se
 		anchorVenueId,
 	);
 	if (!selection.ok) {
+		// ANCHOR_MISSING can hide the reader-facing case the vocabulary already
+		// names: the kept pub resolved, but it sits outside the scope the request
+		// asked for, so it was never a candidate. Say so, and name the area.
+		const anchorPoint = anchorResolution.canonical.coordinates;
+		const outsideScope = selection.reason === "ANCHOR_MISSING" && anchorPoint
+			&& (context.areaFocus
+				? !nightAreaFocusContains(context.areaFocus, anchorPoint)
+				: !planAreaContains(area, anchorPoint));
 		return anchorConflict(
-			"ANCHOR_ROUTE_CONFLICT",
-			selection.message,
+			outsideScope ? "ANCHOR_AREA_CONFLICT" : "ANCHOR_ROUTE_CONFLICT",
+			outsideScope
+				? `That pub sits outside ${planAreaName(area.name, context.areaFocus)}. Release it, or keep it and ask for ${anchorResolution.display.areaName ?? "its own area"} instead.`
+				: selection.message,
 		);
 	}
 	if (anchor.venueIds && (candidates.length !== anchor.venueIds.length
