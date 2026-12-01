@@ -67,6 +67,7 @@ const MEMBERS_CLUB_NAME = /\b(?:social|working men['’]?s|members['’]?|cricke
 const BIRMINGHAM_MEMBER_CLUB_IDS = new Set([
   "node/1946864088", // https://camra.org.uk/pubs/heartlands-club-birmingham-121575
   "venue-bhm-9ix5to", // https://hallgreenhgclub.com/about
+  "venue-bhm-8b93dn",
 ]);
 
 /**
