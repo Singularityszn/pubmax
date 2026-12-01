@@ -392,6 +392,10 @@ const nextConfig = {
       { source: "/crews", destination: "/social", permanent: false },
       { source: "/coffee", destination: "/map?drink=coffee", permanent: false },
       { source: "/gardens", destination: "/map?garden=1", permanent: false },
+      // The Spoons value ranking lives at /spoons-value; the Pint Drop door
+      // opens on /map (live walk, 1 Dec 2026).
+      { source: "/spoons", destination: "/spoons-value", permanent: false },
+      { source: "/log", destination: "/map?log=1", permanent: false },
       // Reuse the Pal's year instead of adding a separate public page.
       { source: "/year-in-pints", destination: "/pal#year-in-pints", permanent: false },
       // Account names people type. Temporary, so a real page can take the path later.

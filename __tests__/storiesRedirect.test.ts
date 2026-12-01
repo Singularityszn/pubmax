@@ -26,6 +26,8 @@ describe("next.config redirects", () => {
     ["/crews", "/social"],
     ["/coffee", "/map?drink=coffee"],
     ["/gardens", "/map?garden=1"],
+    ["/spoons", "/spoons-value"],
+    ["/log", "/map?log=1"],
     ["/year-in-pints", "/pal#year-in-pints"],
     ["/signup", "/login"],
     ["/join", "/login"],
