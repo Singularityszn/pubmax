@@ -2429,8 +2429,7 @@ export function menuLinkCandidates(html: string, siteOrigin: string, max = 8, cl
       continue;
     }
     const key = (cleanUrl?.(resolved) ?? resolved).replace(/#.*$/, "");
-    if (!isLikelyMenuUrl(key, siteOrigin)) continue;
-    if (seen.has(key)) continue;
+    if (!isLikelyMenuUrl(key, siteOrigin) || seen.has(key)) continue;
     seen.add(key);
     out.push(key);
     if (out.length >= max) break;
