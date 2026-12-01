@@ -5,7 +5,7 @@ alter table public.social_comments
   add constraint social_comment_not_own_parent check (parent_comment_id <> id);
 
 create index social_comments_thread_page_idx
-  on public.social_comments(post_id, parent_comment_id, created_at desc, id desc);
+  on public.social_comments(parent_comment_id, post_id, created_at desc, id desc);
 
 create function pubmax_private.social_comment_root_visible(
   p_viewer uuid, p_post_id uuid, p_parent_comment_id uuid
