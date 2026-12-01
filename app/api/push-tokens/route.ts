@@ -4,6 +4,8 @@
 //   POST   { token, platform }  →  { ok: true }
 //   DELETE { token }            →  { ok: true }  (withdraw / unsubscribe)
 //
+// The shell registers pre-auth; the web seam is explicitly invoked after
+// browser permission. Neither payload carries identity, only delivery material.
 // Abuse boundary is DUAL: a
 // per-IP durable rate limit (a device registers once per boot, so 10/hour is
 // generous) plus a global route-wide backstop, because the per-IP key is
@@ -14,10 +16,6 @@
 // (docs/CAPACITOR_WRAP.md).
 
 import { publicApiError } from "@/lib/apiError";
-import { bearerToken, callerUserId } from "@/lib/authServer";
-import { messageNotificationSessionFromToken } from "@/lib/messageNotificationSession";
-import { isProfileTombstoned, profileStore } from "@/lib/profileStore";
-import type { PlanPushOwner } from "@/lib/pushTokenStore";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { isLimited } from "@/lib/pintDrops";
@@ -71,20 +69,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    let planOwner: PlanPushOwner | null | undefined;
-    if (body.planUpdates !== undefined) {
-      if (typeof body.planUpdates !== "boolean") return publicApiError("Choose whether to receive Plan updates.", "INVALID_REQUEST", 400);
-      planOwner = null;
-      if (body.planUpdates) {
-        const userId = await callerUserId(request);
-        if (!userId) return publicApiError("Sign in for Plan updates.", "AUTH_REQUIRED", 401);
-        const profile = await profileStore().getByUserId(userId);
-        const sessionId = messageNotificationSessionFromToken(bearerToken(request), userId);
-        if (!profile || isProfileTombstoned(profile) || !sessionId) return publicApiError("Sign in with your profile for Plan updates.", "AUTH_REQUIRED", 401);
-        planOwner = { profileId: profile.id, sessionId };
-      }
-    }
-    await pushTokenStore().save(validation.input, planOwner);
+    await pushTokenStore().save(validation.input);
   } catch {
     // Registration is best-effort on the client; a storage hiccup should read
     // as retry-later, not a broken app boot.
