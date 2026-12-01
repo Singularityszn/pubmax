@@ -24,6 +24,7 @@ export default function PubComparisonForm() {
 function ComparisonSession({ owner }: { owner: string | null }) {
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState<SearchState>({ query: "", hits: [], message: "" });
+  const [searchCache, setSearchCache] = useState(() => new Map<string, SearchState>());
   const [selected, setSelected] = useState<SearchHit[]>([]);
   const [catalogue, setCatalogue] = useState<{ key: string; value: PubComparisonCatalogue } | null>(null);
   const [catalogueError, setCatalogueError] = useState<{ key: string; message: string } | null>(null);
@@ -50,6 +51,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
   const visibleResult = result?.key === requestKey ? result.value : null;
   const chosenDrink = currentCatalogue?.drinks.find((drink) => drink.key === drinkKey);
   const alreadyAdded = chosenDrink && order.some((line) => comparisonDrinkKey(line) === chosenDrink.key);
+  const visibleSearch = searchCache.get(query.trim()) ?? search;
 
   useEffect(() => {
     if (!viewedRef.current) { viewedRef.current = true; trackEvent("pub_comparison_viewed"); }
@@ -74,6 +76,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
   useEffect(() => {
     const trimmed = query.trim();
     if (trimmed.length < 2) return;
+    if (searchCache.has(trimmed)) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
       void fetch(`/api/venue-search?q=${encodeURIComponent(trimmed)}&scope=pub-comparison`, { signal: controller.signal })
@@ -82,13 +85,22 @@ function ComparisonSession({ owner }: { owner: string | null }) {
           if (!response.ok) throw new Error(errorMessageFrom(body, "Could not search pubs."));
           const hits: SearchHit[] = Array.isArray(body.venues) ? body.venues.filter((hit: SearchHit) =>
             typeof hit.id === "string" && typeof hit.name === "string" && typeof hit.area === "string") : [];
-          if (!controller.signal.aborted) setSearch({ query: trimmed, hits, message: "" });
+          if (!controller.signal.aborted) {
+            const next = { query: trimmed, hits, message: "" };
+            setSearchCache((previous) => {
+              const cache = new Map(previous);
+              if (cache.size >= 20) cache.delete(cache.keys().next().value!);
+              cache.set(trimmed, next);
+              return cache;
+            });
+            setSearch(next);
+          }
         }).catch(() => {
           if (!controller.signal.aborted) setSearch({ query: trimmed, hits: [], message: offlineOrMessage("Could not search pubs. Try another search.") });
         });
-    }, 250);
+    }, 100);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [query]);
+  }, [query, searchCache]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -152,9 +164,9 @@ function ComparisonSession({ owner }: { owner: string | null }) {
         <input id="comparison-pub-search" type="search" maxLength={80} value={query} autoComplete="off"
           onChange={(event) => setQuery(event.target.value)} />
         {query.trim().length >= 2 ? <div aria-live="polite">
-          {search.query !== query.trim() ? <p>Searching pubs…</p> : search.message ? <p role="alert">{search.message}</p>
-            : search.hits.length === 0 ? <p>No London pubs matched that name.</p> : <ul className="pubComparisonChoices" aria-label="Pub search results">
-              {search.hits.map((hit) => <li key={hit.id}><Button variant="secondary" type="button"
+          {visibleSearch.query !== query.trim() ? <p>Searching pubs…</p> : visibleSearch.message ? <p role="alert">{visibleSearch.message}</p>
+            : visibleSearch.hits.length === 0 ? <p>No London pubs matched that name.</p> : <ul className="pubComparisonChoices" aria-label="Pub search results">
+              {visibleSearch.hits.map((hit) => <li key={hit.id}><Button variant="secondary" type="button"
                 disabled={selected.length >= PUB_COMPARISON_MAX_VENUES || selected.some((row) => row.id === hit.id)}
                 onClick={() => changeInputs(() => { setSelected((rows) => [...rows, hit]); setQuery(""); })}>
                 Add {hit.name}{hit.area ? `, ${hit.area}` : ""}
