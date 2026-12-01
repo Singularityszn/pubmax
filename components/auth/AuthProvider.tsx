@@ -761,8 +761,6 @@ export function AuthProvider({
         return;
       }
 
-      // Live updates: SIGNED_IN / SIGNED_OUT / TOKEN_REFRESHED. The callback is
-      // the ONLY place these setStates run — never the effect body.
       const recoverLostSession = (userId: string) => {
         const version = ++sessionRecoveryVersion.current;
         lostSessionUserId.current = userId;
@@ -798,6 +796,7 @@ export function AuthProvider({
       };
       const handleAuthEvent = (event: string, nextSession: Session | null) => {
         if (!active || nativeSessionInstallationPending(nextSession) || ignoreStaleRecoverySessionEvent(nextSession)) return;
+        if (nextSession && accountActionInFlight.current > 0 && sessionBootstrapInFlight.current) return;
         const previousUserId = sessionTransitions.current.currentUserId();
         const recovering = event === "SIGNED_OUT" && !nextSession && !!previousUserId && accountActionInFlight.current === 0;
         if (nextSession) {
@@ -958,15 +957,18 @@ export function AuthProvider({
 
       const publishBootstrappedSession = (
         bootstrapped: Awaited<ReturnType<typeof bootstrapAuthSession>>,
+        readVersion: number,
       ) => {
         window.clearTimeout(loadingTimeout);
+        if (readVersion !== sessionRecoveryVersion.current || accountActionInFlight.current > 0) {
+          markBootstrapSettled();
+          return;
+        }
         if (bootstrapped.status === "unavailable") {
           if (readProviderAuthState("supabase") === "unresolved") {
             setProviderAuthState("supabase", "unavailable");
           }
         } else if (bootstrapped.status === "local") {
-          // INITIAL_SESSION normally supplied this same session already. The
-          // explicit update also covers a client that did not emit that event.
           updateSession(bootstrapped.session);
         } else if (bootstrapped.status === "banned") {
           setAuthBannedNotice(true);
@@ -1047,24 +1049,32 @@ export function AuthProvider({
         }
         if (exchange?.session) return;
 
+        const readVersion = sessionRecoveryVersion.current;
         sessionRestoreInFlight.current = true;
+        const bootstrap = sessionBootstrapInFlight.current ??= bootstrapAuthSession(supabase.auth, {
+          readHint: readResumeHint,
+          current: () => readVersion === sessionRecoveryVersion.current && accountActionInFlight.current === 0,
+        }).catch(() => ({ status: "unavailable" } as const));
         let bootstrapped: Awaited<ReturnType<typeof bootstrapAuthSession>>;
         try {
-          bootstrapped = await (sessionBootstrapInFlight.current ??= bootstrapAuthSession(supabase.auth, { readHint: readResumeHint }).catch(
-            () => ({ status: "unavailable" } as const),
-          ));
+          bootstrapped = await bootstrap;
         } finally {
+          if (sessionBootstrapInFlight.current === bootstrap) sessionBootstrapInFlight.current = null;
           sessionRestoreInFlight.current = false;
         }
         if (!active) return;
-        publishBootstrappedSession(bootstrapped);
+        publishBootstrappedSession(bootstrapped, readVersion);
         retrySessionBootstrap = () => {
+          const retryVersion = sessionRecoveryVersion.current;
           sessionRestoreInFlight.current = true;
-          const retry = bootstrapAuthSession(supabase.auth).catch(() => ({ status: "unavailable" } as const));
+          const retry = bootstrapAuthSession(supabase.auth, {
+            current: () => retryVersion === sessionRecoveryVersion.current && accountActionInFlight.current === 0,
+          }).catch(() => ({ status: "unavailable" } as const));
           sessionBootstrapInFlight.current = retry;
           void retry.then((retried) => {
+            if (sessionBootstrapInFlight.current === retry) sessionBootstrapInFlight.current = null;
             sessionRestoreInFlight.current = false;
-            if (active) publishBootstrappedSession(retried);
+            if (active) publishBootstrappedSession(retried, retryVersion);
             if (bootstrapRetryPending) retryBootstrap();
           });
         };
@@ -1086,7 +1096,7 @@ export function AuthProvider({
     });
 
     const retryBootstrap = (retainReconnect = false) => {
-      if (!active) return;
+      if (!active || accountActionInFlight.current > 0) return;
       if (hasPendingAuthAttempt(browserLocalStorage())) clientTurn.releaseForSignIn();
       if (clientWaiting) {
         checkDeferredSession(true, retainReconnect);
@@ -1594,6 +1604,7 @@ export function AuthProvider({
         emitDeviceIdentityChanged();
         // A redeem response can still set a cookie after its install is cancelled.
         await lostSessionRecovery.current;
+        await sessionBootstrapInFlight.current;
         await cancelPendingNativeAuth();
         const supabase = await ensureSupabaseBrowser();
         if (!supabase) return;
@@ -1614,10 +1625,6 @@ export function AuthProvider({
         // session went and its name stayed.
         releaseDeviceAccountOwner(browserLocalStorage(), browserSessionStorage());
         emitDeviceIdentityChanged();
-        // The account that is leaving takes its stored refresh token with it, and
-        // "all accounts" takes the whole lane. Neither is a capability: they are
-        // the same act at two scopes, and the second only exists because a device
-        // can hold more than one account.
         if (scope === "device") {
           forgetAllDeviceAccounts(browserLocalStorage());
           forgetAllAppleSignInTokens(browserLocalStorage());
@@ -1652,6 +1659,7 @@ export function AuthProvider({
       accountActionInFlight.current += 1;
       try {
         await lostSessionRecovery.current;
+        await sessionBootstrapInFlight.current;
         await cancelPendingNativeAuth();
         if (userId === sessionTransitions.current.currentUserId()) {
           return { status: "switched", userId };
