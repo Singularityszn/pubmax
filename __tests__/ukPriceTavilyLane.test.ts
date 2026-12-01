@@ -243,14 +243,20 @@ describe("menu URL identity across discovery and saved progress", () => {
   const decorated = `${menu}?modal=booking&scroll-to=bar&scrollto=bar&utm_source=contact&utm_campaign_id=1&fbclid=1&gclid=1&ref=home`;
   const wine = `${menu}?section=wine`;
 
-  it.each(["html", "restored"])("reads a %s drinks link with newsletter tracking removed", async (via) => {
+  it.each([
+    ["html", "&"],
+    ["html-escaped", "&amp;"],
+    ["html-decimal", "&#38;"],
+    ["html-hex", "&#x26;"],
+    ["restored", "&"],
+  ])("reads a %s drinks link with newsletter tracking removed", async (via, separator) => {
     const site = "https://pub-fixture.example.com/";
     const drinks = "https://menus.pub-fixture.example.com/drinks?section=beer";
     const tracked = `${drinks}&utm_source=newsletter`;
     const deps = fakeDeps({ [site]: "Welcome", [drinks]: MENU }, {
       siteLinks: async (url: string) => siteLinksFromPage({
         ok: true, finalUrl: url,
-        body: via === "html" && url === site ? `<a href="${tracked}">Drinks</a>` : "",
+        body: via !== "restored" && url === site ? `<a href="${tracked.replace("&", separator)}">Drinks</a>` : "",
       }),
     });
     const outcome = await first([target({ ...PUB, website: site }, {

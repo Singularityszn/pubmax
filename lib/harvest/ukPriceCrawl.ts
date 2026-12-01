@@ -2418,8 +2418,9 @@ export function isLikelyMenuUrl(candidate: string, siteOrigin: string): boolean 
 export function menuLinkCandidates(html: string, siteOrigin: string, max = 8, cleanUrl?: (url: string) => string): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
-  for (const match of html.matchAll(/<a\b[^>]*\shref\s*=\s*["']([^"']+)["']/gi)) {
-    const raw = (match[1] ?? "").trim();
+  for (const match of html.matchAll(/<a\b[^>]*\shref\s*=\s*["'][^"']+["']/gi)) {
+    const anchor = parseFragment(`${match[0]}>`).childNodes.find(isHtmlElement);
+    const raw = (anchor?.attrs.find((attr) => attr.name === "href")?.value ?? "").trim();
     if (raw.startsWith("#") || raw.startsWith("mailto:") || raw.startsWith("tel:")) continue;
     let resolved: string;
     try {
