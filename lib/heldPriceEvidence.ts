@@ -64,7 +64,8 @@ export function heldFigureEvidenced(
 ): boolean {
   if (typeof cheapestPrice !== "number" || !Number.isFinite(cheapestPrice)) return false;
   const held = heldPriceEvidence(venue, cheapestPrice, now);
-  return held.publisher !== null || held.observedOn !== null;
+  return held.publisher !== null || held.observedOn !== null
+    || ((venue.prices?.length ?? 0) === 0 && Boolean(venue.priceSource?.trim()));
 }
 
 /**

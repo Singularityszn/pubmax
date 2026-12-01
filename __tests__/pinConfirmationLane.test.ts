@@ -321,6 +321,12 @@ describe("a verified submission and the held figure it supersedes (#3550)", () =
     expect(defined(merged).latestContributorPrice).toBe(5.2);
   });
 
+  it("keeps a slim venue price with a publisher but no read day", () => {
+    const listed = venue({ cheapestPrice: 4.6, cheapestPint: "Lager", prices: [], priceSource: "boombattlebar.com" });
+    const [merged] = mergeVenueDrops([listed], new Map([[VENUE_ID, pricierPair()]]), NOW);
+    expect(defined(merged).cheapestPrice).toBe(4.6);
+  });
+
   it("still supersedes an evidenced figure when the verified submission is cheaper", () => {
     const evidenced = venue({
       cheapestPrice: 4.6,
