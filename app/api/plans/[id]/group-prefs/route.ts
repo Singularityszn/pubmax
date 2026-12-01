@@ -1,3 +1,4 @@
+import { requireJsonObject } from "@/lib/boundedRequest.server";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { publicApiError } from "@/lib/apiError";
 import { parseGroupPrefWriteInput } from "@/lib/groupPrefs";
@@ -59,7 +60,7 @@ export async function DELETE(request: Request, context: Context): Promise<Respon
   let body: Record<string, unknown> = {};
   try {
     const text = await request.text();
-    if (text.trim()) body = JSON.parse(text) as Record<string, unknown>;
+    if (text.trim()) body = requireJsonObject(JSON.parse(text));
   } catch {
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   }

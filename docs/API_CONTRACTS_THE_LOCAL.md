@@ -724,6 +724,8 @@ Fully public. Availability counts / coverage are visible without auth so first-t
 
 ## 7. Shared flat public error envelope
 
+The [JSON request body contract](rules/app-api-contract-and-rate-limits.md#json-request-bodies) owns object validation and its error codes.
+
 **Canonical THE LOCAL shape** (`lib/apiError.ts`):
 
 ```ts

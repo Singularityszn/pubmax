@@ -20,7 +20,7 @@ import { qualifyCheapPintForAccountId } from "@/lib/cheapPintPingQualify.server"
 import { publicApiError, publicApiErrorFromStatus } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { enrichItemsWithAvatarUrls } from "@/lib/avatarResolve";
-import { boundedFormData, boundedJson } from "@/lib/boundedRequest.server";
+import { boundedFormData, boundedJson, requireJsonObject } from "@/lib/boundedRequest.server";
 import { parseCityId } from "@/lib/cities";
 import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 import { RECEIPT_REQUIRED_LINE } from "@/lib/pintDropReceipt";
@@ -194,7 +194,7 @@ async function parseBody(
   }
   try {
     return {
-      fields: (await boundedJson(request)) as Record<string, unknown>,
+      fields: requireJsonObject(await boundedJson(request)),
       photos: { pint: null, venue: null, receipt: null },
     };
   } catch (err) {
