@@ -51,6 +51,11 @@ export function heldPriceEvidence(
  * figure that fails this whatever the direction (#3550); a figure that passes
  * keeps the cheaper-wins rule. An unpriced venue holds nothing, so it answers
  * false.
+ *
+ * The read day can arrive on its own only through a price row; the index
+ * stamp never supplies one without the publisher it belongs to
+ * (indexListedStamp refuses a label-less or date-less stamp), so "a read day
+ * with no publisher" is only ever row-level evidence.
  */
 export function heldFigureEvidenced(
   venue: Partial<Pick<Venue, "prices" | "priceSource" | "priceObservedAt">>,
