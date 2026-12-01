@@ -38,6 +38,7 @@ import {
   standingCarriesAuthority,
 } from "@/lib/priceTier";
 import { isLivePintBundleRow } from "@/lib/priceRowEligibility.mjs";
+import { isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
 
 export const UK_PRICE_BUNDLE_VERSION = 1;
 
@@ -339,6 +340,10 @@ const CATEGORY_QUARANTINE: ReadonlyArray<
   { sourceUrl: "https://www.maltandhopslondon.co.uk/menu/drinks/", observedAt: "2026-09-21T19:00:26.050Z", category: "coffee", priceGbp: 1.5, drinkLabel: "Highland Spring Water Sparkling" },
   { sourceUrl: "https://thegallimaufry.co.uk/food-drink/", observedAt: "2026-09-04T13:40:39.833Z", category: "wine", priceGbp: 3, servingSize: "330ml", drinkLabel: "Ting Grapefruit Soda" },
   { sourceUrl: "http://roseandcrownn16.co.uk/sunday-menu/", observedAt: "2026-09-21T18:56:24.089Z", category: "wine", priceGbp: 5, drinkLabel: "Virgin Mary" },
+  { sourceUrl: "https://www.almawandsworth.com/food-drink/", observedAt: "2026-09-21T18:27:10.841Z", category: "coffee", priceGbp: 6, drinkLabel: "Affogato (vg) Vanilla ice cream, shot of hot espresso" },
+  { sourceUrl: "https://www.almawandsworth.com/food-drink/", observedAt: "2026-09-21T18:27:10.841Z", category: "shot", priceGbp: 9, drinkLabel: "olate & salted caramel ice cream, toasted hazelnuts, chocolate sauce / 441 Kcal" },
+  { sourceUrl: "https://jollycoopers.co.uk/menu", observedAt: "2026-11-22T18:03:53.079Z", category: "other", drinkLabel: "Baileys", servingSize: "25ml", priceGbp: 4.5 },
+  { sourceUrl: "https://jollycoopers.co.uk/menu", observedAt: "2026-11-22T18:03:53.079Z", category: "other", drinkLabel: "Baileys", servingSize: "50ml", priceGbp: 9 },
 ];
 
 /**
@@ -350,7 +355,8 @@ const TRUNCATED_PRICE_LABEL = /^\.\d/;
 
 export function isCategoryQuarantined(row: UkPriceBundleRow): boolean {
   return row.lane === "site-harvest" && row.standing === "listed" &&
-    (TRUNCATED_PRICE_LABEL.test(row.drinkLabel ?? "") || CATEGORY_QUARANTINE.some((item) =>
+    (isNonDrinkMenuItem(row.drinkLabel) || (row.category === "cocktail" && /^0(?:\.0+)?\s*%\s/.test(row.drinkLabel ?? "")) ||
+    TRUNCATED_PRICE_LABEL.test(row.drinkLabel ?? "") || CATEGORY_QUARANTINE.some((item) =>
       item.sourceUrl === row.sourceUrl && item.category === row.category &&
       item.priceGbp === row.priceGbp && item.drinkLabel === row.drinkLabel &&
       (item.observedAt === undefined || (item.observedAt === row.observedAt && row.servingSize === item.servingSize)),
