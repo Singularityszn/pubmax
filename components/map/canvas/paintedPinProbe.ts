@@ -251,7 +251,7 @@ export function installPaintedPinProbe(map: maplibregl.Map): () => void {
     },
   );
   probeWindow[PAINTED_LONDON_PLACE_PROBE_KEY] = () => paintedLondonPlaceTapPoints(map);
-  probeWindow[PAINTED_ROUTE_PROBE_KEY] = () => paintedMapTapPoints(map, ["route-stops"], []).map((point) => ({
+  probeWindow[PAINTED_ROUTE_PROBE_KEY] = () => paintedMapTapPoints(map, ["route-stops"], [], false).map((point) => ({
     ...point, selected: Boolean(map.getFeatureState({ source: "route-stops", id: point.id }).selected),
   }));
   return () => {

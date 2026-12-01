@@ -13,13 +13,12 @@ import {
   type UploadedSocialPhoto,
 } from "@/lib/socialPostMedia.server";
 import { socialPostStore, SocialPostStoreError, type SocialPostActor } from "@/lib/socialPostStore";
-import { socialPostConsentStore } from "@/lib/socialPostConsentStore";
 import { socialPostReviewStore, SocialPostReviewError } from "@/lib/socialPostReviewStore";
 import { SocialPostVideoError, socialPostVideoStore } from "@/lib/socialPostVideoStore";
-import { socialPostExtraPhotoStore } from "@/lib/socialPostExtraPhotoStore";
+import { projectSocialPostPage, withApprovedTags } from "@/lib/socialPostProjection.server";
 import { sniffSocialVideoType } from "@/lib/socialPostVideos";
 import { parseSocialCreateSubmission } from "@/lib/socialPostSubmission";
-import { projectSocialVenueName, projectSocialVenueNames, resolveSocialVenueId, type SocialVenueResolution } from "@/lib/socialPostVenue.server";
+import { projectSocialVenueName, resolveSocialVenueId, type SocialVenueResolution } from "@/lib/socialPostVenue.server";
 import { enrichSocialPostAuthors, isSocialPostArea, normalizeSocialHashtag, type SocialPostDTO, type SocialPostFields } from "@/lib/socialPosts";
 import { normalizeHandle } from "@/lib/profiles";
 import { isProfileTombstoned, profileStore } from "@/lib/profileStore";
@@ -68,41 +67,9 @@ async function submissionBody(request: Request): Promise<{
   }
 }
 
-// Photos 2 to 4 ride a post the viewer may read: approved, or the viewer's own.
-async function withExtraPhotos(posts: SocialPostDTO[], viewer: { profileId: string }): Promise<SocialPostDTO[]> {
-  const withFirst = posts.filter((post) => post.photo).map((post) => post.id);
-  if (withFirst.length === 0) return posts;
-  const extras = await socialPostExtraPhotoStore().forPosts(withFirst, viewer);
-  return extras.size === 0 ? posts : posts.map((post) => {
-    const photos = extras.get(post.id);
-    return photos ? { ...post, extraPhotos: photos } : post;
-  });
-}
-
-// A video rides a post the viewer may read: approved, or the viewer's own.
-async function withVideos(posts: SocialPostDTO[], viewer: { profileId: string }): Promise<SocialPostDTO[]> {
-  if (posts.length === 0) return posts;
-  const videos = await socialPostVideoStore().forPosts(posts.map((post) => post.id), viewer);
-  return videos.size === 0 ? posts : posts.map((post) => {
-    const video = videos.get(post.id);
-    return video ? { ...post, video } : post;
-  });
-}
-
 function videoError(error: SocialPostVideoError): Response {
   const status = error.code === "VIDEO_UNAVAILABLE" ? 503 : error.code === "VIDEO_NOT_FOUND" ? 409 : 400;
   return publicApiError(error.message, error.code, status, { retryable: status === 503, headers: { "Cache-Control": "private, no-store" } });
-}
-
-// A score rides the post only beside a venue the viewer is allowed to see.
-async function withReviews(posts: SocialPostDTO[]): Promise<SocialPostDTO[]> {
-  const scored = posts.filter((post) => post.venueProjected && post.venueId).map((post) => post.id);
-  if (scored.length === 0) return posts;
-  const reviews = await socialPostReviewStore().forPosts(scored);
-  return posts.map((post) => {
-    const review = post.venueProjected ? reviews.get(post.id) : undefined;
-    return review ? { ...post, review } : post;
-  });
 }
 
 function accessError(access: Exclude<Awaited<ReturnType<typeof requireVerifiedSocialActor>>, { ok: true }>): Response {
@@ -122,27 +89,6 @@ function storeError(error: unknown): Response {
     return publicApiError(error.message, error.code, status, { headers: { "Cache-Control": "private, no-store" } });
   }
   return publicApiError("Social posts are unavailable right now.", "SOCIAL_POSTS_UNAVAILABLE", 503, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
-}
-
-/**
- * A photo's tags are the ones the tagged person approved for the post's current
- * audience, read for this viewer, or for nobody (null) on the signed-out lane.
- * ONE step for every read, so the consent rule has one owner.
- */
-async function withApprovedTags(posts: SocialPostDTO[], viewer: SocialPostActor | null): Promise<SocialPostDTO[]> {
-  const photoPostIds = posts.filter((post) => post.photo).map((post) => post.id);
-  if (photoPostIds.length === 0) return posts;
-  const tags = await socialPostConsentStore.approvedTags(viewer, photoPostIds);
-  return posts.map((post) => post.photo
-    ? { ...post, photo: { ...post.photo, tags: tags.get(post.id) ?? [] } }
-    : post);
-}
-
-/** Everything a page of posts carries beyond the row, the same for every read. */
-async function projectPage(posts: SocialPostDTO[], viewer: SocialPostActor): Promise<SocialPostDTO[]> {
-  return withExtraPhotos(await withVideos(await withReviews(await enrichSocialPostAuthors(
-    await projectSocialVenueNames(await withApprovedTags(posts, viewer)),
-  )), viewer), viewer);
 }
 
 /**
@@ -215,7 +161,7 @@ async function authorRead(
       cursor: params.get("cursor"),
       limit,
     });
-    return privateJson({ ...page, posts: await projectPage(page.posts, actor) });
+    return privateJson({ ...page, posts: await projectSocialPostPage(page.posts, actor) });
   } catch (error) {
     return storeError(error);
   }
@@ -269,7 +215,7 @@ export async function GET(request: Request): Promise<Response> {
       cursor: params.get("cursor"),
       limit,
     });
-    return privateJson({ ...page, posts: await projectPage(page.posts, access.actor) });
+    return privateJson({ ...page, posts: await projectSocialPostPage(page.posts, access.actor) });
   } catch (error) {
     return storeError(error);
   }

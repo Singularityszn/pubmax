@@ -2,14 +2,12 @@ import { legacyOsmVenueKind, venueKindCorrectionKey } from "../lib/legacyOsmVenu
 import { cleanVenueName, curatedVenueNameErrors } from "../lib/curatedVenueName.mjs";
 import { applySlimListingPrices, expandFairPintPin } from "../lib/slimListingPrices.mjs";
 // Build-time data validation for the bundled datasets shipped in public/data.
-//
 // The app is deliberately keyless/offline and reads these JSON files directly,
 // so a truncated or malformed dataset silently degrades the map instead of
 // throwing. This script validates every bundled dataset with the SAME rules the
 // app uses at runtime (mirroring lib/pois.ts isValidPoi) and exits non-zero on
 // any error, so CI blocks a merge that would ship broken data.
-//
-// Plain Node ESM — no build step, no deps. Run: node scripts/validate-data.mjs
+// Run: node scripts/validate-data.mjs
 
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
@@ -18,6 +16,7 @@ import { comparablePint } from "../lib/comparablePint.mjs";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
 import { validateLateFoodEvidence } from "./lib/validateLateFoodEvidence.mjs";
+import { priceDatasetErrors } from "./lib/priceDatasetValidation.mjs";
 import { buildUkBaseOverview, UK_BASE_OVERVIEW_BUDGET_BYTES } from "./lib/ukBaseOverview.mjs";
 import {
   COFFEE_PILOT_FILE,
@@ -1113,6 +1112,7 @@ function validatePintPrices() {
   }
 
   let outOfBounds = 0;
+  priceDatasetErrors(data).forEach((error) => errs.add(error));
   data.forEach((row, i) => {
     const where = `row ${i}`;
     if (typeof row !== "object" || row === null) {

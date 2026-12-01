@@ -25,7 +25,8 @@ import { mapReaderPositionMeasures } from "@/lib/mapReaderPosition";
 import { anchorMonthLabel } from "@/lib/venueAnchorPresentation";
 import { oldListedPriceLine } from "@/lib/priceTier";
 import { venueOldListedPrice, type VenuePriceLane } from "@/lib/venuePriceLane";
-import { formatFreshness, formatSourceReadAge, type Venue } from "@/lib/venues";
+import { reportedPriceDate } from "@/lib/trustPill";
+import { formatSourceReadAge, type Venue } from "@/lib/venues";
 
 /** The one painted control the card carries, by class. Pinned by the card's tests. */
 export const ACTION_CARD_CORAL_CLASS = "mobileVenuePeekPlanDoor";
@@ -49,7 +50,7 @@ export function venueActionCardPriceDate(
   }
   switch (lane.lane) {
     case "contributor":
-      return formatFreshness(venue.latestContributorAt, now) || null;
+      return reportedPriceDate(venue.latestContributorAt, now.getTime());
     case "sourced":
       return formatSourceReadAge(lane.sourcedPrice.observedAt, now) || null;
     case "listed":
@@ -57,7 +58,7 @@ export function venueActionCardPriceDate(
     case "provisional":
     case "aged":
     case "disputed":
-      return formatFreshness(lane.observedAt, now) || null;
+      return reportedPriceDate(lane.observedAt, now.getTime());
     case "anchor":
       return anchorMonthLabel(venue.anchorObservedAt);
     case "baseline":

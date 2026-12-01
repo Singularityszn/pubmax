@@ -254,6 +254,7 @@ const nextConfig = {
   },
   outputFileTracingIncludes: {
     ...runtimeDataPackIncludes,
+    "/api/diary": withRuntimeDataPacks("/api/diary", ["./public/data/pint_index/*.json", "./public/fonts/SpaceGrotesk*.ttf"]),
     // Every root-layout document executes the canonical pre-paint script.
     "/*": ["./public/theme-init.js"],
     // Both freshness readers need every registered artifact (see above).
@@ -358,6 +359,13 @@ const nextConfig = {
       { source: "/index", destination: "/", permanent: true },
       { source: "/map/uk", destination: "/map?uk=1", permanent: true },
       { source: "/map/uk/1", destination: "/map?uk=1", permanent: true },
+      { source: "/webmcp", destination: "/pal", permanent: true },
+      { source: "/dog-of-the-week", destination: "/wall", permanent: true },
+      { source: "/press", destination: "/pint-index", permanent: true },
+      { source: "/pint-index/2026-06", destination: "/pint-index", permanent: true },
+      { source: "/tools", destination: "/plan#compare-pubs", permanent: true },
+      { source: "/guinness-index", destination: "/drink/guinness", permanent: true },
+      { source: "/soft-drinks-and-water", destination: "/map?drink=soft-drink", permanent: true },
       // The www -> apex host redirect lives in vercel.json, not here. `next
       // typegen` turns every source in this list into a typedRoutes route and
       // ignores `has`, so a host-conditioned "/:path*" became a root catch-all
@@ -502,7 +510,7 @@ const nextConfig = {
       cacheRule("/:icon(favicon.*)", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),
       cacheRule("/brand/:path*", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),
       cacheRule(
-        "/:boot(theme-init\\.js|map-first-paint-init\\.js)",
+        "/:boot(theme-init\\.js|map-first-paint-init\\.js|map-opening-search\\.js)",
         UNHASHED_PUBLIC_ASSET_CACHE_CONTROL,
       ),
       cacheRule("/manifest.webmanifest", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),

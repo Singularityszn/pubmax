@@ -172,7 +172,7 @@ for (const viewport of VIEWPORTS) {
     await shoot(priceArea, `${PROOF}/split-overview-${viewport.name}.png`);
   });
 
-  test(`${viewport.name}px: the composer asks for the bill, then the pint`, async ({ page }) => {
+  test(`${viewport.name}px: the composer accepts a price with or without a bill`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await quietPage(page);
@@ -190,12 +190,10 @@ for (const viewport of VIEWPORTS) {
     await expect(submit).toBeVisible();
     await submit.getByRole("textbox", { name: /Price of a beer at/ }).fill("4.50");
 
-    // Before: the bill is asked for and Log it will not go.
-    await expect(submit.getByRole("button", { name: "Log it" })).toBeDisabled();
+    await expect(submit.getByRole("button", { name: "Log it" })).toBeEnabled();
     await submit.scrollIntoViewIfNeeded();
     await shoot(submit, `${PROOF}/composer-no-bill-${viewport.name}.png`);
 
-    // After: the bill is in, Log it is live, and the pint photo is offered.
     await attachBill(submit);
     await expect(submit.getByRole("button", { name: "Log it" })).toBeEnabled();
     await expect(submit.getByTestId("pint-photo-btn")).toBeVisible();

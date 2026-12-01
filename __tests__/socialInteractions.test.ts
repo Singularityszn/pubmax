@@ -64,6 +64,31 @@ async function approvedPost(
 }
 
 describe("Social desired-state interactions", () => {
+  it("keeps replies one level deep, checks the parent, and lets only a comment's author remove it", async () => {
+    const { posts, store } = harness();
+    const post = await approvedPost(posts);
+    const otherPost = await approvedPost(posts);
+    const approve = () => store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
+    const root = await store.createComment(bob, post.id, { body: "First round", idempotencyKey: "root-comment-key-1" });
+    await approve();
+    const input = { body: "Next round", parentId: root.id, idempotencyKey: "reply-comment-key-1" };
+    await expect(store.createComment(alice, otherPost.id, input)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    const reply = await store.createComment(alice, post.id, input);
+    await approve();
+    await expect(store.createComment(alice, post.id, input)).resolves.toMatchObject({ id: reply.id });
+    await expect(store.createComment(alice, post.id, { ...input, parentId: reply.id, idempotencyKey: "nested-reply-key-1" }))
+      .rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect((await store.listComments(alice, post.id, {})).items).toMatchObject([{ id: root.id, ownedByViewer: false }]);
+    expect((await store.listComments(alice, post.id, { parentId: root.id })).items)
+      .toMatchObject([{ id: reply.id, parentId: root.id, ownedByViewer: true }]);
+    await expect(store.removeComment(alice, root.id)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await store.removeComment(bob, root.id);
+    await store.removeComment(bob, root.id);
+    expect((await store.listComments(alice, post.id, { parentId: root.id })).items).toEqual([]);
+    await expect(store.report(alice, { kind: "comment", id: reply.id, reason: "spam" }))
+      .rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
   it("makes cheers, saves, and pure reposts idempotent desired state", async () => {
     const { posts, store } = harness();
     const post = await approvedPost(posts);

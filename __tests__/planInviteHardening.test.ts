@@ -65,6 +65,44 @@ async function ownInviteToken(planId: string, memberToken: string): Promise<stri
   return body.inviteToken as string;
 }
 
+describe("private invite declines", () => {
+  it("records a decline without publishing the guest or holding a crew seat", async () => {
+    const host = await createPlan();
+    const planId = host.plan.plan.id;
+    const invite = await ownInviteToken(planId, host.memberToken);
+    const guest = { displayName: "Example Guest", submitterId: "example-decline-device" };
+    const publicReply = (status: string) => RSVP(new Request(`http://localhost/api/invite/${invite}/rsvp`, {
+      method: "POST",
+      body: JSON.stringify({ ...guest, status }),
+    }), tokenCtx(invite));
+
+    const going = await publicReply("going");
+    expect(going.status).toBe(200);
+    const { memberToken } = await going.json() as { memberToken: string };
+    const decline = await UPDATE_RSVP(new Request(`${PLANS_URL}/${planId}/invite-rsvp`, {
+      method: "POST",
+      body: JSON.stringify({ ...guest, inviteToken: invite, memberToken, status: "declined" }),
+    }), ctx(planId));
+
+    expect(decline.status).toBe(200);
+    expect(await decline.json()).toEqual({
+      isUpdate: true,
+      summary: { counts: { going: 0, maybe: 0 }, guests: [] },
+    });
+    expect(await planMemberIdentity(planId, memberToken)).toBeNull();
+    const replay = await publicReply("declined");
+    expect(replay.status).toBe(200);
+    expect(await replay.json()).toMatchObject({ isUpdate: true });
+
+    const changed = await publicReply("going");
+    expect(changed.status).toBe(200);
+    expect(await changed.json()).toMatchObject({
+      isUpdate: true,
+      summary: { counts: { going: 1, maybe: 0 }, guests: [{ displayName: "Example Guest" }] },
+    });
+  });
+});
+
 describe("POST /api/plans/[id]/invite-rotate", () => {
   it("rotates the token for the host, invalidating the old link", async () => {
     const host = await createPlan();

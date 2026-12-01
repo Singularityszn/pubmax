@@ -9,6 +9,10 @@ import DotFooter from "@/components/wild/DotFooter";
 import PriceGlass from "@/components/wild/PriceGlass";
 import type { WildPriceGlass } from "@/lib/wildPriceGlass";
 
+vi.mock("@/public/data/price_bands/thresholds.json", async () => ({
+  default: (await import("./fixtures/priceBandThresholds.json")).default,
+}));
+
 const GLASS: WildPriceGlass = {
   scaleMaxGbp: 10,
   pours: [

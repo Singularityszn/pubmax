@@ -1,3 +1,4 @@
+import { reportedPriceDate } from "@/lib/trustPill";
 import type { Route } from "next";
 import { priceSourceOf, safePriceSourceHref } from "@/lib/priceSourceLink";
 import PriceSourceName from "@/components/venue/PriceSourceName";
@@ -29,7 +30,6 @@ import { derivedAmenityStatus, type AmenityStatus } from "@/lib/venueTruth";
 import { venueAmenityStatus, type VenueAmenityStatus } from "@/lib/venues";
 import {
   COMMUNITY_PRICE_NOTE,
-  formatFreshness,
   formatSourceReadAge,
   formatPrice,
   type Venue,
@@ -366,7 +366,6 @@ function PriceDoorRow(props: Parameters<typeof PriceDoor>[0]) {
  * and the band simply do not render there: two prices have no one number and no
  * one colour. `priceStanding` is deliberately not consulted for any of the
  * three, because a drinker's log is not a published price.
- *
  * An unchecked log (as defined by lib/pintDropReceipt.ts) prints in
  * the same block, visibly weaker and in words rather than a colour: the
  * drinker is named as "Logged by @handle, not checked", the figure sits on the
@@ -395,7 +394,7 @@ function DrinkerLogBlock({
   const observedAt = lane.lane === "aged" || lane.lane === "provisional" || lane.lane === "disputed"
     ? lane.observedAt
     : null;
-  const loggedAt = formatFreshness(observedAt);
+  const loggedAt = reportedPriceDate(observedAt);
   const line = split
     ? pintPriceSplitLine(split)
     : lane.lane === "aged"
@@ -618,7 +617,7 @@ function VenuePriceSummary({
           </PriceBadge>
         )}
         {venue.latestContributorAt ? (
-          <small className={chromeRevealClass}>{formatFreshness(venue.latestContributorAt)}</small>
+          <small className={chromeRevealClass}>{reportedPriceDate(venue.latestContributorAt)}</small>
         ) : null}
         {priceStanding.standing === "confirmed" ? null : (
           <PriceAgeLine lane="drinker" observedAt={venue.latestContributorAt} />

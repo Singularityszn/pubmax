@@ -2,7 +2,7 @@
 
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
 import CoffeePilotSheet from "@/components/map/CoffeePilotSheet";
@@ -11,6 +11,10 @@ import PalCardPrice from "@/components/pal/PalCardPrice";
 import type { CoffeePilotCafe } from "@/lib/coffeePilot";
 import type { PalCard } from "@/lib/palChat";
 import { buildSpillPreview } from "@/lib/spillPreview";
+
+vi.mock("@/public/data/price_bands/thresholds.json", async () => ({
+  default: (await import("./fixtures/priceBandThresholds.json")).default,
+}));
 
 function render(element: ReactElement): HTMLDivElement {
   const container = document.createElement("div");

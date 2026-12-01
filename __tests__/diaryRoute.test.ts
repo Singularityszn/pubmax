@@ -83,6 +83,36 @@ afterEach(() => vi.restoreAllMocks());
 
 const TODAY = () => londonDayKey(new Date());
 
+describe("monthly Wrapped on the owner's Diary read", () => {
+  const wrapped = (headers?: HeadersInit) => GET(new Request(
+    "http://localhost/api/diary?wrapped=2025-01&handle=alice", { headers },
+  ));
+
+  it("renders the owner's chosen crew date in a private PNG and refuses another account's choice", async () => {
+    const logged = await POST(post({ venueId: VENUE_ID, visitedOn: "2025-01-18", withWho: "Fixture Companion" }));
+    expect(logged.status).toBe(201);
+    const body = await (await wrapped()).json();
+    expect(body).toEqual({ month: "2025-01", pubs: 1, topDrink: null, savings: null, crewDays: ["2025-01-18"] });
+    const headers = { accept: "image/png", "x-pubmax-crew-day": "2025-01-18" };
+    const png = await wrapped(headers);
+    expect(png.headers.get("cache-control")).toBe("private, no-store");
+    expect(png.headers.get("content-type")).toBe("image/png");
+    const bytes = new Uint8Array(await png.arrayBuffer());
+    expect([...bytes.slice(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
+    signIn(BOB, "bob");
+    expect(await (await wrapped()).json()).toMatchObject({ pubs: 0, crewDays: [] });
+    expect((await wrapped(headers)).status).toBe(409);
+    expect((await wrapped({ accept: "image/png" })).status).toBe(404);
+  });
+
+  it("uses the same age and account gate for the card and the diary", async () => {
+    identityState.resolution = { ok: false, body: { status: "adult_check_failed", error: "Fixture refusal" }, httpStatus: 409 };
+    const response = await wrapped({ accept: "image/png" });
+    expect(await response.json()).toMatchObject({ status: "adult_check_failed" });
+    expect(response.headers.get("cache-control")).toBe("no-store");
+  });
+});
+
 describe("POST /api/diary actions on an existing entry", () => {
   async function log(body: Record<string, unknown> = {}) {
     const res = await POST(post({ venueId: VENUE_ID, visitedOn: TODAY(), rating: 3, review: "First go.", ...body }));

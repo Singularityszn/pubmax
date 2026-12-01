@@ -1,5 +1,5 @@
-// Handle-free RSVP on a plan's public invite page (Partiful-style: name +
-// Going/Maybe, no account). POST is open to anyone holding the invite link.
+// Handle-free RSVP on a plan's public invite page. POST is open to anyone
+// holding the invite link.
 // Host removal of a guest row lives under /api/plans/[id]/invite-rsvp so the
 // path-scoped HttpOnly member cookie can authorize after a hard invite open.
 
@@ -44,7 +44,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   const displayName = cleanText(readString(body.displayName), GUEST_DISPLAY_NAME_MAX);
   const status = body.status;
   if (!displayName) return publicApiError("Add a name to RSVP.", "INVALID_REQUEST", 400);
-  if (!isRsvpStatus(status)) return publicApiError("Choose Going or Maybe.", "INVALID_REQUEST", 400);
+  if (!isRsvpStatus(status)) return publicApiError("Choose Going, Maybe or Can't go.", "INVALID_REQUEST", 400);
 
   const submitterId = readString(body.submitterId);
   if (!submitterId) return publicApiError("Couldn't save that RSVP.", "INVALID_REQUEST", 400);

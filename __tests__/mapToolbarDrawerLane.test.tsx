@@ -344,10 +344,11 @@ describe("the drink tray's choices", () => {
     expect(pintRefinements()).toBe(false);
   });
 
-  it("still shows the soft-drinks link for the soft drinks lane", () => {
+  it("selects soft drinks without showing the retired page link or pint refinements", () => {
     act(() => drinkButton().click());
     act(() => laneTab("Soft drinks").click());
-    expect(host.textContent).toContain("Soft drinks and water");
+    expect(host.textContent).toContain("Drink: Soft drinks");
+    expect(host.querySelector('a[href="/soft-drinks-and-water"]')).toBeNull();
     expect(host.querySelector(".mapToolbar .drinkShapeChips")).toBeNull();
   });
 });

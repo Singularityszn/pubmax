@@ -10,6 +10,7 @@ import ShareBar from "@/components/share/ShareBar";
 import Screen from "@/components/ui/screen";
 import { computeChaosScore } from "@/lib/chaosScore";
 import type { DurableStory } from "@/lib/crawlStoryStore";
+import { formatLedgerDate } from "@/lib/ledger";
 import { formatGbp } from "@/lib/formatGbp";
 import { buildCrawlShareText } from "@/lib/shareArtifacts";
 
@@ -151,9 +152,15 @@ export default function CrawlStoryPoster({
                   {stop.venueName}
                 </a>
                 {stop.note ? <p className="storyStopNote">{stop.note}</p> : null}
+                {stop.priceSnapshot ? (
+                  <p className="storyStopNote">
+                    Pint · {stop.priceSnapshot.source} ·{" "}
+                    <time dateTime={stop.priceSnapshot.observedOn}>{formatLedgerDate(stop.priceSnapshot.observedOn)}</time>
+                  </p>
+                ) : null}
               </div>
               <span className="storyStopPrice">
-                {typeof stop.priceGbp === "number" ? formatGbp(stop.priceGbp) : "–"}
+                {typeof stop.priceGbp === "number" ? formatGbp(stop.priceGbp) : "Price unknown"}
               </span>
             </li>
           ))}

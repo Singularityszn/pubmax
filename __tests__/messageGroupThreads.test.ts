@@ -40,6 +40,34 @@ beforeEach(() => {
   __resetMemoryMessages();
 });
 
+it("lets a live member rename a group and records the change once", async () => {
+  const store = memoryMessagesStore;
+  const opened = await store.openGroupConversation("ken", ["ken", "sam", "jen"], "Friday");
+  if (opened.status !== "opened") throw new Error("Could not open the group");
+  const id = opened.conversationId;
+
+  expect(await store.updateGroupDetails(id, "stranger", { title: "Other" })).toEqual({ status: "not-found" });
+  await store.leaveGroupConversation(id, "jen");
+  expect(await store.updateGroupDetails(id, "jen", { title: "Other" })).toEqual({ status: "not-found" });
+  expect((await store.updateGroupDetails(id, "sam", { title: "Saturday" })).status).toBe("updated");
+  expect((await store.updateGroupDetails(id, "sam", { title: "Saturday" })).status).toBe("unchanged");
+
+  expect(await store.listMessages(id, "ken")).toEqual([
+    expect.objectContaining({ groupEvent: true, body: "@sam renamed the group to “Saturday”." }),
+  ]);
+  expect((await store.listConversations("ken")).conversations[0]).toMatchObject({
+    title: "Saturday",
+    lastGroupEvent: true,
+  });
+  expect(await store.listMessages(id, "jen")).toBeNull();
+});
+
+it("cleans group names and refuses common profanity before and after trimming", () => {
+  expect(cleanGroupTitle("  <At the Harp>  ")).toBe("At the Harp");
+  expect(cleanGroupTitle("The FＵＣＫ Club")).toBeNull();
+  expect(cleanGroupTitle(`${"x".repeat(GROUP_TITLE_MAX)} shit`)).toBeNull();
+});
+
 describe("the group vocabulary is a closed set with two caps", () => {
   it("names exactly direct and group", () => {
     expect(isConversationKind("direct")).toBe(true);

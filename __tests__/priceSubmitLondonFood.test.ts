@@ -189,7 +189,7 @@ describe("POST /api/price-submit at a London fast-food counter", () => {
     expect(await readCommunityPrices(mcdonalds.id)).toEqual([]);
   });
 
-  it("still needs the bill", async () => {
+  it("stores the permitted soft-drink price without a bill", async () => {
     const form = new FormData();
     form.set("venueId", mcdonalds.id);
     form.set("drinkCategory", "soft-drink");
@@ -198,8 +198,10 @@ describe("POST /api/price-submit at a London fast-food counter", () => {
     const res = await POST(
       new Request("http://localhost/api/price-submit", { method: "POST", body: form }),
     );
-    expect(res.status).toBe(400);
-    expect(await readCommunityPrices(mcdonalds.id)).toEqual([]);
+    expect(res.status).toBe(201);
+    expect(await readCommunityPrices(mcdonalds.id)).toMatchObject([
+      { venueId: mcdonalds.id, drinkCategory: "soft-drink", priceGbp: 1.79 },
+    ]);
   });
 
   it("still needs a signed-in account", async () => {

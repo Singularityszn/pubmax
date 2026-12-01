@@ -303,8 +303,11 @@ describe("the heritage read", () => {
       sourceRef: "https://www.wikidata.org/wiki/Q7250391#P571",
       observedAt: READ_AT,
     };
-    const read = vi.fn(async (venueId: string) => (venueId === "venue-uk-n1" ? [exact] : []));
-    vi.doMock("@/lib/wikidataHistory.server", () => ({ packWikidataHistoryForVenue: read }));
+    const read = vi.fn(async (venueId: string) => ({
+      status: "ready" as const,
+      facts: venueId === "venue-uk-n1" ? [exact] : [],
+    }));
+    vi.doMock("@/lib/wikidataHistory.server", () => ({ packWikidataHistoryForVenueWithStatus: read }));
     vi.doMock("@/lib/serverEnv", () => ({ assertServerEnv: () => {}, assertProductionSecrets: () => {} }));
     delete process.env.SUPABASE_URL;
     delete process.env.SUPABASE_SERVICE_ROLE_KEY;

@@ -11,6 +11,7 @@ const store = {
   listSaved: vi.fn(),
   listCheers: vi.fn(),
   createComment: vi.fn(),
+  removeComment: vi.fn(),
   listComments: vi.fn(),
   setCommentPolicy: vi.fn(),
   createQuote: vi.fn(),
@@ -283,6 +284,33 @@ describe("Social interactions route", () => {
     const { POST } = await import("@/app/api/social/interactions/route");
     const response = await POST(new Request(URL, { method: "POST", body: JSON.stringify({ action }) }));
     expect(response.status).toBe(503);
+  });
+
+  it("allows comment removal during a freeze while preserving access, limits and ownership", async () => {
+    const actual = await vi.importActual<typeof import("@/lib/opsFreeze")>("@/lib/opsFreeze");
+    const { SocialInteractionStoreError } = await import("@/lib/socialInteractionStore");
+    vi.mocked(socialFreezeResponse).mockImplementation(actual.socialFreezeResponse);
+    vi.stubEnv("PUBMAX_SOCIAL_FREEZE", "social");
+    const { POST } = await import("@/app/api/social/interactions/route");
+    const remove = () => POST(new Request(URL, {
+      method: "POST",
+      body: JSON.stringify({ action: "remove_comment", id: "11111111-1111-4111-8111-111111111111" }),
+    }));
+    try {
+      vi.mocked(requireVerifiedSocialActor).mockResolvedValueOnce({ ok: false, status: 401, code: "SOCIAL_SIGN_IN_REQUIRED", error: "Sign in first." });
+      expect((await remove()).status).toBe(401);
+      expect(store.removeComment).not.toHaveBeenCalled();
+      vi.mocked(isLimited).mockResolvedValueOnce(true);
+      expect((await remove()).status).toBe(429);
+      expect(store.removeComment).not.toHaveBeenCalled();
+      store.removeComment.mockRejectedValueOnce(new SocialInteractionStoreError("NOT_FOUND", "Comment not found."));
+      expect((await remove()).status).toBe(404);
+      const response = await remove();
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ ok: true });
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("still validates the target of a frozen block change", async () => {

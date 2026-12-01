@@ -438,6 +438,27 @@ describe("painted target and real click routing parity", () => {
   const landmark = { ...PIN_A, layer: "landmarks-label", id: "landmark-1" };
   const poi = { ...PIN_A, layer: "pois-dot", id: "poi-1" };
 
+  it("reports painted route discs while background sources are loading", () => {
+    const map = makeMap({ painted: [route], layers: ["route-stops"], loaded: false });
+    Object.assign(map, { getFeatureState: () => ({ selected: true }) });
+    const probeWindow: {
+      __pubmaxPaintedRouteTapPoints?: () => unknown[];
+      __pubmaxPaintedMapTapPoints?: () => unknown[];
+    } = {};
+    vi.stubGlobal("window", probeWindow);
+    const cleanup = installPaintedPinProbe(map);
+    try {
+      expect(probeWindow.__pubmaxPaintedRouteTapPoints?.()).toEqual([{
+        kind: "pin", id: route.id, x: route.x, y: route.y,
+        lng: route.lng, lat: route.lat, selected: true,
+      }]);
+      expect(probeWindow.__pubmaxPaintedMapTapPoints?.()).toEqual([]);
+    } finally {
+      cleanup();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it.each([
     { name: "restaurant beneath selected pub", hits: [restaurant, pub], winner: pub, kind: "venue", pubs: [pub], places: [] },
     { name: "selected UK circle without a symbol", hits: [{ ...base, layer: "uk-base-selected" }], winner: null, kind: null, pubs: [], places: [] },

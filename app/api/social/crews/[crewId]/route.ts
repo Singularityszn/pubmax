@@ -13,6 +13,8 @@ import {
   socialCrewUnavailableResponse,
 } from "@/lib/socialCrewHttp";
 import { isSocialCrewVisibility } from "@/lib/socialCrew";
+import { cleanCrewChatLink, isCrewChatRevision } from "@/lib/crewChatLink";
+import { readCrewChat, saveCrewChat } from "@/lib/crewChatLink.server";
 import { OPEN_PLAN_PLACE_REFUSED_LINE } from "@/lib/openSocialCrew";
 import { resolveOpenMeetingFromStops } from "@/lib/openSocialCrew.server";
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
@@ -32,7 +34,10 @@ export async function GET(request: Request, context: Context): Promise<Response>
   const { crewId } = await context.params;
   if (!isSocialCrewId(crewId)) return socialCrewNotFoundResponse();
   try {
-    return socialCrewPrivateJson(await store.read(crewId, authority.actor));
+    const crew = await store.read(crewId, authority.actor);
+    if (crew.kind !== "member") return socialCrewPrivateJson(crew);
+    const chat = await readCrewChat(crewId, authority.actor).catch(() => null);
+    return socialCrewPrivateJson(chat ? { ...crew, chat } : crew);
   } catch (error) {
     return socialCrewErrorResponse(error);
   }
@@ -49,6 +54,14 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   if (!isSocialCrewId(crewId)) return socialCrewNotFoundResponse();
   const input = await socialCrewBody(request);
   if (!input.ok) return input.response;
+  if (socialCrewExactKeys(input.body, ["chatLink", "expectedChatRevision"])) {
+    const { chatLink, expectedChatRevision } = input.body;
+    const url = cleanCrewChatLink(chatLink);
+    if ((chatLink !== null && !url) || !isCrewChatRevision(expectedChatRevision)) {
+      return socialCrewInvalidResponse();
+    }
+    return socialCrewMutation(() => saveCrewChat(crewId, authority.actor, url, expectedChatRevision));
+  }
   if (!socialCrewExactKeys(input.body, ["visibility", "expectedAuthorityRevision"])) {
     return socialCrewInvalidResponse();
   }

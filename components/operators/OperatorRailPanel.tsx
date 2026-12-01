@@ -31,6 +31,7 @@ import {
   type OperatorProposalType,
 } from "@/lib/operatorProposals";
 
+import MatchFixturePicker from "@/components/plan/MatchFixturePicker";
 import OperatorTableRequests from "./OperatorTableRequests";
 
 import "./operatorRail.css";
@@ -70,7 +71,8 @@ export default function OperatorRailPanel({ venueId, venueName }: OperatorRailPa
   const [claimFeedback, setClaimFeedback] = useState<Feedback>(null);
 
   // Propose form.
-  const [proposalType, setProposalType] = useState<OperatorProposalType>("correction");
+  const [proposalType, setProposalType] = useState<OperatorProposalType | "screening">("correction");
+  const [fixture, setFixture] = useState("");
   const [field, setField] = useState("");
   const [title, setTitle] = useState("");
   const [startsAt, setStartsAt] = useState("");
@@ -132,6 +134,7 @@ export default function OperatorRailPanel({ venueId, venueName }: OperatorRailPa
   };
 
   const resetProposalForm = () => {
+    setFixture("");
     setField("");
     setTitle("");
     setStartsAt("");
@@ -154,7 +157,7 @@ export default function OperatorRailPanel({ venueId, venueName }: OperatorRailPa
       const res = await authedActionFetch("/api/operator-proposals", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ venueId, type: proposalType, payload }),
+        body: JSON.stringify(proposalType === "screening" ? { venueId, screening: fixture } : { venueId, type: proposalType, payload }),
       }, { requiresIdentity: true });
       const data = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) {
@@ -219,10 +222,11 @@ export default function OperatorRailPanel({ venueId, venueName }: OperatorRailPa
                 <select
                   value={proposalType}
                   onChange={(e) => {
-                    setProposalType(e.target.value as OperatorProposalType);
+                    setProposalType(e.target.value as typeof proposalType);
                     resetProposalForm();
                   }}
                 >
+                  <option value="screening">Confirm a match screening</option>
                   {OPERATOR_PROPOSAL_TYPES.map((t) => (
                     <option key={t} value={t}>
                       {TYPE_LABELS[t]}
@@ -231,6 +235,7 @@ export default function OperatorRailPanel({ venueId, venueName }: OperatorRailPa
                 </select>
               </label>
 
+              {proposalType === "screening" ? <MatchFixturePicker value={fixture} onChange={setFixture} disabled={savingProposal} /> : null}
               {proposalType === "correction" ? (
                 <label className="operatorRailField">
                   <span>Which detail</span>
@@ -278,7 +283,7 @@ export default function OperatorRailPanel({ venueId, venueName }: OperatorRailPa
                 </label>
               ) : null}
 
-              <label className="operatorRailField">
+              {proposalType !== "screening" ? <label className="operatorRailField">
                 <span>
                   {proposalType === "correction"
                     ? "Corrected value"
@@ -292,13 +297,13 @@ export default function OperatorRailPanel({ venueId, venueName }: OperatorRailPa
                   rows={3}
                   placeholder="Keep it short and factual."
                 />
-              </label>
+              </label> : null}
 
               <button
                 type="button"
                 className="operatorRailSubmit"
                 onClick={() => void submitProposal()}
-                disabled={savingProposal}
+                disabled={savingProposal || (proposalType === "screening" && !fixture)}
               >
                 {savingProposal ? "Sending…" : "Send for review"}
               </button>

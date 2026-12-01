@@ -62,7 +62,7 @@ export default function LuciaMcDonaldsSection({ section }: { section: Section })
       </h2>
       <p className="softDrinksWater__sectionLede">
         McDonald&rsquo;s publishes no prices for its restaurants, so these are what
-        people paid, logged with the bill.{" "}
+        people reported paying.{" "}
         {section.rows.length > 0
           ? complete
             ? `${section.rows.length} London McDonald’s on our map, ${agreed === 0 ? "none yet" : agreed} with a price two drinkers agree on.`

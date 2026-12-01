@@ -43,6 +43,7 @@ import { isLimited } from "@/lib/pintDrops";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { readString } from "@/lib/textClean";
+import { matchFixtures, screeningEvent } from "@/lib/sport/matchDay.server";
 import { venueOperatorsStore } from "@/lib/venueOperatorsStore";
 
 assertServerEnv();
@@ -108,17 +109,15 @@ export async function POST(request: Request): Promise<Response> {
     return publicApiError("Sign in to propose an update.", "UNAUTHENTICATED", 401);
   }
 
-  const result = validateOperatorProposal(body, identity.id);
-  if (!result.ok) {
-    return publicApiError(result.error, "INVALID_PROPOSAL", 400);
-  }
+  const venueId = readString(body.venueId);
+  if (!venueId || venueId.length > 120) return publicApiError("Choose a venue.", "INVALID_PROPOSAL", 400);
 
   // Capability gate: the caller must be a VERIFIED operator of THIS venue. An
   // unverified or rejected/revoked claim cannot propose (fail-closed on a storage
   // wobble — isVerifiedOperator returns false).
   const verified = await venueOperatorsStore().isVerifiedOperator(
     identity.id,
-    result.fields.venueId,
+    venueId,
   );
   if (!verified) {
     return publicApiError(
@@ -136,6 +135,15 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
+    let fixture;
+    if ("screening" in body) {
+      fixture = (await matchFixtures()).find((item) => item.key === body.screening);
+      if (!fixture) return publicApiError("Choose an upcoming fixture.", "INVALID_PROPOSAL", 400);
+    }
+    const input = fixture ? { venueId, type: "event", payload: screeningEvent(fixture) } : body;
+    const result = validateOperatorProposal(input, identity.id);
+    if (!result.ok) return publicApiError(result.error, "INVALID_PROPOSAL", 400);
+    if (fixture) result.fields.payload.screening = fixture.key;
     const proposal = await operatorProposalsStore().create(result.fields);
     return jsonNoStore({ proposal }, { status: 201 });
   } catch (err) {

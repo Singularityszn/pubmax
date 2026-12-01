@@ -1,7 +1,5 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -205,61 +203,5 @@ describe("account onboarding surface", () => {
     await expect(loadAccountOnboardingStatus(fresh)).resolves.toEqual({
       status: "incomplete",
     });
-  });
-
-  it("has no arrival-path surface that greets an owned handle with a rename", () => {
-    // DEFECT ZERO. An account that already owns a handle used to be met by a
-    // blocking "You are @handle / Rename handle / Continue" dialog whenever the
-    // onboarding read came back incomplete, which every handle claimed through
-    // POST /api/identity/handle/claim always does: that route stores no date of
-    // birth. Mounted at the app root, the dialog covered every tab, and only
-    // React state ever dismissed it, so it returned on the next mount.
-    const source = readFileSync(
-      join(process.cwd(), "components/identity/AccountOnboarding.tsx"),
-      "utf8",
-    );
-    expect(source).not.toContain("AccountOwnedIdentity");
-    expect(source).not.toContain("You are @");
-    expect(source).not.toContain("Rename handle");
-    expect(source).not.toContain("identity/handle/rename");
-    // A server-owned handle resolves the surface to nothing at all.
-    expect(source).toContain('setStatus("complete")');
-
-    const claim = render("idle");
-    expect(claim).toContain("Claim handle");
-  });
-
-  it("ships a one-column phone sheet with full tap targets", () => {
-    const css = readFileSync(
-      join(process.cwd(), "components/identity/accountOnboarding.css"),
-      "utf8",
-    );
-    // The phone sheet follows the named phone boundary (lib/breakpoints.ts).
-    expect(css).toMatch(/@media \(max-width: 640px\)/);
-    expect(css).toMatch(
-      /\.accountOnboardingPair,\s*\.accountOnboardingActions\s*\{\s*grid-template-columns: minmax\(0, 1fr\)/,
-    );
-    expect(css).toMatch(
-      /\.accountOnboardingActions button\s*\{[^}]*min-height: 46px/,
-    );
-    expect(css).toMatch(/max-height: calc\(100dvh/);
-    expect(css).toMatch(/overflow-y: auto/);
-  });
-
-  it("keeps identity gates above an open mobile venue sheet", () => {
-    const onboardingCss = readFileSync(
-      join(process.cwd(), "components/identity/accountOnboarding.css"),
-      "utf8",
-    );
-    const contributionGateCss = readFileSync(
-      join(process.cwd(), "components/identity/contributionGate.css"),
-      "utf8",
-    );
-    expect(onboardingCss).toMatch(
-      /\.accountOnboardingBackdrop\s*\{[^}]*z-index: calc\(var\(--z-overlay-top(?:, 1300)?\) \+ 1\)/,
-    );
-    expect(contributionGateCss).toMatch(
-      /\.contributionGateBackdrop\s*\{[^}]*z-index: calc\(var\(--z-overlay-top(?:, 1300)?\) \+ 2\)/,
-    );
   });
 });

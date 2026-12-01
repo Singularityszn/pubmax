@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 import { withdrawnHandles } from "@/lib/accountPublicAccess.server";
 import { followStore } from "@/lib/followStore";
@@ -46,7 +46,9 @@ import {
   type SocialReportReason,
 } from "@/lib/socialInteractions";
 import { moderationJobShouldRetry, moderationRetryBackoffMs } from "@/lib/moderationRetry";
-import { trustedSigningKey } from "@/lib/trustedSigningKey.server";
+import {
+  durableCursor, durablePage, limit, makePage, oldest, SocialInteractionStoreError, type Page, type PageInput,
+} from "@/lib/socialInteractionPaging.server";
 import { requireSupabaseAdmin, requiresSupabaseStore, hashActor } from "@/lib/supabase";
 import { isMissingTableSchema, onMissingDurableWrite, selectStore } from "@/lib/storeBackend";
 import type { Database } from "@/types/database";
@@ -55,10 +57,17 @@ function payloadDigest(value: unknown): string {
   return createHash("sha256").update(JSON.stringify(value)).digest("hex");
 }
 
+function commentDigest(postId: string, body: string, parentId?: string): string {
+  return payloadDigest({ postId, body, parentId });
+}
+
+function commentScope(postId: string, parentId?: string): string {
+  return parentId ? `comments:${postId}:${parentId}` : `comments:${postId}`;
+}
+
 export type { SocialInteractionActor } from "@/lib/socialInteractions";
 
-type PageInput = { cursor?: string | null; limit?: number };
-type Page<T> = { items: T[]; nextCursor: string | null };
+type CommentPageInput = PageInput & { parentId?: string };
 type ModerationAdapter = {
   moderate(input: { postId: string; text: string }): Promise<{ decision: "approved" | "needs_review" }>;
 };
@@ -77,22 +86,7 @@ type StaffIdentity = {
   role: "moderator" | "product_staff";
 };
 
-export class SocialInteractionStoreError extends Error {
-  constructor(
-    public readonly code:
-      | "NOT_FOUND"
-      | "FORBIDDEN"
-      | "COMMENTS_NOT_ALLOWED"
-      | "INVALID_INTERACTION"
-      | "INVALID_CURSOR"
-      | "IDEMPOTENCY_CONFLICT"
-      | "EDIT_CONFLICT"
-      | "STAFF_REQUIRED",
-    message: string,
-  ) {
-    super(message);
-  }
-}
+export { SocialInteractionStoreError } from "@/lib/socialInteractionPaging.server";
 
 export type SocialInteractionStore = {
   setDesired(actor: SocialInteractionActor, postId: string, kind: SocialDesiredInteraction, active: boolean): Promise<void>;
@@ -100,7 +94,8 @@ export type SocialInteractionStore = {
   listCheers(viewer: SocialInteractionActor, postId: string, page: PageInput): Promise<Page<{ profileId: string; handle: string }>>;
   listSaved(viewer: SocialInteractionActor, page: PageInput): Promise<Page<{ savedAt: string; post: SocialPostDTO }>>;
   createComment(actor: SocialInteractionActor, postId: string, input: SocialCommentInput): Promise<SocialCommentDTO>;
-  listComments(viewer: SocialInteractionActor, postId: string, page: PageInput): Promise<Page<SocialCommentDTO>>;
+  listComments(viewer: SocialInteractionActor, postId: string, page: CommentPageInput): Promise<Page<SocialCommentDTO>>;
+  removeComment(actor: SocialInteractionActor, commentId: string): Promise<void>;
   setCommentPolicy(actor: SocialInteractionActor, postId: string, policy: SocialPostCommentPolicy): Promise<void>;
   createQuote(actor: SocialInteractionActor, postId: string, input: SocialQuoteInput): Promise<SocialDerivativeDTO>;
   listDerivatives(viewer: SocialInteractionActor, page: PageInput): Promise<Page<SocialDerivativeDTO>>;
@@ -121,7 +116,7 @@ export type SocialInteractionStore = {
 };
 
 type DesiredRow = { postId: string; actor: SocialInteractionActor; kind: SocialDesiredInteraction; createdAt: string };
-type CommentRow = SocialCommentDTO & { authorProfileId: string; status: "visible" | "hidden" | "removed" };
+type CommentRow = Omit<SocialCommentDTO, "ownedByViewer"> & { authorProfileId: string; status: "visible" | "hidden" | "removed" };
 type QuoteRow = SocialDerivativeDTO & { authorProfileId: string; sourceAuthorProfileId: string; status: "visible" | "hidden" | "removed" };
 type Job = {
   kind: "comment" | "quote";
@@ -141,80 +136,6 @@ type IdempotencyRow = { digest: string; resultId: string };
 
 type RelationshipResolver = (actor: SocialInteractionActor) => Promise<SocialPostRelationships>;
 type StaffResolver = (actor: SocialInteractionActor) => Promise<StaffIdentity | null>;
-
-const DEFAULT_LIMIT = 20;
-const MAX_LIMIT = 50;
-
-function limit(value: number | undefined): number {
-  if (value === undefined) return DEFAULT_LIMIT;
-  if (!Number.isInteger(value) || value < 1 || value > MAX_LIMIT) {
-    throw new SocialInteractionStoreError("INVALID_CURSOR", "Page size must be between 1 and 50.");
-  }
-  return value;
-}
-
-function cursorSignature(encoded: string, viewerProfileId: string, scope: string): Buffer {
-  return createHmac("sha256", trustedSigningKey())
-    .update(`social-interaction-cursor:v1:${viewerProfileId}:${scope}:${encoded}`)
-    .digest();
-}
-
-function encodeCursor(value: { createdAt: string; id: string }, viewerProfileId: string, scope: string): string {
-  // Only the position travels. A page row also carries its post and, for a
-  // hidden-name post, the author's real handle, and a cursor is not secret.
-  const encoded = Buffer.from(JSON.stringify({ v: 1, createdAt: value.createdAt, id: value.id }), "utf8").toString("base64url");
-  return `${encoded}.${cursorSignature(encoded, viewerProfileId, scope).toString("base64url")}`;
-}
-
-function decodeCursor(raw: string | null | undefined, viewerProfileId: string, scope: string): { createdAt: string; id: string } | null {
-  if (!raw) return null;
-  try {
-    if (raw.length > 1_000) throw new Error("invalid");
-    const [encoded, signatureText, extra] = raw.split(".");
-    if (!encoded || !signatureText || extra) throw new Error("invalid");
-    const signature = Buffer.from(signatureText, "base64url");
-    const expected = cursorSignature(encoded, viewerProfileId, scope);
-    if (signature.length !== expected.length || !timingSafeEqual(signature, expected)) throw new Error("invalid");
-    const value = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")) as Record<string, unknown>;
-    if (value.v !== 1 || typeof value.createdAt !== "string" || !Number.isFinite(Date.parse(value.createdAt)) || typeof value.id !== "string") {
-      throw new Error("invalid");
-    }
-    return { createdAt: value.createdAt, id: value.id };
-  } catch {
-    throw new SocialInteractionStoreError("INVALID_CURSOR", "That page is not valid.");
-  }
-}
-
-function newest<T extends { createdAt: string; id: string }>(left: T, right: T): number {
-  return right.createdAt.localeCompare(left.createdAt) || right.id.localeCompare(left.id);
-}
-
-function oldest<T extends { createdAt: string; id: string }>(left: T, right: T): number {
-  return left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id);
-}
-
-function afterCursor<T extends { createdAt: string; id: string }>(row: T, cursor: { createdAt: string; id: string } | null): boolean {
-  return !cursor || row.createdAt < cursor.createdAt || (row.createdAt === cursor.createdAt && row.id < cursor.id);
-}
-
-function makePage<T extends { createdAt: string; id: string }>(
-  rows: T[],
-  viewer: SocialInteractionActor,
-  scope: string,
-  input: PageInput,
-): Page<T> {
-  const size = limit(input.limit);
-  const cursor = decodeCursor(input.cursor, viewer.profileId, scope);
-  const matches = rows.filter((row) => afterCursor(row, cursor)).sort(newest);
-  const items = matches.slice(0, size);
-  const last = items.at(-1);
-  return {
-    items,
-    nextCursor: matches.length > size && last
-      ? encodeCursor(last, viewer.profileId, scope)
-      : null,
-  };
-}
 
 /**
  * A withdrawn account's Social posts leave every public read, and a saved
@@ -369,11 +290,25 @@ export function createMemorySocialInteractionStore(options: {
     const target = comments.get(contentId);
     return Boolean(
       target
-      && target.status === "visible"
-      && target.moderationState === "approved"
-      && !blocked(actor.profileId, target.authorProfileId)
+      && commentVisible(target, actor)
+      && (!target.parentId || rootVisible(target.parentId, target.postId, actor))
       && await visiblePost(target.postId, actor),
     );
+  }
+
+  function commentVisible(comment: CommentRow, actor: SocialInteractionActor): boolean {
+    return comment.status === "visible" && comment.moderationState === "approved"
+      && !blocked(actor.profileId, comment.authorProfileId);
+  }
+
+  function rootVisible(id: string, postId: string, actor: SocialInteractionActor): boolean {
+    const root = comments.get(id);
+    return Boolean(root && root.postId === postId && root.parentId === null && commentVisible(root, actor));
+  }
+
+  function commentDTO(comment: CommentRow, viewer: SocialInteractionActor): SocialCommentDTO {
+    const { id, postId, parentId, body, author, moderationState, createdAt } = comment;
+    return { id, postId, parentId, body, author, moderationState, createdAt, ownedByViewer: comment.authorProfileId === viewer.profileId };
   }
 
   return {
@@ -457,13 +392,18 @@ export function createMemorySocialInteractionStore(options: {
       }
       const body = cleanSocialText(input.body, 1_000);
       if (!body) throw new SocialInteractionStoreError("INVALID_INTERACTION", "Add a comment.");
-      const digest = payloadDigest({ postId, body });
+      const { parentId } = input;
+      if (parentId && !rootVisible(parentId, postId, actor)) {
+        throw new SocialInteractionStoreError("NOT_FOUND", "Comment not found.");
+      }
+      const digest = commentDigest(postId, body, parentId);
       const id = randomUUID();
       const priorId = recordIdempotency(actor, "comment", input.idempotencyKey, digest, id);
-      if (priorId) return comments.get(priorId)!;
+      if (priorId) return commentDTO(comments.get(priorId)!, actor);
       const row: CommentRow = {
         id,
         postId,
+        parentId: parentId ?? null,
         body,
         author: { handle: actor.handle },
         authorProfileId: actor.profileId,
@@ -480,22 +420,27 @@ export function createMemorySocialInteractionStore(options: {
         attempts: 0,
         nextAttemptAt: now().getTime(),
       });
-      return row;
+      return commentDTO(row, actor);
     },
 
     async listComments(viewer, postId, input) {
       if (!await visiblePost(postId, viewer)) return { items: [], nextCursor: null };
+      if (input.parentId && !rootVisible(input.parentId, postId, viewer)) return { items: [], nextCursor: null };
       const rows = [...comments.values()]
-        .filter((row) => row.postId === postId && row.status === "visible" && row.moderationState === "approved" && !blocked(viewer.profileId, row.authorProfileId))
-        .map((row): SocialCommentDTO => ({
-          id: row.id,
-          postId: row.postId,
-          body: row.body,
-          author: row.author,
-          moderationState: row.moderationState,
-          createdAt: row.createdAt,
-        }));
-      return makePage(rows, viewer, `comments:${postId}`, input);
+        .filter((row) => row.postId === postId && row.parentId === (input.parentId ?? null) &&
+          (commentVisible(row, viewer) || (row.status === "visible" && row.authorProfileId === viewer.profileId)))
+        .map((row) => commentDTO(row, viewer));
+      return makePage(rows, viewer, commentScope(postId, input.parentId), input);
+    },
+
+    async removeComment(actor, commentId) {
+      const comment = comments.get(commentId);
+      if (!comment || comment.authorProfileId !== actor.profileId) {
+        throw new SocialInteractionStoreError("NOT_FOUND", "Comment not found.");
+      }
+      comment.status = "removed";
+      comment.body = "Removed";
+      jobs.delete(`comment:${commentId}`);
     },
 
     async setCommentPolicy(actor, postId, policy) {
@@ -763,7 +708,7 @@ export function createMemorySocialInteractionStore(options: {
         throw new SocialInteractionStoreError("STAFF_REQUIRED", "Named staff access is required.");
       }
       const target = input.kind === "comment" ? comments.get(input.id) : quotes.get(input.id);
-      if (!target) throw new SocialInteractionStoreError("NOT_FOUND", "Content not found.");
+      if (!target || target.status === "removed") throw new SocialInteractionStoreError("NOT_FOUND", "Content not found.");
       if (![...reports.values()].some((report) => report.kind === input.kind && report.contentId === input.id)) {
         throw new SocialInteractionStoreError("FORBIDDEN", "A queued report is required for moderation.");
       }
@@ -828,11 +773,13 @@ function interactionJobCompletion(
   return { p_kind: String(claim.content_kind), p_content_id: String(claim.content_id), ...lease, ...outcome } as InteractionJobCompletion;
 }
 
-function commentFromRow(value: unknown): SocialCommentDTO {
+function commentFromRow(value: unknown, viewer: SocialInteractionActor): SocialCommentDTO {
   const valueRow = row(value);
   return {
     id: String(valueRow.id),
     postId: String(valueRow.post_id),
+    parentId: typeof valueRow.parent_comment_id === "string" ? valueRow.parent_comment_id : null,
+    ownedByViewer: valueRow.author_profile_id === viewer.profileId,
     body: String(valueRow.body),
     author: { handle: String(valueRow.author_handle) },
     moderationState: valueRow.moderation_state === "approved" ? "approved" : "pending",
@@ -887,28 +834,6 @@ function durableStoreError(error: unknown): unknown {
     return new SocialInteractionStoreError("NOT_FOUND", "Content not found.");
   }
   return error;
-}
-
-function durableCursor(
-  raw: string | null | undefined,
-  viewer: SocialInteractionActor,
-  scope: string,
-): { createdAt: string; id: string } | null {
-  return decodeCursor(raw, viewer.profileId, scope);
-}
-
-function durablePage<T extends { id: string; createdAt: string }>(
-  rows: T[],
-  viewer: SocialInteractionActor,
-  scope: string,
-  size: number,
-): Page<T> {
-  const items = rows.slice(0, size);
-  const last = items.at(-1);
-  return {
-    items,
-    nextCursor: rows.length > size && last ? encodeCursor(last, viewer.profileId, scope) : null,
-  };
 }
 
 async function durableOrMemory<T>(
@@ -1035,38 +960,53 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
     const body = cleanSocialText(input.body, 1_000);
     if (!body || !validIdempotencyKey(input.idempotencyKey)) throw new SocialInteractionStoreError("INVALID_INTERACTION", "Comment request is not valid.");
     return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin().rpc("create_social_comment", {
+      const admin = requireSupabaseAdmin();
+      const args = {
         p_actor: actor.profileId,
         p_post_id: postId,
         p_author_handle: actor.handle,
         p_body: body,
         p_idempotency_key_hash: keyHash(actor, "comment", input.idempotencyKey),
-        p_payload_digest: payloadDigest({ postId, body }),
-      });
-      if (error) {
-        if (/idempotency conflict/i.test(error.message ?? "")) throw new SocialInteractionStoreError("IDEMPOTENCY_CONFLICT", "That request key was already used for different content.");
-        if (/comments not allowed/i.test(error.message ?? "")) throw new SocialInteractionStoreError("COMMENTS_NOT_ALLOWED", "Comments are closed for this post.");
-        throw error;
-      }
-      return commentFromRow((data ?? [])[0]);
+        p_payload_digest: commentDigest(postId, body, input.parentId),
+      };
+      const { data, error } = input.parentId
+        ? await admin.rpc("create_social_comment_reply", { ...args, p_parent_comment_id: input.parentId })
+        : await admin.rpc("create_social_comment", args);
+      if (error) throw error;
+      return commentFromRow((data ?? [])[0], actor);
     }, () => memorySocialInteractionStore.createComment(actor, postId, input), true);
   },
 
   async listComments(viewer, postId, input) {
     const size = limit(input.limit);
-    const scope = `comments:${postId}`;
+    const scope = commentScope(postId, input.parentId);
     const cursor = durableCursor(input.cursor, viewer, scope);
     return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin().rpc("read_social_comments", {
+      const admin = requireSupabaseAdmin();
+      const args = {
         p_viewer: viewer.profileId,
         p_post_id: postId,
         p_before_created_at: cursor?.createdAt ?? null,
         p_before_id: cursor?.id ?? null,
         p_limit: size + 1,
+      };
+      const { data, error } = input.parentId
+        ? await admin.rpc("read_social_comment_thread", { ...args, p_parent_comment_id: input.parentId })
+        : await admin.rpc("read_social_comments", args);
+      if (error) throw error;
+      return durablePage((data ?? []).map((comment) => commentFromRow(comment, viewer)), viewer, scope, size);
+    }, () => memorySocialInteractionStore.listComments(viewer, postId, input), false);
+  },
+
+  async removeComment(actor, commentId) {
+    return durableOrMemory(async () => {
+      const { data, error } = await requireSupabaseAdmin().rpc("remove_social_comment", {
+        p_actor: actor.profileId,
+        p_comment_id: commentId,
       });
       if (error) throw error;
-      return durablePage((data ?? []).map(commentFromRow), viewer, scope, size);
-    }, () => memorySocialInteractionStore.listComments(viewer, postId, input), false);
+      if (!data) throw new SocialInteractionStoreError("NOT_FOUND", "Comment not found.");
+    }, () => memorySocialInteractionStore.removeComment(actor, commentId), true);
   },
 
   async setCommentPolicy(actor, postId, policy) {

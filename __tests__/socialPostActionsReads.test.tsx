@@ -3,10 +3,11 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const transport = vi.hoisted(() => ({ read: vi.fn() }));
-vi.mock("@/lib/authedFetch", () => ({ authedFetch: transport.read, authedActionFetch: vi.fn() }));
+const transport = vi.hoisted(() => ({ read: vi.fn(), write: vi.fn() }));
+vi.mock("@/lib/authedFetch", () => ({ authedFetch: transport.read, authedActionFetch: transport.write }));
 
 import SocialPostActions from "@/components/social/SocialPostActions";
+import SocialPostCard from "@/components/social/SocialPostCard";
 
 type Observation = { callback: IntersectionObserverCallback; target: Element | null; observer: IntersectionObserver };
 let observations: Observation[];
@@ -17,6 +18,7 @@ const summary = () => Response.json({ summary: { cheered: false, saved: false, c
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   transport.read.mockReset().mockImplementation(async () => summary());
+  transport.write.mockReset().mockImplementation(async () => Response.json({ ok: true }));
   observations = [];
   vi.stubGlobal("IntersectionObserver", class {
     constructor(callback: IntersectionObserverCallback) {
@@ -77,4 +79,35 @@ it("lets an approaching row retry a failed summary", async () => {
   if (observations.length) await enter(observations[observations.length - 1]!);
   expect(host.querySelector('[role="alert"]')).toBeNull();
   expect(host.querySelector<HTMLButtonElement>("button")!.disabled).toBe(false);
+});
+
+it("cheers a photo on a double tap and removes the cheer only through the button", async () => {
+  await act(async () => root.render(createElement(SocialPostCard, {
+    interactive: true,
+    post: {
+      id: "photo-post", kind: "standard", visibility: "public", body: "",
+      area: null, hashtags: [], photo: { mediaId: "pub-photo", altText: "Outside the pub" },
+      nameHidden: false, createdAt: "2026-11-20T18:00:00.000Z", editedAt: null,
+      author: { handle: "alice" },
+    },
+  })));
+  await enter(observations[0]!);
+  const photo = host.querySelector('img[alt="Outside the pub"]')!;
+  const cheer = host.querySelector<HTMLButtonElement>(".socialPostAction")!;
+  const tap = () => photo.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+
+  await act(async () => { tap(); });
+  expect(cheer.getAttribute("aria-pressed")).toBe("false");
+
+  await act(async () => { tap(); });
+  expect(cheer.getAttribute("aria-pressed")).toBe("true");
+  expect(cheer.textContent).toBe("Cheers 4");
+
+  await act(async () => { tap(); tap(); });
+  expect(cheer.getAttribute("aria-pressed")).toBe("true");
+  expect(transport.write).toHaveBeenCalledTimes(1);
+
+  await act(async () => cheer.click());
+  expect(cheer.getAttribute("aria-pressed")).toBe("false");
+  expect(cheer.textContent).toBe("Cheers 3");
 });

@@ -3,6 +3,7 @@ import "server-only";
 import { buildBarTab, normalizePintDrop, type BarTab } from "@/lib/feed";
 
 import { readPublicPricePresence } from "@/lib/publicPricePresence.server";
+import { readCommunityPrices } from "@/lib/communityPriceStore";
 import type { PublicPricePresence } from "@/lib/publicPricePresence";
 import type { VenueCuration, VenueClaim } from "@/lib/curation";
 import {
@@ -26,6 +27,7 @@ import {
 import { pintTrustFor } from "@/lib/pintTrust";
 import { isUncheckedPrice } from "@/lib/pintDropReceipt";
 import { isSupabaseConfigured } from "@/lib/supabase";
+import { hasFreshDrinkerPrice } from "@/lib/venuePlanDoor";
 
 // Read contributions per request so visibility changes apply on the next read.
 // The cache contract is owned by
@@ -34,6 +36,7 @@ import { isSupabaseConfigured } from "@/lib/supabase";
 export type LedgerLog = {
   barTab: BarTab;
   publicPricePresence: PublicPricePresence;
+  freshDrinkerPrice: boolean;
   /** The same public pint reading as the map sheet, never a private or demo row. */
   pintPrice: LedgerPintPrice | null;
   /** The pub's story: the curated note first, then every drop-derived line. */
@@ -76,7 +79,11 @@ export async function readLedgerLog(
   viewer: ViewerContext | undefined,
 ): Promise<LedgerLog> {
   const store = pintDropStoreFor();
-  const [publicDrops, presence] = await Promise.all([store.listVisible(canonicalId), readPublicPricePresence([canonicalId])]);
+  const [publicDrops, presence, communityPrices] = await Promise.all([
+    store.listVisible(canonicalId),
+    readPublicPricePresence([canonicalId]),
+    readCommunityPrices(canonicalId).catch(() => []),
+  ]);
   const sources = publicDrops.map(sourceOf);
   const trust = pintTrustFor(publicDrops);
   const pintPrice: LedgerPintPrice | null = trust.drop && trust.state !== "none" ? {
@@ -100,6 +107,7 @@ export async function readLedgerLog(
     barTab: buildBarTab(publicDrops.map(normalizePintDrop)),
     pintPrice,
     publicPricePresence: presence[canonicalId] ?? "unknown",
+    freshDrinkerPrice: hasFreshDrinkerPrice({ drops: publicDrops, communityPrices }),
     claims: buildVenueClaims(curation, ledgerClaimDrops(sources)),
     entries: buildLedgerEntries(sources),
     familyEntries: resolveFamilyTableDisplay(

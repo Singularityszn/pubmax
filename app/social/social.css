@@ -609,6 +609,10 @@ span.socialPostAvatar {
   background: var(--panel);
 }
 
+.socialPostPhoto--cheer {
+  touch-action: manipulation;
+}
+
 .socialPostPhoto figcaption {
   margin-inline: 14px;
 }
@@ -1599,9 +1603,9 @@ span.socialPostAvatar {
   }
 }
 
-/* The action row: four 44px targets, save and report pushed to the end. */
 .socialPostActions__row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 2px;
   margin-inline: -8px;
@@ -1629,6 +1633,12 @@ span.socialPostAvatar {
   margin-left: auto;
 }
 
+@media (max-width: 640px) {
+  .socialPostAction--comment span {
+    display: none;
+  }
+}
+
 .socialPostAction[aria-pressed="true"] svg {
   fill: currentColor;
 }
@@ -1650,6 +1660,7 @@ span.socialPostAvatar {
 
 .socialPostAction:focus-visible,
 .socialPostReport button:focus-visible,
+.socialPostShare button:focus-visible,
 .socialPostComments button:focus-visible {
   outline: 2px solid var(--river);
   outline-offset: 2px;
@@ -1663,7 +1674,8 @@ span.socialPostAvatar {
 }
 
 .socialPostReport button,
-.socialPostComments__form button {
+.socialPostShare__chat button,
+.socialPostComments button {
   min-height: 44px;
   padding: 0 12px;
   border: 1px solid var(--line);
@@ -1686,6 +1698,68 @@ span.socialPostAvatar {
   gap: 8px;
   margin-block: 4px;
   font-size: var(--text-sm);
+}
+
+.socialPostComments[hidden] {
+  display: none;
+}
+
+.socialPostComments__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-block: 4px;
+}
+
+.socialPostComments__actions > button {
+  padding-inline: 8px;
+  border-color: transparent;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.socialPostComments__thread {
+  border-inline-start: 1px solid var(--line);
+  margin-block: 4px 8px;
+  padding: 4px 0 4px 12px;
+}
+
+.socialPostComments__meta {
+  margin-inline-start: 6px;
+  color: var(--ink-soft);
+}
+
+.socialPostShare__chat {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.socialPostShare__chat label,
+.socialPostShare__chat p {
+  flex: 0 0 100%;
+}
+
+.socialPostShare__chat select {
+  flex: 1 1 7rem;
+  min-width: min(100%, 7rem);
+  max-width: 100%;
+  min-height: 44px;
+  padding-inline: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+}
+
+.socialSharedPost {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 660px);
+  margin-inline: auto;
 }
 
 .socialPostComments ul {

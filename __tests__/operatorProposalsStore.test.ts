@@ -11,7 +11,7 @@ import { defined } from "@/__tests__/helpers/defined";
 
 type Row = Record<string, unknown>;
 
-const db = vi.hoisted(() => ({ rows: [] as Row[], schemaMiss: false, failWrites: false }));
+const db = vi.hoisted(() => ({ rows: [] as Row[], schemaMiss: false, failWrites: false, failReadsFrom: Infinity }));
 
 vi.mock("@/lib/supabase", () => {
   const TABLE_MISSING = "Could not find the table 'public.operator_proposals'";
@@ -21,20 +21,27 @@ vi.mock("@/lib/supabase", () => {
       op: "select" | "insert" | null;
       insertRow: Row | null;
       filters: { col: string; value?: unknown; values?: readonly unknown[] }[];
-    } = { op: null, insertRow: null, filters: [] };
+      start: number;
+      end: number;
+    } = { op: null, insertRow: null, filters: [], start: 0, end: 999 };
 
     const matches = (r: Row) =>
-      state.filters.every((f) => (f.values ? f.values.includes(r[f.col]) : r[f.col] === f.value));
+      state.filters.every((f) => {
+        const [column, key] = f.col.split("->>");
+        const value = key ? (r[column!] as Row)?.[key] : r[f.col];
+        return f.values ? f.values.includes(value) : value === f.value;
+      });
 
     const result = () => {
       if (db.schemaMiss) return { data: null, error: { message: TABLE_MISSING } };
+      if (state.op === "select" && state.start >= db.failReadsFrom) return { data: null, error: { message: "read unavailable" } };
       const rows = db.rows.filter(matches);
       if (state.op === "insert") {
         if (db.failWrites) return { data: null, error: { message: "insert boom" } };
         db.rows.push({ ...state.insertRow! });
         return { data: null, error: null };
       }
-      return { data: rows, error: null };
+      return { data: rows.slice(state.start, state.end + 1), error: null };
     };
 
     const q: Record<string, unknown> = {
@@ -58,7 +65,13 @@ vi.mock("@/lib/supabase", () => {
       order() {
         return q;
       },
-      limit() {
+      limit(count: number) {
+        state.end = state.start + count - 1;
+        return q;
+      },
+      range(start: number, end: number) {
+        state.start = start;
+        state.end = end;
         return q;
       },
       then(onFulfilled: (v: unknown) => unknown, onRejected?: (e: unknown) => unknown) {
@@ -107,6 +120,7 @@ beforeEach(() => {
   db.rows = [];
   db.schemaMiss = false;
   db.failWrites = false;
+  db.failReadsFrom = Infinity;
   __resetOperatorProposals();
   __resetOperatorFacts();
 });
@@ -155,6 +169,27 @@ describe("memoryOperatorProposalStore", () => {
 });
 
 describe("supabaseOperatorProposalStore", () => {
+  it.each([501, 1000, 1001])("returns every accepted screening among %i proposals", async (count) => {
+    db.rows = Array.from({ length: count }, (_, index) => ({
+      id: `proposal-${index}`, venue_id: `venue-${index}`, type: "event", status: "accepted",
+      payload: { screening: "chosen-fixture" }, created_at: "2026-06-29T12:00:00.000Z",
+    }));
+    db.rows.push({ id: "pending", venue_id: "pending-pub", type: "event", status: "pending", payload: { screening: "chosen-fixture" } });
+    db.rows.push({ id: "other", venue_id: "other-pub", type: "event", status: "accepted", payload: { screening: "other-fixture" } });
+    const screenings = await supabaseOperatorProposalStore.listScreenings("chosen-fixture");
+    expect(screenings).toHaveLength(count);
+    expect(screenings).toContainEqual({ venueId: `venue-${count - 1}`, confirmedAt: "2026-06-29T12:00:00.000Z" });
+  });
+
+  it("refuses a partial confirmation list when a later page fails", async () => {
+    db.rows = Array.from({ length: 501 }, (_, index) => ({
+      id: `proposal-${index}`, venue_id: `venue-${index}`, type: "event", status: "accepted",
+      payload: { screening: "chosen-fixture" }, created_at: "2026-06-29T12:00:00.000Z",
+    }));
+    db.failReadsFrom = 500;
+    await expect(supabaseOperatorProposalStore.listScreenings("chosen-fixture")).rejects.toThrow("Could not check pub confirmations");
+  });
+
   it("inserts, lists, and accepts", async () => {
     const dto = await supabaseOperatorProposalStore.create(fields());
     expect(db.rows).toHaveLength(1);

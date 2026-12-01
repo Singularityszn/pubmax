@@ -79,6 +79,7 @@ import { mergeOsmTwins } from "./lib/ukBaseOsmTwins.mjs";
 import { cityVenueIdForPub } from "../lib/cityVenueId.mjs";
 import { CITIES } from "./fetch_city_osm_pubs.mjs";
 import { indexUkBeerEstimates } from "./lib/ukEstimateProjection.mjs";
+import { birminghamMemberClubOsmIds } from "./lib/birminghamMemberClubs.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -173,6 +174,7 @@ function ownerKey(source, id) {
 
 async function loadCuratedVenueOwners() {
   const owners = new Map();
+  let excludedOsmIds = new Set();
   /** OSM id → curated venue id, for city packs cut out of this base layer. */
   const ownersByOsmId = new Map();
   /**
@@ -255,7 +257,9 @@ async function loadCuratedVenueOwners() {
         : [];
     const cityVenueIds = new Set(cityRows.map((venue) => venue.id));
     curatedVenues.push(...cityRows);
-    for (const pub of Array.isArray(cityPack?.pubs) ? cityPack.pubs : []) {
+    const pubs = Array.isArray(cityPack?.pubs) ? cityPack.pubs : [];
+    if (cityId === "birmingham") excludedOsmIds = birminghamMemberClubOsmIds(pubs);
+    for (const pub of pubs) {
       const venueId = cityVenueIdForPub(city.id, pub);
       if (cityVenueIds.has(venueId)) {
         owners.set(ownerKey(`city:${cityId}`, pub.osmId), venueId);
@@ -264,7 +268,7 @@ async function loadCuratedVenueOwners() {
     }
   }
 
-  return { owners, ownersByOsmId, curatedVenues, londonVenues };
+  return { owners, ownersByOsmId, curatedVenues, londonVenues, excludedOsmIds };
 }
 
 /**
@@ -356,10 +360,11 @@ async function main() {
     );
   }
 
-  const { owners: curatedVenueOwners, ownersByOsmId, curatedVenues, londonVenues } =
+  const { owners: curatedVenueOwners, ownersByOsmId, curatedVenues, londonVenues, excludedOsmIds } =
     await loadCuratedVenueOwners();
   const nearNameLondonOwner = nearNameOwnerIndex(londonVenues);
-  const renderable = pubs.filter(isRenderablePub);
+  const isPublicCandidate = (pub) => isRenderablePub(pub) && !excludedOsmIds.has(pub.osmId);
+  const renderable = pubs.filter(isPublicCandidate);
   // A pub OSM maps with no name, from its own pack. The pack is required: a
   // missing one would quietly drop every unnamed pin from the next publish.
   const unnamedPack = JSON.parse(await readFile(UNNAMED_PACK_PATH, "utf8"));
@@ -372,7 +377,7 @@ async function main() {
   const renderableUnnamed = unnamedPubs.filter(
     (pub) => isRenderableUnnamedPub(pub) && !pubOsmIds.has(String(pub.osmId)),
   );
-  const renderableBars = bars.filter(isRenderablePub);
+  const renderableBars = bars.filter(isPublicCandidate);
   const skipped =
     pubs.length -
     renderable.length +

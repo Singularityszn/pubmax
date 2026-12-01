@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
+import DiaryVisitStreak from "@/components/diary/DiaryVisitStreak";
 import ContributionGateDoor from "@/components/identity/ContributionGateDoor";
 import PintDropWithLine from "@/components/map/composer/PintDropWithLine";
 import StarRating from "@/components/ratings/StarRating";
@@ -32,6 +33,7 @@ import type { RatingValue } from "@/lib/ratings";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 
 import { deleteDiaryEntry, updateDiaryEntry } from "./diaryClient";
+import MonthlyWrapped from "./MonthlyWrapped";
 
 import "@/components/visits/visitReports.css";
 import "./diary.css";
@@ -103,6 +105,8 @@ export default function DiaryList(): React.JSX.Element | null {
   const current = read && read.userId === userId ? read : null;
 
   return (
+    <>
+    {current?.status === "ready" && <MonthlyWrapped key={userId} />}
     <section className="diaryPanel" id="diary" aria-labelledby="diary-heading">
       <h2 id="diary-heading" className="diaryPanel__title">
         Your diary
@@ -111,6 +115,7 @@ export default function DiaryList(): React.JSX.Element | null {
         Every visit you log, newest first. Only you can see it. Log one from a
         pub&apos;s page on the map.
       </p>
+      {current?.status === "ready" && <DiaryVisitStreak entries={current.entries} />}
       {current === null ? (
         <p className="diaryPanel__empty" role="status">
           Opening your diary.
@@ -171,6 +176,7 @@ export default function DiaryList(): React.JSX.Element | null {
         </ul>
       )}
     </section>
+    </>
   );
 }
 

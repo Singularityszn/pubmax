@@ -17,6 +17,7 @@
 // plan invite already travels in lib/planCrewInviteUrl.ts.
 
 import type { Route } from "next";
+import { parseCrewChat } from "@/lib/crewChatLink";
 import type {
   SocialCrewListItemDTO,
   SocialCrewListPageDTO,
@@ -143,6 +144,10 @@ export function crewInviteUrl(
 ): string {
   const path = crewInvitePath(crewId, invitationId);
   return origin ? `${origin.replace(/\/$/, "")}${path}` : path;
+}
+
+export function crewBoardPath(crewId: string): Route {
+  return `/social/leaderboard?crew=${encodeURIComponent(crewId)}`;
 }
 
 export function crewPath(crewId: string): Route {
@@ -280,6 +285,7 @@ export function parseCrewRead(value: unknown): SocialCrewReadDTO | null {
     ...(value as unknown as SocialCrewPageDTO),
     kind: "member",
     members,
+    chat: parseCrewChat(value.chat),
   };
 }
 

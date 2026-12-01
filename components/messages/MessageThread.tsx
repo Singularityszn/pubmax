@@ -1,6 +1,6 @@
 "use client";
 
-import { Send, ChevronLeft, ImageIcon, MapPin, Plus, CalendarDays, UsersRound } from "lucide-react";
+import { Send, ChevronLeft, ImageIcon, MapPin, Plus, CalendarDays } from "lucide-react";
 import Link from "next/link";
 import {
   useCallback,
@@ -21,6 +21,7 @@ import MessageAttachmentPicker, {
 } from "@/components/messages/MessageAttachmentPicker";
 import { usePublicProfileCard } from "@/components/auth/usePublicProfileCard";
 import MessageAvatar from "@/components/messages/MessageAvatar";
+import GroupChatAvatar from "@/components/messages/GroupChatAvatar";
 import { ThreadLoading, ThreadLoadingShell } from "@/components/messages/MessageLoading";
 import MessageContactCard from "@/components/messages/MessageContactCard";
 import MessageConfirmDialog from "@/components/messages/MessageConfirmDialog";
@@ -434,6 +435,7 @@ export default function MessageThread({
             kind?: string;
             members?: unknown;
             title?: unknown;
+            photoGeneration?: unknown;
           };
         };
         if (!stillCurrent()) return;
@@ -1020,7 +1022,8 @@ export default function MessageThread({
       // name is the title or the people in it.
       return (
         <span className="threadWith">
-          <span className="messageAvatar messageAvatarGroup" style={{ "--message-avatar-size": "36px" } as React.CSSProperties} aria-hidden="true"><UsersRound size={20} /></span>
+          <GroupChatAvatar key={`${accountRevision}:${conversationId}:${identity?.photoGeneration}`}
+            conversationId={conversationId} generation={identity?.photoGeneration} handle={handle} size={36} />
           <span className="threadWithGroup">
             <span className="threadWithHandle">{threadName}</span>
             <span className="threadWithMembers">
@@ -1187,7 +1190,11 @@ export default function MessageThread({
         {renderThreadWith()}
         <MessageNotificationSettings key={conversationId} conversationId={conversationId} />
         <MessageThreadMenu
-          isGroup={isGroup}
+          key={`${accountRevision}:${conversationId}`}
+          groupDetails={identity?.kind === "group" ? {
+            conversationId, handle, title: identity.title, hasPhoto: Boolean(identity.photoGeneration),
+            onSaved: () => void refresh(), onRefusal: fromRefusal,
+          } : undefined}
           onDeleteChat={() => ask({ kind: "delete" })}
           onLeaveGroup={() => ask({ kind: "leave" })}
         />
@@ -1240,6 +1247,9 @@ export default function MessageThread({
               );
             }
             const m = item.message;
+            if (m.groupEvent && !m.unsent) {
+              return <li key={m.id} className="messageGroupEvent">{m.body}</li>;
+            }
             const mine = item.mine;
             const sendingRow = outboxIds.has(m.id);
             const revealed = revealedId === m.id;

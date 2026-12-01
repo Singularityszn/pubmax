@@ -5,6 +5,7 @@
 
 import { haversineKm } from "@/lib/haversine";
 import { londonCivilTime, minutesUntilClose } from "@/lib/lastOrders";
+import { openingHoursAreFresh } from "@/lib/planRouteEvidence";
 import { walkMinutesFromKm } from "@/lib/walkMinutes";
 
 export const LAST_ORDERS_HOURS_PATH = "/data/last_orders/london_hours.json";
@@ -39,6 +40,7 @@ export type LastOrdersPub = {
   openingHours: string;
   /** The mapper's `check_date:opening_hours`, or null when OSM states none. */
   hoursCheckDate: string | null;
+  hoursReadOn?: string | null;
 };
 
 export type LastOrdersHoursPack = {
@@ -86,6 +88,7 @@ export function parseLastOrdersHoursPack(value: unknown): LastOrdersHoursPack | 
   if (typeof value !== "object" || value === null) return null;
   const record = value as { version?: unknown; readOn?: unknown; rows?: unknown };
   if (record.version !== 1 || !Array.isArray(record.rows)) return null;
+  const readOn = typeof record.readOn === "string" && DAY.test(record.readOn) ? record.readOn : null;
   const pubs: LastOrdersPub[] = [];
   for (const row of record.rows) {
     if (!isPackRow(row)) continue;
@@ -96,10 +99,15 @@ export function parseLastOrdersHoursPack(value: unknown): LastOrdersHoursPack | 
       lng: row[3],
       openingHours: row[4],
       hoursCheckDate: DAY.test(row[5]) ? row[5] : null,
+      hoursReadOn: readOn,
     });
   }
-  const readOn = typeof record.readOn === "string" && DAY.test(record.readOn) ? record.readOn : null;
   return { readOn, pubs };
+}
+
+export function lastOrdersClosingAnswer(pub: LastOrdersPub, now: Date) {
+  const date = pub.hoursCheckDate ?? pub.hoursReadOn;
+  return minutesUntilClose(openingHoursAreFresh(date, now.getTime()) ? pub.openingHours : null, now);
 }
 
 /** The price pack as a map by venue id. Anything malformed or undated reads as no price. */
@@ -145,7 +153,7 @@ export function rankLastOrders(input: {
       haversineKm([input.from.lng, input.from.lat], [pub.lng, pub.lat]),
     );
     if (walkMinutes > LAST_ORDERS_MAX_WALK_MINUTES) continue;
-    const answer = minutesUntilClose(pub.openingHours, input.now);
+    const answer = lastOrdersClosingAnswer(pub, input.now);
     let minutesLeft: number | null;
     let closesAt: string | null;
     if (answer.state === "open-all-night") {
@@ -185,7 +193,7 @@ export function rankLastOrders(input: {
 
 /** The map caption while the Last orders filter is on. */
 export const LAST_ORDERS_FILTER_CAPTION =
-  "Showing pubs whose listed hours run at least 30 more minutes. Pubs with no listed hours are hidden. Hours come from OpenStreetMap.";
+  "Showing pubs with recent OpenStreetMap hours that run at least 30 more minutes.";
 
 /** The map caption when the Last orders hours could not be read. */
 export const LAST_ORDERS_FILTER_FAILED =
@@ -208,7 +216,7 @@ export function lastOrdersMapRequested(search: string): boolean {
 export function lastOrdersOpenVenueIds(pubs: readonly LastOrdersPub[], now: Date): Set<string> {
   const ids = new Set<string>();
   for (const pub of pubs) {
-    const answer = minutesUntilClose(pub.openingHours, now);
+    const answer = lastOrdersClosingAnswer(pub, now);
     if (answer.state === "open-all-night") ids.add(pub.venueId);
     else if (answer.state === "open" && answer.minutesLeft >= LAST_ORDERS_MIN_MINUTES) ids.add(pub.venueId);
   }

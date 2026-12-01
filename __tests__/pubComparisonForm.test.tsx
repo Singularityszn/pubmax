@@ -85,6 +85,59 @@ afterEach(async () => {
 });
 
 describe("comparison request lifecycle", () => {
+  it("reuses recent prefix results and keeps a search session below six requests", async () => {
+    await reply(latest(), catalogue("Guinness"));
+    vi.useFakeTimers();
+    try {
+      const input = container.querySelector<HTMLInputElement>("#comparison-pub-search")!;
+      const searchFor = async (query: string) => {
+        await act(async () => {
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, query);
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+        await act(async () => { await vi.advanceTimersByTimeAsync(150); });
+      };
+      for (const query of ["Cr", "Cro", "Crow", "Crown"]) {
+        await searchFor(query);
+        const search = latest();
+        expect(new URL(search.url, "https://pubmaxxing.com").searchParams.get("q")).toBe(query);
+        await reply(search, { status: "ready", venues: [{ id: "venue-c", name: "The Crown", area: "Sutton" }] });
+      }
+      await searchFor("Crow");
+      expect(container.querySelector('ul[aria-label="Pub search results"]')?.textContent).toContain("The Crown");
+      const searches = pending.filter(({ url }) => url.startsWith("/api/venue-search?"));
+      expect(searches).toHaveLength(4);
+      expect(searches.length).toBeLessThan(6);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("discards an obsolete search response after the query changes", async () => {
+    await reply(latest(), catalogue("Guinness"));
+    vi.useFakeTimers();
+    try {
+      const input = container.querySelector<HTMLInputElement>("#comparison-pub-search")!;
+      const searchFor = async (query: string) => {
+        await act(async () => {
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, query);
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+        await act(async () => { await vi.advanceTimersByTimeAsync(150); });
+        return latest();
+      };
+      const old = await searchFor("Crown");
+      const current = await searchFor("George");
+      expect(old.init.signal?.aborted).toBe(true);
+      await reply(current, { status: "ready", venues: [{ id: "venue-g", name: "George", area: "London" }] });
+      await reply(old, { status: "ready", venues: [{ id: "venue-c", name: "Crown", area: "Sutton" }] });
+      expect(container.querySelector('ul[aria-label="Pub search results"]')?.textContent).toContain("George");
+      expect(container.querySelector('ul[aria-label="Pub search results"]')?.textContent).not.toContain("Crown");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("selects a pub through comparison-scoped search", async () => {
     await reply(latest(), catalogue("Guinness"));
     vi.useFakeTimers();

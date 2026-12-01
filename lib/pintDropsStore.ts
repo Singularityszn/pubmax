@@ -1,12 +1,8 @@
 import "server-only";
 
-// Pint Drop storage layer. ONE interface (PintDropStore), TWO implementations:
-// process-memory (wrapping lib/pintDrops.ts, dev/demo only) and Supabase
-// (pint_drops table + Storage). The API route picks an implementation at a
-// single point and talks to the interface only (M4 / PRD P2.7). Every Supabase
-// function assumes admin access exists — if getSupabaseAdmin() is null we
-// throw, we don't silently no-op, so the route can 503 deliberately.
+// Both storage backends implement PintDropStore. A durable write failure must reach the route.
 
+import { instantInWindow, type ReadWindow } from "@/lib/londonMonthWindow";
 import { createHash, randomUUID } from "node:crypto";
 import sharp from "sharp";
 
@@ -50,6 +46,7 @@ import {
   type PintDropConfirmation,
 } from "@/lib/pintDropConfirmation";
 import { confirmationPairPresent } from "@/lib/pintDropConfirmationRecord";
+import { menuPricesFrom } from "@/lib/menuCheck";
 import { cleanPriceEvidence, priceEvidenceFor } from "@/lib/pintDropReceipt";
 import {
   authorRetiredAtFromRow,
@@ -199,11 +196,11 @@ type PintDropCreateOptions = {
   readonly communityPrice?: { actor: string; submittedAt: number };
 };
 
-type OwnDropContribution = Pick<PintDrop, "venueId" | "createdAt" | "priceGbp" | "priceEvidence" | "confirmation">;
+type OwnDropContribution = Pick<PintDrop, "venueId" | "createdAt" | "priceGbp" | "priceEvidence" | "confirmation" | "drink" | "measure">;
 
 function ownDropContribution(drop: PintDrop): OwnDropContribution {
-  const { venueId, createdAt, priceGbp, priceEvidence, confirmation } = drop;
-  return { venueId, createdAt, priceGbp, priceEvidence, confirmation };
+  const { venueId, createdAt, priceGbp, priceEvidence, confirmation, drink, measure } = drop;
+  return { venueId, createdAt, priceGbp, priceEvidence, confirmation, drink, measure };
 }
 
 /** The one seam the API route talks to. Both implementations below. */
@@ -267,13 +264,10 @@ export type PintDropStore = {
     cityId?: CityId | null,
     venueId?: string,
   ): Promise<string[]>;
-  /**
-   * Every venue the author has a visible drop at, their anonymous drops
-   * included. The author's own read only, for "somewhere new".
-   */
+  /** Owner-only venue history includes anonymous drops for "somewhere new". */
   listOwnVenueIds(authorHandle: string, cityId?: CityId | null): Promise<string[]>;
   cheapestOwnPublicPint(authorHandle: string): Promise<BeenCardDrop | null>;
-  listOwnContributions(authorHandle: string): Promise<OwnDropContribution[]>;
+  listOwnContributions(authorHandle: string, window?: ReadWindow): Promise<OwnDropContribution[]>;
   latestOwnDrink(authorHandle: string): Promise<string | null>;
   /**
    * The LEGACY (family/heirloom) lane for one venue — the ledger-only capability
@@ -429,6 +423,7 @@ function toRow(drop: PersistableDrop, capDay: string | null = null) {
     measure: cleanDrinkMeasure(drop.measure),
     measure_label: drop.measureLabel ?? null,
     price_gbp: drop.priceGbp,
+    ...(drop.menuPrices ? { menu_prices: drop.menuPrices } : {}),
     // What stands behind the figure (migration 0218, lib/pintDropReceipt.ts).
     // Stamped by create() from what arrived, never carried in from a client.
     price_evidence: drop.priceEvidence ?? null,
@@ -532,6 +527,7 @@ function fromRow(row: Record<string, unknown>): PersistableDrop {
     // Absent on a cluster without 0218 and on every row written before it,
     // which read exactly as they always have (lib/pintDropReceipt.ts).
     priceEvidence: cleanPriceEvidence(row.price_evidence),
+    menuPrices: menuPricesFrom(String(row.venue_id), row.menu_prices) ?? undefined,
     passedDownNote: String(row.passed_down_note ?? ""),
     era: String(row.era ?? ""),
     // Re-filter on the way out too (defence in depth): a hand-edited or legacy
@@ -717,6 +713,7 @@ export function toDTO(
     venuePhotoUrl: visible ? (photoUrls?.venue ?? null) : null,
     receiptPhotoUrl: visible ? (photoUrls?.receipt ?? null) : null,
   };
+  if (visible && drop.menuPrices) dto.menuPrices = drop.menuPrices;
   if (drop.measureLabel) dto.measureLabel = drop.measureLabel;
   // PUBLIC, like the measure and for the same reason: the browser's own drop
   // lanes (lib/venues.ts) hold an unchecked price away from the pin's mark and
@@ -1059,11 +1056,11 @@ export const memoryPintDropStore: PintDropStore = {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
     return latest?.drink.trim() || null;
   },
-  async listOwnContributions(authorHandle) {
+  async listOwnContributions(authorHandle, window) {
     const author = await resolveAuthor(authorHandle, (h) => memoryIdentityHandleStore.wornHandles(h));
     if (!author) return [];
     return asAuthorDrops(listAllStoredPintDrops(), author)
-      .filter((drop) => drop.status === "visible" && visibilityOf(drop) !== "legacy")
+      .filter((drop) => drop.status === "visible" && visibilityOf(drop) !== "legacy" && instantInWindow(drop.createdAt, window))
       .map(ownDropContribution);
   },
   async listOwnVenueIds(authorHandle, cityId) {
@@ -1276,9 +1273,7 @@ function withEarnedEvidence(drop: PintDrop): PintDrop {
  * An UNCHECKED price this store cannot mark as unchecked (migration 0218 not
  * yet applied). Refused rather than saved, because a row with no evidence
  * column reads as a billed one, so saving it would give a typed price the pin's
- * mark: decision 9 reversed by a retry. The route answers exactly what it
- * answered before the decision (a bill is asked for), and the refusal ends the
- * moment the captain applies the migration.
+ * mark. The route reports a storage outage until the column is available.
  */
 export class UncheckedPriceNotStorableError extends Error {
   readonly code = "PINT_DROP_UNCHECKED_PRICE_NOT_STORABLE";
@@ -1289,7 +1284,7 @@ export class UncheckedPriceNotStorableError extends Error {
 }
 
 /** The one question a caller asks about that refusal. */
-export function isUncheckedPriceNotStorableError(
+function isUncheckedPriceNotStorableError(
   error: unknown,
 ): error is UncheckedPriceNotStorableError {
   return error instanceof UncheckedPriceNotStorableError;
@@ -1883,7 +1878,7 @@ export const supabasePintDropStore: PintDropStore = {
     if (error) throw new Error(error.message);
     return data?.[0]?.drink?.trim() || null;
   },
-  async listOwnContributions(authorHandle) {
+  async listOwnContributions(authorHandle, window) {
     const author = await resolveAuthor(authorHandle, (h) => supabaseIdentityHandleStore.wornHandles(h));
     if (!author) return [];
     const records: OwnDropContribution[] = [];
@@ -1893,6 +1888,7 @@ export const supabasePintDropStore: PintDropStore = {
         .eq("status", "visible")
         .in("handle", wornHandleList(author))
         .order("id", { ascending: true }).limit(MAX_PUBLIC_DROPS);
+      if (window) query = query.gte("created_at", window.from).lt("created_at", window.until);
       if (afterId) query = query.gt("id", afterId);
       const { data, error } = await query;
       if (error) throw new Error(error.message);

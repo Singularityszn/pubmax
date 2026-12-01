@@ -11,19 +11,8 @@ import "../legal.css";
 
 // /privacy - the public privacy notice. Server component, zero client JS.
 //
-// HOUSE RULE, same as every other surface: this page describes what the code
-// actually does, and nothing else. Every claim below is checkable in the repo -
-// the first-visit consent prompt (components/AnalyticsConsentPrompt.tsx), the
-// later control (components/profile/PubmaxxAccountHub.tsx), the event
-// registry and its gates (lib/analyticsEvents.ts, app/api/events/route.ts),
-// the browser SDK config (lib/posthogClient.ts), the first-party ingest proxy
-// (app/ingest/[...path]/route.ts), the hashed-actor derivation (lib/supabase.ts
-// hashIp/hashActor) used for price-report abuse controls, the account-derived
-// Visit Report and Recommendation identity in their API routes, their row
-// shapes and migrations, and the sign-in paths in
-// components/auth/AuthProvider.tsx. If one of those changes, this page
-// changes in the same commit. Do NOT add practices we don't have, certifications
-// we don't hold, or a DPO we haven't appointed.
+// Describe only practices the app implements. Update this notice with those
+// practices. Do not claim certifications or a DPO we have not appointed.
 
 const PAGE_TITLE = "Privacy";
 const PAGE_DESCRIPTION =
@@ -562,8 +551,7 @@ export default function PrivacyPage() {
         <p className="legalBody">
           Pub locations, opening hours, heritage facts, scraped and sourced
           prices, and the weather all come from public data. None of it&rsquo;s
-          personal data, and our server makes the requests for it, not your
-          browser.
+          personal data. Our server requests this data. Your browser loads landmark photos directly from Wikimedia Commons.
         </p>
       </section>
 
@@ -893,8 +881,8 @@ export default function PrivacyPage() {
             <dt>Board photos</dt>
             <dd>
               Photos you send for a board price check are read by an AI model.
-              We do not keep the photo from that read. Each price you then confirm is logged like any
-              other price you log, with the photo as its bill.
+              We discard the photo after the read. If you confirm the prices, we publish the menu photo,
+              the drinks and their servings under your handle with the date you checked them.
             </dd>
           </div>
           <div className="legalRow">
@@ -980,7 +968,8 @@ export default function PrivacyPage() {
               email uses the recipient&rsquo;s account email address, the handle
               of the person who acted, the crawl title and a link to the crawl.
               We only send these emails when email delivery is set up. If you choose
-              the weekly payday pint email, Resend receives your email address,
+              to request a table, Resend sends your request and contact details
+              to the pub so it can reply to you. If you choose the weekly payday pint email, Resend receives your email address,
               chosen station and the message. Signup requires email confirmation,
               and each email has an unsubscribe link. If you turn public notifications on,
               PUBMAXX stores your browser&rsquo;s push subscription, the endpoint
@@ -988,6 +977,15 @@ export default function PrivacyPage() {
               subscription itself belongs to your own browser&rsquo;s push service.
               We keep that stored row until the push service reports it dead or
               you ask us to remove it.
+              Plan alerts are separate and off by default. If you turn them on,
+              we link your device push token to your account and sign-in session.
+              Your device stores the binding and session ordering records.
+              Turning alerts off or leaving the account detaches the device.
+              We retain a hash
+              of its token, account and session IDs, and ordering numbers to
+              reject delayed requests. Plan decision IDs are kept to prevent
+              duplicate alerts. Deleting your account removes its Plan device
+              bindings and session records.
               Message alerts are separate and off by default. If you enable
               them, we link your browser subscription to your account and
               sign-in session. We store your alert and preview preferences,
@@ -1182,8 +1180,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Rate-limit records:</strong>{" "}durable limiter rows are
-            keyed to salted hashes, never raw IP addresses. Each row expires at
-            the end of its limiter window and is deleted the next time the
+            keyed to salted hashes for IP addresses. Some keys also contain an
+            account ID or handle. Each row expires at the end of its limiter window and is deleted the next time the
             durable limiter runs. The longest current window is seven days.
           </li>
           <li>

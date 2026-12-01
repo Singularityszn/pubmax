@@ -2,18 +2,7 @@ import { join } from "node:path";
 
 import type { Locator, Page, Request } from "@playwright/test";
 
-// THE BILL A LOGGED PRICE CARRIES (captain 7 Sept 2026).
-//
-// The one-tap composer and `/api/price-submit` still refuse a new price without
-// a photo of the bill (`lib/pintDropReceipt.ts` `priceNeedsReceipt`). The full
-// Pint Drop composer takes a typed price without one since captain decision 9
-// (1 Nov 2026), and lands it "not checked". Every spec that taps "Log it" on
-// the one-tap door attaches one first, exactly as a drinker at the bar does,
-// and a spec on the Pint Drop door attaches one when it means a billed price.
-//
-// ONE helper rather than a stub per spec, so the day the picker moves there is
-// one place to follow it, and so no spec quietly starts asserting against a
-// composer that would refuse a real person.
+// Attach a bill when a journey exercises the optional receipt flow.
 
 /** A real baseline JPEG of a receipt. The upload path sniffs the leading bytes,
  *  so an invented buffer would be refused for the wrong reason, and the proof

@@ -1,5 +1,6 @@
 "use client";
 
+import { shareOrDownloadImage } from "@/lib/shareImageFile";
 import { useEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/components/auth/authContext";
@@ -59,34 +60,6 @@ function postcardContent(
     title,
     date: palPostcardDate(completedAt),
   };
-}
-
-function downloadPostcard(file: File): void {
-  const url = URL.createObjectURL(file);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = file.name;
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 0);
-}
-
-/**
- * Share the card, or download it. `navigator.share` is the first thing called,
- * because iOS refuses a share that comes after an await in the tap. A closed
- * sheet is a choice; a refused one falls back to the download.
- */
-async function shareOrDownload(file: File, palName: string): Promise<SaveState> {
-  if (typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: `A postcard from ${palName}` });
-      return "saved";
-    } catch (cause) {
-      if (cause instanceof DOMException && cause.name === "AbortError") return "idle";
-      // NotAllowedError and the rest: the download still saves the card.
-    }
-  }
-  downloadPostcard(file);
-  return "saved";
 }
 
 export default function PalPostcard({
@@ -169,7 +142,7 @@ function OwnedPalPostcard({ pal, stops, title, completedAt }: {
     if (prepared) {
       // Nothing is awaited before the share sheet is asked.
       setSave("working");
-      setSave(await shareOrDownload(prepared, shown.name));
+      setSave(await shareOrDownloadImage(prepared, `A postcard from ${shown.name}`));
       return;
     }
     setSave("working");
@@ -178,7 +151,7 @@ function OwnedPalPostcard({ pal, stops, title, completedAt }: {
       if (!stillOwned()) return;
       const file = new File([blob], POSTCARD_FILE, { type: "image/png" });
       preparedRef.current = file;
-      setSave(await shareOrDownload(file, shown.name));
+      setSave(await shareOrDownloadImage(file, `A postcard from ${shown.name}`));
     } catch {
       setSave("failed");
     }
