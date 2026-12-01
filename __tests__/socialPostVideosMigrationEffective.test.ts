@@ -176,14 +176,14 @@ describe.skipIf(skipReason !== null)("0183 social post videos", () => {
   });
 
   it("excludes removed videos before applying the oldest-first queue limit", () => {
-    db().sql(`update public.social_post_videos set review_state='held',created_at='2020-01-01' where post_id='${LEGACY_BOTH}';
+    db().sql(`update public.social_post_videos set review_state='held',reviewed_at=null,created_at='2020-01-01' where post_id='${LEGACY_BOTH}';
       update public.social_posts set status='removed' where id='${LEGACY_BOTH}';
-      update public.social_post_videos set review_state='held',created_at='2020-01-02' where post_id='${LEGACY_VIDEO}';`);
+      update public.social_post_videos set review_state='held',reviewed_at=null,created_at='2020-01-02' where post_id='${LEGACY_VIDEO}';`);
     try {
       expect(db().sql(asServiceRole("select post_id from public.read_held_social_post_videos(1);"))).toBe(LEGACY_VIDEO);
     } finally {
       db().sql(`update public.social_posts set status='visible' where id='${LEGACY_BOTH}';
-        update public.social_post_videos set review_state='approved' where post_id in ('${LEGACY_BOTH}','${LEGACY_VIDEO}');`);
+        update public.social_post_videos set review_state='approved',reviewed_at=now() where post_id in ('${LEGACY_BOTH}','${LEGACY_VIDEO}');`);
     }
   });
 
