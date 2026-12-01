@@ -95,6 +95,10 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   A proven pub earns 5 points once per account. A scoring visit needs your Pint Drop. The nearby check-in adds the pub to **Been here** and checks a fresh location fix on the server. The [privacy notice](https://pubmaxxing.com/privacy#collect) explains location use and retention. Durable nearby check-ins require migration 0240. A nearby check-in, plain **Been here** tick, diary entry or finished Plan earns no visit points. A priced Pint Drop keeps its separate 5 points. Historical totals use this rule too.
 
+  <a id="post-visit-ranking"></a>
+
+  After a diary log, priced Pint Drop, completed Plan or confirmed nearby pub check-in, signed-in drinkers can use the optional ranking card. A plain **Been here** tick does not open it. Choose how the pub was, then compare it with other pubs in your list when available. **Skip** keeps the visit saved. The [post-visit ranking rule](docs/rules/lib-saves-nudges-rounds-reports-and-pub-pal.md#a-rank-is-asked-at-the-moment-and-tell-your-lot-is-one-consented-post) explains privacy, sharing and comparison limits.
+
   Each challenge earns points when you finish it with proven visits. One rotation through all sets selects the challenge of the month, using London time. Finishing a challenge during its selected month doubles its points. The last target's first proof date sets the finish date. Missing proof dates prevent the monthly bonus. The Pint Drop and venue alias reads must both succeed for the bonus. District and letter-area bonuses also use proven visits.
 
   Open **See you and your mates** from your points card or Social to reach `/social/leaderboard`. The board ranks you and your mutual follows by all-time points and shows each person's level. Equal totals share a place. Blocks, mutes and withdrawn handles exclude mates. A private profile can appear to its mutual mates.
