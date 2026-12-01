@@ -4,6 +4,8 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { comparablePint } from "@/lib/comparablePint.mjs";
+import { buildCitySlim } from "@/scripts/build_city_slim_index.mjs";
+import { CITIES } from "@/scripts/fetch_city_osm_pubs.mjs";
 import { validateCityPackRow, validateCityVenuePacks } from "@/scripts/validate-data.mjs";
 
 const ROOT = path.resolve(__dirname, "..");
@@ -15,6 +17,18 @@ const MANCHESTER_BBOX = {
   north: 53.55,
   east: -2.1,
 };
+
+it("keeps public venues in the Birmingham builder and excludes members' clubs", () => {
+  const row = { lat: 52.48, lng: -1.89 };
+  const { slim } = buildCitySlim(CITIES.birmingham, { pubs: [
+    { ...row, name: "Fixture Members Club", kind: "club" },
+    { ...row, name: "Fixture Working Men's Club", kind: "bar" },
+    { ...row, name: "Fixture Social Club" },
+    { ...row, name: "Fixture Shuffleboard Club", kind: "bar" },
+    { ...row, name: "Fixture Arms", kind: "pub" },
+  ] });
+  expect(slim.map(({ name }: { name: string }) => name)).toEqual(["Fixture Shuffleboard Club", "Fixture Arms"]);
+});
 
 type SlimRow = {
   id: string;
