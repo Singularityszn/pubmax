@@ -379,6 +379,14 @@ A Social mute (`social_mutes`, migration `0188`) is narrower still: it moves onl
 the muter's own post lanes, and no browser role holds the table or its two
 functions (`__tests__/socialMutesMigrationEffective.test.ts`).
 
+### Social comments
+
+Only the service role can read the comment rows or execute the comment RPCs.
+The route requires a verified Social account. The post audience and blocks
+govern comment reads and replies. A reply also requires a visible, approved
+root comment on the same post. A comment's author can remove it. Removing a
+root also hides its replies. See `__tests__/socialCommentThreadsMigrationEffective.test.ts`.
+
 ## The URL allow-list
 
 `__tests__/harvestUrlAllowList.test.ts` owns the other half of F07, the half
