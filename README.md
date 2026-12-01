@@ -437,6 +437,8 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   The [London Christmas walk](https://pubmaxxing.com/map?mode=build&crawl=london-christmas-walk&style=balanced) follows a fixed walking line between places. When featured, it also appears in `/crawls` and the map planner. The featured card shows a pub count when available. The panel shows the recorded distance, estimated walking time, pub count, source credit and access notes.
 
+  Shared walk links show a numbered route preview while the map loads. Expand the stop list or use the first-stop directions before map scripts finish. The preview closes when the interactive map is ready.
+
   Select a numbered stop on the map or in its list to focus it and open its pub list. Pubs beside the walking line appear once, under their nearest stop, with the nearest pubs first. Each pub's distance is a straight-line estimate from that stop. Select a pub to open its details without replacing the walk. Price and saved-pub filters can change the panel's pub count.
 
   Pub rows mark estimates and unknown prices. The **Pints from** summary and each stop's **from** figure use only comparable pints with complete price evidence. Each minimum names its winning pub, publisher and observation date beside the figure. Use **Copy link** to share the walk, or **Hide route** and **Show route** to control its line. Choose **Plan something else** to leave the walk. Shared walk links remain available outside its discovery season.
