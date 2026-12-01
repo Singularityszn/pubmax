@@ -79,3 +79,12 @@ export const MATES_BOARD_COPY = {
   /** The door from the profile's points card and from Social. */
   door: "See you and your mates",
 } as const;
+
+export const CREW_BOARD_COPY = {
+  title: "Crew leaderboard",
+  lede: "All-time points for you and the crew mates you follow who also follow you.",
+  noMatesTitle: "Just you on this board.",
+  noMatesBody: "Crew members appear here when you follow each other.",
+  capped: `Showing you and your first ${MATES_BOARD_MAX_MATES} mutual crew mates by handle.`,
+  signIn: "Sign in to see this crew’s points.",
+} as const;
