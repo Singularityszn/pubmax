@@ -248,6 +248,18 @@ describe("live deals and ending soon", () => {
     expect(liveDeals([quiz, deal({ id: "d" })], NOW).map((r) => r.id)).toEqual(["d"]);
   });
 
+  it("counts an offer from its exact opening until its closing time", () => {
+    const offer = deal({
+      id: "fake-happy-hour",
+      startsAt: new Date(NOW).toISOString(),
+      endsAt: new Date(NOW + HOUR).toISOString(),
+    });
+    expect(dealsEndingSoon([offer], NOW - 1)).toEqual([]);
+    expect(dealsEndingSoon([offer], NOW)).toEqual([offer]);
+    expect(dealsEndingSoon([offer], NOW + HOUR)).toEqual([]);
+    expect(dealsEndingSoon([{ ...offer, startsAt: undefined }], NOW)).toEqual([]);
+  });
+
   it("calls a deal ending soon only inside the two-hour window", () => {
     const soon = deal({ id: "soon", endsAt: new Date(NOW + 90 * 60 * 1000).toISOString() });
     const later = deal({ id: "later", endsAt: new Date(NOW + DEAL_ENDING_SOON_MS + 60_000).toISOString() });

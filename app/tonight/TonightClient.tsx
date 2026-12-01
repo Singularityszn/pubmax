@@ -40,6 +40,7 @@ import DealsTonightLane from "@/components/discovery/DealsTonightLane";
 import MusicTonightLane from "@/components/discovery/MusicTonightLane";
 import NewSinceMarker from "@/components/seen/NewSinceMarker";
 import { useNewSinceLastLook } from "@/lib/seenSinceLastLook";
+import TonightListingTimes, { useTonightListingsClock } from "./TonightListingTimes";
 import TonightChainDeals from "./TonightChainDeals";
 import TonightCheapPints from "./TonightCheapPints";
 import TonightConditionsStrip from "./TonightConditionsStrip";
@@ -101,7 +102,6 @@ import { DRY_ROUND_LABEL, dryRoundPlanHref } from "@/lib/dryRound";
 import { palChatHref, visibleTonightVibeChips } from "@/lib/vibeChips";
 import { dealDigestNote } from "@/lib/dealsDigest";
 import {
-  dealEndsCaption,
   dealListingAgeCaption,
   orderDealsInPlace,
 } from "@/lib/dealsHonestyCore";
@@ -140,7 +140,6 @@ import { EMPTY_KIND_OBSERVED_AT, londonServiceDayBounds, musicLaneRows, whatsOnB
 import {
   checkedLabel,
   laneKindFacets,
-  laneTimeLabel,
   WHATS_ON_KIND_META,
 } from "@/lib/whatsOnBadges";
 
@@ -393,6 +392,7 @@ export default function TonightClient({
   const initialAnswer = useInitialListings(initialListings, liveWhatsOn, liveOut);
   const { rows, status: paintLaneStatus, sourceFreshnessKind, kindObservedAt } = initialAnswer.whatsOn;
   const { whatsOnStatus: status, cachedWhatsOn, cachedOut, checking, renderedAt, pagePreparedAt, clearInitial } = initialAnswer;
+  const listingsAt = useTonightListingsClock(rows, initialAnswer.out.body?.events, renderedAt);
   const { retry } = liveWhatsOn;
   const { retry: retryOut } = liveOut;
   const {
@@ -414,12 +414,11 @@ export default function TonightClient({
   // status still controls availability notices when a server answer supplies rows.
   const paintStatus = tonightPaintStatus(paintLaneStatus, tonightHeldRowCount(rows, outAnswer));
   const { listingRows, secondaryChainListingCount, primaryListingRows, listingsStatus, outEvents } = useMemo(() => {
-    // The past guard needs the real clock, and this memo reads it again only
-    // when one of the two reads answers, so both halves keep the same instant.
+  // Both listing reads use the same instant when an offer opens or closes.
     // eslint-disable-next-line react-hooks/purity -- deliberate clock read
-    const now = renderedAt ?? Date.now();
+    const now = listingsAt ?? Date.now();
     return tonightLedeComposition(rows, outAnswer, paintStatus, now, selectableVenueIds);
-  }, [rows, paintStatus, outAnswer, selectableVenueIds, renderedAt]);
+  }, [rows, paintStatus, outAnswer, selectableVenueIds, listingsAt]);
   const cachedRows = useMemo(() => new Set([
     ...(cachedWhatsOn ? rows.filter((row) => row.kind !== "deal") : []),
     ...(cachedOut ? outBody?.events.filter((row) => row.kind !== "deal") ?? [] : []),
@@ -703,7 +702,7 @@ export default function TonightClient({
   const secondaryLanes = (
     <>
       <div className="tonightSecondaryLanes tonightSecondaryLanes--mobile">
-        <DealsTonightLane rows={secondaryHeroes} anchor={dealAnchor} now={renderedAt} />
+        <DealsTonightLane rows={secondaryHeroes} anchor={dealAnchor} now={listingsAt} />
       </div>
       <MusicTonightLane rows={secondaryHeroes} asOf={musicLaneObservedAt} cachedRows={cachedRows} />
     </>
@@ -830,16 +829,12 @@ export default function TonightClient({
               );
               const venueId = tonightAcceptedVenueId(row, selectableVenueIds);
               const meta = WHATS_ON_KIND_META[row.kind];
-              const when = laneTimeLabel(row) ?? meta.badgeLabel;
               const walk =
                 typeof row.lat === "number" && typeof row.lng === "number"
                   ? walkLabel(walkMinutes(origin, { lat: row.lat, lng: row.lng }))
                   : null;
               const KindIcon = row.kind === "sport" ? Tv : CalendarClock;
               const barePrice = whatsOnBarePriceGbp(row);
-              // A deal carries an exact window and a listing date, so it says
-              // when it closes and how old the listing is. Both read off the row.
-              const dealEnds = row.kind === "deal" ? dealEndsCaption(row, renderedAt) : null;
               const dealListingAge =
                 row.kind === "deal" ? dealListingAgeCaption(row, renderedAt) : null;
               const RowInner = (
@@ -865,10 +860,7 @@ export default function TonightClient({
                     <span>{row.placeName}</span>
                   </p>
                   <div className="tonightRowFacts">
-                    {when ? <span className="tonightRowWhen">{when}</span> : null}
-                    {dealEnds ? (
-                      <span className="tonightRowEnds">{dealEnds}</span>
-                    ) : null}
+                    <TonightListingTimes row={row} now={listingsAt} />
                     {walk ? (
                       <span className="tonightRowWalk">
                         <Footprints size={14} aria-hidden="true" />
@@ -1097,7 +1089,7 @@ export default function TonightClient({
         <TonightRailPhoto photo={leadPhoto} />
         {ready ? (
           <TonightOnTonightSummary
-            now={renderedAt}
+            now={listingsAt}
             facets={displayedFacets}
             rows={summaryRows}
             totalCount={grouped.length}
