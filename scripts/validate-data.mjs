@@ -2,14 +2,12 @@ import { legacyOsmVenueKind, venueKindCorrectionKey } from "../lib/legacyOsmVenu
 import { cleanVenueName, curatedVenueNameErrors } from "../lib/curatedVenueName.mjs";
 import { applySlimListingPrices, expandFairPintPin } from "../lib/slimListingPrices.mjs";
 // Build-time data validation for the bundled datasets shipped in public/data.
-//
 // The app is deliberately keyless/offline and reads these JSON files directly,
 // so a truncated or malformed dataset silently degrades the map instead of
 // throwing. This script validates every bundled dataset with the SAME rules the
 // app uses at runtime (mirroring lib/pois.ts isValidPoi) and exits non-zero on
 // any error, so CI blocks a merge that would ship broken data.
-//
-// Plain Node ESM — no build step, no deps. Run: node scripts/validate-data.mjs
+// Run: node scripts/validate-data.mjs
 
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";

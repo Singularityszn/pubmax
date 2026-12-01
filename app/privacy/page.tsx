@@ -562,8 +562,7 @@ export default function PrivacyPage() {
         <p className="legalBody">
           Pub locations, opening hours, heritage facts, scraped and sourced
           prices, and the weather all come from public data. None of it&rsquo;s
-          personal data. Our server requests this data. Your browser loads
-          landmark photos directly from Wikimedia Commons.
+          personal data. Our server requests this data. Your browser loads landmark photos directly from Wikimedia Commons.
         </p>
       </section>
 
@@ -981,8 +980,7 @@ export default function PrivacyPage() {
               of the person who acted, the crawl title and a link to the crawl.
               We only send these emails when email delivery is set up. If you choose
               to request a table, Resend sends your request and contact details
-              to the pub so it can reply to you. If you choose
-              the weekly payday pint email, Resend receives your email address,
+              to the pub so it can reply to you. If you choose the weekly payday pint email, Resend receives your email address,
               chosen station and the message. Signup requires email confirmation,
               and each email has an unsubscribe link. If you turn public notifications on,
               PUBMAXX stores your browser&rsquo;s push subscription, the endpoint
@@ -1185,8 +1183,7 @@ export default function PrivacyPage() {
           <li>
             <strong>Rate-limit records:</strong>{" "}durable limiter rows are
             keyed to salted hashes for IP addresses. Some keys also contain an
-            account ID or handle. Each row expires at
-            the end of its limiter window and is deleted the next time the
+            account ID or handle. Each row expires at the end of its limiter window and is deleted the next time the
             durable limiter runs. The longest current window is seven days.
           </li>
           <li>

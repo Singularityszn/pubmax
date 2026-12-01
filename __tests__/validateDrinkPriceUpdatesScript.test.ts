@@ -1,8 +1,4 @@
-// Integration test for the drink-price-update validation wired into
-// scripts/validate-data.mjs (E2 of docs/PRD_ALL_DRINKS.md). Runs the actual
-// script as a subprocess against a temp copy of public/data/ so we exercise
-// real file I/O + real exit-code behaviour, not just a re-implementation of
-// its logic.
+// Run the validator against temporary bundled data (E2 of docs/PRD_ALL_DRINKS.md).
 import { describe, it, expect, afterAll, beforeAll } from "vitest";
 import { execFileSync } from "node:child_process";
 import {

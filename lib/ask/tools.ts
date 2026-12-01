@@ -10,10 +10,7 @@ import { communityCategoryEvidence, listedPintEvidence } from "@/lib/ask/toolCon
 import { formatGbp } from "@/lib/formatGbp";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { listedPriceReceipt } from "@/lib/listedPriceReceipt";
-import {
-  drivesMap,
-  type CommunityPrice,
-} from "@/lib/communityPrice";
+import { drivesMap, type CommunityPrice } from "@/lib/communityPrice";
 import { readCommunityPricesWithStatus } from "@/lib/communityPriceStore";
 import { palPlaceInQuery } from "@/lib/palPlaces";
 import stationWalkData from "@/data/station_walk_access.json";
