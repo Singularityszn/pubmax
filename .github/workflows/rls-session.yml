@@ -61,9 +61,11 @@ jobs:
     name: Effective RLS (Postgres 16 + PostgREST 14)
     needs: [queue-proof]
     if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-    # ubuntu-26.04 has no postgresql-16 package. LINUX_PINNED_JOBS in
-    # __tests__/ciRunnerIsolation.test.ts owns this pin.
-    runs-on: ubuntu-24.04
+    # ubuntu-26.04 has no postgresql-16 package. The workflow runner lint
+    # owns the Ubuntu 24.04 fallback pin.
+    runs-on: >-
+      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
+      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-24.04' }}
     timeout-minutes: 30
 
     steps:
@@ -178,7 +180,9 @@ jobs:
     name: RLS session check
     if: ${{ always() }}
     needs: [queue-proof, rls-session]
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
+      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - name: Fail when a needed job failed or was cancelled
