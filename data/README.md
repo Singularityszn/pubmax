@@ -241,6 +241,11 @@ python3 scripts/export_app_dataset_json.py
 
 ## Shapes
 
+`scripts/lib/priceDatasetValidation.mjs` owns bundled pint-price validation.
+`npm run validate-data` rejects duplicate nonblank `app_price_id` values,
+nonpositive or nonfinite prices, and priced rows without their own HTTP(S)
+source URL and valid read date. Unpriced rows use `price_gbp: null`.
+
 Six committed files are probed by hand often enough to write down. Paths are from the repo root.
 
 | File | Top-level shape | Fields a row carries | Gotcha |

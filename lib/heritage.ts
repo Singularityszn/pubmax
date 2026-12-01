@@ -2,9 +2,8 @@
 //
 // Grounding contract: every answer is built ONLY from facts we retrieved. It
 // reads back the stored, cited facts on record (Historic England, Wikidata,
-// Wikipedia, OSM and cited harvest lore), or says plainly that there is no
-// fuller story. No model is called: the facts are already stored, and an
-// answer adds no facts beyond those records.
+// Wikipedia, OSM and cited harvest lore). Read failures must not imply that
+// no story exists. See docs/teach.md#heritage-retrieval-and-answers.
 
 import "server-only";
 

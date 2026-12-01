@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * Wave H4 — merge curated Outer London gazetteer seed into the app dataset JSON,
- * then callers rebuild the slim index. Never promotes anomaly scrape dumps.
+ * Merge curated Outer London gazetteer venues without importing seed prices.
+ * Callers then rebuild the slim index. Never promotes anomaly scrape dumps.
  *
  * Usage: node scripts/merge_outer_london_gazetteer.mjs
+ * --existing-only clears unsupported existing seed prices without adding venues.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";

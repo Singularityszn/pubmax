@@ -451,7 +451,7 @@ as a stamp, it may keep caps.
 ### Type scale
 
 ```
---text-2xs   0.68rem     eyebrows, micro-labels (0.75rem in the native shells)
+--text-2xs   0.75rem     eyebrows, micro-labels
 --text-xs    0.76rem     chip/tag text
 --text-sm    0.85rem     secondary body copy
 --text-base  1rem        default body
@@ -462,10 +462,8 @@ as a stamp, it may keep caps.
 --text-3xl   2.6rem      landing hero only
 ```
 
-Inside the iOS and Android shells, `html[data-native-shell]` raises `--text-2xs`
-to 0.75rem, which is 12px at the default text size. There it sits close to
-`--text-xs` on purpose: on a phone a micro-label must stay legible, and that
-wins over the step between the two sizes. The web keeps the stepped scale.
+Web, iOS and Android share the 0.75rem minimum token, which is 12px at the
+default text size. It sits close to `--text-xs` to keep small labels legible.
 
 ```
 --leading-tight   1.12   display headlines
@@ -602,9 +600,9 @@ than a tablist.
   every choice is a route push or a fetch passes `{ activate: false }`, so the
   arrows move focus and Enter or Space chooses. With nothing selected, the
   first tab holds the stop.
-- **Focus.** The accent outline stays (a focus ring is an affordance, not a
-  resting mark), drawn at `outline-offset: -2px` inside a bordered group, and
-  a pill restates its own radius under `:focus-visible`.
+- **Focus.** The shared outline uses `--brass-ink` for contrast. Keep it visible
+  on selected controls. Use `outline-offset: -2px` inside a bordered group.
+  A pill restates its own radius under `:focus-visible`.
 
 **The phone tab bar is the pressed rail.** The dock is a raised mat with one
 hairline and one soft drop, and the page you are on is a WELL pressed into it,
@@ -675,14 +673,12 @@ names where it is used and where it is not.
 
 ## Stacking (z-index)
 
-Never write a literal `z-index` in app/component CSS — use the semantic ladder
-defined in `:root` in `app/globals.css` (`--z-float` 50 → `--z-overlay-top`
-1300, with the map's internal ladder `--z-map-base` 450 … `--z-map-toolbar`
-560 in between; see the token block for the full list with per-token comments).
-Contextual push cards use `--z-context-prompt` (1320), above map sheets (1300)
-and below the primary dock (1350). They stand down while a strict modal owns focus.
-Each token's value equals the literal it replaced, so adopting one is never a
-stacking-order change. If two overlays must NOT tie, they get separate tokens
+Use the semantic ladder in `:root` in `app/globals.css` for app and component
+overlays. That token block owns the values. Map sheets use `--z-overlay-top`.
+Contextual push cards use `--z-context-prompt`, above map sheets and below
+the primary dock. They stand down while a strict modal owns focus.
+Navigation uses `--z-tabbar`, below full-screen overlays at `--z-modal`.
+If two overlays must not tie, they get separate tokens
 (e.g. `--z-map-route-chip` sits under `--z-map-chip`). Map status news uses
 `--z-map-hover`, below route stop panels and modal scrims. Component-internal
 stacking (0–20, local stacking contexts) stays as literals.
