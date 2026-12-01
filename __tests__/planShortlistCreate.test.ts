@@ -171,6 +171,20 @@ it("requires a fresh accepted proposal before clearing a restored schedule", asy
   expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: {
     screeningChanged: false, screeningScheduleChange: null,
   } });
+  await memoryWhatsOnListingStore.replaceKind("sport", [], new Date().toISOString());
+  expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: {
+    screeningChanged: false, screeningScheduleChange: null,
+  } });
+});
+
+it("returns a warning to concurrent guests when the fixture moves", async () => {
+  const title = "Example Athletic v Sample United";
+  const { planId } = await confirmFixturePlan(title, "2026-06-30T18:00:00.000Z");
+  await publishFixture(title, "2026-06-30T20:00:00.000Z");
+  const results = await Promise.all([readPlanShortlist(planId), readPlanShortlist(planId)]);
+  for (const result of results) expect(result).toMatchObject({ status: "found", view: {
+    screeningChanged: true, screeningScheduleChange: { kickoff: "2026-06-30T20:00:00.000Z" },
+  } });
 });
 
 it.each(["2026-06-30T16:00:00.000Z", "2026-06-30T20:00:00.000Z"])(

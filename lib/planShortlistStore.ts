@@ -9,6 +9,7 @@ import type { Json } from "@/types/database";
 import { admin, selectStore } from "@/lib/storeBackend";
 
 const TABLE = "plan_shortlists";
+class ShortlistScheduleConflict extends Error {}
 
 type ShortlistRow = {
   organiser_id: string;
@@ -34,11 +35,11 @@ async function currentShortlistView(id: string, shortlist: PlanShortlist, voterH
     const chosen = shortlist.options.find((option) => option.venueId === shortlist.confirmed!.venueId)!;
     const previous = chosen.screening?.scheduleChange;
     const confirmedAt = confirmations.get(chosen.venueId);
-    const renewed = present && confirmedAt && previous && Date.parse(confirmedAt) > Date.parse(previous.detectedAt);
-    const scheduleChange = renewed || (!previous && present) ? undefined : {
+    const scheduleChange = !previous && present ? undefined : {
       detectedAt: previous?.detectedAt ?? new Date().toISOString(),
       kickoff: present ? fixture.kickoff : alternatives.length === 1 ? alternatives[0]!.kickoff : previous?.kickoff ?? null,
     };
+    const renewed = confirmedAt && scheduleChange?.kickoff === fixture.kickoff && Date.parse(confirmedAt) > Date.parse(scheduleChange.detectedAt);
     const replacementConfirmed = scheduleChange?.kickoff && scheduleChange.kickoff !== fixture.kickoff
       ? (await screeningConfirmations(matchFixtureKey(fixture.title, scheduleChange.kickoff))).has(chosen.venueId) : false;
     const options = shortlist.options.map((option) => {
@@ -49,17 +50,18 @@ async function currentShortlistView(id: string, shortlist: PlanShortlist, voterH
     });
     if (JSON.stringify(options) !== JSON.stringify(shortlist.options)) {
       if (selectStore("memory" as const, "supabase" as const) === "memory") {
-        if (!saveMemoryShortlistOptions(id, shortlist.options, options)) throw new Error("Shortlist changed while checking its schedule");
+        if (!saveMemoryShortlistOptions(id, shortlist.options, options)) throw new ShortlistScheduleConflict();
       } else {
         const { data, error } = await admin().from(TABLE).update({ options: options as unknown as Json })
           .eq("plan_id", id).eq("options", JSON.stringify(shortlist.options)).select("plan_id").maybeSingle();
-        if (error || !data) throw new Error("Could not retain the fixture schedule change");
+        if (error) throw new Error("Could not retain the fixture schedule change");
+        if (!data) throw new ShortlistScheduleConflict();
       }
     }
     return {
       ...shortlistView({ ...shortlist, options }, voterHash), fixture,
-      screeningChanged: scheduleChange ? !replacementConfirmed : !confirmations.has(chosen.venueId),
-      screeningScheduleChange: scheduleChange ? { kickoff: scheduleChange.kickoff } : null,
+      screeningChanged: scheduleChange ? !(renewed || replacementConfirmed) : !confirmations.has(chosen.venueId),
+      screeningScheduleChange: scheduleChange && !renewed ? { kickoff: scheduleChange.kickoff } : null,
     };
   }
   const view = shortlistView(shortlist, voterHash);
@@ -73,6 +75,10 @@ type ReadResult =
   | { status: "missing" | "unavailable" };
 
 export async function readPlanShortlist(id: string, token?: string, voterHash?: string): Promise<ReadResult> {
+  return readPlanShortlistWithRetry(id, token, voterHash, 2);
+}
+
+async function readPlanShortlistWithRetry(id: string, token: string | undefined, voterHash: string | undefined, retries: number): Promise<ReadResult> {
   try {
     const backend = selectStore("memory" as const, "supabase" as const);
     if (backend === "memory") {
@@ -92,7 +98,8 @@ export async function readPlanShortlist(id: string, token?: string, voterHash?: 
     if (!data) return { status: "missing" };
     const row = data as unknown as ShortlistRow & { plans: { invite_token: string } };
     return { status: "found", view: await currentShortlistView(id, fromRow(row), voterHash), inviteToken: row.plans.invite_token, organiserId: row.organiser_id, expired: Date.parse(row.expires_at) <= Date.now() };
-  } catch {
+  } catch (error) {
+    if (error instanceof ShortlistScheduleConflict && retries > 0) return readPlanShortlistWithRetry(id, token, voterHash, retries - 1);
     return { status: "unavailable" };
   }
 }
