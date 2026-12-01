@@ -10,7 +10,6 @@
 import { haversineKm } from "@/lib/haversine";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { WALKABLE_RADIUS_KM } from "@/lib/nearMeAnswer";
-import { WALK_KMH } from "@/lib/routeLegs";
 import { walkMinutes } from "@/lib/tonight";
 import type { TonightCheapPint } from "@/lib/tonightCheapPints";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
@@ -18,7 +17,6 @@ import type { VenueKind } from "@/lib/venues";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 
 type Coord = { lat: number; lng: number };
-const TONIGHT_WALK_MINUTES = 10;
 
 /** What the "Cheapest near you" card prints. */
 export type TonightCheapestAnswer = {
@@ -99,7 +97,7 @@ export function tonightCheapestAnswer(input: {
 }): TonightCheapestAnswer | null {
   const { origin, patch, nearby, cityRows } = input;
   if (origin) {
-    const pick = cheapestPintNear(nearby, origin, WALK_KMH * TONIGHT_WALK_MINUTES / 60);
+    const pick = cheapestPintNear(nearby, origin);
     if (pick) {
       const minutes = walkMinutes(origin, { lat: pick.venue.lat, lng: pick.venue.lng });
       return {
@@ -150,7 +148,7 @@ export function tonightCheapestAnswer(input: {
 
 /** The card's heading, as strong as the basis allows. */
 export function tonightCheapestHeading(basis: TonightCheapestAnswer["basis"]): string {
-  if (basis === "walk") return `Cheapest within an estimated ${TONIGHT_WALK_MINUTES}-minute walk`;
+  if (basis === "walk") return "Cheapest near you";
   if (basis === "area") return "Cheapest around here";
   return "Cheapest in London";
 }
