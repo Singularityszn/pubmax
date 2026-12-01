@@ -32,8 +32,10 @@ let root: Root;
 
 function type(input: HTMLInputElement, value: string) {
   const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
-  setValue.call(input, value);
-  input.dispatchEvent(new Event("input", { bubbles: true }));
+  act(() => {
+    setValue.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
 }
 
 function byTestId<T extends HTMLElement>(id: string): T {
@@ -44,7 +46,7 @@ function byTestId<T extends HTMLElement>(id: string): T {
 
 async function settle() {
   await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await vi.dynamicImportSettled();
   });
 }
 

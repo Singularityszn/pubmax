@@ -356,8 +356,6 @@ function renderAnalyticsControls(
   analyticsConsent: AnalyticsConsentDecision | null,
   updateAnalyticsConsent: (granted: boolean) => void,
 ) {
-  // Undecided: the full choice card. Decided: the card collapses to a
-  // one-line status with a small affordance to reverse it (defect 6).
   return (
     <div id="analytics-settings">
       <h3>Optional usage analytics</h3>

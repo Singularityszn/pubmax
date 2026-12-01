@@ -36,10 +36,17 @@ let root: Root | null;
 let container: HTMLDivElement;
 let subscription: ReturnType<typeof Promise.withResolvers<PushSubscription>>;
 let setupStarted: ReturnType<typeof Promise.withResolvers<void>>;
-const fakeSubscription = { toJSON: () => ({
+const fakeSubscription: PushSubscription = {
   endpoint: "https://fcm.googleapis.com/fcm/send/fake-plan-device",
-  keys: { p256dh: "A".repeat(87), auth: "B".repeat(22) },
-}) } as PushSubscription;
+  expirationTime: null,
+  options: { applicationServerKey: null, userVisibleOnly: true },
+  getKey: () => null,
+  unsubscribe: async () => true,
+  toJSON: () => ({
+    endpoint: "https://fcm.googleapis.com/fcm/send/fake-plan-device",
+    keys: { p256dh: "A".repeat(87), auth: "B".repeat(22) },
+  }),
+};
 
 beforeEach(() => {
   vi.stubGlobal("AbortSignal", new Proxy(AbortSignal, {

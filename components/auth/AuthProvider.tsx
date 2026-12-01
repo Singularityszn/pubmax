@@ -203,15 +203,6 @@ function signedInAsMessage(user: User): string {
   return address ? `Signed in as ${address}.` : "Signed in.";
 }
 
-/**
- * Copy an account's OWN canonical handle onto its OWN row in the remembered
- * account lane, so the switcher lists people rather than email addresses.
- *
- * This is not a second identity authority. The row is keyed by the account id
- * the handle was read for, nothing reads "who is signed in" from the lane, and a
- * row is only ever activated by minting that row's own session. The one place
- * identity binds is still `updateSession`.
- */
 function rememberAccountHandle(userId: string, handle: string | null): void {
   if (!handle) return;
   rememberDeviceAccount(

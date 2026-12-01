@@ -55,17 +55,6 @@ import { displayHandle } from "@/lib/handleDisplay";
 
 import "./loginPage.css";
 
-/**
- * The two doors. They share the link machinery and differ in the three things a
- * person actually notices: what the page says, what the email is for, and where
- * they end up. A returning drinker goes back to the page they came from; a new
- * one goes to the surface that finishes their account.
- *
- * The legal lead-in is the fourth thing, and it lives here for the same reason
- * the other three do: it was a single hardcoded sentence, so the door that
- * CREATES an account told the reader they were agreeing to the terms "by
- * signing in", which is not the thing they were about to do.
- */
 const DOORS: Record<
   ArrivalIntent,
   {
