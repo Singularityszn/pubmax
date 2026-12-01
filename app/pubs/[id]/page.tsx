@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -38,6 +38,7 @@ import { venueJsonLd } from "./venueJsonLd";
 import BarTabSection from "./BarTabSection";
 import BoardSection from "./BoardSection";
 import PriceRecordSection from "./PriceRecordSection";
+import PubPriceAction from "./PubPriceAction";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { venueAmenityStatus, venueContacts, type Venue } from "@/lib/venues";
 import { confirmedPubClosure } from "@/lib/verifiedClosedPubs";
@@ -191,13 +192,15 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   const story = venueStory(venue);
   const priceRecord = <PriceRecordSection venue={priceVenue} bundle={bundle} publishedPrice={publishedPrice} />;
   const barTab = <BarTabSection venueId={venue.id} venueName={venue.name} />;
+  const isPub = isPubVenueKind(venue.kind);
+  const mapHref = venueMapUrl(venue.id);
 
-  const primary = contacts.bookingHref ? (
-    <a href={contacts.bookingHref} target="_blank" rel="noopener noreferrer" data-booking-link="true" data-tier="direct" data-venue-id={venue.id}>
+  const visitLink = (className?: string) => contacts.bookingHref ? (
+    <a className={className} href={contacts.bookingHref} target="_blank" rel="noopener noreferrer" data-booking-link="true" data-tier="direct" data-venue-id={venue.id}>
       Book a table
     </a>
   ) : (
-    <Link href={venueMapUrl(venue.id)} prefetch={false}>Open on the map</Link>
+    <Link className={className} href={mapHref} prefetch={false}>Open on the map</Link>
   );
 
   return (
@@ -246,14 +249,15 @@ export default async function PubPage({ params, searchParams }: PageProps) {
               ) : null}
             </div>
           }
-          primary={primary}
+          primary={isPub ? <PubPriceAction logHref={`${mapHref}&log=1` as Route}>{visitLink()}</PubPriceAction> : visitLink()}
         />
 
         <LastOrdersBellSlot venueId={venue.id} venueName={venue.name} lat={venue.latitude} lng={venue.longitude} />
 
         <div className="pubPage__actions">
+          {isPub ? <PubPriceAction secondary>{visitLink("pubPage__action")}</PubPriceAction> : null}
           {contacts.bookingHref ? (
-            <Link className="pubPage__action" href={venueMapUrl(venue.id)} prefetch={false}>Open on the map</Link>
+            <Link className="pubPage__action" href={mapHref} prefetch={false}>Open on the map</Link>
           ) : null}
           <RankThisPub venueId={venue.id} venueName={venue.name} returnTo={pageUrl} />
           {shortlistArea ? (
