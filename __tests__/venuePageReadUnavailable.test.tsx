@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { JSDOM } from "jsdom";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { VENUE_ALIAS_FILES } from "@/lib/venueAliasesFile.mjs";
 
@@ -148,6 +148,7 @@ function titleVenueName(title: unknown): string {
 }
 
 beforeEach(() => {
+  vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-01T12:00:00Z"));
   bundleRead.fail = false;
   bundleRead.rows = null;
   resetUkPriceBundleForTests();
@@ -156,6 +157,10 @@ beforeEach(() => {
   venueLookup.throwNext = false;
   resetVenueAliasesForTests();
   resetVenueDetailCachesForTests();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe.each([
@@ -260,8 +265,7 @@ describe.each([
     expect(paloma.textContent).toContain("croftonparktavern.co.uk");
   });
 
-  it("keeps each drink's serving and evidence without publishing estimates or another pub's prices", async () => {
-    const id = "venue-uk-w234967160";
+  it.each(["venue-uk-w234967160", "venue-1137z1c"])("keeps drink servings and evidence separate for %s", async (id) => {
     const listed = {
       venueId: id, name: "The Turks Head", lane: "site-harvest", standing: "listed",
       sourceUrl: "https://example.com/drinks", publisher: "Pub menu",
@@ -278,7 +282,7 @@ describe.each([
         standing: "estimate", lane: "estimate", sourceUrl: null, publisher: null, basis: "regional_baseline", sampleSize: 42 },
     ];
     const document = new JSDOM(await render(page, id)).window.document;
-    const drinks = [...document.querySelectorAll("li")];
+    const drinks = [...document.querySelectorAll('section[aria-labelledby="pub-drinks-title"] li')];
     expect(drinks).toHaveLength(4);
     for (const [name, serving, price, source, date, publisher] of [
       ["Test lager", "Pint", "£5.50", "drinks", "2026-11-22", "Pub menu"],
@@ -296,8 +300,50 @@ describe.each([
     expect(document.body.textContent).not.toContain("Another pub's drink");
   });
 
-  it("distinguishes an unavailable bundle from no recorded prices and retries the read", async () => {
-    const id = "venue-uk-w234967160";
+  it.each([
+    ["venue-uk-w234967160", "venue-uk-w234967160"],
+    ["venue-1137z1c", "venue-1137z1c"],
+    ["venue-uk-w119476480", "venue-1137z1c"],
+    ["venue-osm-w119476480", "venue-1137z1c"],
+  ])("shows current and historic sourced drinks through %s", async (requestedId, id) => {
+    bundleRead.rows = [
+      {
+        venueId: id, name: "Fixture pub", lane: "site-harvest", standing: "listed",
+        category: "cocktail", drinkLabel: "Fixture spritz", servingSize: "250ml", priceGbp: 123.45,
+        sourceUrl: "https://example.com/fixture-drinks", publisher: "Fixture menu",
+        observedAt: "2026-11-22T12:00:00Z", basis: null, sampleSize: null,
+      },
+      {
+        venueId: id, name: "Fixture pub", lane: "listing-site", standing: "listed",
+        category: "beer", drinkLabel: "Fixture stout", servingSize: "Pint", priceGbp: 234.56,
+        sourceUrl: "https://example.com/fixture-old-drinks", publisher: "Historic fixture menu",
+        observedAt: "2026-04-12T12:00:00Z", basis: null, sampleSize: null,
+      },
+    ];
+    if (requestedId !== id) {
+      await expect(render(page, requestedId)).rejects.toMatchObject({
+        digest: `NEXT_REDIRECT;replace;/pubs/${id};308;`,
+      });
+    }
+    const document = new JSDOM(await render(page, id)).window.document;
+    const drinks = defined(document.querySelector('section[aria-labelledby="pub-drinks-title"]'));
+    const items = [...drinks.querySelectorAll("li")];
+    expect(items).toHaveLength(2);
+    const current = defined(items.find((item) => item.textContent?.includes("Fixture spritz")));
+    expect(current.textContent).toContain("250ml");
+    expect(current.querySelector(".priceBadge")?.textContent).toBe("£123.45");
+    expect(current.querySelector("a")?.getAttribute("href")).toBe("https://example.com/fixture-drinks");
+    expect(current.querySelector("time")?.getAttribute("datetime")).toBe("2026-11-22");
+    const historic = defined(items.find((item) => item.textContent?.includes("Fixture stout")));
+    expect(historic.textContent).toContain("Pint");
+    expect(historic.querySelector(".priceBadge")).toBeNull();
+    expect(historic.querySelector('[data-price-age="old"]')?.textContent).toContain("£234.56 in April, may have changed");
+    expect(historic.textContent).toContain("Historic fixture menu");
+    expect(historic.querySelector("a")?.getAttribute("href")).toBe("https://example.com/fixture-old-drinks");
+    expect(historic.querySelector("time")?.getAttribute("datetime")).toBe("2026-04-12");
+  });
+
+  it.each(["venue-uk-w234967160", "venue-1137z1c"])("distinguishes unavailable and empty drink records for %s", async (id) => {
     bundleRead.fail = true;
     const failed = await render(page, id);
     expect(failed).toContain("The price record did not answer just now");

@@ -34,6 +34,7 @@ import { loadVenueZone, loadZonePintIndex } from "@/lib/zonePintIndex.server";
 import rawPriceUpdates from "@/public/data/price_updates/latest.json";
 import { getListedBuilding } from "@/lib/heritageListings";
 import { priceBandLabel, type PriceBand } from "@/lib/priceBand";
+import { listedPriceExpired, oldListedPriceLine } from "@/lib/priceTier";
 import { pintDisplayName, pubPintRows, samePintReceipt, sharedPintReceipt } from "@/lib/pubPintRows";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
 import { ukBaseIdFor, type UkBasePub } from "@/lib/ukBasePubs";
@@ -111,7 +112,7 @@ async function resolvePublishedPrice(venue: Venue) {
     bundle = withZoneEstimate(bundle, zone, zoneIndex);
   }
   const publishedPrice = ledgerPublishedPrice(priceVenue, bundle ?? {});
-  return { priceVenue, bundle, publishedPrice };
+  return { priceVenue, bundle, publishedPrice, prices: bundleRead };
 }
 
 const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult | { status: "base"; pub: UkBasePub }> => {
@@ -133,12 +134,51 @@ const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult 
   return { status: "base", pub };
 });
 
+function DrinkPricesSection({ prices }: {
+  prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
+}) {
+  const rows = authoritativeBundleRows(prices.rows);
+  return (
+    <section className="pubPage__section" aria-labelledby="pub-drinks-title">
+      <h2 id="pub-drinks-title">Drink prices</h2>
+      {prices.status === "unavailable" ? (
+        <p role="status">The price record did not answer just now.</p>
+      ) : rows.length === 0 ? (
+        <p>No published drink prices recorded here yet.</p>
+      ) : (
+        <ul className="pubPage__pints">
+          {rows.map((row, index) => (
+            <li key={index}>
+              <div>
+                <span>{row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category)}</span>
+                <p>{row.servingSize ?? "Serving size not recorded"}</p>
+                <ListedPriceSource
+                  evidence={{
+                    publisher: { label: row.publisher?.trim() || row.sourceUrl || "", url: row.sourceUrl },
+                    observedOn: londonDayKey(new Date(row.observedAt)),
+                  }}
+                  kind={row.standing === "confirmed" ? "reported" : "listed"}
+                  className="pubPage__priceSource"
+                />
+              </div>
+              {row.standing === "listed" && listedPriceExpired(row.observedAt) ? (
+                <p className="pubPage__note" data-price-age="old">Old price {oldListedPriceLine(row)}.</p>
+              ) : (
+                <PriceBadge>{formatPrice(row.priceGbp)}</PriceBadge>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function BasePubPage({ pub, prices }: {
   pub: UkBasePub;
   prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
 }) {
   const mapHref = `${venueMapUrl(pub.id)}&at=${encodeURIComponent(formatSelectionHint(pub.lat, pub.lng))}` as Route;
-  const rows = authoritativeBundleRows(prices.rows);
   return (
     <main id="main" className="pubPage">
       <SiteNav active="pubs" />
@@ -150,34 +190,7 @@ function BasePubPage({ pub, prices }: {
           answer={pub.address ? <p>{pub.address}</p> : undefined}
           primary={<Link href={mapHref} prefetch={false}>Open on the map</Link>}
         />
-        <section className="pubPage__section" aria-labelledby="pub-drinks-title">
-          <h2 id="pub-drinks-title">Drink prices</h2>
-          {prices.status === "unavailable" ? (
-            <p role="status">The price record did not answer just now.</p>
-          ) : rows.length === 0 ? (
-            <p>No published drink prices recorded here yet.</p>
-          ) : (
-            <ul className="pubPage__pints">
-              {rows.map((row, index) => (
-                <li key={index}>
-                  <div>
-                    <span>{row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category)}</span>
-                    <p>{row.servingSize ?? "Serving size not recorded"}</p>
-                    <ListedPriceSource
-                      evidence={{
-                        publisher: { label: row.publisher?.trim() || row.sourceUrl || "", url: row.sourceUrl },
-                        observedOn: londonDayKey(new Date(row.observedAt)),
-                      }}
-                      kind={row.standing === "confirmed" ? "reported" : "listed"}
-                      className="pubPage__priceSource"
-                    />
-                  </div>
-                  <PriceBadge>{formatPrice(row.priceGbp)}</PriceBadge>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <DrinkPricesSection prices={prices} />
         <p className="pubPage__note">
           Location from OpenStreetMap contributors. <DataCreditsLink className="pubPage__more" />
         </p>
@@ -277,7 +290,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   const pints = pubPintRows(venue.prices);
   const shownPints = pints.slice(0, SHOWN_PINTS);
   const pintsReceipt = sharedPintReceipt(shownPints);
-  const { priceVenue, bundle, publishedPrice } = await resolvePublishedPrice(venue);
+  const { priceVenue, bundle, publishedPrice, prices } = await resolvePublishedPrice(venue);
   const listedPint = publishedPrice.publishedPint;
   const band = venue.priceBand === undefined ? null : BANDS[venue.priceBand];
   const hours = venue.openingHours;
@@ -364,6 +377,8 @@ export default async function PubPage({ params, searchParams }: PageProps) {
         </div>
 
         {priceRecord}
+
+        <DrinkPricesSection prices={prices} />
 
         {pints.length > 0 ? (
           <section className="pubPage__section" aria-labelledby="pub-pints-title">
