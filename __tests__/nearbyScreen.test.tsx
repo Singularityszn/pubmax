@@ -31,7 +31,7 @@ const renderer = vi.hoisted(() => {
     }
     off(event: string, callback: () => void) { this.events.get(event)?.delete(callback); }
     emit(event: string) { this.events.get(event)?.forEach((callback) => callback()); }
-    panTo(point: NearbyOrigin) { this.point = point; this.emit("dragend"); }
+    panTo(point: NearbyOrigin) { this.point = point; this.emit("dragend"); this.emit("moveend"); }
     getCenter() { return { wrap: () => this.point }; }
     jumpTo({ center }: { center: [number, number] }) { this.point = { lng: center[0], lat: center[1] }; }
     fitBounds() {}
@@ -132,6 +132,32 @@ it("discards an unsearched pan when reopening the map at the listed prices", asy
   expect(map.removed).toBe(true);
   expect(reopened.getCenter().wrap()).toEqual({ lat: 51.51, lng: -0.13 });
   expect(host.textContent).not.toContain("Search here");
+
+  await act(async () => reopened.panTo({ lat: 51.51, lng: -0.13 }));
+  await click("Search here");
+  expect(mapRegion()?.querySelector("a")?.textContent).toBe("£4.50");
+  expect(host.textContent).not.toContain("No prices here yet");
+});
+
+it.each(["momentum", "zoom", "keyboard"])("searches the live camera after %s movement", async (movement) => {
+  await render();
+  await click("View map");
+  const map = renderer.maps.at(-1)!;
+  const emptyArea = { lat: 51.7, lng: -0.13 };
+  await act(async () => {
+    if (movement === "momentum") map.panTo({ lat: 51.51, lng: -0.13 });
+    map.point = emptyArea;
+    if (movement !== "momentum") map.emit("moveend");
+  });
+
+  await click("Search here");
+  expect(map.getCenter().wrap()).toEqual(emptyArea);
+  expect(mapRegion()?.querySelectorAll("a")).toHaveLength(0);
+  expect(host.textContent).toContain("No prices here yet");
+  await click("View list");
+  await click("View map");
+  const reopened = renderer.maps.at(-1)!;
+  expect(reopened.getCenter().wrap()).toEqual(emptyArea);
 
   await act(async () => reopened.panTo({ lat: 51.51, lng: -0.13 }));
   await click("Search here");

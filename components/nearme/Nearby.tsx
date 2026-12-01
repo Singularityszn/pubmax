@@ -74,7 +74,6 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
   const [cityLng, cityLat] = city.mapView.center;
   const [origin, setOrigin] = useState<NearbyOrigin | null>(null);
   const [area, setArea] = useState<NearbyOrigin | null>(null);
-  const [mapArea, setMapArea] = useState<NearbyOrigin | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState(false);
   const { query, price } = useNearbyFilters();
@@ -100,7 +99,6 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
       if (detected) writePreferredCity(detected);
       setOrigin(next);
       setArea(null);
-      setMapArea(null);
     }
   }, []);
 
@@ -140,6 +138,13 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
     return point ? [point.lng, point.lat] : [cityLng, cityLat];
   }, [area, origin, cityLng, cityLat]);
   const onMapUnavailable = useCallback(() => setMapError(true), [setMapError]);
+  const onMapSearch = useCallback((point: NearbyOrigin) => {
+    locationRequest.current += 1;
+    setLocating(false);
+    setArea(point);
+    setFilter("query", "");
+    mapButton.current?.focus();
+  }, []);
   const showingMap = mapOpen && !mapError;
   const loading = needsIndex && !currentRead;
   const areaLabel = area ? "Map area" : origin && index ? "From your location" : cityId === DEFAULT_CITY_ID ? "From central London" : `From central ${city.displayName}`;
@@ -158,7 +163,6 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
               setLocating(false);
               setOrigin(null);
               setArea(null);
-              setMapArea(null);
               setLocationError(false);
               writePreferredCity(next);
             }}>
@@ -188,17 +192,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
         </p>
         {mapError ? <p role="status">Map unavailable.</p> : null}
         {showingMap ? (
-          <>
-            <NearbyPriceMap rows={rows} center={mapCenter} onUnavailable={onMapUnavailable} onPan={setMapArea} />
-            {mapArea ? <Chip onClick={() => {
-              locationRequest.current += 1;
-              setLocating(false);
-              setArea(mapArea);
-              setMapArea(null);
-              setFilter("query", "");
-              mapButton.current?.focus();
-            }}>Search here</Chip> : null}
-          </>
+          <NearbyPriceMap rows={rows} center={mapCenter} onUnavailable={onMapUnavailable} onSearch={onMapSearch} />
         ) : (
           <RowList label="Listed pint prices" className="nearbyRows">
             {rows.map((row) => <RowListItem

@@ -38,7 +38,7 @@ export function nearbyPints(
   const byId = new Map(candidates.map((venue) => [venue.id, venue]));
   const cards = terms.length
     ? rankCityCheapest(candidates, MAX_RESULTS, now)
-    : rankNearMe(origin.lat, origin.lng, candidates, { minAnswers: 1, maxAnswers: MAX_RESULTS, now }).cards;
+    : rankNearMe(origin.lat, origin.lng, candidates, { minAnswers: 1, maxAnswers: candidates.length, now }).cards.slice(0, MAX_RESULTS);
 
   return cards.flatMap((card) => {
     const venue = byId.get(card.id);

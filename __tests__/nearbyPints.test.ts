@@ -46,4 +46,31 @@ describe("Nearby price results", () => {
     expect(rows.map(({ id }) => id)).toEqual(["two"]);
     expect(nearbyPints(venues, origin, { query: "Old Street", now })).toEqual([]);
   });
+
+  it.each([
+    { scope: "walkable", start: 0.001, cheapestOffset: 0.008 },
+    { scope: "widened", start: 0.01, cheapestOffset: 0.02 },
+  ])("ranks the full $scope pool by price before taking six pubs", ({ start, cheapestOffset }) => {
+    const nearer = Array.from({ length: 6 }, (_, index) => ({
+      ...base,
+      id: `near-${index}`,
+      lat: origin.lat + start + index * 0.0003,
+      cheapestPrice: 5,
+    }));
+    const pool = [
+      ...nearer,
+      { ...base, id: "cheapest", lat: origin.lat + cheapestOffset, cheapestPrice: 2.43 },
+      { ...base, id: "outside", lat: origin.lat + 0.03, cheapestPrice: 1 },
+    ];
+
+    expect(nearbyPints(pool, origin, { now }).map(({ id }) => id))
+      .toEqual(["cheapest", "near-0", "near-1", "near-2", "near-3", "near-4"]);
+    expect(nearbyPints(pool.toReversed(), origin, { now }).map(({ id }) => id))
+      .toEqual(["cheapest", "near-0", "near-1", "near-2", "near-3", "near-4"]);
+  });
+
+  it("keeps the walkable radius when a qualifying pint is already within it", () => {
+    const farther = { ...base, id: "farther", lat: origin.lat + 0.02, cheapestPrice: 2.43 };
+    expect(nearbyPints([base, farther], origin, { now }).map(({ id }) => id)).toEqual(["one"]);
+  });
 });

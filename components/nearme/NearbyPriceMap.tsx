@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import { FALLBACK_STYLES, MAP_STYLES, OSM_ATTRIBUTION, STYLE_LOAD_TIMEOUT_MS } from "@/components/map/canvas/tokens";
+import { Chip } from "@/components/ui/chip";
 import { formatGbp } from "@/lib/formatGbp";
 import { MAPLIBRE_WORKER_URL } from "@/lib/maplibreWorkerAssets";
 import type { NearbyOrigin, NearbyPint } from "@/lib/nearbyPints";
@@ -15,15 +16,16 @@ import { venueMapUrl } from "@/lib/venueMapUrl";
 
 maplibregl.setWorkerUrl(MAPLIBRE_WORKER_URL);
 
-export default function NearbyPriceMap({ rows, center, onPan, onUnavailable }: {
+export default function NearbyPriceMap({ rows, center, onSearch, onUnavailable }: {
   rows: NearbyPint[];
   center: [number, number];
-  onPan: (point: NearbyOrigin | null) => void;
+  onSearch: (point: NearbyOrigin) => void;
   onUnavailable: () => void;
 }) {
   const initialCenter = useRef(center);
   const host = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
+  const [searchReady, setSearchReady] = useState(false);
 
   useEffect(() => {
     const container = host.current;
@@ -48,10 +50,7 @@ export default function NearbyPriceMap({ rows, center, onPan, onUnavailable }: {
     }
 
     mapRef.current = map;
-    map.on("dragend", () => {
-      const { lat, lng } = map.getCenter().wrap();
-      onPan({ lat, lng });
-    });
+    map.on("moveend", () => setSearchReady(true));
 
     let fallback = false;
     let mapError = false;
@@ -95,7 +94,7 @@ export default function NearbyPriceMap({ rows, center, onPan, onUnavailable }: {
       map.remove();
       delete container.dataset.mapReady;
     };
-  }, [onPan, onUnavailable]);
+  }, [onUnavailable]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -122,7 +121,7 @@ export default function NearbyPriceMap({ rows, center, onPan, onUnavailable }: {
     if (rows.length > 1) map.fitBounds(bounds, { padding: 45, maxZoom: 16, duration: 0 });
     else if (first) map.jumpTo({ center: [first.lng, first.lat], zoom: 15 });
     else map.jumpTo({ center });
-    onPan(null);
+    setSearchReady(false);
     const placePins = () => {
       const points = markers.map(({ marker }) => map.project(marker.getLngLat()));
       palRecommendationPinOffsets(points).forEach(({ x, y }, index) => {
@@ -141,7 +140,15 @@ export default function NearbyPriceMap({ rows, center, onPan, onUnavailable }: {
       map.off("resize", placePins);
       for (const { marker } of markers) marker.remove();
     };
-  }, [center, onPan, rows]);
+  }, [center, rows]);
 
-  return <div className="nearbyMap" ref={host} role="region" aria-label="Map of listed pint prices" />;
+  return <>
+    <div className="nearbyMap" ref={host} role="region" aria-label="Map of listed pint prices" />
+    {searchReady ? <Chip onClick={() => {
+      const map = mapRef.current;
+      if (!map) return;
+      const { lat, lng } = map.getCenter().wrap();
+      onSearch({ lat, lng });
+    }}>Search here</Chip> : null}
+  </>;
 }
