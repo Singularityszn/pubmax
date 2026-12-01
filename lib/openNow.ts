@@ -10,8 +10,7 @@ import {
   evaluateOpenState,
   type WeeklyOpeningHours,
 } from "@/lib/busyness";
-import { DAY_MS } from "@/lib/dayMs";
-import { OPENING_EVIDENCE_FRESH_DAYS } from "@/lib/planRouteEvidence";
+import { openingHoursAreFresh } from "@/lib/planRouteEvidence";
 import type { WetherspoonsPub } from "@/lib/wetherspoonsDirectory";
 import {
   matchWetherspoonsDirectoryPub,
@@ -61,14 +60,6 @@ export function weeklyHoursFromWetherspoons(
   return any ? hours : undefined;
 }
 
-function directoryHoursAreFresh(pub: WetherspoonsPub, nowMs: number): boolean {
-  if (typeof pub.observedAt !== "string") return false;
-  const observed = Date.parse(pub.observedAt);
-  if (!Number.isFinite(observed)) return false;
-  const ageDays = (nowMs - observed) / DAY_MS;
-  return ageDays >= 0 && ageDays <= OPENING_EVIDENCE_FRESH_DAYS;
-}
-
 function venueListedOpen(pub: WetherspoonsPub): boolean {
   return !Array.isArray(pub.statuses)
     || pub.statuses.length === 0
@@ -85,7 +76,7 @@ export function openStateForWetherspoonsPub(
   timeZone = "Europe/London",
 ): OpenNowState {
   if (!pub) return "unknown";
-  if (!directoryHoursAreFresh(pub, now.getTime())) return "unknown";
+  if (!openingHoursAreFresh(pub.observedAt, now.getTime())) return "unknown";
   if (!venueListedOpen(pub)) return false;
   const openingHours = weeklyHoursFromWetherspoons(pub.regularOpeningTimes);
   if (!openingHours) return "unknown";
