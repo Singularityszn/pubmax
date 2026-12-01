@@ -141,7 +141,7 @@ export default async function MapArrivalPage({
   const placeArrival = placeArrivalFor(sp);
   const params = arrivalParams(sp);
   const ukNationalBrowse = !placeArrival && isUkNationalBrowse(params);
-  const sharedWalk = placeArrival || ukNationalBrowse || isDrinkShapeArrival(params.toString())
+  const sharedWalk = placeArrival || ukNationalBrowse || isDrinkShapeArrival(`?${params}`)
     ? undefined
     : curatedCrawls.find((crawl) => crawl.walk && crawl.id === params.get("crawl"));
   if (!sharedWalk?.walk) return MapArrivalShell({ placeArrival, ukNationalBrowse });
