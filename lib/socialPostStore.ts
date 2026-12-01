@@ -6,7 +6,6 @@ import { withdrawnHandles } from "@/lib/accountPublicAccess.server";
 import { followStore } from "@/lib/followStore";
 import { normalizeHandle } from "@/lib/profiles";
 import { profileStore } from "@/lib/profileStore";
-import { HIDDEN_NAME_NO_TAGS_MESSAGE, hiddenNamePostRefusal } from "@/lib/socialHiddenName";
 import {
   featureRequestFromLatestUpdate,
   socialPostModerationClaim,
@@ -28,6 +27,15 @@ import { socialMemoryBlockedProfiles, socialMemoryMutedProfiles } from "@/lib/so
 import { matchesSocialPostFeedSelection, type SocialPostFeedLane } from "@/lib/socialPostFeedMembership";
 import { isLondonLaneArea } from "@/lib/socialLondonLane";
 import { compareSocialPostPositions, type SocialPostPage } from "@/lib/socialPostWindow";
+import {
+  contentActuallyChanged, createPostRpc, hiddenNameCreateError,
+  mergedEditFields, refuseHiddenNameTags, SocialPostStoreError,
+} from "@/lib/socialPostWriteRules";
+import {
+  createDurableShortVideoPost, memoryVideoUploadReceiver, SocialPostVideoError, type SocialVideoPublication,
+} from "@/lib/socialPostVideoStore";
+
+export { SocialPostStoreError } from "@/lib/socialPostWriteRules";
 
 export type SocialPostActor = {
   accountId: string;
@@ -115,28 +123,13 @@ type SocialPostWriteMedia = {
 
 type SocialPostCreateOptions = {
   media?: SocialPostWriteMedia;
+  video?: SocialVideoPublication;
   tagHandles?: string[];
   idempotencyKey?: string;
   requestDigest?: string;
   replayExistingMedia?: boolean;
 };
 type SocialPostEditOptions = SocialPostCreateOptions & { existingPhotoAltText?: string };
-
-export class SocialPostStoreError extends Error {
-  constructor(
-    public readonly code:
-      | "INVALID_CURSOR"
-      | "NOT_FOUND"
-      | "FORBIDDEN"
-      | "EDIT_CONFLICT"
-      | "IDEMPOTENCY_CONFLICT"
-      | "INVALID_POST"
-      | "HIDDEN_NAME_UNAVAILABLE",
-    message: string,
-  ) {
-    super(message);
-  }
-}
 
 type RelationshipResolver = (actor: SocialPostActor) => Promise<SocialPostRelationships>;
 type CursorLane = SocialPostFeedLane | "author" | "london";
@@ -243,6 +236,7 @@ export function socialPostFromRow(value: unknown): SocialPost {
     commentPolicy: row.comment_policy === "friends" || row.comment_policy === "locked"
       ? row.comment_policy
       : "open",
+    hasVideo: row.has_video === true,
     photo: row.photo_media_id && row.photo_alt_text
       ? { mediaId: String(row.photo_media_id), altText: String(row.photo_alt_text) }
       : null,
@@ -478,93 +472,6 @@ function signedOutPost(post: SocialPost): SocialPostDTO {
   return socialPostDTO(post, { exactVenue: false, viewerProfileId: null });
 }
 
-function contentActuallyChanged(current: SocialPost, next: SocialPostFields): boolean {
-  return current.kind !== next.kind ||
-    current.body !== next.body ||
-    current.hashtags.length !== next.hashtags.length ||
-    current.hashtags.some((tag, index) => tag !== next.hashtags[index]) ||
-    current.photo?.mediaId !== next.photo?.mediaId ||
-    current.photo?.altText !== next.photo?.altText;
-}
-
-function mergedEditFields(
-  current: SocialPost,
-  changes: Partial<SocialPostFields>,
-  options: SocialPostEditOptions | undefined,
-): SocialPostFields {
-  const merged: SocialPostFields = {
-    kind: changes.kind ?? current.kind,
-    visibility: changes.visibility ?? current.visibility,
-    body: changes.body ?? current.body,
-    area: "area" in changes ? changes.area ?? null : current.area,
-    venueId: "venueId" in changes ? changes.venueId ?? null : current.venueId,
-    hashtags: changes.hashtags ?? current.hashtags,
-    commentPolicy: changes.commentPolicy ?? current.commentPolicy,
-    // Chosen once, at posting. An edit can neither hide nor reveal the name.
-    nameHidden: current.nameHidden,
-    photo: "photo" in changes
-      ? changes.photo ?? null
-      : options?.existingPhotoAltText && current.photo
-        ? { ...current.photo, altText: options.existingPhotoAltText }
-        : current.photo,
-  };
-  if (options?.existingPhotoAltText && !current.photo) throw new SocialPostStoreError("INVALID_POST", "That post has no photo description to edit.");
-  if (!merged.body && !merged.photo) throw new SocialPostStoreError("INVALID_POST", "Add some words or a photo.");
-  if (merged.kind === "feature_request" && !merged.body) throw new SocialPostStoreError("INVALID_POST", "Add words to a feature request.");
-  const hiddenNameRefusal = hiddenNamePostRefusal(merged);
-  if (hiddenNameRefusal) throw new SocialPostStoreError("INVALID_POST", hiddenNameRefusal);
-  if (merged.nameHidden && (options?.tagHandles?.length ?? 0) > 0) {
-    throw new SocialPostStoreError("INVALID_POST", HIDDEN_NAME_NO_TAGS_MESSAGE);
-  }
-  return merged;
-}
-
-const HIDDEN_NAME_UNAVAILABLE_MESSAGE =
-  "Posting with your name hidden is not ready yet. Nothing was posted.";
-
-/** PostgREST's "no such function" (PGRST202) or PostgreSQL's 42883. */
-function isMissingHiddenNameDoor(error: { code?: string; message?: string }): boolean {
-  return error.code === "PGRST202" || error.code === "42883" ||
-    /create_social_post_hidden_name/i.test(error.message ?? "");
-}
-
-/**
- * Before 0191 is applied there is no hidden-name door. Refusing is the whole
- * point: falling back to the named door would publish the post under a name.
- */
-function hiddenNameCreateError(fields: SocialPostFields, error: { code?: string; message?: string }): unknown {
-  return fields.nameHidden && isMissingHiddenNameDoor(error)
-    ? new SocialPostStoreError("HIDDEN_NAME_UNAVAILABLE", HIDDEN_NAME_UNAVAILABLE_MESSAGE)
-    : error;
-}
-
-/**
- * Which create door a post goes through. A hidden-name post has its own
- * (migration 0191), which stamps the choice in the same transaction as the
- * insert. It is keyed, so a retry can never post the same words twice, once
- * named and once not.
- */
-function createPostRpc(
-  fields: SocialPostFields,
-  tagHandles: readonly string[] | undefined,
-  idempotent: boolean,
-): "create_social_post_hidden_name" | "create_social_post_idempotent" | "create_social_post" {
-  refuseHiddenNameTags(fields, tagHandles);
-  if (!fields.nameHidden) return idempotent ? "create_social_post_idempotent" : "create_social_post";
-  if (!idempotent) throw new SocialPostStoreError("INVALID_POST", "Post request key is not valid.");
-  return "create_social_post_hidden_name";
-}
-
-/**
- * Refuse photo tags on a hidden-name post. The tagged person's inbox shows the
- * author's handle, so a tag would undo the choice.
- */
-function refuseHiddenNameTags(fields: SocialPostFields, tagHandles: readonly string[] | undefined): void {
-  if (fields.nameHidden && (tagHandles?.length ?? 0) > 0) {
-    throw new SocialPostStoreError("INVALID_POST", HIDDEN_NAME_NO_TAGS_MESSAGE);
-  }
-}
-
 /**
  * A withdrawn author's posts leave every public read. For a named post the
  * route checks that by handle (`enrichSocialPostAuthors`); a hidden-name post
@@ -631,6 +538,7 @@ export function createMemorySocialPostStore(options: {
   const rows = new Map<string, SocialPost>();
   const jobs = new Map<string, MemoryJob>();
   const removeRequests = new Map<string, string>();
+  const videoRequests = new Map<string, { postId: string; digest: string }>();
   const featureUpdates = new Map<string, SocialPostFeatureRequest>();
   const now = options.now ?? (() => new Date());
   const relationships = options.relationships ?? defaultRelationships;
@@ -638,12 +546,21 @@ export function createMemorySocialPostStore(options: {
   return {
     async create(actor, fields, createOptions = {}) {
       refuseHiddenNameTags(fields, createOptions.tagHandles);
+      const { video, idempotencyKey, requestDigest } = createOptions;
+      const requestKey = `${actor.profileId}:${idempotencyKey}`;
+      if (video) {
+        const prior = videoRequests.get(requestKey);
+        const post = prior ? rows.get(prior.postId) : null;
+        if (prior && prior.digest !== requestDigest) throw new SocialPostStoreError("IDEMPOTENCY_CONFLICT", "That post request key was already used for different content.");
+        if (post) return socialPostDTO(post, { exactVenue: true, viewerProfileId: actor.profileId });
+      }
       const timestamp = now().toISOString();
       const post: SocialPost = {
         id: randomUUID(),
         authorProfileId: actor.profileId,
         authorHandle: actor.handle,
         ...fields,
+        ...(video ? { hasVideo: true } : {}),
         status: "visible",
         moderationState: "pending",
         featureRequest: fields.kind === "feature_request"
@@ -656,6 +573,12 @@ export function createMemorySocialPostStore(options: {
         createdAt: timestamp,
         updatedAt: timestamp,
       };
+      if (video) {
+        const receiver = memoryVideoUploadReceiver();
+        if (!receiver || !requestDigest) throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video upload is unavailable right now.");
+        receiver.attach(actor, post.id, video.uploadId, video.sourceBytes, video.durationSeconds);
+        videoRequests.set(requestKey, { postId: post.id, digest: requestDigest });
+      }
       rows.set(post.id, post);
       jobs.set(post.id, {
         postId: post.id,
@@ -1001,6 +924,10 @@ async function taggedDiscoverPage(
 
 export const supabaseSocialPostStore: SocialPostStore = {
   async create(actor, fields, createOptions = {}) {
+    if (createOptions.video) {
+      const row = await createDurableShortVideoPost(actor, fields, createOptions.video, createOptions);
+      return socialPostDTO(socialPostFromRow(row), { exactVenue: true, viewerProfileId: actor.profileId });
+    }
     return durableOrMemory(async () => {
       const media = createOptions.media;
       const idempotent = Boolean(createOptions.idempotencyKey && createOptions.requestDigest);

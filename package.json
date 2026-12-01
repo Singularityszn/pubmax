@@ -213,6 +213,7 @@
     "framer-motion": "^14.14.0",
     "lucide-react": "^1.79.0",
     "maplibre-gl": "6.19.0",
+    "mediabunny": "1.66.5",
     "next": "^16.4.6",
     "openai": "^7.63.0",
     "parse5": "^8.1.1",

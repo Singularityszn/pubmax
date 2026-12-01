@@ -20,13 +20,18 @@ async function withExtraPhotos(posts: SocialPostDTO[], viewer: { profileId: stri
 }
 
 // A video rides a post the viewer may read: approved, or the viewer's own.
-async function withVideos(posts: SocialPostDTO[], viewer: { profileId: string }): Promise<SocialPostDTO[]> {
+export async function projectSocialPostVideos(posts: SocialPostDTO[], viewer: { profileId: string }): Promise<SocialPostDTO[]> {
   if (posts.length === 0) return posts;
   const videos = await socialPostVideoStore().forPosts(posts.map((post) => post.id), viewer);
-  return videos.size === 0 ? posts : posts.map((post) => {
+  return posts.flatMap((post) => {
     const video = videos.get(post.id);
-    return video ? { ...post, video } : post;
+    return video ? [{ ...post, video }] : post.body || post.photo ? [post] : [];
   });
+}
+
+export async function projectSocialPostVideo(post: SocialPostDTO, viewer: SocialPostActor): Promise<SocialPostDTO> {
+  const video = (await socialPostVideoStore().forPosts([post.id], viewer)).get(post.id);
+  return video ? { ...post, video } : post;
 }
 
 // A score rides the post only beside a venue the viewer is allowed to see.
@@ -56,7 +61,7 @@ export async function withApprovedTags(posts: SocialPostDTO[], viewer: SocialPos
 
 /** Everything a page of posts carries beyond the row, the same for every read. */
 export async function projectSocialPostPage(posts: SocialPostDTO[], viewer: SocialPostActor): Promise<SocialPostDTO[]> {
-  return withExtraPhotos(await withVideos(await withReviews(await enrichSocialPostAuthors(
+  return withExtraPhotos(await projectSocialPostVideos(await withReviews(await enrichSocialPostAuthors(
     await projectSocialVenueNames(await withApprovedTags(posts, viewer)),
   )), viewer), viewer);
 }

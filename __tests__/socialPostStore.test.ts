@@ -6,6 +6,7 @@ import {
   supabaseSocialPostStore,
   type SocialPostActor,
 } from "@/lib/socialPostStore";
+import { mergedEditFields } from "@/lib/socialPostWriteRules";
 import { validateSocialPostCreate } from "@/lib/socialPosts";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -28,6 +29,21 @@ function fields(overrides: Record<string, unknown> = {}) {
 }
 
 describe("Social post store visibility and feeds", () => {
+  it("preserves legacy dual media on edits but refuses a new photo beside a video", async () => {
+    const post = await createMemorySocialPostStore().create(alice, fields());
+    const photo = { mediaId: "legacy-photo", altText: "A pub" };
+    const legacy = { ...post, authorProfileId: alice.profileId, authorHandle: alice.handle,
+      status: "visible" as const, moderatedAt: null, hasVideo: true, photo };
+    expect(mergedEditFields(legacy, { body: "", visibility: "private" }, undefined))
+      .toMatchObject({ body: "", visibility: "private", photo });
+    expect(mergedEditFields(legacy, {}, { existingPhotoAltText: "The bar" }).photo)
+      .toEqual({ ...photo, altText: "The bar" });
+    expect(() => mergedEditFields(legacy, { photo: { ...photo, mediaId: "new-photo" } }, undefined))
+      .toThrow("Choose photos or one video.");
+    expect(() => mergedEditFields({ ...legacy, photo: null }, { photo }, undefined))
+      .toThrow("Choose photos or one video.");
+  });
+
   it("fences keyless removal by mutation version and request key, then cancels moderation", async () => {
     const store = createMemorySocialPostStore();
     const first = await store.create(alice, fields({ body: "First" }));

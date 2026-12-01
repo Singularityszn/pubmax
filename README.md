@@ -626,6 +626,16 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   On phones, posts appear before crews and other supporting tools. Desktop keeps those tools beside the feed. The Posts view links to **Messages**, **Your Pub Pal**, **Plan a crawl**, and **Save a Moment**. **Post** opens a composer with visibility guidance and a character count.
 
+  <a id="social-video-posts"></a>
+
+  Choose **Add video** in a new post to select one MP4 or MOV clip. Clips can be up to 60 seconds and 45 MB. The clip needs H.264 video and, if it has sound, AAC audio. A video post cannot also contain photos.
+
+  The app creates the cover image automatically. A caption is optional. Choose **Post** to submit the video. Your video and cover stay visible only to you until a moderator approves the video. Approval keeps your chosen audience restrictions.
+
+  Choose **Watch full screen** to open a reel. Tap the video to pause or play it. Sound starts off. The sound control changes sound for all reels in the viewer. Swipe vertically to change reels. Only the reel in view plays.
+
+  With reduced motion enabled, choose **Play video** to start playback. Existing video posts keep their video when you edit the caption or audience, including from Outbox.
+
   In the Moment composer and profile Moment forms, **Choose a pub** opens a search. Select a result to attach that pub. **Change pub** opens the search again, and **Remove pub** clears the selection. A recovered draft with an unnamed pub asks you to choose the pub again before saving.
 
   Private tools show placeholders during download, including a disabled **Edit post** button on post cards. The [Social loading rule](docs/rules/components-design-system-and-launch-primitives.md) explains when downloads start. The reel viewer downloads when you open a reel. If a download fails, **Try again** retries that tool while the rest of Social stays available. Closing a reel returns focus to its opening button if that button remains on the page.

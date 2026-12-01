@@ -58,6 +58,7 @@ export function featureRequestFromLatestUpdate(latest: SocialPostFeatureRequest 
 }
 
 export type SocialPost = SocialPostFields & {
+  hasVideo?: boolean;
   id: string;
   authorProfileId: string;
   authorHandle: string;
@@ -74,7 +75,7 @@ export type SocialPost = SocialPostFields & {
 
 export type SocialPostDTO = Omit<
   SocialPost,
-  "authorProfileId" | "authorHandle" | "status" | "moderatedAt"
+  "authorProfileId" | "authorHandle" | "status" | "moderatedAt" | "hasVideo"
 > & {
   /**
    * The author as this viewer may see them. `handle` is null on a hidden-name
@@ -177,7 +178,7 @@ export function isSocialPostArea(value: string | null | undefined): value is Nig
 
 export function validateSocialPostCreate(
   input: unknown,
-  options: { trustedPhoto?: SocialPostPhoto | null } = {},
+  options: { trustedPhoto?: SocialPostPhoto | null; hasVideo?: boolean } = {},
 ): SocialPostValidationResult<SocialPostFields> {
   const raw = record(input);
   if (!raw || Object.keys(raw).some((key) => !CREATE_KEYS.has(key))) {
@@ -203,7 +204,7 @@ export function validateSocialPostCreate(
   if (kind === "feature_request" && !body) {
     return invalid("Add words to a feature request.", "FEATURE_REQUEST_BODY_REQUIRED");
   }
-  if (!body && !photo) return invalid("Add some words or a photo.");
+  if (!body && !photo && !options.hasVideo) return invalid("Add some words or a photo.");
   const hiddenNameRefusal = hiddenNamePostRefusal({ nameHidden, visibility, venueId });
   if (hiddenNameRefusal) return invalid(hiddenNameRefusal);
   return {

@@ -9,7 +9,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { discardBody } from "@/lib/responseBody";
 
-type HeldVideo = { postId: string; contentType: string; byteSize: number; createdAt: string };
+type HeldVideo = { postId: string; contentType: string; byteSize: number; createdAt: string; hasPoster: boolean };
 type LoadState = "loading" | "ready" | "unavailable";
 
 const SESSION_FETCH: RequestInit = { credentials: "include" };
@@ -81,6 +81,7 @@ export default function SocialVideoModeration() {
               <video
                 className="admin-video"
                 src={`/api/admin/social-videos?postId=${video.postId}`}
+                poster={video.hasPoster ? `/api/admin/social-videos?postId=${video.postId}&asset=poster` : undefined}
                 controls
                 preload="metadata"
                 aria-label={`Held video on post ${video.postId}`}
@@ -89,6 +90,7 @@ export default function SocialVideoModeration() {
                 <span>Post: {video.postId}</span>
                 <span>{megabytes(video.byteSize)}</span>
                 <span>Uploaded: <time dateTime={video.createdAt}>{new Date(video.createdAt).toLocaleString()}</time></span>
+                {video.hasPoster ? <span>Check the cover and the whole clip.</span> : null}
               </div>
               <div className="admin-actions">
                 <button type="button" className="admin-btn admin-restore" disabled={pending !== null} onClick={() => void decide(video.postId, "approved")}>

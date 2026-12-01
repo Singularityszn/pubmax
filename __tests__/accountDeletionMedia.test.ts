@@ -24,7 +24,7 @@ beforeEach(() => {
 
 function storageFixture(table: string, failLaterPage = false) {
   const keys = Array.from({ length: 1001 }, (_, n) => table === "social_video_uploads"
-    ? `social-video/${String(n).padStart(4, "0")}/video.mp4`
+    ? `social-video/00000000-0000-4000-8000-${String(n).padStart(12, "0")}/video.mp4`
     : `social/${String(n).padStart(4, "0")}/image.jpg`);
   const removed = new Set<string>();
   let authDeleted = false;
@@ -68,9 +68,9 @@ describe("account deletion with the hosted 1000-row response cap", () => {
 
     expect(await deleteOwnAccount(USER)).toBe("deleted");
 
-    const expected = fixture.keys.flatMap((key) => key.endsWith(".jpg")
-      ? [key, key.replace("image.jpg", "image.staging.jpg")]
-      : [key]);
+    const expected = fixture.keys.flatMap((key) => table === "social_video_uploads"
+      ? [key, key.replace("video.mp4", "clip.mp4"), key.replace("video.mp4", "poster.jpg")]
+      : [key, key.replace("image.jpg", "image.staging.jpg")]);
     expect(fixture.removed).toEqual(new Set(expected));
   });
 

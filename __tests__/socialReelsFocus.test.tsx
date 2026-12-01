@@ -140,15 +140,6 @@ it("opens a shared clip with reduced motion, enables sound and restores its open
     return loaded;
   });
   vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true })));
-  const observations: { target: Element; callback: IntersectionObserverCallback; observer: IntersectionObserver }[] = [];
-  vi.stubGlobal("IntersectionObserver", class {
-    callback: IntersectionObserverCallback;
-    constructor(callback: IntersectionObserverCallback) { this.callback = callback; }
-    observe(target: Element) {
-      observations.push({ target, callback: this.callback, observer: this as unknown as IntersectionObserver });
-    }
-    disconnect() {}
-  });
   const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
   const scroll = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollIntoView");
   Object.defineProperty(HTMLElement.prototype, "scrollIntoView", { configurable: true, value: vi.fn() });
@@ -170,17 +161,11 @@ it("opens a shared clip with reduced motion, enables sound and restores its open
     const video = layer()!.querySelector("video")!;
     expect(video.getAttribute("src")).toBe("/reel.mp4");
     expect(layer()!.querySelectorAll("video")).toHaveLength(1);
-    const observation = observations.find(({ target }) => target === video)!;
-    expect(observation).toBeDefined();
-    await act(async () => {
-      observation.callback([{
-        target: video, isIntersecting: true, intersectionRatio: 1,
-        boundingClientRect: video.getBoundingClientRect(),
-        intersectionRect: video.getBoundingClientRect(),
-        rootBounds: null, time: 0,
-      }], observation.observer);
-    });
-    expect(play).toHaveBeenCalled();
+    expect(play).not.toHaveBeenCalled();
+    const playControl = layer()!.querySelector<HTMLButtonElement>('[aria-label="Play video"]')!;
+    expect(playControl).not.toBeNull();
+    await act(async () => { playControl.click(); });
+    expect(play).toHaveBeenCalledTimes(1);
     expect(video.muted).toBe(true);
     await act(async () => { layer()!.querySelector<HTMLButtonElement>('[aria-label="Sound on"]')!.click(); });
     expect(video.muted).toBe(false);

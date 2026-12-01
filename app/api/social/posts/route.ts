@@ -15,8 +15,7 @@ import {
 import { socialPostStore, SocialPostStoreError, type SocialPostActor } from "@/lib/socialPostStore";
 import { socialPostReviewStore, SocialPostReviewError } from "@/lib/socialPostReviewStore";
 import { SocialPostVideoError, socialPostVideoStore } from "@/lib/socialPostVideoStore";
-import { projectSocialPostPage, withApprovedTags } from "@/lib/socialPostProjection.server";
-import { sniffSocialVideoType } from "@/lib/socialPostVideos";
+import { projectSocialPostPage, projectSocialPostVideo, withApprovedTags } from "@/lib/socialPostProjection.server";
 import { parseSocialCreateSubmission } from "@/lib/socialPostSubmission";
 import { projectSocialVenueName, resolveSocialVenueId, type SocialVenueResolution } from "@/lib/socialPostVenue.server";
 import { enrichSocialPostAuthors, isSocialPostArea, normalizeSocialHashtag, type SocialPostDTO, type SocialPostFields } from "@/lib/socialPosts";
@@ -48,20 +47,23 @@ function privateJson(body: unknown, init: ResponseInit = {}): Response {
 async function submissionBody(request: Request): Promise<{
   input: unknown;
   photo: File | null;
+  poster: File | null;
 } | null> {
   try {
     const contentType = request.headers.get("Content-Type") ?? "";
     if (!contentType.toLowerCase().startsWith("multipart/form-data")) {
-      return { input: await boundedJson(request), photo: null };
+      return { input: await boundedJson(request), photo: null, poster: null };
     }
     const form = await boundedFormData(request, SOCIAL_PHOTO_MAX_BYTES + 64 * 1024);
-    if ([...form.keys()].some((key) => key !== "post" && key !== "photo")) return null;
+    if ([...form.keys()].some((key) => key !== "post" && key !== "photo" && key !== "poster")) return null;
     const postParts = form.getAll("post");
     const photoParts = form.getAll("photo");
-    if (postParts.length !== 1 || typeof postParts[0] !== "string" || photoParts.length > 1) return null;
+    const posterParts = form.getAll("poster");
+    if (postParts.length !== 1 || typeof postParts[0] !== "string" || photoParts.length > 1 || posterParts.length > 1) return null;
     const photo = photoParts[0] ?? null;
-    if (photo !== null && !(photo instanceof File)) return null;
-    return { input: JSON.parse(postParts[0]), photo };
+    const poster = posterParts[0] ?? null;
+    if ((photo !== null && !(photo instanceof File)) || (poster !== null && !(poster instanceof File))) return null;
+    return { input: JSON.parse(postParts[0]), photo, poster };
   } catch {
     return null;
   }
@@ -236,6 +238,9 @@ export async function POST(request: Request): Promise<Response> {
   if (!validation.ok) {
     return publicApiError(validation.error, validation.code, 400, { headers: { "Cache-Control": "private, no-store" } });
   }
+  if (Boolean(validation.video) !== Boolean(submitted.poster)) {
+    return publicApiError("A video needs a cover image.", "INVALID_VIDEO", 400, { headers: { "Cache-Control": "private, no-store" } });
+  }
   const limitKey = `social-post-create:${hashActor(access.actor.profileId)}`;
   if (await isLimited(limitKey, limitKey)) {
     return publicApiError("Too many Social posts. Slow down.", "RATE_LIMITED", 429, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
@@ -252,28 +257,14 @@ export async function POST(request: Request): Promise<Response> {
     fields = { ...fields, venueId: venue.venueId };
     resolvedVenue = venue;
   }
-  // The video is checked BEFORE the post exists: what Storage holds must be
-  // the declared container and within the declared size, or nothing is posted.
-  let videoBytes = 0;
-  if (validation.video) {
-    try {
-      const stored = await socialPostVideoStore().inspectUpload(access.actor, validation.video.uploadId);
-      if (!stored) return publicApiError("That video has not finished uploading. Try again.", "VIDEO_NOT_UPLOADED", 409, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
-      const sniffed = sniffSocialVideoType(stored.head);
-      const sameFamily = sniffed === stored.contentType ||
-        (sniffed !== "video/webm" && sniffed !== null && stored.contentType !== "video/webm");
-      if (!sameFamily) return publicApiError("That file is not a video we can play. Choose an MP4, MOV or WebM.", "INVALID_VIDEO", 400, { headers: { "Cache-Control": "private, no-store" } });
-      videoBytes = stored.byteSize;
-    } catch (error) {
-      if (error instanceof SocialPostVideoError) return videoError(error);
-      return publicApiError("Video upload is unavailable right now.", "VIDEO_UNAVAILABLE", 503, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
-    }
-  }
   let uploaded: UploadedSocialPhoto | null = null;
   let reserved: UploadedSocialPhoto | null = null;
   let replayExistingMedia = false;
-  let requestDigest = socialPostRequestDigest(fields, null, []);
+  let requestDigest = socialPostRequestDigest(fields, null, [], validation.video?.uploadId);
   try {
+    const video = validation.video && submitted.poster
+      ? { uploadId: validation.video.uploadId, ...await socialPostVideoStore().prepareClip(access.actor, validation.video.uploadId, submitted.poster) }
+      : undefined;
     if (submitted.photo) {
       const prepared = await prepareSocialPhoto(submitted.photo);
       const mediaId = socialPhotoMediaId(access.actor.profileId, idempotencyKey, prepared.sha256);
@@ -315,13 +306,11 @@ export async function POST(request: Request): Promise<Response> {
       : await socialPostStore().create(access.actor, fields, {
           idempotencyKey,
           requestDigest,
+          video,
           ...(replayExistingMedia ? { replayExistingMedia: true } : {}),
         });
     let projected: SocialPostDTO = await projectSocialVenueName(post, resolvedVenue);
-    if (validation.video) {
-      const video = await socialPostVideoStore().attach(access.actor, post.id, validation.video.uploadId, videoBytes, validation.video.durationSeconds);
-      projected = { ...projected, video };
-    }
+    if (video) projected = await projectSocialPostVideo(projected, access.actor);
     if (validation.reviewRating !== null && fields.venueId) {
       const review = await socialPostReviewStore().attach(access.actor, { id: post.id, venueId: fields.venueId }, validation.reviewRating);
       projected = { ...projected, review };

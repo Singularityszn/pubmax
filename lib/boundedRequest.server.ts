@@ -2,7 +2,7 @@ import "server-only";
 
 export class RequestBodyTooLargeError extends Error {}
 
-export async function boundedBody(request: Request, maxBytes: number): Promise<Uint8Array> {
+export async function boundedBody(request: Pick<Request, "headers" | "body">, maxBytes: number): Promise<Uint8Array<ArrayBuffer>> {
   const declared = Number(request.headers.get("Content-Length"));
   if (Number.isFinite(declared) && declared > maxBytes) throw new RequestBodyTooLargeError();
   const reader = request.body?.getReader();

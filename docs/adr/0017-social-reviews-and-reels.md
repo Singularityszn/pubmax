@@ -7,7 +7,7 @@ Accepted
 ## Context
 
 The captain asked for Social to work like the photo and video apps people
-already use: people review pubs, post photos, and post longer reels, with Beli
+already use: people review pubs, post photos, and post reels, with Beli
 (a ranked list of the places you have been) and OpenTable (venue pages built
 from photos and reviews) as the references.
 
@@ -56,21 +56,18 @@ city-wide or public "top rated" list stays out.
 
 ### 3. One video per post, held until a person watches it
 
-A post carries one photo or one video, never both. A video:
+Video uploads go directly to Storage because phone clips can exceed the
+serverless request-body limit. The server validates and remuxes each clip
+before publication. Copying the accepted tracks avoids transcoding and removes
+container metadata from the published MP4.
 
-- goes from the browser straight to Storage against a one-off upload intent
-  (`create_social_video_upload`), because a phone video is far larger than a
-  serverless request body;
-- is checked by its leading bytes and stored size before the post is created,
-  so a declared type is never taken on trust;
-- is shown to its author at once and to everybody else only after a moderator
-  approves it in the admin console, because nothing screens video the way
-  `lib/socialPostModeration.ts` screens text and photos;
-- is served through `/api/social/videos/:postId`, which checks the reader
-  against the post on every request and then hands the player a two-minute
-  signed Storage URL. `media-src` admits that one origin.
+Human review remains necessary because the text and photo moderation pipeline
+does not screen the whole clip. Moderators inspect both the cover and the clip.
 
-The limits are 100 MB and ten minutes.
+The [video upload contract](../WRITE_SURFACE_CERTIFICATION.md#appapisocialvideosuploads---social-video-upload-intents-route-96)
+owns validation, publication, access and cleanup rules. The
+[Social video guide](../../README.md#social-video-posts) owns supported formats,
+limits and composer and playback instructions.
 
 ### 3a. Which did you prefer?
 
@@ -101,8 +98,8 @@ shown to its author only; the post and its other photos stay up.
 
 The card shows the author, permitted place details, time, and audience before
 the media. The score, words, and hashtags precede Cheers, comments, save, and
-report. Reels open full screen and swipe vertically. The feed stays newest
-first in the same three lanes.
+report. The [Social video guide](../../README.md#social-video-posts) describes
+reel playback. The feed stays newest first in the same three lanes.
 
 ### 6. A pub's own page, laid out like a booking app
 
@@ -124,9 +121,10 @@ a public rating.
 
 ## Consequences
 
-- Six migrations for the captain to apply: `0182` to `0187`, each with a
-  rollback. Without them the stores fall back to process memory outside
-  production and refuse writes in production, like every other Social store.
+- The original Social media and ranking migrations are `0182` to `0187`, each with a
+  rollback. The [video upload contract](../WRITE_SURFACE_CERTIFICATION.md#appapisocialvideosuploads---social-video-upload-intents-route-96)
+  lists the additional migration for short-video publication. Migrations need
+  the captain's separate approval.
 - The video lane adds a moderation queue someone has to watch. Until they do,
   a video stays with its author, which is the safe failure.
 - Signed playback URLs live for two minutes. A copied URL outlives a block or
