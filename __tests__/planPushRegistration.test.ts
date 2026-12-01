@@ -130,6 +130,27 @@ it("moves an enabled native registration to the rotated token", async () => {
   expect(planPushEnabled("fake-a")).toBe(true);
 });
 
+it("enables alerts with a replacement token after alerts were turned off", async () => {
+  state.realStore = true;
+  await expect(enablePlanPush("fake-old", "ios", "fake-a")).resolves.toBe(true);
+  await releasePlanPush("fake-a");
+  await expect(enablePlanPush("fake-new", "ios", "fake-a")).resolves.toBe(true);
+  expect(planPushEnabled("fake-a")).toBe(true);
+  expect(JSON.parse(localStorage.getItem("pubmax:plan-push-binding")!).token).toBe("fake-new");
+});
+
+it("does not register a replacement token after the account changes during detach", async () => {
+  localStorage.setItem("pubmax:plan-push-binding", JSON.stringify({ token: "fake-old", platform: "ios", userId: "fake-a", sessionId: "fake-session-a", enabled: false, sequence: 1 }));
+  let finishDetach!: (response: Response) => void;
+  state.patchResponse = new Promise(resolve => { finishDetach = resolve; });
+  const replacement = enablePlanPush("fake-new", "ios", "fake-a");
+  state.user = "fake-b";
+  startPlanPushSession("fake-b", "fake-session-b");
+  finishDetach(Response.json({ generation: 1 }));
+  await expect(replacement).resolves.toBe(false);
+  expect(state.calls.map(call => call.method)).toEqual(["PATCH"]);
+});
+
 it.each(["ios", "android"] as const)("does not re-register an unchanged enabled %s token", async platform => {
   localStorage.setItem("pubmax:plan-push-binding", JSON.stringify({ token: "fake-device", platform, userId: "fake-a", sessionId: "fake-session-a", enabled: true, sequence: 1 }));
   const { refreshPlanPush } = await import("@/lib/planPushRegistration");
