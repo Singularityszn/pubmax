@@ -279,3 +279,46 @@ it("removes expired price and budget claims from cached options when the tab res
   expect(container.textContent).not.toContain("meets the per-pint limit");
   expect(container.textContent).toContain("No current listed pint to check against the limit");
 });
+
+describe("shortlisted drink prices", () => {
+  it("keeps an unknown pub out of the lowest price before and after confirmation", async () => {
+    const options = [option, { ...option, venueId: "pub-b", venueName: "Fixture B" }, { ...option, venueId: "pub-c", venueName: "Fixture C" }];
+    const shortlist = { ...view, options };
+    const drink = { key: "fixture", category: "beer", drinkLabel: "Fixture Moon Ale", serving: "half" };
+    const prices = [345, null, 456];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const path = String(input);
+      if (path.endsWith("/session")) return session();
+      if (path.startsWith("/api/pub-comparison?")) return json({ drinks: [drink], coverage: "ready" });
+      if (path === "/api/pub-comparison") return json({ venues: options.map(({ venueId, venueName }, index) => ({
+        id: venueId, name: venueName, items: [{ status: prices[index] === null ? "missing" : "matched", evidence: {
+          ...drink, pricePence: prices[index], publisher: "Fixture menu", sourceUrl: "https://menu.example.test/list",
+          date: new Date().toISOString().slice(0, 10),
+        } }],
+      })) });
+      return init?.method === "POST"
+        ? json({ shortlist: { ...shortlist, confirmed: { venueId: "pub-a", startTime: "2099-01-01T19:00:00Z" } } })
+        : json({ ...host(), shortlist });
+    });
+    await mountHost();
+    const disclosure = container.querySelector("details")!;
+    await act(async () => {
+      disclosure.open = true;
+      disclosure.dispatchEvent(new Event("toggle"));
+    });
+    const picker = disclosure.querySelector("select")!;
+    await act(async () => { picker.value = drink.key; picker.dispatchEvent(new Event("change", { bubbles: true })); });
+    function checkPrices() {
+      const rows = [...disclosure.querySelectorAll("tbody tr")];
+      expect(rows.map((row) => row.querySelector("td strong")?.textContent ?? null)).toEqual(["£3.45", null, "£4.56"]);
+      expect(rows[1]?.querySelector("td")?.textContent).toBe("Unknown");
+      expect(rows.filter((row) => row.querySelector("td small")).map((row) => row.querySelector("th")?.textContent))
+        .toEqual([expect.stringContaining(option.venueName)]);
+    }
+    checkPrices();
+    await confirmPub();
+    expect(container.contains(disclosure)).toBe(true);
+    checkPrices();
+  });
+});
+
