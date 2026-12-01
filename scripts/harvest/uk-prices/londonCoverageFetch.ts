@@ -45,7 +45,7 @@ export function coverageFetcher() {
     return decision;
   };
   const read = async (url: string, target: Target) => {
-    const { bytes, finalUrl, contentType } = await fetchBoundedHarvestResource({
+    const fetchDocument = (url: string) => fetchBoundedHarvestResource({
       url,
       isAllowedUrl: (candidate) => isHarvestableOperatorUrl(candidate) &&
         new URL(candidate).hostname.replace(/^www\./, "") === target.host,
@@ -55,6 +55,17 @@ export function coverageFetcher() {
       maxBytes: 4 * 1024 * 1024,
       timeoutMs: 18_000,
     });
+    const document = await fetchDocument(url).catch((error: unknown) => {
+      if (!(error instanceof BoundedHarvestResourceError) || error.code !== "redirect-refused") throw error;
+      const redirect = /^cross-origin or unlisted redirect refused: (https?:\/\/\S+)$/.exec(error.message)?.[1];
+      if (!redirect || !isHarvestableOperatorUrl(redirect)) throw error;
+      const canonical = new URL(redirect);
+      if (canonical.protocol !== "https:" || canonical.port || canonical.hostname.replace(/^www\./, "") !== target.host) throw error;
+      // A bare domain and its www spelling can publish different robots rules.
+      // The new HTTPS origin must pass its own check before it gets a request.
+      return fetchDocument(canonical.href);
+    });
+    const { bytes, finalUrl, contentType } = document;
     if (contentType === "application/pdf") return { body: await readPdfText(bytes), finalUrl, format: "text" as const };
     const body = new TextDecoder().decode(bytes);
     if (looksLikeChallengePage(body)) {

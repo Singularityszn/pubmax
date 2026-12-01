@@ -78,9 +78,22 @@ describe("London price coverage", () => {
     expect(cheapestComparablePint(rows)?.pricePence).toBe(760);
   });
 
+  it("links the Roxy FAQ price to the explicit happy hour schedule", () => {
+    const rows = readLondonPricePage(
+      "<h4>When is Happy Hour?</h4><p>Happy Hour runs: Tue–Fri 5:00pm–9:30pm and Sat 3:00pm–10:30pm.</p>" +
+      "<h4>What deals are included in Happy Hour?</h4><p>Deals include 2 cocktails for £12, Camden draught pints for £4.80.</p>",
+      "html", menu,
+    );
+    expect(rows).toContainEqual(expect.objectContaining({
+      item: "Camden draught", pricePence: 480, serving: "pint",
+      offer: { terms: "Happy Hour", times: "Tue–Fri 5:00pm–9:30pm; Sat 3:00pm–10:30pm" },
+    }));
+    expect(cheapestComparablePint(rows)).toBeNull();
+  });
+
   it("deduplicates equivalent copies and retains channel and price conflicts", () => {
     const [walkIn] = readLondonPricePage("<p>Guinness pint £6.00</p>", "html", menu);
-    if (!walkIn) throw new Error("Missing Guinness price");
+    if (walkIn?.provenance !== "first-party") throw new Error("Missing first-party Guinness price");
     const delivery = { ...walkIn, channel: "delivery" as const, pricePence: 550 };
     const conflict = { ...walkIn, sourceUrl: "https://example.org/menu", pricePence: 620 };
     const copy = { ...walkIn, sourceUrl: "https://example.org/copied-menu", provenance: "third-party-reported" as const };

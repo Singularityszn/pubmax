@@ -40,7 +40,7 @@ type MenuContext = Pick<LondonPriceObservation, "venueId" | "channel" | "checked
 
 type MenuItem = Pick<LondonPriceObservation, "item" | "kind" | "category" | "pricePence" | "serving" | "offer">;
 
-const OFFER_TIMES = /(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*(?:\s*[-–]\s*(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*)?\s+)?\b\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2}/gi;
+const OFFER_TIMES = /(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*(?:\s*[-–]\s*(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*)?\s+)?\b\d{1,2}:\d{2}(?:\s*[ap]m)?\s*[-–]\s*\d{1,2}:\d{2}(?:\s*[ap]m)?/gi;
 const INLINE_SERVINGS = /^(.+?)\s+(half(?: pint)?|pint)\s+£\s*(\d{1,2}(?:\.\d{1,2})?)\s*[|/]\s*(half(?: pint)?|pint)\s+£\s*(\d{1,2}(?:\.\d{1,2})?)$/i;
 
 function observation(context: MenuContext, item: MenuItem): LondonPriceObservation {
@@ -48,7 +48,7 @@ function observation(context: MenuContext, item: MenuItem): LondonPriceObservati
 }
 
 function statedServing(text: string): string | null {
-  const measure = fractionalBeerServing(text);
+  const measure = fractionalBeerServing(text.replace(/\bhalf[- ]price\b|½[- ]price/gi, ""));
   if (measure === "half" || /\bhalf(?:\s+pint)?\s*$/i.test(text)) return "half pint";
   if (measure) return measure;
   const packaged = /\b(?:bottle|can)\b/i.exec(text);
@@ -107,8 +107,12 @@ function offerFromEvidence(text: string, evidence: PrintedPriceEvidence): MenuIt
   if (evidence.admission.kind !== "refused" || evidence.admission.drop !== "offer-not-a-menu-price") return null;
   const { raw, line, scopedOffer } = evidence;
   const printedLine = text.slice(line.start, line.end);
-  const times = [...printedLine.matchAll(OFFER_TIMES)].map((match) => match[0]).join("; ");
-  const terms = scopedOffer ? text.slice(scopedOffer.start, scopedOffer.end).trim() : printedLine.replace(raw.verbatim, "").trim();
+  const heading = scopedOffer ? text.slice(scopedOffer.start, scopedOffer.end).trim() : null;
+  const schedule = heading && /happy hour/i.test(heading)
+    ? /\bhappy hour runs\s*:\s*([^\n]+)/i.exec(text.slice(Math.max(0, line.start - 240), line.start))?.[1]
+    : undefined;
+  const times = [...(schedule ?? printedLine).matchAll(OFFER_TIMES)].map((match) => match[0]).join("; ");
+  const terms = heading ?? printedLine.replace(raw.verbatim, "").trim();
   return { terms: terms || null, times: times || null };
 }
 
@@ -159,10 +163,11 @@ export function readLondonPricePage(
       handledLines.add(evidence.line.start);
       return inline;
     }
-    const serving = pair?.size ?? statedServing(`${printedLabel} ${evidence.tail}`) ??
-      (qualifier ? statedServing(page.text.slice(qualifier.start, qualifier.end)) : null);
-    const item = cleanListedDrinkName(pair?.label ?? printedLabel);
-    if (!item || (admission.kind === "refused" && !offer)) return [];
+    const serving = pair?.size ?? statedServing(`${printedLabel.replace(/\s+for$/i, "")} ${evidence.tail}`) ??
+      (!offer && qualifier ? statedServing(page.text.slice(qualifier.start, qualifier.end)) : null);
+    const item = cleanListedDrinkName((pair?.label ?? printedLabel).replace(/\s+for$/i, ""));
+    if (!item || /^(?:single|double|half|pint|glass|bottle|can)$/i.test(item) ||
+        (admission.kind === "refused" && !offer)) return [];
     const category = ("category" in admission ? admission.category?.category : undefined)
       ?? categoryFor(printedLabel)
       ?? judgedCategory?.(evidence);

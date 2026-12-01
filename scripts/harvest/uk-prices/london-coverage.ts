@@ -188,19 +188,33 @@ async function inspect(target: Target): Promise<VenueResult> {
   const branchRoot = new URL(home.finalUrl).pathname.replace(/\/$/, "");
   const menuLink = (url: string) => safeBranch(url) && sameOrigin(url) &&
     (!target.chain || (branchRoot.length > 1 && new URL(url).pathname.startsWith(branchRoot + "/")));
-  const queue = [
-    ...menuLinkCandidates(home.body, home.finalUrl, 18).sort((a, b) => Number(/drink|beer|draught/i.test(b)) - Number(/drink|beer|draught/i.test(a))),
-    ...foodMenuUrlsFrom(links.map((url) => url.href), home.finalUrl, 6),
-    ...links.filter((url) => /\b(?:happy-hour|online-ordering|drinks-menu|our-menus)\b/i.test(url.pathname)).map((url) => url.href),
-  ];
+  const priority = (url: string) => {
+    const path = new URL(url).pathname;
+    return /drink|beer|draught/i.test(path) && !/garden|gallery/i.test(path) ? 0 : /menu|happy-hour|online-ordering/i.test(path) ? 1 : 2;
+  };
+  const pending = new Set<string>();
+  function discover(body: string, sourceUrl: string) {
+    const links = sameSiteLinks(body, sourceUrl);
+    const menuUrls = [
+      ...menuLinkCandidates(body, sourceUrl, 18),
+      ...foodMenuUrlsFrom(links.map((url) => url.href), sourceUrl, 6),
+      ...links.filter((url) => /\b(?:happy-hour|online-ordering|drinks-menu|our-menus)\b/i.test(url.pathname)).map((url) => url.href),
+    ];
+    for (const url of menuUrls) if (!fetched.has(url) && menuLink(url)) pending.add(url);
+  }
+  discover(home.body, home.finalUrl);
   const pageIsMenu = (url: string) => /\b(?:menu|menus|drink|drinks|food-and-drink|happy-hour|ordering)\b/i.test(new URL(url).pathname);
   const rows: LondonPriceObservation[] = [];
   if (pageIsMenu(home.finalUrl)) rows.push(...await extract(target, home.body, home.format, home.finalUrl, home.checkedAt));
-  for (const url of [...new Set(queue)].filter(menuLink).slice(0, 4)) {
-    if (blocked || fetched.has(url)) continue;
+  for (let readCount = 0; readCount < 4 && !blocked && pending.size > 0; readCount += 1) {
+    const [url] = [...pending].sort((a, b) => priority(a) - priority(b));
+    if (!url) break;
+    pending.delete(url);
+    if (fetched.has(url)) continue;
     const doc = await readPage(url);
     if (!doc?.body || !menuLink(doc.finalUrl)) continue;
     rows.push(...await extract(target, doc.body, doc.format, doc.finalUrl, doc.checkedAt));
+    if (doc.format === "html") discover(doc.body, doc.finalUrl);
   }
   const observations = deduplicatePriceObservations(rows);
   if (observations.length) return result("priced", null, observations);
@@ -222,6 +236,8 @@ function summarise(results: VenueResult[]) {
   const rows = results.flatMap((result) => result.rows);
   const withRows = results.filter((result) => result.rows.length > 0);
   const alreadyKnownQuotes = rows.filter(isKnown).length;
+  const statedAges = rows.flatMap((row) => row.observedAt
+    ? [Math.floor((Date.parse(row.checkedAt) - Date.parse(row.observedAt)) / 86_400_000)] : []);
   return {
     attempted: results.length,
     withPricedMenu: withRows.length,
@@ -235,6 +251,7 @@ function summarise(results: VenueResult[]) {
     drinks: rows.filter((row) => row.kind === "drink" && !row.offer).length,
     deals: rows.filter((row) => row.offer).length,
     unknownObservedAt: rows.filter((row) => !row.observedAt).length,
+    oldestSourceAgeDays: statedAges.length ? Math.max(...statedAges) : null,
     noPrice: results.filter((result) => result.outcome === "no-price").length,
     blocked: results.filter((result) => result.outcome === "fetch-blocked").length,
     ambiguous: results.filter((result) => result.outcome === "ambiguous").length,
