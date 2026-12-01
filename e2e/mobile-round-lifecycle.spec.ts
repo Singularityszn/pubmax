@@ -102,6 +102,10 @@ test("mobile Round lifecycle: join, copy code, add a pub, and host closes", asyn
     "Arnos Arms",
   );
 
+  const groupTab = page.getByRole("region", { name: "Group tab" });
+  await expect(groupTab.getByRole("listitem").filter({ hasText: host })).toContainText("Gets back £13.40");
+  await expect(groupTab.getByRole("listitem").filter({ hasText: mate })).toContainText("Owes £13.40");
+
   const overflow = await page.evaluate(() => ({
     body: document.body.scrollWidth,
     document: document.documentElement.scrollWidth,
@@ -132,5 +136,6 @@ test("mobile Round lifecycle: join, copy code, add a pub, and host closes", asyn
       .getByRole("status")
       .filter({ hasText: "This Round has been called. It's closed." }),
   ).toBeVisible();
+  await expect(hostPage.getByRole("region", { name: "Group tab" })).toContainText("£26.80");
   await hostPage.close();
 });
