@@ -159,7 +159,7 @@ async function inspect(target: Target): Promise<VenueResult> {
   const home = await readPage(target.url);
   if (!home?.body || home.format !== "html") return result(blocked ? "fetch-blocked" : "no-price", "No readable official landing page.");
   const links = sameSiteLinks(home.body, home.finalUrl);
-  // Read a linked terms page before extracting prices from a site without recorded permission.
+  // Read linked terms pages before extracting prices, including sites with recorded permission.
   const termsUrls = links.filter((url) => /\b(?:terms(?:-of-(?:use|service))?|terms-and-conditions)\b/i.test(url.pathname));
   for (const termsUrl of termsUrls) {
     const terms = await readPage(termsUrl.href);
