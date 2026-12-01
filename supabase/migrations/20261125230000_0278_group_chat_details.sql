@@ -6,7 +6,6 @@ alter table public.conversations
     check (kind = 'group' or group_photo_generation is null);
 
 alter table public.messages add column group_event boolean not null default false;
-grant select (group_event) on public.messages to authenticated;
 
 create policy conversations_group_photo_member
   on public.conversations as restrictive for select to authenticated

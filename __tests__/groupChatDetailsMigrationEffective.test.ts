@@ -68,7 +68,11 @@ describe.skipIf(skipReason !== null)("0278 group chat details", () => {
     expect(database.sql(asBrowserRole("authenticated", leaver, readPhoto))).toBe("");
     expect(database.sql(asBrowserRole("authenticated", stranger, readPhoto))).toBe("");
     expect((await database.attempt(asBrowserRole("anon", null, readPhoto))).said).toMatch(/permission denied/i);
-    const events = `select count(*) from public.messages where conversation_id = '${group}' and group_event;`;
+    expect(database.sql(asServiceRole(`select count(*) from public.messages where conversation_id = '${group}' and group_event;`))).toBe("2");
+    expect((await database.attempt(asBrowserRole("authenticated", member,
+      `select group_event from public.messages where conversation_id = '${group}';`,
+    ))).said).toMatch(/permission denied/i);
+    const events = `select count(id) from public.messages where conversation_id = '${group}' and body <> 'Hello';`;
     expect(database.sql(asBrowserRole("authenticated", member, events))).toBe("2");
     expect(database.sql(asBrowserRole("authenticated", leaver, events))).toBe("0");
     expect(database.sql(asBrowserRole("authenticated", stranger, events))).toBe("0");
