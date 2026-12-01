@@ -14,7 +14,7 @@ const MIN_DELAY_MS = 1_500;
 const MAX_DELAY_MS = 60_000;
 const CONTENT_TYPES = ["text/html", "application/xhtml+xml", "application/pdf", "text/plain"];
 
-export class CoverageRefusal extends Error {}
+class CoverageRefusal extends Error {}
 
 export function coverageFetcher() {
   const delays = new Map<string, number>();
@@ -74,7 +74,7 @@ export function coverageFetcher() {
     }
     return { body, finalUrl, format: contentType === "text/plain" ? "text" as const : "html" as const };
   };
-  return { read, robotsChecker };
+  return read;
 }
 
 export function isMissingPage(error: unknown): boolean {

@@ -35,7 +35,7 @@ if (maxJudgments && !process.env.TYPESAFE_API_KEY?.trim()) throw new Error("The 
 const excludedHosts = new Set(readFileSync(values["exclude-hosts"], "utf8").split(/\r?\n/).map((line) => line.trim()).filter(Boolean));
 const { targets, known, boroughBaseline } = readCoverageInputs(excludedHosts);
 const candidate = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-const { read } = coverageFetcher();
+const read = coverageFetcher();
 const judgments = { attempted: 0, failed: 0, accepted: 0, venue: 0, extraction: 0 };
 const metadata: { candidate: string; startedAt: string } = { candidate, startedAt: new Date().toISOString() };
 

@@ -200,7 +200,7 @@ export function cheapestComparablePint(rows: readonly LondonPriceObservation[]):
   return cheapest;
 }
 
-export function priceObservationKey(row: LondonPriceObservation): string {
+function priceObservationKey(row: LondonPriceObservation): string {
   return JSON.stringify([
     row.venueId, row.item.normalize("NFKC").toLowerCase().trim().replace(/\s+/g, " "), row.kind, row.category,
     row.pricePence, row.currency, row.serving, row.channel, row.offer?.terms ?? null, row.offer?.times ?? null,

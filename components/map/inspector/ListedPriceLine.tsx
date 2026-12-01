@@ -1,15 +1,9 @@
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import { priceDateWord } from "@/lib/priceDateWord";
 import { priceSourceOf } from "@/lib/priceSourceLink";
-import type { ListedPriceInput } from "@/lib/priceTier";
+import { shortPriceDay, type ListedPriceInput } from "@/lib/priceTier";
 import PriceSourceName from "@/components/venue/PriceSourceName";
 import styles from "./ListedPriceLine.module.css";
-
-const checkedDateFormat = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  timeZone: "Europe/London",
-});
 
 /**
  * The line under a published price: the drink it is for, who listed it, the
@@ -22,7 +16,7 @@ export default function ListedPriceLine({ listed, className }: { listed: ListedP
   const source = priceSourceOf(listed.publisher, listed.sourceUrl);
   const ms = Date.parse(listed.observedAt);
   const day = Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 10) : null;
-  const checked = Date.parse(listed.checkedAt ?? "");
+  const checked = shortPriceDay(listed.checkedAt);
   const citation = (
     <PriceSourceName className={`priceSourceLink ${styles.publisher}`} label={listed.publisher} url={listed.sourceUrl} />
   );
@@ -36,10 +30,10 @@ export default function ListedPriceLine({ listed, className }: { listed: ListedP
       </small>
     );
   }
-  if (listed.provenance === "first-party" && Number.isFinite(checked)) {
+  if (listed.provenance === "first-party" && checked) {
     return (
       <small className={className}>
-        {item}Menu checked <time dateTime={listed.checkedAt}>{checkedDateFormat.format(checked)}</time> · {citation}
+        {item}Menu checked <time dateTime={listed.checkedAt}>{checked}</time> · {citation}
         {source.kind !== "refused" ? "." : ""}
         {" "}May have changed since.
       </small>

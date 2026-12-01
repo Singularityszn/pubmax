@@ -136,6 +136,7 @@
     "harvest:contextdev-whats-on": "node --conditions=react-server --import tsx scripts/whatson/contextDevHarvest.mjs",
     "harvest:pub-website-hours-dogs": "node --conditions=react-server --import tsx scripts/harvest/pub-website-amenities/hours-and-dogs.mjs",
     "harvest:uk-prices": "node --conditions=react-server --import tsx scripts/harvest/uk-prices/run.mjs",
+    "harvest:london-price-coverage": "node --conditions=react-server --import tsx scripts/harvest/uk-prices/london-coverage.ts",
     "build:uk-price-bundle": "tsx scripts/build_uk_price_bundle.mjs",
     "harvest:uk-menu-urls": "tsx scripts/harvest/uk-prices/menu-urls.mjs",
     "harvest:uk-exa-sites": "tsx scripts/harvest/uk-prices/exa-sites.mjs",

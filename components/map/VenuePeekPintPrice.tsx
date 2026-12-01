@@ -6,7 +6,7 @@ import { DROP_READ_UNAVAILABLE_LINE, firstDropNudgeMayClaimAbsence } from "@/lib
 import type { VenuePriceReadStatus } from "@/lib/mapExperienceLens";
 import type { PintTrustState } from "@/lib/pintTrust";
 import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBand";
-import { priceAgeFor } from "@/lib/priceTier";
+import { priceAgeFor, shortPriceDay } from "@/lib/priceTier";
 import { peekPriceChip } from "@/lib/pubMap";
 import type { VenueDropReadStatus } from "@/lib/venueDropRead";
 import {
@@ -98,6 +98,11 @@ export default function VenuePeekPintPrice({
   if (price) {
     const band = priceBand(price.priceGbp, priceBandAreaForVenue(venueId));
     const aging = peekPriceAging(lane);
+    const listed = lane?.lane === "listed" ? lane.listed : null;
+    const menuDay = listed?.provenance === "first-party" ? shortPriceDay(listed.checkedAt) : null;
+    const reported = listed?.provenance === "third-party-reported";
+    const reportedDay = reported ? shortPriceDay(listed.observedAt) : null;
+    const dateCaption = menuDay ? null : reported ? (reportedDay ? `Recorded ${reportedDay}` : null) : dated;
     return (
       <span
         data-pint-trust={price.trust ?? undefined}
@@ -111,10 +116,10 @@ export default function VenuePeekPintPrice({
           <strong className={priceBandClass(band) || undefined}>{price.figure}</strong>
         )}
         {price.observed ? <small>
-          {price.caption}
+          {menuDay ? <>Menu checked <time dateTime={listed?.checkedAt}>{menuDay}</time></> : reported ? "Reported price" : price.caption}
           {aging ? PEEK_AGING_SUFFIX : null}
         </small> : <EstimateLegend />}
-        {dated ? <small data-price-dated="">{dated}</small> : null}
+        {dateCaption ? <small data-price-dated="">{dateCaption}</small> : null}
         {source ? (
           <small className="venuePeekSource" data-price-source="">
             {source.kind === "named" ? source.label : <PriceSourceName className="priceSourceLink" label={source.label} url={source.url} />}
