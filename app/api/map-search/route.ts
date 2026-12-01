@@ -9,6 +9,7 @@ import {
 import { isLimited } from "@/lib/pintDrops";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { recordMapSearchEvent } from "@/lib/mapSearchEvents.server";
+import { searchOpeningMap } from "@/lib/mapOpeningSearch.server";
 import { searchUkNationalPubs } from "@/lib/ukNationalPubSearch.server";
 
 export const runtime = "nodejs";
@@ -32,6 +33,12 @@ export async function GET(request: Request): Promise<Response> {
     if (await isLimited(limiterKey, limiterKey, RATE_LIMIT, RATE_WINDOW_MS)) {
       return publicApiError("Too many searches, slow down.", "RATE_LIMITED", 429, {
         retryable: true,
+      });
+    }
+
+    if (url.searchParams.get("opening") === "1") {
+      return Response.json({ results: await searchOpeningMap(q) }, {
+        headers: { "cache-control": CACHE_CONTROL },
       });
     }
 
