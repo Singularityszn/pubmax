@@ -179,11 +179,6 @@ export const LANDING_QUIET_DOORS: readonly LandingQuietDoor[] = [
   },
 ];
 
-/** The one line said after a location the browser would not give. */
-export const NEAR_ME_FAILED_LINE = "Location is off, so this is our pick.";
-/** Said when the fix landed nowhere the index prices. */
-export const NEAR_ME_NOTHING_LINE = "No listed prices within a walk of you yet.";
-
 export type AnswerPublisher = { label: string; url: string };
 
 /**

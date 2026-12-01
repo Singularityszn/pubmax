@@ -4,7 +4,7 @@ import type { Route } from "next";
 import { priceSourceOf } from "@/lib/priceSourceLink";
 import PriceSourceName from "@/components/venue/PriceSourceName";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import PriceBadge from "@/components/PriceBadge";
 import { landingPriceEvidence, landingReadDay } from "@/lib/landingPriceEvidence";
@@ -22,8 +22,6 @@ import {
   LANDING_PRIMARY_HREF,
   LANDING_PRIMARY_LABEL,
   LANDING_QUIET_DOORS,
-  NEAR_ME_FAILED_LINE,
-  NEAR_ME_NOTHING_LINE,
   type AnswerPublisher,
   type LandingAnswerScope,
   type LandingArchiveIndex,
@@ -32,11 +30,8 @@ import {
 } from "@/lib/landingHero";
 import { comparatorEvidenceFor, readLandingEvidence, settleEachRead } from "@/lib/landingEvidenceRead";
 import type { LandingCardStation, LandingPubCardData } from "@/lib/landingPubCard";
-import {
-  landingPhotoFor,
-  type ResolvedLandingPhoto,
-} from "@/lib/landingImagery";
-import { NEAR_ME_LOCATION_OPTIONS } from "@/lib/nearMeLocation";
+import { landingPhotoFor } from "@/lib/landingImagery";
+import { readRecentLondonPints, subscribeRecentLondonPints, type RecentLondonPints } from "@/lib/recentLondonPints";
 import type { NearMeCard } from "@/lib/nearMeAnswer";
 import { PRICE_NOT_COMPARED_LINE } from "@/lib/priceMovementLine";
 import { priceStandingLabel, priceStandingNote, type PriceStanding } from "@/lib/priceTier";
@@ -46,18 +41,6 @@ import { venueMapUrl } from "@/lib/venueMapUrl";
 
 import LandingPhoto, { LandingPhotoCredit } from "./LandingPhoto";
 import LandingZoneChip from "./LandingZoneChip";
-
-// The pub card uses the pub's OWN photograph where we
-// hold one, keyed on its venue id, and is a text-and-price card where we hold
-// none: a borough or city view behind a pub's name reads as that pub's front
-// door. Everything the card prints is a fact with its source beside it, and
-// the browser only ever swaps the anchor for a near-you answer built from the
-// same slim index /near ranks. lib/landingImagery.ts owns which picture, whose
-// it is, and the scrim that keeps every line over it inside WCAG AA.
-//
-// The card carries no location control of its own. The quiet nearby-prices
-// link handles a deliberate location request on /near. The swap here requires
-// an already-granted permission, so nobody is asked from the card.
 
 /** What the card really paints at: the answer column, capped at the card. */
 const ANSWER_PHOTO_SIZES = "(max-width: 959px) calc(100vw - 2rem), 480px";
@@ -105,12 +88,6 @@ type Answer = {
   rail: LandingRailRow[];
 };
 
-type NearState =
-  | { kind: "idle" }
-  | { kind: "requesting" }
-  | { kind: "answered" }
-  | { kind: "failed"; line: string };
-
 function anchorAnswer(
   card: LandingPubCardData,
   rail: LandingRailRow[],
@@ -133,13 +110,9 @@ function anchorAnswer(
   };
 }
 
-function nearAnswer(
-  first: NearMeCard,
-  rest: NearMeCard[],
-  scope: "walkable" | "widened",
-  archive: LandingArchiveIndex,
-  saving: { line: string; name: string } | null,
-): Answer {
+function nearAnswer({ ranked, savingLine }: RecentLondonPints, archive: LandingArchiveIndex): Answer | null {
+  const [first, ...rest] = ranked.cards;
+  if (!first || ranked.scope === "none") return null;
   return {
     id: first.id,
     name: first.name,
@@ -148,10 +121,10 @@ function nearAnswer(
     priceGbp: first.cheapestPrice,
     pintName: null,
     drinkHref: null,
-    scope,
+    scope: ranked.scope,
     station: null,
     walkMinutes: first.walkMinutes,
-    saving: saving ? { ...saving, evidence: "loading" } : null,
+    saving: savingLine && ranked.nearest ? { name: ranked.nearest.name, line: savingLine, evidence: "loading" } : null,
     evidence: "loading",
     then: archive[first.id] ?? null,
     rail: rest.slice(0, HERO_RAIL_SIZE).map((card) => {
@@ -180,106 +153,8 @@ export default function LandingHero({
   archive: LandingArchiveIndex;
   rail: LandingRailRow[];
 }) {
-  const [answer, setAnswer] = useState<Answer | null>(() =>
-    card ? anchorAnswer(card, rail, archive) : null,
-  );
-  const [near, setNear] = useState<NearState>({ kind: "idle" });
-  const generation = useRef(0);
-  const hasCard = card !== null;
-
-  // The swap. One generation counter keeps a slow first read from landing
-  // over a later one. The ranker and the slim index load only here, so the
-  // landing's own bundle excludes them until a near-you read starts.
-  const locate = useCallback(() => {
-    if (!hasCard) return;
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setNear({ kind: "failed", line: NEAR_ME_FAILED_LINE });
-      return;
-    }
-    const mine = ++generation.current;
-    setNear({ kind: "requesting" });
-    const fail = (line: string) => {
-      if (mine !== generation.current) return;
-      setNear({ kind: "failed", line });
-    };
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        void Promise.all([import("@/lib/venuesSlim"), import("@/lib/nearMeAnswer")])
-          .then(async ([slimModule, rankModule]) => {
-            const slim = await slimModule.loadSlimVenuesForCity("london");
-            if (mine !== generation.current) return;
-            const ranked = rankModule.rankNearMe(
-              position.coords.latitude,
-              position.coords.longitude,
-              slim,
-            );
-            const [first, ...rest] = ranked.cards;
-            if (ranked.scope === "none" || !first) {
-              fail(NEAR_ME_NOTHING_LINE);
-              return;
-            }
-            const nearest = ranked.nearest;
-            const savingLine = rankModule.nearSavingLine(ranked.cards, nearest);
-            const saving = savingLine && nearest ? { line: savingLine, name: nearest.name } : null;
-            setAnswer(nearAnswer(first, rest, ranked.scope, archive, saving));
-            setNear({ kind: "answered" });
-            const controller = new AbortController();
-            // The doorstep pub's evidence is read beside the answer's own, by
-            // the same venue read, so the price the saving line prints is as
-            // sourced as the card's, and for that exact figure. Each read has
-            // its own deadline and lands on its own, so a stalled one cannot
-            // hold the other back (lib/landingEvidenceRead.ts).
-            const owns = () => mine === generation.current;
-            settleEachRead(owns, [
-              {
-                read: readLandingEvidence(first.id, first.cheapestPrice, controller.signal),
-                apply: (evidence) =>
-                  setAnswer((current) => (current && current.id === first.id ? { ...current, evidence } : current)),
-              },
-              ...(saving && nearest
-                ? [
-                    {
-                      read: readLandingEvidence(nearest.id, nearest.cheapestPrice, controller.signal, comparatorEvidenceFor),
-                      apply: (evidence: Exclude<Evidence, "loading">) =>
-                        setAnswer((current) =>
-                          current && current.id === first.id && current.saving
-                            ? { ...current, saving: { ...current.saving, evidence } }
-                            : current,
-                        ),
-                    },
-                  ]
-                : []),
-            ]);
-          })
-          .catch(() => fail(NEAR_ME_FAILED_LINE));
-      },
-      () => fail(NEAR_ME_FAILED_LINE),
-      NEAR_ME_LOCATION_OPTIONS,
-    );
-  }, [archive, hasCard]);
-
-  // A reader who already said yes gets the near-you answer with no tap. A
-  // reader who has not is never asked here: the quiet /near link asks there.
-  useEffect(() => {
-    if (!hasCard) return;
-    if (typeof navigator === "undefined" || !navigator.permissions?.query) return;
-    let cancelled = false;
-    navigator.permissions
-      .query({ name: "geolocation" })
-      .then((status) => {
-        if (!cancelled && status.state === "granted") locate();
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [hasCard, locate]);
-
-  // Which picture the card stands on: the pub's own, keyed on its venue id,
-  // or none. A borough or city view is never the pub's picture. It follows
-  // the ANSWER, so a near-you swap drops a picture the new pub does not have.
-  const resolved = answer ? landingPhotoFor({ venueId: answer.id }) : null;
-  const photo = resolved?.scope === "pub" ? resolved : null;
+  const recent = useSyncExternalStore(subscribeRecentLondonPints, readRecentLondonPints, () => null);
+  const nearby = recent && nearAnswer(recent, archive);
   const primary = (
     <Link
       prefetch={false}
@@ -316,9 +191,34 @@ export default function LandingHero({
         </>
       }
     >
-      {answer ? <AnswerCard answer={answer} near={near} photo={photo} /> : null}
+      {card && (recent && nearby ? (
+        <NearbyCard key={recent.locatedAt} answer={nearby} nearest={recent.ranked.nearest} />
+      ) : <AnswerCard answer={anchorAnswer(card, rail, archive)} />)}
     </Screen>
   );
+}
+
+function NearbyCard({ answer, nearest }: { answer: Answer; nearest: NearMeCard | null }) {
+  const [evidence, setEvidence] = useState<Evidence>("loading");
+  const [savingEvidence, setSavingEvidence] = useState<Evidence>("loading");
+  const { id, priceGbp } = answer;
+  const hasSaving = Boolean(answer.saving);
+  useEffect(() => {
+    const controller = new AbortController();
+    settleEachRead(() => !controller.signal.aborted, [
+      { read: readLandingEvidence(id, priceGbp, controller.signal), apply: setEvidence },
+      ...(hasSaving && nearest ? [{
+        read: readLandingEvidence(nearest.id, nearest.cheapestPrice, controller.signal, comparatorEvidenceFor),
+        apply: setSavingEvidence,
+      }] : []),
+    ]);
+    return () => controller.abort();
+  }, [id, priceGbp, nearest, hasSaving]);
+
+  return <AnswerCard answer={{
+    ...answer, evidence,
+    saving: answer.saving && { ...answer.saving, evidence: savingEvidence },
+  }} />;
 }
 
 function sourceLine(evidence: Evidence): string {
@@ -356,16 +256,9 @@ function SavingSource({ name, evidence }: { name: string; evidence: Evidence }) 
   );
 }
 
-function AnswerCard({
-  answer,
-  near,
-  photo,
-}: {
-  answer: Answer;
-  near: NearState;
-  /** The pub's own photograph, or null for a text-and-price card. */
-  photo: ResolvedLandingPhoto | null;
-}) {
+function AnswerCard({ answer }: { answer: Answer }) {
+  const resolved = landingPhotoFor({ venueId: answer.id });
+  const photo = resolved?.scope === "pub" ? resolved : null;
   const kicker = answerKicker(answer.scope);
   const walk = answer.walkMinutes != null ? `${answer.walkMinutes} min walk` : null;
   const evidence = answer.evidence;
@@ -455,9 +348,6 @@ function AnswerCard({
           </p>
         </details>
       ) : null}
-      <p className="lpNearLine" role="status" aria-live="polite">
-        {near.kind === "failed" ? near.line : ""}
-      </p>
       {photo ? <LandingPhotoCredit resolved={photo} className="lpPhotoCredit" /> : null}
     </article>
   );

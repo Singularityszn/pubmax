@@ -71,11 +71,18 @@ afterEach(async () => {
   root = null;
   container.remove();
   vi.clearAllMocks();
+  vi.unstubAllGlobals();
   window.history.replaceState(null, "", "/");
 });
 
 describe("the landing hero's public price door", () => {
-  it("opens the sourced pub on the map without starting a Pint Drop", async () => {
+  it("offers the sourced pub and nearby link without asking the browser for location", async () => {
+    const query = vi.fn().mockResolvedValue({ state: "granted" });
+    const getCurrentPosition = vi.fn();
+    vi.stubGlobal("navigator", Object.create(navigator, {
+      permissions: { value: { query } },
+      geolocation: { value: { getCurrentPosition } },
+    }));
     await render(createElement(LandingHero, {
       card: {
         id: "venue-anchor", name: "The Anchor", area: "City of London", primaryBorough: "City of London",
@@ -92,6 +99,9 @@ describe("the landing hero's public price door", () => {
     }));
 
     expect(container.querySelector(".lpPubName a")?.getAttribute("href")).toBe("/map?sel=venue-anchor");
+    expect(nearHref()).toBe("/near?locate=1");
+    expect(query).not.toHaveBeenCalled();
+    expect(getCurrentPosition).not.toHaveBeenCalled();
   });
 
   it("answers a first-time visitor in one tap, with no first-run gate in front", async () => {
