@@ -1,12 +1,21 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ user: "fake-a", pending: undefined as undefined | ((response: Response) => void), rejectPending: undefined as undefined | ((error: Error) => void), patchResponse: undefined as Promise<Response> | undefined, calls: [] as Array<{ method: string; sequence: number; generation?: number }> }));
+const state = vi.hoisted(() => ({ realStore: false, failPost: false, user: "fake-a", pending: undefined as undefined | ((response: Response) => void), rejectPending: undefined as undefined | ((error: Error) => void), patchResponse: undefined as Promise<Response> | undefined, calls: [] as Array<{ method: string; sequence: number; generation?: number }> }));
 vi.mock("@/lib/deviceAccountIdentity", () => ({ deviceAccountOwner: () => state.user }));
 vi.mock("@/lib/authProviderRevision", () => ({ providerOwnsSession: (_provider: string, userId: string) => state.user === userId }));
 vi.mock("@/lib/authedFetch", () => ({ authedActionFetch: async (_url: string, init: RequestInit) => {
   const body = JSON.parse(String(init.body));
   state.calls.push({ method: String(init.method), sequence: body.sequence, generation: body.generation });
+  if (state.realStore) {
+    const { memoryPushTokenStore } = await import("@/lib/pushTokenStore");
+    if (init.method === "POST" && state.failPost) return Response.json({}, { status: 503 });
+    const input = { token: body.token, platform: body.platform };
+    const result = init.method === "POST"
+      ? await memoryPushTokenStore.writePlanOwner(input, state.user, body.sequence, "fake-session-a", undefined, body.generation)
+      : await memoryPushTokenStore.writePlanOwner(input, null, body.sequence, undefined, body.expectedUserId, undefined, body.expectedSessionId, state.user, "fake-session-a");
+    return Response.json(result, { status: result.applied ? 200 : 409 });
+  }
   if (init.method === "POST") return new Promise<Response>((resolve, reject) => { state.pending = resolve; state.rejectPending = reject; });
   const response = state.patchResponse;
   state.patchResponse = undefined;
@@ -14,7 +23,7 @@ vi.mock("@/lib/authedFetch", () => ({ authedActionFetch: async (_url: string, in
 } }));
 import { beginPlanPushDeparture, enablePlanPush, planPushEnabled, releasePlanPush, startPlanPushSession } from "@/lib/planPushRegistration";
 
-beforeEach(() => { localStorage.clear(); sessionStorage.clear(); state.user = "fake-a"; state.pending = undefined; state.rejectPending = undefined; state.patchResponse = undefined; state.calls = []; startPlanPushSession(null); startPlanPushSession("fake-a", "fake-session-a"); });
+beforeEach(() => { localStorage.clear(); sessionStorage.clear(); state.user = "fake-a"; state.realStore = false; state.failPost = false; state.pending = undefined; state.rejectPending = undefined; state.patchResponse = undefined; state.calls = []; startPlanPushSession(null); startPlanPushSession("fake-a", "fake-session-a"); });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 it.each(["getter", "read"])("allows authentication without a binding when storage fails at its %s", async (failure) => {
@@ -297,13 +306,14 @@ it("refuses a different callback account when detachment fails", async () => {
   vi.unstubAllGlobals();
 });
 
-
 it("keeps a stale tab's session generation after another account detaches", async () => {
   const initial = enablePlanPush("fake-device", "ios", "fake-a");
   await vi.waitFor(() => expect(state.pending).toBeTypeOf("function"));
   state.pending!(Response.json({ ok: true }));
   await initial;
+  const endDeparture = beginPlanPushDeparture();
   await releasePlanPush("fake-a");
+  endDeparture();
   startPlanPushSession(null);
   startPlanPushSession("fake-a", "fake-session-a");
   const late = enablePlanPush("fake-device", "ios", "fake-a");
@@ -343,4 +353,50 @@ it("uses the current session to detach when a stale local binding was superseded
   expect(state.calls).toEqual([expect.objectContaining({ method: "PATCH" })]);
   expect(localStorage.getItem("pubmax:plan-push-binding")).toBeNull();
   vi.unstubAllGlobals();
+});
+
+it.each(["disable", "failed setup"].flatMap(scenario => [false, true].map(reload => ({ scenario, reload }))))("allows opt-in after $scenario with reload: $reload", async ({ scenario, reload }) => {
+  const { memoryPushTokenStore, __resetMemoryPushTokens } = await import("@/lib/pushTokenStore");
+  __resetMemoryPushTokens();
+  state.realStore = true;
+  state.failPost = scenario === "failed setup";
+  expect(await enablePlanPush("fake-device", "ios", "fake-a")).toBe(!state.failPost);
+  await releasePlanPush("fake-a");
+  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([]);
+  expect(planPushEnabled("fake-a")).toBe(false);
+  if (reload) {
+    startPlanPushSession(null);
+    startPlanPushSession("fake-a", "fake-session-a");
+  }
+  state.failPost = false;
+  expect(await enablePlanPush("fake-device", "ios", "fake-a")).toBe(true);
+  expect(planPushEnabled("fake-a")).toBe(true);
+  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([{ token: "fake-device", platform: "ios" }]);
+});
+
+it("moves native delivery eligibility from the old token to the refreshed token", async () => {
+  const { memoryPushTokenStore, __resetMemoryPushTokens } = await import("@/lib/pushTokenStore");
+  const { refreshPlanPush } = await import("@/lib/planPushRegistration");
+  __resetMemoryPushTokens();
+  state.realStore = true;
+  await enablePlanPush("old-token", "ios", "fake-a");
+  expect(await refreshPlanPush("new-token", "ios")).toBe(true);
+  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([{ token: "new-token", platform: "ios" }]);
+  expect(planPushEnabled("fake-a")).toBe(true);
+});
+
+it("allows opt-in after an in-flight registration is cancelled", async () => {
+  const { memoryPushTokenStore, __resetMemoryPushTokens } = await import("@/lib/pushTokenStore");
+  __resetMemoryPushTokens();
+  const controller = new AbortController();
+  const cancelled = enablePlanPush("fake-device", "ios", "fake-a", controller.signal);
+  const request = state.calls[0]!;
+  await memoryPushTokenStore.writePlanOwner({ token: "fake-device", platform: "ios" }, "fake-a", request.sequence, "fake-session-a", undefined, request.generation);
+  state.realStore = true;
+  controller.abort();
+  state.pending!(Response.json({ ok: true }));
+  expect(await cancelled).toBe(false);
+  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([]);
+  expect(await enablePlanPush("fake-device", "ios", "fake-a")).toBe(true);
+  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([{ token: "fake-device", platform: "ios" }]);
 });

@@ -222,6 +222,39 @@ describe("Plan push ownership migration", () => {
     }
   });
 
+  it.each([true, false])("renews the current session after removal with an initial registration: %s", initiallyRegistered => {
+    const hash = "c".repeat(64);
+    const otherUser = "a0000000-0000-4000-8000-000000000002";
+    const otherSession = "d0000000-0000-4000-8000-000000000002";
+    database.sql("create table if not exists public.plan_crew_members (plan_id uuid, user_id uuid, membership_revoked_at timestamptz)");
+    database.applyFile(join(process.cwd(), "supabase/migrations/20261125230000_0278_plan_push_ownership.sql"));
+    try {
+      database.sql(`insert into auth.sessions(id,user_id) values ('${SESSION}','${OWNER}') on conflict do nothing;
+        insert into auth.users(id) values ('${otherUser}') on conflict do nothing;
+        insert into auth.sessions(id,user_id) values ('${otherSession}','${otherUser}') on conflict do nothing;
+        insert into public.plan_crew_members(plan_id,user_id) values ('${THREAD}','${OWNER}'), ('${THREAD}','${otherUser}')`);
+      const bind = (user: string, session: string, sequence: number, generation: number) => database.sql(`set role service_role;
+        select * from public.plan_push_write_owner('${hash}', 'fake-retry-device', 'ios', '${user}', '${session}', null, ${sequence}, ${generation}, null, null, null); reset role;`);
+      const detach = (actor: string, session: string, expected: string, expectedSession: string, sequence: number) => database.sql(`set role service_role;
+        select * from public.plan_push_write_owner('${hash}', 'fake-retry-device', 'ios', null, null, '${expected}', ${sequence}, null, '${expectedSession}', '${actor}', '${session}'); reset role;`);
+      if (initiallyRegistered) expect(bind(OWNER, SESSION, 1, 0)).toBe("t|0");
+      expect(detach(OWNER, SESSION, OWNER, SESSION, 2)).toBe("t|1");
+      expect(database.sql(`select token from public.plan_push_targets('${THREAD}')`)).toBe("");
+      expect(bind(OWNER, SESSION, 3, 0)).toBe("f|");
+      expect(bind(OWNER, SESSION, 4, 1)).toBe("t|1");
+      expect(database.sql(`select token from public.plan_push_targets('${THREAD}')`)).toBe("fake-retry-device");
+      expect(detach(otherUser, otherSession, OWNER, SESSION, 5)).toBe("t|2");
+      expect(bind(OWNER, SESSION, 6, 2)).toBe("f|");
+      expect(bind(otherUser, otherSession, 7, 2)).toBe("t|2");
+      expect(detach(otherUser, otherSession, otherUser, otherSession, 8)).toBe("t|3");
+      expect(detach(OWNER, SESSION, OWNER, SESSION, 9)).toBe("t|4");
+      expect(bind(OWNER, SESSION, 10, 4)).toBe("f|");
+      expect(database.sql(`select token from public.plan_push_targets('${THREAD}')`)).toBe("");
+    } finally {
+      database.applyFile(join(process.cwd(), "supabase/migrations/rollback/20261125230000_0278_plan_push_ownership_rollback.sql"));
+    }
+  });
+
   it("keeps the later detach when an older bind arrives and denies browser access", () => {
     const migration = join(process.cwd(), "supabase/migrations/20261125230000_0278_plan_push_ownership.sql");
     const rollback = join(process.cwd(), "supabase/migrations/rollback/20261125230000_0278_plan_push_ownership_rollback.sql");
@@ -230,19 +263,19 @@ describe("Plan push ownership migration", () => {
     database.applyFile(migration);
     database.sql(`insert into public.plan_crew_members(plan_id, user_id) values ('${THREAD}', '${OWNER}')`);
     database.sql(`insert into auth.sessions(id,user_id) values ('${SESSION}','${OWNER}') on conflict do nothing`);
-    const write = (owner: string, session: string, sequence: number, generation = 0) => database.sql(`set role service_role; select * from public.plan_push_write_owner('${hash}', 'fake-device', 'ios', ${owner}, ${session}, '${OWNER}', ${sequence}, ${generation}, '${SESSION}', '${OWNER}', '${SESSION}'); reset role;`);
+    database.sql(`insert into auth.users(id) values ('a0000000-0000-4000-8000-000000000002') on conflict do nothing; insert into auth.sessions(id,user_id) values ('d0000000-0000-4000-8000-000000000002','a0000000-0000-4000-8000-000000000002') on conflict do nothing; insert into public.plan_crew_members(plan_id,user_id) values ('${THREAD}', 'a0000000-0000-4000-8000-000000000002')`);
+    const write = (owner: string, session: string, sequence: number, generation = 0) => database.sql(`set role service_role; select * from public.plan_push_write_owner('${hash}', 'fake-device', 'ios', ${owner}, ${session}, '${OWNER}', ${sequence}, ${generation}, '${SESSION}', 'a0000000-0000-4000-8000-000000000002', 'd0000000-0000-4000-8000-000000000002'); reset role;`);
     expect(write("null", "null", 2)).toBe("t|1");
     expect(write(`'${OWNER}'`, `'${SESSION}'`, 1)).toBe("f|");
     expect(database.sql(`select token from public.plan_push_targets('${THREAD}')`)).toBe("");
     expect(write(`'${OWNER}'`, `'${SESSION}'`, 3)).toBe("f|");
     expect(write(`'${OWNER}'`, `'${SESSION}'`, 4, 1)).toBe("f|");
-    database.sql(`insert into auth.users(id) values ('a0000000-0000-4000-8000-000000000002') on conflict do nothing; insert into auth.sessions(id,user_id) values ('d0000000-0000-4000-8000-000000000002','a0000000-0000-4000-8000-000000000002') on conflict do nothing; insert into public.plan_crew_members(plan_id,user_id) values ('${THREAD}', 'a0000000-0000-4000-8000-000000000002')`);
     expect(write("'a0000000-0000-4000-8000-000000000002'", "'d0000000-0000-4000-8000-000000000002'", 5, 1)).toBe("t|1");
     const otherHash = "b".repeat(64);
     const otherUser = "a0000000-0000-4000-8000-000000000002";
     const otherSession = "d0000000-0000-4000-8000-000000000002";
     expect(database.sql(`set role service_role; select * from public.plan_push_write_owner('${otherHash}', 'fake-other-device', 'ios', '${otherUser}', '${otherSession}', null, 1, 0, null, null, null); reset role;`)).toBe("t|0");
-    expect(database.sql(`set role service_role; select * from public.plan_push_write_owner('${otherHash}', 'fake-other-device', 'ios', null, null, '${OWNER}', 2, null, '${SESSION}', '${otherUser}', '${otherSession}'); reset role;`)).toBe("t|1");
+    expect(database.sql(`set role service_role; select * from public.plan_push_write_owner('${otherHash}', 'fake-other-device', 'ios', null, null, '${otherUser}', 2, null, '${otherSession}', '${OWNER}', '${SESSION}'); reset role;`)).toBe("t|1");
     expect(database.sql(`set role service_role; select * from public.plan_push_write_owner('${otherHash}', 'fake-other-device', 'ios', '${otherUser}', '${otherSession}', null, 3, 1, null, null, null); reset role;`)).toBe("f|");
     expect(database.sql(`select token from public.plan_push_targets('${THREAD}')`)).toBe("fake-device");
     expect(database.sql(`set role service_role; select * from public.plan_push_write_owner('${hash}', 'fake-device', 'ios', null, null, 'a0000000-0000-4000-8000-000000000002', 6, null, 'd0000000-0000-4000-8000-000000000002', '${OWNER}', '${SESSION}'); reset role;`)).toBe("t|2");

@@ -82,10 +82,12 @@ begin
     insert into public.plan_push_session_generations(token_hash, session_id, user_id, generation)
       select p_token_hash, departed_session, departed_user, next_generation - 1
       from auth.users where id = departed_user for key share on conflict do nothing;
-    if p_actor_user_id <> departed_user then
+    if p_actor_user_id is not null then
       insert into public.plan_push_session_generations(token_hash, session_id, user_id, generation)
         values (p_token_hash, p_actor_session_id, p_actor_user_id, next_generation)
-        on conflict (token_hash, session_id) do update set user_id = excluded.user_id, generation = excluded.generation;
+        on conflict (token_hash, session_id) do update set user_id = excluded.user_id, generation = excluded.generation
+        where p_actor_user_id is distinct from departed_user or p_actor_session_id is distinct from departed_session
+          or public.plan_push_session_generations.generation = next_generation - 1;
     end if;
   end if;
   return query select true, next_generation;

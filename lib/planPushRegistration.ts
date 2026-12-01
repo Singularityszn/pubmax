@@ -156,7 +156,15 @@ export async function releasePlanPush(expectedUserId?: string, incomingBearer?: 
   if (!Number.isSafeInteger(result.generation) || (result.generation as number) < 1) throw new Error("Could not confirm Plan alert removal. Try again.");
   rememberGeneration(binding.token, result.generation as number);
   const latest = readBinding();
-  if (latest?.token === binding.token && latest.userId === binding.userId && latest.sequence === sequence) clearBinding();
+  if (latest?.token === binding.token && latest.userId === binding.userId && latest.sequence === sequence) {
+    if (!incomingBearer && departures === 0 && sessionUser === binding.userId && currentSessionId === binding.sessionId && sessionGenerations && sessionKey) {
+      sessionGenerations.set(binding.token, Math.max(sessionGenerations.get(binding.token) ?? 0, result.generation as number));
+      const tabStorage = safeSessionStorage();
+      if (!tabStorage) throw new Error("Plan alerts need device storage.");
+      tabStorage.setItem(`${SESSION_KEY_PREFIX}${sessionKey}`, JSON.stringify([...sessionGenerations]));
+    }
+    clearBinding();
+  }
 }
 
 /** Reconcile a device before a different account's session is installed. */

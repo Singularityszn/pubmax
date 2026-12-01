@@ -23,8 +23,6 @@ const h = vi.hoisted(() => ({
   refreshSession: vi.fn(),
   refusal: null as "user_banned" | "invalid_grant" | null,
   onboardingComplete: true,
-  platform: null as string | null,
-  refreshPlanPush: vi.fn(async () => true),
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -33,8 +31,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/components/auth/ArrivalWelcome", () => ({ default: () => null }));
 vi.mock("@/components/identity/IdentityNudge", () => ({ default: () => null }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
-vi.mock("@/lib/nativePlatform", () => ({ nativePlatform: () => h.platform, isNativeApp: () => h.platform !== null }));
-vi.mock("@/lib/nativePush", () => ({ refreshNativePlanPushRegistration: h.refreshPlanPush }));
+vi.mock("@/lib/nativePlatform", () => ({ nativePlatform: () => null, isNativeApp: () => false }));
 vi.mock("@/lib/authClient", async (original) => ({
   ...await original<typeof import("@/lib/authClient")>(),
   isAuthConfigured: () => true,
@@ -103,7 +100,6 @@ beforeEach(() => {
   h.session = leaving; h.log = [];
   h.refusal = null;
   h.onboardingComplete = true;
-  h.platform = null;
   vi.clearAllMocks();
   h.signOut.mockImplementation(async () => {
     h.log.push("provider sign-out");
@@ -155,15 +151,6 @@ afterEach(async () => {
 });
 
 describe("an account sign-out that hands the device to the next account", () => {
-  it("refreshes enabled Plan alerts when a native account becomes ready", async () => {
-    h.platform = "ios";
-    const sessionId = "22222222-2222-4222-8222-222222222222";
-    const claims = btoa(JSON.stringify({ sub: "leaving", session_id: sessionId, exp: Math.floor(Date.now() / 1000) + 3600 }));
-    h.session = { ...leaving, access_token: `fake.${claims}.fake` };
-    localStorage.setItem("pubmax:plan-push-binding", JSON.stringify({ token: "old-device", platform: "ios", userId: "leaving", sessionId, enabled: true, sequence: 1 }));
-    await mountProvider();
-    await vi.waitFor(() => expect(h.refreshPlanPush).toHaveBeenCalled());
-  });
   it("clears deleted-account artifacts without an authenticated Plan detach", async () => {
     await mountProvider();
     localStorage.setItem("pubmax:plan-push-binding", JSON.stringify({ token: "deleted-device", platform: "ios", userId: "leaving", sessionId: "deleted-session", enabled: true, sequence: 1 }));

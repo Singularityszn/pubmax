@@ -189,7 +189,11 @@ export const memoryPushTokenStore: PushTokenStore = {
         const oldKey = `${input.token}:${departedSession ?? departedUser}`;
         if (!memoryPlanSessionGenerations.has(oldKey)) memoryPlanSessionGenerations.set(oldKey, nextGeneration - 1);
       }
-      if (actorUserId && actorUserId !== departedUser) memoryPlanSessionGenerations.set(`${input.token}:${actorSessionId ?? actorUserId}`, nextGeneration);
+      if (actorUserId) {
+        const actorKey = `${input.token}:${actorSessionId ?? actorUserId}`;
+        const actorGeneration = memoryPlanSessionGenerations.get(actorKey);
+        if (actorUserId !== departedUser || actorSessionId !== departedSession || actorGeneration === undefined || actorGeneration === nextGeneration - 1) memoryPlanSessionGenerations.set(actorKey, nextGeneration);
+      }
     }
     return { applied: true, generation: nextGeneration };
   },
