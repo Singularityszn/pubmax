@@ -9,6 +9,7 @@
 // phone's fold. The oracle is the message layout contract: the list scrolls,
 // the page stays still, and a read preserves the reader's chosen position.
 
+import { thread, outage, removableThread } from "@/__tests__/helpers/messageThreadResponses";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vitest";
@@ -17,8 +18,9 @@ const viewer = vi.hoisted(() => ({
   current: { user: { id: "account-a" } as { id: string } | null, handle: "alice" as string | null, accountRevision: 1 },
 }));
 const transport = vi.hoisted(() => ({
+  realActions: false,
   reads: [] as Array<{ url: string; resolve: (response: Response) => void; reject: (error: Error) => void }>,
-  writes: [] as Array<{ resolve: (response: Response) => void; reject: (error: Error) => void }>,
+  writes: [] as Array<{ body: unknown; resolve: (response: Response) => void; reject: (error: Error) => void }>,
 }));
 const realtime = vi.hoisted(() => ({
   poll: null as (() => void) | null,
@@ -51,15 +53,22 @@ vi.mock("@/components/profile/ProfileImageCropper", () => ({ default: () => null
 vi.mock("@/components/messages/MessageAvatar", () => ({ default: () => null }));
 vi.mock("@/components/messages/MessagePhoto", () => ({ default: () => null }));
 vi.mock("@/components/messages/MessageVenueCard", () => ({ default: () => null }));
-vi.mock("@/lib/authedFetch", () => ({
-  authedActionFetch: (input: string, init?: RequestInit) =>
-    String(input).startsWith("/api/message-notifications")
-      ? Promise.resolve(Response.json({ enabled: false, preview: false, muted: false, registered: false }))
-      : new Promise<Response>((resolve, reject) => {
-      if (init?.method === "POST") transport.writes.push({ resolve, reject });
-      else transport.reads.push({ url: String(input), resolve, reject });
-    }),
-}));
+vi.mock("@/lib/authClient", () => ({ getAccessToken: async () => "thread-test-token" }));
+vi.mock("@/lib/authedFetch", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/authedFetch")>();
+  return {
+    authedActionFetch: (input: string, init: RequestInit, options?: { requiresIdentity: boolean }) => {
+      if (transport.realActions) return actual.authedActionFetch(input, init, options);
+      if (String(input).startsWith("/api/message-notifications")) {
+        return Promise.resolve(Response.json({ enabled: false, preview: false, muted: false, registered: false }));
+      }
+      return new Promise<Response>((resolve, reject) => {
+        if (init?.method === "POST") transport.writes.push({ body: typeof init.body === "string" ? JSON.parse(init.body) : null, resolve, reject });
+        else transport.reads.push({ url: String(input), resolve, reject });
+      });
+    },
+  };
+});
 
 import MessageThread from "@/components/messages/MessageThread";
 import { clearSurfaceCache } from "@/lib/surfaceDataCache";
@@ -67,29 +76,6 @@ import { clearSurfaceCache } from "@/lib/surfaceDataCache";
 let host: HTMLDivElement;
 let root: Root;
 let scrollTo: ReturnType<typeof vi.fn>;
-
-function thread(body: string, conversationId = "conversation-a"): Response {
-  return Response.json({
-    messages: [
-      {
-        id: `message-${body}`,
-        conversationId,
-        senderHandle: "bridget",
-        body,
-        createdAt: "2026-10-04T12:00:00.000Z",
-        read: true,
-        flagged: false,
-      },
-    ],
-  });
-}
-
-function outage(): Response {
-  return Response.json(
-    { error: "Messages are unavailable right now.", code: "UNAVAILABLE", retryable: true },
-    { status: 503 },
-  );
-}
 
 async function settle(): Promise<void> {
   await act(async () => {
@@ -141,6 +127,7 @@ beforeEach(() => {
   viewer.current = { user: { id: "account-a" }, handle: "alice", accountRevision: 1 };
   transport.reads = [];
   transport.writes = [];
+  transport.realActions = false;
   realtime.poll = null;
   realtime.signal = null;
   window.localStorage.setItem("pubmax_handle", "alice");
@@ -423,6 +410,10 @@ async function requestRemoval(kind: "unsend" | "delete" | "leave"): Promise<void
     if (!item) throw new Error("Missing removal menu item");
     await act(async () => item.click());
   }
+  await confirmRemoval();
+}
+
+async function confirmRemoval(): Promise<void> {
   const dialog = document.querySelector('[role="alertdialog"]');
   if (!dialog) throw new Error("Missing confirmation");
   const confirm = [...dialog.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent !== "Cancel");
@@ -430,12 +421,98 @@ async function requestRemoval(kind: "unsend" | "delete" | "leave"): Promise<void
   await act(async () => confirm.click());
 }
 
-function removableThread(): Response {
-  return Response.json({
-    messages: [{ id: "own-message", conversationId: "conversation-a", senderHandle: "alice", body: "Take this back", createdAt: "2026-10-04T12:00:00Z", read: true, flagged: false }],
-    conversation: { kind: "group", members: ["alice", "bridget", "charlie"], title: "Friday" },
+it("deletes through the latest displayed sequence", async () => {
+  await render();
+  await answer(Response.json({ hasOlderMessages: false, messages: [
+    { id: "later", conversationId: "conversation-a", senderHandle: "bridget", body: "later", createdAt: "2026-01-01", visibilitySequence: "12", read: true, flagged: false },
+    { id: "earlier", conversationId: "conversation-a", senderHandle: "bridget", body: "earlier", createdAt: "2026-01-02", visibilitySequence: "9", read: true, flagged: false },
+  ] }));
+  await requestRemoval("delete");
+  expect(transport.writes[0]?.body).toMatchObject({ action: "delete", throughMessageId: "later" });
+  await act(async () => transport.writes.shift()!.resolve(Response.json({ deleted: true })));
+});
+
+it.each(["success", "failed", "account-switch"] as const)("loads older history before deleting a capped snapshot (%s)", async outcome => {
+  const recent = { id: "recent", conversationId: "conversation-a", senderHandle: "bridget", body: "Recent message", createdAt: "2026-10-04T12:00:00Z", visibilitySequence: "201", read: true, flagged: false };
+  const older = { ...recent, id: "older", body: "Previously unseen history", visibilitySequence: "1" };
+  await render();
+  await answer(Response.json({ messages: [recent], hasOlderMessages: true }));
+  await requestRemoval("delete");
+  expect(transport.writes).toHaveLength(0);
+  expect(transport.reads.some(read => read.url.includes("beforeSequence=201"))).toBe(true);
+  if (outcome === "account-switch") {
+    viewer.current = { user: { id: "account-b" }, handle: "carol", accountRevision: 2 };
+    await render();
+  }
+  await answer(outcome === "failed" ? outage() : Response.json({ messages: [older], hasOlderMessages: false }), "beforeSequence=");
+  if (outcome !== "success") {
+    expect(transport.writes).toHaveLength(0);
+    expect(host.textContent).not.toContain(older.body);
+    if (outcome === "failed") expect(document.querySelector('[role="alertdialog"] [role="alert"]')?.textContent).toBe("Couldn't load the full chat. Refresh it and try again.");
+    return;
+  }
+  expect(host.textContent).toContain(older.body);
+  expect(transport.writes[0]?.body).toMatchObject({ action: "delete", throughMessageId: "recent" });
+  await act(async () => transport.writes.shift()!.resolve(Response.json({ deleted: true })));
+});
+
+it("deletes a paged chat through the authenticated transport after rendering older history", async () => {
+  const recent = { id: "recent", conversationId: "conversation-a", senderHandle: "bridget", body: "Recent message", createdAt: "2026-10-04T12:00:00Z", visibilitySequence: "201", read: true, flagged: false };
+  const older = { ...recent, id: "older", body: "Previously unseen history", visibilitySequence: "1" };
+  await render();
+  await answer(Response.json({ messages: [recent], hasOlderMessages: true }));
+  const actual = await vi.importActual<typeof import("@/lib/authedFetch")>("@/lib/authedFetch");
+  actual.publishAuthActionState({ status: "signed-in", identityResolved: true });
+  transport.realActions = true;
+  const network = vi.spyOn(globalThis, "fetch").mockImplementation((input, init) => new Promise<Response>((resolve, reject) => {
+    if (init?.method === "POST") transport.writes.push({ body: JSON.parse(String(init.body)), resolve, reject });
+    else transport.reads.push({ url: String(input), resolve, reject });
+  }));
+  onTestFinished(() => {
+    network.mockRestore();
+    actual.publishAuthActionState({ status: "signed-out", identityResolved: true });
   });
-}
+  await requestRemoval("delete");
+  await answer(Response.json({ messages: [older], hasOlderMessages: false }), "beforeSequence=");
+  expect(host.textContent).toContain(older.body);
+  await act(async () => transport.writes.shift()!.resolve(Response.json({ deleted: true })));
+  expect(host.textContent).toContain("Chat deleted.");
+});
+
+it.each(["pending", "failed", "remounted"] as const)("waits for a complete thread read after a sparse send (%s)", async mode => {
+  const seen = { id: "seen-10", conversationId: "conversation-a", senderHandle: "bridget", body: "Already seen", createdAt: "2026-10-04T12:00:00Z", visibilitySequence: "10", read: true, flagged: false };
+  const unseen = { ...seen, id: "unseen-11", body: "Incoming before the send", visibilitySequence: "11" };
+  const sent = { ...seen, id: "sent-12", senderHandle: "alice", body: "My reply", visibilitySequence: "12" };
+  await render();
+  await answer(Response.json({ hasOlderMessages: false, messages: [seen] }));
+  await poll();
+  const input = host.querySelector<HTMLTextAreaElement>(".composerInput")!;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(input, sent.body);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await click(".composerSend");
+  await act(async () => transport.writes.shift()!.resolve(Response.json({ message: sent })));
+  await answer(Response.json({ hasOlderMessages: false, messages: [seen] }));
+  expect(host.textContent).toContain(sent.body);
+  expect(host.textContent).not.toContain(unseen.body);
+  if (mode === "failed") await answer(outage());
+  if (mode === "remounted") {
+    await act(async () => root.unmount());
+    root = createRoot(host);
+    await render();
+    expect(host.textContent).toContain(sent.body);
+  }
+  await requestRemoval("delete");
+  expect(transport.writes).toHaveLength(0);
+  if (mode !== "pending") await poll();
+  await answerLatest(Response.json({ hasOlderMessages: false, messages: [seen, unseen, sent] }));
+  expect(host.textContent).toContain(unseen.body);
+  await confirmRemoval();
+  expect(transport.writes[0]?.body).toMatchObject({ action: "delete", throughMessageId: "sent-12" });
+  await act(async () => transport.writes.shift()!.resolve(Response.json({ deleted: true })));
+  expect(host.textContent).toContain("Chat deleted");
+});
 
 it.each(["unsend", "delete", "leave"] as const)("ignores a pre-%s read after the removal succeeds", async (kind) => {
   await render();

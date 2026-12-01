@@ -1,10 +1,11 @@
 // A single conversation's thread (PRD E4 / Wave I2).
-//   GET  ?handle=<handle>                              → { messages: MessageDTO[] }
+//   GET  ?handle=<handle>[&beforeSequence=<sequence>]    → { messages: MessageDTO[], hasOlderMessages, conversation? }
 //   POST { action:"send", handle, body, clientMessageId?, ...attachment } → { message }
 //   POST multipart { post: <send json>, photo: <file> }→ { message }
 //   POST { action:"report", handle, messageId }        → { flagged: boolean }
 //   POST { action:"unsend", handle, messageId }        → { unsent: true, messageId }
-//   POST { action:"delete", handle }                   → { deleted: true }
+//   POST { action:"delete", handle, throughMessageId }  → { deleted: true }
+//   throughMessageId is a message ID, or null for an empty snapshot.
 //   POST { action:"leave",  handle }                   → { left: true, line }
 //
 // Wave I2: requires a signed-in linked actor (401 without JWT). Linked-handle
@@ -60,7 +61,7 @@ import { messagePhotoRouteDeps } from "@/lib/messagePhotoRoute.server";
 import { CHAT_DELETE_FAILED_LINE, MESSAGE_UNSEND_FAILED_LINE } from "@/lib/messageRemovals";
 import { attachMessageAttachmentCards } from "@/lib/messageAttachmentCards.server";
 import type { ConversationMembership, MessageDTO } from "@/lib/messages";
-import { MessageReadUnavailableError, messagesStore } from "@/lib/messagesStore";
+import { MAX_MESSAGES, MessageReadUnavailableError, messagesStore } from "@/lib/messagesStore";
 import { messageAdultRefusal, messageBlockRefusal, messageSuspendedRefusal } from "@/lib/messageSafety.server";
 import { socialFreezeResponse } from "@/lib/opsFreeze";
 import { isLimited } from "@/lib/pintDrops";
@@ -141,9 +142,10 @@ async function readThread(
   store: ReturnType<typeof messagesStore>,
   id: string,
   handle: string,
+  beforeSequence?: string,
 ): Promise<MessageDTO[] | null | Response> {
   try {
-    return await store.listMessages(id, handle);
+    return await store.listMessages(id, handle, { beforeSequence, recordRead: true });
   } catch (error) {
     if (!(error instanceof MessageReadUnavailableError)) throw error;
     return publicApiError(error.message, "UNAVAILABLE", 503, { retryable: true });
@@ -153,7 +155,12 @@ async function readThread(
 export async function GET(request: Request, { params }: Ctx): Promise<Response> {
   const started = performance.now();
   const { id } = await params;
-  const asserted = new URL(request.url).searchParams.get("handle") ?? "";
+  const query = new URL(request.url).searchParams;
+  const beforeSequence = query.get("beforeSequence") ?? undefined;
+  if (beforeSequence !== undefined && (!/^[1-9]\d{0,18}$/.test(beforeSequence) || BigInt(beforeSequence) > BigInt("9223372036854775807"))) {
+    return publicApiError("Refresh the chat and try again.", "INVALID_REQUEST", 400);
+  }
+  const asserted = query.get("handle") ?? "";
   const actor = await requireLinkedActor(request, asserted);
   if (!actor.ok) {
     return publicApiErrorFromStatus(actor.error, actor.status);
@@ -182,7 +189,7 @@ export async function GET(request: Request, { params }: Ctx): Promise<Response> 
   // has no row to read a name off — which is why it used to fetch the WHOLE
   // inbox from the browser just to learn one handle.
   const [messages, membership] = await Promise.all([
-    readThread(store, id, handle),
+    readThread(store, id, handle, beforeSequence),
     store.membership(id),
   ]);
   if (messages instanceof Response) return messages;
@@ -202,6 +209,7 @@ export async function GET(request: Request, { params }: Ctx): Promise<Response> 
   return jsonNoStore(
     {
       messages: await attachMessageAttachmentCards(messages),
+      hasOlderMessages: messages.length === MAX_MESSAGES,
       // A membership we could not read is ABSENT rather than guessed: the
       // header keeps its neutral word instead of naming the wrong thread.
       ...(membership
@@ -516,14 +524,17 @@ async function unsendMessage(request: Request, input: ThreadActionInput): Promis
  * people in it keep it exactly as it was.
  */
 async function deleteChat(request: Request, input: ThreadActionInput): Promise<Response> {
-  const { conversationId, handle, store } = input;
+  const { conversationId, handle, store, body } = input;
   const key = `msg-delete:${handle}:${hashIp(clientIp(request))}`;
   if (await isLimited(key, key, SEND_LIMIT, SEND_WINDOW_MS)) {
     return publicApiError("Too many requests, slow down.", "RATE_LIMITED", 429, {
       retryable: true,
     });
   }
-  const outcome = await store.deleteConversationForViewer(conversationId, handle);
+  if (!(body.throughMessageId === null || typeof body.throughMessageId === "string")) {
+    return publicApiError("Refresh the chat and try again.", "INVALID_REQUEST", 400);
+  }
+  const outcome = await store.deleteConversationForViewer(conversationId, handle, body.throughMessageId);
   if (outcome === "deleted") return jsonNoStore({ deleted: true });
   if (outcome === "unavailable") {
     return publicApiError(CHAT_DELETE_FAILED_LINE, "UNAVAILABLE", 503, { retryable: true });

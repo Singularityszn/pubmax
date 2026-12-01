@@ -6,89 +6,17 @@
 // the rows in sequence, and then WROTE a read_at update on every poll whether
 // anything was unread or not. This file counts the queries.
 
+import { createMessageReadAdmin, type Recorded } from "@/__tests__/helpers/messageReadAdmin";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-
-type Recorded = {
-  table: string;
-  op: "select" | "update" | "insert" | "upsert" | "delete" | "rpc";
-  filters: Array<[string, ...unknown[]]>;
-  limit?: number;
-  single?: boolean;
-};
-
 const state = vi.hoisted(() => ({
-  queries: [] as Array<{ table: string; op: string; filters: Array<[string, ...unknown[]]>; limit?: number; single?: boolean }>,
-  answer: (() => ({ data: null, error: null })) as (q: {
-    table: string;
-    op: string;
-    filters: Array<[string, ...unknown[]]>;
-    limit?: number;
-    single?: boolean;
-  }) => { data: unknown; error: { message: string } | null },
+  queries: [] as Recorded[],
+  answer: (() => ({ data: null, error: null })) as (q: Recorded) => { data: unknown; error: { code?: string; message: string } | null },
 }));
 
-function builder(table: string) {
-  const query: Recorded = { table, op: "select", filters: [] };
-  const chain: Record<string, unknown> = {};
-  const record = (name: string) => (...args: unknown[]) => {
-    query.filters.push([name, ...args]);
-    return chain;
-  };
-  chain.select = (...args: unknown[]) => {
-    if (query.op === "select") query.filters.push(["select", ...args]);
-    else query.filters.push(["returning", ...args]);
-    return chain;
-  };
-  chain.update = (...args: unknown[]) => {
-    query.op = "update";
-    query.filters.push(["update", ...args]);
-    return chain;
-  };
-  chain.insert = (...args: unknown[]) => {
-    query.op = "insert";
-    query.filters.push(["insert", ...args]);
-    return chain;
-  };
-  chain.upsert = (...args: unknown[]) => {
-    query.op = "upsert";
-    query.filters.push(["upsert", ...args]);
-    return chain;
-  };
-  chain.delete = () => {
-    query.op = "delete";
-    return chain;
-  };
-  for (const name of ["eq", "neq", "is", "in", "or", "order", "gt", "not", "range"]) chain[name] = record(name);
-  chain.limit = (n: number) => {
-    query.limit = n;
-    return chain;
-  };
-  chain.maybeSingle = () => {
-    query.single = true;
-    return chain;
-  };
-  chain.single = () => {
-    query.single = true;
-    return chain;
-  };
-  chain.then = (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) => {
-    state.queries.push(query);
-    return Promise.resolve(state.answer(query)).then(resolve, reject);
-  };
-  return chain;
-}
-
-const fakeAdmin = {
-  from: (table: string) => builder(table),
-  rpc: (name: string, args: Record<string, unknown>) => {
-    const query: Recorded = { table: name, op: "rpc", filters: [["rpc", args]] };
-    state.queries.push(query);
-    return Promise.resolve(state.answer(query));
-  },
-};
+const fakeAdmin = createMessageReadAdmin(state);
 
 vi.mock("@/lib/supabase", () => ({
   requireSupabaseAdmin: () => fakeAdmin,
@@ -230,8 +158,8 @@ describe("thread read", () => {
     // The reader's own delete mark rides in the same parallel round trip.
     expect(state.queries.map((q) => `${q.table}:${q.op}`)).toEqual([
       "conversations:select",
-      "conversation_deletions:select",
       "messages:select",
+      "conversation_deletions:select",
     ]);
     expect(thread?.map((m) => m.body)).toEqual(["one", "two"]);
   });
@@ -451,35 +379,42 @@ describe("taking words back", () => {
     expect(state.queries.some((q) => q.op !== "select")).toBe(false);
   });
 
-  it("marks a delete no earlier than the newest message, to the microsecond", async () => {
-    const newest = "2999-01-01 00:00:00.123456+00";
+  it("passes the displayed message to the deletion RPC", async () => {
     state.answer = (q) => {
       if (q.table === "conversations") return { data: pairAnswer, error: null };
-      if (q.table === "messages") return { data: { created_at: newest }, error: null };
+      if (q.op === "rpc") return { data: true, error: null };
       return { data: null, error: null };
     };
-    await expect(supabaseMessagesStore.deleteConversationForViewer(C1, "ken")).resolves.toBe(
-      "deleted",
-    );
+    await expect(supabaseMessagesStore.deleteConversationForViewer(C1, "ken", "seen")).resolves.toBe("deleted");
     const write = state.queries.find((q) => q.op === "rpc");
-    expect(write?.table).toBe("delete_conversation_for_viewer");
-    expect(filterValue(write!, "rpc")?.[0]).toEqual({
-      p_conversation_id: C1,
-      p_handle: "ken",
-      p_deleted_at: newest,
-    });
+    expect(write?.table).toBe("delete_conversation_through_message");
+    expect(filterValue(write!, "rpc")?.[0]).toEqual({ p_conversation_id: C1, p_handle: "ken", p_message_id: "seen" });
   });
 
-  it("reads nothing at or before the delete mark, to the microsecond", async () => {
+  it("keeps legacy deletion marks readable before the sequence migration", async () => {
+    state.answer = (q) => {
+      if (q.table === "conversations") return { data: pairAnswer, error: null };
+      const projection = String(filterValue(q, "select")?.[0]);
+      if (projection.includes("sequence")) return { data: null, error: { code: "42703", message: "column visibility_sequence does not exist" } };
+      if (q.table === "conversation_deletions") return { data: { deleted_at: "2026-01-02T00:00:00Z" }, error: null };
+      return { data: [
+        { id: "new", body: "new", created_at: "2026-01-03T00:00:00Z" },
+        { id: "old", body: "old", created_at: "2026-01-01T00:00:00Z" },
+      ], error: null };
+    };
+    expect((await supabaseMessagesStore.listMessages(C1, "ken"))?.map(m => m.body)).toEqual(["new"]);
+  });
+
+  it("reads only messages after the deletion sequence", async () => {
     state.answer = (q) => {
       if (q.table === "conversations") return { data: pairAnswer, error: null };
       if (q.table === "conversation_deletions") {
-        return { data: { deleted_at: "2026-09-05 10:00:00.0004+00" }, error: null };
+        return { data: { deleted_sequence_text: "1" }, error: null };
       }
       return {
         data: [
-          { id: "m2", conversation_id: C1, sender_handle: "sam", body: "after", created_at: "2026-09-05T10:00:00.000401+00:00" },
-          { id: "m1", conversation_id: C1, sender_handle: "sam", body: "same instant", created_at: "2026-09-05T10:00:00.0004+00:00" },
+          { id: "m2", conversation_id: C1, sender_handle: "sam", body: "after", visibility_sequence_text: "2", created_at: "2026-09-05T10:00:00.000401+00:00" },
+          { id: "m1", conversation_id: C1, sender_handle: "sam", body: "same instant", visibility_sequence_text: "1", created_at: "2026-09-05T10:00:00.0004+00:00" },
         ],
         error: null,
       };
@@ -545,11 +480,11 @@ describe("removal privacy on durable reads", () => {
       }
       if (q.table === "conversation_deletions") {
         const ids = filterValue(q, "in")?.[1] as string[];
-        return { data: ids.filter((id) => marks.has(id)).map((id) => ({ conversation_id: id, deleted_at: marks.get(id) })), error: null };
+        return { data: ids.filter((id) => marks.has(id)).map((id) => ({ conversation_id: id, deleted_sequence_text: String(Date.parse(marks.get(id)!)) })), error: null };
       }
       if (q.table === "messages") {
         const id = filterValue(q, "eq")?.[1];
-        if (id === failLatestFor && filterValue(q, "select")?.[0] === "created_at") {
+        if (id === failLatestFor && filterValue(q, "select")?.[0] === "created_at, visibility_sequence_text") {
           return { data: null, error: { message: "connection reset" } };
         }
         if (q.filters.some((f) => f[0] === "is")) return { data: [], error: null };
@@ -561,6 +496,7 @@ describe("removal privacy on durable reads", () => {
             sender_handle: "sam",
             body: `said in ${row.id}`,
             created_at: newestFor(row),
+            visibility_sequence_text: String(Date.parse(newestFor(row))),
           }))
           .sort((a, b) => b.created_at.localeCompare(a.created_at));
         return { data: q.single ? messages[0] ?? null : messages, error: null };
@@ -630,7 +566,7 @@ describe("removal privacy on durable reads", () => {
   )("retains a restored $kind chat with $read", async ({ kind, read }) => {
     const restoredMessage = {
       conversation_id: C2, sender_handle: "sam", body: "Hello again",
-      created_at: "2028-01-01T00:00:00Z",
+      created_at: "2028-01-01T00:00:00Z", visibility_sequence_text: "2",
     };
     const rows = [C1, C2].map((id) => ({
       id, kind, handle_a: "ken", handle_b: "sam",
@@ -649,10 +585,10 @@ describe("removal privacy on durable reads", () => {
         error: null,
       };
       if (q.table === "conversation_deletions") return {
-        data: [{ conversation_id: C2, deleted_at: "2027-01-01T00:00:00Z" }], error: null,
+        data: [{ conversation_id: C2, deleted_sequence_text: "1" }], error: null,
       };
       if (q.table === "messages") {
-        if (filterValue(q, "select")?.[0] === "created_at") return { data: restoredMessage, error: null };
+        if (filterValue(q, "select")?.[0] === "created_at, visibility_sequence_text") return { data: restoredMessage, error: null };
         if (q.filters.some((f) => f[0] === "is")) return { data: [], error: null };
         if (read === "recent-failure" || (read === "individual-failure" && q.single)) {
           return { data: null, error: { message: "connection reset" } };
@@ -676,18 +612,56 @@ describe("removal privacy on durable reads", () => {
     expect(inbox.conversations[1]?.lastBody).toBe(read === "success" ? "Hello again" : undefined);
   });
 
-  it("keeps deleted history unread when a new message restores the thread", async () => {
-    const mark = "2026-11-10T20:00:00Z";
+  it("pages older messages by sequence and records only the returned page", async () => {
     const rows = [
-      { id: "hidden", created_at: "2026-11-10T19:00:00Z", read_at: null },
-      { id: "visible", created_at: "2026-11-10T21:00:00Z", read_at: null },
-    ] as Array<{ id: string; created_at: string; read_at: string | null }>;
+      { id: "first", conversation_id: C1, sender_handle: "sam", body: "first", created_at: "2026-11-10T22:00:00Z", visibility_sequence_text: "1" },
+      { id: "second", conversation_id: C1, sender_handle: "sam", body: "second", created_at: "2026-11-10T21:00:00Z", visibility_sequence_text: "2" },
+      { id: "third", conversation_id: C1, sender_handle: "sam", body: "third", created_at: "2026-11-10T20:00:00Z", visibility_sequence_text: "3" },
+    ];
+    let recorded: unknown;
     state.answer = (q) => {
       if (q.table === "conversations") return { data: { handle_a: "ken", handle_b: "sam" }, error: null };
-      if (q.table === "conversation_deletions") return { data: { deleted_at: mark }, error: null };
+      if (q.table === "conversation_deletions") return { data: null, error: null };
+      if (q.op === "rpc") {
+        recorded = filterValue(q, "rpc")?.[0];
+        return { data: null, error: null };
+      }
+      if (q.table === "messages") {
+        const before = filterValue(q, "lt");
+        const selected = rows.filter(row => {
+          if (!before) return true;
+          const [column, value] = before;
+          if (column === "visibility_sequence") return BigInt(row.visibility_sequence_text) < BigInt(String(value));
+          if (column === "created_at") return row.created_at < String(value);
+          throw new Error(`Unsupported comparison column: ${column}`);
+        });
+        return { data: selected.slice().reverse(), error: null };
+      }
+      return { data: [], error: null };
+    };
+    const page = await supabaseMessagesStore.listMessages(C1, "ken", { beforeSequence: "3", recordRead: true });
+    expect(page?.map(message => message.body)).toEqual(["first", "second"]);
+    expect(recorded).toEqual({ p_conversation_id: C1, p_handle: "ken", p_first_id: "first", p_last_id: "second" });
+  });
+
+  it("keeps deleted history unread when a new message restores the thread", async () => {
+    const mark = "2";
+    const rows = [
+      { id: "hidden", created_at: "2026-11-10T19:00:00Z", visibility_sequence: "1", read_at: null },
+      { id: "visible", created_at: "2026-11-10T21:00:00Z", visibility_sequence: "3", read_at: null },
+    ] as Array<{ id: string; created_at: string; visibility_sequence: string; read_at: string | null }>;
+    state.answer = (q) => {
+      if (q.table === "conversations") return { data: { handle_a: "ken", handle_b: "sam" }, error: null };
+      if (q.table === "conversation_deletions") return { data: { deleted_sequence_text: mark }, error: null };
       if (q.op === "update") {
-        const after = filterValue(q, "gt")?.[1] as string | undefined;
-        const updated = rows.filter((row) => !after || row.created_at > after);
+        const comparison = filterValue(q, "gt");
+        const updated = rows.filter((row) => {
+          if (!comparison) return true;
+          const [column, value] = comparison;
+          if (column === "visibility_sequence") return BigInt(row.visibility_sequence) > BigInt(String(value));
+          if (column === "created_at") return row.created_at > String(value);
+          throw new Error(`Unsupported comparison column: ${column}`);
+        });
         for (const row of updated) row.read_at = "2026-11-10T22:00:00Z";
         return { data: updated, error: null };
       }
@@ -707,9 +681,9 @@ describe("removal privacy on durable reads", () => {
         }],
         error: null,
       };
-      if (q.table === "conversation_deletions") return { data: [{ conversation_id: C1, deleted_at: "2027-01-01T00:00:00Z" }], error: null };
+      if (q.table === "conversation_deletions") return { data: [{ conversation_id: C1, deleted_sequence_text: "2" }], error: null };
       if (q.table === "messages") {
-        const message = { conversation_id: C1, body: "Deleted history", created_at: "2026-01-01T00:00:00Z" };
+        const message = { conversation_id: C1, body: "Deleted history", visibility_sequence_text: "1", created_at: "2026-01-01T00:00:00Z" };
         return { data: q.single ? message : [message], error: null };
       }
       return { data: [], error: null };

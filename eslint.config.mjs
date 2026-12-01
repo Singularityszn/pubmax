@@ -191,6 +191,11 @@ const eslintConfig = [
       ],
     },
   },
+  {
+    // Schema-generated output grows with migrations, not hand-written module complexity.
+    files: ["types/database.ts"],
+    rules: { "max-lines": "off" },
+  },
   // The client router cache is only safe while no page reads the request's
   // credential and nothing calls router.refresh(). See lib/routerCacheFence.mjs.
   ...ROUTER_CACHE_FENCE_CONFIG,

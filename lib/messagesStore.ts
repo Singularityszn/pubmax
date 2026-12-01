@@ -5,14 +5,9 @@ import "server-only";
 // seam as notifications/reactions/comments: Supabase when env keys exist,
 // process-memory otherwise, chosen at the single messagesStore() seam.
 //
-// ─────────────────────────────────────────────────────────────────────────────
-// COURTESY-CURTAIN, NOT PRIVACY. Identity is a self-asserted `handle` (no auth).
-// The store enforces the participant check on reads (a non-participant gets
-// nothing back), but that check trusts the asserted handle — it is a courtesy
-// curtain, not cryptographic privacy. Reads are DENY-ALL at the DB (RLS on, no
-// policy — migration 0019); ALL access goes through the service-role admin client
-// here. Keep content low-sensitivity by design; `report` is the abuse seam.
-// ─────────────────────────────────────────────────────────────────────────────
+// Routes verify handle ownership before calling this service-role store.
+// Store participant checks do not authenticate callers. Database permissions:
+// docs/security/PERMISSION_MATRIX.md.
 //
 // The WRITE path (send) surfaces real failures to the route (a dropped message
 // must not silently vanish). Failed thread reads raise MessageReadUnavailableError;
@@ -38,6 +33,7 @@ import {
   readStoredPollOptions,
   type MessagePollView,
 } from "@/lib/messagePoll";
+import { afterDeleteMark, afterVisibility, seatCovers } from "@/lib/messageVisibility";
 import { MESSAGE_UNSENT_LINE } from "@/lib/messageRemovals";
 import {
   cleanAttachedBody,
@@ -197,12 +193,14 @@ export type MessagesStore = {
     messageId: string,
     handle: string,
   ): Promise<UnsendOutcome>;
-  /** Delete a whole conversation from ONE member's inbox. Everybody else
-   *  keeps it. A message sent later brings it back for this member, holding
-   *  only what was said after the delete. */
+  /** Hide one member's history through `throughMessageId`, or sequence zero
+   *  for null. Refuse if any message after the previous deletion and through
+   *  this boundary lacks a recorded page read. Later sequences stay visible,
+   *  regardless of their timestamps. Other members keep their history. */
   deleteConversationForViewer(
     conversationId: string,
     handle: string,
+    throughMessageId: string | null,
   ): Promise<ChatDeleteOutcome>;
   /** Append a message. `sender` must be a participant of the conversation and
    *  the message must carry SOMETHING: a body that survives cleaning, an
@@ -245,14 +243,15 @@ export type MessagesStore = {
     handle: string,
     optionIndex: number,
   ): Promise<MessagePollView | null>;
-  /** A conversation's thread, oldest-first, ONLY IF `handle` is a participant.
-   *  A non-participant (or unknown conversation) gets null — the caller turns
-   *  that into a 404 so a thread never leaks. A READ and nothing else: marking
-   *  what the viewer received as read is `markRead`, asked by the thread route
-   *  alone, so a photo send or a report (which read the thread to prove
-   *  participation) cannot mark anything read. Failed durable reads throw
-   *  MessageReadUnavailableError; a healthy empty thread returns []. */
-  listMessages(conversationId: string, handle: string, options?: { messageId?: string; latestOnly?: boolean }): Promise<MessageDTO[] | null>;
+  /** Return a participant's visible page, oldest-first. Non-participants and
+   *  unknown conversations return null. `beforeSequence` pages older history.
+   *  Only thread GETs set `recordRead`: ordinary pages then record sequence
+   *  coverage for deleteConversationForViewer. Recording does not send read
+   *  receipts. Single-message and latest-only lookups never record coverage.
+   *  `markRead` owns receipts, so photo sends and reports cannot mark messages
+   *  read. Failed durable reads throw MessageReadUnavailableError. A healthy
+   *  empty thread returns []. */
+  listMessages(conversationId: string, handle: string, options?: { messageId?: string; latestOnly?: boolean; beforeSequence?: string; recordRead?: boolean }): Promise<MessageDTO[] | null>;
   /** Mark received messages read for the viewer. Direct conversations return
    *  the changed message count. Groups return 1 when the viewer's seat advances.
    *  A missing last_read_at column uses the legacy message count for this call.
@@ -319,9 +318,20 @@ const MESSAGE_COLUMNS_WIDE = `${MESSAGE_COLUMNS_BASE}, ${WIDE_ATTACHMENT_COLUMNS
  */
 let wideAttachmentColumns = true;
 
-function messageColumns(): string {
+function messageColumns(withSequence = true): string {
   const columns = wideAttachmentColumns ? MESSAGE_COLUMNS_WIDE : MESSAGE_COLUMNS_BASE;
-  return `${columns}, unsent_at`;
+  return `${columns}, unsent_at${withSequence ? ", visibility_sequence_text" : ""}`;
+}
+
+async function withVisibilityFallback<T extends { error: { code?: string; message: string } | null }>(
+  read: (withSequence: boolean) => PromiseLike<T>,
+): Promise<T> {
+  const result = await read(true);
+  const error = result.error;
+  if (error && (error.code === "42703" || error.code === "PGRST204") && /visibility_sequence|deleted_sequence/.test(error.message)) {
+    return await read(false);
+  }
+  return result;
 }
 
 function isMissingWideAttachmentColumn(
@@ -406,58 +416,10 @@ function previewBody(row: Record<string, unknown>): string {
   return isMessageAttachmentKind(kind) ? messageAttachmentPreview(kind) : "";
 }
 
-/**
- * A Postgres timestamp to the microsecond, so a stored `created_at` and a
- * delete mark compare exactly. `Date.parse` stops at the millisecond, and a
- * message 400 microseconds after a delete must not read as before it.
- */
-function stampMicros(stamp: string): number {
-  const fraction = /\.(\d+)/.exec(stamp)?.[1] ?? "";
-  const millis = Date.parse(stamp.replace(/\.\d+/, ""));
-  if (!Number.isFinite(millis)) return Number.NaN;
-  return millis * 1000 + Number(`${fraction}000000`.slice(0, 6));
-}
-
-/**
- * True when `createdAt` is after a delete mark, or there is no mark. A stamp
- * that will not parse is shown: hiding it could hide a message nobody deleted.
- */
-function afterDeleteMark(createdAt: unknown, mark: string | undefined): boolean {
-  if (!mark) return true;
-  const at = stampMicros(String(createdAt ?? ""));
-  const cut = stampMicros(mark);
-  if (!Number.isFinite(at) || !Number.isFinite(cut)) return true;
-  return at > cut;
-}
-
-/**
- * Whether a group seat's read mark reaches a message. A message row has ONE
- * `read_at` for everybody, which is right for a DM and wrong for a group: the
- * first member to read would clear every other member's unread. So in a group
- * each seat keeps its own mark, and a `read_at` already on a group row is
- * history from before seats had marks, still read so nothing old turns unread.
- */
-function seatCovers(createdAt: unknown, seatMark: string | null): boolean {
-  return seatMark !== null && !afterDeleteMark(createdAt, seatMark);
-}
-
 /** A received message reads as read once the viewer's own seat mark reaches it. */
 function withSeatMark(message: MessageDTO, me: string, seatMark: string | null): MessageDTO {
   if (message.read || message.senderHandle === me) return message;
   return seatCovers(message.createdAt, seatMark) ? { ...message, read: true } : message;
-}
-
-/** The later of two marks, so one bound can say both. */
-function laterMark(a: string | undefined, b: string | undefined): string | undefined {
-  if (!a || !b) return a ?? b;
-  return afterDeleteMark(a, b) ? a : b;
-}
-
-/** The later of now and the newest message, as the delete mark to store. */
-function deleteMarkFor(newestCreatedAt: string | null): string {
-  const now = new Date().toISOString();
-  if (!newestCreatedAt) return now;
-  return stampMicros(newestCreatedAt) > stampMicros(now) ? newestCreatedAt : now;
 }
 
 /**
@@ -713,9 +675,10 @@ async function readInboxUnread(
   const marked = ids.filter((id) => seatMarks.has(id));
   let rows: Array<Record<string, unknown>>;
   try {
+    const read = (withSequence: boolean) => {
     let query = admin()
       .from(MESSAGES)
-      .select("conversation_id, created_at")
+      .select(withSequence ? "conversation_id, created_at, visibility_sequence_text" : "conversation_id, created_at")
       .in("conversation_id", ids)
       .neq("sender_handle", me)
       .is("read_at", null);
@@ -727,11 +690,11 @@ async function readInboxUnread(
         ].join(","),
       );
     }
-    const { data, error } = await query
-      .order("conversation_id", { ascending: true })
-      .limit(INBOX_UNREAD_SCAN_CAP);
+    return query.order("conversation_id", { ascending: true }).limit(INBOX_UNREAD_SCAN_CAP);
+    };
+    const { data, error } = await withVisibilityFallback(read);
     if (error) throw new Error(error.message);
-    rows = (data ?? []) as Array<Record<string, unknown>>;
+    rows = (data ?? []) as unknown as Array<Record<string, unknown>>;
   } catch (err) {
     console.error(
       "[messages] inbox unread scan failed:",
@@ -744,7 +707,7 @@ async function readInboxUnread(
   const deletions = (await deletionsRead).byConversation;
   for (const row of rows) {
     const id = String(row.conversation_id);
-    if (!afterDeleteMark(row.created_at, deletions.get(id))) continue;
+    if (!afterVisibility(row.visibility_sequence_text, deletions.get(id), row.created_at)) continue;
     if (seatCovers(row.created_at, seatMarks.get(id) ?? null)) continue;
     byConversation.set(id, (byConversation.get(id) ?? 0) + 1);
   }
@@ -758,14 +721,17 @@ async function readInboxUnread(
   await Promise.all(
     unfinished.map(async (id) => {
       try {
-        const mark = laterMark(deletions.get(id), seatMarks.get(id));
+        const mark = deletions.get(id);
+        const seatMark = seatMarks.get(id);
         const query = admin()
           .from(MESSAGES)
           .select("id", { count: "exact", head: true })
           .eq("conversation_id", id)
           .neq("sender_handle", me)
           .is("read_at", null);
-        const { count, error } = await (mark ? query.gt("created_at", mark) : query);
+        if (mark !== undefined) query.gt(mark.startsWith("t:") ? "created_at" : "visibility_sequence", mark.startsWith("t:") ? mark.slice(2) : mark);
+        if (seatMark) query.gt("created_at", seatMark);
+        const { count, error } = await query;
         if (error) throw new Error(error.message);
         if (typeof count === "number") byConversation.set(id, count);
         else byConversation.delete(id);
@@ -783,24 +749,25 @@ async function readInboxUnread(
   return { byConversation, degraded };
 }
 
-function inboxLastColumns(): string {
+function inboxLastColumns(withSequence = true): string {
   const columns = "id, conversation_id, sender_handle, body, attachment_kind, created_at";
-  return `${columns}, unsent_at`;
+  return `${columns}, unsent_at${withSequence ? ", visibility_sequence_text" : ""}`;
 }
 
 /** Every chat this viewer deleted, among the inbox's conversations. */
 async function readInboxDeletions(ids: readonly string[], me: string): Promise<InboxDeletions> {
   const byConversation = new Map<string, string>();
   try {
-    const { data, error } = await admin()
+    const { data, error } = await withVisibilityFallback((withSequence) => admin()
       .from(CONVERSATION_DELETIONS)
-      .select("conversation_id, deleted_at")
+      .select(`conversation_id, ${withSequence ? "deleted_sequence_text" : "deleted_at"}`)
       .eq("handle", me)
-      .in("conversation_id", [...ids]);
+      .in("conversation_id", [...ids]));
     if (error) throw new Error(error.message);
     for (const row of (data ?? []) as Array<Record<string, unknown>>) {
       const id = String(row.conversation_id ?? "");
-      if (id && row.deleted_at) byConversation.set(id, String(row.deleted_at));
+      if (id && row.deleted_sequence_text != null) byConversation.set(id, String(row.deleted_sequence_text));
+      else if (id && row.deleted_at != null) byConversation.set(id, `t:${row.deleted_at}`);
     }
     return { byConversation, degraded: false };
   } catch (err) {
@@ -820,12 +787,12 @@ async function readInboxRecent(ids: readonly string[]): Promise<InboxRecent> {
   const window = ids.length * INBOX_LAST_MESSAGE_WINDOW;
   let rows: Array<Record<string, unknown>>;
   try {
-    const { data, error } = await admin()
+    const { data, error } = await withVisibilityFallback(withSequence => admin()
       .from(MESSAGES)
-      .select(inboxLastColumns())
+      .select(inboxLastColumns(withSequence))
       .in("conversation_id", ids)
-      .order("created_at", { ascending: false })
-      .limit(window);
+      .order(withSequence ? "visibility_sequence" : "created_at", { ascending: false })
+      .limit(window));
     if (error) throw new Error(error.message);
     rows = (data ?? []) as unknown as Array<Record<string, unknown>>;
   } catch (err) {
@@ -1078,43 +1045,24 @@ export const supabaseMessagesStore: MessagesStore = {
     }
   },
 
-  async deleteConversationForViewer(conversationId, handle) {
+  async deleteConversationForViewer(conversationId, handle, throughMessageId) {
     const me = normalizeHandle(handle);
     if (!conversationId || !me) return "not-member";
     if (isMemoryConversationId(conversationId)) {
-      return memoryMessagesStore.deleteConversationForViewer(conversationId, me);
+      return memoryMessagesStore.deleteConversationForViewer(conversationId, me, throughMessageId);
     }
     try {
-      const [membership, newest] = await Promise.all([
-        loadMembership(conversationId),
-        admin()
-          .from(MESSAGES)
-          .select("created_at")
-          .eq("conversation_id", conversationId)
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-      ]);
+      const membership = await loadMembership(conversationId);
       if (!membership || !isMember(membership, me)) return "not-member";
-      if (newest.error) throw new Error(newest.error.message);
-      // THE MARK IS NEVER BEFORE THE NEWEST MESSAGE, so a clock a little behind
-      // the database cannot leave the last line of a deleted chat behind.
-      const newestAt = (newest.data as { created_at?: unknown } | null)?.created_at;
-      const deletedAt = deleteMarkFor(typeof newestAt === "string" ? newestAt : null);
-      const { error } = await admin().rpc("delete_conversation_for_viewer", {
+      const { data, error } = await admin().rpc("delete_conversation_through_message", {
         p_conversation_id: conversationId,
         p_handle: me,
-        p_deleted_at: deletedAt,
+        p_message_id: throughMessageId,
       });
-      if (error) throw new Error(error.message);
+      if (error || data !== true) return "unavailable";
       return "deleted";
     } catch (err) {
-      console.error(
-        isMissingDeletionSchema(err)
-          ? "[messages] deleteConversationForViewer: conversation_deletions missing (apply migration 0230)"
-          : "[messages] deleteConversationForViewer failed:",
-        err instanceof Error ? err.message : err,
-      );
+      console.error("[messages] deleteConversationForViewer failed:", err instanceof Error ? err.message : err);
       return "unavailable";
     }
   },
@@ -1139,19 +1087,19 @@ export const supabaseMessagesStore: MessagesStore = {
         body: clean,
         ...attachmentColumns(attachment),
       };
-      const insertRow = () =>
+      const insertRow = (withSequence: boolean) =>
         clientMessageId
           ? admin()
               .from(MESSAGES)
               .insert({ ...row, client_message_id: clientMessageId })
-              .select(messageColumns())
+              .select(messageColumns(withSequence))
               .single()
-          : admin().from(MESSAGES).insert(row).select(messageColumns()).single();
+          : admin().from(MESSAGES).insert(row).select(messageColumns(withSequence)).single();
 
-      let inserted = await insertRow();
+      let inserted = await withVisibilityFallback(insertRow);
 
       while (dropToBaseAttachmentColumns(inserted.error)) {
-        inserted = await insertRow();
+        inserted = await withVisibilityFallback(insertRow);
       }
 
       if (clientMessageId && isMissingClientMessageIdColumn(inserted.error)) {
@@ -1159,7 +1107,7 @@ export const supabaseMessagesStore: MessagesStore = {
         // be lost to a column that is not there; the retry writes the row
         // without the key and simply is not idempotent until the deploy
         // catches up (the same additive-rollout rule as vibe_tags / measure).
-        inserted = await admin().from(MESSAGES).insert(row).select(messageColumns()).single();
+        inserted = await withVisibilityFallback(withSequence => admin().from(MESSAGES).insert(row).select(messageColumns(withSequence)).single());
       } else if (clientMessageId && isDuplicateClientMessageId(inserted.error)) {
         // THIS EXACT ATTEMPT IS ALREADY STORED. The first request committed and
         // its answer never reached the sender, so hand back the row it wrote
@@ -1207,22 +1155,11 @@ export const supabaseMessagesStore: MessagesStore = {
     try {
       const membership = await loadMembership(conversationId);
       if (!membership || !isMember(membership, me)) return null;
-      let selected = await admin()
-        .from(MESSAGES)
-        .select(messageColumns())
-        .eq("conversation_id", conversationId)
-        .eq("id", messageId)
-        .limit(1)
-        .maybeSingle();
-      if (dropToBaseAttachmentColumns(selected.error)) {
-        selected = await admin()
-          .from(MESSAGES)
-          .select(messageColumns())
-          .eq("conversation_id", conversationId)
-          .eq("id", messageId)
-          .limit(1)
-          .maybeSingle();
-      }
+      const read = (withSequence: boolean) => admin().from(MESSAGES)
+        .select(messageColumns(withSequence)).eq("conversation_id", conversationId)
+        .eq("id", messageId).limit(1).maybeSingle();
+      let selected = await withVisibilityFallback(read);
+      if (dropToBaseAttachmentColumns(selected.error)) selected = await withVisibilityFallback(read);
       if (selected.error) throw new Error(selected.error.message);
       if (!selected.data) return null;
       const row = selected.data as unknown as Record<string, unknown>;
@@ -1334,13 +1271,13 @@ export const supabaseMessagesStore: MessagesStore = {
       await Promise.all(
         missing.map(async (id) => {
           try {
-            const { data: one, error } = await admin()
+            const { data: one, error } = await withVisibilityFallback(withSequence => admin()
               .from(MESSAGES)
-              .select(inboxLastColumns())
+              .select(inboxLastColumns(withSequence))
               .eq("conversation_id", id)
-              .order("created_at", { ascending: false })
+              .order(withSequence ? "visibility_sequence" : "created_at", { ascending: false })
               .limit(1)
-              .maybeSingle();
+              .maybeSingle());
             if (error) throw new Error(error.message);
             if (one) lastByConversation.set(id, one as unknown as Record<string, unknown>);
           } catch (err) {
@@ -1358,7 +1295,7 @@ export const supabaseMessagesStore: MessagesStore = {
       const id = String(row.id);
       const newest = lastByConversation.get(id);
       // A chat kept by a failed restored-chat read may hold only deleted history.
-      const last = newest && afterDeleteMark(newest.created_at, deletions.byConversation.get(id))
+      const last = newest && afterVisibility(newest.visibility_sequence_text, deletions.byConversation.get(id), newest.created_at)
         ? newest
         : undefined;
       const counted = unread.byConversation.get(id);
@@ -1390,34 +1327,47 @@ export const supabaseMessagesStore: MessagesStore = {
       // The membership and the rows are asked for TOGETHER, keyed on the same
       // id, so a thread open is one round trip's wait rather than two in a row.
       // The rows are still only RETURNED behind the courtesy check below.
-      const readRows = () => {
+      const readRows = (withSequence: boolean) => {
         const query = admin()
           .from(MESSAGES)
-          .select(messageColumns())
+          .select(messageColumns(withSequence))
           .eq("conversation_id", conversationId)
-          .order("created_at", { ascending: false })
+          .order(withSequence ? "visibility_sequence" : "created_at", { ascending: false })
           .limit(options?.messageId || options?.latestOnly ? 1 : MAX_MESSAGES);
+        if (options?.beforeSequence) {
+          if (!withSequence) throw new MessageReadUnavailableError();
+          query.lt("visibility_sequence", options.beforeSequence);
+        }
         return options?.messageId ? query.eq("id", options.messageId) : query;
       };
       const [reader, firstRead, deleteMark] = await Promise.all([
         loadReaderMembership(conversationId, me),
-        readRows(),
+        withVisibilityFallback(readRows),
         loadDeleteMark(conversationId, me),
       ]);
       // COURTESY CHECK: a non-participant (or unknown conversation) gets null →
       // the route turns that into a 404. Never return another thread.
       if (!reader || !isMember(reader.membership, me)) return null;
       const selected = dropToBaseAttachmentColumns(firstRead.error)
-        ? await readRows()
+        ? await withVisibilityFallback(readRows)
         : firstRead;
       if (selected.error) throw new Error(selected.error.message);
       // What this reader deleted stays deleted for them, and only for them.
       const rows = ((selected.data ?? []) as unknown as Array<Record<string, unknown>>)
-        .filter((row) => afterDeleteMark(row.created_at, deleteMark ?? undefined))
+        .filter((row) => afterVisibility(row.visibility_sequence_text, deleteMark ?? undefined, row.created_at))
         .reverse();
       // A thread with no poll in it costs no second read.
       const votesByMessage = await loadPollVotes(pollMessageIds(rows));
       const polls: PollReadContext = { viewer: me, votesByMessage };
+      if (options?.recordRead && !options.messageId && !options.latestOnly && rows[0]?.visibility_sequence_text !== undefined) {
+        const { error } = await admin().rpc("record_conversation_message_page", {
+          p_conversation_id: conversationId,
+          p_handle: me,
+          p_first_id: String(rows[0]!.id),
+          p_last_id: String(rows[rows.length - 1]!.id),
+        });
+        if (error) throw new MessageReadUnavailableError();
+      }
       return rows.map((r) => withSeatMark(rowToMessageDTO(r, polls), me, reader.seatMark));
     } catch (err) {
       if (isMissingMessagesSchema(err) && !requiresSupabaseStore()) {
@@ -1452,7 +1402,7 @@ export const supabaseMessagesStore: MessagesStore = {
         .eq("conversation_id", conversationId)
         .neq("sender_handle", me)
         .is("read_at", null);
-      if (deleteMark) query = query.gt("created_at", deleteMark);
+      if (deleteMark !== null) query = query.gt(deleteMark.startsWith("t:") ? "created_at" : "visibility_sequence", deleteMark.startsWith("t:") ? deleteMark.slice(2) : deleteMark);
       const { data, error } = await query.select("id");
       if (error) throw new Error(error.message);
       return Array.isArray(data) ? data.length : 0;
@@ -1527,17 +1477,17 @@ export const supabaseMessagesStore: MessagesStore = {
       // COURTESY CHECK, the same one the thread read makes. A non-participant
       // never learns whether the id exists.
       if (!membership || !isMember(membership, me)) return null;
-      const readRow = () =>
+      const readRow = (withSequence: boolean) =>
         admin()
           .from(MESSAGES)
-          .select(messageColumns())
+          .select(messageColumns(withSequence))
           .eq("conversation_id", conversationId)
           .eq("id", messageId)
           .limit(1)
           .maybeSingle();
-      const first = await readRow();
+      const first = await withVisibilityFallback(readRow);
       const { data, error } = dropToBaseAttachmentColumns(first.error)
-        ? await readRow()
+        ? await withVisibilityFallback(readRow)
         : first;
       if (error) throw new Error(error.message);
       if (!data) return null;
@@ -1589,22 +1539,23 @@ async function deletePollVotes(messageId: string): Promise<void> {
 }
 
 /**
- * When this reader deleted this chat, or null when they never did. A read we
- * could not run THROWS: answering "never" would put back on their screen
- * every line they deleted.
+ * Return the deletion sequence, a `t:`-prefixed legacy timestamp, or null
+ * when no mark exists. Failed reads throw so deleted history stays hidden.
  */
 async function loadDeleteMark(conversationId: string, me: string): Promise<string | null> {
   try {
-    const { data, error } = await admin()
+    const { data, error } = await withVisibilityFallback(withSequence => admin()
       .from(CONVERSATION_DELETIONS)
-      .select("deleted_at")
+      .select(withSequence ? "deleted_sequence_text" : "deleted_at")
       .eq("conversation_id", conversationId)
       .eq("handle", me)
       .limit(1)
-      .maybeSingle();
+      .maybeSingle());
     if (error) throw new Error(error.message);
-    const mark = (data as { deleted_at?: unknown } | null)?.deleted_at;
-    return typeof mark === "string" && mark ? mark : null;
+    const mark = (data as { deleted_sequence_text?: unknown } | null)?.deleted_sequence_text;
+    if (typeof mark === "string" && mark) return mark;
+    const legacy = (data as { deleted_at?: unknown } | null)?.deleted_at;
+    return typeof legacy === "string" && legacy ? `t:${legacy}` : null;
   } catch (err) {
     // Before the apply nobody has deleted a chat.
     if (isMissingDeletionSchema(err)) return null;
@@ -1798,16 +1749,17 @@ async function visibleConversationRows(
     const mark = deletions.byConversation.get(id);
     if (!mark) return row;
     try {
-      const { data, error } = await admin()
+      const { data, error } = await withVisibilityFallback(withSequence => admin()
         .from(MESSAGES)
-        .select("created_at")
+        .select(withSequence ? "created_at, visibility_sequence_text" : "created_at")
         .eq("conversation_id", id)
-        .order("created_at", { ascending: false })
+        .order(withSequence ? "visibility_sequence" : "created_at", { ascending: false })
         .limit(1)
-        .maybeSingle();
+        .maybeSingle());
       if (error) throw new Error(error.message);
-      if (data === null || !afterDeleteMark(data.created_at, mark)) return null;
-      return { ...row, last_message_at: data.created_at };
+      const latest = data as unknown as Record<string, unknown> | null;
+      if (latest === null || !afterVisibility(latest.visibility_sequence_text, mark, latest.created_at)) return null;
+      return { ...row, last_message_at: latest.created_at };
     } catch (err) {
       degraded = true;
       console.error(
@@ -2043,16 +1995,16 @@ async function loadByClientMessageId(
   conversationId: string,
   clientMessageId: string,
 ): Promise<MessageDTO | null> {
-  const read = () =>
+  const read = (withSequence: boolean) =>
     admin()
       .from(MESSAGES)
-      .select(messageColumns())
+      .select(messageColumns(withSequence))
       .eq("conversation_id", conversationId)
       .eq("client_message_id", clientMessageId)
       .limit(1)
       .maybeSingle();
-  const first = await read();
-  const { data, error } = dropToBaseAttachmentColumns(first.error) ? await read() : first;
+  const first = await withVisibilityFallback(read);
+  const { data, error } = dropToBaseAttachmentColumns(first.error) ? await withVisibilityFallback(read) : first;
   if (error) throw new Error(error.message);
   return data ? rowToMessageDTO(data as unknown as Record<string, unknown>) : null;
 }
@@ -2070,6 +2022,7 @@ function rowToMessageDTO(
       senderHandle: normalizeHandle(String(row.sender_handle ?? "")),
       body: "",
       createdAt: String(row.created_at ?? new Date(0).toISOString()),
+      visibilitySequence: String(row.visibility_sequence_text ?? ""),
       read: row.read_at != null,
       flagged: row.flagged_at != null,
       unsent: true,
@@ -2082,6 +2035,7 @@ function rowToMessageDTO(
     senderHandle: normalizeHandle(String(row.sender_handle ?? "")),
     body: String(row.body ?? ""),
     createdAt: String(row.created_at ?? new Date(0).toISOString()),
+    visibilitySequence: String(row.visibility_sequence_text ?? ""),
     read: row.read_at != null,
     flagged: row.flagged_at != null,
     ...(attachment ? { attachment } : {}),
@@ -2112,6 +2066,7 @@ type MemoryMessage = {
   senderHandle: string;
   body: string;
   createdAt: string;
+  visibilitySequence: number;
   readAt: string | null;
   flaggedAt: string | null;
   flaggedBy: string | null;
@@ -2137,6 +2092,14 @@ const memMessages = new Map<string, MemoryMessage[]>(); // conversation id → m
 const memDeletions = new Map<string, Map<string, string>>(); // conversation id → handle → mark
 let memConvSeq = 0;
 let memMsgSeq = 0;
+const memVisibilitySeq = new Map<string, number>();
+const memReadSequences = new Map<string, Map<string, Set<number>>>();
+
+function nextMemoryVisibility(conversationId: string): number {
+  const sequence = (memVisibilitySeq.get(conversationId) ?? 0) + 1;
+  memVisibilitySeq.set(conversationId, sequence);
+  return sequence;
+}
 
 function pairKey(pair: HandlePair): string {
   return `${pair.handleA}|${pair.handleB}`;
@@ -2155,7 +2118,7 @@ function memMembership(conv: MemoryConversation): ConversationMembership | null 
 function memVisibleMessages(conversationId: string, me: string): MemoryMessage[] {
   const mark = memDeletions.get(conversationId)?.get(me);
   return (memMessages.get(conversationId) ?? []).filter((m) =>
-    afterDeleteMark(m.createdAt, mark),
+    afterVisibility(m.visibilitySequence, mark),
   );
 }
 
@@ -2164,7 +2127,7 @@ function memConversationDTO(conv: MemoryConversation, me: string): ConversationD
   const others = membership ? otherMembers(membership, me) : [];
   const list = memVisibleMessages(conv.id, me)
     .slice()
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt)); // newest-first
+    .sort((a, b) => b.visibilitySequence - a.visibilitySequence); // newest-first
   const last = list[0];
   return {
     id: conv.id,
@@ -2208,6 +2171,7 @@ function memMessageDTO(m: MemoryMessage, viewer = ""): MessageDTO {
       sender_handle: m.senderHandle,
       body: m.body,
       created_at: m.createdAt,
+      visibility_sequence_text: String(m.visibilitySequence),
       read_at: m.readAt,
       flagged_at: m.flaggedAt,
       attachment_kind: m.attachmentKind,
@@ -2327,20 +2291,23 @@ export const memoryMessagesStore: MessagesStore = {
     return { status: "unsent", membership, photoObjectKey };
   },
 
-  async deleteConversationForViewer(conversationId, handle) {
+  async deleteConversationForViewer(conversationId, handle, throughMessageId) {
     const me = normalizeHandle(handle);
     if (!conversationId || !me) return "not-member";
     const conv = memConversations.get(conversationId);
     const membership = conv ? memMembership(conv) : null;
     if (!membership || !isMember(membership, me)) return "not-member";
-    const newest = (memMessages.get(conversationId) ?? []).reduce<string | null>(
-      (latest, m) => (latest === null || m.createdAt > latest ? m.createdAt : latest),
-      null,
-    );
+    const message = throughMessageId === null ? null : (memMessages.get(conversationId) ?? []).find(m => m.id === throughMessageId);
+    if (throughMessageId !== null && !message) return "unavailable";
     const marks = memDeletions.get(conversationId) ?? new Map<string, string>();
-    const next = deleteMarkFor(newest);
-    const previous = marks.get(me);
-    marks.set(me, previous && !afterDeleteMark(next, previous) ? previous : next);
+    const previous = BigInt(marks.get(me) ?? "0");
+    const next = BigInt(message?.visibilitySequence ?? 0);
+    const seen = memReadSequences.get(conversationId)?.get(me);
+    const lowestUnseen = (memMessages.get(conversationId) ?? []).find(row =>
+      BigInt(row.visibilitySequence) > previous && BigInt(row.visibilitySequence) <= next && !seen?.has(row.visibilitySequence),
+    );
+    if (lowestUnseen) return "unavailable";
+    marks.set(me, String(next > previous ? next : previous));
     memDeletions.set(conversationId, marks);
     return "deleted";
   },
@@ -2368,15 +2335,15 @@ export const memoryMessagesStore: MessagesStore = {
     // rather than the sequence: the storage key is built from it.
     const id = attachment?.kind === "photo" ? attachment.messageId : `m${++memMsgSeq}`;
     if (attachment?.kind === "photo") memMsgSeq += 1;
-    // Distinct, monotonic timestamps so oldest-first ordering is stable even when
-    // two messages land in the same millisecond.
     const createdAt = new Date(Date.now() + memMsgSeq).toISOString();
+    const visibilitySequence = nextMemoryVisibility(conversationId);
     const row: MemoryMessage = {
       id,
       conversationId,
       senderHandle,
       body: clean,
       createdAt,
+      visibilitySequence,
       readAt: null,
       flaggedAt: null,
       flaggedBy: null,
@@ -2447,11 +2414,19 @@ export const memoryMessagesStore: MessagesStore = {
     if (!membership || !isMember(membership, me)) return null;
     const list = memVisibleMessages(conversationId, me)
       .filter((message) => !options?.messageId || message.id === options.messageId)
+      .filter((message) => !options?.beforeSequence || BigInt(message.visibilitySequence) < BigInt(options.beforeSequence))
       .slice()
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)) // newest-first cap
+      .sort((a, b) => b.visibilitySequence - a.visibilitySequence) // newest-first cap
       .slice(0, options?.messageId || options?.latestOnly ? 1 : MAX_MESSAGES)
       .reverse(); // oldest-first display
     const seatMark = conv.seatMarks.get(me) ?? null;
+    if (options?.recordRead && !options.messageId && !options.latestOnly) {
+      const readers = memReadSequences.get(conversationId) ?? new Map<string, Set<number>>();
+      const seen = readers.get(me) ?? new Set<number>();
+      for (const message of list) seen.add(message.visibilitySequence);
+      readers.set(me, seen);
+      memReadSequences.set(conversationId, readers);
+    }
     return list.map((m) => withSeatMark(memMessageDTO(m, me), me, seatMark));
   },
 
@@ -2537,4 +2512,6 @@ export function __resetMemoryMessages(): void {
   memDeletions.clear();
   memConvSeq = 0;
   memMsgSeq = 0;
+  memVisibilitySeq.clear();
+  memReadSequences.clear();
 }

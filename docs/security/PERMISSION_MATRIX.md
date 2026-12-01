@@ -219,7 +219,9 @@ no side effect, as above.
 | Unsend a message (`action: "unsend"`) | denied | denied, message unchanged | denied | n/a | sender only | denied | Sender only. Other participants are refused. |
 | Delete a chat for yourself (`action: "delete"`) | denied | denied, no mark written | denied | n/a | own inbox only | denied | allowed, for the caller's own inbox only |
 | Leave a group (`action: "leave"`) | denied | denied | denied | n/a | allowed | repeated leave succeeds without restoring membership | Allowed. Direct conversations cannot be left. |
-| `conversation_deletions` and `delete_conversation_for_viewer` at the database | denied | denied | denied | n/a | denied | denied | Denied. Service role only. |
+| `conversation_deletions`, `record_conversation_message_page` and `delete_conversation_through_message` at the database | denied | denied | denied | n/a | denied | denied | Denied. Service role only. |
+| `pubmax_private.message_visibility_counters` and `pubmax_private.conversation_message_reads` at the table | denied | denied | denied | n/a | denied | denied | Denied, including direct service-role access. Security-definer functions manage these tables. |
+| Legacy `delete_conversation_for_viewer` at the database after migration `0277` | denied | denied | denied | n/a | denied | denied | Denied, including service-role execution. |
 | A message photo (`GET .../photo/[messageId]`) | denied | denied | denied | n/a | n/a | n/a | Participant only. Unsent photos are refused. |
 | A reported message's attachment | gone from the thread and from the serving door, for its own participants |||||||
 | Photo tag inbox (`GET /api/social/tags`) | 401 | own lane only | own lane only | n/a | n/a | n/a | own lane only |
