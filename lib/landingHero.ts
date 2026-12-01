@@ -1,9 +1,7 @@
 import type { LandingPriceEvidence } from "@/lib/landingPriceEvidence";
 // Pure landing policy: no fs or React. The prerendered document cannot know
-// the reader's location, so it supplies an anchor pub. Only an already-granted
-// location permission allows the browser to replace that answer here.
-// The deliberate nearby-prices link carries the permission request to /near.
-// The homepage layout and actions are documented in README.md.
+// the reader's location, so it supplies an anchor pub.
+// README.md owns the homepage layout, actions and location behaviour.
 
 import type { Route } from "next";
 import {
