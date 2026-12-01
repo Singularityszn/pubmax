@@ -12,7 +12,7 @@ import {
   isPlanInviteRsvpSummary,
   isRsvpStatus,
   markDeviceRsvpCommitted,
-  readDeviceRsvpCommitted,
+  readDeviceRsvpCommitment,
   type PlanInviteRsvpSummary,
   type RsvpStatus,
 } from "@/lib/planInvite";
@@ -139,13 +139,12 @@ export function applyInviteRsvpCapability(
   currentRole: "host" | "guest" | null,
   response: InviteRsvpCapabilityResponse,
 ): boolean {
-  if (status === "maybe") {
+  // A malformed success must never demote host authority.
+  if (currentRole === "host") return false;
+  if (status !== "going") {
     if (currentRole === "guest") clearPlanCapability(planId);
     return true;
   }
-  // Host cannot RSVP. A malformed success must never demote host authority or
-  // make the surface claim the RSVP saved.
-  if (currentRole === "host") return false;
   // One guest capability (launch review 3.5): a Going RSVP through the host's
   // link normally comes back able to collaborate. The server says which, and
   // the client writes exactly what it was told.
@@ -215,10 +214,12 @@ function writeStoredGuestName(name: string): void {
 export function InviteMapPrompt({
   committedThisVisit,
   rememberedFromDevice,
+  declined = false,
   venueIds,
 }: {
   committedThisVisit: boolean;
   rememberedFromDevice: boolean;
+  declined?: boolean;
   venueIds: string[];
 }) {
   // The map link is never gated on the RSVP. Gating it meant a guest who
@@ -233,13 +234,14 @@ export function InviteMapPrompt({
   // first words is the shape screen readers that watch existing regions miss.
   // A line restored from device memory on arrival is not news, so it is printed
   // outside that region and says nothing. One line is visible either way.
+  const savedLine = declined ? "You said you can't go." : RSVP_SAVED_LINE;
   return (
     <div className="inviteRsvp__mapPrompt">
       <p className="inviteRsvp__status" role="status">
-        {committedThisVisit ? RSVP_SAVED_LINE : ""}
+        {committedThisVisit ? savedLine : ""}
       </p>
       {!committedThisVisit && rememberedFromDevice ? (
-        <p className="inviteRsvp__status">{RSVP_SAVED_LINE}</p>
+        <p className="inviteRsvp__status">{savedLine}</p>
       ) : null}
       <InviteMapLink venueIds={venueIds} />
     </div>
@@ -269,11 +271,11 @@ export default function PlanInviteRsvp({
   const storedName = useSyncExternalStore(subscribeNever, readStoredGuestName, () => "");
   const [typedName, setName] = useState<string | null>(null);
   const name = typedName ?? storedName;
-  const [status, setStatus] = useState<RsvpStatus | null>(null);
+  const [selectedStatus, setStatus] = useState<RsvpStatus | null>(null);
   const [submittingRsvp, setSubmittingRsvp] = useState(false);
   const [rsvpError, setRsvpError] = useState<string | null>(null);
   const [rsvpPlanRecovery, setRsvpPlanRecovery] = useState(false);
-  const [rsvpCommitted, setRsvpCommitted] = useState(false);
+  const [committedStatus, setCommittedStatus] = useState<RsvpStatus | null>(null);
   const [pendingReaction, setPendingReaction] = useState<ReactionKey | null>(null);
   const [reactionError, setReactionError] = useState<string | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
@@ -296,14 +298,14 @@ export default function PlanInviteRsvp({
 
   // A guest's own device is the only record we hold of their answer, so a
   // return visit restores the saved emphasis from it. The server snapshot is
-  // false because the server knows nothing about this device, and the value is
-  // a boolean, so it is stable across renders. Another tab's RSVP arrives
-  // through `storage`; this tab's own arrives through `rsvpCommitted`.
+  // null because the server knows nothing about this device. Another tab's
+  // RSVP arrives through `storage`; this tab's own arrives through `committedStatus`.
   const rsvpRemembered = useSyncExternalStore(
     subscribeDeviceRsvp,
-    () => readDeviceRsvpCommitted(planId, deviceStorage()),
-    () => false,
+    () => readDeviceRsvpCommitment(planId, deviceStorage()),
+    () => null,
   );
+  const status = selectedStatus ?? (rsvpRemembered === "declined" ? "declined" : null);
 
   useEffect(() => {
     if (memberToken) return;
@@ -423,9 +425,9 @@ export default function PlanInviteRsvp({
             return;
           }
           setRsvp(data.summary);
-          setRsvpCommitted(true);
-          markDeviceRsvpCommitted(planId, deviceStorage());
-          trackEvent("invite_rsvp_submitted", { status: chosen, isUpdate: data.isUpdate === true });
+          setCommittedStatus(chosen);
+          markDeviceRsvpCommitted(planId, deviceStorage(), chosen);
+          if (chosen !== "declined") trackEvent("invite_rsvp_submitted", { status: chosen, isUpdate: data.isUpdate === true });
           // The night, not the RSVP, is the unit: the server hands back a
           // receipt only for the seat that first takes the roster to the
           // crew-night threshold, the same rule the plan-page join follows.
@@ -518,6 +520,14 @@ export default function PlanInviteRsvp({
           >
             Maybe
           </button>
+          <button
+            type="button"
+            className="inviteRsvp__statusButton"
+            aria-pressed={status === "declined"}
+            onClick={() => setStatus("declined")}
+          >
+            Can&apos;t go
+          </button>
         </div>
         <button
           type="submit"
@@ -577,7 +587,7 @@ export default function PlanInviteRsvp({
       ) : null}
 
       {rsvp.guests.length === 0 ? (
-        <p className="inviteRsvp__empty">No RSVPs yet. Be the first.</p>
+        <p className="inviteRsvp__empty">No public replies yet.</p>
       ) : null}
 
       {removeError ? (
@@ -594,8 +604,9 @@ export default function PlanInviteRsvp({
       ) : null}
 
       <InviteMapPrompt
-        committedThisVisit={rsvpCommitted}
-        rememberedFromDevice={rsvpRemembered}
+        committedThisVisit={committedStatus !== null}
+        rememberedFromDevice={rsvpRemembered !== null}
+        declined={(committedStatus ?? rsvpRemembered) === "declined"}
         venueIds={venueIds}
       />
 
