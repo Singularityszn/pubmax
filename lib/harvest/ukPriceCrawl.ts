@@ -2415,20 +2415,20 @@ export function isLikelyMenuUrl(candidate: string, siteOrigin: string): boolean 
  * order the page states them, capped so one navigation-heavy site cannot spend
  * a whole host budget on itself.
  */
-export function menuLinkCandidates(html: string, siteOrigin: string, max = 8): string[] {
+export function menuLinkCandidates(html: string, siteOrigin: string, max = 8, cleanUrl?: (url: string) => string): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
   for (const match of html.matchAll(/<a\b[^>]*\shref\s*=\s*["']([^"']+)["']/gi)) {
     const raw = (match[1] ?? "").trim();
     if (raw.startsWith("#") || raw.startsWith("mailto:") || raw.startsWith("tel:")) continue;
-    if (!isLikelyMenuUrl(raw, siteOrigin)) continue;
     let resolved: string;
     try {
       resolved = new URL(raw, siteOrigin).toString();
     } catch {
       continue;
     }
-    const key = resolved.replace(/#.*$/, "");
+    const key = (cleanUrl?.(resolved) ?? resolved).replace(/#.*$/, "");
+    if (!isLikelyMenuUrl(key, siteOrigin)) continue;
     if (seen.has(key)) continue;
     seen.add(key);
     out.push(key);
