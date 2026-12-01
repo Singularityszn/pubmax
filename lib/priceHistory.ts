@@ -172,7 +172,7 @@ const GENERIC_DRINK_NAMES: ReadonlySet<string> = new Set([
   "stout",
 ]);
 
-function drinkKey(drink: string): string | null {
+export function comparisonDrinkKey(drink: string): string | null {
   const key = drink.toLowerCase().replace(/\s+/g, " ").trim();
   return key === "" || GENERIC_DRINK_NAMES.has(key) ? null : key;
 }
@@ -190,8 +190,8 @@ export function sameComparisonItem(a: unknown, b: unknown): boolean {
   const right = priceComparisonItem(b);
   if (!left || !right) return false;
   if (left.measure === "other" || left.measure !== right.measure) return false;
-  const key = drinkKey(left.drink);
-  return key !== null && key === drinkKey(right.drink);
+  const key = comparisonDrinkKey(left.drink);
+  return key !== null && key === comparisonDrinkKey(right.drink);
 }
 
 /**

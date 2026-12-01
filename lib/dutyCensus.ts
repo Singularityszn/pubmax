@@ -77,14 +77,16 @@ export type DutyCensusDrop = Pick<
  * hidden, unpriced and demo drops never count. Withdrawn authors are the
  * store's to remove, because only the store can read them.
  */
-export function countsTowardDutyCensus(drop: DutyCensusDrop): boolean {
+export function isPublicCensusPrice(drop: DutyCensusDrop): drop is DutyCensusDrop & { priceGbp: number } {
   const visibility = drop.visibility ?? DEFAULT_VISIBILITY;
   if (drop.status !== "visible") return false;
   if (visibility !== "public" && visibility !== "anonymous") return false;
   if (drop.provenance === "demo") return false;
-  if (typeof drop.priceGbp !== "number" || !Number.isFinite(drop.priceGbp) || drop.priceGbp <= 0) {
-    return false;
-  }
+  return typeof drop.priceGbp === "number" && Number.isFinite(drop.priceGbp) && drop.priceGbp > 0;
+}
+
+export function countsTowardDutyCensus(drop: DutyCensusDrop): boolean {
+  if (!isPublicCensusPrice(drop)) return false;
   const createdAt = Date.parse(drop.createdAt);
   return createdAt >= STARTS_AT_MS && createdAt < RISES_AT_MS;
 }
