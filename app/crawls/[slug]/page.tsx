@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { routePlacePhoto, type PlacePhoto } from "@/components/listing/placePhotoRules";
-import { getCrawlStoryBySlug, readCrawlStoryBySlug, type DurableStory } from "@/lib/crawlStoryStore";
+import { readCrawlStoryBySlug, type DurableStory } from "@/lib/crawlStoryStore";
 import EmptyState from "@/components/ui/empty-state";
 import { loadGroupedVenues } from "@/lib/venueDataset";
 import { formatGbp } from "@/lib/formatGbp";
@@ -24,17 +24,15 @@ type PageProps = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const story = await getCrawlStoryBySlug(slug);
-  // A missing OR draft story (getCrawlStoryBySlug already withholds drafts) gets
-  // generic, non-indexed metadata — an unpublished crawl must never leak a title
-  // or a share card.
-  if (!story) {
+  const result = await readCrawlStoryBySlug(slug);
+  if (result.status !== "found") {
     return {
-      title: "Crawl Story",
+      title: result.status === "absent" ? "Crawl not found" : "Crawl Story",
       robots: { index: false, follow: false },
     };
   }
 
+  const { story } = result;
   const title = story.title;
   const completePrice = story.stops.length > 0 && story.stops.every((stop) => typeof stop.priceGbp === "number");
   const topTag = story.vibeTags[0];
