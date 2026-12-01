@@ -587,7 +587,7 @@ export default function PlanInviteRsvp({
       ) : null}
 
       {rsvp.guests.length === 0 ? (
-        <p className="inviteRsvp__empty">No RSVPs yet. Be the first.</p>
+        <p className="inviteRsvp__empty">No public replies yet.</p>
       ) : null}
 
       {removeError ? (
