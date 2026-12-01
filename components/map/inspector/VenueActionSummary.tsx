@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import PriceBadge from "@/components/PriceBadge";
+import PriceSourceName from "@/components/venue/PriceSourceName";
 import { PEEK_AGING_SUFFIX } from "@/components/map/VenuePeekPintPrice";
 import { favoritePintPriceEvidence, type Beer } from "@/lib/beers";
 import { drinkLensUnknownRowLabel, type CategoryPriceIndexStatus, type MapLensPrice } from "@/lib/mapExperienceLens";
@@ -41,7 +42,7 @@ export function VenueActionFavoritePintPrice({ venue, beer, checking }: {
       <PriceBadge band={priceBand(price.priceGbp, priceBandAreaForVenue(venue.id))} className={aging ? "priceBadge--aging" : undefined}>
         {formatPrice(price.priceGbp)}
       </PriceBadge>
-      <small>{beer.label} · {price.publisher?.label ?? "Publisher not recorded"}</small>
+      <small>{beer.label} · <PriceSourceName className="priceSourceLink" label={price.publisher?.label} url={price.publisher?.url} /></small>
       <small>
         {price.observedAt ? `Read ${formatTrustDay(Date.parse(price.observedAt))}` : "Read date not recorded"}
         {aging ? PEEK_AGING_SUFFIX : null}

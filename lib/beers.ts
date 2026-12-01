@@ -3,11 +3,9 @@
 // "BEVERTOWN NECK OIL", "ESTRELLA DAMM") onto a stable set of ids, so the map can
 // answer "which pubs pour my favourite pint, and how cheaply?".
 //
-// This module is pure — no window, no Date, no random — so normalizeBeer and
-// priceForBeer are unit-testable and give identical output for identical input.
-
 import { isComparablePintServing } from "@/lib/comparablePint.mjs";
 import { legacyPintPriceObservedAt, namedLegacyPintPriceSource } from "@/lib/legacyPriceEvidence.mjs";
+import { listedPriceExpired } from "@/lib/priceTier";
 import type { Venue, VenuePrice } from "@/lib/venues";
 
 export type Beer = {
@@ -97,16 +95,29 @@ function priceRowForBeer(venue: Venue, beerId: string): VenuePrice | null {
     if (price.price_gbp === null || !Number.isFinite(price.price_gbp) || price.price_gbp <= 0 || price.price_superseded) continue;
     if (!isComparablePintServing({ measure: price.measure, cheapestPint: price.pint_name })) continue;
     if (normalizeBeer(price.pint_name) !== beerId) continue;
+    if (listedPriceExpired(legacyPintPriceObservedAt(price))) continue;
     if (best?.price_gbp == null || price.price_gbp < best.price_gbp) best = price;
   }
   return best;
 }
 
 export function priceForBeer(venue: Venue, beerId: string): number | null {
-  return priceRowForBeer(venue, beerId)?.price_gbp ?? null;
+  return favoritePintPriceEvidence(venue, beerId)?.priceGbp ?? null;
 }
 
 export function favoritePintPriceEvidence(venue: Venue, beerId: string) {
+  if (!venue.prices.some(({ price_gbp }) => price_gbp != null)) {
+    if (venue.cheapestPrice == null || !Number.isFinite(venue.cheapestPrice) || venue.cheapestPrice <= 0) return null;
+    if (normalizeBeer(venue.cheapestPint) !== beerId) return null;
+    if (!isComparablePintServing({ measure: venue.measure, cheapestPint: venue.cheapestPint })) return null;
+    if (listedPriceExpired(venue.priceObservedAt)) return null;
+    const publisher = venue.priceSource?.trim();
+    return {
+      priceGbp: venue.cheapestPrice,
+      publisher: publisher ? { label: publisher, url: null } : null,
+      observedAt: venue.priceObservedAt ?? null,
+    };
+  }
   const row = priceRowForBeer(venue, beerId);
   if (row?.price_gbp == null) return null;
   return {
