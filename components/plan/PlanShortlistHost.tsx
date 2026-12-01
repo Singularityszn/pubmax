@@ -11,12 +11,12 @@ import { formatGbp } from "@/lib/formatGbp";
 import { planInviteSharePath } from "@/lib/planCrewInviteUrl";
 import { defaultLondonStartInput, londonDateTimeInputToIso } from "@/lib/planIntake";
 import { clearPlanCapability, restorePlanCapability } from "@/lib/planSessionCapability";
-import type { ShortlistView } from "@/lib/planShortlist";
+import { DEFAULT_PLAN_SHORTLIST_TITLE, type ShortlistView } from "@/lib/planShortlist";
 import { whatsappShareHref } from "@/lib/shareArtifacts";
 import ActivePlanMarker, { PlanAccountClaim } from "./ActivePlanMarker";
 import { ConfirmedShortlist } from "./PlanShortlistCard";
 
-type HostShortlist = { shortlist: ShortlistView; token: string; budgetLimitPence: number | null; expired: boolean };
+type HostShortlist = { shortlist: ShortlistView; token: string; title?: string; budgetLimitPence: number | null; expired: boolean };
 
 export default function PlanShortlistHost({ planId }: { planId: string }) {
   const { identityResolved, user } = useAuth();
@@ -127,7 +127,7 @@ export default function PlanShortlistHost({ planId }: { planId: string }) {
   const view = host?.shortlist;
   const expired = host?.expired;
   return (
-    <Screen title="Group night" lede="Share the shortlist, then confirm the pub and time.">
+    <Screen className="planShortlistHost" title={host?.title || DEFAULT_PLAN_SHORTLIST_TITLE} lede="Share the shortlist, then confirm the pub and time.">
       {view?.confirmed
         ? <ActivePlanMarker id={planId} startTime={view.confirmed.startTime} />
         : <PlanAccountClaim id={planId} />}
