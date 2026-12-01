@@ -596,8 +596,6 @@ describe("what a page states", () => {
         priceGbp: 5,
       }),
     ]);
-    // `pint` names a glass, not what is in it, so a lemonade sold by the pint
-    // stays a soft drink.
     expect(categoryFor("Pepsi Max / Lemonade 16oz, Pint")).toBe("soft-drink");
   });
 
@@ -629,20 +627,15 @@ describe("whether a page is a drinks list at all", () => {
 
   it("refuses a food menu, however many drink words it happens to carry", () => {
     const foodMenu = readVenueDrinkPrices(`
+      <p>Guinness chocolate mousse &pound;7.50</p>
       <p>Crab cocktail &pound;14.90</p>
       <p>Prawn cocktail &pound;10.50</p>
       <p>Calamari lightly cooked in batter &pound;11.50</p>
       <p>Beef and ale pie, served with chips &pound;18.00</p>
       <p>Soup of the day with artisan bread &pound;8.00</p>
       <p>Draught lager pint &pound;5.80</p>`);
+    expect(foodMenu.kept.map((row) => row.priceGbp)).toEqual([5.8]);
     expect(pageStatesADrinksList(foodMenu)).toBe(false);
-  });
-
-  it("keeps the pint when a pub also uses its stout in a chocolate mousse", () => {
-    const reading = readVenueDrinkPrices(
-      "<p>Guinness chocolate mousse £7.50</p><p>Guinness pint £6.70</p>", "html",
-    );
-    expect(reading.kept.map((row) => row.priceGbp)).toEqual([6.7]);
   });
 
   it("refuses a page stating one or two, which is what a banner states", () => {
