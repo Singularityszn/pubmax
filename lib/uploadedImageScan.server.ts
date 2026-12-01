@@ -28,7 +28,8 @@ export type UploadedImageScanSurface =
   | "profile-cover"
   | "venue-photo"
   | "drink-wall"
-  | "message-photo";
+  | "message-photo"
+  | "group-photo";
 
 /** Why a scan produced no verdict. Every one of these lets the upload through. */
 type UploadedImageScanSkipReason =

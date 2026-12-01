@@ -24,6 +24,8 @@ import {
   discardStagedProfileImage,
   prepareProfileImage,
   PROFILE_IMAGE_MAX_BYTES,
+  PROFILE_IMAGE_RATE_LIMIT,
+  PROFILE_IMAGE_RATE_WINDOW_MS,
   ProfileImageError,
   promoteStagedProfileImage,
   purgeProfileImageObjects,
@@ -61,9 +63,6 @@ import {
 } from "@/lib/supabase";
 import { readString } from "@/lib/textClean";
 import { UPLOAD_PHOTO_MAX_LABEL } from "@/lib/uploadBodyLimit";
-
-const IMAGE_RATE_LIMIT = 10;
-const IMAGE_RATE_WINDOW_MS = 60 * 60 * 1000;
 
 function hiddenCoverOwnerWriteRefusal(): Response {
   return publicApiError(
@@ -185,7 +184,7 @@ export async function handleProfileImageUpload(
 
   const limiterKey = `profile-${slot}:${hashActor(owned.callerUserId)}`;
   if (
-    await isLimited(limiterKey, limiterKey, IMAGE_RATE_LIMIT, IMAGE_RATE_WINDOW_MS, {
+    await isLimited(limiterKey, limiterKey, PROFILE_IMAGE_RATE_LIMIT, PROFILE_IMAGE_RATE_WINDOW_MS, {
       failClosed: true,
     })
   ) {
@@ -328,7 +327,7 @@ export async function handleProfileImageDelete(
 
   const limiterKey = `profile-${slot}-delete:${hashActor(owned.callerUserId)}`;
   if (
-    await isLimited(limiterKey, limiterKey, IMAGE_RATE_LIMIT, IMAGE_RATE_WINDOW_MS, {
+    await isLimited(limiterKey, limiterKey, PROFILE_IMAGE_RATE_LIMIT, PROFILE_IMAGE_RATE_WINDOW_MS, {
       failClosed: true,
     })
   ) {

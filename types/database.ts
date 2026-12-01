@@ -409,6 +409,7 @@ export type Database = {
           kind: string;
           title: string | null;
           created_by_handle: string | null;
+          group_photo_generation: string | null;
         };
         Insert: {
           id?: string;
@@ -421,6 +422,7 @@ export type Database = {
           kind?: string;
           title?: string | null;
           created_by_handle?: string | null;
+          group_photo_generation?: string | null;
         };
         Update: {
           id?: string;
@@ -433,6 +435,7 @@ export type Database = {
           kind?: string;
           title?: string | null;
           created_by_handle?: string | null;
+          group_photo_generation?: string | null;
         };
         Relationships: [];
       };
@@ -1379,6 +1382,7 @@ export type Database = {
           unsent_at: string | null;
           visibility_sequence: number;
           visibility_sequence_text: string | null;
+          group_event: boolean;
         };
         Insert: {
           id?: string;
@@ -1403,6 +1407,7 @@ export type Database = {
           attachment_poll_options?: Json | null;
           unsent_at?: string | null;
           visibility_sequence?: number;
+          group_event?: boolean;
         };
         Update: {
           id?: string;
@@ -1427,6 +1432,7 @@ export type Database = {
           attachment_poll_options?: Json | null;
           unsent_at?: string | null;
           visibility_sequence?: number;
+          group_event?: boolean;
         };
         Relationships: [
           {
@@ -11516,6 +11522,19 @@ export type Database = {
           p_now: string | null;
         };
         Returns: boolean;
+      };
+      update_group_chat_details: {
+        Args: {
+          p_conversation_id: string | null;
+          p_handle: string | null;
+          p_title: string | null;
+          p_update_photo: boolean | null;
+          p_photo_generation: string | null;
+        };
+        Returns: {
+          event: Json;
+          previous_photo_generation: string;
+        }[];
       };
       update_legacy_plan_status_context_atomic: {
         Args: {

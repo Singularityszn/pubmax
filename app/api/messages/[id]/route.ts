@@ -35,7 +35,8 @@ import {
 } from "@/lib/messageAttachments";
 import { requireLinkedActor } from "@/lib/messageAuth";
 import { notifyMessageRecipients } from "@/lib/messageNotifications.server";
-import { GROUP_LEFT_LINE } from "@/lib/messageGroupThread";
+import { changeGroupDetails, readGroupPhoto } from "@/lib/messageGroupDetails.server";
+import { GROUP_LEFT_LINE, isGroupDetailsAction } from "@/lib/messageGroupThread";
 import {
   cleanPollOptions,
   cleanPollQuestion,
@@ -60,7 +61,7 @@ import {
 import { messagePhotoRouteDeps } from "@/lib/messagePhotoRoute.server";
 import { CHAT_DELETE_FAILED_LINE, MESSAGE_UNSEND_FAILED_LINE } from "@/lib/messageRemovals";
 import { attachMessageAttachmentCards } from "@/lib/messageAttachmentCards.server";
-import type { ConversationMembership, MessageDTO } from "@/lib/messages";
+import { isMember, type ConversationMembership, type MessageDTO } from "@/lib/messages";
 import { MAX_MESSAGES, MessageReadUnavailableError, messagesStore } from "@/lib/messagesStore";
 import { messageAdultRefusal, messageBlockRefusal, messageSuspendedRefusal } from "@/lib/messageSafety.server";
 import { socialFreezeResponse } from "@/lib/opsFreeze";
@@ -184,6 +185,8 @@ export async function GET(request: Request, { params }: Ctx): Promise<Response> 
   const gateDone = performance.now();
 
   const store = messagesStore();
+  const photoGeneration = query.get("groupPhoto");
+  if (photoGeneration !== null) return readGroupPhoto({ conversationId: id, handle, store }, photoGeneration);
   // The rows and WHO IS IN THE THREAD together. The header has to be able to
   // name a group by its title or its people, and a thread with no message in it
   // has no row to read a name off — which is why it used to fetch the WHOLE
@@ -212,13 +215,14 @@ export async function GET(request: Request, { params }: Ctx): Promise<Response> 
       hasOlderMessages: messages.length === MAX_MESSAGES,
       // A membership we could not read is ABSENT rather than guessed: the
       // header keeps its neutral word instead of naming the wrong thread.
-      ...(membership
+      ...(membership && isMember(membership, handle)
         ? {
             conversation: {
               id,
               kind: membership.kind,
               members: membership.handles,
               ...(membership.title ? { title: membership.title } : {}),
+              ...(membership.photoGeneration ? { photoGeneration: membership.photoGeneration } : {}),
             },
           }
         : {}),
@@ -278,6 +282,10 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
   }
 
   const store = messagesStore();
+
+  if (isGroupDetailsAction(action)) {
+    return changeGroupDetails({ conversationId: id, handle, store, userId: actor.userId, body, photo });
+  }
 
   if (!multipart && action === "report") {
     const messageId = readString(body.messageId);
