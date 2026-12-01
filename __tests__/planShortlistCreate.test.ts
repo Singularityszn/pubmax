@@ -33,6 +33,7 @@ vi.mock("@/lib/venueDetailIndex", () => ({
 }));
 
 import { GET as findShortlist } from "@/app/api/plans/shortlist/route";
+import { GET as guestShortlist } from "@/app/api/invite/[token]/vote/route";
 import { POST as propose } from "@/app/api/operator-proposals/route";
 import { memoryVenueOperatorStore } from "@/lib/venueOperatorsStore";
 import { memoryOperatorProposalStore } from "@/lib/operatorProposalsStore";
@@ -205,4 +206,11 @@ it("only plans the exact fixture confirmed by the verified pub", async () => {
   expect((await find()).options).toEqual([]);
   expect((await create("fake-withdrawn", body)).status).toBe(409);
   expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: { screeningChanged: true } });
+  vi.setSystemTime(new Date("2026-06-30T18:15:00Z"));
+  const token = result.inviteToken;
+  const guest = await guestShortlist(new Request(`http://localhost/api/invite/${token}/vote`), {
+    params: Promise.resolve({ token }),
+  });
+  expect(guest.status).toBe(200);
+  expect(await guest.json()).toMatchObject({ shortlist: { screeningChanged: true } });
 });
