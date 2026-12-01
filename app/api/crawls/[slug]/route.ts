@@ -9,7 +9,7 @@
 
 import { publicApiError, publicApiErrorFromStatus } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
-import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
+import { boundedJson, boundedText, RequestBodyTooLargeError, requireJsonObject } from "@/lib/boundedRequest.server";
 import {
   deleteCrawlStory,
   readCrawlStoryBySlug,
@@ -55,7 +55,7 @@ export async function PATCH(
   if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many edits, slow down.", "RATE_LIMITED", 429, { retryable: true });
   let body: Record<string, unknown>;
   try {
-    body = (await boundedJson(request)) as Record<string, unknown>;
+    body = requireJsonObject(await boundedJson(request));
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError) return publicApiError("Request body is too large.", "PAYLOAD_TOO_LARGE", 413);
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
@@ -106,10 +106,11 @@ export async function DELETE(
   if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many deletes, slow down.", "RATE_LIMITED", 429, { retryable: true });
   let body: Record<string, unknown> = {};
   try {
-    body = (await boundedJson(request)) as Record<string, unknown>;
+    const text = await boundedText(request, 64 * 1024);
+    if (text.trim()) body = requireJsonObject(JSON.parse(text));
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError) return publicApiError("Request body is too large.", "PAYLOAD_TOO_LARGE", 413);
-    // A DELETE may carry no body; the handle can still arrive via a query param.
+    return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   }
   // JWT-linked handle wins over a self-asserted body/query handle when signed in.
   const handle = await resolveMessageHandle(
