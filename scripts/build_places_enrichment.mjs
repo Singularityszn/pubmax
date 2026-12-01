@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { canonicalOsmId } from "../lib/harvestFold.ts";
 import { unambiguousPlacesRecords } from "../lib/placesIdentity.ts";
+import { isHarvestableOperatorUrl } from "../lib/harvest/sourcePolicy.ts";
 import { PLACES_ENRICHMENT_STAMP, placesEnrichmentStamp, readPlacesEnrichmentPacks } from "./lib/placesEnrichmentStamp.mjs";
 
 async function removeIfPresent(file) {
@@ -61,6 +62,12 @@ for (const row of safeRecords) {
 const directory = path.join(root, "data/generated/places_enrichment");
 await mkdir(directory, { recursive: true });
 for (const [key, rows] of grouped) {
+  for (const row of rows) {
+    const website = row.websiteUri;
+    if (typeof website?.value === "string" && website.value.startsWith("http://") && !isHarvestableOperatorUrl(website.value)) {
+      row.websiteUri = { ...website, httpsVerification: "unverified", httpsVerificationReason: "source-policy-refused" };
+    }
+  }
   const file = path.join(directory, `${key.replace("/", "-")}.json`);
   await writeAtomic(file, `${JSON.stringify(rows)}\n`);
 }

@@ -237,7 +237,7 @@
     "@elevenlabs/client": "1.36.1",
     "@maplibre/maplibre-gl-style-spec": "^26.8.0",
     "@next/env": "^16.4.6",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "1.65.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/geojson": "^7946.0.16",
     "@types/jsdom": "^30.0.0",
@@ -264,12 +264,12 @@
   "overrides": {
     "uuid": "14.0.2",
     "rimraf": {
-      "glob": "14.0.3"
+      "glob": "14.0.6"
     },
-    "minimatch@^10.0.0": "11.0.3",
+    "minimatch@^10.0.0": "11.0.8",
     "browserslist": "^4.29.3",
-    "playwright": "1.64.0",
-    "playwright-core": "1.64.0",
+    "playwright": "1.65.1",
+    "playwright-core": "1.65.1",
     "postcss": "^8.5.30",
     "sharp": "$sharp",
     "@vercel/cli-config": {
@@ -283,6 +283,7 @@
     },
     "eslint-plugin-import": {
       "eslint": "$eslint"
-    }
+    },
+    "tar": "^8.0.0"
   }
 }

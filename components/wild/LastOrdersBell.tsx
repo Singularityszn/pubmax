@@ -21,7 +21,7 @@ import { LAST_ORDERS_HOURS_PATH, parseLastOrdersHoursPack, type LastOrdersHoursP
 import { loadSurfaceJson } from "@/lib/surfaceDataCache";
 import { useLiveClock } from "@/lib/useLiveClock";
 import { lastOrdersBell, wildClockFromSearch, type LastOrdersBellAnswer } from "@/lib/wildLastOrdersBell";
-import { prefersReducedMotion } from "@/lib/wildMode";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
 
 import "./lastOrdersBell.css";
 

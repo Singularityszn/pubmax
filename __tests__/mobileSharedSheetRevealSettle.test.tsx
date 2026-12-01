@@ -2,8 +2,8 @@
 
 import { act, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { createRoot } from "react-dom/client";
-import { expect, it, vi } from "vitest";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AuthContext, useAuth } from "@/components/auth/authContext";
 import MobileSharedSheet from "@/components/mobile/MobileSharedSheet";
@@ -497,3 +497,166 @@ it.each(["reopen", "new-kind", "owner-change", "unmount", "reduced-motion", "swi
     }
   },
 );
+
+describe("the handle keeps one motion owner", () => {
+  let host: HTMLDivElement;
+  let root: Root;
+  let capture: HTMLElement | null;
+  let frames: Map<number, FrameRequestCallback>;
+  let clock: number;
+  let styles: HTMLStyleElement;
+
+  function pointer(type: string, clientY = 500) {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    Object.defineProperties(event, {
+      pointerId: { value: 1 }, pointerType: { value: "touch" },
+      clientY: { value: clientY }, button: { value: 0 },
+    });
+    return event;
+  }
+
+  function frame(elapsed = 16) {
+    clock += elapsed;
+    act(() => {
+      const pending = [...frames.values()];
+      frames.clear();
+      for (const callback of pending) callback(clock);
+    });
+  }
+
+  function route(type: string, y = 500) {
+    act(() => (capture ?? document).dispatchEvent(pointer(type, y)));
+  }
+
+  function bindSheet() {
+    const sheet = document.querySelector<HTMLElement>(".mobileSharedSheet")!;
+    const header = sheet.querySelector<HTMLElement>("header")!;
+    const handle = sheet.querySelector<HTMLButtonElement>(".mobileSharedSheetDetent")!;
+    for (const element of [header, handle]) {
+      element.setPointerCapture = () => {
+        const previous = capture;
+        capture = element;
+        if (previous && previous !== element) previous.dispatchEvent(pointer("lostpointercapture"));
+      };
+      element.hasPointerCapture = () => capture === element;
+      element.releasePointerCapture = () => {
+        if (capture !== element) return;
+        capture = null;
+        element.dispatchEvent(pointer("lostpointercapture"));
+      };
+    }
+    return { sheet, handle };
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    vi.stubGlobal("innerWidth", 390);
+    vi.stubGlobal("innerHeight", 844);
+    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+    frames = new Map();
+    clock = 0;
+    let frameId = 0;
+    capture = null;
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      frames.set(++frameId, callback);
+      return frameId;
+    });
+    vi.stubGlobal("cancelAnimationFrame", (id: number) => frames.delete(id));
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      return new DOMRect(0, 0, 390, Number.parseFloat(this.style.maxHeight) || 44);
+    });
+    styles = document.head.appendChild(document.createElement("style"));
+    styles.textContent = ".mobileSharedSheetBody { padding: 0; }";
+    host = document.body.appendChild(document.createElement("div"));
+    root = createRoot(host);
+  });
+
+  afterEach(() => {
+    act(() => root.unmount());
+    host.remove();
+    styles.remove();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it("ends entrance motion only when a handle drag becomes active", () => {
+    act(() => root.render(<MobileSharedSheet kind="venue" title="Pub detail" onClose={() => {}}>Content</MobileSharedSheet>));
+    const { sheet, handle } = bindSheet();
+    expect(sheet.classList.contains("sheet-entering")).toBe(true);
+    act(() => handle.dispatchEvent(pointer("pointerdown")));
+    route("pointermove", 497);
+    expect(sheet.classList.contains("sheet-entering")).toBe(true);
+    route("pointermove", 490);
+    expect(sheet.classList.contains("sheet-entering")).toBe(false);
+    expect(sheet.dataset.sheetMotion).toBe("dragging");
+    expect(capture).toBe(sheet.querySelector("header"));
+    route("pointerup", 490);
+    expect(sheet.classList.contains("sheet-dragging")).toBe(false);
+  });
+
+  for (const initialSnap of ["half", "full"] as const) {
+    it.each([-12, 12])(`rebases both movement and release after a spring from ${initialSnap}: %s`, (distance) => {
+      act(() => root.render(<MobileSharedSheet kind="venue" title="Pub detail" initialSnap={initialSnap} onClose={() => {}}>Content</MobileSharedSheet>));
+      const { sheet, handle } = bindSheet();
+      act(() => handle.click());
+      frame();
+      frame();
+      act(() => handle.dispatchEvent(pointer("pointerdown")));
+      act(() => vi.advanceTimersByTime(100));
+      frame(1000);
+      frame(1000);
+      const origin = Number.parseFloat(sheet.style.maxHeight);
+      route("pointermove", 500 - distance);
+      const movement = Number.parseFloat(sheet.style.maxHeight) - origin;
+      expect(Math.sign(movement)).toBe(Math.sign(distance));
+      expect(Math.abs(movement)).toBeLessThanOrEqual(12);
+      expect(sheet.dataset.sheetMotion).toBe("dragging");
+      route("pointerup", 500 - distance);
+      expect(sheet.classList.contains(initialSnap === "half" ? "sheet-full" : "sheet-half")).toBe(true);
+    });
+  }
+
+  for (const active of [false, true]) {
+    it.each(["Escape", "Home", "Back", "removed", "capture loss"] as const)(
+      `releases an ${active ? "active" : "pending"} gesture after %s`, (action) => {
+        function Surface() {
+          const [kind, setKind] = useState<"venue" | "filters" | null>("venue");
+          return <>
+            <button onClick={() => setKind("venue")}>Reopen</button>
+            <button onClick={() => setKind(null)}>Remove</button>
+            <MobileSharedSheet kind={kind} title="Pub detail" backLabel={action === "Back" ? "Back to filters" : null}
+              onBack={action === "Back" ? () => setKind("filters") : undefined} onClose={() => setKind(null)}>Content</MobileSharedSheet>
+          </>;
+        }
+        act(() => root.render(<Surface />));
+        const { handle } = bindSheet();
+        act(() => handle.dispatchEvent(pointer("pointerdown")));
+        if (active) route("pointermove", 480);
+        if (action === "capture loss") {
+          act(() => capture!.releasePointerCapture(1));
+        } else {
+          act(() => {
+            if (action === "Escape") window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true }));
+            if (action === "Home") document.querySelector<HTMLButtonElement>('[aria-label="Close venue detail"]')!.click();
+            if (action === "Back") document.querySelector<HTMLButtonElement>('[aria-label="Back to filters"]')!.click();
+            if (action === "removed") host.querySelectorAll("button")[1]!.click();
+          });
+          frame();
+          frame(1000);
+          frame(1000);
+          route("pointerup");
+          act(() => host.querySelector<HTMLButtonElement>("button")!.click());
+        }
+        const next = bindSheet();
+        expect(next.sheet.classList.contains("sheet-dragging")).toBe(false);
+        act(() => next.handle.dispatchEvent(pointer("pointerdown")));
+        route("pointermove", 480);
+        expect(next.sheet.dataset.sheetMotion).toBe("dragging");
+        route("pointerup", 480);
+        expect(next.sheet.classList.contains("sheet-dragging")).toBe(false);
+      },
+    );
+  }
+});

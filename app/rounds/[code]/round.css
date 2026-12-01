@@ -512,6 +512,17 @@
   font-size: var(--text-xs);
 }
 
+.roundSpendItems li:has(.roundPriceShare) {
+  flex-wrap: wrap;
+}
+
+.roundPriceShare {
+  flex-basis: 100%;
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
 .roundSpendItems li span {
   min-width: 0;
   overflow-wrap: anywhere;

@@ -33,6 +33,7 @@ import { getCity } from "@/lib/cities";
 import { trackEvent } from "@/lib/analytics";
 import { subscribePromptBudget } from "@/lib/promptBudget";
 import "./firstRunTour.css";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
 
 /** Fallback finalize delay so we unmount even if animationend never fires. */
 const EXIT_MS = 260;
@@ -69,15 +70,6 @@ const STEPS: readonly TourStep[] = [
 ];
 
 const LAST_STEP = STEPS.length - 1;
-
-function prefersReducedMotion(): boolean {
-  if (typeof window === "undefined" || !window.matchMedia) return false;
-  try {
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  } catch {
-    return false;
-  }
-}
 
 export default function FirstRunTour(): React.JSX.Element | null {
   const pathname = usePathname() ?? "";

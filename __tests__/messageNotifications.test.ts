@@ -4,7 +4,7 @@ vi.mock("server-only", () => ({}));
 
 const state = vi.hoisted(() => ({
   enabled: true, preview: false, threadMuted: false, socialMuted: false, pairBlocked: false, recipientBlocked: false, duplicate: false, present: false,
-  bound: true, live: true, body: "a".repeat(300),
+  bound: true, live: true, body: "a".repeat(300), groupTitle: null as string | null,
   send: vi.fn(async () => []),
 }));
 vi.mock("@/lib/messageNotificationStore", () => ({ messageNotificationStore: () => ({
@@ -26,7 +26,7 @@ vi.mock("@/lib/socialInteractionStore", () => ({ socialInteractionStore: () => (
 }) }));
 vi.mock("@/lib/messageSafety.server", () => ({ messageBlockRefusal: async () => state.pairBlocked ? new Response(null, { status: 403 }) : null }));
 vi.mock("@/lib/messagesStore", () => ({ messagesStore: () => ({
-  membership: async () => ({ handles: ["sam", "ken"], kind: "direct", title: null }),
+  membership: async () => ({ handles: ["sam", "ken"], kind: state.groupTitle ? "group" : "direct", title: state.groupTitle }),
   listMessages: async () => [{ id: "m1", senderHandle: "sam", body: state.body, read: false, flagged: false }],
 }) }));
 
@@ -39,6 +39,7 @@ beforeEach(() => {
   state.bound = true;
   state.live = true;
   state.body = "a".repeat(300);
+  state.groupTitle = null;
   state.send.mockClear();
 });
 
@@ -66,6 +67,17 @@ describe("private message push", () => {
     state.preview = true;
     state.live = false;
     expect(await resolveMessageNotificationPreview("token", "user-ken", "c1", "m1", "revoked-session")).toBeNull();
+  });
+  it("uses the current group name only in a permitted notification preview", async () => {
+    state.preview = true;
+    state.groupTitle = "Saturday at the Harp";
+    state.body = "@sam renamed the group to “Saturday at the Harp”.";
+    await notifyMessageRecipients({ ...message, groupEvent: true });
+    expect(state.send).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ title: "New message" }));
+    expect(await resolveMessageNotificationPreview("token", "user-ken", "c1", "m1", "session"))
+      .toEqual({ title: "Saturday at the Harp", body: state.body });
+    state.threadMuted = true;
+    expect(await resolveMessageNotificationPreview("token", "user-ken", "c1", "m1", "session")).toBeNull();
   });
   it("does not cut an emoji in a permitted preview", async () => {
     state.preview = true;

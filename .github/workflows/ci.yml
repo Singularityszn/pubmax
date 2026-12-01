@@ -1,6 +1,6 @@
 name: CI
 
-# GitHub-hosted ubuntu-latest. Playwright jobs live in e2e.yml,
+# Hosted Ubuntu with a self-hosted option for the merge queue. Playwright jobs live in e2e.yml,
 # performance.yml and prod-smoke.yml; __tests__/ciRunnerIsolation.test.ts
 # lists the ones on the pubmax-mac self-hosted pool. Effective RLS stays in
 # rls-session.yml so this workflow stays lean. Job timeout-minutes are the
@@ -96,7 +96,9 @@ jobs:
     name: Lint and typecheck
     needs: [queue-proof]
     if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
+      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
     timeout-minutes: 31
     steps:
       - name: Checkout
@@ -177,7 +179,9 @@ jobs:
     name: Typecheck (TypeScript 6)
     needs: [queue-proof]
     if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
+      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
     timeout-minutes: 16
     steps:
       - name: Checkout
@@ -246,7 +250,9 @@ jobs:
   # slowest chain a pull request waits for. docs/plans/CI_SPEED_PLAN.md.
   production-build:
     name: Production build
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
+      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
     timeout-minutes: 28
     steps:
       - name: Checkout
@@ -353,7 +359,9 @@ jobs:
     name: Unit tests (${{ matrix.shard }}/3)
     needs: [queue-proof]
     if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
+      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
     timeout-minutes: 22
     strategy:
       fail-fast: false
@@ -475,7 +483,9 @@ jobs:
     name: Coverage
     needs: [unit-tests]
     if: ${{ !cancelled() && needs.unit-tests.result == 'success' }}
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
+      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -549,7 +559,9 @@ jobs:
     name: Data validation
     needs: [queue-proof]
     if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
+      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
       - name: Checkout
@@ -586,7 +598,9 @@ jobs:
     name: CI check
     if: ${{ always() }}
     needs: [queue-proof, review-scope, lint-and-types, typecheck-ts6, production-build, unit-tests, coverage, validate-data]
-    runs-on: ubuntu-latest
+    runs-on: >-
+      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
+      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - name: Fail when a needed job failed or was cancelled

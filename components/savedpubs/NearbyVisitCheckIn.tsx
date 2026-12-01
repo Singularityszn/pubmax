@@ -2,18 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import RankAfterVisitCard from "@/components/pubs/RankAfterVisitCard";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { emitBeenHereChanged } from "@/lib/beenHere";
 
-export default function NearbyVisitCheckIn({ venueId, handle, disabled, onStart }: {
+export default function NearbyVisitCheckIn({ venueId, pubName, handle, disabled, onStart }: {
   venueId: string;
+  pubName?: string;
   handle: string;
   disabled: boolean;
   onStart(): ((saved: boolean) => boolean) | null;
 }) {
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
+  const [receipt, setReceipt] = useState<{ checkedIn: boolean; message: string } | null>(null);
   const request = useRef<AbortController | null>(null);
   const finish = useRef<((saved: boolean) => boolean) | null>(null);
   useEffect(() => () => {
@@ -29,7 +31,7 @@ export default function NearbyVisitCheckIn({ venueId, handle, disabled, onStart 
     const controller = new AbortController();
     request.current = controller;
     setBusy(true);
-    setMessage("");
+    setReceipt(null);
     try {
       if (!navigator.geolocation) throw new Error("This browser can't check your location. You can still save Been here.");
       const position = await new Promise<GeolocationPosition>((resolve, reject) => {
@@ -46,13 +48,18 @@ export default function NearbyVisitCheckIn({ venueId, handle, disabled, onStart 
         } }),
       }, { requiresIdentity: true });
       const body = await response.json();
-      if (!response.ok) throw new Error(errorMessageFrom(body, "Couldn't save that check-in. Try again."));
+      if (!response.ok || body?.checkedIn !== true) {
+        throw new Error(errorMessageFrom(body, "Couldn't confirm that check-in. Try again."));
+      }
       const current = settle(true);
       emitBeenHereChanged();
       if (!current) return;
-      if (!controller.signal.aborted) setMessage("Nearby visit checked. Saved to Been here.");
+      if (!controller.signal.aborted) setReceipt({ checkedIn: true, message: "Nearby visit checked. Saved to Been here." });
     } catch (error) {
-      if (!controller.signal.aborted) setMessage(error instanceof Error ? error.message : "Couldn't check your location. You can still save Been here.");
+      if (!controller.signal.aborted) setReceipt({
+        checkedIn: false,
+        message: error instanceof Error ? error.message : "Couldn't check your location. You can still save Been here.",
+      });
     } finally {
       settle(false);
       finish.current = null;
@@ -65,6 +72,7 @@ export default function NearbyVisitCheckIn({ venueId, handle, disabled, onStart 
     <button type="button" className="saveToListChip" disabled={disabled || busy} onClick={() => void checkIn()}>
       {busy ? "Checking nearby…" : "Check in nearby"}
     </button>
-    {message ? <p className="saveToListToast" role="status">{message}</p> : null}
+    {receipt ? <p className="saveToListToast" role="status">{receipt.message}</p> : null}
+    {receipt?.checkedIn && pubName ? <RankAfterVisitCard visits={[{ venueId, venueName: pubName }]} /> : null}
   </div>;
 }

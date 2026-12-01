@@ -1,14 +1,23 @@
+import type { MatchFixture } from "@/lib/sport/matchDay";
 import { DAY_MS } from "@/lib/dayMs";
 import { planScheduledEndMs } from "@/lib/inviteExpiry";
+import { PLAN_TITLE_MAX } from "@/lib/plan";
 import { listedPriceExpiresAt } from "@/lib/priceTier";
+import { cleanText } from "@/lib/textClean";
 import type { VenueListedPint } from "@/lib/venueListedPint";
 
 export const PLAN_SHORTLIST_MAX = 3;
+export const DEFAULT_PLAN_SHORTLIST_TITLE = "Group night";
 export const PLAN_SHORTLIST_TTL_MS = 7 * DAY_MS;
 const PLAN_SHORTLIST_VOTER_CAP = 200;
 export const PLAN_SHORTLIST_MOODS = ["balanced", "quiet", "lively", "garden", "food", "heritage"] as const;
 
+export function cleanShortlistTitle(value: unknown): string {
+  return cleanText(value, PLAN_TITLE_MAX) || DEFAULT_PLAN_SHORTLIST_TITLE;
+}
+
 export type ShortlistOption = {
+  screening?: { fixture: MatchFixture; confirmedAt: string; scheduleChange?: { detectedAt: string; kickoff: string | null } };
   venueId: string;
   venueName: string;
   lat: number;
@@ -27,6 +36,9 @@ export type PlanShortlist = {
 };
 
 export type ShortlistView = Omit<PlanShortlist, "votes"> & {
+  fixture?: MatchFixture;
+  screeningChanged?: boolean;
+  screeningScheduleChange?: { kickoff: string | null } | null;
   counts: Record<string, number>;
   myVote: string | null;
 };

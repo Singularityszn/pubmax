@@ -201,12 +201,14 @@ export function browserDeviceAccountSwitchDeps(): DeviceAccountSwitchDeps {
     async setSession(session) {
       const supabase = await ensureSupabaseBrowser().catch(() => null);
       if (!supabase) return { ok: false };
-      await stopLiveLocationBeforeAccountDeparture();
-      const { error } = await supabase.auth.setSession({
-        access_token: session.access_token,
-        refresh_token: session.refresh_token,
-      });
-      return { ok: !error };
+      try {
+        const { withPlanPushAccount } = await import("@/lib/planPushRegistration");
+        return await withPlanPushAccount(session.access_token, async () => {
+          await stopLiveLocationBeforeAccountDeparture();
+          const { error } = await supabase.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token });
+          return { ok: !error };
+        });
+      } catch { return { ok: false }; }
     },
   };
 }

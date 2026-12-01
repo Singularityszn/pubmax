@@ -4,12 +4,35 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  discoveryBadges,
   finishedDistricts,
   finishedLetterAreas,
   levelFor,
   londonDistricts,
   londonPostcodeDistrict,
 } from "@/lib/points";
+
+describe("discovery badges", () => {
+  const lines = (pubs: number, prices: number) => [
+    { key: "been" as const, count: pubs, each: 5, points: pubs * 5 },
+    { key: "priceLogged" as const, count: prices, each: 5, points: prices * 5 },
+  ];
+
+  it("keeps a price contribution independent of distinct pub and borough milestones", () => {
+    expect(discoveryBadges(lines(1, 8), ["Camden", "Camden", "Test borough"])).toMatchObject([
+      { id: "price-scout" },
+    ]);
+    expect(discoveryBadges(lines(5, 0), ["Camden", "Islington", "City of London"])).toMatchObject([
+      { id: "pub-explorer" }, { id: "across-town" },
+    ]);
+  });
+
+  it("shows only earned badges at the threshold, even with incomplete geography", () => {
+    expect(discoveryBadges(lines(4, 0), ["Islington", "Camden"])).toEqual([]);
+    expect(discoveryBadges(lines(5, 1), [])).toMatchObject([{ id: "pub-explorer" }, { id: "price-scout" }]);
+    expect(discoveryBadges([], [])).toEqual([]);
+  });
+});
 
 describe("londonPostcodeDistrict", () => {
   it.each([

@@ -51,6 +51,7 @@ type TodayWorkSpot = {
 };
 
 export type TodayWorkSpotsModule = PatchModule<TodayWorkSpot> & {
+  hoursObservedAt: string;
   /** "Checked 4 October 2026", the day the OpenStreetMap pack was cut. */
   checkedCaption: string;
 };
@@ -110,6 +111,7 @@ export function buildTodayWorkSpotsIndex(
     out[patch.id] = {
       patchId: patch.id,
       areaLabel: patch.label,
+      hoursObservedAt: observedAt,
       checkedCaption: answer.cards[0]?.checkedCaption ?? "",
       rows: answer.cards.map((card) => ({
         id: card.id,

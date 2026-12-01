@@ -21,7 +21,7 @@ import {
   type AddLinkDoorOutcome,
 } from "@/lib/addLink";
 import { ANALYTICS_EVENTS, sanitizeEvent } from "@/lib/analyticsEvents";
-import { HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
+import { defaultEmailAuthNext, HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
 import { inviteReturnToFromUrl } from "@/lib/inviteReturnTo";
 
@@ -58,6 +58,36 @@ describe("add-link doors", () => {
 });
 
 describe("the add link survives account creation", () => {
+  it.each([
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "/social?post=AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA",
+  ])("keeps the exact shared post through both login doors and account claiming: %s", (door) => {
+    expect(loginDestination("signin", door)).toBe(door);
+    const destination = loginDestination("signup", door);
+    expect(destination).toBe(`/u/you?returnTo=${encodeURIComponent(door)}`);
+    const claimUrl = `https://pubmaxxing.com${destination}`;
+    expect(defaultEmailAuthNext(claimUrl)).toBe(destination);
+    expect(accountClaimReturnToFromUrl(claimUrl)).toBe(door);
+  });
+
+  it.each([
+    "https://evil.test/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "https://pubmaxxing.com/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "//evil.test/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "/social?post=not-a-post",
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&next=https://evil.test",
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&post=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa#outside",
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\\outside",
+    "/social?post=%61aaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "/ignored/../social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  ])("does not retain an unsupported shared post through signup: %s", (door) => {
+    expect(loginDestination("signup", door)).toBe("/u/you");
+    const claimUrl = `https://pubmaxxing.com/u/you?returnTo=${encodeURIComponent(door)}`;
+    expect(accountClaimReturnToFromUrl(claimUrl)).toBeNull();
+    expect(defaultEmailAuthNext(claimUrl)).toBe("/u/you");
+  });
+
   it.each([
     "/pal/chat",
     `/pal/chat?draft=${encodeURIComponent("quiet pub with a fire near soho")}`,

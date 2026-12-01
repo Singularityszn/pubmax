@@ -19,13 +19,11 @@ import {
   PRICE_EVIDENCE,
   RECEIPT_OPTIONAL_LINE,
   RECEIPT_PHOTO_LABEL,
-  RECEIPT_REQUIRED_LINE,
   cleanPriceEvidence,
   isPricedWrite,
   isUncheckedPrice,
   photoRefusal,
   priceEvidenceFor,
-  priceNeedsReceipt,
 } from "@/lib/pintDropReceipt";
 
 function file(bytes: number, type = "image/jpeg"): File {
@@ -36,9 +34,6 @@ describe("which submissions are offered the bill", () => {
   it("offers one on every new price", () => {
     expect(isPricedWrite(4.5)).toBe(true);
     expect(isPricedWrite("4.50")).toBe(true);
-    // The one-tap community price door and the Round diary still owe one.
-    expect(priceNeedsReceipt(4.5)).toBe(true);
-    expect(priceNeedsReceipt("4.50")).toBe(true);
   });
 
   it("asks for nothing on a drop that carries no price", () => {
@@ -47,7 +42,6 @@ describe("which submissions are offered the bill", () => {
     expect(isPricedWrite(null)).toBe(false);
     expect(isPricedWrite("")).toBe(false);
     expect(isPricedWrite(undefined)).toBe(false);
-    expect(priceNeedsReceipt(null)).toBe(false);
   });
 });
 
@@ -81,13 +75,6 @@ describe("what stands behind a price", () => {
 });
 
 describe("the words", () => {
-  it("says what to do and why, in one line", () => {
-    expect(RECEIPT_REQUIRED_LINE).toMatch(/bill/i);
-    // One line, not a paragraph, and it explains rather than scolds.
-    expect(RECEIPT_REQUIRED_LINE.length).toBeLessThanOrEqual(90);
-    expect(RECEIPT_REQUIRED_LINE).not.toMatch(/must|cannot|invalid|error/i);
-  });
-
   it("offers the optional bill in one short line that does not nag", () => {
     expect(RECEIPT_OPTIONAL_LINE).toMatch(/bill/i);
     expect(RECEIPT_OPTIONAL_LINE).toMatch(/map/i);

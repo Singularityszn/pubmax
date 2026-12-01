@@ -21,7 +21,7 @@ import {
 import { planSigningPreflightResponse, planSigningUnavailableResponse } from "@/lib/planSigningHttp.server";
 import { attachPlanMemberSession } from "@/lib/planMemberCapability";
 import { PLAN_IDEMPOTENCY_ERROR, planMutationIdempotencyKey } from "@/lib/planMutationHttp";
-import { PLAN_SHORTLIST_MAX } from "@/lib/planShortlist";
+import { cleanShortlistTitle, DEFAULT_PLAN_SHORTLIST_TITLE, PLAN_SHORTLIST_MAX } from "@/lib/planShortlist";
 import { shortlistCandidates, shortlistFilters } from "@/lib/planShortlistCandidates.server";
 import { shortlistWriteGate } from "@/lib/planShortlistHttp.server";
 import { assertServerEnv } from "@/lib/serverEnv";
@@ -89,6 +89,7 @@ async function createShortlist(
   request: Request,
   input: unknown,
   startTime: unknown,
+  rawTitle: unknown,
   idempotencyKey: string,
 ): Promise<Response> {
   const refusal = await shortlistWriteGate(request, "create");
@@ -107,19 +108,31 @@ async function createShortlist(
   if (budget != null && (typeof budget !== "number" || !Number.isInteger(budget) || budget < 500 || budget > 50_000)) {
     return publicApiError("Enter an outing budget between £5 and £500 per person.", "INVALID_REQUEST", 400);
   }
+  if (rawTitle !== undefined && typeof rawTitle !== "string") {
+    return publicApiError("Enter a name for your night.", "INVALID_REQUEST", 400);
+  }
+  const title = cleanShortlistTitle(rawTitle);
   const requestHash = planRequestDigest({
     shortlist: { filters: body?.filters, venueIds: ids, budgetLimitPence: budget ?? null }, startTime,
+    // Keep the original request hash for unnamed shortlists that can still be retried.
+    ...(title !== DEFAULT_PLAN_SHORTLIST_TITLE ? { title } : {}),
   });
   let created = await replayPlanCreation(idempotencyKey, requestHash);
   if (!created) {
-    const suggested = await shortlistCandidates(filters);
+    let suggested;
+    try {
+      suggested = await shortlistCandidates(filters);
+    } catch {
+      return publicApiError("Could not check the listings. Try again.", "UNAVAILABLE", 503);
+    }
     const options = suggested.filter((option) => ids.includes(option.venueId));
     if (options.length !== ids.length) {
       return publicApiError("Some options have changed. Find pubs again.", "CONFLICT", 409);
     }
+    const fixture = options[0]?.screening?.fixture;
     const context = { ...inferNightContext("evening").context, nightArea: filters.area.slug, budgetLimitPence: budget ?? null };
     created = await planStore().create(
-      { title: "Group night", creatorName: "Organiser", startTime, stops: options, context },
+      { title: title === DEFAULT_PLAN_SHORTLIST_TITLE ? fixture?.title ?? title : title, creatorName: "Organiser", startTime: fixture?.kickoff ?? startTime, stops: options, context },
       { idempotencyKey, shortlist: { options, requestHash } },
     );
   }
@@ -155,7 +168,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!idempotencyKey) return publicApiError(PLAN_IDEMPOTENCY_ERROR.error, PLAN_IDEMPOTENCY_ERROR.code, 400);
   const signingUnavailable = planSigningPreflightResponse();
   if (signingUnavailable) return signingUnavailable;
-  if ("shortlist" in body) return createShortlist(request, body.shortlist, body.startTime, idempotencyKey);
+  if ("shortlist" in body) return createShortlist(request, body.shortlist, body.startTime, body.title, idempotencyKey);
   return createClassicPlan(request, body, idempotencyKey);
 }
 

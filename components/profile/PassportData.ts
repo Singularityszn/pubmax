@@ -12,6 +12,9 @@ import { authedFetch } from "@/lib/authedFetch";
 import { discardBody } from "@/lib/responseBody";
 import { beenHereRevision, subscribeBeenHere } from "@/lib/beenHere";
 import type { BeenCompare, BeenVenue, ComparedVenue, PassportVenue, TasteFact } from "@/lib/profilePassport";
+import type { PointsBreakdown } from "@/lib/points";
+
+export type OwnerPointsRead = ReturnType<typeof usePassportRead<PointsBreakdown>>;
 
 export type PassportBeenRead = {
   access: "full" | "shared";

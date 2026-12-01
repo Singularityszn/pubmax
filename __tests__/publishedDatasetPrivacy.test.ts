@@ -66,3 +66,32 @@ assert sanitize_record({"note": "Ask guest@example.org"}) == {"note": "Ask "}
   const result = spawnSync("python3", ["-c", script], { encoding: "utf8" });
   expect(result.status, result.stderr).toBe(0);
 });
+
+it("splits a scraped contact line into phone, website, email and amenities", async () => {
+  const { spawnSync } = await import("node:child_process");
+  const script = `
+import sys
+sys.path.insert(0, "scripts")
+from build_app_dataset import contact_values, first_nonblank, split_contact_line
+parsed = split_contact_line("020 7987 4396 🌐 http://thegrapes.co.uk/ 🍽️ Food available ☀️ Beer garden available ⚽ Live sports shown ❓ Pub quiz available")
+assert parsed["phone_number"] == "020 7987 4396"
+assert parsed["website"] == "http://thegrapes.co.uk/"
+assert parsed["food"] == parsed["beer_garden"] == parsed["live_sports"] == parsed["pub_quiz"] == "Yes"
+assert "email" not in parsed
+parsed = split_contact_line("📧 info@example.org 🌐 www.example-pub.co.uk 🎤 Karaoke nights")
+assert parsed["phone_number"] == ""
+assert parsed["email"] == "info@example.org"
+assert parsed["website"] == "https://www.example-pub.co.uk"
+assert parsed["karaoke"] == "Yes"
+parsed = split_contact_line("🌐 https://example.co.uk 🍽️ Food available")
+assert parsed["phone_number"] == ""
+parsed = split_contact_line("🌐 no website 🍽️ Food available")
+assert "website" not in parsed
+assert parsed["food"] == "Yes"
+row = {"email": "own@example.org", "website": "", "_contact_email": "parsed@example.org", "_contact_website": "https://parsed.example.org"}
+assert first_nonblank(contact_values([row], "email")) == "own@example.org"
+assert first_nonblank(contact_values([row], "website")) == "https://parsed.example.org"
+`;
+  const result = spawnSync("python3", ["-c", script], { encoding: "utf8" });
+  expect(result.status, result.stderr).toBe(0);
+});

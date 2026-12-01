@@ -5,6 +5,7 @@ import { pubPalMascotSlugFor, pubPalMascotSrc, pubPalMascotTalkSrc } from "@/lib
 import type { PubPal } from "@/lib/pubPal";
 import { palMomentIsFinish, subscribePalMoments } from "@/lib/palMoments";
 import { palVisitMs, palWalkAt, palWalkPlan, palWalkPointAt, type LngLat, type PalWalkPlan } from "./palWalk";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
 import "./palMarker.css";
 
 // The Pal on the map: the reader's own Pub Pal perched beside the pub they
@@ -120,14 +121,6 @@ const NO_PAL: PalMapMarker = {
 
 /** How long a said line stays up. */
 const SAY_MS = 5_000;
-
-function prefersReducedMotion(): boolean {
-  try {
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  } catch {
-    return false;
-  }
-}
 
 /** What the marker draws of a Pal: its look, never its owner. */
 export type PalMarkerLook = Pick<PubPal, "id" | "personality" | "muted"> & {

@@ -117,6 +117,7 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | Read A's crew Pals (`GET /api/plans/[id]/pals`, "Crew Pals") | preview only | preview only | preview only with a bare account bearer | host or guest member token: the Pals of the OTHER members whose owners set `pub_pals.crew_visible` and did not hide them, by Pal name and look only, never an account id, seat id or handle |
 | Another member's Pal at the table (`pub_pals`, including `crew_visible`) | denied | no rows | own row only | n/a |
 | Invite acceptance (`POST /api/plans/[id]/join`, a Going RSVP at `POST /api/invite/[token]/rsvp`) | invite required: a bare plan id is 403 `PLAN_INVITE_REQUIRED` | one seat per account, spent invite refused | n/a | the host's current invite token: ONE guest capability, a seat that may vote, propose, add a need and check in, never edit; a rotated token lets nobody new in |
+| Decline a public Plan invite | current link and device identity required | may change the reply bound to their seat | n/a | a decline revokes the guest seat. The public list omits declined replies. Only the service role can read the RSVP table or call the write function. |
 | Removed member | n/a | preview at the route and no rows at the table, immediately | n/a | revoked token: preview, presence and live location refused, and their shared position deleted |
 | Unfurler (`/api/plan-card`) | PNG from the preview only | same | same | same |
 | List Night Memories (`GET /api/night-memories`) | 401 | own only | own only | n/a |
@@ -193,6 +194,9 @@ no side effect, as above.
 | Invite to a Crew | denied | denied | may not be invited | denied | denied | denied | allowed |
 | Spend an invitation (`PATCH .../invitations/[id]`) | denied | denied, invitation stays pending | denied | allowed, once | n/a | spent invitation is not a way back | n/a |
 | Change a Crew's visibility, remove a member | denied | denied | denied | denied | denied | denied | allowed |
+| Read the group chat link (`GET /api/social/crews/[crewId]`) | denied | denied | denied | denied | active Crew members, including co-hosts | denied immediately | allowed |
+| Set or remove the group chat link (`PATCH /api/social/crews/[crewId]`) | denied | denied | denied | denied | denied | denied | current link revision required for changes |
+| Group chat link RPCs at the database | denied | denied | denied | denied | denied | denied | Only the service role can call the read and write functions. |
 | Crew tables and Crew RPCs at the table | denied | denied | denied | denied | denied | denied | denied |
 | Removal correction ledger (`social_crew_removal_corrections`, 0245) and direct correction RPC | denied | denied | denied | denied | denied | denied | denied. The service role may call the correction and select/insert the append-only ledger, but may not update/delete it. |
 | Departure sweep (`release_departed_social_crew_places`, 0246) called directly | denied | denied | denied | denied | denied | denied | denied. Only the service role runs the sweep. No API role may call the internal per-crew step. |
@@ -219,6 +223,8 @@ no side effect, as above.
 | Unsend a message (`action: "unsend"`) | denied | denied, message unchanged | denied | n/a | sender only | denied | Sender only. Other participants are refused. |
 | Delete a chat for yourself (`action: "delete"`) | denied | denied, no mark written | denied | n/a | own inbox only | denied | allowed, for the caller's own inbox only |
 | Leave a group (`action: "leave"`) | denied | denied | denied | n/a | allowed | repeated leave succeeds without restoring membership | Allowed. Direct conversations cannot be left. |
+| Change group details or read a group photo (`/api/messages/[id]`) | denied | no group details | no group details | n/a | allowed while a member | no group details | Live members only. Writes require an eligible account. The photo reader serves only the current generation. |
+| Group photo generation and details events at the table | denied | no rows | no rows | n/a | read only | no rows | Live members may read. Only the service role can call `update_group_chat_details`. |
 | `conversation_deletions`, `record_conversation_message_page` and `delete_conversation_through_message` at the database | denied | denied | denied | n/a | denied | denied | Denied. Service role only. |
 | `pubmax_private.message_visibility_counters` and `pubmax_private.conversation_message_reads` at the table | denied | denied | denied | n/a | denied | denied | Denied, including direct service-role access. Security-definer functions manage these tables. |
 | Legacy `delete_conversation_for_viewer` at the database after migration `0277` | denied | denied | denied | n/a | denied | denied | Denied, including service-role execution. |
@@ -378,6 +384,14 @@ cells; asserting Carol's current answer here would write the gap down as intent.
 A Social mute (`social_mutes`, migration `0188`) is narrower still: it moves only
 the muter's own post lanes, and no browser role holds the table or its two
 functions (`__tests__/socialMutesMigrationEffective.test.ts`).
+
+### Social comments
+
+Only the service role can read the comment rows or execute the comment RPCs.
+The route requires a verified Social account. The post audience and blocks
+govern comment reads and replies. A reply also requires a visible, approved
+root comment on the same post. A comment's author can remove it. Removing a
+root also hides its replies. See `__tests__/socialCommentThreadsMigrationEffective.test.ts`.
 
 ## The URL allow-list
 

@@ -164,6 +164,49 @@
   min-height: 44px;
 }
 
+.groupDetailsCard {
+  max-height: min(34rem, calc(100dvh - var(--tabbar-h) - 2rem));
+  overflow: auto;
+}
+
+.groupDetailsName {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 1rem;
+  font-size: var(--text-sm);
+}
+
+.groupDetailsName input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: max(1rem, var(--text-sm));
+}
+
+.groupDetailsCard .profileCropStep {
+  margin-top: 1rem;
+}
+
+.groupDetailsCard .profileCropMask {
+  border-radius: 50%;
+  box-shadow: 0 0 0 9999px color-mix(in srgb, var(--paper) 62%, transparent);
+}
+
+.messageGroupEvent {
+  align-self: center;
+  max-width: min(100%, 32rem);
+  padding: 0.45rem 0.75rem;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 /* ── an unsent message ───────────────────────────────────────────────────── */
 /* An outline, never a fill: nothing is in it, and a filled bubble would read as
    a message somebody could still open. */

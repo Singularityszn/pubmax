@@ -36,6 +36,7 @@ import ChangeEmailCard from "@/components/profile/ChangeEmailCard";
 import AccountLegalRow from "@/components/profile/AccountLegalRow";
 import DeleteAccountCard from "@/components/profile/DeleteAccountCard";
 import NightMemoryStudio from "@/components/profile/NightMemoryStudio";
+import PlanPushPref from "@/components/profile/PlanPushPref";
 import StepOutNudgePref from "@/components/profile/StepOutNudgePref";
 import PriceAlertPref from "@/components/profile/PriceAlertPref";
 import AppearancePref from "@/components/profile/AppearancePref";
@@ -355,8 +356,6 @@ function renderAnalyticsControls(
   analyticsConsent: AnalyticsConsentDecision | null,
   updateAnalyticsConsent: (granted: boolean) => void,
 ) {
-  // Undecided: the full choice card. Decided: the card collapses to a
-  // one-line status with a small affordance to reverse it (defect 6).
   return (
     <div id="analytics-settings">
       <h3>Optional usage analytics</h3>
@@ -931,6 +930,7 @@ export default function PubmaxxAccountHub() {
           <ChangeEmailCard />
           <BlockedAccountsCard />
           <StepOutNudgePref />
+          <PlanPushPref key={user.id} />
           <PriceAlertPref />
           <AppearancePref />
           {renderAnalyticsControls(analyticsConsent, updateAnalyticsConsent)}

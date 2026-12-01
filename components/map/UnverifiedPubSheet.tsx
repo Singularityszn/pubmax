@@ -7,6 +7,7 @@ import { useBasePricePresence } from "@/components/map/pubmap/useBasePricePresen
 import { sampledPintEstimateNote } from "@/lib/sampledPintEstimate";
 import { priceBand, priceBandAreaForVenue, priceBandNote } from "@/lib/priceBand";
 import { ExternalLink, MapPin, Sparkles, Share2 } from "lucide-react";
+import Link from "next/link";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useVenueShare } from "@/components/map/inspector/useVenueShare";
@@ -399,6 +400,11 @@ export default function UnverifiedPubSheet({
         <Button variant="secondary" aria-label={`Share ${pub.name}`} onClick={() => { void shareVenue(); }}>
           <Share2 size={14} aria-hidden="true" /> Share
         </Button>
+        {!pub.unnamed ? (
+          <Button variant="secondary" asChild>
+            <Link href={`/pubs/${encodeURIComponent(pub.id)}`} prefetch={false}>Pub page</Link>
+          </Button>
+        ) : null}
       </div>
       {currentShareFeedback ? <p role={currentShareFeedback.tone === "error" ? "alert" : "status"}>{currentShareFeedback.text}</p> : null}
 

@@ -7,6 +7,7 @@ import { PintPriceBadge } from "@/components/PriceBadge";
 import { Button } from "@/components/ui/button";
 import AddRegularNight from "@/components/tonight/AddRegularNight";
 import RegularNightStillOn from "@/components/tonight/RegularNightStillOn";
+import TonightPubPulse from "@/components/tonight/TonightPubPulse";
 import {
   DRINKER_REGULAR_NIGHTS_HEADING,
   DRINKER_REGULAR_NIGHTS_LEAD,
@@ -87,6 +88,7 @@ function CheapestCard({ cheapest }: { cheapest: TonightCheapestAnswer | null }) 
           <span className="tonightAnswerReadDate">·{" "}{readable ? <time dateTime={cheapest.observedAt ?? undefined}>{new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/London" }).format(date)}</time> : "Read date not recorded"}</span>
         </span>
       </p>
+      <TonightPubPulse key={cheapest.venueId} venueId={cheapest.venueId} />
     </li>
   );
 }

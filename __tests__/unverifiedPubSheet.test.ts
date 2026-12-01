@@ -123,7 +123,9 @@ describe("UnverifiedPubSheet", () => {
     expect(frames[1]).toContain("£4.60");
   });
 
-  it("renders a stored dated community price without no-price framing", () => {
+  it("renders a stored dated community price without no-price framing", ({ onTestFinished }) => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-11-10T12:00:00Z"));
+    onTestFinished(() => clock.mockRestore());
     const html = renderToStaticMarkup(
       createElement(UnverifiedPubSheet, {
         pub,
@@ -132,7 +134,7 @@ describe("UnverifiedPubSheet", () => {
             venueId: pub.id,
             drinkCategory: "beer",
             priceGbp: 4.6,
-            submittedAt: Date.now(),
+            submittedAt: Date.parse("2026-11-09T12:00:00Z"),
             source: "community",
             corroborations: 1,
           },
@@ -141,7 +143,7 @@ describe("UnverifiedPubSheet", () => {
     );
 
     expect(html).toContain("£4.60");
-    expect(html).toContain("today · community");
+    expect(html).toContain("Price reported 9 Nov · community");
     expect(html).toContain("Logged by a PUBMAXXER");
     expect(html).not.toContain("No price yet");
     expect(html).not.toContain("Nobody has logged");

@@ -1,5 +1,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
+import { once } from "node:events";
 import { realpathSync } from "node:fs";
+import { createServer } from "node:http";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -15,6 +17,15 @@ const skipReason = postgresSkipReason();
 
 /** Ports the next harness port picks answer, in order, before the kernel picks again. */
 const takenPorts = vi.hoisted((): number[] => []);
+const postgrestPorts = vi.hoisted((): number[] => []);
+
+vi.mock("../scripts/rls/postgresCluster.mjs", async (importOriginal) => {
+  const cluster = await importOriginal<{ pickPort(): Promise<number> }>();
+  return {
+    ...cluster,
+    pickPort: async () => postgrestPorts.shift() ?? cluster.pickPort(),
+  };
+});
 
 vi.mock("node:net", async (importOriginal) => {
   const net = await importOriginal<typeof import("node:net")>();
@@ -149,28 +160,67 @@ describe.skipIf(skipReason !== null)("postgres harness fail-fast ceilings", () =
 });
 
 describe.skipIf(skipReason !== null)("an RLS session boots on its own cluster", () => {
-  let session: {
+  type RlsSession = {
     port: number;
     dataDir: string;
+    restBaseUrl: string;
+    rest(path: string): Promise<{ status: number }>;
     sql(statement: string): { ok: boolean; out: string; err: string };
     stop(): Promise<void>;
   };
+  let session: RlsSession | undefined;
+  let startRlsSession: () => Promise<RlsSession>;
+  let occupiedPort: number;
+  const listener = createServer((_request, response) => response.writeHead(503).end());
 
   beforeAll(async () => {
     // @ts-expect-error Session harness is an executable MJS helper without declarations.
     const harness = await import("../scripts/rls/session-harness.mjs") as {
-      startRlsSession(): Promise<typeof session>;
+      startRlsSession(): Promise<RlsSession>;
     };
+    startRlsSession = harness.startRlsSession;
+    listener.listen(0, "127.0.0.1");
+    await once(listener, "listening");
+    const address = listener.address();
+    if (!address || typeof address === "string") throw new Error("Expected a TCP listener");
+    occupiedPort = address.port;
     takenPorts.push(database!.port);
-    session = await harness.startRlsSession();
+    postgrestPorts.push(occupiedPort);
+    session = await startRlsSession();
   }, 240_000);
 
-  afterAll(async () => { await session?.stop(); });
+  afterAll(async () => {
+    try {
+      await session?.stop();
+    } finally {
+      listener.close();
+      postgrestPorts.length = 0;
+    }
+  });
 
   it("runs on its own cluster when another cluster takes its port first", () => {
-    const served = session.sql("select current_setting('data_directory')");
+    const served = session!.sql("select current_setting('data_directory')");
     expect(served.err).toBe("");
-    expect(realpathSync(served.out)).toBe(realpathSync(session.dataDir));
-    expect(session.port).not.toBe(database!.port);
+    expect(realpathSync(served.out)).toBe(realpathSync(session!.dataDir));
+    expect(session!.port).not.toBe(database!.port);
+  });
+
+  it("serves PostgREST on a new port when its first port is occupied", async () => {
+    expect(new URL(session!.restBaseUrl).port).not.toBe(String(occupiedPort));
+    expect((await session!.rest("/")).status).toBe(200);
+    expect(postgrestPorts).toEqual([]);
+  });
+
+  it("reports the PostgREST bind error after five occupied ports", async () => {
+    await session!.stop();
+    session = undefined;
+    postgrestPorts.push(...Array<number>(6).fill(occupiedPort));
+    try {
+      const startup = startRlsSession().then((started) => started.stop());
+      await expect(startup).rejects.toThrow(/address (?:already )?in use/i);
+      expect(postgrestPorts).toEqual([occupiedPort]);
+    } finally {
+      postgrestPorts.length = 0;
+    }
   });
 });

@@ -150,7 +150,7 @@ request to it, or use the "Merge when ready" button.
 ## Runners
 
 Jobs use GitHub-hosted `ubuntu-latest` by default, including Browser law
-pins. The `MACOS_JOBS` list in `__tests__/ciRunnerIsolation.test.ts` owns the
+pins. The `MACOS_JOBS` list in `scripts/ci/workflow-runner-policy.mjs` owns the
 macOS exceptions and their reasons. They run on the self-hosted `pubmax-mac` pool
 (see "Self-hosted Mac runners" below):
 
@@ -162,9 +162,13 @@ macOS exceptions and their reasons. They run on the self-hosted `pubmax-mac` poo
 - The two `performance.yml` jobs. Their route budgets were measured on macOS.
 - `prod-smoke.yml`. It runs once per production deploy.
 
-The `LINUX_PINNED_JOBS` list in the same test owns the hosted jobs that pin an
-Ubuntu image. The Effective RLS job runs on `ubuntu-24.04` because it installs
-`postgresql-16` from the Ubuntu archive, and `ubuntu-26.04` does not carry it.
+The `PINNED_LINUX` list in the same file owns hosted Ubuntu image pins. The
+Effective RLS job uses `ubuntu-24.04` on GitHub because that image has PostgreSQL 16.
+
+The CI, RLS session tests, Security CI and Freshness release gate workflows use
+`pubmax-linux` for merge groups. Set the repository variable
+`PUBMAX_SELF_HOSTED` to `off` to route new merge groups to GitHub-hosted Ubuntu.
+Requeue merge groups that already have jobs waiting for `pubmax-linux`.
 
 GitHub's free plan runs about 20 hosted Linux jobs at once. Hosted macOS
 jobs waited a long time in GitHub's queue, so the macOS jobs moved to the
@@ -179,13 +183,12 @@ not on the pull-request path.
 runs-on: ubuntu-latest
 # the MACOS_JOBS list only
 runs-on: pubmax-mac
-# the LINUX_PINNED_JOBS list only, with its own image
+# hosted fallback for the Effective RLS job
 runs-on: ubuntu-24.04
 ```
 
-`__tests__/ciRunnerIsolation.test.ts` checks those labels and the workflow's
-fork condition. It does not check the external runner access controls below.
-It also checks that a workflow that runs on `pull_request` does not reference
+`npm run lint:workflows` checks runner selection and the macOS workflow fork
+condition. It also checks that a workflow that runs on `pull_request` does not reference
 `secrets`. Refresh workflows that open a review PR do not trigger on
 `pull_request`, so a fork never receives their job token or a repository
 secret.

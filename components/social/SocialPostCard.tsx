@@ -2,11 +2,11 @@
 
 import type { Route } from "next";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useRef, type MouseEventHandler, type ReactNode, type Ref } from "react";
 
 import HandleAvatar from "@/components/profile/HandleAvatar";
 import ReviewStars from "@/components/social/ReviewStars";
-import SocialPostActions from "@/components/social/SocialPostActions";
+import SocialPostActions, { type SocialPostReactionActions } from "@/components/social/SocialPostActions";
 import SocialPostCarousel from "@/components/social/SocialPostCarousel";
 import SocialPostVideoPlayer from "@/components/social/SocialPostVideoPlayer";
 import { SOCIAL_SIGN_IN_HREF } from "@/components/social/SocialViewerState";
@@ -56,16 +56,35 @@ export type SocialPostCardPost = Pick<
   author: { handle: string | null; avatarUrl?: string };
 } & Partial<Pick<
   SocialPostDTO,
-  "ownedByViewer" | "venueId" | "venueName" | "venueProjected" | "review" | "video" | "extraPhotos"
+  "ownedByViewer" | "venueId" | "venueName" | "venueProjected" | "review" | "video" | "extraPhotos" | "commentPolicy" | "moderationState"
 >>;
 
 /** The post's media: a carousel, one photo, or a reel, edge to edge. */
-function PostMedia({ post, onOpenVideo }: { post: SocialPostCardPost; onOpenVideo?: (postId: string, opener: HTMLButtonElement) => void }) {
+function PostMedia({ post, onOpenVideo, onPhotoCheer }: {
+  post: SocialPostCardPost;
+  onOpenVideo?: (postId: string, opener: HTMLButtonElement) => void;
+  onPhotoCheer?: () => void;
+}) {
+  const firstTap = useRef<{ image: HTMLImageElement; time: number; x: number; y: number } | null>(null);
+  const onPhotoClick: MouseEventHandler<HTMLImageElement> | undefined = onPhotoCheer ? (event) => {
+    if (event.detail === 0) return;
+    const tap = { image: event.currentTarget, time: event.timeStamp, x: event.clientX, y: event.clientY };
+    const previous = firstTap.current;
+    if (previous?.image === tap.image && tap.time - previous.time <= 300 &&
+      Math.hypot(tap.x - previous.x, tap.y - previous.y) <= 24) {
+      firstTap.current = null;
+      onPhotoCheer();
+    } else {
+      firstTap.current = tap;
+    }
+  } : undefined;
+
   return (
     <>
       {post.photo && post.extraPhotos && post.extraPhotos.length > 0 ? (
         <SocialPostCarousel
           caption={post.photo.tags && post.photo.tags.length > 0 ? post.photo.tags.map((tag) => `@${tag.handle}`).join(" ") : undefined}
+          onPhotoClick={onPhotoClick}
           photos={[
             { key: post.photo.mediaId, src: `/api/social/media/${post.photo.mediaId}`, altText: post.photo.altText },
             ...post.extraPhotos.map((extra) => ({
@@ -84,6 +103,8 @@ function PostMedia({ post, onOpenVideo }: { post: SocialPostCardPost; onOpenVide
             alt={post.photo.altText}
             loading="lazy"
             decoding="async"
+            className={onPhotoCheer ? "socialPostPhoto--cheer" : undefined}
+            onClick={onPhotoClick}
           />
           {post.photo.tags && post.photo.tags.length > 0 ? (
             <figcaption>{post.photo.tags.map((tag) => `@${tag.handle}`).join(" ")}</figcaption>
@@ -143,7 +164,12 @@ function PostTags({ hashtags, signedOut }: { hashtags: string[]; signedOut: bool
 }
 
 /** The row under a post: a reader's cheers and comments, or one quiet way to sign in. */
-function PostActionRow({ postId, interactive, signedOut }: { postId: string; interactive: boolean; signedOut: boolean }) {
+function PostActionRow({ post, interactive, signedOut, reactionRef }: {
+  post: SocialPostCardPost;
+  interactive: boolean;
+  signedOut: boolean;
+  reactionRef: Ref<SocialPostReactionActions>;
+}) {
   if (signedOut) {
     return (
       <p className="socialPostSignIn">
@@ -151,10 +177,14 @@ function PostActionRow({ postId, interactive, signedOut }: { postId: string; int
       </p>
     );
   }
-  return interactive ? <SocialPostActions postId={postId} /> : null;
+  return interactive ? (
+    <SocialPostActions postId={post.id} reactionRef={reactionRef} commentsLocked={post.commentPolicy === "locked"}
+      shareable={post.visibility !== "private" && (!post.moderationState || post.moderationState === "approved")} />
+  ) : null;
 }
 
 export default function SocialPostCard({ post, lane, editor = null, interactive = false, signedOut = false, onOpenVideo }: { post: SocialPostCardPost; lane?: SocialPostLane; editor?: ReactNode; interactive?: boolean; signedOut?: boolean; onOpenVideo?: (postId: string, opener: HTMLButtonElement) => void }) {
+  const reactionRef = useRef<SocialPostReactionActions>(null);
   const area = post.area ? getNightArea(post.area) : null;
   const exactVenueId = post.venueProjected ? post.venueId ?? null : null;
   const venueName = exactVenueId ? post.venueName ?? null : null;
@@ -193,7 +223,7 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
       {post.kind === "feature_request" ? (
         <p className="socialPostKind">Feature request</p>
       ) : null}
-      <PostMedia post={post} onOpenVideo={onOpenVideo} />
+      <PostMedia post={post} onOpenVideo={onOpenVideo} onPhotoCheer={interactive && !signedOut ? () => reactionRef.current?.cheer() : undefined} />
       {review ? (
         <p className="socialPostReview">
           <ReviewStars rating={review.rating} label={`${post.author.handle ? `@${post.author.handle}` : HIDDEN_NAME_AUTHOR_LABEL} scored ${venueName ?? "this pub"} ${review.rating} out of 5`} />
@@ -207,7 +237,7 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
         </p>
       ) : null}
       <PostTags hashtags={post.hashtags} signedOut={signedOut} />
-      <PostActionRow postId={post.id} interactive={interactive} signedOut={signedOut} />
+      <PostActionRow post={post} interactive={interactive} signedOut={signedOut} reactionRef={reactionRef} />
       {post.editedAt ? <p className="socialPostEdited">Edited</p> : null}
       {lane ? <PostWhy lane={lane} post={post} areaName={area?.name ?? null} /> : null}
       {editor}

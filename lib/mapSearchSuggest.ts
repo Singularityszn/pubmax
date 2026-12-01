@@ -41,6 +41,7 @@ import type { UkBasePub } from "@/lib/ukBasePubs";
 import { kebabSlug, normalizeSearchText } from "@/lib/textSlug";
 import { venueSearchNames } from "@/lib/venueSearchNames.mjs";
 import { mapSearchNameTier, mapSearchPintRank, mapSearchVenueScore, type MapSearchIndexResult } from "@/lib/mapSearchIndex";
+import { mapSearchNameTierForQuery, prepareMapSearchQuery } from "@/lib/mapSearchNameMatch";
 
 export type { UkBasePubSuggestion };
 export { UK_BASE_SEARCH_GROUP_LABEL } from "@/lib/ukBasePubSearch";
@@ -467,12 +468,14 @@ function rankPubSuggestions(input: {
   limit: number;
 }): PubSuggestion[] {
   const { venues, query, originPoint, origin } = input;
+  const prepared = prepareMapSearchQuery(query);
+  if (!prepared) return [];
   const pubMatches: { tier: number; pintRank: number; suggestion: PubSuggestion }[] = [];
   const preferPints = !input.drinkCategory || input.drinkCategory === "beer";
   const seen = new Set<string>();
   for (const venue of venues) {
     if (!venue.name || seen.has(venue.id)) continue;
-    const tier = mapSearchNameTier(venueSearchNames(venue), query);
+    const tier = mapSearchNameTierForQuery(venueSearchNames(venue), prepared);
     if (tier === null) continue;
     seen.add(venue.id);
     pubMatches.push({

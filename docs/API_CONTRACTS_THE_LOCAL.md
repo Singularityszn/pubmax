@@ -33,9 +33,9 @@ These are the places where Codex's implementation diverges from #252 or `docs/pl
 
 2. **Flat public errors are authoritative - RESOLVED (§12.2).** THE LOCAL clients consume `{ error: string, code: string, retryable: boolean, details? }`. `publicApiError()` emits that shape with `no-store`. The older nested `apiError()` is retained only for the shipped Heritage response and is not a THE LOCAL contract. See §7.
 
-3. **Rate-limit scope - STILL OPEN (§12.5).** `POST /api/plans/generate` uses one privacy-safe hashed client key for both memory and Supabase limiters. Read/member-route budgets remain a separate owner decision; the matrix in §11 records current behavior without calling it implemented.
+3. **Rate-limit scope - STILL OPEN (§12.5).** The [generation rate-limit contract](#rate-limit) owns Plan generation admission. Read/member-route budgets remain a separate owner decision; the matrix in §11 records current behavior without calling it implemented.
 
-4. **`plan-generate` isolation is fixed.** Both limiters receive `plan-generate:${hashIp(clientIp(request))}`. Raw IP addresses are neither persisted nor passed to the limiter.
+4. **`plan-generate` isolation is fixed.** See the [generation rate-limit contract](#rate-limit) for public and internal starter keys.
 
 5. **Analytics vocabulary diverges from #252's registry - RESOLVED (§12.3).** #252 mandates a named set (`activation_started`, `area_selected`, `companion_selected`, `recommendation_returned`, `recommendation_accepted`, `plan_shared`, `plan_joined`, `late_food_viewed`, `late_food_added`, …). Codex instead added its own names (`night_description_submitted`, `planned_night_status_changed`, `planned_night_action`, `planned_night_completed`, `pub_pal_adopted`, `plan_invite_sent`, `plan_invite_opened`, `crew_committed`, `district_viewed`, …). **The shipped vocabulary won**, and #252's registry is amended to it: an event that already emits keeps its shipped name, and renaming one buys nothing. A #252 name for a moment that never emitted has no shipped name to keep, so it stands as written. That is where `late_food_viewed`, `late_food_added`, `briefing_viewed`, `briefing_opened`, `voice_started` and `recap_viewed` came from on 2026-09-05. §8 carries the correspondence table and what each moment may say.
 
@@ -403,7 +403,12 @@ Every row uses the flat body described in §7. Coverage/confidence warnings are 
 
 ### Rate limit
 
-`plan-generate` scope, default budget **8 requests / 60s**. Memory and durable paths share the same hashed per-client key; warmup `GET` is not limited.
+The default budget is **8 requests / 60s**. Public requests use
+`plan-generate:${hashIp(clientIp(request))}` in both memory and durable limiters.
+Raw IP addresses never enter the limiter key. The server-created prerendered
+starter uses `plan-generate:starter` with the same budget. Only the exact
+`Request` object admitted by `lib/planStarterAdmission.server.ts` receives that
+key, once. A URL, header or body cannot select it. Warmup `GET` is not limited.
 
 ### Idempotency
 
@@ -724,6 +729,8 @@ Fully public. Availability counts / coverage are visible without auth so first-t
 
 ## 7. Shared flat public error envelope
 
+The [JSON request body contract](rules/app-api-contract-and-rate-limits.md#json-request-bodies) owns object validation and its error codes.
+
 **Canonical THE LOCAL shape** (`lib/apiError.ts`):
 
 ```ts
@@ -865,7 +872,7 @@ FSA hygiene and routed walking time are not asserted until a scheduled, permissi
 
 | Route | Method | Rate limit | Error envelope | Auth |
 | --- | --- | --- | --- | --- |
-| `/api/plans/generate` | POST | ✅ `plan-generate` (8/60s; hashed per client) | flat `PublicApiError` | keyless |
+| `/api/plans/generate` | POST | See [generation rate limit](#rate-limit) | flat `PublicApiError` | keyless |
 | `/api/plans/anchor` | GET | ✅ `plan-anchor` (60/60s; hashed per client) | flat `PublicApiError` | keyless |
 | `/api/plans/:id` | PATCH | ❌ deferred | flat `PublicApiError` | member token |
 | `/api/plans/:id/actions` | POST | See §5 | flat `PublicApiError` | Plan member capability |
@@ -892,7 +899,7 @@ This section is the record. §0 repeats these decisions where the questions were
 
 **Still open:**
 
-5. **Rate-limit budgets:** confirm budgets for read routes (night-areas, late-food) and member writes (PATCH, actions, complete). Plan generation is already isolated per hashed client.
+5. **Rate-limit budgets:** confirm budgets for read routes (night-areas, late-food) and member writes (PATCH, actions, complete). Plan generation follows the [generation rate-limit contract](#rate-limit).
 6. **Late-food evidence expansion:** continue scheduled official/open-data acquisition; empty results are intentional until evidence passes validation.
 
 ---

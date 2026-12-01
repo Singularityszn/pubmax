@@ -6,6 +6,7 @@ vi.mock("@/lib/offlineCache", () => ({
 }));
 
 import { loadSlimVenuesFromPathResult } from "@/lib/venuesSlim";
+import { isBirminghamMembersClub } from "@/scripts/build_city_slim_index.mjs";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -34,7 +35,12 @@ describe("unpriced Parallel venues in runtime city packs", () => {
     expect(loaded.status).toBe("ready");
     expect(loaded.rows).toHaveLength(pack.rows.length);
     for (const venue of discoveries.venues) {
-      expect(loaded.rows.find((row) => row.id === venue.id)).toMatchObject({ name: venue.name, kind: venue.kind, cheapestPrice: null });
+      const match = loaded.rows.find((row) => row.id === venue.id);
+      if (city === "birmingham" && isBirminghamMembersClub(venue)) {
+        expect(match).toBeUndefined();
+      } else {
+        expect(match).toMatchObject({ name: venue.name, kind: venue.kind, cheapestPrice: null });
+      }
     }
   });
 

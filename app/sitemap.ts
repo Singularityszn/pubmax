@@ -155,6 +155,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/map", priority: 0.9, changeFrequency: "weekly", lastModified: pricesModified },
     { path: "/borough", priority: 0.8, changeFrequency: "weekly", lastModified: pricesModified },
     { path: "/stations", priority: 0.8, changeFrequency: "weekly", lastModified: pricesModified },
+    { path: "/guinness-index", priority: 0.7, changeFrequency: "weekly", lastModified: pricesModified },
     ...(pintIndexPromoted
       ? [{
           path: "/pint-index",
@@ -208,10 +209,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     // The two pages other sites are asked to link to (docs/growth/
     // BACKLINK_PLAYBOOK.md): the quotable findings and the free calculator.
-    { path: "/press", priority: 0.5, changeFrequency: "monthly" },
     { path: "/pub-crawl-cost", priority: 0.5, changeFrequency: "yearly" },
     { path: "/crawls", priority: 0.6, changeFrequency: "weekly" },
-    { path: "/tools", priority: 0.6, changeFrequency: "monthly" },
     // The city picker. /choose-city held this row until the picker was made
     // one page: it now 308s to /places (proxy.ts), and the canonical moved in
     // the same commit, so the list keeps its place in the index.

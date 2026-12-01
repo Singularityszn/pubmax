@@ -49,6 +49,18 @@ beforeEach(() => {
 });
 
 describe("/api/identity/onboarding", () => {
+  it.each([["POST", POST], ["PATCH", PATCH]] as const)("rejects a signed-in %s without a JSON object", async (method, handler) => {
+    authState.userId = "fake-user";
+    const response = await handler(new Request("http://localhost/api/identity/onboarding", {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: "null",
+    }));
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ code: "MALFORMED_REQUEST", retryable: false });
+  });
+
   it("requires a verified account", async () => {
     expect((await GET(request())).status).toBe(401);
     expect((await POST(request("POST", { handle: "night_owl" }))).status).toBe(401);

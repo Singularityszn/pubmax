@@ -54,6 +54,8 @@ import {
   type AccountAuthSnapshot,
 } from "@/lib/accountBoundFetch";
 import { trackEvent } from "@/lib/analytics";
+import { messageNotificationSessionFromToken } from "@/lib/messageNotificationSession";
+import { beginPlanPushDeparture, forgetDeletedAccountPlanPush, planPushEnabled, releasePlanPush, startPlanPushSession } from "@/lib/planPushRegistration";
 import { releaseMessagePush } from "@/lib/messageNotificationLifecycle";
 import { restoreMessagePushAccount } from "@/lib/messageNotificationClient";
 import { stopLiveLocationBeforeAccountDeparture } from "@/lib/planLiveLocationShare";
@@ -129,6 +131,7 @@ import {
   AUTH_SESSION_BOOTSTRAP_TIMEOUT_MS,
   bootstrapAuthSession,
 } from "@/lib/authSessionBootstrap";
+import { waitForNativeEmailReadiness } from "@/lib/nativeEmailReadiness";
 import {
   clearPersistedSession,
   fetchResumeHint,
@@ -201,15 +204,6 @@ function signedInAsMessage(user: User): string {
   return address ? `Signed in as ${address}.` : "Signed in.";
 }
 
-/**
- * Copy an account's OWN canonical handle onto its OWN row in the remembered
- * account lane, so the switcher lists people rather than email addresses.
- *
- * This is not a second identity authority. The row is keyed by the account id
- * the handle was read for, nothing reads "who is signed in" from the lane, and a
- * row is only ever activated by minting that row's own session. The one place
- * identity binds is still `updateSession`.
- */
 function rememberAccountHandle(userId: string, handle: string | null): void {
   if (!handle) return;
   rememberDeviceAccount(
@@ -239,20 +233,6 @@ async function prepareAuthCallback(
   );
   if (!attempt.ok) return attempt;
   return withReferralSignupProof(attempt, currentUrl, fetch);
-}
-
-async function waitForNativeEmailReadiness(): Promise<boolean> {
-  const state = () => readProviderAuthState("supabase");
-  if (state() !== "unresolved") return state() === "signed-out";
-  return new Promise((resolve) => {
-    let stop = () => {};
-    const finish = (ready: boolean) => { window.clearTimeout(timer); stop(); resolve(ready); };
-    const timer = window.setTimeout(() => finish(false), AUTH_SESSION_BOOTSTRAP_TIMEOUT_MS);
-    stop = subscribeProviderIdentityRevision(() => {
-      if (state() !== "unresolved") finish(state() === "signed-out");
-    });
-    if (state() !== "unresolved") finish(state() === "signed-out");
-  });
 }
 
 /** How far a sign-out reaches: this account, or every account on this device. */
@@ -377,6 +357,7 @@ export function AuthProvider({
       if (nextProviderAuthState) {
         setProviderAuthState("supabase", nextProviderAuthState);
       }
+      startPlanPushSession(nextUserId, nextUserId ? messageNotificationSessionFromToken(nextSession?.access_token ?? null, nextUserId) : null);
       setProviderIdentity("supabase", nextUserId);
       // THE BOUNDARY. Before any child re-renders on the new session, bind this
       // device's cached identity to the account that now owns it. A different
@@ -455,6 +436,10 @@ export function AuthProvider({
   useEffect(() => {
     setProviderAuthState("supabase", configured ? "unresolved" : "signed-out");
   }, [configured]);
+  useEffect(() => {
+    if (!session || !nativePlatform() || !planPushEnabled(session.user.id)) return;
+    void import("@/lib/nativePush").then(({ refreshNativePlanPushRegistration }) => refreshNativePlanPushRegistration()).catch(() => undefined);
+  }, [session]);
   // React Strict Mode replays effects in development. Reuse one completion so
   // the callback tokens are never applied twice by the replayed mount effect.
   const callbackSessionInFlight = useRef<
@@ -761,8 +746,6 @@ export function AuthProvider({
         return;
       }
 
-      // Live updates: SIGNED_IN / SIGNED_OUT / TOKEN_REFRESHED. The callback is
-      // the ONLY place these setStates run — never the effect body.
       const recoverLostSession = (userId: string) => {
         const version = ++sessionRecoveryVersion.current;
         lostSessionUserId.current = userId;
@@ -798,6 +781,7 @@ export function AuthProvider({
       };
       const handleAuthEvent = (event: string, nextSession: Session | null) => {
         if (!active || nativeSessionInstallationPending(nextSession) || ignoreStaleRecoverySessionEvent(nextSession)) return;
+        if (nextSession && accountActionInFlight.current > 0 && sessionBootstrapInFlight.current) return;
         const previousUserId = sessionTransitions.current.currentUserId();
         const recovering = event === "SIGNED_OUT" && !nextSession && !!previousUserId && accountActionInFlight.current === 0;
         if (nextSession) {
@@ -958,15 +942,18 @@ export function AuthProvider({
 
       const publishBootstrappedSession = (
         bootstrapped: Awaited<ReturnType<typeof bootstrapAuthSession>>,
+        readVersion: number,
       ) => {
         window.clearTimeout(loadingTimeout);
+        if (readVersion !== sessionRecoveryVersion.current || accountActionInFlight.current > 0) {
+          markBootstrapSettled();
+          return;
+        }
         if (bootstrapped.status === "unavailable") {
           if (readProviderAuthState("supabase") === "unresolved") {
             setProviderAuthState("supabase", "unavailable");
           }
         } else if (bootstrapped.status === "local") {
-          // INITIAL_SESSION normally supplied this same session already. The
-          // explicit update also covers a client that did not emit that event.
           updateSession(bootstrapped.session);
         } else if (bootstrapped.status === "banned") {
           setAuthBannedNotice(true);
@@ -1047,24 +1034,32 @@ export function AuthProvider({
         }
         if (exchange?.session) return;
 
+        const readVersion = sessionRecoveryVersion.current;
         sessionRestoreInFlight.current = true;
+        const bootstrap = sessionBootstrapInFlight.current ??= bootstrapAuthSession(supabase.auth, {
+          readHint: readResumeHint,
+          current: () => readVersion === sessionRecoveryVersion.current && accountActionInFlight.current === 0,
+        }).catch(() => ({ status: "unavailable" } as const));
         let bootstrapped: Awaited<ReturnType<typeof bootstrapAuthSession>>;
         try {
-          bootstrapped = await (sessionBootstrapInFlight.current ??= bootstrapAuthSession(supabase.auth, { readHint: readResumeHint }).catch(
-            () => ({ status: "unavailable" } as const),
-          ));
+          bootstrapped = await bootstrap;
         } finally {
+          if (sessionBootstrapInFlight.current === bootstrap) sessionBootstrapInFlight.current = null;
           sessionRestoreInFlight.current = false;
         }
         if (!active) return;
-        publishBootstrappedSession(bootstrapped);
+        publishBootstrappedSession(bootstrapped, readVersion);
         retrySessionBootstrap = () => {
+          const retryVersion = sessionRecoveryVersion.current;
           sessionRestoreInFlight.current = true;
-          const retry = bootstrapAuthSession(supabase.auth).catch(() => ({ status: "unavailable" } as const));
+          const retry = bootstrapAuthSession(supabase.auth, {
+            current: () => retryVersion === sessionRecoveryVersion.current && accountActionInFlight.current === 0,
+          }).catch(() => ({ status: "unavailable" } as const));
           sessionBootstrapInFlight.current = retry;
           void retry.then((retried) => {
+            if (sessionBootstrapInFlight.current === retry) sessionBootstrapInFlight.current = null;
             sessionRestoreInFlight.current = false;
-            if (active) publishBootstrappedSession(retried);
+            if (active) publishBootstrappedSession(retried, retryVersion);
             if (bootstrapRetryPending) retryBootstrap();
           });
         };
@@ -1086,7 +1081,7 @@ export function AuthProvider({
     });
 
     const retryBootstrap = (retainReconnect = false) => {
-      if (!active) return;
+      if (!active || accountActionInFlight.current > 0) return;
       if (hasPendingAuthAttempt(browserLocalStorage())) clientTurn.releaseForSignIn();
       if (clientWaiting) {
         checkDeferredSession(true, retainReconnect);
@@ -1584,9 +1579,13 @@ export function AuthProvider({
     async (scope: SignOutScope = "account"): Promise<void> => {
       sessionRecoveryVersion.current += 1;
       accountActionInFlight.current += 1;
+      const endPlanPushDeparture = beginPlanPushDeparture();
       try {
         const departing = sessionTransitions.current.currentUserId() ?? lostSessionUserId.current;
         lostSessionUserId.current = null;
+        if (scope === "deleted-account") {
+          if (departing) forgetDeletedAccountPlanPush(departing);
+        } else await releasePlanPush();
         await releaseMessagePush().catch(() => undefined);
         await stopLiveLocationBeforeAccountDeparture();
         releaseDeviceAccountOwner(browserLocalStorage(), browserSessionStorage());
@@ -1594,6 +1593,7 @@ export function AuthProvider({
         emitDeviceIdentityChanged();
         // A redeem response can still set a cookie after its install is cancelled.
         await lostSessionRecovery.current;
+        await sessionBootstrapInFlight.current;
         await cancelPendingNativeAuth();
         const supabase = await ensureSupabaseBrowser();
         if (!supabase) return;
@@ -1614,10 +1614,6 @@ export function AuthProvider({
         // session went and its name stayed.
         releaseDeviceAccountOwner(browserLocalStorage(), browserSessionStorage());
         emitDeviceIdentityChanged();
-        // The account that is leaving takes its stored refresh token with it, and
-        // "all accounts" takes the whole lane. Neither is a capability: they are
-        // the same act at two scopes, and the second only exists because a device
-        // can hold more than one account.
         if (scope === "device") {
           forgetAllDeviceAccounts(browserLocalStorage());
           forgetAllAppleSignInTokens(browserLocalStorage());
@@ -1640,6 +1636,7 @@ export function AuthProvider({
         if (!next) return;
         await activateRememberedAccount(next.userId);
       } finally {
+        endPlanPushDeparture();
         accountActionInFlight.current -= 1;
       }
     },
@@ -1650,8 +1647,10 @@ export function AuthProvider({
     async (userId: string): Promise<DeviceAccountSwitchOutcome> => {
       sessionRecoveryVersion.current += 1;
       accountActionInFlight.current += 1;
+      const endPlanPushDeparture = beginPlanPushDeparture();
       try {
         await lostSessionRecovery.current;
+        await sessionBootstrapInFlight.current;
         await cancelPendingNativeAuth();
         if (userId === sessionTransitions.current.currentUserId()) {
           return { status: "switched", userId };
@@ -1667,6 +1666,7 @@ export function AuthProvider({
         if (outcome.status === "switched") trackEvent("account_switched");
         return outcome;
       } finally {
+        endPlanPushDeparture();
         accountActionInFlight.current -= 1;
       }
     },

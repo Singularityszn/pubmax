@@ -74,6 +74,7 @@ import {
 } from "@/app/api/messages/[id]/route";
 import { GET as GET_PHOTO } from "@/app/api/messages/[id]/photo/[messageId]/route";
 import { messagePhotoServingKey, messagePhotoStagingKey } from "@/lib/messageAttachments";
+import { changeGroupDetails, readGroupPhoto } from "@/lib/messageGroupDetails.server";
 import type { MessagePhotoStorage } from "@/lib/messagePhotoMedia.server";
 import {
   __setMessagePhotoRouteDepsForTest,
@@ -81,7 +82,7 @@ import {
 import {
   __setMessagePhotoServeRouteDepsForTest,
 } from "@/lib/messagePhotoServeRoute.server";
-import { __resetMemoryMessages } from "@/lib/messagesStore";
+import { __resetMemoryMessages, memoryMessagesStore } from "@/lib/messagesStore";
 import { __resetMemoryProfiles, __seedMemoryOwnedProfile } from "@/lib/profileStore";
 // Messaging asks the one adult gate, so every seeded account has answered it.
 import { memoryAdultSelfAssertionStore } from "@/lib/adultSelfAssertionStore";
@@ -354,6 +355,66 @@ describe("sending a photo", () => {
     expect(res.status).toBe(404);
     expect(scans).toBe(0);
     expect(storage.keys()).toEqual([]);
+  });
+});
+
+describe("group chat details", () => {
+  async function openGroup() {
+    const opened = await memoryMessagesStore.openGroupConversation("ken", ["ken", "sam", "mallory"], "Friday");
+    if (opened.status !== "opened") throw new Error("Could not open the group");
+    return opened.conversationId;
+  }
+
+  it("returns the new title to members and refuses a rename after leaving", async () => {
+    const id = await openGroup();
+    asUser("user-sam");
+    expect((await postJson(id, { action: "rename-group", handle: "sam", title: " Saturday " })).status).toBe(200);
+    const thread = await getThread(id, "sam");
+    expect(await thread.json()).toMatchObject({
+      conversation: { title: "Saturday" },
+      messages: [{ groupEvent: true, body: "@sam renamed the group to “Saturday”." }],
+    });
+    await memoryMessagesStore.leaveGroupConversation(id, "sam");
+    expect((await postJson(id, { action: "rename-group", handle: "sam", title: "Sunday" })).status).toBe(404);
+    expect((await getThread(id, "sam")).status).toBe(404);
+  });
+
+  it("keeps refused photos private and serves only the current square photo to live members", async () => {
+    const id = await openGroup();
+    const storage = memoryStorage();
+    const store = memoryMessagesStore;
+    const upload = { conversationId: id, store, handle: "sam", userId: "user-sam", body: { action: "set-group-photo" }, photo: await jpegWithFakeGps() };
+    const download = async (key: string) => {
+      const result = await storage.readBack(key);
+      return result.ok ? result.image : null;
+    };
+    const approved = { storage, moderation: () => ({ moderate: async () => ({ decision: "approved" as const }) }) };
+    const refused = { storage, moderation: () => ({ moderate: async () => ({ decision: "needs_review" as const }) }) };
+    expect((await changeGroupDetails(upload, refused)).status).toBe(400);
+    expect(storage.keys()).toEqual([]);
+    expect(await store.listMessages(id, "ken")).toEqual([]);
+    expect((await changeGroupDetails(upload, approved)).status).toBe(200);
+    const first = (await store.membership(id))?.photoGeneration;
+    if (!first) throw new Error("Missing group photo generation");
+    const reader = { conversationId: id, store, handle: "ken" };
+    const served = await readGroupPhoto(reader, first, download);
+    expect(served.status).toBe(200);
+    expect(served.headers.get("cache-control")).toBe("private, no-store");
+    const metadata = await sharp(Buffer.from(await served.arrayBuffer())).metadata();
+    expect(metadata).toMatchObject({ width: 512, height: 512 });
+    expect(metadata.exif).toBeUndefined();
+    expect((await readGroupPhoto({ ...reader, handle: "stranger" }, first, download)).status).toBe(404);
+
+    expect((await changeGroupDetails(upload, approved)).status).toBe(200);
+    const replacement = (await store.membership(id))?.photoGeneration;
+    if (!replacement) throw new Error("Missing replacement group photo");
+    expect(replacement).not.toBe(first);
+    expect((await readGroupPhoto(reader, first, download)).status).toBe(404);
+    await store.leaveGroupConversation(id, "ken");
+    expect((await readGroupPhoto(reader, replacement, download)).status).toBe(404);
+    expect((await changeGroupDetails({ ...upload, body: { action: "remove-group-photo" }, photo: null }, approved)).status).toBe(200);
+    expect((await store.membership(id))?.photoGeneration).toBeUndefined();
+    expect((await store.listMessages(id, "sam"))?.at(-1)?.body).toBe("@sam removed the group photo.");
   });
 });
 

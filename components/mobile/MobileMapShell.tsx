@@ -409,7 +409,7 @@ export default function MobileMapShell({ cityId = DEFAULT_CITY_ID, cityLabel, li
         aria-label="Map controls"
       >
         <header className="mobileMapTopbar mobileMapTopbarLimited">
-          <Link href="/" className="mobileMapBrand" aria-label="Open PUBMAXX landing page">
+          <Link href="/" prefetch={false} className="mobileMapBrand" aria-label="Open PUBMAXX landing page">
             <PubmaxxWordmark />
           </Link>
           <CitySwitcher
@@ -506,7 +506,7 @@ export default function MobileMapShell({ cityId = DEFAULT_CITY_ID, cityLabel, li
             lib/mapChromeTiers.ts. Six slots is what 320px holds at the 44px tap
             floor, so the bar cannot grow again in silence. */}
         <header className="mobileMapTopbar">
-          <Link href="/" className="mobileMapBrand" aria-label="Open PUBMAXX landing page"><PubmaxxWordmark /></Link>
+          <Link href="/" prefetch={false} className="mobileMapBrand" aria-label="Open PUBMAXX landing page"><PubmaxxWordmark /></Link>
           <CitySwitcher
             cityId={cityId}
             triggerLabel={cityLabel}

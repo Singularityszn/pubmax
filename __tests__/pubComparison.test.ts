@@ -61,6 +61,16 @@ describe("comparison evidence", () => {
     expect(result.venues[0]?.items[0]?.evidence?.eligible).toBe(false);
   });
 
+  it.each([["beer", "House lager"], ["wine", "House red"], ["gin", "Gin"]] as const)(
+    "does not compare two unnamed %s listings", (category, drinkLabel) => {
+      const row = evidence({ category, drinkLabel, serving: "175ml" });
+      const pubs = [venue("fixture-a", [row]), venue("fixture-b", [row])];
+      expect(comparisonCatalogueDrinks(pubs)).toEqual([]);
+      const line = { category, drinkLabel, serving: "175ml", quantity: 1 };
+      expect(comparePubOrders({ venueIds: pubs.map((pub) => pub.id), order: [line] }, pubs, now).completeVenueCount).toBe(0);
+    },
+  );
+
   it("uses the newest eligible listing without presenting its read date as today's price", () => {
     const result = comparePubOrders({ venueIds: ["a"], order }, [venue("a", [evidence({ pricePence: 400, date: "2026-09-01" }), evidence({ pricePence: 550, date: "2026-10-01" })])], now);
     expect(result.venues[0]?.totalPence).toBe(1100);
@@ -82,6 +92,23 @@ describe("comparison evidence", () => {
     ] };
     const prices = request.order.map((line, index) => evidence({ ...line, pricePence: index === 0 ? 250 : index === 1 ? 300 : 450 }));
     expect(comparePubOrders(request, [venue("a", prices)], now).venues[0]?.totalPence).toBe(1300);
+  });
+
+  it.each([
+    ["beer", "Fixture Moon Ale", "half", "half pint", "pint"],
+    ["alcohol-free", "Fixture Zero", "330 ml can", "330ml can", "330ml bottle"],
+    ["wine", "Fixture Red", "175 ml glass", "175ml glass", "250 ml glass"],
+    ["gin", "Fixture Gin", "25 ml", "25ml", "50ml"],
+    ["cocktail", "Fixture Gin and Tonic", "150 ml", "150ml", "200ml"],
+    ["soft-drink", "Fixture Tonic", "200 ml bottle", "200ml bottle", "200 ml can"],
+  ] as const)("matches equivalent %s servings and keeps different servings unknown", (category, drinkLabel, a, b, different) => {
+    const line = { category, drinkLabel, serving: a, quantity: 1 };
+    const pubs = [a, b, different].map((serving, index) => venue(String(index), [
+      evidence({ category, drinkLabel, serving, pricePence: 321 + index }),
+    ]));
+    expect(comparisonCatalogueDrinks(pubs)).toHaveLength(2);
+    const result = comparePubOrders({ venueIds: pubs.map((pub) => pub.id), order: [line] }, pubs, now);
+    expect(result.venues.map((pub) => pub.totalPence)).toEqual([321, 322, null]);
   });
 
   it("preserves input order for pubs with equal names", () => {

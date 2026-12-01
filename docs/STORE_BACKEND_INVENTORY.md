@@ -272,6 +272,7 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
     "lib/stepOutNudgeSelect.server.ts",
     "lib/storeBackend.ts",
     "lib/supabase.ts",
+    "lib/tonightPubActivity.server.ts",
     "lib/trustedSigningKey.server.ts",
     "lib/uploadedImage.server.ts",
     "lib/venueOperatorsStore.ts",

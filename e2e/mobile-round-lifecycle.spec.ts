@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { ACCOUNTS, accountForBearer, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
 type RoundState = {
   round: { code: string; title: string };
@@ -102,6 +103,10 @@ test("mobile Round lifecycle: join, copy code, add a pub, and host closes", asyn
     "Arnos Arms",
   );
 
+  const groupTab = page.getByRole("region", { name: "Group tab" });
+  await expect(groupTab.getByRole("listitem").filter({ hasText: host })).toContainText("Gets back £13.40");
+  await expect(groupTab.getByRole("listitem").filter({ hasText: mate })).toContainText("Owes £13.40");
+
   const overflow = await page.evaluate(() => ({
     body: document.body.scrollWidth,
     document: document.documentElement.scrollWidth,
@@ -132,5 +137,56 @@ test("mobile Round lifecycle: join, copy code, add a pub, and host closes", asyn
       .getByRole("status")
       .filter({ hasText: "This Round has been called. It's closed." }),
   ).toBeVisible();
+  await expect(hostPage.getByRole("region", { name: "Group tab" })).toContainText("£26.80");
+  const settlement = hostPage.getByRole("region", { name: "Settle up" });
+  await expect(settlement.getByRole("listitem")).toHaveText(`@${mate} pays @${host}£13.40`);
+  await expect(settlement.getByRole("link", { name: "Sign in to share your payment link" })).toBeVisible();
   await hostPage.close();
+});
+
+test("a signed-in recipient can share their link for one payer after the Round closes", async ({ page }) => {
+  const auth = await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
+  const recipient = ACCOUNTS.A.handle;
+  const payer = ACCOUNTS.B.handle;
+  const otherPayer = "fake_tab_yak";
+  const at = "2026-01-01T18:00:00Z";
+  await page.route("**/api/rounds/BCDFGH", async route => {
+    const request = route.request();
+    expect(request.method()).toBe("GET");
+    const viewerMemberHandle = accountForBearer(await request.headerValue("authorization"))?.handle;
+    await route.fulfill({ json: {
+      round: { id: "fake-settlement", code: "BCDFGH", title: "Test pub night", createdByHandle: recipient, createdAt: at, closedAt: at },
+      members: [recipient, payer, otherPayer].map(handle => ({ handle, joinedAt: at })), stops: [],
+      spends: [{ id: "fake-turn", clientRef: "fake-turn", payerHandle: recipient, recordedByHandle: recipient,
+        venueId: "test-pub", venueName: "Test pub", totalPence: 1800, items: [], recordedAt: at }], viewerMemberHandle,
+    } });
+  });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", { value: async (payload: ShareData) => {
+      sessionStorage.setItem("test-captured-share", JSON.stringify(payload));
+    } });
+  });
+  await page.goto("/rounds/BCDFGH");
+  const summary = page.getByRole("region", { name: "Settle up" });
+  await summary.getByText("Share a payment request").click();
+  const profile = summary.getByRole("textbox", { name: "Your Monzo or Revolut profile link" });
+  await summary.getByLabel("Request from").selectOption(otherPayer);
+  await profile.fill("https://example.test/fake-tab");
+  const share = summary.getByRole("button", { name: `Share £6.00 request for @${otherPayer}` });
+  await share.click();
+  await expect(summary.getByRole("alert")).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem("test-captured-share"))).toBeNull();
+
+  await profile.fill("https://monzo.me/fake-example/");
+  await share.click();
+  await expect(summary.getByRole("status")).toHaveText("Request shared.");
+  expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem("test-captured-share")!))).toEqual({
+    title: "Round tab", text: `@${otherPayer}, your share to pay @${recipient} is £6.00.`, url: "https://monzo.me/fake-example",
+  });
+
+  await auth.signedInAs("B");
+  await page.goto("/rounds/BCDFGH");
+  await expect(summary.getByRole("listitem")).toHaveCount(2);
+  await expect(summary.getByText("Share a payment request")).toHaveCount(0);
 });

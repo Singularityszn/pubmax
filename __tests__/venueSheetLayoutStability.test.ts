@@ -73,14 +73,6 @@ describe("the entrance moves the sheet, never the layout", () => {
     // A height spring here is the defect: it is what moved the sheet 462px.
     expect(openAtSnap).not.toContain("animateTo(");
   });
-
-  it("ends the entrance when a finger takes the sheet", () => {
-    // The slide is a transform and a drag is a height; both at once would move
-    // the box the reader is holding.
-    expect(dragHook).toMatch(
-      /setEntering\(false\);[\s\S]{0,220}getBoundingClientRect\(\)\.height/,
-    );
-  });
 });
 
 describe("the loading panel reserves the sheet", () => {

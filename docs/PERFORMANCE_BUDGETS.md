@@ -636,9 +636,9 @@ then waits for the network to go quiet so every counted entry carries its final
 size.
 
 That distinction is the difference between a gate and a coin toss. `networkidle`
-catches or misses the post-paint background warmup (`lib/mapWarmup.ts` warms the
-OTHER tab destinations on purpose, on an idle callback with a 2000 ms timeout)
-depending on how fast the box is: the first CI run of this spec measured
+catches or misses post-paint background route prefetch depending on how fast
+the box is. The [idle tab warming policy](rules/perf-budgets-and-measured-findings.md#a-static-tab-is-warmed-on-idle-because-a-warm-that-starts-on-the-tap-cannot-finish-on-a-slow-wire)
+owns its conditions and timing. The first CI run of this spec measured
 `/today` at 2726 KB and the retry at 1186 KB, on one build.
 
 The rule above fixed the byte swing and left a smaller one behind, and #1314 is

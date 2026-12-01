@@ -3,6 +3,8 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { SITE_ORGANIZATION_ID } from "@/lib/siteJsonLd";
 
+import DutyComparisons, { DutyCard, dutyCardCopy, dutyCardKey } from "@/components/census/DutyComparisons";
+import { loadDutyAreas } from "@/lib/dutyComparison.server";
 import SiteNav from "@/components/nav/SiteNav";
 import JsonLd from "@/components/seo/JsonLd";
 import NationalPintBenchmarks from "@/components/pintindex/NationalPintBenchmarks";
@@ -42,7 +44,25 @@ const PAGE_DESCRIPTION =
 // and index a month with nothing behind it. `pintIndexMeetsAdmissionFloor`
 // (lib/pintIndexArchive.ts) is the one rule, read here over the live snapshot, and
 // `follow` stays on so the dated editions - real citations - are still reached.
-export async function generateMetadata(): Promise<Metadata> {
+type PageProps = { searchParams?: Promise<{ duty?: string | string[] }> };
+
+async function sharedDutyPair(key: string | string[]) {
+  const areas = await loadDutyAreas();
+  return areas.flatMap((area) => area.pairs).find((pair) => dutyCardKey(pair) === key);
+}
+
+export async function generateMetadata({ searchParams }: PageProps = {}): Promise<Metadata> {
+  const duty = (await searchParams)?.duty;
+  if (duty !== undefined) {
+    const pair = await sharedDutyPair(duty);
+    if (!pair) return { title: "Comparison unavailable", robots: { index: false } };
+    const { title, description, url } = dutyCardCopy(pair);
+    return {
+      title, description, alternates: { canonical: url }, robots: { index: false, follow: true },
+      openGraph: { title, description, type: "article", url, images: [] },
+      twitter: { card: "summary", title, description, images: [] },
+    };
+  }
   const snapshot = await loadPublicPintIndexSnapshotOrThrow();
   const promoted = pintIndexMeetsAdmissionFloor(snapshot);
   return {
@@ -96,13 +116,27 @@ function datasetJsonLd(snapshot: PintIndexSnapshot, boroughCount: number, pubCou
   };
 }
 
-export default async function PintIndexPage() {
-  const [snapshot, zoneIndex, editions, venues, hunt] = await Promise.all([
+export default async function PintIndexPage({ searchParams }: PageProps = {}) {
+  const duty = (await searchParams)?.duty;
+  if (duty !== undefined) {
+    const pair = await sharedDutyPair(duty);
+    return (
+      <main id="main" className="pintIndexPage listingShell">
+        <SiteNav />
+        <PintIndexScreen title={pair ? "February duty comparison" : "Comparison unavailable"}>
+          {pair ? <DutyCard pair={pair} /> : null}
+          <Link className="listingLink" href="/pint-index#duty-comparisons">Back to the Pint Index</Link>
+        </PintIndexScreen>
+      </main>
+    );
+  }
+  const [snapshot, zoneIndex, editions, venues, hunt, dutyAreas] = await Promise.all([
     loadPublicPintIndexSnapshotOrThrow(),
     loadZonePintIndex(),
     loadPintIndexArchive(),
     loadGroupedVenues(),
     loadLondonHuntPints(),
+    loadDutyAreas(),
   ]);
   // The ONE priced-pub count (lib/pricedPubCount.ts), the same read /about makes.
   const pricedPubs = await loadPricedPubCount(venues);
@@ -155,6 +189,7 @@ export default async function PintIndexPage() {
           </dl>
         ) : null}
 
+        <DutyComparisons areas={dutyAreas} />
         <ListedDrinkCoverage coverage={pricedPubs.coverage} status={pricedPubs.status} />
 
         <section className="pintIndexSection" aria-labelledby="zoneHeading">

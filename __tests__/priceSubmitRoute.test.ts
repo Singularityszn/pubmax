@@ -189,7 +189,7 @@ import {
 } from "@/lib/ukBasePubs";
 import { getVenueIndex } from "@/lib/venueIndex";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
-import { RECEIPT_REQUIRED_LINE, priceNeedsReceipt } from "@/lib/pintDropReceipt";
+import { isPricedWrite } from "@/lib/pintDropReceipt";
 import { pintDropAuthorityKey } from "@/lib/pintDropAuthority.server";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -237,13 +237,12 @@ function jpegFile(name: string): File {
 
 /**
  * A POST as a real client makes it. A PRICED body goes multipart and carries
- * the bill, because the route refuses a price without one (captain 7 Sept
- * 2026, lib/pintDropReceipt.ts). Every other body - a report, a venue signal -
+ * a bill to exercise the optional upload. Every other body - a report, a venue signal -
  * stays JSON, which is what those doors send.
  */
 function post(body: unknown, receipt: File = jpegFile("bill.jpg")): Request {
   const fields = (body ?? {}) as Record<string, unknown>;
-  if (!priceNeedsReceipt(fields.priceGbp)) {
+  if (!isPricedWrite(fields.priceGbp)) {
     return new Request("http://localhost/api/price-submit", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -2007,10 +2006,7 @@ describe("POST /api/price-submit second-drinker confirmation", () => {
     };
   };
 
-  it("refuses a new price with no photo of the bill, and says why in one line", async () => {
-    // Captain 7 Sept 2026: "whenever a person is submitting a new price, they
-    // have to take a picture of the bill". The rule is the SERVER'S, so a
-    // client that forgets is refused rather than trusted.
+  it("keeps a signed-in price without a bill and shows it as unchecked", async () => {
     const venueId = await realVenueId(22);
     await authorizeContributor("user-noproof", "handle_noproof");
     const res = await POST(
@@ -2020,10 +2016,9 @@ describe("POST /api/price-submit second-drinker confirmation", () => {
         body: JSON.stringify({ venueId, drinkCategory: "beer", priceGbp: 4.5 }),
       }),
     );
-    expect(res.status).toBe(400);
-    const body = (await res.json()) as { error?: string };
-    expect(body.error).toBe(RECEIPT_REQUIRED_LINE);
-    expect(listVisiblePintDrops(venueId)).toHaveLength(0);
+    expect(res.status).toBe(201);
+    expect(await res.json()).toMatchObject({ price: { venueId, priceGbp: 4.5, submittedAt: expect.any(Number) } });
+    expect(listVisiblePintDrops(venueId)).toMatchObject([{ priceGbp: 4.5, priceEvidence: "unchecked" }]);
   });
 
   it("takes the price when the bill rides with it, and keeps the pint photo optional", async () => {
@@ -2165,7 +2160,7 @@ describe("POST /api/price-submit report", () => {
   /** As a device makes it: a priced body carries the bill, a report does not. */
   function reportAs(ip: string, body: unknown): Request {
     const fields = (body ?? {}) as Record<string, unknown>;
-    if (!priceNeedsReceipt(fields.priceGbp)) {
+    if (!isPricedWrite(fields.priceGbp)) {
       return new Request("http://localhost/api/price-submit", {
         method: "POST",
         headers: { "content-type": "application/json", "x-forwarded-for": ip },

@@ -63,6 +63,9 @@ sit outside the guard on purpose:
   Extra keys stay frozen.
 - **Social reporting and moderation** (`report`, `moderate` and
   `report_resolution` on `POST /api/social/interactions`).
+- **Removing your own Social comment** (`remove_comment` on
+  `POST /api/social/interactions`). See the [interaction contract](WRITE_SURFACE_CERTIFICATION.md#appapisocialinteractions---verified-social-interactions-and-governance-route-80)
+  for authentication, target checks and rate limits.
 - **Reporting** a pint drop (`action: "report"` on `POST /api/pint-drops`).
 - **Reporting** a message (`action: "report"` on `POST /api/messages/[id]`).
 - **Moderation** actions you take as owner (`restore` / `keep_hidden` on

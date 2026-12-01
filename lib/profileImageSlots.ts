@@ -9,6 +9,7 @@
 export const PROFILE_IMAGE_SLOTS = ["avatar", "cover"] as const;
 
 export type ProfileImageSlot = (typeof PROFILE_IMAGE_SLOTS)[number];
+export type StoredProfileImageSlot = ProfileImageSlot | "group-photo";
 
 export type ProfileImageSlotSpec = {
   /** Storage prefix under the private bucket. */
@@ -64,8 +65,14 @@ export function isProfileImageSlot(value: unknown): value is ProfileImageSlot {
   );
 }
 
-export function profileImageSlotSpec(slot: ProfileImageSlot): ProfileImageSlotSpec {
-  return PROFILE_IMAGE_SLOT_SPECS[slot];
+const GROUP_PHOTO_SPEC: ProfileImageSlotSpec = {
+  ...PROFILE_IMAGE_SLOT_SPECS.avatar,
+  prefix: "group-photos",
+  servePath: "/api/messages",
+};
+
+export function profileImageSlotSpec(slot: StoredProfileImageSlot): ProfileImageSlotSpec {
+  return slot === "group-photo" ? GROUP_PHOTO_SPEC : PROFILE_IMAGE_SLOT_SPECS[slot];
 }
 
 /**
@@ -86,24 +93,24 @@ export function profileImageOutputBox(slot: ProfileImageSlot): {
 }
 
 export function profileImageStagingKey(
-  slot: ProfileImageSlot,
+  slot: StoredProfileImageSlot,
   profileId: string,
   generation: string,
 ): string {
-  return `${PROFILE_IMAGE_SLOT_SPECS[slot].prefix}/${profileId}/${generation}/staging.jpg`;
+  return `${profileImageSlotSpec(slot).prefix}/${profileId}/${generation}/staging.jpg`;
 }
 
 export function profileImageServingKey(
-  slot: ProfileImageSlot,
+  slot: StoredProfileImageSlot,
   profileId: string,
   generation: string,
 ): string {
-  const spec = PROFILE_IMAGE_SLOT_SPECS[slot];
+  const spec = profileImageSlotSpec(slot);
   return `${spec.prefix}/${profileId}/${generation}/${spec.servingFile}`;
 }
 
 export function isProfileImageServingKey(
-  slot: ProfileImageSlot,
+  slot: StoredProfileImageSlot,
   profileId: string,
   generation: string,
   objectKey: string,

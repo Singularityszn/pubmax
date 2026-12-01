@@ -81,6 +81,15 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+it.each([{ body: null }, { body: [] }, { body: false }])("rejects a session request without a JSON object ($body)", async ({ body }) => {
+  const { POST } = await import("@/app/api/auth/session/route");
+  const response = await POST(postRequest(body));
+
+  expect(response.status).toBe(400);
+  expect(await response.json()).toMatchObject({ code: "MALFORMED_REQUEST", retryable: false });
+  expect(response.headers.get("set-cookie")).toBeNull();
+});
+
 describe("POST persist", () => {
   it("stores the refresh token and verified email in a durable HttpOnly Lax cookie", async () => {
     vi.stubEnv("NODE_ENV", "production");

@@ -6,7 +6,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Chip } from "@/components/ui/chip";
 import { formatGbp } from "@/lib/formatGbp";
 import { priceBand, priceBandThresholdsFor, type PriceBand } from "@/lib/priceBand";
-import { prefersReducedMotion } from "@/lib/wildMode";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
 import type { PriceGlassText, WildPriceGlass } from "@/lib/wildPriceGlass";
 
 import {

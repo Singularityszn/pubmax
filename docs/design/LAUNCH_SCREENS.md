@@ -89,7 +89,7 @@ Rules the table obeys:
 | `/crawls/[slug]` | Crawl | (the crawl's own name) | Start this crawl | Open the map |
 | `/drink/[slug]` | (the drink) | (the brand) prices across London. | Open the map | Find my pint |
 | `/historic` | Historic pubs | London's historic pubs. | Open the map | Start a crawl |
-| `/historic/[slug]` | Historic pub | (the pub's own name) | Open on the map | Plan a night here |
+| `/historic/[slug]` | Historic pub | (the pub's own name) | Open on the map when the record has a venue ID, otherwise Open the map. The [meetup pilot](../../README.md#historic-meetup) has no primary action in the head. | Plan a night here when the head can open the venue on the map |
 | `/pint-index` | Pint Index | London pint prices, month by month. | Open the map | Download the CSV |
 | `/pint-index/[month]` | Pint Index | London pint prices, (month). | Open the map | Download the CSV |
 | `/rounds` | Rounds | Who bought the last round. | the start form's own submit (Start a round), no head primary | Open a round code |

@@ -332,8 +332,10 @@ an existing outcome for another read. `--london` and `--city` cannot be combined
    It follows menu links from served HTML, Tavily markdown and rendered pages,
    including links on menu landing pages. If no menu is queued or completed,
    one Tavily search inside the site asks which page states prices.
+   The lane decodes HTML character references before resolving link URLs.
    The page queue removes `modal`, `scroll-to`, `scrollto`, `utm_*`, `fbclid`,
-   `gclid`, and `ref` query parameters before matching queued or completed URLs.
+   `gclid`, and `ref` query parameters before menu eligibility checks and
+   matching queued or completed URLs.
    Content parameters, such as `section=wine`, remain.
 5. Tavily flattens a PDF's columns. So a PDF is read through its text layer
    (`lib/harvest/pdfText.ts`), never through Tavily.
@@ -352,6 +354,8 @@ an existing outcome for another read. `--london` and `--city` cannot be combined
    the shared `renderLooksEmpty` check can also keep it pending.
    Each run admits at most three menu or seed pages per pub,
    in addition to start and contact pages.
+   A fresh queue reads its start page before menu or seed pages.
+   The next round ranks seeds together with links discovered on the start page.
    At each read round, fresh queued URLs rank drinks pages before mixed menus and food pages.
    The ranking uses the path and retained query values.
    Saved pending order takes precedence when selecting menu and seed pages.

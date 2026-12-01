@@ -60,7 +60,13 @@ describe("the estimate basis a city would need", () => {
       if (basisKind === "nearest_region") expect(basisKey, row.venueId).toMatch(/^[A-Z]{1,2}$/);
       if (basisKind === "uk_median") expect(basisKey, row.venueId).toBe("UK");
     }
-    expect(estimates.some((row) => row.venueId.startsWith("venue-mcr-") && row.basis?.startsWith("nearby:"))).toBe(true);
+    const manchester = readJson("public/data/cities/manchester/venues_slim.json") as {
+      rows: { id: string; kind?: string; cheapestPrice: number | null }[];
+    };
+    const unpriced = manchester.rows.filter((pub) => (!pub.kind || pub.kind === "pub") && pub.cheapestPrice === null);
+    const estimatedPubs = new Set(estimates.filter((row) => row.category === "beer").map((row) => row.venueId));
+    expect(unpriced.length).toBeGreaterThan(0);
+    expect(unpriced.filter((pub) => !estimatedPubs.has(pub.id))).toEqual([]);
   });
 
   it("gives every unowned pub a figure in the published base shards", () => {

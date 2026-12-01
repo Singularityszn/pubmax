@@ -109,13 +109,14 @@ Each template lists the exact data source lib to pull the fact from.
 ## 9. Cheap round, sorted
 
 - Hook: "A three-stop crawl in London that keeps the round honest."
-- Format: walk the route, price of the round on the crawl card.
-- On screen: the stops, the round total, the map line.
+- Format: walk the route, then show its shareable crawl card.
+- On screen: the stops, the stop count, the map line.
 - Data source: `lib/heritageCrawls.ts` for the curated route;
   `lib/pintFacts.ts` for the per pub price; `lib/shareArtifacts.ts` for the
   shareable crawl card.
 - CTA: "Share the crawl card with your lot."
-- Provenance: round total is the sum of sourced prices, never rounded up to sell.
+- Provenance: the crawl card shows no price total. Any prices shown separately
+  need their own source and date.
 
 ## 10. Add your lot
 

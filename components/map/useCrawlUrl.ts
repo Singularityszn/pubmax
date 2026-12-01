@@ -7,6 +7,7 @@ import { mapSurfaceSearch } from "@/lib/mapSurfaceState";
 import { currentSurface } from "@/lib/surfaceStack";
 import { readEntriesAboveRoot, readMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
 import { PINT_DROP_SIGN_IN_RETURN_PARAM } from "@/lib/pintDropDraft";
+import { PINT_DROP_SERVING_PARAMS } from "@/lib/pintDropServing";
 import { isDrinkShapeArrival } from "@/lib/mapArrival";
 
 // (a) seedCrawlState reads the URL once on mount for a lazy useState initializer;
@@ -57,7 +58,7 @@ export function mergeCrawlUrlSearch(
     if (value !== null && !params.has(key)) params.set(key, value);
   }
   const sameSelection = Boolean(params.get("sel")) && params.get("sel") === live.get("sel");
-  for (const key of ["table", "meet"] as const) {
+  for (const key of ["table", "meet", ...PINT_DROP_SERVING_PARAMS] as const) {
     const value = live.get(key);
     if (value !== null && sameSelection) params.set(key, value);
   }
