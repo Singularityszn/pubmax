@@ -57,8 +57,10 @@ its side-drawer spring mirrors the phone sheet's entrance. On phones, the sheet
 opens at the half snap with its overshoot. The fresh form staggers the photo,
 price provenance, dated occupancy and Tonight signals, and story content in at
 most four children, 40 ms apart. Figures stay static: live signals use a dated
-rise-in only, with no physics or count-up. Drag, scroll, another selection, or
-Escape interrupts the entrance and settles the sheet. Reduced motion disables
+rise-in only, with no physics or count-up. A handle press leaves the sheet's
+entrance and settling motion running until movement activates a drag. The drag
+then takes control from the current presented height. Scroll, another selection,
+or Escape interrupts the entrance and settles the sheet. Reduced motion disables
 all new reveal motion. The trust-tier choreography, short-form timing, and
 browser contract live in
 [`lib/venueReveal.ts`](../lib/venueReveal.ts),
