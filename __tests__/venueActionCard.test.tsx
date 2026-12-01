@@ -463,7 +463,7 @@ function renderSheet(
       onLog: doors.logFirst ? undefined : noop,
       dated: venueActionCardPriceDate(lane, pub),
     }),
-    planDoor: doors.coral,
+    planDoor: doors.coral(),
   });
   const card = createElement(VenueActionCard, {
     venue: pub,

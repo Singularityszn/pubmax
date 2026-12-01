@@ -275,12 +275,14 @@ function PriceDoor({
   composerOpen,
   onLogTonightPrice,
   onConfirmPrice,
+  hideLogDoor = false,
 }: {
   venue: Venue;
   door: OverviewPriceDoor | null;
   composerOpen: boolean;
   onLogTonightPrice: () => void;
   onConfirmPrice?: (priceGbp: number) => void;
+  hideLogDoor?: boolean;
 }) {
   if (!door || !isPubVenue(venue) || composerOpen) return null;
   if (door.kind === "choose" && onConfirmPrice) {
@@ -319,6 +321,7 @@ function PriceDoor({
       </button>
     );
   }
+  if (hideLogDoor) return null;
   return (
     <button
       type="button"
@@ -490,6 +493,7 @@ function VenuePriceSummary({
   hasDeals,
   onLogTonightPrice,
   onConfirmPrice,
+  hideLogDoor,
   priceRevealMotionClass = "",
 }: {
   venue: Venue;
@@ -511,6 +515,7 @@ function VenuePriceSummary({
   /** The second drinker's door: opens the Pint Drop composer seeded with the
    *  logged-once figure (lib/pintDropSecondDrinker.ts). */
   onConfirmPrice?: (priceGbp: number) => void;
+  hideLogDoor?: boolean;
   priceRevealMotionClass?: string;
 }) {
   const chromeRevealClass = priceRevealMotionClass || undefined;
@@ -556,6 +561,7 @@ function VenuePriceSummary({
       composerOpen={composerOpen}
       onLogTonightPrice={onLogTonightPrice}
       onConfirmPrice={onConfirmPrice}
+      hideLogDoor={hideLogDoor}
     />
   );
 
@@ -948,6 +954,7 @@ function PubPageLink({ venue }: { venue: Venue }) {
 
 export default function VenueOverviewTab({
   venue,
+  phonePrice = false,
   tab,
   cityId,
   latestContributorPrice,
@@ -984,6 +991,7 @@ export default function VenueOverviewTab({
   journeyFoldOpenKey,
 }: {
   venue: Venue;
+  phonePrice?: boolean;
   tab: TabKey;
   cityId: CityId;
   latestContributorPrice: number | null | undefined;
@@ -1093,7 +1101,8 @@ export default function VenueOverviewTab({
   // The pub whose composer has already taken a price. Kept by venue id rather
   // than as a flag, so selecting another pub starts closed again.
   const [loggedVenueId, setLoggedVenueId] = useState<string | null>(null);
-  const promptSlot = useSheetPromptSlot(venue.id, onLogTonightPrice);
+  const priceRequest = priceSignInRequested ? "sign-in" : priceFocusRequest ? String(priceFocusRequest) : null;
+  const promptSlot = useSheetPromptSlot(venue.id, onLogTonightPrice, priceRequest);
   const { logTonightPrice } = promptSlot;
   const composerOpen = overviewComposerOpen({
     focusRequest: priceFocusRequest,
@@ -1161,7 +1170,7 @@ export default function VenueOverviewTab({
   const drinkInviteOwnedElsewhere = drinkInviteOwnedByPriceArea(
     showsPriceSummary,
     pub,
-    composerOpen,
+    composerOpen || phonePrice,
   );
   const sourcedObserved =
     sourcedPrice?.observedAt != null ? formatSourceReadAge(sourcedPrice.observedAt) : "";
@@ -1178,6 +1187,32 @@ export default function VenueOverviewTab({
   const journeyFold = journeyFoldMount(journeyFoldOpenKey);
   const deals = useDealPrices(venue.id, isPubVenue(venue));
 
+  const priceEntry = pub ? (
+    <VenuePriceEntryPanel
+      key={venue.id}
+      venueId={venue.id}
+      venueName={venue.name}
+      communityPrices={communityPrices}
+      canSubmitPrice={priceEntryAllowed}
+      showSignInGate={priceSignInRequested}
+      authLoading={priceAuthLoading}
+      baselinePriceGbp={latestContributorPrice ?? venue.cheapestPrice}
+      latestPintDropAt={latestPintDropAt}
+      focusRequest={priceFocusRequest}
+      includeSignals={false}
+      open={composerOpen && promptSlot.priceGateOpen(priceSignInRequested)}
+      laneCategory={leadLane}
+      mission={mission.mission}
+      missionPending={mission.pending}
+      onDismissMission={mission.dismiss}
+      onMissionFulfilled={mission.complete}
+      onLogged={(loggedId) => {
+        setLoggedVenueId(loggedId);
+        onLogged?.(loggedId);
+      }}
+    />
+  ) : null;
+
   return (
     <div
       role="tabpanel"
@@ -1191,13 +1226,15 @@ export default function VenueOverviewTab({
           never behind a closed summary; the address it used to sit under now
           lives in The pub fold. */}
       <SunChaserVenueLine venueId={venue.id} />
-      {/* FIVE FOLDS, ONE OPEN (launch UX V1, 30 Oct 2026). The order and every
-          summary word live in lib/venueOverviewFolds.ts. Price leads and is the
-          only fold open on arrival, because a pub page is asked one question
-          before any other: what a pint costs here (product owner, UX audit,
-          16 Oct 2026). Every block below kept its own condition and its own
-          behaviour; only its fold changed. */}
-      <OverviewFold foldKey="price" present={priceFoldPresent}>
+      {phonePrice ? priceEntry : null}
+      {/* The phone already shows an attributed price in the footer. Keep the
+          breakdown closed on arrival and open the form above it. */}
+      <OverviewFold
+        key={phonePrice ? venue.id : "price"}
+        foldKey="price"
+        present={priceFoldPresent}
+        compact={phonePrice}
+      >
         {/* Tonight's community prices sit ATOP the price on record, never
             instead of it: their own rows, their own dated badges, and the
             sourced / baseline row below still renders untouched. A submission
@@ -1248,6 +1285,7 @@ export default function VenueOverviewTab({
             hasDeals={deals.status === "ready" ? deals.deals.length > 0 : null}
             onLogTonightPrice={logTonightPrice}
             onConfirmPrice={onConfirmPrice}
+            hideLogDoor={phonePrice}
             priceRevealMotionClass={
               drinkPriceRows?.length ? "" : priceRevealMotionClass
             }
@@ -1261,46 +1299,7 @@ export default function VenueOverviewTab({
             readStatus={overviewDrinkPriceReadStatus(pub, leadLane, venueReadStatus, dropReadStatus)}
           />
         ) : null}
-        {/* The submission loop itself: pick a drink, type tonight's price, and
-            the pin, the list row and the row above restamp on the same tap.
-            Pubs only — a Pint Drop at a bar or late-food venue would
-            feed a non-pint figure into the pint record. FOLDED until the one
-            door above opens it: the panel's effects (the venue read, the
-            viewed event) still run, and the form itself mounts only on
-            `composerOpen`. */}
-        {isPubVenue(venue) ? (
-          <VenuePriceEntryPanel
-            // Keyed by venue so the chosen drink, the typed price and the
-            // receipt never leak across pubs - this instance persists between
-            // selections.
-            key={venue.id}
-            venueId={venue.id}
-            venueName={venue.name}
-            communityPrices={communityPrices}
-            canSubmitPrice={priceEntryAllowed}
-            showSignInGate={priceSignInRequested}
-            authLoading={priceAuthLoading}
-            baselinePriceGbp={latestContributorPrice ?? venue.cheapestPrice}
-            latestPintDropAt={latestPintDropAt}
-            focusRequest={priceFocusRequest}
-            includeSignals={false}
-            open={composerOpen && promptSlot.priceGateOpen(priceSignInRequested)}
-            // The composer opens on the drink the map is under, so a cocktail
-            // map does not ask a drinker to find cocktails again.
-            laneCategory={leadLane}
-            mission={mission.mission}
-            missionPending={mission.pending}
-            onDismissMission={mission.dismiss}
-            onMissionFulfilled={mission.complete}
-            onLogged={(loggedId) => {
-              setLoggedVenueId(loggedId);
-              onLogged?.(loggedId);
-            }}
-          />
-        ) : null}
-        {/* The board reader is a price write, so its door stays in the Price
-            fold (open on arrival) beside the composer, not with the address
-            in the closed pub fold. */}
+        {!phonePrice ? priceEntry : null}
         <BoardReaderDoor venue={venue} />
         {/* The late price reads land at the FOOT of the Price fold, under the
             door and the composer, so the one price action never moves under a
@@ -1349,7 +1348,7 @@ export default function VenueOverviewTab({
       {/* No plan action here at any width: the action card's ONE plan door
           (components/map/inspector/VenueActionCard.tsx, lib/venuePlanDoor.ts)
           owns adding this pub, and stays in view while this tab scrolls. */}
-      <OverviewFold foldKey="tonight">
+      <OverviewFold foldKey="tonight" compact={phonePrice}>
         <VenueOccupancyRow
           venueId={venue.id}
           active={tab === "overview"}
@@ -1375,6 +1374,7 @@ export default function VenueOverviewTab({
       <OverviewFold
         key={journeyFold.key}
         foldKey="journey"
+        compact={phonePrice}
         openOnMount={journeyFold.open}
       >
         <VenueGettingThere
@@ -1387,7 +1387,7 @@ export default function VenueOverviewTab({
         />
         {gettingHome}
       </OverviewFold>
-      <OverviewFold foldKey="pub">
+      <OverviewFold foldKey="pub" compact={phonePrice}>
         <p className="venueAddress">{venue.address}</p>
         {/* The pub's own page: prices, hours, what's there and what your lot
             said, laid out on one screen (app/pubs/[id]). */}
@@ -1456,7 +1456,7 @@ export default function VenueOverviewTab({
           readOnly
         />
       </OverviewFold>
-      <OverviewFold foldKey="record">
+      <OverviewFold foldKey="record" compact={phonePrice}>
         {/* The Diary: one tap to log a visit to this pub. Private to its
             owner. */}
         {isPubVenueKind(venue.kind) ? (

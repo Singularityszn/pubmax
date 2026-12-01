@@ -120,6 +120,19 @@ function expectHeldEvidence(fixture: typeof HELD[number]) {
 }
 
 describe("held pint evidence while venue details load", () => {
+  it("shows a single publisher and date tag in the compact summary", async () => {
+    const lane = HELD.find((fixture) => fixture.name === "sourced")!.lane;
+    await render({ lane, compact: true });
+    expect(host.querySelector(".priceBadge")?.textContent).toBe("£4.70");
+    expect(Array.from(host.querySelectorAll("small"), (tag) => tag.textContent)).toEqual(["Pub menu, 10 Oct"]);
+  });
+
+  it("does not give an estimate an unqualified figure in the compact summary", async () => {
+    await render({ lane: { lane: "estimate", estimate }, bundle: { estimate }, detailLoading: false, compact: true });
+    expect(host.textContent).toContain("est. £6.50");
+    expect(host.querySelector("[data-price-source]")?.textContent).toBe("Estimate");
+  });
+
   it("recognises a non-pint deal as price evidence", async () => {
     const deal = { id: "wine", venueId: DEFAULTS.venueId, drinkCategory: "wine", drink: "House wine", measure: "175ml", measureLabel: "", priceGbp: 4.5, schedule: { days: [5], start: "16:00", end: "19:00" }, endDate: null, conditions: "", reportedAt: NOW };
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ deals: [deal] }))));

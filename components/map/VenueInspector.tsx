@@ -67,9 +67,10 @@ type VenueInspectorProps = {
    * read by the map (components/map/inspector/VenueActionSummary.tsx). The
    * card owns every plan action, so the sheet takes no crawl props of its own.
    */
-  actionSummary?: ReactNode;
+  actionSummary?: (onLog?: (() => void) | false) => ReactNode;
   /** The plan door as a ghost, when the coral is "Log what you paid" (lib/venuePlanDoor.ts). */
   actionPlanDoor?: ReactNode;
+  phonePrice?: boolean;
   latestContributorPrice: number | null | undefined;
   /** Epoch ms of the latest Pint Drop, from the unmerged drop signal - see
    *  VenueOverviewTab, which hands it to the submit receipt. */
@@ -96,10 +97,7 @@ type VenueInspectorProps = {
   acceptanceError?: string | null;
   /** A tab, or the "getting-home" fold on Overview. */
   initialTab?: VenueTabRequest;
-  /**
-   * Counts getting-home requests. A new count lands the sheet on Overview with
-   * the fold open, even when the same pub is already open on another tab.
-   */
+  /** Counts requests to reopen the Getting home fold on Overview. */
   gettingHomeRequestId?: number;
   pintDrops: PintDropsState;
   /**
@@ -176,6 +174,7 @@ export default function VenueInspector({
   venue,
   actionSummary,
   actionPlanDoor,
+  phonePrice = false,
   latestContributorPrice,
   latestPintDropAt,
   confirmedPrice,
@@ -363,6 +362,7 @@ export default function VenueInspector({
   }, [selectTab, venue.id]);
 
   function requestPriceEntry(): void {
+    if (phonePrice) onComposerOpen?.();
     // Signed-in but unfinished profile: send to claim before the form, so the
     // drinker never types a price and only then learns they need a handle.
     if (authConfigured && user && !handle) {
@@ -456,6 +456,8 @@ export default function VenueInspector({
     setDecisionVenueId(venue.id);
     setLastTrainDecision(null);
   }
+  const priceEntryRequested = priceSignInVenueId === venue.id || priceFocusRequest.venueId === venue.id;
+  const phoneLog = tab === "pints" || (tab === "overview" && priceEntryRequested) ? false : requestPriceEntry;
 
   return (
     <section
@@ -463,6 +465,7 @@ export default function VenueInspector({
       className={`venueInspector ${currentRevealRootClasses}${revealRecord ? " venueRevealRecords" : ""}`.trim()}
       data-venue-id={venue.id}
       data-venue-tab={tab}
+      data-compact-prices={phonePrice || undefined}
       data-reveal={revealVenueId ?? undefined}
       style={revealStyle}
     >
@@ -488,7 +491,7 @@ export default function VenueInspector({
           641px it is the sticky top of the drawer, under this head. */}
       <VenueActionCard
         venue={venue}
-        summary={actionSummary}
+        summary={actionSummary?.(phonePrice ? phoneLog : undefined)}
         planDoor={actionPlanDoor}
         shareVenue={shareVenue}
         currentShareFeedback={currentShareFeedback}
@@ -498,6 +501,7 @@ export default function VenueInspector({
       {/* Overview — identity, latest price, "I'm here tonight". */}
       <VenueOverviewTab
         venue={venue}
+        phonePrice={phonePrice}
         tab={tab}
         cityId={cityId}
         latestContributorPrice={latestContributorPrice}

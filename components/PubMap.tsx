@@ -5424,11 +5424,8 @@ export default function PubMap({
     </MapPlannerPanel>
   ) : null;
 
-  /* The action card's first row (components/map/inspector/VenueActionCard.tsx):
-     the price this lens can vouch for, with its date, the walk from the
-     reader's own point, and the sheet's ONE coral door (lib/venuePlanDoor.ts),
-     with the plan door as a ghost when the coral asks for a price. */
   function venueActionCardProps(selectedVenue: Venue) {
+    const phonePrice = mobileViewport && selectedVenueIsPub;
     const selectedLensPrice = activeLensPrices?.get(selectedVenue.id) ?? null;
     // THE PEEK ASKS THE ONE PRECEDENCE. It used to test `cheapestPrice` itself
     // and word every other answer as "No price yet", so a pub carrying one
@@ -5442,6 +5439,7 @@ export default function PubMap({
     const peekDropLanes = dropLaneInputsFor(peekDropSignal);
     const doors = venueActionDoors({
       venueId: selectedVenue.id, venueName: selectedVenue.name, isPub: selectedVenueIsPub, mode, builtIds,
+      phonePrice,
       drops: dropsByVenueId.get(selectedVenue.id), communityPrices: communityPrices.byVenueId.get(selectedVenue.id),
       onLog: openComposerForLog, onAcceptStop1: acceptStop1, onToggleStop: toggleBuiltStop,
     });
@@ -5454,17 +5452,16 @@ export default function PubMap({
       peekDropLanes.aged,
       peekDropLanes.disputed,
     );
-    // The frame is the row's size container: the row measures itself in em, so
-    // large text moves the plan door onto its own line (mobileMapShell.css).
-    const actionSummary = (
+    const actionSummary = (onLog?: (() => void) | false) => (
       <VenueActionSummary
         label={selectedVenueLabels.summaryLabel}
+        compact={phonePrice}
         walkMinutes={venueActionCardWalk(userLocation, selectedVenue, readerPosition)}
         price={
           activeLensPrices !== null ? (
-            <VenueActionLensPrice venueId={selectedVenue.id} price={selectedLensPrice} noun={activeLensNoun} status={drinkIndexStatus} />
+            <VenueActionLensPrice venueId={selectedVenue.id} price={selectedLensPrice} noun={activeLensNoun} status={drinkIndexStatus} compact={phonePrice} />
           ) : favoriteBeer ? (
-            <VenueActionFavoritePintPrice venue={selectedVenue} beer={favoriteBeer} checking={selectedDetailStatus === "loading"} />
+            <VenueActionFavoritePintPrice venue={selectedVenue} beer={favoriteBeer} checking={selectedDetailStatus === "loading"} compact={phonePrice} />
           ) : (
             <VenuePeekPintPrice
               venueId={selectedVenue.id}
@@ -5477,13 +5474,15 @@ export default function PubMap({
               dropReadStatus={pintDrops.venueDropStatus.get(selectedVenue.id) ?? "idle"}
               onLog={doors.logFirst ? undefined : openComposerForLog}
               dated={venueActionCardPriceDate(peekLane, selectedVenue)}
+              compact={phonePrice}
+              contributorAt={peekDropSignal?.latestContributorAt}
             />
           )
         }
-        planDoor={doors.coral}
+        planDoor={onLog === false ? null : doors.coral(onLog)}
       />
     );
-    return { actionSummary, actionPlanDoor: doors.ghost };
+    return { actionSummary, actionPlanDoor: doors.ghost, phonePrice };
   }
 
   function renderVenuePanel() {

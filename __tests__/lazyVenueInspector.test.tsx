@@ -43,7 +43,7 @@ function mount(slot: HTMLElement | null) {
   const props = {
     venue: { id: "venue-10getjx", name: "Newmarket Ale House" },
     communityPrices: { loadVenue },
-    actionSummary: createElement("div", { className: "mobileVenuePeekFrame" }, "est. £5.75 · estimate"),
+    actionSummary: () => createElement("div", { className: "mobileVenuePeekFrame" }, "est. £5.75 · estimate"),
   } as unknown as Props;
   act(() => {
     root.render(
