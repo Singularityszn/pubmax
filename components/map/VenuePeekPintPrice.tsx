@@ -54,6 +54,46 @@ export function peekPriceAging(lane: VenuePriceLane | null): boolean {
   return false;
 }
 
+function PeekPriceFigure({ venueId, lane, price, dated }: {
+  venueId: string;
+  lane: VenuePriceLane | null;
+  price: NonNullable<ReturnType<typeof peekPriceChip>>;
+  dated: string | null;
+}) {
+  const source = priceSource(lane);
+  const band = priceBand(price.priceGbp, priceBandAreaForVenue(venueId));
+  const aging = peekPriceAging(lane);
+  const listed = lane?.lane === "listed" ? lane.listed : null;
+  const menuDay = listed?.provenance === "first-party" ? shortPriceDay(listed.checkedAt) : null;
+  const reported = listed?.provenance === "third-party-reported";
+  const reportedDay = reported ? shortPriceDay(listed.observedAt) : null;
+  const dateCaption = menuDay ? null : reported ? (reportedDay ? `Recorded ${reportedDay}` : null) : dated;
+  return (
+    <span
+      data-pint-trust={price.trust ?? undefined}
+      data-venue-id={price.trust ? venueId : undefined}
+    >
+      {price.observed ? (
+        <PriceBadge band={band} className={aging ? "priceBadge--aging" : undefined}>
+          {price.figure}
+        </PriceBadge>
+      ) : (
+        <strong className={priceBandClass(band) || undefined}>{price.figure}</strong>
+      )}
+      {price.observed ? <small>
+        {menuDay ? <>Menu checked <time dateTime={listed?.checkedAt}>{menuDay}</time></> : reported ? "Reported price" : price.caption}
+        {aging ? PEEK_AGING_SUFFIX : null}
+      </small> : <EstimateLegend />}
+      {dateCaption ? <small data-price-dated="">{dateCaption}</small> : null}
+      {source ? (
+        <small className="venuePeekSource" data-price-source="">
+          {source.kind === "named" ? source.label : <PriceSourceName className="priceSourceLink" label={source.label} url={source.url} />}
+        </small>
+      ) : null}
+    </span>
+  );
+}
+
 export default function VenuePeekPintPrice({
   venueId,
   isPub,
@@ -91,43 +131,10 @@ export default function VenuePeekPintPrice({
   if (pricePending) return <span role="status">{PRICE_PENDING_LINE}</span>;
 
   const price = peekPriceChip(lane, bundle, pintTrust);
-  const source = priceSource(lane);
   if (isPub && !price?.observed && !firstDropNudgeMayClaimAbsence(dropReadStatus)) {
     return <span role="status"><small>{DROP_READ_UNAVAILABLE_LINE}</small></span>;
   }
-  if (price) {
-    const band = priceBand(price.priceGbp, priceBandAreaForVenue(venueId));
-    const aging = peekPriceAging(lane);
-    const listed = lane?.lane === "listed" ? lane.listed : null;
-    const menuDay = listed?.provenance === "first-party" ? shortPriceDay(listed.checkedAt) : null;
-    const reported = listed?.provenance === "third-party-reported";
-    const reportedDay = reported ? shortPriceDay(listed.observedAt) : null;
-    const dateCaption = menuDay ? null : reported ? (reportedDay ? `Recorded ${reportedDay}` : null) : dated;
-    return (
-      <span
-        data-pint-trust={price.trust ?? undefined}
-        data-venue-id={price.trust ? venueId : undefined}
-      >
-        {price.observed ? (
-          <PriceBadge band={band} className={aging ? "priceBadge--aging" : undefined}>
-            {price.figure}
-          </PriceBadge>
-        ) : (
-          <strong className={priceBandClass(band) || undefined}>{price.figure}</strong>
-        )}
-        {price.observed ? <small>
-          {menuDay ? <>Menu checked <time dateTime={listed?.checkedAt}>{menuDay}</time></> : reported ? "Reported price" : price.caption}
-          {aging ? PEEK_AGING_SUFFIX : null}
-        </small> : <EstimateLegend />}
-        {dateCaption ? <small data-price-dated="">{dateCaption}</small> : null}
-        {source ? (
-          <small className="venuePeekSource" data-price-source="">
-            {source.kind === "named" ? source.label : <PriceSourceName className="priceSourceLink" label={source.label} url={source.url} />}
-          </small>
-        ) : null}
-      </span>
-    );
-  }
+  if (price) return <PeekPriceFigure venueId={venueId} lane={lane} price={price} dated={dated} />;
   if (!isPub) return null;
   if (deals.status !== "ready") {
     return <span role="status"><small>{deals.status === "loading" ? "Checking deals…" : "Deal information is unavailable right now."}</small></span>;

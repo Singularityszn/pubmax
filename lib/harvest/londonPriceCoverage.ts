@@ -274,6 +274,23 @@ function inlineServings(text: string, offer: MenuItem["offer"], category: string
   );
 }
 
+function ordinaryDrinkItem(
+  page: MenuPage,
+  evidence: PrintedPriceEvidence,
+  category: string,
+  pricePence: number,
+  offer: MenuItem["offer"],
+  statedOffer: MenuItem["offer"],
+): MenuItem | null {
+  const { pair, printedLabel, admission, qualifier } = evidence;
+  const item = cleanListedDrinkName((pair?.label ?? printedLabel).replace(/\s+for$/i, ""));
+  if (!item || item.length > UK_PRICE_BUNDLE_DRINK_LABEL_MAX || /^(?:single|double|half|pint|glass|bottle|can)$/i.test(item) ||
+      (admission.kind === "refused" && !statedOffer)) return null;
+  const serving = pair?.size ?? statedServing(`${printedLabel.replace(/\s+for$/i, "")} ${evidence.tail}`, category === "beer") ??
+    (!offer && category === "beer" && qualifier ? statedServing(page.text.slice(qualifier.start, qualifier.end)) : null);
+  return { item, kind: "drink", category, pricePence, serving, offer };
+}
+
 export function readLondonPricePage(
   source: string,
   format: UkPriceSourceFormat,
@@ -319,7 +336,7 @@ export function readLondonPricePage(
     const emit = (items: MenuItem[]) => items.map((item) => observation({
       ...context, channel: channelFromEvidence(ownedText) ?? scoped?.channel ?? context.channel,
     }, item, !item.offer && plainMenuContext(scoped?.headings ?? [], ownedText, item.item)));
-    const { raw, printedLabel, admission, pair, qualifier } = evidence;
+    const { raw, printedLabel, admission, pair } = evidence;
     const pricePence = Math.round(raw.priceGbp * 100);
     const statedOffer = offerFromEvidence(page, evidence, scoped?.headings ?? [], ownedBlock);
     const offer = statedOffer ?? pageOffer;
@@ -343,12 +360,8 @@ export function readLondonPricePage(
       handledLines.add(evidence.line.start);
       return emit(inline);
     }
-    const item = cleanListedDrinkName((pair?.label ?? printedLabel).replace(/\s+for$/i, ""));
-    if (!item || item.length > UK_PRICE_BUNDLE_DRINK_LABEL_MAX || /^(?:single|double|half|pint|glass|bottle|can)$/i.test(item) ||
-        (admission.kind === "refused" && !statedOffer)) return [];
-    const serving = pair?.size ?? statedServing(`${printedLabel.replace(/\s+for$/i, "")} ${evidence.tail}`, category === "beer") ??
-      (!offer && category === "beer" && qualifier ? statedServing(page.text.slice(qualifier.start, qualifier.end)) : null);
-    return emit([{ item, kind: "drink", category, pricePence, serving, offer }]);
+    const item = ordinaryDrinkItem(page, evidence, category, pricePence, offer, statedOffer);
+    return item ? emit([item]) : [];
   });
 
   return deduplicatePriceObservations(rows);
