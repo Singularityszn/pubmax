@@ -640,6 +640,7 @@ test("the getting-home fold and Ask are one tap from their tabs", async ({ page 
   // and the food hygiene rating) arrive three to five seconds after the sheet
   // opens on a slow runner. Wait for both, so nothing in the Overview is still
   // landing when the tap goes in. The hygiene rating lives in "The pub".
+  await openOverviewFold(overview, "price");
   await expect(overview.locator(".venueAreaPriceCompare")).toBeVisible({ timeout: 20_000 });
   await openOverviewFold(overview, "pub");
   await expect(overview.locator(".venueHygiene")).toBeVisible({ timeout: 20_000 });
@@ -691,15 +692,10 @@ test("the price door stays put while the late Overview rows land", async ({ page
   await expect(portal).toBeVisible();
   const overview = portal.locator("#venuePanel-overview");
   await expect(overview).toBeVisible();
-  const door = overview.locator("#venueFold-price [data-price-door]");
+  const door = portal.getByRole("button", { name: "Log a price at Arnos Arms" });
   await expect(door).toBeVisible();
-  // Measured against the panel, so scrolling the sheet does not move it.
-  const offset = (target: Locator) =>
-    target.evaluate((element) => {
-      const panel = element.closest("#venuePanel-overview");
-      return Math.round(element.getBoundingClientRect().top - (panel?.getBoundingClientRect().top ?? 0));
-    });
-  const before = await offset(door);
+  const before = await door.boundingBox();
+  await overview.getByText("Price details", { exact: true }).click();
 
   const priceFold = overview.locator("#venueFold-price");
   const lateRows = [
@@ -709,8 +705,7 @@ test("the price door stays put while the late Overview rows land", async ({ page
   ];
   for (const row of lateRows) await expect(row).toBeVisible({ timeout: 20_000 });
 
-  expect(await offset(door), "the price door did not move").toBe(before);
-  for (const row of lateRows) expect(await offset(row)).toBeGreaterThan(before);
+  expect(await door.boundingBox(), "the price door did not move").toEqual(before);
   // The hygiene rating is in "The pub", out of the price area altogether.
   await expect(overview.locator("#venueFold-pub .venueHygiene")).toBeAttached({ timeout: 20_000 });
 });

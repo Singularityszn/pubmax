@@ -154,6 +154,7 @@ for (const viewport of VIEWPORTS) {
 
     await page.goto(`/map?sel=${HATTON}`);
     const inspector = await openVenueSheet(page);
+    if (viewport.width <= 640) await inspector.getByText("Price details", { exact: true }).click();
     // The Overview's price area. From 641px the action card (VenueActionCard)
     // at the top of the sheet repeats the price with its trust state; it says
     // the same split and is read on its own after this one.
@@ -183,7 +184,9 @@ for (const viewport of VIEWPORTS) {
 
     await page.goto(`/map?sel=${HATTON}`);
     const inspector = await openVenueSheet(page);
-    const door = inspector.locator('[data-price-door="log"]');
+    const door = viewport.width <= 640
+      ? page.getByRole("button", { name: /^Log a price at / })
+      : inspector.locator('[data-price-door="log"]');
     await expect(door).toHaveCount(1, { timeout: 30_000 });
     await door.click();
     const submit = inspector.locator(".venuePriceSubmit");

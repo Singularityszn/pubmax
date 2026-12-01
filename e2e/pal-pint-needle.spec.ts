@@ -33,6 +33,7 @@ for (const theme of ["light", "dark"] as const) {
     }, { theme, ...DEFAULT_PAL_DRAFT, ownerId: ACCOUNTS.A.id });
     await page.goto(`/map?sel=${VENUE_ID}`);
 
+    await page.getByText("Price details", { exact: true }).click();
     const needle = page.getByTestId("venue-pint-needle").first();
     await expect(needle).toBeAttached({ timeout: 60_000 });
     await needle.scrollIntoViewIfNeeded();

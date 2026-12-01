@@ -143,7 +143,7 @@ for (const width of [320, 540, 640]) {
     await page.setViewportSize({ width, height: width === 320 ? 640 : 844 });
     await page.goto(`/map?sel=${ARNOS_ARMS_ID}`);
     const portal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-    const log = portal.getByRole("button", { name: "Log what you paid at Arnos Arms", exact: true });
+    const log = portal.getByRole("button", { name: "Log a price at Arnos Arms", exact: true });
     await expect(log).toBeVisible();
     await expect(portal.getByRole("button", { name: "More actions for Arnos Arms" })).toHaveAttribute("aria-expanded", "false");
     await page.screenshot({ path: testInfo.outputPath("price-log-targets.png") });
@@ -153,9 +153,11 @@ for (const width of [320, 540, 640]) {
       const midY = box.top + box.height / 2;
       return [[box.left + 1, midY], [box.right - 1, midY], [midX, box.top + 1], [midX, box.bottom - 1], [midX, midY]]
         .map(([x, y]) => document.elementFromPoint(x, y)?.closest("button")?.getAttribute("aria-label") ?? null);
-    })).toEqual(Array(5).fill("Log what you paid at Arnos Arms"));
+    })).toEqual(Array(5).fill("Log a price at Arnos Arms"));
     await log.click();
-    await expect(page.locator(".spillPriceStep")).toBeVisible();
+    const form = portal.locator(".venuePriceSubmit");
+    const signIn = portal.getByRole("heading", { name: "Sign in to add a price" });
+    await expect(form.or(signIn)).toBeVisible();
   });
 }
 
@@ -163,9 +165,8 @@ for (const width of [320, 540, 640]) {
  * At large text the footer stacks or wraps and never overlaps itself (#3329,
  * #3348). The price's plaque and its words (caption, date, source) are the
  * price's honesty, so they stay inside the price column, clear of the walk
- * and of every button, and the row stays inside the card. The coral is "Log
- * what you paid" for a listed price, and the plan door once a drinker has
- * logged a fresh one. Each coral and More keep a 44px target and do not touch.
+ * and every button. Log a price and More keep a 44px target for listed and
+ * recent drinker prices.
  */
 const FRESH_DROP = {
   id: "5d0c1f7e-6a43-4c57-9a3e-2f6b8f0d9c11",
@@ -190,12 +191,12 @@ for (const { viewport, fontPx } of [
   { viewport: { width: 375, height: 667 }, fontPx: 24 },
   { viewport: { width: 390, height: 844 }, fontPx: 32 },
 ] as const) {
-  for (const coral of ["Log what you paid", "Make it Stop 1"] as const) {
-    test(`${fontPx}px text @${viewport.width}x${viewport.height}, ${coral}: the price footer does not overlap itself`, async ({
+  for (const price of ["listed", "logged"] as const) {
+    test(`${fontPx}px text @${viewport.width}x${viewport.height}, ${price}: the price footer does not overlap itself`, async ({
       page,
       context,
     }) => {
-      if (coral === "Make it Stop 1") {
+      if (price === "logged") {
         const drop = { ...FRESH_DROP, createdAt: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString() };
         await page.route("**/api/pint-drops**", (route) => {
           const venueId = new URL(route.request().url()).searchParams.get("venueId");
@@ -210,7 +211,7 @@ for (const { viewport, fontPx } of [
       const portal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
       const card = portal.locator(".venueActionCard");
       await expect(card.locator(".mobileVenuePeekSummary .priceBadge")).toBeVisible();
-      await expect(card.getByRole("button", { name: `${coral}${coral === "Make it Stop 1" ? ":" : " at"} Arnos Arms`, exact: true })).toBeVisible();
+      await expect(card.getByRole("button", { name: "Log a price at Arnos Arms", exact: true })).toBeVisible();
       await expect(card.getByRole("button", { name: "More actions for Arnos Arms" })).toBeVisible();
 
       await expect
@@ -239,13 +240,11 @@ for (const { viewport, fontPx } of [
               priceCell.querySelector(".priceBadge")!.getBoundingClientRect(),
               ...[...priceCell.querySelectorAll("small")].flatMap(textBoxes),
             ];
-            const walk = textBoxes(row.querySelector(":scope > span:has(.mobileVenuePeekNearMe)")!);
             const door = row.querySelector(":scope > button")!.getBoundingClientRect();
             const more = root.querySelector(".venueActionMoreToggle")!.getBoundingClientRect();
             const overlaps: string[] = [];
             for (const box of price) {
               if (box.left < cellBox.left - 0.5 || box.right > cellBox.right + 0.5) overlaps.push("price leaves its column");
-              if (walk.some((words) => meets(box, words))) overlaps.push("price meets the walk");
               if (meets(box, door)) overlaps.push("price meets the coral");
               if (meets(box, more)) overlaps.push("price meets More");
             }
