@@ -6,6 +6,8 @@
 // the records; this module only counts them.
 
 import type { ChallengeId, ChallengeProgress } from "@/lib/challenges";
+import { LONDON_BOROUGH_NAMES } from "@/lib/londonBoroughNames.mjs";
+import type { Badge } from "@/lib/profiles";
 
 const POINTS_EACH = {
   /** A distinct pub backed by the owner's Pint Drop. */
@@ -44,6 +46,19 @@ const LINE_ORDER: readonly PointsLineKey[] = [
 ];
 
 type PointsLine = { key: PointsLineKey; count: number; each: number; points: number };
+
+/** Only the owner's complete points read and the Passport's London stamps feed these badges. */
+export function discoveryBadges(lines: readonly PointsLine[], areas: readonly string[]) {
+  const pubs = lines.find((line) => line.key === "been")?.count ?? 0;
+  const prices = lines.find((line) => line.key === "priceLogged")?.count ?? 0;
+  const stamped = LONDON_BOROUGH_NAMES.filter((name) => areas.includes(name)).length;
+  const badges = [
+    { id: "pub-explorer", label: "Pub explorer", description: "Left a Pint Drop at five different pubs.", earned: pubs >= 5 },
+    { id: "across-town", label: "Across town", description: "Filled three squares on your Borough bingo card.", earned: stamped >= 3 },
+    { id: "price-scout", label: "Price scout", description: "Logged your first price.", earned: prices >= 1 },
+  ] as const satisfies readonly Badge[];
+  return badges.filter((badge) => badge.earned);
+}
 
 export type PointsBreakdown = {
   /** Read health from readPointsBreakdown (lib/points.server.ts). */

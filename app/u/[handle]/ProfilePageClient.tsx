@@ -19,6 +19,8 @@ import OutTonightToggle from "@/components/profile/OutTonightToggle";
 import PintPassport from "@/components/profile/PintPassport";
 import ChallengesCard from "@/components/profile/ChallengesCard";
 import PointsCard from "@/components/profile/PointsCard";
+import { usePassportRead } from "@/components/profile/PassportData";
+import { discoveryBadges, type PointsBreakdown } from "@/lib/points";
 import ProfileEditor from "@/components/profile/ProfileEditor";
 import ProfileHeader from "@/components/profile/ProfileHeader";
 import ProfileSectionNav from "@/components/profile/ProfileSectionNav";
@@ -151,14 +153,6 @@ type ProfileGeographyRead = {
   drops: PublicDrop[];
   areas: string[];
 };
-
-function profileGeographyForRead(
-  read: ProfileGeographyRead | null,
-  key: string,
-): Pick<ProfileGeographyRead, "drops" | "areas"> {
-  if (read?.key === key) return read;
-  return { drops: [], areas: [] };
-}
 
 const BADGE_EVENT_IDS = BADGE_EVENTS.map((event) => event.id);
 const BADGE_EVENT_OPT_IN_CHANGED = "pubmax-badge-event-opt-ins-changed";
@@ -470,7 +464,8 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
   const geographyUserId = user?.id ?? "";
   const geographyReadKey = `${accountRevision}:${geographyUserId}:${routeHandle}:${geographyIdentityReady}`;
   const [geographyRead, setGeographyRead] = useState<ProfileGeographyRead | null>(null);
-  const { drops, areas: passportAreas } = profileGeographyForRead(geographyRead, geographyReadKey);
+  const { drops, areas: passportAreas } = geographyRead?.key === geographyReadKey
+    ? geographyRead : { drops: [], areas: [] };
   const [state, setState] = useState<LoadState>("loading");
   const [pintsReadAttempt, setPintsReadAttempt] = useState(0);
   const [profileReadAttempt, setProfileReadAttempt] = useState(0);
@@ -979,6 +974,9 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
   const stats = profileStats(drops as ProfileDrop[]);
   const isOwnProfile = viewerHandle !== "" && viewerHandle === routeHandle;
   const identityReadyForSurface = identityResolved && !viewerSession.unresolved;
+  const points = usePassportRead<PointsBreakdown>(
+    "points", routeHandle, isOwnProfile && identityReadyForSurface,
+  );
   const isAnonymous = identityReadyForSurface && viewerSession.signedOut;
   // A stranger may only adopt a handle NOBODY owns. The offer used to ride on
   // `isAnonymous` alone, so a signed-out visitor met "Claim this handle" under
@@ -1636,14 +1634,15 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
               handle={routeHandle}
               displayName={profile.displayName}
               data={passport}
+              discovery={points.body ? discoveryBadges(points.body.lines, passportAreas) : []}
               isOwn={passportIsOwn}
               hero
             />
           </div>
         ) : null}
 
-        {isOwnProfile ? <PointsCard handle={routeHandle} /> : null}
-        {isOwnProfile ? <ChallengesCard handle={routeHandle} /> : null}
+        {isOwnProfile ? <PointsCard read={points} /> : null}
+        {isOwnProfile ? <ChallengesCard read={points} /> : null}
 
         {isOwnProfile ? (
           <YourContributionsCard
