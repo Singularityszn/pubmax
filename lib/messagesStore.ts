@@ -30,7 +30,7 @@ import {
   withGroupPhotoFallback,
   withVisibilityFallback,
   type GroupDetailsOutcome,
-} from "@/lib/messageGroupDetailsStore";
+} from "@/lib/messageGroupDetailsPersistence.server";
 import { buildMemoryMessage, type MemoryMessage } from "@/lib/messageMemoryRow";
 import {
   cleanGroupTitle,
