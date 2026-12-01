@@ -20,7 +20,7 @@ import {
 import {
   PHOTO_ACCEPT,
   RECEIPT_PHOTO_ACTION,
-  RECEIPT_REQUIRED_LINE,
+  OPTIONAL_BILL_LINE,
   photoRefusal,
 } from "@/lib/pintDropReceipt";
 import { formatPrice } from "@/lib/venues";
@@ -83,7 +83,7 @@ export default function LondonFoodPlaceSheet({
         {standing.kind === "agreed"
           ? `Coke Zero or Diet Coke: ${formatPrice(standing.priceGbp)}. ${standing.corroborations} drinkers agree, latest ${formatPriceDay(standing.submittedAt)}.`
           : standing.kind === "logged-once"
-            ? `Coke Zero or Diet Coke: ${formatPrice(standing.priceGbp)}, logged once ${formatPriceDay(standing.submittedAt)}. A second drinker can confirm it.`
+            ? `Coke Zero or Diet Coke: ${formatPrice(standing.priceGbp)}, Price reported ${formatPriceDay(standing.submittedAt)}. A second drinker can confirm it.`
             : readStatus === "degraded"
               ? "We could not check the prices logged here just now."
               : readStatus === "ready"
@@ -165,10 +165,6 @@ function FoodPlacePriceLog({
 
   async function logPrice() {
     if (!validation.ok) return;
-    if (!receipt) {
-      setError(RECEIPT_REQUIRED_LINE);
-      return;
-    }
     if (logInFlight.current) return;
     logInFlight.current = true;
     setError(null);
@@ -244,7 +240,7 @@ function FoodPlacePriceLog({
           type="button"
           className="vpsubLog"
           onClick={() => void logPrice()}
-          disabled={submitting || !validation.ok || !receipt}
+          disabled={submitting || !validation.ok}
         >
           {submitting ? "Logging…" : "Log it"}
         </button>
@@ -269,7 +265,7 @@ function FoodPlacePriceLog({
           {receipt ? "Change the bill" : RECEIPT_PHOTO_ACTION}
         </button>
       </div>
-      {receipt ? null : <p className="vpsubPhotoWhy">{RECEIPT_REQUIRED_LINE}</p>}
+      {receipt ? null : <p className="vpsubPhotoWhy">{OPTIONAL_BILL_LINE}</p>}
 
       {visibleError ? (
         <p id={`foodPlaceLogError-${place.id}`} className="vpsubError" role="alert">

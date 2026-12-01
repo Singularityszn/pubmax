@@ -220,7 +220,7 @@ import {
   UncheckedPriceNotStorableError,
   UNREADABLE_PHOTO_REFUSAL,
 } from "@/lib/pintDropsStore";
-import { RECEIPT_REQUIRED_LINE, isPricedWrite } from "@/lib/pintDropReceipt";
+import { isPricedWrite } from "@/lib/pintDropReceipt";
 import { memoryProfileStore } from "@/lib/profileStore";
 import { memoryPrivateIdentityStore } from "@/lib/privateIdentityStore";
 import { defined } from "@/__tests__/helpers/defined";
@@ -2043,16 +2043,14 @@ describe("an unchecked price before migration 0218 is applied", () => {
     storeCreate.mockReset();
   });
 
-  it("is asked for the bill in the old line, and is not told to retry", async () => {
+  it("reports a storage outage if the evidence cannot be saved", async () => {
     storeCreate.mockRejectedValue(new UncheckedPriceNotStorableError());
 
     const res = await postWithoutBill({ venueId: VENUE, handle: "early", priceGbp: 4.2 });
 
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({
-      error: RECEIPT_REQUIRED_LINE,
-      code: "RECEIPT_REQUIRED",
-      retryable: false,
+    expect(res.status).toBe(503);
+    expect(await res.json()).toMatchObject({
+      retryable: true,
     });
   });
 });

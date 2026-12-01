@@ -23,7 +23,7 @@ import {
   PINT_PHOTO_ACTION,
   PINT_PHOTO_FUN_LINE,
   RECEIPT_PHOTO_ACTION,
-  RECEIPT_REQUIRED_LINE,
+  OPTIONAL_BILL_LINE,
   photoRefusal,
 } from "@/lib/pintDropReceipt";
 import {
@@ -451,12 +451,6 @@ export default function VenuePriceSubmit({
     // The Enter key reaches here even while the button is disabled; one
     // submission at a time keeps the optimistic rollback snapshots coherent.
     if (missionPending || !priceValidation.ok) return;
-    // Said here as well as at the route, because a disabled button that never
-    // says why is a dead end (docs/VOICE.md). The Enter key reaches this line.
-    if (!receiptPhoto) {
-      setError(RECEIPT_REQUIRED_LINE);
-      return;
-    }
     // THE LATCH IS A REF, CLAIMED BEFORE THE FIRST AWAIT (battle test D10).
     // `submitting` is React state, committed in a microtask after the event, so
     // three taps in one tick all read it false and all three ran: the report
@@ -591,7 +585,7 @@ export default function VenuePriceSubmit({
             <>
               <strong className="vpsubStampPrice">{formatPrice(stamped.priceGbp)}</strong>
               <span className="vpsubStampMeta">
-                {stampStanding} · {formatPriceDay(stamped.submittedAt)}
+                Price reported {formatPriceDay(stamped.submittedAt)} · {stampStanding}
               </span>
             </>
           ) : null}
@@ -704,10 +698,10 @@ export default function VenuePriceSubmit({
           ) : null}
         </div>
         {receiptPhoto ? null : (
-          <p className="vpsubPhotoWhy">{RECEIPT_REQUIRED_LINE}</p>
+          <p className="vpsubPhotoWhy">{OPTIONAL_BILL_LINE}</p>
         )}
 
-        {receiptPhoto ? (
+        {category === "beer" ? (
           <>
             <p className="vpsubPhotoWhy">{PINT_PHOTO_FUN_LINE}</p>
             <div className="vpsubPhotoRow">
@@ -819,7 +813,7 @@ export default function VenuePriceSubmit({
           type="button"
           className="vpsubLog"
           onClick={() => void logPrice()}
-          disabled={submitting || missionPending || !priceValidation.ok || !receiptPhoto}
+          disabled={submitting || missionPending || !priceValidation.ok}
         >
           {missionPending ? "Checking..." : submitting ? "Logging…" : "Log it"}
         </button>

@@ -19,7 +19,6 @@ import {
   PRICE_EVIDENCE,
   RECEIPT_OPTIONAL_LINE,
   RECEIPT_PHOTO_LABEL,
-  RECEIPT_REQUIRED_LINE,
   cleanPriceEvidence,
   isPricedWrite,
   isUncheckedPrice,
@@ -81,13 +80,6 @@ describe("what stands behind a price", () => {
 });
 
 describe("the words", () => {
-  it("says what to do and why, in one line", () => {
-    expect(RECEIPT_REQUIRED_LINE).toMatch(/bill/i);
-    // One line, not a paragraph, and it explains rather than scolds.
-    expect(RECEIPT_REQUIRED_LINE.length).toBeLessThanOrEqual(90);
-    expect(RECEIPT_REQUIRED_LINE).not.toMatch(/must|cannot|invalid|error/i);
-  });
-
   it("offers the optional bill in one short line that does not nag", () => {
     expect(RECEIPT_OPTIONAL_LINE).toMatch(/bill/i);
     expect(RECEIPT_OPTIONAL_LINE).toMatch(/map/i);

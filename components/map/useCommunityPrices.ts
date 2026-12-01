@@ -202,8 +202,6 @@ export type CommunityPricesState = {
     measure?: DrinkMeasure;
     measureLabel?: string;
     pintPhoto?: File | null;
-    /** The photo of the bill. Required on every new price (captain 7 Sept
-     *  2026); the route refuses the write without it. */
     receiptPhoto?: File | null;
     /**
      * Which soft drink the figure is about. Only a London fast-food counter
