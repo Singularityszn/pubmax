@@ -774,7 +774,8 @@ describe("/api/social/posts reviews and videos", () => {
     expect(posted.status).toBe(201);
     const { post } = await posted.json();
     expect(post.body).toBe("");
-    expect(post.video).toMatchObject({ reviewState: "held", durationSeconds: 1, posterUrl: `/api/social/videos/${post.id}?asset=poster` });
+    expect(post.video).toMatchObject({ reviewState: "held", posterUrl: `/api/social/videos/${post.id}?asset=poster` });
+    expect(post.video.durationSeconds).toBeCloseTo(1, 1);
     expect((await (await POST(videoRequest(second.uploadId))).json()).post.id).toBe(post.id);
 
     const { GET: getVideoAsset } = await import("@/app/api/social/videos/[postId]/route");

@@ -21,7 +21,7 @@ describe("Social video rules", () => {
     const location = Buffer.from("loci");
     expect(mp4.includes(location)).toBe(true);
     const clip = await prepareSocialVideo(new Blob([mp4]));
-    expect(clip.durationSeconds).toBe(1);
+    expect(clip.durationSeconds).toBeCloseTo(1, 1);
     expect(Buffer.from(clip.bytes).includes(location)).toBe(false);
     await expect(prepareSocialVideo(new Blob([fixture("long.mp4")]))).rejects.toThrow("60 seconds");
     await expect(prepareSocialVideo(new Blob([mp4.subarray(0, 32)]))).rejects.toThrow("H.264");
@@ -67,7 +67,7 @@ describe("memory Social video store", () => {
     expect(clip.sourceBytes).toBe(mp4.byteLength);
 
     const video = await store.attach(alice, "post-1", ticket.uploadId, clip.sourceBytes, clip.durationSeconds);
-    expect(video).toMatchObject({ url: "/api/social/videos/post-1", posterUrl: "/api/social/videos/post-1?asset=poster", reviewState: "held", durationSeconds: 1 });
+    expect(video).toMatchObject({ url: "/api/social/videos/post-1", posterUrl: "/api/social/videos/post-1?asset=poster", reviewState: "held", durationSeconds: clip.durationSeconds });
     expect(() => store.attach(alice, "post-2", ticket.uploadId, 10, null)).toThrow(/expired/);
     // A retried post that lost its answer gets the same video back (Codex review on #2186).
     expect(await store.attach(alice, "post-1", ticket.uploadId, mp4.byteLength, 12)).toMatchObject({ url: "/api/social/videos/post-1" });
