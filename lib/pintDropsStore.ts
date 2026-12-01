@@ -2,6 +2,7 @@ import "server-only";
 
 // Both storage backends implement PintDropStore. A durable write failure must reach the route.
 
+import { instantInWindow, type ReadWindow } from "@/lib/londonMonthWindow";
 import { createHash, randomUUID } from "node:crypto";
 import sharp from "sharp";
 
@@ -195,11 +196,11 @@ type PintDropCreateOptions = {
   readonly communityPrice?: { actor: string; submittedAt: number };
 };
 
-type OwnDropContribution = Pick<PintDrop, "venueId" | "createdAt" | "priceGbp" | "priceEvidence" | "confirmation">;
+type OwnDropContribution = Pick<PintDrop, "venueId" | "createdAt" | "priceGbp" | "priceEvidence" | "confirmation" | "drink" | "measure">;
 
 function ownDropContribution(drop: PintDrop): OwnDropContribution {
-  const { venueId, createdAt, priceGbp, priceEvidence, confirmation } = drop;
-  return { venueId, createdAt, priceGbp, priceEvidence, confirmation };
+  const { venueId, createdAt, priceGbp, priceEvidence, confirmation, drink, measure } = drop;
+  return { venueId, createdAt, priceGbp, priceEvidence, confirmation, drink, measure };
 }
 
 /** The one seam the API route talks to. Both implementations below. */
@@ -263,13 +264,10 @@ export type PintDropStore = {
     cityId?: CityId | null,
     venueId?: string,
   ): Promise<string[]>;
-  /**
-   * Every venue the author has a visible drop at, their anonymous drops
-   * included. The author's own read only, for "somewhere new".
-   */
+  /** Owner-only venue history includes anonymous drops for "somewhere new". */
   listOwnVenueIds(authorHandle: string, cityId?: CityId | null): Promise<string[]>;
   cheapestOwnPublicPint(authorHandle: string): Promise<BeenCardDrop | null>;
-  listOwnContributions(authorHandle: string): Promise<OwnDropContribution[]>;
+  listOwnContributions(authorHandle: string, window?: ReadWindow): Promise<OwnDropContribution[]>;
   latestOwnDrink(authorHandle: string): Promise<string | null>;
   /**
    * The LEGACY (family/heirloom) lane for one venue — the ledger-only capability
@@ -1058,11 +1056,11 @@ export const memoryPintDropStore: PintDropStore = {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
     return latest?.drink.trim() || null;
   },
-  async listOwnContributions(authorHandle) {
+  async listOwnContributions(authorHandle, window) {
     const author = await resolveAuthor(authorHandle, (h) => memoryIdentityHandleStore.wornHandles(h));
     if (!author) return [];
     return asAuthorDrops(listAllStoredPintDrops(), author)
-      .filter((drop) => drop.status === "visible" && visibilityOf(drop) !== "legacy")
+      .filter((drop) => drop.status === "visible" && visibilityOf(drop) !== "legacy" && instantInWindow(drop.createdAt, window))
       .map(ownDropContribution);
   },
   async listOwnVenueIds(authorHandle, cityId) {
@@ -1882,7 +1880,7 @@ export const supabasePintDropStore: PintDropStore = {
     if (error) throw new Error(error.message);
     return data?.[0]?.drink?.trim() || null;
   },
-  async listOwnContributions(authorHandle) {
+  async listOwnContributions(authorHandle, window) {
     const author = await resolveAuthor(authorHandle, (h) => supabaseIdentityHandleStore.wornHandles(h));
     if (!author) return [];
     const records: OwnDropContribution[] = [];
@@ -1892,6 +1890,7 @@ export const supabasePintDropStore: PintDropStore = {
         .eq("status", "visible")
         .in("handle", wornHandleList(author))
         .order("id", { ascending: true }).limit(MAX_PUBLIC_DROPS);
+      if (window) query = query.gte("created_at", window.from).lt("created_at", window.until);
       if (afterId) query = query.gt("id", afterId);
       const { data, error } = await query;
       if (error) throw new Error(error.message);
