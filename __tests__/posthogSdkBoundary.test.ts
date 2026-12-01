@@ -48,8 +48,8 @@ function decodedRequests(): string[] {
     } catch {
       // Keep the raw body when it is not URI encoded.
     }
-    // The unload beacon posts the batch as base64 form data.
-    const data = url.includes("compression=base64") ? new URLSearchParams(body).get("data") : null;
+    // The SDK sends base64 as form data or as a plain beacon body.
+    const data = url.includes("compression=base64") ? new URLSearchParams(body).get("data") ?? body : null;
     if (data) decoded = Buffer.from(data, "base64").toString("utf8");
     return `${url} ${decoded}`;
   });
