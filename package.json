@@ -234,7 +234,7 @@
     "@capacitor/core": "^8.6.2",
     "@capacitor/ios": "^8.6.2",
     "@copilotkit/aimock": "^1.48.0",
-    "@elevenlabs/client": "1.36.1",
+    "@elevenlabs/client": "1.38.0",
     "@maplibre/maplibre-gl-style-spec": "^26.8.0",
     "@next/env": "^16.4.6",
     "@playwright/test": "1.65.1",
