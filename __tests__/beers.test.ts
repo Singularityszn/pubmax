@@ -175,6 +175,29 @@ describe("priceForBeer", () => {
     expect(favoritePintPriceEvidence(venue, "guinness")).toBeNull();
   });
 
+  it("keeps a matching corroborated pint when detailed listings load", () => {
+    const pin = slimVenueToPin({
+      id: "venue-test-arms", name: "The Test Arms", lat: 51.5, lng: -0.1,
+      borough: "Camden", cheapestPrice: 4.2, cheapestPint: "Guinness", measure: "pint",
+      priceSource: "Guinndex", priceObservedAt: "2026-10-01",
+    });
+    const detail = { ...pin, prices: [makeRow({
+      pint_name: "Guinness", price_gbp: 4.2, scraped_at_values: "2026-10-01",
+    })] };
+    const drops: SummaryDrop[] = ["drinker-one", "drinker-two"].map((authorityKey) => ({
+      drink: "Guinness", priceGbp: 3.5, measure: "pint", passedDownNote: "", provenance: "contributor",
+      createdAt: "2026-11-30T12:00:00.000Z", authorityKey,
+    }));
+    const [mergedPin, mergedDetail] = mergeVenueDrops([pin, detail], new Map([[pin.id, drops]]));
+    const evidence = {
+      priceGbp: 3.5,
+      publisher: { label: "Corroborated Pint Drop", url: null },
+      observedAt: "2026-11-30T12:00:00.000Z",
+    };
+    expect(favoritePintPriceEvidence(defined(mergedPin), "guinness")).toEqual(evidence);
+    expect(favoritePintPriceEvidence(defined(mergedDetail), "guinness")).toEqual(evidence);
+  });
+
   it.each([
     { drink: "Guinness", priceGbp: 3.5, measure: "pint", expected: "drop" },
     { drink: "Guinness", priceGbp: 4.2, measure: "pint", expected: "drop" },
