@@ -31,6 +31,8 @@ declare
   current_group public.conversations%rowtype;
   saved_event public.messages%rowtype;
   action_line text;
+  author_profiles uuid[];
+  author_profile uuid;
 begin
   if p_update_photo is null
     or (p_update_photo and p_title is not null)
@@ -38,6 +40,19 @@ begin
   then
     raise exception 'Invalid group details change' using errcode = '22023';
   end if;
+
+  -- The message guards take author locks that deletion and handle rename
+  -- already hold when they update a seat. Take those locks before the seat.
+  select array_agg(author.id order by author.id) into author_profiles
+    from (
+      select p.id from public.profiles p where lower(p.handle) = lower(p_handle)
+      union
+      select a.profile_id from public.profile_handle_aliases a where lower(a.handle) = lower(p_handle)
+    ) author;
+  foreach author_profile in array coalesce(author_profiles, array[]::uuid[]) loop
+    perform public._lock_live_author(author_profile);
+  end loop;
+  perform p.id from public.profiles p where p.id = any(author_profiles) order by p.id for share;
 
   perform 1 from public.conversation_members
     where conversation_id = p_conversation_id and handle = p_handle and left_at is null

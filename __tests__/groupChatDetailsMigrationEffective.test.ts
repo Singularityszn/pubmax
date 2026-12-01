@@ -8,7 +8,8 @@ import { hold } from "./helpers/crewAdmissionHarness";
 import { postgresPoll } from "./helpers/postgresPoll";
 
 const migrations = join(process.cwd(), "supabase/migrations");
-const forward = "20261125230000_0278_group_chat_details.sql";
+const forward = "20261201120800_0279_group_chat_details.sql";
+const rollback = `rollback/${forward.replace(/\.sql$/, "_rollback.sql")}`;
 const group = "99999999-0000-4000-8000-000000000002";
 const photo = "aaaaaaaa-0000-4000-8000-000000000001";
 const owner = "77777777-0000-4000-8000-000000000001";
@@ -43,7 +44,7 @@ beforeAll(async () => {
 
 afterAll(async () => { await database?.stop(); });
 
-describe.skipIf(skipReason !== null)("0278 group chat details", () => {
+describe.skipIf(skipReason !== null)("0279 group chat details", () => {
   it("adds a private, atomic details change and removes the feature on rollback", async () => {
     const nameChange = rename("sam", "Saturday");
     const readPhoto = `select group_photo_generation from public.conversations where id = '${group}';`;
@@ -82,7 +83,7 @@ describe.skipIf(skipReason !== null)("0278 group chat details", () => {
     expect(database.sql(asServiceRole(`select previous_photo_generation from ${remove};`))).toBe(photo);
     expect(database.sql(asBrowserRole("authenticated", owner, readPhoto))).toBe("");
 
-    database.applyFile(join(migrations, "rollback/20261125230000_0278_group_chat_details_rollback.sql"));
+    database.applyFile(join(migrations, rollback));
     expect((await database.attempt(asServiceRole(`select * from ${nameChange};`))).said).toMatch(/does not exist/i);
     expect((await database.attempt(readPhoto)).said).toMatch(/does not exist/i);
     expect(database.sql(`select title from public.conversations where id = '${group}';`)).toBe("Saturday");
