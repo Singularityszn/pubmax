@@ -18,15 +18,17 @@ import {
   clampAuthorCrawlListLimit,
 } from "@/lib/authorCrawlList";
 import { withdrawnHandles } from "@/lib/accountPublicAccess.server";
-import { comparablePint } from "@/lib/comparablePint.mjs";
 import { totalGbp, VIBE_TAGS, type CrawlStory } from "@/lib/crawlStory";
+import { cleanCrawlStopPrice, readPriceSnapshot, snapshotStopPrice, type CrawlPriceSnapshot } from "@/lib/crawlStopPrice.server";
 import { identityHandleStore } from "@/lib/identityHandleStore";
 import { normalizeHandle } from "@/lib/profiles";
 import { profileStore, type ProfileRecord } from "@/lib/profileStore";
 import { admin } from "@/lib/storeBackend";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import { storedVenueName } from "@/lib/storedVenueRef";
-import { lookupCanonicalVenue, resolveStoredVenue, venueMapUrl } from "@/lib/venueIndex";
+import { resolveStoredVenue, venueMapUrl } from "@/lib/venueIndex";
+
+export { cleanCrawlStopPrice };
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -75,13 +77,6 @@ export type CreateCrawlStoryInput = {
 // One stop as read back for rendering: the raw venue id PLUS the server-resolved
 // pub name and map link (venueIndex is server-only — the raw id must never be the
 // label the poster shows, PRD §9).
-type CrawlPriceSnapshot = {
-  priceGbp: number;
-  source: string;
-  observedOn: string;
-  measure: "pint";
-};
-
 type DurableStop = {
   venueId: string;
   venueName: string;
@@ -128,18 +123,6 @@ function clampText(value: unknown, max: number): string {
   return trimmed.length > max ? trimmed.slice(0, max) : trimmed;
 }
 
-/**
- * The stop price this store keeps for an untrusted value, or null for none.
- * `app/api/crawls` asks the same function whether a stop carries a price, so
- * the route gates exactly the figures the store would keep.
- */
-export function cleanCrawlStopPrice(value: unknown): number | null {
-  if (value === null || value === undefined || value === "") return null;
-  const n = Number(value);
-  if (!Number.isFinite(n) || n < 0) return null;
-  return Math.round(n * 100) / 100;
-}
-
 function cleanVibeTags(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   const out: string[] = [];
@@ -174,28 +157,6 @@ function normaliseStops(raw: CreateCrawlStoryInput["stops"]): Array<{
     if (stops.length >= MAX_STOPS) break;
   }
   return stops;
-}
-
-function readPriceSnapshot(value: unknown): CrawlPriceSnapshot | null {
-  if (!value || typeof value !== "object") return null;
-  const { priceGbp, source, observedOn, measure } = value as Partial<CrawlPriceSnapshot>;
-  if (measure !== "pint" || typeof source !== "string" || typeof observedOn !== "string") return null;
-  const price = comparablePint({ cheapestPrice: priceGbp, priceSource: source, priceObservedAt: observedOn, measure });
-  return price === null ? null : { priceGbp: price, source, observedOn, measure };
-}
-
-async function snapshotStopPrice(stop: { venueId: string; priceGbp: number | null }): Promise<CrawlPriceSnapshot | null> {
-  if (stop.priceGbp === null) return null;
-  const venue = await lookupCanonicalVenue(stop.venueId);
-  if (venue.status !== "found") return null;
-  const { slimVenue } = venue;
-  if (comparablePint(slimVenue) !== stop.priceGbp) return null;
-  return readPriceSnapshot({
-    priceGbp: stop.priceGbp,
-    source: slimVenue.priceSource,
-    observedOn: slimVenue.priceObservedAt?.slice(0, 10),
-    measure: "pint",
-  });
 }
 
 // ── Slug generation ──────────────────────────────────────────────────────────
