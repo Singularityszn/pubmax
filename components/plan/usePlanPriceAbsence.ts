@@ -37,5 +37,5 @@ export function usePlanPriceAbsence(
     .filter(([, value]) => value === "absent").map(([id]) => id)), [presence]);
   const priceStops = useMemo(() => stops.map((stop) => stop.priceKind === "estimated" && !publicPriceAbsent.has(stop.venueId)
     ? { ...stop, estimatedPintPricePence: undefined, priceKind: undefined } : stop), [stops, publicPriceAbsent]);
-  return { priceStops, publicPriceAbsent };
+  return { priceStops, publicPriceAbsent, venueById };
 }

@@ -64,6 +64,7 @@ export async function mount(overrides: Partial<PlanStopListProps> = {}) {
     heldVenueId: null,
     measured: new Map(),
     venues: [],
+    allowPintPrices: true,
     canAdd: true,
     refreshKey: 0,
     removable: true,

@@ -178,6 +178,16 @@ describe("PlanStopList prices", () => {
     expect(cards()[0]!.textContent).not.toContain(priceStandingLabel("none"));
   });
 
+  it("withholds a listed pint for a non-pint plan", async () => {
+    await mount({
+      stops: [picked], allowPintPrices: false,
+      venues: [{ id: picked.venueId, name: picked.venueName, hasRecordedPrice: true,
+        listedPint: { pence: 243, sourceLabel: "Pint Prices", sourceUrl: "https://www.pint-prices.com/pub/holborn-arms", observedAt: "2026-11-09" } }],
+    });
+    expect(cards()[0]!.querySelector(".planStop__price")).toBeNull();
+    expect(cards()[0]!.textContent).not.toContain("1 pint");
+  });
+
   it("shows the index's listed pint for a picked stop that carries no price", async () => {
     await mount({
       stops: [picked],

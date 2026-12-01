@@ -28,7 +28,7 @@ import PlanDescribeFirst, { type PlanEntryStarter } from "@/components/plan/Plan
 import { Button } from "@/components/ui/button";
 import PourLine from "@/components/plan/PourLine";
 import PlanCultureOpener from "@/components/plan/PlanCultureOpener";
-import { usePlanPriceAbsence } from "@/components/plan/usePlanPriceAbsence";
+import { stopZoneEstimate, usePlanPriceAbsence } from "@/components/plan/usePlanPriceAbsence";
 import dynamic from "next/dynamic";
 import { SlidersHorizontal } from "lucide-react";
 import { buildCrawlMapHref } from "@/lib/crawlUrl";
@@ -99,6 +99,7 @@ import { cleanSelectedDrinkPriceEvidence, type SelectedDrinkPriceEvidence } from
 import {
   cleanPlanPintPrice, type PlanPintPriceFields, type PlanPintPriceOrigin, type RawPlanPintPriceFields,
 } from "@/lib/planPintPrice";
+import { planBudgetLedgerStops } from "@/lib/planBudgetCrawl";
 export { selectedDrinkPriceDescription } from "@/lib/planSelectedDrinkPriceEvidence";
 import { CITIES, DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
 import {
@@ -2679,7 +2680,7 @@ function PlanComposerForm({
     [stops],
   );
   const displayZoneIndex = nightContext && !planUsesPintPrices(nightContext) ? null : zoneIndex;
-  const { priceStops, publicPriceAbsent } = usePlanPriceAbsence(stops, venues, displayZoneIndex, routeRevealTick);
+  const { priceStops, publicPriceAbsent, venueById } = usePlanPriceAbsence(stops, venues, displayZoneIndex, routeRevealTick);
   const conciergeIntake = useMemo(
     () => syncPlanIntakeAreaFromQuery(planIntake, conciergeQuery),
     [conciergeQuery, planIntake],
@@ -4063,6 +4064,7 @@ function PlanComposerForm({
         measured={measured}
         venues={venues}
         zoneIndex={displayZoneIndex}
+        allowPintPrices={!nightContext || planUsesPintPrices(nightContext)}
         canAdd={stops.length < MAX_PLAN_STOP_COUNT}
         refreshKey={routeRevealTick}
         removable={stops.length > 1}
@@ -4117,13 +4119,9 @@ function PlanComposerForm({
   const budgetLedger = budgetLimitPence !== null && viewStops.length > 0 ? (
     <PlanBudgetLedger
       limitPence={budgetLimitPence}
-      stops={viewStops.map((stop) => ({
-        venueId: stop.venueId,
-        venueName: stop.venueName,
-        pricePence: stop.estimatedPintPricePence,
-        priceKind: stop.priceKind,
-        pintPriceEvidence: stop.pintPriceEvidence,
-      }))}
+      stops={planBudgetLedgerStops(viewStops, venueById, (stop) =>
+        publicPriceAbsent.has(stop.venueId)
+          && stopZoneEstimate(stop, venueById.get(stop.venueId), displayZoneIndex) !== null)}
     />
   ) : null;
   // A dry round prints each stop's listed alcohol-free price with its pint

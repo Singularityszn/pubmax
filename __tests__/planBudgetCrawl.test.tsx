@@ -9,10 +9,11 @@ import {
   PLAN_BUDGET_CRAWL_PENCE,
   planBudgetCrawlQuery,
   planBudgetLedger,
+  planBudgetLedgerStops,
   planBudgetMissLine,
 } from "@/lib/planBudgetCrawl";
 import { planPriceLimits } from "@/lib/planPriceLimits";
-import type { PlanPintPriceEvidence } from "@/lib/planPintPrice";
+import { planStopListedPintFallback, type PlanPintPriceEvidence } from "@/lib/planPintPrice";
 import {
   cheapestGroundedPlanRoute,
   selectGroundedPlanRoute,
@@ -236,5 +237,52 @@ describe("the surfaces render", () => {
     expect(html).toContain(PLAN_BUDGET_CRAWL_LABEL);
     expect(html).toMatch(/aria-pressed="false"[^>]*>£20 crawl</);
     expect(html).toContain("Stops whose listed pints add up to £20 or less, one pint a stop.");
+  });
+});
+
+describe("the venue-listed fallback", () => {
+  const venue = {
+    id: "rochester",
+    name: "The Rochester Castle",
+    listedPint: {
+      pence: 243,
+      sourceUrl: "https://example.com/rochester",
+      sourceLabel: "Pint Prices",
+      observedAt: "2026-10-02T12:00:00.000Z",
+    },
+  };
+
+  it("quotes the index's listed pint for a stop that carries no figure", () => {
+    expect(planStopListedPintFallback({ venueId: "rochester" }, venue, false)).toEqual({
+      venueId: "rochester",
+      pence: 243,
+      serving: "pint",
+      source: { label: "Pint Prices", url: "https://example.com/rochester", observedAt: "2026-10-02T12:00:00.000Z" },
+    });
+  });
+
+  it("yields to the stop's own price, a drink pick and a zone estimate", () => {
+    expect(planStopListedPintFallback(
+      { venueId: "rochester", estimatedPintPricePence: 500 }, venue, false,
+    )).toBeNull();
+    expect(planStopListedPintFallback(
+      { venueId: "rochester", selectedDrinkPriceEvidence: { pence: 350 } }, venue, false,
+    )).toBeNull();
+    expect(planStopListedPintFallback({ venueId: "rochester" }, venue, true)).toBeNull();
+    expect(planStopListedPintFallback({ venueId: "rochester" }, { id: "rochester", name: "The Rochester Castle" }, false)).toBeNull();
+  });
+
+  it("lands a hand-picked pub's listed pint in the running total with its day", () => {
+    const rows = planBudgetLedgerStops([
+      { venueId: "crown", venueName: "The Crown", estimatedPintPricePence: 480, priceKind: "listed" as const, pintPriceEvidence: pintQuote("crown", 480, "2026-10-02") },
+      { venueId: "rochester", venueName: "The Rochester Castle" },
+    ], new Map([[venue.id, venue]]), () => false);
+    const ledger = planBudgetLedger(rows, 2000);
+    expect(ledger.rows[1]).toMatchObject({
+      price: "£2.43",
+      runningTotal: "£7.23",
+      pintPriceEvidence: { serving: "pint", source: { label: "Pint Prices" } },
+    });
+    expect(ledger).toMatchObject({ totalPence: 723, allPintServingsKnown: true });
   });
 });
