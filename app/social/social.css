@@ -1732,18 +1732,20 @@ span.socialPostAvatar {
 }
 
 .socialPostShare__chat {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .socialPostShare__chat label,
 .socialPostShare__chat p {
-  grid-column: 1 / -1;
+  flex: 0 0 100%;
 }
 
 .socialPostShare__chat select {
-  width: 100%;
+  flex: 1 1 7rem;
+  min-width: min(100%, 7rem);
+  max-width: 100%;
   min-height: 44px;
   padding-inline: 8px;
   border: 1px solid var(--line);
