@@ -119,6 +119,37 @@ it("does not retain consent after a failed first opt-in", async () => {
   expect(planPushEnabled("fake-a")).toBe(false);
 });
 
+it("does not send a registration after cancellation", async () => {
+  const controller = new AbortController();
+  controller.abort();
+  const cancelled = enablePlanPush("fake-device", "ios", "fake-a", controller.signal);
+  state.pending?.(Response.json({ ok: true }));
+  expect(await cancelled).toBe(false);
+  expect(state.calls).toEqual([]);
+  expect(localStorage.getItem("pubmax:plan-push-binding")).toBeNull();
+});
+
+it.each([false, true])("preserves a newer binding when a cancelled request rejects: %s", async rejects => {
+  const controller = new AbortController();
+  const cancelled = enablePlanPush("fake-device", "ios", "fake-a", controller.signal);
+  const finishCancelled = state.pending!;
+  const rejectCancelled = state.rejectPending!;
+  const newer = enablePlanPush("fake-device", "ios", "fake-a");
+  state.pending!(Response.json({ ok: true }));
+  expect(await newer).toBe(true);
+  controller.abort();
+  if (rejects) {
+    const outcome = expect(cancelled).rejects.toThrow("Cancelled");
+    rejectCancelled(new DOMException("Cancelled", "AbortError"));
+    await outcome;
+  } else {
+    finishCancelled(Response.json({ ok: true }));
+    expect(await cancelled).toBe(false);
+  }
+  expect(planPushEnabled("fake-a")).toBe(true);
+  expect(state.calls.map(call => call.method)).toEqual(["POST", "POST"]);
+});
+
 it("detaches an unconfirmed rotated token before installing another account", async () => {
   localStorage.setItem("pubmax:plan-push-binding", JSON.stringify({ token: "old-token", platform: "ios", userId: "fake-a", sessionId: "fake-session-a", enabled: true, sequence: 1 }));
   const { refreshPlanPush, withPlanPushAccount } = await import("@/lib/planPushRegistration");

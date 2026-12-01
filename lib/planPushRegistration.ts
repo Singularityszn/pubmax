@@ -113,6 +113,7 @@ export function planPushEnabled(userId: string): boolean {
   try { const binding = readBinding(); return binding?.userId === userId && binding.sessionId === currentSessionId && binding.enabled; } catch { return false; }
 }
 export async function enablePlanPush(token: string, platform: PushPlatform, userId: string, signal?: AbortSignal): Promise<boolean> {
+  if (signal?.aborted) return false;
   if (departures > 0 || !providerOwnsSession("supabase", userId) || deviceAccountOwner(storage()) !== userId) throw new Error("Account is changing. Try again.");
   if (sessionUser !== userId || !currentSessionId || !sessionGenerations) throw new Error("Account session is not ready. Try again.");
   const generation = sessionGenerations.get(token) ?? 0;
@@ -121,16 +122,23 @@ export async function enablePlanPush(token: string, platform: PushPlatform, user
   const sequence = nextSequence();
   const binding: Binding = { token, platform, userId, sessionId: currentSessionId, enabled: current?.enabled ?? false, registered: false, sequence };
   writeBinding(binding);
-  const response = await authedActionFetch("/api/push-tokens", {
-    method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ token, platform, planUpdates: true, sequence, generation }), signal,
-  }, { requiresIdentity: true });
-  if (response.status === 409) throw new Error("Sign out and sign in again before turning on Plan alerts.");
-  if (!response.ok) return false;
-  const latest = readBinding();
-  if (!latest || latest.token !== token || latest.userId !== userId || latest.sequence !== sequence || signal?.aborted) return false;
-  writeBinding({ ...binding, enabled: true, registered: true });
-  return true;
+  try {
+    const response = await authedActionFetch("/api/push-tokens", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ token, platform, planUpdates: true, sequence, generation }), signal,
+    }, { requiresIdentity: true });
+    if (response.status === 409) throw new Error("Sign out and sign in again before turning on Plan alerts.");
+    if (!response.ok) return false;
+    const latest = readBinding();
+    if (!latest || latest.token !== token || latest.userId !== userId || latest.sequence !== sequence || signal?.aborted) return false;
+    writeBinding({ ...binding, enabled: true, registered: true });
+    return true;
+  } finally {
+    if (signal?.aborted) {
+      const latest = readBinding();
+      if (latest?.token === token && latest.userId === userId && latest.sessionId === binding.sessionId && latest.sequence === sequence) await releasePlanPush(userId);
+    }
+  }
 }
 export async function releasePlanPush(expectedUserId?: string, incomingBearer?: string): Promise<void> {
   const binding = readBinding();

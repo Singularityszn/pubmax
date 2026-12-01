@@ -25,6 +25,7 @@ vi.mock("@capacitor/push-notifications", () => ({ PushNotifications: {
 
 import PlanPushPref from "@/components/profile/PlanPushPref";
 import { planPushEnabled, startPlanPushSession } from "@/lib/planPushRegistration";
+import { memoryPushTokenStore, __resetMemoryPushTokens } from "@/lib/pushTokenStore";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -40,6 +41,7 @@ const fakeSubscription = { toJSON: () => ({
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
+  __resetMemoryPushTokens();
   startPlanPushSession(null);
   startPlanPushSession("fake-a", "fake-session-a");
   fixture.fetch.mockReset().mockResolvedValue(Response.json({ ok: true, generation: 1 }));
@@ -102,16 +104,29 @@ it.each([null, "ios", "android"] as const)("enables %s Plan alerts while setting
   expect(container.querySelector("button")?.textContent).toBe("Turn on Plan alerts");
 });
 
-it.each([null, "ios", "android"] as const)("aborts an in-flight %s registration when settings closes", async platform => {
+it.each(([null, "ios", "android"] as const).flatMap(platform => [false, true].map(rejectOnAbort => ({ platform, rejectOnAbort }))))("detaches committed $platform ownership when settings closes, rejected response: $rejectOnAbort", async ({ platform, rejectOnAbort }) => {
   const response = Promise.withResolvers<Response>();
-  fixture.fetch.mockReturnValue(response.promise);
+  fixture.fetch.mockImplementation(async (_url: string, init: RequestInit) => {
+    const body = JSON.parse(String(init.body));
+    const input = { token: body.token, platform: body.platform };
+    if (init.method === "POST") {
+      await memoryPushTokenStore.writePlanOwner(input, "fake-a", body.sequence, "fake-session-a", undefined, body.generation);
+      if (rejectOnAbort) init.signal?.addEventListener("abort", () => response.reject(new DOMException("Cancelled", "AbortError")), { once: true });
+      return response.promise;
+    }
+    const result = await memoryPushTokenStore.writePlanOwner(input, null, body.sequence, undefined, body.expectedUserId, undefined, body.expectedSessionId, "fake-a", "fake-session-a");
+    return Response.json(result);
+  });
   await start(platform);
   await finishSetup();
   expect(fixture.fetch).toHaveBeenCalledOnce();
+  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toHaveLength(1);
   const request = fixture.fetch.mock.calls[0]![1] as RequestInit;
   await act(async () => { root!.unmount(); });
   root = null;
   await act(async () => { response.resolve(Response.json({ ok: true })); });
   expect(request.signal?.aborted).toBe(true);
+  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([]);
   expect(planPushEnabled("fake-a")).toBe(false);
+  expect(localStorage.getItem("pubmax:plan-push-binding")).toBeNull();
 });
