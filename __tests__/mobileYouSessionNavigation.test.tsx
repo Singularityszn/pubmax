@@ -45,6 +45,7 @@ vi.mock("next/link", () => ({
 }));
 
 import MobileTabBar from "@/components/nav/MobileTabBar";
+import { IDLE_TAB_WARM_DELAY_MS } from "@/lib/idleTabWarm";
 import { MOBILE_SHEET_DISMISS_EVENT } from "@/lib/mobileSheetDismiss";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean })
@@ -104,6 +105,27 @@ describe("You navigation with a cached profile handle", () => {
     auth.handle = null;
     auth.providerAuthState = "signed-out";
     expect(await renderYouDestination()).toBe("/u/you");
+  });
+});
+
+describe("idle tab prefetch", () => {
+  it.each([false, true])("warms Plan only if the dock takes up space (visible: %s)", async (visible) => {
+    vi.useFakeTimers();
+    router.prefetch.mockClear();
+    const layout = vi.spyOn(Element.prototype, "getClientRects")
+      .mockReturnValue({ length: Number(visible) } as DOMRectList);
+    try {
+      await renderYouDestination();
+      await act(async () => {
+        window.dispatchEvent(new Event("load"));
+        await vi.advanceTimersByTimeAsync(IDLE_TAB_WARM_DELAY_MS + 1);
+      });
+      expect(router.prefetch.mock.calls.some(([href]) => href === "/plan")).toBe(visible);
+    } finally {
+      for (const [, options] of router.prefetch.mock.calls) options?.onInvalidate?.();
+      layout.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });
 

@@ -4,7 +4,7 @@ import type { Route as NextRoute } from "next";
 import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, useTransition, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition, type CSSProperties } from "react";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { profilePath } from "@/lib/appLink";
@@ -159,6 +159,7 @@ export default function MobileTabBar() {
 
 function MobileTabBarContent({ pathname }: { pathname: string }) {
   const router = useRouter();
+  const dock = useRef<HTMLElement>(null);
   const preferredCity = useSyncExternalStore(
     subscribePreferredCity,
     readPreferredCity,
@@ -235,6 +236,7 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
   // require intent.
   const onMap = navPathMatches(pathname, ["/map"]);
   const warmOtherTabs = useCallback(() => {
+    if (!dock.current?.getClientRects().length) return;
     for (const tab of tabs) {
       if (tab.key !== "map" && !isActive(pathname, tab)) warmTab(tab.href);
     }
@@ -243,6 +245,7 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
 
   return (
     <nav
+      ref={dock}
       className={"mobileTabBar" + (keyboardOpen ? " isKeyboardHidden" : "")}
       role="navigation"
       aria-label="Primary"
