@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@/lib/authServer", async (original) => ({
+  ...await original<typeof import("@/lib/authServer")>(),
+  callerAuthIdentity: async () => ({ id: "fake-match-operator" }),
+}));
+
 const source = vi.hoisted(() => ({ available: true }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
@@ -27,6 +32,13 @@ vi.mock("@/lib/venueDetailIndex", () => ({
   } }),
 }));
 
+import { GET as findShortlist } from "@/app/api/plans/shortlist/route";
+import { POST as propose } from "@/app/api/operator-proposals/route";
+import { memoryVenueOperatorStore } from "@/lib/venueOperatorsStore";
+import { memoryOperatorProposalStore } from "@/lib/operatorProposalsStore";
+import { memoryWhatsOnListingStore } from "@/lib/whatsOnListingStore";
+import { mutatePlanShortlist } from "@/lib/planShortlistStore";
+import { planStateResult } from "@/lib/planStore";
 import { POST } from "@/app/api/plans/route";
 import { GET as readHostShortlist } from "@/app/api/plans/[id]/shortlist/route";
 import { planMemberCookieCapability } from "@/lib/planMemberCapability";
@@ -139,4 +151,57 @@ describe("shortlist creation recovers a lost response from submitted intent", ()
     expect(response.status).toBe(409);
     expect(await response.json()).toMatchObject({ error: "This request key was used for a different shortlist." });
   });
+});
+
+it("only plans the exact fixture confirmed by the verified pub", async () => {
+  const kickoff = "2026-06-30T18:00:00.000Z";
+  const title = "Example Athletic v Sample United";
+  await memoryWhatsOnListingStore.replaceKind("sport", [{
+    kind: "sport", id: "sport-fixture-fd-000000-test-pub", title, startsAt: kickoff,
+    venueId: "venue-a", placeName: "Example Sports Pub", confidence: "derived",
+    source: { label: "Example sport listing", url: "https://example.invalid/sport" },
+    observedAt: new Date().toISOString(),
+  }], new Date().toISOString());
+  const response = await findShortlist(new Request("http://localhost/api/plans/shortlist?fixtures"));
+  expect(response.status).toBe(200);
+  const { fixtures } = await response.json();
+  const fixture = fixtures.find((item: { title: string }) => item.title === title);
+  expect(fixture).toBeDefined();
+  const filters = new URLSearchParams({ area: "piccadilly-soho", fixture: fixture.key, anchor: "venue-a" });
+  const body = { ...input, shortlist: { ...input.shortlist, filters: String(filters) } };
+  const find = async () => (await findShortlist(new Request(`http://localhost/api/plans/shortlist?${filters}`))).json();
+  expect((await find()).options).toEqual([]);
+  expect((await create("fake-unconfirmed", body)).status).toBe(409);
+
+  const request = () => new Request("http://localhost/api/operator-proposals", {
+    method: "POST", body: JSON.stringify({ venueId: "venue-a", screening: fixture.key }),
+  });
+  expect((await propose(request())).status).toBe(403);
+  const claim = await memoryVenueOperatorStore.claim({
+    accountId: "fake-match-operator", venueId: "venue-a", evidenceKind: "phone", evidenceNote: "Test only",
+  });
+  await memoryVenueOperatorStore.setState(claim.id, "verified");
+  const submitted = await propose(request());
+  expect(submitted.status).toBe(201);
+  const { proposal } = await submitted.json();
+  expect((await find()).options).toEqual([]);
+  await memoryOperatorProposalStore.decide(proposal.id, "accepted");
+  expect((await find()).options).toMatchObject([{ venueId: "venue-a", screening: { confirmedAt: proposal.createdAt } }]);
+  const elsewhere = new URLSearchParams(filters);
+  elsewhere.set("area", "bank");
+  expect((await (await findShortlist(new Request(`http://localhost/api/plans/shortlist?${elsewhere}`))).json()).options).toEqual([]);
+  const saved = await create("fake-match-plan", body);
+  expect(saved.status).toBe(201);
+  const { planId } = await saved.json();
+  const result = await readPlanShortlist(planId);
+  if (result.status !== "found") throw new Error("Missing test shortlist");
+  const confirm = (startTime: string) => mutatePlanShortlist(planId, {
+    kind: "confirm", hostId: result.organiserId, startTime, venueId: "venue-a",
+  });
+  expect((await confirm("2026-06-30T17:00:00.000Z")).status).toBe("invalid");
+  expect((await confirm(kickoff)).status).toBe("saved");
+  expect(await planStateResult(planId)).toMatchObject({ plan: { startTime: kickoff, stops: [{ venueId: "venue-a" }] } });
+  await memoryOperatorProposalStore.decide(proposal.id, "declined");
+  expect((await find()).options).toEqual([]);
+  expect((await create("fake-withdrawn", body)).status).toBe(409);
 });
