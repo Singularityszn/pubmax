@@ -518,6 +518,20 @@ describe("London price coverage", () => {
     expect(rows).toEqual([expect.objectContaining({ item: "Classic Scotch egg", kind: "food" })]);
   });
 
+  it.each(["html", "text"] as const)("does not inherit food classification for shot and bomb offers in %s", (format) => {
+    const source = format === "html"
+      ? "<h2>Small plates</h2><p>Crispy squid £8.00</p>" +
+        "<h2>Get the shots in</h2><h3>Grab three for £10</h3><p>Get a round of shots or mini tipples.</p>" +
+        "<h2>Brilliant bombs</h2><h3>Get two bombs for £10</h3><p>Jager Bomb, Skittle Bomb, Soco Bomb.</p>"
+      : "Small plates\nCrispy squid £8.00\nGet the shots in\nGrab three for £10\n" +
+        "Get a round of shots or mini tipples.\nBrilliant bombs\nGet two bombs for £10\nJager Bomb, Skittle Bomb, Soco Bomb.";
+    const rows = readLondonPricePage(source, format, { ...menu, sourceUrl: "https://example.com/deals" });
+    expect(rows.filter((row) => row.kind === "food")).toEqual([
+      expect.objectContaining({ item: "Crispy squid", pricePence: 800 }),
+    ]);
+    expect(cheapestComparablePint(rows)).toBeNull();
+  });
+
   it("deduplicates equivalent copies and retains channel and price conflicts", () => {
     const [walkIn] = readLondonPricePage("<p>Guinness pint £6.00</p>", "html", menu);
     if (walkIn?.provenance !== "first-party") throw new Error("Missing first-party Guinness price");

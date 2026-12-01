@@ -326,7 +326,9 @@ export function readLondonPricePage(
     const text = printedPriceItem(page.text, evidence).text;
     if (!printedLabel || pricePence <= 0) return [];
     const dish = food.find((candidate) => Math.round(candidate.priceGbp * 100) === pricePence && text.includes(candidate.itemName));
-    if (dish) return emit([{ kind: "food", category: dish.category, item: dish.itemName, pricePence, serving: null, offer }]);
+    if (dish && (hasFoodWords(dish.quote) || FOOD_ITEM_NAME.test(dish.itemName))) {
+      return emit([{ kind: "food", category: dish.category, item: dish.itemName, pricePence, serving: null, offer }]);
+    }
     if (foodOffsets.has(raw.at) || hasFoodWords(offer ? printedLabel : text) || FOOD_ITEM_NAME.test(printedLabel)) {
       if (!FOOD_ITEM_NAME.test(printedLabel)) return [];
       return emit([{ kind: "food", category: "other", item: printedLabel, pricePence, serving: null, offer }]);
