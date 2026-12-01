@@ -23,7 +23,7 @@ import { createPortal } from "react-dom";
 
 import { ICON_SIZE } from "@/lib/iconScale";
 import { safeLocalStorage } from "@/lib/safeStorage";
-import { prefersReducedMotion } from "@/lib/wildMode";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
 
 import {
   NIGHT_FALL_MS,

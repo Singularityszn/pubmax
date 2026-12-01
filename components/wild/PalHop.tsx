@@ -49,7 +49,7 @@ import type { MapPeekModel } from "@/lib/mapPeek";
 import { createSlimShardLoader } from "@/lib/slimShards";
 import type { SlimVenue } from "@/lib/venuesSlim";
 import { warmVenueDetail } from "@/lib/warmVenueDetail";
-import { prefersReducedMotion } from "@/lib/wildMode";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
 
 import {
   PAL_HOP_PAUSE_MS,

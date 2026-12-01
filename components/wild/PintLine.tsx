@@ -19,7 +19,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { Button } from "@/components/ui/button";
 import { formatPence } from "@/lib/formatGbp";
 import { priceBandClass } from "@/lib/priceBand";
-import { prefersReducedMotion } from "@/lib/wildMode";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
 import {
   PINT_LINE_GEOMETRY,
   PINT_LINE_TYPE,

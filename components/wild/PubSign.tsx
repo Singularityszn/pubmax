@@ -25,7 +25,7 @@ import { PintPriceBadge } from "@/components/PriceBadge";
 import ListedPriceSource from "@/components/venue/ListedPriceSource";
 import { scrollMotionBehavior } from "@/lib/scrollMotion";
 import type { VenueListedPint } from "@/lib/venueListedPint";
-import { prefersReducedMotion } from "@/lib/wildMode";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
 import {
   SIGN_AT_REST,
   SIGN_BOARD,

@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import type { PalVoiceSignalMode } from "@/lib/palVoiceSignal";
+import { prefersReducedMotion } from "@/lib/reducedMotion";
 
 // The live level under the voice panel's status line. It is the panel's proof
 // that the microphone is open and that the Pal is the one talking: the bars
@@ -25,14 +26,6 @@ const CONTOUR = Array.from({ length: BAR_COUNT }, (_, index) => {
   const distance = Math.abs(index - centre) / centre;
   return 0.35 + 0.65 * Math.cos(distance * Math.PI * 0.5);
 });
-
-function prefersReducedMotion(): boolean {
-  try {
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  } catch {
-    return false;
-  }
-}
 
 export default function PalVoiceMeter({
   mode,
