@@ -15,7 +15,7 @@ import { DEFAULT_PLAN_SHORTLIST_TITLE, type ShortlistView } from "@/lib/planShor
 import { whatsappShareHref } from "@/lib/shareArtifacts";
 import ActivePlanMarker, { PlanAccountClaim } from "./ActivePlanMarker";
 import ShortlistDrinkComparison from "./ShortlistDrinkComparison";
-import { ConfirmedShortlist } from "./PlanShortlistCard";
+import { ConfirmedShortlist, FixtureKickoff } from "./PlanShortlistCard";
 
 type HostShortlist = { shortlist: ShortlistView; token: string; title?: string; budgetLimitPence: number | null; expired: boolean };
 
@@ -97,7 +97,7 @@ export default function PlanShortlistHost({ planId }: { planId: string }) {
     event.preventDefault();
     if (!host || requestPending.current) return;
     const data = new FormData(event.currentTarget);
-    const startTime = londonDateTimeInputToIso(String(data.get("start")), new Date());
+    const startTime = host.shortlist.fixture?.kickoff ?? londonDateTimeInputToIso(String(data.get("start")), new Date());
     if (!startTime) {
       setMessage("Choose a valid future London time.");
       return;
@@ -127,12 +127,14 @@ export default function PlanShortlistHost({ planId }: { planId: string }) {
 
   const view = host?.shortlist;
   const expired = host?.expired;
+  const fixture = view?.fixture;
   return (
-    <Screen className="planShortlistHost" title={host?.title || DEFAULT_PLAN_SHORTLIST_TITLE} lede="Share the shortlist, then confirm the pub and time.">
+    <Screen className="planShortlistHost" title={host?.title || DEFAULT_PLAN_SHORTLIST_TITLE} lede={fixture ? "Share the shortlist, then choose where to watch." : "Share the shortlist, then confirm the pub and time."}>
       {view?.confirmed
         ? <ActivePlanMarker id={planId} startTime={view.confirmed.startTime} />
         : <PlanAccountClaim id={planId} />}
       <div className="planShortlist">
+        {view?.fixture ? <FixtureKickoff fixture={view.fixture} confirmed={Boolean(view.confirmed)} /> : null}
         {view && !expired && url ? (
           <div className="planShortlist__options">
             <div className="planShortlist__actions">
@@ -152,7 +154,7 @@ export default function PlanShortlistHost({ planId }: { planId: string }) {
         {host?.budgetLimitPence != null ? (
           <p>Whole outing budget per person {formatGbp(host.budgetLimitPence / 100)}. Total cost unchecked.</p>
         ) : null}
-        {view && !view.confirmed && !expired ? (
+        {view && !view.confirmed && !expired ? (view.options.length ? (
           <form onSubmit={confirm} className="planShortlist__fields">
             <Button type="button" variant="secondary" disabled={pending} onClick={() => void load()}>Refresh votes</Button>
             <label>Pub to confirm
@@ -164,10 +166,10 @@ export default function PlanShortlistHost({ planId }: { planId: string }) {
             <ul aria-label="Vote totals">
               {view.options.map((option) => <li key={option.venueId}>{option.venueName} · {view.counts[option.venueId]}</li>)}
             </ul>
-            <label>Meet at (London time)<input name="start" type="datetime-local" defaultValue={defaultLondonStartInput()} required /></label>
+            {!fixture ? <label>Meet at (London time)<input name="start" type="datetime-local" defaultValue={defaultLondonStartInput()} required /></label> : null}
             <Button type="submit" disabled={pending}>Confirm pub and time</Button>
           </form>
-        ) : null}
+        ) : <p>No shortlisted pubs still confirm this fixture.</p>) : null}
         <p role="status">{message || (!view ? "Loading shortlist…" : "")}</p>
         {message && !view ? <Button type="button" onClick={() => void load()}>Try again</Button> : null}
       </div>

@@ -24,7 +24,7 @@ PUBMAXX helps a Pubmaxxer keep the people, places, drinks, events and side quest
 - Authenticated server upload through the existing normalized private-photo pipeline; browser code never receives storage credentials.
 - Private signed media URLs on the owner-only Night Moments endpoint.
 - Explicit partial-failure recovery: unsaved media remains in the draft.
-- Canonical five-tab navigation: Map, Tonight, Moment, Stories and You.
+- Navigation follows the [primary row rule](rules/components-sheets-chrome-and-navigation.md#the-primary-row-is-five-doors-and-the-header-carries-only-what-has-something-beh).
 - Social feed creation controls for both Moment and Pint Drop.
 - Direct Moment entry from the You Memory studio.
 - Surface and accent choices follow the [design system](DESIGN_SYSTEM.md#launch-tokens).

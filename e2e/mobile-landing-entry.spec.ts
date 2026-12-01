@@ -79,7 +79,7 @@ test.describe("Plan a crawl is one tap from the mobile home", () => {
       await page.setViewportSize({ width, height });
       await page.goto("/");
 
-      const plan = page.getByRole("navigation", { name: "Primary", exact: true }).getByRole("link", { name: "Plan", exact: true });
+      const plan = page.getByRole("navigation", { name: "Primary", exact: true }).getByRole("link", { name: "Plans", exact: true });
       await expect(plan, `Plan door at ${width}px`).toBeVisible();
       await expect(plan).toHaveAttribute("href", "/plan");
 

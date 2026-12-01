@@ -116,17 +116,21 @@ async function openSwitcher(page: Page): Promise<void> {
 
 
 
-function youLink(page: Page) {
-  // A Next transition can retain the outgoing layout briefly. Read current
-  // visible navigation, not the first link in that transient tree.
-  return page
+async function youLink(page: Page) {
+  await page
     .locator('nav[aria-label="Primary"]:visible')
+    .getByRole("link", { name: "Nearby", exact: true })
+    .last()
+    .click();
+  await expect(page).toHaveURL(/\/nearby$/);
+  return page
+    .locator("header:visible")
     .getByRole("link", { name: "You", exact: true })
     .last();
 }
 
 async function expectYouDestination(page: Page, handle: string): Promise<void> {
-  await youLink(page).click();
+  await (await youLink(page)).click();
   await expect(page).toHaveURL(new RegExp(`/u/${handle}$`));
 }
 
@@ -208,14 +212,17 @@ test.describe("account switch on one device", () => {
     // silently skipped.
     await stub.signedInAs("B");
     stub.setServerHandle(null);
-    await page.goto("/today");
+    await page.goto("/nearby");
     await page.waitForLoadState("domcontentloaded");
     await expectStreamedPageSettled(page);
 
     await expect
       .poll(async () => (await readDeviceIdentity(page)).handle, { timeout: 10_000 })
       .toBeNull();
-    await expect(youLink(page)).toHaveAttribute("href", "/u/you");
+    const dialog = page.getByRole("dialog", { name: "Let's get you in", exact: true });
+    await expect(dialog).toBeVisible();
+    const avatar = page.locator(".nearbyHeader").getByRole("link", { name: "You", exact: true, includeHidden: true });
+    await expect(avatar).toHaveAttribute("href", "/u/you");
     await page.screenshot({ path: `${SHOTS}/5-unclaimed-b.png` });
   });
 });

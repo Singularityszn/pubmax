@@ -31,23 +31,21 @@ test.describe("map filters sheet and bottom navigation", () => {
     await expect(sheet).toHaveCount(0);
   });
 
-  test("the current Map tab dismisses its sheet and restores the first search click", async ({ page }) => {
+  test("Nearby dismisses the map filter sheet and exposes list search on the first tap", async ({ page }) => {
     await page.goto("/map");
     const filters = await mobileMapShellControl(page, "filters");
     await filters.click();
     const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="filters"]');
     await expect(sheet).toBeVisible();
-    const map = primaryNav(page).getByRole("link", { name: "Explore", exact: true });
+    const map = primaryNav(page).getByRole("link", { name: "Nearby", exact: true });
     await expect(map).toHaveAttribute("aria-current", "page");
     await map.click();
     await expect(sheet).toHaveCount(0);
-    const search = await mobileMapShellControl(page, "search");
-    await search.click();
-    const input = page.getByRole("combobox", { name: "Search pubs" });
+    await expect(page).toHaveURL(/\/nearby$/);
+    const input = page.getByRole("searchbox", { name: "Search pubs or areas" });
     await expect(input).toBeVisible();
     await input.fill("White");
-    await expect(page.getByRole("group", { name: "Areas", exact: true })
-      .getByRole("option", { name: /Whitechapel/i })).toBeVisible();
+    await expect(input).toHaveValue("White");
   });
 
   // Once the reader has been answered, the consent card takes the outing pill's

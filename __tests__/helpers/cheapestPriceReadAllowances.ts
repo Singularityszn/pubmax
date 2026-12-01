@@ -124,6 +124,9 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   "lib/nearPriceTrust.ts": [
     {"owner": "resolveNearPriceTrust", "count": 2, "reason": "Matches the selected card to its receipt without ranking."},
   ],
+  "lib/nearbyPints.ts": [
+    {"owner": "nearbyPints", "count": 1, "reason": "Projects the price of a qualified Near card after screening for current listings."},
+  ],
   "lib/ogCityPriceBands.server.ts": [
     {"owner": "isOgCityPriceBandVenue", "count": 2, "reason": "Counts map band membership without cheapest selection."},
     {"owner": "countOgCityPriceBands", "count": 1, "reason": "Counts map bands without cheapest selection."},

@@ -9,6 +9,7 @@ import { errorMessageFrom, offlineOrMessage, readApiJson } from "@/lib/apiErrorM
 import { restorePlanCapability } from "@/lib/planSessionCapability";
 import { DEFAULT_PLAN_SHORTLIST_TITLE, type ShortlistView } from "@/lib/planShortlist";
 import ShortlistDrinkComparison from "./ShortlistDrinkComparison";
+import { londonMatchTime } from "@/lib/sport/matchDay";
 import { ConfirmedShortlist, ShortlistOptionDetails } from "./PlanShortlistCard";
 
 export default function PlanShortlistGuest({
@@ -108,7 +109,8 @@ export default function PlanShortlistGuest({
       {view ? <ShortlistDrinkComparison options={view.options} /> : null}
       {view && !view.confirmed ? (
         <>
-          <p>Pick one pub. You can change your vote until the organiser confirms.</p>
+          {view.fixture ? <p>Kick-off {londonMatchTime.format(new Date(view.fixture.kickoff))} London time</p> : null}
+          <p>{view.options.length ? "Pick one pub. You can change your vote until the organiser confirms." : "No shortlisted pubs still confirm this fixture."}</p>
           <div className="planShortlist__options">
             {view.options.map((option) => {
               const count = view.counts[option.venueId];

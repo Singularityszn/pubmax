@@ -121,10 +121,10 @@ test.describe("mobile Activity", () => {
 
     const primaryNav = page.getByRole("navigation", { name: "Primary" });
     await expect(primaryNav).toBeVisible();
-    await expectTappable(primaryNav.getByRole("link", { name: "Explore", exact: true }), "bottom Explore tab");
+    await expectTappable(primaryNav.getByRole("link", { name: "Nearby", exact: true }), "bottom Nearby tab");
     await expectTappable(primaryNav.getByRole("link", { name: "Tonight", exact: true }), "bottom Tonight tab");
     await expectTappable(siteNav.getByRole("link", { name: /^Pub Pal/ }), "header Pal button");
-    await expectTappable(primaryNav.getByRole("link", { name: "You", exact: true }), "bottom You tab");
+    await expectTappable(primaryNav.getByRole("link", { name: "Social", exact: true }), "bottom Social tab");
 
     await expectNoHorizontalOverflow(page);
     expect(errors).toEqual([]);

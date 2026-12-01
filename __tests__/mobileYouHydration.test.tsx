@@ -32,7 +32,7 @@ vi.mock("@/lib/authClient", async (original) => ({
 import { AuthProvider, useAuth } from "@/components/auth/AuthProvider";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { useViewerSession } from "@/components/auth/useViewerSession";
-import MobileTabBar from "@/components/nav/MobileTabBar";
+import YouAvatarLink from "@/components/nav/YouAvatarLink";
 import { forgetCurrentIdentityRead } from "@/lib/currentIdentityRead";
 import { readProviderAccountRevision, setProviderAuthState, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
 
@@ -64,7 +64,7 @@ function mixedAccountCommits(from: number) {
 }
 function NavBoundary() {
   if (blockNav) throw blockNav;
-  return createElement("div", null, createElement(MobileTabBar), createElement(Probe, { nav: true }));
+  return createElement("div", null, createElement(YouAvatarLink), createElement(Probe, { nav: true }));
 }
 // Next renders each page segment under router components that consume no auth.
 function Segment({ children }: { children: ReactNode }) {

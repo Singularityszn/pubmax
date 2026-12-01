@@ -577,8 +577,7 @@ body:has(.mapStage):has(.analyticsConsentPrompt):has(.palSummon, .palVoiceBar) {
   }
 
   .mobileTab {
-    /* Hold the 44px WCAG tap target even on the smallest phones; label stays at
-       the 11px floor (iOS-convention exception) to fit five tabs across ~340px. */
+    /* Hold the 44px tap target on the narrowest phones. */
     font-size: var(--text-2xs);
     padding: 2px 0;
     min-height: 44px;

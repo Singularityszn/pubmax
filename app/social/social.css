@@ -2104,6 +2104,7 @@ span.socialPostAvatar {
   position: relative;
   isolation: isolate;
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   height: 100dvh;
   scroll-snap-align: start;
   scroll-snap-stop: always;

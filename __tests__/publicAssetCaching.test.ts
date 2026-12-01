@@ -117,6 +117,7 @@ const EDITED_IN_PLACE_ASSETS = filesOutsideData.filter(
     [
       "/theme-init.js",
       "/map-first-paint-init.js",
+      "/map-opening-search.js",
       "/manifest.webmanifest",
     ].includes(file)),
 );
@@ -164,6 +165,7 @@ describe("public asset caching", () => {
     for (const file of EDITED_IN_PLACE_ASSETS) {
       expect(cacheControlFor(file), file).toBe(EDITED_IN_PLACE_CACHE);
     }
+    expect(cacheControlFor("/map-opening-search.js?v=deploy")).toBe(EDITED_IN_PLACE_CACHE);
   });
 
   it("keeps crawler and platform metadata revalidating in the browser", () => {

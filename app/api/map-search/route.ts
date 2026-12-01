@@ -1,5 +1,5 @@
-// GET /api/map-search — intent + national UK base pub name hits.
-// Keyless. The country-wide index stays on the server (phones never download it).
+// Opening-search contract: docs/rules/components-map-canvas-and-pins.md#opening-map-search.
+// Keyless. Search indexes stay on the server so phones receive only results.
 
 import { publicApiError } from "@/lib/apiError";
 import {
@@ -9,6 +9,7 @@ import {
 import { isLimited } from "@/lib/pintDrops";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { recordMapSearchEvent } from "@/lib/mapSearchEvents.server";
+import { searchOpeningMap } from "@/lib/mapOpeningSearch.server";
 import { searchUkNationalPubs } from "@/lib/ukNationalPubSearch.server";
 
 export const runtime = "nodejs";
@@ -32,6 +33,12 @@ export async function GET(request: Request): Promise<Response> {
     if (await isLimited(limiterKey, limiterKey, RATE_LIMIT, RATE_WINDOW_MS)) {
       return publicApiError("Too many searches, slow down.", "RATE_LIMITED", 429, {
         retryable: true,
+      });
+    }
+
+    if (url.searchParams.get("opening") === "1") {
+      return Response.json({ results: await searchOpeningMap(q) }, {
+        headers: { "cache-control": CACHE_CONTROL },
       });
     }
 

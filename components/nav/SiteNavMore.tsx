@@ -2,8 +2,8 @@
 
 import { useClientReady } from "@/lib/useClientReady";
 
-// SiteNav "More" overflow. Secondary destinations that are
-// not in the primary Map/Tonight/Plan/Social/You row. Social is a primary tab
+// SiteNav "More" overflow. navigationModel.ts owns primary destinations.
+// Social is a primary tab
 // (captain, 16 Oct 2026), so it is never repeated here.
 // Link and action items share one implementation. Esc closes; ArrowUp/Down
 // move focus.

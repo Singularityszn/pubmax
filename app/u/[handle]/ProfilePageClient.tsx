@@ -214,9 +214,9 @@ function isEventActive(event: (typeof BADGE_EVENTS)[number], now: string): boole
 const YOU_SENTINEL = "you";
 
 /**
- * The You tab's one sign-in door, in the shape /social and /messages already
+ * The account page's one sign-in door, in the shape /social and /messages already
  * use. `from` returns the reader here once the session lands, so signing in
- * from the account tab does not park them on the front page.
+ * from the account page does not park them on the front page.
  */
 export const YOU_SIGN_IN_HREF = "/login?mode=signin&from=%2Fu%2Fyou";
 

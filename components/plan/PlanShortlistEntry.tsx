@@ -12,6 +12,7 @@ import { errorMessageFrom, offlineOrMessage, readApiJson } from "@/lib/apiErrorM
 import { authedFetch } from "@/lib/authedFetch";
 import { PLAN_TITLE_MAX } from "@/lib/plan";
 import { cleanShortlistTitle, DEFAULT_PLAN_SHORTLIST_TITLE, PLAN_SHORTLIST_MAX, PLAN_SHORTLIST_MOODS, type ShortlistOption } from "@/lib/planShortlist";
+import MatchFixturePicker from "./MatchFixturePicker";
 import { ShortlistOptionDetails } from "./PlanShortlistCard";
 
 const MOOD_LABELS: Record<(typeof PLAN_SHORTLIST_MOODS)[number], string> = {
@@ -33,10 +34,11 @@ export default function PlanShortlistEntry({
   const query = useSearchParams();
   const ready = useClientReady();
   if (!ready || !query?.has("shortlist")) return children;
-  return <ShortlistForm areas={areas} anchor={query.get("pub")} initialArea={query.get("area") ?? ""} />;
+  return <ShortlistForm key={query.toString()} matchDay={query.has("match")} areas={areas} anchor={query.get("pub")} initialArea={query.get("area") ?? ""} />;
 }
 
-function ShortlistForm({ areas, anchor, initialArea }: {
+function ShortlistForm({ areas, anchor, initialArea, matchDay }: {
+  matchDay: boolean;
   areas: { slug: string; name: string }[];
   anchor: string | null;
   initialArea: string;
@@ -44,6 +46,7 @@ function ShortlistForm({ areas, anchor, initialArea }: {
   const router = useRouter();
   const [suggestion, setSuggestion] = useState<{ filters: string; options: ShortlistOption[] } | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
+  const [fixture, setFixture] = useState("");
   const [budget, setBudget] = useState("");
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);
@@ -54,9 +57,10 @@ function ShortlistForm({ areas, anchor, initialArea }: {
   async function findPubs(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting.current) return;
-    const { area, mood, pintLimit } = Object.fromEntries(new FormData(event.currentTarget));
-    const filters = new URLSearchParams({ area: String(area), mood: String(mood), pintLimit: String(pintLimit) });
-    if (anchor) filters.set("anchor", anchor);
+    const filters = new URLSearchParams();
+    for (const [name, value] of new FormData(event.currentTarget)) filters.set(name, String(value));
+    if (matchDay && !filters.has("fixture")) return;
+    if (anchor && !matchDay) filters.set("anchor", anchor);
     submitting.current = true;
     setBusy(true);
     setMessage("");
@@ -68,7 +72,7 @@ function ShortlistForm({ areas, anchor, initialArea }: {
       if (!response.ok || !result?.options) throw new Error(errorMessageFrom(result, "Could not find pubs. Try again."));
       setSuggestion({ filters: filters.toString(), options: result.options });
       if (anchor && result.options[0]?.reasons[0] === "Starting pub") setChosen([result.options[0].venueId]);
-      if (!result.options.length) setMessage("No pubs found. Try another area.");
+      if (!result.options.length) setMessage(matchDay ? "No pubs in this area have confirmed this match. Try another area or fixture." : "No pubs found. Try another area.");
     } catch (error) {
       setMessage(offlineOrMessage(error instanceof Error ? error.message : "Could not find pubs. Try again."));
     } finally {
@@ -111,9 +115,15 @@ function ShortlistForm({ areas, anchor, initialArea }: {
   }
 
   return (
-    <Screen title="Shortlist pubs" lede="Give the group up to three pubs to choose from.">
+    <Screen title={matchDay ? "Match day" : "Shortlist pubs"} lede={matchDay ? "Find a London pub that has confirmed it will show your match." : "Give the group up to three pubs to choose from."}>
       <div className="planShortlist">
-        <form onSubmit={findPubs} className="planShortlist__fields">
+        <form onSubmit={findPubs} className="planShortlist__fields" onChange={(event) => {
+          if (!(event.target instanceof HTMLElement) || !event.target.getAttribute("name")) return;
+          setSuggestion(null);
+          setChosen([]);
+          setMessage("");
+        }}>
+          {matchDay ? <MatchFixturePicker value={fixture} onChange={setFixture} disabled={busy} /> : null}
           <label>Name your night (optional)
             <input type="text" maxLength={PLAN_TITLE_MAX} value={title} placeholder={DEFAULT_PLAN_SHORTLIST_TITLE}
               aria-describedby="shortlist-title-hint"
@@ -121,22 +131,26 @@ function ShortlistForm({ areas, anchor, initialArea }: {
           </label>
           <p id="shortlist-title-hint" className="planShortlist__note">Guests with the invite link can see this name.</p>
           <label>Meet in
-            <select name="area" required defaultValue={initialArea}>
+            <select name="area" disabled={busy} required defaultValue={initialArea}>
               <option value="" disabled>Choose a London area</option>
               {areas.map((area) => <option key={area.slug} value={area.slug}>{area.name}</option>)}
             </select>
           </label>
-          <label>Vibe
-            <select name="mood">
-              {PLAN_SHORTLIST_MOODS.map((mood) => <option key={mood} value={mood}>{MOOD_LABELS[mood]}</option>)}
-            </select>
-          </label>
-          <label>Maximum per pint (£)<input name="pintLimit" type="number" min="0.01" max="100" step="0.01" /></label>
-          <label>Whole outing budget per person (£)
-            <input type="number" min="5" max="500" step="0.01" value={budget} onChange={(event) => setBudget(event.target.value)} />
-          </label>
-          <p className="planShortlist__note">The outing budget is for your reference. Pub prices cover individual pints.</p>
-          <Button type="submit" variant={suggestion ? "secondary" : "primary"} disabled={busy}>Find pubs</Button>
+          {!matchDay ? (
+            <>
+              <label>Vibe
+                <select name="mood" disabled={busy}>
+                  {PLAN_SHORTLIST_MOODS.map((mood) => <option key={mood} value={mood}>{MOOD_LABELS[mood]}</option>)}
+                </select>
+              </label>
+              <label>Maximum per pint (£)<input name="pintLimit" disabled={busy} type="number" min="0.01" max="100" step="0.01" /></label>
+              <label>Whole outing budget per person (£)
+                <input type="number" min="5" max="500" step="0.01" value={budget} onChange={(event) => setBudget(event.target.value)} />
+              </label>
+              <p className="planShortlist__note">The outing budget is for your reference. Pub prices cover individual pints.</p>
+            </>
+          ) : null}
+          <Button type="submit" variant={suggestion ? "secondary" : "primary"} disabled={busy || (matchDay && !fixture)}>{matchDay ? "Find confirmed pubs" : "Find pubs"}</Button>
         </form>
         {suggestion && suggestion.options.length > 0 ? (
           <div role="group" aria-label="Suggested pubs" className="planShortlist__options">
@@ -159,6 +173,7 @@ function ShortlistForm({ areas, anchor, initialArea }: {
           </div>
         ) : null}
         <p role="status">{message}</p>
+        <Link href={matchDay ? "/plan?shortlist" : "/plan?shortlist&match"} prefetch={false}>{matchDay ? "Shortlist other pubs" : "Find pubs showing a match"}</Link>
         <Link href="/plan" prefetch={false}>Plan a pub crawl</Link>
       </div>
     </Screen>
