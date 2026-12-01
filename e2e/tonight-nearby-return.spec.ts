@@ -19,6 +19,7 @@ async function expectSelectedEvidence(page: Page) {
 }
 
 test("Tonight retains the nearby winner and its evidence after an in-app return", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2025-01-20T19:00:00Z"));
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.addInitScript(() => {
     localStorage.setItem("pubmax:nightPatch:v1", JSON.stringify({ kind: "patch", id: "soho" }));
@@ -53,9 +54,23 @@ test("Tonight retains the nearby winner and its evidence after an in-app return"
     ] },
   } }));
 
+  let crowdReads = 0;
+  await page.route(`**/api/venues/${venueId}/occupancy`, (route) => {
+    crowdReads += 1;
+    return route.fulfill({ json: {
+      now: "some-seats", state: "fresh", ageMinutes: 7, reportersLast90: 3, degraded: false,
+    } });
+  });
   await page.goto("/tonight");
   await expectSelectedEvidence(page);
   expect(shardReads).toBe(1);
+  const card = page.getByTestId("tonight-answer-cheapest");
+  expect(crowdReads).toBe(0);
+  await card.getByText("How busy is this pub?", { exact: true }).click();
+  await expect(card.getByRole("status")).toContainText("Some seats");
+  await expect(card.getByRole("status")).toContainText("7 min ago");
+  await expect(card.getByRole("status")).toContainText("3 people");
+  expect(crowdReads).toBe(1);
   await page.evaluate(() => { (window as Window & { returnMarker?: string }).returnMarker = "same-document"; });
 
   await page.getByRole("navigation", { name: "Now", exact: true }).getByRole("link", { name: "Day", exact: true }).click();
@@ -65,4 +80,6 @@ test("Tonight retains the nearby winner and its evidence after an in-app return"
   expect(await page.evaluate(() => (window as Window & { returnMarker?: string }).returnMarker)).toBe("same-document");
   await expectSelectedEvidence(page);
   expect(shardReads).toBe(1);
+  await expect(card.getByRole("status")).toHaveCount(0);
+  expect(crowdReads).toBe(1);
 });
