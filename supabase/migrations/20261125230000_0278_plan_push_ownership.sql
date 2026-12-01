@@ -80,7 +80,8 @@ begin
       values (p_token_hash, p_session_id, p_user_id, next_generation) on conflict do nothing;
   else
     insert into public.plan_push_session_generations(token_hash, session_id, user_id, generation)
-      values (p_token_hash, departed_session, departed_user, next_generation - 1) on conflict do nothing;
+      select p_token_hash, departed_session, departed_user, next_generation - 1
+      from auth.users where id = departed_user for key share on conflict do nothing;
     if p_actor_user_id <> departed_user then
       insert into public.plan_push_session_generations(token_hash, session_id, user_id, generation)
         values (p_token_hash, p_actor_session_id, p_actor_user_id, next_generation)

@@ -190,11 +190,43 @@ describe("message notification privacy migration", () => {
 });
 
 describe("Plan push ownership migration", () => {
+  it.each([false, true])("detaches a deleted owner with an existing tombstone: %s", (detached) => {
+    const deletedUser = "a0000000-0000-4000-8000-000000000003";
+    const deletedSession = "d0000000-0000-4000-8000-000000000003";
+    const hash = "c".repeat(64);
+    database.sql("create table if not exists public.plan_crew_members (plan_id uuid, user_id uuid, membership_revoked_at timestamptz)");
+    database.applyFile(join(process.cwd(), "supabase/migrations/20261125230000_0278_plan_push_ownership.sql"));
+    try {
+      database.sql(`insert into auth.users(id) values ('${deletedUser}');
+        insert into auth.sessions(id,user_id) values ('${deletedSession}','${deletedUser}'), ('${SESSION}','${OWNER}') on conflict do nothing;`);
+      const detach = (sequence: number) => database.sql(`set role service_role;
+        select * from public.plan_push_write_owner('${hash}', 'fake-deleted-device', 'web', null, null,
+          '${deletedUser}', ${sequence}, null, '${deletedSession}', '${OWNER}', '${SESSION}'); reset role;`);
+      expect(database.sql(`set role service_role;
+        select * from public.plan_push_write_owner('${hash}', 'fake-deleted-device', 'web', '${deletedUser}', '${deletedSession}',
+          null, 1, 0, null, null, null); reset role;`)).toBe("t|0");
+      if (detached) expect(detach(2)).toBe("t|1");
+      database.sql(`delete from auth.users where id='${deletedUser}'`);
+      expect(detach(3)).toBe(detached ? "t|2" : "t|1");
+      expect(database.sql(`select count(*) from public.plan_push_session_generations where user_id='${deletedUser}'`)).toBe("0");
+      expect(detach(4)).toBe(detached ? "t|3" : "t|2");
+      const generation = detached ? 3 : 2;
+      expect(database.sql(`set role service_role;
+        select * from public.plan_push_write_owner('${hash}', 'fake-deleted-device', 'web', '${OWNER}', '${SESSION}',
+          null, 5, ${generation - 1}, null, null, null); reset role;`)).toBe("f|");
+      expect(database.sql(`set role service_role;
+        select * from public.plan_push_write_owner('${hash}', 'fake-deleted-device', 'web', '${OWNER}', '${SESSION}',
+          null, 6, ${generation}, null, null, null); reset role;`)).toBe(`t|${generation}`);
+    } finally {
+      database.applyFile(join(process.cwd(), "supabase/migrations/rollback/20261125230000_0278_plan_push_ownership_rollback.sql"));
+    }
+  });
+
   it("keeps the later detach when an older bind arrives and denies browser access", () => {
     const migration = join(process.cwd(), "supabase/migrations/20261125230000_0278_plan_push_ownership.sql");
     const rollback = join(process.cwd(), "supabase/migrations/rollback/20261125230000_0278_plan_push_ownership_rollback.sql");
     const hash = "a".repeat(64);
-    database.sql("create table public.plan_crew_members (plan_id uuid, user_id uuid, membership_revoked_at timestamptz)");
+    database.sql("create table if not exists public.plan_crew_members (plan_id uuid, user_id uuid, membership_revoked_at timestamptz)");
     database.applyFile(migration);
     database.sql(`insert into public.plan_crew_members(plan_id, user_id) values ('${THREAD}', '${OWNER}')`);
     database.sql(`insert into auth.sessions(id,user_id) values ('${SESSION}','${OWNER}') on conflict do nothing`);
