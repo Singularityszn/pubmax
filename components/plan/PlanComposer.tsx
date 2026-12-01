@@ -4064,6 +4064,7 @@ function PlanComposerForm({
         measured={measured}
         venues={venues}
         zoneIndex={displayZoneIndex}
+        allowPintPrices={!nightContext || planUsesPintPrices(nightContext)}
         canAdd={stops.length < MAX_PLAN_STOP_COUNT}
         refreshKey={routeRevealTick}
         removable={stops.length > 1}

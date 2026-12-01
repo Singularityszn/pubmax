@@ -175,6 +175,7 @@ export type PlanStopListProps = {
   venues: readonly PlanVenueOption[];
   /** The fare-zone medians, or null when the plan is not priced in pints. */
   zoneIndex?: ZonePintIndex | null;
+  allowPintPrices: boolean;
   canAdd: boolean;
   /** Counts up each time a new route arrives, so the cards cross-fade to it. */
   refreshKey: number;
@@ -204,6 +205,7 @@ export default function PlanStopList({
   measured,
   venues,
   zoneIndex = null,
+  allowPintPrices,
   canAdd,
   refreshKey,
   removable,
@@ -297,7 +299,7 @@ export default function PlanStopList({
           const estimate = publicPriceAbsent.has(stop.venueId)
             ? stopZoneEstimate(stop, venue, zoneIndex) : null;
           const stamp = stampFor(stop, pintServingKnown, estimate);
-          const venuePint = planStopListedPintFallback(stop, venue, estimate !== null);
+          const venuePint = allowPintPrices ? planStopListedPintFallback(stop, venue, estimate !== null) : null;
           const venueStamp = venuePint ? {
             text: formatPence(venuePint.pence),
             bandClass: priceBandClass(priceBand(venuePint.pence / 100, priceBandAreaForVenue(stop.venueId))),
