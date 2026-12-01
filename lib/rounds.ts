@@ -119,6 +119,7 @@ export type RoundMemberDTO = {
 export type RoundSpendItemSource = "round" | "demo";
 export type RoundPromotionStatus =
   | "diary_only"
+  | "share_requested"
   | "legacy_unknown"
   | "pending"
   | "ready"
@@ -136,6 +137,8 @@ export type RoundSpendItemDTO = {
   pricePence: number;
   source: RoundSpendItemSource;
   promotionStatus: RoundPromotionStatus;
+  canShare?: boolean;
+  sharedServing?: string;
 };
 
 export type NewRoundSpendItem = Omit<RoundSpendItemDTO, "promotionStatus">;
@@ -146,6 +149,7 @@ export function resolveRoundPromotionStatus(
 ): RoundPromotionStatus {
   if (
     value === "diary_only" ||
+    value === "share_requested" ||
     value === "legacy_unknown" ||
     value === "pending" ||
     value === "ready" ||

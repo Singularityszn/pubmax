@@ -220,7 +220,7 @@ import {
   UncheckedPriceNotStorableError,
   UNREADABLE_PHOTO_REFUSAL,
 } from "@/lib/pintDropsStore";
-import { RECEIPT_REQUIRED_LINE, isPricedWrite } from "@/lib/pintDropReceipt";
+import { isPricedWrite } from "@/lib/pintDropReceipt";
 import { memoryProfileStore } from "@/lib/profileStore";
 import { memoryPrivateIdentityStore } from "@/lib/privateIdentityStore";
 import { defined } from "@/__tests__/helpers/defined";
@@ -2033,8 +2033,7 @@ describe("a photo we cannot read", () => {
 //
 // Until the captain applies 0218 the store cannot write the word "unchecked",
 // and a typed price saved without it would read as billed and mark the pin. So
-// the store refuses it and the route answers what it answered before decision
-// 9: add the bill. Not a retryable outage, and not a lost price either.
+// the store refuses it and the route reports a storage outage.
 describe("an unchecked price before migration 0218 is applied", () => {
   beforeEach(() => {
     supaGuard.configured = true;
@@ -2043,16 +2042,14 @@ describe("an unchecked price before migration 0218 is applied", () => {
     storeCreate.mockReset();
   });
 
-  it("is asked for the bill in the old line, and is not told to retry", async () => {
+  it("reports a storage outage if the evidence cannot be saved", async () => {
     storeCreate.mockRejectedValue(new UncheckedPriceNotStorableError());
 
     const res = await postWithoutBill({ venueId: VENUE, handle: "early", priceGbp: 4.2 });
 
-    expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({
-      error: RECEIPT_REQUIRED_LINE,
-      code: "RECEIPT_REQUIRED",
-      retryable: false,
+    expect(res.status).toBe(503);
+    expect(await res.json()).toMatchObject({
+      retryable: true,
     });
   });
 });

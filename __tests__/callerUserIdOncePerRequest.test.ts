@@ -35,7 +35,7 @@ import { callerUserId } from "@/lib/authServer";
 import { __resetMemoryCheckIns } from "@/lib/checkInStore";
 import { __resetCommunityPrices } from "@/lib/communityPriceStore";
 import { __resetMemoryIdentityHandles } from "@/lib/identityHandleStore";
-import { __resetPintDrops } from "@/lib/pintDrops";
+import { __resetPintDrops, listVisiblePintDrops } from "@/lib/pintDrops";
 import {
   __resetMemoryPrivateIdentities,
   memoryPrivateIdentityStore,
@@ -140,7 +140,7 @@ describe("one auth.getUser per Request", () => {
     expect(authState.getUser).toHaveBeenCalledWith("token-save");
   });
 
-  it("verifies a signed-in priced Round spend once", async () => {
+  it("verifies each request once when saving a private Round spend and explicitly sharing its price", async () => {
     authState.getUser.mockResolvedValue(verifiedUser("user-round"));
     await expect(
       memoryPrivateIdentityStore.completeOnboarding({
@@ -179,9 +179,21 @@ describe("one auth.getUser per Request", () => {
       ctx,
     );
     expect(spend.status).toBe(200);
-    expect(
-      ((await spend.json()) as RoundState).spends[0]?.items[0],
-    ).toMatchObject({ promotionStatus: "promoted" });
+    const diary = ((await spend.json()) as RoundState).spends[0]!;
+    expect(diary.items[0]).toMatchObject({ promotionStatus: "diary_only" });
+    expect(listVisiblePintDrops(pubId)).toHaveLength(0);
+    expect(authState.getUser).toHaveBeenCalledTimes(1);
+    expect(authState.getUser).toHaveBeenCalledWith("token-round");
+
+    authState.getUser.mockClear();
+    const shared = await postRoundAction(
+      bearer(roundUrl, "token-round", {
+        action: "sharePrice", handle: "q2round", spendId: diary.id, lineIndex: 0, measure: "pint",
+      }),
+      ctx,
+    );
+    expect(shared.status).toBe(200);
+    expect(listVisiblePintDrops(pubId)).toMatchObject([{ drink: "Guinness", priceGbp: 6.2 }]);
     expect(authState.getUser).toHaveBeenCalledTimes(1);
     expect(authState.getUser).toHaveBeenCalledWith("token-round");
   });

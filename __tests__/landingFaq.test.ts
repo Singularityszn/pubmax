@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import LandingFaq, { LANDING_FAQ } from "@/components/landing/LandingFaq";
-import { RECEIPT_REQUIRED_LINE } from "@/lib/pintDropReceipt";
+import { OPTIONAL_BILL_LINE } from "@/lib/pintDropReceipt";
 import { LOG_PRICE_DOOR_LABEL } from "@/lib/pintTrust";
 
 // The captain asked for an FAQ "where people understand how the app works and
@@ -74,7 +74,7 @@ describe("the landing FAQ", () => {
     const answer = LANDING_FAQ.find((entry) => entry.id === "log-a-price")?.answer ?? "";
     expect(answer).toContain(`tap ${LOG_PRICE_DOOR_LABEL}`);
     expect(answer).toContain("Log it");
-    expect(answer).toContain(RECEIPT_REQUIRED_LINE);
+    expect(answer).toContain(OPTIONAL_BILL_LINE);
     expect(answer).not.toMatch(/price door/i);
   });
 

@@ -22,12 +22,6 @@ vi.mock("@/lib/uploadedImage.server", async (importOriginal) => {
   return { ...actual, downloadUploadedImageObject: receiptStorage.read };
 });
 
-// Handler-level coverage for the Round routes. Backend selection is the
-// roundsStore() seam (Supabase when configured, memory otherwise). We pin the
-// in-memory store deterministically by mocking isSupabaseConfigured() === false
-// at the @/lib/supabase seam — NOT by stubbing NODE_ENV, which Vite bakes at
-// transform time (a runtime stub is a silent no-op under a production build;
-// see profileOwnershipRoute.test.ts / pintDrops.test.ts for the house pattern).
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
   return {
@@ -200,11 +194,9 @@ vi.mock("@/lib/authServer", async (importOriginal) => {
   };
 });
 
-// The store-outage (503) cases script a write failure at the store seam. Keep the
-// real module (memory store, validation, __resetMemoryRounds); a per-test hook can
-// override create()/join() to return the store-failure variant. When null (the
-// default), each delegates to the real memory store so every other case is
-// unchanged.
+// Default to the real memory store. Individual failure cases override only the failed method.
+const legacyQueuedRefs = vi.hoisted(() => new Set<string>());
+
 const {
   createOverride,
   joinOverride,
@@ -231,7 +223,9 @@ vi.mock("@/lib/roundsStore", async (importOriginal) => {
         recordSpend: (...args: Parameters<typeof store.recordSpend>) =>
           recordSpendOverride.fn
             ? recordSpendOverride.fn(...args)
-            : store.recordSpend(...args),
+            : legacyQueuedRefs.has(String(args[1].clientRef)) && args[1].promotionActor && args[1].receipt
+              ? store.recordSpend(args[0], { ...args[1], initialPromotionStatus: "pending" })
+              : store.recordSpend(...args),
         transitionSpendPromotions: (
           ...args: Parameters<typeof store.transitionSpendPromotions>
         ) =>
@@ -246,10 +240,11 @@ vi.mock("@/lib/roundsStore", async (importOriginal) => {
 
 import { POST as CREATE } from "@/app/api/rounds/route";
 import { GET, POST } from "@/app/api/rounds/[code]/route";
+import { action, BILL_PNG, ctx, get, sendBilledSpend } from "./helpers/roundRouteRequests";
 import { judgeBill } from "@/lib/billCheck";
 import type { BillCheckObservation } from "@/lib/billCheck.server";
 import { __resetBillChecks, memoryBillCheckStore } from "@/lib/billCheckStore";
-import { __resetMemoryRounds } from "@/lib/roundsStore";
+import { __resetMemoryRounds, memoryRoundsStore } from "@/lib/roundsStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import * as pintDrops from "@/lib/pintDrops";
 import { memoryProfileStore, __resetMemoryProfiles } from "@/lib/profileStore";
@@ -276,51 +271,15 @@ function create(body: unknown): Promise<Response> {
   return CREATE(new Request(CREATE_URL, { method: "POST", body: JSON.stringify(body) }));
 }
 
-function ctx(code: string) {
-  return { params: Promise.resolve({ code }) };
-}
-
-function get(code: string, headers?: Record<string, string>): Promise<Response> {
-  return GET(
-    new Request(`http://localhost/api/rounds/${code}`, { headers }),
-    ctx(code),
-  );
-}
-
-function action(
-  code: string,
-  body: unknown,
-  headers?: Record<string, string>,
-): Promise<Response> {
-  return POST(
-    new Request(`http://localhost/api/rounds/${code}`, {
-      method: "POST",
-      body: JSON.stringify(body),
-      headers,
-    }),
-    ctx(code),
-  );
-}
-
-const BILL_PNG = new Uint8Array(Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC",
-  "base64",
-));
-
-/** A recordSpend that carries the photo of the bill, as the two price doors do. */
 function billedAction(
   code: string,
   body: unknown,
   headers?: Record<string, string>,
   bill: File = new File([BILL_PNG], "bill.png", { type: "image/png" }),
 ): Promise<Response> {
-  const form = new FormData();
-  form.set("payload", JSON.stringify(body));
-  form.set("receipt_photo", bill);
-  return POST(
-    new Request(`http://localhost/api/rounds/${code}`, { method: "POST", body: form, headers }),
-    ctx(code),
-  );
+  // Model the pending rows written by the old billed Round flow before its queued work resumes.
+  legacyQueuedRefs.add(String((body as { clientRef: string }).clientRef));
+  return sendBilledSpend(code, body, headers, bill);
 }
 
 async function newRound(handle = "ken"): Promise<RoundState> {
@@ -343,6 +302,7 @@ async function authorizeContributor(
 }
 
 beforeEach(() => {
+  legacyQueuedRefs.clear();
   billChecks.keyed = true;
   billChecks.schedule.mockClear();
   __resetBillChecks();
@@ -361,10 +321,7 @@ beforeEach(() => {
   __resetMemoryPrivateIdentities();
   authState.userId = null;
   authState.verificationUnavailable = false;
-  // Clear the shared in-memory rate-limit window so per-handle create/action
-  // budgets don't leak across cases (the limiter keys on handle + hashed IP).
   __resetPintDrops();
-  // Default: store methods delegate to the real memory store (see the mock above).
   createOverride.fn = null;
   joinOverride.fn = null;
   recordSpendOverride.fn = null;
@@ -839,9 +796,14 @@ describe("POST /api/rounds/[code] — actions", () => {
       items: [{ drinkName: "Guinness", drinkCategory: "beer", priceGbp: 6.2 }],
     };
 
-    expect((await billedAction(round.code, body)).status).toBe(200);
+    const saved = await sendBilledSpend(round.code, body);
+    expect(saved.status).toBe(200);
+    const { spends } = await saved.json() as RoundState;
     await authorizeContributor("user-ken", "ken");
-    expect((await billedAction(round.code, body)).status).toBe(403);
+    const share = await action(round.code, {
+      action: "sharePrice", handle: "ken", spendId: spends[0]!.id, lineIndex: 0, measure: "pint",
+    });
+    expect(share.status).toBe(403);
     expect(await readCommunityPrices("venue-1")).toEqual([]);
   });
 
@@ -960,29 +922,43 @@ describe("POST /api/rounds/[code] — actions", () => {
     expect(await readCommunityPrices("venue-1")).toEqual([]);
   });
 
-  it("keeps a signed-in account's drink line in the diary when no bill comes with it", async () => {
-    // October 2026 audit: a Round drink line was a third price door with no
-    // bill, beside the two that refuse a price without one.
+  it.each([false, true])("saves both diary lines privately, then shares one measured price (bill=%s)", async (bill) => {
     await authorizeContributor("user-ken", "ken");
     const { round } = await newRound("ken");
     await action(round.code, { action: "addStop", handle: "ken", venueId: "venue-1" });
-
-    const res = await action(round.code, {
-      action: "recordSpend",
-      handle: "ken",
-      payerHandle: "ken",
-      venueId: "venue-1",
-      clientRef: "spend-no-bill-1",
-      items: [{ drinkName: "Guinness", drinkCategory: "beer", priceGbp: 6.2 }],
-    });
-
-    expect(res.status).toBe(200);
-    expect(((await res.json()) as RoundState).spends[0]?.items[0]).toMatchObject({
-      pricePence: 620,
-      source: "round",
-      promotionStatus: "diary_only",
-    });
-    expect(await readCommunityPrices("venue-1")).toEqual([]);
+    const payload = {
+      action: "recordSpend", handle: "ken", payerHandle: "ken", venueId: "venue-1", clientRef: "fake-diary-01",
+      items: [
+        { drinkName: "Fake test ale", drinkCategory: "beer", priceGbp: 3.21 },
+        { drinkName: "Fake test wine", drinkCategory: "wine", priceGbp: 4.32 },
+      ],
+    };
+    const saved = await (bill ? sendBilledSpend : action)(round.code, payload);
+    expect(saved.status).toBe(200);
+    const { spends } = await saved.json() as RoundState;
+    const spend = spends[0]!;
+    expect(spend.items.map((item) => item.promotionStatus)).toEqual(["diary_only", "diary_only"]);
+    expect(await readCommunityPrices(spend.venueId)).toEqual([]);
+    expect(pintDrops.listVisiblePintDrops(spend.venueId)).toHaveLength(0);
+    const share = { action: "sharePrice", handle: "ken", spendId: spend.id, lineIndex: 1, measure: "175ml" };
+    await authorizeContributor("user-other", "other");
+    expect((await action(round.code, share)).status).toBe(403);
+    authState.userId = "user-ken";
+    const mark = memoryRoundsStore.markSharedLine.bind(memoryRoundsStore);
+    const marker = vi.spyOn(memoryRoundsStore, "markSharedLine").mockImplementation((...args) =>
+      args[5] === "promoted" ? Promise.resolve({ ok: false, error: "error" }) : mark(...args));
+    try {
+      expect((await action(round.code, share)).status).toBe(503);
+      const pending = await (await get(round.code)).json() as RoundState;
+      expect(pending.spends[0]?.items[1]?.promotionStatus).toBe("share_requested");
+    } finally { marker.mockRestore(); }
+    const published = await action(round.code, share);
+    expect(published.status).toBe(200);
+    expect((await published.json() as RoundState).spends[0]?.items.map((item) => item.promotionStatus)).toEqual(["diary_only", "promoted"]);
+    expect((await action(round.code, share)).status).toBe(200);
+    expect(pintDrops.listVisiblePintDrops(spend.venueId)).toMatchObject([{
+      drink: "Fake test wine", measure: "175ml", priceGbp: 4.32, createdAt: spend.recordedAt, priceEvidence: "unchecked",
+    }]);
   });
 
   it("refuses a bill that is not a photo before keeping anything", async () => {
@@ -1650,12 +1626,6 @@ describe("POST /api/rounds/[code] — actions", () => {
     });
   });
 
-  // ONE RULE, ONE EXCEPTION (5 Sep 2026, review finding F-6). An under-18 stored
-  // date of birth is refused at every CONTRIBUTION door, and sharing a Round
-  // drink line to the community-price store is one of them. The Round itself is
-  // a private diary and is untouched: the spend still records, and the line
-  // stays as `diary_only` rather than being dropped, which is the same lane an
-  // anonymous line already takes.
   it("keeps an under-18 account's Round line in the diary and out of the price store", async () => {
     await authorizeContributor("user-young", "young_person", "2015-02-03");
     const { round } = await newRound("young_person");

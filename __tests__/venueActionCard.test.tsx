@@ -533,7 +533,7 @@ describe("the card prints the sheet's own price and date", () => {
     expect(blockFigure).toContain(cardFigure ?? "missing");
 
     const cardDate = card.querySelector("[data-price-dated]")?.textContent?.trim();
-    expect(cardDate).toMatch(/^logged \d+ days? ago$/);
+    expect(cardDate).toMatch(/^Price reported \d{1,2} [A-Z][a-z]+(?: \d{4})?$/);
     const blockSmalls = [...block.querySelectorAll("small")].map((small) => small.textContent?.trim());
     expect(blockSmalls).toContain(cardDate);
   });

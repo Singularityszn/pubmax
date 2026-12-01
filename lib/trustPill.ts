@@ -47,6 +47,12 @@ export function formatTrustDay(atMs: number, nowMs: number = Date.now()): string
   return sept(LONDON_DAY.format(at));
 }
 
+export function reportedPriceDate(value: string | number | null | undefined, now = Date.now()): string | null {
+  if (value == null) return null;
+  const at = typeof value === "number" ? value : Date.parse(value);
+  return Number.isFinite(at) ? `Price reported ${formatTrustDay(at, now)}` : null;
+}
+
 /** "3 Sept 2026" in London time, always with the year: for text frozen once it is made. */
 export function formatTrustDate(atMs: number): string {
   return sept(LONDON_DATE.format(new Date(atMs)));

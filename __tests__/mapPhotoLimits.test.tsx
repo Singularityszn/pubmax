@@ -39,7 +39,7 @@ import {
   PINT_PHOTO_ACTION,
   PINT_PHOTO_FUN_LINE,
   RECEIPT_PHOTO_ACTION,
-  RECEIPT_REQUIRED_LINE,
+  OPTIONAL_BILL_LINE,
 } from "@/lib/pintDropReceipt";
 
 let container: HTMLDivElement;
@@ -135,15 +135,15 @@ describe.each([false, true])("the quick price composer with native=%s", (native)
     await act(async () => { price.click(); });
   });
 
-  it("asks for the bill first, then offers the pint, and removes each photo on its own", async () => {
+  it("offers both optional photos and removes each on its own", async () => {
     const rows = () => Array.from(container.querySelectorAll(".vpsubPhotoRow"));
     const why = () => Array.from(container.querySelectorAll(".vpsubPhotoWhy"), (line) => line.textContent);
     const removes = () => Array.from(container.querySelectorAll<HTMLButtonElement>(".vpsubPhotoClear"));
-    expect(rows()).toHaveLength(1);
-    expect(why()).toEqual([RECEIPT_REQUIRED_LINE]);
+    expect(rows()).toHaveLength(2);
+    expect(why()).toEqual([OPTIONAL_BILL_LINE, PINT_PHOTO_FUN_LINE]);
     expect(removes()).toHaveLength(0);
     expect(container.querySelector("[data-testid=receipt-photo-btn]")?.textContent).toBe(RECEIPT_PHOTO_ACTION);
-    expect(container.querySelector("[data-testid=pint-photo-btn]")).toBeNull();
+    expect(container.querySelector("[data-testid=pint-photo-btn]")).not.toBeNull();
 
     const accepted = photo(UPLOAD_PHOTO_MAX_BYTES);
     await choose("receipt", accepted);
@@ -160,9 +160,9 @@ describe.each([false, true])("the quick price composer with native=%s", (native)
     expect(container.querySelector("[data-testid=receipt-photo-btn]")?.textContent).toBe("Change the bill");
 
     await act(async () => { removes()[0]!.click(); });
-    expect(rows()).toHaveLength(1);
-    expect(why()).toEqual([RECEIPT_REQUIRED_LINE]);
-    expect(container.querySelector<HTMLButtonElement>(".vpsubLog")?.disabled).toBe(true);
+    expect(rows()).toHaveLength(2);
+    expect(why()).toEqual([OPTIONAL_BILL_LINE, PINT_PHOTO_FUN_LINE]);
+    expect(container.querySelector<HTMLButtonElement>(".vpsubLog")?.disabled).toBe(false);
   });
 
   it.each(["receipt", "pint"] as const)("refuses an oversized %s and recovers when a supported photo is chosen", async (slot) => {
@@ -177,7 +177,7 @@ describe.each([false, true])("the quick price composer with native=%s", (native)
     expect(container.querySelector(`[data-testid=${slot}-photo-btn]`)?.textContent).toBe(
       slot === "receipt" ? "Photo of the bill" : "Photo of your pint",
     );
-    expect(container.querySelector<HTMLButtonElement>(".vpsubLog")?.disabled).toBe(slot === "receipt");
+    expect(container.querySelector<HTMLButtonElement>(".vpsubLog")?.disabled).toBe(false);
     expect(io.submit).not.toHaveBeenCalled();
 
     await choose(slot, accepted);
