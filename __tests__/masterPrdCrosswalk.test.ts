@@ -38,7 +38,7 @@ describe("MASTER_PRD legacy crosswalk", () => {
     expect(spill).not.toContain("as the north star for the social layer");
   });
 
-  it("declares the rejected progression mechanics explicitly", () => {
-    expect(MASTER).toContain("There are no streaks or freezes. The [Points definition](../CONTEXT.md) governs points and levels.");
+  it("keeps visit streaks outside points and freezes", () => {
+    expect(MASTER).toContain("Visit streaks earn no points and have no freezes.");
   });
 });
