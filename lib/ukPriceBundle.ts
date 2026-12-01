@@ -344,6 +344,14 @@ const CATEGORY_QUARANTINE: ReadonlyArray<
   { sourceUrl: "https://www.almawandsworth.com/food-drink/", observedAt: "2026-09-21T18:27:10.841Z", category: "shot", priceGbp: 9, drinkLabel: "olate & salted caramel ice cream, toasted hazelnuts, chocolate sauce / 441 Kcal" },
   { sourceUrl: "https://jollycoopers.co.uk/menu", observedAt: "2026-11-22T18:03:53.079Z", category: "other", drinkLabel: "Baileys", servingSize: "25ml", priceGbp: 4.5 },
   { sourceUrl: "https://jollycoopers.co.uk/menu", observedAt: "2026-11-22T18:03:53.079Z", category: "other", drinkLabel: "Baileys", servingSize: "50ml", priceGbp: 9 },
+  { sourceUrl: "https://www.greeneking.co.uk/pubs/greater-london/crown/menu", observedAt: "2026-09-21T23:01:01.175Z", category: "cocktail", priceGbp: 10.5, drinkLabel: "Margarita A bold blend of Altos Plata Tequila, Mexican lime and blood orange" },
+  { sourceUrl: "https://www.greeneking.co.uk/pubs/greater-london/crown/menu", observedAt: "2026-09-21T23:01:01.175Z", category: "cocktail", priceGbp: 10.5, drinkLabel: "Negroni A classic combination of Beefeater Gin, Campari and Martini Rosso" },
+  { sourceUrl: "https://www.greeneking.co.uk/pubs/greater-london/crown/menu", observedAt: "2026-09-21T23:01:01.175Z", category: "wine", priceGbp: 11, drinkLabel: "Aperol Spritz A classic serve of Aperol, prosecco, and soda" },
+  { sourceUrl: "https://www.greeneking.co.uk/pubs/greater-london/crown/menu", observedAt: "2026-09-21T23:01:01.175Z", category: "wine", priceGbp: 11, drinkLabel: "Limoncello Spritz Bright and zesty Isolabella Limoncello, prosecco and soda" },
+  { sourceUrl: "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu", observedAt: "2026-09-21T23:00:52.364Z", category: "cocktail", priceGbp: 10.5, drinkLabel: "Margarita A bold blend of Altos Plata Tequila, Mexican lime and blood orange" },
+  { sourceUrl: "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu", observedAt: "2026-09-21T23:00:52.364Z", category: "cocktail", priceGbp: 10.5, drinkLabel: "Negroni A classic combination of Beefeater Gin, Campari and Martini Rosso" },
+  { sourceUrl: "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu", observedAt: "2026-09-21T23:00:52.364Z", category: "wine", priceGbp: 11, drinkLabel: "Aperol Spritz A classic serve of Aperol, prosecco, and soda" },
+  { sourceUrl: "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu", observedAt: "2026-09-21T23:00:52.364Z", category: "wine", priceGbp: 11, drinkLabel: "Limoncello Spritz Bright and zesty Isolabella Limoncello, prosecco and soda" },
 ];
 
 /**

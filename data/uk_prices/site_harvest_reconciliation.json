@@ -13699,6 +13699,103 @@
         "rowCount": 48543,
         "siteHarvestRows": 6358
       }
+    },
+    {
+      "decidedOn": "2026-12-01",
+      "rule": "isCategoryQuarantined (lib/ukPriceBundle.ts)",
+      "reason": "superseded-menu-quote",
+      "note": "At the Crown and the Shakespeare's Head, the historical labels include the cocktail descriptions. The current menus list the same drinks at the reviewed prices and list both spritzes under cocktails.",
+      "afterLaterPublications": 196,
+      "rows": [
+        {
+          "sha256": "db7ef1d23e6f83a6d17a6dbec32197034f66ad747c5b27ef57fd2e0431c620b2",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-n12920922056",
+          "category": "cocktail",
+          "drinkLabel": "## Margarita A bold blend of Altos Plata Tequila, Mexican lime and blood orange",
+          "priceGbp": 10.5,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu",
+          "observedAt": "2026-09-21T23:01:01.175Z"
+        },
+        {
+          "sha256": "7f5c3f594106179b113505dd1476e3e007f9b960a202e1fc816162541d91ca42",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-n12920922056",
+          "category": "cocktail",
+          "drinkLabel": "#### Negroni A classic combination of Beefeater Gin, Campari and Martini Rosso",
+          "priceGbp": 10.5,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu",
+          "observedAt": "2026-09-21T23:01:01.175Z"
+        },
+        {
+          "sha256": "1a80892e9cb99d5d5a47d3af372c5c680eeea280d1d1293722fe5faf85a30f71",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-n12920922056",
+          "category": "wine",
+          "drinkLabel": "#### Aperol Spritz A classic serve of Aperol, prosecco, and soda",
+          "priceGbp": 11,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu",
+          "observedAt": "2026-09-21T23:01:01.175Z"
+        },
+        {
+          "sha256": "a6809329b73ad5da8752f6d671cbee8b3aa89f187b9f77526436761e63690670",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-n12920922056",
+          "category": "wine",
+          "drinkLabel": "### Limoncello Spritz Bright and zesty Isolabella Limoncello, prosecco and soda",
+          "priceGbp": 11,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu",
+          "observedAt": "2026-09-21T23:01:01.175Z"
+        },
+        {
+          "sha256": "fc9e769954133faf60e546ec15ea293df8c8c65e3bb7d4e3d9789b17e485db35",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w272198115",
+          "category": "cocktail",
+          "drinkLabel": "## Margarita A bold blend of Altos Plata Tequila, Mexican lime and blood orange",
+          "priceGbp": 10.5,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu",
+          "observedAt": "2026-09-21T23:00:52.364Z"
+        },
+        {
+          "sha256": "6bcd632e5114eb3b3f61e7673440d90cf0e348366af757e5aee71eab24fc6f2e",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w272198115",
+          "category": "cocktail",
+          "drinkLabel": "#### Negroni A classic combination of Beefeater Gin, Campari and Martini Rosso",
+          "priceGbp": 10.5,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu",
+          "observedAt": "2026-09-21T23:00:52.364Z"
+        },
+        {
+          "sha256": "ce1cd116d8102184e9c602c44403f55fc9966ffeb4919f79dafe9354cd700882",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w272198115",
+          "category": "wine",
+          "drinkLabel": "#### Aperol Spritz A classic serve of Aperol, prosecco, and soda",
+          "priceGbp": 11,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu",
+          "observedAt": "2026-09-21T23:00:52.364Z"
+        },
+        {
+          "sha256": "36a4ca3b4f88f035e4c2a352766463e0537772d31eaa90dbd2a1cdf48986d89c",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w272198115",
+          "category": "wine",
+          "drinkLabel": "### Limoncello Spritz Bright and zesty Isolabella Limoncello, prosecco and soda",
+          "priceGbp": 11,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu",
+          "observedAt": "2026-09-21T23:00:52.364Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 7066,
+        "siteHarvestRows": 2951
+      },
+      "currentBundle": {
+        "rowCount": 48567,
+        "siteHarvestRows": 6383
+      }
     }
   ]
 }

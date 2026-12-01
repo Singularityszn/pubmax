@@ -1084,7 +1084,7 @@ async function main() {
   // Bind the generated ordered details and actual slim selections, plus the
   // detail reader's selection rules, rather than guessing their inputs.
   const selectionSources = await Promise.all(
-    ["lib/venues.ts", "lib/priceRowEligibility.mjs", "lib/legacyPriceEvidence.mjs", "lib/comparablePint.mjs", "lib/priceReadDay.mjs"]
+    ["lib/venues.ts", "lib/priceRowEligibility.mjs", "lib/legacyPriceEvidence.mjs", "lib/comparablePint.mjs", "lib/nonDrinkMenuItem.mjs", "lib/priceReadDay.mjs"]
       .map((file) => readFile(path.join(ROOT, file))),
   );
   const priceDatasetDigest = priceDatasetDigestFor(slim, detailText, selectionSources);

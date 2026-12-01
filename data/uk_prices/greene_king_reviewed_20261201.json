@@ -193,7 +193,8 @@
         {
           "heading": "Cocktails (9)",
           "name": "Margarita",
-          "price": "£12.50"
+          "price": "£12.50",
+          "description": "A bold blend of Altos Plata Tequila, Mexican lime and blood orange"
         },
         {
           "heading": "Cocktails (9)",
@@ -228,7 +229,8 @@
         {
           "heading": "Cocktails (9)",
           "name": "Negroni",
-          "price": "£12.50"
+          "price": "£12.50",
+          "description": "A classic combination of Beefeater Gin, Campari and Martini Rosso"
         },
         {
           "heading": "Cocktails (9)",
@@ -243,7 +245,8 @@
         {
           "heading": "Spritz Cocktails (5)",
           "name": "Aperol Spritz",
-          "price": "£13.00"
+          "price": "£13.00",
+          "description": "A classic serve of Aperol, prosecco, and soda"
         },
         {
           "heading": "Spritz Cocktails (5)",
@@ -253,7 +256,8 @@
         {
           "heading": "Spritz Cocktails (5)",
           "name": "Limoncello Spritz",
-          "price": "£13.00"
+          "price": "£13.00",
+          "description": "Bright and zesty Isolabella Limoncello, prosecco and soda"
         },
         {
           "heading": "Spritz Cocktails (5)",
@@ -455,7 +459,8 @@
         {
           "heading": "Cocktails (9)",
           "name": "Margarita",
-          "price": "£12.50"
+          "price": "£12.50",
+          "description": "A bold blend of Altos Plata Tequila, Mexican lime and blood orange"
         },
         {
           "heading": "Cocktails (9)",
@@ -490,7 +495,8 @@
         {
           "heading": "Cocktails (9)",
           "name": "Negroni",
-          "price": "£12.50"
+          "price": "£12.50",
+          "description": "A classic combination of Beefeater Gin, Campari and Martini Rosso"
         },
         {
           "heading": "Cocktails (9)",
@@ -505,7 +511,8 @@
         {
           "heading": "Spritz Cocktails (5)",
           "name": "Aperol Spritz",
-          "price": "£13.00"
+          "price": "£13.00",
+          "description": "A classic serve of Aperol, prosecco, and soda"
         },
         {
           "heading": "Spritz Cocktails (5)",
@@ -515,7 +522,8 @@
         {
           "heading": "Spritz Cocktails (5)",
           "name": "Limoncello Spritz",
-          "price": "£13.00"
+          "price": "£13.00",
+          "description": "Bright and zesty Isolabella Limoncello, prosecco and soda"
         },
         {
           "heading": "Spritz Cocktails (5)",
