@@ -3,7 +3,7 @@
   margin: var(--space-4) auto;
   padding-bottom: var(--space-8);
   color: var(--ink);
-  scroll-margin-block-start: var(--space-8);
+  scroll-margin-block-start: calc(var(--topbar-inset, 0px) + var(--site-nav-floating-height, 4rem) + var(--space-3));
 }
 .pubToolsPage > summary {
   min-height: var(--control-height);

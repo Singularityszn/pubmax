@@ -95,7 +95,6 @@ export default async function NewPlanPage() {
         areaTimeFits={areaTimeFits}
       />
       <PubListImport />
-      <PlanPubComparison />
     </>
   );
   return (
@@ -108,6 +107,7 @@ export default async function NewPlanPage() {
       <Suspense fallback={routePlanner}>
         <PlanShortlistEntry areas={getNightAreasForCity("london").map(({ slug, name }) => ({ slug, name }))}>
           {routePlanner}
+          <PlanPubComparison />
         </PlanShortlistEntry>
       </Suspense>
     </main>

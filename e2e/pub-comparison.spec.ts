@@ -31,6 +31,7 @@ for (const width of [390, 1440]) {
       await route.fulfill({ json: output });
     });
     await page.goto("/tools");
+    await expect(page.locator("#compare-pubs")).toHaveCount(1);
     await expect(page.locator("#compare-pubs")).toHaveAttribute("open", "");
     for (const pub of choices) {
       // The field is painted on the server, so a fill before hydration is lost.

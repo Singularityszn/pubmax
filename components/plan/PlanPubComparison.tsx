@@ -14,7 +14,9 @@ export default function PlanPubComparison() {
   useEffect(() => {
     const revealLinkedComparison = () => {
       const panel = comparison.current;
-      if (panel && window.location.hash === "#compare-pubs") panel.open = true;
+      if (!panel || window.location.hash !== "#compare-pubs") return;
+      panel.open = true;
+      panel.scrollIntoView({ block: "start" });
     };
     revealLinkedComparison();
     window.addEventListener("hashchange", revealLinkedComparison);
