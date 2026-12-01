@@ -74,6 +74,7 @@ export type RobotsRules = {
    * guessing paths at it, and guessing is what a crawl budget is spent on.
    */
   sitemaps: string[];
+  crawlDelayMs?: number;
 };
 
 type RobotsDecisionReason =
@@ -114,6 +115,7 @@ type RobotsDecision = {
   robots?: RobotsFileClass;
   /** The sitemaps the host's own robots.txt named, when one could be read. */
   sitemaps?: string[];
+  crawlDelayMs?: number;
 };
 
 /**
@@ -227,6 +229,7 @@ function looksLikeRulesFile(body: string): boolean {
 export function parseRobotsTxt(body: string): RobotsRules {
   const groups = new Map<string, { disallow: string[]; allow: string[] }>();
   const sitemaps: string[] = [];
+  let crawlDelayMs = 0;
   let currentAgents: string[] = [];
   let sawRuleForGroup = false;
 
@@ -254,6 +257,10 @@ export function parseRobotsTxt(body: string): RobotsRules {
       if (value.length > 0 && !sitemaps.includes(value)) sitemaps.push(value);
       continue;
     }
+    if (field === "crawl-delay" && /^\d+(?:\.\d+)?$/.test(value)) {
+      crawlDelayMs = Math.max(crawlDelayMs, Math.ceil(Number(value) * 1_000));
+      continue;
+    }
     if (field !== "disallow" && field !== "allow") continue;
     sawRuleForGroup = true;
     for (const agent of currentAgents) {
@@ -268,7 +275,7 @@ export function parseRobotsTxt(body: string): RobotsRules {
     }
   }
 
-  return { groups, sitemaps };
+  return { groups, sitemaps, ...(crawlDelayMs ? { crawlDelayMs } : {}) };
 }
 
 function matchLength(pattern: string, path: string): number {
@@ -489,6 +496,7 @@ export function createRobotsChecker(options: { fetchImpl?: typeof fetch } = {}):
         robots: "rules-file",
         evidence: `${origin}/robots.txt permits ${path}.`,
         sitemaps: loaded.sitemaps,
+        ...(loaded.crawlDelayMs ? { crawlDelayMs: loaded.crawlDelayMs } : {}),
       };
     }
     return {

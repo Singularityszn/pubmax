@@ -28,6 +28,8 @@ describe("London price coverage", () => {
       offer: null, observedAt: null, channel: "unknown",
     };
     const [pint] = readLondonPricePage("<p>Carling pint £5.40</p>", "html", menu);
+    expect(pint).toBeDefined();
+    if (!pint) throw new Error("Missing Carling price");
     expect(cheapestComparablePint([legacy])).toBeNull();
     expect(deduplicatePriceObservations([legacy, pint])).toHaveLength(2);
     expect(cheapestComparablePint([legacy, pint])).toBe(pint);
@@ -78,6 +80,7 @@ describe("London price coverage", () => {
 
   it("deduplicates equivalent copies and retains channel and price conflicts", () => {
     const [walkIn] = readLondonPricePage("<p>Guinness pint £6.00</p>", "html", menu);
+    if (!walkIn) throw new Error("Missing Guinness price");
     const delivery = { ...walkIn, channel: "delivery" as const, pricePence: 550 };
     const conflict = { ...walkIn, sourceUrl: "https://example.org/menu", pricePence: 620 };
     const copy = { ...walkIn, sourceUrl: "https://example.org/copied-menu", provenance: "third-party-reported" as const };
