@@ -91,6 +91,19 @@ describe("London price coverage", () => {
     expect(cheapestComparablePint(rows)).toBeNull();
   });
 
+  it("excludes a beer festival price from regular pint comparisons", () => {
+    const rows = readLondonPricePage(
+      "<p>Guest beers are £5 a pint during the beer festival.</p>", "html",
+      { ...menu, sourceUrl: "https://example.com/beer-festival" },
+    );
+    expect(cheapestComparablePint(rows)).toBeNull();
+  });
+
+  it("keeps a Scotch egg from being classified as a whisky", () => {
+    const rows = readLondonPricePage("<p>Classic Scotch egg £9.00</p>", "html", menu);
+    expect(rows).toEqual([expect.objectContaining({ item: "Classic Scotch egg", kind: "food" })]);
+  });
+
   it("deduplicates equivalent copies and retains channel and price conflicts", () => {
     const [walkIn] = readLondonPricePage("<p>Guinness pint £6.00</p>", "html", menu);
     if (walkIn?.provenance !== "first-party") throw new Error("Missing first-party Guinness price");

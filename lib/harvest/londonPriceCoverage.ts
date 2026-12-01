@@ -1,5 +1,6 @@
 import { parse, serialize, type DefaultTreeAdapterTypes as Html } from "parse5";
 
+import { UK_PRICE_BUNDLE_DRINK_LABEL_MAX } from "@/lib/bundleDrinkFields";
 import { isComparablePintServing, isPintServingField } from "@/lib/comparablePint.mjs";
 import { isPublicHttpUrl } from "@/lib/harvest/sourcePolicy";
 import {
@@ -13,6 +14,7 @@ import {
   type UkPriceSourceFormat,
 } from "@/lib/harvest/ukPriceCrawl";
 import { readVenueFoodPrices } from "@/lib/harvest/ukFoodCrawl";
+import { PINT_PRICE_BAND_GBP } from "@/lib/priceRowEligibility.mjs";
 
 export type PriceChannel = "in-pub" | "public-ordering" | "delivery" | "unknown";
 
@@ -42,13 +44,15 @@ type MenuItem = Pick<LondonPriceObservation, "item" | "kind" | "category" | "pri
 
 const OFFER_TIMES = /(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*(?:\s*[-–]\s*(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*)?\s+)?\b\d{1,2}:\d{2}(?:\s*[ap]m)?\s*[-–]\s*\d{1,2}:\d{2}(?:\s*[ap]m)?/gi;
 const INLINE_SERVINGS = /^(.+?)\s+(half(?: pint)?|pint)\s+£\s*(\d{1,2}(?:\.\d{1,2})?)\s*[|/]\s*(half(?: pint)?|pint)\s+£\s*(\d{1,2}(?:\.\d{1,2})?)$/i;
+const FOOD_ITEM_NAME = /\b(?:rarebit|scotch eggs?)\b/i;
+const PROMOTION_PAGE = /(?:^|\/)(happy-hour|offers?|deals?|beer-festivals?)(?:\/|$)/i;
 
 function observation(context: MenuContext, item: MenuItem): LondonPriceObservation {
   return { ...context, ...item, currency: "GBP", provenance: "first-party", observedAt: context.observedAt ?? null };
 }
 
-function statedServing(text: string): string | null {
-  const measure = fractionalBeerServing(text.replace(/\bhalf[- ]price\b|½[- ]price/gi, ""));
+function statedServing(text: string, beer = true): string | null {
+  const measure = beer ? fractionalBeerServing(text.replace(/\bhalf[- ]price\b|½[- ]price/gi, "")) : null;
   if (measure === "half" || /\bhalf(?:\s+pint)?\s*$/i.test(text)) return "half pint";
   if (measure) return measure;
   const packaged = /\b(?:bottle|can)\b/i.exec(text);
@@ -84,7 +88,7 @@ function pricedServingTables(source: string): { source: string; items: MenuItem[
     const tableItems = rows.slice(1).flatMap((row) => {
       const cells = row.childNodes.filter(element).map(cellText);
       const item = cells[0]?.trim();
-      if (!item || hasFoodWords(item) || /\brarebit\b/i.test(item) || cells.length !== sizes.length) return [];
+      if (!item || hasFoodWords(item) || FOOD_ITEM_NAME.test(item) || cells.length !== sizes.length) return [];
       return sizes.flatMap((serving, index): MenuItem[] => {
         const amount = /^£\s*(\d{1,2}(?:\.\d{1,2})?)$/.exec(cells[index] ?? "");
         if (!serving || !amount || Number(amount[1]) <= 0) return [];
@@ -123,7 +127,7 @@ function inlineServings(text: string, offer: MenuItem["offer"]): MenuItem[] | nu
   if (!item || !firstSize || !secondSize) return [];
   const serving1 = statedServing(firstSize);
   const serving2 = statedServing(secondSize);
-  if (serving1 === serving2 || hasFoodWords(item) || /\brarebit\b/i.test(item)) return [];
+  if (serving1 === serving2 || hasFoodWords(item) || FOOD_ITEM_NAME.test(item)) return [];
   return [[serving1, Number(firstPrice)], [serving2, Number(secondPrice)]].flatMap(([serving, price]) =>
     typeof price === "number" && price > 0 && typeof serving === "string"
       ? [{ item, kind: "drink", category: "beer", pricePence: Math.round(price * 100), serving, offer }]
@@ -138,6 +142,8 @@ export function readLondonPricePage(
   judgedCategory?: (evidence: PrintedPriceEvidence) => string | undefined,
 ): LondonPriceObservation[] {
   if (!isPublicHttpUrl(context.sourceUrl)) throw new Error("Menu observations require a public source URL.");
+  const promotion = PROMOTION_PAGE.exec(new URL(context.sourceUrl).pathname)?.[1];
+  const pageOffer = promotion ? { terms: promotion.replaceAll("-", " "), times: null } : null;
   const tables = format === "html" ? pricedServingTables(source) : { source, items: [] };
   const food = readVenueFoodPrices(tables.source, format).kept.map((dish): MenuItem => ({
     item: dish.itemName, kind: "food", category: dish.category, pricePence: Math.round(dish.priceGbp * 100),
@@ -150,11 +156,12 @@ export function readLondonPricePage(
   const drinks = [...layout.prices.values()].flatMap((evidence): MenuItem[] => {
     const { raw, printedLabel, admission, pair, qualifier } = evidence;
     const pricePence = Math.round(raw.priceGbp * 100);
-    const offer = offerFromEvidence(page.text, evidence);
+    const statedOffer = offerFromEvidence(page.text, evidence);
+    const offer = statedOffer ?? pageOffer;
     const text = printedPriceItem(page.text, evidence).text;
     if (!printedLabel || pricePence <= 0) return [];
-    if (foodOffsets.has(raw.at) || hasFoodWords(text) || /\brarebit\b/i.test(printedLabel)) {
-      if (offer || !/\brarebit\b/i.test(printedLabel) || food.some((dish) => dish.pricePence === pricePence && dish.item === printedLabel)) return [];
+    if (foodOffsets.has(raw.at) || hasFoodWords(text) || FOOD_ITEM_NAME.test(printedLabel)) {
+      if (offer || !FOOD_ITEM_NAME.test(printedLabel) || food.some((dish) => dish.pricePence === pricePence && dish.item === printedLabel)) return [];
       return [{ kind: "food", category: "other", item: printedLabel, pricePence, serving: null, offer: null }];
     }
     const inline = inlineServings(page.text.slice(evidence.line.start, evidence.line.end), offer);
@@ -163,19 +170,21 @@ export function readLondonPricePage(
       handledLines.add(evidence.line.start);
       return inline;
     }
-    const serving = pair?.size ?? statedServing(`${printedLabel.replace(/\s+for$/i, "")} ${evidence.tail}`) ??
-      (!offer && qualifier ? statedServing(page.text.slice(qualifier.start, qualifier.end)) : null);
     const item = cleanListedDrinkName((pair?.label ?? printedLabel).replace(/\s+for$/i, ""));
-    if (!item || /^(?:single|double|half|pint|glass|bottle|can)$/i.test(item) ||
-        (admission.kind === "refused" && !offer)) return [];
+    if (!item || item.length > UK_PRICE_BUNDLE_DRINK_LABEL_MAX || /^(?:single|double|half|pint|glass|bottle|can)$/i.test(item) ||
+        (admission.kind === "refused" && !statedOffer)) return [];
     const category = ("category" in admission ? admission.category?.category : undefined)
       ?? categoryFor(printedLabel)
       ?? judgedCategory?.(evidence);
     if (!category) return [];
+    const serving = pair?.size ?? statedServing(`${printedLabel.replace(/\s+for$/i, "")} ${evidence.tail}`, category === "beer") ??
+      (!offer && category === "beer" && qualifier ? statedServing(page.text.slice(qualifier.start, qualifier.end)) : null);
     return [{ item, kind: "drink", category, pricePence, serving, offer }];
   });
 
-  return deduplicatePriceObservations([...tables.items, ...food, ...drinks].map((item) => observation(context, item)));
+  return deduplicatePriceObservations([...tables.items, ...food, ...drinks].map((item) =>
+    observation(context, pageOffer && !item.offer ? { ...item, offer: pageOffer } : item),
+  ));
 }
 
 export function cheapestComparablePint(rows: readonly LondonPriceObservation[]): LondonPriceObservation | null {
@@ -183,6 +192,8 @@ export function cheapestComparablePint(rows: readonly LondonPriceObservation[]):
   for (const row of rows) {
     if (row.provenance !== "first-party" || row.channel !== "in-pub" || row.kind !== "drink" ||
         row.category !== "beer" || row.offer || !isPintServingField(row.serving) ||
+        !Number.isSafeInteger(row.pricePence) || row.pricePence < PINT_PRICE_BAND_GBP.minGbp * 100 ||
+        row.pricePence > PINT_PRICE_BAND_GBP.maxGbp * 100 ||
         !isComparablePintServing({ cheapestPint: row.item })) continue;
     if (!cheapest || row.pricePence < cheapest.pricePence) cheapest = row;
   }
