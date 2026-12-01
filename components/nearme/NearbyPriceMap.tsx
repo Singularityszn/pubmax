@@ -18,7 +18,7 @@ maplibregl.setWorkerUrl(MAPLIBRE_WORKER_URL);
 export default function NearbyPriceMap({ rows, center, onPan, onUnavailable }: {
   rows: NearbyPint[];
   center: [number, number];
-  onPan: (point: NearbyOrigin) => void;
+  onPan: (point: NearbyOrigin | null) => void;
   onUnavailable: () => void;
 }) {
   const initialCenter = useRef(center);
@@ -122,6 +122,7 @@ export default function NearbyPriceMap({ rows, center, onPan, onUnavailable }: {
     if (rows.length > 1) map.fitBounds(bounds, { padding: 45, maxZoom: 16, duration: 0 });
     else if (first) map.jumpTo({ center: [first.lng, first.lat], zoom: 15 });
     else map.jumpTo({ center });
+    onPan(null);
     const placePins = () => {
       const points = markers.map(({ marker }) => map.project(marker.getLngLat()));
       palRecommendationPinOffsets(points).forEach(({ x, y }, index) => {
@@ -140,7 +141,7 @@ export default function NearbyPriceMap({ rows, center, onPan, onUnavailable }: {
       map.off("resize", placePins);
       for (const { marker } of markers) marker.remove();
     };
-  }, [center, rows]);
+  }, [center, onPan, rows]);
 
   return <div className="nearbyMap" ref={host} role="region" aria-label="Map of listed pint prices" />;
 }

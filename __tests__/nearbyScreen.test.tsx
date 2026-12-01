@@ -119,6 +119,51 @@ async function render(initial = true) {
   await act(async () => root.render(<Nearby initialRows={initial ? nearbyPints(venues, { lat: 51.51, lng: -0.13 }) : []} />));
 }
 
+it("discards an unsearched pan when reopening the map at the listed prices", async () => {
+  await render();
+  await click("View map");
+  const map = renderer.maps.at(-1)!;
+  await act(async () => map.panTo({ lat: 51.7, lng: -0.13 }));
+  expect(button("Search here").disabled).toBe(false);
+
+  await click("View list");
+  await click("View map");
+  const reopened = renderer.maps.at(-1)!;
+  expect(map.removed).toBe(true);
+  expect(reopened.getCenter().wrap()).toEqual({ lat: 51.51, lng: -0.13 });
+  expect(host.textContent).not.toContain("Search here");
+
+  await act(async () => reopened.panTo({ lat: 51.51, lng: -0.13 }));
+  await click("Search here");
+  expect(mapRegion()?.querySelector("a")?.textContent).toBe("£4.50");
+  expect(host.textContent).not.toContain("No prices here yet");
+});
+
+it.each(["price", "query"])("discards an unsearched pan when %s changes recenter the map", async (filter) => {
+  await render();
+  await click("View map");
+  const map = renderer.maps.at(-1)!;
+  await act(async () => map.panTo({ lat: 51.7, lng: -0.13 }));
+  expect(button("Search here").disabled).toBe(false);
+
+  await act(async () => {
+    if (filter === "price") {
+      const select = host.querySelector<HTMLSelectElement>('[aria-label="Price"]')!;
+      select.value = "5";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    } else {
+      const input = host.querySelector<HTMLInputElement>('[aria-label="Search pubs or areas"]')!;
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "Crown");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+  });
+
+  expect(map.removed).toBe(false);
+  expect(map.getCenter().wrap()).toEqual({ lat: 51.51, lng: -0.13 });
+  expect(mapRegion()?.querySelector("a")?.textContent).toBe("£4.50");
+  expect(host.textContent).not.toContain("Search here");
+});
+
 it("keeps the map pannable after an empty area search and recovers prices", async () => {
   await render();
   expect(host.querySelector('a[aria-label="Pub Pal"]')?.getAttribute("href")).toBe("/pal");
