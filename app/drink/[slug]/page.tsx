@@ -96,7 +96,7 @@ export default async function DrinkBrandLandingPage({ params }: PageProps) {
         areaPages={pricedLandingBrandAreaLinks(landing.slug, areaLandings)}
       />
       <p className="drinkBrandDirectory__context">
-        Choosing with friends? <Link href="/tools">Compare the same order at up to three pubs</Link>.
+        Choosing with friends? <Link href="/plan#compare-pubs">Compare the same order at up to three pubs</Link>.
       </p>
     </main>
   );

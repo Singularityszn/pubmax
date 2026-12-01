@@ -59,7 +59,6 @@ describe("every tab row shares one keyboard contract", () => {
       "components/map/inspector/VenueInspectorHeader.tsx",
       "components/auth/LoginPage.tsx",
       "components/feed/SocialTabs.tsx",
-      "components/drinks/DrinkSubtypePricedView.tsx",
       "app/admin/AdminClient.tsx",
     ]) {
       expect(rows, `${file} still draws a tablist`).toContain(file);

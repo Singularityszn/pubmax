@@ -29,6 +29,7 @@ export async function listPintIndexArchiveMonths(): Promise<string[]> {
       .filter((name) => name.endsWith(".json"))
       .map((name) => name.slice(0, -".json".length))
       .filter(isPintIndexMonth)
+      .filter((month) => month !== "2026-06")
       .sort()
       .reverse();
   } catch {
