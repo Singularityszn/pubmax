@@ -10901,6 +10901,854 @@
         "rowCount": 47396,
         "siteHarvestRows": 5211
       }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-thepartridgestretton-co-uk-drinks-menu.json",
+      "sourceEvidenceSha256": "13708c10bc95c2dcc301e1b58790afef4a8dffcebdfccb7a29c27f8e56608967",
+      "sourceUrl": "https://www.thepartridgestretton.co.uk/drinks-menu/",
+      "sourceObservedAt": "2026-11-30T23:45:51.148Z",
+      "addedRows": 28,
+      "currentLedger": {
+        "sha256": "5c8260526eb5e20b9b6c0c3a328ce3a3f824fcbcf3f6c61c1752a8806a3e29e0",
+        "rowCount": 5476,
+        "rowIdentitySetSha256": "d39f98e2a2312e3dfabdf02c2937a7b5459d4a68fc01a6606c6f5a383991d336"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-backlanetavern-co-uk-menu.json",
+      "sourceEvidenceSha256": "65a704f52f67c4121e6f56b3b11b930543189700092d81c850dcc52f8c11e8e0",
+      "sourceUrl": "https://backlanetavern.co.uk/menu/",
+      "sourceObservedAt": "2026-11-30T23:45:52.739Z",
+      "addedRows": 29,
+      "currentLedger": {
+        "sha256": "343034a01a39c4ffa4ef839535bbc6b3c3503b1d8e06e2633451f575536fb32a",
+        "rowCount": 5505,
+        "rowIdentitySetSha256": "68d39b10a81430db3ecee83a31989d31dd193ecab61b919a4ccf7201d9d7a3d8"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-thehogget-co-uk-drinks.json",
+      "sourceEvidenceSha256": "af3b48e9aab9b18c74fed0dde61bff74f0a426c8159c0504403aa808c680779b",
+      "sourceUrl": "https://thehogget.co.uk/drinks/",
+      "sourceObservedAt": "2026-11-30T23:46:16.264Z",
+      "addedRows": 8,
+      "currentLedger": {
+        "sha256": "85a8a68149cb3666b969fd626a111e0eb5427897c4ddc643399ef09c199dc438",
+        "rowCount": 5513,
+        "rowIdentitySetSha256": "a186ed95359b21522837dd47e361a883969abf769fe453109b8c5d9607b8b9fc"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-thepottingshedpub-com-drinks-menu.json",
+      "sourceEvidenceSha256": "5a8f7e565e57d7acbd87f6e22fd3802203df6a0faebdc46c79f84f41c70e1dcb",
+      "sourceUrl": "https://www.thepottingshedpub.com/drinks-menu",
+      "sourceObservedAt": "2026-11-30T23:46:40.256Z",
+      "addedRows": 12,
+      "currentLedger": {
+        "sha256": "5d284a76fb9d287d1e9bd0658aebf062f582f4027ae15430b1846896c6ab4a33",
+        "rowCount": 5525,
+        "rowIdentitySetSha256": "14400e60f1a278abfc03b8d4a0bb5edcf4b6981acd2477b9cbacb2e39d123a82"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-surrey-druids-head-menu.json",
+      "sourceEvidenceSha256": "726edabeecf903834c98091a86bacb57cef748aabcc57a00aa81fee7f13fca5b",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/surrey/druids-head/menu",
+      "sourceObservedAt": "2026-11-30T23:53:53.623Z",
+      "addedRows": 19,
+      "currentLedger": {
+        "sha256": "74a03a450a0ff46d8fd639352be66f45ec4585025bed49430e4b1b8868a44fdc",
+        "rowCount": 5544,
+        "rowIdentitySetSha256": "62d79ab27620a8ccc5d1fbe93094c6d8b3dc16547ee8e475fbc33772a1eeaea3"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-greater-london-yacht-menu.json",
+      "sourceEvidenceSha256": "82d62cdf24951d89c05d40a9bc757ed9c5671fb0945b73029bd2902726e2cf8e",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/yacht/menu",
+      "sourceObservedAt": "2026-11-30T23:54:00.927Z",
+      "addedRows": 26,
+      "currentLedger": {
+        "sha256": "24a6f721d57887c9fcfb59d215b56e43ff9be43ec6cb7b158e0bb1bf5f5b3d9f",
+        "rowCount": 5570,
+        "rowIdentitySetSha256": "e45b06bb0d86dea786307731cb220d5ae2a05a7c3d64b706544ba2cea2a9b34c"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-greater-london-prospect-of-whitby-menu.json",
+      "sourceEvidenceSha256": "545452df43e70fca896885a9f96d537eee145783679811bb6f95dd2921224a0c",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/prospect-of-whitby/menu",
+      "sourceObservedAt": "2026-11-30T23:54:14.418Z",
+      "addedRows": 26,
+      "currentLedger": {
+        "sha256": "9f758d35c3df9f83d11f3e6095ca8f3ab5e9e13c12f1e4eba23b44f759f76cc7",
+        "rowCount": 5596,
+        "rowIdentitySetSha256": "0d89a30a59a884fbb3fb4a1a01c8808e570c8418e907ef3b573374fee2b8afa1"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-greater-london-rutland-arms-menu.json",
+      "sourceEvidenceSha256": "202892f211e4d6d3546eb2df03655a7d9213ea43049e337742fab916d61e14e9",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/rutland-arms/menu",
+      "sourceObservedAt": "2026-11-30T23:54:21.272Z",
+      "addedRows": 25,
+      "currentLedger": {
+        "sha256": "f73ab25967c9f9d9c915ce0d93d3033716872405325a50f6d9da2cb335806874",
+        "rowCount": 5621,
+        "rowIdentitySetSha256": "f1b37c0cd2aeb226772545c5b15cccd266c5722785febf63e1073706d68f6df4"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-greater-london-kings-head-menu.json",
+      "sourceEvidenceSha256": "dd6ef66f11290500cfef9f64d06587558ca2b86387c8f759adbe2046d1ad7fff",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/kings-head/menu",
+      "sourceObservedAt": "2026-11-30T23:54:28.170Z",
+      "addedRows": 28,
+      "currentLedger": {
+        "sha256": "9294cde62e0ce71b9c5c4e6377ce5caca6da81fd1e02a3cf926873782bd561c9",
+        "rowCount": 5649,
+        "rowIdentitySetSha256": "4b238990bf1f15fdcf59a4ec52d19e3de66e786e264027f614d2089eb65b1b33"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-greater-london-crown-menu.json",
+      "sourceEvidenceSha256": "4ed706488f347329f301a0ba02d51272dd05e1eee95c918a935da51b83bacf91",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu",
+      "sourceObservedAt": "2026-11-30T23:54:35.159Z",
+      "addedRows": 25,
+      "currentLedger": {
+        "sha256": "aa8b9a8499ca91d3a8423196114ddda73ff2d74aa5012df72fe9a493bcaa1027",
+        "rowCount": 5674,
+        "rowIdentitySetSha256": "ab1098a58d0d2bf157e990b579df62e7c3ec0c707f8261ba690dc9b7356871a4"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-greater-london-plumbers-arms-menu.json",
+      "sourceEvidenceSha256": "5a064076fa7bc6ea1cd6b46dffa73f28733ab35d1d04d90de1dbed01e3bf04e2",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/plumbers-arms/menu",
+      "sourceObservedAt": "2026-11-30T23:54:41.848Z",
+      "addedRows": 18,
+      "currentLedger": {
+        "sha256": "1a9f6995b78d7e78303491418d17e3aec45857266eb061c9e9446cee8379e156",
+        "rowCount": 5692,
+        "rowIdentitySetSha256": "162b120ddadf9afd8c71203748ef835f73ad843a6ec963c580cab0fee72ab40c"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-greater-london-ye-olde-cock-tavern-menu.json",
+      "sourceEvidenceSha256": "38ee418a543f551407af531fec53af2dc89aedf51ef5a043238f2a98f5ee856a",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/ye-olde-cock-tavern/menu",
+      "sourceObservedAt": "2026-11-30T23:54:49.802Z",
+      "addedRows": 24,
+      "currentLedger": {
+        "sha256": "61c726fdea160066983ffec0b72487523d60b11c6a94b9ef822f882b7b96871c",
+        "rowCount": 5716,
+        "rowIdentitySetSha256": "0d053ec17a9f578091ee04014653ffcf4aa4ea59e87666841a46a768e3d1b703"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-greater-london-swan-menu.json",
+      "sourceEvidenceSha256": "63ff8fdc06927c23e1840d884ca42ec7d88e0923c952763e84f386f0c86549c2",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/swan/menu",
+      "sourceObservedAt": "2026-11-30T23:54:58.685Z",
+      "addedRows": 26,
+      "currentLedger": {
+        "sha256": "19c00dd2319d11317c368e6e8f3cfe0d1b861f3554abfee20a94c97af9d95679",
+        "rowCount": 5742,
+        "rowIdentitySetSha256": "34b9b1ff9de51b1f98d497bab3ffdba743cd1972775561a23da8a2c1a8dad671"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-middlesex-london-apprentice-menu.json",
+      "sourceEvidenceSha256": "ede735da9f1e4a15a910a87f1950bc938a5e8c3abe11c4a45f680f827e82d97c",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/middlesex/london-apprentice/menu",
+      "sourceObservedAt": "2026-11-30T23:55:05.751Z",
+      "addedRows": 25,
+      "currentLedger": {
+        "sha256": "a7eb9d279919b254795f6a3b59c4dfd56d622d992b038ff804f38578d31bbf2c",
+        "rowCount": 5767,
+        "rowIdentitySetSha256": "e1a5d84b37d5200ece23c988d829228ef3deae95147f3c9d2c185a357dfb50e0"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-somerset-saracens-head-menu.json",
+      "sourceEvidenceSha256": "ffc1c0dfaa12fa32f3c3291f2c88f15b0ef86bb2316ebe81ce58fd44573a2d76",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/somerset/saracens-head/menu",
+      "sourceObservedAt": "2026-11-30T23:55:12.699Z",
+      "addedRows": 16,
+      "currentLedger": {
+        "sha256": "5570c7cb20719f9e3f979a231996c0e270edf2f00a5b002b0debc16f2049a49e",
+        "rowCount": 5783,
+        "rowIdentitySetSha256": "7c740111db72945bb68ae4990d3daee9622f17a29bff9a74ec66b8dd6a354172"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-cambridgeshire-granta-menu.json",
+      "sourceEvidenceSha256": "a147494160bc5361400bdda8eb3ba21776415de621476563b975cdae81891dcc",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/cambridgeshire/granta/menu",
+      "sourceObservedAt": "2026-11-30T23:55:30.074Z",
+      "addedRows": 23,
+      "currentLedger": {
+        "sha256": "f1f3a376ca1db7b9bdff58fd039d8d2f147c9aa931d860a3aa8f07599a46231a",
+        "rowCount": 5806,
+        "rowIdentitySetSha256": "2a83fe01550cf41767ebd9f177e15d69bdb22e085b96944c5ff8bf89755df4f0"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-greater-london-goat-tavern-menu.json",
+      "sourceEvidenceSha256": "2ed69367d1cc538d8763aa060e0a689a9152e5f40f2e100235ab0cf210bfe304",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/goat-tavern/menu",
+      "sourceObservedAt": "2026-11-30T23:55:38.154Z",
+      "addedRows": 23,
+      "currentLedger": {
+        "sha256": "b47208a1f66f19b62936549d49385594cbc66e22603f1271e222f33e774c2d6c",
+        "rowCount": 5829,
+        "rowIdentitySetSha256": "9040e12589c6df527762b3f0fd8d154f2fb6a03270dc991930e8942c5b5593d9"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-greater-london-sawyers-arms-menu.json",
+      "sourceEvidenceSha256": "851164b68ef6799eea8ed95751259ef4d673f7b5b7b50de00cccafcba2c50bd0",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/sawyers-arms/menu",
+      "sourceObservedAt": "2026-11-30T23:55:45.477Z",
+      "addedRows": 19,
+      "currentLedger": {
+        "sha256": "4634da5d7a4e937fa6ac6213b3c7372e32ed126141b2a0026cfe51671dc48c5c",
+        "rowCount": 5848,
+        "rowIdentitySetSha256": "4bbc7e0a9824d29b66ceea5060febda380863b0b264e29ba231a97afdc92da57"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-greater-london-shakespeares-head-menu.json",
+      "sourceEvidenceSha256": "fb500e7b7870e2efa338ea8cff945dfabd2c4c6cdea6e7ca7e103e50b4229b42",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu",
+      "sourceObservedAt": "2026-11-30T23:55:54.022Z",
+      "addedRows": 23,
+      "currentLedger": {
+        "sha256": "324112db632cb589622daca4c921fdf8a165fbbead3648b97f5f05be3533f12a",
+        "rowCount": 5871,
+        "rowIdentitySetSha256": "d749d99041c46be1c80a239816c18da558f589dab590c76cf37338a1290481a3"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-greater-london-museum-tavern-menu.json",
+      "sourceEvidenceSha256": "6b2cccd8ee0afe10742886b4d75916a53f1ae5c87c79312995feaf85e8f52fc7",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/museum-tavern/menu",
+      "sourceObservedAt": "2026-11-30T23:56:09.704Z",
+      "addedRows": 24,
+      "currentLedger": {
+        "sha256": "1644933852d8344eb44b2142534ed90f6d5d5cc2e3cf6a259575c9191c4fec71",
+        "rowCount": 5895,
+        "rowIdentitySetSha256": "84acf82ba747a35c9945ef7ecdfdbf3abc8d959b98121a3d3776357daea1edfe"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-greater-london-anchor-bankside-menu.json",
+      "sourceEvidenceSha256": "89a79bdf4004244817065ae64abfef628a4cbdab7da549624b74e9e411d9b90e",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/anchor-bankside/menu",
+      "sourceObservedAt": "2026-11-30T23:56:16.842Z",
+      "addedRows": 28,
+      "currentLedger": {
+        "sha256": "d5a9b5a33b9fe348927e5d10b89378aa66ce1dafa35dfb68fa676ee1169f4416",
+        "rowCount": 5923,
+        "rowIdentitySetSha256": "2827448cf47dc77e13b43ee8a808895d8c9e10480479f6a82637c9e48cc90722"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-greater-london-rising-sun-menu.json",
+      "sourceEvidenceSha256": "de01c3b470143966566b18dcab7c4b845fb9b912c4b8d0c9f896ad631211dbb3",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/rising-sun/menu",
+      "sourceObservedAt": "2026-11-30T23:56:25.907Z",
+      "addedRows": 23,
+      "currentLedger": {
+        "sha256": "c5ea14bff9e51ba065704f70686587e8e019114bbcd6748a939811ec900ac259",
+        "rowCount": 5946,
+        "rowIdentitySetSha256": "f013f94d45ee8d390ac96a0df1cde6fc1e95e8eadbb701c43b5408d5f6b99895"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-greater-london-three-tuns-menu.json",
+      "sourceEvidenceSha256": "09a813ff8304f59b04592fcc061c8ee0e4458781f42fdc74834e70b66be5b7d2",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/three-tuns/menu",
+      "sourceObservedAt": "2026-11-30T23:56:33.279Z",
+      "addedRows": 20,
+      "currentLedger": {
+        "sha256": "ea679b7f5cfeeccda93e5dfe1d7939a11811e0cce33891a82b2697e924a6a11b",
+        "rowCount": 5966,
+        "rowIdentitySetSha256": "29fd67570aa515a084fb10e245fa4335fc7de5adefd5d76a6aecf5b89c2fa817"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-merseyside-pump-house-menu.json",
+      "sourceEvidenceSha256": "c148c44c6e907910b7bc9d22a8b49fc69671222c5d9900fc720cf7d6fe3498c8",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/merseyside/pump-house/menu",
+      "sourceObservedAt": "2026-11-30T23:56:40.375Z",
+      "addedRows": 22,
+      "currentLedger": {
+        "sha256": "f66bb82b1dfe706c1db7a5b712bef305f242bf771b5cdc98febf744a34e0a102",
+        "rowCount": 5988,
+        "rowIdentitySetSha256": "14317bbbec698734a7ebea7b29aadc0fc869846c162075f909ff26bdbafcb9d1"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-greater-london-leicester-arms-menu.json",
+      "sourceEvidenceSha256": "4f0052c9f7197ba13275a83e46854b29139768846786b59decb16934149d2b48",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/leicester-arms/menu",
+      "sourceObservedAt": "2026-11-30T23:56:47.136Z",
+      "addedRows": 23,
+      "currentLedger": {
+        "sha256": "7ea8b0c15e0b7b19a58587478cf4f3b2352e6296784bcf64ecef53eaced0f9dc",
+        "rowCount": 6011,
+        "rowIdentitySetSha256": "d25fe473028721c462f1fde28154557bb7e0c986bd2cd38843d80483580ae6d3"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-greater-london-salisbury-menu.json",
+      "sourceEvidenceSha256": "80136315b0f03a823bbd69376348af0343bc7a4336841ad8f9204625737e92e9",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/salisbury/menu",
+      "sourceObservedAt": "2026-11-30T23:56:53.921Z",
+      "addedRows": 29,
+      "currentLedger": {
+        "sha256": "2fb8493e24ae56eec0f2fd2707273a41619d51ae0c8f6d9d32f7d5ea41c0c99a",
+        "rowCount": 6040,
+        "rowIdentitySetSha256": "c37922a700db7f70b6e2578a15685163859de1ee2aa2d2837123e35858a7de8e"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-greater-london-tabard-menu.json",
+      "sourceEvidenceSha256": "97fc4605940730d74e9829ae7e9499733898efbf0f222930a4c99c72e9166792",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/tabard/menu",
+      "sourceObservedAt": "2026-11-30T23:57:01.351Z",
+      "addedRows": 24,
+      "currentLedger": {
+        "sha256": "c896bb6234f98f4dc5c0c98e43d693e20fa25bcc31903b6cb3717cc36b2c7b9b",
+        "rowCount": 6064,
+        "rowIdentitySetSha256": "f0c3ab28529b9d266b2f53f9da0dd37820a5dcb16d2b4d9e2e56f8642ceecd6e"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-surrey-ye-olde-swan-menu.json",
+      "sourceEvidenceSha256": "57a6813c0b03a1f6ce34c447f2059866998f7cc43d0cd526154347fe43778348",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/surrey/ye-olde-swan/menu",
+      "sourceObservedAt": "2026-11-30T23:58:06.259Z",
+      "addedRows": 29,
+      "currentLedger": {
+        "sha256": "ee03ac2b481bb958a465c77e685817e9117e5318ff9b037bc8839ba188f47d81",
+        "rowCount": 6093,
+        "rowIdentitySetSha256": "3727abb6f9d00649cc28768892676a22013d396f58436bd7cb4932ddb7ef5d1f"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-hampshire-spice-island-menu.json",
+      "sourceEvidenceSha256": "57c3e6569d43779893c61b6d20a09cd48c994d10f7e3db1d3866e283c8723e90",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/hampshire/spice-island/menu",
+      "sourceObservedAt": "2026-11-30T23:58:28.750Z",
+      "addedRows": 24,
+      "currentLedger": {
+        "sha256": "7acbc500ac85003029fb7542f1200033418539cd872257d4a6de4b22066870fd",
+        "rowCount": 6117,
+        "rowIdentitySetSha256": "11e0fe5960ab2d6d8cdc5b8d1198357b2aea9c755b3b19163960ef22eb6271d8"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-wiltshire-bishops-mill-menu.json",
+      "sourceEvidenceSha256": "65155de2120b57e69bd6555dd374e32a728d22a2887ebc1af68d02b70f23f67c",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/wiltshire/bishops-mill/menu",
+      "sourceObservedAt": "2026-11-30T23:58:35.989Z",
+      "addedRows": 25,
+      "currentLedger": {
+        "sha256": "22701fd3215f79700d3ca4f64bf0c917d87d837dd47ffe4ddd9539e5921c2210",
+        "rowCount": 6142,
+        "rowIdentitySetSha256": "8f42110d3b855cdc5e127daca9fed2cb343cdf6b5b1c1091b4571498788d5c79"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-warwickshire-dirty-duck-menu.json",
+      "sourceEvidenceSha256": "159f0b9b993a9ac1221c6b82c2dd2ea22f70f4e858f95dc851ee1c1aaaa0dbbe",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/warwickshire/dirty-duck/menu",
+      "sourceObservedAt": "2026-11-30T23:58:42.763Z",
+      "addedRows": 24,
+      "currentLedger": {
+        "sha256": "001e1650cf0391cf63d28904afc06b556ec17dea1429cae885ee2bbe90f2a13d",
+        "rowCount": 6166,
+        "rowIdentitySetSha256": "eb94a9c5926d9a125a673d71187c49b2346d5d56e0841410c4c98b99260b3380"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-merseyside-freshfield-menu.json",
+      "sourceEvidenceSha256": "6534c7461510de24fdf13f1cbee972b0b512c5159b40d9da433582377c5c8009",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/merseyside/freshfield/menu",
+      "sourceObservedAt": "2026-11-30T23:59:19.266Z",
+      "addedRows": 23,
+      "currentLedger": {
+        "sha256": "b182e8210e57411d925e8f1fc2cebf901d96b51a860e1e2f9663532ae2054cc4",
+        "rowCount": 6189,
+        "rowIdentitySetSha256": "92f55c0f94fc74a0352b45950ed7b75dfce7a90e447fc25dbb3718dd3afba1a9"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-kent-compasses-menu.json",
+      "sourceEvidenceSha256": "591ed46c3eb7e8c1e380417fde52c869c38a37cdbb7d1b82eeff67a420054973",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/kent/compasses/menu",
+      "sourceObservedAt": "2026-11-30T23:59:33.176Z",
+      "addedRows": 23,
+      "currentLedger": {
+        "sha256": "8e567db8183c152c6486919cf8958bbfd319f881c04963be9948373a74ce8e53",
+        "rowCount": 6212,
+        "rowIdentitySetSha256": "94205fac31c97e399a60013185539f6156d1cf20840f139cc1ddf7dd66585f74"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-greeneking-co-uk-pubs-greater-london-golden-lion-st-james-s-menu.json",
+      "sourceEvidenceSha256": "be8dc2cd05118a7ab3f0935018f902270bfb5d223a19c1993c8a9f7a73016cd1",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/golden-lion-st-james-s/menu",
+      "sourceObservedAt": "2026-11-30T23:59:39.980Z",
+      "addedRows": 25,
+      "currentLedger": {
+        "sha256": "d17c1b6defc79b4d364148f751176e93d8895397aed9b06160c827b0e2fb95e3",
+        "rowCount": 6237,
+        "rowIdentitySetSha256": "e767bee36544dccd2ea5f5cb04fc4c2cd267e0af7a82e147c1b2f5c94257b994"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-hampshire-royal-oak-winchester-menu.json",
+      "sourceEvidenceSha256": "13d299f4259af9ad28e4b2f35f119b7ca6c051bf4c0f5799662938fbdbdf9966",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/hampshire/royal-oak-winchester/menu",
+      "sourceObservedAt": "2026-12-01T00:00:02.838Z",
+      "addedRows": 24,
+      "currentLedger": {
+        "sha256": "7e3ab90448e1795141094651a7639e6bf996b3bed19a95041ec61ba3f3ed4237",
+        "rowCount": 6261,
+        "rowIdentitySetSha256": "41fc3b4d26bf9643a48ac86c4094339f49122c9d3347b04c42b22abff99fa4b2"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-greater-london-lamb-and-flag-menu.json",
+      "sourceEvidenceSha256": "4815a2456ffb6cc2fb1a74b04a7b195b4d667c5aaf62e9c4d97cf60fc94035f4",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/lamb-and-flag/menu",
+      "sourceObservedAt": "2026-12-01T00:00:24.369Z",
+      "addedRows": 19,
+      "currentLedger": {
+        "sha256": "f285aef1b2aa6fccbebf3ec994b596048895555baafbe4b6bffa3a0b1f25eeaf",
+        "rowCount": 6280,
+        "rowIdentitySetSha256": "1deaa3441deb1adcf8b83fc60bfd0b2f344e6c98ae9b7a204a4e0daf132b7955"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-suffolk-dog-and-partridge-menu.json",
+      "sourceEvidenceSha256": "4d9b2ae4b0dcded298e9b394d51a3d746f1d4160ac2b5a13d89dc111f4504bee",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/suffolk/dog-and-partridge/menu",
+      "sourceObservedAt": "2026-12-01T00:00:45.669Z",
+      "addedRows": 24,
+      "currentLedger": {
+        "sha256": "65f25c50f336bd4e4a708ab009772322f494dc3525b5fba98600917229497379",
+        "rowCount": 6304,
+        "rowIdentitySetSha256": "d7290aa8b6f078ce4bde9f8a1c5bad73dc70c26d89f84ab3a22441d91c32d72a"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-berkshire-stag-menu.json",
+      "sourceEvidenceSha256": "d889ae49b2312fb3f1ebfd3d283ae46583a312d10292e55c6b2bcfed2342ad18",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/berkshire/stag/menu",
+      "sourceObservedAt": "2026-12-01T00:00:52.449Z",
+      "addedRows": 26,
+      "currentLedger": {
+        "sha256": "1d1df54945dc832a6d335464c10235fea8a10b426dbdcc4ae18773b3f60171aa",
+        "rowCount": 6330,
+        "rowIdentitySetSha256": "b0fee8d8838eb6c87bcf443bd701c1467e416eb29f81da4c5c19b0b4b12a3982"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-warwickshire-garrick-menu.json",
+      "sourceEvidenceSha256": "11952cd0788ee356e4ec4ac397b5cba130c966ed37a70bde5af04c9f0c0f93d5",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/warwickshire/garrick/menu",
+      "sourceObservedAt": "2026-12-01T00:01:14.338Z",
+      "addedRows": 12,
+      "currentLedger": {
+        "sha256": "fde8e39b31c9e240f0c5a0d62dbaf4084a3eda0ea5d284de7757270e79789be8",
+        "rowCount": 6342,
+        "rowIdentitySetSha256": "c49e2f92d38fe0fccf1d3535fb52a2bc7f59a260dfa60861087698c429a29147"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-nottinghamshire-ye-olde-trip-to-jerusalem-menu.json",
+      "sourceEvidenceSha256": "17f367a0c38cf7837f75a62fe6ab59ac380db05c1adc2a66306e492306e8da1d",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/nottinghamshire/ye-olde-trip-to-jerusalem/menu",
+      "sourceObservedAt": "2026-12-01T00:01:21.174Z",
+      "addedRows": 24,
+      "currentLedger": {
+        "sha256": "4fcae3743590f0457061d8970cbbf627e0a97d99d1ccfef21ef11cb53a5aba3f",
+        "rowCount": 6366,
+        "rowIdentitySetSha256": "98867db8d3fa3c8eaaf5a1bd982bf7a29849777a6ee3aaeb967ceec501dbd444"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-greater-london-blue-posts-menu.json",
+      "sourceEvidenceSha256": "51e379ff83df963f1300e095a0290cd25b035ad2c3c374470aff6c792be0b760",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/blue-posts/menu",
+      "sourceObservedAt": "2026-12-01T00:01:56.702Z",
+      "addedRows": 16,
+      "currentLedger": {
+        "sha256": "b212adc7e791d77636de68f95b225879d699666f0fa5ae623511f637d65a52aa",
+        "rowCount": 6382,
+        "rowIdentitySetSha256": "d9ad23793f907e5ea98c4e80df93782f10175cf7e573af640505f2cfa0b254fd"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-devon-ship-menu.json",
+      "sourceEvidenceSha256": "7cf79cbb836d6dcd019075c8054d2117e0b81bf776b32c4b0ddefd98ad6d49c7",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/devon/ship/menu",
+      "sourceObservedAt": "2026-12-01T00:02:18.601Z",
+      "addedRows": 26,
+      "currentLedger": {
+        "sha256": "0a60ccee7ecdb3916e2e1e99011f59eec4620757bd33f07ee3094caf85f07158",
+        "rowCount": 6408,
+        "rowIdentitySetSha256": "0d5b7b01dd4ce7aab116daef8c6a19e33608c6665ef511432594859c607c1635"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-hertfordshire-inn-on-the-green-menu.json",
+      "sourceEvidenceSha256": "08c71f92f981240e799d7e175f0e30f1da6c709e476dc15d0ab9f02c829c7b53",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/hertfordshire/inn-on-the-green/menu",
+      "sourceObservedAt": "2026-12-01T00:02:40.116Z",
+      "addedRows": 24,
+      "currentLedger": {
+        "sha256": "2dae2dd29984c0dc0202a5ac3c47411a67e256fb5197c46dfcc265bfbb35ccd6",
+        "rowCount": 6432,
+        "rowIdentitySetSha256": "46b43022918bc068d0770a5665402f30af785d73473d9a60e1a85cf8c6470e04"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-wiltshire-royal-oak-menu.json",
+      "sourceEvidenceSha256": "6644b64453a1183a1c6fdffbb032dff6916c5300bc9d7bc19dc15d09f6539425",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/wiltshire/royal-oak/menu",
+      "sourceObservedAt": "2026-12-01T00:02:53.725Z",
+      "addedRows": 25,
+      "currentLedger": {
+        "sha256": "039c6a6233da864ad5e54f60b430ba9b0135a3a16d428e70b710a1ea7fd399c2",
+        "rowCount": 6457,
+        "rowIdentitySetSha256": "e147a903c58a1bccd3876d196648d16d9fc046c5bdfabc524214f60e7125907b"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-surrey-roebuck-menu.json",
+      "sourceEvidenceSha256": "04c94eb313d1d25ce625527bdc75d5553c55695668a04791cac08287904569fc",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/surrey/roebuck/menu",
+      "sourceObservedAt": "2026-12-01T00:03:15.724Z",
+      "addedRows": 28,
+      "currentLedger": {
+        "sha256": "32d629e87884b1446e104ede8b2a5ded946fec28d411cf283c792f6bd4d261a1",
+        "rowCount": 6485,
+        "rowIdentitySetSha256": "3f4977b2f2f3a31ca0cb95b2e2e96a0465ffdaf1d1748dcd94b58811b89dfd0d"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-middlesex-tide-end-cottage-menu.json",
+      "sourceEvidenceSha256": "8839fc51ffe83f3a2258fda6dbb476f092ed82c7a0f589a2f279a73e64262d0c",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/middlesex/tide-end-cottage/menu",
+      "sourceObservedAt": "2026-12-01T00:03:29.670Z",
+      "addedRows": 16,
+      "currentLedger": {
+        "sha256": "c78306a1654f0fa38ff5932ee61de9ea7829d098e0f419b8ae6e215eca33a4b0",
+        "rowCount": 6501,
+        "rowIdentitySetSha256": "d126a46c8a9f3de97def7020680d855515fa1333f8d2b30a96f6238ed46cd9b7"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-mid-glamorgan-court-house-menu.json",
+      "sourceEvidenceSha256": "772d4cf08999e6c99038345e0f90be8378cadefc58f49222d5376e127a63d43b",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/mid-glamorgan/court-house/menu",
+      "sourceObservedAt": "2026-12-01T00:04:02.268Z",
+      "addedRows": 24,
+      "currentLedger": {
+        "sha256": "71a7862d415ed7920300741e374e0317c5308d07b03ce045c5c25e472c7f81f1",
+        "rowCount": 6525,
+        "rowIdentitySetSha256": "ea0bca1424b3e1c7a7e37184aca1e28de92bfc88f276f0555c0bd54264505a94"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-greater-london-bag-o-nails-menu.json",
+      "sourceEvidenceSha256": "fa3ce1891329bb72ae7308b97d251c40a865f846a13fc5ed50ca3b5d67411d2b",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/bag-o-nails/menu",
+      "sourceObservedAt": "2026-12-01T00:04:10.687Z",
+      "addedRows": 18,
+      "currentLedger": {
+        "sha256": "e6ad75bb7c8965b91b2c1a04bb62529917d5cea4b14d40e38ad87523524ab67a",
+        "rowCount": 6543,
+        "rowIdentitySetSha256": "b59096e3881beeffe32e32cec34a1b034245fcf18ed900e7975615a96db9b1c3"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-greater-london-ship-menu.json",
+      "sourceEvidenceSha256": "7161c3301b85c3e2a3f71217ca6b1592c26f10aa228a5934bd68eb9c2d7da52d",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/ship/menu",
+      "sourceObservedAt": "2026-12-01T00:04:52.736Z",
+      "addedRows": 23,
+      "currentLedger": {
+        "sha256": "03dcf39a2fba8c3a1b4be20dcb7c049b48aeb57b1d6c3c136a3a388fc1b70e20",
+        "rowCount": 6566,
+        "rowIdentitySetSha256": "f33b0583ed9dce01a44119aae249950dcde1a1fa5f89c6b74a07b67386ae8696"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-essex-ye-olde-smack-menu.json",
+      "sourceEvidenceSha256": "e6ca16ae75351a669a3d538e5de62be3e1155a489e60dbaa00236b62b6d61425",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/essex/ye-olde-smack/menu",
+      "sourceObservedAt": "2026-12-01T00:05:06.055Z",
+      "addedRows": 23,
+      "currentLedger": {
+        "sha256": "79a074368408818ff9686ea058c5ecfb1a84b316c350c1a334cece933df9579c",
+        "rowCount": 6589,
+        "rowIdentitySetSha256": "8b81949bb41194ac31c7835a470c17cb1ab90fc9864827ef6f55519c539a9730"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-middlesex-barmy-arms-menu.json",
+      "sourceEvidenceSha256": "fb28fef7919212f34b680507615596c1f3c12130b610262e959514730c58914d",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/middlesex/barmy-arms/menu",
+      "sourceObservedAt": "2026-12-01T00:05:21.204Z",
+      "addedRows": 23,
+      "currentLedger": {
+        "sha256": "21c445882f085072e1b95e5c32582043ea6a7772a6328b7fa1ffe1ab58db74e2",
+        "rowCount": 6612,
+        "rowIdentitySetSha256": "9a8423e36badd54d8b4afea9d24382f823f3503976ff3909bb789589e6e1a904"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-lancashire-taps-menu.json",
+      "sourceEvidenceSha256": "d99d798ad3f93bf0b4dc0c2a02ec5143018ad5eb523b740b5db2d9ef7d4b9e7f",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/lancashire/taps/menu",
+      "sourceObservedAt": "2026-12-01T00:05:48.875Z",
+      "addedRows": 15,
+      "currentLedger": {
+        "sha256": "39c57940c7bdec6ecea8a0a90a236b38ae8ce518c51da6028070114f34a85f14",
+        "rowCount": 6627,
+        "rowIdentitySetSha256": "25c80af8e8abf024ca8f935db29a2768dc688d6dcf50e018971c7fefc3e11cb3"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-01-greeneking-co-uk-pubs-greater-london-two-chairmen-menu.json",
+      "sourceEvidenceSha256": "a0d3038f26ff2997757343f714e76ca9f38d52ed9ea529078d0cac4b150e2207",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/two-chairmen/menu",
+      "sourceObservedAt": "2026-12-01T00:06:09.584Z",
+      "addedRows": 23,
+      "currentLedger": {
+        "sha256": "da9d272fbd04c1377121dc56d3f4dfb9be6325f07f273d9fdf99d7638b48807d",
+        "rowCount": 6650,
+        "rowIdentitySetSha256": "5d51fcb5061a59a5bf417bf10e4764114ae7c840224346e37aaf2933a607565d"
+      },
+      "currentBundle": {
+        "rowCount": 48598,
+        "siteHarvestRows": 6413
+      }
     }
   ],
   "bundleWithdrawals": [
