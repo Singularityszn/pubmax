@@ -107,20 +107,22 @@ export function priceForBeer(venue: Venue, beerId: string): number | null {
 }
 
 export function favoritePintPriceEvidence(venue: Venue & Partial<Pick<PricedVenue, "sourcedPrice">>, beerId: string) {
+  const priceGbp = venue.cheapestPrice;
+  const hasSummaryPrice = !venue.sourcedPrice && priceGbp != null && Number.isFinite(priceGbp) && priceGbp > 0;
+  const isContributorPrice = venue.latestContributorPrice === priceGbp;
+  if (
+    hasSummaryPrice && isContributorPrice && normalizeBeer(venue.cheapestPint) === beerId &&
+    isComparablePintServing({ measure: "pint", cheapestPint: venue.cheapestPint }) &&
+    !listedPriceExpired(venue.latestContributorAt)
+  ) {
+    return {
+      priceGbp,
+      publisher: { label: "Corroborated Pint Drop", url: null },
+      observedAt: venue.latestContributorAt,
+    };
+  }
   if (!venue.prices.some(({ price_gbp }) => price_gbp != null)) {
-    if (venue.sourcedPrice) return null;
-    const priceGbp = venue.cheapestPrice;
-    if (priceGbp == null || !Number.isFinite(priceGbp) || priceGbp <= 0) return null;
-    if (normalizeBeer(venue.cheapestPint) !== beerId) return null;
-    if (venue.latestContributorPrice === priceGbp) {
-      if (!isComparablePintServing({ measure: "pint", cheapestPint: venue.cheapestPint })) return null;
-      if (listedPriceExpired(venue.latestContributorAt)) return null;
-      return {
-        priceGbp,
-        publisher: { label: "Corroborated Pint Drop", url: null },
-        observedAt: venue.latestContributorAt,
-      };
-    }
+    if (!hasSummaryPrice || isContributorPrice || normalizeBeer(venue.cheapestPint) !== beerId) return null;
     if (!isComparablePintServing({ measure: venue.measure, cheapestPint: venue.cheapestPint })) return null;
     if (listedPriceExpired(venue.priceObservedAt)) return null;
     const publisher = venue.priceSource?.trim();
