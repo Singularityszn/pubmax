@@ -4,11 +4,9 @@ import { comparablePint } from "@/lib/comparablePint.mjs";
 import { selectedComparableVenuePint } from "@/lib/comparableVenuePint";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { CRAWL_PINT_DROP_SOURCE, type CrawlPriceEvidenceRef } from "@/lib/crawlPriceEvidence";
-import { pintDropsStore } from "@/lib/pintDropsStore";
 import { pintTrustFor } from "@/lib/pintTrust";
 import { parsePriceUpdates } from "@/lib/priceUpdates";
 import { venueUpdateKey } from "@/lib/pubMap";
-import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
 import rawPriceUpdates from "@/public/data/price_updates/latest.json";
 
@@ -60,6 +58,7 @@ export async function snapshotStopPrice(stop: {
   const sourced = update ? match(update.price, update.source.label, update.observedAt) : null;
   if (expected && sourced) return sourced;
 
+  const { pintDropsStore } = await import("@/lib/pintDropsStore");
   const drops = await pintDropsStore().listVisible(canonicalId).catch(() => []);
   const trust = pintTrustFor(drops, now);
   const drop = trust.state === "confirmed" || trust.state === "corroborated" ? trust.drop : null;
@@ -67,6 +66,7 @@ export async function snapshotStopPrice(stop: {
   if (drop && community && (!sourced || !update || Date.parse(drop.createdAt) >= Date.parse(update.observedAt))) return community;
   if (sourced || indexed) return sourced ?? indexed;
 
+  const { lookupVenueDetail } = await import("@/lib/venueDetailIndex");
   const detail = await lookupVenueDetail(canonicalId);
   if (detail.status !== "found") return null;
   const detailUpdate = lookupSourced(venueUpdateKey(detail.venue));
