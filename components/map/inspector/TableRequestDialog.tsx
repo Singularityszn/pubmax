@@ -152,7 +152,7 @@ export default function TableRequestDialog({
   // The control that opened a gate, so closing the gate lands back on it.
   const gateReturnRef = useRef<HTMLElement | null>(null);
 
-  useDismissOnEscape(gate === null, onClose);
+  useDismissOnEscape(gate === null, onClose, dialogRef, false, true);
   useFocusTrap(gate === null, dialogRef, "strict-modal", originRef);
   useEffect(() => {
     if (gate) return;

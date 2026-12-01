@@ -114,7 +114,7 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
   const gateReturnRef = useRef<HTMLElement | null>(null);
   const previewLabelId = useId();
 
-  useDismissOnEscape(!gate, onClose);
+  useDismissOnEscape(!gate, onClose, dialogRef, false, true);
   useFocusTrap(!gate, dialogRef, "strict-modal", originRef);
   useEffect(() => {
     if (gate) return;

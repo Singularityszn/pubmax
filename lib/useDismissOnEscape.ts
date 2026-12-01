@@ -66,12 +66,17 @@ function dismissNativePanel(event: KeyboardEvent): void {
  * visible surface. Availability is read on dispatch because another surface
  * can hide a panel without unmounting it. Capture ownership spans both lazy
  * loading and mounting, before initial focus reaches the panel.
+ *
+ * `exclusive` marks a panel that takes the whole screen - a dialog on a dim
+ * backdrop. Opening one dismisses every panel already open, so a popover left
+ * up beneath it does not survive as a layer the reader cannot reach.
  */
 export function useDismissOnEscape(
   open: boolean,
   onDismiss: () => void,
   panelRef?: RefObject<HTMLElement | null>,
   capture = false,
+  exclusive = false,
 ): void {
   const onDismissRef = useRef(onDismiss);
   useEffect(() => {
@@ -86,6 +91,7 @@ export function useDismissOnEscape(
       document.addEventListener("keydown", dismissCapturePanel, true);
       window.addEventListener("keydown", dismissNativePanel, true);
     }
+    if (exclusive) for (const held of openPanels) held.dismiss();
     openPanels.add(panel);
     return () => {
       openPanels.delete(panel);
@@ -95,5 +101,5 @@ export function useDismissOnEscape(
         window.removeEventListener("keydown", dismissNativePanel, true);
       }
     };
-  }, [open, panelRef, capture]);
+  }, [open, panelRef, capture, exclusive]);
 }
