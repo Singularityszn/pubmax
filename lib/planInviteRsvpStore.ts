@@ -20,7 +20,7 @@
 
 import { admin, isForeignKeyViolation, isUniqueViolation, selectStore } from "@/lib/storeBackend";
 import { cleanCrewName } from "@/lib/crew";
-import { GUEST_LIST_DISPLAY_CAP, isRsvpStatus, RSVP_PLAN_CEILING, type PlanInviteGuest, type PlanInviteRsvpSummary, type RsvpStatus } from "@/lib/planInvite";
+import { GUEST_LIST_DISPLAY_CAP, isPublicRsvpStatus, RSVP_PLAN_CEILING, type PlanInviteGuest, type PlanInviteRsvpSummary, type RsvpStatus } from "@/lib/planInvite";
 import {
   grantMemoryPlanCollaboration,
   hashPlanMemberToken,
@@ -83,7 +83,7 @@ type RsvpRow = { id: string; display_name: string; status: RsvpStatus; created_a
 
 function summarizeRsvpRows(rows: RsvpRow[]): PlanInviteRsvpSummary {
   const guests = rows
-    .filter((row): row is RsvpRow & { status: RsvpStatus } => isRsvpStatus(row.status))
+    .filter((row): row is RsvpRow & { status: PlanInviteGuest["status"] } => isPublicRsvpStatus(row.status))
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
     .map((row): PlanInviteGuest => ({ id: row.id, displayName: row.display_name, status: row.status }));
   // Counts tally every row before the display cap, so "N going" always
@@ -255,7 +255,7 @@ const memoryRsvpStore: PlanInviteRsvpStore = {
       if (joinedMembership.error === "full") throw new PlanCrewFullError(planId);
       throw new Error(`Could not create RSVP membership: ${joinedMembership.error}`);
     }
-    if (status === "maybe" && existing?.memberId) {
+    if (status !== "going" && existing?.memberId) {
       if (!removeMemoryPlanInviteRsvpMember(planId, existing.memberId)) {
         throw new Error("Refused to remove the host membership from an RSVP");
       }
@@ -265,7 +265,9 @@ const memoryRsvpStore: PlanInviteRsvpStore = {
       displayName,
       status,
       createdAt: existing?.createdAt ?? new Date().toISOString(),
-      memberId: existingMembership?.identity.memberId ?? (joinedMembership?.ok ? joinedMembership.memberId : undefined),
+      memberId: status === "going"
+        ? existingMembership?.identity.memberId ?? (joinedMembership?.ok ? joinedMembership.memberId : undefined)
+        : undefined,
     });
     memoryRsvps.set(planId, byPlan);
     const summary = await memoryRsvpStore.summarize(planId);
