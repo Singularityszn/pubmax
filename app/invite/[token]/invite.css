@@ -644,7 +644,7 @@ html[data-theme="dark"] .invite__primary {
   margin: var(--space-5) 0 0;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 901px) {
   .invite__mat--plan {
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
