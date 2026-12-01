@@ -1,6 +1,8 @@
 "use client";
 
 import Image from "next/image";
+import MenuPriceList from "@/components/board/MenuPriceList";
+import type { MenuPrice } from "@/lib/menuCheck";
 
 import SocialSafetyModeration from "./SocialSafetyModeration";
 import DealPriceModeration from "./DealPriceModeration";
@@ -56,6 +58,7 @@ type ModeratorDrop = {
   drink: string;
   priceGbp: number | null;
   passedDownNote: string;
+  menuPrices?: MenuPrice[];
   era: string;
   status: string;
   pintPhotoUrl: string | null;
@@ -570,6 +573,7 @@ function PintDropModerationSection({
                   View on map
                 </Link>
               </div>
+              {drop.menuPrices ? <MenuPriceList prices={drop.menuPrices} /> : null}
               {drop.passedDownNote ? <p className="admin-note">{drop.passedDownNote}</p> : null}
               <div className="admin-meta">
                 {drop.era ? <span>Era: {drop.era}</span> : null}

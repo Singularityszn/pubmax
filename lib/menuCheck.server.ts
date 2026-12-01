@@ -1,5 +1,7 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
+import { socialFreezeResponse } from "@/lib/opsFreeze";
 import { publicApiError, publicApiErrorFromStatus } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { signedUuid, validClientRequestKey } from "@/lib/clientRequestKey.server";
@@ -18,6 +20,8 @@ export async function submitMenuCheck(
   photo: File | null,
   contributor: Extract<ContributionIdentityResolution, { ok: true }>,
 ): Promise<Response> {
+  const frozen = socialFreezeResponse();
+  if (frozen) return frozen;
   if (typeof body.venueId !== "string" || !validClientRequestKey(body.clientRequestId) || !photo) {
     return publicApiError("Choose a pub and a menu photo.", "INVALID_REQUEST", 400);
   }
@@ -33,8 +37,9 @@ export async function submitMenuCheck(
     return publicApiError("Too many price logs, slow down.", "RATE_LIMITED", 429, { retryable: true });
   }
   try {
+    const photoHash = createHash("sha256").update(new Uint8Array(await photo.arrayBuffer())).digest("hex");
     const result = await pintDropsStore().create({
-      id: signedUuid(`menu-check:${contributor.accountId}:${venue.venueId}:${body.clientRequestId}`),
+      id: signedUuid(`menu-check:${contributor.accountId}:${venue.venueId}:${body.clientRequestId}:${photoHash}`),
       venueId: venue.venueId, handle: contributor.handle,
       authorityKey: pintDropAuthorityKey(venue.venueId, contributor.accountId),
       drink: "", priceGbp: null, menuPrices: rows,

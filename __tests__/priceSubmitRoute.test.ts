@@ -338,6 +338,13 @@ describe("POST /api/price-submit", () => {
     expect((await POST(menuRequest([{ ...lines[0]!, pricePence: 500 }]))).status).toBe(409);
     expect((await POST(menuRequest([lines[0]!, { ...lines[1]!, pricePence: -10 }]))).status).toBe(400);
     expect(billChecks.schedule).not.toHaveBeenCalled();
+    const { getPintDropById } = await import("@/lib/pintDropLookup");
+    expect(await getPintDropById(saved.id)).toMatchObject({ menuPrices: lines, createdAt: saved.checkedAt });
+    const { pintDropsStore } = await import("@/lib/pintDropsStore");
+    await pintDropsStore().moderate(saved.id, "hidden", "Test moderation");
+    expect(await getPintDropById(saved.id)).toBeNull();
+    authState.userId = null;
+    expect((await POST(menuRequest())).status).toBe(401);
   });
 
   it.each(["null", "[]", "42", '"text"', "true", "{"])("rejects malformed submission body %s", async (body) => {

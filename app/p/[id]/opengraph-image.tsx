@@ -53,7 +53,14 @@ export default async function Image({ params }: { params: Promise<{ id: string }
             display: "flex",
           }}
         />
-        <OgPintReceipt receipt={receipt} top={-30} left={96} />
+        {drop?.menuPrices ? (
+          <div style={{ display: "flex", flexDirection: "column", width: 520, padding: 50, marginLeft: 96,
+            alignSelf: "center", background: OG.panel, color: OG.ink, fontSize: 42 }}>
+            <div style={{ display: "flex", fontSize: 32 }}>Drinks menu</div>
+            <div style={{ display: "flex", marginTop: 20 }}>{drop.venueName}</div>
+            <div style={{ display: "flex", marginTop: 32 }}>{drop.menuPrices.length} prices</div>
+          </div>
+        ) : <OgPintReceipt receipt={receipt} top={-30} left={96} />}
 
         <div
           style={{
@@ -69,7 +76,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         >
           <div style={{ display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", fontSize: 26, color: OG.muted }}>
-              {weekday ? "Logged" : "A Pint Drop"}
+              {drop?.menuPrices ? "Menu checked" : weekday ? "Logged" : "A Pint Drop"}
             </div>
             {weekday ? (
               <div style={{ display: "flex", flexDirection: "column", marginTop: 8 }}>
@@ -87,7 +94,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
             <div style={{ display: "flex", fontSize: 24, color: OG.muted, lineHeight: 1.3 }}>
-              What a drinker paid, logged by the drinker.
+              {drop?.menuPrices ? "Prices listed on the pub’s menu." : "What a drinker paid, logged by the drinker."}
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
               <div

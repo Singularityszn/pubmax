@@ -402,6 +402,7 @@ export async function getPintDropById(
             signedPhotoUrl(row.pint_photo_key),
             signedPhotoUrl(row.venue_photo_key),
           ]);
+          const menuPrices = menuPricesFrom(row.venue_id, row.menu_prices);
           return await enrich({
             id: String(row.id),
             venueId: String(row.venue_id),
@@ -411,7 +412,7 @@ export async function getPintDropById(
             ...measureFields(row.measure, row.measure_label),
             priceGbp: toPrice(row.price_gbp),
             ...evidenceField(row.price_evidence),
-            menuPrices: menuPricesFrom(row.venue_id, row.menu_prices) ?? undefined,
+            ...(menuPrices ? { menuPrices } : {}),
             note: String(row.passed_down_note ?? ""),
             era: String(row.era ?? ""),
             provenance: String(row.provenance ?? "anecdote"),
@@ -446,7 +447,7 @@ export async function getPintDropById(
       ...measureFields(hit.measure, hit.measureLabel),
       priceGbp: hit.priceGbp,
       ...evidenceField(hit.priceEvidence),
-      menuPrices: hit.menuPrices,
+      ...(hit.menuPrices ? { menuPrices: hit.menuPrices } : {}),
       note: hit.passedDownNote,
       era: hit.era,
       provenance: hit.provenance,
