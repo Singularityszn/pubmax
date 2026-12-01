@@ -817,8 +817,30 @@ npm run dev            # http://localhost:3000 — works with NO secrets
 
 The app runs **keyless** for local dev: Pint Drops use an in-memory store and The Landlord reads back the cited facts on record (it never calls a model). For persistent storage, copy `.env.example` to `.env.local` and configure Supabase. For optional model features, follow [Claude setup](docs/PUB_PAL_SETUP.md#typed-chat-on-claude).
 
-Start a production server on port 3200. Run the [phone performance harness](scripts/pubmax-speed-harness.mjs) with `npm run perf:pubmax-speed`.
-Use `npm run perf:pubmax-speed:smoke` for one Chromium sample per journey.
+The [phone performance harness](scripts/pubmax-speed-harness.mjs) uses a production server at `http://127.0.0.1:3200` by default.
+When a build is authorised, prepare and serve an isolated keyless build:
+
+```sh
+NEXT_DIST_DIR=.next-prod PUBMAX_E2E_KEYLESS=1 npm run build
+NEXT_DIST_DIR=.next-prod PUBMAX_E2E_KEYLESS=1 npm run start -- --port 3200
+```
+
+Restore build-generated changes under `public/data` before staging. Preserve any existing edits.
+In another terminal, run `npm run perf:pubmax-speed` for five samples per available journey in both WebKit and Chromium.
+Use `npm run perf:pubmax-speed:smoke` for one Chromium sample per available journey.
+WebKit is unthrottled. Chromium uses 150 ms network latency, 1.6 Mbps download throughput and 4x CPU throttling.
+Both use a 390 × 844 touch viewport.
+
+The journeys cover the first priced pin, a pub page, search, Plan, Social and the direct Christmas walk route.
+The Christmas journey records `NOT AVAILABLE` if its route returns 404 or 410, or navigation or readiness times out.
+To measure production, use `PUBMAX_SPEED_BASE_URL=https://pubmaxxing.com PUBMAX_SPEED_ENGINE=webkit npm run perf:pubmax-speed`.
+`PUBMAX_SPEED_ENGINE` accepts `webkit`, `chromium` or `both`. `PUBMAX_SPEED_RUNS` accepts `1` or `5`.
+Set `PUBMAX_SPEED_PR_URL` to a full GitHub pull request URL to associate the results with a PR.
+
+The harness appends samples and medians to [`data/pubmax-speed/results.md`](data/pubmax-speed/results.md).
+It reads the target commit from `/api/version`, or records `UNKNOWN` when that identity is unavailable.
+The `journey-ready-v2 (ms)` metric measures elapsed time from navigation start until the journey's readiness check passes.
+Comparisons use the latest numeric median for the same journey, profile and metric. Earlier `legacy-unverified (ms)` rows are excluded.
 
 ### WebMCP Agent Night Board
 

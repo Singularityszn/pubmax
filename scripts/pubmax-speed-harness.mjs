@@ -1,13 +1,6 @@
 #!/usr/bin/env node
 
-// Build: NEXT_DIST_DIR=.next-prod PUBMAX_E2E_KEYLESS=1 npm run build
-// Restore build data: git restore public/data
-// Serve: NEXT_DIST_DIR=.next-prod PUBMAX_E2E_KEYLESS=1 npm run start -- --port 3200
-// Measure five runs: npm run perf:pubmax-speed
-// Smoke one run: npm run perf:pubmax-speed:smoke
-// Check live: PUBMAX_SPEED_BASE_URL=https://pubmaxxing.com PUBMAX_SPEED_ENGINE=webkit npm run perf:pubmax-speed
-// The full run stores five samples for six journeys. Smoke stores one.
-// WebKit is unthrottled. Chromium uses CDP 150ms / 1.6Mbps / 4x CPU throttling.
+// Usage, measurement profiles and result interpretation: ../README.md#quick-start.
 
 import { appendFile, mkdir, readFile } from "node:fs/promises";
 import { performance } from "node:perf_hooks";
@@ -66,19 +59,18 @@ const journeys = [
       await search.fill("Friend At Hand");
       await search.and(page.locator('[aria-busy="false"]')).waitFor({ state: "visible" });
       await page.getByRole("listbox", { name: "Search suggestions" })
-        .getByRole("option").filter({ hasText: /\bFriend At Hand\b/i }).first().waitFor({ state: "visible" });
+        .getByRole("option").filter({ has: page.getByText(/^Friend At Hand$/i) }).first().waitFor({ state: "visible" });
     },
   },
   {
     name: "plan",
     path: "/plan",
-    ready: async (page) => {
-      await page.locator("#plan-describe-first-query").waitFor({ state: "visible" });
-      await page.waitForFunction(() => {
-        const input = document.querySelector("#plan-describe-first-query");
-        return input instanceof HTMLInputElement && !input.readOnly && !input.disabled;
-      });
-    },
+    ready: (page) => page.waitForFunction(() =>
+      [...document.querySelectorAll("#plan-describe-first-query")].some((input) =>
+        input instanceof HTMLInputElement && !input.readOnly && !input.disabled
+        && input.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }),
+      ),
+    ),
   },
   {
     name: "social",
