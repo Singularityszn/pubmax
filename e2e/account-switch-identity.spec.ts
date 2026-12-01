@@ -116,17 +116,21 @@ async function openSwitcher(page: Page): Promise<void> {
 
 
 
-function youLink(page: Page) {
-  // A Next transition can retain the outgoing layout briefly. Read current
-  // visible navigation, not the first link in that transient tree.
-  return page
+async function youLink(page: Page) {
+  await page
     .locator('nav[aria-label="Primary"]:visible')
+    .getByRole("link", { name: "Nearby", exact: true })
+    .last()
+    .click();
+  await expect(page).toHaveURL(/\/nearby$/);
+  return page
+    .locator("header:visible")
     .getByRole("link", { name: "You", exact: true })
     .last();
 }
 
 async function expectYouDestination(page: Page, handle: string): Promise<void> {
-  await youLink(page).click();
+  await (await youLink(page)).click();
   await expect(page).toHaveURL(new RegExp(`/u/${handle}$`));
 }
 
@@ -215,7 +219,10 @@ test.describe("account switch on one device", () => {
     await expect
       .poll(async () => (await readDeviceIdentity(page)).handle, { timeout: 10_000 })
       .toBeNull();
-    await expect(youLink(page)).toHaveAttribute("href", "/u/you");
+    const avatar = await youLink(page);
+    await expect(avatar).toHaveAttribute("href", "/u/you");
+    await avatar.click();
+    await expect(page).toHaveURL(/\/u\/you$/);
     await page.screenshot({ path: `${SHOTS}/5-unclaimed-b.png` });
   });
 });

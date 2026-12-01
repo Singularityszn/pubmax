@@ -16,6 +16,7 @@ import { DEFAULT_CITY_ID, getCity, listEnabledCities, parseCityId } from "@/lib/
 import { readPreferredCity, subscribePreferredCity, writePreferredCity } from "@/lib/cityPreference";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { formatGbp } from "@/lib/formatGbp";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { readOpeningMapLocation } from "@/lib/mapOpeningLocation";
 import { nearestEnabledCity } from "@/lib/nearestCity";
 import { nearbyPints, type NearbyOrigin, type NearbyPint } from "@/lib/nearbyPints";
@@ -29,7 +30,7 @@ import { loadSlimVenuesForCityResult, type SlimVenue } from "@/lib/venuesSlim";
 
 import "./nearby.css";
 
-const NearbyPriceMap = dynamic(() => import("./NearbyPriceMap"), {
+const NearbyPriceMap = dynamic(() => import("@/components/map/NearbyPriceMap"), {
   ssr: false,
   loading: () => <p role="status">Loading map…</p>,
 });
@@ -174,7 +175,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
         </header>
         <SearchField value={query} onChange={(value) => setFilter("query", value)} maxLength={120} label="Search pubs or areas" placeholder="Search pubs or areas" />
         <div className="nearbyControls">
-          <Chip aria-pressed={Boolean(origin && !area)} disabled={locating} onClick={() => void locate()}><MapPin size={15} aria-hidden="true" />Near me</Chip>
+          <Chip aria-pressed={Boolean(origin && !area)} disabled={locating} onClick={() => void locate()}><MapPin size={ICON_SIZE.meta} aria-hidden="true" />Near me</Chip>
           <Chip aria-pressed="true" disabled>Pints</Chip>
           <select className="uiChip" aria-label="Price" value={maxPrice} onChange={(event) => setFilter("price", event.target.value)}>
             {pintPriceCapsFor(maxPrice).map((cap) => <option key={cap.maxPrice} value={cap.maxPrice}>{cap.label}</option>)}
