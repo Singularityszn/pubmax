@@ -321,4 +321,3 @@ describe("shortlisted drink prices", () => {
     checkPrices();
   });
 });
-

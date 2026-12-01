@@ -132,6 +132,7 @@
   padding-inline-start: var(--space-2);
   text-align: end;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: normal;
 }
 
 .shortlistComparison__prices thead,
