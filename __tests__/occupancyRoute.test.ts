@@ -78,6 +78,9 @@ vi.mock("@/lib/occupancyStore", async (importOriginal) => {
 });
 
 import { GET, POST } from "@/app/api/venues/[id]/occupancy/route";
+import { __resetMemoryProfileWithdrawals, __setMemoryProfileWithdrawn } from "@/lib/accountPublicAccess.server";
+import { __resetMemoryProfiles, __seedMemoryOwnedProfile } from "@/lib/profileStore";
+import { OPEN_PLAN_LIST_LIMIT } from "@/lib/openSocialCrew";
 import { __resetMemoryOccupancyReports } from "@/lib/occupancyStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import * as pintDrops from "@/lib/pintDrops";
@@ -133,6 +136,9 @@ describe("GET /api/venues/[id]/occupancy", () => {
       pintDrops.addPintDrop({ ...base, id: "fake-clock-skew", createdAt: date(1) });
       pintDrops.addPintDrop({ ...base, id: "fake-memory", priceGbp: null });
       pintDrops.addPintDrop({ ...base, id: "fake-other-pub", venueId: "venue-fake-other" });
+      const withdrawn = __seedMemoryOwnedProfile("fake-withdrawn", "fake-withdrawn-id");
+      __setMemoryProfileWithdrawn(withdrawn.id, true);
+      pintDrops.addPintDrop({ ...base, id: "fake-withdrawn-post", handle: "fake-withdrawn" });
       const crew = { crewId: "fake-crew", hostHandle: "fake-private-name", stopVenueId: VENUE,
         startTime: date(0), memberCount: 3 };
       openCrews.mockResolvedValue([crew, { ...crew, crewId: "fake-second", memberCount: 2, startTime: date(window - 1) },
@@ -141,10 +147,16 @@ describe("GET /api/venues/[id]/occupancy", () => {
       const request = new Request("http://localhost/api/venues/fixture/occupancy?view=public-activity");
       const read = async () => (await GET(request, params(VENUE))).json();
       expect(await read()).toEqual({ checkedAt: now, publicPintDrops: 2, openCrewMemberships: 5 });
+      openCrews.mockResolvedValue(Array.from({ length: OPEN_PLAN_LIST_LIMIT }, (_, i) => ({
+        ...crew, crewId: `fake-capped-${i}`, stopVenueId: "venue-fake-other",
+      })));
+      expect(await read()).toEqual({ checkedAt: now, publicPintDrops: 2, openCrewMemberships: null });
       openCrews.mockRejectedValue(new Error("Fake crew read unavailable"));
       expect(await read()).toEqual({ checkedAt: now, publicPintDrops: 2, openCrewMemberships: null });
     } finally {
       clock.mockRestore();
+      __resetMemoryProfileWithdrawals();
+      __resetMemoryProfiles();
     }
   });
 
