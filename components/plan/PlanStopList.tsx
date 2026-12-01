@@ -12,7 +12,7 @@ import { stopZoneEstimate, type StopZoneEstimate } from "@/components/plan/usePl
 import { categoryLabel } from "@/lib/drinks";
 import { formatPence } from "@/lib/formatGbp";
 import { UNRESOLVED_ACCEPTED_STOP_LABEL } from "@/lib/planComposerHandoff";
-import { matchingPlanPintPriceEvidence } from "@/lib/planPintPrice";
+import { matchingPlanPintPriceEvidence, type PlanPintPriceEvidence } from "@/lib/planPintPrice";
 import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBand";
 import { priceStandingLabel } from "@/lib/priceTier";
 import {
@@ -41,6 +41,25 @@ function stampFor(
 }
 
 /**
+ * The index's one exact listed pint for a card that carries no price of its
+ * own yet - a seeded or hand-picked stop. The evidence shape matches what the
+ * generator returns, so the caption renders source and day the same way.
+ */
+function venueListedPintEvidence(
+  venueId: string,
+  venue: PlanVenueOption | undefined,
+): PlanPintPriceEvidence | null {
+  const listed = venue?.listedPint;
+  if (!listed) return null;
+  return {
+    venueId,
+    pence: listed.pence,
+    serving: "pint",
+    source: { label: listed.sourceLabel, url: listed.sourceUrl, observedAt: listed.observedAt },
+  };
+}
+
+/**
  * The area is the route's, so it is printed only on a stop the generator placed
  * there. Every generated stop carries a `reason`, and so does a pub swapped in
  * from the generator's own list for the area. A pub the reader picked carries
@@ -51,12 +70,13 @@ function metaFor(
   areaName: string | null,
   pintServingKnown: boolean,
   estimate: StopZoneEstimate,
+  listedFallback: boolean,
 ): string {
   const drink = stop.selectedDrinkPriceEvidence;
   const priceLabel = pintServingKnown
     ? priceKindLabel(stop.priceKind)
     : stop.priceKind === "listed" ? "Listed price" : stop.priceKind === "estimated" ? "Estimated price" : null;
-  const trust = drink ? `${categoryLabel(drink.category)} price` : priceLabel;
+  const trust = drink ? `${categoryLabel(drink.category)} price` : listedFallback ? "Listed price" : priceLabel;
   return [stop.reason ? areaName : null, trust, estimate?.label].filter(Boolean).join(" · ");
 }
 
@@ -291,11 +311,18 @@ export default function PlanStopList({
             stop.venueId, stop.estimatedPintPricePence, stop.priceKind, stop.pintPriceEvidence,
           );
           const pintServingKnown = pintEvidence?.serving === "pint";
+          const venue = venueById.get(stop.venueId);
           const estimate = publicPriceAbsent.has(stop.venueId)
-            ? stopZoneEstimate(stop, venueById.get(stop.venueId), zoneIndex) : null;
+            ? stopZoneEstimate(stop, venue, zoneIndex) : null;
           const stamp = stampFor(stop, pintServingKnown, estimate);
+          const venuePint = stamp === null ? venueListedPintEvidence(stop.venueId, venue) : null;
+          const venueStamp = venuePint ? {
+            text: formatPence(venuePint.pence),
+            bandClass: priceBandClass(priceBand(venuePint.pence / 100, priceBandAreaForVenue(stop.venueId))),
+          } : null;
+          const shownStamp = stamp ?? venueStamp;
           const drinkLine = selectedDrinkPriceDescription(stop.selectedDrinkPriceEvidence);
-          const meta = metaFor(stop, areaName, pintServingKnown, estimate);
+          const meta = metaFor(stop, areaName, pintServingKnown, estimate, venuePint !== null);
           const lifted = gestures.liftedIndex === index;
           const canDelete = removable && !removeDisabled(stop, index);
           const { shortcuts, howTo } = stopKeyHints(index, lowest, stops.length, canDelete);
@@ -351,16 +378,20 @@ export default function PlanStopList({
                         {meta ? <span className="planStop__meta">{meta}</span> : null}
                         {drinkLine ? <small className="planComposer__stopReason">{drinkLine}</small> : null}
                         {estimate ? <span className="planComposer__stopReason" data-stop-action><EstimateLegend /></span> : null}
-                        {stamp ? null : <small className="planComposer__stopReason">{priceStandingLabel("none")}</small>}
-                        {stamp && !estimate && !stop.selectedDrinkPriceEvidence ? (
+                        {shownStamp ? null : <small className="planComposer__stopReason">{priceStandingLabel("none")}</small>}
+                        {venuePint ? (
+                          <small className="planComposer__stopReason">
+                            <PlanPintPriceCaption evidence={venuePint} />
+                          </small>
+                        ) : stamp && !estimate && !stop.selectedDrinkPriceEvidence ? (
                           <small className="planComposer__stopReason">
                             <PlanPintPriceCaption evidence={pintEvidence} />
                           </small>
                         ) : null}
                       </div>
                       <div className="planStop__aside">
-                        {stamp ? (
-                          <strong className={`planStop__price ${stamp.bandClass}`.trim()}>{stamp.text}</strong>
+                        {shownStamp ? (
+                          <strong className={`planStop__price ${shownStamp.bandClass}`.trim()}>{shownStamp.text}</strong>
                         ) : null}
                         <span className="planStop__actions">
                           <button

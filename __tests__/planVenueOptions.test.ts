@@ -19,6 +19,31 @@ describe("planVenueOptions", () => {
     ]);
   });
 
+  it("carries the index's listed pint figure with its provenance", () => {
+    const observedAt = new Date(Date.now() - 86_400_000).toISOString();
+    expect(
+      planVenueOptions([{
+        id: "castle", name: "The Rochester Castle", kind: "pub", cheapestPrice: 2.43,
+        fairPint: [243, "https://www.pint-prices.com/pub/the-rochester-castle", observedAt],
+        priceSource: "Pint Prices", priceObservedAt: observedAt.slice(0, 10),
+      }]),
+    ).toEqual([{
+      id: "castle", name: "The Rochester Castle", hasRecordedPrice: true,
+      listedPint: {
+        pence: 243,
+        sourceUrl: "https://www.pint-prices.com/pub/the-rochester-castle",
+        sourceLabel: "Pint Prices",
+        observedAt,
+      },
+    }]);
+  });
+
+  it("carries no listed pint for a figure without exact observation evidence", () => {
+    expect(
+      planVenueOptions([{ id: "est", name: "Estimate Arms", kind: "pub", cheapestPrice: 4.89 }]),
+    ).toEqual([{ id: "est", name: "Estimate Arms", hasRecordedPrice: true }]);
+  });
+
   it.each([true, false, undefined])("preserves recorded-price availability %s for manually chosen stops", (hasRecordedPrice) => {
     const [option] = planVenueOptions([{ id: "kings-head", name: "The Kings Head", zone: 5, cheapestPrice: null, hasRecordedPrice }]);
     expect(option?.hasRecordedPrice).toBe(hasRecordedPrice);

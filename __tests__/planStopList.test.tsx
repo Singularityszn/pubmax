@@ -1,297 +1,19 @@
 /** @vitest-environment jsdom */
 
 import { act, createElement, useState } from "react";
-import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createRoot } from "react-dom/client";
+import { describe, expect, it, vi } from "vitest";
 
 import type { DraftStop } from "@/components/plan/PlanComposer";
-import PlanStopListView, { type PlanStopListProps as ViewProps } from "@/components/plan/PlanStopList";
-import { usePlanPriceAbsence } from "@/components/plan/usePlanPriceAbsence";
+import {
+  cards, dom, generated, mount, picked, planStopListHooks, PlanStopList, pointer,
+  reduceMotion, swipe, third,
+} from "@/__tests__/helpers/planStopListHarness";
 import { moveItem } from "@/lib/planStopReorder";
-import { HOW_WE_ESTIMATE_HREF, priceStandingLabel } from "@/lib/priceTier";
 
-type PlanStopListProps = Omit<ViewProps, "publicPriceAbsent">;
-
-function PlanStopList(props: PlanStopListProps) {
-  const { priceStops, publicPriceAbsent } = usePlanPriceAbsence(props.stops, props.venues, props.zoneIndex ?? null, props.refreshKey);
-  return createElement(PlanStopListView, { ...props, stops: priceStops, publicPriceAbsent });
-}
-
-let host: HTMLDivElement | null = null;
-let root: Root | null = null;
-
-beforeEach(() => {
-  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => ({
-    ok: true,
-    json: async () => ({ presence: Object.fromEntries(new URL(String(input), "http://localhost").searchParams.getAll("venueId").map((id) => [id, "absent"])) }),
-  } as Response)));
-});
-
-afterEach(async () => {
-  if (root) await act(async () => root!.unmount());
-  root = null;
-  host?.remove();
-  host = null;
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-});
-
-const generated: DraftStop = {
-  key: 1,
-  venueId: "venue-one",
-  venueName: "The Windmill",
-  reason: "Close to the heart of the area.",
-  estimatedPintPricePence: 620,
-  priceKind: "listed",
-  alternatives: [],
-};
-const picked: DraftStop = { key: 2, venueId: "venue-two", venueName: "Holborn Arms", alternatives: [] };
-const third: DraftStop = {
-  ...generated,
-  key: 3,
-  venueId: "venue-three",
-  venueName: "The Bread and Roses",
-  walkingMinutesFromPrevious: 6,
-  walkFromVenueId: "venue-two",
-};
-
-async function mount(overrides: Partial<PlanStopListProps> = {}) {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  host = document.createElement("div");
-  document.body.append(host);
-  root = createRoot(host);
-  const props: PlanStopListProps = {
-    stops: [generated, picked, third],
-    areaName: "Clapham",
-    heldVenueId: null,
-    measured: new Map(),
-    venues: [],
-    canAdd: true,
-    refreshKey: 0,
-    removable: true,
-    swapLabel: (_stop, index) => `Swap stop ${index + 1}`,
-    swapDisabled: () => true,
-    removeLabel: (_stop, index) => `Remove stop ${index + 1}`,
-    removeDisabled: () => false,
-    onSwap: vi.fn(),
-    onRemove: vi.fn(),
-    onPick: vi.fn(),
-    onReorder: vi.fn(),
-    onAdd: vi.fn(),
-    ...overrides,
-  };
-  await act(async () => {
-    root!.render(createElement(PlanStopList, props));
-  });
-  return props;
-}
-
-function cards(): HTMLLIElement[] {
-  return [...host!.querySelectorAll<HTMLLIElement>("li.planStop")];
-}
-
-function pointer(type: string, target: EventTarget, init: { clientX?: number; clientY?: number; timeStamp?: number }, pointerType = "mouse") {
-  const { timeStamp, ...coords } = init;
-  const event = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, ...coords });
-  Object.defineProperties(event, {
-    pointerId: { value: 1 },
-    pointerType: { value: pointerType },
-    ...(timeStamp === undefined ? {} : { timeStamp: { value: timeStamp } }),
-  });
-  target.dispatchEvent(event);
-}
-
-const reduceMotion = () => vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce"), media: query }));
-
-async function swipe(card: HTMLElement, steps: Array<{ x: number; t: number }>, releaseAt: number) {
-  const surface = card.querySelector<HTMLElement>(".planStop__surface")!;
-  await act(async () => {
-    pointer("pointerdown", surface, { clientX: 200, clientY: 10, timeStamp: 0 }, "touch");
-    for (const step of steps) pointer("pointermove", surface, { clientX: step.x, clientY: 10, timeStamp: step.t }, "touch");
-    pointer("pointerup", window, { clientX: steps.at(-1)!.x, clientY: 10, timeStamp: releaseAt }, "touch");
-  });
-}
+planStopListHooks();
 
 describe("PlanStopList", () => {
-  const unpricedStopProps: Partial<PlanStopListProps> = {
-    stops: [picked],
-    venues: [{ id: picked.venueId, name: picked.venueName, zone: 4, hasRecordedPrice: false }],
-    zoneIndex: {
-      rows: [{ zone: 4, medianGbp: 4.95, pricedCount: 66, enough: true }],
-      ranked: [], dearest: null, cheapest: null, taxGbp: null, computedAt: "2026-11-10T00:00:00Z",
-    },
-  };
-
-  it.each(["present", "unknown"])("withholds a zone estimate when public-price presence is %s", async (presence) => {
-    vi.mocked(fetch).mockImplementation(async () => Response.json({ presence: { [picked.venueId]: presence } }));
-    await mount(unpricedStopProps);
-    expect(host!.textContent).not.toContain("est. £4.95");
-  });
-
-  it.each(["unknown", "present"])("withholds a saved estimate when public-price presence is %s", async (presence) => {
-    vi.mocked(fetch).mockImplementation(async () => Response.json({ presence: { [picked.venueId]: presence } }));
-    await mount({ ...unpricedStopProps, stops: [{ ...picked, priceKind: "estimated", estimatedPintPricePence: 600 }] });
-    expect(host!.textContent).not.toContain("£6.00");
-    expect(host!.textContent).not.toContain("Estimated price");
-  });
-
-  it("shows a saved estimate only after a complete absence read", async () => {
-    let resolve!: (value: Response) => void;
-    vi.mocked(fetch).mockImplementation(() => new Promise<Response>((done) => { resolve = done; }));
-    await mount({ ...unpricedStopProps, stops: [{ ...picked, priceKind: "estimated", estimatedPintPricePence: 600 }] });
-    expect(host!.textContent).not.toContain("£6.00");
-    await act(async () => resolve(Response.json({ presence: { [picked.venueId]: "absent" } })));
-    expect(host!.textContent).toContain("£6.00");
-  });
-
-  it("waits for the selected stop's shared presence read", async () => {
-    let resolve!: (value: Response) => void;
-    vi.mocked(fetch).mockImplementation(() => new Promise<Response>((done) => { resolve = done; }));
-    await mount(unpricedStopProps);
-    expect(host!.textContent).not.toContain("est. £4.95");
-    await act(async () => resolve(Response.json({ presence: { [picked.venueId]: "absent" } })));
-    expect(host!.textContent).toContain("est. £4.95");
-  });
-
-  it.each(["rejected", "non-ok", "degraded", "malformed", "malformed-row"])("withholds an estimate after a %s public price read", async (failure) => {
-    vi.mocked(fetch).mockImplementation(async () => {
-      if (failure === "rejected") throw new Error("offline");
-      return {
-        ok: failure !== "non-ok",
-        json: async () => failure === "malformed" ? {} : {
-          presence: { [picked.venueId]: failure === "malformed-row" ? {} : "absent" }, degraded: failure === "degraded",
-        },
-      } as Response;
-    });
-    await mount(unpricedStopProps);
-    expect(host!.textContent).not.toContain("est. £4.95");
-  });
-
-  it("closes an unread error body from the shared read", async () => {
-    let cancelled = false;
-    const failed = new Response(new ReadableStream({
-      cancel() { cancelled = true; },
-    }), { status: 503 });
-    vi.mocked(fetch).mockImplementation(async () => failed);
-
-    await mount(unpricedStopProps);
-
-    expect(host!.textContent).not.toContain("est. £4.95");
-    expect(cancelled).toBe(true);
-    expect(failed.bodyUsed).toBe(true);
-  });
-
-  it("checks public prices again when a stop returns to the plan", async () => {
-    const props = await mount(unpricedStopProps);
-    expect(host!.textContent).toContain("est. £4.95");
-    await act(async () => root!.render(createElement(PlanStopList, { ...props, stops: [] })));
-    vi.mocked(fetch).mockImplementation(async () => ({
-      ok: true, json: async () => ({ presence: { [picked.venueId]: "present" } }),
-    } as Response));
-    await act(async () => root!.render(createElement(PlanStopList, props)));
-    expect(host!.textContent).not.toContain("est. £4.95");
-  });
-
-  it.each([true, false])("replaces cached absence on refresh when a public price exists: %s", async (hasPrice) => {
-    const props = await mount(unpricedStopProps);
-    expect(host!.textContent).toContain("est. £4.95");
-    const answers: Array<(value: Response) => void> = [];
-    vi.mocked(fetch).mockImplementation(() => new Promise<Response>((done) => { answers.push(done); }));
-
-    await act(async () => root!.render(createElement(PlanStopList, { ...props, refreshKey: 1 })));
-    expect(host!.textContent).not.toContain("est. £4.95");
-
-    await act(async () => {
-      for (const answer of answers) answer(Response.json({
-        presence: { [picked.venueId]: hasPrice ? "present" : "absent" },
-      }));
-    });
-    expect(host!.textContent?.includes("est. £4.95")).toBe(!hasPrice);
-  });
-
-  it("ignores a previous refresh's absence when its response arrives late", async () => {
-    const answers: Array<(value: Response) => void> = [];
-    vi.mocked(fetch).mockImplementation(() => new Promise<Response>((done) => { answers.push(done); }));
-    const props = await mount(unpricedStopProps);
-    vi.mocked(fetch).mockImplementation(async () => Response.json({ presence: { [picked.venueId]: "present" } }));
-
-    await act(async () => root!.render(createElement(PlanStopList, { ...props, refreshKey: 1 })));
-    expect(host!.textContent).not.toContain("est. £4.95");
-
-    await act(async () => {
-      for (const answer of answers) answer(Response.json({ presence: { [picked.venueId]: "absent" } }));
-    });
-    expect(host!.textContent).not.toContain("est. £4.95");
-  });
-
-  it("keeps the current estimate when a removed stop's read completes", async () => {
-    const answers: Array<(value: Response) => void> = [];
-    vi.mocked(fetch).mockImplementation(() => new Promise<Response>((done) => { answers.push(done); }));
-    const props = await mount(unpricedStopProps);
-    vi.mocked(fetch).mockImplementation(async () => ({
-      ok: true, json: async () => ({ presence: { "another-pub": "absent" } }),
-    } as Response));
-    await act(async () => root!.render(createElement(PlanStopList, {
-      ...props,
-      stops: [{ ...picked, venueId: "another-pub" }],
-      venues: [{ id: "another-pub", name: "Another Pub", zone: 4, hasRecordedPrice: false }],
-    })));
-    expect(host!.textContent).toContain("est. £4.95");
-    await act(async () => {
-      for (const answer of answers) answer({ ok: true, json: async () => ({ presence: { [picked.venueId]: "absent" } }) } as Response);
-    });
-    expect(host!.textContent).toContain("est. £4.95");
-  });
-
-  it("withholds a pint estimate when a wine price establishes public-price presence", async () => {
-    vi.mocked(fetch).mockResolvedValue({
-      ok: true,
-      json: async () => ({ presence: { [picked.venueId]: "present" } }),
-    } as Response);
-    await mount(unpricedStopProps);
-    expect(host!.textContent).not.toContain("est. £4.95");
-  });
-
-  it.each([true, undefined])("withholds a chosen stop estimate when recorded-price availability is %s", async (hasRecordedPrice) => {
-    await mount({
-      stops: [picked],
-      venues: [{ id: picked.venueId, name: picked.venueName, zone: 4, hasRecordedPrice }],
-      zoneIndex: {
-        rows: [{ zone: 4, medianGbp: 4.95, pricedCount: 66, enough: true }],
-        ranked: [], dearest: null, cheapest: null, taxGbp: null,
-        computedAt: "2026-11-10T00:00:00Z",
-      },
-    });
-    expect(host!.textContent).not.toContain("est. £4.95");
-    expect(host!.textContent).not.toContain("Zone 4 estimate");
-  });
-
-  it("says so when a stop has no pint price and no estimate", async () => {
-    const generatedUnpriced: DraftStop = { ...picked, reason: "Close to the heart of the area." };
-    await mount({
-      stops: [generated, generatedUnpriced],
-      venues: [{ id: picked.venueId, name: picked.venueName, zone: 2, hasRecordedPrice: true }],
-    });
-    const card = cards()[1]!;
-    expect(card.querySelector(".planStop__price")).toBeNull();
-    expect(card.querySelector("small")?.textContent).toBe(priceStandingLabel("none"));
-    expect(cards()[0]!.textContent).not.toContain(priceStandingLabel("none"));
-  });
-
-  it("estimates a manually chosen stop after confirmed price absence", async () => {
-    await mount({
-      stops: [picked],
-      venues: [{ id: picked.venueId, name: picked.venueName, zone: 4, hasRecordedPrice: false }],
-      zoneIndex: {
-        rows: [{ zone: 4, medianGbp: 4.95, pricedCount: 66, enough: true }],
-        ranked: [], dearest: null, cheapest: null, taxGbp: null, computedAt: "2026-11-10T00:00:00Z",
-      },
-    });
-    expect(host!.textContent).toContain("est. £4.95");
-    expect(cards()[0]!.querySelector('[data-estimate-legend] a')?.getAttribute("href")).toBe(HOW_WE_ESTIMATE_HREF);
-    expect(host!.textContent).not.toContain(priceStandingLabel("none"));
-  });
-
   it.each(["", "   "])("shows an unnamed accepted venue as a card, never a finder (%j)", async (venueName) => {
     const accepted: DraftStop = { key: 1, venueId: "venue-uk-unindexed", venueName, alternatives: [] };
     const props = await mount({ stops: [accepted, picked], heldVenueId: accepted.venueId, swapDisabled: () => false });
@@ -358,7 +80,7 @@ describe("PlanStopList", () => {
     await swipe(cards()[0]!, [{ x: 180, t: 10 }, { x: 60, t: 20 }], 30);
     expect(cards()[0]!.dataset.revealed).toBe("true");
     await act(async () => {
-      root!.render(createElement(PlanStopList, { ...props, stops: [generated], removable: false }));
+      dom.root!.render(createElement(PlanStopList, { ...props, stops: [generated], removable: false }));
     });
     expect(cards()[0]!.dataset.revealed).toBeUndefined();
   });
@@ -371,10 +93,10 @@ describe("PlanStopList", () => {
     await swipe(cards()[0]!, [{ x: 180, t: 10 }, { x: 60, t: 20 }], 30);
     expect(cards()[0]!.dataset.revealed).toBe("true");
     await act(async () => {
-      root!.render(createElement(PlanStopList, { ...props, stops: [generated], removable: false }));
+      dom.root!.render(createElement(PlanStopList, { ...props, stops: [generated], removable: false }));
     });
     await act(async () => {
-      root!.render(createElement(PlanStopList, { ...props, stops: [generated, added], removable: true }));
+      dom.root!.render(createElement(PlanStopList, { ...props, stops: [generated, added], removable: true }));
     });
     expect(cards()[0]!.dataset.revealed).toBeUndefined();
   });
@@ -385,11 +107,11 @@ describe("PlanStopList", () => {
     await swipe(cards()[0]!, [{ x: 180, t: 10 }, { x: 60, t: 20 }], 30);
     expect(cards()[0]!.dataset.revealed).toBe("true");
     await act(async () => {
-      root!.render(createElement(PlanStopList, { ...props, removeDisabled: (_stop, index) => index === 0 }));
+      dom.root!.render(createElement(PlanStopList, { ...props, removeDisabled: (_stop, index) => index === 0 }));
     });
     expect(cards()[0]!.dataset.revealed).toBeUndefined();
     await act(async () => {
-      root!.render(createElement(PlanStopList, { ...props, removeDisabled: () => false }));
+      dom.root!.render(createElement(PlanStopList, { ...props, removeDisabled: () => false }));
     });
     expect(cards()[0]!.dataset.revealed).toBeUndefined();
   });
@@ -403,7 +125,7 @@ describe("PlanStopList", () => {
     });
     expect(props.onSwap).toHaveBeenCalledWith(1);
     await act(async () => {
-      root!.render(createElement(PlanStopList, {
+      dom.root!.render(createElement(PlanStopList, {
         ...props,
         heldVenueId: null,
         stops: [{ key: 1, venueId: "", venueName: "", alternatives: [] }, picked],
@@ -439,7 +161,7 @@ describe("PlanStopList", () => {
     const venue = { id: "venue-anchor", name: "The Anchor" };
     const empty: DraftStop = { key: 4, venueId: "", venueName: "", alternatives: [] };
     const props = await mount({ stops: [generated, empty], venues: [venue] });
-    const finder = host!.querySelector<HTMLInputElement>(".planStop__find")!;
+    const finder = dom.host!.querySelector<HTMLInputElement>(".planStop__find")!;
     finder.focus();
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(finder, "The Ancho");
@@ -455,7 +177,7 @@ describe("PlanStopList", () => {
     });
     expect(props.onPick).toHaveBeenCalledWith(4, venue);
     await act(async () => {
-      root!.render(createElement(PlanStopList, {
+      dom.root!.render(createElement(PlanStopList, {
         ...props,
         stops: [generated, { key: 4, venueId: venue.id, venueName: venue.name, alternatives: [] }],
       }));
@@ -497,12 +219,12 @@ describe("PlanStopList", () => {
       });
       expect(props.onRemove).toHaveBeenCalledWith(1);
       await act(async () => {
-        root!.render(createElement(PlanStopList, { ...props, stops: [empty, third] }));
+        dom.root!.render(createElement(PlanStopList, { ...props, stops: [empty, third] }));
       });
-      const focused = document.activeElement === host!.querySelector(".planStop__find");
-      await act(async () => root!.unmount());
-      root = null;
-      host!.remove();
+      const focused = document.activeElement === dom.host!.querySelector(".planStop__find");
+      await act(async () => dom.root!.unmount());
+      dom.root = null;
+      dom.host!.remove();
       return focused;
     };
     expect(await press(1)).toBe(false);
@@ -517,9 +239,9 @@ describe("PlanStopList", () => {
     expect(link(0).getAttribute("aria-description")).toBeNull();
     expect(link(1).getAttribute("aria-keyshortcuts")).toBe("Alt+ArrowDown Delete Backspace");
     expect(link(2).getAttribute("aria-keyshortcuts")).toBe("Alt+ArrowUp Delete Backspace");
-    await act(async () => root!.unmount());
-    root = null;
-    host!.remove();
+    await act(async () => dom.root!.unmount());
+    dom.root = null;
+    dom.host!.remove();
     await mount({ stops: [generated], removable: false });
     expect(link(0).getAttribute("aria-keyshortcuts")).toBeNull();
     expect(link(0).getAttribute("aria-description")).toBeNull();
@@ -556,75 +278,6 @@ describe("PlanStopList", () => {
     expect(menu.defaultPrevented).toBe(false);
   });
 
-  it("prints the route's area only on stops the generator placed there", async () => {
-    await mount();
-    const meta = cards().map((card) => card.querySelector(".planStop__meta")?.textContent ?? null);
-    expect(meta).toEqual(["Clapham · Listed price", null, "Clapham · Listed price"]);
-  });
-
-  it("shows the selected serving, publisher and full London source-read day beside its price", async () => {
-    await mount({ stops: [{
-      ...generated,
-      venueName: "The Beehive",
-      estimatedPintPricePence: 289,
-      pintPriceEvidence: {
-        venueId: generated.venueId, pence: 289, serving: "pint",
-        source: { label: "Pint Prices", url: "https://pint-prices.com/", observedAt: "2026-10-01T23:30:00.000Z" },
-      },
-    }] });
-    const card = cards()[0]!;
-    expect(card.querySelector(".planStop__price")?.textContent).toBe("£2.89");
-    expect(card.querySelector(".planStop__price")?.classList.contains("priceBand-cheap")).toBe(true);
-    expect(card.querySelector(".planStop__meta")?.textContent).toContain("Listed pint price");
-    expect(card.querySelector("small")?.textContent).toBe("1 pint · Pint Prices · Source read 2 October 2026");
-    expect(card.querySelector('a[href="https://pint-prices.com/"]')?.getAttribute("rel")).toBe("noopener noreferrer");
-  });
-
-  it("shows a named publisher without an unsafe link, and marks an estimate's evidence as missing", async () => {
-    const evidence = {
-      venueId: generated.venueId, pence: 620, serving: null,
-      source: { label: "Pub menu", url: null, observedAt: null },
-    };
-    await mount({ stops: [
-      { ...generated, pintPriceEvidence: evidence },
-      { ...third, priceKind: "estimated", pintPriceEvidence: evidence },
-    ] });
-    expect(cards()[0]!.querySelector("small")?.textContent).toBe(
-      "Serving size not recorded · Pub menu. Link unavailable. · Source read date unknown",
-    );
-    expect(cards()[0]!.querySelector("small a")).toBeNull();
-    expect(cards()[0]!.querySelector(".planStop__price")?.className).toBe("planStop__price");
-    expect(cards()[0]!.querySelector(".planStop__meta")?.textContent).toBe("Clapham · Listed price");
-    expect(cards()[1]!.querySelector(".planStop__meta")?.textContent).toBe("Clapham · Estimated price");
-    expect(cards()[1]!.querySelector(".planStop__price")?.className).toBe("planStop__price");
-    expect(cards()[1]!.querySelector("small")?.textContent).toBe(
-      "Serving size not recorded · Publisher not recorded · Source read date unknown",
-    );
-  });
-
-  it("keeps the amount in neutral ink when the same price belongs to another pub", async () => {
-    await mount({ stops: [{
-      ...generated,
-      pintPriceEvidence: {
-        venueId: "another-pub", pence: 620, serving: "pint",
-        source: { label: "Another pub menu", url: "https://example.com/another", observedAt: "2026-10-02" },
-      },
-    }] });
-    const card = cards()[0]!;
-    expect(card.querySelector(".planStop__price")?.textContent).toBe("£6.20");
-    expect(card.querySelector(".planStop__price")?.className).toBe("planStop__price");
-    expect(card.querySelector("small")?.textContent).toBe(
-      "Serving size not recorded · Publisher not recorded · Source read date unknown",
-    );
-  });
-
-  it("prints the area on an unpriced first stop the generator placed", async () => {
-    const unpriced: DraftStop = { key: 1, venueId: "venue-one", venueName: "The Windmill", reason: "Close to the heart of the area.", alternatives: [] };
-    await mount({ stops: [unpriced, picked] });
-    const meta = cards().map((card) => card.querySelector(".planStop__meta")?.textContent ?? null);
-    expect(meta).toEqual(["Clapham", null]);
-  });
-
   it("removes a focused stop with Backspace as well as Delete", async () => {
     const props = await mount();
     const links = cards().map((card) => card.querySelector<HTMLElement>(".planStop__open")!);
@@ -658,7 +311,7 @@ describe("PlanStopList", () => {
     });
     const props = await mount();
     await act(async () => {
-      root!.render(createElement(PlanStopList, { ...props, stops: [generated, picked] }));
+      dom.root!.render(createElement(PlanStopList, { ...props, stops: [generated, picked] }));
     });
     const surface = cards()[0]!.querySelector<HTMLElement>(".planStop__surface")!;
     await act(async () => {
@@ -679,7 +332,7 @@ describe("PlanStopList", () => {
     ];
     const empty: DraftStop = { key: 4, venueId: "", venueName: "", alternatives: [] };
     const props = await mount({ stops: [generated, empty], venues });
-    const finder = host!.querySelector<HTMLInputElement>(".planStop__find")!;
+    const finder = dom.host!.querySelector<HTMLInputElement>(".planStop__find")!;
     const enter = async (value: string, inputType: string) => {
       await act(async () => {
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(finder, value);
@@ -690,7 +343,7 @@ describe("PlanStopList", () => {
     await enter("Anchor", "insertText");
     expect(props.onPick).not.toHaveBeenCalled();
 
-    const options = [...host!.querySelectorAll("#plan-venue-options option")].map((option) => option.getAttribute("value"));
+    const options = [...dom.host!.querySelectorAll("#plan-venue-options option")].map((option) => option.getAttribute("value"));
     expect(options).toEqual([
       "Anchor",
       "Anchor - Bankside",
@@ -727,7 +380,7 @@ describe("PlanStopList", () => {
     expect(cards()[1]!.dataset.revealed).toBe("true");
 
     await act(async () => {
-      root!.render(createElement(PlanStopList, { ...props, refreshKey: 1 }));
+      dom.root!.render(createElement(PlanStopList, { ...props, refreshKey: 1 }));
     });
     expect(cards().some((card) => card.dataset.revealed)).toBe(false);
   });
@@ -736,13 +389,13 @@ describe("PlanStopList", () => {
     const venues = [{ id: "anchor", name: "Anchor" }];
     const empty: DraftStop = { key: 4, venueId: "", venueName: "", alternatives: [] };
     const props = await mount({ stops: [generated, empty], venues });
-    const finder = host!.querySelector<HTMLInputElement>(".planStop__find")!;
+    const finder = dom.host!.querySelector<HTMLInputElement>(".planStop__find")!;
     finder.focus();
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(finder, "Anchor");
       finder.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText" }));
     });
-    const drop = host!.querySelector<HTMLButtonElement>(".planStop__drop")!;
+    const drop = dom.host!.querySelector<HTMLButtonElement>(".planStop__drop")!;
     await act(async () => {
       drop.focus();
       drop.click();
@@ -775,11 +428,11 @@ describe("PlanStopList", () => {
       });
     }
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-    host = document.createElement("div");
-    document.body.append(host);
-    root = createRoot(host);
-    await act(async () => root!.render(createElement(Harness)));
-    const link = (key: number) => host!.querySelector<HTMLElement>(`[data-stop-key="${key}"] .planStop__open`)!;
+    dom.host = document.createElement("div");
+    document.body.append(dom.host);
+    dom.root = createRoot(dom.host);
+    await act(async () => dom.root!.render(createElement(Harness)));
+    const link = (key: number) => dom.host!.querySelector<HTMLElement>(`[data-stop-key="${key}"] .planStop__open`)!;
 
     link(1).focus();
     await act(async () => {
