@@ -1,5 +1,5 @@
-// GET /api/map-search — intent + national UK base pub name hits.
-// Keyless. The country-wide index stays on the server (phones never download it).
+// Opening-search contract: docs/rules/components-map-canvas-and-pins.md#opening-map-search.
+// Keyless. Search indexes stay on the server so phones receive only results.
 
 import { publicApiError } from "@/lib/apiError";
 import {
