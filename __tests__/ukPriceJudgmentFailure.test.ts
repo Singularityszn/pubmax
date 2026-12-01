@@ -360,13 +360,15 @@ describe("explicit servings survive successful model judgment", () => {
     }
   });
 
-  it("retains model-based recovery for a named full pint", async () => {
+  it("requires menu evidence before a model can classify a price as a pint", async () => {
     vi.stubEnv("TYPESAFE_API_KEY", "test-key");
     vi.mocked(systemOneOutcome).mockImplementation(async (_state, questions) => mockAnswersForBatch(questions));
     try {
-      const reading = await readVenueDrinkPricesJudged("Moonlight £6.20", {
+      const reading = await readVenueDrinkPricesJudged(
+        "<h2>Puddings</h2><p>Espresso £6.00</p><h2>Shop</h2><p>Souvenir keyring £5.00</p>" +
+        "<p>Guinness rarebit on toast £7.00</p><h2>Draught</h2><p>Moonlight £6.20</p>", {
         pubName: "The Crown", pageUrl: "https://thecrown.co.uk/drinks",
-      });
+      }, "html");
       expect(reading.kept).toEqual([expect.objectContaining({ category: "beer", priceGbp: 6.2 })]);
     } finally {
       vi.unstubAllEnvs();

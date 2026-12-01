@@ -26,6 +26,7 @@ import {
   isOutOfBandPriceRow,
 } from "@/lib/priceRowEligibility.mjs";
 import { groupVenuePrices, type VenuePrice } from "@/lib/venues";
+import { pubPintRows } from "@/lib/pubPintRows";
 import { defined } from "@/__tests__/helpers/defined";
 
 const ROOT = process.cwd();
@@ -134,6 +135,11 @@ describe("no reader treats an out-of-band figure as a price", () => {
 });
 
 describe("a bottle, a can or a half is never a pub's pint price", () => {
+  it("keeps a packaged beer and a beer-branded dish out of the pub page's pint list", () => {
+    const rows = ["Guinness rarebit on toast", "Guinness 330ml bottle", "Guinness pint"].map((pint_name) => row({ pint_name }));
+    expect(pubPintRows(rows).map((pint) => pint.name)).toEqual(["Guinness pint"]);
+  });
+
   it("reads only a pint serving as a pint price", () => {
     expect(isLivePintPriceRow(row({ pint_name: "BOTTLED BEER", price_gbp: 8 }))).toBe(false);
     expect(isLivePintPriceRow(row({ pint_name: "Bottles", price_gbp: 5 }))).toBe(false);
