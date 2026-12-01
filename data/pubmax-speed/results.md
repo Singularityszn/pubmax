@@ -20,3 +20,9 @@
 | 2026-12-01T15:58:11.770Z | f0d420e902 | plan | live-webkit-phone-unthrottled | journey-ready (ms) | 709, 894, 516, 520, 453 | UNKNOWN | 520 | UNKNOWN | UNKNOWN |
 | 2026-12-01T15:58:11.770Z | f0d420e902 | social | live-webkit-phone-unthrottled | journey-ready (ms) | 1284, 1156, 979, 1022, 2670 | UNKNOWN | 1156 | UNKNOWN | UNKNOWN |
 | 2026-12-01T15:58:11.770Z | f0d420e902 | christmas-walks | live-webkit-phone-unthrottled | journey-ready (ms) | 1427, 1640, 3212, 1301, 2512 | UNKNOWN | 1640 | UNKNOWN | UNKNOWN |
+| 2026-12-01T16:07:43.225Z | 7d70926691 | first-priced-pin | live-chromium-4g-4x-smoke-1run | journey-ready (ms) | 1044 | UNKNOWN | 1044 | UNKNOWN | UNKNOWN |
+| 2026-12-01T16:07:43.225Z | 7d70926691 | pub-page | live-chromium-4g-4x-smoke-1run | journey-ready (ms) | 1437 | UNKNOWN | 1437 | UNKNOWN | UNKNOWN |
+| 2026-12-01T16:07:43.225Z | 7d70926691 | search | live-chromium-4g-4x-smoke-1run | journey-ready (ms) | 15156 | UNKNOWN | 15156 | UNKNOWN | UNKNOWN |
+| 2026-12-01T16:07:43.225Z | 7d70926691 | plan | live-chromium-4g-4x-smoke-1run | journey-ready (ms) | 1121 | UNKNOWN | 1121 | UNKNOWN | UNKNOWN |
+| 2026-12-01T16:07:43.225Z | 7d70926691 | social | live-chromium-4g-4x-smoke-1run | journey-ready (ms) | 1869 | UNKNOWN | 1869 | UNKNOWN | UNKNOWN |
+| 2026-12-01T16:07:43.225Z | 7d70926691 | christmas-walks | live-chromium-4g-4x-smoke-1run | journey-ready (ms) | 10578 | UNKNOWN | 10578 | UNKNOWN | UNKNOWN |

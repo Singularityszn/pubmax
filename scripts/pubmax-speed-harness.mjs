@@ -3,9 +3,10 @@
 // Build: NEXT_DIST_DIR=.next-prod PUBMAX_E2E_KEYLESS=1 npm run build
 // Restore build data: git restore public/data
 // Serve: NEXT_DIST_DIR=.next-prod PUBMAX_E2E_KEYLESS=1 npm run start -- --port 3200
-// Measure: npm run perf:pubmax-speed
+// Measure five runs: npm run perf:pubmax-speed
+// Smoke one run: npm run perf:pubmax-speed:smoke
 // Check live: PUBMAX_SPEED_BASE_URL=https://pubmaxxing.com PUBMAX_SPEED_ENGINE=webkit npm run perf:pubmax-speed
-// The run stores five samples for six journeys at 390x844.
+// The full run stores five samples for six journeys. Smoke stores one.
 // WebKit is unthrottled. Chromium uses CDP 150ms / 1.6Mbps / 4x CPU throttling.
 
 import { appendFile, mkdir, readFile, stat } from "node:fs/promises";
@@ -19,12 +20,14 @@ const RESULTS = path.join(ROOT, "data/pubmax-speed/results.md");
 const RUNS = Number(process.env.PUBMAX_SPEED_RUNS ?? 5);
 const BASE_URL = process.env.PUBMAX_SPEED_BASE_URL ?? "http://127.0.0.1:3200";
 const ENGINE = process.env.PUBMAX_SPEED_ENGINE ?? "both";
+const PR_URL = process.env.PUBMAX_SPEED_PR_URL ?? "UNKNOWN";
 const BASE_HOST = new URL(BASE_URL).hostname;
 const TARGET = ["127.0.0.1", "localhost", "::1"].includes(BASE_HOST) ? "local" : "live";
 const CHROMIUM_PRICE_PUB = "/pubs/venue-e1srzr";
 
 function profileFor(engine) {
-  return `${TARGET}-${engine === "webkit" ? "webkit-phone-unthrottled" : "chromium-4g-4x"}`;
+  const profile = engine === "webkit" ? "webkit-phone-unthrottled" : "chromium-4g-4x";
+  return `${TARGET}-${profile}${RUNS === 1 ? "-smoke-1run" : ""}`;
 }
 
 const journeys = [
@@ -154,8 +157,11 @@ async function runEngine(engineName) {
 }
 
 async function main() {
-  if (!Number.isInteger(RUNS) || RUNS !== 5) throw new Error("PUBMAX_SPEED_RUNS must be 5");
+  if (!Number.isInteger(RUNS) || ![1, 5].includes(RUNS)) throw new Error("PUBMAX_SPEED_RUNS must be 1 or 5");
   if (!["webkit", "chromium", "both"].includes(ENGINE)) throw new Error(`Unknown engine: ${ENGINE}`);
+  if (PR_URL !== "UNKNOWN" && !/^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+$/.test(PR_URL)) {
+    throw new Error("PUBMAX_SPEED_PR_URL must be a full GitHub pull request URL");
+  }
 
   const engines = ENGINE === "both" ? ["webkit", "chromium"] : [ENGINE];
   const allResults = [];
@@ -182,7 +188,7 @@ async function main() {
     const profile = profileFor(engine);
     const before = previous.get(`${journey}:${profile}`);
     const change = before === undefined ? "UNKNOWN" : String(medianMs - before);
-    return `| ${date} | ${head} | ${journey} | ${profile} | journey-ready (ms) | ${samples.map(Math.round).join(", ")} | ${before ?? "UNKNOWN"} | ${medianMs} | ${change} | UNKNOWN |`;
+    return `| ${date} | ${head} | ${journey} | ${profile} | journey-ready (ms) | ${samples.map(Math.round).join(", ")} | ${before ?? "UNKNOWN"} | ${medianMs} | ${change} | ${PR_URL} |`;
   });
   await appendFile(RESULTS, `${lines.join("\n")}\n`);
   console.log("\nMedian journey-ready times");

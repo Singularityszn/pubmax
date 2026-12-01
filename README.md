@@ -817,6 +817,9 @@ npm run dev            # http://localhost:3000 — works with NO secrets
 
 The app runs **keyless** for local dev: Pint Drops use an in-memory store and The Landlord reads back the cited facts on record (it never calls a model). For persistent storage, copy `.env.example` to `.env.local` and configure Supabase. For optional model features, follow [Claude setup](docs/PUB_PAL_SETUP.md#typed-chat-on-claude).
 
+Start a production server on port 3200. Run the [phone performance harness](scripts/pubmax-speed-harness.mjs) with `npm run perf:pubmax-speed`.
+Use `npm run perf:pubmax-speed:smoke` for one Chromium sample per journey.
+
 ### WebMCP Agent Night Board
 
 Open [`/webmcp`](http://localhost:3000/webmcp) to build one visible Crawl Route with a person and a browser agent. It works without secrets or sign-in. ChatGPT's in-app browser supports WebMCP. Google Chrome 149 or later needs `chrome://flags/#enable-webmcp-testing` enabled.
