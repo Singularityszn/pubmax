@@ -130,8 +130,8 @@ import {
 import {
   AUTH_SESSION_BOOTSTRAP_TIMEOUT_MS,
   bootstrapAuthSession,
-  waitForNativeEmailReadiness,
 } from "@/lib/authSessionBootstrap";
+import { waitForNativeEmailReadiness } from "@/lib/nativeEmailReadiness";
 import {
   clearPersistedSession,
   fetchResumeHint,
