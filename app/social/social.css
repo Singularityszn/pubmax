@@ -1633,7 +1633,7 @@ span.socialPostAvatar {
   margin-left: auto;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 640px) {
   .socialPostAction--comment span {
     display: none;
   }
