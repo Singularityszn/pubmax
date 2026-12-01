@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { asBrowserRole, asServiceRole, postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { hold } from "./helpers/crewAdmissionHarness";
+import { postgresPoll } from "./helpers/postgresPoll";
 
 const migrations = join(process.cwd(), "supabase/migrations");
 const forward = "20261125230000_0278_group_chat_details.sql";
@@ -85,5 +87,40 @@ describe.skipIf(skipReason !== null)("0278 group chat details", () => {
     expect((await database.attempt(readPhoto)).said).toMatch(/does not exist/i);
     expect(database.sql(`select title from public.conversations where id = '${group}';`)).toBe("Saturday");
     expect(database.sql(`select body from public.messages where conversation_id = '${group}';`)).toBe("Hello");
+  });
+
+  it("allows account deletion to finish while a group rename waits on the author", async () => {
+    database.applyFile(join(migrations, forward));
+    const title = database.sql(`select title from public.conversations where id = '${group}';`);
+    const deletion = await hold(`
+      set local application_name = 'group_details_delete';
+      set local deadlock_timeout = '100ms';
+      select id from auth.users where id = '${member}' for update
+    `, "postgres", "commit", database);
+    const edit = database.attempt(asServiceRole(`
+      set application_name = 'group_details_edit';
+      select * from ${rename("sam", "After deletion")};
+    `));
+    try {
+      await postgresPoll(() => database.sqlAsync(`
+        select exists (
+          select 1 from pg_stat_activity edit
+          join pg_stat_activity deletion on deletion.pid = any(pg_blocking_pids(edit.pid))
+          where edit.application_name = 'group_details_edit'
+            and deletion.application_name = 'group_details_delete'
+        );
+      `)).toBe("t");
+      await deletion.finish(`delete from auth.users where id = '${member}'`);
+      const answer = await edit;
+      expect(answer.ok).toBe(false);
+      expect(answer.said).toMatch(/P0262|author_account_deleted/);
+      expect(database.sql(`select left_at is not null from public.conversation_members
+        where conversation_id = '${group}' and handle = 'sam';`)).toBe("t");
+      expect(database.sql(`select title from public.conversations where id = '${group}';`)).toBe(title);
+      expect(database.sql(`select count(*) from public.messages where conversation_id = '${group}' and group_event;`)).toBe("0");
+    } finally {
+      await deletion.finish();
+      await edit;
+    }
   });
 });
