@@ -1,7 +1,7 @@
 "use client";
 
-import { Bookmark, Flag, MessageCircle, Beer } from "lucide-react";
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { Bookmark, Flag, Heart, MessageCircle } from "lucide-react";
+import { useCallback, useEffect, useId, useImperativeHandle, useRef, useState, type FormEvent, type Ref } from "react";
 
 import { authedActionFetch, authedFetch } from "@/lib/authedFetch";
 import { discardBody } from "@/lib/responseBody";
@@ -13,6 +13,8 @@ type Summary = {
   saved: boolean;
   cheerCount: number;
 };
+
+export type SocialPostReactionActions = { cheer: () => void };
 
 type Comment = {
   id: string;
@@ -34,8 +36,10 @@ function requestKey(): string {
  */
 export default function SocialPostActions({
   postId,
+  reactionRef,
 }: {
   postId: string;
+  reactionRef?: Ref<SocialPostReactionActions>;
 }) {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [summaryError, setSummaryError] = useState(false);
@@ -123,12 +127,11 @@ export default function SocialPostActions({
   }, [postId]);
 
 
-  async function toggle(kind: "cheer" | "save") {
-    if (!summary || reactionInFlight.current) return;
+  async function setReaction(kind: "cheer" | "save", on: boolean) {
+    if (!summary || reactionInFlight.current || (kind === "cheer" ? summary.cheered : summary.saved) === on) return;
     reactionInFlight.current = true;
     setReactionPending(true);
     setNotice(null);
-    const on = kind === "cheer" ? !summary.cheered : !summary.saved;
     const previous = summary;
     setSummary(kind === "cheer"
       ? { ...summary, cheered: on, cheerCount: Math.max(0, summary.cheerCount + (on ? 1 : -1)) }
@@ -150,6 +153,10 @@ export default function SocialPostActions({
       setReactionPending(false);
     }
   }
+
+  useImperativeHandle(reactionRef, () => ({
+    cheer: () => void setReaction("cheer", true),
+  }));
 
   async function sendComment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -205,9 +212,9 @@ export default function SocialPostActions({
           className="socialPostAction"
           aria-pressed={summary?.cheered ?? false}
           disabled={!summary || reactionPending}
-          onClick={() => void toggle("cheer")}
+          onClick={() => void setReaction("cheer", !summary?.cheered)}
         >
-          <Beer size={20} aria-hidden="true" />
+          <Heart size={20} aria-hidden="true" />
           <span>{cheerCount > 0 ? `Cheers ${cheerCount}` : "Cheers"}</span>
         </button>
         <button
@@ -229,7 +236,7 @@ export default function SocialPostActions({
           aria-pressed={summary?.saved ?? false}
           aria-label={summary?.saved ? "Saved" : "Save"}
           disabled={!summary || reactionPending}
-          onClick={() => void toggle("save")}
+          onClick={() => void setReaction("save", !summary?.saved)}
         >
           <Bookmark size={20} aria-hidden="true" />
         </button>

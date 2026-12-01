@@ -609,6 +609,10 @@ span.socialPostAvatar {
   background: var(--panel);
 }
 
+.socialPostPhoto--cheer {
+  touch-action: manipulation;
+}
+
 .socialPostPhoto figcaption {
   margin-inline: 14px;
 }
