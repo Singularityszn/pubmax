@@ -195,7 +195,7 @@ describe("Plan push ownership migration", () => {
     const deletedSession = "d0000000-0000-4000-8000-000000000003";
     const hash = "c".repeat(64);
     database.sql("create table if not exists public.plan_crew_members (plan_id uuid, user_id uuid, membership_revoked_at timestamptz)");
-    database.applyFile(join(process.cwd(), "supabase/migrations/20261201140000_0279_plan_push_ownership.sql"));
+    database.applyFile(join(process.cwd(), "supabase/migrations/20261201170000_0282_plan_push_ownership.sql"));
     try {
       database.sql(`insert into auth.users(id) values ('${deletedUser}');
         insert into auth.sessions(id,user_id) values ('${deletedSession}','${deletedUser}'), ('${SESSION}','${OWNER}') on conflict do nothing;`);
@@ -218,7 +218,7 @@ describe("Plan push ownership migration", () => {
         select * from public.plan_push_write_owner('${hash}', 'fake-deleted-device', 'web', '${OWNER}', '${SESSION}',
           null, 6, ${generation}, null, null, null); reset role;`)).toBe(`t|${generation}`);
     } finally {
-      database.applyFile(join(process.cwd(), "supabase/migrations/rollback/20261201140000_0279_plan_push_ownership_rollback.sql"));
+      database.applyFile(join(process.cwd(), "supabase/migrations/rollback/20261201170000_0282_plan_push_ownership_rollback.sql"));
     }
   });
 
@@ -227,7 +227,7 @@ describe("Plan push ownership migration", () => {
     const otherUser = "a0000000-0000-4000-8000-000000000002";
     const otherSession = "d0000000-0000-4000-8000-000000000002";
     database.sql("create table if not exists public.plan_crew_members (plan_id uuid, user_id uuid, membership_revoked_at timestamptz)");
-    database.applyFile(join(process.cwd(), "supabase/migrations/20261201140000_0279_plan_push_ownership.sql"));
+    database.applyFile(join(process.cwd(), "supabase/migrations/20261201170000_0282_plan_push_ownership.sql"));
     try {
       database.sql(`insert into auth.sessions(id,user_id) values ('${SESSION}','${OWNER}') on conflict do nothing;
         insert into auth.users(id) values ('${otherUser}') on conflict do nothing;
@@ -251,13 +251,13 @@ describe("Plan push ownership migration", () => {
       expect(bind(OWNER, SESSION, 10, 4)).toBe("f|");
       expect(database.sql(`select token from public.plan_push_targets('${THREAD}')`)).toBe("");
     } finally {
-      database.applyFile(join(process.cwd(), "supabase/migrations/rollback/20261201140000_0279_plan_push_ownership_rollback.sql"));
+      database.applyFile(join(process.cwd(), "supabase/migrations/rollback/20261201170000_0282_plan_push_ownership_rollback.sql"));
     }
   });
 
   it("keeps the later detach when an older bind arrives and denies browser access", () => {
-    const migration = join(process.cwd(), "supabase/migrations/20261201140000_0279_plan_push_ownership.sql");
-    const rollback = join(process.cwd(), "supabase/migrations/rollback/20261201140000_0279_plan_push_ownership_rollback.sql");
+    const migration = join(process.cwd(), "supabase/migrations/20261201170000_0282_plan_push_ownership.sql");
+    const rollback = join(process.cwd(), "supabase/migrations/rollback/20261201170000_0282_plan_push_ownership_rollback.sql");
     const hash = "a".repeat(64);
     database.sql("create table if not exists public.plan_crew_members (plan_id uuid, user_id uuid, membership_revoked_at timestamptz)");
     database.applyFile(migration);
