@@ -1,13 +1,15 @@
-// Identity-free push registry for the Capacitor shell and installed web app.
+import "server-only";
+
+// Push registry for the Capacitor shell and installed web app.
 // ONE interface, TWO storage implementations (process-memory + Supabase
 // public.push_tokens), same seam pattern as the other stores. A row is keyed by
 // its opaque native token / serialized web subscription; re-registration is an
 // idempotent last_seen_at refresh.
 //
-// No auth: native registration happens before sign-in and web registration only
-// after explicit browser permission, but neither carries identity. A row means
-// only "this device/browser can receive public pushes".
+// Public registrations remain identity-free. Plan registrations have a separate
+// account and session ownership boundary.
 
+import { createHash } from "node:crypto";
 import { admin, selectStore } from "@/lib/storeBackend";
 import { decodeWebPushSubscription } from "@/lib/webPushSubscription";
 
@@ -54,12 +56,16 @@ export function validatePushToken(raw: {
 export type PushTokenStore = {
   /** Register (or refresh) a device token. Idempotent per token. */
   save(input: PushTokenInput): Promise<PushTokenDTO>;
+  writePlanOwner(input: PushTokenInput, userId: string | null, sequence: number, sessionId?: string, expectedUserId?: string, generation?: number, expectedSessionId?: string, actorUserId?: string, actorSessionId?: string): Promise<{ applied: boolean; generation: number | null }>;
+  planTargets(planId: string, userIds: string[]): Promise<PushTokenInput[]>;
+  claimPlanUpdate(eventId: string): Promise<boolean>;
   /** Public broadcast targets for lib/pushSender.ts.
    *  Registration scopes are documented in docs/WEB_PUSH.md. */
   list(): Promise<PushTokenDTO[]>;
   /** Remove a token the push provider reported invalid (APNs 410 /
    *  BadDeviceToken). Idempotent — deleting an absent token is a no-op. */
   delete(token: string): Promise<void>;
+  invalidate(token: string): Promise<void>;
 };
 
 const TABLE = "push_tokens";
@@ -71,6 +77,23 @@ export const PUSH_TOKEN_PAGE_ROWS = 1_000;
 
 // ── Supabase implementation ──────────────────────────────────────────────────
 const supabasePushTokenStore: PushTokenStore = {
+  async claimPlanUpdate(eventId) {
+    const { data, error } = await admin().from("plan_push_claims").upsert({ event_id: eventId }, { onConflict: "event_id", ignoreDuplicates: true }).select("event_id");
+    if (error) throw error;
+    return (data ?? []).length === 1;
+  },
+  async writePlanOwner(input, userId, sequence, sessionId, expectedUserId, generation, expectedSessionId, actorUserId, actorSessionId) {
+    const { data, error } = await admin().rpc("plan_push_write_owner", { p_token_hash: createHash("sha256").update(input.token).digest("hex"), p_token: input.token, p_platform: input.platform, p_user_id: userId, p_session_id: sessionId ?? null, p_expected_user_id: expectedUserId ?? null, p_sequence: sequence, p_generation: generation ?? null, p_expected_session_id: expectedSessionId ?? null, p_actor_user_id: actorUserId ?? null, p_actor_session_id: actorSessionId ?? null });
+    if (error) throw error;
+    const row = data?.[0];
+    return { applied: row?.applied === true, generation: typeof row?.generation === "number" && Number.isSafeInteger(row.generation) ? row.generation : null };
+  },
+  async planTargets(planId, userIds) {
+    if (!userIds.length) return [];
+    const { data, error } = await admin().rpc("plan_push_targets", { p_plan_id: planId });
+    if (error) throw error;
+    return (data ?? []).map((row: PushTokenInput) => ({ token: row.token, platform: row.platform }));
+  },
   async save(input) {
     const now = new Date().toISOString();
     const { data, error } = await admin()
@@ -117,12 +140,66 @@ const supabasePushTokenStore: PushTokenStore = {
     const { error } = await admin().from(TABLE).delete().eq("token", token);
     if (error) throw new Error(error.message);
   },
+  async invalidate(token) {
+    try {
+      const { error } = await admin().from("plan_push_owners").update({ token: null, user_id: null, session_id: null }).eq("token", token);
+      if (error) throw new Error(error.message);
+    } finally {
+      await this.delete(token);
+    }
+  },
 };
 
 // ── In-memory implementation ─────────────────────────────────────────────────
 const memoryTokens = new Map<string, PushTokenDTO>();
+const memoryPlanSessionGenerations = new Map<string, number>();
+const memoryPlanClaims = new Set<string>();
+type MemoryPlanOwner = { input: PushTokenInput; userId: string | null; sessionId?: string; sequence: number; generation: number };
+const memoryPlanOwners = new Map<string, MemoryPlanOwner>();
+
+function memoryOwnerWriteAllowed(current: MemoryPlanOwner | undefined, userId: string | null, sequence: number, sessionId?: string, expectedUserId?: string, generation?: number, actorUserId?: string, actorSessionId?: string): boolean {
+  if (!Number.isSafeInteger(sequence) || sequence < 1) return false;
+  if (current && sequence <= current.sequence) return false;
+  if (userId !== null) {
+    if (!Number.isSafeInteger(generation) || generation !== (current?.generation ?? 0)) return false;
+    if (current?.userId && (current.userId !== userId || current.sessionId !== sessionId)) return false;
+  } else if (current?.userId && current.userId !== expectedUserId && (current.userId !== actorUserId || current.sessionId !== actorSessionId)) return false;
+  return true;
+}
 
 export const memoryPushTokenStore: PushTokenStore = {
+  async claimPlanUpdate(eventId) {
+    if (memoryPlanClaims.has(eventId)) return false;
+    memoryPlanClaims.add(eventId);
+    return true;
+  },
+  async writePlanOwner(input, userId, sequence, sessionId, expectedUserId, generation, expectedSessionId, actorUserId, actorSessionId) {
+    const current = memoryPlanOwners.get(input.token);
+    const sessionKey = `${input.token}:${sessionId ?? userId}`;
+    const pinned = memoryPlanSessionGenerations.get(sessionKey);
+    if (userId && (!Number.isSafeInteger(generation) || (generation as number) < 0)) return { applied: false, generation: null };
+    if (!memoryOwnerWriteAllowed(current, userId, sequence, sessionId, expectedUserId, pinned ?? generation, actorUserId, actorSessionId)) return { applied: false, generation: null };
+    const nextGeneration = (current?.generation ?? 0) + (userId === null ? 1 : 0);
+    memoryPlanOwners.set(input.token, { input, userId, sessionId, sequence, generation: nextGeneration });
+    if (userId) memoryPlanSessionGenerations.set(sessionKey, nextGeneration);
+    else {
+      const departedUser = current?.userId ?? expectedUserId;
+      const departedSession = current?.sessionId ?? expectedSessionId;
+      if (departedUser) {
+        const oldKey = `${input.token}:${departedSession ?? departedUser}`;
+        if (!memoryPlanSessionGenerations.has(oldKey)) memoryPlanSessionGenerations.set(oldKey, nextGeneration - 1);
+      }
+      if (actorUserId) {
+        const actorKey = `${input.token}:${actorSessionId ?? actorUserId}`;
+        const actorGeneration = memoryPlanSessionGenerations.get(actorKey);
+        if (actorUserId !== departedUser || actorSessionId !== departedSession || actorGeneration === undefined || actorGeneration === nextGeneration - 1) memoryPlanSessionGenerations.set(actorKey, nextGeneration);
+      }
+    }
+    return { applied: true, generation: nextGeneration };
+  },
+  async planTargets(_planId, userIds) {
+    return [...memoryPlanOwners.values()].filter(row => row.userId !== null && userIds.includes(row.userId)).map(row => row.input);
+  },
   async save(input) {
     const now = new Date().toISOString();
     const existing = memoryTokens.get(input.token);
@@ -141,6 +218,15 @@ export const memoryPushTokenStore: PushTokenStore = {
   async delete(token) {
     memoryTokens.delete(token);
   },
+  async invalidate(token) {
+    for (const owner of memoryPlanOwners.values()) {
+      if (owner.input.token === token) {
+        owner.userId = null;
+        owner.sessionId = undefined;
+      }
+    }
+    memoryTokens.delete(token);
+  },
 };
 
 /** The single backend selection point (mirrors the other stores). */
@@ -156,4 +242,7 @@ export function __listMemoryPushTokens(): PushTokenDTO[] {
 /** Test-only: clear the in-memory registry between cases. */
 export function __resetMemoryPushTokens(): void {
   memoryTokens.clear();
+  memoryPlanOwners.clear();
+  memoryPlanSessionGenerations.clear();
+  memoryPlanClaims.clear();
 }

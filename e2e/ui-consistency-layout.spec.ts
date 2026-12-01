@@ -75,7 +75,6 @@ const ROUTES = [
   { source: "app/p/[id]/page.tsx", path: "/p/layout-audit-missing" },
   { source: "app/pal/chat/page.tsx", path: "/pal/chat" },
   { source: "app/pal/page.tsx", path: "/pal" },
-  { source: "app/pint-index/[month]/page.tsx", path: "/pint-index/2026-06" },
   { source: "app/pint-index/page.tsx", path: "/pint-index" },
   { source: "app/places/page.tsx", path: "/places" },
   { source: "app/plan/[id]/page.tsx", path: "/plan/layout-audit-missing" },

@@ -470,9 +470,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
   With a location, **Nearest listed pub** separately names the closest public pub in the available list, including pubs without a pint price. It shows distance and an estimated walk based on straight-line distance, without a price. On `/near`, it uses the current city's listed pubs. On the map, it uses the pubs allowed by the current filters, including **Saved only**. It does not claim the nearest pub outside that list. **View pub** opens that pub on the map.
 
   Area answers hide the nearest result. A location update also hides it until a new location answer arrives. When map filters change, the answers refresh for the same location or area without another location request.
-- **Lucia 🐐** - `/soft-drinks-and-water?sub=soft-drink-lucia-special` lists recorded Coke Zero and Diet Coke prices.
-
-  On `/soft-drinks-and-water`, the pub list and the separate Lucia McDonald's list each show up to 24 rows per page. Each list has its own **Next** and **Previous** controls. Changing the drink returns the pub list to its first page.
+- **Lucia 🐐** - `/map?drink=soft-drink&sub=soft-drink-lucia-special` opens the Coke Zero and Diet Coke map filter.
 
 - **Spoons** - choose **Spoons** under **More** in the home footer at any screen width to open `/spoons-value`. The desktop Spoons tab opens the same page. On a phone, you can also open **Drink** on the map and choose **Spoons value**. Search the published ranking by pub, town or postcode. Open **Round costs** to read each drink's recorded cost and units, the round total and the source date. These figures come from SpoonMe's dated report, so prices may have changed. They describe recorded rounds, not complete current menus. The page links each matched pub to the Spoons map.
 

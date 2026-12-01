@@ -11,19 +11,8 @@ import "../legal.css";
 
 // /privacy - the public privacy notice. Server component, zero client JS.
 //
-// HOUSE RULE, same as every other surface: this page describes what the code
-// actually does, and nothing else. Every claim below is checkable in the repo -
-// the first-visit consent prompt (components/AnalyticsConsentPrompt.tsx), the
-// later control (components/profile/PubmaxxAccountHub.tsx), the event
-// registry and its gates (lib/analyticsEvents.ts, app/api/events/route.ts),
-// the browser SDK config (lib/posthogClient.ts), the first-party ingest proxy
-// (app/ingest/[...path]/route.ts), the hashed-actor derivation (lib/supabase.ts
-// hashIp/hashActor) used for price-report abuse controls, the account-derived
-// Visit Report and Recommendation identity in their API routes, their row
-// shapes and migrations, and the sign-in paths in
-// components/auth/AuthProvider.tsx. If one of those changes, this page
-// changes in the same commit. Do NOT add practices we don't have, certifications
-// we don't hold, or a DPO we haven't appointed.
+// Describe only practices the app implements. Update this notice with those
+// practices. Do not claim certifications or a DPO we have not appointed.
 
 const PAGE_TITLE = "Privacy";
 const PAGE_DESCRIPTION =
@@ -988,6 +977,15 @@ export default function PrivacyPage() {
               subscription itself belongs to your own browser&rsquo;s push service.
               We keep that stored row until the push service reports it dead or
               you ask us to remove it.
+              Plan alerts are separate and off by default. If you turn them on,
+              we link your device push token to your account and sign-in session.
+              Your device stores the binding and session ordering records.
+              Turning alerts off or leaving the account detaches the device.
+              We retain a hash
+              of its token, account and session IDs, and ordering numbers to
+              reject delayed requests. Plan decision IDs are kept to prevent
+              duplicate alerts. Deleting your account removes its Plan device
+              bindings and session records.
               Message alerts are separate and off by default. If you enable
               them, we link your browser subscription to your account and
               sign-in session. We store your alert and preview preferences,
