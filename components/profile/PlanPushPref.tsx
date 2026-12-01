@@ -3,19 +3,15 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
-import { enablePlanPush, planPushEnabled, releasePlanPush } from "@/lib/planPushRegistration";
+import { enablePlanPush, planPushEnabled, releasePlanPush, subscribePlanPushBinding } from "@/lib/planPushRegistration";
 import { nativePlatform } from "@/lib/nativePlatform";
 import { registerNativePlanPush } from "@/lib/nativePush";
 import { registerWebPush, webPushSupport } from "@/lib/webPush";
 import { compositeActionSignal } from "@/lib/authedFetch";
 
-const subscribe = () => () => {};
-
 export default function PlanPushPref(): React.JSX.Element | null {
   const { user } = useAuth();
-  const storedEnabled = useSyncExternalStore(subscribe, () => user ? planPushEnabled(user.id) : false, () => false);
-  const [override, setEnabled] = useState<boolean | null>(null);
-  const enabled = override ?? storedEnabled;
+  const enabled = useSyncExternalStore(subscribePlanPushBinding, () => user ? planPushEnabled(user.id) : false, () => false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const registrationAbortRef = useRef<AbortController | null>(null);
@@ -30,8 +26,6 @@ export default function PlanPushPref(): React.JSX.Element | null {
     try {
       if (enabled) {
         await releasePlanPush(user.id);
-        if (controller.signal.aborted) return;
-        setEnabled(false);
       } else {
         let failureMessage = "";
         const save = async (token: string, platform: "web" | "ios" | "android", signal?: AbortSignal) => {
@@ -48,7 +42,6 @@ export default function PlanPushPref(): React.JSX.Element | null {
             await releasePlanPush(user.id).catch(() => undefined);
             throw new Error(failureMessage || "Could not turn on Plan alerts. Try again.");
           }
-          setEnabled(true);
           return;
         }
         if (webPushSupport() !== "supported") throw new Error("Notifications are not available in this browser.");
@@ -58,7 +51,6 @@ export default function PlanPushPref(): React.JSX.Element | null {
           await releasePlanPush(user.id).catch(() => undefined);
           throw new Error(failureMessage || "Could not turn on Plan alerts. Try again.");
         }
-        setEnabled(true);
       }
     } catch (error) {
       if (!controller.signal.aborted) setNotice(error instanceof Error ? error.message : "Could not update Plan alerts. Try again.");

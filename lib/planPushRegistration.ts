@@ -6,6 +6,7 @@ import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import type { PushPlatform } from "@/lib/pushTokenStore";
 
 const BINDING_KEY = "pubmax:plan-push-binding";
+const BINDING_EVENT = "pubmax:plan-push-binding-change";
 const SEQUENCE_KEY = "pubmax:plan-push-sequence";
 const GENERATIONS_KEY = "pubmax:plan-push-generations";
 const SESSION_KEY_PREFIX = "pubmax:plan-push-session:";
@@ -16,6 +17,21 @@ let sessionGenerations: Map<string, number> | null = null;
 type Binding = { token: string; platform: PushPlatform; userId: string; sessionId: string; enabled: boolean; registered?: boolean; sequence: number };
 let currentBinding: Binding | null = null;
 let lastSequence = 0;
+function notifyBindingChange(): void {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(BINDING_EVENT));
+}
+export function subscribePlanPushBinding(listener: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === BINDING_KEY || event.key === null) listener();
+  };
+  window.addEventListener(BINDING_EVENT, listener);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(BINDING_EVENT, listener);
+    window.removeEventListener("storage", onStorage);
+  };
+}
 class PlanPushOwnershipConflict extends Error {}
 let departures = 0;
 export function beginPlanPushDeparture(): () => void {
@@ -55,6 +71,7 @@ export function startPlanPushSession(userId: string | null, sessionId: string | 
   sessionKey = key;
   sessionUser = userId;
   currentSessionId = sessionId;
+  notifyBindingChange();
   sessionGenerations = null;
   if (!key) return;
   try {
@@ -93,10 +110,12 @@ function readBinding(): Binding | null {
 function writeBinding(binding: Binding): void {
   storage().setItem(BINDING_KEY, JSON.stringify(binding));
   currentBinding = binding;
+  notifyBindingChange();
 }
 function clearBinding(): void {
   storage().removeItem(BINDING_KEY);
   currentBinding = null;
+  notifyBindingChange();
 }
 export function forgetDeletedAccountPlanPush(userId: string): void {
   try {
@@ -106,7 +125,10 @@ export function forgetDeletedAccountPlanPush(userId: string): void {
     generations.delete(binding.token);
     storage().setItem(GENERATIONS_KEY, JSON.stringify(Object.fromEntries(generations)));
     clearBinding();
-  } catch { currentBinding = null; }
+  } catch {
+    currentBinding = null;
+    notifyBindingChange();
+  }
 }
 function nextSequence(): number {
   const saved = Number(storage().getItem(SEQUENCE_KEY) ?? 0);

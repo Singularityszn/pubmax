@@ -27,7 +27,7 @@ vi.mock("@capacitor/push-notifications", () => ({ PushNotifications: {
 } }));
 
 import PlanPushPref from "@/components/profile/PlanPushPref";
-import { planPushEnabled, startPlanPushSession } from "@/lib/planPushRegistration";
+import { enablePlanPush, forgetDeletedAccountPlanPush, planPushEnabled, releasePlanPush, startPlanPushSession } from "@/lib/planPushRegistration";
 import { memoryPushTokenStore, __resetMemoryPushTokens } from "@/lib/pushTokenStore";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -108,6 +108,61 @@ it.each([null, "ios", "android"] as const)("enables %s Plan alerts while setting
   await act(async () => { container.querySelector("button")!.click(); });
   expect(planPushEnabled("fake-a")).toBe(false);
   expect(container.querySelector("button")?.textContent).toBe("Turn on Plan alerts");
+});
+
+it("updates open settings after binding changes elsewhere in the same tab", async () => {
+  await act(async () => { root!.render(createElement(PlanPushPref)); });
+  expect(container.querySelector("button")?.textContent).toBe("Turn on Plan alerts");
+  await act(async () => { await enablePlanPush("fake-device", "web", "fake-a"); });
+  expect(container.querySelector("button")?.textContent).toBe("Turn off Plan alerts");
+  await act(async () => { await releasePlanPush("fake-a"); });
+  expect(container.querySelector("button")?.textContent).toBe("Turn on Plan alerts");
+  await act(async () => { await enablePlanPush("fake-device", "web", "fake-a"); });
+  expect(container.querySelector("button")?.textContent).toBe("Turn off Plan alerts");
+  await act(async () => { forgetDeletedAccountPlanPush("fake-a"); });
+  expect(container.querySelector("button")?.textContent).toBe("Turn on Plan alerts");
+});
+
+it("follows changes from another tab after local toggles and storage removal", async () => {
+  await start(null);
+  await finishSetup();
+  const key = "pubmax:plan-push-binding";
+  const binding = JSON.parse(localStorage.getItem(key)!);
+  async function changeInOtherTab(enabled: boolean): Promise<void> {
+    await act(async () => {
+      localStorage.setItem(key, JSON.stringify({ ...binding, enabled }));
+      window.dispatchEvent(new StorageEvent("storage", { key }));
+    });
+  }
+  await changeInOtherTab(false);
+  expect(container.querySelector("button")?.textContent).toBe("Turn on Plan alerts");
+  await changeInOtherTab(true);
+  expect(container.querySelector("button")?.textContent).toBe("Turn off Plan alerts");
+  await act(async () => { container.querySelector("button")!.click(); });
+  expect(container.querySelector("button")?.textContent).toBe("Turn on Plan alerts");
+  await changeInOtherTab(true);
+  expect(container.querySelector("button")?.textContent).toBe("Turn off Plan alerts");
+  await act(async () => {
+    localStorage.removeItem(key);
+    window.dispatchEvent(new StorageEvent("storage", { key }));
+  });
+  expect(container.querySelector("button")?.textContent).toBe("Turn on Plan alerts");
+  await changeInOtherTab(true);
+  expect(container.querySelector("button")?.textContent).toBe("Turn off Plan alerts");
+  await act(async () => {
+    localStorage.clear();
+    window.dispatchEvent(new StorageEvent("storage", { key: null }));
+  });
+  expect(container.querySelector("button")?.textContent).toBe("Turn on Plan alerts");
+});
+
+it.each([null, "fake-session-b"])("updates open settings when the active session changes to %s", async session => {
+  await start(null);
+  await finishSetup();
+  await act(async () => { startPlanPushSession(session ? "fake-a" : null, session); });
+  expect(container.querySelector("button")?.textContent).toBe("Turn on Plan alerts");
+  await act(async () => { startPlanPushSession("fake-a", "fake-session-a"); });
+  expect(container.querySelector("button")?.textContent).toBe("Turn off Plan alerts");
 });
 
 it.each(([null, "ios", "android"] as const).flatMap(platform => [false, true].map(rejectOnAbort => ({ platform, rejectOnAbort }))))("detaches committed $platform ownership when settings closes, rejected response: $rejectOnAbort", async ({ platform, rejectOnAbort }) => {
