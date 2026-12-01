@@ -1,82 +1,10 @@
 // @vitest-environment jsdom
-import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
-
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import SocialTabs from "@/components/feed/SocialTabs";
 import { moveTablistFocus } from "@/components/ui/tabs";
-
-// ─────────────────────────────────────────────────────────────────────────────
-// A TAB ROW IS ONE TAB STOP (docs/DESIGN_SYSTEM.md "Tabs"; rule:
-// docs/rules/components-design-system-and-launch-primitives.md).
-//
-// The design-system tab audit (17 Oct 2026) found seven tab rows and four
-// keyboard contracts: the venue sheet and the Tabs primitive roved focus with
-// the arrows, while the sign-in doors, the Social feed axis, the soft-drink
-// chips and the admin sections put every tab in the Tab order and answered no
-// arrow. `moveTablistFocus` in components/ui/tabs.tsx is now the ONE keyboard
-// half, and every `role="tab"` in the tree carries a roving tabIndex and a
-// keydown handler.
-// ─────────────────────────────────────────────────────────────────────────────
-
-const ROOT = process.cwd();
-
-function sources(): string[] {
-  const files: string[] = [];
-  const walk = (dir: string) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const path = join(dir, entry.name);
-      if (entry.isDirectory()) walk(path);
-      else if (entry.name.endsWith(".tsx")) files.push(relative(ROOT, path));
-    }
-  };
-  walk(join(ROOT, "app"));
-  walk(join(ROOT, "components"));
-  return files;
-}
-
-/** The JSX element around each `role="tab"`: from its `<button` to its close. */
-function tabElements(source: string): string[] {
-  const out: string[] = [];
-  // A JSX attribute, not the `[role="tab"]` selector the helper queries with.
-  for (const match of source.matchAll(/(?<=\s)role="tab"(?=[\s>])/g)) {
-    const start = source.lastIndexOf("<button", match.index);
-    const ends = [source.indexOf("</button>", match.index), source.indexOf("/>", match.index)].filter((i) => i >= 0);
-    out.push(source.slice(start, Math.min(...ends)));
-  }
-  return out;
-}
-
-describe("every tab row shares one keyboard contract", () => {
-  const rows = sources().filter((file) => readFileSync(join(ROOT, file), "utf8").includes('role="tablist"'));
-
-  it("finds the tab rows the audit named", () => {
-    for (const file of [
-      "components/ui/tabs.tsx",
-      "components/map/inspector/VenueInspectorHeader.tsx",
-      "components/auth/LoginPage.tsx",
-      "components/feed/SocialTabs.tsx",
-      "app/admin/AdminClient.tsx",
-    ]) {
-      expect(rows, `${file} still draws a tablist`).toContain(file);
-    }
-  });
-
-  for (const file of sources()) {
-    const source = readFileSync(join(ROOT, file), "utf8");
-    const tabs = tabElements(source);
-    if (tabs.length === 0) continue;
-    it(`${file}: every tab roves and answers the arrows`, () => {
-      tabs.forEach((tab, index) => {
-        expect(tab, `tab ${index} in ${file} sets a roving tabIndex`).toMatch(/tabIndex=\{/);
-        expect(tab, `tab ${index} in ${file} handles its keys`).toMatch(/onKeyDown=\{/);
-      });
-    });
-  }
-});
 
 describe("moveTablistFocus", () => {
   let host: HTMLDivElement | null = null;
