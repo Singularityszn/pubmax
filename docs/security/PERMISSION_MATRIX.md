@@ -193,6 +193,9 @@ no side effect, as above.
 | Invite to a Crew | denied | denied | may not be invited | denied | denied | denied | allowed |
 | Spend an invitation (`PATCH .../invitations/[id]`) | denied | denied, invitation stays pending | denied | allowed, once | n/a | spent invitation is not a way back | n/a |
 | Change a Crew's visibility, remove a member | denied | denied | denied | denied | denied | denied | allowed |
+| Read the group chat link (`GET /api/social/crews/[crewId]`) | denied | denied | denied | denied | active Crew members, including co-hosts | denied immediately | allowed |
+| Set or remove the group chat link (`PATCH /api/social/crews/[crewId]`) | denied | denied | denied | denied | denied | denied | current link revision required for changes |
+| Group chat link RPCs at the database | denied | denied | denied | denied | denied | denied | Only the service role can call the read and write functions. |
 | Crew tables and Crew RPCs at the table | denied | denied | denied | denied | denied | denied | denied |
 | Removal correction ledger (`social_crew_removal_corrections`, 0245) and direct correction RPC | denied | denied | denied | denied | denied | denied | denied. The service role may call the correction and select/insert the append-only ledger, but may not update/delete it. |
 | Departure sweep (`release_departed_social_crew_places`, 0246) called directly | denied | denied | denied | denied | denied | denied | denied. Only the service role runs the sweep. No API role may call the internal per-crew step. |

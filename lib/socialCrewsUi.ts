@@ -17,6 +17,7 @@
 // plan invite already travels in lib/planCrewInviteUrl.ts.
 
 import type { Route } from "next";
+import { parseCrewChat } from "@/lib/crewChatLink";
 import type {
   SocialCrewListItemDTO,
   SocialCrewListPageDTO,
@@ -284,6 +285,7 @@ export function parseCrewRead(value: unknown): SocialCrewReadDTO | null {
     ...(value as unknown as SocialCrewPageDTO),
     kind: "member",
     members,
+    chat: parseCrewChat(value.chat),
   };
 }
 

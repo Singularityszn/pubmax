@@ -6100,6 +6100,8 @@ export type Database = {
           capacity: number | null;
           meeting_venue_id: string | null;
           description: string | null;
+          chat_link: string | null;
+          chat_link_revision: number;
         };
         Insert: {
           id?: string;
@@ -6112,6 +6114,8 @@ export type Database = {
           capacity?: number | null;
           meeting_venue_id?: string | null;
           description?: string | null;
+          chat_link?: string | null;
+          chat_link_revision?: number;
         };
         Update: {
           id?: string;
@@ -6124,6 +6128,8 @@ export type Database = {
           capacity?: number | null;
           meeting_venue_id?: string | null;
           description?: string | null;
+          chat_link?: string | null;
+          chat_link_revision?: number;
         };
         Relationships: [
           {
@@ -10428,6 +10434,14 @@ export type Database = {
         };
         Returns: Json;
       };
+      read_social_crew_chat_link: {
+        Args: {
+          p_viewer_account_id: string | null;
+          p_viewer_profile_id: string | null;
+          p_crew_id: string | null;
+        };
+        Returns: Json;
+      };
       read_social_crew_join_requests: {
         Args: {
           p_viewer_account_id: string | null;
@@ -11244,6 +11258,16 @@ export type Database = {
           p_policy: string | null;
         };
         Returns: boolean;
+      };
+      set_social_crew_chat_link: {
+        Args: {
+          p_actor_account_id: string | null;
+          p_actor_profile_id: string | null;
+          p_crew_id: string | null;
+          p_link: string | null;
+          p_expected_revision: number | null;
+        };
+        Returns: Json;
       };
       set_social_crew_role_atomic: {
         Args: {

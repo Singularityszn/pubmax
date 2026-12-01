@@ -9,9 +9,6 @@
 // API has no read of invitations addressed to you: the link is the only way the
 // id travels, and `accept_social_crew_invitation_atomic` still refuses anybody
 // who is not the named target, so the link points, it never authorises.
-//
-// Inviting is mutuals-only at the database, so the picker offers the viewer's
-// own lot and a handle search over claimed profiles, and nothing else.
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,6 +17,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { useAuth } from "@/components/auth/AuthProvider";
 import SiteNav from "@/components/nav/SiteNav";
 import CrewAttendance from "@/components/social/CrewAttendance";
+import CrewChatLink from "@/components/social/CrewChatLink";
 import CrewSeeAgain from "@/components/social/CrewSeeAgain";
 import PlanLiveLocation from "@/components/plan/PlanLiveLocation";
 import { liveShareCrewStopSeat, subscribeLiveShare } from "@/lib/planLiveLocationShare";
@@ -699,6 +697,7 @@ export default function CrewDetailClient({
 
         <CrewSeeAgain crewId={crew.crewId} identityKey={identityKey} visibility={crew.visibility} viewerRole={crew.viewer.role} />
 
+        <CrewChatLink crew={crew} scope={scopeKey} write={write} refresh={refreshCrew} />
         <CrewMembers crew={crew} />
 
         {managesOpenCrew ? (
