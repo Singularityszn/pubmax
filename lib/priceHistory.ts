@@ -1,3 +1,4 @@
+import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import { isFiniteNumber } from "@/lib/finiteNumber";
 // Price archaeology — what a pint at this pub USED to cost.
 //
@@ -198,8 +199,8 @@ export function sameComparisonItem(a: unknown, b: unknown): boolean {
   const right = priceComparisonItem(b);
   if (!left || !right) return false;
   if (left.measure === "other" || left.measure !== right.measure) return false;
-  const key = comparisonDrinkKey(left.drink);
-  return key !== null && key === comparisonDrinkKey(right.drink);
+  const key = namedComparisonDrinkKey(left.drink);
+  return key !== null && key === namedComparisonDrinkKey(right.drink);
 }
 
 /**

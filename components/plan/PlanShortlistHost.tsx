@@ -14,6 +14,7 @@ import { clearPlanCapability, restorePlanCapability } from "@/lib/planSessionCap
 import { DEFAULT_PLAN_SHORTLIST_TITLE, type ShortlistView } from "@/lib/planShortlist";
 import { whatsappShareHref } from "@/lib/shareArtifacts";
 import ActivePlanMarker, { PlanAccountClaim } from "./ActivePlanMarker";
+import ShortlistDrinkComparison from "./ShortlistDrinkComparison";
 import { ConfirmedShortlist } from "./PlanShortlistCard";
 
 type HostShortlist = { shortlist: ShortlistView; token: string; title?: string; budgetLimitPence: number | null; expired: boolean };
@@ -147,6 +148,7 @@ export default function PlanShortlistHost({ planId }: { planId: string }) {
         ) : null}
         {expired ? <p>This invite link has expired.</p> : null}
         {view?.confirmed ? <ConfirmedShortlist view={view} /> : null}
+        {view && !expired ? <ShortlistDrinkComparison options={view.options} /> : null}
         {host?.budgetLimitPence != null ? (
           <p>Whole outing budget per person {formatGbp(host.budgetLimitPence / 100)}. Total cost unchecked.</p>
         ) : null}
