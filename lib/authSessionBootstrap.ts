@@ -1,4 +1,5 @@
 import type { Session } from "@supabase/supabase-js";
+import { readProviderAuthState, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
 
 import {
   fetchResumeHint,
@@ -34,6 +35,20 @@ export type AuthSessionBootstrapDeps = {
 
 /** Two bounded same-origin resume calls can run on a slow mobile connection. */
 export const AUTH_SESSION_BOOTSTRAP_TIMEOUT_MS = 20_000;
+
+export async function waitForNativeEmailReadiness(): Promise<boolean> {
+  const state = () => readProviderAuthState("supabase");
+  if (state() !== "unresolved") return state() === "signed-out";
+  return new Promise((resolve) => {
+    let stop = () => {};
+    const finish = (ready: boolean) => { window.clearTimeout(timer); stop(); resolve(ready); };
+    const timer = window.setTimeout(() => finish(false), AUTH_SESSION_BOOTSTRAP_TIMEOUT_MS);
+    stop = subscribeProviderIdentityRevision(() => {
+      if (state() !== "unresolved") finish(state() === "signed-out");
+    });
+    if (state() !== "unresolved") finish(state() === "signed-out");
+  });
+}
 
 /**
  * Resolve browser auth from the SDK and the durable resume cookie.

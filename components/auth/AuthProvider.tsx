@@ -130,6 +130,7 @@ import {
 import {
   AUTH_SESSION_BOOTSTRAP_TIMEOUT_MS,
   bootstrapAuthSession,
+  waitForNativeEmailReadiness,
 } from "@/lib/authSessionBootstrap";
 import {
   clearPersistedSession,
@@ -232,20 +233,6 @@ async function prepareAuthCallback(
   );
   if (!attempt.ok) return attempt;
   return withReferralSignupProof(attempt, currentUrl, fetch);
-}
-
-async function waitForNativeEmailReadiness(): Promise<boolean> {
-  const state = () => readProviderAuthState("supabase");
-  if (state() !== "unresolved") return state() === "signed-out";
-  return new Promise((resolve) => {
-    let stop = () => {};
-    const finish = (ready: boolean) => { window.clearTimeout(timer); stop(); resolve(ready); };
-    const timer = window.setTimeout(() => finish(false), AUTH_SESSION_BOOTSTRAP_TIMEOUT_MS);
-    stop = subscribeProviderIdentityRevision(() => {
-      if (state() !== "unresolved") finish(state() === "signed-out");
-    });
-    if (state() !== "unresolved") finish(state() === "signed-out");
-  });
 }
 
 /** How far a sign-out reaches: this account, or every account on this device. */
