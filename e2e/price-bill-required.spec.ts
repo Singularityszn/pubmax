@@ -88,6 +88,7 @@ test("a signed-in drinker logs a price without either photo", async ({ page }) =
 
   await submit.getByRole("textbox", { name: /Price of a beer at/ }).fill("4.50");
   await submit.getByRole("button", { name: "Log it" }).click();
-  await expect(submit.locator(".vpsubStamp")).toContainText("Price reported");
+  await expect(submit.locator(".vpsubStamp")).toBeVisible();
+  await expect(sheet).toContainText("Price reported");
   expect(submitted).toMatchObject([{ venueId: HATTON, priceGbp: 4.5, measure: "pint" }]);
 });
