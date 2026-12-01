@@ -85,6 +85,16 @@ describe("one pint band for every price lane", () => {
 });
 
 describe("no reader treats an out-of-band figure as a price", () => {
+  it("keeps gazetteer pubs on the map and prices them only from an independent observation", () => {
+    const rows = datasetRows().filter(({ pub_name }) => pub_name === "The Goose" || pub_name === "The Orange Tree");
+    const pubs = groupVenuePrices(rows);
+    const goose = defined(pubs.find(({ id }) => id === "venue-1ds06rq"));
+    expect(goose.cheapestPrice).toBeNull();
+    const orangeTree = defined(pubs.find(({ id }) => id === "venue-snbr0l"));
+    expect(orangeTree.cheapestPrice).toBe(6);
+    expect(orangeTree.cheapestPint).toBe("Peroni");
+  });
+
   it("prices a pub from its in-band rows alone", () => {
     const [venue] = groupVenuePrices([
       row({ app_price_id: "deal", pint_name: "Bud Light", price_gbp: 1.99 }),
@@ -137,6 +147,8 @@ describe("a bottle, a can or a half is never a pub's pint price", () => {
 
   it("reads a UK bundle row as a pint by the same rule", () => {
     const bundle = (change: Record<string, unknown>) => ({ category: "beer", priceGbp: 5, drinkLabel: "Camden Hells", ...change });
+    expect(isLivePintBundleRow(bundle({ drinkLabel: "Guinness Rarebit on Toast Chilli, Garlic / 660 Kcal" }))).toBe(false);
+    expect(isLivePintBundleRow(bundle({ drinkLabel: "Guinness branded pint glass" }))).toBe(false);
     expect(isLivePintBundleRow(bundle({ priceGbp: 2.6, drinkLabel: "~ 1/2 pint Tonic, Slim Tonic, Ginger Ale / Beer" }))).toBe(false);
     expect(isLivePintBundleRow(bundle({ drinkLabel: "Paulaner Lager Helles 4.9% 1/2 Pint" }))).toBe(false);
     expect(isLivePintBundleRow(bundle({ drinkLabel: "Efes (33cl)" }))).toBe(false);

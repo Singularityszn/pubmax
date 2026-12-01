@@ -627,6 +627,8 @@ describe("whether a page is a drinks list at all", () => {
 
   it("refuses a food menu, however many drink words it happens to carry", () => {
     const foodMenu = readVenueDrinkPrices(`
+      <p>Guinness Rarebit on Toast Chilli, Garlic / 660 Kcal &pound;7.00</p>
+      <p>Guinness branded pint glass &pound;6.00</p>
       <p>Guinness chocolate mousse &pound;7.50</p>
       <p>Crab cocktail &pound;14.90</p>
       <p>Prawn cocktail &pound;10.50</p>
@@ -636,6 +638,13 @@ describe("whether a page is a drinks list at all", () => {
       <p>Draught lager pint &pound;5.80</p>`);
     expect(foodMenu.kept.map((row) => row.priceGbp)).toEqual([5.8]);
     expect(pageStatesADrinksList(foodMenu)).toBe(false);
+  });
+
+  it("keeps food section prices out of the drinks list even when the name is a drink", () => {
+    const reading = readVenueDrinkPrices(`
+      <h2>Puddings</h2><p>Espresso &pound;6.00</p>
+      <h2>Draught beers</h2><p>Guinness pint &pound;7.50</p>`, "html");
+    expect(reading.kept.map(({ drinkLabel, priceGbp }) => [drinkLabel, priceGbp])).toEqual([["Guinness pint", 7.5]]);
   });
 
   it("refuses a page stating one or two, which is what a banner states", () => {
