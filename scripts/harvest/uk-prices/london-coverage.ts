@@ -100,7 +100,8 @@ async function extract(target: Target, body: string, format: "html" | "text", ur
   const dateMs = priceDate ? Date.parse(priceDate + " UTC") : NaN;
   const observedAt = Number.isFinite(dateMs) && dateMs <= Date.parse(checkedAt)
     ? new Date(dateMs).toISOString().slice(0, 10) : null;
-  const context = { venueId: target.venueId, sourceUrl: url, channel: londonPriceChannel(body, format, url), checkedAt, observedAt };
+  const title = format === "html" ? /<title\b[^>]*>[\s\S]*?<\/title>/i.exec(body)?.[0] ?? "" : "";
+  const context = { venueId: target.venueId, sourceUrl: url, channel: londonPriceChannel(title, format, url), checkedAt, observedAt };
   const candidates = new Map<number, PrintedPriceEvidence>();
   const rows = readLondonPricePage(body, format, context, (evidence) => {
     if (evidence.admission.kind === "unclassified" && evidence.admission.allowUkContext && evidence.printedLabel.length >= 4) {

@@ -1198,7 +1198,7 @@ function isRegularDrinksHeading(line: string): boolean {
 
 const OFFER_SERVING_QUALIFIER = /^\s*(?:(?:on|all|selected)\s+)*(?:draught|draft|cask|keg|tap|beers?|lagers?|ales?|pints?)(?:\s+(?:beers?|lagers?|ales?|pints?))?\s*$/i;
 
-function explicitHeadingOffer(text: string): RegExpMatchArray | undefined {
+export function explicitHeadingOffer(text: string): RegExpMatchArray | undefined {
   const [offer] = groupOfferMatches(text);
   if (!offer) return undefined;
   const price = NEXT_UK_PRICE.exec(text);

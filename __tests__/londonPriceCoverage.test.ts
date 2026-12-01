@@ -7,6 +7,7 @@ import {
   readLondonPricePage,
   type LondonPriceObservation,
 } from "@/lib/harvest/londonPriceCoverage";
+import { termsRestrictCollection } from "@/scripts/harvest/uk-prices/londonCoverageFetch";
 
 const menu = {
   venueId: "venue-test",
@@ -16,6 +17,111 @@ const menu = {
 } as const;
 
 describe("London price coverage", () => {
+  it.each(["caption", "header"])("scopes a table's %s promotion to its own prices", (placement) => {
+    const terms = "Happy hour members only Tue–Fri 17:00–21:30";
+    const promotion = placement === "caption" ? `<caption>${terms}</caption>`
+      : `<tr><th colspan="3">${terms}</th></tr>`;
+    const rows = readLondonPricePage(
+      `<h2>Drinks</h2><table>${promotion}<tr><th>Drink</th><th>HALF</th><th>PINT</th></tr>` +
+      "<tr><td>Guinness</td><td>£3.00</td><td>£4.80</td></tr></table>" +
+      "<table><tr><th>Drink</th><th>HALF</th><th>PINT</th></tr>" +
+      "<tr><td>Guinness</td><td>£4.10</td><td>£7.60</td></tr></table>", "html", menu,
+    );
+    expect(rows).toHaveLength(4);
+    expect(rows.filter((row) => row.offer)).toEqual([
+      expect.objectContaining({ pricePence: 300, offer: { terms: expect.stringContaining(terms), times: "Tue–Fri 17:00–21:30" } }),
+      expect.objectContaining({ pricePence: 480, offer: { terms: expect.stringContaining(terms), times: "Tue–Fri 17:00–21:30" } }),
+    ]);
+    expect(cheapestComparablePint(rows)?.pricePence).toBe(760);
+  });
+
+  it.each(["html", "text"] as const)("retains complete promotion headings for drinks and food in %s", (format) => {
+    const terms = "Happy hour members only Tue–Fri 17:00–21:30";
+    const source = format === "html"
+      ? `<h2>${terms}</h2><h3>Drinks</h3><p>Guinness HALF £3.00 | PINT £4.80</p>` +
+        "<h3>Food</h3><p>Guinness rarebit £7.00</p><h2>Standard drinks</h2><p>Guinness pint £7.60</p>"
+      : `## ${terms}\n### Drinks\nGuinness HALF £3.00 | PINT £4.80\n### Food\nGuinness rarebit £7.00\n` +
+        "## Standard drinks\nGuinness pint £7.60";
+    const rows = readLondonPricePage(source, format, menu);
+    expect(rows).toHaveLength(4);
+    expect(rows.filter((row) => row.offer)).toHaveLength(3);
+    for (const row of rows.filter((row) => row.offer)) {
+      expect(row.offer).toEqual({ terms: expect.stringContaining(terms), times: "Tue–Fri 17:00–21:30" });
+    }
+    expect(cheapestComparablePint(rows)?.pricePence).toBe(760);
+  });
+
+  it("retains a food table's caption without applying it to the next table", () => {
+    const rows = readLondonPricePage(
+      "<h2>Food</h2><table><caption>Happy hour members only 17:00–21:30</caption>" +
+      "<tr><td>Guinness rarebit</td><td>£7.00</td></tr></table>" +
+      "<table><tr><td>Guinness rarebit</td><td>£7.00</td></tr></table>", "html", menu,
+    );
+    expect(rows).toEqual([
+      expect.objectContaining({ kind: "food", pricePence: 700, offer: {
+        terms: expect.stringContaining("Happy hour members only 17:00–21:30"), times: "17:00–21:30",
+      } }),
+      expect.objectContaining({ kind: "food", pricePence: 700, offer: null }),
+    ]);
+  });
+
+  it.each(["html", "text"] as const)("keeps matching prices in mixed %s channels distinct", (format) => {
+    const source = format === "html"
+      ? "<h2>In-pub menu</h2><h3>Drinks</h3><p>Guinness pint £6.00</p><h3>Food</h3><p>Guinness rarebit £7.00</p>" +
+        "<h2>Delivery menu</h2><h3>Drinks</h3><p>Guinness pint £6.00</p><h3>Food</h3><p>Guinness rarebit £7.00</p>"
+      : "In-pub menu\nGuinness pint £6.00\nGuinness rarebit £7.00\nDelivery menu\nGuinness pint £6.00\nGuinness rarebit £7.00";
+    const channel = londonPriceChannel(source, format, menu.sourceUrl);
+    expect(channel).toBe("unknown");
+    const rows = readLondonPricePage(source, format, { ...menu, channel });
+    expect(rows.map(({ kind, channel }) => [kind, channel])).toEqual([
+      ["drink", "in-pub"], ["food", "in-pub"], ["drink", "delivery"], ["food", "delivery"],
+    ]);
+    expect(cheapestComparablePint(rows)).toEqual(expect.objectContaining({ channel: "in-pub", pricePence: 600 }));
+  });
+
+  it("ends channel scope at sibling containers", () => {
+    const rows = readLondonPricePage(
+      "<section><h2>Delivery menu</h2><p>Guinness pint £6.00</p></section>" +
+      "<section><p>Guinness pint £6.00</p></section>", "html", { ...menu, channel: "unknown" },
+    );
+    expect(rows.map((row) => row.channel)).toEqual(["delivery", "unknown"]);
+    expect(cheapestComparablePint(rows)).toBeNull();
+  });
+
+  it("keeps matching serving tables in distinct captioned channels", () => {
+    const prices = "<tr><th>Drink</th><th>HALF</th><th>PINT</th></tr>" +
+      "<tr><td>Guinness</td><td>£3.00</td><td>£6.00</td></tr>";
+    const rows = readLondonPricePage(
+      `<table><caption>In-pub menu</caption>${prices}</table><table><caption>Delivery menu</caption>${prices}</table>`,
+      "html", { ...menu, channel: "unknown" },
+    );
+    expect(rows.map(({ channel, serving, pricePence }) => [channel, serving, pricePence])).toEqual([
+      ["in-pub", "half pint", 300], ["in-pub", "pint", 600],
+      ["delivery", "half pint", 300], ["delivery", "pint", 600],
+    ]);
+    expect(cheapestComparablePint(rows)).toEqual(expect.objectContaining({ channel: "in-pub", pricePence: 600 }));
+  });
+
+  it("retains parent restrictions and item restrictions with a promotion", () => {
+    const rows = readLondonPricePage(
+      "<h2>Members only Tue–Fri 17:00–21:30</h2><h3>Happy hour</h3>" +
+      "<p>Guinness pint £4.80 with a meal</p><h2>Standard drinks</h2><p>Guinness pint £7.60</p>", "html", menu,
+    );
+    const deal = rows.find((row) => row.pricePence === 480);
+    expect(deal?.offer?.terms).toContain("Members only Tue–Fri 17:00–21:30");
+    expect(deal?.offer?.terms).toContain("with a meal");
+    expect(deal?.offer?.times).toBe("Tue–Fri 17:00–21:30");
+    expect(cheapestComparablePint(rows)?.pricePence).toBe(760);
+  });
+
+  it.each(["text", "html"] as const)("refuses explicit collection prohibitions in %s terms", (format) => {
+    for (const text of ["You agree not to scrape this website.", "You must never use automated tools.",
+      "Automated access is not authorised.", "You may not use robots to collect data."]) {
+      expect(termsRestrictCollection(format === "html" ? `<p>${text}</p>` : text, format)).toBe(true);
+    }
+    expect(termsRestrictCollection("You may scrape this website with our permission.", format)).toBe(false);
+  });
+
   it("keeps Alma rarebit as food even when the dish name includes Guinness", () => {
     const rows = readLondonPricePage("<h2>Food</h2><p>Guinness rarebit £7.00</p>", "html", menu);
     expect(rows).toEqual([expect.objectContaining({ item: "Guinness rarebit", kind: "food", pricePence: 700 })]);
@@ -76,8 +182,8 @@ describe("London price coverage", () => {
       "<h2>Standard drinks</h2><p>Guinness pint £7.60</p>";
     const rows = readLondonPricePage(source, "html", { ...menu, sourceUrl: "https://example.com/drinks-menu" });
     expect(rows.filter((row) => row.offer)).toEqual([
-      expect.objectContaining({ pricePence: 300, serving: "half pint", offer: { terms: "Happy hour", times: null } }),
-      expect.objectContaining({ pricePence: 480, serving: "pint", offer: { terms: "Happy hour", times: null } }),
+      expect.objectContaining({ pricePence: 300, serving: "half pint", offer: { terms: expect.stringContaining("Happy hour"), times: null } }),
+      expect.objectContaining({ pricePence: 480, serving: "pint", offer: { terms: expect.stringContaining("Happy hour"), times: null } }),
     ]);
     expect(cheapestComparablePint(rows)?.pricePence).toBe(760);
   });
@@ -89,8 +195,8 @@ describe("London price coverage", () => {
     const rows = readLondonPricePage(source, format, menu);
     expect(rows).toHaveLength(2);
     expect(rows).toEqual(expect.arrayContaining([
-      expect.objectContaining({ item: "Beef burger", kind: "food", pricePence: 800, offer: { terms: "Happy hour", times: null } }),
-      expect.objectContaining({ item: "Guinness rarebit", kind: "food", pricePence: 700, offer: { terms: "Happy hour", times: null } }),
+      expect.objectContaining({ item: "Beef burger", kind: "food", pricePence: 800, offer: { terms: expect.stringContaining("Happy hour"), times: null } }),
+      expect.objectContaining({ item: "Guinness rarebit", kind: "food", pricePence: 700, offer: { terms: expect.stringContaining("Happy hour"), times: null } }),
     ]));
     expect(cheapestComparablePint(rows)).toBeNull();
   });
@@ -102,7 +208,7 @@ describe("London price coverage", () => {
     );
     expect(rows).toEqual([
       expect.objectContaining({ item: "Beef burger", kind: "food", pricePence: 800, offer: null }),
-      expect.objectContaining({ item: "Beef burger", kind: "food", pricePence: 800, offer: { terms: "Happy hour", times: null } }),
+      expect.objectContaining({ item: "Beef burger", kind: "food", pricePence: 800, offer: { terms: expect.stringContaining("Happy hour"), times: null } }),
     ]);
   });
 
@@ -151,7 +257,7 @@ describe("London price coverage", () => {
       "<p>Camden draught pint £4.80 Tue–Fri 17:00–21:30; Sat 15:00–22:30</p>", "html", menu,
     );
     expect(rows).toContainEqual(expect.objectContaining({
-      pricePence: 480, serving: "pint", offer: { terms: "Happy hour", times: "Tue–Fri 17:00–21:30; Sat 15:00–22:30" },
+      pricePence: 480, serving: "pint", offer: { terms: expect.stringContaining("Happy hour"), times: "Tue–Fri 17:00–21:30; Sat 15:00–22:30" },
     }));
     expect(cheapestComparablePint(rows)?.pricePence).toBe(760);
   });
@@ -164,7 +270,7 @@ describe("London price coverage", () => {
     );
     expect(rows).toContainEqual(expect.objectContaining({
       item: "Camden draught", pricePence: 480, serving: "pint",
-      offer: { terms: "Happy Hour", times: "Tue–Fri 5:00pm–9:30pm; Sat 3:00pm–10:30pm" },
+      offer: { terms: expect.stringContaining("Happy Hour"), times: "Tue–Fri 5:00pm–9:30pm; Sat 3:00pm–10:30pm" },
     }));
     expect(cheapestComparablePint(rows)).toBeNull();
   });

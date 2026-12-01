@@ -6,6 +6,7 @@ import { isPublicHttpUrl } from "@/lib/harvest/sourcePolicy";
 import {
   categoryFor,
   cleanListedDrinkName,
+  explicitHeadingOffer,
   fractionalBeerServing,
   hasFoodWords,
   printedPriceItem,
@@ -81,28 +82,53 @@ function inlineServingTables(source: string): string {
   const document = parse(source);
   for (const table of elementsWithin(document, "table")) {
     const rows = elementsWithin(table, "tr");
-    const headers = rows[0]?.childNodes.filter(element) ?? [];
+    const headerIndex = rows.findIndex((row) => {
+      const labels = row.childNodes.filter(element).map(cellText);
+      return labels.length === 3 && labels.some((label) => /^(?:half(?: pint)?)$/i.test(label)) &&
+        labels.some((label) => /^pint$/i.test(label));
+    });
+    const headers = rows[headerIndex]?.childNodes.filter(element) ?? [];
     const sizes = headers.map((cell) => /^(?:half(?: pint)?|pint)$/i.test(cellText(cell)) ? statedServing(cellText(cell)) : null);
-    if (headers.length !== 3 || sizes[0] !== null || !sizes.includes("half pint") || !sizes.includes("pint")) continue;
-    const lines = rows.slice(1).map((row) => {
+    const lines = headerIndex < 0 || sizes[0] !== null ? [] : rows.slice(headerIndex + 1).map((row) => {
       const cells = row.childNodes.filter(element).map(cellText);
       const item = cells[0]?.trim();
       if (!item || cells.length !== sizes.length ||
           !cells.slice(1).every((cell) => /^£\s*\d{1,2}(?:\.\d{1,2})?$/.test(cell))) return null;
       return `${item} ${sizes[1]} ${cells[1]} | ${sizes[2]} ${cells[2]}`;
     });
-    if (!lines.length || !table.parentNode || lines.some((line) => line === null)) continue;
+    if (!table.parentNode) continue;
+    const firstDataRow = rows.findIndex((row) => row.childNodes.some((cell) => element(cell) && cell.tagName === "td"));
+    const leadingHeaders = rows.slice(0, headerIndex >= 0 ? headerIndex + 1 : firstDataRow < 0 ? rows.length : firstDataRow);
+    const context = [...elementsWithin(table, "caption"), ...leadingHeaders].map(cellText).join("\n").trim();
+    const converted = lines.length > 0 && lines.every((line) => line !== null);
+    if (!converted && !context) continue;
     const parent = table.parentNode;
-    const paragraphs = lines.flatMap((line) => {
-      if (line === null) return [];
-      const paragraph = parseFragment("<p></p>").childNodes[0] as Html.Element;
-      paragraph.childNodes = [{ nodeName: "#text", value: line, parentNode: paragraph }];
-      paragraph.parentNode = parent;
-      return [paragraph];
-    });
-    parent.childNodes.splice(parent.childNodes.indexOf(table), 1, ...paragraphs);
+    const wrapper = parseFragment("<div></div>").childNodes[0] as Html.Element;
+    const appendText = (tag: string, value: string) => {
+      const node = parseFragment(`<${tag}></${tag}>`).childNodes[0] as Html.Element;
+      node.childNodes = [{ nodeName: "#text", value, parentNode: node }];
+      node.parentNode = wrapper;
+      wrapper.childNodes.push(node);
+    };
+    if (context) appendText(explicitHeadingOffer(context) || channelFromEvidence(context) !== undefined ? "h6" : "p", context);
+    if (converted) {
+      for (const line of lines) if (line !== null) appendText("p", line);
+    } else {
+      wrapper.childNodes.push(table);
+    }
+    wrapper.parentNode = parent;
+    parent.childNodes.splice(parent.childNodes.indexOf(table), 1, wrapper);
+    if (!converted) table.parentNode = wrapper;
   }
   return serialize(document);
+}
+
+function channelFromEvidence(evidence: string): PriceChannel | undefined {
+  const channels: PriceChannel[] = [];
+  if (/\bdelivery\b/i.test(evidence)) channels.push("delivery");
+  if (/\b(?:online[- ]ordering|online[- ]order|order[- ]online|public[- ]ordering|takeaway|take[- ]away)\b/i.test(evidence)) channels.push("public-ordering");
+  if (/\b(?:in[- ]pub|eat[- ]in|dine[- ]in|walk[- ]in)\b/i.test(evidence)) channels.push("in-pub");
+  return channels.length > 1 ? "unknown" : channels[0];
 }
 
 export function londonPriceChannel(source: string, format: UkPriceSourceFormat, sourceUrl: string): PriceChannel {
@@ -114,22 +140,71 @@ export function londonPriceChannel(source: string, format: UkPriceSourceFormat, 
     ? ["title", "h1", "h2", "h3", "h4", "h5", "h6"].flatMap((tag) => elementsWithin(document, tag).map(cellText)).join("\n")
     : source.split(/\r?\n/).filter((line) => /\bmenu\b/i.test(line)).join("\n");
   const evidence = `${url.pathname} ${query}\n${headings}`;
-  if (/\bdelivery\b/i.test(evidence)) return "delivery";
-  if (/\b(?:online[- ]ordering|online[- ]order|order[- ]online|public[- ]ordering|takeaway|take[- ]away)\b/i.test(evidence)) return "public-ordering";
-  if (/\b(?:in[- ]pub|eat[- ]in|dine[- ]in|walk[- ]in)\b/i.test(evidence)) return "in-pub";
-  return "unknown";
+  return channelFromEvidence(evidence) ?? "unknown";
 }
 
-function offerFromEvidence(text: string, evidence: PrintedPriceEvidence): MenuItem["offer"] {
+type MenuPage = ReturnType<typeof readPrintedPriceLayout>["page"];
+
+function contextsByLine(page: MenuPage, format: UkPriceSourceFormat, fallback: PriceChannel) {
+  const scopes: Array<{ depth: number; level: number; channel: PriceChannel | undefined; text: string }> = [];
+  const contexts = new Map<number, { channel: PriceChannel; headings: string[] }>();
+  const ends = new Set([page.text.length, ...page.containerBreaks.keys()].filter((end) => end >= 0));
+  for (const match of page.text.matchAll(/\n/g)) ends.add(match.index);
+  let depth = 0;
+  let start = 0;
+  const trim = (nextDepth: number, level = Infinity) => {
+    let previous = scopes.at(-1);
+    while (previous && (previous.depth > nextDepth || (previous.depth === nextDepth && previous.level >= level))) {
+      scopes.pop();
+      previous = scopes.at(-1);
+    }
+  };
+  for (const end of [...ends].sort((a, b) => a - b)) {
+    const container = page.containerBreaks.get(start - 1);
+    if (container) {
+      trim(container.sharedDepth);
+      depth = container.nextDepth;
+    }
+    const text = page.text.slice(start, end);
+    const headingLevel = page.headings.get(start);
+    const channel = !text.includes("£") && (headingLevel !== undefined || (format === "text" && /\bmenu\b/i.test(text)))
+      ? channelFromEvidence(text) : undefined;
+    const level = headingLevel ?? (channel !== undefined ? 1 : undefined);
+    if (level !== undefined) {
+      trim(depth, level);
+      scopes.push({ depth, level, channel, text });
+    }
+    contexts.set(start, {
+      channel: scopes.findLast((scope) => scope.channel !== undefined)?.channel ?? fallback,
+      headings: scopes.map((scope) => scope.text),
+    });
+    start = end + 1;
+  }
+  return contexts;
+}
+
+function offerFromEvidence(page: MenuPage, evidence: PrintedPriceEvidence, headings: readonly string[]): MenuItem["offer"] {
   if (evidence.admission.kind !== "refused" || evidence.admission.drop !== "offer-not-a-menu-price") return null;
-  const { raw, line, scopedOffer } = evidence;
+  const { text } = page;
+  const { line, scopedOffer } = evidence;
   const printedLine = text.slice(line.start, line.end);
-  const heading = scopedOffer ? text.slice(scopedOffer.start, scopedOffer.end).trim() : null;
+  let heading: string | null = null;
+  if (scopedOffer) {
+    let start = text.lastIndexOf("\n", scopedOffer.start - 1) + 1;
+    let end = text.indexOf("\n", scopedOffer.end);
+    if (end < 0) end = text.length;
+    while (page.inlineBreaks.has(start - 1)) start = text.lastIndexOf("\n", start - 2) + 1;
+    while (page.inlineBreaks.has(end)) {
+      const next = text.indexOf("\n", end + 1);
+      end = next < 0 ? text.length : next;
+    }
+    heading = text.slice(start, end).trim();
+  }
   const schedule = heading && /happy hour/i.test(heading)
     ? /\bhappy hour runs\s*:\s*([^\n]+)/i.exec(text.slice(Math.max(0, line.start - 240), line.start))?.[1]
     : undefined;
-  const times = [...(schedule ?? printedLine).matchAll(OFFER_TIMES)].map((match) => match[0]).join("; ");
-  const terms = heading ?? printedLine.replace(raw.verbatim, "").trim();
+  const terms = [...new Set([...headings, heading, schedule, printedLine].filter((part): part is string => Boolean(part)))].join("\n");
+  const times = [...new Set([...terms.matchAll(OFFER_TIMES)].map((match) => match[0]))].join("; ");
   return { terms: terms || null, times: times || null };
 }
 
@@ -160,21 +235,26 @@ export function readLondonPricePage(
   const menuSource = format === "html" ? inlineServingTables(source) : source;
   const food = readVenueFoodPrices(menuSource, format).kept;
   const { page, layout } = readPrintedPriceLayout(menuSource, format);
+  const contexts = contextsByLine(page, format, context.channel);
   const foodOffsets = new Set(layout.lines.filter((line) => line.menuSection === "food").flatMap((line) => line.priceOffsets));
   const handledLines = new Set<number>();
 
-  const items = [...layout.prices.values()].flatMap((evidence): MenuItem[] => {
+  const rows = [...layout.prices.values()].flatMap((evidence): LondonPriceObservation[] => {
+    const scoped = contexts.get(evidence.line.start);
+    const emit = (items: MenuItem[]) => items.map((item) => observation({
+      ...context, channel: scoped?.channel ?? context.channel,
+    }, item));
     const { raw, printedLabel, admission, pair, qualifier } = evidence;
     const pricePence = Math.round(raw.priceGbp * 100);
-    const statedOffer = offerFromEvidence(page.text, evidence);
+    const statedOffer = offerFromEvidence(page, evidence, scoped?.headings ?? []);
     const offer = statedOffer ?? pageOffer;
     const text = printedPriceItem(page.text, evidence).text;
     if (!printedLabel || pricePence <= 0) return [];
     const dish = food.find((candidate) => Math.round(candidate.priceGbp * 100) === pricePence && text.includes(candidate.itemName));
-    if (dish) return [{ kind: "food", category: dish.category, item: dish.itemName, pricePence, serving: null, offer }];
+    if (dish) return emit([{ kind: "food", category: dish.category, item: dish.itemName, pricePence, serving: null, offer }]);
     if (foodOffsets.has(raw.at) || hasFoodWords(text) || FOOD_ITEM_NAME.test(printedLabel)) {
       if (!FOOD_ITEM_NAME.test(printedLabel)) return [];
-      return [{ kind: "food", category: "other", item: printedLabel, pricePence, serving: null, offer }];
+      return emit([{ kind: "food", category: "other", item: printedLabel, pricePence, serving: null, offer }]);
     }
     const category = categoryFor(pair?.label ?? printedLabel)
       ?? ("category" in admission && admission.category?.source !== "pint" ? admission.category?.category : undefined)
@@ -184,17 +264,17 @@ export function readLondonPricePage(
     if (inline) {
       if (handledLines.has(evidence.line.start)) return [];
       handledLines.add(evidence.line.start);
-      return inline;
+      return emit(inline);
     }
     const item = cleanListedDrinkName((pair?.label ?? printedLabel).replace(/\s+for$/i, ""));
     if (!item || item.length > UK_PRICE_BUNDLE_DRINK_LABEL_MAX || /^(?:single|double|half|pint|glass|bottle|can)$/i.test(item) ||
         (admission.kind === "refused" && !statedOffer)) return [];
     const serving = pair?.size ?? statedServing(`${printedLabel.replace(/\s+for$/i, "")} ${evidence.tail}`, category === "beer") ??
       (!offer && category === "beer" && qualifier ? statedServing(page.text.slice(qualifier.start, qualifier.end)) : null);
-    return [{ item, kind: "drink", category, pricePence, serving, offer }];
+    return emit([{ item, kind: "drink", category, pricePence, serving, offer }]);
   });
 
-  return deduplicatePriceObservations(items.map((item) => observation(context, item)));
+  return deduplicatePriceObservations(rows);
 }
 
 export function cheapestComparablePint(rows: readonly LondonPriceObservation[]): LondonPriceObservation | null {
