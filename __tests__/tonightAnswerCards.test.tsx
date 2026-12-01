@@ -152,12 +152,12 @@ describe("tonightCheapestAnswer", () => {
     expect(tonightCheapestAnswer({ origin: null, patch: null, nearby: [], cityRows: [] })).toBeNull();
   });
 
-  it("keeps a cheaper pint outside a ten-minute walk out of the walking answer", () => {
+  it("shows the winner’s own walk time throughout the nearby search radius", () => {
     const origin = { lat: 51.5, lng: -0.13 };
-    const inside = { ...venues[0]!, id: "fixture-inside", name: "Fixture Near Arms", ...origin, lat: 51.507 };
-    const outside = { ...inside, id: "fixture-outside", name: "Fixture Far Arms", lat: 51.5074, cheapestPrice: 2 };
-    const answer = (nearby: typeof inside[]) => tonightCheapestAnswer({ origin, patch: null, nearby, cityRows: city });
-    expect(answer([outside, inside])).toMatchObject({ venueId: inside.id, basis: "walk" });
-    expect(answer([outside])).toMatchObject({ venueId: city[0]!.venueId, basis: "city" });
+    const closer = { ...venues[0]!, id: "fixture-eight", name: "Fixture Eight Arms", ...origin, lat: 51.5057 };
+    const cheaper = { ...closer, id: "fixture-eleven", name: "Fixture Eleven Arms", lat: 51.5081, cheapestPrice: 2 };
+    const answer = (nearby: typeof closer[]) => tonightCheapestAnswer({ origin, patch: null, nearby, cityRows: city });
+    expect(answer([closer, cheaper])).toMatchObject({ venueId: cheaper.id, basis: "walk", placeLine: "~11 min walk" });
+    expect(answer([closer])).toMatchObject({ venueId: closer.id, basis: "walk", placeLine: "~8 min walk" });
   });
 });
