@@ -9,7 +9,8 @@ import { cleanCrewName, CREW_MAX_MEMBERS, isCrewPresenceStatus, type CrewMemberD
 import { canTransitionPlannedNight, cleanCreatePlan, cleanEndingSelection, isPlanId, type CleanPlanInput, type CrawlEnding, type CreatePlanInput, type EndingSelection, type PlanActionDTO, type PlanAnchorMetadata, type PlanCompletionDTO, type PlanDTO, type PlanMemberRole, type PlannedNightStatus, type PlanState, type PlanStopDTO } from "@/lib/plan";
 import { CLASSIC_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
 import type { NightContext } from "@/lib/nightPlanning";
-import { selectStore } from "@/lib/storeBackend";
+import { isMissingDatabaseFunction, selectStore } from "@/lib/storeBackend";
+export { isMissingDatabaseFunction } from "@/lib/storeBackend";
 import { isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";
 import { isPlanStopCount } from "@/lib/planStopCount";
 import { cleanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
@@ -22,20 +23,6 @@ const MEMBERS = "plan_crew_members";
 const ACTIONS = "plan_actions";
 const COMPLETIONS = "plan_completions";
 const PLAN_COMPLETION_SELECT = "id,plan_id,ending,terminal_venue_id,ending_selection,final_pint_drop_id,route_revision,route_snapshot,qualifying_arrival_action_id,qualifying_arrival_stop_position,qualifying_arrival_at,completed_at";
-
-/**
- * Does this failure mean the database has no such function? PostgREST answers
- * PGRST202 when a function is missing from its schema cache and PostgreSQL
- * answers 42883 when the call itself finds no candidate. Either says the
- * function is unavailable from this database's schema.
- */
-export function isMissingDatabaseFunction(error: unknown): boolean {
-  if (!error || typeof error !== "object") return false;
-  const code = (error as { code?: unknown }).code;
-  if (code === "PGRST202" || code === "42883") return true;
-  const message = (error as { message?: unknown }).message;
-  return typeof message === "string" && /could not find the function/i.test(message);
-}
 
 export type PlanWriteError = "invalid" | "arrival_required" | "not_found" | "full" | "forbidden" | "conflict" | "closed" | "account_conflict" | "error";
 export type PlanCreateResult = { ok: true; plan: PlanState; memberToken: string; role: "host"; created: boolean } | { ok: false; error: PlanWriteError };
