@@ -319,12 +319,12 @@ describe("the Bar Tab share card", () => {
     }
   });
 
-  it("keeps the generic poster when the pub is missing", async () => {
+  it("identifies a missing pub and keeps the generic poster", async () => {
     const meta = await barTabMetadata({
       params: Promise.resolve({ id: "venue-does-not-exist" }),
     });
     const card = await renderCard("venue-does-not-exist");
-    expect(meta.title).toBe("Pub");
+    expect(meta.title).toBe("Pub not found");
     expect(card).toContain("A London pub");
     expect(card).not.toContain("the cheapest pint on the tab");
   });

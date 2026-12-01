@@ -110,7 +110,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const closure = confirmedPubClosure(id);
   if (closure) return { title: closure.name, description: `${closure.name} is permanently closed.`, robots: { index: false, follow: true } };
   const read = await lookupVenueDetail(id);
-  if (read.status !== "found") return { title: "Pub", robots: { index: false, follow: false } };
+  if (read.status !== "found") {
+    return {
+      title: read.status === "unavailable" ? "Pub" : "Pub not found",
+      robots: { index: false, follow: false },
+    };
+  }
   const { venue } = read;
   const description = `${venue.name} in ${venueAreaLabel(venue)}: pint prices, opening hours, what's there and what your lot said.`;
   const canonical = `/pubs/${encodeURIComponent(venue.id)}`;
