@@ -42,7 +42,7 @@ type SocialVideoUploadTicket = {
   uploadUrl: string;
 };
 
-export type SocialVideoClip = { sourceBytes: number; byteSize: number; durationSeconds: number };
+type SocialVideoClip = { sourceBytes: number; byteSize: number; durationSeconds: number };
 export type SocialVideoPublication = SocialVideoClip & { uploadId: string };
 type StoredSocialVideoClip = SocialVideoClip & { bytes: Uint8Array<ArrayBuffer>; poster: ArrayBuffer };
 
