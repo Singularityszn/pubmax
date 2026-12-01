@@ -32,7 +32,6 @@ import {
   serverStrictModalFocusTrap,
   subscribeStrictModalFocusTrap,
 } from "@/lib/useFocusTrap";
-import { usePlanMapHref } from "@/components/nav/PlanMapNavigation";
 
 // Mobile-first bottom tab bar. Mounted on every route and visible only ≤640px
 // (see mobileNav.css). On desktop it is display:none, leaving existing desktop
@@ -72,7 +71,6 @@ const TAB_HELD_FRAME: Partial<Record<PrimaryNavKey, RouteHeldFrameShape>> = {
 const warmedTabs = new Set<string>();
 
 export function buildTabs(
-  nearbyHref: NextRoute = "/nearby",
   socialLabel: string = socialSurfaceName(true),
   nowHref: "/today" | "/tonight" = "/tonight",
 ): Tab[] {
@@ -81,12 +79,7 @@ export function buildTabs(
       ...item,
       ariaLabel: primaryNavLabel(item, socialLabel),
       preview: primaryNavLabel(item, socialLabel) !== item.label,
-      href:
-        item.key === "map"
-          ? nearbyHref
-          : item.key === "now"
-            ? nowHref
-            : item.href,
+      href: item.key === "now" ? nowHref : item.href,
       // One icon per door, shared with the desktop SiteNav (navIcons.ts).
       Icon: navIcon(item.key),
     }));
@@ -134,7 +127,6 @@ export default function MobileTabBar() {
 function MobileTabBarContent({ pathname }: { pathname: string }) {
   const router = useRouter();
   const dock = useRef<HTMLElement>(null);
-  const nearbyHref = usePlanMapHref("/nearby");
   // The bar is fixed to the LAYOUT viewport, which no phone browser shrinks for
   // the keyboard, so it floats over whatever is being typed into. lib/softKeyboard.ts
   // owns the rule (a focused text field AND a shrunken visual viewport); here it
@@ -153,8 +145,8 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
   const socialLabel = useSocialSurfaceName();
   const nowHref = useNowHref();
   const tabs = useMemo(
-    () => buildTabs(nearbyHref, socialLabel, nowHref),
-    [nearbyHref, socialLabel, nowHref],
+    () => buildTabs(socialLabel, nowHref),
+    [socialLabel, nowHref],
   );
   // Drives the gliding highlight pill (mobileNav.css). -1 (no match — e.g. a
   // route none of the tabs own) hides it via CSS rather than pinning it to a

@@ -15,11 +15,12 @@ import { DEFAULT_CITY_ID, getCity, listEnabledCities, parseCityId } from "@/lib/
 import { readPreferredCity, subscribePreferredCity, writePreferredCity } from "@/lib/cityPreference";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { formatGbp } from "@/lib/formatGbp";
-import { comparablePint } from "@/lib/comparablePint.mjs";
 import { readOpeningMapLocation } from "@/lib/mapOpeningLocation";
 import { nearestEnabledCity } from "@/lib/nearestCity";
 import { nearbyPints, type NearbyOrigin, type NearbyPint } from "@/lib/nearbyPints";
 import { CENTRAL_PATCH } from "@/lib/nightPatches";
+import { hasPintPriceCap, NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
+import { appliedPintPriceCap, pintPriceCapsFor } from "@/lib/pintPriceCaps";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { formatTrustDate } from "@/lib/trustPill";
 import { venueMapUrl } from "@/lib/venueMapUrl";
@@ -48,7 +49,7 @@ function subscribeFilters(notify: () => void) {
   };
 }
 
-function setFilter(key: "query" | "drink" | "price", value: string) {
+function setFilter(key: "query" | "price", value: string) {
   const filters = new URLSearchParams(readFilters());
   if (value) filters.set(key, value);
   else filters.delete(key);
@@ -61,7 +62,6 @@ function useNearbyFilters() {
   const filters = new URLSearchParams(stored);
   return {
     query: filters.get("query") ?? "",
-    drink: filters.get("drink") ?? "",
     price: filters.get("price") ?? "",
   };
 }
@@ -76,7 +76,8 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
   const [mapArea, setMapArea] = useState<NearbyOrigin | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState(false);
-  const { query, drink, price } = useNearbyFilters();
+  const { query, price } = useNearbyFilters();
+  const maxPrice = price ? appliedPintPriceCap(Number(price)) : NO_PINT_PRICE_CAP;
   const [mapOpen, setMapOpen] = useState(false);
   const [mapError, setMapError] = useState(false);
   const [read, setRead] = useState<{ cityId: string; rows: SlimVenue[] | null }>();
@@ -127,21 +128,12 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
 
   const currentRead = read?.cityId === cityId ? read : undefined;
   const index = currentRead?.rows;
-  const initialById = useMemo(() => new Map(initialRows.map((row) => [row.id, row])), [initialRows]);
-  const withDrinkNames = useMemo(() => index?.map((venue) => {
-    const initial = initialById.get(venue.id);
-    return initial?.drink && initial.price === comparablePint(venue) && initial.source === venue.priceSource
-      && initial.observedOn === venue.priceObservedAt?.slice(0, 10)
-      ? { ...venue, cheapestPint: initial.drink }
-      : venue;
-  }), [index, initialById]);
   const rows = useMemo(() => {
-    const cap = price ? Number(price) : Infinity;
-    if (withDrinkNames) return nearbyPints(withDrinkNames, area ?? origin ?? (cityId === DEFAULT_CITY_ID ? CENTRAL_PATCH : { lat: cityLat, lng: cityLng }), { query, drink, maxPrice: cap });
+    const cap = hasPintPriceCap(maxPrice) ? maxPrice : Infinity;
+    if (index) return nearbyPints(index, area ?? origin ?? (cityId === DEFAULT_CITY_ID ? CENTRAL_PATCH : { lat: cityLat, lng: cityLng }), { query, maxPrice: cap });
     if (cityId !== DEFAULT_CITY_ID || query.trim()) return [];
-    return initialRows.filter((row) => row.price <= cap && (!drink || row.drink === drink));
-  }, [area, origin, cityId, cityLat, cityLng, drink, initialRows, withDrinkNames, price, query]);
-  const drinkChoices = cityId === DEFAULT_CITY_ID ? [...new Set(initialRows.flatMap((row) => row.drink ? [row.drink] : []))].sort() : [];
+    return initialRows.filter((row) => row.price <= cap);
+  }, [area, origin, cityId, cityLat, cityLng, initialRows, index, maxPrice, query]);
   const onMapUnavailable = useCallback(() => setMapError(true), [setMapError]);
   const showingMap = mapOpen && !mapError && rows.length > 0;
   const loading = needsIndex && !currentRead;
@@ -163,7 +155,6 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
               setArea(null);
               setMapArea(null);
               setLocationError(false);
-              setFilter("drink", "");
               writePreferredCity(next);
             }}>
               {CITIES.map(({ id, displayName }) => <option key={id} value={id}>{displayName}</option>)}
@@ -174,15 +165,9 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
         <SearchField value={query} onChange={(value) => setFilter("query", value)} maxLength={120} label="Search pubs or areas" placeholder="Search pubs or areas" />
         <div className="nearbyControls">
           <Chip aria-pressed={Boolean(origin && !area)} disabled={locating} onClick={() => void locate()}><MapPin size={15} aria-hidden="true" />Near me</Chip>
-          {drinkChoices.length ? (
-            <select className="uiChip" aria-label="Pints" value={drink} onChange={(event) => setFilter("drink", event.target.value)}>
-              <option value="">Pints</option>
-              {drinkChoices.map((choice) => <option key={choice}>{choice}</option>)}
-            </select>
-          ) : <Link className="uiChip nearbyPintsDoor" href="/near?mode=pint" prefetch={false}>Pints</Link>}
-          <select className="uiChip" aria-label="Price" value={price} onChange={(event) => setFilter("price", event.target.value)}>
-            <option value="">Price</option>
-            {[4, 5, 6, 7, 8].map((cap) => <option key={cap} value={cap}>Up to £{cap}</option>)}
+          <Chip aria-pressed="true" disabled>Pints</Chip>
+          <select className="uiChip" aria-label="Price" value={maxPrice} onChange={(event) => setFilter("price", event.target.value)}>
+            {pintPriceCapsFor(maxPrice).map((cap) => <option key={cap.maxPrice} value={cap.maxPrice}>{cap.label}</option>)}
           </select>
         </div>
         <div className="nearbySectionHead">
@@ -231,7 +216,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
           }}>Try again</Chip>
         </div> : null}
         {!loading && currentRead?.rows !== null && !rows.length ? <p role="status">
-          {[query.trim(), drink, price].some(Boolean) ? "No listed pints match." : "No listed pint prices here yet."}
+          {query.trim() || hasPintPriceCap(maxPrice) ? "No listed pints match." : "No listed pint prices here yet."}
         </p> : null}
         <div className="nearbyLinks">
           <Link href="/pint-index" prefetch={false}>Rankings</Link>

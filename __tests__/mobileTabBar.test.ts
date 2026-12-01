@@ -1,4 +1,3 @@
-import type { Route } from "next";
 import { describe, expect, it } from "vitest";
 import { buildTabs, shouldShowMobileTabBar } from "@/components/nav/MobileTabBar";
 import { navPathMatches } from "@/components/nav/navigationModel";
@@ -33,7 +32,7 @@ describe("mobile tab bar contract", () => {
   });
 
   it("names Social for its launch state without cutting the word short", () => {
-    const social = buildTabs("/nearby", socialSurfaceName(false)).find(
+    const social = buildTabs(socialSurfaceName(false)).find(
       (tab) => tab.key === "social",
     );
     expect(social).toMatchObject({ label: "Social", ariaLabel: "Social preview", preview: true, href: "/social" });
@@ -59,13 +58,8 @@ describe("mobile tab bar contract", () => {
   });
 
   it("accepts the automatic daytime destination without changing the tab name", () => {
-    expect(buildTabs("/nearby", "Social", "/today").find((tab) => tab.key === "now"))
+    expect(buildTabs("Social", "/today").find((tab) => tab.key === "now"))
       .toMatchObject({ href: "/today", label: "Tonight", ariaLabel: "Tonight" });
-  });
-
-  it("preserves the saved Plan map handoff", () => {
-    const tabs = buildTabs("/map/glasgow?pubs=one,two" as Route);
-    expect(tabs.find((tab) => tab.label === "Nearby")?.href).toBe("/map/glasgow?pubs=one,two");
   });
 
   it("marks each door on its own routes, and the folded doors light nothing", () => {

@@ -21,9 +21,8 @@ const MAX_RESULTS = 6;
 export function nearbyPints(
   venues: readonly SlimVenue[],
   origin: NearbyOrigin,
-  { query = "", drink = "", maxPrice = Infinity, now }: {
+  { query = "", maxPrice = Infinity, now }: {
     query?: string;
-    drink?: string;
     maxPrice?: number;
     now?: number;
   } = {},
@@ -32,7 +31,6 @@ export function nearbyPints(
   const candidates = venues.filter((venue) => {
     const price = comparablePint(venue, now);
     if (venue.retired || price === null || price > maxPrice || listedPriceExpired(venue.priceObservedAt, now)) return false;
-    if (drink && venue.cheapestPint !== drink) return false;
     if (terms.length === 0) return true;
     const text = normalizeSearchText([venue.name, venue.sourceName, venue.borough, venue.locality, venue.filterHints?.searchText].join(" "));
     return terms.every((term) => text.includes(term));

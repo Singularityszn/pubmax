@@ -186,9 +186,16 @@ test.describe("locked plan route map", () => {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(planUrl);
-    const mobileMap = page.getByRole("navigation", { name: "Primary", exact: true }).getByRole("link", { name: "Nearby", exact: true });
-    await expect(mobileMap).toHaveAttribute("href", routeHref!);
-    await mobileMap.click();
+    const mobileNearby = page.getByRole("navigation", { name: "Primary", exact: true }).getByRole("link", { name: "Nearby", exact: true });
+    await expect(mobileNearby).toHaveAttribute("href", "/nearby");
+    await mobileNearby.click();
+    await expect(page).toHaveURL(/\/nearby$/);
+    await expect(page.getByRole("heading", { name: "Cheapest nearby", exact: true })).toBeVisible();
+
+    await page.goto(planUrl);
+    await expect(mapCard).toBeVisible();
+    await mapCard.click();
+    await expect(page).toHaveURL(/\/map\?mode=build&pubs=/);
     await expect(page.locator(".mapCanvasWrap[data-route-stops]")).toHaveAttribute("data-route-stops", String(routeStops.length), { timeout: 60_000 });
   });
 });

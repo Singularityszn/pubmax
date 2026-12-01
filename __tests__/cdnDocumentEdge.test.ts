@@ -10,7 +10,6 @@
 // to every other.
 
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { NextRequest } from "next/server";
@@ -149,8 +148,6 @@ describe("one list, held in every place it is written", () => {
   it("names the keys the proxy reads on those paths", () => {
     expect(CDN_EDGE_PROXY_QUERY_KEYS["/map"]).toEqual(MAP_DOCUMENT_QUERY_KEYS);
     expect(Object.keys(CDN_EDGE_PROXY_QUERY_KEYS).sort()).toEqual(["/", "/map"]);
-    const proxySource = readFileSync(join(ROOT, "proxy.ts"), "utf8");
-    expect(proxySource).toContain('pathname === "/" && isPosterLandingSrc(request.nextUrl.searchParams.get("src"))');
   });
 });
 

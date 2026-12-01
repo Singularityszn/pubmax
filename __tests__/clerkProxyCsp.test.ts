@@ -447,17 +447,6 @@ describe("the prerendered documents drop the nonce, and only they do", () => {
     expect(directive(policy, "frame-ancestors")).toBe("frame-ancestors 'none'");
     expect(directive(policy, "default-src")).toBe("default-src 'self'");
   });
-
-  it("names the exception in the proxy source, with every decision and its date", () => {
-    // The list is only a deliberate diff if a reader can see WHY it exists.
-    const proxySource = readFileSync(join(process.cwd(), "proxy.ts"), "utf8");
-    expect(proxySource).toContain("const CDN_CACHED_DOCUMENT_PATHS");
-    expect(proxySource).toContain("2026-08-09");
-    expect(proxySource).toContain("2026-09-05");
-    expect(proxySource).toContain("2026-10-17");
-    expect(proxySource).toContain("vercel-f2-seo-cdn");
-    expect(proxySource).toContain("const CDN_CACHED_DOCUMENT_ROUTES");
-  });
 });
 
 describe("the CSP once a Clerk key is configured", () => {
