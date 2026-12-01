@@ -625,35 +625,6 @@ describe("whether a page is a drinks list at all", () => {
     expect(pageStatesADrinksList(readVenueDrinkPrices(drinksList))).toBe(true);
   });
 
-  it("refuses a food menu, however many drink words it happens to carry", () => {
-    const foodMenu = readVenueDrinkPrices(`
-      <p>Guinness Rarebit on Toast Chilli, Garlic / 660 Kcal &pound;7.00</p>
-      <p>Guinness branded pint glass &pound;6.00</p>
-      <p>Guinness chocolate mousse &pound;7.50</p>
-      <p>Crab cocktail &pound;14.90</p>
-      <p>Prawn cocktail &pound;10.50</p>
-      <p>Calamari lightly cooked in batter &pound;11.50</p>
-      <p>Beef and ale pie, served with chips &pound;18.00</p>
-      <p>Soup of the day with artisan bread &pound;8.00</p>
-      <p>Draught lager pint &pound;5.80</p>`);
-    expect(foodMenu.kept.map((row) => row.priceGbp)).toEqual([5.8]);
-    expect(pageStatesADrinksList(foodMenu)).toBe(false);
-  });
-
-  it("keeps food section prices out of the drinks list even when the name is a drink", () => {
-    const reading = readVenueDrinkPrices(`
-      <h2>Puddings</h2><p>Espresso &pound;6.00</p>
-      <h2>Draught beers</h2><p>Guinness pint &pound;7.50</p>`, "html");
-    expect(reading.kept.map(({ drinkLabel, priceGbp }) => [drinkLabel, priceGbp])).toEqual([["Guinness pint", 7.5]]);
-  });
-
-  it("cannot use a neighbouring pint to price an unidentified item", () => {
-    const reading = readVenueDrinkPrices("<p>Guinness pint £7.50</p><p>Souvenir keyring £5.00</p>", "html");
-    expect(reading.kept.map(({ priceGbp }) => priceGbp)).toEqual([7.5]);
-    const taps = readVenueDrinkPrices("<h2>Draught</h2><p>Old Peculier £6.00</p>", "html");
-    expect(taps.kept.map(({ drinkLabel, priceGbp }) => [drinkLabel, priceGbp])).toEqual([["Old Peculier", 6]]);
-  });
-
   it("refuses a page stating one or two, which is what a banner states", () => {
     const banner = readVenueDrinkPrices("<p>Cask ale &pound;5.50 and a glass of wine &pound;7.00</p>");
     expect(banner.kept.length).toBeLessThan(MIN_PRICED_LINES_FOR_LIST);

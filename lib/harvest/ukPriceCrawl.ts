@@ -38,8 +38,10 @@ import {
   coffeePriceLabelExcluded,
 } from "@/lib/coffeePricePilot";
 import type { DrinkCategory } from "@/lib/drinks";
-import { isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
+import { hasFoodWords } from "@/lib/nonDrinkMenuItem.mjs";
 import { parse, parseFragment, serializeOuter, type DefaultTreeAdapterTypes } from "parse5";
+
+export { hasFoodWords };
 
 /** Why a candidate figure on a permitted page did not become a row. */
 export const UK_PRICE_DROP_REASONS = [
@@ -190,15 +192,6 @@ const CATEGORY_WORDS: ReadonlyArray<{ category: DrinkCategory; pattern: RegExp }
   },
   { category: "coffee", pattern: COFFEE_HARVEST_WORD_PATTERN },
 ];
-
-/**
- * Words that mean the figure belongs to a plate rather than a glass. Checked
- * AFTER the category word, because "steak and a pint for £16.99" is a meal deal
- * and not the price of the pint. This is the chain lane's own list, which is
- * why it reads the same: one rule, two callers.
- */
-const FOOD_WORDS =
-  /\b(burger|steak|pizza|meal|roast|breakfast|brunch|lunch|dinner|supper|sandwich|wrap|curry|fish and chips|dessert|sundae|platter|sharer|combo|bundle|two courses|three courses|with a|per person|deposit|room rate|per night|bed and breakfast|starter|main course|mains|side|sides|salad|bread|butter|batter|fishcake|soup|mayonnaise|squid|calamari|scampi|prawn|crab|lobster|oyster|chicken|beef|pork|lamb|duck|sausage|chips|fries|parfait|p[aâ]t[eé]|terrine|risotto|pasta|gnocchi|pie\b|cheese|ploughman|sunday|nachos|wings|halloumi|garnish|served with|vegan|vegetarian|gluten)\b/i;
 
 /**
  * Words that mean the figure is an OFFER rather than the price of one drink.
@@ -1322,10 +1315,6 @@ function isPrintedSectionHeading(line: string): boolean {
   const title = line.replace(/[\s.,;:!?()-]+$/g, "");
   return DRINK_SECTION_HEADING.test(title) || WINE_SECTION_HEADING.test(title)
     || printedMenuHeading(title)?.generic === true;
-}
-
-export function hasFoodWords(text: string): boolean {
-  return FOOD_WORDS.test(text) || isNonDrinkMenuItem(text);
 }
 
 const DESCRIPTION_PREFIX = /^(?:served(?:\s+(?:with|as)\b|\s*$)|with(?:\s+a\b|\s*$)|when\s+you\b)/i;
