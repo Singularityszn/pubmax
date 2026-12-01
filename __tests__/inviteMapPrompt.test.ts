@@ -13,7 +13,7 @@ import {
 import {
   inviteRsvpDeviceKey,
   markDeviceRsvpCommitted,
-  readDeviceRsvpCommitted,
+  readDeviceRsvpCommitment,
 } from "@/lib/planInvite";
 import {
   parsePlanCapabilitySnapshot,
@@ -153,25 +153,33 @@ describe("device RSVP memory", () => {
   it("remembers a confirmed RSVP per Plan on this device", () => {
     const storage = memoryStorage();
 
-    expect(readDeviceRsvpCommitted("plan-1", storage)).toBe(false);
+    expect(readDeviceRsvpCommitment("plan-1", storage)).toBeNull();
     markDeviceRsvpCommitted("plan-1", storage);
 
-    expect(readDeviceRsvpCommitted("plan-1", storage)).toBe(true);
+    expect(readDeviceRsvpCommitment("plan-1", storage)).toBe("saved");
     // Another Plan's invite on the same device is a separate question.
-    expect(readDeviceRsvpCommitted("plan-2", storage)).toBe(false);
+    expect(readDeviceRsvpCommitment("plan-2", storage)).toBeNull();
     expect(storage.values.get(inviteRsvpDeviceKey("plan-1"))).toBe("1");
   });
 
-  it("answers false rather than throwing when storage is denied", () => {
+  it("remembers a decline until a later reply replaces it", () => {
+    const storage = memoryStorage();
+    markDeviceRsvpCommitted("plan-1", storage, "declined");
+    expect(readDeviceRsvpCommitment("plan-1", storage)).toBe("declined");
+    markDeviceRsvpCommitted("plan-1", storage, "going");
+    expect(readDeviceRsvpCommitment("plan-1", storage)).toBe("saved");
+  });
+
+  it("returns no saved choice when storage is denied", () => {
     const denied = {
       getItem: () => { throw new Error("denied"); },
       setItem: () => { throw new Error("denied"); },
     };
 
-    expect(readDeviceRsvpCommitted("plan-1", denied)).toBe(false);
+    expect(readDeviceRsvpCommitment("plan-1", denied)).toBeNull();
     expect(() => markDeviceRsvpCommitted("plan-1", denied)).not.toThrow();
-    expect(readDeviceRsvpCommitted("plan-1", null)).toBe(false);
-    expect(readDeviceRsvpCommitted("   ", memoryStorage())).toBe(false);
+    expect(readDeviceRsvpCommitment("plan-1", null)).toBeNull();
+    expect(readDeviceRsvpCommitment("   ", memoryStorage())).toBeNull();
   });
 });
 
