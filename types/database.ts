@@ -499,6 +499,7 @@ export type Database = {
           pint_drop_id: string | null;
           arrived_at: string | null;
           created_at: string;
+          price_snapshot: Json | null;
         };
         Insert: {
           id?: string;
@@ -509,6 +510,7 @@ export type Database = {
           pint_drop_id?: string | null;
           arrived_at?: string | null;
           created_at?: string;
+          price_snapshot?: Json | null;
         };
         Update: {
           id?: string;
@@ -519,6 +521,7 @@ export type Database = {
           pint_drop_id?: string | null;
           arrived_at?: string | null;
           created_at?: string;
+          price_snapshot?: Json | null;
         };
         Relationships: [
           {
@@ -11217,6 +11220,13 @@ export type Database = {
         Returns: Json;
       };
       save_crawl_story: {
+        Args: {
+          p_story: Json;
+          p_stops: Json;
+        };
+        Returns: string;
+      };
+      save_crawl_story_with_prices: {
         Args: {
           p_story: Json;
           p_stops: Json;
