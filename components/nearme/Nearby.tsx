@@ -230,7 +230,9 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
             setReadAttempt((attempt) => attempt + 1);
           }}>Try again</Chip>
         </div> : null}
-        {!loading && currentRead?.rows !== null && !rows.length ? <p role="status">No listed pints match.</p> : null}
+        {!loading && currentRead?.rows !== null && !rows.length ? <p role="status">
+          {[query.trim(), drink, price].some(Boolean) ? "No listed pints match." : "No listed pint prices here yet."}
+        </p> : null}
         <div className="nearbyLinks">
           <Link href="/pint-index" prefetch={false}>Rankings</Link>
           <Link href={cityAwareMapPath(cityId, "log=1")} prefetch={false}>Log a price</Link>

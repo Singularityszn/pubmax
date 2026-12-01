@@ -106,6 +106,9 @@ html[data-text-scale="large"] .nearbyRows :is(.rowListTitle, .rowListMeta) {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
+  color: var(--brass-ink);
+  font-weight: var(--control-font-weight);
+  text-underline-offset: 0.18em;
 }
 
 .nearbyMap {

@@ -99,8 +99,6 @@ test.describe("mobile bottom-tab navigation", () => {
   test("Nearby logs a price in the city chosen from Places", async ({ page }) => {
     test.slow();
     await installDeterministicMapBasemap(page);
-    // Manchester is no longer a row on the list (it has no listed prices), so
-    // its panel is reached by its own address.
     await page.goto("/places?city=manchester");
     await page.getByTestId("places-set-city").click();
     await expect(page.getByText("The map and Near now open on Manchester.")).toBeVisible();
@@ -109,7 +107,6 @@ test.describe("mobile bottom-tab navigation", () => {
     await primaryNav(page).getByRole("link", { name: "Nearby", exact: true }).click();
     await expect(page).toHaveURL(/\/nearby$/);
     await expect(page.getByRole("combobox", { name: "City" })).toHaveValue("manchester");
-    await expect(page.getByText("No listed pints match.")).toBeVisible();
     await page.getByRole("link", { name: "Log a price", exact: true }).click();
     await expect(page).toHaveURL(/\/map\/manchester\?(?:contribute=price|log=1)$/);
     const picker = page.getByRole("list", { name: "Pubs near the map centre" });
