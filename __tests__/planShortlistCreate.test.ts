@@ -188,7 +188,7 @@ it("only plans the exact fixture confirmed by the verified pub", async () => {
   await memoryOperatorProposalStore.decide(proposal.id, "accepted");
   expect((await find()).options).toMatchObject([{ venueId: "venue-a", screening: { confirmedAt: proposal.createdAt } }]);
   const elsewhere = new URLSearchParams(filters);
-  elsewhere.set("area", "bank");
+  elsewhere.set("area", "clapham");
   expect((await (await findShortlist(new Request(`http://localhost/api/plans/shortlist?${elsewhere}`))).json()).options).toEqual([]);
   const saved = await create("fake-match-plan", body);
   expect(saved.status).toBe(201);
@@ -200,8 +200,9 @@ it("only plans the exact fixture confirmed by the verified pub", async () => {
   });
   expect((await confirm("2026-06-30T17:00:00.000Z")).status).toBe("invalid");
   expect((await confirm(kickoff)).status).toBe("saved");
-  expect(await planStateResult(planId)).toMatchObject({ plan: { startTime: kickoff, stops: [{ venueId: "venue-a" }] } });
+  expect(await planStateResult(planId)).toMatchObject({ plan: { plan: { startTime: kickoff }, stops: [{ venueId: "venue-a" }] } });
   await memoryOperatorProposalStore.decide(proposal.id, "declined");
   expect((await find()).options).toEqual([]);
   expect((await create("fake-withdrawn", body)).status).toBe(409);
+  expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: { screeningChanged: true } });
 });

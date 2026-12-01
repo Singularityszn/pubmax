@@ -35,6 +35,7 @@ export type OperatorProposalStore = {
   /** Accepted proposals for a venue (what a surface would fold into fact
    *  resolution). Fail-soft ([]). */
   listAcceptedForVenue(venueId: string): Promise<OperatorProposal[]>;
+  listScreenings(key: string): Promise<{ venueId: string; confirmedAt: string }[]>;
   decide(id: string, status: "accepted" | "declined", note?: string): Promise<OperatorProposalDecision>;
 };
 
@@ -73,6 +74,13 @@ export const memoryOperatorProposalStore: OperatorProposalStore = {
       .filter((p) => venueIds.includes(p.venueId) && p.status === "accepted")
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .slice(0, MAX_PROPOSAL_ROWS);
+  },
+
+  async listScreenings(key) {
+    return Array.from(byId.values())
+      .filter((p) => p.type === "event" && p.status === "accepted" && p.payload.screening === key)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((p) => ({ venueId: p.venueId, confirmedAt: p.createdAt }));
   },
 
   async decide(id, status, note) {
@@ -130,6 +138,7 @@ function fromRow(row: Record<string, unknown>): OperatorProposal {
     accountId: String(row.account_id),
     type: String(row.type) as OperatorProposalType,
     payload: {
+      screening: typeof rawPayload.screening === "string" ? rawPayload.screening : undefined,
       title: typeof rawPayload.title === "string" ? rawPayload.title : undefined,
       body: typeof rawPayload.body === "string" ? rawPayload.body : undefined,
       field: typeof rawPayload.field === "string" ? rawPayload.field : undefined,
@@ -203,6 +212,14 @@ export const supabaseOperatorProposalStore: OperatorProposalStore = {
         return (data ?? []).map((r) => fromRow(r as Record<string, unknown>));
       },
     });
+  },
+
+  async listScreenings(key) {
+    const { data, error } = await admin().from(TABLE).select("venue_id,created_at")
+      .eq("type", "event").eq("status", "accepted").eq("payload->>screening", key)
+      .order("created_at", { ascending: false }).limit(MAX_PROPOSAL_ROWS);
+    if (error) throw new Error("Could not check pub confirmations");
+    return (data ?? []).map((row) => ({ venueId: row.venue_id, confirmedAt: row.created_at }));
   },
 
   async decide(id, status, note) {
