@@ -26,7 +26,7 @@ import {
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { planAlcoholOptionalInviteLine } from "@/lib/planAlcoholOptional";
-import { openCrawlCrewIdForPlan } from "@/lib/openCrawlInvite.server";
+import { openCrawlCrewIdForPlan, unlistedCrawlCrewIdForPlan } from "@/lib/openCrawlInvite.server";
 import { crewPath, isCrewId } from "@/lib/socialCrewsUi";
 import { buildInvitePrivacyPreview } from "@/lib/invitePrivacyPreview";
 import { isPlanTerminal } from "@/lib/planTerminal";
@@ -44,14 +44,8 @@ import "@/components/plan/planShortlist.css";
 // Handle-free RSVP write and host-only removal already live at
 // app/api/invite/[token]/rsvp/route.ts; this page only reads.
 //
-// Scope: this page supports classic (non-Crew) Plans only. planStateResult
-// resolves a Crew-bound (Social-owned) plan as { plan: null } by design — the
-// same boundary other public-read surfaces already hold — so a Crew plan's
-// invite token reads as "not valid" rather than leaking that it exists. The
-// one exception is a plan the host opened up ("Open it up"): its Open Crew is
-// public by choice, so the old invite link redirects to that crew's page
-// (lib/openCrawlInvite.server.ts) and a link the host already shared keeps
-// working.
+// Classic Plans keep their guest RSVP. A published crawl uses the Crew's
+// admission flow. An unlisted crawl still needs the current invite token.
 
 type PageProps = {
   params: Promise<{ token: string }>;
@@ -61,10 +55,16 @@ type PageProps = {
  * A Crew-bound plan whose crew is OPEN redirects to that crew's page; this call
  * then never returns. Otherwise it answers whether the crew lookup could run.
  */
-async function followOpenCrawl(planId: string): Promise<"unavailable" | "none"> {
+async function followCrawl(planId: string, token?: string): Promise<"unavailable" | "none"> {
   const crew = await openCrawlCrewIdForPlan(planId);
   if (!crew.ok) return "unavailable";
   if (crew.crewId && isCrewId(crew.crewId)) redirect(crewPath(crew.crewId));
+  if (!token) return "none";
+  const unlisted = await unlistedCrawlCrewIdForPlan(planId);
+  if (!unlisted.ok) return "unavailable";
+  if (unlisted.crewId && isCrewId(unlisted.crewId)) {
+    redirect(`${crewPath(unlisted.crewId)}?share=${encodeURIComponent(token.toLowerCase())}`);
+  }
   return "none";
 }
 
@@ -174,7 +174,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const stateResult = await planStateResult(planId);
   const state = stateResult.ok ? stateResult.plan : null;
-  if (stateResult.ok && !state) await followOpenCrawl(planId);
+  if (stateResult.ok && !state) await followCrawl(planId);
   if (!state) {
     return {
       title: "This invite link isn't valid",
@@ -262,7 +262,7 @@ export default async function PlanInvitePage({ params }: PageProps) {
   const stateResult = await planStateResult(lookup.planId);
   if (!stateResult.ok) return <InviteUnavailable />;
   if (!stateResult.plan) {
-    return (await followOpenCrawl(lookup.planId)) === "unavailable" ? <InviteUnavailable /> : <InviteNotFound />;
+    return (await followCrawl(lookup.planId, token)) === "unavailable" ? <InviteUnavailable /> : <InviteNotFound />;
   }
 
   const state = stateResult.plan;

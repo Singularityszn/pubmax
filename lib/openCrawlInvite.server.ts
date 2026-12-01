@@ -48,3 +48,18 @@ export async function openCrawlCrewIdForPlan(
     return { ok: false };
   }
 }
+
+export async function unlistedCrawlCrewIdForPlan(planId: string): Promise<OpenCrawlForPlanResult> {
+  if (!isSupabaseConfigured()) return { ok: true, crewId: null };
+  try {
+    const { data, error } = await requireSupabaseAdmin()
+      .from("social_crews")
+      .select("id")
+      .eq("plan_id", planId)
+      .in("visibility", ["private", "friends"])
+      .maybeSingle();
+    return error ? { ok: false } : { ok: true, crewId: data?.id ?? null };
+  } catch {
+    return { ok: false };
+  }
+}

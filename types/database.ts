@@ -5878,6 +5878,7 @@ export type Database = {
           created_at: string;
           expires_at: string;
           decided_at: string | null;
+          used_invite: boolean;
         };
         Insert: {
           id?: string;
@@ -5888,6 +5889,7 @@ export type Database = {
           created_at?: string;
           expires_at: string;
           decided_at?: string | null;
+          used_invite?: boolean;
         };
         Update: {
           id?: string;
@@ -5898,6 +5900,7 @@ export type Database = {
           created_at?: string;
           expires_at?: string;
           decided_at?: string | null;
+          used_invite?: boolean;
         };
         Relationships: [
           {
@@ -6207,6 +6210,7 @@ export type Database = {
           description: string | null;
           chat_link: string | null;
           chat_link_revision: number;
+          accepts_join_requests: boolean;
         };
         Insert: {
           id?: string;
@@ -6221,6 +6225,7 @@ export type Database = {
           description?: string | null;
           chat_link?: string | null;
           chat_link_revision?: number;
+          accepts_join_requests?: boolean;
         };
         Update: {
           id?: string;
@@ -6235,6 +6240,7 @@ export type Database = {
           description?: string | null;
           chat_link?: string | null;
           chat_link_revision?: number;
+          accepts_join_requests?: boolean;
         };
         Relationships: [
           {
@@ -8553,6 +8559,22 @@ export type Database = {
         };
         Returns: string;
       };
+      _crawl_join_has_invite: {
+        Args: {
+          p_crew: string | null;
+          p_actor: string | null;
+          p_share: string | null;
+          p_invitation: string | null;
+        };
+        Returns: boolean;
+      };
+      _crawl_join_host_hidden: {
+        Args: {
+          p_viewer: string | null;
+          p_host: string | null;
+        };
+        Returns: boolean;
+      };
       _lock_live_author: {
         Args: {
           p_profile_id: string | null;
@@ -9851,6 +9873,13 @@ export type Database = {
         };
         Returns: Json;
       };
+      filter_open_crawl_ids: {
+        Args: {
+          p_actor_account_id: string | null;
+          p_crew_ids: string[] | null;
+        };
+        Returns: string[];
+      };
       finalize_social_post_media_cleanup: {
         Args: {
           p_media_id: string | null;
@@ -10457,6 +10486,20 @@ export type Database = {
           handle: string;
         }[];
       };
+      publish_social_crew_plan_atomic: {
+        Args: {
+          p_actor_account_id: string | null;
+          p_plan_id: string | null;
+          p_host_token_hash: string | null;
+          p_capacity: number | null;
+          p_meeting_venue_id: string | null;
+          p_description: string | null;
+          p_idempotency_key: string | null;
+          p_payload_digest: string | null;
+          p_visibility: string | null;
+        };
+        Returns: Json;
+      };
       purge_expired_social_crew_attendance: {
         Args: {
           p_limit?: number | null;
@@ -10481,6 +10524,15 @@ export type Database = {
           p_contribution_kind: string | null;
           p_contribution_id: string | null;
           p_accepted_at: string | null;
+        };
+        Returns: Json;
+      };
+      read_crawl_admission: {
+        Args: {
+          p_crew_id: string | null;
+          p_actor_account_id: string | null;
+          p_share: string | null;
+          p_invitation_id: string | null;
         };
         Returns: Json;
       };
@@ -11346,6 +11398,18 @@ export type Database = {
         };
         Returns: Json;
       };
+      request_social_crew_join_with_invite_atomic: {
+        Args: {
+          p_actor_account_id: string | null;
+          p_crew_id: string | null;
+          p_action: string | null;
+          p_idempotency_key: string | null;
+          p_payload_digest: string | null;
+          p_share: string | null;
+          p_invitation_id: string | null;
+        };
+        Returns: Json;
+      };
       requeue_social_post_moderation_errors: {
         Args: {
           p_limit?: number | null;
@@ -11607,6 +11671,18 @@ export type Database = {
           p_now: string | null;
         };
         Returns: boolean;
+      };
+      update_crawl_admission_atomic: {
+        Args: {
+          p_actor_account_id: string | null;
+          p_crew_id: string | null;
+          p_accepts_requests: boolean | null;
+          p_capacity: number | null;
+          p_expected_authority_revision: number | null;
+          p_idempotency_key: string | null;
+          p_payload_digest: string | null;
+        };
+        Returns: Json;
       };
       update_group_chat_details: {
         Args: {

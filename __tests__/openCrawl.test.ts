@@ -291,6 +291,13 @@ describe("POST /api/plans/[id]/open-crew", () => {
     });
   });
 
+  it("publishes an unlisted crawl when the host selects private", async () => {
+    const response = await openCrew(openRequest({ ...GOOD, visibility: "private" }), ctx);
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({ crewId: CREW_ID });
+    expect(routeStore.openWithPlan).toHaveBeenCalledWith(ACTOR, expect.objectContaining({ visibility: "private" }));
+  });
+
   it("is the host's alone: a guest seat, no seat and a stranger's seat all answer 404 and write nothing", async () => {
     routeState.role = "guest";
     expect((await openCrew(openRequest(GOOD), ctx)).status).toBe(404);
@@ -324,7 +331,8 @@ describe("POST /api/plans/[id]/open-crew", () => {
   });
 
   it("refuses an unknown body key and a missing idempotency key", async () => {
-    expect((await openCrew(openRequest({ ...GOOD, visibility: "open" }), ctx)).status).toBe(422);
+    expect((await openCrew(openRequest({ ...GOOD, source: "public" }), ctx)).status).toBe(422);
+    expect((await openCrew(openRequest({ ...GOOD, visibility: "friends" }), ctx)).status).toBe(422);
     const noKey = new Request(`http://localhost/api/plans/${PLAN_ID}/open-crew`, {
       method: "POST",
       headers: { "content-type": "application/json" },

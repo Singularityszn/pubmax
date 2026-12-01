@@ -36,7 +36,7 @@ describe("public Open Crew preview", () => {
     expect(html).toContain("Friday in Camden");
     expect(html).toContain("@host");
     expect(html).toContain("Camden Arms");
-    expect(html).toContain('>Ask to join<');
+    expect(html).toContain('>Request to join<');
     expect(html).not.toContain("memberCount");
     expect(html).not.toContain("Who is in");
   });
@@ -72,8 +72,8 @@ describe("public Open Crew preview", () => {
       }),
     );
 
-    expect(html).toContain("Request sent. The host decides.");
-    expect(html).not.toContain("Ask to join");
+    expect(html).toContain("Pending");
+    expect(html).not.toContain("Request to join");
   });
 
   it("a one-pub night counts the rows it was given and asks I'll be there", () => {
@@ -106,7 +106,7 @@ describe("public Open Crew preview", () => {
     expect(html).toContain("1 marked here.");
     expect(html).toContain("Lager listed £6.20. pint-prices.com, read 20 August 2026.");
     expect(html).toContain("Buy your own. When the pint lands, log what you paid.");
-    expect(html).not.toContain("Ask to join");
+    expect(html).not.toContain("Request to join");
     expect(html).not.toContain("places left");
     expect(html).not.toContain("£4.50");
     expect(html.toLowerCase()).not.toContain("save me a seat");
@@ -128,9 +128,9 @@ describe("public Open Crew preview", () => {
     );
 
     expect(html).toContain("Nobody has said yes yet.");
-    expect(html).not.toContain("You said yes. The host decides.");
+    expect(html).not.toContain("Pending");
     expect(html).not.toContain("0 said yes");
     expect(html).not.toContain("0 marked here");
-    expect(html).not.toContain("Request sent. The host decides.");
+    expect(html).not.toContain("Pending");
   });
 });

@@ -1,21 +1,12 @@
 "use client";
 
-// One crew: who is in it, who you can bring, and the way out.
-//
-// Three readers land here and the server tells them apart, not this file. The
-// crew snapshot answers `member` for somebody already in, `preview` for a
-// mutual of the host who is not, and 404 for everybody else. An invited mate is
-// a `preview` reader carrying an invitation id in the link, because the crew
-// API has no read of invitations addressed to you: the link is the only way the
-// id travels, and `accept_social_crew_invitation_atomic` still refuses anybody
-// who is not the named target, so the link points, it never authorises.
-
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import SiteNav from "@/components/nav/SiteNav";
+import CrawlJoinAction from "@/components/social/CrawlJoinAction";
 import CrewAttendance from "@/components/social/CrewAttendance";
 import CrewChatLink from "@/components/social/CrewChatLink";
 import CrewSeeAgain from "@/components/social/CrewSeeAgain";
@@ -29,7 +20,9 @@ import { useRefreshAt } from "@/lib/useRefreshAt";
 import { displayHandle } from "@/lib/handleDisplay";
 import { normalizeHandle } from "@/lib/profiles";
 import type {
+  CrawlAdmissionSettings as AdmissionSettings,
   SocialCrewJoinRequestDTO,
+  SocialCrewMemberDTO,
   SocialCrewReadDTO,
 } from "@/lib/socialCrew";
 import {
@@ -37,7 +30,6 @@ import {
   CREW_MUTUALS_ONLY_NOTE,
   CREW_OWNER_LEAVE_NOTE,
   CREW_PHASE_LABEL,
-  CREW_ROLE_LABEL,
   CREW_VISIBILITY_LABEL,
   canLeaveCrew,
   canManageCrew,
@@ -50,6 +42,7 @@ import {
 } from "@/lib/socialCrewsUi";
 
 import "@/components/social/crews.css";
+import CrawlAdmissionSettings from "./CrawlAdmissionSettings";
 import CrewMembers from "./CrewMembers";
 import CrewPlanSection, { CREW_PLAN_ANCHOR } from "./CrewPlanSection";
 
@@ -93,6 +86,8 @@ export default function CrewDetailClient({
 }) {
   const router = useRouter();
   const { accountRevision, identityResolved } = useAuth();
+  const crewApi = `/api/social/crews/${encodeURIComponent(crewId)}`;
+  const inviteQuery = invitationId ? `?invitation=${encodeURIComponent(invitationId)}` : "";
   const identityKey = String(accountRevision);
   const scopeKey = `${crewId}:${identityKey}:${identityResolved ? "resolved" : "unresolved"}`;
   const [status, setStatus] = useState<LoadState>("loading");
@@ -157,7 +152,7 @@ export default function CrewDetailClient({
     const controller = new AbortController();
     // A read again for the same account keeps the page, so a control in use stays put.
     void Promise.resolve().then(() => setStatus((current) => (current === "ready" ? current : "loading")));
-    authedActionFetch(`/api/social/crews/${encodeURIComponent(crewId)}`, {
+    authedActionFetch(`${crewApi}${inviteQuery}`, {
       cache: "no-store",
       credentials: "same-origin",
       signal: controller.signal,
@@ -210,14 +205,19 @@ export default function CrewDetailClient({
       active = false;
       controller.abort();
     };
-  }, [attempt, crewId, identityKey, identityResolved, scopeKey]);
+  }, [attempt, crewApi, identityKey, identityResolved, inviteQuery, scopeKey]);
+
+  useEffect(() => {
+    if (loadedIdentityKey !== identityKey || crew?.kind !== "preview" || crew.joinRequestState !== "pending") return;
+    window.addEventListener("focus", refreshCrew);
+    return () => window.removeEventListener("focus", refreshCrew);
+  }, [crew, identityKey, loadedIdentityKey, refreshCrew]);
 
   useEffect(() => {
     if (
       !identityResolved ||
       loadedIdentityKey !== identityKey ||
       crew?.kind !== "member" ||
-      crew.visibility !== "open" ||
       !canManageCrew(crew.viewer.role)
     ) {
       return;
@@ -500,7 +500,7 @@ export default function CrewDetailClient({
 
   const changeJoinRequest = (action: "request" | "cancel") =>
     run(async () => {
-      const body = await write(`/api/social/crews/${encodeURIComponent(crewId)}/join-requests`, {
+      const body = await write(`${crewApi}/join-requests${inviteQuery}`, {
         method: action === "request" ? "POST" : "DELETE",
         body: "{}",
         prefix: "crew-join",
@@ -508,6 +508,29 @@ export default function CrewDetailClient({
       if (action === "request") trackHostLoopStep("request", parseCrewMutation(body), crew);
       setAttempt((value) => value + 1);
     });
+
+  const saveAdmission = (settings: Omit<AdmissionSettings, "shareToken">) =>
+    run(async () => {
+      if (crew?.kind !== "member" || crew.viewer.role !== "owner") return;
+      await write(crewApi, {
+        method: "PATCH",
+        body: JSON.stringify({ ...settings, expectedAuthorityRevision: crew.authorityRevision }),
+        prefix: "crawl-admission",
+      });
+      setNotice({ identityKey, text: "Crawl settings saved." });
+      refreshCrew();
+    });
+
+  const removeMember = (member: SocialCrewMemberDTO) => {
+    if (!window.confirm(`Remove ${displayHandle(member.handle)} from this crawl?`)) return;
+    void run(async () => {
+      await write(`${crewApi}/members/${encodeURIComponent(member.memberId)}`, {
+        method: "DELETE", prefix: "crew-remove-member",
+      });
+      setNotice({ identityKey, text: `${displayHandle(member.handle)} was removed.` });
+      refreshCrew();
+    });
+  };
 
   const decideJoinRequest = (
     request: SocialCrewJoinRequestDTO,
@@ -610,12 +633,13 @@ export default function CrewDetailClient({
           <header className="crewPage__head">
             <h1>{crew.title}</h1>
             <p className="crewPage__meta">
-              <span>{CREW_PHASE_LABEL[crew.phase]}</span>
+              {crew.hostHandle ? <span>{displayHandle(crew.hostHandle)}</span> : null}
               {crew.nightArea ? <span>{crew.nightArea}</span> : null}
               {starts ? <time dateTime={crew.startsAt}>{starts}</time> : null}
             </p>
           </header>
-          {invitationId ? (
+          {crew.stopVenueName ? <p className="crews__note">Meet at {crew.stopVenueName}</p> : null}
+          {invitationId && crew.acceptsRequests !== true && crew.joinRequestState === "none" ? (
             <section className="crews__notice">
               <p>You were invited to this night.</p>
               <div className="crews__formActions">
@@ -637,47 +661,23 @@ export default function CrewDetailClient({
                 </button>
               </div>
             </section>
-          ) : crew.joinRequestState === "pending" ? (
-            <section className="crews__notice" role="status">
-              <p>You&apos;ve asked to join. The host decides.</p>
-              <button
-                type="button"
-                className="crews__button"
-                disabled={busy}
-                onClick={() => void changeJoinRequest("cancel")}
-              >
-                Take it back
-              </button>
-            </section>
-          ) : crew.joinRequestState === "declined" ? (
-            <p className="crews__muted" role="status">
-              The host said no to this one.
-            </p>
           ) : (
-            <section className="crews__notice">
-              <button
-                type="button"
-                className="crews__button crews__button--primary"
-                disabled={busy}
-                onClick={() => void changeJoinRequest("request")}
-              >
-                Ask to join
-              </button>
-            </section>
+            <CrawlJoinAction state={crew.joinRequestState} acceptsRequests={crew.acceptsRequests} busy={busy}
+              onRequest={() => void changeJoinRequest("request")} onCancel={() => void changeJoinRequest("cancel")} />
           )}
         </>
       );
     }
 
     const manages = canManageCrew(crew.viewer.role);
-    const managesOpenCrew = manages && crew.visibility === "open";
+    const ownsCrawl = crew.viewer.role === "owner";
     return (
       <>
         <header className="crewPage__head">
           <h1>{crew.title}</h1>
           <p className="crewPage__meta">
+            <span className="crews__status">{manages ? "Hosting" : "Going"}</span>
             <span>{CREW_PHASE_LABEL[crew.phase]}</span>
-            <span>{CREW_ROLE_LABEL[crew.viewer.role]}</span>
             {crew.nightArea ? <span>{crew.nightArea}</span> : null}
             {starts ? <time dateTime={crew.startsAt}>{starts}</time> : null}
             <span>{CREW_VISIBILITY_LABEL[crew.visibility]}</span>
@@ -686,6 +686,11 @@ export default function CrewDetailClient({
             <a className="crewPage__planLink" href={`#${CREW_PLAN_ANCHOR}`}>See the plan</a>
           ) : null}
         </header>
+
+        {ownsCrawl && crew.admission ? (
+          <CrawlAdmissionSettings key={`${crew.admission.acceptsRequests}-${crew.admission.capacity}`}
+            settings={crew.admission} busy={busy} onSave={(settings) => void saveAdmission(settings)} />
+        ) : null}
 
         <CrewPlanSection crew={crew} />
         <PlanLiveLocation seat={{ planId: crew.plan.plan.id, via: "crew" }} ownerKey={`${crew.viewer.memberId}:${accountRevision ?? 0}`} />
@@ -698,9 +703,9 @@ export default function CrewDetailClient({
         <CrewSeeAgain crewId={crew.crewId} identityKey={identityKey} visibility={crew.visibility} viewerRole={crew.viewer.role} />
 
         <CrewChatLink crew={crew} scope={scopeKey} write={write} refresh={refreshCrew} />
-        <CrewMembers crew={crew} />
+        <CrewMembers crew={crew} busy={busy} onRemove={ownsCrawl ? removeMember : undefined} />
 
-        {managesOpenCrew ? (
+        {manages ? (
           joinRequestStatus === "ready" ? (
             <section aria-labelledby="crew-join-requests-title">
               <h2
@@ -726,10 +731,10 @@ export default function CrewDetailClient({
                           type="button"
                           className="crews__button crews__button--primary"
                           disabled={busy}
-                          aria-label={`Accept ${displayHandle(request.requesterHandle)}`}
+                          aria-label={`Approve ${displayHandle(request.requesterHandle)}`}
                           onClick={() => void decideJoinRequest(request, "accept")}
                         >
-                          Accept
+                          Approve
                         </button>
                         <button
                           type="button"

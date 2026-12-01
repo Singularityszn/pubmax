@@ -132,9 +132,9 @@ export async function deliverCrewJoinNotice(
   return { inApp, email };
 }
 
-/** A request goes to the host named by the public preview. */
+/** A request goes to the crew's host. */
 export async function crewJoinRequestNotice(
-  read: () => Promise<SocialCrewPublicPreviewSource>,
+  read: () => Promise<Pick<SocialCrewPublicPreviewSource, "hostHandle" | "title"> | null>,
   requester: { handle: string },
   crewId: string,
   requestId: string,

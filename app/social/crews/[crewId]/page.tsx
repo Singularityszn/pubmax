@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { isCrewId } from "@/lib/socialCrewsUi";
+import { CLASSIC_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
 import { loadOpenCrawlShareCard } from "@/lib/openCrawlShareCard.server";
 import {
   openCrawlShareDescription,
@@ -62,6 +63,8 @@ export default async function CrewPage({ params, searchParams }: PageProps) {
     ? search.invitation[0]
     : search.invitation;
   const invitationId = isCrewId(raw) ? raw : null;
+  const share = typeof search.share === "string" && CLASSIC_PLAN_INVITE_TOKEN_PATTERN.test(search.share)
+    ? search.share : null;
 
-  return <PublicCrewRouteClient key={crewId} crewId={crewId} invitationId={invitationId} />;
+  return <PublicCrewRouteClient key={`${crewId}:${invitationId ?? ""}:${share ?? ""}`} crewId={crewId} invitationId={invitationId} share={share} />;
 }

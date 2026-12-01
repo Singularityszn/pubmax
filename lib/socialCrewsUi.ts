@@ -34,6 +34,7 @@ import {
   isSocialCrewRole,
   isSocialCrewVisibility,
   parseSocialCrewJoinRequestQueue,
+  parseCrawlAdmissionSettings,
 } from "@/lib/socialCrew";
 import type { OpenPlanPlaceKind } from "@/lib/openSocialCrew";
 import { parseStillTrueField } from "@/lib/openCrawl";
@@ -246,6 +247,7 @@ export function parseCrewRead(value: unknown): SocialCrewReadDTO | null {
       nightArea: value.nightArea as string | null,
       startsAt: value.startsAt,
       joinRequestState: value.joinRequestState,
+      ...(typeof value.acceptsRequests === "boolean" ? { acceptsRequests: value.acceptsRequests } : {}),
       ...(typeof value.hostHandle === "string" ? { hostHandle: value.hostHandle } : {}),
       ...(value.stopVenueId === null || typeof value.stopVenueId === "string"
         ? { stopVenueId: value.stopVenueId }
@@ -286,6 +288,7 @@ export function parseCrewRead(value: unknown): SocialCrewReadDTO | null {
     kind: "member",
     members,
     chat: parseCrewChat(value.chat),
+    admission: parseCrawlAdmissionSettings(value.admission) ?? undefined,
   };
 }
 
@@ -336,12 +339,13 @@ const PUBLIC_CREW_PREVIEW_KEYS = [
 export function parsePublicCrewPreview(value: unknown): SocialCrewPublicPreviewDTO | null {
   if (!isRecord(value)) return null;
   const keys = Object.keys(value);
-  const allowed = new Set<string>([...PUBLIC_CREW_PREVIEW_KEYS, "stillTrue"]);
+  const allowed = new Set<string>([...PUBLIC_CREW_PREVIEW_KEYS, "stillTrue", "acceptsRequests"]);
   const stillTrue = parseStillTrueField("stillTrue" in value ? value.stillTrue : null);
   if (
     !stillTrue.ok ||
     keys.some((key) => !allowed.has(key)) ||
     !PUBLIC_CREW_PREVIEW_KEYS.every((key) => keys.includes(key)) ||
+    ("acceptsRequests" in value && typeof value.acceptsRequests !== "boolean") ||
     value.kind !== "public" ||
     !isCrewId(value.crewId) ||
     typeof value.title !== "string" ||
@@ -381,6 +385,7 @@ export function parsePublicCrewPreview(value: unknown): SocialCrewPublicPreviewD
           sourceKind: value.spendBand.sourceKind,
         },
     ...(stillTrue.facts ? { stillTrue: stillTrue.facts } : {}),
+    ...(typeof value.acceptsRequests === "boolean" ? { acceptsRequests: value.acceptsRequests } : {}),
   };
 }
 

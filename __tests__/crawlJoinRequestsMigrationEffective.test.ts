@@ -1,0 +1,169 @@
+import { randomUUID } from "node:crypto";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { asBrowserRole, asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
+
+const skipReason = postgresSkipReason();
+const migration = "20261202001000_0287_crawl_join_requests";
+const migrations = join(process.cwd(), "supabase/migrations");
+const digest = "a".repeat(64);
+const hostTokenHash = "b".repeat(64);
+const missing = { ok: false, code: "not_found" };
+let db: PostgresSession;
+
+function rpc(statement: string) {
+  const answer = db.sql(asServiceRole(`select to_jsonb(public.${statement})::text`));
+  return answer ? JSON.parse(answer) : null;
+}
+
+function person() {
+  const user = randomUUID();
+  const profile = randomUUID();
+  const account = randomUUID();
+  const handle = `pub_${user.slice(0, 8)}`;
+  db.sql(`insert into auth.users(id) values ('${user}');
+    insert into public.profiles(id,user_id,handle) values ('${profile}','${user}','${handle}');
+    insert into public.private_social_accounts(id,clerk_user_id,supabase_user_id,profile_id)
+    values ('${account}','clerk-${user}','${user}','${profile}');`);
+  return { user, profile, account, handle };
+}
+
+type Person = ReturnType<typeof person>;
+
+function crawl(host: Person, visibility: "private" | "open") {
+  const plan = randomUUID();
+  const link = randomUUID().replaceAll("-", "");
+  db.sql(`insert into public.plans(id,title,start_time,status,owner_user_id,invite_token)
+      values ('${plan}','Friday in Camden',now()+interval '1 day','ready','${host.user}','${link}');
+    insert into public.plan_stops(plan_id,venue_id,venue_name,position) values ('${plan}','pub','Camden Arms',0);
+    insert into public.plan_crew_members(plan_id,name,token_hash,status,user_id)
+      values ('${plan}','Host','${hostTokenHash}','in','${host.user}');`);
+  const publish = `publish_social_crew_plan_atomic('${host.account}','${plan}','${hostTokenHash}',4,'pub','Friday night','${randomUUID()}','${digest}','${visibility}')`;
+  const result = rpc(publish);
+  expect(result).toMatchObject({ ok: true, code: "created" });
+  return { plan, link, crew: result.crew_id as string, publish };
+}
+
+const request = (guest: Person, crew: string, link = "") => rpc(
+  `request_social_crew_join_with_invite_atomic('${guest.account}','${crew}','pending','${randomUUID()}','${digest}','${link}',null)`,
+);
+const admission = (crew: string, guest?: Person, link = "") => rpc(
+  `read_crawl_admission('${crew}',${guest ? `'${guest.account}'` : "null"},'${link}',null)`,
+);
+const decide = (owner: Person, crew: string, id: string, decision = "accepted") => rpc(
+  `decide_social_crew_join_request_atomic('${owner.account}','${crew}','${id}','${decision}','${randomUUID()}','${digest}')`,
+);
+const queue = (host: Person, crew: string) => rpc(`read_social_crew_join_requests('${host.account}','${host.profile}','${crew}')`);
+function settings(host: Person, crew: string, accepts: boolean, capacity: number) {
+  const revision = Number(db.sql(`select authority_revision from public.social_crews where id='${crew}'`));
+  return rpc(`update_crawl_admission_atomic('${host.account}','${crew}',${accepts},${capacity},${revision},'${randomUUID()}','${digest}')`);
+}
+
+describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => {
+  beforeAll(async () => {
+    db = await startMigratedPostgres({ label: "crawl-join-0287" });
+  }, 300_000);
+  afterAll(async () => { await db?.stop(); });
+
+  it("keeps an unlisted crawl out of public discovery and admits a link holder through the existing queue and seat", () => {
+    const host = person(), guest = person();
+    const { crew, plan, link } = crawl(host, "private");
+    expect(rpc(`read_social_crew_share_card('${crew}')`)).toBeNull();
+    expect(admission(crew)).toBeNull();
+    expect(admission(crew, guest)).toBeNull();
+    expect(request(guest, crew)).toEqual(missing);
+    expect(admission(crew, undefined, link)).toMatchObject({ acceptsRequests: true, shareToken: null });
+    const asked = request(guest, crew, link);
+    expect(asked).toMatchObject({ ok: true, code: "requested" });
+    expect(admission(crew, guest, link)).toMatchObject({ joinRequestState: "pending" });
+    expect(queue(guest, crew)).toBeNull();
+    expect(queue(host, crew)).toEqual({ items: [{ requestId: asked.request_id, requesterHandle: guest.handle }], hasMore: false });
+    expect(decide(guest, crew, asked.request_id)).toEqual(missing);
+    expect(decide(host, crew, asked.request_id)).toMatchObject({ ok: true, code: "accepted" });
+    expect(rpc(`read_social_crew_snapshot('${guest.account}','${guest.profile}','${crew}')`)).toMatchObject({ kind: "member" });
+    expect(db.sql(`select count(*) from public.plan_crew_members where plan_id='${plan}' and user_id='${guest.user}' and status='in'`)).toBe("1");
+  });
+
+  it("checks who can see, request, and approve after a block or mute", () => {
+    const host = person(), guest = person(), other = person();
+    const { crew, link } = crawl(host, "open");
+    const requested = request(guest, crew);
+    expect(requested).toMatchObject({ ok: true, code: "requested" });
+    db.sql(asServiceRole(`select public.set_social_block('${host.profile}','${guest.profile}',true)`));
+    db.sql(`insert into public.social_mutes(muter_profile_id,muted_profile_id) values ('${other.profile}','${host.profile}')`);
+    expect(admission(crew, guest, link)).toBeNull();
+    expect(admission(crew, other)).toBeNull();
+    expect(request(guest, crew, link)).toEqual(missing);
+    expect(request(other, crew)).toEqual(missing);
+    expect(rpc(`filter_open_crawl_ids('${guest.account}',array['${crew}'::uuid])`)).toEqual([]);
+    expect(queue(host, crew)).toEqual({ items: [], hasMore: false });
+    expect(decide(host, crew, requested.request_id)).toEqual(missing);
+  });
+
+  it("lets only the named invitee use a direct invitation to request a place", () => {
+    const host = person(), guest = person(), stranger = person();
+    const { crew } = crawl(host, "private");
+    db.sql(`insert into public.follows(follower_id,followee_id)
+      values ('${host.profile}','${guest.profile}'),('${guest.profile}','${host.profile}')`);
+    const invite = rpc(`invite_social_crew_member_atomic('${host.account}','${crew}','${guest.profile}','${randomUUID()}','${digest}')`);
+    expect(invite).toMatchObject({ ok: true, code: "invited" });
+    const ask = (actor: Person) => rpc(`request_social_crew_join_with_invite_atomic('${actor.account}',
+      '${crew}','pending','${randomUUID()}','${digest}',null,'${invite.invitation_id}')`);
+    expect(ask(stranger)).toEqual(missing);
+    const asked = ask(guest);
+    expect(asked).toMatchObject({ ok: true, code: "requested" });
+    expect(decide(host, crew, asked.request_id, "declined")).toMatchObject({ ok: true, code: "declined" });
+    expect(rpc(`read_crawl_admission('${crew}','${guest.account}',null,'${invite.invitation_id}')`))
+      .toMatchObject({ joinRequestState: "declined" });
+  });
+
+  it("pauses new requests, keeps earlier ones, and enforces host capacity when approving", () => {
+    const host = person(), guest = person(), queued = person(), declined = person(), waiting = person();
+    const { crew, publish } = crawl(host, "open");
+    const initial = [guest, queued, declined, waiting, person()].map((person) => request(person, crew).request_id);
+    expect(settings(guest, crew, false, 5)).toEqual(missing);
+    expect(settings(host, crew, false, 5)).toMatchObject({ ok: true, code: "updated" });
+    expect(rpc(publish)).toMatchObject({ ok: true, code: "replayed" });
+    expect(admission(crew)).toMatchObject({ acceptsRequests: false, capacity: 5 });
+    expect(request(person(), crew)).toMatchObject({ ok: false, code: "requests_closed" });
+    expect(decide(host, crew, initial[2], "declined")).toMatchObject({ ok: true, code: "declined" });
+    expect(admission(crew, declined)).toMatchObject({ joinRequestState: "declined" });
+    expect(settings(host, crew, false, 4)).toMatchObject({ ok: true });
+    for (const index of [0, 1, 3]) expect(decide(host, crew, initial[index])).toMatchObject({ ok: true });
+    expect(decide(host, crew, initial[4])).toMatchObject({ ok: false, code: "full" });
+    const member = db.sql(`select id from public.social_crew_members where crew_id='${crew}' and social_account_id='${guest.account}'`);
+    expect(rpc(`remove_social_crew_member_atomic('${host.account}','${crew}','${member}','${randomUUID()}','${digest}')`))
+      .toMatchObject({ ok: true, code: "removed" });
+    expect(request(guest, crew)).toEqual(missing);
+    expect(decide(host, crew, initial[4])).toMatchObject({ ok: true });
+  });
+
+  it("denies browser access to join reads, controls and the queue, and restores earlier authority on rollback", async () => {
+    const host = person(), guest = person();
+    const { crew, link } = crawl(host, "private");
+    for (const role of ["anon", "authenticated"] as const) {
+      const sub = role === "authenticated" ? host.user : null;
+      for (const statement of [
+        `select public.read_crawl_admission('${crew}','${host.account}','${link}',null)`,
+        `select public.request_social_crew_join_with_invite_atomic('${guest.account}','${crew}','pending','${randomUUID()}','${digest}','${link}',null)`,
+        `select public.update_crawl_admission_atomic('${host.account}','${crew}',false,4,1,'${randomUUID()}','${digest}')`,
+        `select public.filter_open_crawl_ids('${guest.account}',array['${crew}'::uuid])`,
+        `select public.read_social_crew_join_requests('${host.account}','${host.profile}','${crew}')`,
+        `update public.social_crews set accepts_join_requests=false where id='${crew}'`,
+      ]) {
+        const result = await db.attempt(asBrowserRole(role, sub, statement));
+        expect(result.ok).toBe(false);
+        expect(result.said).toContain("permission denied");
+      }
+    }
+    db.applyFile(join(migrations, "rollback", `${migration}_rollback.sql`));
+    try {
+      expect(queue(host, crew)).toBeNull();
+      expect(rpc(`request_social_crew_join_atomic('${guest.account}','${crew}','pending','${randomUUID()}','${digest}')`)).toEqual(missing);
+    } finally {
+      db.applyFile(join(migrations, `${migration}.sql`));
+    }
+    expect(admission(crew, guest, link)).toMatchObject({ acceptsRequests: true });
+  });
+});

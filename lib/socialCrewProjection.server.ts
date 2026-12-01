@@ -526,7 +526,7 @@ function projectSocialCrewAuthorityRead(
   if (
     !ownerIsViewer &&
     viewer.ownerRelationship !== "mutual" &&
-    !(raw.visibility === "open" && viewer.ownerRelationship !== "blocked")
+    !((raw.visibility === "open" || raw.visibility === "private") && viewer.ownerRelationship !== "blocked")
   ) {
     return null;
   }

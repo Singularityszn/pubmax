@@ -1,4 +1,6 @@
 import {
+  crawlAccessFromUrl,
+  crawlAdmissionPreview,
   isSocialCrewId,
   socialCrewActor,
   socialCrewBody,
@@ -12,13 +14,13 @@ import {
   socialCrewPrivateJson,
   socialCrewUnavailableResponse,
 } from "@/lib/socialCrewHttp";
-import { isSocialCrewVisibility } from "@/lib/socialCrew";
+import { isSocialCrewVisibility, parseCrawlAdmissionSettings } from "@/lib/socialCrew";
 import { cleanCrewChatLink, isCrewChatRevision } from "@/lib/crewChatLink";
 import { readCrewChat, saveCrewChat } from "@/lib/crewChatLink.server";
 import { OPEN_PLAN_PLACE_REFUSED_LINE } from "@/lib/openSocialCrew";
 import { resolveOpenMeetingFromStops } from "@/lib/openSocialCrew.server";
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
-import { createSocialCrewStore } from "@/lib/socialCrewStore";
+import { createSocialCrewStore, SocialCrewStoreError } from "@/lib/socialCrewStore";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -34,10 +36,24 @@ export async function GET(request: Request, context: Context): Promise<Response>
   const { crewId } = await context.params;
   if (!isSocialCrewId(crewId)) return socialCrewNotFoundResponse();
   try {
-    const crew = await store.read(crewId, authority.actor);
-    if (crew.kind !== "member") return socialCrewPrivateJson(crew);
+    const invite = crawlAccessFromUrl(request);
+    const admission = await store.readAdmission(crewId, authority.actor, invite);
+    if (admission === null) return socialCrewNotFoundResponse();
+    const crew = await store.read(crewId, authority.actor).catch((error: unknown) => {
+      if (admission && error instanceof SocialCrewStoreError && error.code === "NOT_FOUND") {
+        return crawlAdmissionPreview(admission);
+      }
+      throw error;
+    });
+    if (crew.kind !== "member") {
+      return socialCrewPrivateJson(admission ? { ...crew, acceptsRequests: admission.acceptsRequests } : crew);
+    }
     const chat = await readCrewChat(crewId, authority.actor).catch(() => null);
-    return socialCrewPrivateJson(chat ? { ...crew, chat } : crew);
+    return socialCrewPrivateJson({
+      ...crew,
+      ...(chat ? { chat } : {}),
+      ...(admission && crew.viewer.role === "owner" ? { admission: parseCrawlAdmissionSettings(admission) } : {}),
+    });
   } catch (error) {
     return socialCrewErrorResponse(error);
   }
@@ -54,6 +70,16 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   if (!isSocialCrewId(crewId)) return socialCrewNotFoundResponse();
   const input = await socialCrewBody(request);
   if (!input.ok) return input.response;
+  if (socialCrewExactKeys(input.body, ["acceptsRequests", "capacity", "expectedAuthorityRevision"])) {
+    const settings = parseCrawlAdmissionSettings(input.body);
+    const revision = input.body.expectedAuthorityRevision;
+    if (!settings || typeof revision !== "number" || !Number.isInteger(revision) || revision < 1 || revision > 2_147_483_647) {
+      return socialCrewInvalidResponse();
+    }
+    return socialCrewMutation(() => store.updateAdmission(authority.actor, {
+      ...settings, crewId, idempotencyKey, expectedAuthorityRevision: revision,
+    }));
+  }
   if (socialCrewExactKeys(input.body, ["chatLink", "expectedChatRevision"])) {
     const { chatLink, expectedChatRevision } = input.body;
     const url = cleanCrewChatLink(chatLink);

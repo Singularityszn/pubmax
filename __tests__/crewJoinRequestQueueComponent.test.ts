@@ -466,7 +466,7 @@ describe("host join-request queue", () => {
     if (pendingMark) await act(async () => attendance("cara")!.querySelector<HTMLButtonElement>("button")!.click());
     const initialReads = state.attendanceReads;
     try {
-      const accept = container.querySelector<HTMLButtonElement>('button[aria-label="Accept @bob"]');
+      const accept = container.querySelector<HTMLButtonElement>('button[aria-label="Approve @bob"]');
       expect(accept).not.toBeNull();
       await act(async () => accept!.click());
       expect(container.querySelector('a[href="/u/bob"]')).not.toBeNull();
@@ -491,7 +491,7 @@ describe("host join-request queue", () => {
     expect(container.textContent).toContain("Requests to join");
     expect(container.textContent).toContain("@bob");
     const accept = Array.from(container.querySelectorAll("button")).find(
-      (button) => button.textContent === "Accept",
+      (button) => button.textContent === "Approve",
     );
     expect(accept).toBeDefined();
 
@@ -505,15 +505,15 @@ describe("host join-request queue", () => {
     expect(document.activeElement?.id).toBe("crew-join-requests-title");
   });
 
-  it("does not open the host queue for a friends-only crew", async () => {
+  it("opens the host queue for a friends-only crew", async () => {
     state.visibility = "friends";
     await act(async () => {
       root.render(createElement(CrewDetailClient, { crewId: CREW_ID, invitationId: null }));
     });
     await settle();
 
-    expect(container.textContent).not.toContain("Requests to join");
-    expect(container.querySelector('a[href="/u/bob"]')).toBeNull();
+    expect(container.textContent).toContain("Requests to join");
+    expect(container.querySelector('a[href="/u/bob"]')).not.toBeNull();
   });
 
   it("loads the next request after a decision at the 50-row boundary", async () => {
@@ -529,7 +529,7 @@ describe("host join-request queue", () => {
     expect(container.textContent).toContain("More requests are waiting.");
     expect(container.textContent).not.toContain("@bob51");
     const firstAccept = container.querySelector<HTMLButtonElement>(
-      'button[aria-label="Accept @bob1"]',
+      'button[aria-label="Approve @bob1"]',
     );
     expect(firstAccept).not.toBeNull();
 
@@ -562,7 +562,7 @@ describe("host join-request queue", () => {
     await settle();
 
     const accept = container.querySelector<HTMLButtonElement>(
-      'button[aria-label="Accept @bob"]',
+      'button[aria-label="Approve @bob"]',
     );
     expect(accept).not.toBeNull();
     await act(async () => accept!.click());
@@ -584,7 +584,7 @@ describe("host join-request queue", () => {
     await settle();
 
     const accept = container.querySelector<HTMLButtonElement>(
-      'button[aria-label="Accept @bob"]',
+      'button[aria-label="Approve @bob"]',
     );
     expect(accept).not.toBeNull();
     await act(async () => accept!.click());
@@ -609,7 +609,7 @@ describe("host join-request queue", () => {
     state.crewUnavailableAfterFirst = true;
 
     const accept = container.querySelector<HTMLButtonElement>(
-      'button[aria-label="Accept @bob"]',
+      'button[aria-label="Approve @bob"]',
     );
     expect(accept).not.toBeNull();
     await act(async () => accept!.click());
@@ -711,7 +711,7 @@ describe("host join-request queue", () => {
     await settle();
 
     const accept = container.querySelector<HTMLButtonElement>(
-      'button[aria-label="Accept @bob"]',
+      'button[aria-label="Approve @bob"]',
     );
     expect(accept).not.toBeNull();
     await act(async () => accept!.click());

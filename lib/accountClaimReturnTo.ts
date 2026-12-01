@@ -3,6 +3,7 @@ import { PINT_DROP_SIGN_IN_RETURN_PARAM } from "@/lib/pintDropSignInKeys";
 import { parseCityId } from "@/lib/cities";
 import { safeInviteReturnTo } from "@/lib/inviteReturnTo";
 import { isPlanId } from "@/lib/planId";
+import { CLASSIC_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
 import { safeTableRequestReturnTo } from "@/lib/tableRequestIntent";
 import { safeLeagueInviteReturnTo } from "@/lib/leagueInvite";
 import { safeSocialPostPermalink } from "@/lib/socialPostPermalink";
@@ -104,8 +105,15 @@ export function safeStillTrueReturnTo(raw: string | null | undefined): Route | n
     if (url.origin !== RETURN_ORIGIN || url.hash || !STILL_TRUE_CREW_PATH.test(url.pathname)) {
       return null;
     }
-    if (url.search !== "?there=1") return null;
-    return `${url.pathname}${url.search}` as Route;
+    const keys = [...url.searchParams.keys()];
+    const share = url.searchParams.get("share");
+    const invitation = url.searchParams.get("invitation");
+    if (new Set(keys).size !== keys.length) return null;
+    if (invitation && keys.length === 1 && STILL_TRUE_CREW_PATH.test(`/social/crews/${invitation}`)) {
+      return `${url.pathname}?invitation=${invitation}` as Route;
+    }
+    if (!stillTrueJoinPending(url.search)) return null;
+    return `${url.pathname}?there=1${share ? `&share=${share}` : ""}` as Route;
   } catch {
     return null;
   }
@@ -122,18 +130,22 @@ export function stillTrueDoorKey(crewId: string): string | null {
   return STILL_TRUE_CREW_PATH.test(`/social/crews/${crewId}`) ? `pubmax:still-true-door:v1:${crewId.toLowerCase()}` : null;
 }
 
-/** True only for the return flag, with nothing else in the query. */
+/** True for the return flag with an optional crawl share token. */
 export function stillTrueJoinPending(search: string): boolean {
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
-  return [...params.keys()].length === 1 && params.get("there") === "1";
+  const share = params.get("share");
+  return params.get("there") === "1" && [...params.keys()].length === (share === null ? 1 : 2)
+    && (share === null || CLASSIC_PLAN_INVITE_TOKEN_PATTERN.test(share));
 }
 
 /** Email-link door after the tap. Null when the crew id is not a crew id. */
-export function stillTrueSignInHref(crewId: string): Route | null {
-  const back = safeStillTrueReturnTo(`/social/crews/${crewId}?there=1`);
+export function crawlJoinSignInHref(crewId: string, query = "there=1"): Route | null {
+  const back = safeStillTrueReturnTo(`/social/crews/${crewId}?${query}`);
   if (!back) return null;
   return `/login?mode=signin&from=${encodeURIComponent(back)}` as Route;
 }
+
+export const stillTrueSignInHref = crawlJoinSignInHref;
 
 export function accountClaimReturnToFromUrl(rawUrl: string): Route | null {
   try {

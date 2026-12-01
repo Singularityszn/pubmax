@@ -108,6 +108,23 @@ export type SocialCrewPlanDTO = {
   ending: CrawlEnding | null;
 };
 
+export type CrawlAdmissionSettings = {
+  acceptsRequests: boolean;
+  capacity: number;
+  shareToken?: string;
+};
+
+export function parseCrawlAdmissionSettings(value: unknown): CrawlAdmissionSettings | null {
+  if (!socialCrewRecord(value) || typeof value.acceptsRequests !== "boolean" ||
+    typeof value.capacity !== "number" || !Number.isInteger(value.capacity) || value.capacity < 4 || value.capacity > 20) return null;
+  return {
+    acceptsRequests: value.acceptsRequests,
+    capacity: value.capacity,
+    ...(typeof value.shareToken === "string" && CLASSIC_PLAN_INVITE_TOKEN_PATTERN.test(value.shareToken)
+      ? { shareToken: value.shareToken } : {}),
+  };
+}
+
 export type SocialCrewPreviewDTO = {
   kind: "preview";
   title: string;
@@ -119,6 +136,7 @@ export type SocialCrewPreviewDTO = {
   stopVenueId?: string | null;
   stopVenueName?: string | null;
   memberCount?: number;
+  acceptsRequests?: boolean;
 };
 
 export type SocialCrewPageDTO = {
@@ -131,6 +149,7 @@ export type SocialCrewPageDTO = {
   startsAt: string;
   authorityRevision: number;
   chat?: CrewChat;
+  admission?: CrawlAdmissionSettings;
   viewer: { memberId: string; role: SocialCrewRole };
   owner: { memberId: string; handle: string };
   members: SocialCrewMemberDTO[];
@@ -175,6 +194,7 @@ export type SocialCrewPublicPreviewDTO = {
   placesLeft: number | null;
   /** Min-max listed pint price over the stops, or null. Never the stops themselves. */
   spendBand: OpenCrawlShareSpendBand | null;
+  acceptsRequests?: boolean;
   /**
    * A one-pub night. Absent or null on a crawl with any other shape.
    * Unavailable counts stay null. lib/openCrawl.ts owns their definitions.
@@ -397,3 +417,4 @@ export function socialCrewPhase(status: PlannedNightStatus): SocialCrewPhase {
     }
   }
 }
+import { CLASSIC_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
