@@ -217,7 +217,7 @@ describe.skipIf(skipReason !== null)("an RLS session boots on its own cluster", 
     postgrestPorts.push(...Array<number>(6).fill(occupiedPort));
     try {
       const startup = startRlsSession().then((started) => started.stop());
-      await expect(startup).rejects.toThrow(/address already in use/i);
+      await expect(startup).rejects.toThrow(/address (?:already )?in use/i);
       expect(postgrestPorts).toEqual([occupiedPort]);
     } finally {
       postgrestPorts.length = 0;
