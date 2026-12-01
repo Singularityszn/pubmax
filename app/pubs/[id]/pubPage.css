@@ -136,7 +136,8 @@
   transition: border-color var(--duration-fast) var(--ease-out);
 }
 
-.pubPage__action:nth-child(odd of .pubPage__action):nth-last-child(1 of .pubPage__action) {
+.pubPage__actions > :nth-child(odd of .pubPage__action, .saveToListToggle):nth-last-child(1 of .pubPage__action, .saveToListToggle),
+.pubPage__actions > .saveToList {
   grid-column: 1 / -1;
 }
 
@@ -150,6 +151,10 @@
   .pubPage__actions {
     display: flex;
     flex-wrap: wrap;
+  }
+
+  .pubPage__actions > .saveToList {
+    flex-basis: 100%;
   }
 }
 
