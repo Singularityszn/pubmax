@@ -213,7 +213,7 @@ describe("Plan push ownership migration", () => {
       const generation = detached ? 3 : 2;
       expect(database.sql(`set role service_role;
         select * from public.plan_push_write_owner('${hash}', 'fake-deleted-device', 'web', '${OWNER}', '${SESSION}',
-          null, 5, ${generation - 1}, null, null, null); reset role;`)).toBe("f|");
+          null, 5, ${generation - 1}, null, null, null); reset role;`)).toBe(`t|${generation}`);
       expect(database.sql(`set role service_role;
         select * from public.plan_push_write_owner('${hash}', 'fake-deleted-device', 'web', '${OWNER}', '${SESSION}',
           null, 6, ${generation}, null, null, null); reset role;`)).toBe(`t|${generation}`);
@@ -240,7 +240,7 @@ describe("Plan push ownership migration", () => {
       if (initiallyRegistered) expect(bind(OWNER, SESSION, 1, 0)).toBe("t|0");
       expect(detach(OWNER, SESSION, OWNER, SESSION, 2)).toBe("t|1");
       expect(database.sql(`select token from public.plan_push_targets('${THREAD}')`)).toBe("");
-      expect(bind(OWNER, SESSION, 3, 0)).toBe("f|");
+      expect(bind(OWNER, SESSION, 3, 0)).toBe("t|1");
       expect(bind(OWNER, SESSION, 4, 1)).toBe("t|1");
       expect(database.sql(`select token from public.plan_push_targets('${THREAD}')`)).toBe("fake-retry-device");
       expect(detach(otherUser, otherSession, OWNER, SESSION, 5)).toBe("t|2");

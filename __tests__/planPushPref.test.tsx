@@ -44,7 +44,7 @@ beforeEach(() => {
   __resetMemoryPushTokens();
   startPlanPushSession(null);
   startPlanPushSession("fake-a", "fake-session-a");
-  fixture.fetch.mockReset().mockResolvedValue(Response.json({ ok: true, generation: 1 }));
+  fixture.fetch.mockReset().mockImplementation(async (_url: string, init: RequestInit) => Response.json({ ok: true, generation: init.method === "POST" ? 0 : 1 }));
   fixture.nativeToken = undefined;
   subscription = Promise.withResolvers<PushSubscription>();
   setupStarted = Promise.withResolvers<void>();
@@ -124,7 +124,7 @@ it.each(([null, "ios", "android"] as const).flatMap(platform => [false, true].ma
   const request = fixture.fetch.mock.calls[0]![1] as RequestInit;
   await act(async () => { root!.unmount(); });
   root = null;
-  await act(async () => { response.resolve(Response.json({ ok: true })); });
+  await act(async () => { response.resolve(Response.json({ ok: true, generation: 0 })); });
   expect(request.signal?.aborted).toBe(true);
   expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([]);
   expect(planPushEnabled("fake-a")).toBe(false);

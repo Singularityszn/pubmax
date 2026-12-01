@@ -177,8 +177,8 @@ export const memoryPushTokenStore: PushTokenStore = {
     const current = memoryPlanOwners.get(input.token);
     const sessionKey = `${input.token}:${sessionId ?? userId}`;
     const pinned = memoryPlanSessionGenerations.get(sessionKey);
-    if (userId && pinned !== undefined && pinned !== generation) return { applied: false, generation: null };
-    if (!memoryOwnerWriteAllowed(current, userId, sequence, sessionId, expectedUserId, generation, actorUserId, actorSessionId)) return { applied: false, generation: null };
+    if (userId && (!Number.isSafeInteger(generation) || (generation as number) < 0)) return { applied: false, generation: null };
+    if (!memoryOwnerWriteAllowed(current, userId, sequence, sessionId, expectedUserId, pinned ?? generation, actorUserId, actorSessionId)) return { applied: false, generation: null };
     const nextGeneration = (current?.generation ?? 0) + (userId === null ? 1 : 0);
     memoryPlanOwners.set(input.token, { input, userId, sessionId, sequence, generation: nextGeneration });
     if (userId) memoryPlanSessionGenerations.set(sessionKey, nextGeneration);

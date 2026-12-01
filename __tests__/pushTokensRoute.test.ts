@@ -244,6 +244,21 @@ describe("POST /api/push-tokens", () => {
 
 
 describe("Plan push ordering", () => {
+  it("returns the authorised generation when another tab of the same session opts in", async () => {
+    const user = "11111111-1111-4111-8111-111111111111";
+    const session = "22222222-2222-4222-8222-222222222222";
+    const payload = Buffer.from(JSON.stringify({ sub: user, session_id: session })).toString("base64url");
+    const headers = { "content-type": "application/json", authorization: `Bearer fake.${payload}.fake` };
+    const device = { token: "fake-device", platform: "ios" };
+    expect((await post({ ...device, planUpdates: true, sequence: 1, generation: 0 }, headers)).status).toBe(200);
+    expect((await PATCH(new Request(URL_BASE, { method: "PATCH", headers, body: JSON.stringify({ ...device, expectedUserId: user, expectedSessionId: session, sequence: 2 }) }))).status).toBe(200);
+    const renewed = await post({ ...device, planUpdates: true, sequence: 3, generation: 0 }, headers);
+    expect(renewed.status).toBe(200);
+    expect(await renewed.json()).toEqual({ ok: true, generation: 1 });
+    expect(await memoryPushTokenStore.planTargets("fake-plan", [user])).toEqual([device]);
+    expect(__listMemoryPushTokens()).toEqual([]);
+  });
+
   it("does not restore an account whose POST authenticates after its PATCH", async () => {
     const user = "11111111-1111-4111-8111-111111111111";
     const session = "22222222-2222-4222-8222-222222222222";

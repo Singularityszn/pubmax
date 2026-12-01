@@ -49,14 +49,13 @@ begin
   if p_user_id is not null then
     select s.generation into pinned_generation from public.plan_push_session_generations s
       where s.token_hash = p_token_hash and s.session_id = p_session_id and s.user_id = p_user_id;
-    if found and pinned_generation <> p_generation then return query select false, null::bigint; return; end if;
   end if;
   select * into current_row from public.plan_push_owners where token_hash = p_token_hash for update;
   if found then
     if (current_row.token is not null and current_row.token <> p_token) or current_row.sequence >= p_sequence
       or (p_user_id is null and current_row.user_id is not null and current_row.user_id is distinct from p_expected_user_id
         and (current_row.user_id is distinct from p_actor_user_id or current_row.session_id is distinct from p_actor_session_id))
-      or (p_user_id is not null and current_row.generation <> p_generation)
+      or (p_user_id is not null and current_row.generation <> coalesce(pinned_generation, p_generation))
       or (p_user_id is not null and current_row.user_id is not null and
         (current_row.user_id <> p_user_id or current_row.session_id <> p_session_id)) then
       return query select false, null::bigint; return;

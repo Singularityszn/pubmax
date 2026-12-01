@@ -38,8 +38,15 @@ function readGenerations(): Map<string, number> {
 }
 function rememberGeneration(token: string, generation: number): void {
   const generations = readGenerations();
-  generations.set(token, Math.max(generations.get(token) ?? 0, generation));
+  generations.set(token, generation);
   storage().setItem(GENERATIONS_KEY, JSON.stringify(Object.fromEntries(generations)));
+}
+function rememberSessionGeneration(token: string, generation: number): void {
+  if (!sessionGenerations || !sessionKey) throw new Error("Account session is not ready. Try again.");
+  sessionGenerations.set(token, generation);
+  const tabStorage = safeSessionStorage();
+  if (!tabStorage) throw new Error("Plan alerts need device storage.");
+  tabStorage.setItem(`${SESSION_KEY_PREFIX}${sessionKey}`, JSON.stringify([...sessionGenerations]));
 }
 /** Pin server-issued generations for this auth session, including reloads. */
 export function startPlanPushSession(userId: string | null, sessionId: string | null = null): void {
@@ -129,8 +136,12 @@ export async function enablePlanPush(token: string, platform: PushPlatform, user
     }, { requiresIdentity: true });
     if (response.status === 409) throw new Error("Sign out and sign in again before turning on Plan alerts.");
     if (!response.ok) return false;
+    const result = await response.json() as { generation?: unknown };
+    if (!Number.isSafeInteger(result.generation) || (result.generation as number) < 0) throw new Error("Could not confirm Plan alerts. Try again.");
     const latest = readBinding();
     if (!latest || latest.token !== token || latest.userId !== userId || latest.sequence !== sequence || signal?.aborted) return false;
+    rememberGeneration(token, result.generation as number);
+    rememberSessionGeneration(token, result.generation as number);
     writeBinding({ ...binding, enabled: true, registered: true });
     return true;
   } finally {
@@ -154,14 +165,11 @@ export async function releasePlanPush(expectedUserId?: string, incomingBearer?: 
   if (!response.ok) throw new Error("Could not turn off Plan alerts. Try again.");
   const result = await response.json() as { generation?: unknown };
   if (!Number.isSafeInteger(result.generation) || (result.generation as number) < 1) throw new Error("Could not confirm Plan alert removal. Try again.");
-  rememberGeneration(binding.token, result.generation as number);
   const latest = readBinding();
   if (latest?.token === binding.token && latest.userId === binding.userId && latest.sequence === sequence) {
+    rememberGeneration(binding.token, result.generation as number);
     if (!incomingBearer && departures === 0 && sessionUser === binding.userId && currentSessionId === binding.sessionId && sessionGenerations && sessionKey) {
-      sessionGenerations.set(binding.token, Math.max(sessionGenerations.get(binding.token) ?? 0, result.generation as number));
-      const tabStorage = safeSessionStorage();
-      if (!tabStorage) throw new Error("Plan alerts need device storage.");
-      tabStorage.setItem(`${SESSION_KEY_PREFIX}${sessionKey}`, JSON.stringify([...sessionGenerations]));
+      rememberSessionGeneration(binding.token, result.generation as number);
     }
     clearBinding();
   }

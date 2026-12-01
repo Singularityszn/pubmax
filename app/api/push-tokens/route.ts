@@ -83,6 +83,7 @@ export async function POST(request: Request): Promise<Response> {
     if (owner) {
       const result = await pushTokenStore().writePlanOwner(validation.input, owner.userId, owner.sequence, owner.sessionId, undefined, owner.generation);
       if (!result.applied) return publicApiError("Device ownership changed. Sign in again.", "CONFLICT", 409);
+      return jsonNoStore({ ok: true, generation: result.generation }, { status: 200 });
     } else await pushTokenStore().save(validation.input);
   } catch {
     // Registration is best-effort on the client; a storage hiccup should read
