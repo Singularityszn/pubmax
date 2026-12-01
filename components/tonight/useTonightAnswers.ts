@@ -65,6 +65,7 @@ export function useTonightAnswers(input: {
   renderedAt: number | undefined;
 }): {
   cheapest: TonightCheapestAnswer | null;
+  walkNotice: string | null;
   listing: TonightAnswerListing | null;
   regular: TonightRegularNightsView | null;
   lastTrain: TonightLastTrainView;
@@ -74,6 +75,11 @@ export function useTonightAnswers(input: {
     !origin && tonightNear?.patchLabel ? { label: tonightNear.patchLabel, near: tonightNear.near } : null;
   const nearby = useTonightNearbyVenues(origin ?? patch?.near ?? null);
   const cheapest = tonightCheapestAnswer({ origin, patch, nearby: nearby.rows, cityRows: cheapPints ?? [] });
+  const walkNotice = origin && cheapest?.basis !== "walk" ? {
+    pending: "Checking pint prices within a 10-minute walk.",
+    unavailable: "Couldn’t check nearby pint prices.",
+    ready: "No listed pint within a 10-minute walk of you.",
+  }[nearby.status] : null;
   const detail = useTonightPintEvidence(cheapest && cheapest.basis !== "city" ? cheapest.venueId : null, nearby.priceDatasetDigest, cheapest && cheapest.basis !== "city" ? cheapest.priceGbp : null);
   const cheapestWithEvidence = cheapest && cheapest.basis !== "city"
     ? detail ? { ...cheapest, ...detail, evidenceUnavailable: false } : cheapest
@@ -105,5 +111,5 @@ export function useTonightAnswers(input: {
   }, [wantRegular, regularRead, regularWeekday, near, drinkerNights]);
 
   const lastTrain = useLastTrainSummary(origin);
-  return { cheapest: cheapestWithEvidence, listing, regular, lastTrain };
+  return { cheapest: cheapestWithEvidence, walkNotice, listing, regular, lastTrain };
 }

@@ -7,6 +7,7 @@ import { PintPriceBadge } from "@/components/PriceBadge";
 import { Button } from "@/components/ui/button";
 import AddRegularNight from "@/components/tonight/AddRegularNight";
 import RegularNightStillOn from "@/components/tonight/RegularNightStillOn";
+import TonightPubPulse from "@/components/tonight/TonightPubPulse";
 import {
   DRINKER_REGULAR_NIGHTS_HEADING,
   DRINKER_REGULAR_NIGHTS_LEAD,
@@ -61,13 +62,31 @@ function mapHref(venueId: string): Route {
   return `/map?sel=${encodeURIComponent(venueId)}` as Route;
 }
 
-function CheapestCard({ cheapest }: { cheapest: TonightCheapestAnswer | null }) {
-  if (!cheapest) return null;
+function CheapestCard({ cheapest, walkNotice, onFindNearby }: {
+  cheapest: TonightCheapestAnswer | null;
+  walkNotice: string | null;
+  onFindNearby?: () => void;
+}) {
+  const findNearby = onFindNearby ? (
+    <Button type="button" variant="secondary" className="tonightAnswerButton" onClick={onFindNearby}>
+      <LocateFixed size={16} aria-hidden="true" />
+      Find a pint within 10 minutes
+    </Button>
+  ) : null;
+  if (!cheapest) {
+    if (!walkNotice && !findNearby) return null;
+    return <li className="tonightAnswer">
+      <h2 className="tonightAnswerTitle">Nearby pints</h2>
+      {walkNotice ? <p className="tonightAnswerMeta" role="status">{walkNotice}</p> : null}
+      {findNearby}
+    </li>;
+  }
   const date = cheapest.observedAt ? new Date(cheapest.observedAt) : null;
   const readable = date && Number.isFinite(date.getTime());
   return (
     <li className="tonightAnswer" data-testid="tonight-answer-cheapest" data-basis={cheapest.basis}>
       <h2 className="tonightAnswerTitle">{tonightCheapestHeading(cheapest.basis)}</h2>
+      {walkNotice ? <p className="tonightAnswerMeta" role="status">{walkNotice}</p> : null}
       <p className="tonightAnswerLead">
         <Link
           prefetch={false}
@@ -87,6 +106,8 @@ function CheapestCard({ cheapest }: { cheapest: TonightCheapestAnswer | null }) 
           <span className="tonightAnswerReadDate">·{" "}{readable ? <time dateTime={cheapest.observedAt ?? undefined}>{new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/London" }).format(date)}</time> : "Read date not recorded"}</span>
         </span>
       </p>
+      <TonightPubPulse key={cheapest.venueId} venueId={cheapest.venueId} />
+      {findNearby}
     </li>
   );
 }
@@ -344,6 +365,7 @@ function LastTrainCard({
  */
 export default function TonightAnswerCards({
   cheapest,
+  walkNotice = null,
   listing,
   regular,
   lastTrain,
@@ -353,6 +375,7 @@ export default function TonightAnswerCards({
   onShareLocation,
 }: {
   cheapest: TonightCheapestAnswer | null;
+  walkNotice?: string | null;
   /** The confirmed listing the card leads with, or null when the read holds none. */
   listing: TonightAnswerListing | null;
   /** The regular nights, shown only when there is no confirmed listing. */
@@ -365,7 +388,8 @@ export default function TonightAnswerCards({
 }) {
   return (
     <ul className="tonightAnswers" aria-label="Tonight in three answers" data-testid="tonight-answers">
-      <CheapestCard cheapest={cheapest} />
+      <CheapestCard cheapest={cheapest} walkNotice={walkNotice}
+        onFindNearby={lastTrain.status === "no-location" ? onShareLocation : undefined} />
       <OnTonightCard
         listing={listing}
         regular={listing ? null : regular}
