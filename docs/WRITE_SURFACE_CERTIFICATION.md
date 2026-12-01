@@ -338,6 +338,13 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
 ### `app/api/social/posts/[postId]` - verified Social post editing (route 77)
 
 - **Route / method:** `PATCH app/api/social/posts/[postId]/route.ts`.
+- **Shared read:** `GET` on the same route with `?view=shared` requires
+  verified Social access and normal post-read permission. It returns only
+  approved public or friends-only posts, with the feed's media, consent,
+  author and venue projections. It never falls back to the owner's held or
+  private content. Reads allow 60 requests per minute per salted profile
+  digest and return `private, no-store`. Access refusals retain `details.gate`
+  when supplied, so the shared page can request the adult check and retry.
 - **Authority:** `requireVerifiedSocialActor` supplies the verified Social actor,
   and the store matches the row against that stable profile ID. No
   account ID or author field is accepted from the body.
@@ -393,9 +400,9 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
 - **Route / methods:** `GET`, `PUT`, `POST`, and `DELETE` share one reviewed
   route. GET reads bounded interaction pages. PUT and DELETE set Cheers,
   private saves, reposts, comment policy, blocks and mutes to explicit desired state.
-  POST creates held comments and quotes, queues reports, changes owned
-  notification state, appends feature-request history, or performs named staff
-  moderation.
+  POST creates held comments, replies and quotes, removes owned comments,
+  queues reports, changes owned notification state, appends feature-request
+  history, or performs named staff moderation.
 - **Authority:** `requireVerifiedSocialActor` derives the verified Social actor,
   product account and stable profile. Request bodies accept no account, profile
   or handle ownership. Database RPCs re-check current post visibility, mutual
@@ -408,8 +415,17 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
   Comments, quotes and feature updates require an idempotency header; only its
   salted hash and a payload digest reach durable storage, so retries return one
   result and key reuse with different content is rejected.
+- **Comment threads:** `GET ?view=comments&postId=<id>` pages root comments.
+  Add `parentId=<rootId>` to page that root's replies. Each comment includes
+  `parentId` and `ownedByViewer`. `POST { action: "comment", postId, body,
+  parentId? }` creates a root or reply and returns 202. The reply's parent ID
+  participates in its payload digest. `POST { action: "remove_comment", id }`
+  removes an owned comment and returns `{ ok: true }`, including on retry.
+  The [comment permissions](security/PERMISSION_MATRIX.md#social-comments)
+  own audience, parent eligibility and removal authority.
 - **Privacy and visibility:** private saves have neither a public count nor a
-  notification. Cursors are viewer and collection scoped. Reposts, quotes,
+  notification. Cursors are viewer and collection scoped, including the post
+  and root comment for reply pages. Reposts, quotes,
   counts and notifications re-authorise their source and apply block reductions
   on every read. Feeds stay chronological and engagement never enters map,
   venue, price or popularity ranking.
@@ -423,13 +439,15 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
   ordered by creation time and ID. Without an update, the status is `submitted`
   and the response is null. Changing a post to standard clears its displayed
   feature metadata. Changing it back restores the latest update from history.
-- **Failure and rollback:** the Social freeze runs before identity, limiter or
-  storage work for ordinary writes. Reporting and moderation safety floors stay
-  open. Private block and mute controls also stay open. Setting and removing
-  these choices retain authentication, target checks and rate limits.
+- **Failure and rollback:** the [Social freeze policy](OPS_FREEZE_RUNBOOK.md#what-stays-up-deliberately)
+  owns the exceptions. Frozen writes stop before identity, limiter or storage
+  work. Exempt writes retain authentication, target checks and rate limits.
   Deployed production selects the durable store and fails closed when
-  migration 0073 is unavailable. Rollback removes only Task 4 tables and RPCs,
-  leaving Social posts, profiles and follows intact.
+  required migrations are unavailable. Migration 0073 supplies the original
+  interaction tables and RPCs. Migration 0283 adds comment threads and removal.
+  Its rollback removes reply text and thread links while preserving root
+  comments and author removals. The original 0073 rollback removes its
+  interaction tables and RPCs, leaving Social posts, profiles and follows intact.
 
 ### `app/api/social/tags` - verified photo-tag consent (route 81)
 

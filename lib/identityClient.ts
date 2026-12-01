@@ -145,8 +145,8 @@ export async function resolveCanonicalIdentity(
  * Post-callback routing. Creating the account comes first and choosing a
  * handle is the step after, and /u/you is the only surface carrying the claim
  * form, so a freshly established session with no claimed handle routes there.
- * Only a validated Pint Drop door, league invite or one-pub return path is
- * retained through the claim. The one-pub destination checks the device's tap
+ * Only a destination accepted by the return-path validators survives the claim.
+ * The one-pub destination checks the device's tap
  * before it joins.
  * Returns the destination path, or null to stay put. Never bounces the user on
  * doubt: a device handle THIS ACCOUNT owns means /u/you would redirect back out.

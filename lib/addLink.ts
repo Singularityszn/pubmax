@@ -78,9 +78,7 @@ export function addLinkDoors(handle: string): AddLinkDoors | null {
  * handle yet. An add link may not be dropped with it: the claim surface and the
  * onboarding sheet both hand a person back to their `?returnTo=`, so threading
  * it through is what brings a stranger back to the friend they came to add.
- * The Pint Drop composer's door rides the same way, so a new drinker who
- * picks "New here" still lands back on the pub and price they set. Any other
- * `from` changes nothing.
+ * The return-path validators below restrict which destinations survive.
  */
 export function addLinkAwareDestination(
   intent: ArrivalIntent,

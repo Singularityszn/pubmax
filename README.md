@@ -586,7 +586,15 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   Muted mates and people blocked in either direction do not appear. Anonymous, hidden and demo drops stay out, as do drops from withdrawn or retired authors. Friends-only drops follow the reader's access rules. Challenge finishes require a public profile and complete, reader-visible Pint Drop history. A capped history or unknown finish date produces no challenge entry. Anonymous drops can count towards the owner's progress without appearing here. Nearby check-ins earn no points. Private diary entries, private plans and plain **Been here** ticks earn no visit points. The section does not publish those records or star ratings. An empty section says no pints or finished challenges are available. A failed read offers **Try again**.
 
-  Comments and quote posts stay pending until automated moderation finishes. Flagged text is hidden without a manual-review queue. Approved text follows the post's visibility rules. The [Social interaction contract](docs/WRITE_SURFACE_CERTIFICATION.md#appapisocialinteractions---verified-social-interactions-and-governance-route-80) describes feature-request status and staff history.
+  Choose **Comment** to read or add comments. Choose **Replies** below an approved comment to read or add replies. Replies have one level. **More comments** and **More replies** load older entries. A locked post allows reading but offers no comment or reply form.
+
+  Choose **Delete** below your own comment, then **Delete comment** to confirm. Deleting a root comment also hides its replies. Choose **Report comment** below another person's approved comment to select a reason.
+
+  New comments and replies appear to you as **In review**. Other readers see them only after automated moderation approves them. Quote posts also require approval. Flagged text stays hidden from other readers without a manual-review queue. Approved text follows the post's visibility rules. The [Social interaction contract](docs/WRITE_SURFACE_CERTIFICATION.md#appapisocialinteractions---verified-social-interactions-and-governance-route-80) describes feature-request status and staff history.
+
+  Choose **Share post** on an approved public or friends-only post. **Share via…** opens your device's sharing options when available. **Copy link** copies its `/social?post=<postId>` link. **Send to chat** lets you select an existing conversation, then choose **Send link**. Sharing keeps the post's audience restrictions.
+
+  Recipients must sign in and complete account setup and the Social adult check when required. Sign-in and new-account setup return them to the same post. An unavailable post shows no content. **Back to Social** returns to the feed. Choose **Watch full screen** on a shared video for playback and sound controls.
 
   For open crawls, a new join request notifies the host, and an acceptance notifies the guest. Each notice links to the crawl page. Delivery uses Activity and, when [email is configured](.env.example), the recipient's account email. A decline, cancellation or replay sends no notice.
 
