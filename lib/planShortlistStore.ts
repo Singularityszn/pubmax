@@ -3,7 +3,7 @@ import "server-only";
 import { planScheduledEndMs } from "@/lib/inviteExpiry";
 import { shortlistView, type PlanShortlist, type ShortlistMutation, type ShortlistView } from "@/lib/planShortlist";
 import { mutateMemoryPlanShortlist, readMemoryPlanShortlist, saveMemoryShortlistOptions } from "@/lib/planStore";
-import { matchFixtures, matchScreenings, screeningConfirmations } from "@/lib/sport/matchDay.server";
+import { matchFixtureKey, matchFixtures, matchScreenings, screeningConfirmations } from "@/lib/sport/matchDay.server";
 import { normaliseFixtureTitle } from "@/lib/sport/fixtureIdentity";
 import type { Json } from "@/types/database";
 import { admin, selectStore } from "@/lib/storeBackend";
@@ -37,11 +37,10 @@ async function currentShortlistView(id: string, shortlist: PlanShortlist, voterH
     const renewed = present && confirmedAt && previous && Date.parse(confirmedAt) > Date.parse(previous.detectedAt);
     const scheduleChange = renewed || (!previous && present) ? undefined : {
       detectedAt: previous?.detectedAt ?? new Date().toISOString(),
-      kickoff: alternatives.length === 1 ? alternatives[0]!.kickoff : previous?.kickoff ?? null,
+      kickoff: present ? fixture.kickoff : alternatives.length === 1 ? alternatives[0]!.kickoff : previous?.kickoff ?? null,
     };
-    const replacement = alternatives.find((row) => row.kickoff === scheduleChange?.kickoff);
-    const replacementConfirmed = replacement
-      ? (await screeningConfirmations(replacement.key)).has(chosen.venueId) : false;
+    const replacementConfirmed = scheduleChange?.kickoff && scheduleChange.kickoff !== fixture.kickoff
+      ? (await screeningConfirmations(matchFixtureKey(fixture.title, scheduleChange.kickoff))).has(chosen.venueId) : false;
     const options = shortlist.options.map((option) => {
       if (!option.screening) return option;
       const screening = { ...option.screening };

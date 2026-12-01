@@ -134,7 +134,17 @@ it.each(["2026-06-30T16:00:00.000Z", "2026-06-30T20:00:00.000Z"])(
       screeningChanged: true, screeningScheduleChange: { kickoff: newKickoff },
     } });
     await publishFixture(title, kickoff);
-    expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: { screeningChanged: true } });
+    expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: {
+      screeningChanged: true, screeningScheduleChange: { kickoff },
+    } });
+    const restoredGuest = await guestShortlist(new Request(`http://localhost/api/invite/${token}/vote`), { params: Promise.resolve({ token }) });
+    expect(await restoredGuest.json()).toMatchObject({ shortlist: {
+      screeningChanged: true, screeningScheduleChange: { kickoff },
+    } });
+    await memoryWhatsOnListingStore.replaceKind("sport", [], new Date().toISOString());
+    expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: {
+      screeningChanged: true, screeningScheduleChange: { kickoff },
+    } });
   },
 );
 
@@ -163,24 +173,35 @@ it("requires a fresh accepted proposal before clearing a restored schedule", asy
   } });
 });
 
-it("recognises the pub's renewed confirmation while keeping the original Plan time", async () => {
-  const kickoff = "2026-06-30T18:00:00.000Z";
-  const title = "Example Athletic v Sample United";
-  const { planId } = await confirmFixturePlan(title, kickoff);
-  const replacement = await publishFixture(title, "2026-06-30T20:00:00.000Z");
-  expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: { screeningChanged: true } });
-  const proposal = await memoryOperatorProposalStore.create({
-    venueId: "venue-a", accountId: "fake-match-operator", type: "event",
-    payload: { screening: replacement.key, title: `Showing ${title}`, startsAt: replacement.kickoff },
-  });
-  expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: { screeningChanged: true } });
-  await memoryOperatorProposalStore.decide(proposal.id, "accepted");
-  expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: {
-    screeningChanged: false, screeningScheduleChange: { kickoff: replacement.kickoff }, confirmed: { startTime: kickoff },
-  } });
-  await memoryOperatorProposalStore.decide(proposal.id, "declined");
-  expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: { screeningChanged: true } });
-});
+it.each(["2026-06-30T16:00:00.000Z", "2026-06-30T20:00:00.000Z"])(
+  "keeps the pub's renewed confirmation for %s across catalogue removal", async (newKickoff) => {
+    const kickoff = "2026-06-30T18:00:00.000Z";
+    const title = "Example Athletic v Sample United";
+    const { planId, token } = await confirmFixturePlan(title, kickoff);
+    const replacement = await publishFixture(title, newKickoff);
+    expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: { screeningChanged: true } });
+    const proposal = await memoryOperatorProposalStore.create({
+      venueId: "venue-a", accountId: "fake-match-operator", type: "event",
+      payload: { screening: replacement.key, title: `Showing ${title}`, startsAt: replacement.kickoff },
+    });
+    expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: { screeningChanged: true } });
+    await memoryOperatorProposalStore.decide(proposal.id, "accepted");
+    expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: {
+      screeningChanged: false, screeningScheduleChange: { kickoff: replacement.kickoff }, confirmed: { startTime: kickoff },
+    } });
+    vi.setSystemTime(new Date("2026-06-30T20:15:00Z"));
+    await memoryWhatsOnListingStore.replaceKind("sport", [], new Date().toISOString());
+    expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: {
+      screeningChanged: false, screeningScheduleChange: { kickoff: newKickoff }, confirmed: { startTime: kickoff },
+    } });
+    const guest = await guestShortlist(new Request(`http://localhost/api/invite/${token}/vote`), { params: Promise.resolve({ token }) });
+    expect(await guest.json()).toMatchObject({ shortlist: {
+      screeningChanged: false, screeningScheduleChange: { kickoff: newKickoff },
+    } });
+    await memoryOperatorProposalStore.decide(proposal.id, "declined");
+    expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: { screeningChanged: true } });
+  },
+);
 
 it("detects a time change on the first read after the original kick-off", async () => {
   const title = "Example Athletic v Sample United";

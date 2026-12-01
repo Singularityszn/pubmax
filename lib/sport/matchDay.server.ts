@@ -11,13 +11,17 @@ import { whatsOnListingStore } from "@/lib/whatsOnListingStore";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { SPORT_FIXTURES, londonWallClockToIso } from "../../scripts/whatson/sportFixtures.mjs";
 
+export function matchFixtureKey(title: string, kickoff: string): string {
+  return createHash("sha256").update(JSON.stringify([normaliseFixtureTitle(title), kickoff])).digest("hex");
+}
+
 export async function matchFixtures(now = Date.now(), includeStarted = false): Promise<MatchFixture[]> {
   const catalog = new Map<string, MatchFixture>();
   function add(title: string, startsAt: string | null, source: MatchFixture["source"]) {
     const instant = Date.parse(startsAt ?? "");
     if (!Number.isFinite(instant) || (!includeStarted && instant <= now)) return;
     const kickoff = new Date(instant).toISOString();
-    const key = createHash("sha256").update(JSON.stringify([normaliseFixtureTitle(title), kickoff])).digest("hex");
+    const key = matchFixtureKey(title, kickoff);
     catalog.set(key, { key, title, kickoff, source });
   }
   for (const fixture of SPORT_FIXTURES) {
