@@ -397,6 +397,10 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   Classic Plan invite link previews show only the broad area, first-pint time, stop count and **Join the crew to see the route**. The preview image and page metadata omit pub names and identifiers, the organiser's name, the custom Plan title and all prices. Opening the invite still shows its route, listed total and RSVP controls.
 
+  On a classic Plan invite, **Can you make it?** appears before the stops on phones and beside them on wider screens.
+
+  These invites offer **Add to calendar** before the Plan starts, unless it is completed or abandoned. The `.ics` download includes the start time and stops, requests a one-hour reminder and omits an unconfirmed end time. Import the file into your calendar app.
+
   On a shared invite, **Open the plan** stays available when this browser restores guest access, including after a page reload.
 
   After the host chooses **Open it up**, the existing invite link opens the public crew page. Follow the [public joining guide](#one-pub-nights).
