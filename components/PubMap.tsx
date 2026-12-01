@@ -15,7 +15,7 @@ import { venueToPricedPoint, WALKABLE_RADIUS_KM } from "@/lib/nearMeAnswer";
 
 import { CalendarClock, ChevronRight, Compass, List, MapPinned, Navigation2, ShieldCheck, X } from "lucide-react";
 import { formatGbp } from "@/lib/formatGbp";
-import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
+import { favoriteBeerForMapPrice } from "@/lib/beers";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -30,7 +30,6 @@ const PubPalMascot = dynamic(
 );
 const ThemeToggle = dynamic(() => import("@/components/ThemeToggle"), { ssr: false });
 import MapLiveOverlays from "@/components/map/liveOverlays/MapLiveOverlays";
-import PriceBadge from "@/components/PriceBadge";
 import VenuePeekPintPrice from "@/components/map/VenuePeekPintPrice";
 import MapPintDropsUnavailable from "@/components/map/MapPintDropsUnavailable";
 import "@/components/map/venueSheet.css";
@@ -50,7 +49,6 @@ const UkNationalBrowseBanner = dynamic(
 
 import {
   buildCrawlRoute,
-  formatPrice,
   provisionalPintDropVenueIds,
   type Filters,
   type Venue,
@@ -522,7 +520,6 @@ import { useMapRingLoads } from "@/components/map/pubmap/useMapRingLoads";
 import { markPalRouteActivation } from "@/lib/pubPal";
 import {
   drinkLensPriceNoun,
-  drinkLensUnknownRowLabel,
   experienceLensSummary,
   NO_ALCOHOL_LENS_PRICE_NOUN,
   filtersForDrinkPriceLens,
@@ -712,7 +709,7 @@ import {
 } from "@/lib/mapAcceptance";
 import { VENUE_ACCEPTANCE_STORAGE_ERROR } from "@/lib/venueAcceptance";
 import { venueActionDoors } from "@/components/map/inspector/venueActionDoors";
-import VenueActionSummary from "@/components/map/inspector/VenueActionSummary";
+import VenueActionSummary, { VenueActionFavoritePintPrice, VenueActionLensPrice } from "@/components/map/inspector/VenueActionSummary";
 import { venueActionCardPriceDate, venueActionCardWalk } from "@/lib/venueActionCard";
 import { useLastOrdersVenueIds } from "@/components/map/pubmap/useLastOrdersVenueIds";
 import { lastOrdersMapRequested } from "@/lib/lastOrdersList";
@@ -2928,6 +2925,9 @@ export default function PubMap({
     drinkLensPrices,
     experienceLensPrices,
   );
+  const favoriteBeer = favoriteBeerForMapPrice(favoritePint, {
+    drinkLens: activeLensPrices !== null, spoonsValue: Boolean(spoonsValueLane),
+  });
   const londonRestaurantRead = useLondonRestaurants({
     selectedVenueId,
     selectedIsCafe: coffeePilot.byId.has(selectedVenueId),
@@ -5462,28 +5462,9 @@ export default function PubMap({
         walkMinutes={venueActionCardWalk(userLocation, selectedVenue, readerPosition)}
         price={
           activeLensPrices !== null ? (
-            <span>
-              {selectedLensPrice ? (
-                <PriceBadge
-                  band={
-                    selectedLensPrice.category === "beer"
-                      ? priceBand(selectedLensPrice.priceGbp, priceBandAreaForVenue(selectedVenue.id))
-                      : null
-                  }
-                >
-                  {formatPrice(selectedLensPrice.priceGbp)}
-                </PriceBadge>
-              ) : (
-                <strong>Unknown</strong>
-              )}
-              <small>
-                {selectedLensPrice?.categoryLabel ??
-                  drinkLensUnknownRowLabel(
-                    activeLensNoun?.toLowerCase() ?? "this view",
-                    drinkIndexStatus,
-                  )}
-              </small>
-            </span>
+            <VenueActionLensPrice venueId={selectedVenue.id} price={selectedLensPrice} noun={activeLensNoun} status={drinkIndexStatus} />
+          ) : favoriteBeer ? (
+            <VenueActionFavoritePintPrice venue={selectedVenue} beer={favoriteBeer} checking={selectedDetailStatus === "loading"} />
           ) : (
             <VenuePeekPintPrice
               venueId={selectedVenue.id}
@@ -6119,6 +6100,7 @@ export default function PubMap({
         lensPrices={activeLensPrices}
         lensNoun={activeLensNoun}
         lensStatus={drinkIndexStatus}
+        favoritePint={favoriteBeer?.id}
         zoneIndex={zoneIndex}
         viewportCenter={mapViewport.center}
         reader={userLocation}
