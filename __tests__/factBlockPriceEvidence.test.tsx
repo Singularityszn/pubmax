@@ -55,6 +55,7 @@ describe("fact prices keep their own evidence and population", () => {
     expect(stats.pubCount).toBe(868);
     expect(stats.totalPubCount).toBe(2165);
     expect(stats.undatedCount).toBe(0);
+    expect(stats.publisherCount).toBe(stats.pubCount);
     expect(stats.minPubName).toBe("J.J. Moon's");
     expect(stats.maxPubName).toBe("Baccarat Bar");
   });

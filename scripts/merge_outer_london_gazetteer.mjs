@@ -64,6 +64,15 @@ function main() {
   const existingKeys = new Set(
     app.map((row) => venueKey(row.pub_name, row.latitude, row.longitude)),
   );
+  const existingPubKeys = new Set(app.map((row) => row.pub_key));
+  for (const row of app) {
+    if (row.source_datasets?.split("|").includes("outer_london_gazetteer_seed")
+      && !row.pub_url && !row.scraped_at_values) {
+      row.pint_name = "";
+      row.price_gbp = null;
+      row.price_text = "";
+    }
+  }
 
   let seq = nextAppPriceId(app);
   let added = 0;
@@ -77,7 +86,9 @@ function main() {
     if (!name || !borough || !Number.isFinite(lat) || !Number.isFinite(lng)) continue;
     if (!inLondon(lat, lng)) continue;
     const key = venueKey(name, lat, lng);
-    if (existingKeys.has(key)) continue;
+    // Canonicalisation can change the name or coordinates after a seed was imported.
+    const pubKey = createHash("sha1").update(key).digest("hex").slice(0, 12);
+    if (existingKeys.has(key) || existingPubKeys.has(pubKey)) continue;
     existingKeys.add(key);
     seq += 1;
     added += 1;
@@ -85,7 +96,7 @@ function main() {
     app.push({
       app_price_id: `app_price_${String(seq).padStart(6, "0")}`,
       pub_name: name,
-      pint_name: pub.pint_name || "Lager",
+      pint_name: pub.pint_name || "",
       price_gbp: null,
       price_text: "",
       address: pub.address || `${borough}, Greater London`,
@@ -100,7 +111,7 @@ function main() {
       pub_url: "",
       constructed_pub_url: "",
       borough_urls: "",
-      pub_key: createHash("sha1").update(key).digest("hex").slice(0, 12),
+      pub_key: pubKey,
       pint_position_for_pub: "1",
       phone_number: "",
       email: "",

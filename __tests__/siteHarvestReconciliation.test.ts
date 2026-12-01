@@ -120,7 +120,8 @@ type Reconciliation = {
   bundleWithdrawals?: Array<{
     decidedOn: string;
     rule: string;
-    reason: "source-page-names-another-branch" | "insufficient-pint-evidence" | "truncated-menu-price";
+    reason: "source-page-names-another-branch" | "insufficient-pint-evidence" | "truncated-menu-price"
+      | "category-contradicts-the-page" | "superseded-menu-quote";
     note: string;
     /** How many later publications were recorded when this was decided. */
     afterLaterPublications: number;
@@ -728,7 +729,7 @@ describe("site-harvest withdrawal reconciliation", () => {
         if (withdrawal.reason === "source-page-names-another-branch") {
           expect(pageNamesAnotherBranch(identity.sourceUrl ?? "", { name: ledgerRow.name ?? null })).toBe(true);
         } else {
-          expect(["insufficient-pint-evidence", "truncated-menu-price", "category-contradicts-the-page"]).toContain(
+          expect(["insufficient-pint-evidence", "truncated-menu-price", "category-contradicts-the-page", "superseded-menu-quote"]).toContain(
             withdrawal.reason,
           );
           expect(isCategoryQuarantined({

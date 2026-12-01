@@ -4,13 +4,16 @@ import { describe, expect, it } from "vitest";
 import { drinkFromPriceUpdate, parseDrinkPriceUpdates } from "@/lib/drinkPriceUpdates";
 import { menuOwnerVerdict, readMenuPageOwners, venueKeyPoint } from "@/scripts/lib/menuPageOwners.mjs";
 import receipt from "@/data/enrichment/firecrawl/london/eagle-drinks-reviewed-20261013.json";
+import greeneKing from "@/data/uk_prices/greene_king_reviewed_20261201.json";
+import { stableVenueIdFromKey } from "@/lib/venues";
 import baseline from "@/__tests__/fixtures/harvest/drink-legacy-baseline-a3a21996f.json";
 import { OFFICIAL_SITE_SOURCE_LICENCE } from "@/scripts/lib/tavilyPubEnrichment.mjs";
+import { defined } from "@/__tests__/helpers/defined";
 
 const sha = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 const NOW = Date.parse("2026-10-13T12:00:00.000Z");
 
-type UpdateRow = { venueKey: string; itemId?: unknown; observedAt?: string; source?: { url?: string; licence?: string } };
+type UpdateRow = { venueKey: string; drinkName: string; itemId?: unknown; observedAt?: string; source?: { url?: string; licence?: string } };
 
 /** A row a later nightly London pass appended, read after this snapshot. */
 const laterNight = (row: UpdateRow) => Date.parse(row.observedAt ?? "") > NOW;
@@ -24,22 +27,33 @@ describe("reviewed Eagle source snapshot", () => {
     const later = latest.updates.filter(laterNight);
     const snapshot = latest.updates.filter((row: UpdateRow) => !laterNight(row));
 
-    // The edition is the 13 October import as written. latest.json is that
-    // edition less the 415 Greene King rows whose menu is another pub's
-    // (`npm run prices:drop-wrong-pub`). The only rows after it are a later
-    // night's official-site readings, appended at the end.
     const owners = readMenuPageOwners(process.cwd());
     const ownMenu = (row: UpdateRow) =>
       menuOwnerVerdict(row.source?.url, venueKeyPoint(row.venueKey), owners).verdict !== "other-pub";
+    const ownEdition: UpdateRow[] = edition.updates.filter(ownMenu);
+    const refreshed = new Set<UpdateRow>();
+    for (const page of greeneKing.pages) {
+      for (const item of page.items) {
+        const old = defined(ownEdition.find((row) => stableVenueIdFromKey(row.venueKey) === page.venueId
+          && row.source?.url === page.sourceUrl && row.drinkName === item.name), item.name);
+        refreshed.add(old);
+        expect(later).toContainEqual({
+          ...old, category: item.heading.startsWith("0%") ? "alcohol-free" : "cocktail",
+          priceGbp: Number(item.price.slice(1)), observedAt: page.observedAt,
+        });
+      }
+    }
     expect({ ...latest, generatedAt: edition.generatedAt, updates: snapshot }).toEqual({
       ...edition,
-      updates: edition.updates.filter(ownMenu),
+      updates: ownEdition.filter((row) => !refreshed.has(row)),
     });
     expect(latest.updates.slice(0, snapshot.length)).toEqual(snapshot);
-    expect(later.every((row: UpdateRow) => row.source?.licence === OFFICIAL_SITE_SOURCE_LICENCE)).toBe(true);
+    const nightly = later.filter((row: UpdateRow) => !greeneKing.pages.some((page) =>
+      page.observedAt === row.observedAt && page.sourceUrl === row.source?.url && page.items.some((item) => item.name === row.drinkName)));
+    expect(nightly.every((row: UpdateRow) => row.source?.licence === OFFICIAL_SITE_SOURCE_LICENCE)).toBe(true);
     expect(edition.updates).toHaveLength(1585);
-    expect(snapshot).toHaveLength(1170);
-    expect(parseDrinkPriceUpdates(latest, NOW)).toHaveLength(1170);
+    expect(ownEdition).toHaveLength(1170);
+    expect(parseDrinkPriceUpdates(latest, NOW)).toHaveLength(ownEdition.length - refreshed.size);
     expect(legacy).toHaveLength(1563);
     expect(sha(legacy)).toBe(baseline.sourceRowsSha256);
     expect(sha(parseDrinkPriceUpdates(legacy, NOW).map((row) => drinkFromPriceUpdate(row).id))).toBe(baseline.ratingIdsSha256);
