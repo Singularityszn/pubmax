@@ -52,6 +52,7 @@ const MAX_PROPOSAL_VENUE_ID = 120;
 // it is what lets Tonight show a published event on its night. `startsAt` stays
 // the operator's own words ("Thursdays, 8pm") and is never parsed into a date.
 export type OperatorProposalPayload = {
+  screening?: string;
   title?: string;
   body?: string;
   field?: string;

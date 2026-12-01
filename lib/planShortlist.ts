@@ -1,3 +1,4 @@
+import type { MatchFixture } from "@/lib/sport/matchDay";
 import { DAY_MS } from "@/lib/dayMs";
 import { planScheduledEndMs } from "@/lib/inviteExpiry";
 import { PLAN_TITLE_MAX } from "@/lib/plan";
@@ -16,6 +17,7 @@ export function cleanShortlistTitle(value: unknown): string {
 }
 
 export type ShortlistOption = {
+  screening?: { fixture: MatchFixture; confirmedAt: string; scheduleChange?: { detectedAt: string; kickoff: string | null } };
   venueId: string;
   venueName: string;
   lat: number;
@@ -34,6 +36,9 @@ export type PlanShortlist = {
 };
 
 export type ShortlistView = Omit<PlanShortlist, "votes"> & {
+  fixture?: MatchFixture;
+  screeningChanged?: boolean;
+  screeningScheduleChange?: { kickoff: string | null } | null;
   counts: Record<string, number>;
   myVote: string | null;
 };
