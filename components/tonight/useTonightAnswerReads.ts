@@ -27,7 +27,13 @@ import { summariseGetHome, type GetHomeSummary } from "@/lib/tonightGetHome";
 
 type Coord = { lat: number; lng: number };
 
-const EMPTY: { rows: readonly TonightCheapestCandidate[]; priceDatasetDigest: string | null } = { rows: [], priceDatasetDigest: null };
+type NearbyPints = {
+  status: "pending" | "ready" | "unavailable";
+  rows: readonly TonightCheapestCandidate[];
+  priceDatasetDigest: string | null;
+};
+
+const EMPTY: NearbyPints = { status: "pending", rows: [], priceDatasetDigest: null };
 
 // One loader for the page's life, made on first use. The shard loader is
 // imported only then, so a reader who never shares a position or remembers an
@@ -42,11 +48,11 @@ function tonightSlimLoader(): Promise<SlimShardLoader> {
 }
 
 /** Partial cells must not produce a nearby winner or certify its snapshot. */
-export function useTonightNearbyVenues(near: Coord | null): { rows: readonly TonightCheapestCandidate[]; priceDatasetDigest: string | null } {
-  const [answer, setAnswer] = useState<{ key: string; rows: TonightCheapestCandidate[]; priceDatasetDigest: string | null } | null>(null);
+export function useTonightNearbyVenues(near: Coord | null): NearbyPints {
+  const [answer, setAnswer] = useState<(NearbyPints & { key: string }) | null>(null);
   const lat = near?.lat ?? null;
   const lng = near?.lng ?? null;
-  const key = lat === null || lng === null ? null : `${lat.toFixed(3)},${lng.toFixed(3)}`;
+  const key = lat === null || lng === null ? null : `${lat},${lng}`;
 
   useEffect(() => {
     if (lat === null || lng === null || key === null) return;
@@ -58,13 +64,14 @@ export function useTonightNearbyVenues(near: Coord | null): { rows: readonly Ton
           if (cancelled) return;
           setAnswer({
             key,
+            status: result.status === "ready" ? "ready" : "unavailable",
             rows: result.status === "ready" ? result.rows.filter((venue) => typeof venue.cheapestPrice === "number") : [],
             priceDatasetDigest: result.status === "ready" ? result.priceDatasetDigest ?? null : null,
           });
         },
         () => {
           // A loader that could not load leaves the card on the city's answer.
-          if (!cancelled) setAnswer({ key, rows: [], priceDatasetDigest: null });
+          if (!cancelled) setAnswer({ ...EMPTY, key, status: "unavailable" });
         },
       );
     return () => {
