@@ -2,6 +2,7 @@ import { providerOwnsSession } from "@/lib/authProviderRevision";
 import { messageNotificationSessionFromToken } from "@/lib/messageNotificationSession";
 import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { authedActionFetch } from "@/lib/authedFetch";
+import { discardBody } from "@/lib/responseBody";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import type { PushPlatform } from "@/lib/pushTokenStore";
 
@@ -156,8 +157,12 @@ export async function enablePlanPush(token: string, platform: PushPlatform, user
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ token, platform, planUpdates: true, sequence, generation }), signal,
     }, { requiresIdentity: true });
-    if (response.status === 409) throw new Error("Sign out and sign in again before turning on Plan alerts.");
-    if (!response.ok) return false;
+    const status = response.status;
+    if (!response.ok) {
+      discardBody(response);
+      if (status === 409) throw new Error("Sign out and sign in again before turning on Plan alerts.");
+      return false;
+    }
     const result = await response.json() as { generation?: unknown };
     if (!Number.isSafeInteger(result.generation) || (result.generation as number) < 0) throw new Error("Could not confirm Plan alerts. Try again.");
     const latest = readBinding();
@@ -186,8 +191,12 @@ export async function releasePlanPush(expectedUserId?: string, incomingBearer?: 
       body: JSON.stringify({ token: binding.token, platform: binding.platform, sequence, expectedUserId: binding.userId, expectedSessionId: binding.sessionId }), signal: controller.signal,
     };
     const response = incomingBearer ? await fetch("/api/push-tokens", init) : await authedActionFetch("/api/push-tokens", init, { requiresIdentity: true });
-    if (response.status === 409) throw new PlanPushOwnershipConflict("Plan alert ownership changed.");
-    if (!response.ok) throw new Error("Could not turn off Plan alerts. Try again.");
+    const status = response.status;
+    if (!response.ok) {
+      discardBody(response);
+      if (status === 409) throw new PlanPushOwnershipConflict("Plan alert ownership changed.");
+      throw new Error("Could not turn off Plan alerts. Try again.");
+    }
     const result = await response.json() as { generation?: unknown };
     if (!Number.isSafeInteger(result.generation) || (result.generation as number) < 1) throw new Error("Could not confirm Plan alert removal. Try again.");
     const latest = readBinding();
