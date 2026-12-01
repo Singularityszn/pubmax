@@ -19,6 +19,7 @@ type EscapePanel = {
   dismiss: () => void;
   capture: boolean;
   ref?: RefObject<HTMLElement | null>;
+  persistent: boolean;
 };
 
 const openPanels = new Set<EscapePanel>();
@@ -68,8 +69,11 @@ function dismissNativePanel(event: KeyboardEvent): void {
  * loading and mounting, before initial focus reaches the panel.
  *
  * `exclusive` marks a panel that takes the whole screen - a dialog on a dim
- * backdrop. Opening one dismisses every panel already open, so a popover left
- * up beneath it does not survive as a layer the reader cannot reach.
+ * backdrop. Opening one dismisses every transient panel already open, so a
+ * popover left up beneath it does not survive as a layer the reader cannot
+ * reach. `persistent` exempts a panel from that sweep because its dismissal
+ * is a decision the reader has not made - a first-visit card or a prompt
+ * records "not now", and a dialog loses the draft it holds.
  */
 export function useDismissOnEscape(
   open: boolean,
@@ -77,6 +81,7 @@ export function useDismissOnEscape(
   panelRef?: RefObject<HTMLElement | null>,
   capture = false,
   exclusive = false,
+  persistent = false,
 ): void {
   const onDismissRef = useRef(onDismiss);
   useEffect(() => {
@@ -85,13 +90,13 @@ export function useDismissOnEscape(
 
   useEffect(() => {
     if (!open) return;
-    const panel: EscapePanel = { dismiss: () => onDismissRef.current(), ref: panelRef, capture };
+    const panel: EscapePanel = { dismiss: () => onDismissRef.current(), ref: panelRef, capture, persistent };
     if (openPanels.size === 0) {
       document.addEventListener("keydown", dismissTopPanel);
       document.addEventListener("keydown", dismissCapturePanel, true);
       window.addEventListener("keydown", dismissNativePanel, true);
     }
-    if (exclusive) for (const held of openPanels) held.dismiss();
+    if (exclusive) for (const held of openPanels) if (!held.persistent) held.dismiss();
     openPanels.add(panel);
     return () => {
       openPanels.delete(panel);
@@ -101,5 +106,5 @@ export function useDismissOnEscape(
         window.removeEventListener("keydown", dismissNativePanel, true);
       }
     };
-  }, [open, panelRef, capture, exclusive]);
+  }, [open, panelRef, capture, exclusive, persistent]);
 }
