@@ -116,11 +116,6 @@ function inviteHash(token: string): string {
   return createHash("sha256").update(`${salt}:${token}`).digest("hex");
 }
 
-function memberTokenHash(token: string): string {
-  const salt = process.env.PLAN_MEMBER_TOKEN_SALT ?? process.env.ACTOR_HASH_SALT ?? "pubmax-plan-member";
-  return createHash("sha256").update(`${salt}:${token}`).digest("hex");
-}
-
 function validKey(value: unknown): value is string {
   return typeof value === "string" && value.trim().length >= 8 && value.trim().length <= 120;
 }
@@ -906,7 +901,7 @@ const supabaseStore: PlanCollaborationStore = {
     const { data, error } = await admin.rpc("decide_plan_route_proposal_atomic", {
       p_plan_id: planId,
       p_proposal_id: proposalId,
-      p_token_hash: memberTokenHash(String(token)),
+      p_token_hash: hashPlanMemberToken(String(token)),
       p_decision: decision,
       p_idempotency_key: key.trim(),
       p_decided_at: now.toISOString(),
