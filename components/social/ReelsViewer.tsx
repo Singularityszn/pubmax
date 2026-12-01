@@ -55,7 +55,7 @@ function ReelPlayback({ video, active, muted }: { video: SocialPostVideo; active
         tabIndex={active ? 0 : -1}
         onClick={toggle}
       >
-        {!playing && active ? <Play aria-hidden="true" size={30} /> : null}
+        {!playing && active ? <Play aria-hidden="true" size={24} /> : null}
       </button>
     </>
   );
