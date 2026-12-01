@@ -88,7 +88,12 @@ test.describe("mobile bottom-tab navigation", () => {
     await expect(map.getByRole("link", { name: /^Hercules Pillars, £/ })).toBeVisible();
     await page.getByRole("button", { name: "View list" }).click();
     await expect(search).toHaveValue("Hercules Pillars");
-    await expect(list.getByRole("link", { name: "Hercules Pillars", exact: true })).toBeVisible();
+    await list.getByRole("link", { name: "Hercules Pillars", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Hercules Pillars", exact: true })).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/map$/);
+    await page.goBack();
+    await expect(search).toHaveValue("Hercules Pillars");
   });
 
   test("Nearby logs a price in the city chosen from Places", async ({ page }) => {

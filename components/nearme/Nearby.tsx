@@ -32,6 +32,39 @@ const NearbyPriceMap = dynamic(() => import("./NearbyPriceMap"), {
   loading: () => <p role="status">Loading map…</p>,
 });
 const CITIES = listEnabledCities();
+const FILTERS_CHANGED = "pubmax:nearby-filters";
+
+function readFilters(): string {
+  const filters: unknown = window.history.state?.pubmaxNearbyFilters;
+  return typeof filters === "string" ? filters : "";
+}
+
+function subscribeFilters(notify: () => void) {
+  window.addEventListener(FILTERS_CHANGED, notify);
+  window.addEventListener("popstate", notify);
+  return () => {
+    window.removeEventListener(FILTERS_CHANGED, notify);
+    window.removeEventListener("popstate", notify);
+  };
+}
+
+function setFilter(key: "query" | "drink" | "price", value: string) {
+  const filters = new URLSearchParams(readFilters());
+  if (value) filters.set(key, value);
+  else filters.delete(key);
+  window.history.replaceState({ ...window.history.state, pubmaxNearbyFilters: filters.toString() }, "");
+  window.dispatchEvent(new Event(FILTERS_CHANGED));
+}
+
+function useNearbyFilters() {
+  const stored = useSyncExternalStore(subscribeFilters, readFilters, () => "");
+  const filters = new URLSearchParams(stored);
+  return {
+    query: filters.get("query") ?? "",
+    drink: filters.get("drink") ?? "",
+    price: filters.get("price") ?? "",
+  };
+}
 
 export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
   const preferredCity = useSyncExternalStore(subscribePreferredCity, readPreferredCity, () => null);
@@ -43,9 +76,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
   const [mapArea, setMapArea] = useState<NearbyOrigin | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationError, setLocationError] = useState(false);
-  const [query, setQuery] = useState("");
-  const [drink, setDrink] = useState("");
-  const [price, setPrice] = useState("");
+  const { query, drink, price } = useNearbyFilters();
   const [mapOpen, setMapOpen] = useState(false);
   const [mapError, setMapError] = useState(false);
   const [read, setRead] = useState<{ cityId: string; rows: SlimVenue[] | null }>();
@@ -99,7 +130,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
   const initialById = useMemo(() => new Map(initialRows.map((row) => [row.id, row])), [initialRows]);
   const withDrinkNames = useMemo(() => index?.map((venue) => {
     const initial = initialById.get(venue.id);
-    return initial && initial.price === comparablePint(venue) && initial.source === venue.priceSource
+    return initial?.drink && initial.price === comparablePint(venue) && initial.source === venue.priceSource
       && initial.observedOn === venue.priceObservedAt?.slice(0, 10)
       ? { ...venue, cheapestPint: initial.drink }
       : venue;
@@ -110,8 +141,8 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
     if (cityId !== DEFAULT_CITY_ID || query.trim()) return [];
     return initialRows.filter((row) => row.price <= cap && (!drink || row.drink === drink));
   }, [area, origin, cityId, cityLat, cityLng, drink, initialRows, withDrinkNames, price, query]);
-  const drinkChoices = cityId === DEFAULT_CITY_ID ? [...new Set(initialRows.map((row) => row.drink))].sort() : [];
-  const onMapUnavailable = useCallback(() => setMapError(true), []);
+  const drinkChoices = cityId === DEFAULT_CITY_ID ? [...new Set(initialRows.flatMap((row) => row.drink ? [row.drink] : []))].sort() : [];
+  const onMapUnavailable = useCallback(() => setMapError(true), [setMapError]);
   const showingMap = mapOpen && !mapError && rows.length > 0;
   const loading = needsIndex && !currentRead;
   const areaLabel = area ? "Map area" : origin && index ? "From your location" : cityId === DEFAULT_CITY_ID ? "From central London" : `From central ${city.displayName}`;
@@ -122,32 +153,36 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
       <main id="main" className="nearbyScreen">
         <header className="nearbyHeader">
           <h1>Nearby</h1>
-          <YouAvatarLink className="nearbyAvatar" />
+          <div className="nearbyHeaderActions">
+            <select className="uiChip" aria-label="City" value={cityId} onChange={(event) => {
+              const next = parseCityId(event.target.value);
+              if (!next) return;
+              locationRequest.current += 1;
+              setLocating(false);
+              setOrigin(null);
+              setArea(null);
+              setMapArea(null);
+              setLocationError(false);
+              setFilter("drink", "");
+              writePreferredCity(next);
+            }}>
+              {CITIES.map(({ id, displayName }) => <option key={id} value={id}>{displayName}</option>)}
+            </select>
+            <YouAvatarLink className="nearbyAvatar" />
+          </div>
         </header>
-        <SearchField value={query} onChange={setQuery} label="Search pubs or areas" placeholder="Search pubs or areas" />
+        <SearchField value={query} onChange={(value) => setFilter("query", value)} maxLength={120} label="Search pubs or areas" placeholder="Search pubs or areas" />
         <div className="nearbyControls">
           <Chip aria-pressed={Boolean(origin && !area)} disabled={locating} onClick={() => void locate()}><MapPin size={15} aria-hidden="true" />Near me</Chip>
-          <select className="uiChip" aria-label="Pints" value={drink} onChange={(event) => setDrink(event.target.value)}>
-            <option value="">Pints</option>
-            {drinkChoices.map((choice) => <option key={choice}>{choice}</option>)}
-          </select>
-          <select className="uiChip" aria-label="Price" value={price} onChange={(event) => setPrice(event.target.value)}>
+          {drinkChoices.length ? (
+            <select className="uiChip" aria-label="Pints" value={drink} onChange={(event) => setFilter("drink", event.target.value)}>
+              <option value="">Pints</option>
+              {drinkChoices.map((choice) => <option key={choice}>{choice}</option>)}
+            </select>
+          ) : <Link className="uiChip nearbyPintsDoor" href="/near?mode=pint" prefetch={false}>Pints</Link>}
+          <select className="uiChip" aria-label="Price" value={price} onChange={(event) => setFilter("price", event.target.value)}>
             <option value="">Price</option>
             {[4, 5, 6, 7, 8].map((cap) => <option key={cap} value={cap}>Up to £{cap}</option>)}
-          </select>
-          <select className="uiChip" aria-label="City" value={cityId} onChange={(event) => {
-            const next = parseCityId(event.target.value);
-            if (!next) return;
-            locationRequest.current += 1;
-            setLocating(false);
-            setOrigin(null);
-            setArea(null);
-            setMapArea(null);
-            setLocationError(false);
-            setDrink("");
-            writePreferredCity(next);
-          }}>
-            {CITIES.map(({ id, displayName }) => <option key={id} value={id}>{displayName}</option>)}
           </select>
         </div>
         <div className="nearbySectionHead">
@@ -169,7 +204,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
               setLocating(false);
               setArea(mapArea);
               setMapArea(null);
-              setQuery("");
+              setFilter("query", "");
               mapButton.current?.focus();
             }}>Search here</Chip> : null}
           </>
@@ -179,7 +214,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
               key={row.id}
               href={venueMapUrl(row.id)}
               title={row.name}
-              meta={`${row.walkMinutes} min · ${row.drink}`}
+              meta={`${row.walkMinutes} min · ${row.drink ?? "Pint"}`}
               trailing={<PriceBadge band={priceBand(row.price, priceBandAreaForVenue(row.id))} title={`${row.source} · ${formatTrustDate(Date.parse(row.observedOn))}`}>
                 {formatGbp(row.price)}
                 <span className="sr-only"> · {row.source} · {formatTrustDate(Date.parse(row.observedOn))}</span>

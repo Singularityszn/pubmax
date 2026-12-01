@@ -5,6 +5,7 @@
 }
 
 .nearbyHeader,
+.nearbyHeaderActions,
 .nearbyControls,
 .nearbySectionHead,
 .nearbyLinks {
@@ -48,6 +49,14 @@
   max-width: 9rem;
 }
 
+.nearbyHeaderActions select {
+  max-width: 8rem;
+}
+
+.nearbyPintsDoor {
+  text-decoration: none;
+}
+
 .nearbyArea {
   margin-block: var(--space-1) var(--space-2);
   color: var(--color-text-muted);
@@ -61,7 +70,6 @@
   gap: var(--space-2);
 }
 
-.nearbyRows .rowListTitle,
 .nearbyRows .rowListMeta {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -70,6 +78,7 @@
 
 .nearbyRows .rowListMeta {
   max-width: 54%;
+  flex-shrink: 0;
 }
 
 html[data-text-scale="large"] .nearbyRows .rowListBody {
@@ -83,6 +92,7 @@ html[data-text-scale="large"] .nearbyRows :is(.rowListTitle, .rowListMeta) {
 
 .nearbyMapPin {
   font-family: var(--font-data);
+  font-size: var(--text-xs);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -106,18 +116,28 @@ html[data-text-scale="large"] .nearbyRows :is(.rowListTitle, .rowListMeta) {
 }
 
 .nearbyMapPin {
+  position: absolute;
+  translate: -50% -50%;
   display: grid;
   place-items: center;
   min-height: 44px;
-  padding-inline: var(--space-2);
-  border: 1px solid var(--color-border);
+  padding-inline: var(--space-1);
+  border: 1px solid var(--price-band-border, var(--color-border));
   border-radius: var(--radius-pill);
-  background: var(--color-surface-overlay);
-  color: var(--color-text);
+  background: var(--price-band-surface, var(--color-surface-overlay));
+  color: var(--price-band-ink, var(--color-text));
   text-decoration: none;
 }
 
-.nearbyMap:not([data-map-ready]) .nearbyMapPin {
+.nearbyMapAnchor > span {
+  position: absolute;
+  height: 1px;
+  background: var(--color-text-soft);
+  transform-origin: left;
+  pointer-events: none;
+}
+
+.nearbyMap:not([data-map-ready]) .nearbyMapAnchor {
   visibility: hidden;
 }
 

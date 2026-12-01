@@ -9,14 +9,14 @@ export type NearbyOrigin = { lat: number; lng: number };
 export type NearbyPint = NearbyOrigin & {
   id: string;
   name: string;
-  drink: string;
+  drink: string | null;
   price: number;
   source: string;
   observedOn: string;
   walkMinutes: number;
 };
 
-const MAX_RESULTS = 12;
+const MAX_RESULTS = 6;
 
 export function nearbyPints(
   venues: readonly SlimVenue[],
@@ -52,7 +52,7 @@ export function nearbyPints(
       name: card.name,
       lat: venue.lat,
       lng: venue.lng,
-      drink: venue.cheapestPint || "Listed pint",
+      drink: venue.cheapestPint || null,
       price: card.cheapestPrice,
       source: card.priceSource,
       observedOn: card.priceObservedAt.slice(0, 10),

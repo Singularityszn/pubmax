@@ -8,6 +8,7 @@ import { FALLBACK_STYLES, MAP_STYLES, OSM_ATTRIBUTION, STYLE_LOAD_TIMEOUT_MS } f
 import { formatGbp } from "@/lib/formatGbp";
 import { MAPLIBRE_WORKER_URL } from "@/lib/maplibreWorkerAssets";
 import type { NearbyOrigin, NearbyPint } from "@/lib/nearbyPints";
+import { palRecommendationPinOffsets } from "@/lib/palRecommendationMap";
 import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBand";
 import { formatTrustDate } from "@/lib/trustPill";
 import { venueMapUrl } from "@/lib/venueMapUrl";
@@ -47,6 +48,10 @@ export default function NearbyPriceMap({ rows, onPan, onUnavailable }: {
     const bounds = new maplibregl.LngLatBounds();
     const markers = rows.map((row) => {
       bounds.extend([row.lng, row.lat]);
+      const anchor = document.createElement("div");
+      anchor.className = "nearbyMapAnchor";
+      const leader = document.createElement("span");
+      leader.setAttribute("aria-hidden", "true");
       const link = document.createElement("a");
       const price = formatGbp(row.price);
       link.className = `nearbyMapPin ${priceBandClass(priceBand(row.price, priceBandAreaForVenue(row.id)))}`;
@@ -54,9 +59,24 @@ export default function NearbyPriceMap({ rows, onPan, onUnavailable }: {
       link.textContent = price;
       link.title = `${row.source} · ${formatTrustDate(Date.parse(row.observedOn))}`;
       link.setAttribute("aria-label", `${row.name}, ${price}. ${link.title}`);
-      return new maplibregl.Marker({ element: link }).setLngLat([row.lng, row.lat]).addTo(map);
+      anchor.append(leader, link);
+      const marker = new maplibregl.Marker({ element: anchor }).setLngLat([row.lng, row.lat]).addTo(map);
+      return { marker, link, leader };
     });
     if (rows.length > 1) map.fitBounds(bounds, { padding: 45, maxZoom: 16, duration: 0 });
+    const placePins = () => {
+      const points = markers.map(({ marker }) => map.project(marker.getLngLat()));
+      palRecommendationPinOffsets(points).forEach(({ x, y }, index) => {
+        const { link, leader } = markers[index]!;
+        link.style.left = `${x}px`;
+        link.style.top = `${y}px`;
+        leader.style.width = `${Math.hypot(x, y)}px`;
+        leader.style.transform = `rotate(${Math.atan2(y, x)}rad)`;
+      });
+    };
+    placePins();
+    map.on("move", placePins);
+    map.on("resize", placePins);
     map.on("dragend", () => {
       const { lat, lng } = map.getCenter().wrap();
       onPan({ lat, lng });
@@ -79,6 +99,11 @@ export default function NearbyPriceMap({ rows, onPan, onUnavailable }: {
     map.on("idle", () => {
       if (!map.isStyleLoaded() || (mapError && map.queryRenderedFeatures().length === 0)) return;
       clearTimeout(timeout);
+      if (!container.dataset.mapReady) {
+        const credit = container.querySelector(".maplibregl-ctrl-attrib");
+        credit?.classList.remove("maplibregl-compact-show");
+        credit?.removeAttribute("open");
+      }
       container.dataset.mapReady = "true";
     });
     waitForStyle();
@@ -95,7 +120,7 @@ export default function NearbyPriceMap({ rows, onPan, onUnavailable }: {
     return () => {
       clearTimeout(timeout);
       observer.disconnect();
-      for (const marker of markers) marker.remove();
+      for (const { marker } of markers) marker.remove();
       map.remove();
       delete container.dataset.mapReady;
     };
