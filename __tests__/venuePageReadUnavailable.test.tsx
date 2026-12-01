@@ -14,6 +14,7 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { JSDOM } from "jsdom";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -66,6 +67,7 @@ const aliases = vi.hoisted(() => ({
   fail: false,
   reads: 0,
 }));
+const bundleRead = vi.hoisted(() => ({ fail: false, rows: null as unknown[] | null }));
 
 vi.mock("fs", async (importOriginal) => {
   const actual = await importOriginal<typeof import("fs")>();
@@ -73,6 +75,10 @@ vi.mock("fs", async (importOriginal) => {
   const promises = {
     ...actual.promises,
     readFile: async (file: unknown, ...rest: unknown[]) => {
+      if (typeof file === "string" && file.endsWith("uk_prices/rows.json")) {
+        if (bundleRead.fail) throw new Error("EIO: i/o error, read");
+        if (bundleRead.rows !== null) return JSON.stringify(bundleRead.rows);
+      }
       if (typeof file === "string" && file.endsWith("venue_id_aliases.json")) {
         aliases.reads += 1;
         if (aliases.fail) throw new Error("EIO: i/o error, read");
@@ -87,6 +93,7 @@ import BarTabCard from "@/app/bar-tab/[id]/opengraph-image";
 import LedgerPage, { generateMetadata as barTabMetadata } from "@/app/pubs/[id]/page";
 import { clampOgText } from "@/lib/ogCardText";
 import { resetVenueAliasesForTests } from "@/lib/venueAliases";
+import { resetUkPriceBundleForTests } from "@/lib/ukPriceBundle.server";
 import { resetVenueDetailCachesForTests, setVenueDetailIndexFileForTests, setVenueDetailRowsFileForTests } from "@/lib/venueDetailIndex";
 import { groupVenuePrices, type VenuePrice } from "@/lib/venues";
 import { defined } from "@/__tests__/helpers/defined";
@@ -141,6 +148,9 @@ function titleVenueName(title: unknown): string {
 }
 
 beforeEach(() => {
+  bundleRead.fail = false;
+  bundleRead.rows = null;
+  resetUkPriceBundleForTests();
   aliases.fail = false;
   aliases.reads = 0;
   venueLookup.throwNext = false;
@@ -237,6 +247,66 @@ describe.each([
     expect(markup).toContain(`href="/map?sel=${id}&amp;at=49.8952%2C-6.3410"`);
     const meta = await metadata({ params: Promise.resolve({ id }) });
     expect(meta.alternates?.canonical).toBe(`/pubs/${id}`);
+  });
+
+  it("shows Crofton Park Tavern's shipped Paloma price with its menu and read date", async () => {
+    const markup = await render(page, "venue-uk-n616235574");
+    const document = new JSDOM(markup).window.document;
+    const paloma = defined([...document.querySelectorAll("li")].find((row) => row.textContent?.includes("Paloma 0%")));
+    expect(paloma.textContent).toContain("£8.50");
+    expect(paloma.textContent).toContain("Serving size not recorded");
+    expect(paloma.querySelector("a")?.getAttribute("href")).toBe("https://croftonparktavern.co.uk/wp-content/uploads/CPT-Drinks-booklet-Core-2026-2.pdf");
+    expect(paloma.querySelector("time")?.getAttribute("datetime")).toBe("2026-11-22");
+    expect(paloma.textContent).toContain("croftonparktavern.co.uk");
+  });
+
+  it("keeps each drink's serving and evidence without publishing estimates or another pub's prices", async () => {
+    const id = "venue-uk-w234967160";
+    const listed = {
+      venueId: id, name: "The Turks Head", lane: "site-harvest", standing: "listed",
+      sourceUrl: "https://example.com/drinks", publisher: "Pub menu",
+      observedAt: "2026-11-22T12:00:00Z", basis: null, sampleSize: null,
+    };
+    bundleRead.rows = [
+      { ...listed, category: "beer", drinkLabel: "Test lager", servingSize: "Pint", priceGbp: 5.5 },
+      { ...listed, category: "wine", drinkLabel: "House red", servingSize: "125ml", priceGbp: 4.5 },
+      { ...listed, category: "wine", drinkLabel: "House red", servingSize: "Btl", priceGbp: 24,
+        sourceUrl: "https://example.com/wine", publisher: "Wine menu", observedAt: "2026-08-20T23:30:00Z" },
+      { ...listed, category: "coffee", priceGbp: 3, publisher: null },
+      { ...listed, venueId: "venue-uk-n616235574", category: "cocktail", drinkLabel: "Another pub's drink", priceGbp: 9 },
+      { ...listed, category: "beer", drinkLabel: "Modelled lager", priceGbp: 6.75,
+        standing: "estimate", lane: "estimate", sourceUrl: null, publisher: null, basis: "regional_baseline", sampleSize: 42 },
+    ];
+    const document = new JSDOM(await render(page, id)).window.document;
+    const drinks = [...document.querySelectorAll("li")];
+    expect(drinks).toHaveLength(4);
+    for (const [name, serving, price, source, date, publisher] of [
+      ["Test lager", "Pint", "£5.50", "drinks", "2026-11-22", "Pub menu"],
+      ["House red", "125ml", "£4.50", "drinks", "2026-11-22", "Pub menu"],
+      ["House red", "Btl", "£24.00", "wine", "2026-08-21", "Wine menu"],
+      ["Coffee", "Serving size not recorded", "£3.00", "drinks", "2026-11-22", "https://example.com/drinks"],
+    ] as const) {
+      const row = defined(drinks.find((item) => item.textContent?.includes(name) && item.textContent?.includes(serving)));
+      expect(row.textContent).toContain(price);
+      expect(row.textContent).toContain(publisher);
+      expect(row.querySelector("a")?.getAttribute("href")).toBe(`https://example.com/${source}`);
+      expect(row.querySelector("time")?.getAttribute("datetime")).toBe(date);
+    }
+    expect(document.body.textContent).not.toContain("Modelled lager");
+    expect(document.body.textContent).not.toContain("Another pub's drink");
+  });
+
+  it("distinguishes an unavailable bundle from no recorded prices and retries the read", async () => {
+    const id = "venue-uk-w234967160";
+    bundleRead.fail = true;
+    const failed = await render(page, id);
+    expect(failed).toContain("The price record did not answer just now");
+    expect(failed).not.toContain("No published drink prices");
+    bundleRead.fail = false;
+    bundleRead.rows = [];
+    const recovered = await render(page, id);
+    expect(recovered).toContain("No published drink prices recorded here yet");
+    expect(recovered).not.toContain("The price record did not answer just now");
   });
 
   it.each([
