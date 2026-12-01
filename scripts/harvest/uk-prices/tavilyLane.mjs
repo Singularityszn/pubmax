@@ -83,7 +83,7 @@ export function siteLinksFromPage(page) {
   if (page.pdf) return { menu: [], contact: [], pdf: true };
   if (looksLikeChallengePage(page.body)) return { menu: [], contact: [], refusal: "blocked-by-challenge" };
   return {
-    menu: menuLinkCandidates(page.body, page.finalUrl, Infinity),
+    menu: menuLinkCandidates(page.body, page.finalUrl, Infinity, withoutNonContentParams),
     contact: contactLinkCandidates(page.body, page.finalUrl, 1),
   };
 }
@@ -677,7 +677,7 @@ export async function harvestPubBatch(targets, deps, budget) {
       && hostOfUrl(state.bindingUrl) === state.host) {
       pageRecord(state, state.bindingUrl, "contact");
     }
-    for (const seed of [...(state.target.pendingUrls ?? []), ...state.seedUrls].filter(Boolean)) {
+    for (const seed of [...(state.target.pendingUrls ?? []), ...state.seedUrls].filter(Boolean).map(withoutNonContentParams)) {
       if (sameSite(seed)) pageRecord(state, seed, "seed");
     }
     const pendingStart = (state.target.pendingUrls ?? []).some((url) => normaliseUrl(url) === normaliseUrl(state.target.siteUrl));
@@ -688,12 +688,13 @@ export async function harvestPubBatch(targets, deps, budget) {
   const unread = (state) => state.pages.filter((page) => page.markdown === null && page.error === null);
   const savedOrder = (state, page) => state.pendingUrlOrder.get(normaliseUrl(page.url)) ?? Infinity;
 
-  async function readRound() {
+  async function readRound(discoverFirst = false) {
     const pending = [];
     for (const state of live()) {
       for (const page of unread(state).toSorted((a, b) =>
         savedOrder(state, a) - savedOrder(state, b) || drinksFirst(a.url) - drinksFirst(b.url))) {
         if (page.kind === "menu" || page.kind === "seed") {
+          if (discoverFirst && !state.pendingUrlOrder.size && state.pages.some((page) => page.kind === "start")) continue;
           if (state.menuReads >= MENU_PAGES_PER_PUB) {
             page.error = "page-cap";
             continue;
@@ -732,8 +733,7 @@ export async function harvestPubBatch(targets, deps, budget) {
       }
     }
   }
-
-  await readRound();
+  await readRound(true);
   for (const state of live()) {
     if (!state.pages.some((page) => typeof page.markdown === "string") && unread(state).length === 0) {
       const start = state.pages.find((page) => page.kind === "start") ?? state.pages[0];
