@@ -58,6 +58,13 @@ describe("London price coverage", () => {
     expect(cheapestComparablePint(rows)).toBeNull();
   });
 
+  it("matches the New Inn's inline HALF and PINT labels without inheriting the first measure", () => {
+    const rows = readLondonPricePage("<h2>Draughts</h2><li>Becks HALF £3.00 | PINT £5.00</li>", "html", menu);
+    expect(rows.map(({ item, serving, pricePence }) => [item, serving, pricePence])).toEqual([
+      ["Becks", "half pint", 300], ["Becks", "pint", 500],
+    ]);
+  });
+
   it("keeps Roxy's £4.80 timed pint deal out of the regular prices", () => {
     const rows = readLondonPricePage(
       "<h2>Draught</h2><p>Guinness pint £7.60</p><h2>Happy hour</h2>" +
