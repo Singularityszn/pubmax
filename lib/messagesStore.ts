@@ -1359,13 +1359,14 @@ export const supabaseMessagesStore: MessagesStore = {
       // A thread with no poll in it costs no second read.
       const votesByMessage = await loadPollVotes(pollMessageIds(rows));
       const polls: PollReadContext = { viewer: me, votesByMessage };
-      if (options?.recordRead && !options.messageId && !options.latestOnly && rows.length > 0) {
-        await admin().rpc("record_conversation_message_page", {
+      if (options?.recordRead && !options.messageId && !options.latestOnly && rows[0]?.visibility_sequence_text !== undefined) {
+        const { error } = await admin().rpc("record_conversation_message_page", {
           p_conversation_id: conversationId,
           p_handle: me,
           p_first_id: String(rows[0]!.id),
           p_last_id: String(rows[rows.length - 1]!.id),
         });
+        if (error) throw new MessageReadUnavailableError();
       }
       return rows.map((r) => withSeatMark(rowToMessageDTO(r, polls), me, reader.seatMark));
     } catch (err) {
