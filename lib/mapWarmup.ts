@@ -288,8 +288,15 @@ export function warmMapFirstPaint(): void {
   if (typeof window === "undefined") return;
   scheduleMapCanvasWarmup({
     navigator: typeof navigator !== "undefined" ? navigator : undefined,
-    // No idle wait: this IS the foreground work.
-    schedule: (callback) => callback(),
+    schedule: (callback) => {
+      const { mapPreview, mapGround } = document.documentElement.dataset;
+      if (mapPreview === "on" && mapGround === "on") {
+        // Let the document's opening prices paint before MapLibre adds its CSS and JS.
+        window.requestAnimationFrame(() => window.requestAnimationFrame(callback));
+      } else {
+        callback();
+      }
+    },
     load: () => import("@/components/PubMapCanvas"),
     state: mapCanvasWarmState,
   });
