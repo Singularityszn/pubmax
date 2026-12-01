@@ -152,16 +152,34 @@ test("the phone can open the seasonal walk while the planner scripts load", asyn
     await planner.click();
     const walk = page.getByRole("button", { name: "Map London Christmas walk with 13 stops", exact: true });
     await expect(walk).toBeVisible({ timeout: 300 });
+    await walk.evaluate((button) => {
+      button.addEventListener("keydown", () => {
+        performance.mark("walk-choice");
+        const observer = new MutationObserver(() => {
+          if (!document.querySelector(".curatedWalkStops > li > button")?.checkVisibility({ visibilityProperty: true })) return;
+          performance.mark("walk-first-stop");
+          observer.disconnect();
+        });
+        observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+      }, { once: true });
+    });
     await walk.press("Enter");
-    await expect(page.getByRole("button", { name: /Covent Garden Start here/ })).toBeVisible({ timeout: 300 });
-    await expect.poll(() => page.evaluate(() => {
+    await expect(page.getByRole("button", { name: /Covent Garden Start here/ })).toBeVisible({ timeout: 2_000 });
+    expect(await page.evaluate(() => performance.measure("walk-response", "walk-choice", "walk-first-stop").duration)).toBeLessThan(300);
+    const painted = await page.waitForFunction(() => {
       const probe = (window as typeof window & { __pubmaxPaintedRouteTapPoints?: () => RouteTapPoint[] }).__pubmaxPaintedRouteTapPoints;
-      return probe?.().length ?? 0;
-    }), { timeout: 2_000 }).toBeGreaterThan(0);
+      return probe?.()[0];
+    }, undefined, { timeout: 2_000 });
+    const target = (await painted.jsonValue())!;
+    await painted.dispose();
+    await expect(page.getByRole("list", { name: "Walking stops in order" })).toBeVisible();
+    await page.mouse.click(target.x, target.y);
+    const stopIndex = christmasWalk.stops.findIndex((stop) => stop.id === target.id);
+    expect(stopIndex).toBeGreaterThanOrEqual(0);
+    await expect(page.getByRole("list", { name: "Walking stops in order" }).getByRole("button").nth(stopIndex)).toHaveAttribute("aria-current", "step");
   } finally {
     releaseScripts();
   }
-  await expect(page.getByRole("list", { name: "Walking stops in order" })).toBeVisible();
 });
 
 test("a shared Christmas walk is usable while the map scripts are unavailable", async ({ page }) => {
@@ -187,10 +205,24 @@ directoryTest("the crawl directory previews and opens the seasonal walk", async 
   await page.screenshot({ path: shot });
   await testInfo.attach("directory", { path: shot, contentType: "image/png" });
   const pubCount = (await page.getByText(/\d+ pubs on the way/).textContent())!.match(/\d+ pubs on the way/)![0];
-  await expect(async () => {
-    await link.click();
-    await expect(page).toHaveURL(/crawl=london-christmas-walk/, { timeout: 1000 });
-  }).toPass();
+  await link.hover();
+  await link.focus();
+  const { promise, resolve: releaseScripts } = Promise.withResolvers<void>();
+  await page.route(/\/_next\/static\/.*\.js(?:\?|$)/, async (route) => {
+    await promise;
+    await route.continue();
+  });
+  try {
+    await link.press("Enter", { noWaitAfter: true });
+    const preview = page.getByRole("region", { name: "Walk preview" });
+    await expect(preview.getByRole("img", { name: "London Christmas walk, 13 numbered stops" })).toBeVisible({ timeout: 2_000 });
+    await expect(preview.getByRole("link", { name: "Directions to Covent Garden" })).toBeVisible();
+    const previewShot = testInfo.outputPath("directory-opening.png");
+    await page.screenshot({ path: previewShot });
+    await testInfo.attach("directory-opening", { path: previewShot, contentType: "image/png" });
+  } finally {
+    releaseScripts();
+  }
   await expect(page.locator(".mapCanvasWrap[data-route-stops]")).toHaveAttribute("data-route-stops", "13");
   // The card counts on the server and the map counts its own pins. They must agree.
   await expectMapLoadingFrameReleased(page);
