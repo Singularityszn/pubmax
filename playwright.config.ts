@@ -386,8 +386,8 @@ export default defineConfig({
     ...(WEBKIT_MESSAGES
       ? [{
           name: "webkit-messages",
-          testMatch: ["**/messages-thread.spec.ts"],
-          grep: /thread keyboard geometry|keyboard up/,
+          testMatch: ["**/messages-thread.spec.ts", "**/messages-group-details.spec.ts"],
+          grep: /thread keyboard geometry|keyboard up|edits group details/,
           use: { ...devices["iPhone 14"], serviceWorkers: "block" as const },
         }]
       : []),
