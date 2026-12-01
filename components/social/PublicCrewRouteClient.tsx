@@ -398,7 +398,10 @@ export default function PublicCrewRouteClient({
     return <CrewDetailClient crewId={crewId} invitationId={invitationId} />;
   }
 
-  if (!privateReadPending && currentPreview) {
+  if (
+    !privateReadPending && currentPreview &&
+    (providerAuthState === "signed-out" || currentPrivateRead?.kind === "preview")
+  ) {
     return (
       <Shell>
         <PublicCrewPreview
@@ -432,9 +435,8 @@ export default function PublicCrewRouteClient({
   }
 
   if (
-    publicState === "missing" &&
-    (providerAuthState !== "authenticated" ||
-      (privateStateScope === scope && currentPrivateState === "missing"))
+    (providerAuthState === "signed-out" && publicState === "missing") ||
+    (providerAuthState === "authenticated" && currentPrivateState === "missing")
   ) {
     return (
       <Shell>
