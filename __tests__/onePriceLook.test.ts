@@ -46,7 +46,7 @@ describe("the displayed price and its comparison", () => {
 
   it.each([
     { priceGbp: 1, label: "£1.00", band: "Cheap" },
-    { priceGbp: 5.6, label: "£5.60", band: "Average" },
+    { priceGbp: 5.5, label: "£5.50", band: "Average" },
     { priceGbp: 100, label: "£100.00", band: "Expensive" },
   ])("prints $label with its $band pint comparison", ({ priceGbp, label, band }) => {
     expectBadge(render(createElement(PintPriceBadge, { priceGbp, venueId: "venue-e1srzr" })), label, band);
@@ -58,7 +58,7 @@ describe("the displayed price and its comparison", () => {
   };
 
   it("prints the directory pint price with its comparison in a Pal card", () => {
-    expectBadge(render(createElement(PalCardPrice, { card })), "£5.50", "Cheap");
+    expectBadge(render(createElement(PalCardPrice, { card })), "£5.50", "Average");
   });
 
   it("prints an unmeasured observation without a pint comparison in a Pal card", () => {
