@@ -22,6 +22,113 @@ const menu = {
 } as const;
 
 describe("London price coverage", () => {
+  it("retains a standalone PDF Delivery channel across all following prices", () => {
+    const source = "In-pub menu\nGuinness pint £7.60\nDelivery\nGuinness pint £4.80\nCamden Hells pint £5.00";
+    const channel = londonPriceChannel(source, "text", menu.sourceUrl);
+    expect(channel).toBe("unknown");
+    const rows = readLondonPricePage(source, "text", { ...menu, channel });
+    expect(rows.map(({ item, pricePence, channel }) => [item, pricePence, channel])).toEqual([
+      ["Guinness", 760, "in-pub"], ["Guinness", 480, "delivery"], ["Camden Hells", 500, "delivery"],
+    ]);
+    expect(cheapestComparablePint(rows)).toEqual(expect.objectContaining({ item: "Guinness", pricePence: 760 }));
+  });
+
+  it.each(["html", "text"] as const)("retains %s channel state across plain sibling headings", (format) => {
+    const source = format === "html"
+      ? "<h2>Delivery</h2><h2>Drinks</h2><p>Guinness pint £4.80</p><h2>In-pub</h2><h2>Beer</h2><p>Guinness pint £7.60</p>"
+      : "Delivery\n## Drinks\nGuinness pint £4.80\nIn-pub\n## Beer\nGuinness pint £7.60";
+    const rows = readLondonPricePage(source, format, { ...menu, channel: "unknown" });
+    expect(rows.map(({ channel }) => channel)).toEqual(["delivery", "in-pub"]);
+    expect(cheapestComparablePint(rows)?.pricePence).toBe(760);
+  });
+
+  it.each(["Delivery", "Online ordering", "In-pub"])("retains PDF %s sections for every extraction branch", (heading) => {
+    const rows = readLondonPricePage(
+      `${heading}\nGuinness pint £6.00\nGuinness rarebit £7.00\nBecks HALF £3.00 | PINT £5.00\n` +
+      "Becks PINT £5.00 | HALF £3.00\nDelivery\nGuinness pint £6.00\nIn-pub\nGuinness pint £6.00",
+      "text", { ...menu, channel: "unknown" },
+    );
+    const channel = heading === "Delivery" ? "delivery" : heading === "In-pub" ? "in-pub" : "public-ordering";
+    expect(rows.slice(0, 4).map((row) => row.channel)).toEqual([channel, channel, channel, channel]);
+    expect(rows).toContainEqual(expect.objectContaining({ channel: "delivery", item: "Guinness", pricePence: 600 }));
+    expect(rows).toContainEqual(expect.objectContaining({ channel: "in-pub", item: "Guinness", pricePence: 600 }));
+  });
+
+  it.each(["heading", "caption", "header", "text"])("retains the R14 time window in a %s", (placement) => {
+    const terms = "Tue–Fri 5pm–9pm";
+    const source = placement === "heading"
+      ? `<h2>In-pub menu</h2><h3>${terms}</h3><p>Guinness pint £4.80</p>`
+      : placement === "text" ? `In-pub menu\n${terms}\nGuinness pint £4.80`
+      : `<h2>In-pub menu</h2><table>${placement === "caption" ? `<caption>${terms}</caption>`
+        : `<tr><th colspan="3">${terms}</th></tr>`}<tr><th>Drink</th><th>HALF</th><th>PINT</th></tr>` +
+        "<tr><td>Guinness</td><td>£3.00</td><td>£4.80</td></tr></table>";
+    const rows = readLondonPricePage(source, placement === "text" ? "text" : "html", { ...menu, channel: "unknown" });
+    expect(rows.length).toBe(placement === "heading" || placement === "text" ? 1 : 2);
+    for (const row of rows) expect(row.offer?.terms).toContain(terms);
+    expect(cheapestComparablePint(rows)).toBeNull();
+  });
+
+  it.each(["5pm", "17:00", "Tue-Fri", "Membership prices", "Summer selection"])(
+    "excludes unconfirmed %s context from every menu representation", (heading) => {
+      const prices = "<tr><th>Drink</th><th>HALF</th><th>PINT</th></tr>" +
+        "<tr><td>Guinness</td><td>£3.00</td><td>£4.80</td></tr>";
+      const sources = [
+        [`In-pub menu\n${heading}\nGuinness pint £4.80`, "text"],
+        [`<h2>In-pub menu</h2><h3>${heading}</h3><p>Guinness pint £4.80</p>`, "html"],
+        [`<h2>In-pub menu</h2><table><caption>${heading}</caption>${prices}</table>`, "html"],
+        [`<h2>In-pub menu</h2><table><tr><th>${heading}</th></tr>${prices}</table>`, "html"],
+        [`<h2>In-pub menu</h2><p>Guinness HALF £3.00 | PINT £4.80<br>${heading}</p>`, "html"],
+        [`<h2>In-pub menu</h2><p>Guinness PINT £4.80 | HALF £3.00<br>${heading}</p>`, "html"],
+      ] as const;
+      for (const [source, format] of sources) {
+        const rows = readLondonPricePage(source, format, { ...menu, channel: "unknown" });
+        expect(rows.length).toBeGreaterThan(0);
+        expect(cheapestComparablePint(rows)).toBeNull();
+      }
+    },
+  );
+
+  it.each(["Drinks", "Draught", "Beer", "Cider", "On tap", "Menu", "In-pub menu", "Guinness"])(
+    "accepts positively in-pub prices under the plain %s heading", (heading) => {
+      for (const format of ["text", "html"] as const) {
+        const source = format === "text" ? `In-pub menu\n${heading}\nGuinness pint £7.60`
+          : `<h2>In-pub menu</h2><h3>${heading}</h3><p>Guinness pint £7.60</p>`;
+        const rows = readLondonPricePage(source, format, { ...menu, channel: "unknown" });
+        expect(cheapestComparablePint(rows)).toEqual(expect.objectContaining({ pricePence: 760, offer: null }));
+      }
+    },
+  );
+
+  it.each(["caption", "header"])("accepts a plain %s without inheriting the next table's unknown context", (placement) => {
+    const heading = (text: string) => placement === "caption" ? `<caption>${text}</caption>`
+      : `<tr><th colspan="3">${text}</th></tr>`;
+    const prices = "<tr><th>Drink</th><th>PINT</th><th>HALF</th></tr>" +
+      "<tr><td>Guinness</td><td>£7.60</td><td>£4.10</td></tr>";
+    const rows = readLondonPricePage(
+      `<h2>In-pub menu</h2><table>${heading("Draught")}${prices}</table>` +
+      `<table>${heading("Summer selection")}${prices}</table>`, "html", { ...menu, channel: "unknown" },
+    );
+    expect(rows).toHaveLength(4);
+    expect(rows.map((row) => row.standardMenu)).toEqual([true, true, false, false]);
+    expect(cheapestComparablePint(rows)?.pricePence).toBe(760);
+    expect(cheapestComparablePint(rows.slice(2))).toBeNull();
+  });
+
+  it("keeps unconfirmed contexts outside standard deduplication and comparison", () => {
+    const [standard] = readLondonPricePage("<h2>In-pub menu</h2><p>Guinness pint £6.00</p>", "html", menu);
+    const [unconfirmed] = readLondonPricePage(
+      "<h2>In-pub menu</h2><h3>Summer selection</h3><p>Guinness pint £6.00</p>", "html", menu,
+    );
+    const [unknownChannel] = readLondonPricePage("<h2>Drinks</h2><p>Guinness pint £6.00</p>", "html", { ...menu, channel: "unknown" });
+    if (!standard || !unconfirmed || !unknownChannel) throw new Error("Missing menu observations");
+    expect(cheapestComparablePint([unconfirmed, unknownChannel])).toBeNull();
+    expect(deduplicatePriceObservations([
+      standard, unconfirmed, { ...unconfirmed, sourceUrl: "https://example.org/menu" }, unknownChannel,
+    ])).toHaveLength(4);
+    expect(cheapestComparablePint([unconfirmed, standard])).toBe(standard);
+    expect(cheapestComparablePint([{ ...unconfirmed, offer: null }])).toBeNull();
+  });
+
   it.each(["caption", "header"])("scopes a table's %s promotion to its own prices", (placement) => {
     const terms = "Happy hour members only Tue–Fri 17:00–21:30";
     const promotion = placement === "caption" ? `<caption>${terms}</caption>`
@@ -224,6 +331,7 @@ describe("London price coverage", () => {
       ...menu, kind: "drink", category: "beer", item: "Lager", pricePence: 460,
       serving: null, provenance: "untraceable-legacy", sourceUrl: null, currency: "GBP",
       offer: null, observedAt: null, channel: "unknown",
+      standardMenu: false,
     };
     const [pint] = readLondonPricePage("<p>Carling pint £5.40</p>", "html", menu);
     expect(pint).toBeDefined();
