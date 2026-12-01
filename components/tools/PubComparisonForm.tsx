@@ -9,8 +9,9 @@ import { categoryLabel } from "@/lib/drinks";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import {
   comparisonDrinkKey, PUB_COMPARISON_MAX_LINES, PUB_COMPARISON_MAX_QUANTITY, PUB_COMPARISON_MAX_VENUES,
-  type PubComparisonCatalogue, type PubComparisonOrderLine, type PubComparisonRequest, type PubComparisonResponse,
+  type PubComparisonOrderLine, type PubComparisonRequest, type PubComparisonResponse,
 } from "@/lib/pubComparison";
+import { fetchPubComparison, usePubComparisonCatalogue } from "@/lib/usePubComparisonCatalogue";
 import PubComparisonResults from "./PubComparisonResults";
 
 type SearchHit = { id: string; name: string; area: string };
@@ -25,9 +26,6 @@ function ComparisonSession({ owner }: { owner: string | null }) {
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState<SearchState>({ query: "", hits: [], message: "" });
   const [selected, setSelected] = useState<SearchHit[]>([]);
-  const [catalogue, setCatalogue] = useState<{ key: string; value: PubComparisonCatalogue } | null>(null);
-  const [catalogueError, setCatalogueError] = useState<{ key: string; message: string } | null>(null);
-  const [reload, setReload] = useState(0);
   const [drinkKey, setDrinkKey] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [order, setOrder] = useState<PubComparisonOrderLine[]>([]);
@@ -40,8 +38,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
   const restoredOwnerRef = useRef<string | null>(null);
   const inputsChangedRef = useRef(false);
   const venueKey = selected.map((venue) => venue.id).join(",");
-  const currentCatalogue = catalogue?.key === venueKey ? catalogue.value : null;
-  const currentCatalogueError = catalogueError?.key === venueKey ? catalogueError.message : null;
+  const { catalogue: currentCatalogue, error: currentCatalogueError, retry: retryCatalogue } = usePubComparisonCatalogue(venueKey);
   const request = useMemo<PubComparisonRequest>(() => ({
     venueIds: selected.map((venue) => venue.id), order,
     ...(meetingPointId ? { meetingPointId } : {}),
@@ -90,24 +87,6 @@ function ComparisonSession({ owner }: { owner: string | null }) {
     return () => { clearTimeout(timer); controller.abort(); };
   }, [query]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    void fetch(`/api/pub-comparison${venueKey ? `?venues=${encodeURIComponent(venueKey)}` : ""}`, {
-      signal: controller.signal, cache: "no-store",
-    }).then(async (response) => {
-      const body = await response.json();
-      if (!response.ok) throw new Error(errorMessageFrom(body, "Could not read the listed drinks."));
-      if (!controller.signal.aborted) {
-        setCatalogue({ key: venueKey, value: body });
-        setCatalogueError(null);
-      }
-    }).catch((cause) => {
-      if (!controller.signal.aborted) setCatalogueError({ key: venueKey, message: offlineOrMessage(cause instanceof Error
-        ? cause.message : "Could not read the listed drinks. Try again.") });
-    });
-    return () => controller.abort();
-  }, [venueKey, reload]);
-
   function changeInputs(work: () => void) {
     inputsChangedRef.current = true;
     submitRef.current?.abort();
@@ -125,12 +104,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch("/api/pub-comparison", {
-        method: "POST", headers: { "content-type": "application/json" }, cache: "no-store",
-        body: JSON.stringify(request), signal: controller.signal,
-      });
-      const body = await response.json();
-      if (!response.ok) throw new Error(errorMessageFrom(body, "Could not compare this order."));
+      const body = await fetchPubComparison(request, controller.signal);
       if (controller.signal.aborted) return;
       setResult({ key: requestKey, value: body });
       if (owner) saveComparisonDraft(request, owner);
@@ -172,7 +146,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
         </ul>
       </fieldset>
 
-      {currentCatalogueError ? <div role="alert"><p>{currentCatalogueError}</p><p>Remove an unavailable pub or retry the read.</p><Button variant="secondary" type="button" onClick={() => setReload((value) => value + 1)}>Retry listed drinks</Button></div> : null}
+      {currentCatalogueError ? <div role="alert"><p>{currentCatalogueError}</p><p>Remove an unavailable pub or retry the read.</p><Button variant="secondary" type="button" onClick={retryCatalogue}>Retry listed drinks</Button></div> : null}
       {selected.length > 0 ? <fieldset>
         <legend>Compare your order</legend>
         <p>Choose exact drinks and servings. Alcohol-free drinks, soft drinks and coffee appear when a menu records them.</p>
