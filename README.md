@@ -8,6 +8,8 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
 - **Price alert** - sign in and open **You**, then **Account settings**. Under **Price alert**, choose a London area, then select **Turn alert on**. Alerts use a fixed £5 threshold. Allow browser notifications.
 
+  Alert controls stay hidden until your saved setting loads. If loading fails, select **Try again** before changing the alert.
+
   Alerts cover new confirmations from two independent drinkers and newly discovered listed pint prices under £5.
   Matches must be within an estimated ten-minute walk of your chosen area centre. The estimate uses straight-line distance.
 

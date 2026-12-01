@@ -29,6 +29,28 @@ it("shows that a saved pending alert will start shortly", async () => {
   }
 });
 
+it("retries a failed read before offering changes to the saved alert", async () => {
+  fixture.owns = true;
+  fixture.fetch.mockReset()
+    .mockResolvedValueOnce(Response.json({}, { status: 503 }))
+    .mockResolvedValueOnce(Response.json({ enabled: true, area: "camden", thresholdPence: 500, status: "active" }))
+    .mockResolvedValueOnce(Response.json({ enabled: false }));
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const button = (name: string) => [...container.querySelectorAll("button")].find((item) => item.textContent === name);
+  try {
+    await act(async () => root.render(createElement(PriceAlertPref)));
+    expect(button("Turn alert on")).toBeUndefined();
+    await act(async () => button("Try again")!.click());
+    expect(container.querySelector("select")?.value).toBe("camden");
+    await act(async () => button("Turn off")!.click());
+    expect(container.querySelector('[role="status"]')?.textContent).toBe("Price alert off.");
+    expect(fixture.fetch.mock.calls.map(([, options]) => options.method ?? "GET")).toEqual(["GET", "GET", "POST"]);
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
 it("saves an alert with the fixed £5 threshold", async () => {
   fixture.owns = true;
   fixture.register.mockReset().mockResolvedValue("device-a");
