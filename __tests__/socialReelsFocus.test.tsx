@@ -175,7 +175,10 @@ it("opens a shared clip with reduced motion, enables sound and restores its open
     await act(async () => {
       observation.callback([{
         target: video, isIntersecting: true, intersectionRatio: 1,
-      } as IntersectionObserverEntry], observation.observer);
+        boundingClientRect: video.getBoundingClientRect(),
+        intersectionRect: video.getBoundingClientRect(),
+        rootBounds: null, time: 0,
+      }], observation.observer);
     });
     expect(play).toHaveBeenCalled();
     expect(video.muted).toBe(true);

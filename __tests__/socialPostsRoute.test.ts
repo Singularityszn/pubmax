@@ -62,12 +62,8 @@ vi.mock("@/lib/venueIndex", () => ({
 
 vi.mock("@/lib/socialPostMedia.server", () => ({
   prepareSocialPhoto: async () => ({
-    bytes: Buffer.from("normalised"),
-    contentType: "image/jpeg",
-    width: 640,
-    height: 480,
-    byteSize: 10,
-    sha256: "a".repeat(64),
+    bytes: Buffer.from("normalised"), contentType: "image/jpeg",
+    width: 640, height: 480, byteSize: 10, sha256: "a".repeat(64),
   }),
   uploadPreparedSocialPhoto: async (_owner: string, prepared: Record<string, unknown>, _storage: unknown, requestedMediaId?: string, requestedObjectKey?: string, requestedGeneration?: string) => {
     state.lastUploadedMediaId = requestedMediaId ?? "11111111-1111-4111-8111-111111111112";
@@ -271,11 +267,8 @@ describe("/api/social/posts", () => {
 
   it("creates a pending post without accepting author or raw storage fields", async () => {
     const response = await POST(request("/api/social/posts", "POST", {
-      kind: "standard",
-      visibility: "public",
-      body: "Hello",
-      commentPolicy: "open",
-      hashtags: [],
+      kind: "standard", visibility: "public", body: "Hello",
+      commentPolicy: "open", hashtags: [],
     }));
     expect(response.status).toBe(201);
     expect(JSON.stringify(await response.json())).not.toContain("account-a");
@@ -307,12 +300,8 @@ describe("/api/social/posts", () => {
 
   it("canonicalises a public pub Venue and rejects a non-pub Venue", async () => {
     const response = await POST(request("/api/social/posts", "POST", {
-      kind: "standard",
-      visibility: "public",
-      body: "At the Venue",
-      venueId: "venue-alias",
-      commentPolicy: "open",
-      hashtags: [],
+      kind: "standard", visibility: "public", body: "At the Venue",
+      venueId: "venue-alias", commentPolicy: "open", hashtags: [],
     }));
     expect(response.status).toBe(201);
     expect(state.calls[0]?.args[1]).toMatchObject({ venueId: "venue-canonical" });
@@ -327,12 +316,8 @@ describe("/api/social/posts", () => {
       venue: { id: "bar-canonical", name: "A Bar", borough: "Camden", lat: 0, lng: 0, kind: "bar" },
     };
     const rejected = await POST(request("/api/social/posts", "POST", {
-      kind: "standard",
-      visibility: "friends",
-      body: "At the bar",
-      venueId: "bar-alias",
-      commentPolicy: "open",
-      hashtags: [],
+      kind: "standard", visibility: "friends", body: "At the bar",
+      venueId: "bar-alias", commentPolicy: "open", hashtags: [],
     }));
     expect(rejected.status).toBe(400);
     expect(await rejected.json()).toMatchObject({ code: "INVALID_VENUE" });
