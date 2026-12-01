@@ -761,8 +761,6 @@ export function AuthProvider({
         return;
       }
 
-      // Live updates: SIGNED_IN / SIGNED_OUT / TOKEN_REFRESHED. The callback is
-      // the ONLY place these setStates run — never the effect body.
       const recoverLostSession = (userId: string) => {
         const version = ++sessionRecoveryVersion.current;
         lostSessionUserId.current = userId;
@@ -1627,10 +1625,6 @@ export function AuthProvider({
         // session went and its name stayed.
         releaseDeviceAccountOwner(browserLocalStorage(), browserSessionStorage());
         emitDeviceIdentityChanged();
-        // The account that is leaving takes its stored refresh token with it, and
-        // "all accounts" takes the whole lane. Neither is a capability: they are
-        // the same act at two scopes, and the second only exists because a device
-        // can hold more than one account.
         if (scope === "device") {
           forgetAllDeviceAccounts(browserLocalStorage());
           forgetAllAppleSignInTokens(browserLocalStorage());
