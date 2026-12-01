@@ -223,6 +223,7 @@ describe("GET /api/harvest-overlay listed pint", () => {
       publisher: "Guinndex",
       drinkLabel: "Guinness",
       servingSize: "Pint",
+      provenance: "third-party-reported",
     });
   });
 

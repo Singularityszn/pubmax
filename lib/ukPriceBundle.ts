@@ -525,6 +525,8 @@ function bundlePriceInputs(rows: readonly UkPriceBundleRow[]): {
           sourceUrl: listed.sourceUrl as string,
           observedAt: listed.observedAt,
           publisher: typeof listed.publisher === "string" ? listed.publisher.trim() || null : null,
+          ...(listed.lane === "site-harvest" ? { provenance: "first-party", checkedAt: listed.observedAt } : {}),
+          ...(listed.lane === "listing-site" ? { provenance: "third-party-reported" } : {}),
           ...(listed.drinkLabel !== undefined ? { drinkLabel: listed.drinkLabel } : {}),
           ...(listed.servingSize !== undefined ? { servingSize: listed.servingSize } : {}),
         }

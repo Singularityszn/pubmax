@@ -1,0 +1,92 @@
+import { setTimeout as sleep } from "node:timers/promises";
+
+import { readPdfText } from "@/lib/harvest/pdfText";
+import { createRobotsChecker, looksLikeChallengePage } from "@/lib/harvest/robots";
+import { isHarvestableOperatorUrl } from "@/lib/harvest/sourcePolicy";
+import { pageText } from "@/lib/harvest/ukPriceCrawl";
+import {
+  BoundedHarvestResourceError,
+  fetchBoundedHarvestResource,
+} from "../../lib/boundedHarvestResource.mjs";
+import type { Target } from "./londonCoverageRoster";
+
+const MIN_DELAY_MS = 1_500;
+const MAX_DELAY_MS = 60_000;
+const CONTENT_TYPES = ["text/html", "application/xhtml+xml", "application/pdf", "text/plain"];
+
+class CoverageRefusal extends Error {}
+
+export function coverageFetcher() {
+  const delays = new Map<string, number>();
+  const nextRequest = new Map<string, number>();
+  const stopped = new Set<string>();
+  const throttledFetch: typeof fetch = async (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : input);
+    const host = url.hostname.replace(/^www\./, "");
+    const spacing = delays.get(host) ?? MIN_DELAY_MS;
+    if (stopped.has(host) || spacing > MAX_DELAY_MS) throw new CoverageRefusal("Host declined or exceeded the pilot's request interval.");
+    const start = Math.max(Date.now(), nextRequest.get(host) ?? 0);
+    nextRequest.set(host, start + spacing);
+    if (start > Date.now()) await sleep(start - Date.now());
+    if (stopped.has(host)) throw new CoverageRefusal("The host declined an earlier request.");
+    const response = await fetch(input, init);
+    if ([401, 403, 429].includes(response.status) || response.headers.has("retry-after")) stopped.add(host);
+    return response;
+  };
+  const checkRobots = createRobotsChecker({ fetchImpl: throttledFetch });
+  const robotsChecker: typeof checkRobots = async (url) => {
+    const decision = await checkRobots(url);
+    const host = new URL(url).hostname.replace(/^www\./, "");
+    if (decision.crawlDelayMs && decision.crawlDelayMs > (delays.get(host) ?? MIN_DELAY_MS)) {
+      const spacing = decision.crawlDelayMs;
+      delays.set(host, spacing);
+      nextRequest.set(host, Math.max(nextRequest.get(host) ?? 0, Date.now() + spacing));
+    }
+    return decision;
+  };
+  const read = async (url: string, target: Target) => {
+    const fetchDocument = (url: string) => fetchBoundedHarvestResource({
+      url,
+      isAllowedUrl: (candidate) => isHarvestableOperatorUrl(candidate) &&
+        new URL(candidate).hostname.replace(/^www\./, "") === target.host,
+      robotsChecker,
+      fetchImpl: throttledFetch,
+      expectedContentTypes: CONTENT_TYPES,
+      maxBytes: 4 * 1024 * 1024,
+      timeoutMs: 18_000,
+    });
+    const document = await fetchDocument(url).catch((error: unknown) => {
+      if (!(error instanceof BoundedHarvestResourceError) || error.code !== "redirect-refused") throw error;
+      const redirect = /^cross-origin or unlisted redirect refused: (https?:\/\/\S+)$/.exec(error.message)?.[1];
+      if (!redirect || !isHarvestableOperatorUrl(redirect)) throw error;
+      const canonical = new URL(redirect);
+      if (canonical.protocol !== "https:" || canonical.port || canonical.hostname.replace(/^www\./, "") !== target.host) throw error;
+      // A bare domain and its www spelling can publish different robots rules.
+      // The new HTTPS origin must pass its own check before it gets a request.
+      return fetchDocument(canonical.href);
+    });
+    const { bytes, finalUrl, contentType } = document;
+    if (contentType === "application/pdf") return { body: await readPdfText(bytes), finalUrl, format: "text" as const };
+    const body = new TextDecoder().decode(bytes);
+    if (looksLikeChallengePage(body)) {
+      stopped.add(target.host);
+      throw new CoverageRefusal("The host served an access challenge.");
+    }
+    return { body, finalUrl, format: contentType === "text/plain" ? "text" as const : "html" as const };
+  };
+  return read;
+}
+
+export function isMissingPage(error: unknown): boolean {
+  return error instanceof BoundedHarvestResourceError && error.code === "http-refused" && /HTTP (404|410)$/.test(error.message);
+}
+
+export function termsRestrictCollection(body: string, format: "text" | "html"): boolean {
+  const text = pageText(body, false, format).replace(/\s+/g, " ");
+  const restricted = /\b(?:scrap(?:e|es|ing|ers?)|data mining|automated (?:access|means|collection|tools?|methods?)|robots?|spiders?)\b/i;
+  const prohibited = /\b(?:must not|may not|shall not|not to|never|cannot|can not|prohibit(?:ed|s)?|not permitted|not allowed|not authori[sz]ed|do not|without (?:our |prior )?permission)\b/i;
+  const commercialRestriction = /\b(?:non-commercial use only|for personal use only|not for commercial use)\b/i;
+  return text.split(/(?<=[.!?])\s+/).some((sentence) =>
+    commercialRestriction.test(sentence) || (restricted.test(sentence) && prohibited.test(sentence)),
+  );
+}

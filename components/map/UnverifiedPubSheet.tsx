@@ -280,6 +280,8 @@ function listedPriceFromBody(value: unknown): ListedPriceInput | null {
     sourceUrl: row.sourceUrl,
     observedAt: row.observedAt,
     publisher: typeof row.publisher === "string" ? row.publisher : null,
+    ...(row.provenance === "first-party" || row.provenance === "third-party-reported" ? { provenance: row.provenance } : {}),
+    ...(typeof row.checkedAt === "string" ? { checkedAt: row.checkedAt } : {}),
     ...(typeof row.drinkLabel === "string" ? { drinkLabel: row.drinkLabel } : {}),
     ...(typeof row.servingSize === "string" ? { servingSize: row.servingSize } : {}),
   };

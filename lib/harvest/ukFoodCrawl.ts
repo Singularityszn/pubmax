@@ -82,7 +82,7 @@ const FOOD_SECTIONS: ReadonlyArray<{ category: FoodCategory; pattern: RegExp }> 
   {
     category: "mains",
     pattern:
-      /\b(mains?|main courses?|pub classics|classics|grills?|from the grill|roasts?|pies|steaks?|pizzas?|salads?|large plates|curr(?:y|ies)|fish)\b/i,
+      /\b(mains?|main courses?|pub classics|grills?|from the grill|roasts?|pies|steaks?|pizzas?|salads?|large plates|curr(?:y|ies)|fish)\b/i,
   },
 ];
 

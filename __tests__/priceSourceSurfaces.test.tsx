@@ -74,6 +74,25 @@ it("ListedPriceLine says no publisher was recorded instead of naming one", () =>
   expect(host.querySelector("a")).toBeNull();
 });
 
+it("uses the menu check date and one source link for a first-party observation", () => {
+  const host = html(<ListedPriceLine listed={{
+    priceGbp: 5.2, sourceUrl: SAFE, observedAt: READ, publisher: "Venue menu",
+    provenance: "first-party", checkedAt: "2026-12-01T12:00:00Z",
+  }} />);
+  expect(host.textContent).toContain("Menu checked 1 Dec");
+  expect(host.querySelector("time")?.getAttribute("datetime")).toBe("2026-12-01T12:00:00Z");
+  expect(host.querySelector("a")?.getAttribute("href")).toBe(SAFE);
+});
+
+it("keeps a reported observation date apart from a source check date", () => {
+  const host = html(<ListedPriceLine listed={{
+    priceGbp: 5.2, sourceUrl: SAFE, observedAt: READ, publisher: "Price index",
+    provenance: "third-party-reported", checkedAt: "2026-12-01T12:00:00Z",
+  }} />);
+  expect(host.textContent).toContain("Reported price · Price index · Recorded 9 October 2026");
+  expect(host.querySelector("a")?.getAttribute("href")).toBe(SAFE);
+});
+
 describe("a listed price dates its source read", () => {
   it.each([
     ["ListedPriceSource", <ListedPriceSource key="s" evidence={{ publisher: { label: "Pint Prices", url: SAFE }, observedOn: "2026-10-09" }} />, "Listed by Pint Prices, source read 9 October 2026."],

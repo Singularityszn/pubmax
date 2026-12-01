@@ -250,6 +250,21 @@ describe("the pill names its publisher at every width", () => {
     expect(sourceLine()?.textContent).toBe("Publisher not recorded");
   });
 
+  it.each([
+    ["first-party", "Menu checked 1 Dec"],
+    ["third-party-reported", "Reported price"],
+  ] as const)("shows %s provenance beside the price and its link", async (provenance, caption) => {
+    await render({
+      lane: { lane: "listed", listed: {
+        priceGbp: 4.7, sourceUrl: "https://example.com/menu", publisher: "Price source", observedAt: NOW,
+        provenance, checkedAt: "2026-12-01T12:00:00Z",
+      } },
+      detailLoading: false,
+    });
+    expect(host.textContent).toContain(caption);
+    expect(sourceLine()?.querySelector("a")?.getAttribute("href")).toBe("https://example.com/menu");
+  });
+
   it("refuses an unsafe sourced link but keeps its label", async () => {
     await render({
       lane: {
