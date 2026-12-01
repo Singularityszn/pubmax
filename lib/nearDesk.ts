@@ -97,6 +97,7 @@ export type DeskCard = {
 export type DeskAnswer = {
   hero: DeskCard | null;
   cards: DeskCard[];
+  hoursObservedAt?: string | null;
   scope: NearMeScope;
   radiusKm: number;
   collapsedChains: string[];
@@ -544,6 +545,7 @@ export function rankDeskNearMe(
   return {
     hero: cards[0] ?? null,
     cards,
+    hoursObservedAt: options.observedAt,
     scope: walkable.length > 0 ? "walkable" : "widened",
     radiusKm: walkable.length > 0 ? walkRadius : wideRadius,
     collapsedChains,

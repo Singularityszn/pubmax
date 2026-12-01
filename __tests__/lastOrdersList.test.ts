@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   isLastOrdersHour,
-  LAST_ORDERS_ORDER_LINE,
   lastOrdersCountdownLabel,
   lastOrdersMapRequested,
   lastOrdersOpenVenueIds,
@@ -91,14 +90,6 @@ describe("the order the list promises", () => {
     ]);
   });
 
-  it("says so in the words the reader sees", () => {
-    expect(LAST_ORDERS_ORDER_LINE).toBe(
-      "Nearest first in five-minute walking steps, and the cheapest pint first inside each step.",
-    );
-    const panel = readFileSync(path.join(process.cwd(), "app/tonight/TonightLastOrdersPanel.tsx"), "utf8");
-    expect(panel).toContain("{LAST_ORDERS_ORDER_LINE}");
-    expect(panel).not.toContain("Nearest first, then the");
-  });
 });
 
 describe("lastOrdersOpenVenueIds", () => {

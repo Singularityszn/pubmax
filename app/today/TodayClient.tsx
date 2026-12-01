@@ -29,6 +29,7 @@ import { ArrowRight, ExternalLink, MapPin } from "lucide-react";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { formatConditionDate } from "@/lib/tonightConditions";
+import { openingHoursAreFresh } from "@/lib/planRouteEvidence";
 
 import NowSegment from "@/components/nav/NowSegment";
 import SiteNav from "@/components/nav/SiteNav";
@@ -309,6 +310,7 @@ export default function TodayClient({
   }, [weather, weatherByArea]);
 
   const workSpotsModule = todayPatchModule(brief.patchId, workSpots);
+  const workSpotHoursFresh = openingHoursAreFresh(workSpotsModule?.hoursObservedAt, shownNow.getTime());
   const lunchModule = todayPatchModule(brief.patchId, lunch);
 
   return (
@@ -359,7 +361,7 @@ export default function TodayClient({
             <p className="todayStale" role="status">No current weather reading. The prepared weather is too old to use.</p>
           ) : null}
           <TodayTubeCard slot={shownGreeting.slot} initialDisruption={initialDisruption} />
-          <TodayWorkSpots module={workSpotsModule} />
+          <TodayWorkSpots module={workSpotsModule} hoursFresh={workSpotHoursFresh} />
           <TodayCoffee module={coffee} />
           <TodayLunch module={lunchModule} />
         </div>

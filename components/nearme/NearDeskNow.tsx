@@ -23,6 +23,8 @@ import {
   type DeskPatchReason,
 } from "@/lib/nearDesk";
 import { loadDeskVenues, type DeskVenueLoad } from "@/lib/nearDeskVenues";
+import { openingHoursAreFresh } from "@/lib/planRouteEvidence";
+import { useLiveClock } from "@/lib/useLiveClock";
 import {
   CENTRAL_PATCH,
   NIGHT_PATCHES,
@@ -49,14 +51,14 @@ function deskIntroLede(): string {
   return "Somewhere to sit and work near you.";
 }
 
-function DeskFacts({ card, hero }: { card: DeskCard; hero?: boolean }) {
+function DeskFacts({ card, hero, hoursFresh }: { card: DeskCard; hero?: boolean; hoursFresh: boolean }) {
   return (
     <>
       <ul className="ndnFacts">
         {card.amenityLines.map((line) => (
           <li key={line}>{line}</li>
         ))}
-        <li>{card.hoursCaption}</li>
+        <li>{hoursFresh ? card.hoursCaption : "Hours unknown"}</li>
       </ul>
       {card.hoursRaw ? (
         <details className="ndnHoursMore">
@@ -69,7 +71,7 @@ function DeskFacts({ card, hero }: { card: DeskCard; hero?: boolean }) {
   );
 }
 
-function DeskHero({ card }: { card: DeskCard }) {
+function DeskHero({ card, hoursFresh }: { card: DeskCard; hoursFresh: boolean }) {
   const walk = typeof card.walkMinutes === "number"
     ? `${card.walkMinutes} min walk`
     : null;
@@ -78,12 +80,12 @@ function DeskHero({ card }: { card: DeskCard }) {
       <p className="ndnKind">{card.kindLabel}</p>
       <h3 className="ndnHeroName">{card.name}</h3>
       {walk ? <p className="ndnCardFact">{walk}</p> : null}
-      <DeskFacts card={card} hero />
+      <DeskFacts card={card} hoursFresh={hoursFresh} hero />
     </article>
   );
 }
 
-function DeskCardList({ cards }: { cards: DeskCard[] }) {
+function DeskCardList({ cards, hoursFresh }: { cards: DeskCard[]; hoursFresh: boolean }) {
   const rest = cards.slice(1);
   if (rest.length === 0) return null;
   return (
@@ -96,7 +98,7 @@ function DeskCardList({ cards }: { cards: DeskCard[] }) {
             {typeof card.walkMinutes === "number" ? (
               <p className="ndnCardFact">{card.walkMinutes} min walk</p>
             ) : null}
-            <DeskFacts card={card} />
+            <DeskFacts card={card} hoursFresh={hoursFresh} />
           </article>
         </li>
       ))}
@@ -118,6 +120,8 @@ export default function NearDeskNow({
   const bootPatch = resolveNightPatch(initialPatchId);
   const [state, setState] = useState<LocateState>("idle");
   const [answer, setAnswer] = useState<DeskAnswer | null>(null);
+  const now = useLiveClock(60_000, Boolean(answer?.hoursObservedAt));
+  const hoursFresh = now === null || openingHoursAreFresh(answer?.hoursObservedAt, now.getTime());
   const [packStatus, setPackStatus] = useState<DeskVenueLoad["status"] | null>(null);
   const [patch, setPatch] = useState<NightPatch | null>(null);
   const [patchReason, setPatchReason] = useState<PatchReason>(null);
@@ -372,8 +376,8 @@ export default function NearDeskNow({
               <p className="nmnSub">Within about a 12-minute walk.</p>
             )}
           </header>
-          <DeskHero card={answer.hero} />
-          <DeskCardList cards={answer.cards} />
+          <DeskHero card={answer.hero} hoursFresh={hoursFresh} />
+          <DeskCardList cards={answer.cards} hoursFresh={hoursFresh} />
           <DeskDataCredit />
           <footer className="nmnFoot">
             <ReadyButton type="button" className="nmnRetry nmnRetryGhost" onClick={locate}>
