@@ -10,7 +10,7 @@ const venues = vi.hoisted((): SlimVenue[] => [{
   id: "crown", name: "The Crown", lat: 51.51, lng: -0.13,
   borough: "Westminster", cheapestPrice: 4.5, measure: "pint",
   priceSource: "Pub menu", priceObservedAt: "2026-11-30",
-}]));
+}]);
 
 const renderer = vi.hoisted(() => {
   const maps: FakeMap[] = [];
