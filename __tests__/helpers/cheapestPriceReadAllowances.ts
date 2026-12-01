@@ -222,7 +222,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "venueOldListedPrice", "count": 1, "reason": "Hands an expired listed figure to the surfaces that date it as an old price, never as current."},
   ],
   "lib/venues.ts": [
-    {"owner": "mergeVenueDrops", "count": 2, "reason": "Preserves contributor overlay and ordinary visibility."},
+    {"owner": "mergeVenueDrops", "count": 3, "reason": "Preserves contributor overlay and ordinary visibility; the held figure's evidence decides supersession (#3550)."},
     {"owner": "scoreVenue", "count": 1, "reason": "Preserves other drink lens scoring while beer uses the policy."},
     {"owner": "crawlSummary", "count": 1, "reason": "Totals reader-selected route stops without choosing winners."},
   ],

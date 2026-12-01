@@ -12,7 +12,8 @@
 import type { PintPriceSplit } from "@/lib/pintDropAgreement";
 import { priceDateWord } from "@/lib/priceDateWord";
 import { PRICE_AUTHORITY_MAX_AGE_DAYS } from "@/lib/priceAuthorityWindow";
-import { answerEvidenceFor, type AnswerPublisher } from "@/lib/landingHero";
+import type { AnswerPublisher } from "@/lib/landingHero";
+import { heldPriceEvidence, type HeldPrice } from "@/lib/heldPriceEvidence";
 import type { PricedVenue } from "@/lib/priceUpdates";
 import {
   listedPriceExpired,
@@ -343,26 +344,6 @@ export function venueOldListedPrice(
   };
 }
 
-/**
- * The index stamp as listing evidence, or null. `priceSource` and
- * `priceObservedAt` are written by the same `legacyCheapestPriceEvidence`
- * reading the detail rows get, so they assert a named publisher and a read day
- * - never a URL, which the slim row does not carry. The stamp is carried at
- * any age: an old read is stale evidence the caption and the age line can
- * word honestly, while dropping it would let the sheet call a recorded
- * publisher missing.
- */
-function indexListedStamp(venue: {
-  priceSource?: string;
-  priceObservedAt?: string;
-}): { label: string; observedOn: string } | null {
-  const label = venue.priceSource?.trim();
-  const observedOn = venue.priceObservedAt?.trim();
-  if (!label || !observedOn || !/^\d{4}-\d{2}-\d{2}$/.test(observedOn)) return null;
-  if (!Number.isFinite(Date.parse(`${observedOn}T00:00:00.000Z`))) return null;
-  return { label, observedOn };
-}
-
 /** The modelled figure a surface shows: the decided lane's own, else the bundle's. */
 export function venuePriceLaneEstimate(
   lane: VenuePriceLane | null,
@@ -396,37 +377,6 @@ export function venueBundlePrices(
 /** The sourced-price lane input both callers derive the same way. */
 export function venueSourcedPrice(venue: Venue): PricedVenue["sourcedPrice"] {
   return (venue as PricedVenue).sourcedPrice ?? null;
-}
-
-type HeldPrice = Pick<
-  Extract<VenuePriceLane, { lane: "baseline" }>,
-  "standing" | "publisher" | "observedOn" | "listedIndex"
->;
-
-/**
- * What the price we hold for a pub is worth, read once for every surface that
- * names it: the peek, the Overview and the Prices tab.
- */
-export function heldPriceEvidence(
-  venue: Partial<Pick<Venue, "prices" | "priceSource" | "priceObservedAt">>,
-  cheapestPrice: number,
-  now: number = Date.now(),
-): HeldPrice {
-  const { publisher, standing, observedOn } = answerEvidenceFor(
-    { priceGbp: cheapestPrice, prices: venue.prices ?? [] },
-    now,
-  );
-  // The stamp may only speak for the figure the index itself holds: once
-  // price rows exist, a `cheapestPrice` no row carries is somebody else's
-  // figure (a merged observation), and the stamp would misattribute it.
-  const listedIndex =
-    publisher || (venue.prices?.length ?? 0) > 0 ? null : indexListedStamp(venue);
-  return {
-    standing,
-    publisher,
-    observedOn: observedOn ?? listedIndex?.observedOn ?? null,
-    ...(listedIndex ? { listedIndex } : {}),
-  };
 }
 
 /**

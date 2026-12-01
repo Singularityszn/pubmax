@@ -20,6 +20,7 @@ import {
 } from "@/lib/pintDropAgreement";
 import { measureIsPint, type DrinkMeasure } from "@/lib/drinkMeasure";
 import { isUncheckedPrice, type PriceEvidence } from "@/lib/pintDropReceipt";
+import { heldFigureEvidenced } from "@/lib/heldPriceEvidence";
 import { formatGbp } from "@/lib/formatGbp";
 import type { OptimisticSpillState } from "@/lib/feed";
 import { haversineKm } from "@/lib/haversine";
@@ -1167,10 +1168,10 @@ export function provisionalPintDropVenueIds<D extends SummaryDrop>(
 // Fold Pint Drops into the venue's DERIVED SUMMARY SIGNALS only — never into
 // the editorial curation note. Rules:
 // - an organic contributor price can update cheapestPrice/cheapestPint, but
-//   ONLY once it has earned the map (authoritativePriceDrop above: a server
-//   confirmation, else a corroboration this browser can still prove) — a lone
-//   drop stays on the venue sheet, dated, and never moves the map's price
-//   surfaces;
+//   ONLY once it has earned the map (authoritativePriceDrop above): it beats
+//   a held figure that shows no evidence at any price (#3550), an evidenced
+//   figure only when cheaper, and a lone drop stays on the venue sheet,
+//   dated, never moving the map's price surfaces;
 // - hasStory lights ONLY from a drop carrying a passed-down note — a bare
 //   price log is not a story and must not boost heritage scoring;
 // - "demo" seeds are display-only: they never move prices or story signals,
@@ -1189,19 +1190,18 @@ export function mergeVenueDrops<D extends SummaryDrop>(
 
     const latestPriceDrop = authoritativePriceDrop(organic, now);
     const contributorPrice = latestPriceDrop?.priceGbp ?? null;
-    // Keep the drink label paired with the price row it names. A pricier
-    // corroborated drop remains visible through latestContributorPrice but does
-    // not relabel the lower venue baseline.
-    const contributorIsCheapest =
-      contributorPrice !== null &&
-      contributorPrice <= (venue.cheapestPrice ?? Number.POSITIVE_INFINITY);
-    const cheapestPrice = contributorIsCheapest ? contributorPrice : venue.cheapestPrice;
+    // Keep the drink label paired with the price row it names. A verified
+    // submission also beats a held figure that shows no evidence, in either
+    // direction (#3550); an evidenced figure keeps the cheaper-wins rule.
+    const contributorSupersedes = contributorPrice !== null &&
+      (contributorPrice <= (venue.cheapestPrice ?? Number.POSITIVE_INFINITY)
+        || !heldFigureEvidenced(venue, venue.cheapestPrice, now));
 
     return {
       ...venue,
-      cheapestPrice,
+      cheapestPrice: contributorSupersedes ? contributorPrice : venue.cheapestPrice,
       cheapestPint:
-        contributorIsCheapest && latestPriceDrop ? latestPriceDrop.drink : venue.cheapestPint,
+        contributorSupersedes && latestPriceDrop ? latestPriceDrop.drink : venue.cheapestPint,
       // Carry the live community price + its logged-at timestamp so the UI can
       // both show the override AND how fresh it is (formatFreshness).
       latestContributorPrice: contributorPrice,
