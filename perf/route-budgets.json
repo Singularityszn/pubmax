@@ -442,6 +442,15 @@
       "redirectsTo": "/wall"
     },
     {
+      "path": "/wall",
+      "readySelector": "main.wallPage",
+      "why": "The photo wall is the destination for the retired dog page. The 1 December 2026 local production sweep measured 75 ms server render, 895 KB decoded JS and 29 requests. LCP samples were 244, 148 and 148 ms. These ceilings use the 150 ms server floor and the sweep margins.",
+      "serverRenderMs": 150,
+      "jsDecodedKB": 1030,
+      "requests": 34,
+      "lcpMs": 305
+    },
+    {
       "path": "/we-are-out",
       "readySelector": "main.weAreOut",
       "why": "The we-are-out feed, on the shared feed shell. Budgeted apart from /feed so a change to one cannot hide inside the other.",
