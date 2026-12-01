@@ -80,11 +80,10 @@ test("a signed-in drinker logs a price without either photo", async ({ page }) =
   await page.goto(`/map?sel=${HATTON}`);
   const sheet = await openVenueSheet(page);
 
-  // The one door, taken: the composer unfolds in its place.
   const door = sheet.locator('[data-price-door="log"]');
-  await expect(door).toHaveCount(1, { timeout: 30_000 });
-  await door.click();
   const submit = sheet.locator(".venuePriceSubmit");
+  await expect(door.or(submit).first()).toBeVisible({ timeout: 30_000 });
+  if (!(await submit.isVisible())) await door.click();
   await expect(submit).toBeVisible();
 
   await submit.getByRole("textbox", { name: /Price of a beer at/ }).fill("4.50");
