@@ -26,7 +26,7 @@ function pub(venueId: string, openingHours: string, metresNorth: number): LastOr
     lat: FROM.lat + metresNorth / 111_320,
     lng: FROM.lng,
     openingHours,
-    hoursCheckDate: null,
+    hoursCheckDate: "2026-10-30",
   };
 }
 
@@ -102,6 +102,21 @@ describe("the order the list promises", () => {
 });
 
 describe("lastOrdersOpenVenueIds", () => {
+  it("uses only hours observed within the last 30 days", () => {
+    const pack = parseLastOrdersHoursPack({
+      version: 1,
+      readOn: "2026-10-30",
+      rows: [
+        ["venue-old", "Old Arms", FROM.lat, FROM.lng, "24/7", "2026-09-29"],
+        ["venue-current", "Current Arms", FROM.lat, FROM.lng, "24/7", "2026-10-01"],
+        ["venue-undated", "Undated Arms", FROM.lat, FROM.lng, "24/7", ""],
+      ],
+    });
+    expect([...lastOrdersOpenVenueIds(pack!.pubs, FRIDAY_2245)]).toEqual(["venue-current", "venue-undated"]);
+    expect(rankLastOrders({ pubs: pack!.pubs, prices: new Map(), from: FROM, now: FRIDAY_2245 }).map((row) => row.venueId))
+      .toEqual(["venue-current", "venue-undated"]);
+  });
+
   it("keeps only pubs open 30 more minutes or all night, however far away", () => {
     const ids = lastOrdersOpenVenueIds(
       [

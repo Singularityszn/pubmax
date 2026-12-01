@@ -5,6 +5,7 @@ import {
   type WeeklyOpeningHours,
 } from "@/lib/busyness";
 import { haversineKm } from "@/lib/haversine";
+import { openingHoursAreFresh } from "@/lib/planRouteEvidence";
 import {
   walkMinutesFromKm,
   WALKABLE_RADIUS_KM,
@@ -232,7 +233,7 @@ function hoursCaptionFromClock(
   clock: LocalClock,
   open: boolean | "unknown",
 ): string {
-  if (!hours) return "Hours unknown";
+  if (!hours || open === "unknown") return "Hours unknown";
   const windows = hours[clock.weekday];
   if (!windows || windows.length === 0) return "Closed today";
 
@@ -528,11 +529,12 @@ export function rankDeskNearMe(
   }
 
   const clock = localClock(now, options.timeZone || DESK_TIME_ZONE);
+  const hoursAreFresh = openingHoursAreFresh(options.observedAt, now.getTime());
   const ranked = pool
     .map((entry) => ({
       point: entry.point,
       km: entry.km,
-      openNow: openStateAtClock(clock, entry.point.openingHours ?? undefined),
+      openNow: openStateAtClock(clock, hoursAreFresh ? entry.point.openingHours ?? undefined : undefined),
       chainKey: deskChainKey(entry.point.name),
     }))
     .sort(byDeskRank);

@@ -13,7 +13,7 @@ import { BELL_MINUTES, findBellPub, lastOrdersBell, wildClockFromSearch } from "
 const MONDAY = (hhmm: string) => new Date(`2026-11-02T${hhmm}:00Z`);
 
 function pub(venueId: string, name: string, lat: number, lng: number, openingHours: string): LastOrdersPub {
-  return { venueId, name, lat, lng, openingHours, hoursCheckDate: null };
+  return { venueId, name, lat, lng, openingHours, hoursCheckDate: "2026-11-02" };
 }
 
 // The Dog and Duck and its neighbours in Soho, with their OpenStreetMap hours.
