@@ -1,7 +1,4 @@
-// The Round store. ONE store interface, TWO implementations (process-memory +
-// Supabase public.rounds/round_members/round_stops), the exact dual-backend seam
-// as notificationsStore / reactionsStore: Supabase when env keys exist, process-
-// memory otherwise, chosen at the single roundsStore() seam.
+// The Round diary uses Supabase when configured and process memory otherwise.
 //
 // The domain rules the store enforces (mirrored in BOTH backends so the contract
 // can't drift):

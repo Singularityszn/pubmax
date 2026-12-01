@@ -19,9 +19,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import SiteNav from "@/components/nav/SiteNav";
 import RoundGroupTab from "@/components/round/RoundGroupTab";
 import RoundRotaGate from "@/components/wild/RoundRotaGate";
-import {
-  type AccountAuthSnapshot,
-} from "@/lib/accountBoundFetch";
+import type { AccountAuthSnapshot } from "@/lib/accountBoundFetch";
 import {
   clearActiveRoundCode,
   writeActiveRoundCode,

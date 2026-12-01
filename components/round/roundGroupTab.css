@@ -6,8 +6,7 @@
   color: var(--ink);
 }
 
-.roundGroupTabHead,
-.roundGroupTab li {
+.roundGroupTabHead {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -44,6 +43,10 @@
 }
 
 .roundGroupTab li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(48%);
+  align-items: baseline;
+  column-gap: 10px;
   padding: 10px 0;
   border-top: 1px solid var(--line);
   font-variant-numeric: tabular-nums;

@@ -23,7 +23,7 @@ export default function RoundGroupTab({ state }: { state: RoundState }) {
                 <li key={handle}>
                   <div>
                     <strong>@{handle}</strong>
-                    <span>{roundsBought} {roundsBought === 1 ? "round" : "rounds"} bought · Paid {formatPence(paidPence)}</span>
+                    <span>{roundsBought} {roundsBought === 1 ? "round" : "rounds"} · {formatPence(paidPence)} paid</span>
                   </div>
                   <div>
                     <strong>{balance === 0 ? "Even" : `${balance > 0 ? "Gets back" : "Owes"} ${formatPence(Math.abs(balance))}`}</strong>
