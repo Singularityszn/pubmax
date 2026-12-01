@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { authedFetch } from "@/lib/authedFetch";
 import { lastWrappedMonth, wrappedLines, wrappedSavingsSource, type MonthlyWrapped as Wrapped } from "@/lib/monthlyWrapped";
 import { pintIndexMonthLabel } from "@/lib/pintIndexArchive";
+import { discardBody } from "@/lib/responseBody";
 import { shareOrDownloadImage } from "@/lib/shareImageFile";
 
 import "./monthlyWrapped.css";
@@ -30,7 +31,10 @@ function ExportImage({ month, crewDay }: { month: string; crewDay: string }) {
           signal: controller.signal,
           headers: { accept: "image/png", "x-pubmax-crew-day": crewDay },
         }, { requiresIdentity: true });
-        if (!response.ok || !response.headers.get("content-type")?.startsWith("image/png")) throw new Error();
+        if (!response.ok || !response.headers.get("content-type")?.startsWith("image/png")) {
+          discardBody(response);
+          throw new Error("Wrapped image unavailable");
+        }
         const blob = await response.blob();
         if (controller.signal.aborted) return;
         const file = new File([blob], `pubmaxx-wrapped-${month}.png`, { type: "image/png" });
@@ -74,7 +78,10 @@ function MonthRead({ month }: { month: string }) {
     void (async () => {
       try {
         const response = await authedFetch(wrapPath(month), { signal: controller.signal }, { requiresIdentity: true });
-        if (!response.ok) throw new Error();
+        if (!response.ok) {
+          discardBody(response);
+          throw new Error("Wrapped month unavailable");
+        }
         const body = await response.json() as Wrapped;
         if (body.month !== month || !Array.isArray(body.crewDays)) throw new Error();
         if (!controller.signal.aborted) setWrap(body);
