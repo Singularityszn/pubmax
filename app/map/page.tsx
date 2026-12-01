@@ -1,5 +1,6 @@
 import MapOpeningPreview from "@/components/map/MapOpeningPreview";
 import MapOpeningEarly from "@/components/map/MapOpeningEarly";
+import MapOpeningSearch from "@/components/map/MapOpeningSearch";
 import PintIndexMapArrival from "@/components/pintindex/PintIndexMapArrival";
 import PubMaxingShell from "@/components/PubMaxingShell";
 import FairPintPrelude from "@/components/map/fairpint/FairPintPrelude";
@@ -61,6 +62,7 @@ export default async function MapPage() {
         src={`/map-first-paint-init.js?v=${encodeURIComponent(mapWarmVersion)}`}
         strategy="afterInteractive"
       />
+      <MapOpeningSearch version={mapWarmVersion} />
       <MapOpeningPreview discs={openingDiscs} ground={openingGround} />
       {earlyVenues.length > 0 ? <MapOpeningEarly venues={earlyVenues} /> : null}
       <PubMaxingShell
