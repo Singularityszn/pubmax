@@ -164,11 +164,16 @@ describe("Pal fail-closed price eval", () => {
     expect(body.cards[0]?.price).toBeNull();
   });
 
-  it("keeps the Brownswood's recorded £5.30 pint instead of its £2.60 half-pint mixer", async () => {
-    const body = await ask("How much is a pint at The Brownswood?");
+  it("answers with the Brownswood's menu pint and excludes its cheaper half-pint mixer", async () => {
+    const menuNow = Date.parse("2026-12-01T12:00:00Z");
+    vi.setSystemTime(menuNow);
+    const body = await runAsk({
+      query: "How much is a pint at The Brownswood?", cityId: "london",
+      now: menuNow, skipModel: true, fetchImpl: offlineFetch,
+    });
     expect(body.toolsUsed).toContain("venue_prices");
-    expect(body.cards.find((card) => card.venueId === "venue-1vse4lh")?.price).toBe(5.3);
-    expect(body.answer).toContain("listed pint £5.30");
+    expect(body.cards.find((card) => card.venueId === "venue-1vse4lh")?.price).toBe(4.9);
+    expect(body.answer).toContain("listed pint £4.90");
     expect(body.answer).not.toContain("£2.60");
   });
 

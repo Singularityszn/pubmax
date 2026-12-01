@@ -173,14 +173,16 @@ describe("the captain's comparable-pint contract at ranking boundaries", () => {
     expect(rankCityCheapest([venueToPricedPoint(defined(pub))]).map((row) => row.id)).toEqual([defined(pub).id]);
   });
 
-  it("never prints the published Brownswood half-tonic as its beer figure in the map list", () => {
-    const rows = parseUkPriceBundleRows(JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8")));
-    const half = defined(rows.find((row) => row.venueId === "venue-1vse4lh" && row.category === "beer" && row.standing === "listed"));
-    expect(half).toMatchObject({ priceGbp: 2.6, drinkLabel: "~ 1/2 pint Tonic, Slim Tonic, Ginger Ale / Beer" });
-    const pub = { ...venue(half.venueId, 6), bundlePrices: bundlePricesForCategory(rows.filter((row) => row.venueId === half.venueId), "beer") };
-    expect(mapSplitListPrice(pub, undefined)).toMatchObject({ figure: "£6.00", observed: true, rankGbp: 6 });
+  it("ranks the Brownswood by its listed pint and keeps its half-pint mixer out of the beer price", () => {
+    vi.setSystemTime(new Date("2026-12-01T12:00:00Z"));
+    const venueId = "venue-1vse4lh";
+    const rows = parseUkPriceBundleRows(JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8")))
+      .filter((row) => row.venueId === venueId);
+    expect(rows).toContainEqual(expect.objectContaining({ category: "soft-drink", priceGbp: 2.6, servingSize: "half pint" }));
+    const pub = { ...venue(venueId, 6), bundlePrices: bundlePricesForCategory(rows, "beer") };
+    expect(mapSplitListPrice(pub, undefined)).toMatchObject({ figure: "£4.90", observed: true, rankGbp: 4.9 });
     const groups = buildMapSplitListGroups({ venues: [pub, venue("pint", 5)], basePubs: [], restaurants: [], dropSignals: new Map(), viewportCenter: null, reader: null, sort: "cheapest" });
-    expect(groups.venues.map((row) => row.id)).toEqual(["pint", half.venueId]);
+    expect(groups.venues.map((row) => row.id)).toEqual([venueId, "pint"]);
     expect(groups.total).toBe(2);
   });
 
