@@ -134,5 +134,5 @@ it.each(([null, "ios", "android"] as const).flatMap(platform => [false, true].ma
   expect(request.signal?.aborted).toBe(true);
   expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([]);
   expect(planPushEnabled("fake-a")).toBe(false);
-  expect(localStorage.getItem("pubmax:plan-push-binding")).toBeNull();
+  expect(JSON.parse(localStorage.getItem("pubmax:plan-push-binding")!)).toMatchObject({ userId: "fake-a", enabled: false });
 });

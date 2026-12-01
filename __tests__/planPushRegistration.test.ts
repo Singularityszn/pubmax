@@ -223,7 +223,7 @@ it("does not restore consent when alerts are turned off during a token refresh",
   state.pending!(Response.json({ ok: true, generation: state.calls.at(-1)?.generation ?? 0 }));
   expect(await refreshed).toBe(false);
   expect(planPushEnabled("fake-a")).toBe(false);
-  expect(localStorage.getItem("pubmax:plan-push-binding")).toBeNull();
+  expect(JSON.parse(localStorage.getItem("pubmax:plan-push-binding")!)).toMatchObject({ userId: "fake-a", enabled: false });
 });
 
 it("does not restore consent when alerts are turned off during token detachment", async () => {
@@ -237,7 +237,7 @@ it("does not restore consent when alerts are turned off during token detachment"
   expect(await refreshed).toBe(false);
   expect(state.calls.map(call => call.method)).toEqual(["PATCH", "PATCH"]);
   expect(planPushEnabled("fake-a")).toBe(false);
-  expect(localStorage.getItem("pubmax:plan-push-binding")).toBeNull();
+  expect(JSON.parse(localStorage.getItem("pubmax:plan-push-binding")!)).toMatchObject({ userId: "fake-a", enabled: false });
 });
 
 it("does not enable Plan ownership during refresh without an active opt-in", async () => {
@@ -412,6 +412,49 @@ it.each(["disable", "failed setup"].flatMap(scenario => [false, true].map(reload
   expect(planPushEnabled("fake-a")).toBe(true);
   expect(JSON.parse(sessionStorage.getItem("pubmax:plan-push-session:fake-a:fake-session-a")!)).toEqual([["fake-device", 1]]);
   expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([{ token: "fake-device", platform: "ios" }]);
+});
+
+it.each((["web", "ios", "android"] as const).flatMap(platform => ["disable", "failed setup", "cancelled setup"].map(scenario => ({ platform, scenario }))))("fences a late $platform opt-in after $scenario before installing another account", async ({ platform, scenario }) => {
+  const { memoryPushTokenStore, __resetMemoryPushTokens } = await import("@/lib/pushTokenStore");
+  const { withPlanPushAccount } = await import("@/lib/planPushRegistration");
+  __resetMemoryPushTokens();
+  if (scenario === "cancelled setup") {
+    const controller = new AbortController();
+    const cancelled = enablePlanPush("fake-device", platform, "fake-a", controller.signal);
+    const request = state.calls[0]!;
+    await memoryPushTokenStore.writePlanOwner({ token: "fake-device", platform }, "fake-a", request.sequence, "fake-session-a", undefined, request.generation);
+    state.realStore = true;
+    controller.abort();
+    state.pending!(Response.json({ generation: 0 }));
+    expect(await cancelled).toBe(false);
+  } else {
+    state.realStore = true;
+    state.failPost = scenario === "failed setup";
+    expect(await enablePlanPush("fake-device", platform, "fake-a")).toBe(!state.failPost);
+    await releasePlanPush("fake-a");
+  }
+  expect(planPushEnabled("fake-a")).toBe(false);
+  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([]);
+  const nextSession = "22222222-2222-4222-8222-222222222222";
+  let detachSequence = state.calls.at(-1)!.sequence;
+  vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+    const body = JSON.parse(String(init.body));
+    detachSequence = body.sequence;
+    const result = await memoryPushTokenStore.writePlanOwner({ token: body.token, platform: body.platform }, null, body.sequence, undefined, body.expectedUserId, undefined, body.expectedSessionId, "fake-b", nextSession);
+    return Response.json(result, { status: result.applied ? 200 : 409 });
+  });
+  const claims = btoa(JSON.stringify({ sub: "fake-b", session_id: nextSession }));
+  await withPlanPushAccount(`fake.${claims}.fake`, async () => {
+    const late = await memoryPushTokenStore.writePlanOwner({ token: "fake-device", platform }, "fake-a", detachSequence + 1, "fake-session-a", undefined, 1);
+    expect(late.applied).toBe(false);
+    state.user = "fake-b";
+    state.session = nextSession;
+    startPlanPushSession("fake-b", nextSession);
+  });
+  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([]);
+  state.failPost = false;
+  expect(await enablePlanPush("fake-device", platform, "fake-b")).toBe(true);
+  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-b"])).toEqual([{ token: "fake-device", platform }]);
 });
 
 it("moves native delivery eligibility from the old token to the refreshed token", async () => {

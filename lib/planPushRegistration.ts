@@ -173,8 +173,8 @@ export async function releasePlanPush(expectedUserId?: string, incomingBearer?: 
       rememberGeneration(binding.token, result.generation as number);
       if (!incomingBearer && departures === 0 && sessionUser === binding.userId && currentSessionId === binding.sessionId && sessionGenerations && sessionKey) {
         rememberSessionGeneration(binding.token, result.generation as number);
-      }
-      clearBinding();
+        writeBinding({ ...binding, sequence, enabled: false });
+      } else clearBinding();
     }
   } finally { clearTimeout(timeout); }
 }
