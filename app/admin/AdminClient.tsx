@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import MenuPriceList from "@/components/board/MenuPriceList";
-import type { MenuPrice } from "@/lib/menuCheck";
+import type { ModeratorDrop } from "@/lib/pintDropsStore";
 
 import SocialSafetyModeration from "./SocialSafetyModeration";
 import DealPriceModeration from "./DealPriceModeration";
@@ -48,25 +48,6 @@ import VenueSubmissionModeration, { type AdminRequest } from "./VenueSubmissionM
 
 import "./admin.css";
 
-// Moderator DTO as returned by GET ?status=reported|hidden. Photos resolve even
-// on hidden rows; report metadata rides along. Kept loose (optional) — old rows
-// may lack it.
-type ModeratorDrop = {
-  id: string;
-  venueId: string;
-  handle: string;
-  drink: string;
-  priceGbp: number | null;
-  passedDownNote: string;
-  menuPrices?: MenuPrice[];
-  era: string;
-  status: string;
-  pintPhotoUrl: string | null;
-  venuePhotoUrl: string | null;
-  reportReason?: string;
-  reportCount?: number;
-  reportedAt?: string;
-};
 
 // Community observations share one API queue. A price carries a figure and
 // drink category; a venue signal carries its question and categorical answer.

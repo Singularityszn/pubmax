@@ -1,11 +1,6 @@
 import "server-only";
 
-// Pint Drop storage layer. ONE interface (PintDropStore), TWO implementations:
-// process-memory (wrapping lib/pintDrops.ts, dev/demo only) and Supabase
-// (pint_drops table + Storage). The API route picks an implementation at a
-// single point and talks to the interface only (M4 / PRD P2.7). Every Supabase
-// function assumes admin access exists — if getSupabaseAdmin() is null we
-// throw, we don't silently no-op, so the route can 503 deliberately.
+// Both storage backends implement PintDropStore. A durable write failure must reach the route.
 
 import { createHash, randomUUID } from "node:crypto";
 import sharp from "sharp";
