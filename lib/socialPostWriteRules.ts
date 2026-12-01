@@ -49,7 +49,7 @@ export function mergedEditFields(
   };
   if (options?.existingPhotoAltText && !current.photo) throw new SocialPostStoreError("INVALID_POST", "That post has no photo description to edit.");
   if (!merged.body && !merged.photo && !current.hasVideo) throw new SocialPostStoreError("INVALID_POST", "Add some words or a photo.");
-  if (current.hasVideo && merged.photo) throw new SocialPostStoreError("INVALID_POST", "Choose photos or one video.");
+  if (current.hasVideo && merged.photo && merged.photo.mediaId !== current.photo?.mediaId) throw new SocialPostStoreError("INVALID_POST", "Choose photos or one video.");
   if (merged.kind === "feature_request" && !merged.body) throw new SocialPostStoreError("INVALID_POST", "Add words to a feature request.");
   const hiddenNameRefusal = hiddenNamePostRefusal(merged);
   if (hiddenNameRefusal) throw new SocialPostStoreError("INVALID_POST", hiddenNameRefusal);

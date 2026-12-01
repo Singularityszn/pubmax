@@ -305,7 +305,7 @@ const supabaseSocialPostVideoStore: SocialPostVideoStore = {
       }
       const clip = await prepareClipBytes(bytes, poster);
       const [videoWrite, photoWrite] = await Promise.all([
-        bucket.upload(keys.clip, clip.bytes, { contentType: "video/mp4", upsert: false }),
+        bucket.upload(keys.clip, new Blob([clip.bytes], { type: "video/mp4" }), { contentType: "video/mp4", upsert: false }),
         uploadUploadedImageObject(keys.poster, Buffer.from(clip.poster), "image/jpeg", { upsert: false }),
       ]);
       if ((videoWrite.error && !(await bucket.exists(keys.clip)).data) ||
@@ -344,9 +344,9 @@ const supabaseSocialPostVideoStore: SocialPostVideoStore = {
   },
   async heldQueue(limit) {
     return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin().from("social_post_videos")
-        .select("post_id,author_profile_id,content_type,byte_size,created_at,object_key")
-        .eq("review_state", "held").order("created_at", { ascending: true }).limit(Math.max(1, Math.min(100, limit)));
+      const { data, error } = await requireSupabaseAdmin().rpc("read_held_social_post_videos", {
+        p_limit: Math.max(1, Math.min(100, limit)),
+      });
       if (error) throw error;
       return (data ?? []).map((row) => ({
         postId: row.post_id,

@@ -5,7 +5,7 @@ import { expect, it, vi } from "vitest";
 import type { SocialPostActor } from "@/lib/socialPostStore";
 import type { SocialPostDTO } from "@/lib/socialPosts";
 
-const state = vi.hoisted(() => ({ actor: null as SocialPostActor | null, readable: null as SocialPostDTO | null }));
+const state = vi.hoisted(() => ({ actor: null as SocialPostActor | null, readable: null as SocialPostDTO | null, outbox: [] as SocialPostDTO[] }));
 
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/socialAccessServer", () => ({
@@ -24,8 +24,14 @@ vi.mock("@/lib/socialPostStore", async (importOriginal) => {
   };
 });
 
+vi.mock("@/lib/socialPostConsentStore", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/socialPostConsentStore")>(),
+  socialPostConsentStore: { outbox: async () => ({ posts: state.outbox, nextCursor: null }) },
+}));
+
+import { GET as getOutbox } from "@/app/api/social/outbox/route";
 import { POST as publish } from "@/app/api/social/posts/route";
-import { GET as getPost } from "@/app/api/social/posts/[postId]/route";
+import { GET as getPost, PATCH as editPost } from "@/app/api/social/posts/[postId]/route";
 import { GET as getVideoAsset } from "@/app/api/social/videos/[postId]/route";
 import { memoryVideoUploadReceiver } from "@/lib/socialPostVideoStore";
 
@@ -69,9 +75,25 @@ it("publishes one checked clip and keeps its cover and shared post behind access
 
   const request = (path: string) => new Request(`http://localhost${path}`);
   const context = { params: Promise.resolve({ postId: post.id }) };
+  state.outbox = [{ ...post, video: undefined }];
+  const outbox = await getOutbox(request("/api/social/outbox"));
+  expect(outbox.status).toBe(200);
+  const { posts: [owned] } = await outbox.json();
+  expect(owned).toMatchObject({ body: "", video: { reviewState: "held", posterUrl: post.video.posterUrl } });
+  state.outbox = [{ ...post, video: undefined, moderationState: "needs_review", status: "removed" } as SocialPostDTO];
+  expect((await (await getOutbox(request("/api/social/outbox"))).json()).posts[0])
+    .toMatchObject({ status: "removed", video: { reviewState: "held" } });
+  const edited = await editPost(new Request(`http://localhost/api/social/posts/${post.id}`, {
+    method: "PATCH", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ expectedMutationVersion: owned.mutationVersion, body: "", visibility: "public" }),
+  }), context);
+  expect(edited.status).toBe(200);
+  const { post: editedPost } = await edited.json();
+  expect(editedPost).toMatchObject({ body: "", visibility: "public", video: { reviewState: "held" } });
+
   const cover = () => getVideoAsset(request(post.video.posterUrl), context);
   expect((await cover()).status).toBe(404);
-  state.readable = { ...post, video: undefined, moderationState: "approved" };
+  state.readable = { ...editedPost, video: undefined, moderationState: "approved" };
   expect((await cover()).headers.get("Content-Type")).toBe("image/jpeg");
   const own = await getPost(request(`/api/social/posts/${post.id}`), context);
   expect((await own.json()).post.video).toMatchObject({ reviewState: "held", posterUrl: post.video.posterUrl });

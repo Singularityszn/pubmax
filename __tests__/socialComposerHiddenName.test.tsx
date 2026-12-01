@@ -178,6 +178,26 @@ describe("Social composer hidden-name switch", () => {
     expect(JSON.parse(init.body)).not.toHaveProperty("nameHidden");
   });
 
+  it("saves an audience change for an existing captionless Outbox video", async () => {
+    const post: SocialPostDTO = { ...POST, body: "", video: {
+      url: `/api/social/videos/${POST.id}`, contentType: "video/mp4", durationSeconds: 1, reviewState: "held",
+    } };
+    transport.authedActionJson.mockResolvedValueOnce({ response: json({ post }), body: { post } });
+    await mount({ post });
+    await act(async () => button(host, "Edit post").click());
+    const visibility = [...document.querySelectorAll("select")].find((select) =>
+      select.closest("label")?.textContent?.startsWith("Visibility"));
+    if (!visibility) throw new Error("Visibility field missing");
+    await act(async () => {
+      visibility.value = "private";
+      visibility.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(button(host, "Save").disabled).toBe(false);
+    await act(async () => button(host, "Save").click());
+    const [, init] = transport.authedActionJson.mock.calls[0] as [string, { body: string }];
+    expect(JSON.parse(init.body)).toMatchObject({ body: "", visibility: "private" });
+  });
+
   it("shows the choice on an edit and offers no way to change it", async () => {
     await mount({ post: { ...POST, nameHidden: true, visibility: "public" } });
     await act(async () => {

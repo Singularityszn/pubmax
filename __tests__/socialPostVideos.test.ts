@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 
-import { describe, expect, it } from "vitest";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createMemorySocialPostVideoStore } from "@/lib/socialPostVideoStore";
+import { createMemorySocialPostVideoStore, socialPostVideoStore } from "@/lib/socialPostVideoStore";
 import {
   formatSocialVideoDuration,
   parseSocialVideoDuration,
@@ -10,6 +11,23 @@ import {
 import { parseSocialCreateSubmission } from "@/lib/socialPostSubmission";
 import { rangedVideoResponse } from "@/lib/socialVideoRange";
 import { prepareSocialVideo } from "@/lib/socialVideoPreparation.server";
+import * as videoPreparation from "@/lib/socialVideoPreparation.server";
+
+const durable = vi.hoisted(() => ({ admin: null as SupabaseClient | null }));
+vi.mock("@/lib/supabase", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/supabase")>(),
+  isSupabaseConfigured: () => durable.admin !== null,
+  requireSupabaseAdmin: () => {
+    if (!durable.admin) throw new Error("Missing test client");
+    return durable.admin;
+  },
+}));
+
+afterEach(() => {
+  durable.admin = null;
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 const UPLOAD = "33333333-3333-4333-8333-333333333333";
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/social-video/${name}`, import.meta.url));
@@ -132,5 +150,61 @@ describe("ranged video answers", () => {
     const refused = rangedVideoResponse(bytes, "video/mp4", "bytes=200-300");
     expect(refused.status).toBe(416);
     expect(refused.headers.get("content-range")).toBe("bytes */100");
+  });
+});
+
+
+describe("durable Social video boundaries", () => {
+  it("sends validated binary bytes through the real storage client's multipart upload", async () => {
+    const validatedBytes = new Uint8Array([0, 255, 128, 254, 1]);
+    vi.spyOn(videoPreparation, "prepareSocialVideo").mockResolvedValueOnce({
+      bytes: validatedBytes.buffer, durationSeconds: 1,
+    });
+    const stored = new Map<string, { bytes: Uint8Array; contentType: string }>();
+    const transport = vi.fn<typeof fetch>(async (input, init) => {
+      const url = String(input);
+      if (url.includes("/rest/v1/social_video_uploads")) {
+        return Response.json({ object_key: "source.mp4", declared_bytes: mp4.byteLength,
+          claimed_post_id: null, expires_at: "2099-01-01T00:00:00Z" });
+      }
+      if (init?.method === "POST" && url.includes("/object/sign/")) return Response.json({ signedURL: "/object/sign/source.mp4?token=test" });
+      if (init?.method === "POST" && url.includes("/storage/v1/object/")) {
+        expect(init.body).toBeInstanceOf(FormData);
+        const form = init.body as FormData;
+        const body = form.get("");
+        expect(body).toBeInstanceOf(Blob);
+        const file = body as Blob;
+        stored.set(url.endsWith("clip.mp4") ? "clip" : "poster", {
+          bytes: new Uint8Array(await file.arrayBuffer()), contentType: file.type,
+        });
+        return Response.json({ Key: "stored" });
+      }
+      return new Response(mp4);
+    });
+    vi.stubGlobal("fetch", transport);
+    durable.admin = createClient("https://storage.test", "test-service-key", {
+      global: { fetch: transport }, auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const clip = await socialPostVideoStore().prepareClip({ profileId: "alice" }, UPLOAD, poster);
+    expect(clip.byteSize).toBe(5);
+    expect(stored.get("clip")).toEqual({ bytes: validatedBytes, contentType: "video/mp4" });
+    expect(stored.get("poster")?.contentType).toBe("image/jpeg");
+    expect([...stored.get("poster")!.bytes.subarray(0, 3)]).toEqual([255, 216, 255]);
+  });
+
+  it("reads the bounded moderation queue through the service-role RPC and retains cover metadata", async () => {
+    const transport = vi.fn<typeof fetch>(async (input, init) => {
+      expect(String(input)).toBe("https://storage.test/rest/v1/rpc/read_held_social_post_videos");
+      expect(JSON.parse(String(init?.body))).toEqual({ p_limit: 10 });
+      return Response.json([{ post_id: "live", author_profile_id: "alice", content_type: "video/mp4",
+        byte_size: 5, created_at: "2026-12-01T00:00:00Z", object_key: `social-video/${UPLOAD}/clip.mp4` }]);
+    });
+    durable.admin = createClient("https://storage.test", "test-service-key", {
+      global: { fetch: transport }, auth: { persistSession: false, autoRefreshToken: false },
+    });
+    expect(await socialPostVideoStore().heldQueue(10)).toEqual([{
+      postId: "live", authorProfileId: "alice", contentType: "video/mp4", byteSize: 5,
+      createdAt: "2026-12-01T00:00:00Z", hasPoster: true,
+    }]);
   });
 });

@@ -1,11 +1,59 @@
 begin;
 
 alter table public.social_posts add column has_video boolean not null default false;
+update public.social_posts p set has_video = true
+  where exists (select 1 from public.social_post_videos v where v.post_id = p.id);
 alter table public.social_posts drop constraint social_posts_content_check;
 alter table public.social_posts add constraint social_posts_content_check
   check (body <> '' or photo_media_id is not null or has_video);
-alter table public.social_posts add constraint social_posts_video_photo_exclusive
-  check (not has_video or photo_media_id is null);
+create function public.guard_social_post_video_photo_exclusive()
+returns trigger language plpgsql set search_path = public as $$
+begin
+  if new.has_video and new.photo_media_id is not null then
+    if tg_op = 'INSERT' then
+      raise exception 'Choose photos or one video.' using errcode = '23514';
+    end if;
+    if new.photo_media_id is distinct from old.photo_media_id or not old.has_video then
+      raise exception 'Choose photos or one video.' using errcode = '23514';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+create trigger social_posts_video_photo_exclusive
+  before insert or update of has_video, photo_media_id on public.social_posts
+  for each row execute function public.guard_social_post_video_photo_exclusive();
+
+create function public.mark_social_post_video_attachment()
+returns trigger language plpgsql set search_path = public as $$
+begin
+  if tg_op = 'UPDATE' and new.post_id = old.post_id then return new; end if;
+  update public.social_posts set has_video = true
+    where id = new.post_id and photo_media_id is null;
+  if not found then raise exception 'Choose photos or one video.' using errcode = '23514'; end if;
+  return new;
+end;
+$$;
+create trigger social_post_videos_mark_attachment
+  before insert or update of post_id on public.social_post_videos
+  for each row execute function public.mark_social_post_video_attachment();
+
+create function public.guard_social_video_extra_photo()
+returns trigger language plpgsql set search_path = public as $$
+begin
+  if tg_op = 'UPDATE' and new.post_id = old.post_id and new.media_id = old.media_id then return new; end if;
+  perform 1 from public.social_posts where id = new.post_id and not has_video for update;
+  if not found then raise exception 'Choose photos or one video.' using errcode = '23514'; end if;
+  return new;
+end;
+$$;
+create trigger social_post_extra_photos_video_guard
+  before insert or update of post_id, media_id on public.social_post_extra_photos
+  for each row execute function public.guard_social_video_extra_photo();
+
+revoke all on function public.guard_social_post_video_photo_exclusive(),
+  public.mark_social_post_video_attachment(), public.guard_social_video_extra_photo()
+  from public, anon, authenticated;
 alter table public.social_video_uploads add column source_cleanup_due boolean not null default false;
 
 create function public.create_social_short_video_post(
