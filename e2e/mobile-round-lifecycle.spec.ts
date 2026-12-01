@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ACCOUNTS, accessJwt, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { ACCOUNTS, accountForBearer, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
 type RoundState = {
   round: { code: string; title: string };
@@ -154,9 +154,7 @@ test("a signed-in recipient can share their link for one payer after the Round c
   await page.route("**/api/rounds/BCDFGH", async route => {
     const request = route.request();
     expect(request.method()).toBe("GET");
-    const bearer = request.headers().authorization;
-    const viewerMemberHandle = bearer === `Bearer ${accessJwt(ACCOUNTS.A)}` ? recipient
-      : bearer === `Bearer ${accessJwt(ACCOUNTS.B)}` ? payer : undefined;
+    const viewerMemberHandle = accountForBearer(await request.headerValue("authorization"))?.handle;
     await route.fulfill({ json: {
       round: { id: "fake-settlement", code: "BCDFGH", title: "Test pub night", createdByHandle: recipient, createdAt: at, closedAt: at },
       members: [recipient, payer, otherPayer].map(handle => ({ handle, joinedAt: at })), stops: [],

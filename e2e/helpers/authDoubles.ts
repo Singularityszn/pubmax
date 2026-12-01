@@ -121,7 +121,7 @@ function accountForRefreshToken(token: string | undefined): Account | null {
 }
 
 /** Which account an Authorization header speaks for, seeded or minted. */
-function accountForBearer(header: string | null | undefined): Account | null {
+export function accountForBearer(header: string | null | undefined): Account | null {
   if (!header) return null;
   const token = header.replace(/^Bearer\s+/i, "");
   for (const [key, account] of Object.entries(ACCOUNTS)) {
