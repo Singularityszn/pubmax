@@ -115,7 +115,7 @@ export default function PintDropsList({
                   {unchecked.day ? (
                     <>
                       {" · "}
-                      <time dateTime={drop.createdAt}>{unchecked.day}</time>
+                      Price reported <time dateTime={drop.createdAt}>{unchecked.day}</time>
                     </>
                   ) : null}
                 </small>

@@ -5,8 +5,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
 
 const migrations = join(process.cwd(), "supabase/migrations");
-const forward = "20261201173356_0283_crawl_stop_price_snapshots.sql";
-const rollback = "20261201173356_0283_crawl_stop_price_snapshots_rollback.sql";
+const forward = "20261201180000_0284_crawl_stop_price_snapshots.sql";
+const rollback = "20261201180000_0284_crawl_stop_price_snapshots_rollback.sql";
 const story = `jsonb_build_object(
   'id', '01000000-0000-4000-8000-000000000001', 'save_key', '01000000-0000-4000-8000-000000000002',
   'title', 'Fixture crawl', 'slug', 'fixture-crawl', 'summary', '', 'visibility', 'public',
@@ -19,7 +19,7 @@ const count = "select count(*) from public.crawl_stories where slug = 'fixture-c
 describe.skipIf(postgresSkipReason() !== null)("crawl stop price snapshots", () => {
   let database: PostgresSession;
   beforeAll(async () => {
-    database = await startPostgres({ label: "crawl-stop-prices-0283" });
+    database = await startPostgres({ label: "crawl-stop-prices-0284" });
     database.applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
     for (const name of readdirSync(migrations).filter((name) => name.endsWith(".sql") && name < forward).sort()) {
       database.applyFile(join(migrations, name));

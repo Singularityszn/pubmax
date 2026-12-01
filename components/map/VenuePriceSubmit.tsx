@@ -5,7 +5,6 @@ import { Check, Camera, Tag } from "lucide-react";
 
 import {
   communityReachNote,
-  formatPriceDay,
   marksMapProvisionally,
   paintsMap,
   COMMUNITY_PRICE_MAX_GBP,
@@ -23,7 +22,7 @@ import {
   PINT_PHOTO_ACTION,
   PINT_PHOTO_FUN_LINE,
   RECEIPT_PHOTO_ACTION,
-  RECEIPT_REQUIRED_LINE,
+  OPTIONAL_BILL_LINE,
   photoRefusal,
 } from "@/lib/pintDropReceipt";
 import {
@@ -37,6 +36,7 @@ import { formatPriceGbp, QUICK_ADD_PRICES_GBP } from "@/lib/spill";
 import { mergePriceChips } from "@/lib/spillPreview";
 import type { DrinkCategory } from "@/lib/drinks";
 import { formatPrice } from "@/lib/venues";
+import { reportedPriceDate } from "@/lib/trustPill";
 import { noteCrawlBingoAction } from "@/lib/crawlBingoNightLog";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import { useContributionGate } from "@/components/identity/ContributionGateDialog";
@@ -179,15 +179,17 @@ function submittedReachNote(
 function NonPintReceipt({
   priceGbp,
   measureName,
+  reportedAt,
 }: {
   priceGbp: number;
   measureName: string;
+  reportedAt?: string;
 }) {
   return (
     <>
       <strong className="vpsubStampPrice">{formatPrice(priceGbp)}</strong>
       <span className="vpsubStampMeta">
-        {measureName} · On this pub&rsquo;s page
+        {[measureName, reportedPriceDate(reportedAt), "On this pub’s page"].filter(Boolean).join(" · ")}
       </span>
     </>
   );
@@ -295,7 +297,7 @@ export default function VenuePriceSubmit({
      * dated Pint Drop alone), so the receipt carries the figure and the serving
      * this tap sent. Absent on every pint log, which reads the stamped record.
      */
-    nonPint?: { priceGbp: number; measureName: string };
+    nonPint?: { priceGbp: number; measureName: string; reportedAt?: string };
   } | null>(null);
   const { requestContribution, contributionGateDialog } =
     useContributionGate();
@@ -451,12 +453,6 @@ export default function VenuePriceSubmit({
     // The Enter key reaches here even while the button is disabled; one
     // submission at a time keeps the optimistic rollback snapshots coherent.
     if (missionPending || !priceValidation.ok) return;
-    // Said here as well as at the route, because a disabled button that never
-    // says why is a dead end (docs/VOICE.md). The Enter key reaches this line.
-    if (!receiptPhoto) {
-      setError(RECEIPT_REQUIRED_LINE);
-      return;
-    }
     // THE LATCH IS A REF, CLAIMED BEFORE THE FIRST AWAIT (battle test D10).
     // `submitting` is React state, committed in a microtask after the event, so
     // three taps in one tick all read it false and all three ran: the report
@@ -541,6 +537,7 @@ export default function VenuePriceSubmit({
                 nonPint: {
                   priceGbp: Number(price.replace(",", ".")),
                   measureName: drinkMeasureName(submittedMeasure, measureLabel),
+                  reportedAt: result.reportedAt,
                 },
               }),
         });
@@ -591,7 +588,7 @@ export default function VenuePriceSubmit({
             <>
               <strong className="vpsubStampPrice">{formatPrice(stamped.priceGbp)}</strong>
               <span className="vpsubStampMeta">
-                {stampStanding} · {formatPriceDay(stamped.submittedAt)}
+                {reportedPriceDate(stamped.submittedAt)} · {stampStanding}
               </span>
             </>
           ) : null}
@@ -704,10 +701,10 @@ export default function VenuePriceSubmit({
           ) : null}
         </div>
         {receiptPhoto ? null : (
-          <p className="vpsubPhotoWhy">{RECEIPT_REQUIRED_LINE}</p>
+          <p className="vpsubPhotoWhy">{OPTIONAL_BILL_LINE}</p>
         )}
 
-        {receiptPhoto ? (
+        {category === "beer" ? (
           <>
             <p className="vpsubPhotoWhy">{PINT_PHOTO_FUN_LINE}</p>
             <div className="vpsubPhotoRow">
@@ -819,7 +816,7 @@ export default function VenuePriceSubmit({
           type="button"
           className="vpsubLog"
           onClick={() => void logPrice()}
-          disabled={submitting || missionPending || !priceValidation.ok || !receiptPhoto}
+          disabled={submitting || missionPending || !priceValidation.ok}
         >
           {missionPending ? "Checking..." : submitting ? "Logging…" : "Log it"}
         </button>

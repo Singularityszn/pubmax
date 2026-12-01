@@ -547,7 +547,7 @@ describe("the Overview chip", () => {
   it("prints an unchecked price as a dated, named row on the neutral plaque", () => {
     const html = renderOverview([uncheckedDrop()]);
     expect(html).toContain("Logged by @tester, not checked");
-    expect(html).toContain("logged 4 days ago");
+    expect(html).toContain("Price reported 1 Sept");
     expect(html).toContain('data-price-check="unchecked"');
     // Colour means the price band, never trust: the figure wears no band.
     const row = /<div class="contributorPrice"[^>]*data-price-check="unchecked"[\s\S]*?<\/div>/.exec(html)?.[0] ?? "";

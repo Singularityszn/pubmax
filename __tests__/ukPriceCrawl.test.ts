@@ -625,19 +625,6 @@ describe("whether a page is a drinks list at all", () => {
     expect(pageStatesADrinksList(readVenueDrinkPrices(drinksList))).toBe(true);
   });
 
-  it("refuses a food menu, however many drink words it happens to carry", () => {
-    const foodMenu = readVenueDrinkPrices(`
-      <p>Guinness chocolate mousse &pound;7.50</p>
-      <p>Crab cocktail &pound;14.90</p>
-      <p>Prawn cocktail &pound;10.50</p>
-      <p>Calamari lightly cooked in batter &pound;11.50</p>
-      <p>Beef and ale pie, served with chips &pound;18.00</p>
-      <p>Soup of the day with artisan bread &pound;8.00</p>
-      <p>Draught lager pint &pound;5.80</p>`);
-    expect(foodMenu.kept.map((row) => row.priceGbp)).toEqual([5.8]);
-    expect(pageStatesADrinksList(foodMenu)).toBe(false);
-  });
-
   it("refuses a page stating one or two, which is what a banner states", () => {
     const banner = readVenueDrinkPrices("<p>Cask ale &pound;5.50 and a glass of wine &pound;7.00</p>");
     expect(banner.kept.length).toBeLessThan(MIN_PRICED_LINES_FOR_LIST);

@@ -1273,9 +1273,7 @@ function withEarnedEvidence(drop: PintDrop): PintDrop {
  * An UNCHECKED price this store cannot mark as unchecked (migration 0218 not
  * yet applied). Refused rather than saved, because a row with no evidence
  * column reads as a billed one, so saving it would give a typed price the pin's
- * mark: decision 9 reversed by a retry. The route answers exactly what it
- * answered before the decision (a bill is asked for), and the refusal ends the
- * moment the captain applies the migration.
+ * mark. The route reports a storage outage until the column is available.
  */
 export class UncheckedPriceNotStorableError extends Error {
   readonly code = "PINT_DROP_UNCHECKED_PRICE_NOT_STORABLE";
@@ -1286,7 +1284,7 @@ export class UncheckedPriceNotStorableError extends Error {
 }
 
 /** The one question a caller asks about that refusal. */
-export function isUncheckedPriceNotStorableError(
+function isUncheckedPriceNotStorableError(
   error: unknown,
 ): error is UncheckedPriceNotStorableError {
   return error instanceof UncheckedPriceNotStorableError;

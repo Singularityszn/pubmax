@@ -29,7 +29,6 @@ import {
 import { BILL_READING_RECEIPT_LINE } from "@/lib/billCheck";
 import {
   RECEIPT_OPTIONAL_LINE,
-  RECEIPT_REQUIRED_LINE,
   UNCHECKED_RECEIPT_LINE,
 } from "@/lib/pintDropReceipt";
 import { ANON_HANDLE_LABEL } from "@/lib/pintDropShared";
@@ -164,7 +163,6 @@ describe("the Pint Drop composer's bill step", () => {
   it("offers the bill in one optional line, and never asks for it", () => {
     const html = renderToStaticMarkup(createElement(SpillReceiptStep, props));
     expect(html).toContain(RECEIPT_OPTIONAL_LINE);
-    expect(html).not.toContain(RECEIPT_REQUIRED_LINE);
     // Log it is the form's one primary; an optional photo may not look like it.
     expect(html).not.toMatch(/spillCameraBtn primary/);
   });
