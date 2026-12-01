@@ -9,6 +9,7 @@ import {
   slugify,
 } from "@/lib/crawlStoryStore";
 import { defined } from "@/__tests__/helpers/defined";
+import * as venueIndex from "@/lib/venueIndex";
 
 // These tests exercise the in-memory backend: createCrawlStory /
 // getCrawlStoryBySlug check isSupabaseConfigured() per call, so we clear the
@@ -72,6 +73,36 @@ describe("cleanVisibility", () => {
 });
 
 describe("createCrawlStory + getCrawlStoryBySlug (in-memory)", () => {
+  it("keeps the price and its evidence when the current venue price changes", async () => {
+    const venue = { id: "venue-fixture", name: "Fixture Arms", lat: 51.5, lng: -0.1, borough: "Fixture" };
+    const lookup = vi.spyOn(venueIndex, "lookupCanonicalVenue")
+      .mockResolvedValue({
+        status: "found", canonicalId: venue.id, venue,
+        slimVenue: {
+          ...venue, cheapestPrice: 4.25, measure: "pint", priceSource: "Fixture menu", priceObservedAt: "2026-01-01",
+        },
+      });
+    try {
+      const saved = await createCrawlStory({ title: "Fixture crawl", stops: [
+        { venueId: venue.id, priceGbp: 4.25 },
+        { venueId: venue.id, priceGbp: 3.50 },
+      ] });
+      lookup.mockResolvedValue({
+        status: "found", canonicalId: venue.id, venue,
+        slimVenue: { ...venue, cheapestPrice: 9, measure: "pint", priceSource: "New fixture menu", priceObservedAt: "2026-02-01" },
+      });
+      expect(await getCrawlStoryBySlug(saved!.slug)).toMatchObject({
+        totalGbp: 4.25,
+        stops: [
+          { priceGbp: 4.25, priceSnapshot: { priceGbp: 4.25, source: "Fixture menu", observedOn: "2026-01-01", measure: "pint" } },
+          { priceGbp: null },
+        ],
+      });
+    } finally {
+      lookup.mockRestore();
+    }
+  });
+
   it("returns the same link when a save request is retried", async () => {
     const input = { title: "Retry route", requestKey: "retry-route-request-key-1", stops: [{ venueId: "venue-a" }] };
     const first = await createCrawlStory(input);
