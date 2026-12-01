@@ -19,6 +19,8 @@ import OutTonightToggle from "@/components/profile/OutTonightToggle";
 import PintPassport from "@/components/profile/PintPassport";
 import ChallengesCard from "@/components/profile/ChallengesCard";
 import PointsCard from "@/components/profile/PointsCard";
+import { usePassportRead } from "@/components/profile/PassportData";
+import { discoveryBadges, type PointsBreakdown } from "@/lib/points";
 import ProfileEditor from "@/components/profile/ProfileEditor";
 import ProfileHeader from "@/components/profile/ProfileHeader";
 import ProfileSectionNav from "@/components/profile/ProfileSectionNav";
@@ -979,6 +981,9 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
   const stats = profileStats(drops as ProfileDrop[]);
   const isOwnProfile = viewerHandle !== "" && viewerHandle === routeHandle;
   const identityReadyForSurface = identityResolved && !viewerSession.unresolved;
+  const points = usePassportRead<PointsBreakdown>(
+    "points", routeHandle, isOwnProfile && identityReadyForSurface,
+  );
   const isAnonymous = identityReadyForSurface && viewerSession.signedOut;
   // A stranger may only adopt a handle NOBODY owns. The offer used to ride on
   // `isAnonymous` alone, so a signed-out visitor met "Claim this handle" under
@@ -1636,14 +1641,15 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
               handle={routeHandle}
               displayName={profile.displayName}
               data={passport}
+              discovery={points.body ? discoveryBadges(points.body.lines, passportAreas) : []}
               isOwn={passportIsOwn}
               hero
             />
           </div>
         ) : null}
 
-        {isOwnProfile ? <PointsCard handle={routeHandle} /> : null}
-        {isOwnProfile ? <ChallengesCard handle={routeHandle} /> : null}
+        {isOwnProfile ? <PointsCard read={points} /> : null}
+        {isOwnProfile ? <ChallengesCard read={points} /> : null}
 
         {isOwnProfile ? (
           <YourContributionsCard

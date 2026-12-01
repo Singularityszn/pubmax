@@ -7,12 +7,11 @@ import Link from "next/link";
 
 import Kicker from "@/components/ui/kicker";
 import { CHALLENGE_COPY, type ChallengeProgress } from "@/lib/challenges";
-import type { PointsBreakdown } from "@/lib/points";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 
 import ReadUnavailable from "@/components/ui/read-unavailable";
 
-import { usePassportRead } from "./PassportData";
+import type { OwnerPointsRead } from "./PassportData";
 
 import "./challengesCard.css";
 
@@ -67,8 +66,7 @@ function ChallengeRow({ challenge, monthly }: { challenge: ChallengeProgress; mo
   );
 }
 
-export default function ChallengesCard({ handle }: { handle: string }) {
-  const read = usePassportRead<PointsBreakdown>("points", handle);
+export default function ChallengesCard({ read }: { read: OwnerPointsRead }) {
   if (read.status === "unavailable") return <ReadUnavailable subject="your challenges" onRetry={read.retry} />;
   const points = read.body;
   const listed = (points?.challenges ?? []).filter((challenge) => challenge.total > 0);
