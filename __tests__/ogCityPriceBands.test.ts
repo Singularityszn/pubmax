@@ -43,11 +43,11 @@ describe("countOgCityPriceBands", () => {
     { id: "venue-uk-n123", counts: [0, 1, 0] },
   ])("uses the city's boundary for baseline and community prices at $id", ({ id, counts }) => {
     expect(countOgCityPriceBands([
-      { id, kind: "pub", cheapestPrice: 5.25 },
+      { id, kind: "pub", cheapestPrice: 5.48 },
     ], [], now)).toEqual(counts);
     expect(countOgCityPriceBands([
       { id, kind: "pub", cheapestPrice: 9 },
-    ], [corroboratedBeerReport(id, 5.25)], now)).toEqual(counts);
+    ], [corroboratedBeerReport(id, 5.48)], now)).toEqual(counts);
   });
 
   it("uses each pub's shared priceBucket as the baseline, dropping non-pub anchors and unpriced pubs", () => {
