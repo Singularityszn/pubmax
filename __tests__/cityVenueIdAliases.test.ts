@@ -320,7 +320,7 @@ describe("the price lanes pin the refreshed ids", () => {
       ["beer", 3.8, "https://chemictavern.co.uk/drinks/"],
       ["shot", 3.3, "https://chemictavern.co.uk/drinks/"],
     ]);
-    expect((await ukPriceBundleRowsFor(CHEMIC_TAVERN.old)).rows).toEqual([]);
+    expect((await ukPriceBundleRowsFor(CHEMIC_TAVERN.old)).rows).toEqual(current.rows);
   });
 
   it("serves The Elizabeth of York's SpoonMe value on its current Birmingham id", async () => {

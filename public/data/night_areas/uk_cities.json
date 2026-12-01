@@ -131,11 +131,11 @@
       "cityId": "birmingham",
       "name": "Aston",
       "centre": {
-        "lat": 52.50421,
-        "lng": -1.87699
+        "lat": 52.50433,
+        "lng": -1.87834
       },
-      "radiusKm": 1.4,
-      "pubCount": 14
+      "radiusKm": 1.3,
+      "pubCount": 12
     },
     {
       "slug": "leeds-city-centre",

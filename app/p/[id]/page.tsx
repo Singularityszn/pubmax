@@ -6,6 +6,8 @@ import SiteNav from "@/components/nav/SiteNav";
 
 import CrawlStoryCopyButton from "@/components/crawl/CrawlStoryCopyButton";
 import CommentThread from "@/components/pintdrop/CommentThread";
+import MenuPriceList from "@/components/board/MenuPriceList";
+import { menuCheckedDate } from "@/lib/menuCheck";
 import PintReceiptPaper from "@/components/pintdrop/PintReceiptPaper";
 import ShareBar from "@/components/share/ShareBar";
 import { resolveViewerContextFromRequest } from "@/lib/pintDropViewer";
@@ -72,8 +74,10 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   }
 
   const receipt = buildPintReceipt(drop);
-  const title = receiptTitle(receipt);
-  const description = [receiptDescription(receipt), drop.note].filter(Boolean).join(" ");
+  const title = drop.menuPrices ? `Menu prices at ${drop.venueName}` : receiptTitle(receipt);
+  const description = drop.menuPrices
+    ? `Menu checked ${menuCheckedDate(drop.createdAt)}. ${drop.menuPrices.length} drink prices.`
+    : [receiptDescription(receipt), drop.note].filter(Boolean).join(" ");
 
   // opengraph-image.tsx sits beside this route, so Next auto-attaches it; we
   // still name the canonical url + card type here for a complete lockup.
@@ -127,8 +131,8 @@ export default async function PintDropPermalink({ params, searchParams }: PagePr
 function ReceiptCard({ drop, id }: { drop: PublicDrop; id: string }) {
   const receipt = buildPintReceipt(drop);
   const photoUrl = drop.pintPhotoUrl || drop.venuePhotoUrl;
-  const shareTitle = receiptTitle(receipt);
-  const shareText = buildReceiptShareText(receipt);
+  const shareTitle = drop.menuPrices ? `Menu prices at ${drop.venueName}` : receiptTitle(receipt);
+  const shareText = drop.menuPrices ? `${shareTitle}. Menu checked ${menuCheckedDate(drop.createdAt)}.` : buildReceiptShareText(receipt);
   const hasExtras = Boolean(drop.note || drop.era || drop.vibeTags.length);
 
   return (
@@ -137,7 +141,15 @@ function ReceiptCard({ drop, id }: { drop: PublicDrop; id: string }) {
     <main id="main" className="permalink">
       <div className="permalink__mat">
         <div className="permalink__counter">
-          <PintReceiptPaper
+          {drop.menuPrices ? <article className="pintReceipt pintReceipt--full">
+            <h1 className="pintReceipt__venue">{drop.venueName}</h1>
+            <p>Menu checked <time dateTime={drop.createdAt}>{menuCheckedDate(drop.createdAt)}</time> · {receipt.drinker}</p>
+            <MenuPriceList prices={drop.menuPrices} />
+            {photoUrl ? <details><summary>View menu photo</summary>
+              <Image src={photoUrl} alt={`Drinks menu at ${drop.venueName}`} width={720} height={540}
+                className="permalink__menuPhoto" unoptimized />
+            </details> : null}
+          </article> : <PintReceiptPaper
             receipt={receipt}
             media={
               photoUrl ? (
@@ -168,7 +180,7 @@ function ReceiptCard({ drop, id }: { drop: PublicDrop; id: string }) {
                 </>
               ) : null
             }
-          />
+          />}
         </div>
 
         <div className="permalink__actions">

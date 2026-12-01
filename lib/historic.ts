@@ -72,22 +72,24 @@ const HISTORIC_PUBS_PATH = path.join(
 // transient problem costs one render rather than the whole process.
 let cached: HistoricPub[] | null = null;
 
-// Defensive read: the file is generated (subagent/build owns it) and may be
-// missing or malformed. Any problem → [] rather than throwing.
-export async function loadHistoricPubs(): Promise<HistoricPub[]> {
-  if (cached) return cached;
+export async function loadHistoricPubsWithStatus(): Promise<{ status: "ready" | "degraded"; pubs: HistoricPub[] }> {
+  if (cached) return { status: "ready", pubs: cached };
   try {
     const raw = await readFile(HISTORIC_PUBS_PATH, "utf8");
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
+    if (!Array.isArray(parsed)) return { status: "degraded", pubs: [] };
     // The reader-facing name drops an operator suffix; the slug is untouched.
     cached = (parsed as HistoricPub[]).map((pub) =>
       typeof pub?.name === "string" ? { ...pub, name: displayVenueName(pub.name) } : pub,
     );
   } catch {
-    return [];
+    return { status: "degraded", pubs: [] };
   }
-  return cached;
+  return { status: "ready", pubs: cached };
+}
+
+export async function loadHistoricPubs(): Promise<HistoricPub[]> {
+  return (await loadHistoricPubsWithStatus()).pubs;
 }
 
 export function resetHistoricPubsForTests(): void {

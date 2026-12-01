@@ -21,6 +21,9 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "toolVenuePrices", "count": 1, "reason": "Displays the requested venue record and corroborated reports, and asks for a zone estimate only when no pint is recorded."},
     {"owner": "toolProposePlan", "count": 1, "reason": "Transports stops after the shared concierge ranker."},
   ],
+  "lib/beers.ts": [
+    {"owner": "favoritePintPriceEvidence", "count": 1, "reason": "Reads matching corroborated evidence before priced detail rows. Uses the slim listing only before details load. Checks the serving and age in each case."},
+  ],
   "lib/boroughNeighbourhoodLinks.ts": [
     {"owner": "nightAreaBoroughSlugs", "count": 1, "reason": "Counts listed coverage to offer area links without choosing a cheapest pub."},
   ],
@@ -252,7 +255,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   ],
   "components/landing/LandingHero.tsx": [
     {"owner": "nearAnswer", "count": 2, "reason": "Prints a qualified Near card."},
-    {"owner": "LandingHero", "count": 2, "reason": "Displays the qualified Near answer and its receipt."},
+    {"owner": "NearbyCard", "count": 1, "reason": "Reads the receipt for the qualified comparison pub."},
   ],
   "components/landing/LandingLondonCollage.tsx": [
     {"owner": "CollageTile", "count": 2, "reason": "Prints the qualified area minimum."},
@@ -262,9 +265,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   ],
   "components/ledger/LedgerLive.tsx": [
     {"owner": "LedgerPublishedPriceRecord", "count": 2, "reason": "Displays the requested venue price and receipt."},
-  ],
-  "components/map/MapFallbackCard.tsx": [
-    {"owner": "MapFallbackCard", "count": 2, "reason": "Displays ordinary map fallback venue prices."},
   ],
   "components/map/RoutePanel.tsx": [
     {"owner": "RoutePanel", "count": 2, "reason": "Displays reader-selected route prices."},

@@ -13,7 +13,7 @@ import { POINTS_COPY, type PointsBreakdown } from "@/lib/points";
 
 import ReadUnavailable from "@/components/ui/read-unavailable";
 
-import { usePassportRead } from "./PassportData";
+import type { OwnerPointsRead } from "./PassportData";
 
 import "./pointsCard.css";
 
@@ -30,8 +30,7 @@ function progressShare(points: PointsBreakdown): number {
   return span > 0 ? Math.min(1, Math.max(0, (points.total - points.levelFloor) / span)) : 0;
 }
 
-export default function PointsCard({ handle }: { handle: string }) {
-  const read = usePassportRead<PointsBreakdown>("points", handle);
+export default function PointsCard({ read }: { read: OwnerPointsRead }) {
   if (read.status === "unavailable") return <ReadUnavailable subject="your points" onRetry={read.retry} />;
   const points = read.body;
   if (!points) return null;

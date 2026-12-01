@@ -1,6 +1,5 @@
 import { formatGbp } from "@/lib/formatGbp";
 import { haversineKm } from "@/lib/haversine";
-import { WALK_KMH } from "@/lib/routeLegs";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import type { Venue, VenueKind } from "@/lib/venues";
 import { comparablePint } from "@/lib/comparablePint.mjs";
@@ -23,10 +22,6 @@ import { addressFromSlimSearchText } from "@/lib/slimPins";
 // The slim index has no per-venue "closed" flag, so a priced pub is the whole
 // of the quality bar here; when a closed flag lands, extend `qualifies`.
 
-// Unhurried city walking pace, derived from the same shared pace routeLegs
-// uses everywhere else, so a change to the pace can't drift between surfaces.
-export const WALK_METRES_PER_MIN = (WALK_KMH * 1000) / 60;
-
 // ~12 min walk ≈ 960 m. The "walkable right now" ring the persona actually
 // cares about. Kept as 1 km so the arithmetic reads cleanly and a card at the
 // edge still quotes ~12–13 min.
@@ -37,7 +32,7 @@ export const WALKABLE_RADIUS_KM = 1;
 // answer or a dead end.
 export const WIDENED_RADIUS_KM = 2.5;
 
-export const MIN_ANSWERS = 3;
+const MIN_ANSWERS = 3;
 export const MAX_ANSWERS = 5;
 
 /**
@@ -66,7 +61,7 @@ export function nearMeAnswerHeadline(input: {
 export { walkMinutesFromKm };
 
 /** Under this, a rounded kilometre figure stops being a measurement. */
-export const RIGHT_HERE_MAX_KM = 0.1;
+const RIGHT_HERE_MAX_KM = 0.1;
 
 /**
  * The distance a row prints, or null when there is no fix.
@@ -361,7 +356,7 @@ export function rankNearMe(
 }
 
 /** Under this gap a saving line is noise, not a reason to walk further. */
-export const MIN_NEAR_SAVING_GBP = 0.1;
+const MIN_NEAR_SAVING_GBP = 0.1;
 
 /**
  * The saving the first answer is worth, in pounds, against the pub on the

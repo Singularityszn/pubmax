@@ -254,6 +254,7 @@ const nextConfig = {
   },
   outputFileTracingIncludes: {
     ...runtimeDataPackIncludes,
+    "/api/diary": withRuntimeDataPacks("/api/diary", ["./public/data/pint_index/*.json", "./public/fonts/SpaceGrotesk*.ttf"]),
     // Every root-layout document executes the canonical pre-paint script.
     "/*": ["./public/theme-init.js"],
     // Both freshness readers need every registered artifact (see above).

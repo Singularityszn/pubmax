@@ -99,7 +99,7 @@ export default function PlanShortlistGuest({
   return (
     <div className="planShortlist planShortlist__guest">
       <h1 className="invite__title">{view?.confirmed ? "Group night confirmed" : "Group night"}</h1>
-      {view?.confirmed ? <ConfirmedShortlist view={view} /> : null}
+      {view?.confirmed ? <ConfirmedShortlist view={view} priceReporting /> : null}
       {view && !view.confirmed ? (
         <>
           <p>Pick one pub. You can change your vote until the organiser confirms.</p>

@@ -11,6 +11,7 @@ import { loadLondonHuntPints } from "@/lib/cheapestHunt.server";
 import { loadLondonPintRanking } from "@/lib/londonPintRanking.server";
 import { TONIGHT_CHEAP_PINTS_LIMIT } from "@/lib/tonightCheapPints";
 import { groupVenuePrices, type VenuePrice } from "@/lib/venues";
+import { omitClosedCuratedVenues } from "@/lib/verifiedClosedPubs";
 import dataset from "../public/data/pint_prices_app_dataset.json";
 import shipped from "../public/data/discover/board.json";
 
@@ -20,7 +21,7 @@ import shipped from "../public/data/discover/board.json";
 // is a wrong price on a public page, and a stale board can no longer hide
 // behind "the browser recomputes it anyway" now that the browser does not.
 
-const venues = groupVenuePrices(dataset as VenuePrice[]);
+const venues = omitClosedCuratedVenues(groupVenuePrices(dataset as VenuePrice[]));
 
 const evidence = {
   mapHref: "/map?sel=a",

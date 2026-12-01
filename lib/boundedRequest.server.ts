@@ -30,6 +30,13 @@ export async function boundedJson(request: Request, maxBytes = 64 * 1024): Promi
   return JSON.parse(await boundedText(request, maxBytes));
 }
 
+export function requireJsonObject(value: unknown): Record<string, unknown> {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    throw new SyntaxError("Expected a JSON object.");
+  }
+  return value as Record<string, unknown>;
+}
+
 export async function boundedFormData(request: Request, maxBytes: number): Promise<FormData> {
   const contentType = request.headers.get("Content-Type");
   if (!contentType?.toLowerCase().startsWith("multipart/form-data")) throw new Error("multipart required");

@@ -31,7 +31,7 @@
 
 import { haversineKm } from "@/lib/haversine";
 import { isPastDated, londonServiceDayBounds, type WhatsOnRow } from "@/lib/whatsOn";
-import { formatWhatsOnTime } from "@/lib/whatsOnBadges";
+import { formatWhatsOnTime, listingUrgency } from "@/lib/whatsOnBadges";
 
 export type DealProximityAnchor = { lat: number; lng: number };
 
@@ -131,14 +131,20 @@ export function liveDeals(rows: readonly WhatsOnRow[], now: number = Date.now())
   return rows.filter((row) => row.kind === "deal" && !isPastDated(row, now));
 }
 
-/** Live deals closing within DEAL_ENDING_SOON_MS. A row with no endsAt never qualifies. */
+/** Only a sourced start and end can place a deal inside its advertised window. */
+export function dealWindowUrgency(row: WhatsOnRow, now: number = Date.now()) {
+  if (row.kind !== "deal" || !Number.isFinite(endsAtMs(row))) return null;
+  return listingUrgency(row, new Date(now));
+}
+
+/** Live deals closing within DEAL_ENDING_SOON_MS. */
 export function dealsEndingSoon(
   rows: readonly WhatsOnRow[],
   now: number = Date.now(),
 ): WhatsOnRow[] {
   return liveDeals(rows, now).filter((row) => {
     const ends = endsAtMs(row);
-    return Number.isFinite(ends) && ends > now && ends - now <= DEAL_ENDING_SOON_MS;
+    return ends - now <= DEAL_ENDING_SOON_MS && dealWindowUrgency(row, now)?.tier === "live";
   });
 }
 

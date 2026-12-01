@@ -32,6 +32,7 @@ import type { RatingValue } from "@/lib/ratings";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 
 import { deleteDiaryEntry, updateDiaryEntry } from "./diaryClient";
+import MonthlyWrapped from "./MonthlyWrapped";
 
 import "@/components/visits/visitReports.css";
 import "./diary.css";
@@ -103,6 +104,8 @@ export default function DiaryList(): React.JSX.Element | null {
   const current = read && read.userId === userId ? read : null;
 
   return (
+    <>
+    {current?.status === "ready" && <MonthlyWrapped key={userId} />}
     <section className="diaryPanel" id="diary" aria-labelledby="diary-heading">
       <h2 id="diary-heading" className="diaryPanel__title">
         Your diary
@@ -171,6 +174,7 @@ export default function DiaryList(): React.JSX.Element | null {
         </ul>
       )}
     </section>
+    </>
   );
 }
 

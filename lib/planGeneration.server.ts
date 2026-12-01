@@ -55,6 +55,7 @@ import { selectedDrinkPriceEvidenceForPrice } from "@/lib/planSelectedDrinkPrice
 import { planPriceEvidenceForVenues } from "@/lib/planRouteEvidence.server";
 import { priceEvidenceUsableForCeiling, type PlanPriceEvidence } from "@/lib/planRouteEvidence";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
+import { planGenerationLimitKey } from "@/lib/planStarterAdmission.server";
 import { normalizePlanStopCount } from "@/lib/planStopCount";
 import type { ParsedPlanGenerationIntake } from "@/lib/planGenerationIntake";
 import { planScoringDrinkCategory, scoreVenueForPlan } from "@/lib/planGenerationRanking";
@@ -76,7 +77,7 @@ import type {
 import { planSigningPreflightResponse, planSigningUnavailableResponse } from "@/lib/planSigningHttp.server";
 import { resolvePlanningAnchor } from "@/lib/planningAnchor.server";
 import type { PlanningIntentSource } from "@/lib/planningIntent";
-import { clientIp, hashIp, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS } from "@/lib/supabase";
+import { RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS } from "@/lib/supabase";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 import { loadServedWhatsOnListings } from "@/lib/whatsOnListings.server";
 import { isNonPublicVenueName } from "@/lib/venueKindFilters";
@@ -458,7 +459,7 @@ export async function preparePlanGeneration(
 	const signingUnavailable = planSigningPreflightResponse();
 	if (signingUnavailable) return { response: signingUnavailable };
 	const operationKey = parsedRequest.value.operationKey ?? `create-${randomUUID()}`;
-	const limiterKey = `plan-generate:${hashIp(clientIp(request))}`;
+	const limiterKey = planGenerationLimitKey(request);
 	if (await isLimited(limiterKey, limiterKey, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS)) {
 		return { response: publicApiError("Too many requests.", "RATE_LIMITED", 429, { retryable: true }) };
 	}

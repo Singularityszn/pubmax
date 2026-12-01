@@ -4,6 +4,7 @@
 // (Path=/api/plans/${planId}) is sent and planMemberCapability can restore
 // host authority. Mirrors invite-rsvp/route.ts's fencing order.
 
+import { requireJsonObject } from "@/lib/boundedRequest.server";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { isLimited } from "@/lib/pintDrops";
@@ -39,7 +40,7 @@ export async function POST(request: Request, context: Context): Promise<Response
 
   let body: Record<string, unknown>;
   try {
-    body = (await request.json()) as Record<string, unknown>;
+    body = requireJsonObject(await request.json());
   } catch {
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   }

@@ -166,15 +166,23 @@ const GENERIC_DRINK_NAMES: ReadonlySet<string> = new Set([
   "bitter",
   "cider",
   "draught",
-  "house lager",
+  "ipa",
   "lager",
+  "pale ale",
+  "pilsner",
+  "porter",
+  "red",
+  "white",
+  "wine",
   "pint",
   "stout",
 ]);
 
-function drinkKey(drink: string): string | null {
+export function comparisonDrinkKey(drink: string): string | null {
   const key = drink.toLowerCase().replace(/\s+/g, " ").trim();
-  return key === "" || GENERIC_DRINK_NAMES.has(key) ? null : key;
+  // A serving or house label can describe the order without naming the product.
+  const product = key.replace(/^(?:a )?(?:pint|half|glass|bottle) of /, "").replace(/^(?:house|guest|cask|draught) /, "");
+  return !product || GENERIC_DRINK_NAMES.has(product) ? null : key;
 }
 
 /**
@@ -190,8 +198,8 @@ export function sameComparisonItem(a: unknown, b: unknown): boolean {
   const right = priceComparisonItem(b);
   if (!left || !right) return false;
   if (left.measure === "other" || left.measure !== right.measure) return false;
-  const key = drinkKey(left.drink);
-  return key !== null && key === drinkKey(right.drink);
+  const key = comparisonDrinkKey(left.drink);
+  return key !== null && key === comparisonDrinkKey(right.drink);
 }
 
 /**

@@ -151,4 +151,13 @@ describe("tonightCheapestAnswer", () => {
     expect(london?.placeLine).toBe("Camden");
     expect(tonightCheapestAnswer({ origin: null, patch: null, nearby: [], cityRows: [] })).toBeNull();
   });
+
+  it("shows the winner’s own walk time throughout the nearby search radius", () => {
+    const origin = { lat: 51.5, lng: -0.13 };
+    const closer = { ...venues[0]!, id: "fixture-eight", name: "Fixture Eight Arms", ...origin, lat: 51.5057 };
+    const cheaper = { ...closer, id: "fixture-eleven", name: "Fixture Eleven Arms", lat: 51.5081, cheapestPrice: 2 };
+    const answer = (nearby: typeof closer[]) => tonightCheapestAnswer({ origin, patch: null, nearby, cityRows: city });
+    expect(answer([closer, cheaper])).toMatchObject({ venueId: cheaper.id, basis: "walk", placeLine: "~11 min walk" });
+    expect(answer([closer])).toMatchObject({ venueId: closer.id, basis: "walk", placeLine: "~8 min walk" });
+  });
 });

@@ -56,7 +56,7 @@ const DAY_AFTER_NEWEST_UPDATE = new Date(Date.parse(`${NEWEST_UPDATE}T00:00:00Z`
 // row returning is a conscious test edit, the same as a change to the list
 // above; the gate itself is proved in both directions by the fixture-driven
 // describe at the foot of this file. The ROUTE is unaffected either way.
-const STATIC_HUB_COUNT = 27;
+const STATIC_HUB_COUNT = 28;
 
 // Wave S1.2 — sitemap sanity. Runs the real generator against the bundled
 // dataset (process.cwd() is the repo root in tests, so public/data/*.json is
@@ -151,6 +151,9 @@ async function expectedCounts(): Promise<ExpectedCounts> {
 }
 
 describe("sitemap()", () => {
+  it("includes the public Guinness index", async () => {
+    expect((await sitemap()).some((entry) => entry.url === `${SITE}/guinness-index`)).toBe(true);
+  });
   let entries: MetadataRoute.Sitemap;
   let urls: string[];
   let expected: ExpectedCounts;

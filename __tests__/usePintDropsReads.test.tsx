@@ -66,6 +66,23 @@ afterEach(async () => {
 });
 
 describe("a reopened pub's pending price read", () => {
+  it("reports a failed city read and retries without losing a verified pub read", async () => {
+    const held = pricedDrop("held");
+    let cityAvailable = false;
+    vi.mocked(fetch).mockImplementation(async (input) => String(input).includes("venueId=A")
+      ? { ok: true, json: async () => ({ drops: [held] }) } as Response
+      : cityAvailable
+        ? { ok: true, json: async () => ({ drops: [] }) } as Response
+        : { ok: false } as Response);
+    await act(async () => root.render(createElement(SelectedPub, { venueId: "A" })));
+    expect(drops.cityDropStatus).toBe("unavailable");
+    expect(drops.dropsByVenueId.get("A")).toEqual([held]);
+    cityAvailable = true;
+    await act(async () => { drops.refreshAllDrops(); });
+    expect(drops.cityDropStatus).toBe("ready");
+    expect(drops.dropsByVenueId.get("A")).toEqual([held]);
+  });
+
   it.each(["ready", "unavailable", "cancelled"] as const)("withholds the estimate during a reopened read (%s)", async (previous) => {
     await act(async () => root.render(createElement(SelectedPub, { venueId: "A" })));
     expect(container.textContent).toBe("est. £6.50");

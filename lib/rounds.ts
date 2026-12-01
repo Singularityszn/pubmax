@@ -199,6 +199,7 @@ export type RoundState = {
   members: RoundMemberDTO[];
   stops: RoundStopDTO[];
   spends: RoundSpendDTO[];
+  incompleteHistory?: true;
 };
 
 export type RoundViewState = RoundState & {

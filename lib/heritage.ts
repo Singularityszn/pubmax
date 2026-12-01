@@ -2,9 +2,8 @@
 //
 // Grounding contract: every answer is built ONLY from facts we retrieved. It
 // reads back the stored, cited facts on record (Historic England, Wikidata,
-// Wikipedia, OSM and cited harvest lore), or says plainly that there is no
-// fuller story. No model is called: the facts are already stored, and an
-// answer adds no facts beyond those records.
+// Wikipedia, OSM and cited harvest lore). Read failures must not imply that
+// no story exists. See docs/teach.md#heritage-retrieval-and-answers.
 
 import "server-only";
 
@@ -12,9 +11,9 @@ import { normaliseVenueName } from "@/lib/curation";
 import { heritageFactFromOverlay } from "@/lib/harvestFold";
 import { harvestOverlayStore } from "@/lib/harvestOverlayStore";
 import { resolveHarvestOverlayVenue } from "@/lib/harvestOverlayVenue";
-import { getListedBuilding } from "@/lib/heritageListings";
-import { loadHistoricPubs } from "@/lib/historic";
-import { packWikidataHistoryForVenue } from "@/lib/wikidataHistory.server";
+import { getListedBuildingWithStatus } from "@/lib/heritageListings";
+import { loadHistoricPubsWithStatus } from "@/lib/historic";
+import { packWikidataHistoryForVenueWithStatus } from "@/lib/wikidataHistory.server";
 import { getVenueIndexSnapshot, lookupCanonicalVenue } from "@/lib/venueIndex";
 import { venueKindNoun } from "@/lib/venueKindFilters";
 import type { VenueKind } from "@/lib/venues";
@@ -55,11 +54,27 @@ export type HeritageResponse = {
 
 export const NO_STORY_LINE =
   "I've got the basics but no fuller story on record yet. I won't make one up.";
+export const HERITAGE_UNAVAILABLE_LINE = "I couldn't check all the available history. Please try again.";
 
 export type HeritageReadResult = {
   status: "ready" | "degraded";
   facts: HeritageFact[];
 };
+
+async function readHistoricHeritage(venueId: string): Promise<HeritageReadResult> {
+  const historicRead = await loadHistoricPubsWithStatus();
+  const facts: HeritageFact[] = [];
+  for (const pub of historicRead.pubs) {
+    if (pub.venueId !== venueId || !Array.isArray(pub.facts)) continue;
+    for (const entry of pub.facts) {
+      if (!entry || typeof entry.fact !== "string" || !entry.fact.trim()) continue;
+      const source = storedFactSource(entry.source);
+      if (!source) continue;
+      facts.push({ source, fact: entry.fact, sourceRef: entry.sourceRef });
+    }
+  }
+  return { status: historicRead.status, facts };
+}
 
 export async function retrieveHeritageWithStatus(input: {
   venueId?: string;
@@ -74,6 +89,7 @@ export async function retrieveHeritageWithStatus(input: {
   const baseVenueLookup = input.venueId
     ? await lookupCanonicalVenue(input.venueId)
     : undefined;
+  if (baseVenueLookup?.status === "unavailable") status = "degraded";
   let venueId = baseVenueLookup?.status === "found"
     ? baseVenueLookup.canonicalId
     : input.venueId;
@@ -89,7 +105,9 @@ export async function retrieveHeritageWithStatus(input: {
   // (0) Listed-building fact first — the official register (Historic England
   // NHLE), keyed by the exact venue id so it can never attach to the wrong
   // same-named pub. This is the authoritative "brass plaque" line, so it leads.
-  const listed = await getListedBuilding(input.venueId);
+  const listingRead = await getListedBuildingWithStatus(input.venueId);
+  if (listingRead.status === "degraded") status = "degraded";
+  const listed = listingRead.listing;
   if (listed) {
     facts.push({
       source: "nhle",
@@ -99,19 +117,16 @@ export async function retrieveHeritageWithStatus(input: {
     });
   }
 
-  if (input.venueId) facts.push(...(await packWikidataHistoryForVenue(input.venueId)));
+  if (input.venueId) {
+    const historyRead = await packWikidataHistoryForVenueWithStatus(input.venueId);
+    if (historyRead.status === "degraded") status = "degraded";
+    facts.push(...historyRead.facts);
+  }
 
   if (venueId) {
-    const pubs = await loadHistoricPubs();
-    for (const pub of pubs) {
-      if (pub.venueId !== venueId || !Array.isArray(pub.facts)) continue;
-      for (const entry of pub.facts) {
-        if (!entry || typeof entry.fact !== "string" || !entry.fact.trim()) continue;
-        const source = storedFactSource(entry.source);
-        if (!source) continue;
-        facts.push({ source, fact: entry.fact, sourceRef: entry.sourceRef });
-      }
-    }
+    const historicRead = await readHistoricHeritage(venueId);
+    if (historicRead.status === "degraded") status = "degraded";
+    facts.push(...historicRead.facts);
   }
 
   // (3) Harvest overlay lore — OSM id only. Name is never a key. Uncited
@@ -189,8 +204,11 @@ export async function answerHeritage(input: {
     return true;
   });
 
-  const response: HeritageResponse = { answer: structuredAnswer(facts), citations };
-  if (facts.length === 0) {
+  const answer = heritageRead.status === "degraded"
+    ? [facts.length ? structuredAnswer(facts) : "", HERITAGE_UNAVAILABLE_LINE].filter(Boolean).join(" ")
+    : structuredAnswer(facts);
+  const response: HeritageResponse = { answer, citations };
+  if (facts.length === 0 && heritageRead.status === "ready") {
     response.clarifyingQuestion = `What would you like to know about this ${venueNoun}?`;
   }
   return response;

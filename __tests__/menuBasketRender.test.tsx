@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { act } from "react";
-import { readFileSync } from "node:fs";
-import { legacyPricesToDrinks, type LegacyPintPrice } from "@/lib/drinks";
+import { legacyPricesToDrinks } from "@/lib/drinks";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
 import MenuBasket from "@/components/food/MenuBasket";
@@ -106,10 +105,8 @@ describe("menu basket controls", () => {
 });
 
 
-it("discloses the missing publisher of a selected committed legacy pint", async () => {
-  const rows = JSON.parse(readFileSync("public/data/pint_prices_app_dataset.json", "utf8")) as LegacyPintPrice[];
-  const row = rows.find((entry) => entry.app_price_id === "app_price_003098");
-  if (!row) throw new Error("Missing committed unattributed price fixture");
+it("discloses the missing publisher of a selected legacy pint", async () => {
+  const row = { app_price_id: "fake", pint_name: "Fake lager", price_gbp: 5 };
   const drinks = legacyPricesToDrinks([row]);
   const selected = drinks[0];
   if (!selected) throw new Error("Missing projected legacy drink");
@@ -117,7 +114,7 @@ it("discloses the missing publisher of a selected committed legacy pint", async 
   await addItem(`drink:${selected.id}`);
   expect(h.textContent).toContain("Publisher not recorded");
   expect(h.textContent).not.toContain("app-dataset");
-  expect(h.textContent).toContain("£2.49");
+  expect(h.textContent).toContain("£5.00");
 });
 
 

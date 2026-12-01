@@ -10789,6 +10789,118 @@
         "rowCount": 47376,
         "siteHarvestRows": 5191
       }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-thetalbotbrockley-co-uk-s-drinks-menu-pdf.json",
+      "sourceEvidenceSha256": "4e7a357d4fde4693e595899517a17e7501c9c28de964eb4e2d293fbed7329aaa",
+      "sourceUrl": "https://www.thetalbotbrockley.co.uk/s/Drinks-Menu.pdf",
+      "sourceObservedAt": "2026-11-30T23:20:29.636Z",
+      "addedRows": 12,
+      "currentLedger": {
+        "sha256": "4f5d535fc71cc0b47b7ba2c13ba02491edf66c11b157fa979e04faf7220ff631",
+        "rowCount": 5417,
+        "rowIdentitySetSha256": "8fd7b6b8db34a9b5093fd4e1b5f02a59e3e13d36285036d686af967e77f4055a"
+      },
+      "currentBundle": {
+        "rowCount": 47396,
+        "siteHarvestRows": 5211
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-thestonehengeinn-co-uk-wp-content-uploads-2025-01-drink-menu-update-rev-01-pdf.json",
+      "sourceEvidenceSha256": "437de14ba6b4cf11efeaa64780c7b9fb16fbbebec4466b4e0235a5c82e15f0ec",
+      "sourceUrl": "https://thestonehengeinn.co.uk/wp-content/uploads/2025/01/Drink_Menu_Update_REV-01.pdf",
+      "sourceObservedAt": "2026-11-30T23:20:23.776Z",
+      "addedRows": 8,
+      "currentLedger": {
+        "sha256": "a2e259544e3836823ad2eeb24ee7632f3986e1eb677e1694e916a30f0cb01576",
+        "rowCount": 5425,
+        "rowIdentitySetSha256": "cdde3d50f2d16449e41a21cf3765d79dfa2ee1550539ac2402c7cbb2ab1388d1"
+      },
+      "currentBundle": {
+        "rowCount": 47396,
+        "siteHarvestRows": 5211
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-the-chequers-ettington-co-uk-s-drinks-menu-pdf.json",
+      "sourceEvidenceSha256": "227f04f3e77c76ff3fb55de454a8a73c965e479120078fe8150ff2819f944be4",
+      "sourceUrl": "https://www.the-chequers-ettington.co.uk/s/Drinks-Menu.pdf",
+      "sourceObservedAt": "2026-11-30T23:20:29.967Z",
+      "addedRows": 2,
+      "currentLedger": {
+        "sha256": "4d65922ef76953458e4e657ddee1c18bc855200094f4f6b826c5171ec91d6adf",
+        "rowCount": 5427,
+        "rowIdentitySetSha256": "f8bd7e5f491e25931a0adc7869ffd54931864ef8b111ac0ec1fe191e3536b64e"
+      },
+      "currentBundle": {
+        "rowCount": 47396,
+        "siteHarvestRows": 5211
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-redlionpub-co-uk-images-menu-web-orl-drinks-menu-final-pdf.json",
+      "sourceEvidenceSha256": "19a7f202f054e24dff02054e4f708826f66c6c4bc7882346c3ce8345dfb10ca5",
+      "sourceUrl": "https://redlionpub.co.uk/images/menu/WEB_ORL-Drinks-Menu_Final.pdf",
+      "sourceObservedAt": "2026-11-30T23:20:24.559Z",
+      "addedRows": 2,
+      "currentLedger": {
+        "sha256": "84298e4374079bfb510df6a1e6e1e02350ac18c50ef3c875c2bb3db01a791b65",
+        "rowCount": 5429,
+        "rowIdentitySetSha256": "97f3c5ead7c137237c5f544413d6cbc9311c8f57659d2223fea7461590f85255"
+      },
+      "currentBundle": {
+        "rowCount": 47396,
+        "siteHarvestRows": 5211
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-thebrownswood-co-uk-drinks-menu.json",
+      "sourceEvidenceSha256": "f58ba586d916d09952a7107c8a6fcd7cfb5484f41fa2765cc598095eda2faaec",
+      "sourceUrl": "https://thebrownswood.co.uk/drinks-menu/",
+      "sourceObservedAt": "2026-11-30T23:20:07.972Z",
+      "addedRows": 17,
+      "currentLedger": {
+        "sha256": "ea583add2918e511349d0d237b5e47efc782677d0bb23bbb938d6692f732a480",
+        "rowCount": 5446,
+        "rowIdentitySetSha256": "8ad815f19f9f0d419fd0f571972052599c1bc4aa6fd87e3f819f81fb468b70a4"
+      },
+      "currentBundle": {
+        "rowCount": 47396,
+        "siteHarvestRows": 5211
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-thegallimaufry-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "75f9b5ef4edf7aa56cbf933cf8199a5d7ca22b72fe13ae622e3f2e49a853182b",
+      "sourceUrl": "https://thegallimaufry.co.uk/food-drink/",
+      "sourceObservedAt": "2026-11-30T23:20:15.086Z",
+      "addedRows": 1,
+      "currentLedger": {
+        "sha256": "f90429836343aa4038f1e08c05fd36c8ef800768965c063ee2dc049e72425eb2",
+        "rowCount": 5447,
+        "rowIdentitySetSha256": "95bc103392c10ce775cfbe7d677c8c799b30d0093b3cf1e25b2f5e81b73e1f2c"
+      },
+      "currentBundle": {
+        "rowCount": 47396,
+        "siteHarvestRows": 5211
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-11-30-maltandhopslondon-co-uk-menu-drinks.json",
+      "sourceEvidenceSha256": "fd1fc229678c5502157e5cc1751b71af96bda491799b5546ad5cf473ad1e0ff0",
+      "sourceUrl": "https://www.maltandhopslondon.co.uk/menu/drinks/",
+      "sourceObservedAt": "2026-11-30T23:20:12.328Z",
+      "addedRows": 1,
+      "currentLedger": {
+        "sha256": "2d60b4723b16eded79011503dc0caf854ac160181cbb3382e58078ddf31caf2d",
+        "rowCount": 5448,
+        "rowIdentitySetSha256": "bcbc436c789fd0cefb9ec1155a971f0ff0e1defb670afa4c537aaacd78baeb05"
+      },
+      "currentBundle": {
+        "rowCount": 47396,
+        "siteHarvestRows": 5211
+      }
     }
   ],
   "bundleWithdrawals": [
@@ -11395,6 +11507,270 @@
       "currentBundle": {
         "rowCount": 46228,
         "siteHarvestRows": 4043
+      }
+    },
+    {
+      "decidedOn": "2026-11-30",
+      "rule": "isCategoryQuarantined (lib/ukPriceBundle.ts)",
+      "reason": "insufficient-pint-evidence",
+      "note": "The menus price half pints, mixers, packaged drinks or online shop items at these figures. The readings did not establish a full pint at the pub.",
+      "afterLaterPublications": 104,
+      "rows": [
+        {
+          "sha256": "e6bcdb870ee563a665b9384a1f4b1a8fde0aa0a9fb6b937474b655900b3e77f7",
+          "host": "thetalbotbrockley.co.uk",
+          "venueId": "venue-uk-w211942078",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2.9,
+          "sourceUrl": "https://www.thetalbotbrockley.co.uk/s/Drinks-Menu.pdf",
+          "observedAt": "2026-09-21T18:28:49.904Z"
+        },
+        {
+          "sha256": "fe485451036672582b902dc3ff7488c9d381c96203926f04d9676ff6905ec620",
+          "host": "the-chequers-ettington.co.uk",
+          "venueId": "venue-uk-w218162795",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2.35,
+          "sourceUrl": "https://www.the-chequers-ettington.co.uk/s/Drinks-Menu.pdf",
+          "observedAt": "2026-09-04T17:32:27.524Z"
+        },
+        {
+          "sha256": "477453fa385ae3563a9f6bf2659ce9b5485c1f34abe85bded3c284ce2cbcc528",
+          "host": "theoldinnskye.co.uk",
+          "venueId": "venue-uk-w285558439",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2.1,
+          "sourceUrl": "http://www.theoldinnskye.co.uk/assets/drink-and-food-menu-2020.pdf",
+          "observedAt": "2026-09-04T17:48:11.446Z"
+        },
+        {
+          "sha256": "bdc17796871c1923b20d8c174c3405d7e9439404672fd8270e2b413a172292e4",
+          "host": "redlionpub.co.uk",
+          "venueId": "venue-uk-w1112471698",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 3.15,
+          "sourceUrl": "https://redlionpub.co.uk/images/menu/WEB_ORL-Drinks-Menu_Final.pdf",
+          "observedAt": "2026-09-04T17:31:11.607Z"
+        },
+        {
+          "sha256": "cdcc62f3fdf87a11086527846067888d308f5ede74c379177a127e9bf1355d40",
+          "host": "thestonehengeinn.co.uk",
+          "venueId": "venue-uk-n956444190",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2.5,
+          "sourceUrl": "https://thestonehengeinn.co.uk/wp-content/uploads/2025/01/Drink_Menu_Update_REV-01.pdf",
+          "observedAt": "2026-09-04T17:18:54.431Z"
+        },
+        {
+          "sha256": "0892bba15aa56d32f194014c32860181bc00dac2b9681557e05d3e7ca1196752",
+          "host": "thetallyhopub.co.uk",
+          "venueId": "venue-uk-n451271",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 3.5,
+          "sourceUrl": "https://thetallyhopub.co.uk/wp-content/uploads/2025/01/TALLY-HO-Drinks-compressed.pdf",
+          "observedAt": "2026-09-21T18:59:58.124Z"
+        },
+        {
+          "sha256": "6d561b26970364f5e8ea0b9a6a37aad32e34718513a806425b21b0fd8034b3e3",
+          "host": "townoframsgate.pub",
+          "venueId": "venue-uk-w425809832",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 3.05,
+          "sourceUrl": "https://townoframsgate.pub/wp-content/uploads/2026/06/Drinks-and-wine-TOR-0526.pdf",
+          "observedAt": "2026-09-21T18:38:08.195Z"
+        },
+        {
+          "sha256": "4a5eb807ed66279a4e02601715c999fff88c9bf81e4d76e08df04b64b5139e6b",
+          "host": "stonemasonsarms.co.uk",
+          "venueId": "venue-uk-w972149539",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 3.5,
+          "sourceUrl": "https://stonemasonsarms.co.uk/wp-content/uploads/2026/05/Stonemasons-Drinks-Menu-April-2026.pdf",
+          "observedAt": "2026-09-21T18:35:05.223Z"
+        },
+        {
+          "sha256": "4647e5af9c87c151c19bde42fc08aedc708027f24f23529d98d9c02cb309ec7d",
+          "host": "thehandinhandwimbledon.co.uk",
+          "venueId": "venue-uk-w450830263",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2.95,
+          "sourceUrl": "https://www.thehandinhandwimbledon.co.uk/food-drink/",
+          "observedAt": "2026-09-21T18:22:05.247Z"
+        },
+        {
+          "sha256": "2166eb9b53c0a3af40207686815fb5dbe8b44b86e9713bf18403d1bda6fbf530",
+          "host": "thescolthead.co.uk",
+          "venueId": "venue-uk-w237999207",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2,
+          "sourceUrl": "https://www.thescolthead.co.uk/scolt-head/wp-content/uploads/2022/10/TheScoltHead_WineDrinks_0525_mb_02.pdf",
+          "observedAt": "2026-09-21T18:52:44.067Z"
+        },
+        {
+          "sha256": "db99789d19dfd6a606af5130546bf7fe032be307da815ba29a71249e38e7a851",
+          "host": "queenofcups.co.uk",
+          "venueId": "venue-uk-n1845905753",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2,
+          "sourceUrl": "https://queenofcups.co.uk/wordpress2/wp-content/uploads/2026/04/Drinks-march-2026-2.pdf",
+          "observedAt": "2026-09-04T17:18:35.826Z"
+        },
+        {
+          "sha256": "834cc67cc17942dde9a025a37b64786f69faf00cfbe1d9e120a5316d2270ddc8",
+          "host": "enidstreettavern.com",
+          "venueId": "venue-uk-n11007684249",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2,
+          "sourceUrl": "https://enidstreettavern.com/taplist",
+          "observedAt": "2026-10-18T20:49:30.822Z"
+        },
+        {
+          "sha256": "7f6b9a7da1aa63e91ac2c2eacaec043c67928335570dafdf9b9fbdd065b8ba88",
+          "host": "thedukeofnorthumberland.co.uk",
+          "venueId": "venue-uk-w351503486",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2.4,
+          "sourceUrl": "https://thedukeofnorthumberland.co.uk/wp-content/uploads/2025/03/The-Duke-Price-List-April-2025.pdf",
+          "observedAt": "2026-09-04T17:44:54.586Z"
+        },
+        {
+          "sha256": "54fe34362e105ca373a19b8593606cf434e658c4a1cd53f312f6781898342f66",
+          "host": "bullhousebrewco.com",
+          "venueId": "venue-uk-w1069289177",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 3,
+          "sourceUrl": "https://bullhousebrewco.com/collections/beer",
+          "observedAt": "2026-09-04T14:12:54.961Z"
+        },
+        {
+          "sha256": "b1aac3205e12916c2d777273ee074d57ea3ea1096412cccfe207ad2cdf7a8e20",
+          "host": "talkingtides.com",
+          "venueId": "venue-uk-n12092069069",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 3,
+          "sourceUrl": "https://www.talkingtides.com/beer-shop/",
+          "observedAt": "2026-09-04T14:12:45.792Z"
+        },
+        {
+          "sha256": "8ab4719060ec30f97faffa79953fd40e5a81d8e13f279f7d22bf39ba324029c6",
+          "host": "georgeanddragonacton.co.uk",
+          "venueId": "venue-uk-n302172067",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 3.5,
+          "sourceUrl": "https://georgeanddragonacton.co.uk/drinks-menu",
+          "observedAt": "2026-09-21T18:39:30.829Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 7134,
+        "siteHarvestRows": 3019
+      },
+      "currentBundle": {
+        "rowCount": 47360,
+        "siteHarvestRows": 5175
+      }
+    },
+    {
+      "decidedOn": "2026-11-30",
+      "rule": "isCategoryQuarantined (lib/ukPriceBundle.ts)",
+      "reason": "category-contradicts-the-page",
+      "note": "The printed menus place the mixers, water, soda, liqueur and cocktails under different headings from the published categories.",
+      "afterLaterPublications": 104,
+      "rows": [
+        {
+          "sha256": "abbe6243eed0ca745846a19b6cfd49fe6abae1c43ea228e8ac8184a63348fdd0",
+          "host": "thebrownswood.co.uk",
+          "venueId": "venue-uk-w395988684",
+          "category": "beer",
+          "drinkLabel": "~ 1/2 pint Tonic, Slim Tonic, Ginger Ale / Beer-",
+          "priceGbp": 2.6,
+          "sourceUrl": "https://thebrownswood.co.uk/drinks-menu/",
+          "observedAt": "2026-09-21T18:56:51.214Z"
+        },
+        {
+          "sha256": "4c9fe9021abfd2f2658e36df2f91ad78613974c6bfa9ae8c56d103db90be9dcc",
+          "host": "thebrownswood.co.uk",
+          "venueId": "venue-uk-w395988684",
+          "category": "coffee",
+          "drinkLabel": "Liquors Amaretto Lazzaroni –",
+          "priceGbp": 4.3,
+          "sourceUrl": "https://thebrownswood.co.uk/drinks-menu/",
+          "observedAt": "2026-09-21T18:56:51.214Z"
+        },
+        {
+          "sha256": "2a624201299da35bfc2620b760b534fdbb7854c9db549528a78027ef1ab53eb0",
+          "host": "thebrownswood.co.uk",
+          "venueId": "venue-uk-w395988684",
+          "category": "rum",
+          "drinkLabel": "Paloma –",
+          "priceGbp": 8,
+          "sourceUrl": "https://thebrownswood.co.uk/drinks-menu/",
+          "observedAt": "2026-09-21T18:56:51.214Z"
+        },
+        {
+          "sha256": "ef319b1f78efd6464930c0a55c7c491f2833fe79f4a4050184764fcec57b9887",
+          "host": "thebrownswood.co.uk",
+          "venueId": "venue-uk-w395988684",
+          "category": "vodka",
+          "drinkLabel": "Virgin Bloody Mary AF –",
+          "priceGbp": 4,
+          "sourceUrl": "https://thebrownswood.co.uk/drinks-menu/",
+          "observedAt": "2026-09-21T18:56:51.214Z"
+        },
+        {
+          "sha256": "ba37cac7cf239cf822ad738146d5e609c1a0d3f3f91139c061a826daad981f3c",
+          "host": "maltandhopslondon.co.uk",
+          "venueId": "venue-uk-w490082508",
+          "category": "coffee",
+          "drinkLabel": "Highland Spring Water Sparkling",
+          "priceGbp": 1.5,
+          "sourceUrl": "https://www.maltandhopslondon.co.uk/menu/drinks/",
+          "observedAt": "2026-09-21T19:00:26.050Z"
+        },
+        {
+          "sha256": "60d08cbfdaab37d453d555a04474d513544ad0637874185c6a466357dba0f9c4",
+          "host": "thegallimaufry.co.uk",
+          "venueId": "venue-uk-w264387934",
+          "category": "wine",
+          "drinkLabel": "Ting Grapefruit Soda 330ml",
+          "priceGbp": 3,
+          "sourceUrl": "https://thegallimaufry.co.uk/food-drink/",
+          "observedAt": "2026-09-04T13:40:39.833Z"
+        },
+        {
+          "sha256": "58abdb2470e6b5a520ee77424f1acb982220413a35b2ee2137cb69521465fb9e",
+          "host": "roseandcrownn16.co.uk",
+          "venueId": "venue-uk-w238385297",
+          "category": "wine",
+          "drinkLabel": "Virgin Mary",
+          "priceGbp": 5,
+          "sourceUrl": "http://roseandcrownn16.co.uk/sunday-menu/",
+          "observedAt": "2026-09-21T18:56:24.089Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 7127,
+        "siteHarvestRows": 3012
+      },
+      "currentBundle": {
+        "rowCount": 47353,
+        "siteHarvestRows": 5168
       }
     }
   ]

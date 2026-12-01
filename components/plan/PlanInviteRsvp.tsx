@@ -490,6 +490,51 @@ export default function PlanInviteRsvp({
 
   return (
     <div className="inviteRsvp">
+      <form className="inviteRsvp__form" onSubmit={onSubmit}>
+        <input
+          className="inviteRsvp__nameInput"
+          type="text"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          placeholder="Your name"
+          aria-label="Your name"
+          maxLength={GUEST_DISPLAY_NAME_MAX}
+          autoComplete="name"
+        />
+        <div className="inviteRsvp__statusRow">
+          <button
+            type="button"
+            className="inviteRsvp__statusButton"
+            aria-pressed={status === "going"}
+            onClick={() => setStatus("going")}
+          >
+            Going
+          </button>
+          <button
+            type="button"
+            className="inviteRsvp__statusButton"
+            aria-pressed={status === "maybe"}
+            onClick={() => setStatus("maybe")}
+          >
+            Maybe
+          </button>
+        </div>
+        <button
+          type="submit"
+          className="inviteRsvp__submit"
+          disabled={submittingRsvp || !name.trim() || !status}
+        >
+          {submittingRsvp ? "Saving…" : "RSVP"}
+        </button>
+      </form>
+
+      {rsvpError ? (
+        <p className="inviteRsvp__error" role="status">
+          {rsvpError}
+          {rsvpPlanRecovery ? <> <Link prefetch={false} href={`/plan/${planId}`}>Open the plan</Link></> : null}
+        </p>
+      ) : null}
+
       <div className="inviteRsvp__summary">
         <span>
           <span className="inviteRsvp__count">{rsvp.counts.going}</span>{" "}
@@ -538,51 +583,6 @@ export default function PlanInviteRsvp({
       {removeError ? (
         <p className="inviteRsvp__error" role="status">
           {removeError}
-        </p>
-      ) : null}
-
-      <form className="inviteRsvp__form" onSubmit={onSubmit}>
-        <input
-          className="inviteRsvp__nameInput"
-          type="text"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          placeholder="Your name"
-          aria-label="Your name"
-          maxLength={GUEST_DISPLAY_NAME_MAX}
-          autoComplete="name"
-        />
-        <div className="inviteRsvp__statusRow">
-          <button
-            type="button"
-            className="inviteRsvp__statusButton"
-            aria-pressed={status === "going"}
-            onClick={() => setStatus("going")}
-          >
-            Going
-          </button>
-          <button
-            type="button"
-            className="inviteRsvp__statusButton"
-            aria-pressed={status === "maybe"}
-            onClick={() => setStatus("maybe")}
-          >
-            Maybe
-          </button>
-        </div>
-        <button
-          type="submit"
-          className="inviteRsvp__submit"
-          disabled={submittingRsvp || !name.trim() || !status}
-        >
-          {submittingRsvp ? "Saving…" : "RSVP"}
-        </button>
-      </form>
-
-      {rsvpError ? (
-        <p className="inviteRsvp__error" role="status">
-          {rsvpError}
-          {rsvpPlanRecovery ? <> <Link prefetch={false} href={`/plan/${planId}`}>Open the plan</Link></> : null}
         </p>
       ) : null}
 

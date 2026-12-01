@@ -83,6 +83,8 @@ test("organiser and guest agree on one pub using the same invite link", async ({
     await guest.goto(inviteUrl);
     const names = await guest.getByRole("heading", { level: 2 }).allTextContents();
     expect(names).toHaveLength(2);
+    const logPrice = guest.getByRole("link", { name: "Log what you paid" });
+    await expect(logPrice).toHaveCount(0);
     await expect(guest.getByText(/Whole outing budget/)).toHaveCount(0);
     const forbidden = await guest.request.post(`/api${hostPath.replace("/plan/", "/plans/")}/shortlist`, {
       data: { venueId: "not-a-pub", startTime: meeting },
@@ -117,6 +119,11 @@ test("organiser and guest agree on one pub using the same invite link", async ({
     await expect(guest.getByRole("link", { name: "Open directions" })).toHaveAttribute("href", /google\.com\/maps/);
 
     if (evidence) await guest.screenshot({ path: join(evidence, `${testInfo.project.name}-confirmed.png`) });
+    const confirmed = await (await guest.request.get(votePath)).json();
+    const reportUrl = new URL((await logPrice.getAttribute("href"))!, guest.url());
+    expect(reportUrl.searchParams.get("sel")).toBe(confirmed.shortlist.confirmed.venueId);
+    expect(reportUrl.searchParams.get("log")).toBe("1");
+    expect(reportUrl.searchParams.has("price")).toBe(false);
     await expect(async () => {
       for (const name of ["created", "shared", "invite_opened", "vote_submitted", "confirmed"]) {
         expect(events.some((event) => event.name === `plan_shortlist_${name}`)).toBe(true);

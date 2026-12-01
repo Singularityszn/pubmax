@@ -5,6 +5,7 @@ import ListedPriceSource from "@/components/venue/ListedPriceSource";
 import { shortlistOptionView, type ShortlistOption, type ShortlistView } from "@/lib/planShortlist";
 import { useLiveClock } from "@/lib/useLiveClock";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
+import PlanShortlistPrice from "./PlanShortlistPrice";
 
 const londonMeetingTime = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/London", weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit",
@@ -27,7 +28,7 @@ function ShortlistPrice({ option }: { option: ShortlistOption }) {
   );
 }
 
-export function ConfirmedShortlist({ view }: { view: ShortlistView }) {
+export function ConfirmedShortlist({ view, priceReporting = false }: { view: ShortlistView; priceReporting?: boolean }) {
   const confirmed = view.confirmed;
   const option = view.options.find((entry) => entry.venueId === confirmed?.venueId);
   if (!confirmed || !option) return null;
@@ -38,6 +39,7 @@ export function ConfirmedShortlist({ view }: { view: ShortlistView }) {
       <a href={venueDirectionsUrl(option, null, { mode: "walking" })} target="_blank" rel="noopener noreferrer">
         Open directions
       </a>
+      {priceReporting ? <PlanShortlistPrice key={option.venueId} option={option} /> : null}
     </div>
   );
 }

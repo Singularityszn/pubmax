@@ -3,7 +3,7 @@ import { isVenueKind, type VenueKind } from "@/lib/venues";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { toZoneId } from "@/lib/zones";
 
-export type PlanVenueListedPint = {
+type PlanVenueListedPint = {
   pence: number;
   sourceUrl: string | null;
   sourceLabel: string | null;

@@ -45,6 +45,8 @@
 // Reads and reader reports remain keyless. New contributions require configured
 // authentication plus a completed account profile.
 
+import { submitMenuCheck } from "@/lib/menuCheck.server";
+import { communityWriteIsLimited } from "@/lib/communityWriteLimit.server";
 import { publicApiError, publicApiErrorFromStatus } from "@/lib/apiError";
 import { billReaderKeyed, scheduleBillCheck } from "@/lib/billCheck.server";
 import { jsonNoStore } from "@/lib/apiResponses";
@@ -127,16 +129,6 @@ function resolvePubVenueId(venueId: string): Promise<VenueWriteTarget> {
   return resolveWritableVenueId(venueId, { pubsOnly: true });
 }
 
-async function communityWriteIsLimited(
-  actor: string,
-  venueId: string,
-): Promise<boolean> {
-  const actorLimitKey = `price-submit-actor:${actor}`;
-  if (await isLimited(actorLimitKey, actorLimitKey, 30, 3_600_000)) return true;
-  const venueLimitKey = `price-submit:${actor}:${venueId}`;
-  return isLimited(venueLimitKey, venueLimitKey);
-}
-
 async function reportObservation(request: Request, body: Record<string, unknown>): Promise<Response> {
   // Reader flag on an existing observation. Returns before every submission
   // concern below (venue lookup, submission rate limits): a report is not a
@@ -181,6 +173,10 @@ export async function POST(request: Request): Promise<Response> {
   const contributor = await resolveContributionIdentity(request);
   if (!contributor.ok) {
     return jsonNoStore(contributor.body, { status: contributor.httpStatus });
+  }
+
+  if (body.kind === "menu-check") {
+    return submitMenuCheck(body, parsedBody.menuPhoto ?? null, contributor);
   }
 
   if (readString(body.kind) === "venue-signal") {

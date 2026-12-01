@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { ForkKnife, MapPin } from "lucide-react";
 
@@ -30,6 +30,7 @@ const EMPTY_RESTAURANT_MODEL: LondonRestaurantListModel = {
   shown: 0,
   truncated: false,
 };
+const PAGE_SIZE = 40;
 
 function venueListStatus({
   total,
@@ -150,7 +151,19 @@ export default function MapVenueList({
   homeTitle?: string;
 }) {
   const panelId = useId();
-  const rows = phone ? phoneMapVenueListRows(model.rows, sortMode) : model.rows;
+  const allRows = phone ? phoneMapVenueListRows(model.rows, sortMode) : model.rows;
+  const [page, setPage] = useState(0);
+  const rowCount = allRows.length + ukBaseModel.rows.length + restaurantModel.rows.length;
+  const pageCount = Math.max(1, Math.ceil(rowCount / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount - 1);
+  const start = currentPage * PAGE_SIZE;
+  const rows = allRows.slice(start, start + PAGE_SIZE);
+  const baseStart = Math.max(0, start - allRows.length);
+  const baseEnd = Math.max(0, start + PAGE_SIZE - allRows.length);
+  const baseRows = ukBaseModel.rows.slice(baseStart, baseEnd);
+  const restaurantStart = Math.max(0, start - allRows.length - ukBaseModel.rows.length);
+  const restaurantEnd = Math.max(0, start + PAGE_SIZE - allRows.length - ukBaseModel.rows.length);
+  const restaurantRows = restaurantModel.rows.slice(restaurantStart, restaurantEnd);
   const { total, shown, truncated, firstRowId } = summarizeListGroups([
     model,
     ukBaseModel,
@@ -306,11 +319,11 @@ export default function MapVenueList({
                   </ul>
                 </section>
               ))}
-              {ukBaseModel.rows.length > 0 ? (
+              {baseRows.length > 0 ? (
                 <section className="mapVenueListGroup mapVenueListGroup--unverified" aria-label="Other pubs and bars with prices not checked">
                   <h3 className="mapVenueListGroupTitle">Other pubs and bars · prices not checked</h3>
                   <ul className="mapVenueListItems" aria-label="Other pubs and bars with prices not checked">
-                    {ukBaseModel.rows.map((row) => (
+                    {baseRows.map((row) => (
                       <li key={row.id}>
                         <button
                           ref={row.id === firstRowId ? firstVenueRef : undefined}
@@ -338,11 +351,11 @@ export default function MapVenueList({
                   </ul>
                 </section>
               ) : null}
-              {restaurantModel.rows.length > 0 ? (
+              {restaurantRows.length > 0 ? (
                 <section className="mapVenueListGroup mapVenueListGroup--unverified" aria-label="Restaurants with no listed price">
                   <h3 className="mapVenueListGroupTitle">Restaurants · no listed price</h3>
                   <ul className="mapVenueListItems" aria-label="Restaurants with no listed price">
-                    {restaurantModel.rows.map((row) => (
+                    {restaurantRows.map((row) => (
                       <li key={row.id}>
                         <button
                           ref={row.id === firstRowId ? firstVenueRef : undefined}
@@ -369,6 +382,13 @@ export default function MapVenueList({
                     ))}
                   </ul>
                 </section>
+              ) : null}
+              {pageCount > 1 ? (
+                <nav className="mapVenueListPages" aria-label="Venue list pages">
+                  <Button type="button" variant="secondary" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>Previous page</Button>
+                  <span aria-live="polite">Page {currentPage + 1} of {pageCount}</span>
+                  <Button type="button" variant="secondary" disabled={currentPage === pageCount - 1} onClick={() => setPage(currentPage + 1)}>Next page</Button>
+                </nav>
               ) : null}
             </div>
           )}

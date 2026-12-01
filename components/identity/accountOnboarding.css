@@ -1,7 +1,7 @@
 .accountOnboardingBackdrop {
   position: fixed;
   inset: 0;
-  z-index: calc(var(--z-overlay-top) + 1);
+  z-index: calc(var(--z-modal) + 1);
   display: grid;
   place-items: center;
   padding: 1rem;
@@ -215,14 +215,8 @@
   .accountOnboarding {
     width: 100%;
     max-height: calc(100dvh - env(safe-area-inset-top, 0px));
-    /* The phone tab bar floats ABOVE this sheet (--z-tabbar 1350 vs the
-       backdrop's 1301), so the sheet reserves the bar's height under its own
-       actions. Without it the Claim handle button sat behind the bar and the
-       one step a new account must take was unreachable. Reserved rather than
-       re-layered: the identity gates deliberately sit above map sheets, and
-       __tests__/accountOnboarding.test.ts pins that order. */
     padding: 1rem 1rem
-      calc(1rem + var(--tabbar-h, 64px) + env(safe-area-inset-bottom, 0px));
+      calc(1rem + env(safe-area-inset-bottom, 0px));
     border-right: 0;
     border-bottom: 0;
     border-left: 0;

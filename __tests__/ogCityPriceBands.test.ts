@@ -1,10 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   countOgCityPriceBands,
   type OgCityPriceBandVenue,
 } from "@/lib/ogCityPriceBands.server";
 import type { CommunityPrice } from "@/lib/communityPrice";
+
+vi.mock("@/public/data/price_bands/thresholds.json", async () => ({
+  default: (await import("./fixtures/priceBandThresholds.json")).default,
+}));
 
 const now = Date.parse("2026-08-07T20:00:00.000Z");
 
