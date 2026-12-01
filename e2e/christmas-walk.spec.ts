@@ -4,12 +4,14 @@ import { storeThemeChoice } from "./helpers/themeClock";
 import { installNativeShell } from "./helpers/nativeShell";
 import { expectLayoutSettled } from "./helpers/layoutSettled";
 import { expectMapLoadingFrameReleased, mobileMapShellControl } from "./helpers/mobileMapShell";
+import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { selectFirstToolbarVenue } from "./helpers/mapToolbar";
 import christmasWalk from "../data/curated-walks/london-christmas.json";
 import { writeFile } from "node:fs/promises";
 import { fork } from "node:child_process";
 import { once } from "node:events";
 import { resolve } from "node:path";
+import { gzipSync } from "node:zlib";
 import { E2E_SERVER_ENV } from "../playwright.config";
 
 type WalkMeasurements = { inputs: number[]; longTasks: number[]; landmarkMoves: number; supportedTypes: string[]; inputEvents: { name: string; duration: number; startTime: number; target: string | null }[] };
@@ -95,6 +97,7 @@ async function expectWholeWalkVisible(page: Page) {
 }
 
 test("a returning map visitor can choose the seasonal walk", async ({ page }) => {
+  await installDeterministicMapBasemap(page);
   await page.clock.setFixedTime(new Date("2026-11-17T15:30:00Z"));
   await storeThemeChoice(page, "light");
   await page.goto("/map");
@@ -122,6 +125,56 @@ test("the map leaves the seasonal walk out before its promotion window", async (
   }
   await page.getByRole("button", { name: "Plan a pub crawl", exact: true }).click();
   await expect(page.getByRole("button", { name: "Map London Christmas walk with 13 stops", exact: true })).toHaveCount(0);
+});
+
+test("the phone can open the seasonal walk while the planner scripts load", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await installDeterministicMapBasemap(page);
+  await page.clock.setFixedTime(new Date(promotionDate));
+  await storeThemeChoice(page, "light");
+  await page.goto("/map");
+  await expectMapLoadingFrameReleased(page);
+  const fairPint = page.getByRole("complementary", { name: "Your fair pint" });
+  if (await fairPint.isVisible()) await fairPint.getByRole("button", { name: "Close", exact: true }).click();
+  const planner = page.getByRole("button", { name: "Plan a pub crawl", exact: true });
+  if (!(await planner.isVisible())) {
+    await (await mobileMapShellControl(page, "more")).click();
+    await page.getByRole("tab", { name: "Layers", exact: true }).click();
+  }
+  await expect(planner).toBeVisible();
+  const { promise, resolve: releaseScripts } = Promise.withResolvers<void>();
+  await page.route(/\/_next\/static\/.*\.js(?:\?|$)/, async (route) => {
+    await promise;
+    await route.continue();
+  });
+  try {
+    await planner.click();
+    const walk = page.getByRole("button", { name: "Map London Christmas walk with 13 stops", exact: true });
+    await expect(walk).toBeVisible({ timeout: 300 });
+    await walk.press("Enter");
+    await expect(page.getByRole("button", { name: /Covent Garden Start here/ })).toBeVisible({ timeout: 300 });
+    await expect.poll(() => page.evaluate(() => {
+      const probe = (window as typeof window & { __pubmaxPaintedRouteTapPoints?: () => RouteTapPoint[] }).__pubmaxPaintedRouteTapPoints;
+      return probe?.().length ?? 0;
+    }), { timeout: 2_000 }).toBeGreaterThan(0);
+  } finally {
+    releaseScripts();
+  }
+  await expect(page.getByRole("list", { name: "Walking stops in order" })).toBeVisible();
+});
+
+test("a shared Christmas walk is usable while the map scripts are unavailable", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route(/\/_next\/static\/.*\.js(?:\?|$)/, (route) => route.abort());
+  await page.goto("/map?mode=build&crawl=london-christmas-walk&style=balanced", { waitUntil: "commit" });
+  const preview = page.getByRole("region", { name: "Walk preview" });
+  await expect(preview.getByRole("img", { name: "London Christmas walk, 13 numbered stops" })).toBeVisible({ timeout: 2_000 });
+  await expect(preview.getByRole("link", { name: "Directions to Covent Garden" })).toBeVisible();
+  await preview.getByText("All 13 stops", { exact: true }).click();
+  await expect(preview.getByRole("list").getByRole("listitem")).toHaveCount(13);
+  const markup = await preview.evaluate((element) => element.outerHTML);
+  expect(gzipSync(markup).byteLength).toBeLessThan(6 * 1024);
 });
 
 directoryTest("the crawl directory previews and opens the seasonal walk", async ({ page }, testInfo) => {

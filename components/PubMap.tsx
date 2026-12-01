@@ -23,7 +23,7 @@ import { Component, useCallback, useEffect, useLayoutEffect, useMemo, useRef, us
 import type { SunChaserMap } from "@/components/map/sunChaser/SunChaserLayer";
 import { useSunChaserEnabled } from "@/components/map/sunChaser/sunChaserStore";
 
-const MapPlannerPanel = dynamic(() => import("@/components/map/pubmap/MapPlannerPanel"), { ssr: false });
+import MapPlannerPanel from "@/components/map/pubmap/MapPlannerPanel";
 const PubPalMascot = dynamic(
   () => import("@/components/pal/PubPalMascot").then((m) => m.PubPalMascot),
   { ssr: false },
