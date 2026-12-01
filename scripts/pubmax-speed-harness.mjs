@@ -95,7 +95,7 @@ const journeys = [
     optional: true,
     ready: async (page) => {
       await page.locator(".mapCanvasWrap").waitFor({ state: "visible" });
-      await page.locator(".mapLoading").waitFor({ state: "hidden" });
+      await page.waitForFunction(() => !document.querySelector(".mapSkeleton, .mapLoading, .curatedWalkOpening"));
       await page.getByRole("button", { name: "Show whole walk", exact: true }).waitFor({ state: "visible" });
     },
   },
