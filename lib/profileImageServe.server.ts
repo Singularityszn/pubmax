@@ -244,12 +244,20 @@ export async function handleProfileImageServe(
     return notFound(slot, "object_unreadable", { profileId: id, generation: gen });
   }
 
+  return profileImageResponse(downloaded,
+    slot === "cover" ? PROFILE_COVER_SERVE_CACHE_CONTROL : PROFILE_IMAGE_SERVE_CACHE_CONTROL,
+  );
+}
+
+export function profileImageResponse(
+  downloaded: NonNullable<Awaited<ReturnType<typeof downloadProfileImageObject>>>,
+  cacheControl: string,
+): Response {
   return new Response(new Uint8Array(downloaded.bytes), {
     status: 200,
     headers: {
       "Content-Type": downloaded.contentType,
-      "Cache-Control":
-        slot === "cover" ? PROFILE_COVER_SERVE_CACHE_CONTROL : PROFILE_IMAGE_SERVE_CACHE_CONTROL,
+      "Cache-Control": cacheControl,
     },
   });
 }

@@ -77,6 +77,7 @@ export type ConversationMembership = Readonly<{
   handles: readonly string[];
   /** A group's own name, when it was given one. Always null on a direct row. */
   title: string | null;
+  photoGeneration?: string;
 }>;
 
 /** The membership of a direct conversation: its pair, in pair order. */
@@ -146,6 +147,7 @@ export type MessageDTO = {
   read: boolean;
   flagged: boolean;
   attachment?: MessageAttachment;
+  groupEvent?: true;
   /** Its sender took it back. The body is empty and nothing rides with it. */
   unsent?: true;
 };
@@ -173,6 +175,8 @@ export type ConversationDTO = {
   kind?: ConversationKind;
   /** A group's own name, when it was given one. Absent on a direct row. */
   title?: string;
+  photoGeneration?: string;
+  lastGroupEvent?: true;
   /** Every live member, viewer included. Absent on a direct row. */
   memberHandles?: readonly string[];
   lastBody?: string;
@@ -240,6 +244,7 @@ export type ThreadIdentity = {
   kind: ConversationKind;
   members: readonly string[];
   title: string | null;
+  photoGeneration?: string;
 };
 
 /** The kind on the wire; absent or unknown means direct. */
@@ -253,7 +258,7 @@ function wireConversationKind(kind: unknown): ConversationKind {
  */
 export function threadIdentityFromWire(
   conversation:
-    | { kind?: unknown; members?: unknown; title?: unknown }
+    | { kind?: unknown; members?: unknown; title?: unknown; photoGeneration?: unknown }
     | undefined
     | null,
 ): ThreadIdentity | null {
@@ -266,6 +271,7 @@ export function threadIdentityFromWire(
     kind: wireConversationKind(conversation.kind),
     members,
     title: typeof conversation.title === "string" ? conversation.title : null,
+    ...(typeof conversation.photoGeneration === "string" ? { photoGeneration: conversation.photoGeneration } : {}),
   };
 }
 
@@ -278,6 +284,7 @@ export function threadIdentityFromInboxRow(row: ConversationDTO): ThreadIdentity
     kind: "group",
     members,
     title: row.title ?? null,
+    ...(row.photoGeneration ? { photoGeneration: row.photoGeneration } : {}),
   };
 }
 

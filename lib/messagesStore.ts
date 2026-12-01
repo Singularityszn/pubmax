@@ -20,12 +20,24 @@ import {
   messagePhotoServePath,
   messagePhotoServingKey,
   type MessageAttachment,
-  type MessageAttachmentKind,
   type MessageAttachmentWrite,
 } from "@/lib/messageAttachments";
 import {
+  groupPhotoColumnSuffix,
+  messageEventColumns,
+  updateDurableGroupDetails,
+  withGroupEventFallback,
+  withGroupPhotoFallback,
+  withVisibilityFallback,
+  type GroupDetailsOutcome,
+} from "@/lib/messageGroupDetailsStore";
+import { buildMemoryMessage, type MemoryMessage } from "@/lib/messageMemoryRow";
+import {
+  cleanGroupTitle,
+  groupDetailsEventBody,
   GROUP_MAX_MEMBERS,
   GROUP_MIN_MEMBERS,
+  type GroupDetailsChange,
   type GroupMemberRole,
 } from "@/lib/messageGroupThread";
 import {
@@ -183,6 +195,11 @@ export type MessagesStore = {
     conversationId: string,
     handle: string,
   ): Promise<GroupLeaveOutcome>;
+  updateGroupDetails(
+    conversationId: string,
+    handle: string,
+    change: GroupDetailsChange,
+  ): Promise<GroupDetailsOutcome>;
   /** Unsend ONE message, for everybody. Only its sender, while still in the
    *  conversation, may do it. The row stays as a tombstone that reads as
    *  `unsent`; its words, attachment and poll answers go, unless it was
@@ -320,18 +337,7 @@ let wideAttachmentColumns = true;
 
 function messageColumns(withSequence = true): string {
   const columns = wideAttachmentColumns ? MESSAGE_COLUMNS_WIDE : MESSAGE_COLUMNS_BASE;
-  return `${columns}, unsent_at${withSequence ? ", visibility_sequence_text" : ""}`;
-}
-
-async function withVisibilityFallback<T extends { error: { code?: string; message: string } | null }>(
-  read: (withSequence: boolean) => PromiseLike<T>,
-): Promise<T> {
-  const result = await read(true);
-  const error = result.error;
-  if (error && (error.code === "42703" || error.code === "PGRST204") && /visibility_sequence|deleted_sequence/.test(error.message)) {
-    return await read(false);
-  }
-  return result;
+  return `${columns}, ${messageEventColumns()}${withSequence ? ", visibility_sequence_text" : ""}`;
 }
 
 function isMissingWideAttachmentColumn(
@@ -378,8 +384,9 @@ const CONVERSATION_COLUMNS_BASE = "id, handle_a, handle_b, last_message_at";
 /** The same latch, for migration 0155's own columns. */
 let groupConversationColumns = true;
 
-function conversationColumns(): string {
-  return groupConversationColumns ? CONVERSATION_COLUMNS : CONVERSATION_COLUMNS_BASE;
+function conversationColumns(withPhoto = false): string {
+  if (!groupConversationColumns) return CONVERSATION_COLUMNS_BASE;
+  return withPhoto ? `${CONVERSATION_COLUMNS}${groupPhotoColumnSuffix()}` : CONVERSATION_COLUMNS;
 }
 
 function isMissingGroupColumn(
@@ -410,10 +417,15 @@ function dropToBaseConversationColumns(
  */
 function previewBody(row: Record<string, unknown>): string {
   if (row.unsent_at != null) return MESSAGE_UNSENT_LINE;
-  const body = String(row.body ?? "");
+  const body = displayMessageBody(row);
   if (body) return body;
   const kind = row.attachment_kind;
   return isMessageAttachmentKind(kind) ? messageAttachmentPreview(kind) : "";
+}
+
+function displayMessageBody(row: Record<string, unknown>): string {
+  const body = String(row.body ?? "");
+  return row.group_event === true ? `@${String(row.sender_handle)} ${body}` : body;
 }
 
 /** A received message reads as read once the viewer's own seat mark reaches it. */
@@ -751,7 +763,7 @@ async function readInboxUnread(
 
 function inboxLastColumns(withSequence = true): string {
   const columns = "id, conversation_id, sender_handle, body, attachment_kind, created_at";
-  return `${columns}, unsent_at${withSequence ? ", visibility_sequence_text" : ""}`;
+  return `${columns}, ${messageEventColumns()}${withSequence ? ", visibility_sequence_text" : ""}`;
 }
 
 /** Every chat this viewer deleted, among the inbox's conversations. */
@@ -972,6 +984,16 @@ export const supabaseMessagesStore: MessagesStore = {
     }
   },
 
+  async updateGroupDetails(conversationId, handle, change) {
+    const me = normalizeHandle(handle);
+    if (!conversationId || !me) return { status: "not-found" };
+    if (isMemoryConversationId(conversationId)) {
+      return memoryMessagesStore.updateGroupDetails(conversationId, me, change);
+    }
+    if (!readClientMessageId(conversationId)) return { status: "not-found" };
+    return updateDurableGroupDetails(conversationId, me, change, rowToMessageDTO);
+  },
+
   async unsendMessage(conversationId, messageId, handle) {
     const me = normalizeHandle(handle);
     if (!conversationId || !messageId || !me) return UNSEND_NOT_FOUND;
@@ -985,17 +1007,17 @@ export const supabaseMessagesStore: MessagesStore = {
     try {
       const membership = await loadMembership(conversationId);
       if (!membership || !isMember(membership, me)) return UNSEND_NOT_FOUND;
-      const read = await admin()
+      const read = await withGroupEventFallback(() => admin()
         .from(MESSAGES)
-        .select("id, sender_handle, attachment_kind, unsent_at")
+        .select(`id, sender_handle, attachment_kind, ${messageEventColumns()}`)
         .eq("conversation_id", conversationId)
         .eq("id", id)
         .limit(1)
-        .maybeSingle();
+        .maybeSingle());
       if (read.error) throw new Error(read.error.message);
       const row = read.data as Record<string, unknown> | null;
       // ONLY THE SENDER, and the refusal is the one an unknown id gets.
-      if (!row || normalizeHandle(String(row.sender_handle ?? "")) !== me) {
+      if (!row || row.group_event === true || normalizeHandle(String(row.sender_handle ?? "")) !== me) {
         return UNSEND_NOT_FOUND;
       }
       if (row.unsent_at != null) {
@@ -1303,6 +1325,7 @@ export const supabaseMessagesStore: MessagesStore = {
         id,
         ...conversationRowIdentity(row, groupMembership.get(id) ?? null, me),
         ...(last ? { lastMessageId: String(last.id), lastBody: previewBody(last) } : {}),
+        ...(last?.group_event === true ? { lastGroupEvent: true as const } : {}),
         lastAt: String(row.last_message_at ?? new Date(0).toISOString()),
         lastFromMe: last ? normalizeHandle(String(last.sender_handle)) === me : false,
         // UNCOUNTED IS NOT ZERO. A scan that could not run leaves the field off
@@ -1609,19 +1632,15 @@ async function loadReaderMembership(
 async function loadConversationRow(
   conversationId: string,
 ): Promise<Record<string, unknown> | null> {
-  let selected = await admin()
+  const read = () => admin()
     .from(CONVERSATIONS)
-    .select(conversationColumns())
+    .select(conversationColumns(true))
     .eq("id", conversationId)
     .limit(1)
     .maybeSingle();
+  let selected = await withGroupPhotoFallback(read);
   if (dropToBaseConversationColumns(selected.error)) {
-    selected = await admin()
-      .from(CONVERSATIONS)
-      .select(conversationColumns())
-      .eq("id", conversationId)
-      .limit(1)
-      .maybeSingle();
+    selected = await read();
   }
   if (selected.error) throw new Error(selected.error.message);
   return (selected.data as unknown as Record<string, unknown> | null) ?? null;
@@ -1647,6 +1666,7 @@ function groupMembershipForRow(
     kind: "group",
     handles,
     title: typeof row.title === "string" && row.title ? row.title : null,
+    ...(typeof row.group_photo_generation === "string" ? { photoGeneration: row.group_photo_generation } : {}),
   };
 }
 
@@ -1781,11 +1801,11 @@ async function readGroupConversationRows(
   for (let offset = 0; offset < ids.length; offset += MAX_CONVERSATIONS) {
     let rows: Array<Record<string, unknown>>;
     try {
-      const { data, error } = await admin()
+      const { data, error } = await withGroupPhotoFallback(() => admin()
         .from(CONVERSATIONS)
-        .select(conversationColumns())
+        .select(conversationColumns(true))
         .in("id", ids.slice(offset, offset + MAX_CONVERSATIONS))
-        .order("last_message_at", { ascending: false });
+        .order("last_message_at", { ascending: false }));
       if (error) throw new Error(error.message);
       rows = (data ?? []) as unknown as Array<Record<string, unknown>>;
     } catch (err) {
@@ -1832,11 +1852,7 @@ async function readGroupMembershipBatch(
   for (const row of rows) {
     const id = String(row.id ?? "");
     if (!id) continue;
-    byConversation.set(id, {
-      kind: "group",
-      handles: handles.get(id) ?? [],
-      title: typeof row.title === "string" && row.title ? row.title : null,
-    });
+    byConversation.set(id, groupMembershipForRow(row, handles.get(id) ?? []));
   }
   return byConversation;
 }
@@ -1867,6 +1883,7 @@ function conversationRowIdentity(
     otherHandle: others[0] ?? "",
     kind: "group",
     memberHandles: membership.handles,
+    ...(membership.photoGeneration ? { photoGeneration: membership.photoGeneration } : {}),
     ...(membership.title ? { title: membership.title } : {}),
   };
 }
@@ -2033,7 +2050,8 @@ function rowToMessageDTO(
     id: String(row.id),
     conversationId: String(row.conversation_id ?? ""),
     senderHandle: normalizeHandle(String(row.sender_handle ?? "")),
-    body: String(row.body ?? ""),
+    body: displayMessageBody(row),
+    ...(row.group_event === true ? { groupEvent: true as const } : {}),
     createdAt: String(row.created_at ?? new Date(0).toISOString()),
     visibilitySequence: String(row.visibility_sequence_text ?? ""),
     read: row.read_at != null,
@@ -2052,6 +2070,7 @@ type MemoryConversation = {
   handleA: string | null;
   handleB: string | null;
   title: string | null;
+  photoGeneration?: string;
   /** Group only. Live members, in join order; a leaver is spliced out. */
   members: string[];
   /** Group only. Who left, so a second leave answers like the first. */
@@ -2060,32 +2079,6 @@ type MemoryConversation = {
   seatMarks: Map<string, string>;
   lastMessageAt: string;
 };
-type MemoryMessage = {
-  id: string;
-  conversationId: string;
-  senderHandle: string;
-  body: string;
-  createdAt: string;
-  visibilitySequence: number;
-  readAt: string | null;
-  flaggedAt: string | null;
-  flaggedBy: string | null;
-  attachmentKind: MessageAttachmentKind | null;
-  attachmentObjectKey: string | null;
-  attachmentWidth: number | null;
-  attachmentHeight: number | null;
-  attachmentVenueId: string | null;
-  attachmentContactHandle: string | null;
-  attachmentPlanId: string | null;
-  attachmentPollQuestion: string | null;
-  attachmentPollOptions: string[] | null;
-  /** voter handle → option index. One person is one vote, so it is a map. */
-  pollVotes: Map<string, number>;
-  /** The sender's own id for the attempt that wrote this row, when it sent one. */
-  clientMessageId: string | null;
-  unsentAt: string | null;
-};
-
 const memConversations = new Map<string, MemoryConversation>();
 const memPairIndex = new Map<string, string>(); // "handleA|handleB" → conversation id
 const memMessages = new Map<string, MemoryMessage[]>(); // conversation id → messages
@@ -2108,7 +2101,10 @@ function pairKey(pair: HandlePair): string {
 /** The ONE reader, exactly as the durable path has one: the kind picks. */
 function memMembership(conv: MemoryConversation): ConversationMembership | null {
   if (conv.kind === "group") {
-    return { kind: "group", handles: [...conv.members], title: conv.title };
+    return {
+      kind: "group", handles: [...conv.members], title: conv.title,
+      ...(conv.photoGeneration ? { photoGeneration: conv.photoGeneration } : {}),
+    };
   }
   const pair = normalizePair(conv.handleA ?? "", conv.handleB ?? "");
   return pair ? membershipFromPair(pair) : null;
@@ -2137,15 +2133,19 @@ function memConversationDTO(conv: MemoryConversation, me: string): ConversationD
           kind: "group" as const,
           memberHandles: [...conv.members],
           ...(conv.title ? { title: conv.title } : {}),
+          ...(conv.photoGeneration ? { photoGeneration: conv.photoGeneration } : {}),
         }
       : {}),
     ...(last
       ? {
           lastMessageId: last.id,
+          ...(last.groupEvent ? { lastGroupEvent: true as const } : {}),
           lastBody: previewBody({
             body: last.body,
             attachment_kind: last.attachmentKind,
             unsent_at: last.unsentAt,
+            sender_handle: last.senderHandle,
+            group_event: last.groupEvent,
           }),
         }
       : {}),
@@ -2184,9 +2184,35 @@ function memMessageDTO(m: MemoryMessage, viewer = ""): MessageDTO {
       attachment_poll_question: m.attachmentPollQuestion,
       attachment_poll_options: m.attachmentPollOptions,
       unsent_at: m.unsentAt,
+      group_event: m.groupEvent,
     },
     { viewer, votesByMessage: new Map([[m.id, m.pollVotes]]) },
   );
+}
+
+function appendMemoryMessage(
+  conv: MemoryConversation,
+  senderHandle: string,
+  body: string,
+  clientMessageId: string | null,
+  attachment?: MessageAttachmentWrite,
+  groupEvent?: true,
+): MemoryMessage {
+  const conversationId = conv.id;
+  // A photo's id was minted before its bytes were staged, so the row takes it
+  // rather than the sequence: the storage key is built from it.
+  const id = attachment?.kind === "photo" ? attachment.messageId : `m${++memMsgSeq}`;
+  if (attachment?.kind === "photo") memMsgSeq += 1;
+  const createdAt = new Date(Date.now() + memMsgSeq).toISOString();
+  const visibilitySequence = nextMemoryVisibility(conversationId);
+  const row = buildMemoryMessage({
+    id, conversationId, senderHandle, body, createdAt, visibilitySequence, clientMessageId,
+  }, attachment, groupEvent);
+  const list = memMessages.get(conversationId) ?? [];
+  list.push(row);
+  memMessages.set(conversationId, list);
+  conv.lastMessageAt = createdAt;
+  return row;
 }
 
 export const memoryMessagesStore: MessagesStore = {
@@ -2263,6 +2289,26 @@ export const memoryMessagesStore: MessagesStore = {
     return "left";
   },
 
+  async updateGroupDetails(conversationId, handle, change) {
+    const me = normalizeHandle(handle);
+    const conv = memConversations.get(conversationId);
+    if (!conv || conv.kind !== "group" || !conv.members.includes(me)) return { status: "not-found" };
+    let previousPhotoGeneration: string | null = null;
+    if ("title" in change) {
+      const title = cleanGroupTitle(change.title);
+      if (!title) return { status: "invalid" };
+      if (conv.title === title) return { status: "unchanged" };
+      conv.title = title;
+      change = { title };
+    } else {
+      previousPhotoGeneration = conv.photoGeneration ?? null;
+      if (previousPhotoGeneration === change.photoGeneration) return { status: "unchanged" };
+      conv.photoGeneration = change.photoGeneration ?? undefined;
+    }
+    const event = appendMemoryMessage(conv, me, groupDetailsEventBody(change), null, undefined, true);
+    return { status: "updated", message: memMessageDTO(event, me), previousPhotoGeneration };
+  },
+
   async unsendMessage(conversationId, messageId, handle) {
     const me = normalizeHandle(handle);
     if (!conversationId || !messageId || !me) return UNSEND_NOT_FOUND;
@@ -2270,7 +2316,7 @@ export const memoryMessagesStore: MessagesStore = {
     const membership = conv ? memMembership(conv) : null;
     if (!membership || !isMember(membership, me)) return UNSEND_NOT_FOUND;
     const hit = (memMessages.get(conversationId) ?? []).find((m) => m.id === messageId);
-    if (!hit || hit.senderHandle !== me) return UNSEND_NOT_FOUND;
+    if (!hit || hit.groupEvent || hit.senderHandle !== me) return UNSEND_NOT_FOUND;
     if (hit.unsentAt != null) return { status: "unsent", membership, photoObjectKey: null };
     hit.unsentAt = new Date().toISOString();
     // A reported message keeps its content for the moderator.
@@ -2331,39 +2377,7 @@ export const memoryMessagesStore: MessagesStore = {
         return { message: memMessageDTO(already, senderHandle), membership };
       }
     }
-    // A photo's id was minted before its bytes were staged, so the row takes it
-    // rather than the sequence: the storage key is built from it.
-    const id = attachment?.kind === "photo" ? attachment.messageId : `m${++memMsgSeq}`;
-    if (attachment?.kind === "photo") memMsgSeq += 1;
-    const createdAt = new Date(Date.now() + memMsgSeq).toISOString();
-    const visibilitySequence = nextMemoryVisibility(conversationId);
-    const row: MemoryMessage = {
-      id,
-      conversationId,
-      senderHandle,
-      body: clean,
-      createdAt,
-      visibilitySequence,
-      readAt: null,
-      flaggedAt: null,
-      flaggedBy: null,
-      attachmentKind: attachment?.kind ?? null,
-      attachmentObjectKey: attachment?.kind === "photo" ? attachment.objectKey : null,
-      attachmentWidth: attachment?.kind === "photo" ? attachment.width : null,
-      attachmentHeight: attachment?.kind === "photo" ? attachment.height : null,
-      attachmentVenueId: attachment?.kind === "venue" ? attachment.venueId : null,
-      attachmentContactHandle: attachment?.kind === "contact" ? attachment.handle : null,
-      attachmentPlanId: attachment?.kind === "event" ? attachment.planId : null,
-      attachmentPollQuestion: attachment?.kind === "poll" ? attachment.question : null,
-      attachmentPollOptions: attachment?.kind === "poll" ? [...attachment.options] : null,
-      pollVotes: new Map<string, number>(),
-      clientMessageId,
-      unsentAt: null,
-    };
-    const list = memMessages.get(conversationId) ?? [];
-    list.push(row);
-    memMessages.set(conversationId, list);
-    conv.lastMessageAt = createdAt;
+    const row = appendMemoryMessage(conv, senderHandle, clean, clientMessageId, attachment);
     return { message: memMessageDTO(row, senderHandle), membership };
   },
 

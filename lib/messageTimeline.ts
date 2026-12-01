@@ -194,6 +194,7 @@ type TimelineMessage = {
 export type TimelineItem = TimelineDay | TimelineMessage;
 
 function sameRun(previous: MessageDTO, next: MessageDTO): boolean {
+  if (previous.groupEvent || next.groupEvent) return false;
   if (previous.senderHandle !== next.senderHandle) return false;
   const gap = new Date(next.createdAt).getTime() - new Date(previous.createdAt).getTime();
   if (!Number.isFinite(gap) || gap < 0 || gap > MESSAGE_RUN_GAP_MS) return false;
@@ -214,7 +215,7 @@ export function buildMessageTimeline(
   const items: TimelineItem[] = [];
   let lastOwnIndex = -1;
   for (let index = messages.length - 1; index >= 0; index -= 1) {
-    if (messages[index]?.senderHandle === viewerHandle) {
+    if (!messages[index]?.groupEvent && messages[index]?.senderHandle === viewerHandle) {
       lastOwnIndex = index;
       break;
     }

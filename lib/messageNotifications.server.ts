@@ -1,5 +1,7 @@
 import "server-only";
 
+import { groupThreadName } from "@/lib/messageGroupThread";
+
 import { bearerToken } from "@/lib/authServer";
 import type { MessageDTO } from "@/lib/messages";
 import { messagesStore } from "@/lib/messagesStore";
@@ -55,10 +57,15 @@ export async function resolveMessageNotificationPreview(token: string, recipient
   const handle = await profileStore().getHandleByUserId(recipientId);
   const recipient = handle ? await profileStore().getByHandle(handle) : null;
   const message = handle ? (await messagesStore().listMessages(conversationId, handle, { messageId }))?.[0] : null;
-  if (!recipient || !message || message.unsent || message.flagged) return null;
+  if (!handle || !recipient || !message || message.unsent || message.flagged) return null;
   const sender = await profileStore().getByHandle(message.senderHandle);
   if (!sender || !await messageNotificationSenderAllowed(sender, recipient)) return null;
-  return { title: `@${sender.handle}`, body: Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(message.body.trim()), ({ segment }) => segment).slice(0, 80).join("") || "Sent an attachment." };
+  const membership = await messagesStore().membership(conversationId);
+  if (!membership?.handles.includes(handle)) return null;
+  const title = membership.kind === "group"
+    ? groupThreadName(membership.title, membership.handles, handle)
+    : `@${sender.handle}`;
+  return { title, body: Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(message.body.trim()), ({ segment }) => segment).slice(0, 80).join("") || "Sent an attachment." };
 }
 
 // The caller must first verify this request’s bearer with callerUserId.
