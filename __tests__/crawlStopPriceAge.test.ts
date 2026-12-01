@@ -36,6 +36,10 @@ vi.mock("@/lib/venueIndex", () => ({
     status: "found" as const,
     canonicalId: id,
     venue: { id, name: "The Test Arms", borough: "London", lat: 51.5, lng: -0.12 },
+    slimVenue: {
+      id, name: "The Test Arms", borough: "London", lat: 51.5, lng: -0.12,
+      cheapestPrice: 5.4, measure: "pint", priceSource: "Fixture menu", priceObservedAt: "2026-01-01",
+    },
   }),
   resolveStoredVenue: async (id: string) => ({
     id,
@@ -57,7 +61,7 @@ import {
   CONTRIBUTION_HANDLE_REFUSAL,
   CONTRIBUTION_UNDER_18_REFUSAL,
 } from "@/lib/contributionGateStatus";
-import { __resetCrawlStories } from "@/lib/crawlStoryStore";
+import { __resetCrawlStories, getCrawlStoryBySlug } from "@/lib/crawlStoryStore";
 import {
   __resetMemoryIdentityHandles,
   memoryIdentityHandleStore,
@@ -221,10 +225,7 @@ describe("POST /api/crawls stop prices ask the price door's age question", () =>
       const saved = await post([{ venueId: "venue-a", priceGbp }]);
       expect(saved.status).toBe(201);
       const { slug } = (await saved.json()) as { slug: string };
-      const stories = (globalThis as {
-        __pubmaxCrawlStories?: Map<string, { stops: Array<{ priceGbp: number | null }> }>;
-      }).__pubmaxCrawlStories;
-      expect(stories?.get(slug)?.stops.map((stop) => stop.priceGbp)).toEqual([null]);
+      expect((await getCrawlStoryBySlug(slug))?.stops.map((stop) => stop.priceGbp)).toEqual([null]);
     },
   );
 });

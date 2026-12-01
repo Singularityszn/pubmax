@@ -11,6 +11,7 @@ import {
 import type { CrawlJourneyLegSummary } from "@/components/map/useCrawlJourneys";
 import { styleLabels, type CrawlMode } from "@/components/map/ControlRail";
 import SaveCrawlStory from "@/components/crawl/SaveCrawlStory";
+import { selectedCrawlPriceEvidence } from "@/lib/crawlPriceEvidence";
 import {
   altStyleStopNoun,
   type AltCrawlStyle,
@@ -282,11 +283,15 @@ export default function RoutePanel({
 
       {route.length >= 2 && !drinkPresentation ? (
         <SaveCrawlStory
-          stops={route.map((venue) => ({
-            venueId: venue.id,
-            name: venue.name,
-            priceGbp: venue.cheapestPrice,
-          }))}
+          stops={route.map((venue) => {
+            const priceGbp = venue.cheapestPrice;
+            return {
+              venueId: venue.id,
+              name: venue.name,
+              priceGbp,
+              priceEvidence: selectedCrawlPriceEvidence(venue, priceGbp),
+            };
+          })}
           defaultTitle={crawlTitle}
         />
       ) : null}
