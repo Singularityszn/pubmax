@@ -1,7 +1,10 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import { londonMatchTime, type MatchFixture } from "@/lib/sport/matchDay";
+
+import "./matchFixturePicker.css";
 
 export default function MatchFixturePicker({ value, onChange, disabled }: {
   value: string;
@@ -30,12 +33,16 @@ export default function MatchFixturePicker({ value, onChange, disabled }: {
   const selected = fixtures.find((row) => row.key === value);
   return <>
     <label>Football fixture
-      <select name="fixture" required value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)}>
-        <option value="" disabled>Choose a match</option>
-        {fixtures.map((row) => <option key={row.key} value={row.key}>
-          {row.title} · {londonMatchTime.format(new Date(row.kickoff))}
-        </option>)}
-      </select>
+      <span className="matchFixtureControl">
+        <span aria-hidden="true">{selected?.title ?? "Choose a match"}</span>
+        <ChevronDown size={16} aria-hidden="true" />
+        <select name="fixture" required value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)}>
+          <option value="" disabled>Choose a match</option>
+          {fixtures.map((row) => <option key={row.key} value={row.key}>
+            {row.title} · {londonMatchTime.format(new Date(row.kickoff))}
+          </option>)}
+        </select>
+      </span>
     </label>
     {selected ? <p>Kick-off {londonMatchTime.format(new Date(selected.kickoff))} London time · <a href={selected.source.url}>{selected.source.label}</a></p> : null}
   </>;
