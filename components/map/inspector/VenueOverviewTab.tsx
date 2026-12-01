@@ -1,3 +1,4 @@
+import { formatPriceDay } from "@/lib/communityPrice";
 import type { Route } from "next";
 import { priceSourceOf, safePriceSourceHref } from "@/lib/priceSourceLink";
 import PriceSourceName from "@/components/venue/PriceSourceName";
@@ -395,7 +396,7 @@ function DrinkerLogBlock({
   const observedAt = lane.lane === "aged" || lane.lane === "provisional" || lane.lane === "disputed"
     ? lane.observedAt
     : null;
-  const loggedAt = formatFreshness(observedAt);
+  const loggedAt = observedAt == null ? "" : formatPriceDay(new Date(observedAt).getTime());
   const line = split
     ? pintPriceSplitLine(split)
     : lane.lane === "aged"
@@ -425,7 +426,7 @@ function DrinkerLogBlock({
           {formatPrice(figure)}
         </PriceBadge>
       ) : null}
-      {loggedAt ? <small className={chromeRevealClass}>{loggedAt}</small> : null}
+      {loggedAt ? <small className={chromeRevealClass}>Price reported {loggedAt}</small> : null}
       <small className={`communityPriceStanding ${priceRevealMotionClass}`.trim()}>{line}</small>
       {door}
     </div>

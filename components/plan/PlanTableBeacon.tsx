@@ -247,6 +247,7 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
           ) : null}
           <div className="tableBeacon__links">
             <Link href={`/map?sel=${encodeURIComponent(view.current.venueId)}` as Route}>Meet us at {view.current.venueName}</Link>
+            <Link href={`/map?sel=${encodeURIComponent(view.current.venueId)}&log=1` as Route}>Log a price here</Link>
             {view.next ? <Link href={`/map?sel=${encodeURIComponent(view.next.venueId)}` as Route}>Meet us next at {view.next.venueName}</Link> : null}
           </div>
           {fullscreen && beacon ? <FullscreenSign beacon={beacon} pubName={view.current.venueName} onClose={closeSign} returnFocusRef={opener} /> : null}

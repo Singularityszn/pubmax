@@ -677,5 +677,5 @@ export function formatPriceDay(submittedAt: number, now: number = Date.now()): s
  */
 export function communityStampLabel(submittedAt: number, now: number = Date.now()): string {
   const day = formatPriceDay(submittedAt, now);
-  return day ? `${day} · community` : "community";
+  return day ? `Price reported ${day} · community` : "community";
 }

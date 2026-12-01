@@ -205,6 +205,8 @@ vi.mock("@/lib/authServer", async (importOriginal) => {
 // override create()/join() to return the store-failure variant. When null (the
 // default), each delegates to the real memory store so every other case is
 // unchanged.
+const legacyQueuedRefs = vi.hoisted(() => new Set<string>());
+
 const {
   createOverride,
   joinOverride,
@@ -231,7 +233,9 @@ vi.mock("@/lib/roundsStore", async (importOriginal) => {
         recordSpend: (...args: Parameters<typeof store.recordSpend>) =>
           recordSpendOverride.fn
             ? recordSpendOverride.fn(...args)
-            : store.recordSpend(...args),
+            : legacyQueuedRefs.has(String(args[1].clientRef)) && args[1].promotionActor && args[1].receipt
+              ? store.recordSpend(args[0], { ...args[1], initialPromotionStatus: "pending" })
+              : store.recordSpend(...args),
         transitionSpendPromotions: (
           ...args: Parameters<typeof store.transitionSpendPromotions>
         ) =>
@@ -308,12 +312,18 @@ const BILL_PNG = new Uint8Array(Buffer.from(
 ));
 
 /** A recordSpend that carries the photo of the bill, as the two price doors do. */
-function billedAction(
+function legacyBilledAction(
   code: string,
   body: unknown,
   headers?: Record<string, string>,
   bill: File = new File([BILL_PNG], "bill.png", { type: "image/png" }),
 ): Promise<Response> {
+  // Model the pending rows written by the old billed Round flow before its queued work resumes.
+  legacyQueuedRefs.add(String((body as { clientRef: string }).clientRef));
+  return sendBilledSpend(code, body, headers, bill);
+}
+
+function sendBilledSpend(code: string, body: unknown, headers?: Record<string, string>, bill = new File([BILL_PNG], "bill.png", { type: "image/png" })) {
   const form = new FormData();
   form.set("payload", JSON.stringify(body));
   form.set("receipt_photo", bill);
@@ -343,6 +353,7 @@ async function authorizeContributor(
 }
 
 beforeEach(() => {
+  legacyQueuedRefs.clear();
   billChecks.keyed = true;
   billChecks.schedule.mockClear();
   __resetBillChecks();
@@ -643,7 +654,7 @@ describe("POST /api/rounds/[code] — actions", () => {
     await authorizeContributor("user-ken", "ken");
     const { round } = await newRound("ken");
     await action(round.code, { action: "addStop", handle: "ken", venueId: "venue-1" });
-    const response = await billedAction(round.code, {
+    const response = await legacyBilledAction(round.code, {
       action: "recordSpend", handle: "ken", payerHandle: "ken", venueId: "venue-1", clientRef: "bill-check-lines",
       items: [
         { drinkName: "Guinness", drinkCategory: "beer", priceGbp: 5.2, source: "round" },
@@ -679,7 +690,7 @@ describe("POST /api/rounds/[code] — actions", () => {
     const { round } = await newRound("ken");
     await action(round.code, { action: "addStop", handle: "ken", venueId: "venue-1" });
     priceWriteState.failuresRemaining = 1;
-    const response = await billedAction(round.code, {
+    const response = await legacyBilledAction(round.code, {
       action: "recordSpend", handle: "ken", payerHandle: "ken", venueId: "venue-1", clientRef: "partial-bill-check",
       items: [
         { drinkName: "Guinness pint", drinkCategory: "beer", priceGbp: 5.2, source: "round" },
@@ -709,11 +720,11 @@ describe("POST /api/rounds/[code] — actions", () => {
       signalWriteStarted();
       await writeReleased;
     };
-    const creator = billedAction(round.code, body);
+    const creator = legacyBilledAction(round.code, body);
     await writeStarted;
     let retry: Response;
     try {
-      retry = await billedAction(round.code, body);
+      retry = await legacyBilledAction(round.code, body);
     } finally {
       releaseWrite();
     }
@@ -753,14 +764,14 @@ describe("POST /api/rounds/[code] — actions", () => {
       items: [{ drinkName: "Guinness", drinkCategory: "beer", priceGbp: 5.2, source: "round" }],
     };
     priceWriteState.failuresRemaining = 1;
-    expect((await billedAction(round.code, body)).status).toBe(503);
+    expect((await legacyBilledAction(round.code, body)).status).toBe(503);
     const held = await (await get(round.code)).json() as RoundState;
     const saved = defined(held.spends[0]);
     const uploaded = receiptStorage.upload.mock.calls[0] as unknown as [string, Blob];
     const original = Buffer.from(await uploaded[1].arrayBuffer());
     receiptStorage.read.mockResolvedValueOnce(available ? { bytes: original, contentType: "image/jpeg" } : null);
     const replacement = await sharp({ create: { width: 1, height: 1, channels: 3, background: "#000000" } }).png().toBuffer();
-    const retry = await billedAction(round.code, {
+    const retry = await legacyBilledAction(round.code, {
       ...body,
       items: [{ drinkName: "Merlot", drinkCategory: "wine", priceGbp: 9.5, source: "round" }],
     }, undefined, new File([new Uint8Array(replacement)], "replacement.png", { type: "image/png" }));
@@ -839,9 +850,14 @@ describe("POST /api/rounds/[code] — actions", () => {
       items: [{ drinkName: "Guinness", drinkCategory: "beer", priceGbp: 6.2 }],
     };
 
-    expect((await billedAction(round.code, body)).status).toBe(200);
+    const saved = await sendBilledSpend(round.code, body);
+    expect(saved.status).toBe(200);
+    const { spends } = await saved.json() as RoundState;
     await authorizeContributor("user-ken", "ken");
-    expect((await billedAction(round.code, body)).status).toBe(403);
+    const share = await action(round.code, {
+      action: "sharePrice", handle: "ken", spendId: spends[0]!.id, lineIndex: 0, measure: "pint",
+    });
+    expect(share.status).toBe(403);
     expect(await readCommunityPrices("venue-1")).toEqual([]);
   });
 
@@ -960,6 +976,34 @@ describe("POST /api/rounds/[code] — actions", () => {
     expect(await readCommunityPrices("venue-1")).toEqual([]);
   });
 
+  it.each([false, true])("saves both diary lines privately, then shares one measured price (bill=%s)", async (bill) => {
+    await authorizeContributor("user-ken", "ken");
+    const { round } = await newRound("ken");
+    await action(round.code, { action: "addStop", handle: "ken", venueId: "venue-1" });
+    const payload = {
+      action: "recordSpend", handle: "ken", payerHandle: "ken", venueId: "venue-1", clientRef: "fake-diary-01",
+      items: [
+        { drinkName: "Fake test ale", drinkCategory: "beer", priceGbp: 3.21 },
+        { drinkName: "Fake test wine", drinkCategory: "wine", priceGbp: 4.32 },
+      ],
+    };
+    const saved = await (bill ? sendBilledSpend : action)(round.code, payload);
+    expect(saved.status).toBe(200);
+    const { spends } = await saved.json() as RoundState;
+    const spend = spends[0]!;
+    expect(spend.items.map((item) => item.promotionStatus)).toEqual(["diary_only", "diary_only"]);
+    expect(await readCommunityPrices(spend.venueId)).toEqual([]);
+    expect(pintDrops.listVisiblePintDrops(spend.venueId)).toHaveLength(0);
+    const share = { action: "sharePrice", handle: "ken", spendId: spend.id, lineIndex: 1, measure: "175ml" };
+    const published = await action(round.code, share);
+    expect(published.status).toBe(200);
+    expect((await published.json() as RoundState).spends[0]?.items.map((item) => item.promotionStatus)).toEqual(["diary_only", "promoted"]);
+    expect((await action(round.code, share)).status).toBe(200);
+    expect(pintDrops.listVisiblePintDrops(spend.venueId)).toMatchObject([{
+      drink: "Fake test wine", measure: "175ml", priceGbp: 4.32, createdAt: spend.recordedAt, priceEvidence: "unchecked",
+    }]);
+  });
+
   it("keeps a signed-in account's drink line in the diary when no bill comes with it", async () => {
     // October 2026 audit: a Round drink line was a third price door with no
     // bill, beside the two that refuse a price without one.
@@ -990,7 +1034,7 @@ describe("POST /api/rounds/[code] — actions", () => {
     const { round } = await newRound("ken");
     await action(round.code, { action: "addStop", handle: "ken", venueId: "venue-1" });
 
-    const res = await billedAction(
+    const res = await legacyBilledAction(
       round.code,
       {
         action: "recordSpend",
@@ -1014,7 +1058,7 @@ describe("POST /api/rounds/[code] — actions", () => {
     await authorizeContributor("user-ken", "ken");
     const { round } = await newRound("ken");
     await action(round.code, { action: "addStop", handle: "ken", venueId: "venue-1" });
-    const response = await billedAction(round.code, {
+    const response = await legacyBilledAction(round.code, {
       action: "recordSpend", handle: "ken", payerHandle: "ken", venueId: "venue-1",
       clientRef: "truncated-receipt",
       items: [{ drinkName: "Guinness", drinkCategory: "beer", priceGbp: 6.2 }],
@@ -1033,7 +1077,7 @@ describe("POST /api/rounds/[code] — actions", () => {
     const logged = vi.spyOn(console, "log").mockImplementation(() => {});
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      const response = await billedAction(round.code, {
+      const response = await legacyBilledAction(round.code, {
         action: "recordSpend", handle: "ken", payerHandle: "ken", venueId: "venue-1",
         clientRef: "receipt-outage",
         items: [{ drinkName: "Guinness", drinkCategory: "beer", priceGbp: 6.2 }],
@@ -1081,7 +1125,7 @@ describe("POST /api/rounds/[code] — actions", () => {
       venueId: "venue-1",
     });
 
-    const res = await billedAction(round.code, {
+    const res = await legacyBilledAction(round.code, {
       action: "recordSpend",
       handle: "spoofed",
       payerHandle: "ken",
@@ -1160,13 +1204,13 @@ describe("POST /api/rounds/[code] — actions", () => {
     };
 
     priceWriteState.failuresRemaining = 1;
-    const failed = await billedAction(round.code, body);
+    const failed = await legacyBilledAction(round.code, body);
     expect(failed.status).toBe(503);
     const held = (await (await get(round.code)).json()) as RoundState;
     expect(held.spends).toHaveLength(1);
     expect(held.spends[0]?.items[0]?.promotionStatus).toBe("ready");
 
-    const retried = await billedAction(round.code, body);
+    const retried = await legacyBilledAction(round.code, body);
     expect(retried.status).toBe(200);
     const state = (await retried.json()) as RoundState;
     expect(state.spends).toHaveLength(1);
@@ -1195,7 +1239,7 @@ describe("POST /api/rounds/[code] — actions", () => {
     };
 
     priceWriteState.failuresRemaining = 1;
-    expect((await billedAction(round.code, body)).status).toBe(503);
+    expect((await legacyBilledAction(round.code, body)).status).toBe(503);
     expect(
       await memoryIdentityHandleStore.rename("user-ken", "new_ken"),
     ).toMatchObject({ ok: true, previousHandle: "ken", handle: "new_ken" });
@@ -1205,7 +1249,7 @@ describe("POST /api/rounds/[code] — actions", () => {
     ).json()) as RoundState & { viewerMemberHandle?: string };
     expect(viewed.viewerMemberHandle).toBe("ken");
 
-    const retried = await billedAction(round.code, {
+    const retried = await legacyBilledAction(round.code, {
       ...body,
       handle: "new_ken",
     });
@@ -1237,7 +1281,7 @@ describe("POST /api/rounds/[code] — actions", () => {
 
     expect(
       (
-        await billedAction(round.code, {
+        await legacyBilledAction(round.code, {
           action: "recordSpend",
           handle: "ken",
           payerHandle: "ken",
@@ -1253,7 +1297,7 @@ describe("POST /api/rounds/[code] — actions", () => {
         })
       ).status,
     ).toBe(200);
-    const latest = await billedAction(round.code, {
+    const latest = await legacyBilledAction(round.code, {
       action: "recordSpend",
       handle: "ken",
       payerHandle: "ken",
@@ -1298,7 +1342,7 @@ describe("POST /api/rounds/[code] — actions", () => {
     });
     expect(
       (
-        await billedAction(round.code, {
+        await legacyBilledAction(round.code, {
           action: "recordSpend",
           handle: "ken",
           payerHandle: "ken",
@@ -1333,7 +1377,7 @@ describe("POST /api/rounds/[code] — actions", () => {
       allowed: false,
       mode: "memory" as const,
     });
-    expect((await billedAction(round.code, replacement)).status).toBe(429);
+    expect((await legacyBilledAction(round.code, replacement)).status).toBe(429);
     let held = (await (await get(round.code)).json()) as RoundState;
     expect(
       held.spends.map((spend) => spend.items[0]?.promotionStatus),
@@ -1344,7 +1388,7 @@ describe("POST /api/rounds/[code] — actions", () => {
 
     budgetOverride.fn = null;
     priceWriteState.failuresRemaining = 1;
-    expect((await billedAction(round.code, replacement)).status).toBe(503);
+    expect((await legacyBilledAction(round.code, replacement)).status).toBe(503);
     held = (await (await get(round.code)).json()) as RoundState;
     expect(
       held.spends.map((spend) => spend.items[0]?.promotionStatus),
@@ -1378,7 +1422,7 @@ describe("POST /api/rounds/[code] — actions", () => {
     };
 
     priceWriteState.failuresRemaining = 1;
-    expect((await billedAction(round.code, staleBody)).status).toBe(503);
+    expect((await legacyBilledAction(round.code, staleBody)).status).toBe(503);
 
     let releaseWrite = (): void => {};
     let signalWriteStarted = (): void => {};
@@ -1393,13 +1437,13 @@ describe("POST /api/rounds/[code] — actions", () => {
       await writeReleased;
     };
 
-    const staleRetry = billedAction(round.code, staleBody);
+    const staleRetry = legacyBilledAction(round.code, staleBody);
     await writeStarted;
     budgetOverride.fn = async () => ({
       allowed: false,
       mode: "memory" as const,
     });
-    const newer = await billedAction(round.code, {
+    const newer = await legacyBilledAction(round.code, {
       ...staleBody,
       clientRef: "newer-pending-source",
       items: [
@@ -1445,7 +1489,7 @@ describe("POST /api/rounds/[code] — actions", () => {
     };
 
     priceWriteState.failuresRemaining = 1;
-    expect((await billedAction(round.code, body)).status).toBe(503);
+    expect((await legacyBilledAction(round.code, body)).status).toBe(503);
 
     let releaseWrite = (): void => {};
     let signalWriteStarted = (): void => {};
@@ -1460,9 +1504,9 @@ describe("POST /api/rounds/[code] — actions", () => {
       await writeReleased;
     };
 
-    const firstReplay = billedAction(round.code, body);
+    const firstReplay = legacyBilledAction(round.code, body);
     await writeStarted;
-    const secondReplay = await billedAction(round.code, body);
+    const secondReplay = await legacyBilledAction(round.code, body);
     releaseWrite();
 
     expect(secondReplay.status).toBe(200);
@@ -1484,7 +1528,7 @@ describe("POST /api/rounds/[code] — actions", () => {
     });
     transitionOverride.failCompleted = true;
 
-    const response = await billedAction(round.code, {
+    const response = await legacyBilledAction(round.code, {
       action: "recordSpend",
       handle: "ken",
       payerHandle: "ken",
@@ -1516,7 +1560,7 @@ describe("POST /api/rounds/[code] — actions", () => {
       venueId: "venue-1",
     });
 
-    const promoted = await billedAction(round.code, {
+    const promoted = await legacyBilledAction(round.code, {
       action: "recordSpend",
       handle: "ken",
       payerHandle: "ken",
@@ -1561,7 +1605,7 @@ describe("POST /api/rounds/[code] — actions", () => {
     };
 
     priceWriteState.failuresRemaining = 1;
-    expect((await billedAction(round.code, body)).status).toBe(503);
+    expect((await legacyBilledAction(round.code, body)).status).toBe(503);
     const held = (await (await get(round.code)).json()) as RoundState;
     const readySource = held.spends[0]!;
     await memoryCommunityPriceStore.submit(
@@ -1575,7 +1619,7 @@ describe("POST /api/rounds/[code] — actions", () => {
       Date.parse(readySource.recordedAt) + 1,
     );
 
-    const retried = await billedAction(round.code, body);
+    const retried = await legacyBilledAction(round.code, body);
     expect(retried.status).toBe(200);
     const state = (await retried.json()) as RoundState;
     expect(state.spends[0]?.items[0]?.promotionStatus).toBe("superseded");
@@ -1602,7 +1646,7 @@ describe("POST /api/rounds/[code] — actions", () => {
       items: [{ drinkName: "Guinness", drinkCategory: "beer", priceGbp: 6.2 }],
     };
     priceWriteState.failuresRemaining = 1;
-    expect((await billedAction(round.code, body)).status).toBe(503);
+    expect((await legacyBilledAction(round.code, body)).status).toBe(503);
 
     await authorizeContributor("user-molly", "molly");
     const other = await action(round.code, {
@@ -1627,7 +1671,7 @@ describe("POST /api/rounds/[code] — actions", () => {
       ["spend-address-1", 6.2, "198.51.100.71"],
       ["spend-address-2", 6.4, "198.51.100.72"],
     ] as const) {
-      const res = await billedAction(
+      const res = await legacyBilledAction(
         round.code,
         {
           action: "recordSpend",
@@ -1693,7 +1737,7 @@ describe("POST /api/rounds/[code] — actions", () => {
       venueId: "venue-1",
     });
 
-    const res = await billedAction(round.code, {
+    const res = await legacyBilledAction(round.code, {
       action: "recordSpend",
       handle: "grown_person",
       payerHandle: "grown_person",
@@ -1720,7 +1764,7 @@ describe("POST /api/rounds/[code] — actions", () => {
       handle: drinker.handle,
       venueId: "venue-16pnwmm",
     });
-    const res = await billedAction(
+    const res = await legacyBilledAction(
       round.code,
       {
         action: "recordSpend",
@@ -1811,7 +1855,7 @@ describe("POST /api/rounds/[code] — actions", () => {
       venueId: "venue-1",
     });
     const keep = (clientRef: string, count: number, from: number) =>
-      billedAction(
+      legacyBilledAction(
         round.code,
         {
           action: "recordSpend",
@@ -1843,7 +1887,7 @@ describe("POST /api/rounds/[code] — actions", () => {
       venueId: "venue-1",
     });
 
-    const res = await billedAction(
+    const res = await legacyBilledAction(
       round.code,
       {
         action: "recordSpend",
@@ -1870,7 +1914,7 @@ describe("POST /api/rounds/[code] — actions", () => {
     ).toEqual(["superseded", "pending"]);
 
     // The quick total needs no price budget, so the night is still recordable.
-    const total = await billedAction(
+    const total = await legacyBilledAction(
       round.code,
       {
         action: "recordSpend",

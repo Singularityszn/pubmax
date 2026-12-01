@@ -19,18 +19,6 @@ export function isPricedWrite(priceGbp: unknown): boolean {
 }
 
 /**
- * Is this write a new price at a door that still REFUSES one without a bill?
- *
- * The one-tap community price door (`POST /api/price-submit`) and the Round
- * diary (`POST /api/rounds/<code>`) write a community price row, and that row
- * has no evidence column, so they keep the bill rule of 7 Sept 2026. The Pint
- * Drop door does not ask this (decision 9): it asks `priceEvidenceFor`.
- */
-export function priceNeedsReceipt(priceGbp: unknown): boolean {
-  return isPricedWrite(priceGbp);
-}
-
-/**
  * WHAT STANDS BEHIND A PRICED DROP'S FIGURE. CLOSED, and mirrored by the
  * CHECK `pint_drops_price_evidence_known` (migration 0218).
  *

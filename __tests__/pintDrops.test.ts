@@ -2033,8 +2033,7 @@ describe("a photo we cannot read", () => {
 //
 // Until the captain applies 0218 the store cannot write the word "unchecked",
 // and a typed price saved without it would read as billed and mark the pin. So
-// the store refuses it and the route answers what it answered before decision
-// 9: add the bill. Not a retryable outage, and not a lost price either.
+// the store refuses it and the route reports a storage outage.
 describe("an unchecked price before migration 0218 is applied", () => {
   beforeEach(() => {
     supaGuard.configured = true;

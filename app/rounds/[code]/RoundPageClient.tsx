@@ -69,6 +69,7 @@ import { venueMenuForInspector } from "@/lib/venueMenu";
 import { loadSlimVenues, type SlimVenue } from "@/lib/venuesSlim";
 import { formatPrice, type Venue } from "@/lib/venues";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
+import { RoundSharePrice, type RoundPriceSharing } from "./RoundSharePrice";
 import "./round.css";
 
 // How often the open Round refetches its state. Live-ness by polling — the repo
@@ -510,7 +511,9 @@ function RoundBoard({
       ) : null}
 
       {amMember && <RoundGroupTab state={state} viewer={myHandle} signedIn={roundIdentity.kind === "account"} />}
-      <RoundSpendHistory spends={spends} />
+      <RoundSpendHistory spends={spends} sharing={amMember && roundAuth ? {
+        code: round.code, handle: myHandle, identity: roundIdentity, current: currentRoundIdentity, onSaved: onChange,
+      } : undefined} />
 
       <section className="roundMembers" aria-label="Who's in the Round">
         <h2 className="roundSectionTitle">
@@ -1130,8 +1133,7 @@ function RoundSpendComposer({
             ) : null}
 
             <p className="roundPriceTrust">
-              Drink lines stay in this Round&apos;s diary. A price goes on the
-              map only with a photo of the bill.
+              Drink prices stay in this diary until you choose to share one.
             </p>
           </div>
         )}
@@ -1178,9 +1180,10 @@ function supersededCaption(superseded: number): string {
 }
 
 export function RoundSpendHistory({
-  spends,
+  spends, sharing,
 }: {
   spends: readonly RoundSpendDTO[];
+  sharing?: RoundPriceSharing;
 }): React.JSX.Element | null {
   if (spends.length === 0) return null;
   return (
@@ -1230,6 +1233,10 @@ export function RoundSpendHistory({
                               : ""}
                         </span>
                         <strong>{formatPrice(item.pricePence / 100)}</strong>
+                        {item.sharedServing && <small>{item.sharedServing} · Price reported {roundDateLabel(spend.recordedAt)}</small>}
+                        {sharing && spend.recordedByHandle === sharing.handle && item.canShare && item.promotionStatus === "diary_only" ? (
+                          <RoundSharePrice sharing={sharing} spendId={spend.id} lineIndex={index} drink={item.drinkName} />
+                        ) : null}
                       </li>
                     ))}
                   </ul>

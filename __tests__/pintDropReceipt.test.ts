@@ -24,7 +24,6 @@ import {
   isUncheckedPrice,
   photoRefusal,
   priceEvidenceFor,
-  priceNeedsReceipt,
 } from "@/lib/pintDropReceipt";
 
 function file(bytes: number, type = "image/jpeg"): File {
@@ -35,9 +34,6 @@ describe("which submissions are offered the bill", () => {
   it("offers one on every new price", () => {
     expect(isPricedWrite(4.5)).toBe(true);
     expect(isPricedWrite("4.50")).toBe(true);
-    // The one-tap community price door and the Round diary still owe one.
-    expect(priceNeedsReceipt(4.5)).toBe(true);
-    expect(priceNeedsReceipt("4.50")).toBe(true);
   });
 
   it("asks for nothing on a drop that carries no price", () => {
@@ -46,7 +42,6 @@ describe("which submissions are offered the bill", () => {
     expect(isPricedWrite(null)).toBe(false);
     expect(isPricedWrite("")).toBe(false);
     expect(isPricedWrite(undefined)).toBe(false);
-    expect(priceNeedsReceipt(null)).toBe(false);
   });
 });
 

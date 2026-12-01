@@ -189,7 +189,7 @@ import {
 } from "@/lib/ukBasePubs";
 import { getVenueIndex } from "@/lib/venueIndex";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
-import { priceNeedsReceipt } from "@/lib/pintDropReceipt";
+import { isPricedWrite } from "@/lib/pintDropReceipt";
 import { pintDropAuthorityKey } from "@/lib/pintDropAuthority.server";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -237,13 +237,12 @@ function jpegFile(name: string): File {
 
 /**
  * A POST as a real client makes it. A PRICED body goes multipart and carries
- * the bill, because the route refuses a price without one (captain 7 Sept
- * 2026, lib/pintDropReceipt.ts). Every other body - a report, a venue signal -
+ * a bill to exercise the optional upload. Every other body - a report, a venue signal -
  * stays JSON, which is what those doors send.
  */
 function post(body: unknown, receipt: File = jpegFile("bill.jpg")): Request {
   const fields = (body ?? {}) as Record<string, unknown>;
-  if (!priceNeedsReceipt(fields.priceGbp)) {
+  if (!isPricedWrite(fields.priceGbp)) {
     return new Request("http://localhost/api/price-submit", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -2161,7 +2160,7 @@ describe("POST /api/price-submit report", () => {
   /** As a device makes it: a priced body carries the bill, a report does not. */
   function reportAs(ip: string, body: unknown): Request {
     const fields = (body ?? {}) as Record<string, unknown>;
-    if (!priceNeedsReceipt(fields.priceGbp)) {
+    if (!isPricedWrite(fields.priceGbp)) {
       return new Request("http://localhost/api/price-submit", {
         method: "POST",
         headers: { "content-type": "application/json", "x-forwarded-for": ip },

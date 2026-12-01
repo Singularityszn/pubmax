@@ -118,6 +118,7 @@ export type RoundsStore = {
       receipt?: File | null;
     },
   ): Promise<RecordSpendResult>;
+  markSharedLine(code: string, spend: RoundSpendDTO, index: number, actor: string, serving: string): Promise<TransitionSpendPromotionsResult>;
   claimSpendPromotionOwner(
     code: string,
     clientRef: string,
@@ -212,6 +213,8 @@ function spendItemsFromRow(value: unknown): RoundSpendItemDTO[] {
       drinkCategory: row.drinkCategory,
       pricePence: row.pricePence,
       source,
+      ...(row.canShare === true ? { canShare: true } : {}),
+      ...(typeof row.sharedServing === "string" ? { sharedServing: row.sharedServing } : {}),
       promotionStatus: resolveRoundPromotionStatus(
         source,
         row.promotionStatus,
@@ -443,6 +446,7 @@ const supabaseRoundsStore: RoundsStore = {
         total_pence: clean.totalPence,
         items: clean.items.map((item) => ({
           ...item,
+          ...(item.source === "round" && input.promotionActor ? { canShare: true } : {}),
           promotionStatus:
             item.source === "round"
               ? input.initialPromotionStatus ?? "diary_only"
@@ -480,6 +484,24 @@ const supabaseRoundsStore: RoundsStore = {
       console.error("[rounds] recordSpend failed:", err instanceof Error ? err.message : err);
       return { ok: false, error: "error" };
     }
+  },
+
+  async markSharedLine(code, spend, index, actor, serving) {
+    const { data: row, error } = await admin().from(SPENDS).select("items")
+      .eq("id", spend.id).eq("promotion_actor", actor).maybeSingle();
+    if (error) return { ok: false, error: "error" };
+    if (!row) return { ok: false, error: "forbidden" };
+    const items = row.items;
+    if (!Array.isArray(items) || items[index]?.source !== "round") return { ok: false, error: "invalid" };
+    if (items[index].promotionStatus !== "promoted") {
+      const updated = items.map((item, i) => i === index ? { ...item, promotionStatus: "promoted", sharedServing: serving } : item);
+      // Compare the original JSON so concurrent shares on adjacent lines cannot overwrite each other.
+      const result = await admin().from(SPENDS).update({ items: updated })
+        .eq("id", spend.id).eq("promotion_actor", actor).eq("items", JSON.stringify(items)).select("id").maybeSingle();
+      if (result.error || !result.data) return { ok: false, error: "error" };
+    }
+    const state = await this.getByCode(code);
+    return state ? { ok: true, state } : { ok: false, error: "error" };
   },
 
   async claimSpendPromotionOwner(code, clientRef, actor) {
@@ -793,6 +815,7 @@ export const memoryRoundsStore: RoundsStore = {
         ...(receiptPhotoKey ? { receiptPhotoKey } : {}),
         items: clean.items.map((item) => ({
           ...item,
+          ...(item.source === "round" && input.promotionActor ? { canShare: true } : {}),
           promotionStatus:
             item.source === "round"
               ? input.initialPromotionStatus ?? "diary_only"
@@ -810,6 +833,17 @@ export const memoryRoundsStore: RoundsStore = {
       }
     }
     return { ok: true, state: stateFrom(round), created, ...(created && receipt ? { receipt } : {}) };
+  },
+
+  async markSharedLine(code, spend, index, actor, serving) {
+    const round = memoryRounds.get(normalizeRoundCode(code));
+    if (!round) return { ok: false, error: "not_found" };
+    if (round.promotionOwners.get(spend.clientRef) !== actor) return { ok: false, error: "forbidden" };
+    const item = round.spends.find((saved) => saved.id === spend.id)?.items[index];
+    if (item?.source !== "round") return { ok: false, error: "invalid" };
+    item.promotionStatus = "promoted";
+    item.sharedServing = serving;
+    return { ok: true, state: stateFrom(round) };
   },
 
   async claimSpendPromotionOwner(code, clientRef, actor) {

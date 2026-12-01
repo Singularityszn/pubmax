@@ -136,6 +136,8 @@ export type RoundSpendItemDTO = {
   pricePence: number;
   source: RoundSpendItemSource;
   promotionStatus: RoundPromotionStatus;
+  canShare?: boolean;
+  sharedServing?: string;
 };
 
 export type NewRoundSpendItem = Omit<RoundSpendItemDTO, "promotionStatus">;
