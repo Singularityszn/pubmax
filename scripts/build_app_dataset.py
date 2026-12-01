@@ -158,6 +158,18 @@ _CONTACT_PHONE_PATTERN = re.compile(r"^\s*([+\d][\d\s().\-]*\d)\s*")
 _BARE_DOMAIN_PATTERN = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9.\-]*\.[a-zA-Z]{2,}(/.*)?$")
 
 
+def website_value(value: object) -> str:
+    """A website column holds a link or nothing. A bare domain is dead to
+    `firstHttp`; give it the scheme the link needs to publish. Anything else
+    (`no website`, prose) is not a website."""
+    text = clean(value)
+    if "://" in text:
+        return text
+    if _BARE_DOMAIN_PATTERN.match(text):
+        return f"https://{text}"
+    return ""
+
+
 def split_contact_line(value: str) -> dict[str, str]:
     """Split a scraped contact line into the columns it claims."""
     parsed: dict[str, str] = {"phone_number": ""}
@@ -170,11 +182,9 @@ def split_contact_line(value: str) -> dict[str, str]:
         column = _CONTACT_SEGMENT_COLUMNS[match.group(1)]
         text = match.group(2).strip()
         if column == "website":
-            # A bare domain is dead to `firstHttp`; give it the scheme the
-            # link needs to publish.
-            if _BARE_DOMAIN_PATTERN.match(text) and "://" not in text:
-                text = f"https://{text}"
-            parsed.setdefault(column, text)
+            text = website_value(text)
+            if text:
+                parsed.setdefault(column, text)
         elif column == "email":
             parsed.setdefault(column, text)
         else:
@@ -394,7 +404,8 @@ def assemble_records(
                 ),
                 "email": first_nonblank(contact_values(preferred, "email")),
                 "website": first_nonblank(
-                    contact_values(preferred, "website")
+                    website_value(v)
+                    for v in contact_values(preferred, "website")
                 ),
                 "booking_link": first_nonblank(
                     values(preferred, "booking_link")

@@ -85,6 +85,9 @@ assert parsed["website"] == "https://www.example-pub.co.uk"
 assert parsed["karaoke"] == "Yes"
 parsed = split_contact_line("🌐 https://example.co.uk 🍽️ Food available")
 assert parsed["phone_number"] == ""
+parsed = split_contact_line("🌐 no website 🍽️ Food available")
+assert "website" not in parsed
+assert parsed["food"] == "Yes"
 row = {"email": "own@example.org", "website": "", "_contact_email": "parsed@example.org", "_contact_website": "https://parsed.example.org"}
 assert first_nonblank(contact_values([row], "email")) == "own@example.org"
 assert first_nonblank(contact_values([row], "website")) == "https://parsed.example.org"
