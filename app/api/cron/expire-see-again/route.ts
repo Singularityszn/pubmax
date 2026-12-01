@@ -5,6 +5,8 @@ import { assertCronRequest } from "@/lib/cronAuth";
 import { createCrewSeeAgainStore } from "@/lib/crewSeeAgainStore.server";
 
 export const runtime = "nodejs";
+export const maxDuration = 30;
+
 export async function GET(request: Request) {
   const denied = assertCronRequest(request);
   if (denied) return denied;
