@@ -38,24 +38,25 @@ vi.mock("@/app/discover/DiscoverPageClient", () => ({ DiscoverBody: () => null }
 vi.mock("@/app/social/SocialOutbox", () => ({ default: () => null }));
 vi.mock("@/app/social/SocialTagInbox", () => ({ default: () => null }));
 vi.mock("@/lib/authedFetch", () => ({
-  authedActionFetch: async (url: string) => {
+  authedActionFetch: vi.fn(async (url: string) => {
     if (url === "/api/social/access") return Response.json({ state: "verified" });
     if (url.startsWith("/api/social/interactions")) return Response.json({ items: [] });
     if (url.startsWith("/api/social/posts")) {
       const post = {
-        id: "reel-post", body: "A night at the Lamb", createdAt: "2026-11-01T19:00:00Z",
+        id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", body: "A night at the Lamb", createdAt: "2026-11-01T19:00:00Z",
         author: { handle: "alice" }, ownedByViewer: false, venueName: null, hashtags: [],
         visibility: "public", kind: "standard", photo: null, venueProjected: false,
         video: { url: "/reel.mp4", durationSeconds: 10, reviewState: "approved" },
       };
-      return Response.json(url === "/api/social/posts/reel-post?view=shared"
+      return Response.json(url.includes("?view=shared")
         ? { post }
         : { posts: [post], nextCursor: null });
     }
     throw new Error(`Unexpected request: ${url}`);
-  },
+  }),
 }));
 
+import { authedActionFetch } from "@/lib/authedFetch";
 import SocialPageClient from "@/app/social/SocialPageClient";
 import SharedSocialPost from "@/components/social/SharedSocialPost";
 
@@ -156,7 +157,7 @@ it("opens a shared clip with reduced motion, enables sound and restores its open
   const root = createRoot(host);
   const layer = () => document.querySelector<HTMLElement>('[role="dialog"][aria-label="Reels"]');
   try {
-    await act(async () => { root.render(<SharedSocialPost postId="reel-post" />); });
+    await act(async () => { root.render(<SharedSocialPost postId="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" />); });
     const opener = host.querySelector<HTMLButtonElement>('[aria-label="Watch full screen"]')!;
     expect(opener).not.toBeNull();
     expect(layer()).toBeNull();
@@ -197,5 +198,97 @@ it("opens a shared clip with reduced motion, enables sound and restores its open
     vi.unstubAllGlobals();
     if (scroll) Object.defineProperty(HTMLElement.prototype, "scrollIntoView", scroll);
     else Reflect.deleteProperty(HTMLElement.prototype, "scrollIntoView");
+  }
+});
+
+it("loads an uppercase shared UUID without changing the requested destination", async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  vi.mocked(authedActionFetch).mockClear();
+  try {
+    await act(async () => { root.render(<SharedSocialPost postId="AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA" />); });
+    expect(host.textContent).toContain("A night at the Lamb");
+    expect(authedActionFetch).toHaveBeenCalledWith(
+      "/api/social/posts/AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA?view=shared",
+      expect.anything(), expect.anything(),
+    );
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
+
+it.each(["bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "not-a-uuid"])("rejects a shared response that does not match valid UUID %s", async (postId) => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  try {
+    await act(async () => { root.render(<SharedSocialPost postId={postId} />); });
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("load this post");
+    expect(host.textContent).not.toContain("A night at the Lamb");
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
+
+it.each([true, false])("retries the original shared post only after adult assertion succeeds: %s", async (accepted) => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const fetch = vi.mocked(authedActionFetch);
+  fetch.mockClear();
+  fetch.mockResolvedValueOnce(Response.json({
+    code: "SOCIAL_ADULT_VERIFICATION_REQUIRED", details: { gate: "adult_check_required" },
+  }, { status: 403 }));
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  try {
+    await act(async () => { root.render(<SharedSocialPost postId="AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA" />); });
+    const dialog = document.querySelector('[role="dialog"]')!;
+    expect(dialog?.textContent).toContain("Confirm your age");
+    const assert = Array.from(dialog.querySelectorAll("button")).find((button) => button.textContent === "I'm 18 or over")!;
+    expect(assert).toBeDefined();
+    expect(host.textContent).not.toContain("A night at the Lamb");
+    fetch.mockResolvedValueOnce(new Response(null, { status: accepted ? 200 : 403 }));
+    await act(async () => { assert.click(); });
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      "/api/social/posts/AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA?view=shared",
+      "/api/identity/adult-assertion",
+      ...(accepted ? ["/api/social/posts/AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA?view=shared"] : []),
+    ]);
+    if (accepted) {
+      expect(host.textContent).toContain("A night at the Lamb");
+      expect(document.querySelector('[role="dialog"]')).toBeNull();
+    } else {
+      expect(dialog.querySelector('[role="alert"]')?.textContent).toContain("could not save");
+      expect(host.textContent).not.toContain("A night at the Lamb");
+    }
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
+
+it.each([
+  { code: "SOCIAL_ADULT_VERIFICATION_REQUIRED", details: { gate: "adult_check_failed" } },
+  { code: "SOCIAL_ADULT_VERIFICATION_REQUIRED", details: { gate: "onboarding_required" } },
+  { code: "SOCIAL_ACCOUNT_SUSPENDED" },
+])("keeps a refused shared post closed for $code $details", async (body) => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.mocked(authedActionFetch).mockResolvedValueOnce(Response.json(body, { status: 403 }));
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  try {
+    await act(async () => { root.render(<SharedSocialPost postId="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" />); });
+    expect(host.textContent).toContain("This post is unavailable.");
+    expect(host.textContent).not.toContain("A night at the Lamb");
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
   }
 });
