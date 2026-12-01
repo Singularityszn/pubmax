@@ -1284,7 +1284,7 @@ export class UncheckedPriceNotStorableError extends Error {
 }
 
 /** The one question a caller asks about that refusal. */
-export function isUncheckedPriceNotStorableError(
+function isUncheckedPriceNotStorableError(
   error: unknown,
 ): error is UncheckedPriceNotStorableError {
   return error instanceof UncheckedPriceNotStorableError;
