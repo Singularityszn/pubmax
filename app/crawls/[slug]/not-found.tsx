@@ -12,7 +12,7 @@ import "./story.css";
 // explainer, one quiet route back — never a bare 404.
 
 export const metadata: Metadata = {
-  title: "Crawl Story",
+  title: "Crawl not found",
   robots: { index: false, follow: false },
 };
 
