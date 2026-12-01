@@ -1,5 +1,6 @@
 import { pintObservationTime } from "@/lib/comparablePint.mjs";
 import { firstHttp } from "@/lib/httpUrl";
+import type { PlanVenueOption } from "@/lib/planVenueOptions";
 
 export type PlanPintPriceEvidence = {
   venueId: string;
@@ -104,4 +105,32 @@ export function matchingPlanPintPriceEvidence(
   evidence: PlanPintPriceEvidence | undefined,
 ): PlanPintPriceEvidence | null {
   return kind === "listed" && evidence?.venueId === venueId && evidence.pence === pence ? evidence : null;
+}
+
+/**
+ * The index's one exact listed pint, quoted for a stop that carries no figure
+ * of its own - a seeded or hand-picked pub. A drink pick, the stop's own price
+ * or a zone estimate each outrank it, so the card's stamp and the budget
+ * ledger name the same figure for the same pub.
+ */
+export function planStopListedPintFallback(
+  stop: {
+    venueId: string;
+    estimatedPintPricePence?: number | null;
+    selectedDrinkPriceEvidence?: unknown;
+  },
+  venue: PlanVenueOption | undefined,
+  zoneEstimateShown: boolean,
+): PlanPintPriceEvidence | null {
+  if (stop.selectedDrinkPriceEvidence) return null;
+  if (typeof stop.estimatedPintPricePence === "number" && stop.estimatedPintPricePence > 0) return null;
+  if (zoneEstimateShown) return null;
+  const listed = venue?.listedPint;
+  if (!listed) return null;
+  return {
+    venueId: stop.venueId,
+    pence: listed.pence,
+    serving: "pint",
+    source: { label: listed.sourceLabel, url: listed.sourceUrl, observedAt: listed.observedAt },
+  };
 }

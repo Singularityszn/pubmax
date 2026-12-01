@@ -21,8 +21,9 @@
 // Pure and browser-safe.
 
 import { formatGbp } from "@/lib/formatGbp";
-import { matchingPlanPintPriceEvidence, type PlanPintPriceEvidence } from "@/lib/planPintPrice";
+import { matchingPlanPintPriceEvidence, planStopListedPintFallback, type PlanPintPriceEvidence } from "@/lib/planPintPrice";
 import { planPriceLimits } from "@/lib/planPriceLimits";
+import type { PlanVenueOption } from "@/lib/planVenueOptions";
 
 /** The chip's budget: £20 a person, for one pint at each stop. */
 export const PLAN_BUDGET_CRAWL_PENCE = 2_000;
@@ -52,6 +53,38 @@ export type PlanBudgetLedgerStop = {
   priceKind?: "listed" | "estimated";
   pintPriceEvidence?: PlanPintPriceEvidence;
 };
+
+/** A stop as the composer holds it, before the ledger reads it. */
+export type PlanBudgetLedgerSourceStop = {
+  venueId: string;
+  venueName: string;
+  estimatedPintPricePence?: number | null;
+  priceKind?: "listed" | "estimated";
+  pintPriceEvidence?: PlanPintPriceEvidence;
+  selectedDrinkPriceEvidence?: unknown;
+};
+
+/**
+ * The stops the ledger counts. A stop that carries no figure borrows the
+ * venue's one listed pint under the same rule the card's price stamp uses, so
+ * a pub never reads priced on its card and unpriced in the total.
+ */
+export function planBudgetLedgerStops(
+  stops: readonly PlanBudgetLedgerSourceStop[],
+  venues: ReadonlyMap<string, PlanVenueOption>,
+  zoneEstimateShown: (stop: PlanBudgetLedgerSourceStop) => boolean,
+): PlanBudgetLedgerStop[] {
+  return stops.map((stop) => {
+    const listed = planStopListedPintFallback(stop, venues.get(stop.venueId), zoneEstimateShown(stop));
+    return {
+      venueId: stop.venueId,
+      venueName: stop.venueName,
+      pricePence: stop.estimatedPintPricePence ?? listed?.pence ?? null,
+      priceKind: stop.priceKind ?? (listed ? "listed" : undefined),
+      pintPriceEvidence: stop.pintPriceEvidence ?? listed ?? undefined,
+    };
+  });
+}
 
 type PlanBudgetLedgerRow = {
   position: number;

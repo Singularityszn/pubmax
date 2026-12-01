@@ -12,7 +12,7 @@ import { stopZoneEstimate, type StopZoneEstimate } from "@/components/plan/usePl
 import { categoryLabel } from "@/lib/drinks";
 import { formatPence } from "@/lib/formatGbp";
 import { UNRESOLVED_ACCEPTED_STOP_LABEL } from "@/lib/planComposerHandoff";
-import { matchingPlanPintPriceEvidence, type PlanPintPriceEvidence } from "@/lib/planPintPrice";
+import { matchingPlanPintPriceEvidence, planStopListedPintFallback } from "@/lib/planPintPrice";
 import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBand";
 import { priceStandingLabel } from "@/lib/priceTier";
 import {
@@ -40,24 +40,6 @@ function stampFor(
   return { text: formatPence(pence), bandClass: priceBandClass(band) };
 }
 
-/**
- * The index's one exact listed pint for a card that carries no price of its
- * own yet - a seeded or hand-picked stop. The evidence shape matches what the
- * generator returns, so the caption renders source and day the same way.
- */
-function venueListedPintEvidence(
-  venueId: string,
-  venue: PlanVenueOption | undefined,
-): PlanPintPriceEvidence | null {
-  const listed = venue?.listedPint;
-  if (!listed) return null;
-  return {
-    venueId,
-    pence: listed.pence,
-    serving: "pint",
-    source: { label: listed.sourceLabel, url: listed.sourceUrl, observedAt: listed.observedAt },
-  };
-}
 
 /**
  * The area is the route's, so it is printed only on a stop the generator placed
@@ -315,7 +297,7 @@ export default function PlanStopList({
           const estimate = publicPriceAbsent.has(stop.venueId)
             ? stopZoneEstimate(stop, venue, zoneIndex) : null;
           const stamp = stampFor(stop, pintServingKnown, estimate);
-          const venuePint = stamp === null ? venueListedPintEvidence(stop.venueId, venue) : null;
+          const venuePint = planStopListedPintFallback(stop, venue, estimate !== null);
           const venueStamp = venuePint ? {
             text: formatPence(venuePint.pence),
             bandClass: priceBandClass(priceBand(venuePint.pence / 100, priceBandAreaForVenue(stop.venueId))),
