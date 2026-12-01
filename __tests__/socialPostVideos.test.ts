@@ -22,24 +22,23 @@ describe("Social video rules", () => {
     expect(sniffSocialVideoType(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))).toBeNull();
   });
 
-  it("keeps a duration inside ten minutes and prints it as m:ss", () => {
+  it("caps clips at one minute and prints the duration as m:ss", () => {
     expect(parseSocialVideoDuration(42.567)).toBe(42.57);
-    expect([0, -1, 601, Number.NaN, "42"].map(parseSocialVideoDuration)).toEqual([null, null, null, null, null]);
+    expect(parseSocialVideoDuration(60)).toBe(60);
+    expect([0, -1, 60.001, Number.NaN, "42"].map(parseSocialVideoDuration)).toEqual([null, null, null, null, null]);
     expect(formatSocialVideoDuration(6)).toBe("0:06");
     expect(formatSocialVideoDuration(185)).toBe("3:05");
   });
 
-  it("takes one video per post, with a caption, never beside a photo", () => {
+  it("takes one video per post, with an optional caption and no photo", () => {
     const base = { kind: "standard", visibility: "friends", body: "Reel night", commentPolicy: "open" };
     const parsed = parseSocialCreateSubmission({ ...base, videoUploadId: UPLOAD, videoDurationSeconds: 12 }, false);
     expect(parsed.ok && parsed.video).toEqual({ uploadId: UPLOAD, durationSeconds: 12 });
     expect(parseSocialCreateSubmission({ ...base, videoUploadId: UPLOAD, photoAltText: "x" }, true)).toMatchObject({ ok: false, code: "INVALID_VIDEO" });
-    expect(parseSocialCreateSubmission({ ...base, body: "", videoUploadId: UPLOAD }, false)).toMatchObject({ ok: false, code: "INVALID_VIDEO" });
+    expect(parseSocialCreateSubmission({ ...base, body: "", videoUploadId: UPLOAD }, false)).toMatchObject({ ok: true, post: { body: "" } });
     expect(parseSocialCreateSubmission({ ...base, videoUploadId: "not-a-uuid" }, false)).toMatchObject({ ok: false, code: "INVALID_VIDEO" });
     expect(parseSocialCreateSubmission({ ...base, videoDurationSeconds: 12 }, false)).toMatchObject({ ok: false });
-    // A stated length past ten minutes, or a nonsense one, is refused rather
-    // than quietly stored as "unknown" (Codex review on #2186).
-    expect(parseSocialCreateSubmission({ ...base, videoUploadId: UPLOAD, videoDurationSeconds: 601 }, false)).toMatchObject({ ok: false, code: "INVALID_VIDEO" });
+    expect(parseSocialCreateSubmission({ ...base, videoUploadId: UPLOAD, videoDurationSeconds: 61 }, false)).toMatchObject({ ok: false, code: "INVALID_VIDEO" });
     expect(parseSocialCreateSubmission({ ...base, videoUploadId: UPLOAD, videoDurationSeconds: "12" }, false)).toMatchObject({ ok: false, code: "INVALID_VIDEO" });
     // No stated length is allowed: some browsers cannot read a .mov's metadata.
     expect(parseSocialCreateSubmission({ ...base, videoUploadId: UPLOAD }, false)).toMatchObject({ ok: true });
