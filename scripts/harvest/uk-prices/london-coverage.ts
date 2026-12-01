@@ -60,11 +60,12 @@ function bindingFor(target: Target) {
 }
 
 function sameSiteLinks(html: string, pageUrl: string): URL[] {
+  const host = new URL(pageUrl).hostname.replace(/^www\./, "");
   return htmlLinks(html).flatMap((raw) => {
     try {
       const url = new URL(raw, pageUrl);
       url.hash = "";
-      return url.origin === new URL(pageUrl).origin ? [url] : [];
+      return /^https?:$/.test(url.protocol) && !url.port && url.hostname.replace(/^www\./, "") === host ? [url] : [];
     } catch {
       return [];
     }
@@ -159,8 +160,8 @@ async function inspect(target: Target): Promise<VenueResult> {
   if (!home?.body || home.format !== "html") return result(blocked ? "fetch-blocked" : "no-price", "No readable official landing page.");
   const links = sameSiteLinks(home.body, home.finalUrl);
   // Read a linked terms page before extracting prices from a site without recorded permission.
-  const termsUrl = links.find((url) => /\b(?:terms(?:-of-(?:use|service))?|terms-and-conditions)\b/i.test(url.pathname));
-  if (termsUrl) {
+  const termsUrls = links.filter((url) => /\b(?:terms(?:-of-(?:use|service))?|terms-and-conditions)\b/i.test(url.pathname));
+  for (const termsUrl of termsUrls) {
     const terms = await readPage(termsUrl.href);
     if (!terms?.body || termsRestrictCollection(terms.body, terms.format)) {
       return result("fetch-blocked", "The publisher restricts collection or its linked terms were unreadable.");
@@ -198,9 +199,7 @@ async function inspect(target: Target): Promise<VenueResult> {
     for (const url of menuUrls) if (!fetched.has(url) && menuLink(url)) pending.add(url);
   }
   discover(home.body, home.finalUrl);
-  const pageIsMenu = (url: string) => /\b(?:menu|menus|drink|drinks|food-and-drink|happy-hour|ordering)\b/i.test(new URL(url).pathname);
-  const rows: LondonPriceObservation[] = [];
-  if (pageIsMenu(home.finalUrl)) rows.push(...await extract(target, home.body, home.format, home.finalUrl, home.checkedAt));
+  const rows = await extract(target, home.body, home.format, home.finalUrl, home.checkedAt);
   for (let readCount = 0; readCount < 4 && !blocked && pending.size > 0; readCount += 1) {
     const [url] = [...pending].sort((a, b) => priority(a) - priority(b));
     if (!url) break;

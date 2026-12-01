@@ -22,6 +22,35 @@ const menu = {
 } as const;
 
 describe("London price coverage", () => {
+  it.each(["Membership prices", "5pm", "17:00", "Tue-Fri", "Summer selection", "Delivery"])(
+    "retains the complete leading HTML %s context", (restriction) => {
+      for (const item of ["Guinness pint £4.80", "Guinness HALF £3.00 | PINT £4.80",
+        "Guinness PINT £4.80 | HALF £3.00", "Guinness rarebit £7.00"]) {
+        const rows = readLondonPricePage(
+          `<h2>In-pub menu</h2><p>${restriction}<br>${item}</p>` +
+          "<p>Guinness pint £7.60</p>", "html", { ...menu, channel: "unknown" },
+        );
+        const restricted = rows.filter((row) => row.pricePence !== 760);
+        expect(restricted.length).toBeGreaterThan(0);
+        for (const row of restricted) {
+          expect(row.standardMenu).toBe(false);
+          if (restriction === "Delivery") expect(row.channel).toBe("delivery");
+          if (restriction !== "Delivery" && restriction !== "Summer selection") {
+            expect(row.offer?.terms).toContain(restriction);
+          }
+        }
+        expect(cheapestComparablePint(rows)?.pricePence).toBe(760);
+      }
+    },
+  );
+
+  it.each(["Drinks", "Draught", "Guinness"])("accepts a plain leading HTML %s context", (heading) => {
+    const rows = readLondonPricePage(
+      `<h2>In-pub menu</h2><p>${heading}<br>Guinness pint £7.60</p>`, "html", { ...menu, channel: "unknown" },
+    );
+    expect(cheapestComparablePint(rows)?.pricePence).toBe(760);
+  });
+
   it("retains a standalone PDF Delivery channel across all following prices", () => {
     const source = "In-pub menu\nGuinness pint £7.60\nDelivery\nGuinness pint £4.80\nCamden Hells pint £5.00";
     const channel = londonPriceChannel(source, "text", menu.sourceUrl);

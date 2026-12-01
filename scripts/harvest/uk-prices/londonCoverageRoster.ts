@@ -59,7 +59,7 @@ export function readCoverageInputs(excludedHosts: ReadonlySet<string>) {
   const identity = new Map<string, string>();
   for (const { id } of base.shards) {
     for (const [ref, name, , , , owner] of json<Shard>(`public${base.urlPrefix}/${id}.json`).pubs) {
-      if (name) identity.set(ref, owner ?? `venue-uk-${ref}`);
+      if (name) identity.set(ref, owner || `venue-uk-${ref}`);
     }
   }
   const knownBeer = new Set(known.filter((row) => row.category === "beer").map((row) => row.venueId));

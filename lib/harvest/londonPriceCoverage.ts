@@ -290,9 +290,23 @@ export function readLondonPricePage(
   const ownedBlocks = new Map<number, PrintedPriceEvidence["line"]>();
   for (const evidence of layout.prices.values()) {
     const previous = ownedBlocks.get(evidence.line.start) ?? evidence.line;
+    let start = Math.min(previous.start, evidence.name.start, evidence.leadingDescription?.start ?? evidence.line.start);
+    let end = Math.max(previous.end, evidence.description.end);
+    if (format === "html") {
+      for (const block of page.servingBlocks) {
+        if (block.start <= evidence.raw.at && evidence.raw.at < block.end) {
+          start = Math.min(start, block.start);
+          end = Math.max(end, block.end);
+        }
+      }
+      while (page.inlineBreaks.has(start - 1)) start = page.text.lastIndexOf("\n", start - 2) + 1;
+      while (page.inlineBreaks.has(end)) {
+        const next = page.text.indexOf("\n", end + 1);
+        end = next < 0 ? page.text.length : next;
+      }
+    }
     ownedBlocks.set(evidence.line.start, {
-      start: Math.min(previous.start, evidence.name.start, evidence.leadingDescription?.start ?? evidence.line.start),
-      end: Math.max(previous.end, evidence.description.end),
+      start, end,
     });
   }
   const foodOffsets = new Set(layout.lines.filter((line) => line.menuSection === "food").flatMap((line) => line.priceOffsets));
@@ -301,9 +315,10 @@ export function readLondonPricePage(
   const rows = [...layout.prices.values()].flatMap((evidence): LondonPriceObservation[] => {
     const scoped = contexts.get(evidence.line.start);
     const ownedBlock = ownedBlocks.get(evidence.line.start) ?? evidence.line;
+    const ownedText = page.text.slice(ownedBlock.start, ownedBlock.end);
     const emit = (items: MenuItem[]) => items.map((item) => observation({
-      ...context, channel: scoped?.channel ?? context.channel,
-    }, item, !item.offer && plainMenuContext(scoped?.headings ?? [], page.text.slice(ownedBlock.start, ownedBlock.end), item.item)));
+      ...context, channel: channelFromEvidence(ownedText) ?? scoped?.channel ?? context.channel,
+    }, item, !item.offer && plainMenuContext(scoped?.headings ?? [], ownedText, item.item)));
     const { raw, printedLabel, admission, pair, qualifier } = evidence;
     const pricePence = Math.round(raw.priceGbp * 100);
     const statedOffer = offerFromEvidence(page, evidence, scoped?.headings ?? [], ownedBlock);
