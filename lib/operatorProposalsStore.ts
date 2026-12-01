@@ -215,11 +215,17 @@ export const supabaseOperatorProposalStore: OperatorProposalStore = {
   },
 
   async listScreenings(key) {
-    const { data, error } = await admin().from(TABLE).select("venue_id,created_at")
-      .eq("type", "event").eq("status", "accepted").eq("payload->>screening", key)
-      .order("created_at", { ascending: false }).limit(MAX_PROPOSAL_ROWS);
-    if (error) throw new Error("Could not check pub confirmations");
-    return (data ?? []).map((row) => ({ venueId: row.venue_id, confirmedAt: row.created_at }));
+    const screenings: { venueId: string; confirmedAt: string }[] = [];
+    for (let offset = 0; ; offset += MAX_PROPOSAL_ROWS) {
+      const { data, error } = await admin().from(TABLE).select("venue_id,created_at")
+        .eq("type", "event").eq("status", "accepted").eq("payload->>screening", key)
+        .order("created_at", { ascending: false }).order("id", { ascending: true })
+        .range(offset, offset + MAX_PROPOSAL_ROWS - 1);
+      if (error) throw new Error("Could not check pub confirmations");
+      const page = data ?? [];
+      screenings.push(...page.map((row) => ({ venueId: row.venue_id, confirmedAt: row.created_at })));
+      if (page.length < MAX_PROPOSAL_ROWS) return screenings;
+    }
   },
 
   async decide(id, status, note) {

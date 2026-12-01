@@ -48,8 +48,12 @@ export function ConfirmedShortlist({ view, priceReporting = false }: { view: Sho
   return (
     <div className="planShortlist__option">
       <h2>{option.venueName}</h2>
-      <p>{option.screening ? "Kick-off " : ""}<time dateTime={confirmed.startTime}>{londonMeetingTime.format(new Date(confirmed.startTime))}</time> London time</p>
-      {view.screeningChanged ? <p>The pub no longer has a confirmation for this kick-off. Check with the pub before you travel.</p> : null}
+      <p>{option.screening ? view.screeningScheduleChange ? "Planned kick-off " : "Kick-off " : ""}<time dateTime={confirmed.startTime}>{londonMeetingTime.format(new Date(confirmed.startTime))}</time> London time</p>
+      {view.screeningScheduleChange ? <p role="status">
+        {view.screeningScheduleChange.kickoff ? <>{view.screeningChanged ? "Time changed - check with the pub." : "Time changed - the pub re-confirmed."} New kick-off <time dateTime={view.screeningScheduleChange.kickoff}>
+          {londonMeetingTime.format(new Date(view.screeningScheduleChange.kickoff))}
+        </time> London time.</> : <>Kick-off unverified - check with the pub.</>}
+      </p> : view.screeningChanged ? <p>The pub no longer has a confirmation for this kick-off. Check with the pub before you travel.</p> : null}
       <a href={venueDirectionsUrl(option, null, { mode: "walking" })} target="_blank" rel="noopener noreferrer">
         Open directions
       </a>

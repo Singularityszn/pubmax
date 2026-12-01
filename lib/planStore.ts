@@ -1545,6 +1545,13 @@ export function readMemoryPlanShortlist(id: string, inviteToken?: string) {
   } : null;
 }
 
+export function saveMemoryShortlistOptions(id: string, previous: ShortlistOption[], options: ShortlistOption[]): boolean {
+  const shortlist = memoryPlans.get(id)?.shortlist;
+  if (!shortlist || JSON.stringify(shortlist.options) !== JSON.stringify(previous)) return false;
+  shortlist.options = structuredClone(options);
+  return true;
+}
+
 export function mutateMemoryPlanShortlist(id: string, mutation: ShortlistMutation) {
   const plan = memoryPlans.get(id);
   if (!plan?.shortlist) return { status: "missing" as const };

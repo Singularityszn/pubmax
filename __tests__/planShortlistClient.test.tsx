@@ -23,7 +23,7 @@ vi.mock("next/navigation", () => ({
 
 import PlanShortlistEntry from "@/components/plan/PlanShortlistEntry";
 import PlanShortlistHost from "@/components/plan/PlanShortlistHost";
-import { ShortlistOptionDetails } from "@/components/plan/PlanShortlistCard";
+import { ConfirmedShortlist, ShortlistOptionDetails } from "@/components/plan/PlanShortlistCard";
 import { publishAuthActionState } from "@/lib/authedFetch";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
 import { ACTIVE_PLAN_KEY, markActivePlan, readActivePlan } from "@/lib/activePlan";
@@ -320,4 +320,19 @@ describe("shortlisted drink prices", () => {
     expect(container.contains(disclosure)).toBe(true);
     checkPrices();
   });
+});
+
+it("shows both the agreed Plan time and the changed fixture time", async () => {
+  const fixture = { key: "a".repeat(64), title: "Example v Sample", kickoff: "2099-01-01T18:00:00Z", source: { label: "Fixture source", url: "https://example.invalid" } };
+  const changed: ShortlistView = {
+    ...view, options: [{ ...option, screening: { fixture, confirmedAt: "2099-01-01T10:00:00Z" } }],
+    confirmed: { venueId: "pub-a", startTime: fixture.kickoff }, screeningChanged: true,
+    screeningScheduleChange: { kickoff: "2099-01-01T20:00:00Z" },
+  };
+  await act(async () => root.render(createElement(ConfirmedShortlist, { view: changed })));
+  expect([...container.querySelectorAll("time")].map((time) => time.dateTime)).toEqual([
+    "2099-01-01T18:00:00Z", "2099-01-01T20:00:00Z",
+  ]);
+  expect(container.querySelector("[role=status] time")?.getAttribute("datetime")).toBe("2099-01-01T20:00:00Z");
+  expect(container.querySelector("a[href*='maps']")).not.toBeNull();
 });

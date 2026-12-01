@@ -35,9 +35,9 @@ vi.mock("@/lib/venueDetailIndex", () => ({
 import { GET as findShortlist } from "@/app/api/plans/shortlist/route";
 import { GET as guestShortlist } from "@/app/api/invite/[token]/vote/route";
 import { POST as propose } from "@/app/api/operator-proposals/route";
-import { memoryVenueOperatorStore } from "@/lib/venueOperatorsStore";
-import { memoryOperatorProposalStore } from "@/lib/operatorProposalsStore";
-import { memoryWhatsOnListingStore } from "@/lib/whatsOnListingStore";
+import { __resetVenueOperators, memoryVenueOperatorStore } from "@/lib/venueOperatorsStore";
+import { __resetOperatorProposals, memoryOperatorProposalStore } from "@/lib/operatorProposalsStore";
+import { __resetWhatsOnListingStore, memoryWhatsOnListingStore } from "@/lib/whatsOnListingStore";
 import { mutatePlanShortlist } from "@/lib/planShortlistStore";
 import { planStateResult } from "@/lib/planStore";
 import { POST } from "@/app/api/plans/route";
@@ -45,7 +45,7 @@ import { GET as readHostShortlist } from "@/app/api/plans/[id]/shortlist/route";
 import { planMemberCookieCapability } from "@/lib/planMemberCapability";
 import { shortlistCandidates, shortlistFilters } from "@/lib/planShortlistCandidates.server";
 import { readPlanShortlist } from "@/lib/planShortlistStore";
-import { __resetMemoryPlans, planMemberIdentity } from "@/lib/planStore";
+import { __resetMemoryPlans, planMemberIdentity, readMemoryPlanShortlist } from "@/lib/planStore";
 
 const input = {
   startTime: "2026-06-29T12:00:00.000Z",
@@ -60,9 +60,142 @@ function create(key: string, body: typeof input & { title?: unknown } = input) {
 
 beforeEach(() => {
   __resetMemoryPlans();
+  __resetOperatorProposals();
+  __resetVenueOperators();
+  __resetWhatsOnListingStore();
   source.available = true;
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-06-29T12:00:00Z"));
+});
+
+async function publishFixture(title: string, kickoff: string, id = "sport-fixture-fd-regression-pub") {
+  await memoryWhatsOnListingStore.replaceKind("sport", [{
+    kind: "sport", id, title, startsAt: kickoff,
+    venueId: "venue-a", placeName: "Test sports pub", confidence: "derived",
+    source: { label: "Test fixture", url: "https://example.invalid/fixture" },
+    observedAt: new Date().toISOString(),
+  }], new Date().toISOString());
+  const response = await findShortlist(new Request("http://localhost/api/plans/shortlist?fixtures"));
+  const { fixtures } = await response.json();
+  return fixtures.find((item: { title: string }) => item.title === title);
+}
+
+async function confirmFixturePlan(title: string, kickoff: string) {
+  const fixture = await publishFixture(title, kickoff);
+  const proposal = await memoryOperatorProposalStore.create({
+    venueId: "venue-a", accountId: "fake-match-operator", type: "event",
+    payload: { screening: fixture.key, title: `Showing ${title}`, startsAt: kickoff },
+  });
+  await memoryOperatorProposalStore.decide(proposal.id, "accepted");
+  const filters = new URLSearchParams({ area: "piccadilly-soho", fixture: fixture.key });
+  const saved = await create("fixture-regression", { ...input, shortlist: { ...input.shortlist, filters: String(filters) } });
+  expect(saved.status).toBe(201);
+  const { planId } = await saved.json();
+  const result = await readPlanShortlist(planId);
+  if (result.status !== "found") throw new Error("Missing test Plan");
+  expect((await mutatePlanShortlist(planId, {
+    kind: "confirm", hostId: result.organiserId, venueId: "venue-a", startTime: kickoff,
+  })).status).toBe("saved");
+  return { planId, fixture, token: result.inviteToken, filters };
+}
+
+it.each([
+  ["Arsenal FC v Chelsea FC", "Arsenal v Chelsea"],
+  ["Arsenal v Chelsea", "Arsenal FC v Chelsea FC"],
+])("keeps a confirmed pub and Plan when a provider renames %s to %s", async (original, fallback) => {
+  const kickoff = "2026-06-30T18:00:00.000Z";
+  const { planId, fixture } = await confirmFixturePlan(original, kickoff);
+  const renamed = await publishFixture(fallback, kickoff, "sport-fixture-of-regression-pub");
+  expect(renamed.key).toBe(fixture.key);
+  const response = await findShortlist(new Request(`http://localhost/api/plans/shortlist?area=piccadilly-soho&fixture=${renamed.key}`));
+  expect(await response.json()).toMatchObject({ options: [{ venueId: "venue-a" }] });
+  expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: { screeningChanged: false } });
+  const rescheduled = await publishFixture("Arsenal v Chelsea", "2026-06-30T20:00:00.000Z");
+  expect(rescheduled.key).not.toBe(fixture.key);
+  const reversed = await publishFixture("Chelsea v Arsenal", kickoff);
+  expect(reversed.key).not.toBe(fixture.key);
+});
+
+it.each(["2026-06-30T16:00:00.000Z", "2026-06-30T20:00:00.000Z"])(
+  "retains a changed kick-off of %s after the original time and catalogue removal", async (newKickoff) => {
+    const kickoff = "2026-06-30T18:00:00.000Z";
+    const title = "Example Athletic v Sample United";
+    const { planId, token } = await confirmFixturePlan(title, kickoff);
+    await publishFixture(title, newKickoff);
+    expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: {
+      screeningChanged: true, screeningScheduleChange: { kickoff: newKickoff },
+      confirmed: { startTime: kickoff },
+    } });
+    expect(readMemoryPlanShortlist(planId)?.shortlist.options[0]?.screening?.scheduleChange).toMatchObject({ kickoff: newKickoff });
+    vi.setSystemTime(new Date("2026-06-30T18:15:00Z"));
+    await memoryWhatsOnListingStore.replaceKind("sport", [], new Date().toISOString());
+    const guest = await guestShortlist(new Request(`http://localhost/api/invite/${token}/vote`), { params: Promise.resolve({ token }) });
+    expect(await guest.json()).toMatchObject({ shortlist: {
+      screeningChanged: true, screeningScheduleChange: { kickoff: newKickoff },
+    } });
+    await publishFixture(title, kickoff);
+    expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: { screeningChanged: true } });
+  },
+);
+
+it("requires a fresh accepted proposal before clearing a restored schedule", async () => {
+  const kickoff = "2026-06-30T18:00:00.000Z";
+  const title = "Example Athletic v Sample United";
+  const { planId, fixture } = await confirmFixturePlan(title, kickoff);
+  await publishFixture(title, "2026-06-30T20:00:00.000Z");
+  expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: { screeningChanged: true } });
+  vi.setSystemTime(new Date("2026-06-30T12:00:00Z"));
+  await publishFixture(title, kickoff);
+  expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: { screeningChanged: true } });
+  const claim = await memoryVenueOperatorStore.claim({
+    accountId: "fake-match-operator", venueId: "venue-a", evidenceKind: "phone", evidenceNote: "Test only",
+  });
+  await memoryVenueOperatorStore.setState(claim.id, "verified");
+  const response = await propose(new Request("http://localhost/api/operator-proposals", {
+    method: "POST", body: JSON.stringify({ venueId: "venue-a", screening: fixture.key }),
+  }));
+  expect(response.status).toBe(201);
+  const { proposal } = await response.json();
+  expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: { screeningChanged: true } });
+  await memoryOperatorProposalStore.decide(proposal.id, "accepted");
+  expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: {
+    screeningChanged: false, screeningScheduleChange: null,
+  } });
+});
+
+it("recognises the pub's renewed confirmation while keeping the original Plan time", async () => {
+  const kickoff = "2026-06-30T18:00:00.000Z";
+  const title = "Example Athletic v Sample United";
+  const { planId } = await confirmFixturePlan(title, kickoff);
+  const replacement = await publishFixture(title, "2026-06-30T20:00:00.000Z");
+  expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: { screeningChanged: true } });
+  const proposal = await memoryOperatorProposalStore.create({
+    venueId: "venue-a", accountId: "fake-match-operator", type: "event",
+    payload: { screening: replacement.key, title: `Showing ${title}`, startsAt: replacement.kickoff },
+  });
+  expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: { screeningChanged: true } });
+  await memoryOperatorProposalStore.decide(proposal.id, "accepted");
+  expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: {
+    screeningChanged: false, screeningScheduleChange: { kickoff: replacement.kickoff }, confirmed: { startTime: kickoff },
+  } });
+  await memoryOperatorProposalStore.decide(proposal.id, "declined");
+  expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: { screeningChanged: true } });
+});
+
+it("detects a time change on the first read after the original kick-off", async () => {
+  const title = "Example Athletic v Sample United";
+  const { planId } = await confirmFixturePlan(title, "2026-06-30T18:00:00.000Z");
+  await publishFixture(title, "2026-06-30T20:00:00.000Z");
+  vi.setSystemTime(new Date("2026-06-30T18:15:00Z"));
+  expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: {
+    screeningChanged: true, screeningScheduleChange: { kickoff: "2026-06-30T20:00:00.000Z" },
+  } });
+});
+
+it("keeps an unchanged in-progress screening confirmed", async () => {
+  const { planId } = await confirmFixturePlan("Example Athletic v Sample United", "2026-06-30T18:00:00.000Z");
+  vi.setSystemTime(new Date("2026-06-30T18:15:00Z"));
+  expect(await readPlanShortlist(planId)).toMatchObject({ status: "found", view: { screeningChanged: false } });
 });
 afterEach(() => {
   vi.useRealTimers();

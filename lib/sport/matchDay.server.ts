@@ -4,29 +4,30 @@ import { createHash } from "node:crypto";
 import { londonDayKey } from "@/lib/londonHour";
 import { operatorProposalsStore } from "@/lib/operatorProposalsStore";
 import { sportFixtureSource } from "@/lib/sport/fixtureSource";
+import { normaliseFixtureTitle } from "@/lib/sport/fixtureIdentity";
 import { londonMatchTime, type MatchFixture } from "@/lib/sport/matchDay";
 import { isPastDated } from "@/lib/whatsOn";
 import { whatsOnListingStore } from "@/lib/whatsOnListingStore";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { SPORT_FIXTURES, londonWallClockToIso } from "../../scripts/whatson/sportFixtures.mjs";
 
-export async function matchFixtures(now = Date.now()): Promise<MatchFixture[]> {
+export async function matchFixtures(now = Date.now(), includeStarted = false): Promise<MatchFixture[]> {
   const catalog = new Map<string, MatchFixture>();
   function add(title: string, startsAt: string | null, source: MatchFixture["source"]) {
     const instant = Date.parse(startsAt ?? "");
-    if (!Number.isFinite(instant) || instant <= now) return;
+    if (!Number.isFinite(instant) || (!includeStarted && instant <= now)) return;
     const kickoff = new Date(instant).toISOString();
-    const key = createHash("sha256").update(JSON.stringify([title, kickoff])).digest("hex");
+    const key = createHash("sha256").update(JSON.stringify([normaliseFixtureTitle(title), kickoff])).digest("hex");
     catalog.set(key, { key, title, kickoff, source });
   }
   for (const fixture of SPORT_FIXTURES) {
     add(fixture.title, londonWallClockToIso(fixture.kickoffLondonDate, fixture.kickoffLondonTime), fixture.source);
   }
-  const snapshot = await whatsOnListingStore().readAll({ kind: "sport", sportStartsFrom: now });
+  const snapshot = await whatsOnListingStore().readAll({ kind: "sport", ...(includeStarted ? {} : { sportStartsFrom: now }) });
   if (snapshot.failed) throw new Error("Fixture listings are unavailable");
   for (const row of snapshot.rows) {
     const source = sportFixtureSource(row.id);
-    if (source && row.startsAt && !isPastDated(row, now)) add(row.title, row.startsAt, source);
+    if (source && row.startsAt && (includeStarted || !isPastDated(row, now))) add(row.title, row.startsAt, source);
   }
   return [...catalog.values()].sort((a, b) => a.kickoff.localeCompare(b.kickoff) || a.title.localeCompare(b.title));
 }
