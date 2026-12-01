@@ -6,7 +6,7 @@ import {
 } from "@/lib/socialPosts";
 import { HIDDEN_NAME_NO_TAGS_MESSAGE } from "@/lib/socialHiddenName";
 import { parseSocialReviewRating } from "@/lib/socialPostReviews";
-import { parseSocialVideoDuration } from "@/lib/socialPostVideos";
+import { parseSocialVideoDuration, SOCIAL_VIDEO_LENGTH_ERROR } from "@/lib/socialPostVideos";
 
 type SubmissionErrorCode =
   | "INVALID_POST"
@@ -115,8 +115,9 @@ export function parseSocialCreateSubmission(
   if (!hasPhoto && raw.photoAltText !== undefined) {
     return { ok: false, code: "INVALID_POST", error: "Post details are not valid." };
   }
-  if (raw.videoUploadId !== undefined && raw.videoUploadId !== null && !hasPhoto && !cleanAlt(raw.body)) {
-    return { ok: false, code: "INVALID_VIDEO", error: "Add a caption to your video." };
+  const hasVideo = raw.videoUploadId != null;
+  if (hasVideo && (typeof raw.videoUploadId !== "string" || !UUID.test(raw.videoUploadId) || hasPhoto)) {
+    return { ok: false, code: "INVALID_VIDEO", error: "Choose photos or one video." };
   }
   const validation = validateSocialPostCreate(base(raw, CREATE_KEYS), hasPhoto
     ? {
@@ -125,7 +126,7 @@ export function parseSocialCreateSubmission(
           altText: photoAltText!,
         },
       }
-    : {});
+    : { hasVideo });
   if (!validation.ok) return validation;
   const post = {
     kind: validation.value.kind,
@@ -153,20 +154,10 @@ export function parseSocialCreateSubmission(
     }
   }
   let video: { uploadId: string; durationSeconds: number | null } | null = null;
-  if (raw.videoUploadId !== undefined && raw.videoUploadId !== null) {
-    if (typeof raw.videoUploadId !== "string" || !UUID.test(raw.videoUploadId) || hasPhoto) {
-      return { ok: false, code: "INVALID_VIDEO", error: "A post carries one photo or one video." };
-    }
-    if (!post.body) {
-      return { ok: false, code: "INVALID_VIDEO", error: "Add a caption to your video." };
-    }
-    // The length is what the browser read from the file. A stated length
-    // outside the ten-minute limit is refused rather than dropped; a missing
-    // one is allowed, because some browsers cannot read a .mov's metadata. The
-    // byte cap, checked from the stored object, is the bound that holds either way.
+  if (typeof raw.videoUploadId === "string") {
     const durationSeconds = parseSocialVideoDuration(raw.videoDurationSeconds);
     if (raw.videoDurationSeconds !== undefined && raw.videoDurationSeconds !== null && durationSeconds === null) {
-      return { ok: false, code: "INVALID_VIDEO", error: "Videos can be up to 10 minutes. Trim it and try again." };
+      return { ok: false, code: "INVALID_VIDEO", error: SOCIAL_VIDEO_LENGTH_ERROR };
     }
     video = { uploadId: raw.videoUploadId, durationSeconds };
   } else if (raw.videoDurationSeconds !== undefined) {

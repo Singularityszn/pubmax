@@ -23,6 +23,11 @@ const ROLLBACK = join(
   process.cwd(),
   "supabase/migrations/rollback/20261017140000_0183_social_post_videos_rollback.sql",
 );
+const SHORT_VIDEO_ROLLBACK = join(
+  process.cwd(),
+  "supabase/migrations/rollback/20261201101900_0279_social_short_video_rollback.sql",
+);
+const CREATE_SHORT_VIDEO = "create_social_short_video_post";
 
 const ALICE = "00000000-0000-4000-8000-0000000000a1";
 const BOB = "00000000-0000-4000-8000-0000000000b2";
@@ -49,6 +54,14 @@ function visible(post: string, viewer: string): string {
   return db().sql(asServiceRole(
     `select coalesce(string_agg(review_state, ','), 'none') from public.read_social_post_videos(array['${post}']::uuid[], '${viewer}');`,
   ));
+}
+
+function createClip(uploadId: string, options: { author?: string; duration?: number; key?: string } = {}): string {
+  return `select id from public.${CREATE_SHORT_VIDEO}(
+    '${options.author ?? ALICE}', 'alice', 'standard', 'friends', '', null, null, '{}',
+    'open', false, '${options.key ?? "prepare-short-video-1"}', repeat('a',64),
+    '${uploadId}', 100, 98, ${options.duration ?? 1}
+  );`;
 }
 
 beforeAll(async () => {
@@ -128,6 +141,7 @@ describe.skipIf(skipReason !== null)("0183 social post videos", () => {
         "read_social_post_videos(uuid[],uuid)",
         "review_social_post_video(uuid,text)",
         "read_held_social_post_videos(integer)",
+        `${CREATE_SHORT_VIDEO}(uuid,text,text,text,text,text,text,text[],text,boolean,text,text,uuid,bigint,bigint,numeric)`,
       ]) {
         expect(db().sql(`select has_function_privilege('${role}', 'public.${fn}', 'execute');`)).toBe("f");
       }
@@ -135,11 +149,35 @@ describe.skipIf(skipReason !== null)("0183 social post videos", () => {
     }
   });
 
+  it("publishes a captionless clip atomically, with one owner and one post", () => {
+    const [id] = db().sql(upload(ALICE, "video/mp4", 100)).split("|");
+    expect(db().expectRefusal(asServiceRole(createClip(id!, { author: BOB })))).toMatch(/upload not found/);
+    expect(db().expectRefusal(asServiceRole(createClip(id!, { duration: 61 })))).toMatch(/invalid Social video limits/);
+    expect(db().sql("select count(*) from public.social_posts;")).toBe("2");
+    for (const role of ["anon", "authenticated"] as const) {
+      expect(db().expectRefusal(asBrowserRole(role, ALICE, createClip(id!)))).toMatch(/permission denied/);
+    }
+
+    const postId = db().sql(asServiceRole(createClip(id!)));
+    expect(db().sql(asServiceRole(createClip(id!)))).toBe(postId);
+    expect(db().expectRefusal(asServiceRole(createClip(id!, { key: "other-short-video-1" })))).toMatch(/upload not found/);
+    expect(db().sql(asServiceRole(`select body = '' and has_video from public.social_posts where id = '${postId}';`))).toBe("t");
+    expect(db().sql(asServiceRole(`select object_key from public.read_social_post_videos(array['${postId}']::uuid[], '${ALICE}');`))).toBe(`social-video/${id}/clip.mp4`);
+    expect(visible(postId, BOB)).toBe("none");
+    expect(db().sql(asServiceRole(`select public.review_social_post_video('${postId}', 'approved');`))).toBe("t");
+    expect(visible(postId, BOB)).toBe("approved");
+    expect(db().sql(asServiceRole(`select source_cleanup_due from public.social_video_uploads where id = '${id}';`))).toBe("t");
+
+    db().applyFile(SHORT_VIDEO_ROLLBACK);
+    expect(db().sql(`select body <> '' from public.social_posts where id = '${postId}';`)).toBe("t");
+    expect(visible(postId, ALICE)).toBe("approved");
+  });
+
   it("rolls back to no tables and no functions, and a second rollback is a no-op", () => {
     db().applyFile(ROLLBACK);
     db().applyFile(ROLLBACK);
     expect(db().sql("select to_regclass('public.social_post_videos') is null and to_regclass('public.social_video_uploads') is null;")).toBe("t");
     expect(db().sql("select count(*) from pg_proc where proname like '%social%video%';")).toBe("0");
-    expect(db().sql("select count(*) from public.social_posts;")).toBe("2");
+    expect(db().sql("select count(*) from public.social_posts;")).toBe("3");
   });
 });

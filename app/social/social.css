@@ -2115,6 +2115,23 @@ span.socialPostAvatar {
   object-fit: contain;
 }
 
+.reels__playback {
+  display: grid;
+  grid-area: 1 / 1;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+}
+
+.reels__playback svg {
+  box-sizing: content-box;
+  padding: 16px;
+  border-radius: 50%;
+  background: color-mix(in srgb, #000 55%, transparent);
+}
+
 .reels__caption {
   grid-area: 1 / 1;
   align-self: end;
@@ -2189,10 +2206,15 @@ span.socialPostAvatar {
 }
 
 .reels__button:focus-visible,
+.reels__playback:focus-visible,
 .socialPostVideo__open:focus-visible,
 .socialReelsEntry:focus-visible {
   outline: 2px solid var(--river);
   outline-offset: 2px;
+}
+
+.reels__playback:focus-visible {
+  outline-offset: -4px;
 }
 
 /* Yours / Your lot's: the house segmented control, a recessed track with the

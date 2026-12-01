@@ -22,10 +22,18 @@ function forbidden(): Response {
  */
 export async function GET(request: Request): Promise<Response> {
   if (!isModerator(request)) return forbidden();
-  const postId = new URL(request.url).searchParams.get("postId");
+  const params = new URL(request.url).searchParams;
+  const postId = params.get("postId");
   try {
     if (postId) {
       if (!UUID.test(postId)) return publicApiError("Video not found.", "NOT_FOUND", 404, { headers: NO_STORE });
+      if (params.get("asset") === "poster") {
+        const poster = await socialPostVideoStore().moderatorPoster(postId);
+        if (!poster) return publicApiError("Cover not found.", "NOT_FOUND", 404, { headers: NO_STORE });
+        return "redirect" in poster
+          ? new Response(null, { status: 302, headers: { Location: poster.redirect, ...NO_STORE } })
+          : new Response(poster.bytes, { headers: { "Content-Type": "image/jpeg", "X-Content-Type-Options": "nosniff", ...NO_STORE } });
+      }
       const playback = await socialPostVideoStore().moderatorPlayback(postId);
       if (!playback) return publicApiError("Video not found.", "NOT_FOUND", 404, { headers: NO_STORE });
       if ("redirect" in playback) return new Response(null, { status: 302, headers: { Location: playback.redirect, ...NO_STORE } });

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
@@ -110,12 +112,17 @@ vi.mock("@/lib/socialPostConsentStore", () => ({
 
 vi.mock("@/lib/socialPostStore", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/lib/socialPostStore")>();
+  const videoPosts = original.createMemorySocialPostStore();
   return {
     ...original,
     socialPostStore: () => ({
       create: async (...args: unknown[]) => {
         state.calls.push({ name: "create", args });
         if (state.createError) throw state.createError;
+        const options = args[2] as Parameters<typeof videoPosts.create>[2];
+        if (options?.video) {
+          return videoPosts.create(args[0] as Parameters<typeof videoPosts.create>[0], args[1] as Parameters<typeof videoPosts.create>[1], options);
+        }
         const fields = args[1] as { venueId?: string | null };
         return {
           id: "post-1", body: "Hello", moderationState: "pending",
@@ -738,30 +745,45 @@ describe("/api/social/posts reviews and videos", () => {
     const { memoryVideoUploadReceiver } = await import("@/lib/socialPostVideoStore");
     const receiver = memoryVideoUploadReceiver();
     expect(receiver).not.toBeNull();
+    const fixture = (name: string) => readFileSync(new URL(`./fixtures/social-video/${name}`, import.meta.url));
+    const videoRequest = (uploadId: string) => {
+      const form = new FormData();
+      form.set("post", JSON.stringify({ kind: "standard", visibility: "friends", body: "", commentPolicy: "open", videoUploadId: uploadId, videoDurationSeconds: 8 }));
+      form.set("poster", new File([fixture("poster.jpg")], "poster.jpg", { type: "image/jpeg" }));
+      return new Request("http://localhost/api/social/posts", {
+        method: "POST",
+        headers: { "Idempotency-Key": "test-social-video-post-key" },
+        body: form,
+      });
+    };
     const ticket = await receiver!.createUpload(actor, "video/mp4", 64);
-    const missing = await POST(request("/api/social/posts", "POST", {
-      kind: "standard", visibility: "friends", body: "Reel", commentPolicy: "open", videoUploadId: ticket.uploadId,
-    }));
+    const missing = await POST(videoRequest(ticket.uploadId));
     expect(missing.status).toBe(409);
     expect(state.calls).toHaveLength(0);
 
     const notVideo = new Uint8Array(32).fill(0xff);
     await receiver!.receiveUpload(actor, ticket.uploadId, notVideo);
-    const refused = await POST(request("/api/social/posts", "POST", {
-      kind: "standard", visibility: "friends", body: "Reel", commentPolicy: "open", videoUploadId: ticket.uploadId,
-    }));
+    const refused = await POST(videoRequest(ticket.uploadId));
     expect(refused.status).toBe(400);
     expect(state.calls).toHaveLength(0);
 
-    const second = await receiver!.createUpload(actor, "video/mp4", 64);
-    await receiver!.receiveUpload(actor, second.uploadId, new Uint8Array([0, 0, 0, 0x20, ...Buffer.from("ftypisom"), 0, 0, 2, 0]));
-    const posted = await POST(new Request("http://localhost/api/social/posts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Idempotency-Key": "test-social-video-post-key" },
-      body: JSON.stringify({ kind: "standard", visibility: "friends", body: "Reel", commentPolicy: "open", videoUploadId: second.uploadId, videoDurationSeconds: 8 }),
-    }));
+    const clip = fixture("tagged.mp4");
+    const second = await receiver!.createUpload(actor, "video/mp4", clip.byteLength);
+    await receiver!.receiveUpload(actor, second.uploadId, clip);
+    const posted = await POST(videoRequest(second.uploadId));
     expect(posted.status).toBe(201);
-    expect((await posted.json()).post.video).toMatchObject({ reviewState: "held", durationSeconds: 8, url: "/api/social/videos/post-1" });
+    const { post } = await posted.json();
+    expect(post.body).toBe("");
+    expect(post.video).toMatchObject({ reviewState: "held", durationSeconds: 1, posterUrl: `/api/social/videos/${post.id}?asset=poster` });
+    expect((await (await POST(videoRequest(second.uploadId))).json()).post.id).toBe(post.id);
+
+    const { GET: getVideoAsset } = await import("@/app/api/social/videos/[postId]/route");
+    const cover = () => getVideoAsset(request(post.video.posterUrl), { params: Promise.resolve({ postId: post.id }) });
+    expect((await cover()).status).toBe(404);
+    state.read = post;
+    expect((await cover()).headers.get("Content-Type")).toBe("image/jpeg");
+    state.access = { ok: true, actor: { accountId: "account-b", profileId: "profile-b", handle: "bob" } };
+    expect((await cover()).status).toBe(404);
   });
 });
 

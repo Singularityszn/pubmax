@@ -17,12 +17,16 @@ import type { SocialPostDTO } from "@/lib/socialPosts";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { SOCIAL_REVIEW_MAX, SOCIAL_REVIEW_MIN, SOCIAL_REVIEW_STEP } from "@/lib/socialPostReviews";
+import { captureSocialVideoPoster } from "@/lib/captureSocialVideoPoster";
 import {
   formatSocialVideoDuration,
-  isSocialVideoType,
+  isSocialVideoUploadType,
+  SOCIAL_VIDEO_FORMAT_ERROR,
+  SOCIAL_VIDEO_LENGTH_ERROR,
   SOCIAL_VIDEO_MAX_BYTES,
   SOCIAL_VIDEO_MAX_SECONDS,
-  SOCIAL_VIDEO_TYPES,
+  SOCIAL_VIDEO_SIZE_ERROR,
+  SOCIAL_VIDEO_UPLOAD_TYPES,
 } from "@/lib/socialPostVideos";
 import ExtraPhotosEditor, { type ExtraPhotoDraft, uploadExtraPhotos } from "@/components/social/ExtraPhotosEditor";
 import ReviewStars from "@/components/social/ReviewStars";
@@ -252,11 +256,6 @@ function ReviewEditor({ draft, onDraft }: { draft: Draft; onDraft: (draft: Draft
   );
 }
 
-/**
- * One video in place of a photo: a reel, up to ten minutes and 100 MB. It is
- * shown to its author at once and to everybody else once a person has watched
- * it, which the hint says before anybody uploads.
- */
 function VideoEditor({
   video,
   previewUrl,
@@ -280,12 +279,12 @@ function VideoEditor({
           aria-label="Add video"
           aria-describedby={hintId}
           type="file"
-          accept={SOCIAL_VIDEO_TYPES.join(",")}
+          accept={SOCIAL_VIDEO_UPLOAD_TYPES.join(",")}
           onChange={(event) => onVideo(event.currentTarget.files?.[0] ?? null)}
         />
       </label>
       <p id={hintId} className="socialVideoHint">
-        Up to 10 minutes. You see it straight away; your lot sees it once we have watched it.
+        Up to 60 seconds and 45 MB. Your video stays private until we have watched it.
       </p>
       {previewUrl ? (
         <figure className="socialComposerVideoPreview">
@@ -332,16 +331,16 @@ async function uploadSocialVideo(video: File): Promise<string> {
   return uploadId;
 }
 
-/** The video checks a browser can make, then the upload itself. */
+type StagedVideo = { file: File; uploadId: string; poster: File };
+
 async function prepareVideo(
   video: File,
   duration: number | null,
-  caption: string,
-): Promise<{ uploadId: string } | { error: string }> {
-  if (duration !== null && duration > SOCIAL_VIDEO_MAX_SECONDS) return { error: "Videos can be up to 10 minutes. Trim it and try again." };
-  if (!caption.trim()) return { error: "Add a caption to your video." };
+): Promise<StagedVideo | { error: string }> {
+  if (duration !== null && duration > SOCIAL_VIDEO_MAX_SECONDS) return { error: SOCIAL_VIDEO_LENGTH_ERROR };
   try {
-    return { uploadId: await uploadSocialVideo(video) };
+    const poster = await captureSocialVideoPoster(video);
+    return { file: video, poster, uploadId: await uploadSocialVideo(video) };
   } catch (cause) {
     return { error: cause instanceof Error ? cause.message : "That video did not finish uploading. Try again." };
   }
@@ -357,16 +356,17 @@ async function prepareNewPostMedia(input: {
   extraPhotos: ExtraPhotoDraft[];
   video: File | null;
   videoDuration: number | null;
-  caption: string;
+  stagedVideo: StagedVideo | null;
   onUploading: () => void;
-}): Promise<{ videoUploadId: string | null } | { error: string }> {
+}): Promise<{ video: StagedVideo | null } | { error: string }> {
   if (input.photo && input.extraPhotos.some((extra) => !extra.altText.trim())) {
     return { error: "Describe every photo before you post." };
   }
-  if (!input.video || input.editing) return { videoUploadId: null };
+  if (!input.video || input.editing) return { video: null };
+  if (input.stagedVideo?.file === input.video) return { video: input.stagedVideo };
   input.onUploading();
-  const uploaded = await prepareVideo(input.video, input.videoDuration, input.caption);
-  return "error" in uploaded ? uploaded : { videoUploadId: uploaded.uploadId };
+  const uploaded = await prepareVideo(input.video, input.videoDuration);
+  return "error" in uploaded ? uploaded : { video: uploaded };
 }
 
 /** Only a new post with a first photo sends photos 2 to 4. */
@@ -388,12 +388,11 @@ async function withExtraPhotos(
 }
 
 /** What only a new post carries: the pub's score, the uploaded video and a hidden name. */
-function newPostExtras(draft: Draft, videoUploadId: string | null, videoDuration: number | null): Record<string, unknown> {
+function newPostExtras(draft: Draft, videoUploadId?: string): Record<string, unknown> {
   return {
     ...(draft.nameHidden === true ? { nameHidden: true } : {}),
     ...(draft.venueId && draft.kind === "standard" && typeof draft.rating === "number" ? { reviewRating: draft.rating } : {}),
     ...(videoUploadId ? { videoUploadId } : {}),
-    ...(videoUploadId && videoDuration !== null ? { videoDurationSeconds: Math.round(videoDuration * 100) / 100 } : {}),
   };
 }
 
@@ -547,6 +546,7 @@ export default function SocialComposer({
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
   const [video, setVideo] = useState<File | null>(null);
+  const stagedVideoRef = useRef<StagedVideo | null>(null);
   const [videoPreviewUrl, setVideoPreviewUrl] = useState<string | null>(null);
   const [videoDuration, setVideoDuration] = useState<number | null>(null);
   const [extraPhotos, setExtraPhotos] = useState<ExtraPhotoDraft[]>([]);
@@ -686,18 +686,19 @@ export default function SocialComposer({
   }, [video]);
 
   function chooseVideo(next: File | null) {
-    setVideoDuration(null);
-    if (next && !isSocialVideoType(next.type)) {
+    if (next && !isSocialVideoUploadType(next.type)) {
       setFeedbackIsStatus(false);
-      setFeedback("Choose an MP4, MOV or WebM video.");
+      setFeedback(SOCIAL_VIDEO_FORMAT_ERROR);
       return;
     }
     if (next && next.size > SOCIAL_VIDEO_MAX_BYTES) {
       setFeedbackIsStatus(false);
-      setFeedback("Videos can be up to 100 MB. Trim it and try again.");
+      setFeedback(SOCIAL_VIDEO_SIZE_ERROR);
       return;
     }
     setFeedback(null);
+    setVideoDuration(null);
+    stagedVideoRef.current = null;
     setVideo(next);
   }
 
@@ -796,7 +797,7 @@ export default function SocialComposer({
     setFeedbackIsStatus(false);
     setConflict(false);
     const media = await prepareNewPostMedia({
-      editing, photo, extraPhotos, video, videoDuration, caption: draft.body,
+      editing, photo, extraPhotos, video, videoDuration, stagedVideo: stagedVideoRef.current,
       onUploading: () => { setFeedbackIsStatus(true); setFeedback("Uploading your video…"); },
     });
     setFeedbackIsStatus(false);
@@ -805,7 +806,7 @@ export default function SocialComposer({
       setBusy(false);
       return;
     }
-    const videoUploadId = media.videoUploadId;
+    stagedVideoRef.current = media.video;
     const hashtags = draft.hashtags
       .split(/[\s,]+/)
       .map((tag) => tag.replace(/^#/, "").trim())
@@ -828,13 +829,15 @@ export default function SocialComposer({
         ? { tagHandles: draft.tagHandles.split(/[\s,]+/).filter(Boolean) }
         : {}),
       ...(editing && removePhoto && !photo ? { removePhoto: true } : {}),
-      ...(editing ? {} : newPostExtras(draft, videoUploadId, videoDuration)),
+      ...(editing ? {} : newPostExtras(draft, media.video?.uploadId)),
     };
-    const requestBody: BodyInit = photo
+    const multipart = Boolean(photo || media.video);
+    const requestBody: BodyInit = multipart
       ? (() => {
           const form = new FormData();
           form.set("post", JSON.stringify(payload));
-          form.set("photo", photo);
+          if (photo) form.set("photo", photo);
+          if (media.video) form.set("poster", media.video.poster);
           return form;
         })()
       : JSON.stringify(payload);
@@ -848,7 +851,7 @@ export default function SocialComposer({
         {
           method: editing ? "PATCH" : "POST",
           credentials: "same-origin",
-          headers: photo
+          headers: multipart
             ? { "Idempotency-Key": draft.requestKey }
             : {
                 "Content-Type": "application/json",
@@ -859,6 +862,7 @@ export default function SocialComposer({
         { requiresIdentity: true },
       );
       if (!response.ok) {
+        if (result.code === "VIDEO_NOT_FOUND") stagedVideoRef.current = null;
         if (editing && response.status === 409 && result.code === "EDIT_CONFLICT") {
           setConflict(true);
           throw new Error("Post changed. Your draft is still here. Load latest before retrying.");
@@ -882,6 +886,7 @@ export default function SocialComposer({
       const finished = await withExtraPhotos(result.post, newPostPhotoDrafts(editing, photo, extraPhotos));
       setPhoto(null);
       setVideo(null);
+      stagedVideoRef.current = null;
       setExtraPhotos([]);
       setRemovePhoto(false);
       setFeedbackIsStatus(Boolean(finished.notice));
@@ -902,11 +907,12 @@ export default function SocialComposer({
   }
 
   const attachedPhoto = Boolean(photo || (basePost?.photo && !removePhoto));
+  const needsBody = draft.kind === "feature_request" || (!attachedPhoto && !video && !basePost?.video);
   const previewSource = photoPreviewUrl ??
     (basePost?.photo && !removePhoto
       ? `/api/social/media/${basePost.photo.mediaId}`
       : null);
-  const hasDraftChanges = draftHasChanges(
+  const hasDraftChanges = Boolean(video) || draftHasChanges(
     draft,
     basePost,
     photo,
@@ -952,7 +958,7 @@ export default function SocialComposer({
                 type="button"
                 disabled={
                   busy ||
-                  (!draft.body.trim() && !attachedPhoto) ||
+                  (needsBody && !draft.body.trim()) ||
                   Boolean(attachedPhoto && !draft.altText.trim())
                 }
                 onClick={() => void submit()}
@@ -1011,7 +1017,7 @@ export default function SocialComposer({
               editing={editing} video={video} videoPreviewUrl={videoPreviewUrl} videoDuration={videoDuration}
               hasPhoto={Boolean(photo)} onVideo={chooseVideo} onDuration={setVideoDuration}
               extraPhotos={extraPhotos} onExtraPhotos={setExtraPhotos}
-              photoEditor={(
+              photoEditor={basePost?.video ? null : (
                 <PhotoEditor
                   post={basePost} draft={draft} photo={photo} previewSource={previewSource}
                   removePhoto={removePhoto} fileInputRef={fileInputRef} onDraft={setDraft}

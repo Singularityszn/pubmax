@@ -28,6 +28,7 @@ import { socialMemoryBlockedProfiles, socialMemoryMutedProfiles } from "@/lib/so
 import { matchesSocialPostFeedSelection, type SocialPostFeedLane } from "@/lib/socialPostFeedMembership";
 import { isLondonLaneArea } from "@/lib/socialLondonLane";
 import { compareSocialPostPositions, type SocialPostPage } from "@/lib/socialPostWindow";
+import { memoryVideoUploadReceiver, SocialPostVideoError, type SocialVideoClip } from "@/lib/socialPostVideoStore";
 
 export type SocialPostActor = {
   accountId: string;
@@ -115,6 +116,7 @@ type SocialPostWriteMedia = {
 
 type SocialPostCreateOptions = {
   media?: SocialPostWriteMedia;
+  video?: SocialVideoClip & { uploadId: string };
   tagHandles?: string[];
   idempotencyKey?: string;
   requestDigest?: string;
@@ -243,6 +245,7 @@ export function socialPostFromRow(value: unknown): SocialPost {
     commentPolicy: row.comment_policy === "friends" || row.comment_policy === "locked"
       ? row.comment_policy
       : "open",
+    hasVideo: row.has_video === true,
     photo: row.photo_media_id && row.photo_alt_text
       ? { mediaId: String(row.photo_media_id), altText: String(row.photo_alt_text) }
       : null,
@@ -509,7 +512,8 @@ function mergedEditFields(
         : current.photo,
   };
   if (options?.existingPhotoAltText && !current.photo) throw new SocialPostStoreError("INVALID_POST", "That post has no photo description to edit.");
-  if (!merged.body && !merged.photo) throw new SocialPostStoreError("INVALID_POST", "Add some words or a photo.");
+  if (!merged.body && !merged.photo && !current.hasVideo) throw new SocialPostStoreError("INVALID_POST", "Add some words or a photo.");
+  if (current.hasVideo && merged.photo) throw new SocialPostStoreError("INVALID_POST", "Choose photos or one video.");
   if (merged.kind === "feature_request" && !merged.body) throw new SocialPostStoreError("INVALID_POST", "Add words to a feature request.");
   const hiddenNameRefusal = hiddenNamePostRefusal(merged);
   if (hiddenNameRefusal) throw new SocialPostStoreError("INVALID_POST", hiddenNameRefusal);
@@ -631,6 +635,7 @@ export function createMemorySocialPostStore(options: {
   const rows = new Map<string, SocialPost>();
   const jobs = new Map<string, MemoryJob>();
   const removeRequests = new Map<string, string>();
+  const videoRequests = new Map<string, { postId: string; digest: string }>();
   const featureUpdates = new Map<string, SocialPostFeatureRequest>();
   const now = options.now ?? (() => new Date());
   const relationships = options.relationships ?? defaultRelationships;
@@ -638,12 +643,21 @@ export function createMemorySocialPostStore(options: {
   return {
     async create(actor, fields, createOptions = {}) {
       refuseHiddenNameTags(fields, createOptions.tagHandles);
+      const { video, idempotencyKey, requestDigest } = createOptions;
+      const requestKey = `${actor.profileId}:${idempotencyKey}`;
+      if (video) {
+        const prior = videoRequests.get(requestKey);
+        const post = prior ? rows.get(prior.postId) : null;
+        if (prior && prior.digest !== requestDigest) throw new SocialPostStoreError("IDEMPOTENCY_CONFLICT", "That post request key was already used for different content.");
+        if (post) return socialPostDTO(post, { exactVenue: true, viewerProfileId: actor.profileId });
+      }
       const timestamp = now().toISOString();
       const post: SocialPost = {
         id: randomUUID(),
         authorProfileId: actor.profileId,
         authorHandle: actor.handle,
         ...fields,
+        ...(video ? { hasVideo: true } : {}),
         status: "visible",
         moderationState: "pending",
         featureRequest: fields.kind === "feature_request"
@@ -656,6 +670,13 @@ export function createMemorySocialPostStore(options: {
         createdAt: timestamp,
         updatedAt: timestamp,
       };
+      if (video) {
+        const receiver = memoryVideoUploadReceiver();
+        if (!receiver || !requestDigest) throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video upload is unavailable right now.");
+        // The memory binding claims the upload synchronously before its promise resolves.
+        await receiver.attach(actor, post.id, video.uploadId, video.sourceBytes, video.durationSeconds);
+        videoRequests.set(requestKey, { postId: post.id, digest: requestDigest });
+      }
       rows.set(post.id, post);
       jobs.set(post.id, {
         postId: post.id,
@@ -1002,6 +1023,32 @@ async function taggedDiscoverPage(
 export const supabaseSocialPostStore: SocialPostStore = {
   async create(actor, fields, createOptions = {}) {
     return durableOrMemory(async () => {
+      const video = createOptions.video;
+      if (video) {
+        const { data, error } = await requireSupabaseAdmin().rpc("create_social_short_video_post", {
+          p_author_profile_id: actor.profileId,
+          p_author_handle: actor.handle,
+          p_kind: fields.kind,
+          p_visibility: fields.visibility,
+          p_body: fields.body,
+          p_area_slug: fields.area,
+          p_venue_id: fields.venueId,
+          p_hashtags: fields.hashtags,
+          p_comment_policy: fields.commentPolicy,
+          p_name_hidden: fields.nameHidden,
+          p_idempotency_key: createOptions.idempotencyKey ?? null,
+          p_request_digest: createOptions.requestDigest ?? null,
+          p_upload_id: video.uploadId,
+          p_source_bytes: video.sourceBytes,
+          p_clip_bytes: video.byteSize,
+          p_duration_seconds: video.durationSeconds,
+        });
+        if (error?.message.includes("idempotency conflict")) throw new SocialPostStoreError("IDEMPOTENCY_CONFLICT", "That post request key was already used for different content.");
+        if (error?.message.includes("Social video upload not found")) throw new SocialPostVideoError("VIDEO_NOT_FOUND", "That video upload has expired. Choose it again.");
+        if (error?.message.includes("invalid Social video")) throw new SocialPostVideoError("INVALID_VIDEO", "That video could not be used.");
+        if (error || !data?.[0]) throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video upload is unavailable right now.");
+        return socialPostDTO(socialPostFromRow(data[0]), { exactVenue: true, viewerProfileId: actor.profileId });
+      }
       const media = createOptions.media;
       const idempotent = Boolean(createOptions.idempotencyKey && createOptions.requestDigest);
       const replayExistingMedia = Boolean(

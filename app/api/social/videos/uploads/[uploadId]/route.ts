@@ -1,9 +1,10 @@
 import { publicApiError } from "@/lib/apiError";
+import { boundedBody, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { isLimited } from "@/lib/pintDrops";
 import { hashActor } from "@/lib/supabase";
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
 import { memoryVideoUploadReceiver } from "@/lib/socialPostVideoStore";
-import { SOCIAL_VIDEO_MAX_BYTES } from "@/lib/socialPostVideos";
+import { SOCIAL_VIDEO_MAX_BYTES, SOCIAL_VIDEO_SIZE_ERROR } from "@/lib/socialPostVideos";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,9 +30,13 @@ export async function PUT(request: Request, context: Context): Promise<Response>
   }
   const { uploadId } = await context.params;
   if (!UUID.test(uploadId)) return publicApiError("Upload not found.", "NOT_FOUND", 404, { headers: NO_STORE });
-  const declared = Number(request.headers.get("content-length") ?? "0");
-  if (declared > SOCIAL_VIDEO_MAX_BYTES) return publicApiError("Videos can be up to 100 MB.", "VIDEO_TOO_LARGE", 413, { headers: NO_STORE });
-  const bytes = new Uint8Array(await request.arrayBuffer());
+  let bytes: Uint8Array<ArrayBuffer>;
+  try {
+    bytes = await boundedBody(request, SOCIAL_VIDEO_MAX_BYTES);
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) return publicApiError(SOCIAL_VIDEO_SIZE_ERROR, "VIDEO_TOO_LARGE", 413, { headers: NO_STORE });
+    return publicApiError("The upload could not be read.", "INVALID_VIDEO", 400, { headers: NO_STORE });
+  }
   const stored = await receiver.receiveUpload(access.actor, uploadId, bytes);
   return stored
     ? new Response(null, { status: 204, headers: NO_STORE })

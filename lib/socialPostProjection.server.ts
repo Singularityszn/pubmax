@@ -23,9 +23,9 @@ async function withExtraPhotos(posts: SocialPostDTO[], viewer: { profileId: stri
 async function withVideos(posts: SocialPostDTO[], viewer: { profileId: string }): Promise<SocialPostDTO[]> {
   if (posts.length === 0) return posts;
   const videos = await socialPostVideoStore().forPosts(posts.map((post) => post.id), viewer);
-  return videos.size === 0 ? posts : posts.map((post) => {
+  return posts.flatMap((post) => {
     const video = videos.get(post.id);
-    return video ? { ...post, video } : post;
+    return video ? [{ ...post, video }] : post.body || post.photo ? [post] : [];
   });
 }
 

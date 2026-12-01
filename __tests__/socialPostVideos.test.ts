@@ -1,25 +1,30 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import { createMemorySocialPostVideoStore } from "@/lib/socialPostVideoStore";
 import {
   formatSocialVideoDuration,
   parseSocialVideoDuration,
-  sniffSocialVideoType,
 } from "@/lib/socialPostVideos";
 import { parseSocialCreateSubmission } from "@/lib/socialPostSubmission";
 import { rangedVideoResponse } from "@/lib/socialVideoRange";
+import { prepareSocialVideo } from "@/lib/socialVideoPreparation.server";
 
 const UPLOAD = "33333333-3333-4333-8333-333333333333";
-const mp4 = new Uint8Array([0, 0, 0, 0x20, ...Buffer.from("ftypisom"), 0, 0, 2, 0]);
-const mov = new Uint8Array([0, 0, 0, 0x14, ...Buffer.from("ftypqt  "), 0, 0, 0, 0]);
-const webm = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 1, 2, 3, 4]);
+const fixture = (name: string) => readFileSync(new URL(`./fixtures/social-video/${name}`, import.meta.url));
+const mp4 = fixture("tagged.mp4");
+const poster = new File([fixture("poster.jpg")], "poster.jpg", { type: "image/jpeg" });
 
 describe("Social video rules", () => {
-  it("tells the container from its leading bytes, not its name", () => {
-    expect(sniffSocialVideoType(mp4)).toBe("video/mp4");
-    expect(sniffSocialVideoType(mov)).toBe("video/quicktime");
-    expect(sniffSocialVideoType(webm)).toBe("video/webm");
-    expect(sniffSocialVideoType(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))).toBeNull();
+  it("removes location metadata from an AVC clip and rejects a long or forged clip", async () => {
+    const location = Buffer.from("loci");
+    expect(mp4.includes(location)).toBe(true);
+    const clip = await prepareSocialVideo(new Blob([mp4]));
+    expect(clip.durationSeconds).toBe(1);
+    expect(Buffer.from(clip.bytes).includes(location)).toBe(false);
+    await expect(prepareSocialVideo(new Blob([fixture("long.mp4")]))).rejects.toThrow("60 seconds");
+    await expect(prepareSocialVideo(new Blob([mp4.subarray(0, 32)]))).rejects.toThrow("H.264");
   });
 
   it("caps clips at one minute and prints the duration as m:ss", () => {
@@ -40,7 +45,7 @@ describe("Social video rules", () => {
     expect(parseSocialCreateSubmission({ ...base, videoDurationSeconds: 12 }, false)).toMatchObject({ ok: false });
     expect(parseSocialCreateSubmission({ ...base, videoUploadId: UPLOAD, videoDurationSeconds: 61 }, false)).toMatchObject({ ok: false, code: "INVALID_VIDEO" });
     expect(parseSocialCreateSubmission({ ...base, videoUploadId: UPLOAD, videoDurationSeconds: "12" }, false)).toMatchObject({ ok: false, code: "INVALID_VIDEO" });
-    // No stated length is allowed: some browsers cannot read a .mov's metadata.
+    // The server measures the stored video even when the client sends no length.
     expect(parseSocialCreateSubmission({ ...base, videoUploadId: UPLOAD }, false)).toMatchObject({ ok: true });
   });
 });
@@ -53,26 +58,32 @@ describe("memory Social video store", () => {
     const ticket = await store.createUpload(alice, "video/mp4", mp4.byteLength);
     expect(ticket.uploadUrl).toBe(`/api/social/videos/uploads/${ticket.uploadId}`);
     expect(await store.receiveUpload(bob, ticket.uploadId, mp4)).toBe(false);
-    expect(await store.inspectUpload(alice, ticket.uploadId)).toBeNull();
+    await expect(store.prepareClip(alice, ticket.uploadId, poster)).rejects.toThrow(/not finished/);
     expect(await store.receiveUpload(alice, ticket.uploadId, new Uint8Array(mp4.byteLength + 1))).toBe(false);
     expect(await store.receiveUpload(alice, ticket.uploadId, mp4)).toBe(true);
-    expect((await store.inspectUpload(alice, ticket.uploadId))?.byteSize).toBe(mp4.byteLength);
+    expect(await store.receiveUpload(alice, ticket.uploadId, mp4)).toBe(false);
+    await expect(store.prepareClip(bob, ticket.uploadId, poster)).rejects.toThrow(/not finished/);
+    const clip = await store.prepareClip(alice, ticket.uploadId, poster);
+    expect(clip.sourceBytes).toBe(mp4.byteLength);
 
-    const video = await store.attach(alice, "post-1", ticket.uploadId, mp4.byteLength, 12);
-    expect(video).toMatchObject({ url: "/api/social/videos/post-1", reviewState: "held", durationSeconds: 12 });
+    const video = await store.attach(alice, "post-1", ticket.uploadId, clip.sourceBytes, clip.durationSeconds);
+    expect(video).toMatchObject({ url: "/api/social/videos/post-1", posterUrl: "/api/social/videos/post-1?asset=poster", reviewState: "held", durationSeconds: 1 });
     await expect(store.attach(alice, "post-2", ticket.uploadId, 10, null)).rejects.toThrow(/expired/);
     // A retried post that lost its answer gets the same video back (Codex review on #2186).
     expect(await store.attach(alice, "post-1", ticket.uploadId, mp4.byteLength, 12)).toMatchObject({ url: "/api/social/videos/post-1" });
-    expect((await store.inspectUpload(alice, ticket.uploadId))?.byteSize).toBe(mp4.byteLength);
+    expect((await store.prepareClip(alice, ticket.uploadId, poster)).byteSize).toBe(clip.byteSize);
 
     expect((await store.forPosts(["post-1"], alice)).get("post-1")?.reviewState).toBe("held");
     expect((await store.forPosts(["post-1"], bob)).size).toBe(0);
     expect(await store.playback("post-1", bob)).toBeNull();
+    expect(await store.poster("post-1", bob)).toBeNull();
+    expect(await store.poster("post-1", alice)).not.toBeNull();
     expect((await store.heldQueue(10)).map((held) => held.postId)).toEqual(["post-1"]);
 
     expect(await store.review("post-1", "approved")).toBe(true);
     expect((await store.forPosts(["post-1"], bob)).get("post-1")?.reviewState).toBe("approved");
     expect(await store.playback("post-1", bob)).toMatchObject({ contentType: "video/mp4" });
+    expect(await store.poster("post-1", bob)).not.toBeNull();
     expect(await store.heldQueue(10)).toEqual([]);
     // A stale moderator tab cannot overturn the decision.
     expect(await store.review("post-1", "rejected")).toBe(false);
@@ -96,8 +107,8 @@ describe("memory Social video store", () => {
 
   it("caps open intents at five per person", async () => {
     const store = createMemorySocialPostVideoStore();
-    for (let i = 0; i < 5; i += 1) await store.createUpload({ profileId: "carol" }, "video/webm", 10);
-    await expect(store.createUpload({ profileId: "carol" }, "video/webm", 10)).rejects.toThrow(/earlier video/);
+    for (let i = 0; i < 5; i += 1) await store.createUpload({ profileId: "carol" }, "video/mp4", 10);
+    await expect(store.createUpload({ profileId: "carol" }, "video/mp4", 10)).rejects.toThrow(/earlier video/);
   });
 });
 

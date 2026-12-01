@@ -39,6 +39,7 @@ export default function SocialPostVideoPlayer({
       <video
         ref={ref}
         src={video.url}
+        poster={video.posterUrl}
         muted
         loop
         playsInline

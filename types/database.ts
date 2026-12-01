@@ -7103,6 +7103,7 @@ export type Database = {
           created_at: string;
           updated_at: string;
           author_name_hidden: boolean;
+          has_video: boolean;
         };
         Insert: {
           id?: string;
@@ -7128,6 +7129,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           author_name_hidden?: boolean;
+          has_video?: boolean;
         };
         Update: {
           id?: string;
@@ -7153,6 +7155,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           author_name_hidden?: boolean;
+          has_video?: boolean;
         };
         Relationships: [
           {
@@ -7378,6 +7381,7 @@ export type Database = {
           claimed_post_id: string | null;
           created_at: string;
           expires_at: string;
+          source_cleanup_due: boolean;
         };
         Insert: {
           id?: string;
@@ -7388,6 +7392,7 @@ export type Database = {
           claimed_post_id?: string | null;
           created_at?: string;
           expires_at?: string;
+          source_cleanup_due?: boolean;
         };
         Update: {
           id?: string;
@@ -7398,6 +7403,7 @@ export type Database = {
           claimed_post_id?: string | null;
           created_at?: string;
           expires_at?: string;
+          source_cleanup_due?: boolean;
         };
         Relationships: [
           {
@@ -9542,6 +9548,33 @@ export type Database = {
         SetofOptions: {
           from: "*";
           to: "social_quotes";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
+      create_social_short_video_post: {
+        Args: {
+          p_author_profile_id: string | null;
+          p_author_handle: string | null;
+          p_kind: string | null;
+          p_visibility: string | null;
+          p_body: string | null;
+          p_area_slug: string | null;
+          p_venue_id: string | null;
+          p_hashtags: string[] | null;
+          p_comment_policy: string | null;
+          p_name_hidden: boolean | null;
+          p_idempotency_key: string | null;
+          p_request_digest: string | null;
+          p_upload_id: string | null;
+          p_source_bytes: number | null;
+          p_clip_bytes: number | null;
+          p_duration_seconds: number | null;
+        };
+        Returns: Database["public"]["Tables"]["social_posts"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "social_posts";
           isOneToOne: false;
           isSetofReturn: true;
         };
