@@ -36,6 +36,9 @@ import {
 import { cityVenueIdForPub as sharedCityVenueIdForPub } from "../lib/cityVenueId.mjs";
 import { mergeCityVenueSources } from "./lib/parallelVenueDiscovery.mjs";
 import { indexUkBeerEstimates } from "./lib/ukEstimateProjection.mjs";
+import { isBirminghamMembersClub } from "./lib/birminghamMemberClubs.mjs";
+
+export { isBirminghamMembersClub } from "./lib/birminghamMemberClubs.mjs";
 
 const { parseUkPriceBundleRows, bundlePricesForCategory } = await tsImport("../lib/ukPriceBundle.ts", import.meta.url);
 
@@ -62,13 +65,6 @@ function inBbox(lat, lng, bbox) {
 function truthyOutdoor(pub) {
   return pub.outdoorSeating === true;
 }
-
-const MEMBERS_CLUB_NAME = /\b(?:social|working men['’]?s|members['’]?|cricket(?: & sports)?|golf|conservative|labour) club$/i;
-const BIRMINGHAM_MEMBER_CLUB_IDS = new Set([
-  "node/1946864088", // https://camra.org.uk/pubs/heartlands-club-birmingham-121575
-  "venue-bhm-9ix5to", // https://hallgreenhgclub.com/about
-  "venue-bhm-8b93dn",
-]);
 
 /**
  * The area a pin prints. A pack covering one town labels every pin with that
@@ -128,8 +124,7 @@ export function buildCitySlim(city, pack, bundleRows = []) {
     const lng = Number(pub.lng);
     const name = String(pub.name ?? "").trim();
     if (!name || !Number.isFinite(lat) || !Number.isFinite(lng)) continue;
-    if (city.id === "birmingham"
-      && (pub.kind === "club" || MEMBERS_CLUB_NAME.test(name) || BIRMINGHAM_MEMBER_CLUB_IDS.has(pub.osmId ?? pub.id))) continue;
+    if (city.id === "birmingham" && isBirminghamMembersClub(pub)) continue;
     if (!inBbox(lat, lng, city.bbox)) {
       droppedOob += 1;
       continue;
