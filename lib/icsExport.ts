@@ -6,7 +6,7 @@
 // unit testable; the UI wires it to a blob download.
 //
 // Scope is deliberately RFC-5545 *basics*: CRLF line endings, TEXT escaping,
-// a stable UID, DTSTART/DTEND in UTC (…Z), and the required PRODID/VERSION.
+// a stable UID, DTSTART and optional DTEND in UTC (…Z), and required PRODID/VERSION.
 // It supports a single optional display alarm.
 
 type IcsStop = {
@@ -31,7 +31,7 @@ export type IcsCrawl = {
 export type IcsOptions = {
   /** Event start. Defaults to the next sensible evening (7pm) if omitted. */
   start?: Date;
-  /** Omit the end time with null. Otherwise defaults to 30 min per stop, min 90. */
+  /** Event length in minutes. Omission defaults to 30 per stop, minimum 90. Null omits the end time. */
   durationMinutes?: number | null;
   /** Minutes before the start to ask the calendar to display a reminder. */
   reminderMinutes?: number;
