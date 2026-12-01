@@ -296,6 +296,17 @@ describe("public open-crawl request analytics", () => {
 });
 
 describe("PublicCrewRouteClient identity and crew boundaries", () => {
+  it("keeps a crawl hidden when the signed-in reader is refused access", async () => {
+    state.privateStatus = 404;
+    await act(async () => {
+      root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null }));
+    });
+    await settle();
+
+    expect(container.textContent).toContain("This crew isn't open to you.");
+    expect(container.textContent).not.toContain("Friday in Camden");
+  });
+
   it("renders static Social preview and skips crew reads during rollback", async () => {
     state.socialLaunchEnabled = false;
     await act(async () => {
