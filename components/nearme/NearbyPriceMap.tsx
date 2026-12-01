@@ -15,24 +15,25 @@ import { venueMapUrl } from "@/lib/venueMapUrl";
 
 maplibregl.setWorkerUrl(MAPLIBRE_WORKER_URL);
 
-export default function NearbyPriceMap({ rows, onPan, onUnavailable }: {
+export default function NearbyPriceMap({ rows, center, onPan, onUnavailable }: {
   rows: NearbyPint[];
+  center: [number, number];
   onPan: (point: NearbyOrigin) => void;
   onUnavailable: () => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
 
   useEffect(() => {
     const container = host.current;
-    const first = rows[0];
-    if (!container || !first) return;
+    if (!container) return;
     const readTheme = (): "dark" | "light" => document.documentElement.dataset.theme === "dark" ? "dark" : "light";
     let theme = readTheme();
     let map: maplibregl.Map;
     try {
       map = new maplibregl.Map({
         container,
-        center: [first.lng, first.lat],
+        center,
         zoom: 15,
         pitch: 0,
         style: MAP_STYLES[theme],
@@ -45,38 +46,7 @@ export default function NearbyPriceMap({ rows, onPan, onUnavailable }: {
       return;
     }
 
-    const bounds = new maplibregl.LngLatBounds();
-    const markers = rows.map((row) => {
-      bounds.extend([row.lng, row.lat]);
-      const anchor = document.createElement("div");
-      anchor.className = "nearbyMapAnchor";
-      const leader = document.createElement("span");
-      leader.setAttribute("aria-hidden", "true");
-      const link = document.createElement("a");
-      const price = formatGbp(row.price);
-      link.className = `nearbyMapPin ${priceBandClass(priceBand(row.price, priceBandAreaForVenue(row.id)))}`;
-      link.href = venueMapUrl(row.id);
-      link.textContent = price;
-      link.title = `${row.source} · ${formatTrustDate(Date.parse(row.observedOn))}`;
-      link.setAttribute("aria-label", `${row.name}, ${price}. ${link.title}`);
-      anchor.append(leader, link);
-      const marker = new maplibregl.Marker({ element: anchor }).setLngLat([row.lng, row.lat]).addTo(map);
-      return { marker, link, leader };
-    });
-    if (rows.length > 1) map.fitBounds(bounds, { padding: 45, maxZoom: 16, duration: 0 });
-    const placePins = () => {
-      const points = markers.map(({ marker }) => map.project(marker.getLngLat()));
-      palRecommendationPinOffsets(points).forEach(({ x, y }, index) => {
-        const { link, leader } = markers[index]!;
-        link.style.left = `${x}px`;
-        link.style.top = `${y}px`;
-        leader.style.width = `${Math.hypot(x, y)}px`;
-        leader.style.transform = `rotate(${Math.atan2(y, x)}rad)`;
-      });
-    };
-    placePins();
-    map.on("move", placePins);
-    map.on("resize", placePins);
+    mapRef.current = map;
     map.on("dragend", () => {
       const { lat, lng } = map.getCenter().wrap();
       onPan({ lat, lng });
@@ -120,11 +90,55 @@ export default function NearbyPriceMap({ rows, onPan, onUnavailable }: {
     return () => {
       clearTimeout(timeout);
       observer.disconnect();
-      for (const { marker } of markers) marker.remove();
+      mapRef.current = null;
       map.remove();
       delete container.dataset.mapReady;
     };
-  }, [rows, onPan, onUnavailable]);
+  }, [center, onPan, onUnavailable]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const bounds = new maplibregl.LngLatBounds();
+    const markers = rows.map((row) => {
+      bounds.extend([row.lng, row.lat]);
+      const anchor = document.createElement("div");
+      anchor.className = "nearbyMapAnchor";
+      const leader = document.createElement("span");
+      leader.setAttribute("aria-hidden", "true");
+      const link = document.createElement("a");
+      const price = formatGbp(row.price);
+      link.className = `nearbyMapPin ${priceBandClass(priceBand(row.price, priceBandAreaForVenue(row.id)))}`;
+      link.href = venueMapUrl(row.id);
+      link.textContent = price;
+      link.title = `${row.source} · ${formatTrustDate(Date.parse(row.observedOn))}`;
+      link.setAttribute("aria-label", `${row.name}, ${price}. ${link.title}`);
+      anchor.append(leader, link);
+      const marker = new maplibregl.Marker({ element: anchor }).setLngLat([row.lng, row.lat]).addTo(map);
+      return { marker, link, leader };
+    });
+    const first = rows[0];
+    if (rows.length > 1) map.fitBounds(bounds, { padding: 45, maxZoom: 16, duration: 0 });
+    else if (first) map.jumpTo({ center: [first.lng, first.lat], zoom: 15 });
+    const placePins = () => {
+      const points = markers.map(({ marker }) => map.project(marker.getLngLat()));
+      palRecommendationPinOffsets(points).forEach(({ x, y }, index) => {
+        const { link, leader } = markers[index]!;
+        link.style.left = `${x}px`;
+        link.style.top = `${y}px`;
+        leader.style.width = `${Math.hypot(x, y)}px`;
+        leader.style.transform = `rotate(${Math.atan2(y, x)}rad)`;
+      });
+    };
+    placePins();
+    map.on("move", placePins);
+    map.on("resize", placePins);
+    return () => {
+      map.off("move", placePins);
+      map.off("resize", placePins);
+      for (const { marker } of markers) marker.remove();
+    };
+  }, [center, rows]);
 
   return <div className="nearbyMap" ref={host} role="region" aria-label="Map of listed pint prices" />;
 }

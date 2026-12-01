@@ -6,6 +6,7 @@ import { Map as MapIcon, MapPin } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import SiteNav from "@/components/nav/SiteNav";
+import { PalTopBarButton } from "@/components/nav/PalNavButton";
 import YouAvatarLink from "@/components/nav/YouAvatarLink";
 import PriceBadge from "@/components/PriceBadge";
 import { Chip } from "@/components/ui/chip";
@@ -135,7 +136,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
     return initialRows.filter((row) => row.price <= cap);
   }, [area, origin, cityId, cityLat, cityLng, initialRows, index, maxPrice, query]);
   const onMapUnavailable = useCallback(() => setMapError(true), [setMapError]);
-  const showingMap = mapOpen && !mapError && rows.length > 0;
+  const showingMap = mapOpen && !mapError;
   const loading = needsIndex && !currentRead;
   const areaLabel = area ? "Map area" : origin && index ? "From your location" : cityId === DEFAULT_CITY_ID ? "From central London" : `From central ${city.displayName}`;
 
@@ -159,6 +160,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
             }}>
               {CITIES.map(({ id, displayName }) => <option key={id} value={id}>{displayName}</option>)}
             </select>
+            <PalTopBarButton pathname="/nearby" />
             <YouAvatarLink className="nearbyAvatar" />
           </div>
         </header>
@@ -172,7 +174,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
         </div>
         <div className="nearbySectionHead">
           <h2>{query.trim() ? "Search results" : "Cheapest nearby"}</h2>
-          <Chip ref={mapButton} aria-pressed={showingMap} disabled={!rows.length} onClick={() => {
+          <Chip ref={mapButton} aria-pressed={showingMap} onClick={() => {
             setMapOpen(!showingMap);
             setMapError(false);
           }}><MapIcon size={16} aria-hidden="true" />{showingMap ? "View list" : "View map"}</Chip>
@@ -183,7 +185,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
         {mapError ? <p role="status">Map unavailable.</p> : null}
         {showingMap ? (
           <>
-            <NearbyPriceMap rows={rows} onUnavailable={onMapUnavailable} onPan={setMapArea} />
+            <NearbyPriceMap rows={rows} center={city.mapView.center} onUnavailable={onMapUnavailable} onPan={setMapArea} />
             {mapArea ? <Chip onClick={() => {
               locationRequest.current += 1;
               setLocating(false);
@@ -216,7 +218,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
           }}>Try again</Chip>
         </div> : null}
         {!loading && currentRead?.rows !== null && !rows.length ? <p role="status">
-          {query.trim() || hasPintPriceCap(maxPrice) ? "No listed pints match." : "No listed pint prices here yet."}
+          {showingMap || area ? "No prices here yet" : query.trim() || hasPintPriceCap(maxPrice) ? "No listed pints match." : "No listed pint prices here yet."}
         </p> : null}
         <div className="nearbyLinks">
           <Link href="/pint-index" prefetch={false}>Rankings</Link>
