@@ -97,6 +97,21 @@ describe("a page that is not a menu yields nothing", () => {
     expect(reading.kept).toEqual([]);
     expect(reading.drops["drink-section"]).toBe(6);
   });
+
+  it("does not treat a drinks menu's British classics heading as food", () => {
+    // The Kings Arms publisher text puts these prices under its whisky section.
+    const reading = readVenueFoodPrices(
+      "DRINKS\nGin\nBRITISH CLASSICS\nHendrick’s 41.4%\nWhisk (e) y\n" +
+      "12yo 40% £5.80\nWoodford\nReserve 43.2% £5.70\nMonkey\nShoulder 40% £5.60\n" +
+      "Our Classic Serves\nJack Daniels 40% £5.05\nJameson 40% £4.95",
+      "text",
+    );
+    expect(reading.figures).toBe(5);
+    expect(reading.kept).toEqual([]);
+    expect(dishes(readVenueFoodPrices("Pub classics\nFish & Chips £18.25", "text"))).toEqual([
+      "mains|Fish & Chips|18.25",
+    ]);
+  });
 });
 
 describe("the line rules", () => {
