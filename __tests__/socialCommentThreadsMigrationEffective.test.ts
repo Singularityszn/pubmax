@@ -9,8 +9,8 @@ const BOB = "00000000-0000-4000-8000-0000000000b2";
 const EVE = "00000000-0000-4000-8000-0000000000e5";
 const POST = "10000000-0000-4000-8000-000000000001";
 const OTHER = "10000000-0000-4000-8000-000000000002";
-const FORWARD = join(process.cwd(), "supabase/migrations/20261201090100_0278_social_comment_threads.sql");
-const ROLLBACK = join(process.cwd(), "supabase/migrations/rollback/20261201090100_0278_social_comment_threads_rollback.sql");
+const FORWARD = join(process.cwd(), "supabase/migrations/20261201090100_0280_social_comment_threads.sql");
+const ROLLBACK = join(process.cwd(), "supabase/migrations/rollback/20261201090100_0280_social_comment_threads_rollback.sql");
 const skipReason = postgresSkipReason();
 
 let database: PostgresSession;
