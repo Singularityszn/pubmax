@@ -1,15 +1,8 @@
 // Second-level drink taxonomy — the "any drink, not just the family" layer.
 // ---------------------------------------------------------------------------
-// lib/drinks.ts owns the CLOSED twelve-category union (beer/wine/whisky/gin/
-// vodka/rum/cocktail/shot/alcohol-free/soft-drink/coffee/other). That union is
-// load-bearing: the DB CHECK
-// constraint, persona validation (lib/personaDrinks.ts) and the pin-glyph lens
-// must change with it. Subtypes live HERE, in a second level that REFINES a
-// category instead of widening it:
-//
-//     rum        → white / dark / spiced / aged / overproof
-//     whisky     → scotch / single malt / bourbon / irish / japanese / rye
-//     beer       → lager / pilsner / pale ale / IPA / bitter / stout / …
+// lib/drinks.ts owns the closed category union shared by persistence and lenses.
+// Subtypes refine those categories without widening the union.
+// Category changes must preserve database, persona and glyph constraints.
 //
 // Two invariants keep the old paths untouched:
 //   1. A subtype NEVER replaces its category. Picking "dark rum" sets
