@@ -149,9 +149,11 @@ export function londonPriceChannel(source: string, format: UkPriceSourceFormat, 
 
 type MenuPage = ReturnType<typeof readPrintedPriceLayout>["page"];
 
-function contextsByLine(page: MenuPage, format: UkPriceSourceFormat, fallback: PriceChannel) {
+function contextsByLine({ page, layout }: ReturnType<typeof readPrintedPriceLayout>, format: UkPriceSourceFormat, fallback: PriceChannel) {
   const scopes: Array<{ depth: number; level: number; channel: PriceChannel | undefined; text: string }> = [];
   const contexts = new Map<number, { channel: PriceChannel; headings: string[] }>();
+  const pricedLines = new Set([...layout.prices.values()].map((evidence) => evidence.line.start));
+  const precedingText: string[] = [];
   const ends = new Set([page.text.length, ...page.containerBreaks.keys()].filter((end) => end >= 0));
   for (const match of page.text.matchAll(/\n/g)) ends.add(match.index);
   let depth = 0;
@@ -170,6 +172,8 @@ function contextsByLine(page: MenuPage, format: UkPriceSourceFormat, fallback: P
       depth = container.nextDepth;
     }
     const text = page.text.slice(start, end);
+    if (page.structuralBreaks.has(start - 1)) precedingText.length = 0;
+    if (format === "text" && !pricedLines.has(start)) precedingText.push(text);
     const headingLevel = page.headings.get(start);
     const channel = !text.includes("£") && (headingLevel !== undefined || (format === "text" && /\bmenu\b/i.test(text)))
       ? channelFromEvidence(text) : undefined;
@@ -179,9 +183,11 @@ function contextsByLine(page: MenuPage, format: UkPriceSourceFormat, fallback: P
       scopes.push({ depth, level, channel, text });
     }
     contexts.set(start, {
-      channel: scopes.findLast((scope) => scope.channel !== undefined)?.channel ?? fallback,
-      headings: scopes.map((scope) => scope.text),
+      channel: precedingText.map(channelFromEvidence).findLast((value) => value !== undefined)
+        ?? scopes.findLast((scope) => scope.channel !== undefined)?.channel ?? fallback,
+      headings: [...scopes.map((scope) => scope.text), ...precedingText],
     });
+    if (pricedLines.has(start)) precedingText.length = 0;
     start = end + 1;
   }
   return contexts;
@@ -242,7 +248,7 @@ export function readLondonPricePage(
   const menuSource = format === "html" ? inlineServingTables(source) : source;
   const food = readVenueFoodPrices(menuSource, format).kept;
   const { page, layout } = readPrintedPriceLayout(menuSource, format);
-  const contexts = contextsByLine(page, format, context.channel);
+  const contexts = contextsByLine({ page, layout }, format, context.channel);
   const ownedBlocks = new Map<number, PrintedPriceEvidence["line"]>();
   for (const evidence of layout.prices.values()) {
     const previous = ownedBlocks.get(evidence.line.start) ?? evidence.line;

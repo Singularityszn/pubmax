@@ -159,6 +159,52 @@ describe("London price coverage", () => {
     expect(cheapestComparablePint(rows)?.pricePence).toBe(760);
   });
 
+  it("excludes an unmarked PDF membership price from standard pints", () => {
+    const source = "In-pub menu\nMembership prices\nGuinness pint £4.80";
+    const rows = readLondonPricePage(source, "text", { ...menu, channel: "unknown" });
+    expect(rows).toEqual([expect.objectContaining({
+      channel: "in-pub", pricePence: 480, serving: "pint",
+      offer: { terms: source, times: null },
+    })]);
+    expect(cheapestComparablePint(rows)).toBeNull();
+  });
+
+  it.each([
+    ["Guinness pint £4.80", [480]],
+    ["Guinness HALF £3.00 | PINT £4.80", [300, 480]],
+    ["Guinness PINT £4.80 | HALF £3.00", [480, 300]],
+    ["Guinness rarebit £7.00", [700]],
+  ] as const)("retains consecutive PDF restrictions for %s", (item, prices) => {
+    const terms = "Membership prices\nTue–Fri 17:00–21:30";
+    const rows = readLondonPricePage(
+      `In-pub menu\n${terms}\n${item}\nGuinness pint £7.60`, "text", { ...menu, channel: "unknown" },
+    );
+    expect(rows.filter((row) => row.offer).map((row) => row.pricePence)).toEqual(prices);
+    for (const row of rows.filter((row) => row.offer)) {
+      expect(row.offer?.terms).toContain(terms);
+      expect(row.offer?.times).toBe("Tue–Fri 17:00–21:30");
+    }
+    expect(cheapestComparablePint(rows)?.pricePence).toBe(760);
+  });
+
+  it.each(["Happy hour", "17:00–21:30", "Membership prices"])("ends plain PDF %s context at a blank line", (restriction) => {
+    const rows = readLondonPricePage(
+      `In-pub menu\n${restriction}\n\nGuinness pint £7.60`, "text", { ...menu, channel: "unknown" },
+    );
+    expect(rows).toEqual([expect.objectContaining({ offer: null, channel: "in-pub", pricePence: 760 })]);
+    expect(cheapestComparablePint(rows)?.pricePence).toBe(760);
+  });
+
+  it.each([
+    ["Happy hour", "in-pub"], ["17:00–21:30", "in-pub"],
+    ["Delivery", "delivery"], ["Online ordering", "public-ordering"],
+  ] as const)("excludes an unmarked PDF %s price", (restriction, channel) => {
+    const rows = readLondonPricePage(`In-pub menu\n${restriction}\nGuinness pint £4.80`, "text", menu);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.channel).toBe(channel);
+    expect(cheapestComparablePint(rows)).toBeNull();
+  });
+
   it.each(["text", "html"] as const)("refuses explicit collection prohibitions in %s terms", (format) => {
     for (const text of ["You agree not to scrape this website.", "You must never use automated tools.",
       "Automated access is not authorised.", "You may not use robots to collect data."]) {
