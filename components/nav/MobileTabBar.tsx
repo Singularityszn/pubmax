@@ -60,7 +60,7 @@ type Tab = {
 
 /**
  * The outline each tab's page opens on (components/nav/RouteHeldFrame.tsx).
- * The map has none: it draws its own wait (components/map/MapLoadingSkeleton.tsx).
+ * The Nearby destination has no held frame.
  */
 const TAB_HELD_FRAME: Partial<Record<PrimaryNavKey, RouteHeldFrameShape>> = {
   now: "segment",
@@ -178,9 +178,8 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
   );
 
   // Slow-network measurements live in docs/rules/perf-budgets-and-measured-findings.md.
-  // The map is excluded in both directions. On /map, prefetching competes with
-  // the pins. The map tab's warm requests venue data and the canvas, which
-  // require intent.
+  // On /map, prefetching competes with the pins. The map-keyed Nearby
+  // destination also requires intent rather than an idle warm.
   const onMap = navPathMatches(pathname, ["/map"]);
   const warmOtherTabs = useCallback(() => {
     if (!dock.current?.getClientRects().length) return;
@@ -235,7 +234,6 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
             <li key={tab.key} className="mobileTabItem">
               <Link
                 href={tab.href}
-                // The bar sits in the viewport on every page, so Next's
                 // Automatic prefetch competes with the current page. Warm on intent.
                 prefetch={false}
                 className={"mobileTab pressable navPendingLink" + (lit ? " isActive" : "")}
