@@ -26,3 +26,15 @@
 | 2026-12-01T16:07:43.225Z | 7d70926691 | plan | live-chromium-4g-4x-smoke-1run | journey-ready (ms) | 1121 | UNKNOWN | 1121 | UNKNOWN | UNKNOWN |
 | 2026-12-01T16:07:43.225Z | 7d70926691 | social | live-chromium-4g-4x-smoke-1run | journey-ready (ms) | 1869 | UNKNOWN | 1869 | UNKNOWN | UNKNOWN |
 | 2026-12-01T16:07:43.225Z | 7d70926691 | christmas-walks | live-chromium-4g-4x-smoke-1run | journey-ready (ms) | 10578 | UNKNOWN | 10578 | UNKNOWN | UNKNOWN |
+| 2026-12-01T17:59:11.567Z | d4bcc43a1f | first-priced-pin | local-webkit-phone-unthrottled | journey-ready (ms) | 1421, 905, 897, 844, 804 | 379 | 897 | 518 | UNKNOWN |
+| 2026-12-01T17:59:11.567Z | d4bcc43a1f | pub-page | local-webkit-phone-unthrottled | journey-ready (ms) | 566, 299, 423, 334, 316 | 338 | 334 | -4 | UNKNOWN |
+| 2026-12-01T17:59:11.567Z | d4bcc43a1f | search | local-webkit-phone-unthrottled | journey-ready (ms) | 1546, 1594, 1858, 1435, 1817 | 2104 | 1594 | -510 | UNKNOWN |
+| 2026-12-01T17:59:11.567Z | d4bcc43a1f | plan | local-webkit-phone-unthrottled | journey-ready (ms) | 3919, 263, 246, 259, 248 | 292 | 259 | -33 | UNKNOWN |
+| 2026-12-01T17:59:11.567Z | d4bcc43a1f | social | local-webkit-phone-unthrottled | journey-ready (ms) | 416, 343, 333, 333, 357 | 482 | 343 | -139 | UNKNOWN |
+| 2026-12-01T17:59:11.567Z | d4bcc43a1f | christmas-walks | local-webkit-phone-unthrottled | journey-ready (ms) | 1329, 885, 962, 1487, 1042 | 981 | 1042 | 61 | UNKNOWN |
+| 2026-12-01T17:59:11.567Z | d4bcc43a1f | first-priced-pin | local-chromium-4g-4x | journey-ready (ms) | 18960, 18734, 20005, 17823, 18712 | 971 | 18734 | 17763 | UNKNOWN |
+| 2026-12-01T17:59:11.567Z | d4bcc43a1f | pub-page | local-chromium-4g-4x | journey-ready (ms) | 1457, 1450, 1487, 1451, 1490 | 1572 | 1457 | -115 | UNKNOWN |
+| 2026-12-01T17:59:11.567Z | d4bcc43a1f | search | local-chromium-4g-4x | journey-ready (ms) | 17504, 17675, 17548, 13114, 21694 | 27177 | 17548 | -9629 | UNKNOWN |
+| 2026-12-01T17:59:11.567Z | d4bcc43a1f | plan | local-chromium-4g-4x | journey-ready (ms) | 1273, 1105, 1206, 1166, 1127 | 986 | 1166 | 180 | UNKNOWN |
+| 2026-12-01T17:59:11.567Z | d4bcc43a1f | social | local-chromium-4g-4x | journey-ready (ms) | 1122, 1135, 1103, 1176, 1173 | 1076 | 1135 | 59 | UNKNOWN |
+| 2026-12-01T17:59:11.567Z | d4bcc43a1f | christmas-walks | local-chromium-4g-4x | journey-ready (ms) | 12680, 15045, 11896, 12318, 11711 | 10120 | 12318 | 2198 | UNKNOWN |
