@@ -367,7 +367,6 @@ function PriceDoorRow(props: Parameters<typeof PriceDoor>[0]) {
  * and the band simply do not render there: two prices have no one number and no
  * one colour. `priceStanding` is deliberately not consulted for any of the
  * three, because a drinker's log is not a published price.
- *
  * An unchecked log (as defined by lib/pintDropReceipt.ts) prints in
  * the same block, visibly weaker and in words rather than a colour: the
  * drinker is named as "Logged by @handle, not checked", the figure sits on the
