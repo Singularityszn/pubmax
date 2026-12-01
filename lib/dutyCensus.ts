@@ -73,7 +73,7 @@ export type DutyCensusDrop = Pick<
 
 /**
  * A drop counts when a stranger can read it, it carries a real price a drinker
- * logged, and it was logged inside the census window. Friends-only, legacy,
+ * logged. The caller owns the date window. Friends-only, legacy,
  * hidden, unpriced and demo drops never count. Withdrawn authors are the
  * store's to remove, because only the store can read them.
  */

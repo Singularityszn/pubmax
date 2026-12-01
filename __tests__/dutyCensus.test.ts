@@ -164,7 +164,7 @@ describe("February duty comparisons", () => {
     ] satisfies Partial<DutyComparisonDrop>[]) {
       expect(matchDutyPrices([before, { ...after, ...changes }], RISE)).toEqual([]);
     }
-    for (const changes of [{ drink: "Lager" }, { drink: "Beer" }, { measure: "other" as const }]) {
+    for (const changes of [{ drink: "Lager" }, { drink: "Beer" }, { drink: "Guest ale" }, { drink: "Pint of IPA" }, { measure: "other" as const }]) {
       expect(matchDutyPrices([{ ...before, ...changes }, { ...after, ...changes }], RISE)).toEqual([]);
     }
     expect(matchDutyPrices([priced("too-old", START - 1), after], RISE)).toEqual([]);
