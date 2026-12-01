@@ -15,6 +15,7 @@ export type MatesBoardAnswer = {
   /** True when the reader has more mates than one read ranks. */
   capped: boolean;
   rows: MatesBoardRow[];
+  crewTitle?: string;
 };
 
 /**
@@ -59,6 +60,7 @@ export function parseMatesBoard(value: unknown): MatesBoardAnswer | null {
     status: answer.status,
     capped: answer.capped === true,
     rows: rows as MatesBoardRow[],
+    ...(typeof answer.crewTitle === "string" && answer.crewTitle ? { crewTitle: answer.crewTitle } : {}),
   };
 }
 
