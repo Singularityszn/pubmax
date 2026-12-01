@@ -1,11 +1,12 @@
 import "server-only";
 
+import { instantInWindow, type ReadWindow } from "@/lib/londonMonthWindow";
 import type { NearbyVisit } from "@/lib/nearbyVisit";
 import { admin, selectStore } from "@/lib/storeBackend";
 
 type NearbyVisitStore = {
   record(userId: string, venueId: string): Promise<void>;
-  list(userId: string): Promise<NearbyVisit[]>;
+  list(userId: string, window?: ReadWindow): Promise<NearbyVisit[]>;
 };
 
 const memory = new Map<string, Map<string, string>>();
@@ -15,8 +16,8 @@ const memoryStore: NearbyVisitStore = {
     if (!visits.has(venueId)) visits.set(venueId, new Date().toISOString());
     memory.set(userId, visits);
   },
-  async list(userId) {
-    return [...(memory.get(userId) ?? [])].map(([venueId, checkedAt]) => ({ venueId, checkedAt }));
+  async list(userId, window) {
+    return [...(memory.get(userId) ?? [])].filter(([, at]) => instantInWindow(at, window)).map(([venueId, checkedAt]) => ({ venueId, checkedAt }));
   },
 };
 
@@ -28,12 +29,13 @@ const durableStore: NearbyVisitStore = {
     );
     if (error) throw new Error(error.message);
   },
-  async list(userId) {
+  async list(userId, window) {
     const visits: NearbyVisit[] = [];
     let after = "";
     for (;;) {
-      const query = admin().from("nearby_visits").select("venue_id,checked_at")
+      let query = admin().from("nearby_visits").select("venue_id,checked_at")
         .eq("user_id", userId).order("venue_id").limit(200);
+      if (window) query = query.gte("checked_at", window.from).lt("checked_at", window.until);
       const { data, error } = await (after ? query.gt("venue_id", after) : query);
       if (error) throw new Error(error.message);
       for (const row of data ?? []) visits.push({ venueId: row.venue_id, checkedAt: row.checked_at });

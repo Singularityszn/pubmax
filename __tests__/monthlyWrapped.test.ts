@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { londonMonthWindow } from "@/lib/londonMonthWindow";
 
 import { lastWrappedMonth, monthlyWrapped, wrappedBenchmark, type WrappedDrop } from "@/lib/monthlyWrapped";
 import type { ArchivedPintIndexSnapshot } from "@/lib/pintIndexArchive";
@@ -22,6 +23,9 @@ describe("monthly Wrapped", () => {
   it("uses closed London months, including year rollover and the BST boundary", () => {
     expect(lastWrappedMonth(new Date("2026-07-31T23:15:00Z"))).toBe("2026-07");
     expect(lastWrappedMonth(new Date("2027-01-01T10:00:00Z"))).toBe("2026-12");
+    expect(londonMonthWindow("2026-10").instants).toEqual({
+      from: "2026-09-30T23:00:00.000Z", until: "2026-11-01T00:00:00.000Z",
+    });
   });
 
   it("counts dated visits once per canonical pub and groups priced drink logs on London time", () => {
