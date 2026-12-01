@@ -39,7 +39,7 @@ export async function shareRoundPrice(
       : publicApiError("Only the account that logged this drink can share it.", "FORBIDDEN", 403);
   }
   if (item.promotionStatus === "promoted") return state;
-  if (item.promotionStatus !== "diary_only") return publicApiError("This price already has a sharing record.", "CONFLICT", 409);
+  if (item.promotionStatus !== "diary_only" && item.promotionStatus !== "share_requested") return publicApiError("This price already has a sharing record.", "CONFLICT", 409);
 
   const budgetKey = roundPriceActorKey(contributor.actor);
   if (await isLimited(budgetKey, budgetKey, ROUND_PRICE_ACTOR_LIMIT, ROUND_PRICE_WINDOW_MS)) {
@@ -48,6 +48,11 @@ export async function shareRoundPrice(
   const serving = drinkMeasureName(measure, label);
   // Only beer can enter the pint-price index. Other drinks still display their actual serving.
   const storedMeasure = measure === "pint" && item.drinkCategory !== "beer" ? "other" : measure;
+  if (item.sharedServing && item.sharedServing !== serving) {
+    return publicApiError(`Retry with the original serving, ${item.sharedServing}.`, "CONFLICT", 409);
+  }
+  const requested = await store.markSharedLine(state.round.code, spend, index, contributor.actor, serving, "share_requested");
+  if (!requested.ok) return publicApiError("Could not save your sharing choice. Try again.", "UNAVAILABLE", 503, { retryable: true });
   const authorityKey = pintDropAuthorityKey(spend.venueId, contributor.accountId);
   try {
     const drop = await pintDropsStore().create({
@@ -62,10 +67,13 @@ export async function shareRoundPrice(
       signalPintDropLanded();
       await runSecondReporterPass(spend.venueId, Date.now(), authorityKey, drop.id);
     }
-    const marked = await store.markSharedLine(state.round.code, spend, index, contributor.actor, serving);
+    const marked = await store.markSharedLine(state.round.code, spend, index, contributor.actor, serving, "promoted");
     if (marked.ok) return marked.state;
   } catch (error) {
-    if (isPintDropDailyCapError(error)) return publicApiError("You already reported a price at this pub that day.", "CONFLICT", 409);
+    if (isPintDropDailyCapError(error)) {
+      await store.markSharedLine(state.round.code, spend, index, contributor.actor, serving, "diary_only");
+      return publicApiError("You already reported a price at this pub that day.", "CONFLICT", 409);
+    }
     if (error instanceof PintDropReplayConflictError) return publicApiError("This drink was already shared with another serving.", "CONFLICT", 409);
   }
   return publicApiError("Could not finish sharing this price. Try again.", "UNAVAILABLE", 503, { retryable: true });

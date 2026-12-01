@@ -5,7 +5,6 @@ import { Check, Camera, Tag } from "lucide-react";
 
 import {
   communityReachNote,
-  formatPriceDay,
   marksMapProvisionally,
   paintsMap,
   COMMUNITY_PRICE_MAX_GBP,
@@ -37,6 +36,7 @@ import { formatPriceGbp, QUICK_ADD_PRICES_GBP } from "@/lib/spill";
 import { mergePriceChips } from "@/lib/spillPreview";
 import type { DrinkCategory } from "@/lib/drinks";
 import { formatPrice } from "@/lib/venues";
+import { reportedPriceDate } from "@/lib/trustPill";
 import { noteCrawlBingoAction } from "@/lib/crawlBingoNightLog";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import { useContributionGate } from "@/components/identity/ContributionGateDialog";
@@ -585,7 +585,7 @@ export default function VenuePriceSubmit({
             <>
               <strong className="vpsubStampPrice">{formatPrice(stamped.priceGbp)}</strong>
               <span className="vpsubStampMeta">
-                Price reported {formatPriceDay(stamped.submittedAt)} · {stampStanding}
+                {reportedPriceDate(stamped.submittedAt)} · {stampStanding}
               </span>
             </>
           ) : null}

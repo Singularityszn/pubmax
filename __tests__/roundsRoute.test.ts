@@ -240,10 +240,11 @@ vi.mock("@/lib/roundsStore", async (importOriginal) => {
 
 import { POST as CREATE } from "@/app/api/rounds/route";
 import { GET, POST } from "@/app/api/rounds/[code]/route";
+import { action, BILL_PNG, ctx, get, sendBilledSpend } from "./helpers/roundRouteRequests";
 import { judgeBill } from "@/lib/billCheck";
 import type { BillCheckObservation } from "@/lib/billCheck.server";
 import { __resetBillChecks, memoryBillCheckStore } from "@/lib/billCheckStore";
-import { __resetMemoryRounds } from "@/lib/roundsStore";
+import { __resetMemoryRounds, memoryRoundsStore } from "@/lib/roundsStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import * as pintDrops from "@/lib/pintDrops";
 import { memoryProfileStore, __resetMemoryProfiles } from "@/lib/profileStore";
@@ -270,37 +271,6 @@ function create(body: unknown): Promise<Response> {
   return CREATE(new Request(CREATE_URL, { method: "POST", body: JSON.stringify(body) }));
 }
 
-function ctx(code: string) {
-  return { params: Promise.resolve({ code }) };
-}
-
-function get(code: string, headers?: Record<string, string>): Promise<Response> {
-  return GET(
-    new Request(`http://localhost/api/rounds/${code}`, { headers }),
-    ctx(code),
-  );
-}
-
-function action(
-  code: string,
-  body: unknown,
-  headers?: Record<string, string>,
-): Promise<Response> {
-  return POST(
-    new Request(`http://localhost/api/rounds/${code}`, {
-      method: "POST",
-      body: JSON.stringify(body),
-      headers,
-    }),
-    ctx(code),
-  );
-}
-
-const BILL_PNG = new Uint8Array(Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC",
-  "base64",
-));
-
 function billedAction(
   code: string,
   body: unknown,
@@ -310,16 +280,6 @@ function billedAction(
   // Model the pending rows written by the old billed Round flow before its queued work resumes.
   legacyQueuedRefs.add(String((body as { clientRef: string }).clientRef));
   return sendBilledSpend(code, body, headers, bill);
-}
-
-function sendBilledSpend(code: string, body: unknown, headers?: Record<string, string>, bill = new File([BILL_PNG], "bill.png", { type: "image/png" })) {
-  const form = new FormData();
-  form.set("payload", JSON.stringify(body));
-  form.set("receipt_photo", bill);
-  return POST(
-    new Request(`http://localhost/api/rounds/${code}`, { method: "POST", body: form, headers }),
-    ctx(code),
-  );
 }
 
 async function newRound(handle = "ken"): Promise<RoundState> {
@@ -981,6 +941,17 @@ describe("POST /api/rounds/[code] — actions", () => {
     expect(await readCommunityPrices(spend.venueId)).toEqual([]);
     expect(pintDrops.listVisiblePintDrops(spend.venueId)).toHaveLength(0);
     const share = { action: "sharePrice", handle: "ken", spendId: spend.id, lineIndex: 1, measure: "175ml" };
+    await authorizeContributor("user-other", "other");
+    expect((await action(round.code, share)).status).toBe(403);
+    authState.userId = "user-ken";
+    const mark = memoryRoundsStore.markSharedLine.bind(memoryRoundsStore);
+    const marker = vi.spyOn(memoryRoundsStore, "markSharedLine").mockImplementation((...args) =>
+      args[5] === "promoted" ? Promise.resolve({ ok: false, error: "error" }) : mark(...args));
+    try {
+      expect((await action(round.code, share)).status).toBe(503);
+      const pending = await (await get(round.code)).json() as RoundState;
+      expect(pending.spends[0]?.items[1]?.promotionStatus).toBe("share_requested");
+    } finally { marker.mockRestore(); }
     const published = await action(round.code, share);
     expect(published.status).toBe(200);
     expect((await published.json() as RoundState).spends[0]?.items.map((item) => item.promotionStatus)).toEqual(["diary_only", "promoted"]);

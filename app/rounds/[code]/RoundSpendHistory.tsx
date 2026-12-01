@@ -60,8 +60,7 @@ export function RoundSpendHistory({
           const superseded = spend.items.filter(
             (item) => item.promotionStatus === "superseded",
           ).length;
-          const diaryOnly =
-            spend.items.length - logged.length - legacyUnknown - superseded;
+          const diaryOnly = spend.items.filter((item) => item.promotionStatus === "diary_only").length;
           return (
             <li key={spend.id} className="roundSpendCard">
               <div className="roundSpendSummary">
@@ -88,13 +87,15 @@ export function RoundSpendHistory({
                             ? " · sharing status unknown"
                             : item.promotionStatus === "superseded"
                               ? " · superseded by a later price"
+                            : item.promotionStatus === "share_requested"
+                              ? ` · Sharing unconfirmed (${item.sharedServing})`
                             : item.promotionStatus !== "promoted"
                               ? " · diary only"
                               : ""}
                         </span>
                         <strong>{formatPrice(item.pricePence / 100)}</strong>
-                        {item.sharedServing && <small>{item.sharedServing} · Price reported {roundDateLabel(spend.recordedAt)}</small>}
-                        {sharing && spend.recordedByHandle === sharing.handle && item.canShare && item.promotionStatus === "diary_only" ? (
+                        {item.sharedServing && item.promotionStatus === "promoted" && <small>{item.sharedServing} · Price reported {roundDateLabel(spend.recordedAt)}</small>}
+                        {sharing && spend.recordedByHandle === sharing.handle && item.canShare && (item.promotionStatus === "diary_only" || item.promotionStatus === "share_requested") ? (
                           <RoundSharePrice sharing={sharing} spendId={spend.id} lineIndex={index} drink={item.drinkName} />
                         ) : null}
                       </li>

@@ -23,6 +23,7 @@ import {
 } from "@/lib/drinks";
 import { cleanVenueId } from "@/lib/cleanVenueId";
 import { DAY_MS } from "@/lib/dayMs";
+import { reportedPriceDate } from "@/lib/trustPill";
 import { formatGbp } from "@/lib/formatGbp";
 import { londonDayKey } from "@/lib/pintContributions";
 import { priceBandBucket, type PriceBandArea } from "@/lib/priceBand";
@@ -676,6 +677,6 @@ export function formatPriceDay(submittedAt: number, now: number = Date.now()): s
  * can never word the same fact differently.
  */
 export function communityStampLabel(submittedAt: number, now: number = Date.now()): string {
-  const day = formatPriceDay(submittedAt, now);
-  return day ? `Price reported ${day} · community` : "community";
+  const reported = reportedPriceDate(submittedAt, now);
+  return reported ? `${reported} · community` : "community";
 }

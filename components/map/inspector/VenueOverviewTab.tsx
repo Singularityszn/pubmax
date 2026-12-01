@@ -1,4 +1,4 @@
-import { formatPriceDay } from "@/lib/communityPrice";
+import { reportedPriceDate } from "@/lib/trustPill";
 import type { Route } from "next";
 import { priceSourceOf, safePriceSourceHref } from "@/lib/priceSourceLink";
 import PriceSourceName from "@/components/venue/PriceSourceName";
@@ -30,7 +30,6 @@ import { derivedAmenityStatus, type AmenityStatus } from "@/lib/venueTruth";
 import { venueAmenityStatus, type VenueAmenityStatus } from "@/lib/venues";
 import {
   COMMUNITY_PRICE_NOTE,
-  formatFreshness,
   formatSourceReadAge,
   formatPrice,
   type Venue,
@@ -395,7 +394,7 @@ function DrinkerLogBlock({
   const observedAt = lane.lane === "aged" || lane.lane === "provisional" || lane.lane === "disputed"
     ? lane.observedAt
     : null;
-  const loggedAt = observedAt == null ? "" : formatPriceDay(new Date(observedAt).getTime());
+  const loggedAt = reportedPriceDate(observedAt);
   const line = split
     ? pintPriceSplitLine(split)
     : lane.lane === "aged"
@@ -425,7 +424,7 @@ function DrinkerLogBlock({
           {formatPrice(figure)}
         </PriceBadge>
       ) : null}
-      {loggedAt ? <small className={chromeRevealClass}>Price reported {loggedAt}</small> : null}
+      {loggedAt ? <small className={chromeRevealClass}>{loggedAt}</small> : null}
       <small className={`communityPriceStanding ${priceRevealMotionClass}`.trim()}>{line}</small>
       {door}
     </div>
@@ -618,7 +617,7 @@ function VenuePriceSummary({
           </PriceBadge>
         )}
         {venue.latestContributorAt ? (
-          <small className={chromeRevealClass}>{formatFreshness(venue.latestContributorAt)}</small>
+          <small className={chromeRevealClass}>{reportedPriceDate(venue.latestContributorAt)}</small>
         ) : null}
         {priceStanding.standing === "confirmed" ? null : (
           <PriceAgeLine lane="drinker" observedAt={venue.latestContributorAt} />

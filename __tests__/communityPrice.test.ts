@@ -157,7 +157,7 @@ describe("price day stamps", () => {
   });
 
   it("pairs the day with its source for the restamp caption", () => {
-    expect(communityStampLabel(now, now)).toBe("Price reported today · community");
+    expect(communityStampLabel(now, now)).toBe("Price reported 25 Jul · community");
   });
 
   it("is honest-empty for a non-finite timestamp", () => {
