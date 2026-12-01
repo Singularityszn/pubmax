@@ -92,6 +92,22 @@ describe("drinkSubtypeFromText", () => {
     expect(drinkSubtypeFromText("Bacardi Spiced")?.id).toBe("rum-spiced");
   });
 
+  it.each([
+    ["Pinot Grigio Rosé, South Africa", "wine-rose"],
+    ["Pinot Grigio Rose, South Africa", "wine-rose"],
+    ["Charlie Zin White Zinfandel", "wine-rose"],
+    ["Pinot Noir Rosé", "wine-rose"],
+    ["Cabernet Sauvignon Blush", "wine-rose"],
+    ["Pinot Grigio", "wine-white"],
+    ["Sauvignon Blanc", "wine-white"],
+    ["Red Zinfandel", "wine-red"],
+    ["Prosecco Rosé", "wine-sparkling"],
+    ["Sparkling White Zinfandel", "wine-sparkling"],
+  ])("classifies wine style before grape variety for %s", (name, expected) => {
+    expect(drinkSubtypeFromText(name, "wine")?.id).toBe(expected);
+    expect(drinkSubtypeFromText(name)?.id).toBe(expected);
+  });
+
   it("uses canonical catalog labels and aliases for brand knowledge", () => {
     expect(drinkSubtypeFromText("Jack Daniel's")?.id).toBe("whisky-bourbon");
     expect(drinkSubtypeFromText("Maker's Mark")?.id).toBe("whisky-bourbon");

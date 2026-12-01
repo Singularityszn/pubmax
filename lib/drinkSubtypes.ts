@@ -134,7 +134,7 @@ const SUBTYPE_TABLE: DrinkSubtype[] = [
     category: "wine",
     label: "Rosé",
     longLabel: "Rosé wine",
-    tokens: ["rose", "rosé", "blush"],
+    tokens: ["rose", "rosé", "blush", "white zinfandel"],
   },
   {
     id: "wine-white",
@@ -828,6 +828,13 @@ export function drinkSubtypeFromText(
     }
   }
   if (best) {
+    if (best.category === "wine") {
+      return subtypesForCategory("wine").find(
+        (subtype) =>
+          (subtype.id === "wine-sparkling" || subtype.id === "wine-rose") &&
+          haystackMatchesSubtype(drink, subtype),
+      ) ?? best;
+    }
     if (best.id === "soft-drink-still-water" && isUnpricedTapWater(hay)) return null;
     return best;
   }
