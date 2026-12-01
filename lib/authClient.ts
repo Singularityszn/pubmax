@@ -88,7 +88,9 @@ export async function installNativeSession(
   nativeInstallation = pending;
   let established = false;
   try {
-    const installed = await auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token });
+    const { withPlanPushAccount } = await import("@/lib/planPushRegistration");
+    const installed = await withPlanPushAccount(session.access_token, () => current() ? auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token }) : Promise.resolve(null));
+    if (!installed) return null;
     established = current() && !installed.error && sameNativeSession(installed.data.session, session);
     return current() ? installed : null;
   } catch { return null; }
@@ -126,7 +128,9 @@ export async function installRecoveredSession(
   const pending = { session, current, previous: baseline.value, published: false };
   recoveryInstallation = pending;
   try {
-    const result = await client.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token });
+    const { withPlanPushAccount } = await import("@/lib/planPushRegistration");
+    const result = await withPlanPushAccount(session.access_token, () => current() && baseline.matches() ? client.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token }) : Promise.resolve(null));
+    if (!result) return "retry";
     const stored = JSON.parse(storage.getItem(key) ?? "null");
     return !result.error && !!result.data.session && sameNativeSession(stored, result.data.session) &&
       (pending.published || current()) ? "installed" : "retry";
@@ -411,14 +415,14 @@ export async function createNativeAuthClient(attemptId: string): Promise<Supabas
   });
 }
 
-export async function createPasswordRecoveryAuth(): Promise<SupabaseClient["auth"] | null> {
+export async function createIsolatedAuth(): Promise<SupabaseClient["auth"] | null> {
   if (typeof window === "undefined") return null;
   const config = resolveSupabaseConfig(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     { expectedKeyRole: "publishable", allowUnknownKeyRole: process.env.NODE_ENV !== "production" });
   if (!config) return null;
   const { createClient } = await (modulePromise ??= import("@supabase/supabase-js"));
   const client = createClient(config.url, config.key, {
-    auth: { storageKey: `pubmax-password-recovery-${crypto.randomUUID()}`, persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    auth: { storageKey: `pubmax-isolated-auth-${crypto.randomUUID()}`, persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     global: { fetch: withAuthFetchTimeout(globalThis.fetch.bind(globalThis)) },
   });
   await client.auth.initialize();

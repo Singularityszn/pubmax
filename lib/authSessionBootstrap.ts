@@ -99,7 +99,11 @@ export async function bootstrapAuthSession(
   const resolvedLocalSession = await localSessionPromise;
   if (!current()) return { status: "none" };
   if (localReadFailed) return { status: "unavailable" };
-  if (resolvedLocalSession) return { status: "local", session: resolvedLocalSession };
+  if (resolvedLocalSession) {
+    try { await (await import("@/lib/planPushRegistration")).preparePlanPushAccount(resolvedLocalSession.access_token); }
+    catch { return { status: "unavailable" }; }
+    return { status: "local", session: resolvedLocalSession };
+  }
   if (hint.status === "absent") return { status: "none" };
 
   let restored: RedeemResult;
@@ -112,7 +116,8 @@ export async function bootstrapAuthSession(
   if (restored.status !== "restored") return restored;
 
   try {
-    const result = await auth.setSession(restored.session);
+    const { withPlanPushAccount } = await import("@/lib/planPushRegistration");
+    const result = await withPlanPushAccount(restored.session.access_token, () => auth.setSession(restored.session));
     if (result.error) return { status: "unavailable" };
   } catch {
     return { status: "unavailable" };

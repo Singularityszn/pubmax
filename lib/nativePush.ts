@@ -10,7 +10,7 @@ import { navigateNativeBrowser } from "@/lib/nativeNavigation";
 
 const APP_ORIGIN = "https://pubmaxxing.com";
 const REGISTRATION_TIMEOUT_MS = 15_000;
-const PUSH_PATHS = ["/tonight"] as const;
+const PUSH_PATHS = ["/tonight", "/plan"] as const;
 const PUSH_PATH_PREFIXES = ["/plan/"] as const;
 
 type NativePushNotification = {
@@ -67,6 +67,7 @@ async function postToken(token: string): Promise<boolean> {
  */
 async function registerNativePushWithPermissionRequest(
   requestPermission: boolean,
+  saveToken?: (token: string) => Promise<boolean>,
 ): Promise<boolean> {
   if (!isNativeApp() || !nativePushRegistrationSupported()) return false;
   const listenerRemovers: Array<() => Promise<void>> = [];
@@ -93,11 +94,12 @@ async function registerNativePushWithPermissionRequest(
     });
 
     const registrationListener = await PushNotifications.addListener("registration", (token) => {
+      if (settled) return;
       if (!token.value) {
         settleRegistration(false);
         return;
       }
-      void postToken(token.value).then(settleRegistration);
+      void (saveToken ? saveToken(token.value) : postToken(token.value)).then(settleRegistration).catch(() => settleRegistration(false));
     });
     listenerRemovers.push(() => registrationListener.remove());
 
@@ -126,7 +128,19 @@ export function registerNativePush(): Promise<boolean> {
 /** Refresh an already-enabled device registration at native shell boot. This
  * recovers rotated APNs and FCM tokens without showing a permission dialog. */
 export function refreshNativePushRegistration(): Promise<boolean> {
-  return registerNativePushWithPermissionRequest(false);
+  return registerNativePushWithPermissionRequest(false, async token => {
+    const saved = await postToken(token);
+    const platform = nativePlatform();
+    if (platform) await (await import("@/lib/planPushRegistration")).refreshPlanPush(token, platform);
+    return saved;
+  });
+}
+
+export function refreshNativePlanPushRegistration(): Promise<boolean> {
+  return registerNativePushWithPermissionRequest(false, async token => {
+    const platform = nativePlatform();
+    return platform ? (await import("@/lib/planPushRegistration")).refreshPlanPush(token, platform) : false;
+  });
 }
 
 /**
@@ -157,4 +171,8 @@ export async function activateNativePushNavigation(
     void removeListener?.();
     return () => {};
   }
+}
+
+export function registerNativePlanPush(saveToken: (token: string) => Promise<boolean>): Promise<boolean> {
+  return registerNativePushWithPermissionRequest(true, saveToken);
 }

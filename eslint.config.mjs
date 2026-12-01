@@ -91,6 +91,7 @@ const eslintConfig = [
       "node_modules/**",
       "coverage/**",
       "public/data/**",
+      "types/database.ts",
       // Copied from the pinned MapLibre and ElevenLabs packages by `npm run dev` and `npm run build`.
       "public/vendor/maplibre/**",
       "public/vendor/elevenlabs/**",

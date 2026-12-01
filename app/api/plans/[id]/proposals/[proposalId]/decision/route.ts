@@ -7,6 +7,8 @@ import { isPlanId } from "@/lib/plan";
 import { collaborationErrorResponse, collaborationIdempotencyKey } from "@/lib/planCollaborationHttp";
 import { planCollaborationStore } from "@/lib/planCollaborationStore";
 import { planMemberCapability } from "@/lib/planMemberCapability";
+import { fireAndForgetPush, notifyPlanUpdate } from "@/lib/pushSender";
+import { pushTokenStore } from "@/lib/pushTokenStore";
 import { planStore } from "@/lib/planStore";
 
 type Context = { params: Promise<{ id: string; proposalId: string }> };
@@ -29,5 +31,9 @@ export async function POST(request: Request, context: Context): Promise<Response
     return applied.ok;
   });
   if (!result.ok) return collaborationErrorResponse(result.error);
+  fireAndForgetPush(async () => {
+    if (!await pushTokenStore().claimPlanUpdate(`proposal:${id}:${proposalId}`)) return;
+    await notifyPlanUpdate({ planId: id, reason: decision === "accepted" ? "proposal_accepted" : "proposal_rejected", title: "Plan updated", body: "A route proposal has a decision." });
+  });
   return jsonNoStore(result);
 }
