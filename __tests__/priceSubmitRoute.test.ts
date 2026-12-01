@@ -313,6 +313,33 @@ afterEach(async () => {
 });
 
 describe("POST /api/price-submit", () => {
+  it("saves two same-category menu prices together and returns the same dated record on retry", async () => {
+    const venueId = "venue-xjf3n0";
+    const lines = [
+      { name: "Test Nebula Fizz", category: "soft-drink", measure: "other", measureLabel: "330ml", pricePence: 321 },
+      { name: "Test Orbit Fizz", category: "soft-drink", measure: "bottle", measureLabel: "", pricePence: 432 },
+    ];
+    function menuRequest(rows = lines) {
+      const form = new FormData();
+      form.set("kind", "menu-check");
+      form.set("venueId", venueId);
+      form.set("rows", JSON.stringify(rows));
+      form.set("clientRequestId", "fake-menu-observation-test");
+      form.set("menu_photo", jpegFile("fake-menu.jpg"));
+      return new Request("http://localhost/api/price-submit", { method: "POST", body: form });
+    }
+    const first = await POST(menuRequest());
+    expect(first.status).toBe(201);
+    const saved = await first.json();
+    expect(await (await POST(menuRequest())).json()).toEqual(saved);
+    expect(listVisiblePintDrops(venueId).filter((drop) => drop.id === saved.id)).toMatchObject([
+      { menuPrices: lines, priceGbp: null, createdAt: saved.checkedAt, provenance: "contributor" },
+    ]);
+    expect((await POST(menuRequest([{ ...lines[0]!, pricePence: 500 }]))).status).toBe(409);
+    expect((await POST(menuRequest([lines[0]!, { ...lines[1]!, pricePence: -10 }]))).status).toBe(400);
+    expect(billChecks.schedule).not.toHaveBeenCalled();
+  });
+
   it.each(["null", "[]", "42", '"text"', "true", "{"])("rejects malformed submission body %s", async (body) => {
     const response = await POST(new Request("http://localhost/api/price-submit", {
       method: "POST", headers: { "content-type": "application/json" }, body,
