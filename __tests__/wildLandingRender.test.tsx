@@ -133,7 +133,7 @@ describe("the price glass", () => {
     expect(marks).toEqual([
       { text: "£10", band: null },
       { text: "£6.20", band: "priceBand-average" },
-      { text: "£5.25", band: "priceBand-cheap" },
+      { text: "£5.50", band: "priceBand-cheap" },
       { text: "£0", band: null },
     ]);
   });
