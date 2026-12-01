@@ -1,11 +1,18 @@
 import type { Route } from "next";
 
 const POST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const POST_PATH = "/social?post=";
 
 export function isSocialPostId(value: unknown): value is string {
   return typeof value === "string" && POST_ID.test(value);
 }
 
 export function socialPostPermalink(postId: string): Route {
-  return `/social?post=${encodeURIComponent(postId)}`;
+  return `${POST_PATH}${encodeURIComponent(postId)}` as Route;
+}
+
+export function safeSocialPostPermalink(path: string): Route | null {
+  if (!path.startsWith(POST_PATH)) return null;
+  const postId = path.slice(POST_PATH.length);
+  return isSocialPostId(postId) ? socialPostPermalink(postId) : null;
 }

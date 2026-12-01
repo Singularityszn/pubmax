@@ -59,7 +59,7 @@ function ShareToChat({ postId, handle }: { postId: string; handle: string }) {
         method: "POST",
         signal: controller.signal,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "send", handle, body: postUrl(postId), clientMessageId }),
+        body: JSON.stringify({ action: "send", handle, body: socialPostPermalink(postId), clientMessageId }),
       }, { requiresIdentity: true });
       discardBody(response);
       if (!response.ok) throw new Error();

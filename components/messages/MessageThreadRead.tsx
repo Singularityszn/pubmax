@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { linkifyMessageBody, otherHandleFromThreadRead, type MessageDTO, type ThreadIdentity } from "@/lib/messages";
 
-// lib/messages validates league invitation links before they become app navigation.
 export function MessageBody({ body }: { body: string }): React.JSX.Element {
   const segments = useMemo(() => linkifyMessageBody(body), [body]);
   return (
@@ -14,10 +13,12 @@ export function MessageBody({ body }: { body: string }): React.JSX.Element {
           <Link key={i} href={`/u/${encodeURIComponent(seg.handle)}`} className="messageMention">
             {seg.raw}
           </Link>
-        ) : seg.type === "league-invite" ? (
-          <Link key={i} href={seg.href} className="messageMention">{seg.text}</Link>
-        ) : (
+        ) : seg.type === "text" ? (
           <span key={i}>{seg.text}</span>
+        ) : (
+          <Link key={i} href={seg.href} className="messageMention" prefetch={seg.type === "social-post" ? false : undefined}>
+            {seg.type === "social-post" ? "Open Social post" : seg.text}
+          </Link>
         ),
       )}
     </>
