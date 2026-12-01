@@ -283,6 +283,7 @@
     },
     "eslint-plugin-import": {
       "eslint": "$eslint"
-    }
+    },
+    "tar": "^8.0.0"
   }
 }
