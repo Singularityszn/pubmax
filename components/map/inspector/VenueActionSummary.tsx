@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import PriceBadge from "@/components/PriceBadge";
 import PriceSourceName from "@/components/venue/PriceSourceName";
-import { compactPriceTag, PEEK_AGING_SUFFIX } from "@/components/map/VenuePeekPintPrice";
+import { PEEK_AGING_SUFFIX } from "@/components/map/VenuePeekPintPrice";
 import { favoritePintPriceEvidence, type Beer } from "@/lib/beers";
 import { drinkLensUnknownRowLabel, type CategoryPriceIndexStatus, type MapLensPrice } from "@/lib/mapExperienceLens";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
@@ -25,9 +25,7 @@ export function VenueActionLensPrice({ venueId, price, noun, status, compact = f
           {formatPrice(price.priceGbp)}
         </PriceBadge>
       ) : <strong>Unknown</strong>}
-      {compact && price ? (
-        <small className="venuePeekSource">{compactPriceTag(price.source === "community" ? "Community log" : "Published", price.submittedAt ?? price.observedAt)}</small>
-      ) : <small>{price?.categoryLabel ?? drinkLensUnknownRowLabel(noun?.toLowerCase() ?? "this view", status)}</small>}
+      {!compact || !price ? <small>{price?.categoryLabel ?? drinkLensUnknownRowLabel(noun?.toLowerCase() ?? "this view", status)}</small> : null}
     </span>
   );
 }
@@ -46,9 +44,7 @@ export function VenueActionFavoritePintPrice({ venue, beer, checking, compact = 
       <PriceBadge band={priceBand(price.priceGbp, priceBandAreaForVenue(venue.id))} className={aging ? "priceBadge--aging" : undefined}>
         {formatPrice(price.priceGbp)}
       </PriceBadge>
-      {compact ? (
-        <small className="venuePeekSource">{compactPriceTag(price.publisher?.label, price.observedAt)}</small>
-      ) : (
+      {!compact ? (
         <>
           <small>{beer.label} · <PriceSourceName className="priceSourceLink" label={price.publisher?.label} url={price.publisher?.url} /></small>
           <small>
@@ -56,7 +52,7 @@ export function VenueActionFavoritePintPrice({ venue, beer, checking, compact = 
             {aging ? PEEK_AGING_SUFFIX : null}
           </small>
         </>
-      )}
+      ) : null}
     </span>
   );
 }

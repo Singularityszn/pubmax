@@ -456,8 +456,6 @@ export default function VenueInspector({
     setDecisionVenueId(venue.id);
     setLastTrainDecision(null);
   }
-  const priceEntryRequested = priceSignInVenueId === venue.id || priceFocusRequest.venueId === venue.id;
-  const phoneLog = tab === "pints" || (tab === "overview" && priceEntryRequested) ? false : requestPriceEntry;
 
   return (
     <section
@@ -486,22 +484,23 @@ export default function VenueInspector({
         revealCheckedLate={revealRecordLate}
       />
 
-      {/* The action card: price, walk, the one coral door, "Ask for a table"
-          and Share. On a phone it moves into the shared sheet footer; from
-          641px it is the sticky top of the drawer, under this head. */}
-      <VenueActionCard
-        venue={venue}
-        summary={actionSummary?.(phonePrice ? phoneLog : undefined)}
-        planDoor={actionPlanDoor}
-        shareVenue={shareVenue}
-        currentShareFeedback={currentShareFeedback}
-        acceptanceError={acceptanceError}
-      />
-
       {/* Overview — identity, latest price, "I'm here tonight". */}
       <VenueOverviewTab
         venue={venue}
         phonePrice={phonePrice}
+        actionCard={(onLog, priceEntryOpen) => {
+          const phoneLog = tab === "pints" || (tab === "overview" && priceEntryOpen) ? false : onLog;
+          return (
+            <VenueActionCard
+              venue={venue}
+              summary={actionSummary?.(phonePrice ? phoneLog : undefined)}
+              planDoor={actionPlanDoor}
+              shareVenue={shareVenue}
+              currentShareFeedback={currentShareFeedback}
+              acceptanceError={acceptanceError}
+            />
+          );
+        }}
         tab={tab}
         cityId={cityId}
         latestContributorPrice={latestContributorPrice}

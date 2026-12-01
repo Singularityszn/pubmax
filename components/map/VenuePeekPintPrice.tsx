@@ -54,38 +54,12 @@ export function peekPriceAging(lane: VenuePriceLane | null): boolean {
   return false;
 }
 
-export function compactPriceTag(label: string | null | undefined, date: string | number | null | undefined): string {
-  const observed = typeof date === "number" ? new Date(date) : null;
-  const day = typeof date === "string" ? shortPriceDay(date)
-    : observed && Number.isFinite(observed.getTime()) ? shortPriceDay(observed.toISOString()) : null;
-  return `${label?.trim() || "Source unknown"}, ${day ?? "date unknown"}`;
-}
-
-function compactPintTag(lane: VenuePriceLane | null, trust: PintTrustState | null, contributorAt?: number | null): string {
-  const label = priceSource(lane)?.label;
-  switch (lane?.lane) {
-    case "baseline": return compactPriceTag(label, lane.observedOn);
-    case "listed": return compactPriceTag(
-      label || (lane.listed.provenance === "first-party" ? "Menu" : null),
-      lane.listed.provenance === "first-party" ? lane.listed.checkedAt ?? lane.listed.observedAt : lane.listed.observedAt,
-    );
-    case "sourced": return compactPriceTag(label, lane.sourcedPrice.observedAt);
-    case "contributor": return compactPriceTag(trust === "confirmed" ? "Confirmed log" : "Pint Drop", contributorAt);
-    case "provisional": return compactPriceTag(trust === "unchecked" ? "Unchecked log" : "Pint Drop", lane.observedAt);
-    case "aged": return compactPriceTag("Old log", lane.observedAt);
-    case "disputed": return compactPriceTag("Split reports", lane.observedAt);
-    case "estimate": return "Estimate";
-    default: return compactPriceTag(null, null);
-  }
-}
-
-function PeekPriceFigure({ venueId, lane, price, dated, compact, contributorAt }: {
+function PeekPriceFigure({ venueId, lane, price, dated, compact }: {
   venueId: string;
   lane: VenuePriceLane | null;
   price: NonNullable<ReturnType<typeof peekPriceChip>>;
   dated: string | null;
   compact: boolean;
-  contributorAt?: number | null;
 }) {
   const source = priceSource(lane);
   const band = priceBand(price.priceGbp, priceBandAreaForVenue(venueId));
@@ -107,7 +81,6 @@ function PeekPriceFigure({ venueId, lane, price, dated, compact, contributorAt }
     return (
       <span className="venueCompactPrice" {...trust}>
         {figure}
-        <small className="venuePeekSource" data-price-source="">{compactPintTag(lane, price.trust, contributorAt)}</small>
       </span>
     );
   }
@@ -140,7 +113,6 @@ export default function VenuePeekPintPrice({
   onLog,
   dated = null,
   compact = false,
-  contributorAt,
 }: {
   venueId: string;
   isPub: boolean;
@@ -157,7 +129,6 @@ export default function VenuePeekPintPrice({
    *  (lib/venueActionCard.ts), so the action card says how old the price is. */
   dated?: string | null;
   compact?: boolean;
-  contributorAt?: number | null;
 }) {
   const deals = useDealPrices(venueId, isPub && lane === null && !detailLoading);
   const hasDeals = deals.deals.length > 0;
@@ -172,7 +143,7 @@ export default function VenuePeekPintPrice({
   if (isPub && !price?.observed && !firstDropNudgeMayClaimAbsence(dropReadStatus)) {
     return <span role="status"><small>{DROP_READ_UNAVAILABLE_LINE}</small></span>;
   }
-  if (price) return <PeekPriceFigure venueId={venueId} lane={lane} price={price} dated={dated} compact={compact} contributorAt={contributorAt} />;
+  if (price) return <PeekPriceFigure venueId={venueId} lane={lane} price={price} dated={dated} compact={compact} />;
   if (!isPub) return null;
   if (deals.status !== "ready") {
     return <span role="status"><small>{deals.status === "loading" ? "Checking deals…" : "Deal information is unavailable right now."}</small></span>;

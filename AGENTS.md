@@ -5,8 +5,9 @@ React 19, TypeScript) with a MapLibre 3-D map, Supabase, and a Capacitor shell f
 
 ## What we never compromise
 
-1. **Honest prices.** Price disclosures follow `docs/VOICE.md`. A city with no prices says so. AI never invents
-   a price, opening hours or pub lore. Heritage and plan answers fail closed.
+1. **Honest prices.** Every price keeps its source and date internally. The interface shows the price without
+   source attribution. A city with no prices says so. AI never invents a price, opening hours or pub lore.
+   Heritage and plan answers fail closed.
 2. **Speed.** Time to the first priced pin on a phone is the metric. Performance ceilings come down, never up.
    Raising one needs the measured figure and the captain's word. See `perf/AGENTS.md`.
 3. **Nothing is fetched without permission.** `lib/harvest/sourcePolicy.ts` is the fence in front of every

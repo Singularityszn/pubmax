@@ -955,6 +955,7 @@ function PubPageLink({ venue }: { venue: Venue }) {
 export default function VenueOverviewTab({
   venue,
   phonePrice = false,
+  actionCard,
   tab,
   cityId,
   latestContributorPrice,
@@ -992,6 +993,7 @@ export default function VenueOverviewTab({
 }: {
   venue: Venue;
   phonePrice?: boolean;
+  actionCard?: (onLog: () => void, priceEntryOpen: boolean) => ReactNode;
   tab: TabKey;
   cityId: CityId;
   latestContributorPrice: number | null | undefined;
@@ -1110,6 +1112,7 @@ export default function VenueOverviewTab({
     missionPresent: mission.mission !== null,
     priceLogged: loggedVenueId === venue.id,
   });
+  const priceEntryOpen = pub && composerOpen && promptSlot.priceGateOpen(priceSignInRequested);
 
   // The ordinary view names the freshest category; the no-alcohol view admits
   // only its two categories, while the food view reserves this slot for the
@@ -1200,7 +1203,7 @@ export default function VenueOverviewTab({
       latestPintDropAt={latestPintDropAt}
       focusRequest={priceFocusRequest}
       includeSignals={false}
-      open={composerOpen && promptSlot.priceGateOpen(priceSignInRequested)}
+      open={priceEntryOpen}
       laneCategory={leadLane}
       mission={mission.mission}
       missionPending={mission.pending}
@@ -1214,6 +1217,8 @@ export default function VenueOverviewTab({
   ) : null;
 
   return (
+    <>
+      {actionCard?.(logTonightPrice, priceEntryOpen)}
     <div
       role="tabpanel"
       id="venuePanel-overview"
@@ -1227,7 +1232,7 @@ export default function VenueOverviewTab({
           lives in The pub fold. */}
       <SunChaserVenueLine venueId={venue.id} />
       {phonePrice ? priceEntry : null}
-      {/* The phone already shows an attributed price in the footer. Keep the
+      {/* The phone already shows a price in the footer. Keep the
           breakdown closed on arrival and open the form above it. */}
       <OverviewFold
         key={phonePrice ? venue.id : "price"}
@@ -1490,5 +1495,6 @@ export default function VenueOverviewTab({
         <NextBadgeChips />
       </OverviewFold>
     </div>
+    </>
   );
 }

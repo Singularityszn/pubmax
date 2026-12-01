@@ -5475,7 +5475,6 @@ export default function PubMap({
               onLog={doors.logFirst ? undefined : openComposerForLog}
               dated={venueActionCardPriceDate(peekLane, selectedVenue)}
               compact={phonePrice}
-              contributorAt={peekDropSignal?.latestContributorAt}
             />
           )
         }
