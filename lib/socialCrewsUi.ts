@@ -145,6 +145,10 @@ export function crewInviteUrl(
   return origin ? `${origin.replace(/\/$/, "")}${path}` : path;
 }
 
+export function crewBoardPath(crewId: string): Route {
+  return `/social/leaderboard?crew=${encodeURIComponent(crewId)}`;
+}
+
 export function crewPath(crewId: string): Route {
   return `/social/crews/${encodeURIComponent(crewId)}` as Route;
 }
