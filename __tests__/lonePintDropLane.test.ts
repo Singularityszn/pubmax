@@ -246,7 +246,7 @@ describe("a lone public Pint Drop on the venue Overview", () => {
   });
 
   it("dates the report, because a price with no day is not evidence", () => {
-    expect(renderSelectedVenue([drop()])).toContain("logged 1 day ago");
+    expect(renderSelectedVenue([drop()])).toContain("Price reported 3 Sept");
   });
 
   it("wears no trust pill: `listed` means published with a page, and this is not", () => {
@@ -300,7 +300,7 @@ describe("a lone public Pint Drop on the venue Overview", () => {
       drop({ createdAt: new Date(NOW - 90 * DAY_MS).toISOString() }),
     ]);
     expect(html).toContain("£4.50");
-    expect(html).toContain("logged 90 days ago");
+    expect(html).toContain("Price reported 6 Jun");
     expect(html).toContain(AGED_PRICE_LINE);
     expect(html).not.toContain(PROVISIONAL_PRICE_LINE);
     expect(html).not.toContain(firstDropNudgeCopy(VENUE_ID).line);
