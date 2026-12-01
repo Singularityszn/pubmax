@@ -62,8 +62,9 @@ export type SocialPostVideoStore = {
   moderatorPlayback(postId: string): Promise<{ redirect: string } | { bytes: Uint8Array; contentType: SocialVideoType } | null>;
   moderatorPoster(postId: string): Promise<{ redirect: string } | { bytes: ArrayBuffer } | null>;
   /**
-   * Remove uploads that expired without a post, bytes and row both, so an
-   * abandoned composer does not keep its file. Answers how many went.
+   * Remove expired unclaimed uploads and their derived files. The durable
+   * sweep also removes claimed sources after their signed upload URLs expire.
+   * Return the number of unclaimed intent rows removed.
    */
   sweepExpiredUploads(limit: number): Promise<number>;
 };
@@ -213,8 +214,8 @@ export function createMemorySocialPostVideoStore(options: { now?: () => Date } =
 const memorySocialPostVideoStore = createMemorySocialPostVideoStore();
 
 // ---------------------------------------------------------------------------
-// Supabase: the intent and the binding are 0183's functions; the bytes live in
-// Storage and are reached through short signed URLs minted per request.
+// Supabase: 0183 owns upload intents. 0286 binds prepared clips atomically.
+// Storage bytes use short signed URLs minted per request.
 
 async function durableOrMemory<T>(operation: () => Promise<T>, fallback: () => Promise<T>, write: boolean): Promise<T> {
   try {

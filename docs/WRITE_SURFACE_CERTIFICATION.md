@@ -324,6 +324,7 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
   (`exactVenueAllowed` in `lib/socialPostStore.ts`). Raw object keys and every
   client-supplied ownership, timestamp, revision or moderation field are
   rejected. Photo references use the ownership-checked upload path.
+  Video submissions use the [video upload contract](#appapisocialvideosuploads---social-video-upload-intents-route-96).
 - **Moderation:** Durable creation starts in pending moderation and the same
   database write queues an OpenAI moderation job carrying body plus normalised
   hashtags. Pending content cannot reach direct reads or any feed. A protected
@@ -358,6 +359,9 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
   `revision`, returns the row to pending moderation and binds its queued claim
   and decision. Visibility-only and comment-policy edits do not advance the
   moderation revision.
+  Existing video attachments allow an empty caption. A new photo cannot be
+  attached to a video post. Legacy posts with both media types retain their
+  existing attachments during edits.
 - **Removal:** `{ action: "remove" }` changes status to `removed`. It is a
   recoverable state change, never a delete, and removed content is excluded from
   direct reads and every feed.
@@ -1930,17 +1934,38 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
   five open intents per profile (enforced in `create_social_video_upload`),
   and the Social freeze runs first. The keyless PUT shares the intent's owner
   check and size ceiling.
-- **Validation:** a listed type (MP4, MOV, WebM) and a size from 1 byte to
-  100 MB. The object key is made by the database, never by the caller. Before
-  a post may bind the intent, `POST app/api/social/posts` reads the stored
-  object's real size and leading bytes and refuses anything that is not the
-  declared container.
-- **Moderation:** a bound video starts held. Its author sees it; nobody else
-  does until named staff approve it through `app/api/admin/social-videos`.
+- **Validation:** the [Social video guide](../README.md#social-video-posts)
+  owns supported formats and limits. `lib/socialPostVideos.ts` defines the
+  shared upload rules. The database creates the source object key.
+  Before publication, `prepareSocialVideo` in
+  `lib/socialVideoPreparation.server.ts` parses the stored container and measures
+  its duration. It requires one supported video track and at most one audio
+  track. The server bounds the source read by the declared size and upload cap.
+  It copies the accepted tracks into a fast-start MP4 with empty container tags.
+- **Publication:** `POST app/api/social/posts` requires multipart `post` JSON
+  with `videoUploadId` and a `poster` file. The cover passes through
+  `prepareSocialPhoto`. The server stores the derived `clip.mp4` and
+  `poster.jpg` under the upload's directory before creating the post.
+  `create_social_short_video_post` binds the clip, creates the post and records
+  its idempotency receipt in one transaction. The request digest includes the
+  upload ID. Short-video publication requires migration `0286`, which the
+  captain applies separately. It backfills existing video attachments and
+  enforces media exclusivity for new attachments.
+- **Access:** the video starts held. Playback and cover reads use
+  `/api/social/videos/:postId`, with `?asset=poster` selecting the cover.
+  Both require post-read permission and video approval for other readers.
+  Named staff approve or reject videos through `app/api/admin/social-videos`.
+- **Cleanup:** the upload sweep removes a claimed source marked
+  `source_cleanup_due` only after its upload URL expires, with an additional
+  hour of grace. Abandoned uploads lose their source, derived clip and cover
+  before their intent row is removed. Account deletion includes all three
+  objects.
 
 ### `app/api/admin/social-videos` - held Social video review (route 97)
 
 - **Route / method:** `GET` and `POST app/api/admin/social-videos/route.ts`.
+  `GET ?postId=<id>&asset=poster` serves the cover. Queue entries include
+  `hasPoster` so moderators can inspect the cover and the whole clip.
 - **Authority:** `isModerator` accepts the admin header or session cookie,
   as `app/api/admin/social-posts` does.
 - **Abuse control:** an IP-digest limiter of 60 decisions per window before

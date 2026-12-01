@@ -62,9 +62,9 @@ function ReelPlayback({ video, active, muted }: { video: SocialPostVideo; active
 }
 
 /**
- * Reels: every video post on the page, full screen, one per swipe. The one in
- * view plays; the rest wait. Sound starts off and one tap turns it on for
- * the whole stack. Escape or the close button hands focus back.
+ * Only the active reel may play. Reduced motion disables automatic playback,
+ * and a viewer's pause survives a swipe away and back. Sound starts off.
+ * Escape or the close button returns focus to the opener.
  */
 export default function ReelsViewer({
   posts,

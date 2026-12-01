@@ -56,5 +56,3 @@ export default function SocialVideoEditor({
     </>
   );
 }
-
-/** Opens the intent, then PUTs the file where it says: Storage, or our own door when keyless. */
