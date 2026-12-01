@@ -16,16 +16,27 @@ Regression coverage: `__tests__/pintDropDailyCapAtomicEffective.test.ts`, `__tes
 
 ## JSON request bodies
 
-Auth, onboarding and Plan handlers that call `requireJsonObject` in [`lib/boundedRequest.server.ts`](../../lib/boundedRequest.server.ts) require a non-null JSON object.
+Handlers that call `requireJsonObject` in [`lib/boundedRequest.server.ts`](../../lib/boundedRequest.server.ts) require a non-null JSON object.
 Malformed JSON, `null`, arrays and scalars return `400 MALFORMED_REQUEST` with `retryable: false` when these handlers reach body parsing.
 `POST /api/plans/:id/recap` retains `400 INVALID_JSON` for the same inputs.
+`POST /api/admin/session` retains `400 INVALID_REQUEST` for the same inputs.
 Earlier checks, including origin, authentication, rate limits and Plan lookup, can refuse a request before body parsing.
 
-`DELETE /api/plans/:id/group-prefs` and `DELETE /api/plans/:id/invites/:inviteId` accept an absent or whitespace-only body.
-Any nonblank body must satisfy the object requirement, even when a cookie or header supplies member authority.
+The following DELETE routes accept an absent or whitespace-only body:
+
+- `/api/plans/:id/group-prefs`
+- `/api/plans/:id/invites/:inviteId`
+- `/api/crawls/:slug`
+
+Any nonblank body must satisfy the object requirement, even when a cookie or header supplies authority.
+A Crawl Story's query handle cannot bypass body validation or author checks.
 
 Object validation does not impose a size limit.
-Handlers that use `boundedJson` retain its byte limit and return `413 PAYLOAD_TOO_LARGE` when the body exceeds that limit.
+Handlers that use bounded readers retain their byte limits.
+Handlers that catch `RequestBodyTooLargeError` return `413 PAYLOAD_TOO_LARGE` when the body exceeds its limit.
+`POST /api/pint-drops` instead returns `400 MALFORMED_REQUEST` for body parse failures, including an oversized body.
+
+Regression coverage for community mutations: `__tests__/jsonObjectMutationRoutes.test.ts`.
 
 ## Keyed Pint Drop and Round creation
 
