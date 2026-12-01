@@ -168,7 +168,7 @@ describe.skipIf(skipReason !== null)("an RLS session boots on its own cluster", 
     sql(statement: string): { ok: boolean; out: string; err: string };
     stop(): Promise<void>;
   };
-  let session: RlsSession;
+  let session: RlsSession | undefined;
   let startRlsSession: () => Promise<RlsSession>;
   let occupiedPort: number;
   const listener = createServer((_request, response) => response.writeHead(503).end());
@@ -199,19 +199,21 @@ describe.skipIf(skipReason !== null)("an RLS session boots on its own cluster", 
   });
 
   it("runs on its own cluster when another cluster takes its port first", () => {
-    const served = session.sql("select current_setting('data_directory')");
+    const served = session!.sql("select current_setting('data_directory')");
     expect(served.err).toBe("");
-    expect(realpathSync(served.out)).toBe(realpathSync(session.dataDir));
-    expect(session.port).not.toBe(database!.port);
+    expect(realpathSync(served.out)).toBe(realpathSync(session!.dataDir));
+    expect(session!.port).not.toBe(database!.port);
   });
 
   it("serves PostgREST on a new port when its first port is occupied", async () => {
-    expect(new URL(session.restBaseUrl).port).not.toBe(String(occupiedPort));
-    expect((await session.rest("/")).status).toBe(200);
+    expect(new URL(session!.restBaseUrl).port).not.toBe(String(occupiedPort));
+    expect((await session!.rest("/")).status).toBe(200);
     expect(postgrestPorts).toEqual([]);
   });
 
   it("reports the PostgREST bind error after five occupied ports", async () => {
+    await session!.stop();
+    session = undefined;
     postgrestPorts.push(...Array<number>(6).fill(occupiedPort));
     try {
       const startup = startRlsSession().then((started) => started.stop());
