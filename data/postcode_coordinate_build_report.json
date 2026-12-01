@@ -378,7 +378,7 @@
   ],
   "output": {
     "path": "data/pint_prices_app_dataset.csv",
-    "sha256": "9c932f7bf5d308a504282ef8d043f98769444024bc27b6f398d82df67b9be177",
+    "sha256": "09e7dcf62769bbad8e993c47afd101753ce03e47cf6a5bd3f43c420d398c01b2",
     "rows": 3084
   }
 }
