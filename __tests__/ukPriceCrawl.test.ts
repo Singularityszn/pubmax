@@ -647,6 +647,13 @@ describe("whether a page is a drinks list at all", () => {
     expect(reading.kept.map(({ drinkLabel, priceGbp }) => [drinkLabel, priceGbp])).toEqual([["Guinness pint", 7.5]]);
   });
 
+  it("cannot use a neighbouring pint to price an unidentified item", () => {
+    const reading = readVenueDrinkPrices("<p>Guinness pint £7.50</p><p>Souvenir keyring £5.00</p>", "html");
+    expect(reading.kept.map(({ priceGbp }) => priceGbp)).toEqual([7.5]);
+    const taps = readVenueDrinkPrices("<h2>Draught</h2><p>Old Peculier £6.00</p>", "html");
+    expect(taps.kept.map(({ drinkLabel, priceGbp }) => [drinkLabel, priceGbp])).toEqual([["Old Peculier", 6]]);
+  });
+
   it("refuses a page stating one or two, which is what a banner states", () => {
     const banner = readVenueDrinkPrices("<p>Cask ale &pound;5.50 and a glass of wine &pound;7.00</p>");
     expect(banner.kept.length).toBeLessThan(MIN_PRICED_LINES_FOR_LIST);
