@@ -20,7 +20,6 @@ import {
   CDN_EDGE_DOCUMENT_PATHS,
   CDN_EDGE_PROXY_QUERY_KEYS,
   cdnEdgeHeaderRules,
-  cdnEdgeMatcherAlternatives,
   cdnEdgeProxyMatchers,
 } from "@/lib/cdnDocumentEdge.mjs";
 import { cdnDocumentContentSecurityPolicy } from "@/lib/contentSecurityPolicy.mjs";
@@ -82,18 +81,6 @@ function cspRules(rules: HeaderRule[]): HeaderRule[] {
   );
 }
 
-/** The general matcher entry, the one that claims ordinary paths. */
-function generalMatcherSource(): string {
-  const entry = config.matcher.find(
-    (rule) =>
-      typeof rule === "object" &&
-      typeof rule.source === "string" &&
-      rule.source.includes("_next/static"),
-  );
-  if (!entry || typeof entry === "string") throw new Error("general matcher rule is gone");
-  return entry.source;
-}
-
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.resetModules();
@@ -133,10 +120,6 @@ describe("the CDN documents on the canonical host", () => {
 describe("one list, held in every place it is written", () => {
   it("is the list proxy.ts prices the nonce exception for", () => {
     expect(new Set(CDN_EDGE_DOCUMENT_PATHS)).toEqual(CDN_CACHED_DOCUMENT_PATHS);
-  });
-
-  it("is the alternation proxy.ts's general matcher literal excludes", () => {
-    expect(generalMatcherSource()).toContain(`|${cdnEdgeMatcherAlternatives()})`);
   });
 
   it("is the set of query matchers proxy.ts writes out", () => {

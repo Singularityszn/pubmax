@@ -21,6 +21,7 @@ export default function NearbyPriceMap({ rows, center, onPan, onUnavailable }: {
   onPan: (point: NearbyOrigin) => void;
   onUnavailable: () => void;
 }) {
+  const initialCenter = useRef(center);
   const host = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
 
@@ -33,7 +34,7 @@ export default function NearbyPriceMap({ rows, center, onPan, onUnavailable }: {
     try {
       map = new maplibregl.Map({
         container,
-        center,
+        center: initialCenter.current,
         zoom: 15,
         pitch: 0,
         style: MAP_STYLES[theme],
@@ -94,7 +95,7 @@ export default function NearbyPriceMap({ rows, center, onPan, onUnavailable }: {
       map.remove();
       delete container.dataset.mapReady;
     };
-  }, [center, onPan, onUnavailable]);
+  }, [onPan, onUnavailable]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -120,6 +121,7 @@ export default function NearbyPriceMap({ rows, center, onPan, onUnavailable }: {
     const first = rows[0];
     if (rows.length > 1) map.fitBounds(bounds, { padding: 45, maxZoom: 16, duration: 0 });
     else if (first) map.jumpTo({ center: [first.lng, first.lat], zoom: 15 });
+    else map.jumpTo({ center });
     const placePins = () => {
       const points = markers.map(({ marker }) => map.project(marker.getLngLat()));
       palRecommendationPinOffsets(points).forEach(({ x, y }, index) => {

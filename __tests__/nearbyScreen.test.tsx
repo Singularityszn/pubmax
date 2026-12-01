@@ -66,8 +66,9 @@ vi.mock("@/components/nav/YouAvatarLink", () => ({ default: () => <a href="/you"
 vi.mock("@/components/auth/authContext", () => ({
   useAuth: () => ({ user: null, loading: false, getCurrentUserId: () => null }),
 }));
+const loadIndex = vi.hoisted(() => vi.fn(async () => ({ status: "ready" as const, rows: venues })));
 vi.mock("@/lib/venuesSlim", () => ({
-  loadSlimVenuesForCityResult: async () => ({ status: "ready", rows: venues }),
+  loadSlimVenuesForCityResult: loadIndex,
 }));
 
 import Nearby from "@/components/nearme/Nearby";
@@ -82,6 +83,7 @@ beforeEach(() => {
   localStorage.clear();
   window.history.replaceState(null, "", "/nearby");
   renderer.maps.length = 0;
+  loadIndex.mockReset();
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -139,6 +141,7 @@ it("keeps the map pannable after an empty area search and recovers prices", asyn
   await click("View map");
   const reopened = renderer.maps.at(-1)!;
   expect(reopened.removed).toBe(false);
+  expect(reopened.getCenter().wrap()).toEqual({ lat: 51.7, lng: -0.13 });
   await act(async () => reopened.panTo({ lat: 51.51, lng: -0.13 }));
   await click("Search here");
   expect(reopened.removed).toBe(false);
@@ -159,4 +162,44 @@ it("opens a usable map when the initial list has no prices", async () => {
   expect(mapRegion()?.querySelector("a")?.textContent).toBe("£4.50");
   await click("View list");
   expect(host.querySelector('[aria-label="Listed pint prices"]')?.textContent).toContain("The Crown");
+});
+
+it("keeps a cold area search in place while prices load and after reopening", async () => {
+  const pending = Promise.withResolvers<{ status: "ready"; rows: SlimVenue[] }>();
+  loadIndex.mockImplementationOnce(() => pending.promise);
+  const emptyArea = { lat: 51.7, lng: -0.13 };
+
+  await render();
+  expect(loadIndex).not.toHaveBeenCalled();
+  await click("View map");
+  const map = renderer.maps.at(-1)!;
+  await act(async () => map.panTo(emptyArea));
+  await click("Search here");
+
+  expect(host.textContent).toContain("Loading prices…");
+  expect(mapRegion()?.querySelectorAll("a")).toHaveLength(0);
+  expect(map.removed).toBe(false);
+  expect(map.getCenter().wrap()).toEqual(emptyArea);
+
+  await click("View list");
+  await click("View map");
+  const loadingMap = renderer.maps.at(-1)!;
+  expect(loadingMap.getCenter().wrap()).toEqual(emptyArea);
+  expect(mapRegion()?.querySelectorAll("a")).toHaveLength(0);
+
+  await act(async () => pending.resolve({ status: "ready", rows: venues }));
+  expect(host.textContent).not.toContain("Loading prices…");
+  expect(host.textContent).toContain("No prices here yet");
+  expect(loadingMap.removed).toBe(false);
+  expect(loadingMap.getCenter().wrap()).toEqual(emptyArea);
+  expect(mapRegion()?.querySelectorAll("a")).toHaveLength(0);
+
+  await click("View list");
+  await click("View map");
+  const reopened = renderer.maps.at(-1)!;
+  expect(reopened.getCenter().wrap()).toEqual(emptyArea);
+  await act(async () => reopened.panTo({ lat: 51.51, lng: -0.13 }));
+  await click("Search here");
+  expect(reopened.removed).toBe(false);
+  expect(mapRegion()?.querySelector("a")?.textContent).toBe("£4.50");
 });

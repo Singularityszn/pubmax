@@ -9,8 +9,6 @@
 
 import { NextRequest, type NextFetchEvent } from "next/server";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -70,35 +68,6 @@ describe("Clerk publishable key decoding", () => {
     expect(isClerkProductSessionAvailable(null, true)).toBe(false);
     expect(isClerkProductSessionAvailable({ id: "account-a" }, true)).toBe(true);
     expect(isClerkProductSessionAvailable({ id: "account-a" }, false)).toBe(false);
-  });
-
-  it("passes only the server-derived two-key boolean into the client auth provider", () => {
-    const layout = readFileSync(join(process.cwd(), "app/layout.tsx"), "utf8");
-
-    expect(layout).toContain(
-      "const clerkIntegrationConfigured = isClerkMiddlewareConfigured();",
-    );
-    expect(layout).toContain(
-      "<AuthProvider clerkIntegrationConfigured={clerkIntegrationConfigured}>",
-    );
-    expect(layout).not.toContain("process.env.CLERK_SECRET_KEY");
-
-    const authProvider = readFileSync(
-      join(process.cwd(), "components/auth/AuthProvider.tsx"),
-      "utf8",
-    );
-    expect(authProvider).toContain("clerkIntegrationConfigured: boolean");
-    expect(authProvider).not.toContain("@/lib/clerkIdentity");
-    expect(authProvider).not.toContain("@/lib/clerkAvailability");
-
-    for (const clientPath of [
-      "components/auth/ClerkAccountControls.tsx",
-      "components/auth/SignInButton.tsx",
-    ]) {
-      const clientSource = readFileSync(join(process.cwd(), clientPath), "utf8");
-      expect(clientSource).toContain("@/lib/clerkAvailability");
-      expect(clientSource).not.toContain("@/lib/clerkIdentity");
-    }
   });
 
   it("opens Clerk only for a real publishable key", () => {

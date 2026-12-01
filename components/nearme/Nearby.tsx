@@ -132,9 +132,13 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
   const rows = useMemo(() => {
     const cap = hasPintPriceCap(maxPrice) ? maxPrice : Infinity;
     if (index) return nearbyPints(index, area ?? origin ?? (cityId === DEFAULT_CITY_ID ? CENTRAL_PATCH : { lat: cityLat, lng: cityLng }), { query, maxPrice: cap });
-    if (cityId !== DEFAULT_CITY_ID || query.trim()) return [];
+    if (needsIndex) return [];
     return initialRows.filter((row) => row.price <= cap);
-  }, [area, origin, cityId, cityLat, cityLng, initialRows, index, maxPrice, query]);
+  }, [area, origin, cityId, cityLat, cityLng, initialRows, index, maxPrice, needsIndex, query]);
+  const mapCenter = useMemo<[number, number]>(() => {
+    const point = area ?? origin;
+    return point ? [point.lng, point.lat] : [cityLng, cityLat];
+  }, [area, origin, cityLng, cityLat]);
   const onMapUnavailable = useCallback(() => setMapError(true), [setMapError]);
   const showingMap = mapOpen && !mapError;
   const loading = needsIndex && !currentRead;
@@ -185,7 +189,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
         {mapError ? <p role="status">Map unavailable.</p> : null}
         {showingMap ? (
           <>
-            <NearbyPriceMap rows={rows} center={city.mapView.center} onUnavailable={onMapUnavailable} onPan={setMapArea} />
+            <NearbyPriceMap rows={rows} center={mapCenter} onUnavailable={onMapUnavailable} onPan={setMapArea} />
             {mapArea ? <Chip onClick={() => {
               locationRequest.current += 1;
               setLocating(false);
