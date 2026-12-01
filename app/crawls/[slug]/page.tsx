@@ -11,14 +11,9 @@ import CrawlStoryPoster from "./CrawlStoryPoster";
 
 import "./story.css";
 
-// Durable Crawl Story permalink: /crawls/[slug]. A SERVER component — it reads
-// the story straight from the store (pub names resolved server-side, PRD §9),
-// hands it to the poster (CrawlStoryPoster.tsx), and never ships venueIndex to
-// the client. An unknown OR draft slug resolves to null (a draft is private —
-// there is no auth yet, so nobody can view it) → a friendly empty state, not a
-// 500.
-//
-// Next 16 dynamic route params are async — `params` is a Promise we await.
+// The permalink resolves pub names on the server without sending venueIndex
+// to the client. Draft stories must look identical to unknown slugs in both
+// the page and its metadata. A failed read must not imply a missing story.
 
 type PageProps = { params: Promise<{ slug: string }> };
 
