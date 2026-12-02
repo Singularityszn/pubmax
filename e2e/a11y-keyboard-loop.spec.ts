@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { PHONE_NAV_ITEMS } from "../components/nav/navigationModel";
+
 /**
  * Captain's audit J37, section 5.5: the core loop must work KEYBOARD-ONLY, and
  * none of it had been driven that way. The loop is discover a venue, plan an
@@ -288,7 +290,7 @@ test.describe("keyboard: the chrome every journey rides", () => {
 
     const tabs: Locator = page.locator(".mobileTab");
     const count = await tabs.count();
-    expect(count, "the dock's destinations").toBeGreaterThanOrEqual(5);
+    expect(count, "the dock's destinations").toBe(PHONE_NAV_ITEMS.length);
     for (let index = 0; index < count; index += 1) {
       const tab = tabs.nth(index);
       await tab.focus();
