@@ -120,6 +120,21 @@ async function render(initial = true) {
   await act(async () => root.render(<Nearby initialRows={initial ? nearbyPints(venues, { lat: 51.51, lng: -0.13 }) : []} />));
 }
 
+it("offers the London pint rankings only while browsing London", async () => {
+  await render();
+  const city = host.querySelector<HTMLSelectElement>('select[aria-label="City"]')!;
+  const rankingsLink = () => host.querySelector('main a[href="/pint-index"]');
+
+  expect(rankingsLink()).not.toBeNull();
+  for (const id of ["manchester", "llandudno", "london"]) {
+    await act(async () => {
+      city.value = id;
+      city.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(Boolean(rankingsLink())).toBe(id === "london");
+  }
+});
+
 it.each(["selected", "restored"])("widens a %s price cap before rendering the list and map", async (mode) => {
   const fullIndex: SlimVenue[] = [
     { ...venues[0]!, id: "near", name: "Nearby Six", lat: 51.5129, cheapestPrice: 6 },
