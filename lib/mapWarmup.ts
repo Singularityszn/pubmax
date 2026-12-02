@@ -31,8 +31,6 @@ export type MapCanvasWarmDeps = {
 };
 
 export const MAP_INTENT_WARM_PATHS = [
-  // Intent warmup can prepare the core before navigation. The document's own
-  // first-paint data requests belong to the map loader.
   "/data/venues_slim.manifest.json",
   "/data/venues_slim.core.json",
   "/data/london_pois.json",
@@ -76,9 +74,12 @@ function mapWarmPathsFor(href: string): { venueIndex: string[]; overlays: string
 }
 
 /** Slim (+ optional POI/transit) paths to warm for a map href. */
-export function warmPathsForMapHref(href: string): readonly string[] {
+export function warmPathsForMapHref(
+  href: string,
+  { includeOverlays = true }: { includeOverlays?: boolean } = {},
+): readonly string[] {
   const { venueIndex, overlays } = mapWarmPathsFor(href);
-  return [...venueIndex.map(venueWarmRequestPath), ...overlays];
+  return [...venueIndex.map(venueWarmRequestPath), ...(includeOverlays ? overlays : [])];
 }
 
 export function shouldWarmMapIntent(nav: unknown): boolean {
@@ -278,10 +279,7 @@ export function warmMapRoute<T extends string>(
 /**
  * Arriving ON the map: warm only the MapLibre canvas module.
  *
- * The map loader owns its foreground manifest and shard requests. Data and
- * service-worker warmup wait until first pins are visible, so cold navigation
- * keeps the same request path as main. The deferred overlays (POIs, transit)
- * stay out of this foreground path.
+ * See docs/rules/lib-venues-areas-listings-and-nights.md for the data warming contract.
  */
 export function warmMapFirstPaint(): void {
   if (typeof window === "undefined") return;

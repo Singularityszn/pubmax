@@ -8,6 +8,7 @@ import { getCity } from "@/lib/cities";
 import { nearestNightAreaForViewport } from "@/lib/nightAreas";
 import Script from "next/script";
 import { londonMapMetadata } from "@/lib/londonMapMetadata";
+import { warmPathsForMapHref } from "@/lib/mapWarmup";
 import { loadMapOpeningGround, loadMapOpeningPreview, loadOpeningPricedVenues } from "@/lib/mapOpeningPreview.server";
 import { mapPricesReadLineFor } from "@/lib/mapPricesReadLine.server";
 import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
@@ -40,6 +41,7 @@ export const revalidate = 3600;
 
 export const metadata = londonMapMetadata();
 const mapWarmVersion = process.env.NEXT_PUBLIC_SW_VERSION?.trim() || "local";
+const openingVenueAssets = warmPathsForMapHref("/map", { includeOverlays: false });
 
 export default async function MapPage() {
   // A build-time read of the same slim index /pint-index rolls up, so the map's
@@ -55,6 +57,16 @@ export default async function MapPage() {
   const fairPintArea = nearestNightAreaForViewport("london", getCity("london").mapView.center)?.name;
   return (
     <>
+      {openingVenueAssets.map((href) => (
+        <link
+          key={href}
+          rel="preload"
+          as="fetch"
+          href={href}
+          crossOrigin="anonymous"
+          fetchPriority="low"
+        />
+      ))}
       {/* This page-only warm starts after hydration, so it cannot block the
           document's first paint. It also checks the first-pins flag when it
           loads, so it can start after a client navigation. */}
