@@ -38,8 +38,8 @@
   overflow-wrap: anywhere;
 }
 
-/* One sentence, one line. The pair stacks on a phone and sits inline on a wider
-   sheet, and neither ever leaves a lone "now." hanging. */
+/* Keep each clause together in the venue sheet to avoid a lone "now.".
+   Pub-page wrapping is owned by app/pubs/[id]/pubPage.css. */
 .venuePriceThen .vptClause {
   display: inline-block;
   white-space: nowrap;
