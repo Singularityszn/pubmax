@@ -94,11 +94,12 @@ function PriceChangedDoor({ onPriceChanged }: { onPriceChanged: () => void }) {
 type VenuePriceStoryProps = {
   venue: Venue;
   drops: VenuePriceStoryDrop[];
+  emptyMessage?: string;
   /** "It's changed" routes here — the correction IS a new drop (opens the composer). */
   onPriceChanged?: () => void;
 };
 
-export default function VenuePriceStory({ venue, drops, onPriceChanged }: VenuePriceStoryProps) {
+export default function VenuePriceStory({ venue, drops, emptyMessage, onPriceChanged }: VenuePriceStoryProps) {
   const story = computeVenuePriceStory(venue, drops);
 
   if (story.isEmpty) {
@@ -108,9 +109,11 @@ export default function VenuePriceStory({ venue, drops, onPriceChanged }: VenueP
           <TrendingUp size={16} />
           <span id="vpsTitle">Price history</span>
         </div>
-        <p className="description muted">
-          No prices on record for {venue.name}{" "}yet. Log what you paid, or pass down a memory
-          (&quot;a pint here in 1985&hellip;&quot;).
+        <p className="description muted" role={emptyMessage ? "status" : undefined}>
+          {emptyMessage ?? <>
+            No prices on record for {venue.name}{" "}yet. Log what you paid, or pass down a memory
+            (&quot;a pint here in 1985&hellip;&quot;).
+          </>}
         </p>
       </section>
     );

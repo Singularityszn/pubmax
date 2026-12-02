@@ -10,6 +10,8 @@ import type { DropWithPhotos, PintDropsState } from "@/components/map/usePintDro
 import PintDropComposer from "@/components/map/PintDropComposer";
 import PintDropMessage from "@/components/map/PintDropMessage";
 import VenuePriceStory from "@/components/map/VenuePriceStory";
+import { DROP_READ_UNAVAILABLE_LINE } from "@/lib/firstDropNudge";
+import { PRICE_PENDING_LINE } from "@/lib/venuePriceLane";
 import type { TabKey } from "@/lib/venueInspectorTabs";
 import DutyCensusAfterLog from "@/components/census/DutyCensusAfterLog";
 import PintDropsList from "./PintDropsList";
@@ -31,6 +33,9 @@ export default function VenuePintsTab({
   onComposerOpen?: () => void;
 }) {
   const { composerOpen, setComposerOpen, dealComposerOpen, setDealComposerOpen, dropMsg, reportDrop } = pintDrops;
+  const readStatus = pintDrops.venueDropStatus.get(venue.id) ?? "idle";
+  const emptyMessage = readStatus === "ready" ? undefined
+    : readStatus === "unavailable" ? DROP_READ_UNAVAILABLE_LINE : PRICE_PENDING_LINE;
   const hasDemoDrops = drops.some((drop) => drop.provenance === "demo");
   return (
     <div
@@ -57,6 +62,7 @@ export default function VenuePintsTab({
           <VenuePriceStory
             venue={venue}
             drops={drops}
+            emptyMessage={emptyMessage}
             onPriceChanged={() => {
               onComposerOpen?.();
               setComposerOpen(true);
@@ -98,9 +104,8 @@ export default function VenuePintsTab({
           )}
           {!composerOpen && dropMsg?.ok && dropMsg.census ? <DutyCensusAfterLog /> : null}
           {drops.length === 0 ? (
-            <p className="description muted">
-              No prices logged at {venue.name} yet. Be the first. Log tonight&rsquo;s price or pass
-              down a story.
+            <p className="description muted" role="status">
+              {emptyMessage ?? "No Pint Drops here yet."}
             </p>
           ) : (
             <PintDropsList
