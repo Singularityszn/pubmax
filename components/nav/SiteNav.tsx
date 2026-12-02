@@ -135,8 +135,9 @@ function SiteNavActions({ className = "siteNavActions" }: { className?: string }
           the two full provider buttons genuinely fit (auth.css ≥1680px), so
           they can never crowd the link row into clipped fragments. */}
       <SignInButton compact />
-      {/* A phone opens You from the face, as the dock no longer carries it. */}
-      <YouAvatarLink className="siteNavYouAvatar" signedInOnly />
+      {/* A phone opens You from the face, as the dock no longer carries it.
+          On the person's own page the account menu takes the slot back. */}
+      <YouAvatarLink className="siteNavYouAvatar" signedInOnly yieldOnOwnProfile />
     </div>
   );
 }
