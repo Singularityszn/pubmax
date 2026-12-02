@@ -478,6 +478,32 @@ export function authoritativeBundleRows(rows: readonly UkPriceBundleRow[]): UkPr
   return rows.filter((row) => standingCarriesAuthority(row.standing) && !isCategoryQuarantined(row));
 }
 
+// Only reviewed same-menu identities establish these aliases. Removing an
+// arbitrary ABV suffix would also merge unrelated products or strengths.
+const GRIFFIN_GIN_DISPLAY_NAMES = new Map([
+  ["BROCKMANS", "BROCKMANS 40%"],
+  ["CAORUNN", "CAORUNN 41.8%"],
+  ["GLASWEGIN", "GLASWEGIN 41.4%"],
+  ["HENDRICK'S", "HENDRICK'S 41.4%"],
+  ["ISLE OF HARRIS", "ISLE OF HARRIS 45%"],
+  ["SKYE GIN STORR", "SKYE GIN STORR 43%"],
+  ["TANQUERAY", "TANQUERAY 41.3%"],
+]);
+
+/** Consolidate reviewed display aliases without changing stored observations. */
+export function bundleDisplayRows(rows: readonly UkPriceBundleRow[]): UkPriceBundleRow[] {
+  const authoritative = authoritativeBundleRows(rows);
+  const displayKey = (row: UkPriceBundleRow) =>
+    `${ukPriceBundleCollectKey(row)}\0${row.sourceUrl}\0${row.priceGbp}`;
+  const recorded = new Set(authoritative.map(displayKey));
+  return authoritative.filter((row) => {
+    if (row.lane !== "site-harvest" || row.category !== "gin" ||
+        row.sourceUrl !== "https://thegriffinglasgow.co.uk/s/Griffin-drinks-list-Nov2551.pdf") return true;
+    const printed = GRIFFIN_GIN_DISPLAY_NAMES.get(row.drinkLabel?.trim().toUpperCase() ?? "");
+    return !printed || !recorded.has(displayKey({ ...row, drinkLabel: printed }));
+  });
+}
+
 /**
  * The strongest row the bundle holds for one pub and one drink, decided by the
  * ONE decider. A harvested listing beats a modelled estimate for the same pub
