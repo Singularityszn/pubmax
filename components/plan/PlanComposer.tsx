@@ -1124,7 +1124,7 @@ function keepsProvisionalComposerIntake(input: {
 }
 
 function composerSessionDraftForSave(
-  fields: Pick<StoredPlanDraft, "title" | "creatorName" | "startTime" | "conciergeQuery" | "stops" | "requestIntake" | "explicitNightContext" | "requestedStopCountSource" | "entryMode" | "crawlVisibility">,
+  fields: Pick<StoredPlanDraft, "title" | "creatorName" | "startTime" | "conciergeQuery" | "stops" | "requestIntake" | "explicitNightContext" | "requestedStopCountSource" | "entryMode">,
   input: {
     provisionalStop: boolean;
     retainedPreview: ReturnType<typeof retainedComposerPreviewForSave>;
@@ -1161,7 +1161,7 @@ function pendingComposerAcceptanceTime(
 
 function samePlanRequest(left: StoredPlanDraft, right: StoredPlanDraft | null | undefined): boolean {
   return Boolean(right && JSON.stringify(cleanNightContextPatch(left.explicitNightContext)) === JSON.stringify(cleanNightContextPatch(right.explicitNightContext))
-    && (["title", "creatorName", "startTime", "conciergeQuery", "requestedStopCount", "requestedStopCountSource", "acceptedAnchor", "entryMode", "crawlVisibility", "provisionalStop"] as const)
+    && (["title", "creatorName", "startTime", "conciergeQuery", "requestedStopCount", "requestedStopCountSource", "acceptedAnchor", "entryMode", "provisionalStop"] as const)
     .every((field) => JSON.stringify(left[field]) === JSON.stringify(right[field])));
 }
 
@@ -1490,7 +1490,6 @@ function certifyComposerRecovery(input: {
     requestedStopCountSource: intent.stopCountSource,
     explicitNightContext: intent.explicitNightContext,
     entryMode: recoveredDraft?.entryMode,
-    crawlVisibility: recoveredDraft?.crawlVisibility,
     provisionalStop: recoveredDraft?.provisionalStop,
     acceptedAnchor: acceptedAnchorForPlanDraft(handoff?.acceptedAnchor, stops[0]?.venueId),
   };
@@ -2269,7 +2268,6 @@ function PlanComposerForm({
   const [wizardChosen, setWizardChosen] = useState(recoveredDraft?.entryMode === "wizard");
   const [entryMode, setEntryMode] = useState<"describe" | "wizard">(initialEntryMode);
   const [ownCrawl, setOwnCrawl] = useState(recoveredDraft?.entryMode === "manual" && !urlAsk && !heldVenueId);
-  const [crawlVisibility, setCrawlVisibility] = useState<NonNullable<StoredPlanDraft["crawlVisibility"]>>(recoveredDraft?.crawlVisibility ?? "private");
   const [suggestionsOpened, setSuggestionsOpened] = useState(
     Boolean(handoff || recoveredDraft || recoveredRouteDraft || hasDurableIntakeDraft || urlAsk),
   );
@@ -2758,7 +2756,7 @@ function PlanComposerForm({
       requestIntake: planIntake,
       explicitNightContext,
       requestedStopCountSource: planIntake.answers.stopCountSource,
-      ...(ownCrawl ? { entryMode: "manual" as const, crawlVisibility } : wizardChosen ? { entryMode: "wizard" as const } : {}),
+      ...(ownCrawl ? { entryMode: "manual" as const } : wizardChosen ? { entryMode: "wizard" as const } : {}),
     }, {
       provisionalStop, retainedPreview, routeStale, routeSaveRevoked: routeSaveRevoked.current,
       keepRevocation, routeReference, requestedStopCount, persistedAcceptedAnchor,
@@ -2773,7 +2771,6 @@ function PlanComposerForm({
       requestedStopCountSource: recoveredIntent.stopCountSource,
       acceptedAnchor: recoveredDraft?.acceptedAnchor,
       entryMode: recoveredDraft?.entryMode,
-      crawlVisibility: recoveredDraft?.crawlVisibility,
       provisionalStop: recoveredDraft?.provisionalStop,
       explicitNightContext: recoveredExplicitNightContext,
       stops: [],
@@ -2808,7 +2805,7 @@ function PlanComposerForm({
       routeSaved,
       previewSaved, hasRouteDetails, certificate,
     }));
-  }, [acceptanceReleased, canPersist, conciergeQuery, crawlVisibility, createOperationKey, creatorName, explicitNightContext, groundingProof, handoff, hasDurableIntakeDraft, hasRequestWork, heldVenueId, nightContext, ownCrawl, planAnchor, planIntake, preserveStoredDrafts, provisionalRequest, provisionalStop, recoveredDraft, recoveredExplicitNightContext, recoveredIntake, recoveredIntent, recoveredPreviewReference, recoveredPreviewToCopy, recoveredRequestCreator, recoveredRequestStart, recoveredRequestTitle, recoveredRouteDraft, requestAmbiguous, requestedStopCount, routeNight, routeRevision, routeSorted, routeStale, startTime, stops, successfulGeneration, title, wizardChosen]);
+  }, [acceptanceReleased, canPersist, conciergeQuery, createOperationKey, creatorName, explicitNightContext, groundingProof, handoff, hasDurableIntakeDraft, hasRequestWork, heldVenueId, nightContext, ownCrawl, planAnchor, planIntake, preserveStoredDrafts, provisionalRequest, provisionalStop, recoveredDraft, recoveredExplicitNightContext, recoveredIntake, recoveredIntent, recoveredPreviewReference, recoveredPreviewToCopy, recoveredRequestCreator, recoveredRequestStart, recoveredRequestTitle, recoveredRouteDraft, requestAmbiguous, requestedStopCount, routeNight, routeRevision, routeSorted, routeStale, startTime, stops, successfulGeneration, title, wizardChosen]);
 
   useEffect(() => {
     if (ownCrawl || showPlanEntry || hasDurableIntakeDraft) return;
@@ -3552,8 +3549,6 @@ function PlanComposerForm({
     return attempt;
   }
 
-  const manualListing = ownCrawl ? crawlVisibility : null;
-
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const lifetimeSignal = formLifetime.current?.signal;
@@ -3662,9 +3657,7 @@ function PlanComposerForm({
       clearPersistentPlanMutationKey("create", operationKey);
       haptic("plan-locked");
       rememberLockedReportLine(planId, generatedReportRef.current, completeStops);
-      const visibilityQuery = manualListing ? `?listing=${manualListing}` : "";
-      const anchor = manualListing === "open" ? "crawl-listing" : "share";
-      router.push(`/plan/${planId}${visibilityQuery}#${anchor}` as `/plan/${string}`);
+      router.push(`/plan/${planId}#share`);
     } catch (caught) {
       if (!signal.aborted) setError(caught instanceof Error ? caught.message : "The plan could not be created.");
     } finally {
@@ -4100,16 +4093,6 @@ function PlanComposerForm({
           <section className="planOwnCrawl__details" aria-labelledby="plan-own-crawl-details">
             <h2 id="plan-own-crawl-details">Crawl details</h2>
             {fieldsBlock}
-            <label className="planComposer__field" htmlFor="plan-crawl-visibility">
-              <span>Public listing</span>
-              <select id="plan-crawl-visibility" disabled={submitting} value={crawlVisibility} onChange={(event) => {
-                pendingDraftSave.current = true;
-                setCrawlVisibility(event.target.value === "open" ? "open" : "private");
-              }}>
-                <option value="private">Unlisted</option>
-                <option value="open">List publicly after saving</option>
-              </select>
-            </label>
           </section>
           {error ? <PlanComposerErrorNotice message={error} /> : null}
           <Button type="submit" disabled={lockBusy}>

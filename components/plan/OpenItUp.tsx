@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useId, useState, useSyncExternalStore, type FormEvent } from "react";
-import { useSearchParams } from "next/navigation";
 
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
@@ -60,27 +59,17 @@ export default function OpenItUp({ planId, state }: { planId: string; state: Pla
   const requireAccount = usePlanActionAccount();
   const viewer = useViewerSession();
   const { token, isHost } = useHostSeat(planId);
-  const listing = useSearchParams()?.get("listing");
-  const visibility = listing === "open" || listing === "private" ? listing : undefined;
   const stops = state.stops.slice().sort((left, right) => left.position - right.position);
-  const [open, setOpen] = useState(visibility === "open");
+  const [open, setOpen] = useState(false);
   const [capacity, setCapacity] = useState(String(OPEN_CRAWL_CAPACITY_DEFAULT));
   const [meetingVenueId, setMeetingVenueId] = useState(() => defaultMeetingVenueId(stops) ?? "");
-  const [description, setDescription] = useState(visibility === "private" ? "A pub crawl." : "");
+  const [description, setDescription] = useState("");
   const [problem, setProblem] = useState("");
   const [working, setWorking] = useState(false);
   const ids = useId();
 
   const status = state.plan.status ?? "draft";
-  const canList = isHost && OPENABLE.has(status) && stops.length > 0 && !viewer.unresolved;
-  useEffect(() => {
-    if (canList && open && visibility === "open" && window.location.hash === "#crawl-listing") {
-      document.getElementById("crawl-listing")?.scrollIntoView();
-    }
-  }, [canList, open, visibility]);
-  if (!canList) return null;
-
-  const action = visibility === "private" ? "Set up an unlisted crew" : visibility === "open" ? "Publish crawl" : "Open it up";
+  if (!isHost || !OPENABLE.has(status) || stops.length === 0 || viewer.unresolved) return null;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -104,7 +93,7 @@ export default function OpenItUp({ planId, state }: { planId: string; state: Pla
           "content-type": "application/json",
           "idempotency-key": crewIdempotencyKey("open-crawl"),
         },
-        body: JSON.stringify({ memberToken: token, ...checked.value, ...(visibility ? { visibility } : {}) }),
+        body: JSON.stringify({ memberToken: token, ...checked.value }),
       }, { requiresIdentity: true });
       if (!response.ok) {
         const body = await response.json().catch(() => null);
@@ -129,19 +118,17 @@ export default function OpenItUp({ planId, state }: { planId: string; state: Pla
 
   if (!open) {
     return (
-      <div id="crawl-listing" className="openItUp" data-testid="open-it-up">
+      <div className="openItUp" data-testid="open-it-up">
         <button type="button" className="openItUp__door" onClick={() => setOpen(true)}>
-          {action}
+          Open it up
         </button>
       </div>
     );
   }
 
   return (
-    <form id="crawl-listing" className="openItUp openItUp--form" onSubmit={(event) => void submit(event)} data-testid="open-it-up-form">
-      <p className="openItUp__note">{visibility === "private"
-        ? "Your crew page stays out of public listings."
-        : visibility === "open" ? "Anyone can find this crawl in public listings." : OPEN_CRAWL_MOVE_NOTE}</p>
+    <form className="openItUp openItUp--form" onSubmit={(event) => void submit(event)} data-testid="open-it-up-form">
+      <p className="openItUp__note">{OPEN_CRAWL_MOVE_NOTE}</p>
       <label className="openItUp__field" htmlFor={`${ids}-capacity`}>
         <span>How many, you included</span>
         <input
@@ -177,7 +164,7 @@ export default function OpenItUp({ planId, state }: { planId: string; state: Pla
       {problem ? <p className="openItUp__problem" role="alert">{problem}</p> : null}
       <div className="openItUp__actions">
         <button type="submit" className="openItUp__door" disabled={working}>
-          {working ? (visibility ? "Saving…" : "Opening it up…") : action}
+          {working ? "Opening it up…" : "Open it up"}
         </button>
         <button type="button" className="openItUp__quiet" disabled={working} onClick={() => setOpen(false)}>
           Not now

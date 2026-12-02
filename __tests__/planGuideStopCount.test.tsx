@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 const saveAccess = vi.hoisted(() => ({ allowed: false }));
+const navigate = vi.hoisted(() => vi.fn());
 vi.mock("@/components/plan/usePlanActionAccount", () => ({
   usePlanActionAccount: () => () => saveAccess.allowed,
 }));
@@ -30,7 +31,7 @@ vi.mock("next/navigation", () => {
     back: () => undefined,
     forward: () => undefined,
     refresh: () => undefined,
-    push: () => undefined,
+    push: navigate,
     replace: () => undefined,
     prefetch: () => Promise.resolve(),
   };
@@ -112,6 +113,7 @@ function requestUrl(input: RequestInfo | URL): string {
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   saveAccess.allowed = false;
+  navigate.mockClear();
   originalHref = window.location.href;
   originalGeolocation = Object.getOwnPropertyDescriptor(window.navigator, "geolocation");
   posts = [];
@@ -251,11 +253,6 @@ it("starts an empty crawl and finds a pub by area without location or generation
   await vi.waitFor(() => {
     expect(document.querySelector('[aria-label="Stops, in walking order"]')?.textContent).toContain("The Elephants Head");
   });
-  const listing = prerequisite(document.querySelector<HTMLSelectElement>("#plan-crawl-visibility"), "crawl listing choice");
-  await act(async () => {
-    listing.value = "open";
-    listing.dispatchEvent(new Event("change", { bubbles: true }));
-  });
   await vi.waitFor(() => {
     expect(document.querySelector('[role="alert"]')).toBeNull();
   });
@@ -264,7 +261,6 @@ it("starts an empty crawl and finds a pub by area without location or generation
   await mountComposer();
   await vi.waitFor(() => {
     expect(document.querySelector('[aria-label="Stops, in walking order"]')?.textContent).toContain("The Elephants Head");
-    expect(document.querySelector<HTMLSelectElement>("#plan-crawl-visibility")?.value).toBe("open");
   });
   expect(getCurrentPosition).not.toHaveBeenCalled();
   expect(posts).toEqual([]);
@@ -315,6 +311,9 @@ it("saves the selected pubs in order through Plan creation", async () => {
         { venueId: "pub-a", venueName: "The Crown" },
       ],
     }]);
+  });
+  await vi.waitFor(() => {
+    expect(navigate).toHaveBeenCalledWith("/plan/21cd142b-122f-4b38-9260-b056d9e55e17#share");
   });
   expect(fetchPlan.mock.calls.some(([url]) => requestUrl(url) === GENERATE_PATH)).toBe(false);
 });

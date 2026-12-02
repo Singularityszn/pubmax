@@ -393,12 +393,10 @@ test.describe("the stop cards under a thumb", () => {
     await expect(page.locator(".planStop__name")).toHaveText(["The Oxford Arms", "The Elephants Head"]);
     await expect(page.locator(".planStop__walkLabel")).toContainText(/\d+ min walk/);
     await page.getByLabel("Name the crawl").fill("Camden with mates");
-    await page.getByLabel("Public listing").selectOption("open");
     await page.reload();
 
     await expect(page.locator(".planStop__name")).toHaveText(["The Oxford Arms", "The Elephants Head"]);
     await expect(page.getByLabel("Name the crawl")).toHaveValue("Camden with mates");
-    await expect(page.getByLabel("Public listing")).toHaveValue("open");
     expect(generations).toBe(0);
   });
 
