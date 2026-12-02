@@ -138,6 +138,8 @@ describe("runBillCheck", () => {
     store: checks,
     grantReceipt,
     signal,
+    venueNames: async () => ["The Blackfriar"],
+    now: () => Date.parse("2026-11-06T12:00:00Z"),
   });
 
   it("grants receipt on a match, records the matching line alone, and nudges the map", async () => {
@@ -156,6 +158,17 @@ describe("runBillCheck", () => {
     ]);
     expect(grantReceipt).toHaveBeenCalledWith("drop-1");
     expect(signal).toHaveBeenCalledTimes(1);
+  });
+
+  it("grants nothing for a bill from another pub, and stores neither its pub nor its date", async () => {
+    const outcome = await runBillCheck(
+      run(),
+      deps(vi.fn(async () => modelAnswer({ ...BILL, venue_name: "The Crown" }))),
+    );
+
+    expect(outcome).toBe("mismatch");
+    expect(grantReceipt).not.toHaveBeenCalled();
+    expect(JSON.stringify(checks.records)).not.toMatch(/Crown|Blackfriar|2026-11-05/);
   });
 
   it.each([
