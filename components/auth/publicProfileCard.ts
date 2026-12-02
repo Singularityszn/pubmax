@@ -8,6 +8,7 @@
 // not already read, and a failure is silence rather than a wrong name.
 
 import { handleOnly } from "@/lib/handleDisplay";
+import { safeLocalStorage } from "@/lib/safeStorage";
 import { loadSurfaceJson, readSurfaceSnapshot } from "@/lib/surfaceDataCache";
 
 export type PublicProfileCard = { displayName?: string; avatarUrl?: string };
@@ -40,6 +41,38 @@ export function heldPublicProfileCard(
   return held && typeof held === "object" && "profile" in held ? cardFromBody(held) : undefined;
 }
 
+// The last card read on this device, so a cold start paints the face at once
+// and the read only refreshes it. One entry: only the latest handle is kept.
+const REMEMBERED_CARD_KEY = "pubmax:profile-card:v1";
+
+/** The stored line behind `rememberedPublicProfileCard`, stable for a store snapshot. */
+export function rememberedPublicProfileCardLine(): string | null {
+  try {
+    return safeLocalStorage()?.getItem(REMEMBERED_CARD_KEY) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** The card this device last read for `handle`, from that stored line. */
+export function rememberedPublicProfileCard(line: string | null, handle: string): PublicProfileCard | undefined {
+  try {
+    const held = line ? JSON.parse(line) as { handle?: unknown; card?: PublicProfileBody["profile"] } : null;
+    if (!held || held.handle !== handleOnly(handle) || !held.card) return undefined;
+    return cardFromBody({ profile: held.card });
+  } catch {
+    return undefined;
+  }
+}
+
+function rememberPublicProfileCard(handle: string, card: PublicProfileCard): void {
+  try {
+    safeLocalStorage()?.setItem(REMEMBERED_CARD_KEY, JSON.stringify({ handle: handleOnly(handle), card }));
+  } catch {
+    // A full or blocked store only costs the instant paint.
+  }
+}
+
 /** Window event: this handle's own face or name just changed. */
 export const PROFILE_CARD_CHANGED_EVENT = "pubmax:profile-card-changed";
 
@@ -67,6 +100,7 @@ export async function loadPublicProfileCard(
     (body) => {
       answered = true;
       card = cardFromBody(body);
+      rememberPublicProfileCard(handle, card);
     },
   );
   return outcome === "failed" && !answered ? null : card;

@@ -15,6 +15,8 @@ type HandleAvatarProps = {
   className?: string;
   imageClassName?: string;
   size?: number;
+  /** Above the fold: fetch now rather than when the browser gets round to it. */
+  eager?: boolean;
 };
 
 /**
@@ -28,6 +30,7 @@ export default function HandleAvatar({
   className,
   imageClassName,
   size = 40,
+  eager = false,
 }: HandleAvatarProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const initial = initials ?? avatarInitialFromHandle(handle, displayName);
@@ -48,6 +51,8 @@ export default function HandleAvatar({
         width={size}
         height={size}
         unoptimized
+        loading={eager ? "eager" : "lazy"}
+        fetchPriority={eager ? "high" : "auto"}
         onError={() => setFailedUrl(avatarUrl ?? null)}
       />
     );

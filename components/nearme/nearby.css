@@ -31,7 +31,7 @@
 }
 
 .nearbyAvatar {
-  display: grid;
+  display: none;
   place-items: center;
   min-width: 44px;
   min-height: 44px;
@@ -179,6 +179,10 @@ html[data-text-scale="large"] .nearbyRows :is(.rowListTitle, .rowListMeta) {
 }
 
 @media (max-width: 640px) {
+  .nearbyAvatar {
+    display: grid;
+  }
+
   .nearbyHeaderActions .palTopBarDoor {
     display: inline-flex;
   }

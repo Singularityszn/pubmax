@@ -7,6 +7,7 @@ import { Ellipsis, GlassWater, LocateFixed, LocateOff, Route, Search, SlidersHor
 import PubmaxxWordmark from "@/components/brand/PubmaxxWordmark";
 import CitySwitcher from "@/components/map/CitySwitcher";
 import { PalMapEdgeButton } from "@/components/nav/PalNavButton";
+import YouAvatarLink from "@/components/nav/YouAvatarLink";
 import { IconButton } from "@/components/ui/icon-button";
 import { Sheet } from "@/components/ui/sheet";
 import { buildFiltersChip, buildNearMeChip, buildTflCorner, type CornerUtilityModel, type PrimaryChipModel } from "@/lib/mapChromeTiers";
@@ -529,6 +530,7 @@ export default function MobileMapShell({ cityId = DEFAULT_CITY_ID, cityLabel, li
             ) : null}
           </IconButton>
           <IconButton aria-label="More map controls" aria-expanded={overlay === "layers"} onClick={() => set("layers")}><Ellipsis size={20} /></IconButton>
+          <YouAvatarLink signedInOnly />
         </header>
         {sheetsEnabled ? <MobileWildNightPreviewGate /> : null}
 

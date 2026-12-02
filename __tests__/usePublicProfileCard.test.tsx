@@ -42,6 +42,7 @@ async function mount(handle: string | null): Promise<void> {
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   clearSurfaceCache();
+  localStorage.clear();
   seen = [];
   fetchStub = vi.fn(async (input: string) => {
     const handle = decodeURIComponent(String(input).split("/").pop() ?? "");
@@ -64,6 +65,25 @@ afterEach(() => {
 });
 
 describe("usePublicProfileCard", () => {
+  it("paints the face this device read last before a new tab's read answers, and never for another handle", async () => {
+    await mount("qa_alice");
+    clearSurfaceCache();
+    await act(async () => root.unmount());
+    root = createRoot(host);
+    seen = [];
+    fetchStub.mockImplementation(() => new Promise(() => {}));
+
+    await act(async () => {
+      root.render(createElement(Probe, { handle: "qa_alice" }));
+    });
+    expect(seen[0]).toEqual(CARDS.qa_alice);
+
+    await act(async () => {
+      root.render(createElement(Probe, { handle: "qa_bob" }));
+    });
+    expect(latest()).toBeNull();
+  });
+
   it("reads the public card for the handle", async () => {
     await mount("qa_alice");
     expect(latest()).toEqual(CARDS.qa_alice);
