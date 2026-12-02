@@ -21,6 +21,7 @@
 
 .pubPage__inner {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   width: 100%;
   max-width: 760px;
@@ -136,6 +137,23 @@
   transition: border-color var(--duration-fast) var(--ease-out);
 }
 
+.pubPage__actions--details > :is(.pubPage__action:not(.pubPage__action--visit), .saveToListToggle) {
+  justify-content: flex-start;
+  padding-inline: var(--space-2);
+  border-color: transparent;
+  background: transparent;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pubPage__actions--details > :is(.pubPage__action:not(.pubPage__action--visit), .saveToListToggle):not([aria-disabled="true"]):hover {
+    border-color: transparent;
+    background: var(--panel);
+  }
+}
+
 .pubPage__actions > :nth-child(odd of .pubPage__action, .saveToListToggle):nth-last-child(1 of .pubPage__action, .saveToListToggle),
 .pubPage__actions > .saveToList {
   grid-column: 1 / -1;
@@ -190,6 +208,10 @@
 .pubPage__section h2 {
   margin: 0;
   font-size: var(--text-md);
+}
+
+.pubPage .venuePriceThen .vptClause {
+  white-space: normal;
 }
 
 .pubPage__socialPosts {
