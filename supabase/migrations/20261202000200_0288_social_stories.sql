@@ -11,6 +11,7 @@ create table public.social_stories (
   duration_seconds numeric check (duration_seconds between 0.01 and 60),
   request_digest text not null check (request_digest ~ '^[0-9a-f]{64}$'),
   state text not null default 'uploading' check (state in ('uploading', 'pending', 'approved', 'rejected', 'deleted')),
+  review_revision integer not null default 0 check (review_revision >= 0),
   created_at timestamptz not null default now(),
   unique (author_profile_id, request_id),
   check ((venue_id is null) = (venue_name is null)),
@@ -203,6 +204,9 @@ begin
       seen_at = coalesce(activity.seen_at, excluded.seen_at),
       hidden = activity.hidden or excluded.hidden,
       reported_at = coalesce(activity.reported_at, excluded.reported_at);
+  if p_action = 'report' then
+    update public.social_stories set review_revision = review_revision + 1 where id = p_story;
+  end if;
   return true;
 end;
 $$;
@@ -219,9 +223,9 @@ returns table (handle text, seen_at timestamptz) language sql stable set search_
 $$;
 
 create function public.social_stories_for_review()
-returns table (id uuid, kind text, caption text, created_at timestamptz, reported boolean)
+returns table (id uuid, kind text, caption text, created_at timestamptz, reported boolean, review_revision integer)
 language sql stable set search_path = '' as $$
-  select story.id, story.kind, story.caption, story.created_at, story.state = 'approved'
+  select story.id, story.kind, story.caption, story.created_at, story.state = 'approved', story.review_revision
   from public.social_stories story
   where story.created_at > now() - interval '24 hours' and (story.state = 'pending'
     or (story.state = 'approved' and exists (
@@ -231,11 +235,12 @@ language sql stable set search_path = '' as $$
   limit 50;
 $$;
 
-create function public.review_social_story(p_story uuid, p_decision text)
+create function public.review_social_story(p_story uuid, p_decision text, p_expected_revision integer)
 returns boolean language plpgsql set search_path = '' as $$
 begin
   if p_decision not in ('approved', 'rejected') or p_decision is null then return false; end if;
-  update public.social_stories set state = p_decision where id = p_story
+  update public.social_stories set state = p_decision, review_revision = review_revision + 1 where id = p_story
+    and review_revision = p_expected_revision
     and created_at > now() - interval '24 hours'
     and (state = 'pending' or (state = 'approved' and exists (
       select 1 from public.social_story_activity where story_id = p_story and reported_at is not null
@@ -261,10 +266,10 @@ $$;
 revoke all on function public.read_social_stories(uuid, uuid), public.act_on_social_story(uuid, uuid, text),
   public.complete_social_story_upload(uuid, uuid, text, uuid),
   public.read_social_story_viewers(uuid, uuid), public.social_stories_for_review(),
-  public.review_social_story(uuid, text), public.social_stories_for_cleanup(integer) from public, anon, authenticated;
+  public.review_social_story(uuid, text, integer), public.social_stories_for_cleanup(integer) from public, anon, authenticated;
 grant execute on function public.read_social_stories(uuid, uuid), public.act_on_social_story(uuid, uuid, text),
   public.complete_social_story_upload(uuid, uuid, text, uuid),
   public.read_social_story_viewers(uuid, uuid), public.social_stories_for_review(),
-  public.review_social_story(uuid, text), public.social_stories_for_cleanup(integer) to service_role;
+  public.review_social_story(uuid, text, integer), public.social_stories_for_cleanup(integer) to service_role;
 
 commit;

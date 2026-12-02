@@ -1983,14 +1983,17 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
 Story moderation uses this same route. `GET ?queue=stories` lists up to 50
 unexpired pending or reported approved stories, oldest first.
 `GET ?storyId=<id>` streams media only for a story in that queue.
-`POST` accepts `{ storyId, decision }`, with the same decision words and authority
+`POST` accepts `{ storyId, decision, expectedRevision }`, with the same decision words and authority
 as video review. A decision updates a pending story or a reported approved story
-and clears its reports. A later report can return an approved story to the queue.
+and clears its reports only when the queue revision matches `expectedRevision`.
+Each decision and new report increments that revision. A stale decision returns
+409 `CONFLICT` without clearing reports, and the console refreshes its queue.
+A later report can return an approved story to the queue.
 
 ### `app/api/social/stories` - Social story publication and actions
 
 - **Route / method:** `POST app/api/social/stories/route.ts` accepts multipart
-  publication or JSON actions. Stories require migration `0287`, which the
+  publication or JSON actions. Stories require migration `0288`, which the
   captain applies separately.
   Stories use Supabase without an in-memory fallback.
 - **Authority:** every request requires a verified Social actor. The

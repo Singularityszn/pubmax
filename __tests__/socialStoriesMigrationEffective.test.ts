@@ -92,6 +92,40 @@ describe.skipIf(SKIP !== null)("Social story access on PostgreSQL", () => {
       delete from public.social_video_uploads where owner_profile_id = '${AUTHOR}' or id = '${foreignUpload}';`);
   });
 
+  it("preserves new reports against stale approval and rejection, including concurrent review", async () => {
+    // The review contract requires a fresh decision to leave reports from later revisions intact.
+    for (const kind of ["photo", "video"]) {
+      const id = randomUUID();
+      db.sql(`insert into public.social_stories (id, author_profile_id, kind, request_digest, state, duration_seconds)
+        values ('${id}', '${AUTHOR}', '${kind}', repeat('e', 64), 'pending', ${kind === "video" ? 15 : "null"});`);
+      const revision = () => db.sql(asServiceRole(`select review_revision from public.social_stories_for_review() where id = '${id}';`));
+      const decide = (version: string, decision = "approved") => asServiceRole(
+        `select public.review_social_story('${id}', '${decision}', ${version});`,
+      );
+      const original = revision();
+      expect(original).toBe("0");
+      expect(db.sql(decide(original))).toBe("t");
+      const report = (viewer: string) => asServiceRole(`select public.act_on_social_story('${viewer}', '${id}', 'report');`);
+      expect(db.sql(report(FOLLOWER))).toBe("t");
+      expect(revision()).toBe("2");
+      for (const decision of ["approved", "rejected"]) expect(db.sql(decide(original, decision))).toBe("f");
+      expect(db.sql(`select count(*) from public.social_story_activity where story_id = '${id}' and reported_at is not null;`)).toBe("1");
+      db.sql(`insert into public.follows (follower_id, followee_id) values ('${STRANGER}', '${AUTHOR}') on conflict do nothing;`);
+      const [reviewed, reported] = await Promise.all([db.sqlAsync(decide("2")), db.sqlAsync(report(STRANGER))]);
+      expect(reported).toBe("t");
+      expect(["t", "f"]).toContain(reviewed);
+      expect(revision()).toBe(reviewed === "t" ? "4" : "3");
+      expect(db.sql(`select reported_at is not null from public.social_story_activity where story_id = '${id}' and viewer_profile_id = '${STRANGER}';`)).toBe("t");
+      expect(db.sql(asServiceRole(`select reported from public.social_stories_for_review() where id = '${id}';`))).toBe("t");
+      expect(db.sql(decide(revision(), "rejected"))).toBe("t");
+      expect(revision()).toBe("");
+      expect(db.sql(`select state from public.social_stories where id = '${id}';`)).toBe("rejected");
+      expect(db.sql(`select count(*) from public.social_story_activity where story_id = '${id}' and reported_at is not null;`)).toBe("0");
+      db.sql(`delete from public.social_stories where id = '${id}';`);
+    }
+    db.sql(`delete from public.follows where follower_id = '${STRANGER}' and followee_id = '${AUTHOR}';`);
+  });
+
   it("checks access at every read and write, expires media, and rolls back its schema", () => {
     expect(db.sql(asServiceRole(read(FOLLOWER)))).toBe("");
     db.sql(`insert into public.social_stories (id, author_profile_id, kind, request_digest, state)
@@ -134,7 +168,7 @@ describe.skipIf(SKIP !== null)("Social story access on PostgreSQL", () => {
     expect(db.sql(asServiceRole(read(FOLLOWER)))).toBe("");
     expect(db.sql(asServiceRole(read(AUTHOR)))).toBe(STORY);
     expect(db.sql(asServiceRole(`select reported from public.social_stories_for_review() where id = '${STORY}';`))).toBe("t");
-    expect(db.sql(asServiceRole(`select public.review_social_story('${STORY}', 'approved');`))).toBe("t");
+    expect(db.sql(asServiceRole(`select public.review_social_story('${STORY}', 'approved', 1);`))).toBe("t");
     expect(db.sql(asServiceRole(read(FOLLOWER)))).toBe("");
 
     db.sql(`insert into public.social_stories (id, author_profile_id, kind, request_digest, duration_seconds)
@@ -146,13 +180,13 @@ describe.skipIf(SKIP !== null)("Social story access on PostgreSQL", () => {
     const clipState = (viewer: string) => `select state from public.read_social_stories('${viewer}', '${CLIP}');`;
     expect(db.sql(asServiceRole(clipState(AUTHOR)))).toBe("pending");
     expect(db.sql(asServiceRole(clipState(FOLLOWER)))).toBe("");
-    expect(db.sql(asServiceRole(`select public.review_social_story('${CLIP}', 'approved');`))).toBe("t");
+    expect(db.sql(asServiceRole(`select public.review_social_story('${CLIP}', 'approved', 0);`))).toBe("t");
     expect(db.sql(asServiceRole(clipState(FOLLOWER)))).toBe("approved");
 
     for (const role of ["anon", "authenticated"] as const) {
       for (const sql of [read(AUTHOR), viewers(AUTHOR), action(AUTHOR, "delete"), completeClip("approved"),
         "select * from public.social_stories", "select * from public.social_story_activity", "select * from public.social_stories_for_review()",
-        `select public.review_social_story('${STORY}', 'approved')`, "select * from public.social_stories_for_cleanup(10)"]) {
+        `select public.review_social_story('${STORY}', 'approved', 1)`, "select * from public.social_stories_for_cleanup(10)"]) {
         expect(db.expectRefusal(asBrowserRole(role, AUTHOR, sql))).toMatch(/permission denied/);
       }
     }
@@ -165,7 +199,7 @@ describe.skipIf(SKIP !== null)("Social story access on PostgreSQL", () => {
     db.sql(`update public.profiles set tombstoned_at = now() where id = '${STRANGER}';`);
     expect(db.expectRefusal(asServiceRole(`insert into public.social_stories (author_profile_id, kind, request_digest)
       values ('${STRANGER}', 'photo', '${"d".repeat(64)}');`))).toMatch(/author_account_deleted/);
-    db.applyFile(join(process.cwd(), "supabase/migrations/rollback/20261201200000_0287_social_stories_rollback.sql"));
+    db.applyFile(join(process.cwd(), "supabase/migrations/rollback/20261202000200_0288_social_stories_rollback.sql"));
     expect(db.expectRefusal(asServiceRole(read(AUTHOR)))).toMatch(/does not exist/);
   });
 });

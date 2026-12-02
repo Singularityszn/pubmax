@@ -61,14 +61,22 @@ export async function POST(request: Request): Promise<Response> {
     return publicApiError("Decision is not valid.", "MALFORMED_REQUEST", 400, { headers: NO_STORE });
   }
   const raw = input && typeof input === "object" && !Array.isArray(input) ? input as Record<string, unknown> : {};
-  const target = raw.storyId ?? raw.postId;
+  const story = raw.storyId !== undefined;
+  const target = story ? raw.storyId : raw.postId;
   const id = typeof target === "string" && UUID.test(target) ? target : null;
   const decision = raw.decision === "approved" || raw.decision === "rejected" ? raw.decision : null;
-  if (!id || !decision || Object.keys(raw).length !== 2) {
+  const expectedRevision = typeof raw.expectedRevision === "number" && Number.isSafeInteger(raw.expectedRevision)
+    && raw.expectedRevision >= 0 ? raw.expectedRevision : null;
+  if (!id || !decision || Object.keys(raw).length !== (story ? 3 : 2) || (story && expectedRevision === null)) {
     return publicApiError("Decision is not valid.", "INVALID_REQUEST", 400, { headers: NO_STORE });
   }
   try {
-    const reviewed = raw.storyId === undefined ? await socialPostVideoStore().review(id, decision) : await reviewStory(id, decision);
+    const reviewed = story
+      ? await reviewStory(id, decision, expectedRevision!)
+      : await socialPostVideoStore().review(id, decision);
+    if (story && !reviewed) {
+      return publicApiError("Story review changed. Refresh the queue.", "CONFLICT", 409, { headers: NO_STORE });
+    }
     return reviewed
       ? Response.json({ ok: true }, { headers: NO_STORE })
       : publicApiError("Video not found.", "NOT_FOUND", 404, { headers: NO_STORE });

@@ -194,13 +194,13 @@ function StoryViewerContent({ story, segments, hasPrevious, viewerHandle, muted,
           <div className="storyViewer__toolbar">
             <span className="storyViewer__author">{story.avatarUrl ? <Image unoptimized width={32} height={32} src={story.avatarUrl} alt="" /> : null}{name}</span>
             <button type="button" className="storyIcon" aria-label={paused ? "Play story" : "Pause story"}
-              onClick={() => setPaused(!paused)}>{paused ? <Play size={19} /> : <Pause size={19} />}</button>
+              onClick={() => setPaused(!paused)}>{paused ? <Play size={20} /> : <Pause size={20} />}</button>
             {story.kind === "video" ? <button type="button" className="storyIcon" aria-label={muted ? "Unmute story" : "Mute story"} onClick={onMute}>
-              {muted ? <VolumeX size={19} /> : <Volume2 size={19} />}
+              {muted ? <VolumeX size={20} /> : <Volume2 size={20} />}
             </button> : null}
             <button type="button" className="storyIcon" aria-label="Story options" aria-expanded={panel === "menu"}
-              onClick={() => setPanel(panel ? null : "menu")}><Ellipsis size={21} /></button>
-            <button ref={closeButton} type="button" className="storyIcon" aria-label="Close story" onClick={onClose} data-story-initial-focus><X size={22} /></button>
+              onClick={() => setPanel(panel ? null : "menu")}><Ellipsis size={20} /></button>
+            <button ref={closeButton} type="button" className="storyIcon" aria-label="Close story" onClick={onClose} data-story-initial-focus><X size={24} /></button>
           </div>
           {panel ? <div className="storyViewer__panel">
             {panel === "menu" && (story.owned ? <>
@@ -234,7 +234,7 @@ function StoryViewerContent({ story, segments, hasPrevious, viewerHandle, muted,
             <input aria-label="Reply to story" placeholder="Reply in chat…" maxLength={400} value={reply}
               onFocus={() => setReplyFocused(true)} onBlur={() => setReplyFocused(false)}
               onChange={(event) => { setReply(event.currentTarget.value); replyKey.current = null; setNotice(""); }} />
-            <button type="submit" className="storyIcon" aria-label="Send reply" disabled={busy || !reply.trim()}><Send size={19} /></button>
+            <button type="submit" className="storyIcon" aria-label="Send reply" disabled={busy || !reply.trim()}><Send size={20} /></button>
           </form> : null}
         </footer>
       </div>

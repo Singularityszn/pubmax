@@ -7487,6 +7487,7 @@ export type Database = {
           duration_seconds: number | null;
           request_digest: string;
           state: string;
+          review_revision: number;
           created_at: string;
         };
         Insert: {
@@ -7500,6 +7501,7 @@ export type Database = {
           duration_seconds?: number | null;
           request_digest: string;
           state?: string;
+          review_revision?: number;
           created_at?: string;
         };
         Update: {
@@ -7513,6 +7515,7 @@ export type Database = {
           duration_seconds?: number | null;
           request_digest?: string;
           state?: string;
+          review_revision?: number;
           created_at?: string;
         };
         Relationships: [
@@ -11548,6 +11551,7 @@ export type Database = {
         Args: {
           p_story: string | null;
           p_decision: string | null;
+          p_expected_revision: number | null;
         };
         Returns: boolean;
       };
@@ -11728,6 +11732,7 @@ export type Database = {
           caption: string;
           created_at: string;
           reported: boolean;
+          review_revision: number;
         }[];
       };
       transfer_social_crew_owner_atomic: {

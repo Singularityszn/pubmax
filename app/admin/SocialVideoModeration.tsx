@@ -6,8 +6,8 @@ import { useCallback, useEffect, useState } from "react";
 import { discardBody } from "@/lib/responseBody";
 
 type HeldVideo = { postId: string; contentType: string; byteSize: number; createdAt: string; hasPoster: boolean };
-type HeldStory = { id: string; kind: "photo" | "video"; caption: string; created_at: string; reported: boolean };
-type ReviewItem = { id: string; kind: "photo" | "video"; src: string; poster?: string; details: string; createdAt: string };
+type HeldStory = { id: string; kind: "photo" | "video"; caption: string; created_at: string; reported: boolean; review_revision: number };
+type ReviewItem = { id: string; kind: "photo" | "video"; src: string; poster?: string; details: string; createdAt: string; expectedRevision?: number };
 type LoadState = "loading" | "ready" | "unavailable";
 
 const SESSION_FETCH: RequestInit = { credentials: "include" };
@@ -33,7 +33,7 @@ function MediaReviewQueue({ stories }: { stories: boolean }) {
       if (!response.ok) discardBody(response);
       const body = response.ok ? (await response.json()) as { videos?: HeldVideo[]; stories?: HeldStory[] } : null;
       setItems(stories ? (body?.stories ?? []).map((story) => ({
-        id: story.id, kind: story.kind, src: `/api/admin/social-videos?storyId=${story.id}`,
+        id: story.id, kind: story.kind, expectedRevision: story.review_revision, src: `/api/admin/social-videos?storyId=${story.id}`,
         details: [story.reported ? "Reported" : "Awaiting review", story.caption].filter(Boolean).join(" · "), createdAt: story.created_at,
       })) : (body?.videos ?? []).map((video) => ({
         id: video.postId, kind: "video", src: `/api/admin/social-videos?postId=${video.postId}`,
@@ -50,7 +50,8 @@ function MediaReviewQueue({ stories }: { stories: boolean }) {
     void Promise.resolve().then(load);
   }, [load]);
 
-  async function decide(id: string, decision: "approved" | "rejected") {
+  async function decide(item: ReviewItem, decision: "approved" | "rejected") {
+    const { id } = item;
     setPending(id);
     setError(null);
     try {
@@ -58,9 +59,14 @@ function MediaReviewQueue({ stories }: { stories: boolean }) {
         ...SESSION_FETCH,
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ [stories ? "storyId" : "postId"]: id, decision }),
+        body: JSON.stringify(stories ? { storyId: id, decision, expectedRevision: item.expectedRevision } : { postId: id, decision }),
       });
       discardBody(response);
+      if (stories && response.status === 409) {
+        setError("That story changed. Review the refreshed queue.");
+        await load();
+        return;
+      }
       if (!response.ok) throw new Error("refused");
       setItems((current) => current.filter((item) => item.id !== id));
     } catch {
@@ -103,10 +109,10 @@ function MediaReviewQueue({ stories }: { stories: boolean }) {
                 {item.poster ? <span>Check the cover and the whole clip.</span> : null}
               </div>
               <div className="admin-actions">
-                <button type="button" className="admin-btn admin-restore" disabled={pending !== null} onClick={() => void decide(item.id, "approved")}>
+                <button type="button" className="admin-btn admin-restore" disabled={pending !== null} onClick={() => void decide(item, "approved")}>
                   {pending === item.id ? "Saving…" : "Approve"}
                 </button>
-                <button type="button" className="admin-btn admin-keep" disabled={pending !== null} onClick={() => void decide(item.id, "rejected")}>
+                <button type="button" className="admin-btn admin-keep" disabled={pending !== null} onClick={() => void decide(item, "rejected")}>
                   Reject
                 </button>
               </div>

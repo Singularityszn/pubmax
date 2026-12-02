@@ -25,7 +25,7 @@ const ROLLBACK = join(
 );
 const STORIES_ROLLBACK = join(
   process.cwd(),
-  "supabase/migrations/rollback/20261201200000_0287_social_stories_rollback.sql",
+  "supabase/migrations/rollback/20261202000200_0288_social_stories_rollback.sql",
 );
 const SHORT_VIDEO_ROLLBACK = join(
   process.cwd(),

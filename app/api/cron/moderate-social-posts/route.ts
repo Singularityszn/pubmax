@@ -11,7 +11,6 @@ import { socialPostStore } from "@/lib/socialPostStore";
 import { socialPostExtraPhotoStore } from "@/lib/socialPostExtraPhotoStore";
 import { socialPostVideoStore } from "@/lib/socialPostVideoStore";
 import { purgeSocialStories } from "@/lib/socialStoryStore.server";
-import { isSupabaseConfigured } from "@/lib/supabase";
 import {
   isSocialFriendsLaunchEnabled,
   SOCIAL_FRIENDS_LAUNCH_ENV,
@@ -27,7 +26,7 @@ export async function GET(request: Request): Promise<Response> {
   const denied = assertCronRequest(request);
   if (denied) return denied;
   const action = new URL(request.url).searchParams.get("action");
-  if (action === null && isSupabaseConfigured()) {
+  if (action === null) {
     try {
       await purgeSocialStories();
     } catch (error) {

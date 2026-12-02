@@ -8,7 +8,7 @@ import { resolveSocialVenueId } from "@/lib/socialPostVenue.server";
 import { prepareSocialStoryClip } from "@/lib/socialPostVideoStore";
 import { socialStoryStorageKey, type SocialStory, type StoryAction, type StoryKind, type StoryState } from "@/lib/socialStories";
 import { admin } from "@/lib/storeBackend";
-import { STORAGE_BUCKET } from "@/lib/supabase";
+import { isSupabaseConfigured, STORAGE_BUCKET } from "@/lib/supabase";
 import { uploadUploadedImageObject } from "@/lib/uploadedImage.server";
 
 type StoryRow = {
@@ -157,7 +157,7 @@ export async function streamSocialStory(request: Request, story: { id: string; k
   return new Response(upstream.body, { status: upstream.status, headers });
 }
 
-type StoryReview = { id: string; kind: StoryKind; caption: string; created_at: string; reported: boolean };
+type StoryReview = { id: string; kind: StoryKind; caption: string; created_at: string; reported: boolean; review_revision: number };
 
 export async function storiesForReview(): Promise<StoryReview[]> {
   const { data, error } = await admin().rpc("social_stories_for_review");
@@ -166,13 +166,14 @@ export async function storiesForReview(): Promise<StoryReview[]> {
   return data as StoryReview[];
 }
 
-export async function reviewStory(id: string, decision: "approved" | "rejected"): Promise<boolean> {
-  const { data, error } = await admin().rpc("review_social_story", { p_story: id, p_decision: decision });
+export async function reviewStory(id: string, decision: "approved" | "rejected", expectedRevision: number): Promise<boolean> {
+  const { data, error } = await admin().rpc("review_social_story", { p_story: id, p_decision: decision, p_expected_revision: expectedRevision });
   if (error) throw error;
   return data === true;
 }
 
 export async function purgeSocialStories(): Promise<number> {
+  if (!isSupabaseConfigured()) return 0;
   const db = admin();
   const { data, error } = await db.rpc("social_stories_for_cleanup", { p_limit: 100 });
   if (error?.code === "PGRST202") return 0;

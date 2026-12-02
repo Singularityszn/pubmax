@@ -117,7 +117,7 @@ export default function SocialStoriesRow({ viewerHandle }: { viewerHandle: strin
       {failed ? <button ref={fallback} type="button" className="socialStories__retry" onClick={() => void refresh()}>Reload stories</button> : (
         <ul className="socialStories__rings">
           <li><button ref={fallback} type="button" className="socialStories__ring" onClick={() => setComposing(true)}>
-            <span className="socialStories__avatar socialStories__avatar--add"><Plus size={23} aria-hidden="true" /></span>
+            <span className="socialStories__avatar socialStories__avatar--add"><Plus size={24} aria-hidden="true" /></span>
             <span>Add story</span>
           </button></li>
           {groups.map(({ first, startId, unread }) => {

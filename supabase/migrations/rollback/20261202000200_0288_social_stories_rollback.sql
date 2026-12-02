@@ -1,7 +1,7 @@
 -- Removes story records, views and reports. Remove their private storage objects before rollback.
 begin;
 drop function public.social_stories_for_cleanup(integer);
-drop function public.review_social_story(uuid, text);
+drop function public.review_social_story(uuid, text, integer);
 drop function public.social_stories_for_review();
 drop function public.read_social_story_viewers(uuid, uuid);
 drop function public.act_on_social_story(uuid, uuid, text);
