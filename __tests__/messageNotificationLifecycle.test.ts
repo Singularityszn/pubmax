@@ -5,7 +5,7 @@ const account = vi.hoisted(() => ({ active: "A", owner: "", enabled: true, posts
 const native = vi.hoisted(() => ({
   token: "fcm:initial",
   register: vi.fn(async (_request: boolean, save: (token: string) => Promise<boolean>) => save(native.token)),
-  clear: vi.fn(async (_signal: AbortSignal) => {}),
+  clear: vi.fn<(signal: AbortSignal) => Promise<void>>(async () => {}),
   getDeliveredNotifications: vi.fn(async () => ({ notifications: [{ id: "message", tag: "message:c1", data: { kind: "message" } }] })),
   removeDeliveredNotifications: vi.fn(async () => {}),
 }));
