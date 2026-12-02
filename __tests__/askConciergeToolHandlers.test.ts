@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { venue } from "@/__tests__/helpers/conciergeVenue";
 import type { ConciergeVenue } from "@/lib/concierge/rank";
 import type { CommunityPrice } from "@/lib/communityPrice";
 import type { WhatsOnRow } from "@/lib/whatsOn";
@@ -101,28 +102,6 @@ afterAll(() => {
 
 function ctx(overrides: Partial<AskToolContext> = {}): AskToolContext {
   return { cityId: "london", query: "", now: NOW, skipModel: true, ...overrides };
-}
-
-function venue(overrides: Partial<ConciergeVenue> & { id: string; name: string }): ConciergeVenue {
-  return {
-    area: "Camden",
-    lat: 51.5,
-    lng: -0.13,
-    cheapestPrice: 5,
-    priceSource: "Pub menu",
-    priceObservedAt: "2026-01-01",
-    amenities: {
-      beerGarden: false,
-      cocktails: false,
-      food: false,
-      liveSports: false,
-      liveMusic: false,
-    },
-    nearWater: false,
-    hasStory: false,
-    canonical: true,
-    ...overrides,
-  };
 }
 
 function price(overrides: Partial<CommunityPrice> = {}): CommunityPrice {
