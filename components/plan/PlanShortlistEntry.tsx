@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 
 import { useClientReady } from "@/lib/useClientReady";
 
-const ShortlistForm = dynamic(() => import("./PlanShortlistForm"));
+const ShortlistForm = dynamic(() => import("./PlanShortlistForm"), { loading: () => null });
 
 export default function PlanShortlistEntry({
   areas,

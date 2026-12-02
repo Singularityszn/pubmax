@@ -185,12 +185,12 @@ import {
 // them and must meet the JS ceiling in perf/route-budgets.json. Stop-list
 // styles live in app/plan/plan.css so layout is ready before its chunk arrives.
 // Tune details loads its own CSS.
-const PlanIntake = dynamic(() => import("@/components/plan/PlanIntake"));
-const PlanTimeSelect = dynamic(() => import("@/components/plan/PlanTimeSelect"));
-const PlanOwnCrawlSearch = dynamic(() => import("@/components/plan/PlanOwnCrawlSearch"));
-const PlanTemplateRow = dynamic(() => import("@/components/plan/PlanTemplateRow"));
-const PlanCultureOpener = dynamic(() => import("@/components/plan/PlanCultureOpener"));
-const PlanRouteStaleNotice = dynamic(() => import("@/components/plan/PlanRouteStaleNotice"));
+const PlanIntake = dynamic(() => import("@/components/plan/PlanIntake"), { loading: () => null });
+const PlanTimeSelect = dynamic(() => import("@/components/plan/PlanTimeSelect"), { loading: () => null });
+const PlanOwnCrawlSearch = dynamic(() => import("@/components/plan/PlanOwnCrawlSearch"), { loading: () => null });
+const PlanTemplateRow = dynamic(() => import("@/components/plan/PlanTemplateRow"), { loading: () => null });
+const PlanCultureOpener = dynamic(() => import("@/components/plan/PlanCultureOpener"), { loading: () => null });
+const PlanRouteStaleNotice = dynamic(() => import("@/components/plan/PlanRouteStaleNotice"), { loading: () => null });
 const PlanStopList = dynamic(() => import("@/components/plan/PlanStopList"), {
   ssr: false,
   loading: () => <div className="planStops__placeholder" aria-hidden="true" />,

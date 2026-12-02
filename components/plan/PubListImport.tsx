@@ -11,7 +11,7 @@ import { safeSessionStorage } from "@/lib/safeStorage";
 
 import "./pubListImport.css";
 
-const ImportSession = dynamic(() => import("./PubListImportSession").then((module) => module.ImportSession));
+const ImportSession = dynamic(() => import("./PubListImportSession").then((module) => module.ImportSession), { loading: () => null });
 
 export default function PubListImport() {
   const { user, accountRevision } = useAuth();
