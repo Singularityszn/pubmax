@@ -114,7 +114,7 @@ function NotOnTheWall() {
 
 export default async function PintDropPermalink({ params, searchParams }: PageProps) {
   const { id } = await params;
-  const drop = await getPintDropById(id, await resolveViewer(searchParams));
+  const drop = await getPintDropById(id, await resolveViewer(searchParams), true);
 
   if (!drop) return <NotOnTheWall />;
 
@@ -143,6 +143,7 @@ function ReceiptCard({ drop, id }: { drop: PublicDrop; id: string }) {
             </details> : null}
           </article> : <PintReceiptPaper
             receipt={receipt}
+            verifiedContributor={drop.verifiedContributor}
             media={
               photoUrl ? (
                 <Image

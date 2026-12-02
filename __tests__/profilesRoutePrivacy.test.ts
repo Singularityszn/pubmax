@@ -23,6 +23,7 @@ vi.mock("@/lib/authServer", async (importOriginal) => {
 });
 
 import { PATCH, POST } from "@/app/api/identity/onboarding/route";
+import { GET as getContribution } from "@/app/api/pint-drops/[id]/route";
 import { GET as getProfile } from "@/app/api/profiles/[handle]/route";
 import { __resetMemoryIdentityHandles } from "@/lib/identityHandleStore";
 import { pintDropAuthorityKey } from "@/lib/pintDropAuthority.server";
@@ -128,6 +129,14 @@ it("publishes one badge at three independently confirmed pubs and follows modera
     return response.json();
   }
 
+  async function publicContribution(id: string) {
+    const response = await getContribution(new Request(`http://localhost/api/pint-drops/${id}`), {
+      params: Promise.resolve({ id }),
+    });
+    expect(response.status).toBe(200);
+    return response.json();
+  }
+
   await confirm(venues[0]!, "first-pair");
   await confirm(venues[0]!, "repeat-pair");
   await confirm("venue-7dqmn6", "alias-pair");
@@ -141,8 +150,14 @@ it("publishes one badge at three independently confirmed pubs and follows modera
   await confirm(venues[2]!, "third-pair", { visibility: "anonymous" });
   const earned = await publicProfile();
   expect(earned.profile.verifiedContributor).toBe(true);
+  const contribution = await publicContribution("third-pair");
+  expect(contribution.drop.verifiedContributor).toBe(true);
+  expect((await publicContribution("third-pair-peer")).drop.verifiedContributor).toBeUndefined();
   for (const privateValue of ["third-pair", "second_drinker", "badge-owner", "authorityKey", "receiptPhotoKey"]) {
     expect(JSON.stringify(earned)).not.toContain(privateValue);
+  }
+  for (const privateValue of ["third-pair-peer", "second_drinker", "badge-owner", "authorityKey", "receiptPhotoKey"]) {
+    expect(JSON.stringify(contribution)).not.toContain(privateValue);
   }
 
   await memoryPintDropStore.moderate("first-pair", "hidden");
@@ -153,6 +168,7 @@ it("publishes one badge at three independently confirmed pubs and follows modera
   expect((await publicProfile()).profile.verifiedContributor).toBe(true);
   await memoryProfileStore.update(handle, { visibility: "private" });
   expect((await publicProfile()).profile.verifiedContributor).toBeUndefined();
+  expect((await publicContribution("third-pair")).drop.verifiedContributor).toBeUndefined();
 });
 
 it("reports a failed profile read separately from a missing profile", async () => {

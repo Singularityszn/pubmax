@@ -93,6 +93,7 @@ export type PublicProfile = {
   workplace?: string;
   /** Public by design: the founding number, when this account holds one. */
   foundingMemberNumber?: number;
+  verifiedContributor?: true;
   /**
    * The account's own visible choice, public or private. ALWAYS present, so a
    * reader that has to word a private card never has to tell "public" from

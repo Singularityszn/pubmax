@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import VerifiedContributorMark from "@/components/profile/VerifiedContributorMark";
 import StarRating from "@/components/ratings/StarRating";
 
 import type { PintReceipt } from "@/lib/pintReceipt";
@@ -20,6 +21,7 @@ type Props = {
   /** Printed after the totals: the drinker's note and tags. */
   extras?: ReactNode;
   className?: string;
+  verifiedContributor?: boolean;
 };
 
 export default function PintReceiptPaper({
@@ -28,6 +30,7 @@ export default function PintReceiptPaper({
   media,
   extras,
   className,
+  verifiedContributor,
 }: Props) {
   const full = variant === "full";
   return (
@@ -79,7 +82,10 @@ export default function PintReceiptPaper({
         ) : null}
         <div className="pintReceipt__row">
           <dt>Drinker</dt>
-          <dd>{receipt.drinker}</dd>
+          <dd className={verifiedContributor ? "verifiedContributorAuthor" : undefined}>
+            {receipt.drinker}
+            {verifiedContributor ? <VerifiedContributorMark /> : null}
+          </dd>
         </div>
       </dl>
 

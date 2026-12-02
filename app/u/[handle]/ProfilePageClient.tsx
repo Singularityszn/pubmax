@@ -1129,13 +1129,16 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
   // a phone threw the owner out to the read-only profile, and somebody there to
   // change five things had to re-open the editor after the first.
   function handleProfileChanged(next: PublicProfile) {
-    setStored(next);
+    setStored((current) => current?.id === next.id && current.verifiedContributor && next.visibility === "public"
+      ? { ...next, verifiedContributor: true }
+      : next);
   }
 
   // The FORM was saved, which is the end of an editing session: apply the row,
   // return to view mode, and say so.
   function handleSaved(saved: PublicProfile) {
-    setStored(saved);
+    handleProfileChanged(saved);
+    if (saved.visibility !== stored?.visibility) setProfileReadAttempt((attempt) => attempt + 1);
     setEditing(false);
     setSavedNotice(true);
   }
@@ -1719,6 +1722,8 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
                 following={visibleSocialData.counts?.following}
                 posts={showProfilePosts && projection === "full" ? postCount : undefined}
                 actions={headerActions}
+                verifiedContributor={stored?.handle === routeHandle && stored.visibility === "public" && stored.verifiedContributor}
+                showContributorShare={isOwnProfile && identityReadyForSurface}
               />
               <PassportCover handle={routeHandle} />
             </div>

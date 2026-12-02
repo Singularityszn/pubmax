@@ -24,6 +24,8 @@ import {
   type ProfileStats,
 } from "@/lib/profiles";
 import type { PublicSocialLink } from "@/lib/socialConnections";
+import VerifiedContributorMark from "./VerifiedContributorMark";
+import VerifiedContributorShare from "./VerifiedContributorShare";
 
 type ProfileHeaderProps = {
   profile: Profile;
@@ -41,6 +43,8 @@ type ProfileHeaderProps = {
   drops?: readonly ProfileDrop[];
   actions?: ReactNode;
   sectionLinks?: { timeline: boolean; crawls: boolean; memories: boolean };
+  verifiedContributor?: boolean;
+  showContributorShare?: boolean;
 };
 
 /**
@@ -139,6 +143,8 @@ function ProfileHeaderCard({
   drops,
   actions,
   sectionLinks,
+  verifiedContributor,
+  showContributorShare,
 }: Omit<ProfileHeaderProps, "viewerState">) {
   const { handle, displayName, homeCity, bio, avatarUrl, foundingMemberNumber } = profile;
 
@@ -252,6 +258,13 @@ function ProfileHeaderCard({
         ) : null}
 
         <ProfileSocialLinks links={socialLinks ?? []} />
+
+        {verifiedContributor ? (
+          <div className="verifiedContributorProfile">
+            <VerifiedContributorMark explain />
+            {showContributorShare ? <VerifiedContributorShare /> : null}
+          </div>
+        ) : null}
 
         {earnedBadges.length ? (
           <ul className="profileBadges" aria-label="Badges earned">

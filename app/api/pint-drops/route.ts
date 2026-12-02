@@ -62,6 +62,7 @@ import { FUNCTION_REQUEST_BODY_LIMIT_BYTES } from "@/lib/uploadBodyLimit";
 import { loadVenueAliasResolver, lookupCanonicalVenueId } from "@/lib/venueAliases";
 import { storedVenueName, storedVenueRef } from "@/lib/storedVenueRef";
 import { getVenueIndex, getVenueIndexSnapshot, lookupCanonicalVenue, venueMapUrl } from "@/lib/venueIndex";
+import { verifiedPublicContributionIds } from "@/lib/verifiedContributor.server";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 
 // Fail fast at module load: a misconfigured production deploy (no Supabase)
@@ -713,7 +714,10 @@ export async function GET(request: Request): Promise<Response> {
       author,
       cityId,
     );
-    const enriched = await enrichItemsWithAvatarUrls(await withVenueNames(drops));
+    const [enriched, verified] = await Promise.all([
+      withVenueNames(drops).then(enrichItemsWithAvatarUrls),
+      venueId || author ? verifiedPublicContributionIds(drops) : new Set<string>(),
+    ]);
     // Geography uses the complete attributed history, independently of the feed cap.
     // A failed page fails this response rather than publishing a partial lifetime count.
     let passportAreas: string[] | undefined;
@@ -724,7 +728,10 @@ export async function GET(request: Request): Promise<Response> {
       const venues = await withVenueNames(venueIds.map((venueId) => ({ venueId })));
       passportAreas = [...new Set(venues.flatMap((venue) => venue.borough ? [venue.borough] : []))].sort();
     }
-    return jsonNoStore({ drops: enriched, ...(passportAreas ? { passportAreas } : {}) }, { status: 200 });
+    return jsonNoStore({
+      drops: enriched.map((drop) => verified.has(drop.id) ? { ...drop, verifiedContributor: true } : drop),
+      ...(passportAreas ? { passportAreas } : {}),
+    }, { status: 200 });
   } catch (err) {
     log("error", "pint_drops.list_visible_failed", {
       route: "GET /api/pint-drops",
