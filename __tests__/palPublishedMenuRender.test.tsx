@@ -13,10 +13,63 @@ import { createPalChatSession, palChatResultFromBody } from "@/lib/palChatClient
 import { AnswerCard } from "@/components/pal/PalChat";
 import type { PalCard } from "@/lib/palChat";
 import { renderToStaticMarkup } from "react-dom/server";
+import * as venueDetails from "@/lib/venueDetailIndex";
+import * as priceUpdates from "@/lib/priceUpdates.server";
+import { publishedMenuCards, publishedMenuAnswer } from "@/lib/ask/publishedMenu.server";
+import PalVoiceBar from "@/components/pubpal/PalVoiceBar";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-afterEach(() => { vi.unstubAllEnvs(); document.body.replaceChildren(); });
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); document.body.replaceChildren(); });
+
+it.each([
+  { menu: "drink", observedAt: "2026-11-01T12:00:00.000Z", aging: false },
+  { menu: "drink", observedAt: "2026-01-01T12:00:00.000Z", aging: true },
+  { menu: "drink", observedAt: null, aging: true },
+  { menu: "food", observedAt: "2026-11-01T12:00:00.000Z", aging: false },
+  { menu: "food", observedAt: "2026-01-01T12:00:00.000Z", aging: true },
+] as const)("preserves $menu price freshness ($observedAt) through menu answers and cards", async ({ menu, observedAt, aging }) => {
+  vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-02T12:00:00Z"));
+  const lookup = await venueDetails.lookupVenueDetail("venue-17qpap6");
+  if (lookup.status !== "found" || !lookup.venue.prices[0]) throw new Error("Expected the New Inn's recorded pint");
+  const original = lookup.venue;
+  const detail = vi.spyOn(venueDetails, "lookupVenueDetail");
+  vi.spyOn(priceUpdates, "venuePriceUpdatesFor").mockResolvedValue({ drink: [], food: [] });
+  detail.mockResolvedValue({ status: "found", venue: {
+    ...original,
+    ...(menu === "food" ? {
+      kind: "restaurant", anchorLabel: "Fixture meal", anchorCourse: "mains",
+      anchorObservedAt: observedAt, anchorSourceUrl: "https://example.com/menu", cheapestPrice: 5,
+      prices: [],
+    } : {
+      prices: [{ ...original.prices[0]!, pint_name: "Fixture lager", measure: "pint", price_gbp: 5,
+        scraped_at_values: observedAt ?? "", pub_url: "https://example.com/menu" }],
+    }),
+  } });
+  const { cards } = await publishedMenuCards(original.id, menu === "food" ? "Food menu at The New Inn" : "Beer prices at The New Inn", menu === "drink" ? "beer" : undefined);
+  expect(cards).toHaveLength(1);
+  expect(cards[0]).toMatchObject({ price: 5, priceAging: aging, menuEvidence: { menu, observedAt } });
+  const message = publishedMenuAnswer(cards);
+  expect(message).toContain("£5.00");
+  expect(message.includes("Price may have changed.")).toBe(aging);
+  expect(message).not.toMatch(/example\.com|2026-11-01|2026-01-01|Price observed/);
+  const answer = palChatResultFromBody({ answer: message, cards });
+  if (answer.status === "error") throw new Error("Expected the menu answer");
+  const card = answer.cards[0]!;
+  for (const content of [
+    createElement(AnswerCard, { card, onOpen: vi.fn(), locality: null }),
+    createElement(PalVoiceBar, { palName: "Pal", lines: [{ id: "answer", speaker: "pal", text: message, via: "voice" }], pick: { number: 1, card },
+      error: null, live: true, speaking: true, starting: false, ended: null, onEnd: vi.fn(), onCarryOn: vi.fn(), onClose: vi.fn() }),
+  ]) {
+    const host = document.createElement("div");
+    host.innerHTML = renderToStaticMarkup(content);
+    expect(host.textContent).toContain("£5.00");
+    expect(host.querySelector(".priceBadge")?.classList.contains("priceBadge--aging")).toBe(aging);
+    expect(host.textContent?.includes("may have changed")).toBe(aging);
+    expect(host.textContent).not.toMatch(/example\.com|2026-11-01|2026-01-01/);
+    expect(host.querySelector('a[href="https://example.com/menu"]')).toBeNull();
+  }
+});
 
 it.each([
   { kind: "citymcp", note: "Camden average pint about £5.70.", priceContext: false, credit: false },
