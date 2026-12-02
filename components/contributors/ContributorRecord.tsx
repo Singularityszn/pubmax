@@ -5,9 +5,7 @@ import HandleAvatar from "@/components/profile/HandleAvatar";
 import EmptyState from "@/components/ui/empty-state";
 import { RowList, RowListItem } from "@/components/ui/row-list";
 import Screen from "@/components/ui/screen";
-import { profilePath } from "@/lib/appLink";
 import type { ContributorLeaderboard } from "@/lib/contributorLeaderboard";
-import type { PriceHero } from "@/lib/pricePoints.server";
 
 function countLabel(total: number): string {
   return total === 1 ? "contribution" : "contributions";
@@ -28,10 +26,8 @@ function laneLine(entry: { prices: number; reviews: number; recommendations: num
 
 export default function ContributorRecord({
   board,
-  heroes = null,
 }: {
   board: ContributorLeaderboard;
-  heroes?: readonly PriceHero[] | null;
 }) {
   const thin =
     board.status === "ready" &&
@@ -58,7 +54,6 @@ export default function ContributorRecord({
       primary={<Link href="/map?log=1">Drop a pint</Link>}
       secondary={<Link href="/map">Open the map</Link>}
     >
-      {heroes ? <WeeklyPriceHeroes entries={heroes} /> : null}
       {board.status === "degraded" ? (
         <div role="status">
           <EmptyState title="Record unavailable">
@@ -109,31 +104,5 @@ export default function ContributorRecord({
         </>
       )}
     </Screen>
-  );
-}
-
-function WeeklyPriceHeroes({ entries }: { entries: readonly PriceHero[] }) {
-  return (
-    <section id="price-heroes" className="contributorHeroes" aria-labelledby="price-heroes-title">
-      <h2 id="price-heroes-title">Price heroes this week</h2>
-      {entries.length === 0 ? (
-        <p>Log a pint price to start this week’s ranking.</p>
-      ) : (
-        <RowList label="Price heroes by points" className="contributorList">
-          {entries.map((entry) => {
-            const place = entries.findIndex((other) => other.points === entry.points) + 1;
-            return (
-              <RowListItem
-                key={entry.handle}
-                href={profilePath(entry.handle)}
-                lead={<span className="contributorRank" aria-label={`Rank ${place}`}>{place}</span>}
-                title={`@${entry.handle}`}
-                trailing={<span className="contributorTotal"><strong>{entry.points}</strong> points</span>}
-              />
-            );
-          })}
-        </RowList>
-      )}
-    </section>
   );
 }

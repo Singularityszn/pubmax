@@ -1,6 +1,5 @@
 import "server-only";
 
-import { withdrawnHandles } from "@/lib/accountPublicAccess.server";
 import { log } from "@/lib/log";
 import { profileStore } from "@/lib/profileStore";
 import { getSupabaseAdmin } from "@/lib/supabase";
@@ -51,24 +50,5 @@ export async function readEarnedPricePoints(
   } catch (error) {
     log("warn", "price_points.award_read_failed", { error: String(error) });
     return 0;
-  }
-}
-
-export type PriceHero = { handle: string; points: number };
-
-export async function readWeeklyPriceHeroes(): Promise<PriceHero[] | null> {
-  const client = getSupabaseAdmin();
-  if (!client) return null;
-  try {
-    const { data, error } = await client.rpc("weekly_price_heroes");
-    if (error) {
-      if (missingMigration(error.code)) return null;
-      throw new Error(error.message);
-    }
-    const withdrawn = await withdrawnHandles(data.map(({ handle }) => handle));
-    return data.filter(({ handle }) => !withdrawn.has(handle));
-  } catch (error) {
-    log("warn", "price_points.weekly_read_failed", { error: String(error) });
-    return null;
   }
 }

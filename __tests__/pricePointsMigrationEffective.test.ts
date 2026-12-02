@@ -20,6 +20,12 @@ function log(pub = "pub-points", price = 5, bill = false, at = "statement_timest
 function save(pub?: string, price?: number, bill?: boolean) {
   return JSON.parse(database.sql(asServiceRole(log(pub, price, bill))));
 }
+function standalone(pub: string, price = 5, at = "statement_timestamp()", handle = "price_hero") {
+  return database.sql(asServiceRole(`insert into public.pint_drops
+    (id, venue_id, handle, drink, measure, price_gbp, price_evidence, passed_down_note, era, provenance, status, visibility, created_at)
+    values (extensions.gen_random_uuid(), '${pub}', '${handle}', 'Beer', 'pint', ${price}, 'unchecked', '', '',
+      'contributor', 'visible', 'public', ${at}) returning id`));
+}
 beforeAll(async () => {
   if (skip) return;
   database = await startPostgres({ label: "price-points-0287" });
@@ -27,6 +33,7 @@ beforeAll(async () => {
   for (const file of readdirSync(root).filter((name) => name.endsWith(".sql") && name < migration).sort()) database.applyFile(join(root, file));
   database.sql(`insert into auth.users(id) values ('${user}')`);
   profile = JSON.parse(database.sql(`select public.claim_pubmaxx_handle('${user}', 'price_hero')`)).profile_id;
+  database.sql(`update public.profile_handle_aliases set claimed_at = now() - interval '60 days' where profile_id = '${profile}'`);
   expect(database.sql("select to_regclass('pubmax_private.price_points_ledger') is null")).toBe("t");
   expect(save("before-migration").created).toBe(true);
   database.applyFile(join(root, migration));
@@ -57,6 +64,55 @@ describe.skipIf(skip !== null)("price points", () => {
     save("pub-corrected", 6);
     expect(points()).toBe("15");
   });
+  it.each([
+    ["paired", "paired"], ["paired", "standalone"],
+    ["standalone", "paired"], ["standalone", "standalone"],
+  ])("refuses an unchanged price after 25 hours from %s to %s", (first, second) => {
+    const at = "statement_timestamp() - interval '25 hours'";
+    if (first === "paired") database.sql(asServiceRole(log("duplicate", 5, false, at)));
+    else standalone("duplicate", 5, at);
+    expect(points()).toBe("10");
+    database.sql("update pubmax_private.price_points_ledger set created_at = now() - interval '25 hours'");
+    const id = second === "paired" ? save("duplicate").drop.id : standalone("duplicate");
+    expect(database.sql(asServiceRole(`select public.price_points_earned('${id}', '${profile}')`))).toBe("0");
+    database.sql(`update public.pint_drops set price_evidence = 'receipt' where id = '${id}'`);
+    expect(points()).toBe("10");
+  });
+  it.each(["paired", "standalone"])("refuses a delayed duplicate older than an existing %s price", (form) => {
+    if (form === "paired") save("delayed-duplicate");
+    else standalone("delayed-duplicate");
+    expect(points()).toBe("10");
+    database.sql("update pubmax_private.price_points_ledger set created_at = now() - interval '25 hours'");
+    const id = standalone("delayed-duplicate", 5, "statement_timestamp() - interval '25 hours'");
+    expect(database.sql(asServiceRole(`select public.price_points_earned('${id}', '${profile}')`))).toBe("0");
+    expect(points()).toBe("10");
+  });
+  it.each([
+    ["paired", 500, "1 day", "5"], ["standalone", 500, "1 day", "5"],
+    ["paired", 600, "1 day", "10"], ["standalone", 600, "1 day", "10"],
+    ["paired", 500, "31 days", "10"], ["standalone", 500, "31 days", "10"],
+  ])("scores %s against a %i penny community price aged %s", (form, price, age, expected) => {
+    database.sql(`insert into public.community_prices(venue_id, drink_category, price_pennies, actor, submitted_at)
+      values ('community-only', 'beer', ${price}, 'another-person', now() - interval '${age}')`);
+    if (form === "paired") save("community-only");
+    else standalone("community-only");
+    expect(points()).toBe(expected);
+  });
+  it.each([0, 5])("registers a delayed Round share after a rename with %i earlier awards", (earlierAwards) => {
+    const roundUser = `a0000000-0000-4000-8000-00000000028${earlierAwards}`;
+    database.sql(`insert into auth.users(id) values ('${roundUser}')`);
+    const before = `round_before_${earlierAwards}`;
+    const after = `round_after_${earlierAwards}`;
+    const roundProfile = JSON.parse(database.sql(`select public.claim_pubmaxx_handle('${roundUser}', '${before}')`)).profile_id;
+    for (let i = 0; i < earlierAwards; i++) standalone(`round-cap-${i}`, 5, "statement_timestamp()", before);
+    expect(points()).toBe(earlierAwards === 5 ? "50" : "0");
+    expect(JSON.parse(database.sql(`select public.rename_pubmaxx_handle('${roundUser}', '${after}')`)).ok).toBe(true);
+    const id = standalone("delayed-round", 5, "statement_timestamp() - interval '1 day'", after);
+    expect(database.sql(asServiceRole(`select logged from public.read_price_points('${roundProfile}') where drop_id = '${id}'`))).toBe(earlierAwards === 5 ? "0" : "10");
+    database.sql(`update public.pint_drops set price_evidence = 'receipt' where id = '${id}'`);
+    expect(database.sql(asServiceRole(`select checked from public.read_price_points('${roundProfile}') where drop_id = '${id}'`))).toBe(earlierAwards === 5 ? "0" : "10");
+    expect(points()).toBe(earlierAwards === 5 ? "50" : "20");
+  });
   it("serialises concurrent awards and caps all price points at 50", async () => {
     await database.concurrentResults(Array.from({ length: 8 }, (_, i) => asServiceRole(log(`pub-${i}`, 5, true))));
     expect(points()).toBe("50");
@@ -85,18 +141,15 @@ describe.skipIf(skip !== null)("price points", () => {
     expect(points()).toBe("0");
     expect(next.created).toBe(true);
   });
-  it("keeps the ledger private and publishes only eligible weekly awards", () => {
+  it("keeps the ledger private and reads the owner's awards", () => {
     const first = save();
-    expect(database.sql(asServiceRole("select points from public.weekly_price_heroes()"))).toBe("10");
     database.sql(`update public.pint_drops set visibility = 'anonymous' where id = '${first.drop.id}'`);
-    expect(database.sql(asServiceRole("select count(*) from public.weekly_price_heroes()"))).toBe("0");
     expect(database.sql(asServiceRole(`select logged from public.read_price_points('${profile}')`))).toBe("10");
     for (const role of ["anon", "authenticated", "service_role"]) {
       expect(database.expectRefusal(`set role ${role}; select * from pubmax_private.price_points_ledger`)).toContain("permission denied");
       expect(database.expectRefusal(`set role ${role}; update pubmax_private.price_points_ledger set points = 50`)).toContain("permission denied");
     }
     for (const role of ["anon", "authenticated"]) {
-      expect(database.expectRefusal(`set role ${role}; select * from public.weekly_price_heroes()`)).toContain("permission denied");
       expect(database.expectRefusal(`set role ${role}; select * from public.read_price_points('${profile}')`)).toContain("permission denied");
       expect(database.expectRefusal(`set role ${role}; select public.price_points_earned('${first.drop.id}', '${profile}')`)).toContain("permission denied");
     }
@@ -109,6 +162,8 @@ describe.skipIf(skip !== null)("price points", () => {
         (extensions.gen_random_uuid(), 'other-measure', 'price_hero', 'Beer', 'half', 3, 'unchecked', '', '', 'contributor', 'visible', 'public')`);
     expect(points()).toBe("10");
     expect(database.sql(asServiceRole(`select count(*) from public.read_price_points('${profile}') where logged = 0`))).toBe("1");
+    standalone("other-measure", 3, "statement_timestamp() + interval '25 hours'");
+    expect(points()).toBe("20");
   });
   it("rolls back the ledger without changing the price or drop", () => {
     save();

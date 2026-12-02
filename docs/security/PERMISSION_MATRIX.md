@@ -157,7 +157,7 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | Export account data (`GET /api/account/export`) | 401 | own account only, whatever the query names | own account only | not an identity: 401 |
 | Read A's PUBLIC profile card (`GET /api/profiles/[handle]`) | allowed | allowed | allowed | n/a |
 | Read A's PRIVATE profile card | limited card | full for a mate, limited for anybody else | full: she owns it | n/a |
-| Read A's total points (`GET /api/profiles/[handle]/points`) | 403 | 403 | own total only | The public weekly board counts eligible public profiles and public Pint Drops. |
+| Read A's total points (`GET /api/profiles/[handle]/points`) | 403 | 403 | own total only | n/a |
 | Set who can see A's profile (`PATCH` `visibility`) | denied | 403, and the stored choice does not move | allowed | n/a |
 | A's `profiles` row at the table, the choice included | denied | no rows | own row, without the reporter's text, the reporter hashes or the moderator's note (0265) | n/a |
 | Write A's `profiles` row at the table (handle, founding number, avatar moderation, report count, moderator note, or delete) | denied | denied | denied | n/a |

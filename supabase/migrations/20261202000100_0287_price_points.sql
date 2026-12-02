@@ -37,6 +37,22 @@ language sql security definer set search_path = '' as $$
   on conflict (write_id, reason) do nothing
 $$;
 
+create function pubmax_private.previous_price_points(
+  p_venue_id text, p_at timestamptz, p_observation_id uuid, p_drop_id uuid
+) returns table(price_pennies integer, submitted_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select prices.price_pennies, prices.submitted_at from (
+    select c.price_pennies, c.submitted_at from public.community_prices c
+    where c.venue_id = p_venue_id and c.drink_category = 'beer' and c.hidden_at is null
+      and c.id is distinct from p_observation_id and c.submitted_at <= p_at
+    union all
+    select round(d.price_gbp * 100)::integer, d.created_at from public.pint_drops d
+    where d.venue_id = p_venue_id and d.status = 'visible' and d.visibility = 'public'
+      and d.measure = 'pint' and d.price_gbp is not null
+      and d.id is distinct from p_drop_id and d.created_at <= p_at
+  ) prices order by prices.submitted_at desc limit 1
+$$;
+
 -- The observation is written first in the paired RPC. Capture the prior price
 -- before the upsert drops it and register the new observation for the drop.
 create function pubmax_private.capture_price_points_write() returns trigger
@@ -70,14 +86,9 @@ begin
   if new.round_spend_id is not null then return new; end if;
 
   select price_pennies, submitted_at into v_previous from (
-    select c.price_pennies, c.submitted_at from public.community_prices c
-    where c.venue_id = new.venue_id and c.drink_category = 'beer' and c.hidden_at is null and c.id <> new.id
+    select * from pubmax_private.previous_price_points(new.venue_id, new.submitted_at, new.id, null)
     union all
     select old.price_pennies, old.submitted_at where tg_op = 'UPDATE' and old.hidden_at is null
-    union all
-    select round(d.price_gbp * 100)::integer, d.created_at from public.pint_drops d
-    where d.venue_id = new.venue_id and d.status = 'visible' and d.visibility = 'public'
-      and d.measure = 'pint' and d.price_gbp is not null and d.created_at < new.submitted_at
   ) prices order by submitted_at desc limit 1;
   insert into pubmax_private.price_point_writes
     (profile_id, venue_id, observation_id, written_at, price_pennies, refresh_bonus, rejected)
@@ -122,9 +133,8 @@ begin
 
   if tg_op = 'INSERT' then
     if new.price_gbp is null or new.visibility = 'legacy' then return new; end if;
-    select p.id into v_profile from public.profiles p join public.profile_handle_aliases a on a.profile_id = p.id
-    where a.handle = new.handle and a.claimed_at <= new.created_at
-      and (a.retired_at is null or a.retired_at > new.created_at)
+    select p.id into v_profile from public.profiles p
+    where p.handle = new.handle
       and p.user_id is not null and p.tombstoned_at is null;
   else
     if old.status = new.status and old.price_evidence is not distinct from new.price_evidence
@@ -147,22 +157,21 @@ begin
       ) returning * into v_write;
     end if;
     if v_write.id is null then
-      select price_gbp, created_at into v_previous from public.pint_drops
-      where venue_id = new.venue_id and id <> new.id and price_gbp is not null and status = 'visible'
-        and visibility = 'public' and measure = 'pint' and created_at <= new.created_at
-      order by created_at desc limit 1;
+      select * into v_previous from pubmax_private.previous_price_points(new.venue_id, new.created_at, null, new.id);
       insert into pubmax_private.price_point_writes
         (profile_id, venue_id, written_at, price_pennies, refresh_bonus, drop_id, rejected)
       values (v_profile, new.venue_id, new.created_at, round(new.price_gbp * 100),
-        v_previous.created_at is null or v_previous.created_at < new.created_at - interval '30 days'
-          or v_previous.price_gbp <> new.price_gbp, new.id, new.status <> 'visible')
+        v_previous.submitted_at is null or v_previous.submitted_at < new.created_at - interval '30 days'
+          or v_previous.price_pennies <> round(new.price_gbp * 100), new.id,
+        new.measure <> 'pint' or new.status <> 'visible')
       returning * into v_write;
     end if;
     if new.measure <> 'pint' or new.status <> 'visible' or v_write.rejected then return new; end if;
     if exists (
       select 1 from pubmax_private.price_point_writes w
-      where w.observation_id = v_write.observation_id and w.price_pennies = v_write.price_pennies
-        and w.written_at < v_write.written_at and w.written_at >= v_write.written_at - interval '30 days'
+      where w.profile_id = v_profile and w.venue_id = v_write.venue_id and w.price_pennies = v_write.price_pennies
+        and w.id <> v_write.id
+        and w.written_at between v_write.written_at - interval '30 days' and v_write.written_at + interval '30 days'
         and not w.rejected
     ) then return new; end if;
 
@@ -210,26 +219,13 @@ language sql stable security definer set search_path = '' as $$
   where w.drop_id = p_drop_id and w.profile_id = p_profile_id
 $$;
 
-create function public.weekly_price_heroes() returns table(handle text, points bigint)
-language sql stable security definer set search_path = '' as $$
-  select p.handle, sum(l.points) as points
-  from pubmax_private.price_points_ledger l join pubmax_private.price_point_writes w on w.id = l.write_id
-  join public.profiles p on p.id = w.profile_id join public.pint_drops d on d.id = w.drop_id
-  where p.visibility = 'public' and p.user_id is not null and p.tombstoned_at is null
-    and d.status = 'visible' and d.visibility = 'public' and d.author_retired_at is null
-    and l.points > 0
-    and not exists (select 1 from pubmax_private.price_points_ledger r where r.write_id = w.id and r.reason = 'reversed')
-    and l.created_at >= date_trunc('week', now() at time zone 'Europe/London') at time zone 'Europe/London'
-  group by p.id, p.handle
-  order by points desc, p.handle limit 100
-$$;
-
 revoke all on function pubmax_private.capture_price_points_write(), pubmax_private.award_pint_price_points(),
-  pubmax_private.reverse_price_points(bigint), pubmax_private.credit_price_points(bigint, uuid, text, integer, timestamptz)
+  pubmax_private.reverse_price_points(bigint), pubmax_private.credit_price_points(bigint, uuid, text, integer, timestamptz),
+  pubmax_private.previous_price_points(text, timestamptz, uuid, uuid)
 from public, anon, authenticated, service_role;
-revoke all on function public.read_price_points(uuid, uuid), public.price_points_earned(uuid, uuid),
-  public.weekly_price_heroes() from public, anon, authenticated;
-grant execute on function public.read_price_points(uuid, uuid), public.price_points_earned(uuid, uuid),
-  public.weekly_price_heroes() to service_role;
+revoke all on function public.read_price_points(uuid, uuid), public.price_points_earned(uuid, uuid)
+  from public, anon, authenticated;
+grant execute on function public.read_price_points(uuid, uuid), public.price_points_earned(uuid, uuid)
+  to service_role;
 
 commit;

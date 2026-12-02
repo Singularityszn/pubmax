@@ -11715,13 +11715,6 @@ export type Database = {
         };
         Returns: Json;
       };
-      weekly_price_heroes: {
-        Args: Record<PropertyKey, never>;
-        Returns: {
-          handle: string;
-          points: number;
-        }[];
-      };
       write_social_crew_see_again: {
         Args: {
           p_actor: string | null;
