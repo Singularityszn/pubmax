@@ -147,12 +147,14 @@ begin
     if old.status = new.status and old.price_evidence is not distinct from new.price_evidence
       and old.confirmation_id is not distinct from new.confirmation_id
       and old.moderated_at is not distinct from new.moderated_at then return new; end if;
-    select * into v_write from pubmax_private.price_point_writes where drop_id = new.id;
-    v_profile := v_write.profile_id;
+    select profile_id into v_profile from pubmax_private.price_point_writes where drop_id = new.id;
   end if;
   if v_profile is null then return new; end if;
 
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('price-points:' || v_profile::text, 0));
+  if tg_op = 'UPDATE' then
+    select * into v_write from pubmax_private.price_point_writes where drop_id = new.id;
+  end if;
   v_now := clock_timestamp();
   if tg_op = 'INSERT' then
     if new.measure = 'pint' then
@@ -202,7 +204,7 @@ begin
       delete from pubmax_private.price_points_ledger where write_id = v_write.id and reason = 'reversed';
     end if;
   end if;
-  if new.status = 'visible' and not v_write.rejected and (new.price_evidence = 'receipt' or new.confirmation_id is not null)
+  if not v_write.rejected and (new.price_evidence = 'receipt' or new.confirmation_id is not null)
     and exists (select 1 from pubmax_private.price_points_ledger where write_id = v_write.id and reason = 'logged')
     and not exists (select 1 from pubmax_private.price_points_ledger where write_id = v_write.id and reason = 'reversed')
     and (tg_op = 'INSERT' or

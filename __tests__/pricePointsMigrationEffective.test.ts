@@ -1,7 +1,9 @@
+import { spawn } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { asServiceRole, postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
+import { postgresPoll } from "./helpers/postgresPoll";
 
 const skip = postgresSkipReason();
 const root = join(process.cwd(), "supabase/migrations");
@@ -21,11 +23,11 @@ function log(pub = "pub-points", price = 5, bill = false, at = "statement_timest
 function save(pub?: string, price?: number, bill?: boolean) {
   return JSON.parse(database.sql(asServiceRole(log(pub, price, bill))));
 }
-function standalone(pub: string, price = 5, at = "statement_timestamp()", handle = "price_hero") {
+function standalone(pub: string, price = 5, at = "statement_timestamp()", handle = "price_hero", bill = false) {
   return database.sql(asServiceRole(`insert into public.pint_drops
-    (id, venue_id, handle, drink, measure, price_gbp, price_evidence, passed_down_note, era, provenance, status, visibility, created_at)
+    (id, venue_id, handle, drink, measure, price_gbp, price_evidence, passed_down_note, era, provenance, status, visibility, created_at, receipt_photo_key)
     values (extensions.gen_random_uuid(), '${pub}', '${handle}', 'Beer', 'pint', ${price}, 'unchecked', '', '',
-      'contributor', 'visible', 'public', ${at}) returning id`));
+      'contributor', 'visible', 'public', ${at}, ${bill ? "'bill.jpg'" : "null"}) returning id`));
 }
 beforeAll(async () => {
   if (skip) return;
@@ -195,6 +197,28 @@ describe.skipIf(skip !== null)("price points", () => {
       }
       expect(database.sql(`select status || ':' || (moderated_at is null)::text from public.pint_drops where id = '${id}'`)).toBe("hidden:true");
     }
+    it.each(["receipt", "moderator"])("retains a %s check completed during pending review", (evidence) => {
+      const id = form === "paired" ? save(undefined, 5, true).drop.id
+        : standalone("pub-points", 5, "statement_timestamp()", "price_hero", true);
+      expect(points()).toBe("15");
+      reportHide(id);
+      const check = evidence === "receipt" ? "price_evidence = 'receipt'"
+        : "confirmation_id = extensions.gen_random_uuid(), confirmed_at = clock_timestamp(), confirmation_basis = 'moderator'";
+      database.sql(asServiceRole(`update public.pint_drops set ${check} where id = '${id}'`));
+      expect(database.sql(asServiceRole(`select logged || ':' || checked from public.read_price_points('${profile}') where drop_id = '${id}'`))).toBe("15:10");
+      save("cap-one", 5, true);
+      save("cap-two", 5, true);
+      expect(points()).toBe("50");
+      const ledger = database.sql("select row_to_json(l) from pubmax_private.price_points_ledger l order by write_id, reason");
+      database.sql(asServiceRole(`update public.pint_drops set status = 'visible', moderated_at = clock_timestamp() where id = '${id}'`));
+      expect(database.sql(asServiceRole(`select public.price_points_earned('${id}', '${profile}')`))).toBe("25");
+      expect(database.sql("select row_to_json(l) from pubmax_private.price_points_ledger l order by write_id, reason")).toBe(ledger);
+      database.sql(asServiceRole(`update public.pint_drops set status = 'hidden', moderated_at = clock_timestamp() where id = '${id}'`));
+      expect(database.sql(asServiceRole(`select public.price_points_earned('${id}', '${profile}')`))).toBe("0");
+      database.sql(asServiceRole(`update public.pint_drops set status = 'visible', moderated_at = clock_timestamp() where id = '${id}'`));
+      expect(database.sql(asServiceRole(`select public.price_points_earned('${id}', '${profile}')`))).toBe("25");
+      expect(database.sql("select row_to_json(l) from pubmax_private.price_points_ledger l order by write_id, reason")).toBe(ledger);
+    });
     it("preserves report-hidden awards and restores without spending another cap or cooldown", () => {
       const id = awardedDrop();
       const ledger = database.sql("select row_to_json(l) from pubmax_private.price_points_ledger l order by write_id, reason");
@@ -251,6 +275,52 @@ describe.skipIf(skip !== null)("price points", () => {
     expect(points()).toBe("0");
     database.sql(asServiceRole(`update public.community_prices set hidden_at = null, moderated_at = clock_timestamp() where id = '${first.price.id}'`));
     expect(points()).toBe("10");
+  });
+  describe.each(["community", "drop"])("concurrent moderation with %s committing first", (firstRecord) => {
+    it.each(["reject", "restore"])("keeps the community %s decision when restoring the drop", async (action) => {
+      const first = save();
+      database.sql(asServiceRole(`update public.pint_drops set status = 'hidden', moderated_at = clock_timestamp() where id = '${first.drop.id}'`));
+      if (action === "restore") {
+        database.sql(asServiceRole(`update public.community_prices set hidden_at = clock_timestamp(), moderated_at = clock_timestamp() where id = '${first.price.id}'`));
+      }
+      const community = `update public.community_prices set hidden_at = ${action === "reject" ? "clock_timestamp()" : "null"},
+        moderated_at = clock_timestamp() where id = '${first.price.id}'`;
+      const drop = `update public.pint_drops set status = 'visible', moderated_at = clock_timestamp() where id = '${first.drop.id}'`;
+      const holder = spawn(database.psql, [...database.databaseArgs, "-X", "-qAt"], { stdio: ["pipe", "pipe", "pipe"] });
+      let output = "";
+      let errors = "";
+      holder.stderr.on("data", (chunk) => { errors += String(chunk); });
+      const finished = new Promise<void>((resolve, reject) => {
+        holder.once("error", reject);
+        holder.once("close", (code) => code === 0 ? resolve() : reject(new Error(errors)));
+      });
+      void finished.catch(() => {});
+      const ready = new Promise<void>((resolve, reject) => {
+        holder.stdout.on("data", (chunk) => {
+          output += String(chunk);
+          if (output.split(/\r?\n/).includes("MODERATION_HELD")) resolve();
+        });
+        holder.once("error", reject);
+        holder.once("close", () => reject(new Error(`Moderator exited before release: ${errors}`)));
+      });
+      holder.stdin.write(`begin; ${asServiceRole(firstRecord === "community" ? community : drop)};\n\\echo MODERATION_HELD\n`);
+      let arrival: Promise<string> | undefined;
+      try {
+        await ready;
+        arrival = database.sqlAsync(`set application_name = 'price_points_moderation_waiter';
+          ${asServiceRole(firstRecord === "community" ? drop : community)}`);
+        void arrival.catch(() => {});
+        await postgresPoll(() => database.sqlAsync(`select exists(select 1 from pg_stat_activity
+          where application_name = 'price_points_moderation_waiter' and wait_event_type = 'Lock'
+            and wait_event = 'advisory' and cardinality(pg_blocking_pids(pid)) > 0)`)).toBe("t");
+      } finally {
+        holder.stdin.end("commit;\n");
+        await finished;
+        await arrival;
+      }
+      expect(database.sql(asServiceRole(`select public.price_points_earned('${first.drop.id}', '${profile}')`))).toBe(action === "reject" ? "0" : "10");
+      expect(database.sql(asServiceRole(`select logged || ':' || checked from public.read_price_points('${profile}') where drop_id = '${first.drop.id}'`))).toBe(action === "reject" ? "0:0" : "10:0");
+    });
   });
   it("keeps the ledger private and reads the owner's awards", () => {
     const first = save();
