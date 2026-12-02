@@ -263,17 +263,9 @@ describe("site-harvest withdrawal reconciliation", () => {
     const identity = (row: Pick<SiteHarvestLedgerRow, "drinkLabel" | "priceGbp" | "servingSize" | "category">) => JSON.stringify({
       drinkLabel: row.drinkLabel, priceGbp: row.priceGbp, servingSize: row.servingSize, category: row.category,
     });
-    for (const representation of [rows, evidence.rows]) {
+    for (const representation of [rows, bundleRows, evidence.rows]) {
       const sourceRows = representation.filter((row) => row.sourceUrl === sourceUrl && row.observedAt === observedAt);
       expect(sourceRows.map(identity).sort()).toEqual(expected.map(identity).sort());
-    }
-    for (const item of expected) {
-      const latest = defined(rows.filter((row) => row.sourceUrl === sourceUrl &&
-        row.category === item.category && row.drinkLabel === item.drinkLabel && row.servingSize === item.servingSize,
-      ).sort((a, b) => Date.parse(b.observedAt ?? "") - Date.parse(a.observedAt ?? ""))[0]);
-      expect(bundleRows.filter((row) => row.sourceUrl === sourceUrl &&
-        row.category === item.category && row.drinkLabel === item.drinkLabel && row.servingSize === item.servingSize,
-      )).toEqual([expect.objectContaining({ ...item, priceGbp: latest.priceGbp, observedAt: latest.observedAt })]);
     }
     expect(evidence.rows.every((row) => row.host === "georgeanddragonacton.co.uk" &&
       row.venueId === "venue-uk-n302172067" && row.renderer === "tavily",
@@ -691,16 +683,23 @@ describe("site-harvest withdrawal reconciliation", () => {
     );
     const identity = (row: { drinkLabel?: string; servingSize?: string; priceGbp?: number; observedAt?: string }) =>
       `${row.drinkLabel}|${row.servingSize}|${row.priceGbp}|${row.observedAt}`;
-    const latest = new Map<string, SiteHarvestLedgerRow>();
-    for (const row of rows.filter((row) => row.sourceUrl === publication.sourceUrl)) {
-      const key = `${row.category}|${row.drinkLabel}|${row.servingSize}`;
-      const prior = latest.get(key);
-      if (!prior || Date.parse(row.observedAt ?? "") > Date.parse(prior.observedAt ?? "")) latest.set(key, row);
-    }
-    expect(bundledSourceRows.map(identity).sort()).toEqual([...latest.values()].map(identity).sort());
+    const currentSourceRows = rows.filter((row) => row.sourceUrl === publication.sourceUrl);
+    expect(bundledSourceRows.map(identity).sort()).toEqual(currentSourceRows.map(identity).sort());
+    // A later publication is its URL AT its observation time: a dated
+    // re-observation of a historical URL leaves that URL's earlier rows historical.
+    const laterSources = new Set(
+      reconciliation.laterPublications.map((later) => `${later.sourceUrl}|${later.sourceObservedAt}`),
+    );
+    const historicalBundle = bundleRows.filter(
+      (row) => !laterSources.has(`${row.sourceUrl ?? ""}|${row.observedAt}`),
+    );
+    // A recorded bundle withdrawal is the one way the historical bundle may
+    // shrink after this publication; the publication's own counts stay as
+    // they were recorded.
     const historicalCounts =
       reconciliation.bundleWithdrawals?.at(-1)?.historicalBundle ?? publication.currentBundle;
-    expect(historicalCounts.siteHarvestRows).toBe(2951);
+    // As above, only the site-harvest count is held to the record.
+    expect(historicalCounts.siteHarvestRows).toBe(historicalBundle.filter((row) => row.lane === "site-harvest").length);
   });
 
   it("withdraws a bundle row only under a recorded rule, and keeps it in the ledger", () => {

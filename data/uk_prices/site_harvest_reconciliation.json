@@ -12520,14 +12520,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-therebelinn-com-drinks.json",
-      "sourceEvidenceSha256": "8a236f3943ec811010e709ccdedd613b1542ffdd1a630dff940b9beec5ba8e50",
+      "sourceEvidenceSha256": "cd3e411cb91f6d94419b94483bf0c0c62cf4559ee551b9e638d29ae2aa3736eb",
       "sourceUrl": "https://www.therebelinn.com/drinks",
       "sourceObservedAt": "2026-12-02T20:03:24.944Z",
-      "addedRows": 75,
+      "addedRows": 74,
       "currentLedger": {
-        "sha256": "5a791253385cd5976b35cf0b46fa54c55f23be1d21271c7fce9b350d17e3ec26",
-        "rowCount": 7037,
-        "rowIdentitySetSha256": "86f29a38e8f544848c8d0765af0982594241766f4a1fcc7447e0f485750fea1a"
+        "sha256": "1b52d35935c759bc02f466dfe63acc49d7d92fc1d10078501400b3db422c50c8",
+        "rowCount": 7036,
+        "rowIdentitySetSha256": "60279ece0a2e2401c2e2c32b7b72cfc007e2492264c33252f69c6abec1c34e9e"
       },
       "currentBundle": {
         "rowCount": 49160,
@@ -12536,14 +12536,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-thealbionpub-com-uploads-drink-pdf.json",
-      "sourceEvidenceSha256": "fd024804d13345a77e3b505e7be3d83ad3a6551ccfac2997ef436e32a6556b00",
+      "sourceEvidenceSha256": "1ba93e861adf8dc29fd3324c7fd9acbeef335043aeef04b345cb81f60705976c",
       "sourceUrl": "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206",
       "sourceObservedAt": "2026-12-02T20:05:37.035Z",
-      "addedRows": 132,
+      "addedRows": 130,
       "currentLedger": {
-        "sha256": "c17793ee81f1251f06f1c792cd2efdf9682cf816b698b79fb6c20b0dd9b0d027",
-        "rowCount": 7169,
-        "rowIdentitySetSha256": "0884f6cab1a5b292874b5af2666f279fb042fb9e1286e4b1d1fff3e34e9f6fc9"
+        "sha256": "03d35fc5d28285e2f03348042cd72a2221fe867a986aab5ced78dc93042132de",
+        "rowCount": 7166,
+        "rowIdentitySetSha256": "d8f52fe1feb35449a248dc59ac4cf4578f854b90589fd872251aab6ee366836b"
       },
       "currentBundle": {
         "rowCount": 49160,
@@ -12552,14 +12552,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-sydneyarmschelsea-com-menu.json",
-      "sourceEvidenceSha256": "0a5d26f7275e7fcbf44b54c2441f14fe97ba0258e65d8ffbc4a5ba7fa8e2d82d",
+      "sourceEvidenceSha256": "2f79b32cbe605de5a69e180646aec6628a09864b50608b5e30d323f1ad5ff950",
       "sourceUrl": "https://www.sydneyarmschelsea.com/menu/",
       "sourceObservedAt": "2026-12-02T20:05:31.759Z",
-      "addedRows": 53,
+      "addedRows": 29,
       "currentLedger": {
-        "sha256": "8e8314a3d2ab61c1c7f148bd78be1b38677812545c27e97be237138a069a98f7",
-        "rowCount": 7222,
-        "rowIdentitySetSha256": "cfa65d20b89062b16cfbd067dc9534edc51e641d37f8d73ec5187f6e1b10b25a"
+        "sha256": "29574f61c56690bb1d7283d3ee4c0c845aaa9dc17834cf012872b3082f62e070",
+        "rowCount": 7195,
+        "rowIdentitySetSha256": "16c530097d707fce3738f53f1bbceb1f28e6ec9ec11729f395d1d6cd82076c3e"
       },
       "currentBundle": {
         "rowCount": 49160,
@@ -12568,14 +12568,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-georgeanddragonacton-co-uk-drinks-menu.json",
-      "sourceEvidenceSha256": "86fc7a4f1d01261e2d7fd9203214df27bd75df384c7cd0645a2811375511ec2e",
+      "sourceEvidenceSha256": "aa9bafb9d97376d6e29f7f89f9fd9174eb82f0084c8b31c89344d995faaa297e",
       "sourceUrl": "https://georgeanddragonacton.co.uk/drinks-menu",
       "sourceObservedAt": "2026-12-02T20:05:57.468Z",
-      "addedRows": 117,
+      "addedRows": 92,
       "currentLedger": {
-        "sha256": "a253decb9817b9af44fc836e4d67bf4b9d3ab7aa33baf54350a7aac06cf5aa09",
-        "rowCount": 7339,
-        "rowIdentitySetSha256": "f4fdab596248841635f0c3e1a06cf0333bb0314106d035fd0e5458f408984d53"
+        "sha256": "c06af59abe304e34d5225f4d4fab847fb3f49f4f0c6adfd737a0354bca6392e6",
+        "rowCount": 7287,
+        "rowIdentitySetSha256": "04cc5d65064dfcece6f3cc4038c612653b440179400068b99c4d02ef8ce1fe67"
       },
       "currentBundle": {
         "rowCount": 49160,
