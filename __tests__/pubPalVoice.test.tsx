@@ -1617,6 +1617,36 @@ function transcriptLines(): string[] {
 }
 
 describe("Pub Pal voice transcript", () => {
+  it.each([
+    { kind: "directory", note: "No recorded pint. Estimate £5.70. Not a recorded price.", priceContext: false, credit: false },
+    { kind: "citymcp", note: "Camden average pint about £5.70.", priceContext: false, credit: false },
+    { kind: "directory", note: "No recorded pint. Estimate: the middle of 291 recorded pint prices in Zone 2.", priceContext: true, credit: false },
+    { kind: "whats-on", note: "Live music tonight.", priceContext: false, credit: true },
+  ] as const)("keeps $kind prose prices separate from independent credits", async ({ kind, note, priceContext, credit }) => {
+    const canvas = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    try {
+      const session = await startLiveSession();
+      await act(async () => {
+        session.onAgentToolRequest?.({ tool_call_id: "prose", event_id: 2, tool_name: "venue_prices" });
+        session.onAgentToolResponse?.({
+          tool_call_id: "prose", event_id: 2, tool_name: "venue_prices", is_error: false, is_called: true,
+          full_tool_result: JSON.stringify({ result: {
+            ok: true, tool: "venue_prices", answerHint: note,
+            cards: [{ key: "prose", venueId: "venue-lamb", title: "The Lamb", place: "Camden", note, price: null, priceContext,
+              provenance: { kind, label: "Evidence publisher, read 9 October 2026", url: "https://example.com/evidence" } }],
+          } }),
+        });
+      });
+      const results = container.querySelector('[aria-label="Pubs from the voice answer"]');
+      expect(results?.textContent).toContain(note);
+      expect(Boolean(results?.querySelector('a[href="https://example.com/evidence"]'))).toBe(credit);
+      expect(results?.textContent?.includes("Evidence publisher, read 9 October 2026")).toBe(credit);
+      expect(results?.querySelector('a[href="/map?sel=venue-lamb"]')).not.toBeNull();
+    } finally {
+      canvas.mockRestore();
+    }
+  });
+
   it.each(["directory", "community-price", "published-menu", "citymcp", "whats-on"] as const)("keeps %s prices and independent credits", async (kind) => {
     const canvas = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
     try {

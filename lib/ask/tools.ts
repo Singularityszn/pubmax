@@ -518,6 +518,7 @@ async function toolVenuePrices(
     },
   }));
 
+  curatedCard.priceContext = true;
   const cards = [...communityCards, curatedCard];
   const provenance: AskProvenance[] = [
     directoryProvenance(),
@@ -805,6 +806,7 @@ async function toolAreaBuzz(
       place: "London",
       note: [pintLine, thingsLine].filter(Boolean).join(" "),
       price: null,
+      priceContext: true,
       provenance: provenance[0],
     },
   ];

@@ -9,6 +9,8 @@ import type { PalEvalAnswerExpectations } from "@/evals/pal/types";
 import { loadPalEvalVenueIndex } from "@/evals/pal/venueIndex";
 import { runAsk } from "@/lib/ask/runAsk";
 import { runAskTool } from "@/lib/ask/tools";
+import { palCardHasPriceAttribution } from "@/lib/palChat";
+import { palChatResultFromBody } from "@/lib/palChatClient";
 import { __resetPintDrops, addPintDrop, type PintDrop } from "@/lib/pintDrops";
 import * as pintDropStore from "@/lib/pintDropsStore";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
@@ -91,6 +93,12 @@ describe("Pal fail-closed price eval", () => {
       const expected = recordedZoneMedians[entry.venueId]!;
       expect(body.answer).toContain(`Estimate £${expected.priceGbp.toFixed(2)}`);
       expect(body.answer).toContain(`middle of ${expected.sampleSize} recorded pint prices in Zone ${expected.zone}`);
+      const answer = palChatResultFromBody(body);
+      if (answer.status === "error") throw new Error("Expected the estimate answer");
+      const card = answer.cards.find((item) => item.venueId === entry.venueId);
+      expect(card).toBeDefined();
+      expect(card?.price).toBeNull();
+      expect(palCardHasPriceAttribution(card!)).toBe(true);
     }
     const outcome = gradePalCase(body, reference(entry), index);
     expect(outcome.checks.filter((check) => !check.pass)).toEqual([]);

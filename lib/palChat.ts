@@ -43,6 +43,7 @@ export type PalCard = {
   place: string;
   note: string;
   price: number | null;
+  priceContext?: boolean;
   // Non-negotiable: every card keeps its provenance label.
   provenance: PalProvenance;
   menuEvidence?: AskMenuEvidence;
@@ -64,7 +65,8 @@ export type PalAnswer = {
 export function palCardHasPriceAttribution(card: PalCard): boolean {
   return card.provenance.kind === "community-price"
     || card.provenance.kind === "published-menu"
-    || (card.price !== null && ["directory", "citymcp"].includes(card.provenance.kind));
+    || ((card.priceContext === true || card.price !== null || /£\s*\d/.test(card.note))
+      && ["directory", "citymcp"].includes(card.provenance.kind));
 }
 
 // Provenance label for a first-party directory row. Matches the house

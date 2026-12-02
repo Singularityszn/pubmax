@@ -58,8 +58,28 @@ describe("price attribution in the compact voice view", () => {
     expect(markup).not.toMatch(/£|Evidence publisher|9 October 2026|price-evidence/);
   });
 
-  it("keeps independent event credits even when the event has a price", () => {
-    expect(renderBar({ ...card, provenance: { kind: "whats-on", label: "Event organiser", url: "https://example.com/event" } }))
+  it.each([
+    { kind: "citymcp", note: "Camden average pint about £5.70.", priceContext: false },
+    { kind: "directory", note: "No recorded pint. Estimate £5.70. Not a recorded price.", priceContext: false },
+    { kind: "directory", note: "No recorded pint. Estimate: the middle of 291 recorded pint prices in Zone 2.", priceContext: true },
+  ] as const)("hides $kind attribution for prose price context", ({ kind, note, priceContext }) => {
+    const answer = palChatResultFromBody({ answer: note, cards: [{ ...card, price: null, note, priceContext, provenance: { ...source, kind } }] });
+    if (answer.status === "error") throw new Error("Expected the prose price card");
+    const value = answer.cards[0]!;
+    const markup = renderToStaticMarkup(createElement(PalVoiceBar, {
+      palName: "Ripley", lines: [{ id: "answer", speaker: "pal", text: answer.message, via: "voice" }],
+      pick: { number: 1, card: value }, error: null, live: true, speaking: false,
+      starting: false, ended: null, onEnd: () => {}, onCarryOn: () => {}, onClose: () => {},
+    }));
+    expect(markup).toContain(note);
+    expect(markup).not.toMatch(/Evidence publisher|9 October 2026|price-evidence/);
+    expect(value.price).toBeNull();
+    expect(value.note).toBe(note);
+    expect(value.provenance).toEqual({ ...source, kind });
+  });
+
+  it.each([null, 9])("keeps independent event credits with price %s", (price) => {
+    expect(renderBar({ ...card, price, provenance: { kind: "whats-on", label: "Event organiser", url: "https://example.com/event" } }))
       .toContain('href="https://example.com/event"');
   });
 

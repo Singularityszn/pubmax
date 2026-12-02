@@ -9,7 +9,7 @@ vi.mock("@/lib/pintDrops", () => ({ isLimited: async () => false }));
 vi.mock("@/lib/supabase", () => ({ clientIp: () => "203.0.113.44", hashIp: (ip: string) => ip, isSupabaseConfigured: () => false, requiresSupabaseStore: () => false }));
 
 import { POST } from "@/app/api/pub-pal/chat/route";
-import { createPalChatSession } from "@/lib/palChatClient";
+import { createPalChatSession, palChatResultFromBody } from "@/lib/palChatClient";
 import { AnswerCard } from "@/components/pal/PalChat";
 import type { PalCard } from "@/lib/palChat";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -17,6 +17,24 @@ import { renderToStaticMarkup } from "react-dom/server";
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 afterEach(() => { vi.unstubAllEnvs(); document.body.replaceChildren(); });
+
+it.each([
+  { kind: "citymcp", note: "Camden average pint about £5.70.", priceContext: false, credit: false },
+  { kind: "directory", note: "No recorded pint. Estimate £5.70. Not a recorded price.", priceContext: false, credit: false },
+  { kind: "directory", note: "No recorded pint. Estimate: the middle of 291 recorded pint prices in Zone 2.", priceContext: true, credit: false },
+  { kind: "whats-on", note: "Live music tonight.", priceContext: false, credit: true },
+] as const)("retains $kind prose and only independent attribution", ({ kind, note, priceContext, credit }) => {
+  const provenance = { kind, label: "Evidence publisher, read 9 October 2026", url: "https://example.com/evidence" };
+  const answer = palChatResultFromBody({ answer: note, cards: [{ key: "prose", venueId: "venue-lamb", title: "The Lamb", place: "Camden", note, price: null, priceContext, provenance }] });
+  if (answer.status === "error") throw new Error("Expected the prose answer");
+  const host = document.createElement("div");
+  host.innerHTML = renderToStaticMarkup(createElement(AnswerCard, { card: answer.cards[0]!, onOpen: vi.fn(), locality: null }));
+  expect(host.textContent).toContain(note);
+  expect(Boolean(host.querySelector('a[href="https://example.com/evidence"]'))).toBe(credit);
+  expect(host.textContent?.includes(provenance.label)).toBe(credit);
+  expect(answer.cards[0]?.provenance).toEqual(provenance);
+  expect(answer.cards[0]?.price).toBeNull();
+});
 
 it.each(["directory", "community-price", "published-menu", "citymcp", "whats-on"] as const)("shows the %s answer while retaining only independent credits", (kind) => {
   const card: PalCard = { key: "price", venueId: "venue-lamb", title: "The Lamb", place: "Camden", note: "Lager · Pint", price: 5.2,
