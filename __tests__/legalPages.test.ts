@@ -145,12 +145,18 @@ describe("legal content pages", () => {
     expect(privacyText).toMatch(/does not currently\s+send data to Yoti/i);
   });
 
-  it("discloses owned-image moderation and profile-picture controls", () => {
+  it("discloses image processing and profile-picture controls", () => {
     const privacyDom = new JSDOM(renderToStaticMarkup(createElement(PrivacyPage)));
     const termsDom = new JSDOM(renderToStaticMarkup(createElement(TermsPage)));
     try {
       const openAiRow = [...privacyDom.window.document.querySelectorAll('[aria-labelledby="third"] dt')]
         .find((term) => term.textContent === "OpenAI")?.nextElementSibling;
+      const processorText = openAiRow?.textContent?.replace(/\s+/g, " ").trim();
+      expect(processorText).toMatch(/Social photos go to OpenAI as inline image data to check for sexual content and graphic violence before publication\./);
+      expect(processorText).toMatch(/We refuse the upload if the image is flagged or the check fails\./);
+      expect(processorText).toMatch(/We do not send Social videos, text, captions, comments or tags for screening\./);
+      expect(processorText).toMatch(/We do not send the Social account ID, handle, area or venue with the image\./);
+      expect(processorText).not.toMatch(/queue|held|signed links/i);
       for (const disclosure of [
         privacyDom.window.document.querySelector('[aria-labelledby="collect"]'),
         openAiRow,
