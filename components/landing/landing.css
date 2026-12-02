@@ -181,6 +181,7 @@ body:has(.lp) {
 .lpPubCard--photo .lpPubPint,
 .lpPubCard--photo .lpPubSource,
 .lpPubCard--photo .lpPubThenSource,
+.lpPubCard--photo .lpEarlierPrices summary,
 .lpPubCard--photo .lpNearLine {
   color: var(--landing-photo-ink-soft);
 }

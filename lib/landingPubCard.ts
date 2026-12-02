@@ -18,8 +18,8 @@ import { landingPriceEvidence } from "@/lib/landingPriceEvidence";
 // drinkSubtypeFromText of the cheapest pint has id "beer-lager". If any lager
 // qualifies, the other drinks drop out. If none do, the listed non-lagers
 // stay, so the hero does not go blank. The remaining rows sort by the oldest
-// observedOn, then the lower price, then the name. The pick is not the
-// cheapest pint, so the card's heading never says cheapest (#3362). A listed
+// observedOn, then the lower price, then the name. `answerKicker` in
+// lib/landingHero.ts owns the card's scope label. A listed
 // price still beats one that is not listed. A row with no publisher page still yields no
 // card. Deterministic, so the prerendered document and its share card agree,
 // and derived, so a re-collected dataset moves the pick.
