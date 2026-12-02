@@ -12520,14 +12520,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-therebelinn-com-drinks.json",
-      "sourceEvidenceSha256": "cd3e411cb91f6d94419b94483bf0c0c62cf4559ee551b9e638d29ae2aa3736eb",
+      "sourceEvidenceSha256": "f8b39f71c21e628d6e8ce688198c2d7aa3c93c984c732fd8ad3ab20827b48ff0",
       "sourceUrl": "https://www.therebelinn.com/drinks",
       "sourceObservedAt": "2026-12-02T20:03:24.944Z",
       "addedRows": 74,
       "currentLedger": {
-        "sha256": "1b52d35935c759bc02f466dfe63acc49d7d92fc1d10078501400b3db422c50c8",
+        "sha256": "b04d86a1f273e7b0e3b516f10d2203b06c26229c239b26b7cd981dde55c1bd94",
         "rowCount": 7036,
-        "rowIdentitySetSha256": "60279ece0a2e2401c2e2c32b7b72cfc007e2492264c33252f69c6abec1c34e9e"
+        "rowIdentitySetSha256": "cacc69ee2f0e392a8f3f72db5602b3cdc271a58bddfc5031a7b4508eeab35a05"
       },
       "currentBundle": {
         "rowCount": 49160,
@@ -12536,14 +12536,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-thealbionpub-com-uploads-drink-pdf.json",
-      "sourceEvidenceSha256": "1ba93e861adf8dc29fd3324c7fd9acbeef335043aeef04b345cb81f60705976c",
+      "sourceEvidenceSha256": "0ce5c72df73f87cc7e8363dba00ae64e91f3c4ee3a363b219435820ac89dd8b9",
       "sourceUrl": "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206",
       "sourceObservedAt": "2026-12-02T20:05:37.035Z",
       "addedRows": 130,
       "currentLedger": {
-        "sha256": "03d35fc5d28285e2f03348042cd72a2221fe867a986aab5ced78dc93042132de",
+        "sha256": "3a98b61608b790b39052c7cdc6640f268dc1cc3170b00782125f6b22cfd0b9a8",
         "rowCount": 7166,
-        "rowIdentitySetSha256": "d8f52fe1feb35449a248dc59ac4cf4578f854b90589fd872251aab6ee366836b"
+        "rowIdentitySetSha256": "6612761286d6bd330be4d1e0e735dee034c1f73e13864a9ec59a76ca69557a9b"
       },
       "currentBundle": {
         "rowCount": 49160,
@@ -12557,9 +12557,9 @@
       "sourceObservedAt": "2026-12-02T20:05:31.759Z",
       "addedRows": 29,
       "currentLedger": {
-        "sha256": "29574f61c56690bb1d7283d3ee4c0c845aaa9dc17834cf012872b3082f62e070",
+        "sha256": "ecb3f4e1fe7db5b393858387c782aab1cbb3c35fb35d92dc3a9c2824cee7d215",
         "rowCount": 7195,
-        "rowIdentitySetSha256": "16c530097d707fce3738f53f1bbceb1f28e6ec9ec11729f395d1d6cd82076c3e"
+        "rowIdentitySetSha256": "9dc038f1f4e68c5a8b965ad2cf4b0e225efbec5e8a9f5bb58d699e3a419dced9"
       },
       "currentBundle": {
         "rowCount": 49160,
@@ -12573,9 +12573,9 @@
       "sourceObservedAt": "2026-12-02T20:05:57.468Z",
       "addedRows": 92,
       "currentLedger": {
-        "sha256": "c06af59abe304e34d5225f4d4fab847fb3f49f4f0c6adfd737a0354bca6392e6",
+        "sha256": "47b2a06537e4e2e9f90243e1800e5a854864c1f9fae8f7e5def8179d9b1156bd",
         "rowCount": 7287,
-        "rowIdentitySetSha256": "04cc5d65064dfcece6f3cc4038c612653b440179400068b99c4d02ef8ce1fe67"
+        "rowIdentitySetSha256": "24c1b0fa630e301553fe000804dc6fa6318302da5553c315363d7927078e1035"
       },
       "currentBundle": {
         "rowCount": 49160,
@@ -14115,6 +14115,63 @@
       "currentBundle": {
         "rowCount": 48567,
         "siteHarvestRows": 6383
+      }
+    },
+    {
+      "decidedOn": "2026-12-02",
+      "rule": "isCategoryQuarantined (lib/ukPriceBundle.ts)",
+      "reason": "conditional-menu-price",
+      "note": "The menu states MIX YOUR SPIRITS WITH for these four £1.90 add-ons. The capture and ledger retain the observations, but they do not establish standalone soft-drink prices.",
+      "afterLaterPublications": 216,
+      "rows": [
+        {
+          "sha256": "c8b1723b5de86eb2acd311b6b02f5444be3aa49ff75076c981a60727b708e4e6",
+          "host": "thealbionpub.com",
+          "venueId": "venue-uk-n9205363977",
+          "category": "soft-drink",
+          "drinkLabel": "DRAFT COKE MIXER",
+          "priceGbp": 1.9,
+          "sourceUrl": "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206",
+          "observedAt": "2026-12-02T20:05:37.035Z"
+        },
+        {
+          "sha256": "be845c238a304113f0af89cc278207e86a135e338802d6b470f8931cf5636232",
+          "host": "thealbionpub.com",
+          "venueId": "venue-uk-n9205363977",
+          "category": "soft-drink",
+          "drinkLabel": "COKE ZERO MIXER",
+          "priceGbp": 1.9,
+          "sourceUrl": "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206",
+          "observedAt": "2026-12-02T20:05:37.035Z"
+        },
+        {
+          "sha256": "b448354fdcfb3e7c96f4b965845bada5417fca6a2b72e6bcd32e6a0c402b5577",
+          "host": "thealbionpub.com",
+          "venueId": "venue-uk-n9205363977",
+          "category": "soft-drink",
+          "drinkLabel": "LEMONADE MIXER",
+          "priceGbp": 1.9,
+          "sourceUrl": "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206",
+          "observedAt": "2026-12-02T20:05:37.035Z"
+        },
+        {
+          "sha256": "cfc3dd14114869741e9681a00f221309ff17c8e268a4daf9d72815c55593cfb1",
+          "host": "thealbionpub.com",
+          "venueId": "venue-uk-n9205363977",
+          "category": "soft-drink",
+          "drinkLabel": "SODA WATER MIXER",
+          "priceGbp": 1.9,
+          "sourceUrl": "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206",
+          "observedAt": "2026-12-02T20:05:37.035Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 7066,
+        "siteHarvestRows": 2951
+      },
+      "currentBundle": {
+        "rowCount": 49156,
+        "siteHarvestRows": 6972
       }
     }
   ]
