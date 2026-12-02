@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/ownClientIp";
 
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { sortDescribeFirst } from "./helpers/planDescribeFirst";
