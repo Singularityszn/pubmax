@@ -744,6 +744,8 @@ export default function TonightClient({
           </Link>
         }
         secondary={
+          // The mobile client transition can leave Tonight mounted after a tap.
+          // eslint-disable-next-line @next/next/no-html-link-for-pages -- open the builder as a document
           <a href="/plan">
             {hasPlanDraft ? "Continue planning" : "Plan a crawl"}
           </a>
