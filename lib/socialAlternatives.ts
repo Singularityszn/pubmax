@@ -104,7 +104,8 @@ function projectSocialAlternatives(
       priceGbp: row.priceGbp, observedAt: row.observedAt, publisher: row.publisher ?? "", sourceUrl: row.sourceUrl,
     })),
   ];
-  const newest = candidates.sort((a, b) => Date.parse(b.observedAt) - Date.parse(a.observedAt)
+  const observedTimes = new Map(candidates.map(({ observedAt }) => [observedAt, Date.parse(observedAt)]));
+  const newest = candidates.sort((a, b) => observedTimes.get(b.observedAt)! - observedTimes.get(a.observedAt)!
     || a.venueKey.localeCompare(b.venueKey) || a.drinkName.localeCompare(b.drinkName)
     || (a.servingSize ?? "").localeCompare(b.servingSize ?? ""));
   for (const update of newest) {
