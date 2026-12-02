@@ -187,7 +187,7 @@ test("Wine and More stay usable while the city Pint Drops read fails", async ({ 
   await page.goto("/map?drink=wine");
   const warning = page.locator("aside").filter({ hasText: "Pint Drops could not load" });
   await expect(warning).toBeVisible();
-  await page.getByRole("button", { name: "More map controls" }).click();
+  await (await mobileMapShellControl(page, "more")).click();
   const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="layers"]');
   await expect(sheet.getByRole("heading", { name: "Wine price bands" })).toBeVisible();
   await expect(sheet.getByRole("button", { name: "Clear Wine filter" })).toBeVisible();
@@ -202,12 +202,14 @@ test("Wine and More stay usable while the city Pint Drops read fails", async ({ 
   await warning.getByRole("button", { name: "Retry" }).click();
   await expect(warning).toHaveCount(0);
   await expect.poll(() => reads).toBeGreaterThan(before);
-  await page.getByRole("button", { name: /Drink shown on the map: Wine/ }).first().click();
+  const drink = await mobileMapShellControl(page, "drink");
+  await expect(drink).toHaveAccessibleName(/Drink shown on the map: Wine/);
+  await drink.click();
   await page.getByRole("button", { name: "Clear Wine filter" }).click();
   await expect.poll(() => new URL(page.url()).searchParams.get("drink")).toBeNull();
   expect(new URL(page.url()).pathname).toBe("/map");
   await page.reload();
-  await expect(page.getByRole("button", { name: /Drink shown on the map: Pints/ }).first()).toBeVisible();
+  await expect(await mobileMapShellControl(page, "drink")).toHaveAccessibleName(/Drink shown on the map: Pints/);
 });
 
 test("a failed Key chunk has its own retry inside More", async ({ page }) => {
@@ -224,7 +226,7 @@ test("a failed Key chunk has its own retry inside More", async ({ page }) => {
     }
     return route.fulfill({ response });
   });
-  await page.getByRole("button", { name: "More map controls" }).click();
+  await (await mobileMapShellControl(page, "more")).click();
   const retry = page.getByRole("alert").filter({ hasText: "The map key could not load" });
   await expect(retry).toBeVisible();
   await expect(page.getByRole("tab", { name: "Layers", exact: true })).toBeVisible();
