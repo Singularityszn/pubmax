@@ -77,8 +77,6 @@ describe("a pub's price while its reads settle", () => {
   });
 });
 
-// Minimal Venue factory (same shape the other map tests use). Defaults are the
-// fully-unpriced pub so each fixture overrides only the field it exercises.
 function makeVenue(overrides: Partial<Venue> = {}): Venue {
   return {
     publicPricePresence: "absent",

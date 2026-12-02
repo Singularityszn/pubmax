@@ -254,7 +254,7 @@ describe("UnverifiedPubSheet", () => {
     expect(html).not.toContain("£5.80");
   });
 
-  it("names the base pin mark without promising the pin a colour", () => {
+  it("shows a base pub price without confirmation or pin colour claims", () => {
     const html = renderToStaticMarkup(
       createElement(UnverifiedPubSheet, {
         pub,
@@ -271,11 +271,9 @@ describe("UnverifiedPubSheet", () => {
       }),
     );
 
-    // The mark is real and the reader can go and look at it, so the sheet says
-    // so. The pin COLOUR is not: base features carry no band and no pin price
-    // label, so no wording here may offer one for a second report.
+    expect(html).toContain("£4.60");
     expect(html).not.toContain("Marked on the map as unconfirmed");
-    expect(html).toContain("confirms the figure here");
+    expect(html).not.toContain("confirms the figure here");
     expect(html).not.toContain("moves the map");
     expect(html).not.toContain("colour");
     expect(html).not.toContain("On the map</span>");

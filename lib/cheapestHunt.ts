@@ -126,15 +126,6 @@ export const HUNT_CITY_EMPTY_ACTION = "Log the first one.";
 export const HUNT_CITY_UNNAMED_LINE = "Prices listed, but none says which pint.";
 export const HUNT_CITY_UNNAMED_ACTION = "Log yours.";
 
-/**
- * What a city says when every price it holds is past the listed window
- * (lib/priceTier.ts). It has prices, so it is not "No prices yet", and none is
- * current, so none may stand as the city's cheapest. Its cheapest old price is
- * printed with its month, through the owner's one wording.
- */
-export const HUNT_CITY_OLD_LINE = "Our only prices here are over six months old.";
-export const HUNT_CITY_OLD_ACTION = "Log a newer one.";
-
 export type HuntStanding = "listed" | "confirmed";
 
 /** Which reader a pint came through: our London pub list, or the UK price bundle. */

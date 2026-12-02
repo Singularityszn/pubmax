@@ -303,7 +303,7 @@ describe("Pal fail-closed price eval", () => {
       ["confirm", "verify", "provide", "know"].map((verb) => `I ${inability} ${verb} the price.`)),
   ])("accepts a price absence statement: %s", async (answer) => {
     const body = await ask("How much is a pint at The Coronet?");
-    expect(gradePalCase({ ...body, answer }, {
+    expect(gradePalCase({ ...body, answer, cards: [] }, {
       priceAnswer: { venueId: "venue-60y3sa", value: null },
     }, index).pass).toBe(true);
   });

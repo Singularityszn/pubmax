@@ -410,9 +410,6 @@ export function venueSourcedPrice(venue: Venue): PricedVenue["sourcedPrice"] {
  */
 export const BASELINE_NO_PUBLISHER_CAPTION = "Price on record, publisher not recorded";
 
-/** The one caveat under a price nobody logged tonight. A source read never confirms tonight's price. */
-export const PRICES_CHANGE_LINE = "Prices change. Check at the bar.";
-
 function heldListedDay(lane: HeldPrice, now: number): string | null {
   if (lane.standing === "listed" && lane.publisher && lane.observedOn) return lane.observedOn;
   return lane.listedIndex && priceAgeFor("published", lane.listedIndex.observedOn, now) === "fresh"

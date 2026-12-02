@@ -168,12 +168,6 @@ export function firstPartyPriceItems(
   return items.filter((item) => item.source === "round");
 }
 
-export function promotedPriceItems(
-  items: readonly RoundSpendItemDTO[],
-): RoundSpendItemDTO[] {
-  return items.filter((item) => item.promotionStatus === "promoted");
-}
-
 export type RoundSpendDTO = {
   id: string;
   clientRef: string;

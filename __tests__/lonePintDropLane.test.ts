@@ -8,7 +8,7 @@
 //
 // The fix leaves all three alone. The corroboration gate still owns pin colour,
 // cheapest buckets and the Pint Index; a fifth `provisional` lane shows the
-// figure the drinker logged, dated, with the one line saying what it lacks.
+// figure the drinker logged without source, date or confirmation caveats.
 //
 // These cases run the pipeline in the order PubMap runs it: drops fold into the
 // signal through `provisionalPriceDrop`, and the overview tab renders the lane.
@@ -241,8 +241,10 @@ describe("a lone public Pint Drop on the venue Overview", () => {
     expect(html).not.toContain(firstDropNudgeCopy(VENUE_ID).line);
   });
 
-  it("says what it still needs, in the one wording the lane owns", () => {
-    expect(renderSelectedVenue([drop()])).toContain(PROVISIONAL_PRICE_LINE);
+  it("shows the price without a confirmation caveat", () => {
+    const html = renderSelectedVenue([drop()]);
+    expect(html).toContain("£4.50");
+    expect(html).not.toContain(PROVISIONAL_PRICE_LINE);
   });
 
   it("omits the report date from the price display", () => {
@@ -258,7 +260,7 @@ describe("a lone public Pint Drop on the venue Overview", () => {
   it("shows over a pub the curated dataset already priced, above the baseline", () => {
     const html = renderSelectedVenue([drop()], venue({ cheapestPrice: 6.2 }));
     expect(html).toContain("£4.50");
-    expect(html).toContain(PROVISIONAL_PRICE_LINE);
+    expect(html).not.toContain(PROVISIONAL_PRICE_LINE);
     expect(html).not.toContain("Baseline on record");
   });
 
@@ -273,7 +275,9 @@ describe("a lone public Pint Drop on the venue Overview", () => {
       }),
     ];
     expect(corroboratedPriceDrop(drops, NOW)).toBeNull();
-    expect(renderSelectedVenue(drops)).toContain(PROVISIONAL_PRICE_LINE);
+    const html = renderSelectedVenue(drops);
+    expect(html).toContain("£4.50");
+    expect(html).not.toContain(PROVISIONAL_PRICE_LINE);
   });
 
   it("two independent drinkers take the contributor lane and drop the line", () => {
@@ -293,15 +297,12 @@ describe("a lone public Pint Drop on the venue Overview", () => {
   });
 
   it("an aged-out report keeps its figure and standing without its date", () => {
-    // Captain's cut 5 Sept 2026: the drop list below still prints this drop,
-    // so the price area may not invite a FIRST drop over it. It prints the
-    // figure with its age and the one aged line (lib/venuePriceLane.ts).
     const html = renderSelectedVenue([
       drop({ createdAt: new Date(NOW - 90 * DAY_MS).toISOString() }),
     ]);
     expect(html).toContain("£4.50");
     expect(html).not.toContain("Price reported 6 Jun");
-    expect(html).toContain(AGED_PRICE_LINE);
+    expect(html).not.toContain(AGED_PRICE_LINE);
     expect(html).not.toContain(PROVISIONAL_PRICE_LINE);
     expect(html).not.toContain(firstDropNudgeCopy(VENUE_ID).line);
     expect(html).toContain('data-pint-trust="aged-out"');
@@ -331,13 +332,10 @@ describe("the prices-by-drink block over a lone Pint Drop", () => {
     expect(renderSelectedVenue([])).toContain(BEER_ABSENCE_NOTE);
   });
 
-  it("prints a price on record before the line that says no drinker logged one", () => {
-    // The price is the answer. What drinkers have not logged is the footnote.
+  it("prints a price on record without an absence line", () => {
     const html = renderSelectedVenue([], venue({ cheapestPrice: 6, cheapestPint: "Lager" }));
-    const absence = drinkLensEmptyVenueNote("regular beer", "ready", true);
-    expect(html).toContain(absence);
-    expect(html.indexOf("£6.00")).toBeGreaterThan(-1);
-    expect(html.indexOf("£6.00")).toBeLessThan(html.indexOf(absence));
+    expect(html).toContain("£6.00");
+    expect(html).not.toContain("No regular beer price logged");
   });
 
   it("holds that line over a drinker's own report, which IS a log", () => {

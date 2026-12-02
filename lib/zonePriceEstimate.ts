@@ -19,7 +19,6 @@ import { isVenueKind, type Venue, type VenueKind } from "@/lib/venues";
 import {
   computeZonePintIndex,
   toZoneId,
-  zoneLabel,
   type ZoneId,
   type ZonePintIndex,
 } from "@/lib/zones";
@@ -105,18 +104,6 @@ export function withZoneEstimate<Bundle extends { estimate?: EstimatedPriceInput
   if (bundle.estimate?.basis.startsWith("chain_menu")) return bundle;
   const estimate = zonePriceEstimate(zone, index);
   return estimate ? { ...bundle, estimate } : bundle;
-}
-
-/** The sentence under an estimate, naming its zone and its sample. */
-export function zoneEstimateNote(estimate: ZonePriceEstimate): string {
-  return `Estimate: the middle of ${estimate.sampleSize} recorded pint prices in ${zoneLabel(estimate.zone)}.`;
-}
-
-/** The basis line for an estimate a surface holds, or null unless it is a zone estimate. */
-export function zoneEstimateBasisNote(estimate: EstimatedPriceInput | null | undefined): string | null {
-  if (estimate?.basis !== ZONE_MEDIAN_BASIS) return null;
-  const zone = toZoneId((estimate as ZonePriceEstimate).zone);
-  return zone === null ? null : zoneEstimateNote({ ...(estimate as ZonePriceEstimate), zone });
 }
 
 /**
