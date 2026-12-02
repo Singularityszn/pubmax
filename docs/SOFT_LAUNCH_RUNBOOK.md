@@ -264,7 +264,7 @@ Only the captain applies it after explicitly saying `apply 0224`.
 1. Open `/admin` and find **Reports from people** or **Flagged DMs**.
 2. Use **View reported post**, **View reported comment**, **View reported quote**, or **View reported attachment** to inspect the reported item.
 3. Use **Suspend** with a reason when an account needs suspension. A suspended account's card offers **Reinstate** with a reason.
-4. Use **Remove reported content** for reported illegal posts, comments, or quotes. Use **Remove story** for an illegal story. Record the reason.
+4. Use **Remove reported content** for reported illegal posts, comments, or quotes. Use **Remove story** for an illegal story.
 5. Use **Close report** or **Mark reviewed** when the content can stay public.
 
 The [permission matrix](security/PERMISSION_MATRIX.md) owns the evidence-access
