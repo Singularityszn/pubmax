@@ -299,6 +299,31 @@ describe("public open-crawl request analytics", () => {
 });
 
 describe("PublicCrewRouteClient identity and crew boundaries", () => {
+  it.each(["unresolved", "unavailable", "authenticated", "signed-out"] as const)(
+    "offers invitation sign-in only after a signed-out answer: %s",
+    async (providerAuthState) => {
+      const invitationId = "60000000-0000-4000-8000-000000000001";
+      state.providerAuthState = providerAuthState;
+      state.providerUserId = null;
+      state.identityResolved = providerAuthState === "signed-out" || providerAuthState === "authenticated";
+      state.publicStatus = 404;
+      state.privateStatus = 404;
+      await act(async () => {
+        root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId }));
+      });
+
+      const signIn = container.querySelector<HTMLAnchorElement>('a[href^="/login"]');
+      if (providerAuthState === "signed-out") {
+        expect(signIn).not.toBeNull();
+        const destination = new URL(signIn!.href);
+        expect(destination.pathname).toBe("/login");
+        expect(destination.searchParams.get("from")).toBe(`/social/crews/${CREW_A}?invitation=${invitationId}`);
+      } else {
+        expect(signIn).toBeNull();
+      }
+    },
+  );
+
   it("keeps a crawl hidden when the signed-in reader is refused access", async () => {
     state.privateStatus = 404;
     await act(async () => {
