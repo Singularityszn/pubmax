@@ -349,24 +349,25 @@ describe("baseline price-source presentation", () => {
     );
   });
 
-  it("states the missing publisher beside an Overview baseline price", () => {
+  it("omits missing-publisher text beside an Overview baseline price", () => {
     const html = renderOverview("");
 
     expect(html).toContain("£6.40");
-    expect(html).toContain("Price on record, publisher not recorded");
+    expect(html).not.toContain("Price on record, publisher not recorded");
     expect(html).not.toContain("Source not named in record");
   });
 
-  it("keeps the Overview publisher link when the price record names one", () => {
+  it("omits the Overview publisher link while keeping the price", () => {
     const sourceUrl = "https://www.pint-prices.com/pub/the-test-arms";
     const html = renderOverview(sourceUrl);
 
-    expect(html).toContain(`href="${sourceUrl}"`);
-    expect(html).toContain(">Pint Prices</a>");
+    expect(html).not.toContain(`href="${sourceUrl}"`);
+    expect(html).not.toContain(">Pint Prices</a>");
     expect(html).not.toContain("publisher not recorded");
+    expect(html).toContain("£6.40");
   });
 
-  it("links the publisher that supplied a winning refresh-file price", () => {
+  it("shows a winning refresh-file price without its publisher", () => {
     const sourceUrl = "https://example.com/menu/test-arms";
     const html = renderOverview("", {
       provenance: "sourced",
@@ -375,8 +376,9 @@ describe("baseline price-source presentation", () => {
       observedAt: OBSERVED,
     });
 
-    expect(html).toContain("Sourced price");
-    expect(html).toContain(`href="${sourceUrl}"`);
-    expect(html).toContain(">The Test Arms menu</a>");
+    expect(html).not.toContain("Sourced price");
+    expect(html).not.toContain(`href="${sourceUrl}"`);
+    expect(html).not.toContain(">The Test Arms menu</a>");
+    expect(html).toContain("£6.40");
   });
 });

@@ -142,6 +142,27 @@ describe("the inspector shares its footer with the price composer", () => {
     expect(footer()).not.toBeNull();
   });
 
+  it.each(["request", "mission", "receipt"])("restores price entry after session loss from %s", async (entry) => {
+    account.user = { id: "signed-in" };
+    account.handle = "mia";
+    if (entry !== "request") missions.current = { venueId: venue.id, reason: "missing" };
+    await render();
+    if (entry === "request") await click('[data-testid="footer-log"]');
+    if (entry === "receipt") await click('[data-testid="price-form"]');
+    expect(form()).not.toBeNull();
+    expect(footer()).toBeNull();
+
+    account.user = null;
+    account.handle = null;
+    await render();
+    expect(form()).toBeNull();
+    expect(gate()).toBeNull();
+    expect(footer()).not.toBeNull();
+    await click('[data-testid="footer-log"]');
+    expect(gate()).not.toBeNull();
+    expect(footer()).toBeNull();
+  });
+
   it("opens the signed-in form and keeps the footer available outside Overview", async () => {
     account.user = { id: "signed-in" };
     account.handle = "mia";

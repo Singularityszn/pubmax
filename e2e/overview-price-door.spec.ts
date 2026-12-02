@@ -6,7 +6,7 @@ import {
 } from "./helpers/communitySheetFixture";
 import { installAuthDoubles } from "./helpers/authDoubles";
 import { expectLayoutSettled } from "./helpers/layoutSettled";
-import { CATEGORY_META, MAP_LENS_DRINK_CATEGORIES, type DrinkCategory } from "@/lib/drinks";
+import { MAP_LENS_DRINK_CATEGORIES, type DrinkCategory } from "@/lib/drinks";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { mobileMapShellControl } from "./helpers/mobileMapShell";
 
@@ -357,7 +357,7 @@ test("city-wide confirmed pint stays visible while selected venue details load",
     const peek = page.locator('.mobileSheetPortal[data-sheet-kind="venue"] .mobileVenuePeekSummary');
     await expect(peek).toBeVisible({ timeout: 30_000 });
     await expect(peek).toContainText("£4.70");
-    await expect(peek).toContainText("current recorded price");
+    await expect(peek.locator(".venueCompactPrice")).toHaveText("£4.70");
     await expect(peek.locator('[data-pint-trust="confirmed"]')).toBeVisible();
     await expect(peek).not.toContainText(/Checking prices|No price yet|est\./);
     expect(detailSettled).toBe(false);
@@ -436,7 +436,7 @@ for (const fixture of RESELECTED_PRICE_CASES) {
       await expect(peek).not.toContainText("Checking prices");
       if (fixture.shown === "category") {
         await expect(peek).toContainText("£6.00");
-        await expect(peek).toContainText(CATEGORY_META[fixture.category].label);
+        await expect(peek.locator(".venueCompactPrice")).toHaveText("£6.00");
         await expect(peek).not.toContainText(/£6\.50|£4\.70/);
       } else {
         await expect(peek).toContainText("Unknown");

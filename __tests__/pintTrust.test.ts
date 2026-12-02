@@ -525,10 +525,10 @@ describe("the Overview chip", () => {
     },
   );
 
-  it("prints the trust pill on confirmed alone, dated to the mint", () => {
+  it("keeps confirmed trust metadata without a dated caption", () => {
     const html = renderOverview(confirmedPair(3));
-    expect(html).toContain('data-standing="confirmed"');
-    expect(html).toContain("Confirmed");
+    expect(html).toContain('data-pint-trust="confirmed"');
+    expect(html).not.toContain("Confirmed");
     for (const state of ["corroborated", "logged-once", "aged-out"] as const) {
       expect(renderOverview(FIXTURES[state]()), state).not.toContain("trustPill");
     }
@@ -541,13 +541,13 @@ describe("the Overview chip", () => {
     expect(renderOverview([drop()])).toContain(PROVISIONAL_PRICE_LINE);
     expect(renderOverview([uncheckedDrop()])).toContain(UNCHECKED_PRICE_LINE);
     expect(renderOverview([drop({ createdAt: daysAgo(90) })])).toContain(AGED_PRICE_LINE);
-    expect(renderOverview(corroboratedPair())).toContain("Latest price from a drinker");
+    expect(renderOverview(corroboratedPair())).not.toContain("Latest price from a drinker");
   });
 
-  it("prints an unchecked price as a dated, named row on the neutral plaque", () => {
+  it("keeps an unchecked price neutral without its author or date", () => {
     const html = renderOverview([uncheckedDrop()]);
-    expect(html).toContain("Logged by @tester, not checked");
-    expect(html).toContain("Price reported 1 Sept");
+    expect(html).not.toContain("Logged by @tester, not checked");
+    expect(html).not.toContain("Price reported 1 Sept");
     expect(html).toContain('data-price-check="unchecked"');
     // Colour means the price band, never trust: the figure wears no band.
     const row = /<div class="contributorPrice"[^>]*data-price-check="unchecked"[\s\S]*?<\/div>/.exec(html)?.[0] ?? "";
@@ -671,18 +671,16 @@ describe("an aging price on record looks aging", () => {
     expect(html).not.toContain('data-price-age="aging"');
   });
 
-  // Captain, 23 Nov 2026: an expired listed price is never shown as current,
-  // only as an old price with its month.
-  it("prints a price read over 180 days ago only as a dated old price", () => {
+  it("withholds expired prices from the current price display", () => {
     const html = renderOverview([], onRecord(daysAgo(200)));
     expect(html).not.toContain("priceBadge");
     expect(html).toContain("No current price here.");
-    expect(html).toMatch(/Old price £4\.50 in [A-Z][a-z]+( \d{4})?, may have changed\./);
+    expect(html).not.toContain("Old price £4.50");
   });
 
   it("never lets a price with no read date look fresh", () => {
     const html = renderOverview([], onRecord(""));
     expect(html).toMatch(/class="[^"]*priceBadge--aging[^"]*"/);
-    expect(html).toContain("No read date on record, so this price may have changed.");
+    expect(html).not.toContain("No read date on record, so this price may have changed.");
   });
 });

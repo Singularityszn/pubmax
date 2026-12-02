@@ -58,6 +58,7 @@ import {
   venueBundlePrices,
   venuePriceLane,
   venueSourcedPrice,
+  venueOldListedPrice,
 } from "@/lib/venuePriceLane";
 import { dropLaneInputsFor } from "@/lib/pintTrust";
 import { PINT_COMPASS_DOOR_NAME, PINT_COMPASS_HREF, PINT_COMPASS_LABEL } from "@/lib/pintCompassDoor";
@@ -710,7 +711,7 @@ import {
 import { VENUE_ACCEPTANCE_STORAGE_ERROR } from "@/lib/venueAcceptance";
 import { venueActionDoors } from "@/components/map/inspector/venueActionDoors";
 import VenueActionSummary, { VenueActionFavoritePintPrice, VenueActionLensPrice } from "@/components/map/inspector/VenueActionSummary";
-import { venueActionCardPriceDate, venueActionCardWalk } from "@/lib/venueActionCard";
+import { venueActionCardWalk } from "@/lib/venueActionCard";
 import { useLastOrdersVenueIds } from "@/components/map/pubmap/useLastOrdersVenueIds";
 import { lastOrdersMapRequested } from "@/lib/lastOrdersList";
 
@@ -5473,7 +5474,7 @@ export default function PubMap({
               priceReadStatus={communityPrices.venuePriceStatus.get(selectedVenue.id) ?? "idle"}
               dropReadStatus={pintDrops.venueDropStatus.get(selectedVenue.id) ?? "idle"}
               onLog={doors.logFirst ? undefined : openComposerForLog}
-              dated={venueActionCardPriceDate(peekLane, selectedVenue)}
+              hasOldPrice={Boolean(venueOldListedPrice(selectedVenue, peekBundle))}
               compact={phonePrice}
             />
           )

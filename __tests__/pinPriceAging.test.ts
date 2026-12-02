@@ -162,11 +162,11 @@ describe("the phone peek's price chip", () => {
       }),
     );
 
-  it("breaks the chip's edge and says so when the price on record has no read date", () => {
+  it("breaks the chip's edge without a caption when its read date is missing", () => {
     expect(peekPriceAging(baseline(null))).toBe(true);
     const html = render(baseline(null));
     expect(html).toContain("priceBadge--aging");
-    expect(html).toContain(PEEK_AGING_SUFFIX.trim());
+    expect(html).not.toContain(PEEK_AGING_SUFFIX.trim());
   });
 
   it("leaves a price read this year clean", () => {
