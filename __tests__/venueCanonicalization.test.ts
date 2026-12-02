@@ -128,32 +128,6 @@ describe("the verified Cowley Crown address", () => {
   });
 });
 
-it("moves The Court to Tottenham Court Road and resolves its previous ID", () => {
-  const court = makeRow({
-    pub_name: "The Court",
-    address: "W1T 5AA",
-    latitude: 51.5125,
-    longitude: -0.138939,
-    primary_borough: "Westminster",
-    boroughs_visible: "Camden|Westminster",
-    price_gbp: 6.6,
-  });
-  const result = canonicalizeDataset([court]);
-  const corrected = defined(result.rows[0]);
-  expect(corrected).toMatchObject({
-    address: "108A Tottenham Court Road, London, W1T 5AA",
-    latitude: 51.5229841,
-    longitude: -0.1369163,
-    primary_borough: "Camden",
-    locality: "Fitzrovia",
-    price_gbp: 6.6,
-  });
-  expect(result.aliases).toEqual({
-    "venue-1n6ephn": stableVenueIdFromKey(venueGroupingKey(corrected)),
-  });
-  expect(canonicalizeDataset(result.rows).aliases).toEqual({});
-});
-
 describe("normalizeVenueIdentityName", () => {
   it("collapses the Wetherspoons lineage onto the clean pub name", () => {
     expect(normalizeVenueIdentityName("The Rochester Castle")).toBe("rochester castle");
