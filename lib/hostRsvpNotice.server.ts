@@ -5,7 +5,6 @@ import { planHostUserId } from "@/lib/planCrewIdentity";
 import { emitNotification } from "@/lib/notificationsStore";
 import { isProfileTombstoned, profileStore } from "@/lib/profileStore";
 import { fireAndForgetPush, notifyHostRsvpPush } from "@/lib/pushSender";
-import { socialInteractionStore } from "@/lib/socialInteractionStore";
 import type { SocialPostActor } from "@/lib/socialPostStore";
 import { admin } from "@/lib/storeBackend";
 
@@ -21,6 +20,7 @@ async function notifyHost(input: {
   const host = await profileStore().getByUserId(input.hostUserId);
   if (!host || isProfileTombstoned(host) || host.handle === input.actorHandle) return;
   if (input.actorProfileId) {
+    const { socialInteractionStore } = await import("@/lib/socialInteractionStore");
     const relationship = await socialInteractionStore().relationship(
       { accountId: input.hostUserId, profileId: host.id, handle: host.handle },
       input.actorProfileId,
