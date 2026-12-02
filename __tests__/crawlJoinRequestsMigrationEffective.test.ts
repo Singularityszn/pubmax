@@ -9,7 +9,7 @@ vi.mock("server-only", () => ({}));
 import { projectSocialCrewRead } from "@/lib/socialCrewProjection.server";
 
 const skipReason = postgresSkipReason();
-const migration = "20261202001000_0288_crawl_join_requests";
+const migration = "20261202001000_0289_crawl_join_requests";
 const migrations = join(process.cwd(), "supabase/migrations");
 const digest = "a".repeat(64);
 const hostTokenHash = "b".repeat(64);
@@ -69,7 +69,7 @@ function settings(host: Person, crew: string, accepts: boolean, capacity: number
 
 describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => {
   beforeAll(async () => {
-    db = await startMigratedPostgres({ label: "crawl-join-0288" });
+    db = await startMigratedPostgres({ label: "crawl-join-0289" });
   }, 300_000);
   afterAll(async () => { await db?.stop(); });
 
