@@ -570,6 +570,7 @@ describe("Social Crew membership routes", () => {
       action: "decline",
       idempotencyKey: IDEMPOTENCY_KEY,
     });
+    expect(lifecycle.after).not.toHaveBeenCalled();
 
     const revoked = await revokeInvitation(mutationRequest(
       `http://localhost/api/social/crews/${CREW_ID}/invitations/${INVITATION_ID}`,

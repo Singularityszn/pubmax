@@ -37,6 +37,8 @@ describe.skipIf(postgresSkipReason() !== null)("host RSVP delivery storage", () 
         ('guest-web', 'guest-web', 'web', '${guest}', '${guestSession}', 1),
         ('expired-web', 'expired-web', 'web', '${revoked}', '${revokedSession}', 1);
       insert into public.plans (id, title, start_time) values ('${plan}', 'Example night', now());
+      insert into public.plan_crew_members (id, plan_id, name, token_hash, joined_at, updated_at)
+        values ('${host}', '${plan}', 'Host', repeat('e', 64), now() - interval '1 hour', now());
     `);
   }, 600_000);
 
@@ -55,12 +57,25 @@ describe.skipIf(postgresSkipReason() !== null)("host RSVP delivery storage", () 
     expect(reply("maybe")).toMatchObject({ outcome: "saved", status_changed: false });
     expect(reply("declined")).toMatchObject({ outcome: "saved", status_changed: true });
     expect(reply("invalid")).toMatchObject({ outcome: "invalid", status_changed: false });
+    expect(reply("going")).toMatchObject({ outcome: "saved", member_id: guest, status_changed: true });
+    expect(reply("going")).toMatchObject({ outcome: "saved", member_id: guest, status_changed: false });
+    expect(db().sql(`select count(*) from public.plan_crew_members where plan_id = '${plan}'`)).toBe("2");
+    expect(() => db().sql(`insert into public.plan_invite_rsvps
+      (plan_id, submitter_hash, display_name, status, member_id)
+      values ('${plan}', repeat('f',64), 'Duplicate guest', 'going', '${guest}')`))
+      .toThrow(/duplicate key/);
+    expect(reply("declined")).toMatchObject({ outcome: "saved", member_id: null, status_changed: true });
+    expect(db().sql(`select id from public.plan_crew_members
+      where plan_id = '${plan}' and membership_revoked_at is null`)).toBe(host);
+    expect(db().sql(`select token_hash = repeat('b',64) from public.plan_crew_members where id = '${guest}'`)).toBe("f");
     expect(db().sql(`select token from public.plan_push_account_web_targets('${host}')`)).toBe("host-web");
     expect(db().sql(`select token from public.plan_push_account_web_targets('${revoked}')`)).toBe("");
     for (const role of ["anon", "authenticated"]) {
       for (const signature of [
         "plan_push_account_web_targets(uuid)",
         "save_plan_invite_rsvp_reply(uuid,text,text,text,uuid,uuid,text,text,text,text,timestamptz,integer)",
+        "upsert_plan_invite_rsvp_membership_atomic(uuid,text,text,text,uuid,uuid,text,text,text,text,timestamptz,integer)",
+        "remove_plan_invite_rsvp_membership_atomic(uuid,uuid)",
       ]) {
         expect(db().sql(`select has_function_privilege('${role}', 'public.${signature}', 'EXECUTE')`)).toBe("f");
       }
@@ -69,6 +84,11 @@ describe.skipIf(postgresSkipReason() !== null)("host RSVP delivery storage", () 
     db().applyFile(join(migrations, "rollback", migration.replace(".sql", "_rollback.sql")));
     expect(emit).toThrow(/notifications_kind_chk/);
     expect(db().sql("select count(*) from public.notifications where kind like 'rsvp_%'")).toBe("0");
+    expect(db().sql(`select status from public.plan_invite_rsvps where plan_id = '${plan}'`)).toBe("declined");
+    expect(() => db().applyFile(join(migrations, "rollback", "20260830170000_0124_plan_invite_canonical_membership_rollback.sql")))
+      .toThrow(/requires explicit reconciliation of revoked Plan memberships/);
+    expect(db().sql(`select count(*) from public.plan_crew_members
+      where plan_id = '${plan}' and membership_revoked_at is not null`)).toBe("1");
     expect(db().sql(`select status from public.plan_invite_rsvps where plan_id = '${plan}'`)).toBe("declined");
   });
 });

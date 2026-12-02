@@ -19,8 +19,6 @@ export const NOTIFICATION_KINDS = [
   "crew_join_request",
   "crew_join_accepted",
   "rsvp_going",
-  "rsvp_maybe",
-  "rsvp_declined",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -53,10 +51,6 @@ export type NewNotification = {
   subjectLabel?: string;
 };
 
-function isRsvpNotificationKind(kind: NotificationKind): boolean {
-  return kind === "rsvp_going" || kind === "rsvp_maybe" || kind === "rsvp_declined";
-}
-
 const MAX_SUBJECT_REF = 200;
 const MAX_SUBJECT_LABEL = 120;
 
@@ -71,7 +65,7 @@ export function cleanNotification(input: NewNotification): NewNotification | nul
   if (!recipientHandle || recipientHandle === actorHandle || !isNotificationKind(input.kind)) return null;
   const subjectRef = cleanText(input.subjectRef, MAX_SUBJECT_REF);
   const subjectLabel = cleanText(input.subjectLabel, MAX_SUBJECT_LABEL);
-  if (!actorHandle && !(isRsvpNotificationKind(input.kind) && subjectRef.startsWith("plan:") && subjectLabel)) {
+  if (!actorHandle && !(input.kind === "rsvp_going" && subjectRef.startsWith("plan:") && subjectLabel)) {
     return null;
   }
   return {
