@@ -1694,17 +1694,9 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       if (didConstruct) return;
       didConstruct = true;
 
-    // MapLibre 6 emits GPUInitializationError instead of throwing when WebGL2
-    // context creation fails. That event fires inside the constructor, before
-    // callers can attach a listener, so use a supported browser capability
-    // probe first and route failure through the existing bounded retry.
     const lowPower = initAttempt >= 1;
     let map: maplibregl.Map;
     try {
-      const webgl2 = probeWebGl2();
-      if (!webgl2.hasContext) {
-        throw new Error(webgl2.status || "WebGL2 context unavailable");
-      }
       // The main icon atlas decodes while the style loads (canvas/iconSprite.ts).
       preloadMapIconSprite(themeRef.current);
       map = new maplibregl.Map({

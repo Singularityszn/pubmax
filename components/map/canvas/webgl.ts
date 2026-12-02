@@ -1,7 +1,6 @@
 /**
  * Whether this browser can create a WebGL2 context, with its creation status.
- * MapLibre 6 emits GPUInitializationError from inside its constructor instead
- * of throwing, so callers probe before constructing a map.
+ * Use for capability checks without a mounted map and diagnostics after failure.
  */
 export function probeWebGl2(): { hasContext: boolean; status: string } {
   let status = "";
