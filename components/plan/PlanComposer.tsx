@@ -23,6 +23,7 @@ import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/PlanAcceptedContext";
 export { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/PlanAcceptedContext";
 import PlanDescribeFirst, { type PlanEntryStarter } from "@/components/plan/PlanDescribeFirst";
+import { PLAN_EARLY_SUGGEST_ID, takePlanEarlyChoice, type PlanEarlyChoice } from "@/components/plan/planEarlyChoice";
 import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import PourLine from "@/components/plan/PourLine";
@@ -2143,6 +2144,7 @@ function PlanComposerForm({
   allowUrlPrefill,
   starter,
   areaTimeFits,
+  earlyChoice,
 }: {
   recoveredDraft: ReturnType<typeof parsePlanDraft>;
   recoveredRouteDraft: StoredRouteDraft | null;
@@ -2161,6 +2163,7 @@ function PlanComposerForm({
   allowUrlPrefill: boolean;
   starter: PlanEntryStarter | null;
   areaTimeFits: PlanAreaTimeFits | null;
+  earlyChoice: PlanEarlyChoice;
 }) {
   const router = useRouter();
   const formLifetime = useRef<AbortController | null>(null);
@@ -2272,7 +2275,7 @@ function PlanComposerForm({
     Boolean(handoff || recoveredDraft || recoveredRouteDraft || hasDurableIntakeDraft || urlAsk),
   );
   const [askDraftQuery, setAskDraftQuery] = useState(urlAsk ?? "");
-  const showPlanEntry = !readOnly && !ownCrawl && !suggestionsOpened && !askDraftQuery && !conciergeQuery && !stops.length
+  const showPlanEntry = !readOnly && !ownCrawl && !suggestionsOpened && !earlyChoice && !askDraftQuery && !conciergeQuery && !stops.length
     && !recoveredDraft && !recoveredRouteDraft && !hasDurableIntakeDraft && !handoff
     && !(canPersist && dryRoundFromSearch(window.location.search));
   const askDraftConsumedRef = useRef(false);
@@ -4054,18 +4057,6 @@ function PlanComposerForm({
     setSuggestionsOpened(true);
   }
 
-  if (showPlanEntry) return (
-    <div className="planComposer">
-      <Screen
-        className="planOwnCrawl__entry"
-        title={PLAN_HEADING}
-        titleId="plan-entry-title"
-        primary={<button type="button" disabled={!canPersist} onClick={openOwnCrawl}>Make your own crawl</button>}
-        secondary={<button type="button" disabled={!canPersist} onClick={openSuggestions}>Suggest pubs</button>}
-      />
-    </div>
-  );
-
   if (ownCrawl) return (
     <form id="plan-composer" className="planComposer planOwnCrawl" onSubmit={submit} noValidate>
       <header className="planOwnCrawl__heading">
@@ -4105,7 +4096,19 @@ function PlanComposerForm({
   );
 
   return (
-    <form id="plan-composer" className="planComposer" data-result={resultMode ? "true" : undefined} onSubmit={submit} noValidate>
+    <form id={showPlanEntry ? undefined : "plan-composer"} className="planComposer" data-plan-entry={showPlanEntry ? "" : undefined} data-result={resultMode ? "true" : undefined} onSubmit={submit} noValidate>
+      {/* The painted describe-first form stays below the entry, hidden, so
+          Suggest pubs can open it before hydration (planEarlyChoice.ts). */}
+      {showPlanEntry ? <>
+        <Screen
+          className="planOwnCrawl__entry"
+          title={PLAN_HEADING}
+          titleId="plan-entry-title"
+          primary={<button type="button" disabled={!canPersist} onClick={openOwnCrawl}>Make your own crawl</button>}
+          secondary={<button type="button" popoverTarget={canPersist ? undefined : PLAN_EARLY_SUGGEST_ID} popoverTargetAction="show" onClick={openSuggestions}>Suggest pubs</button>}
+        />
+        {canPersist ? null : <div id={PLAN_EARLY_SUGGEST_ID} className="planComposer__earlyChoice" popover="manual" />}
+      </> : null}
       {tuneOpen ? null : draftSaveNotice}
       {generationFailed ? <p>Your request stays here. <a data-plan-recovery="map" href="/map" target="_blank" rel="noopener noreferrer">Browse pubs on the map</a></p> : null}
       {handoff && (
@@ -4125,7 +4128,7 @@ function PlanComposerForm({
         <PlanDescribeFirst
           ready={canPersist}
           starter={starter}
-          initialQuery={askDraftQuery || recoveredIntent.conciergeQuery}
+          initialQuery={earlyChoice?.query || askDraftQuery || recoveredIntent.conciergeQuery}
           initialStopCount={requestedStopCount}
           initialStopCountSource={planIntake.answers.stopCountSource}
           onStopCountChange={(count) => { pendingDraftSave.current = true; setPlanIntake((current) => applyPlanStopCount(current, null, count, "picker").draft); }}
@@ -4133,7 +4136,7 @@ function PlanComposerForm({
           onQueryChange={(query) => { pendingDraftSave.current = true; setConciergeQuery(query); }}
           onPrefillQueryChange={adoptDescribePrefillQuery}
           onGuideMeInstead={openGuide}
-          onMakeOwnCrawl={suggestionsOpened && !askDraftQuery && !conciergeQuery && !stops.length ? openOwnCrawl : undefined}
+          onMakeOwnCrawl={(suggestionsOpened || earlyChoice) && !askDraftQuery && !conciergeQuery && !stops.length ? openOwnCrawl : undefined}
         />
       ) : !(resultMode && planIntake.completed) && planComposerShowsIntake({
         heldVenueId,
@@ -4224,6 +4227,13 @@ export default function PlanComposer({ starter = null, areaTimeFits = null }: {
     () => true,
     () => false,
   );
+  const [earlyChoice, setEarlyChoice] = useState<PlanEarlyChoice>(null);
+  useLayoutEffect(() => {
+    const choice = takePlanEarlyChoice(document);
+    // Adopted in the hydration commit, so the first live paint keeps the reader's choice.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (choice) setEarlyChoice(choice);
+  }, []);
   // A departure must discard both mounted inputs and recovery candidates.
   // Ignore stored inputs and URL prefills for the rest of this composer's lifetime.
   const accountGeneration = useLiveAccountGeneration();
@@ -4389,6 +4399,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null }: {
       handoff={handoff}
       starter={starter}
       areaTimeFits={areaTimeFits}
+      earlyChoice={earlyChoice}
       canPersist={hydrated && alternative?.phase !== "deferred"}
       readOnly={alternative?.phase === "deferred"}
       allowUrlPrefill={accountGeneration === 0 && alternative?.phase !== "deferred" && !keepExisting

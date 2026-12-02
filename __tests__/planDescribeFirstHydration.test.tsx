@@ -105,8 +105,10 @@ function openEarlySuggestions() {
   const flag = host!.querySelector<HTMLElement>(`#${button("Suggest pubs").getAttribute("popovertarget")}`)!;
   const matches = flag.matches.bind(flag);
   let open = true;
-  flag.matches = (selector: string) => selector === ":popover-open" ? open : matches(selector);
-  Object.assign(flag, { hidePopover: () => { open = false; } });
+  Object.assign(flag, {
+    matches: (selector: string) => selector === ":popover-open" ? open : matches(selector),
+    hidePopover: () => { open = false; },
+  });
 }
 
 describe("the describe-first field on the form PlanComposer replaces", () => {
@@ -306,7 +308,7 @@ describe("the describe-first field on the form PlanComposer replaces", () => {
     host.innerHTML = renderToString(createElement(PlanComposer, { starter }));
     document.body.append(host);
 
-    expect(host.querySelector(".planStarter")).toBeNull();
+    expect(host.querySelector("[data-plan-entry] .planOwnCrawl__entry")).not.toBeNull();
 
     await act(async () => {
       root = hydrateRoot(host!, createElement(PlanComposer, { starter }));
@@ -391,7 +393,7 @@ describe("PlanComposer's hydration remount", () => {
     expect(initial.live).toBe(initial.painted);
 
     for (let visit = 0; visit < 2; visit += 1) {
-      expect(host!.querySelector("#plan-describe-first-query")).toBeNull();
+      expect(host!.querySelector("#plan-composer")).toBeNull();
       expect(button("Suggest pubs").disabled).toBe(false);
       expect(window.localStorage.getItem(PLAN_INTAKE_STORAGE_KEY)).toBeNull();
       expect(window.sessionStorage.getItem(PLAN_DRAFT_KEY)).toBeNull();
@@ -423,12 +425,19 @@ describe("PlanComposer's hydration remount", () => {
     }
   });
 
-  it("keeps words typed before hydration when the form mounts again", async () => {
-    const { painted, live } = await hydrateAt("?query=Quiet%20in%20Clapham%20for%204", true, "Cheap pints in Soho");
+  it("keeps words typed before hydration when a saved draft mounts the form again", async () => {
+    await hydrateAt("");
+    await act(async () => button("Suggest pubs").click());
+    await act(async () => button("5").click());
+    await act(async () => root!.unmount());
+    root = null;
+    host!.remove();
+    const { painted, live } = await hydrateAt("", false, "Cheap pints in Soho");
 
     expect(live).not.toBe(painted);
     await act(async () => { await Promise.resolve(); });
     expect(field().value).toBe("Cheap pints in Soho");
+    expect(button("5").getAttribute("aria-pressed")).toBe("true");
   });
 
   it("still mounts the form again when the address carries an ask", async () => {
