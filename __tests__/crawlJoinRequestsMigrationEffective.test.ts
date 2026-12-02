@@ -10,6 +10,7 @@ import { projectSocialCrewRead } from "@/lib/socialCrewProjection.server";
 
 const skipReason = postgresSkipReason();
 const migration = "20261202001000_0289_crawl_join_requests";
+const invitationInboxMigration = "20261202104500_0291_social_crew_invitation_inbox";
 const migrations = join(process.cwd(), "supabase/migrations");
 const digest = "a".repeat(64);
 const hostTokenHash = "b".repeat(64);
@@ -217,6 +218,44 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
     expect(decide(host, crew, asked.request_id, "declined")).toMatchObject({ ok: true, code: "declined" });
     expect(rpc(`read_crawl_admission('${crew}','${guest.account}',null,'${invite.invitation_id}')`))
       .toMatchObject({ joinRequestState: "declined" });
+  });
+
+  it.each(["accepted", "declined"])("lists a private invitation only for its named recipient until it is %s", (decision) => {
+    const host = person(), guest = person(), stranger = person();
+    const { crew } = crawl(host, "private");
+    db.sql(`insert into public.follows(follower_id,followee_id)
+      values ('${host.profile}','${guest.profile}'),('${guest.profile}','${host.profile}')`);
+    const invite = rpc(`invite_social_crew_member_atomic('${host.account}','${crew}','${guest.profile}','${randomUUID()}','${digest}')`);
+    const invitationId = invite.invitation_id;
+    const inbox = (person: Person) => rpc(`read_social_crew_pending_invitations('${person.user}')`);
+    expect(inbox(guest)).toEqual([{ crewId: crew, invitationId, title: "Friday in Camden", hostHandle: host.handle }]);
+    expect(inbox(host)).toEqual([]);
+    expect(inbox(stranger)).toEqual([]);
+    expect(rpc(`read_social_crew_pending_invitations('${guest.user}','${crew}','${randomUUID()}')`)).toEqual([]);
+    expect(rpc(`accept_social_crew_invitation_atomic('${guest.account}','${crew}','${invitationId}','${decision}','${randomUUID()}','${digest}')`))
+      .toMatchObject({ ok: true, code: decision });
+    expect(inbox(guest)).toEqual([]);
+  });
+
+  it("denies browser access to the invitation inbox and preserves invitations on rollback", async () => {
+    const host = person(), guest = person();
+    const { crew } = crawl(host, "private");
+    db.sql(`insert into public.follows(follower_id,followee_id)
+      values ('${host.profile}','${guest.profile}'),('${guest.profile}','${host.profile}')`);
+    const invite = rpc(`invite_social_crew_member_atomic('${host.account}','${crew}','${guest.profile}','${randomUUID()}','${digest}')`);
+    for (const role of ["anon", "authenticated"] as const) {
+      const result = await db.attempt(asBrowserRole(role, role === "authenticated" ? guest.user : null,
+        `select public.read_social_crew_pending_invitations('${guest.user}')`));
+      expect(result.ok).toBe(false);
+      expect(result.said).toContain("permission denied");
+    }
+    db.applyFile(join(migrations, "rollback", `${invitationInboxMigration}_rollback.sql`));
+    try {
+      expect(db.sql("select to_regprocedure('public.read_social_crew_pending_invitations(uuid,uuid,uuid)') is null")).toBe("t");
+      expect(db.sql(`select state from public.social_crew_invitations where id='${invite.invitation_id}'`)).toBe("pending");
+    } finally {
+      db.applyFile(join(migrations, `${invitationInboxMigration}.sql`));
+    }
   });
 
   it("pauses new requests, keeps earlier ones, and enforces host capacity when approving", () => {
