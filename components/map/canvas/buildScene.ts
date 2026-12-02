@@ -170,18 +170,15 @@ export const UK_BASE_ICON_SIZE_EXPR: maplibregl.ExpressionSpecification = [
 export const UK_BASE_ICON_OPACITY = 0.85;
 
 /**
- * The base pin's glyph: its own unpriced silhouette, or the curated pint sprite
- * for the value band the Spoons lens stamped. `spoonsBucket` is absent on every
- * pub the lens holds nothing about and on every pub while the lens is off, so
- * the fallback is the whole of today's behaviour.
+ * Recorded pints and the Spoons ranking use the existing pint sprites.
  */
 const UK_BASE_ICON_IMAGE_EXPR: maplibregl.ExpressionSpecification = [
   "case",
-  ["has", "spoonsBucket"],
+  ["any", ["has", "spoonsBucket"], ["has", "listedPriceBucket"]],
   [
     "concat",
     "drink:pint-",
-    ["to-string", ["get", "spoonsBucket"]],
+    ["to-string", ["coalesce", ["get", "spoonsBucket"], ["get", "listedPriceBucket"]]],
   ],
   iconId("base", UK_BASE_ICON_KEY),
 ];
@@ -195,13 +192,13 @@ const COFFEE_PILOT_LABEL_EXPR: maplibregl.ExpressionSpecification = [
   ["get", "label"],
 ];
 
-/** The base pin's units tag, blank on every pub outside the ranking. */
+/** The active lens or current price supplies the pin label. */
 const UK_BASE_SPOONS_LABEL_EXPR: maplibregl.ExpressionSpecification = [
   "step",
   ["zoom"],
   "",
   PIN_PRICE_LABEL_MIN_ZOOM,
-  ["coalesce", ["get", "spoonsLabel"], ["get", "estimateLabel"], ""],
+  ["coalesce", ["get", "spoonsLabel"], ["get", "listedPriceLabel"], ["get", "estimateLabel"], ""],
 ];
 
 // Supercluster grouping radius in screen pixels: two diameters of the widest
@@ -1158,13 +1155,6 @@ export function buildUkBase(ctx: SceneCtx) {
     minzoom: UK_BASE_MIN_ZOOM,
     filter: UK_BASE_NAMED_FILTER,
     layout: {
-      // A base pub draws the layer's own unpriced glyph, EXCEPT while the
-      // Spoons value lens has stamped a band on it. Then it borrows the
-      // curated pint sprite for that band, so the lens paints in the one pin
-      // family this map already has rather than a second one, and a reader
-      // sees the same three hues they read a price in. The expression is
-      // data-driven, so this layer is still added once and a pub the lens
-      // holds nothing about is untouched.
       "icon-image": UK_BASE_ICON_IMAGE_EXPR,
       "icon-size": UK_BASE_ICON_SIZE_EXPR,
       "icon-allow-overlap": false,

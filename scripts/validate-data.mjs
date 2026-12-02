@@ -1,12 +1,9 @@
 import { legacyOsmVenueKind, venueKindCorrectionKey } from "../lib/legacyOsmVenueKind.mjs";
 import { cleanVenueName, curatedVenueNameErrors } from "../lib/curatedVenueName.mjs";
 import { applySlimListingPrices, expandFairPintPin } from "../lib/slimListingPrices.mjs";
+import { ukBaseListedPintsMatchShard } from "../lib/ukBaseListedPrice.mjs";
 // Build-time data validation for the bundled datasets shipped in public/data.
-// The app is deliberately keyless/offline and reads these JSON files directly,
-// so a truncated or malformed dataset silently degrades the map instead of
-// throwing. This script validates every bundled dataset with the SAME rules the
-// app uses at runtime (mirroring lib/pois.ts isValidPoi) and exits non-zero on
-// any error, so CI blocks a merge that would ship broken data.
+// CI checks the same bundled files that the keyless app reads at runtime.
 // Run: node scripts/validate-data.mjs
 
 import { createHash } from "node:crypto";
@@ -2235,6 +2232,9 @@ function validateUkBaseShardBody(shard, urlPrefix, onDisk) {
     );
   }
   if (body.estimates !== undefined) errors.push(...validateUkBaseShardEstimates(shard, body, rows.length));
+  if (body.listedPints !== undefined && !ukBaseListedPintsMatchShard(body.listedPints, rows)) {
+    errors.push(`shard "${shard.id}": listed pints must match named pubs and carry a valid price and date`);
+  }
   return { errors, rows };
 }
 

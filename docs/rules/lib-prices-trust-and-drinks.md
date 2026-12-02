@@ -176,11 +176,13 @@ The feed and Bar Tab projections in `lib/feed.ts` preserve stated measures, incl
 
 <a id="base-pub-price-reads"></a>
 
-- **A base pub waits for relevant regular-price reads before claiming regular-price absence.** `UnverifiedPubSheet` combines the community-price read with the listed-pint read in the default beer view. Other drink views depend on their community-price read alone. A pending read cannot establish absence. A failed relevant read shows **Prices unread** when no visible regular price exists. **No regular price yet** requires the relevant reads to complete without a visible regular price. [Timed deals](#timed-deal-prices) have a separate read and do not establish a regular price.
+- **A base pub waits for both regular drink-price reads before claiming absence.** `UnverifiedPubSheet` reads community prices and published drink prices. It scopes the menu to the active drink view. A pending read cannot establish absence. A failed relevant read shows **Prices unread** when no visible regular price exists. [Timed deals](#timed-deal-prices) have a separate read.
 
   A base-pub estimate also requires `absent` from `GET /api/price-submit?scope=base-price-presence`, through `lib/publicBasePricePresence.server.ts`. This read checks aliases, public contributions, recorded bundle rows, price updates and any curated owner's public-price presence. Known prices establish `present`. Incomplete or failed reads cannot establish `absent`. The sheet shows the estimate only in the default beer view after its community read succeeds with no rows and no visible listed pint. `__tests__/publicBasePricePresence.server.test.ts` and `__tests__/useBasePricePresence.test.tsx` cover the read boundary.
 
-  `GET /api/harvest-overlay` carries `listedPriceStatus` from the bundle reader and an optional `listedPrice`. An unavailable bundle returns `status: "degraded"` with `Cache-Control: no-store`. A failed overlay-store or identity-resolution read preserves a successfully read listed pint. A visible community price takes precedence, and the sheet displays a listed pint only while `priceStandingFor` admits it. Price state belongs to the selected pub ID, so switching pubs cannot retain the previous pub's price. Regression coverage is in `__tests__/harvestOverlayRoute.test.ts` and `__tests__/unverifiedPubSheetPlaces.test.tsx`.
+  `GET /api/harvest-overlay` carries `listedPriceStatus`, the listed pint and the base pub's eligible named menu rows. An unavailable bundle degrades the read without caching it. A failed overlay-store read preserves the available prices. A visible community price takes precedence in the summary. Both the selected pint and the menu belong to the current pub ID.
+
+  The UK base shard builder projects the current listed pint with a stated measure from the UK price bundle. Map pins and the map list share the same expiry check. A pint over an active cap leaves the base map. The Spoons ranking and selected drink lenses keep their own labels.
 
 <a id="timed-deal-prices"></a>
 

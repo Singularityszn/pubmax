@@ -58,6 +58,7 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { tsImport } from "tsx/esm/api";
 
 import {
   SHARD_DIR_NAME,
@@ -80,6 +81,9 @@ import { cityVenueIdForPub } from "../lib/cityVenueId.mjs";
 import { CITIES } from "./fetch_city_osm_pubs.mjs";
 import { indexUkBeerEstimates } from "./lib/ukEstimateProjection.mjs";
 import { birminghamMemberClubOsmIds } from "./lib/birminghamMemberClubs.mjs";
+
+const { bundleRowsByVenue, parseUkPriceBundleRows } = await tsImport("../lib/ukPriceBundle.ts", import.meta.url);
+const { currentBaseListedPint, ukBaseReviewedPriceKey } = await tsImport("../lib/ukBasePublishedPrices.ts", import.meta.url);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -346,6 +350,8 @@ async function main() {
   const bundle = JSON.parse(await readFile(path.join(ROOT, "public/data/uk_prices/rows.json"), "utf8"));
   const { generatedAt: computedAt } = JSON.parse(await readFile(path.join(ROOT, "public/data/uk_prices/manifest.json"), "utf8"));
   const estimates = indexUkBeerEstimates(bundle);
+  const listedRows = bundleRowsByVenue(parseUkPriceBundleRows(bundle));
+  const priceClock = Date.parse(computedAt);
   const pack = JSON.parse(await readFile(PACK_PATH, "utf8"));
   const pubs = Array.isArray(pack?.pubs) ? pack.pubs : [];
   if (pubs.length === 0) {
@@ -481,11 +487,20 @@ async function main() {
         if (estimate.computedAt !== computedAt) value.push(estimate.computedAt.slice(0, 10));
         return value;
       });
+      const listedPints = Object.fromEntries(cell.rows.flatMap(([ref, name, address, lat, lng, owner]) => {
+        if (!name) return [];
+        const reviewedId = ukBaseReviewedPriceKey(name, address, lat, lng);
+        const reviewed = (listedRows.get(reviewedId) ?? []).filter((row) => row.lane === "drink-price-update");
+        const prices = [...(listedRows.get(`venue-uk-${ref}`) ?? []), ...(listedRows.get(owner) ?? []), ...reviewed];
+        const pint = currentBaseListedPint(prices, priceClock);
+        return pint ? [[ref, [Math.round(pint.priceGbp * 100), pint.observedAt]]] : [];
+      }));
       const body = JSON.stringify({
         version: UK_BASE_SHARD_VERSION,
         cell: key,
         estimateComputedAt: computedAt,
         ...(cellEstimates.some(Boolean) ? { estimateBases, estimates: cellEstimates } : {}),
+        ...(Object.keys(listedPints).length ? { listedPints } : {}),
         pubs: cell.rows,
       });
       const bytes = Buffer.byteLength(body);

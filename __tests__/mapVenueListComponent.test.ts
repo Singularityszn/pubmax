@@ -125,7 +125,7 @@ describe("MapVenueList", () => {
     );
 
     expect(html).toContain('aria-label="Listed pubs and venues"');
-    expect(html).toContain('aria-label="Other pubs and bars with prices not checked"');
+    expect(html).toContain('aria-label="Other pubs and bars"');
     expect(html).toContain("Base Arms");
     expect(html).toContain("Other pub · price not checked");
   });

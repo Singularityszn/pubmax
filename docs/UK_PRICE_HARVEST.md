@@ -13,6 +13,7 @@ npm run harvest:uk-prices-tavily     # Tavily lane:   find the site, read it thr
 npm run build:uk-price-bundle        # bundle every lane into one dataset
 npm run build:slim                   # refresh the London map index
 npm run build:city-slim              # refresh the other city map indexes
+npm run build:uk-base                # refresh the UK base map shards
 npm run validate-data                # refuse a row nobody could check
 ```
 
