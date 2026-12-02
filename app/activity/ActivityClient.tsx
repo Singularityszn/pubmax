@@ -85,7 +85,7 @@ function subjectHref(n: NotificationDTO): Route | null {
     case "crew_join_accepted":
       return n.subjectRef ? (`/social/crews/${encodeURIComponent(n.subjectRef)}` as Route) : null;
     case "plan_updated":
-      return n.subjectRef ? `/plan/${encodeURIComponent(n.subjectRef)}` : null;
+      return n.subjectRef ? (`/plan/${encodeURIComponent(n.subjectRef)}` as Route) : null;
     default:
       return null;
   }
