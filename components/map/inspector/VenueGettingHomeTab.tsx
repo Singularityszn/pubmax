@@ -17,10 +17,20 @@ import { scrollMotionBehavior } from "@/lib/scrollMotion";
 const LastTrainCard = lazyPanel(
   () => import("../LastTrainCard"),
   "Train times did not open. Check your signal.",
+  <section className="venueGettingHomeTrainLoading" role="status">
+    <span>Loading travel options…</span>
+    <div className="venueGettingHomeTrainSkeleton" aria-hidden="true">
+      <span />
+      <span />
+      <span />
+      <span />
+    </div>
+  </section>,
 );
 const NearbyBusDepartures = lazyPanel(
   () => import("../NearbyBusDepartures"),
   "Bus departures did not open. Check your signal.",
+  <div className="venueGettingHomeBusLoading" role="status">Loading nearby buses…</div>,
 );
 
 /**
