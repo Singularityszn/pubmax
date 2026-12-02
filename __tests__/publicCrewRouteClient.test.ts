@@ -29,6 +29,7 @@ const state = vi.hoisted(() => ({
   accountRevision: 1,
   privateState: "none" as "none" | "pending" | "member",
   privateStatus: 200,
+  privateCode: "not_found",
   privateResponses: "ready" as "ready" | "deferred",
   publicStatus: 200,
   shared: false,
@@ -43,6 +44,7 @@ const state = vi.hoisted(() => ({
   deferredJoin: [] as Array<(response: Response) => void>,
   deferredPrivate: [] as Array<(response: Response) => void>,
   actionCalls: [] as string[],
+  writes: [] as RequestInit[],
   analyticsPayloads: [] as Array<{ name: string; props: Record<string, unknown>; analyticsConsent: boolean }>,
 }));
 
@@ -111,7 +113,7 @@ function publicResponse(crewId: string): Response {
 function actionResponse(crewId: string): Response {
   if (state.privateStatus !== 200) {
     const status = state.privateStatus;
-    return new Response(JSON.stringify({ code: "not_found" }), { status });
+    return new Response(JSON.stringify({ code: state.privateCode }), { status });
   }
   if (state.privateState === "member") return Response.json(privateMember(crewId));
   return Response.json(privatePreview(crewId));
@@ -175,7 +177,8 @@ vi.mock("@/lib/authedFetch", () => ({
   authedActionFetch: vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     state.actionCalls.push(`${init?.method ?? "GET"} ${url}`);
-    if (init?.method === "POST" && url.split("?", 1)[0]?.endsWith("/join-requests")) {
+    if ((init?.method === "POST" || init?.method === "DELETE") && url.split("?", 1)[0]?.endsWith("/join-requests")) {
+      state.writes.push(init);
       return new Promise<Response>((resolve) => state.deferredJoin.push(resolve));
     }
     if (state.privateResponses === "deferred") {
@@ -210,6 +213,7 @@ beforeEach(() => {
   state.accountRevision = 1;
   state.privateState = "none";
   state.privateStatus = 200;
+  state.privateCode = "not_found";
   state.privateResponses = "ready";
   state.publicStatus = 200;
   state.shared = false;
@@ -226,6 +230,7 @@ beforeEach(() => {
   state.deferredJoin = [];
   state.deferredPrivate = [];
   state.actionCalls = [];
+  state.writes = [];
   state.analyticsPayloads = [];
   localStorage.clear();
   setAnalyticsConsent(false);
@@ -346,6 +351,68 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     },
   );
 
+  it.each([200, 404])("recovers from adult verification with public status %i without showing crawl data", async (publicStatus) => {
+    state.publicStatus = publicStatus;
+    state.privateStatus = 403;
+    state.privateCode = "SOCIAL_ADULT_VERIFICATION_REQUIRED";
+    await act(async () => root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null })));
+    expect(container.textContent).toContain("Adult check needed for Social.");
+    expect(container.querySelector('a.crews__button[href="/social"]')?.textContent).toBe("Set up Social");
+    expect(container.textContent).not.toContain("Friday in Camden");
+    expect(container.textContent).not.toContain("Request to join");
+
+    state.privateStatus = 200;
+    state.publicStatus = 200;
+    state.accountRevision += 1;
+    await act(async () => root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null })));
+    expect(container.textContent).toContain(publicStatus === 200 ? "Friday in Camden" : `Member detail ${CREW_A}`);
+    expect(container.textContent).not.toContain("Set up Social");
+  });
+
+  it("keeps a failed cancellation pending and retries with the same command key", async () => {
+    state.privateState = "pending";
+    await act(async () => root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null })));
+    const cancel = () => Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find((button) => button.textContent === "Cancel request");
+    expect(cancel()).toBeDefined();
+    await act(async () => cancel()?.click());
+    await act(async () => state.deferredJoin[0]?.(Response.json({ error: "Cancellation unavailable" }, { status: 503 })));
+    expect(container.textContent).toContain("Pending");
+    expect(container.textContent).toContain("Cancellation unavailable");
+    expect(cancel()?.disabled).toBe(false);
+    await act(async () => cancel()?.click());
+    const key = new Headers(state.writes[0]?.headers).get("idempotency-key");
+    expect(key).toBeTruthy();
+    expect(new Headers(state.writes[1]?.headers).get("idempotency-key")).toBe(key);
+    await act(async () => state.deferredJoin[1]?.(Response.json({ code: "cancelled" })));
+    expect(container.textContent).not.toContain("Pending");
+    expect(container.textContent).not.toContain("Cancellation unavailable");
+    expect(container.querySelector<HTMLButtonElement>(".crews__button--primary")?.disabled).toBe(false);
+  });
+
+  it.each([200, 503])("ignores a late cancellation answer after an account change: %i", async (status) => {
+    state.privateState = "pending";
+    await act(async () => root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null })));
+    const cancel = Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find((button) => button.textContent === "Cancel request");
+    expect(cancel).toBeDefined();
+    await act(async () => cancel?.click());
+    state.accountRevision += 1;
+    state.privateState = "none";
+    await act(async () => root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null })));
+    await act(async () => state.deferredJoin[0]?.(Response.json({ code: "cancelled", error: "Old account error" }, { status })));
+    expect(container.textContent).not.toContain("Pending");
+    expect(container.textContent).not.toContain("Old account error");
+    expect(container.querySelector<HTMLButtonElement>(".crews__button--primary")?.disabled).toBe(false);
+  });
+
+  it("keeps a suspended reader behind the protected refusal", async () => {
+    state.privateStatus = 403;
+    state.privateCode = "SOCIAL_ACCOUNT_SUSPENDED";
+    await act(async () => root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null })));
+    expect(container.textContent).toContain("Could not load this crew.");
+    expect(container.textContent).not.toContain("Set up Social");
+    expect(container.textContent).not.toContain("Friday in Camden");
+  });
+
   it("keeps a crawl hidden when the signed-in reader is refused access", async () => {
     state.privateStatus = 404;
     await act(async () => {
@@ -377,6 +444,23 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     });
     expect(state.actionCalls).toContain(`POST /api/social/crews/${CREW_A}/join-requests?share=${share}`);
     await act(async () => state.deferredJoin[0]?.(Response.json({ code: "requested", replayed: false })));
+    expect(container.querySelector('[role="status"]')?.textContent).toBe("Pending");
+
+    const cancel = Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find(
+      (button) => button.textContent === "Cancel request",
+    );
+    expect(cancel).toBeDefined();
+    await act(async () => cancel?.click());
+    expect(state.actionCalls).toContain(`DELETE /api/social/crews/${CREW_A}/join-requests?share=${share}`);
+    expect(state.writes[1]).toMatchObject({ body: "{}", credentials: "same-origin" });
+    const cancelHeaders = new Headers(state.writes[1]?.headers);
+    expect(cancelHeaders.get("content-type")).toBe("application/json");
+    expect(cancelHeaders.get("idempotency-key")).not.toBe(new Headers(state.writes[0]?.headers).get("idempotency-key"));
+    await act(async () => state.deferredJoin[1]?.(Response.json({ code: "cancelled", replayed: false })));
+    expect(container.querySelector<HTMLButtonElement>(".crews__button--primary")?.textContent).toBe("Request to join");
+    await act(async () => container.querySelector<HTMLButtonElement>(".crews__button--primary")?.click());
+    expect(new Headers(state.writes[2]?.headers).get("idempotency-key")).not.toBe(new Headers(state.writes[0]?.headers).get("idempotency-key"));
+    await act(async () => state.deferredJoin[2]?.(Response.json({ code: "requested", replayed: false })));
     expect(container.querySelector('[role="status"]')?.textContent).toBe("Pending");
 
     state.privateState = "member";

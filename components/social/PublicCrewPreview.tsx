@@ -26,6 +26,7 @@ export default function PublicCrewPreview({
   refreshing = false,
   problem,
   onAskToJoin,
+  onCancel,
 }: {
   preview: SocialCrewPublicPreviewDTO | SharedCrawlPreview;
   joinState: CrawlJoinState;
@@ -33,6 +34,7 @@ export default function PublicCrewPreview({
   refreshing?: boolean;
   problem: string;
   onAskToJoin: () => void;
+  onCancel?: () => void;
 }) {
   const starts = crewStartsCaption(preview.startsAt);
   const listedCrawl = preview.kind === "public" ? preview : null;
@@ -81,6 +83,7 @@ export default function PublicCrewPreview({
         busy={busy}
         label={night ? STILL_TRUE_JOIN_LABEL : undefined}
         onRequest={onAskToJoin}
+        onCancel={onCancel}
       />
       {preview.hostHandle ? <ReportPerson handles={[preview.hostHandle]} /> : null}
     </>
