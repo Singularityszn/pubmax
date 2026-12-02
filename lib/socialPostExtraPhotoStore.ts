@@ -125,7 +125,7 @@ const supabaseSocialPostExtraPhotoStore: SocialPostExtraPhotoStore = {
       // here, never a row that points at nothing.
       const uploadError = await uploadUploadedImageObject(objectKey, photo.bytes, photo.contentType);
       if (uploadError) throw new SocialExtraPhotoError("PHOTO_UNAVAILABLE", "Photo storage is unavailable.");
-      const { data, error } = await admin.rpc("attach_screened_social_post_extra_photo", {
+      const { data, error } = await admin.rpc("attach_social_post_extra_photo", {
         p_post_id: postId,
         p_owner_profile_id: actor.profileId,
         p_media_id: mediaId,

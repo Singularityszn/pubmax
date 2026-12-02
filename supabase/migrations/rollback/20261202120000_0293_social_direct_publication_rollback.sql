@@ -325,7 +325,6 @@ begin
 end;
 $$;
 
-drop function public.attach_screened_social_post_extra_photo(uuid,uuid,uuid,integer,text,integer,integer,integer,text);
 alter table public.social_post_media_uploads drop column screened;
 
 drop function public.remove_reported_social_content_admin(uuid,uuid);

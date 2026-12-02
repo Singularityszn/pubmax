@@ -318,30 +318,6 @@ begin
 end;
 $$;
 
-create function public.attach_screened_social_post_extra_photo(
-  p_post_id uuid, p_owner_profile_id uuid, p_media_id uuid, p_position integer,
-  p_sha256 text, p_width integer, p_height integer, p_byte_size integer, p_alt_text text
-)
-returns table(media_id uuid, object_key text, moderation_state text)
-language plpgsql security definer set search_path = ''
-as $$
-begin
-  perform public.attach_social_post_extra_photo(
-    p_post_id, p_owner_profile_id, p_media_id, p_position,
-    p_sha256, p_width, p_height, p_byte_size, p_alt_text
-  );
-  return query update public.social_post_extra_photos photo
-    set moderation_state = 'approved'
-    where photo.media_id = p_media_id
-    returning photo.media_id, photo.object_key, photo.moderation_state;
-end;
-$$;
-
-revoke all on function public.attach_screened_social_post_extra_photo(uuid,uuid,uuid,integer,text,integer,integer,integer,text)
-  from public, anon, authenticated;
-grant execute on function public.attach_screened_social_post_extra_photo(uuid,uuid,uuid,integer,text,integer,integer,integer,text)
-  to service_role;
-
 create or replace function public.create_social_short_video_post(
   p_author_profile_id uuid, p_author_handle text, p_kind text, p_visibility text, p_body text,
   p_area_slug text, p_venue_id text, p_hashtags text[], p_comment_policy text, p_name_hidden boolean,
@@ -622,13 +598,21 @@ set review_state = 'approved', reviewed_at = now()
 from public.social_posts post
 where video.post_id = post.id and post.status = 'visible' and video.review_state = 'held';
 
-update public.social_comments
-set moderation_state = 'approved'
-where status = 'visible' and moderation_state in ('pending', 'needs_review');
+update public.social_comments comment
+set status = 'visible', moderation_state = 'approved', updated_at = now()
+where (comment.status = 'visible' and comment.moderation_state in ('pending', 'needs_review'))
+  or (comment.status = 'hidden' and not exists (
+    select 1 from public.social_moderation_actions action
+    where action.content_kind = 'comment' and action.content_id = comment.id and action.action = 'hide'
+  ));
 
-update public.social_quotes
-set moderation_state = 'approved'
-where status = 'visible' and moderation_state in ('pending', 'needs_review');
+update public.social_quotes quote
+set status = 'visible', moderation_state = 'approved', updated_at = now()
+where (quote.status = 'visible' and quote.moderation_state in ('pending', 'needs_review'))
+  or (quote.status = 'hidden' and not exists (
+    select 1 from public.social_moderation_actions action
+    where action.content_kind = 'quote' and action.content_id = quote.id and action.action = 'hide'
+  ));
 
 update public.social_stories
 set state = 'approved'
