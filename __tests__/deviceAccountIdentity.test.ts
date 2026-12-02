@@ -20,7 +20,7 @@ import { LOCAL_PAL_KEY } from "@/lib/localPal";
 import { OPTIMISTIC_SPILL_STORAGE_KEY } from "@/lib/optimisticSpillPost";
 import { NIGHT_PROFILE_DEVICE_KEY } from "@/lib/nightProfileDeviceProvenance";
 import { readLegRouteOnMap, showLegRouteOnMap } from "@/lib/legRouteOnMap";
-import { keepGuestPlanForSignIn, PLAN_SIGN_IN_KEY } from "@/lib/planSignIn";
+import { consumePlanActionReturn, keepGuestPlanForSignIn, PLAN_ACTION_RETURN_PARAM, PLAN_SIGN_IN_KEY, preparePlanActionReturn } from "@/lib/planSignIn";
 
 function fakeStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
@@ -105,6 +105,23 @@ describe("device account identity", () => {
     expect(session.getItem("pubmax:ask-plan-draft:v1")).toBe('{"query":"soho"}');
     expect(local.getItem("pubmax_handle")).toBeNull();
     expect(session.getItem("pubmax:plan-sign-in:v1")).toBeNull();
+  });
+
+  it("resumes the Plan action only for the intended tab, account and destination", () => {
+    const local = fakeStorage();
+    const session = fakeStorage();
+    const original = new URL("https://pubmaxxing.com/plan?src=lane");
+    const result = preparePlanActionReturn(local, session, original);
+    const returned = new URL(result!, original.origin);
+    const id = returned.searchParams.get(PLAN_ACTION_RETURN_PARAM)!;
+    bindDeviceAccountOwner("new-account", local, session);
+
+    expect(consumePlanActionReturn(fakeStorage(), "new-account", "/plan", id)).toBe(false);
+    expect(consumePlanActionReturn(session, "other-account", "/plan", id)).toBe(false);
+    expect(consumePlanActionReturn(session, "new-account", "/plan/other", id)).toBe(false);
+    expect(consumePlanActionReturn(session, "new-account", "/plan", "unrelated")).toBe(false);
+    expect(consumePlanActionReturn(session, "new-account", "/plan", id)).toBe(true);
+    expect(consumePlanActionReturn(session, "new-account", "/plan", id)).toBe(false);
   });
 
   it.each(["expired", "sign-out", "account-change"])("does not recover the guest handoff after %s", (reason) => {

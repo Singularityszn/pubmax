@@ -1,7 +1,15 @@
 type DraftStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
-type GuestPlan = { local: Record<string, string>; session: Record<string, string> };
+type PendingPlanAction = { at: number; id: string | null; path: string };
+type GuestPlan = {
+  local: Record<string, string>;
+  session: Record<string, string>;
+  action?: PendingPlanAction;
+};
 
 export const PLAN_SIGN_IN_KEY = "pubmax:plan-sign-in:v1";
+export const PLAN_ACTION_RETURN_KEY = "pubmax:plan-action-return:v1";
+export const PLAN_ACTION_RETURN_PARAM = "resumePlanAction";
+export const PLAN_ACTION_SHARE_OPENED = "pubmax:plan-action-share-opened";
 export const PUB_IMPORT_REVIEW_KEY = "pubmax:pub-import-review:v1";
 const LOCAL_KEYS = ["pubmaxx:plan-route-draft:v1", "pubmax:plan-route-draft:v2", "pubmax:plan-intake:v1"];
 const SESSION_KEYS = ["pubmaxx:plan-draft:v1", "pubmax:plan-draft:v2", PUB_IMPORT_REVIEW_KEY, "pubmax:ask-plan-draft:v1"];
@@ -19,14 +27,31 @@ function copy(storage: DraftStorage | null, keys: string[]): Record<string, stri
 }
 
 /** Marks this tab's guest Plan to survive the first sign-in. The draft itself stays where it is. */
-export function keepGuestPlanForSignIn(local: DraftStorage | null, session: DraftStorage | null): boolean {
+export function keepGuestPlanForSignIn(
+  local: DraftStorage | null,
+  session: DraftStorage | null,
+  action?: PendingPlanAction,
+): boolean {
   try {
     if (!session || local?.getItem("pubmax_account_owner")) return false;
-    session.setItem(PLAN_SIGN_IN_KEY, JSON.stringify({ at: Date.now() }));
+    session.setItem(PLAN_SIGN_IN_KEY, JSON.stringify({ at: Date.now(), action }));
     return true;
   } catch {
     return false;
   }
+}
+
+export function preparePlanActionReturn(local: DraftStorage | null, session: DraftStorage | null, url: URL): string | null {
+  const id = globalThis.crypto?.randomUUID?.();
+  if (!id) return null;
+  const path = url.pathname;
+  if (!keepGuestPlanForSignIn(local, session, { id, path, at: Date.now() })) return null;
+  url.searchParams.set(PLAN_ACTION_RETURN_PARAM, id);
+  return `${path}${url.search}${url.hash}`;
+}
+
+function recent(at: number): boolean {
+  return Number.isFinite(at) && at <= Date.now() && Date.now() - at <= MAX_AGE;
 }
 
 /**
@@ -37,17 +62,57 @@ export function takeGuestPlanForSignIn(local: DraftStorage | null, session: Draf
   try {
     const raw = session?.getItem(PLAN_SIGN_IN_KEY) ?? null;
     session?.removeItem(PLAN_SIGN_IN_KEY);
-    const at = raw ? JSON.parse(raw).at : NaN;
-    if (!Number.isFinite(at) || at > Date.now() || Date.now() - at > MAX_AGE) return null;
-    return { local: copy(local, LOCAL_KEYS), session: copy(session, SESSION_KEYS) };
+    const marker = raw ? JSON.parse(raw) : null;
+    if (!marker || !recent(marker.at)) return null;
+    return { local: copy(local, LOCAL_KEYS), session: copy(session, SESSION_KEYS), action: marker.action };
   } catch { return null; }
 }
 
-export function restoreGuestPlanAfterSignIn(held: GuestPlan | null, local: DraftStorage | null, session: DraftStorage | null): void {
+export function restoreGuestPlanAfterSignIn(held: GuestPlan | null, local: DraftStorage | null, session: DraftStorage | null, userId: string): void {
   try {
     if (!held) return;
     for (const [storage, values] of [[local, held.local], [session, held.session]] as const) {
       for (const [key, value] of Object.entries(values)) storage?.setItem(key, value);
     }
+    if (held.action) session?.setItem(PLAN_ACTION_RETURN_KEY, JSON.stringify({ ...held.action, userId }));
   } catch {}
+}
+
+function ownedPlanAction(session: DraftStorage | null, userId: string, path: string) {
+  try {
+    const action = JSON.parse(session?.getItem(PLAN_ACTION_RETURN_KEY) ?? "null") as
+      (PendingPlanAction & { userId: string }) | null;
+    return action && recent(action.at) && action.path === path && action.userId === userId ? action : null;
+  } catch { return null; }
+}
+
+export function planActionDefersHandleClaim(session: DraftStorage | null, userId: string, path: string): boolean {
+  return ownedPlanAction(session, userId, path) !== null;
+}
+
+/** Only the tab that asked to save/send can spend its return ticket, once. */
+export function consumePlanActionReturn(session: DraftStorage | null, userId: string, path: string, id: string): boolean {
+  const action = ownedPlanAction(session, userId, path);
+  if (action?.id !== id || !session) return false;
+  try {
+    session.setItem(PLAN_ACTION_RETURN_KEY, JSON.stringify({ ...action, id: null }));
+    return true;
+  } catch { return false; }
+}
+
+export function deferHandleClaimOnSharePage(session: DraftStorage | null, userId: string | undefined, planId: string): void {
+  if (!userId) return;
+  const action = ownedPlanAction(session, userId, "/plan");
+  if (!action || action.id !== null) return;
+  try {
+    session?.setItem(PLAN_ACTION_RETURN_KEY, JSON.stringify({ ...action, path: `/plan/${planId}` }));
+  } catch {}
+}
+
+export function finishPlanActionShare(session: DraftStorage | null, userId: string | undefined, path: string): boolean {
+  if (!userId || !ownedPlanAction(session, userId, path)) return false;
+  try {
+    session?.removeItem(PLAN_ACTION_RETURN_KEY);
+    return true;
+  } catch { return false; }
 }
