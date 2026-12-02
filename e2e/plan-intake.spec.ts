@@ -411,3 +411,17 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     }
   });
 }
+
+for (const [width, height] of [[390, 844], [440, 894]]) {
+  test(`Back remains reachable above the phone dock at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/plan");
+    await openWizard(page);
+    await chooseClaphamAndContinue(page);
+    const back = page.getByRole("button", { name: "Back", exact: true });
+    await back.focus();
+    await back.evaluate((button) => button.scrollIntoView({ block: "end", behavior: "instant" }));
+    await back.click();
+    await expect(page.getByRole("heading", { name: "Where should the night happen?" })).toBeVisible();
+  });
+}
