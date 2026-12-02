@@ -4,7 +4,7 @@ import { defaultEmailAuthNext } from "@/lib/authRedirect";
 import {
   accountClaimReturnToFromUrl,
   safePlanReturnTo,
-  stillTrueSignInHref,
+  crawlJoinSignInHref,
 } from "@/lib/accountClaimReturnTo";
 import {
   inviteReturnToFromUrl,
@@ -122,7 +122,7 @@ describe("invite return navigation", () => {
     const url = `https://pubmaxxing.com/u/you?returnTo=${encodeURIComponent(target)}`;
     expect(accountClaimReturnToFromUrl(url)).toBe(target);
     expect(defaultEmailAuthNext(url)).toBe(`/u/you?returnTo=${encodeURIComponent(target)}`);
-    expect(stillTrueSignInHref(crew)).toBe(
+    expect(crawlJoinSignInHref(crew)).toBe(
       `/login?mode=signin&from=${encodeURIComponent(target)}`,
     );
     for (const unsafe of [
