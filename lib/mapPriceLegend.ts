@@ -407,9 +407,9 @@ function drinkHint(
 ): string {
   if (status === "idle" || status === "loading") {
     if (hasKnownBand) {
-      return `Checking for more ${drink} prices. Pin colours show trusted prices already loaded; pubs without one stay unknown.`;
+      return `Loading… Pin colours show prices already loaded; pubs without one stay unknown.`;
     }
-    return `Checking ${drink} prices. Pubs without a trusted one stay unknown.`;
+    return `Loading… Pubs without a price stay unknown.`;
   }
   if (status === "degraded") {
     if (hasKnownBand) {

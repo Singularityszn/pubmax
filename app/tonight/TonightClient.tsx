@@ -105,10 +105,7 @@ import { planOccasionHref, TONIGHT_SOFT_PLAN_CHIPS } from "@/lib/planOccasion";
 import { DRY_ROUND_LABEL, dryRoundPlanHref } from "@/lib/dryRound";
 import { palChatHref, visibleTonightVibeChips } from "@/lib/vibeChips";
 import { dealDigestNote } from "@/lib/dealsDigest";
-import {
-  dealListingAgeCaption,
-  orderDealsInPlace,
-} from "@/lib/dealsHonestyCore";
+import { orderDealsInPlace } from "@/lib/dealsHonestyCore";
 import { groupTonightListings } from "@/lib/tonightListGrouping";
 
 const LOCATION_SURFACE = "tonight-walk-and-last-train" as const;
@@ -841,8 +838,6 @@ export default function TonightClient({
                   : null;
               const KindIcon = row.kind === "sport" ? Tv : CalendarClock;
               const barePrice = whatsOnBarePriceGbp(row);
-              const dealListingAge =
-                row.kind === "deal" ? dealListingAgeCaption(row, renderedAt) : null;
               const RowInner = (
                 <>
                   <div className="tonightRowMeta">
@@ -873,17 +868,14 @@ export default function TonightClient({
                         {walk}
                       </span>
                     ) : null}
-                    <span className="tonightRowSource">via {sourceLabel}</span>
+                    {row.kind !== "deal" ? <span className="tonightRowSource">via {sourceLabel}</span> : null}
                   </div>
                   {cachedRows.has(row) ? <p className="tonightRowListingAge">{TONIGHT_CACHED_LISTINGS_LINE}</p> : null}
-                  {dealListingAge ? (
-                    <p className="tonightRowListingAge">{dealListingAge}</p>
-                  ) : null}
                   {link ? (
                     <span className="tonightRowCta">
                       {link.external ? (
                         <>
-                          {sourceLabel}
+                          {row.kind === "deal" ? "View deal" : sourceLabel}
                           <ExternalLink size={14} aria-hidden="true" />
                         </>
                       ) : (

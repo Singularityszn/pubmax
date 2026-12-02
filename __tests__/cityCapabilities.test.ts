@@ -32,7 +32,7 @@ describe("city capability profiles", () => {
       expect(profile.prices.availability).toBe("unavailable");
       expect(profile.prices.asOf).toBeNull();
       expect(profile.prices.explanation).toBe(
-        "Price coverage varies by place and source.",
+        "Price coverage varies by place.",
       );
     }
   });

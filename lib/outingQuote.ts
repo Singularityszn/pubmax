@@ -70,7 +70,7 @@ const REASONS = {
   terms_unknown: "Some offer conditions need checking.", stacking_unknown: "These offers cannot be combined without confirmed terms.",
   evidence_unknown: "We could not calculate this total.", stale: "We could not calculate this total.",
   conflict: "The recorded prices or conditions disagree.", provider_error: "The provider could not confirm the details.",
-  price_unknown: "Some item prices need checking.", serving_unknown: "Some serving sizes need checking.",
+  price_unknown: "Some item prices are missing.", serving_unknown: "Some serving sizes need checking.",
   tax_unknown: "Tax needs checking.", charges_unknown: "Required fees need checking.",
   service_basis_unknown: "The service charge calculation needs checking.", deposit_unknown: "The deposit terms need checking.",
   payment_timing_unknown: "The payment times need checking.",

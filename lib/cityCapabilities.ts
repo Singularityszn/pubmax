@@ -35,7 +35,7 @@ const MAP_AVAILABLE: CityCapabilityEvidence = {
 const PRICES_COVERAGE_VARIES: CityCapabilityEvidence = {
   availability: "unavailable",
   asOf: null,
-  explanation: "Price coverage varies by place and source.",
+  explanation: "Price coverage varies by place.",
 };
 
 const EVENTS_LONDON_ONLY: CityCapabilityEvidence = {

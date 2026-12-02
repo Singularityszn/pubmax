@@ -71,7 +71,7 @@ it("publishes the view count while draw-area cells are still pending", async () 
   act(() => mounted.render(createElement(Flow, { priceReader: fairPence, mobile: true, cityId: "london", bounds: { west: -0.13, east: -0.12, south: 51.53, north: 51.54 }, center: [-0.125, 51.535], onCommit: () => {}, onRoute: () => {} })));
   await act(async () => { viewReady = true; finishView([{ id: "priced", name: "Listed pub", cheapestPrice: 5, borough: "Camden", lat: 51.535, lng: -0.125, fairPint: [500, "https://www.pint-prices.com/pub/listed", new Date(Date.now() - 86400000).toISOString()] }]); });
   expect(host.textContent).toContain("1 pub in view lists a pint");
-  expect(host.textContent).toContain("Checking prices in");
+  expect(host.textContent).toContain("Loading…");
   await vi.dynamicImportSettled();
   act(() => { mounted.unmount(); }); mark.mockRestore(); shards.mockRestore();
 });

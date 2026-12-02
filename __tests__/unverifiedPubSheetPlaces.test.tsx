@@ -97,7 +97,7 @@ it.each(["empty", "unavailable", "http-error", "network-error"])("waits for the 
   const root = createRoot(container);
   try {
     await act(async () => root.render(createElement(UnverifiedPubSheet, { pub, communityPrices })));
-    expect(container.querySelector(".unverifiedPubTag")?.textContent).not.toContain("No price yet");
+    expect(container.querySelector(".unverifiedPubTag")?.textContent).toBe("");
     expect(container.querySelector(".unverifiedPubLead")).toBeNull();
     await act(async () => {
       if (result === "network-error") fail(new Error("offline"));
@@ -124,7 +124,7 @@ it("keeps a listed price despite degraded metadata and clears it for another pub
     const nextPrices = { ...communityPrices, venuePriceStatus: new Map([[nextPub.id, "ready" as const]]) };
     await act(async () => root.render(createElement(UnverifiedPubSheet, { pub: nextPub, communityPrices: nextPrices })));
     expect(container.textContent).not.toContain("£6.50");
-    expect(container.querySelector(".unverifiedPubTag")?.textContent).not.toContain("No price yet");
+    expect(container.querySelector(".unverifiedPubTag")?.textContent).toBe("");
   } finally {
     await act(async () => root.unmount());
   }

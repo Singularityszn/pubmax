@@ -832,7 +832,8 @@ describe("the base-pub price summary", () => {
       const view = renderPrice([], status);
       expect(view.textContent).not.toContain("No price yet");
       expect(view.textContent).not.toContain("Nobody has logged");
-      expect(view.textContent).toContain(status === "loading" ? "Checking community prices" : "Prices unread");
+      if (status === "loading") expect(view.querySelector(".unverifiedPubTag")?.textContent).toBe("");
+      else expect(view.textContent).toContain("Prices unread");
     }
   });
 });

@@ -58,7 +58,7 @@ describe("Ledger price record", () => {
     expect(container.querySelector("time")).toBeNull();
     expect(container.textContent).not.toContain("6 September 2026");
     expect(container.querySelector("a")?.getAttribute("href")).toBe("/p/hatton-report");
-    expect(container.textContent).toContain("Over 30 days old");
+    expect(container.textContent).not.toContain("Over 30 days old");
     expect(container.textContent).not.toContain("No pint price");
   });
   it("keeps Hatton's dated report without a competing modelled figure", async () => {
@@ -67,7 +67,7 @@ describe("Ledger price record", () => {
       priceGbp: 6.5, basis: "regional_baseline", sampleSize: 120, computedAt: "2026-10-01T12:00:00Z",
     } })));
     expect(container.textContent).toContain("£4.70");
-    expect(container.textContent).toContain("Over 30 days old");
+    expect(container.textContent).not.toContain("Over 30 days old");
     expect(container.textContent).not.toContain("£6.50");
   });
   it("keeps the cached server document neutral until public reports are read", () => {
@@ -75,7 +75,7 @@ describe("Ledger price record", () => {
       priceGbp: 6.5, basis: "regional_baseline", sampleSize: 120, computedAt: "2026-10-01T12:00:00Z",
     } }));
     const document = new DOMParser().parseFromString(html, "text/html");
-    expect(document.body.textContent).toContain("Checking the price record");
+    expect(document.body.textContent).toContain("Loading…");
     expect(document.body.textContent).not.toContain("£6.50");
     expect(document.body.textContent).not.toContain("Nobody has published");
   });
@@ -85,11 +85,11 @@ describe("Ledger price record", () => {
     await act(async () => root.render(view(null, "venue-1vle947", { estimate: {
       priceGbp: 6.5, basis: "regional_baseline", sampleSize: 120, computedAt: "2026-10-01T12:00:00Z",
     } })));
-    expect(container.textContent).toContain("Checking the price record");
+    expect(container.textContent).toContain("Loading…");
     expect(container.textContent).not.toContain("£6.50");
     await act(async () => resolveRead(answer(report)));
     expect(container.textContent).toContain("£4.70");
-    expect(container.textContent).toContain("Over 30 days old");
+    expect(container.textContent).not.toContain("Over 30 days old");
     expect(container.textContent).not.toContain("£6.50");
   });
   it("offers retry after a failed public read and estimates only after a successful empty read", async () => {
@@ -106,7 +106,7 @@ describe("Ledger price record", () => {
     expect(container.textContent).not.toContain("£6.50");
     expect(container.textContent).not.toContain("Nobody has published");
     await act(async () => container.querySelector("button")?.click());
-    expect(container.textContent).toContain("Checking the price record");
+    expect(container.textContent).toContain("Loading…");
     expect(container.textContent).not.toContain("£6.50");
     await act(async () => resolveRetry(answer(null)));
     expect(container.textContent).not.toContain("Estimated pint price");
@@ -138,7 +138,7 @@ describe("Ledger price record", () => {
     let rejectRead: (error: Error) => void = () => {};
     vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((_resolve, reject) => { rejectRead = reject; })));
     await render();
-    expect(container.textContent).toContain("Checking the price record");
+    expect(container.textContent).toContain("Loading…");
     await act(async () => rejectRead(new Error("unavailable")));
     expect(container.textContent).toContain("did not answer");
     expect(container.textContent).not.toContain("No pint price");
@@ -181,9 +181,9 @@ describe("Ledger price record", () => {
     expect(container.querySelector("[data-current-price]")?.getAttribute("data-current-price")).toBe(String(venuePriceLaneObservedGbp(mapLane)));
     expect(container.querySelector(".priceBadge")?.textContent).toBe("£5.00");
     expect(container.textContent).toContain("£6.00");
-    expect(container.textContent).toContain("Published price");
+    expect(container.textContent).not.toContain("Published price");
     expect(container.textContent).not.toMatch(/smallbeern8\.co\.uk, source read \d/);
-    expect(container.textContent).toContain("Public pint report");
+    expect(container.textContent).not.toContain("Public pint report");
     expect(container.querySelector('a[href="https://www.smallbeern8.co.uk/drinks"]')).toBeNull();
     expect(container.querySelector('a[href="/p/small-beer-report"]')?.textContent).toBe("View Pint Drop");
     expect(container.querySelectorAll("time")).toHaveLength(0);
@@ -245,7 +245,7 @@ describe("Ledger price record", () => {
     expect(container.textContent).toContain("£4.70");
     await act(async () => root.render(view(null, "venue-xjf3n0")));
     expect(container.textContent).not.toContain("£4.70");
-    expect(container.textContent).toContain("Checking the price record");
+    expect(container.textContent).toContain("Loading…");
   });
   it.each([null, { priceGbp: 5, pintName: "Lager", publisher: { label: "example.com", url: "https://example.com/menu" }, observedOn: "2026-10-02" }])("does not choose a price when reports disagree, baseline: %j", async (baseline) => {
     vi.stubGlobal("fetch", vi.fn(async () => answer({ ...report, state: "disputed", priceGbp: null, split: { prices: [4.5, 4.7], reporters: 2 } })));

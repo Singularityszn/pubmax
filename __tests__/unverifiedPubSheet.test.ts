@@ -140,7 +140,7 @@ describe("UnverifiedPubSheet", () => {
       expect(html).not.toContain("No price yet");
       expect(html).not.toContain("Nobody has logged");
     }
-    expect(frames[0]).toContain("Checking community prices");
+    expect(frames[0]).not.toContain("Checking community prices");
     expect(frames[1]).toContain("£4.60");
   });
 
@@ -226,7 +226,7 @@ describe("UnverifiedPubSheet", () => {
     expect(empty).not.toContain("Nobody has logged");
 
     const loading = renderSheet([], "all", "loading", "coffee");
-    expect(loading).toContain("Checking regular coffee prices logged here.");
+    expect(loading).toContain("Loading…");
     expect(loading).not.toContain("No regular coffee price logged here yet.");
 
     const degraded = renderSheet([], "all", "degraded", "coffee");
@@ -299,7 +299,7 @@ describe("UnverifiedPubSheet", () => {
 
   it("keeps the no-alcohol empty state behind an answered read", () => {
     const pending = renderSheet([], "no-alcohol", "loading");
-    expect(pending).toContain("Checking community prices");
+    expect(pending).not.toContain("Checking community prices");
     expect(pending).not.toContain("price logged here yet");
 
     const failed = renderSheet([], "no-alcohol", "degraded");
@@ -317,7 +317,7 @@ describe("UnverifiedPubSheet", () => {
 
     expect(html).not.toContain("No price yet");
     expect(html).not.toContain("Nobody has logged");
-    expect(html).toContain("Checking community prices");
+    expect(html).not.toContain("Checking community prices");
   });
 
   it("does not claim overlay absence on first paint", () => {

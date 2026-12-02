@@ -75,7 +75,7 @@ export default function FairPintCard({
   const line = describeCount(count, figure);
   const reason =
     draw.phase === "loading"
-      ? `Checking prices in ${area}…`
+      ? "Loading…"
       : draw.phase === "failed"
         ? `Could not load prices in ${area}.`
         : draw.count < 3

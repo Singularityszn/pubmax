@@ -43,7 +43,7 @@ describe("Round spend history", () => {
     const promoted = renderToStaticMarkup(
       createElement(RoundSpendHistory, { spends: [spend("promoted")] }),
     );
-    expect(promoted).toContain("stays provisional");
+    expect(promoted).not.toContain("stays provisional");
     expect(promoted).not.toContain("diary only");
     expect(promoted).toContain("£6.20");
     expect(promoted).toContain("Pint");

@@ -131,7 +131,7 @@ describe("DrinkLanePicker", () => {
         onChange: vi.fn(),
       }),
     );
-    expect(loading).toContain("Checking cocktail prices");
+    expect(loading).toContain("Loading…");
   });
 
   it("lets the phone sheet chrome own the one heading", () => {

@@ -34,7 +34,7 @@ export function VenueActionFavoritePintPrice({ venue, beer, checking, compact = 
   compact?: boolean;
 }) {
   const price = favoritePintPriceEvidence(venue, beer.id);
-  if (!price) return <span><small>{checking ? `Checking ${beer.label} price` : `${beer.label} price unavailable`}</small></span>;
+  if (!price) return <span><small>{checking ? "Loading…" : `${beer.label} price unavailable`}</small></span>;
   const aging = priceAgeFor("published", price.observedAt) === "aging";
   return (
     <span className={compact ? "venueCompactPrice" : undefined}>

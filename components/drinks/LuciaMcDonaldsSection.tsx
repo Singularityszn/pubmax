@@ -23,7 +23,7 @@ import { formatPrice } from "@/lib/venues";
 // one-voice report is printed in words, dated, and never ranked beside one.
 
 function statusLine(section: Section): string | null {
-  if (section.status === "degraded") return "We could not check the prices logged here just now.";
+  if (section.status === "degraded") return "Prices are unavailable just now.";
   if (section.status === "partial") return "Some logged prices may be missing from this list.";
   if (section.status === "unavailable") return "We could not load the London McDonald’s just now.";
   return null;
@@ -32,10 +32,10 @@ function statusLine(section: Section): string | null {
 function standingLine(row: LuciaMcDonaldsRow): string | null {
   const { standing } = row;
   if (standing.kind === "agreed") {
-    return `Coke Zero or Diet Coke · ${standing.corroborations} drinkers agree`;
+    return "Coke Zero or Diet Coke";
   }
   if (standing.kind === "logged-once") {
-    return `One report: ${formatPrice(standing.priceGbp)}. A second drinker can confirm it.`;
+    return `Coke Zero or Diet Coke: ${formatPrice(standing.priceGbp)}.`;
   }
   return null;
 }

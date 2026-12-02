@@ -71,7 +71,7 @@ describe("AreaSheet under a selected drink lens", () => {
 
   it("says the read is still running rather than settling it early", () => {
     const html = renderSheet(new Map(), "loading");
-    expect(html).toContain("Checking whisky prices");
+    expect(html).toContain("Loading…");
     expect(html).not.toContain("No whisky prices in this area yet");
   });
 

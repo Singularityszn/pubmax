@@ -258,7 +258,7 @@ describe("experience lens venue membership and presentation", () => {
       "No alcohol-free or soft drink prices logged here yet. Food venues still show menu prices we have.",
     );
     expect(experienceLensSummary("no-alcohol", 0, 1, "degraded")).toBe(
-      "Could not check alcohol-free or soft drink prices right now. Food venues still show menu prices we have.",
+      "Could not load alcohol-free or soft drink prices right now. Food venues still show menu prices we have.",
     );
     expect(experienceLensSummary("food", 0, 0, "ready")).toBe(
       "Food venues shown. Open Menu for dish prices we have.",
@@ -455,7 +455,7 @@ describe("drink lens sentence nouns", () => {
       "this pub's coffee prices",
     );
     expect(drinkLensEmptyVenueNote("coffee", "loading")).toContain(
-      "Checking coffee prices",
+      "Loading…",
     );
   });
 

@@ -327,7 +327,7 @@ describe("rendering — honest, email-safe", () => {
       renderWeeklyDigestText(digest),
     ]) {
       expect(rendered).toContain(
-        "We link the source beside a price or event when we have one.",
+        "We link event details when we have them.",
       );
       expect(rendered).not.toContain(
         "Every price and event names where it came from.",

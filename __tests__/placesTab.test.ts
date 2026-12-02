@@ -218,7 +218,7 @@ describe("Places capability copy", () => {
         getCityCapabilityProfile(city.id).prices.explanation,
       );
     }
-    expect(placesPricesLine("manchester")).toBe("Price coverage varies by place and source.");
+    expect(placesPricesLine("manchester")).toBe("Price coverage varies by place.");
   });
 
   it("every row's price claim matches the one capability profile", () => {
@@ -227,7 +227,7 @@ describe("Places capability copy", () => {
       expect(row.pricesListed).toBe(profile.prices.availability === "available");
       expect(row.pricesAsOf).toBe(profile.prices.asOf);
       if (row.cityId !== "london") {
-        expect(row.pricesLine).toBe("Price coverage varies by place and source.");
+        expect(row.pricesLine).toBe("Price coverage varies by place.");
       }
     }
   });
@@ -571,7 +571,7 @@ describe("Places screen", () => {
     // beside that door. No city search field, no one-row city list, and no
     // other city named. This does not claim that other cities have no prices.
     expect(list).toContain("London first.");
-    expect(list).toContain("Price coverage varies by place and source.");
+    expect(list).toContain("Price coverage varies by place.");
     expect(list).not.toContain("the one city with listed pint prices");
     expect(list).not.toContain("without prices yet");
     expect(list).toMatch(/href="\/places\?city=london"[^>]*>Open London<\/a>/);
@@ -589,7 +589,7 @@ describe("Places screen", () => {
     );
     expect(panel).toContain(PLACES_SET_CITY_LABEL);
     expect(panel.match(/data-primary-action/g)?.length).toBe(1);
-    expect(panel).toContain("Price coverage varies by place and source.");
+    expect(panel).toContain("Price coverage varies by place.");
     expect(panel).toContain("Where to drink in Manchester");
   });
 
@@ -600,7 +600,7 @@ describe("Places screen", () => {
       if (city.id === "london") continue;
       const panel = renderToStaticMarkup(createElement(PlacesClient, { cityId: city.id }));
       expect(panel, city.id).toContain("Pint price coverage</h2>");
-      expect(panel, city.id).toContain("Price coverage varies by place and source.");
+      expect(panel, city.id).toContain("Price coverage varies by place.");
       expect(panel, city.id).not.toContain("No pint prices here yet");
       expect(panel, city.id).not.toContain("haven&#x27;t yet collected pint prices");
     }

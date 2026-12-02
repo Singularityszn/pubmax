@@ -79,15 +79,13 @@ export default function LondonFoodPlaceSheet({
       </div>
 
       <p className="londonRestaurantLead" data-food-place-standing={standing.kind}>
-        {standing.kind === "agreed"
-          ? `Coke Zero or Diet Coke: ${formatPrice(standing.priceGbp)}. ${standing.corroborations} drinkers agree.`
-          : standing.kind === "logged-once"
-            ? `Coke Zero or Diet Coke: ${formatPrice(standing.priceGbp)}. A second drinker can confirm it.`
-            : readStatus === "degraded"
-              ? "We could not check the prices logged here just now."
-              : readStatus === "ready"
-                ? "Nobody has logged a Coke Zero or Diet Coke price here yet."
-                : "Checking the prices logged here."}
+        {standing.kind === "agreed" || standing.kind === "logged-once"
+          ? `Coke Zero or Diet Coke: ${formatPrice(standing.priceGbp)}.`
+          : readStatus === "degraded"
+            ? "Prices are unavailable just now."
+            : readStatus === "ready"
+              ? "Nobody has logged a Coke Zero or Diet Coke price here yet."
+              : "Loading…"}
       </p>
 
       <FoodPlacePriceLog
@@ -276,7 +274,7 @@ function FoodPlacePriceLog({
         <p className="vpsubStamp" role="status">
           <Check size={14} aria-hidden="true" className="vpsubStampTick" />
           <strong className="vpsubStampPrice">{formatPrice(loggedPrice)}</strong>
-          <span className="vpsubStampMeta">Logged. A second drinker can confirm it.</span>
+          <span className="vpsubStampMeta">Logged.</span>
         </p>
       ) : (
         <p className="vpsubNote">

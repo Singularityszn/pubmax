@@ -145,7 +145,7 @@ function sheetTag(hasCommunityPrice: boolean, hasListedPrice: boolean, readStatu
   if (hasListedPrice) return LISTED_TAG;
   if (hasEstimate) return "Price";
   if (readStatus === "ready") return "No regular price yet";
-  return readStatus === "degraded" ? "Prices unread" : "Checking community prices";
+  return readStatus === "degraded" ? "Prices unread" : "";
 }
 
 function sheetReadStatus(
@@ -372,7 +372,7 @@ export default function UnverifiedPubSheet({
   return (
     <div className="unverifiedPub">
       <div className="unverifiedPubHead">
-        <span className="unverifiedPubTag">
+        <span className="unverifiedPubTag" aria-busy={readStatus === "loading" || readStatus === "idle"}>
           <Sparkles size={14} aria-hidden="true" />
           {sheetTag(Boolean(communityPrice), Boolean(listedPrice), readStatus, Boolean(estimate))}
         </span>

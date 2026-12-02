@@ -13,7 +13,6 @@ import { isValidWhatsOnRow, type WhatsOnRow } from "@/lib/whatsOn";
 import { WHATS_ON_KIND_META } from "@/lib/whatsOnBadges";
 import {
   dealEndsCaption,
-  dealListingAgeCaption,
   liveDeals,
   orderDeals,
   type DealProximityAnchor,
@@ -131,7 +130,6 @@ export default function DealsTonightLane({
             ? `/map?sel=${encodeURIComponent(row.venueId)}`
             : preferredCityMapHref();
           const ends = dealEndsCaption(row, now);
-          const listingAge = dealListingAgeCaption(row, now);
           return (
             <li key={row.id}>
               <Link prefetch={false}
@@ -146,13 +144,6 @@ export default function DealsTonightLane({
                 <span className="dealsTonightPlace">{row.placeName}</span>
                 {ends ? <span className="dealsTonightEnds">{ends}</span> : null}
                 {row.detail ? <span className="dealsTonightDetail">{row.detail}</span> : null}
-                <span className="dealsTonightSource">
-                  {row.source.label}
-                  {row.source.url ? " · sourced" : ""}
-                </span>
-                {listingAge ? (
-                  <span className="dealsTonightListingAge">{listingAge}</span>
-                ) : null}
               </Link>
             </li>
           );

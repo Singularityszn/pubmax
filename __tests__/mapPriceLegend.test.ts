@@ -283,7 +283,7 @@ describe("mapPriceLegend", () => {
           status,
           renderedState: ALL_RENDERED_STATE,
         }).hint,
-      ).toContain("Checking");
+      ).toContain("Loading…");
     }
   });
 
