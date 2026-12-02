@@ -101,6 +101,27 @@ it.each(["outgoing", "incoming", "withdrawn"])("hides a renamed actor after %s e
   expect(await projectFollowActivity("viewer", [follow("sam")])).toEqual([]);
 });
 
+it.each([
+  { renamed: false, mutual: false },
+  { renamed: false, mutual: true },
+  { renamed: true, mutual: false },
+  { renamed: true, mutual: true },
+])("keeps deleted follower history without actions ($renamed, $mutual)", async ({ renamed, mutual }) => {
+  const handle = renamed ? "sam2" : "sam";
+  const profile = { handle, tombstoned_at: "2026-12-02T13:00:00Z" };
+  if (renamed) {
+    db.rows.profile_handle_aliases = [{ handle: "sam", profiles: profile }];
+  } else {
+    db.rows.profiles.push({ id: "sam-id", ...profile });
+  }
+  db.rows.follows = [{ followee_id: "viewer-id", follower: { handle } }];
+  if (mutual) db.rows.follows.push({ follower_id: "viewer-id", followee: { handle } });
+
+  expect(await projectFollowActivity("viewer", [follow("sam")])).toEqual([
+    { ...follow("sam"), actorHandle: handle },
+  ]);
+});
+
 it.each(["profiles", "profile_handle_aliases"])("withholds follow activity when %s cannot resolve identities", async (table) => {
   db.failedTable = table;
   const comment: NotificationDTO = { ...follow("sam"), id: "comment", kind: "comment" };

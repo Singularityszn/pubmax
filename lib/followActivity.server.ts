@@ -5,34 +5,39 @@ import { resolveFollowRelation } from "@/lib/followRelation";
 import { followStore } from "@/lib/followStore";
 import { identityHandleStore } from "@/lib/identityHandleStore";
 import type { NotificationDTO } from "@/lib/notifications";
-import { profileStore } from "@/lib/profileStore";
+import { isProfileTombstoned, profileStore } from "@/lib/profileStore";
 import { socialMemoryBlocked } from "@/lib/socialBlockMemory";
 import { admin } from "@/lib/storeBackend";
 import { isSupabaseConfigured } from "@/lib/supabase";
 
-async function currentActorHandles(actors: string[]): Promise<Map<string, string>> {
+type ActorIdentity = { handle: string; tombstoned: boolean };
+
+async function currentActorIdentities(actors: string[]): Promise<Map<string, ActorIdentity>> {
   if (!isSupabaseConfigured()) {
-    return new Map(await Promise.all(actors.map(async (actor) => [
-      actor,
-      (await profileStore().getByHandle(actor))?.handle ??
-        (await identityHandleStore().resolve(actor))?.currentHandle ?? actor,
-    ] as const)));
+    return new Map(await Promise.all(actors.map(async (actor) => {
+      const profile = await profileStore().getByHandle(actor);
+      if (profile) return [actor, { handle: profile.handle, tombstoned: isProfileTombstoned(profile) }] as const;
+      const resolved = await identityHandleStore().resolve(actor);
+      return [actor, { handle: resolved?.currentHandle ?? actor, tombstoned: resolved?.status === "gone" }] as const;
+    })));
   }
 
   const { data: profiles, error: profileError } = await admin()
-    .from("profiles").select("handle").in("handle", actors);
+    .from("profiles").select("handle,tombstoned_at").in("handle", actors);
   if (profileError) throw new Error("Could not resolve actors for Activity.");
-  const handles = new Map((profiles ?? []).map(({ handle }) => [handle, handle]));
-  const missing = actors.filter((actor) => !handles.has(actor));
+  const identities = new Map<string, ActorIdentity>((profiles ?? []).map(({ handle, tombstoned_at }) => [
+    handle, { handle, tombstoned: Boolean(tombstoned_at) },
+  ]));
+  const missing = actors.filter((actor) => !identities.has(actor));
   if (missing.length > 0) {
     const { data: aliases, error: aliasError } = await admin()
-      .from("profile_handle_aliases").select("handle,profiles!inner(handle)").in("handle", missing);
+      .from("profile_handle_aliases").select("handle,profiles!inner(handle,tombstoned_at)").in("handle", missing);
     if (aliasError) throw new Error("Could not resolve aliases for Activity.");
     for (const alias of aliases ?? []) {
-      handles.set(alias.handle, alias.profiles.handle);
+      identities.set(alias.handle, { handle: alias.profiles.handle, tombstoned: Boolean(alias.profiles.tombstoned_at) });
     }
   }
-  return new Map(actors.map((actor) => [actor, handles.get(actor) ?? actor]));
+  return new Map(actors.map((actor) => [actor, identities.get(actor) ?? { handle: actor, tombstoned: false }]));
 }
 
 async function blockedActors(viewer: string, actors: string[]): Promise<Set<string>> {
@@ -65,8 +70,8 @@ export async function projectFollowActivity(
   const actors = [...new Set(notifications.filter((item) => item.kind === "follow").map((item) => item.actorHandle))];
   if (actors.length === 0) return notifications;
   try {
-    const handles = await currentActorHandles(actors);
-    const currentActors = [...new Set(handles.values())];
+    const identities = await currentActorIdentities(actors);
+    const currentActors = [...new Set([...identities.values()].map(({ handle }) => handle))];
     const [blocked, withdrawn, edges] = await Promise.all([
       blockedActors(viewer, currentActors),
       withdrawnHandles(currentActors),
@@ -75,10 +80,11 @@ export async function projectFollowActivity(
     const seen = new Set<string>();
     return notifications.flatMap((item) => {
       if (item.kind !== "follow") return [item];
-      const actor = handles.get(item.actorHandle)!;
+      const identity = identities.get(item.actorHandle)!;
+      const actor = identity.handle;
       if (blocked.has(actor) || withdrawn.has(actor)) return [];
       const notification = { ...item, actorHandle: actor };
-      if (seen.has(actor) || !edges.followers.has(actor)) return [notification];
+      if (identity.tombstoned || seen.has(actor) || !edges.followers.has(actor)) return [notification];
       seen.add(actor);
       return [{
         ...notification,

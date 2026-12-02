@@ -78,6 +78,35 @@ afterEach(() => {
 });
 
 describe("GET /api/notifications", () => {
+  it.each([
+    { renamed: false, mutual: false },
+    { renamed: false, mutual: true },
+    { renamed: true, mutual: false },
+    { renamed: true, mutual: true },
+  ])("keeps a deleted follower's event without actions ($renamed, $mutual)", async ({ renamed, mutual }) => {
+    await memoryProfileStore.createOwned("ken", "user-ken");
+    await memoryProfileStore.createOwned("sam", "user-sam");
+    await followStore().follow("sam", "ken");
+    await notificationsStore().emit({ recipientHandle: "ken", actorHandle: "sam", kind: "follow" });
+    if (renamed) expect(await identityHandleStore().rename("user-sam", "sam2")).toMatchObject({ ok: true });
+    const handle = renamed ? "sam2" : "sam";
+    if (mutual) await followStore().follow("ken", handle);
+    authState.userId = "user-ken";
+
+    const before = await (await get("handle=ken")).json();
+    expect(before.notifications[0].followRelation).toBe(mutual ? "mates" : "follows_you");
+    expect(__tombstoneMemoryProfile(handle)).not.toBeNull();
+
+    const after = await (await get("handle=ken")).json();
+    expect(after).toMatchObject({ unread: 1, notifications: [{ actorHandle: handle, kind: "follow" }] });
+    expect(after.notifications).toHaveLength(1);
+    expect(after.notifications[0]).not.toHaveProperty("followRelation");
+    const marked = await (await post({ handle: "ken" })).json();
+    expect(marked).toMatchObject({ unread: 0, notifications: [{ actorHandle: handle, read: true }] });
+    expect(marked.notifications[0]).not.toHaveProperty("followRelation");
+    expect((await followStore().edgesWith("ken", [handle])).followers.has(handle)).toBe(true);
+  });
+
   it.each([true, false])("keeps renamed followers actionable and hides both block directions (%s)", async (incoming) => {
     const ken = await memoryProfileStore.createOwned("ken", "user-ken");
     const sam = await memoryProfileStore.createOwned("sam", "user-sam");
