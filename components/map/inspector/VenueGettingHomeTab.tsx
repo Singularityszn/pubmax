@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import LastTrainCard from "../LastTrainCard";
-import NearbyBusDepartures from "../NearbyBusDepartures";
+import { lazyPanel } from "@/components/map/lazyPanel";
 import { GetHomeHandoffRow } from "@/components/night/RouteEndingCard";
 import { SafeNightStrip } from "@/components/night/SafeNightStrip";
 import { venueToGetHomeHandoff } from "@/lib/getHomeHandoff";
@@ -14,6 +13,15 @@ import { gettingHomeLabel } from "@/lib/venueInspectorTabs";
 
 import "@/components/disclosure.css";
 import { scrollMotionBehavior } from "@/lib/scrollMotion";
+
+const LastTrainCard = lazyPanel(
+  () => import("../LastTrainCard"),
+  "Train times did not open. Check your signal.",
+);
+const NearbyBusDepartures = lazyPanel(
+  () => import("../NearbyBusDepartures"),
+  "Bus departures did not open. Check your signal.",
+);
 
 /**
  * Getting home, as a fold on the Overview. It used to be the seventh tab, and
