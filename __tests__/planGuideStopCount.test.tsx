@@ -166,9 +166,7 @@ afterEach(async () => {
 
 async function settle(): Promise<void> {
   await act(async () => {
-    for (let turn = 0; turn < 6; turn += 1) await Promise.resolve();
-    await new Promise<void>((resolve) => { setTimeout(resolve, 0); });
-    for (let turn = 0; turn < 6; turn += 1) await Promise.resolve();
+    await vi.dynamicImportSettled();
   });
 }
 
