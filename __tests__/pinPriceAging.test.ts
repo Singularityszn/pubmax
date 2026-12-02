@@ -147,13 +147,14 @@ describe("the phone peek's price chip", () => {
     publisher: null,
     observedOn,
   });
-  const render = (lane: VenuePriceLane) =>
+  const render = (lane: VenuePriceLane, compact = false) =>
     renderToStaticMarkup(
       createElement(VenuePeekPintPrice, {
         venueId: "venue-x",
         isPub: true,
         lane,
-        bundle: {},
+        compact,
+        bundle: lane.lane === "estimate" ? { estimate: lane.estimate } : {},
         pintTrust: null,
         detailLoading: false,
         priceReadStatus: "ready",
@@ -162,17 +163,34 @@ describe("the phone peek's price chip", () => {
       }),
     );
 
-  it("breaks the chip's edge without a caption when its read date is missing", () => {
-    expect(peekPriceAging(baseline(null))).toBe(true);
-    const html = render(baseline(null));
-    expect(html).toContain("priceBadge--aging");
-    expect(html).not.toContain(PEEK_AGING_SUFFIX.trim());
+  it.each([false, true])("distinguishes aged and fresh Pint Drops in a compact=%s peek", (compact) => {
+    const date = new Date(Date.now() - 40 * DAY).toISOString();
+    const aged = render({ lane: "aged", agedPrice: 4.5, observedAt: date }, compact);
+    expect(aged).toContain("priceBadge--aging");
+    expect(aged).toContain('<span class="sr-only"> · may have changed</span>');
+    expect(aged).not.toContain(date);
+    expect(aged).not.toContain("Logged by");
+    const fresh = render({ lane: "provisional", provisionalPrice: 4.5, observedAt: new Date().toISOString() }, compact);
+    expect(fresh).toContain("£4.50");
+    expect(fresh).not.toContain("priceBadge--aging");
+    expect(fresh).not.toContain("may have changed");
+    const estimate = render({ lane: "estimate", estimate: { priceGbp: 5, basis: "regional_baseline:camden", sampleSize: 10, computedAt: new Date().toISOString() } }, compact);
+    expect(estimate).toContain("£5.00");
+    expect(estimate).toContain("est.");
+    expect(estimate).not.toContain("priceBadge--aging");
   });
 
-  it("leaves a price read this year clean", () => {
+  it.each([false, true])("marks a missing read date without a visible caption in compact=%s", (compact) => {
+    expect(peekPriceAging(baseline(null))).toBe(true);
+    const html = render(baseline(null), compact);
+    expect(html).toContain("priceBadge--aging");
+    expect(html).toContain(`<span class="sr-only">${PEEK_AGING_SUFFIX}</span>`);
+  });
+
+  it.each([false, true])("leaves a recent price clean in compact=%s", (compact) => {
     const fresh = new Date(Date.now() - 20 * DAY).toISOString().slice(0, 10);
     expect(peekPriceAging(baseline(fresh))).toBe(false);
-    const html = render(baseline(fresh));
+    const html = render(baseline(fresh), compact);
     expect(html).not.toContain("priceBadge--aging");
     expect(html).not.toContain(PEEK_AGING_SUFFIX.trim());
   });

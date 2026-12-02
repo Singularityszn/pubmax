@@ -1608,6 +1608,39 @@ function transcriptLines(): string[] {
 describe("Pub Pal voice transcript", () => {
   voicePriceCardCases(startLiveSession, () => container);
 
+  it("retains calorie and dietary menu links beside a price-only voice amount", async () => {
+    const canvas = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    try {
+      const session = await startLiveSession();
+      const evidence = { source: "Menu publisher", licence: "Published menu", observedAt: "2026-10-09", sourceUrl: "https://example.com/menu" };
+      await act(async () => {
+        session.onAgentToolRequest?.({ tool_call_id: "menu", event_id: 2, tool_name: "venue_prices" });
+        session.onAgentToolResponse?.({
+          tool_call_id: "menu", event_id: 2, tool_name: "venue_prices", is_error: false, is_called: true,
+          full_tool_result: JSON.stringify({ result: {
+            ok: true, tool: "venue_prices", answerHint: "Soup: £5.20, 250 kcal, vegan.",
+            cards: [{ key: "menu", venueId: "venue-lamb", title: "Soup at The Lamb", place: "Camden", note: "250 kcal. Vegan.", price: 5.2,
+              provenance: { kind: "published-menu", label: "Price publisher, read 9 October 2026", url: "https://example.com/price" },
+              menuEvidence: { kind: "published-menu", itemId: "soup", itemName: "Soup", menu: "food", category: "starter", currency: "GBP", serving: null,
+                caloriesKcal: 250, caloriesProvenance: evidence, dietary: ["vegan"], dietaryProvenance: evidence,
+                observedAt: evidence.observedAt, source: evidence.source, sourceUrl: "https://example.com/price", licence: evidence.licence, availability: "unknown" },
+            }],
+          } }),
+        });
+      });
+      const results = container.querySelector('[aria-label="Pubs from the voice answer"]');
+      expect(results?.textContent).toContain("£5.20");
+      expect(results?.textContent).toContain("250 kcal. Vegan.");
+      expect(results?.textContent).not.toMatch(/Price publisher|9 October 2026/);
+      expect(results?.querySelector('a[href="https://example.com/price"]')).toBeNull();
+      expect([...results!.querySelectorAll('a[href="https://example.com/menu"]')].map((link) => link.textContent))
+        .toEqual(["Calorie source: Menu publisher", "Dietary source: Menu publisher"]);
+    } finally {
+      canvas.mockRestore();
+    }
+  });
+
+
   it.each(["stop", "disconnect", "error"])("forgets map picks after %s while the panel stays mounted", async (ending) => {
     const session = await startLiveSession();
     groundPalMapResult(["venue-lamb"]);

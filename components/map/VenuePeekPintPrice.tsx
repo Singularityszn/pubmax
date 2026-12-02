@@ -18,13 +18,9 @@ import {
 /** The peek's short word for an aging figure; the Overview says the whole why. */
 export const PEEK_AGING_SUFFIX = " · may have changed";
 
-/**
- * Whether the peek's figure is a published price past its window (owner
- * decision 16 Oct 2026: an aging price must look aging, never fresh). The two
- * lanes that print a dated published figure are judged here; a drinker's
- * report already names its own state in the trust line.
- */
 export function peekPriceAging(lane: VenuePriceLane | null): boolean {
+  if (lane?.lane === "aged") return true;
+  if (lane?.lane === "listed") return priceAgeFor("published", lane.listed.observedAt) === "aging";
   if (lane?.lane === "baseline") return priceAgeFor("published", lane.observedOn) === "aging";
   if (lane?.lane === "sourced") return priceAgeFor("published", lane.sourcedPrice.observedAt) === "aging";
   return false;
@@ -41,6 +37,7 @@ function PeekPriceFigure({ venueId, lane, price, compact }: {
   const figure = price.observed ? (
     <PriceBadge band={band} className={aging ? "priceBadge--aging" : undefined}>
       {price.figure}
+      {aging ? <span className="sr-only">{PEEK_AGING_SUFFIX}</span> : null}
     </PriceBadge>
   ) : (
     <strong className={priceBandClass(band) || undefined}>{price.figure}</strong>

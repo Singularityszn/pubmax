@@ -104,8 +104,11 @@ async function render(overrides: Partial<Props>) {
 function expectHeldEvidence(fixture: typeof HELD[number]) {
   expect(host.querySelector('[data-estimate-legend]')).toBeNull();
   expect(host.querySelectorAll(".priceBadge, strong")).toHaveLength(1);
-  expect(host.querySelector(".priceBadge, strong")?.textContent).toBe(fixture.figure);
-  expect(host.textContent).toBe(fixture.figure);
+  const visible = host.cloneNode(true) as HTMLElement;
+  visible.querySelectorAll(".sr-only").forEach((node) => node.remove());
+  expect(visible.querySelector(".priceBadge, strong")?.textContent).toBe(fixture.figure);
+  expect(visible.textContent).toBe(fixture.figure);
+  expect(host.querySelector(".sr-only")?.textContent ?? null).toBe(fixture.lane.lane === "aged" ? " · may have changed" : null);
   if (fixture.trust) {
     expect(host.querySelector("[data-pint-trust]")?.getAttribute("data-pint-trust")).toBe(fixture.trust);
   }

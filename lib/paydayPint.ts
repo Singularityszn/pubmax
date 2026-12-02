@@ -33,8 +33,8 @@ export function paydayStationsWithPints(stations: readonly PaydayStation[], venu
 }
 
 export function renderPaydayPint(station: PaydayStation, pints: readonly PaydayPint[], footer = ""): string {
-  const items = pints.map((pint) => `<li><strong>${escapeHtml(pint.name)}</strong> - ${formatGbp(pint.pricePence / 100)}<br>Source: <a href="${escapeHtml(pint.sourceUrl)}">${escapeHtml(new URL(pint.sourceUrl).hostname)}</a>, read ${escapeHtml(pint.observedAt.slice(0, 10))}</li>`).join("");
-  const content = items ? `<ul>${items}</ul><p>Prices may have changed. Distances are straight-line estimates.</p>` : "<p>We could not find a sourced pint price within 1 km of this station.</p>";
+  const items = pints.map((pint) => `<li><strong>${escapeHtml(pint.name)}</strong> - ${formatGbp(pint.pricePence / 100)}</li>`).join("");
+  const content = items ? `<ul>${items}</ul><p>Prices may have changed. Distances are straight-line estimates.</p>` : "<p>We could not find a listed pint price within 1 km of this station.</p>";
   return `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:24px;background:#f8f4ef;color:#1c1b20"><h1>Payday pint</h1><p>Listed pint prices within 1 km of ${escapeHtml(station.name)} station.</p>${content}${footer}</div>`;
 }
 
@@ -42,12 +42,12 @@ export function paydayPintEmail(station: PaydayStation, pints: readonly PaydayPi
   const url = new URL(options.unsubscribeUrl);
   if (url.protocol !== "https:" || !options.postalAddress.trim()) throw new Error("A secure unsubscribe URL and postal address are required.");
   const html = renderPaydayPint(station, pints, `<p>You asked for the weekly payday pint email. <a href="${escapeHtml(url.toString())}">Unsubscribe</a>.</p><p>${escapeHtml(options.postalAddress)}</p>`);
-  const lines = pints.map((pint) => `${pint.name}: ${formatGbp(pint.pricePence / 100)}. Source read ${pint.observedAt.slice(0, 10)}: ${pint.sourceUrl}`);
+  const lines = pints.map((pint) => `${pint.name}: ${formatGbp(pint.pricePence / 100)}.`);
   return {
     to: options.to,
     subject: `Payday pint near ${station.name}`,
     html,
-    text: [`Listed pint prices within 1 km of ${station.name} station.`, ...(lines.length ? lines : ["We could not find a sourced pint price within 1 km of this station."]), "Prices may have changed. Distances are straight-line estimates.", `Unsubscribe: ${url}`, options.postalAddress].join("\n\n"),
+    text: [`Listed pint prices within 1 km of ${station.name} station.`, ...(lines.length ? lines : ["We could not find a listed pint price within 1 km of this station."]), "Prices may have changed. Distances are straight-line estimates.", `Unsubscribe: ${url}`, options.postalAddress].join("\n\n"),
     headers: { "List-Unsubscribe": `<${url}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
   };
 }
