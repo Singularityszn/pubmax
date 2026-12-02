@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 describe("Next deployment skew configuration", () => {
   it.each([
-    { release: { NODE_ENV: "test" }, expected: "local" },
+    { release: { NODE_ENV: "test" as const }, expected: "local" },
     { release: { NEXT_PUBLIC_SW_VERSION: "release-fixed" }, expected: "release-fixed" },
     { release: { DEPLOYMENT_VERSION: "prebuilt-fixed" }, expected: "prebuilt-fixed" },
     {
