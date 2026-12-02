@@ -153,3 +153,35 @@ it("withholds a held primary carousel photo while retaining independently approv
   expect(host.querySelector('[role="status"]')?.textContent).toMatch(/review/i);
   expect(host.querySelector('img[alt="Pub garden"]')?.getAttribute("src")).toBe("/api/social/extra-photos/approved-extra");
 });
+
+it.each(["pending", "needs_review"] as const)("withholds held video media and playback across tiles and cards (%s)", async (moderationState) => {
+  const post: SocialPostDTO = {
+    ...heldPhotoPost, photo: null, moderationState,
+    video: {
+      url: "/api/social/videos/held-video", posterUrl: "/api/social/videos/held-video?asset=poster",
+      contentType: "video/mp4", durationSeconds: 10, reviewState: "approved",
+    },
+  };
+  const onOpenVideo = vi.fn();
+  await act(async () => root.render(createElement(SocialMediaTiles, { posts: [post] })));
+  expect(host.querySelector("img, video, svg")).toBeNull();
+  expect(host.querySelector('[role="status"]')?.textContent).toMatch(/video.*review/i);
+  expect(host.querySelector("a")?.getAttribute("href")).toBe(`/social?post=${post.id}&view=gallery`);
+
+  await act(async () => root.render(createElement(SocialPostCard, { post, onOpenVideo })));
+  expect(host.querySelector("video, [aria-label='Watch full screen']")).toBeNull();
+  expect(host.querySelector(`img[src="${post.video!.posterUrl}"]`)).toBeNull();
+  expect(host.querySelector('[role="status"]')?.textContent).toMatch(/video.*review/i);
+  expect(host.textContent).toContain(post.body);
+
+  const approved = { ...post, moderationState: "approved" as const };
+  await act(async () => root.render(createElement(SocialPostCard, { post: approved, onOpenVideo })));
+  expect(host.querySelector("video")?.getAttribute("src")).toBe(post.video!.url);
+  expect(host.querySelector("video")?.getAttribute("poster")).toBe(post.video!.posterUrl);
+  const opener = host.querySelector<HTMLButtonElement>("[aria-label='Watch full screen']")!;
+  await act(async () => opener.click());
+  expect(onOpenVideo).toHaveBeenCalledWith(post.id, opener);
+  await act(async () => root.render(createElement(SocialMediaTiles, { posts: [approved] })));
+  expect(host.querySelector("img")?.getAttribute("src")).toBe(post.video!.posterUrl);
+  expect(host.querySelector("svg")).not.toBeNull();
+});

@@ -19,6 +19,7 @@ vi.mock("@/lib/socialAccessServer", () => ({
 }));
 
 import { GET } from "@/app/api/social/posts/route";
+import { __setMemoryAuthUserBanned, __setMemoryProfileWithdrawn } from "@/lib/accountPublicAccess.server";
 import { followStore } from "@/lib/followStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { __seedMemoryOwnedProfile, profileStore, type ProfileRecord } from "@/lib/profileStore";
@@ -168,6 +169,34 @@ describe("GET /api/social/posts?author= : the visibility matrix", () => {
   it("answers 404 for a handle nobody holds", async () => {
     access.viewer = actor("strangerpa");
     expect((await read("author=nobodyhere")).status).toBe(404);
+  });
+
+  it.each([
+    ["suspended", "strangerpa"], ["suspended", "mutualpa"], ["suspended", "ownerpa"],
+    ["banned", "strangerpa"], ["banned", "mutualpa"], ["banned", "ownerpa"],
+  ] as const)("hides posts and totals for a %s author from %s", async (withdrawal, viewer) => {
+    access.viewer = actor(viewer);
+    const visible = await read("author=ownerpa&limit=1");
+    expect(visible.body.posts).toHaveLength(1);
+    expect(visible.body.totalCount).toBeGreaterThan(0);
+    const missing = await read("author=nobodyhere");
+    const withdraw = (value: boolean) => withdrawal === "suspended"
+      ? __setMemoryProfileWithdrawn(people.ownerpa!.id, value)
+      : __setMemoryAuthUserBanned("auth-ownerpa", value);
+    withdraw(true);
+    try {
+      const queries = ["author=ownerpa&limit=1"];
+      if (visible.body.nextCursor) queries.push(`author=ownerpa&cursor=${encodeURIComponent(visible.body.nextCursor)}`);
+      for (const query of queries) {
+        const unavailable = await read(query);
+        expect(unavailable).toEqual(missing);
+        expect(unavailable.status).toBe(404);
+        expect(unavailable.body.posts).toBeUndefined();
+        expect(unavailable.body.totalCount).toBeUndefined();
+      }
+    } finally {
+      withdraw(false);
+    }
   });
 });
 

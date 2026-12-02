@@ -22,6 +22,7 @@ import { enrichSocialPostAuthors, isSocialPostArea, normalizeSocialHashtag, type
 import { normalizeHandle } from "@/lib/profiles";
 import { resolveProfileProjection } from "@/lib/profileVisibilityBoundary.server";
 import { isProfileTombstoned, profileStore } from "@/lib/profileStore";
+import { isProfileWithdrawnFromPublic } from "@/lib/accountPublicAccess.server";
 import { clientIp, hashActor, hashIp } from "@/lib/supabase";
 import {
   londonLanePost,
@@ -159,7 +160,7 @@ async function authorRead(
   }
   try {
     const author = await profileStore().getByHandle(handle);
-    if (!author || isProfileTombstoned(author)) {
+    if (!author || isProfileTombstoned(author) || await isProfileWithdrawnFromPublic(author)) {
       return publicApiError("We couldn't find that person.", "NOT_FOUND", 404, { headers: { "Cache-Control": "private, no-store" } });
     }
     const profile = await resolveProfileProjection({ request, profile: author, verifyCaller: async () => authUserId });

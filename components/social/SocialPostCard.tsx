@@ -8,7 +8,7 @@ import HandleAvatar from "@/components/profile/HandleAvatar";
 import ReviewStars from "@/components/social/ReviewStars";
 import SocialPostActions, { type SocialPostReactionActions } from "@/components/social/SocialPostActions";
 import SocialPostCarousel from "@/components/social/SocialPostCarousel";
-import SocialPhotoReview from "@/components/social/SocialPhotoReview";
+import SocialMediaReview from "@/components/social/SocialMediaReview";
 import SocialPostVideoPlayer from "@/components/social/SocialPostVideoPlayer";
 import { SOCIAL_SIGN_IN_HREF } from "@/components/social/SocialViewerState";
 import { profilePath } from "@/lib/appLink";
@@ -67,7 +67,7 @@ function PostMedia({ post, onOpenVideo, onPhotoCheer }: {
   onPhotoCheer?: () => void;
 }) {
   const firstTap = useRef<{ image: HTMLImageElement; time: number; x: number; y: number } | null>(null);
-  const photoHeld = post.moderationState !== undefined && post.moderationState !== "approved";
+  const mediaHeld = post.moderationState !== undefined && post.moderationState !== "approved";
   const onPhotoClick: MouseEventHandler<HTMLImageElement> | undefined = onPhotoCheer ? (event) => {
     if (event.detail === 0) return;
     const tap = { image: event.currentTarget, time: event.timeStamp, x: event.clientX, y: event.clientY };
@@ -88,7 +88,7 @@ function PostMedia({ post, onOpenVideo, onPhotoCheer }: {
           caption={post.photo.tags && post.photo.tags.length > 0 ? post.photo.tags.map((tag) => `@${tag.handle}`).join(" ") : undefined}
           onPhotoClick={onPhotoClick}
           photos={[
-            { key: post.photo.mediaId, src: photoHeld ? undefined : `/api/social/media/${post.photo.mediaId}`, altText: post.photo.altText },
+            { key: post.photo.mediaId, src: mediaHeld ? undefined : `/api/social/media/${post.photo.mediaId}`, altText: post.photo.altText },
             ...post.extraPhotos.map((extra) => ({
               key: extra.mediaId,
               src: extra.url,
@@ -99,7 +99,7 @@ function PostMedia({ post, onOpenVideo, onPhotoCheer }: {
         />
       ) : post.photo ? (
         <figure className="socialPostPhoto">
-          {photoHeld ? <SocialPhotoReview /> : (
+          {mediaHeld ? <SocialMediaReview /> : (
             // eslint-disable-next-line @next/next/no-img-element -- private signed delivery route.
             <img
               src={`/api/social/media/${post.photo.mediaId}`}
@@ -115,7 +115,7 @@ function PostMedia({ post, onOpenVideo, onPhotoCheer }: {
           ) : null}
         </figure>
       ) : null}
-      {post.video ? (
+      {post.video ? mediaHeld ? <SocialMediaReview kind="Video" /> : (
         <SocialPostVideoPlayer video={post.video} caption={post.body} onOpen={onOpenVideo ? (opener) => onOpenVideo(post.id, opener) : undefined} />
       ) : null}
     </>

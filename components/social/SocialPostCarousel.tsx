@@ -2,7 +2,7 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRef, useState, type MouseEventHandler } from "react";
-import SocialPhotoReview from "@/components/social/SocialPhotoReview";
+import SocialMediaReview from "@/components/social/SocialMediaReview";
 
 export type CarouselPhoto = {
   key: string;
@@ -61,7 +61,7 @@ export default function SocialPostCarousel({ photos, caption, onPhotoClick }: {
                 className={onPhotoClick ? "socialPostPhoto--cheer" : undefined}
                 onClick={onPhotoClick}
               />
-            ) : <SocialPhotoReview />}
+            ) : <SocialMediaReview />}
             {photo.held ? <span className="socialPostCarousel__held">Only you see this photo until it is checked.</span> : null}
           </div>
         ))}
