@@ -3,6 +3,7 @@ import { isModerator } from "@/lib/adminAuth";
 import { boundedJson } from "@/lib/boundedRequest.server";
 import { isLimited } from "@/lib/pintDrops";
 import { socialPostVideoStore } from "@/lib/socialPostVideoStore";
+import { reviewStory, storiesForReview, streamSocialStory } from "@/lib/socialStoryStore.server";
 import { clientIp, hashIp } from "@/lib/supabase";
 
 export const runtime = "nodejs";
@@ -25,6 +26,13 @@ export async function GET(request: Request): Promise<Response> {
   const params = new URL(request.url).searchParams;
   const postId = params.get("postId");
   try {
+    const storyId = params.get("storyId");
+    if (storyId !== null) {
+      const story = UUID.test(storyId) ? (await storiesForReview()).find(({ id }) => id === storyId) : undefined;
+      const media = story ? await streamSocialStory(request, story) : null;
+      return media ?? publicApiError("Story not found.", "NOT_FOUND", 404, { headers: NO_STORE });
+    }
+    if (params.get("queue") === "stories") return Response.json({ stories: await storiesForReview() }, { headers: NO_STORE });
     if (postId) {
       if (!UUID.test(postId)) return publicApiError("Video not found.", "NOT_FOUND", 404, { headers: NO_STORE });
       if (params.get("asset") === "poster") {
@@ -59,13 +67,14 @@ export async function POST(request: Request): Promise<Response> {
     return publicApiError("Decision is not valid.", "MALFORMED_REQUEST", 400, { headers: NO_STORE });
   }
   const raw = input && typeof input === "object" && !Array.isArray(input) ? input as Record<string, unknown> : {};
-  const postId = typeof raw.postId === "string" && UUID.test(raw.postId) ? raw.postId : null;
+  const target = raw.storyId ?? raw.postId;
+  const id = typeof target === "string" && UUID.test(target) ? target : null;
   const decision = raw.decision === "approved" || raw.decision === "rejected" ? raw.decision : null;
-  if (!postId || !decision || Object.keys(raw).length !== 2) {
+  if (!id || !decision || Object.keys(raw).length !== 2) {
     return publicApiError("Decision is not valid.", "INVALID_REQUEST", 400, { headers: NO_STORE });
   }
   try {
-    const reviewed = await socialPostVideoStore().review(postId, decision);
+    const reviewed = raw.storyId === undefined ? await socialPostVideoStore().review(id, decision) : await reviewStory(id, decision);
     return reviewed
       ? Response.json({ ok: true }, { headers: NO_STORE })
       : publicApiError("Video not found.", "NOT_FOUND", 404, { headers: NO_STORE });

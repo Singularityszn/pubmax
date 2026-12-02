@@ -74,6 +74,7 @@ import { type AppleRevokeResult, revokeAppleToken } from "@/lib/appleSignInRevoc
 import type { AppleToken } from "@/lib/appleSignInToken";
 import { log } from "@/lib/log";
 import { profileStore } from "@/lib/profileStore";
+import { socialStoryStorageKey } from "@/lib/socialStories";
 import { isMissingTableSchema } from "@/lib/storeBackend";
 import { requireSupabaseAdmin, STORAGE_BUCKET } from "@/lib/supabase";
 
@@ -289,6 +290,18 @@ function supabaseDeps(): AccountDeletionDeps {
           }
           if (page.length < LIST_PAGE) break;
         }
+      }
+      for (let offset = 0; ; offset += LIST_PAGE) {
+        const { data, error } = await admin().from("social_stories").select("id, kind")
+          .eq("author_profile_id", profileId).order("id").range(offset, offset + LIST_PAGE - 1);
+        if (error) {
+          if (isMissingTableSchema(error, "social_stories")) break;
+          throw new Error(error.message);
+        }
+        for (const story of data) {
+          if (story.kind === "video" || story.kind === "photo") keys.push(socialStoryStorageKey(story.id, story.kind));
+        }
+        if (data.length < LIST_PAGE) break;
       }
       return keys;
     },

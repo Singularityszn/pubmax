@@ -6,6 +6,8 @@ const AUTHOR = "00000000-0000-4000-8000-0000000000a1";
 const FOLLOWER = "00000000-0000-4000-8000-0000000000b2";
 const STRANGER = "00000000-0000-4000-8000-0000000000e5";
 const STORY = "10000000-0000-4000-8000-000000000001";
+const CLIP = "10000000-0000-4000-8000-000000000002";
+const CREW = "10000000-0000-4000-8000-000000000003";
 const SKIP = postgresSkipReason();
 let db: PostgresSession;
 
@@ -14,8 +16,8 @@ beforeAll(async () => {
   db = await startMigratedPostgres({ label: "social-stories" });
   db.sql(`
     insert into public.profiles (id, handle) values ('${AUTHOR}', 'alice'), ('${FOLLOWER}', 'bob'), ('${STRANGER}', 'eve');
-    insert into public.private_social_accounts (profile_id, clerk_user_id)
-      values ('${AUTHOR}', 'author'), ('${FOLLOWER}', 'follower'), ('${STRANGER}', 'stranger');
+    insert into public.private_social_accounts (id, profile_id, clerk_user_id)
+      values ('${AUTHOR}', '${AUTHOR}', 'author'), ('${FOLLOWER}', '${FOLLOWER}', 'follower'), ('${STRANGER}', '${STRANGER}', 'stranger');
     insert into public.follows (follower_id, followee_id) values ('${FOLLOWER}', '${AUTHOR}');
   `);
 }, 300_000);
@@ -30,6 +32,19 @@ describe.skipIf(SKIP !== null)("Social story access on PostgreSQL", () => {
     db.sql(`insert into public.social_stories (id, author_profile_id, kind, request_digest, state)
       values ('${STORY}', '${AUTHOR}', 'photo', '${"a".repeat(64)}', 'approved');`);
     expect(db.sql(asServiceRole(read(FOLLOWER)))).toBe(STORY);
+    expect(db.sql(asServiceRole(read(STRANGER)))).toBe("");
+    db.sql(`
+      insert into public.plans (id, title, start_time, status, social_owner_account_id)
+        values ('${CREW}', 'Proof crew', now(), 'active', '${AUTHOR}');
+      insert into public.social_crews (id, plan_id, owner_account_id) values ('${CREW}', '${CREW}', '${AUTHOR}');
+      insert into public.plan_crew_members (id, plan_id, name, token_hash, status, social_account_id)
+        values ('${AUTHOR}', '${CREW}', 'Author', '${"1".repeat(64)}', 'in', '${AUTHOR}'),
+               ('${STRANGER}', '${CREW}', 'Guest', '${"2".repeat(64)}', 'in', '${STRANGER}');
+      insert into public.social_crew_members (crew_id, social_account_id, plan_member_id, role)
+        values ('${CREW}', '${AUTHOR}', '${AUTHOR}', 'owner'), ('${CREW}', '${STRANGER}', '${STRANGER}', 'member');
+    `);
+    expect(db.sql(asServiceRole(read(STRANGER)))).toBe(STORY);
+    db.sql(`update public.social_crew_members set state = 'left', ended_at = now() where social_account_id = '${STRANGER}';`);
     expect(db.sql(asServiceRole(read(STRANGER)))).toBe("");
     expect(db.sql(asServiceRole(action(STRANGER, "seen")))).toBe("f");
     expect(db.sql(asServiceRole(action(FOLLOWER, "delete")))).toBe("f");
@@ -53,9 +68,25 @@ describe.skipIf(SKIP !== null)("Social story access on PostgreSQL", () => {
     expect(db.sql(asServiceRole(action(FOLLOWER, "report")))).toBe("t");
     expect(db.sql(asServiceRole(read(FOLLOWER)))).toBe("");
     expect(db.sql(asServiceRole(read(AUTHOR)))).toBe(STORY);
+    expect(db.sql(asServiceRole(`select reported from public.social_stories_for_review() where id = '${STORY}';`))).toBe("t");
+    expect(db.sql(asServiceRole(`select public.review_social_story('${STORY}', 'approved');`))).toBe("t");
+    expect(db.sql(asServiceRole(read(FOLLOWER)))).toBe("");
+
+    db.sql(`insert into public.social_stories (id, author_profile_id, kind, request_digest, duration_seconds)
+      values ('${CLIP}', '${AUTHOR}', 'video', '${"b".repeat(64)}', 15);`);
+    const completeClip = (state: string) => `select public.complete_social_story_upload('${AUTHOR}', '${CLIP}', '${state}');`;
+    expect(db.sql(asServiceRole(completeClip("approved")))).toBe("f");
+    expect(db.sql(asServiceRole(completeClip("pending")))).toBe("t");
+    const clipState = (viewer: string) => `select state from public.read_social_stories('${viewer}', '${CLIP}');`;
+    expect(db.sql(asServiceRole(clipState(AUTHOR)))).toBe("pending");
+    expect(db.sql(asServiceRole(clipState(FOLLOWER)))).toBe("");
+    expect(db.sql(asServiceRole(`select public.review_social_story('${CLIP}', 'approved');`))).toBe("t");
+    expect(db.sql(asServiceRole(clipState(FOLLOWER)))).toBe("approved");
 
     for (const role of ["anon", "authenticated"] as const) {
-      for (const sql of [read(AUTHOR), viewers(AUTHOR), action(AUTHOR, "delete"), "select * from public.social_stories", "select * from public.social_story_activity"]) {
+      for (const sql of [read(AUTHOR), viewers(AUTHOR), action(AUTHOR, "delete"), completeClip("approved"),
+        "select * from public.social_stories", "select * from public.social_story_activity", "select * from public.social_stories_for_review()",
+        `select public.review_social_story('${STORY}', 'approved')`, "select * from public.social_stories_for_cleanup(10)"]) {
         expect(db.expectRefusal(asBrowserRole(role, AUTHOR, sql))).toMatch(/permission denied/);
       }
     }
@@ -64,6 +95,10 @@ describe.skipIf(SKIP !== null)("Social story access on PostgreSQL", () => {
     db.sql(`update public.social_stories set state = 'approved', created_at = now() - interval '25 hours' where id = '${STORY}';`);
     expect(db.sql(asServiceRole(read(AUTHOR)))).toBe("");
     expect(db.sql(asServiceRole(action(FOLLOWER, "seen")))).toBe("f");
+    expect(db.sql(asServiceRole(`select id from public.social_stories_for_cleanup(10);`))).toBe(STORY);
+    db.sql(`update public.profiles set tombstoned_at = now() where id = '${STRANGER}';`);
+    expect(db.expectRefusal(asServiceRole(`insert into public.social_stories (author_profile_id, kind, request_digest)
+      values ('${STRANGER}', 'photo', '${"d".repeat(64)}');`))).toMatch(/author_account_deleted/);
     db.applyFile(join(process.cwd(), "supabase/migrations/rollback/20261201200000_0287_social_stories_rollback.sql"));
     expect(db.expectRefusal(asServiceRole(read(AUTHOR)))).toMatch(/does not exist/);
   });

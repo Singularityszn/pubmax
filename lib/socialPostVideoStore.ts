@@ -240,6 +240,41 @@ async function signedPlayback(objectKey: string): Promise<{ redirect: string } |
   return error || !data?.signedUrl ? null : { redirect: data.signedUrl };
 }
 
+async function readVideoUpload(actor: VideoActor, uploadId: string) {
+  const { data, error } = await requireSupabaseAdmin().from("social_video_uploads")
+    .select("object_key, declared_bytes, claimed_post_id, expires_at")
+    .eq("id", uploadId).eq("owner_profile_id", actor.profileId).maybeSingle();
+  if (error) throw error;
+  if (!data) throw missingUpload();
+  return data;
+}
+
+async function readVideoUploadBytes(upload: Awaited<ReturnType<typeof readVideoUpload>>) {
+  if (Date.parse(upload.expires_at) <= Date.now()) throw missingUpload();
+  const signed = await signedPlayback(upload.object_key);
+  if (!signed) throw missingUpload();
+  const response = await fetch(signed.redirect, { cache: "no-store" });
+  if (response.status === 404) throw missingUpload();
+  if (!response.ok) throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video upload is unavailable right now.");
+  try {
+    return await boundedBody(response, Math.min(SOCIAL_VIDEO_MAX_BYTES, Number(upload.declared_bytes)));
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) throw new SocialPostVideoError("INVALID_VIDEO", SOCIAL_VIDEO_SIZE_ERROR);
+    throw error;
+  }
+}
+
+export async function prepareSocialStoryClip(actor: VideoActor, uploadId: string) {
+  const upload = await readVideoUpload(actor, uploadId);
+  if (upload.claimed_post_id) throw missingUpload();
+  try {
+    return await prepareSocialVideo(new Blob([await readVideoUploadBytes(upload)]));
+  } catch (error) {
+    if (error instanceof InvalidSocialVideo) throw new SocialPostVideoError("INVALID_VIDEO", error.message);
+    throw error;
+  }
+}
+
 function posterKeyForClip(objectKey: string): string | null {
   return objectKey.endsWith("/clip.mp4") ? objectKey.replace(/clip\.mp4$/, "poster.jpg") : null;
 }
@@ -274,14 +309,7 @@ const supabaseSocialPostVideoStore: SocialPostVideoStore = {
     return durableOrMemory(async () => {
       const admin = requireSupabaseAdmin();
       const bucket = admin.storage.from(STORAGE_BUCKET);
-      const { data, error } = await admin
-        .from("social_video_uploads")
-        .select("object_key, declared_bytes, claimed_post_id, expires_at")
-        .eq("id", uploadId)
-        .eq("owner_profile_id", actor.profileId)
-        .maybeSingle();
-      if (error) throw error;
-      if (!data) throw missingUpload();
+      const data = await readVideoUpload(actor, uploadId);
       const keys = socialVideoDerivedKeys(uploadId);
       if (data.claimed_post_id) {
         const { data: video, error: lookupError } = await admin
@@ -291,20 +319,7 @@ const supabaseSocialPostVideoStore: SocialPostVideoStore = {
         if (!video?.duration_seconds) throw missingUpload();
         return { sourceBytes: Number(data.declared_bytes), byteSize: Number(video.byte_size), durationSeconds: Number(video.duration_seconds) };
       }
-      if (Date.parse(data.expires_at) <= Date.now()) throw missingUpload();
-      const signed = await signedPlayback(data.object_key);
-      if (!signed) throw missingUpload();
-      const response = await fetch(signed.redirect, { cache: "no-store" });
-      if (response.status === 404) throw missingUpload();
-      if (!response.ok) throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video upload is unavailable right now.");
-      let bytes: Uint8Array<ArrayBuffer>;
-      try {
-        bytes = await boundedBody(response, Math.min(SOCIAL_VIDEO_MAX_BYTES, Number(data.declared_bytes)));
-      } catch (readError) {
-        if (readError instanceof RequestBodyTooLargeError) throw new SocialPostVideoError("INVALID_VIDEO", SOCIAL_VIDEO_SIZE_ERROR);
-        throw readError;
-      }
-      const clip = await prepareClipBytes(bytes, poster);
+      const clip = await prepareClipBytes(await readVideoUploadBytes(data), poster);
       const [videoWrite, photoWrite] = await Promise.all([
         bucket.upload(keys.clip, new Blob([clip.bytes], { type: "video/mp4" }), { contentType: "video/mp4", upsert: false }),
         uploadUploadedImageObject(keys.poster, Buffer.from(clip.poster), "image/jpeg", { upsert: false }),

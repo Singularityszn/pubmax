@@ -393,6 +393,16 @@ govern comment reads and replies. A reply also requires a visible, approved
 root comment on the same post. A comment's author can remove it. Removing a
 root also hides its replies. See `__tests__/socialCommentThreadsMigrationEffective.test.ts`.
 
+### Social stories
+
+Only the service role can read or change the story and activity tables or call
+their functions. Story routes require a verified Social account. A follower or
+current crew mate can read a public profile's approved stories. A private profile
+requires a mutual follow. Blocks, the viewer's mutes and hides, and expiry also
+apply to media requests. Only the author reads the viewer list or deletes a story.
+Only moderators review held or reported stories. The story reply uses the
+existing messaging gates. See `__tests__/socialStoriesMigrationEffective.test.ts`.
+
 ## The URL allow-list
 
 `__tests__/harvestUrlAllowList.test.ts` owns the other half of F07, the half

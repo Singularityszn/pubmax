@@ -417,6 +417,11 @@ const PAID_ROUTES: PaidRouteCase[] = [
       ),
     answer: SIGN_IN_AS_OWNER,
   },
+  {
+    route: "app/api/social/stories/route.ts",
+    call: async () => (await import("@/app/api/social/stories/route")).POST(photoPost("http://localhost/api/social/stories")),
+    answer: { status: 401, body: { code: "SOCIAL_SIGN_IN_REQUIRED" } },
+  },
   cronProbe("enrich-city-pubs"),
   cronProbe("harvest-refresh"),
   cronProbe("moderate-social-interactions"),
