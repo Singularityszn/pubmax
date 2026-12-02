@@ -9,6 +9,7 @@ const state = vi.hoisted(() => ({
     authUserId: "auth-user-a",
   } as unknown,
   imageRefused: false,
+  graphicRefused: false,
   calls: [] as Array<{ name: string; args: unknown[] }>,
   limitCalls: [] as unknown[][],
   read: null as unknown,
@@ -66,9 +67,13 @@ vi.mock("@/lib/socialPostModeration", async (original) => {
   const originalModule = await original<typeof import("@/lib/socialPostModeration")>();
   return {
     ...originalModule,
-    checkSocialImage: async () => {
-      if (state.imageRefused) throw new originalModule.SocialImageScreeningError("IMAGE_REFUSED");
-    },
+    checkSocialImage: (bytes: Buffer) => originalModule.checkSocialImage(bytes, {
+      apiKey: "test-key",
+      fetcher: async () => Response.json({ results: [{ categories: {
+        sexual: state.imageRefused,
+        "violence/graphic": state.graphicRefused,
+      } }] }),
+    }),
   };
 });
 
@@ -183,6 +188,7 @@ beforeEach(() => {
   state.access = { ok: true, actor, authUserId: "auth-user-a" };
   state.calls = [];
   state.imageRefused = false;
+  state.graphicRefused = false;
   state.limitCalls = [];
   state.read = null;
   state.feedPage = null;
@@ -350,6 +356,7 @@ describe("/api/social/posts", () => {
     }));
 
     expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({ post: { moderationState: "approved" } });
     expect(state.calls[0]).toEqual({
       name: "create",
       args: [
@@ -377,6 +384,26 @@ describe("/api/social/posts", () => {
       ],
     });
     expect(JSON.stringify(state.calls[0])).not.toContain("normalised");
+  });
+  it.each(["sexual", "violence/graphic"])("refuses a primary photo flagged as %s before publication", async (category) => {
+    // The photo policy requires an immediate refusal without creating or uploading a post.
+    state.imageRefused = category === "sexual";
+    state.graphicRefused = category === "violence/graphic";
+    const form = new FormData();
+    form.set("post", JSON.stringify({
+      kind: "standard", visibility: "friends", body: "A night out",
+      commentPolicy: "friends", photoAltText: "Friends outside a pub",
+    }));
+    form.set("photo", new File([Buffer.from([0xff, 0xd8, 0xff])], "night.jpg", { type: "image/jpeg" }));
+
+    const response = await POST(new Request("http://localhost/api/social/posts", {
+      method: "POST", headers: { "Idempotency-Key": "refused-primary-photo-key" }, body: form,
+    }));
+
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({ code: "IMAGE_REFUSED", error: "Choose a different image.", retryable: false });
+    expect(state.calls).toEqual([]);
+    expect(state.lastUploadedMediaId).toBeNull();
   });
   it("removes an uploaded object when atomic create fails", async () => {
     state.createError = new Error("database unavailable");

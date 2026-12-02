@@ -82,7 +82,7 @@ export function socialBoundaryCopy(
  * only while that lane is paused by the launch rollback or the freeze.
  */
 export const SOCIAL_SIGNED_OUT_VALUE_LINE =
-  "Nights your lot post land here, in the order they went up, with crews for a regular round. It is an invite beta for people 18 and over.";
+  "Nights your lot post land here, in the order they went up, with crews for a regular round.";
 
 export function socialInviteMessage(friendsLaunchEnabled = true): string {
   return `Use ${socialSurfaceName(friendsLaunchEnabled)}.`;
