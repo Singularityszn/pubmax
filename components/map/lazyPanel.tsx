@@ -47,9 +47,12 @@ class PanelBoundary extends Component<BoundaryProps, BoundaryState> {
 export function lazyPanel<P extends object>(
   load: Loader<P>,
   failedLabel: string,
+  { restoreSearchOnReload = false }: { restoreSearchOnReload?: boolean } = {},
 ): ComponentType<P> {
   const loadPanel: Loader<P> = () => load().then((panel) => {
-    try { sessionStorage.removeItem(SEARCH_CHUNK_RELOAD_KEY); } catch { /* Storage may be unavailable. */ }
+    if (restoreSearchOnReload) {
+      try { sessionStorage.removeItem(SEARCH_CHUNK_RELOAD_KEY); } catch { /* Storage may be unavailable. */ }
+    }
     return panel;
   });
   let current = lazy(loadPanel);
@@ -68,9 +71,11 @@ export function lazyPanel<P extends object>(
         onFailed={(error) => {
           reload();
           if (attempt === 0 || error.name !== "ChunkLoadError") return;
-          try {
-            sessionStorage.setItem(SEARCH_CHUNK_RELOAD_KEY, location.href);
-          } catch {}
+          if (restoreSearchOnReload) {
+            try {
+              sessionStorage.setItem(SEARCH_CHUNK_RELOAD_KEY, location.href);
+            } catch {}
+          }
           location.reload();
         }}
         fallback={

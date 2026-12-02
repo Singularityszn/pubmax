@@ -48,6 +48,7 @@ import { PLAN_HEADING } from "@/lib/planCopy";
 const MapSearchSuggest = lazyPanel(
   () => import("@/components/map/MapSearchSuggest"),
   "Search did not open. Check your signal.",
+  { restoreSearchOnReload: true },
 );
 
 

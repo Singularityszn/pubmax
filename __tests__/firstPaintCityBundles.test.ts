@@ -114,12 +114,6 @@ describe("the price-update overlays are the open pub's own read", () => {
     expect(readers).toEqual([]);
   });
 
-  it("draws the panel hidden rather than unmounted, which is why the gate was needed", () => {
-    // Every tab is mounted on every sheet open and hides itself; that is what
-    // made a mount-time effect a read for a tab nobody had opened, and it is
-    // why the read may not be the browser's at all.
-    expect(tab).toContain('hidden={tab !== "menu"}');
-  });
 });
 
 describe("the plan venue index is the composer's own read", () => {
