@@ -10,6 +10,31 @@ import { socialMemoryBlocked } from "@/lib/socialBlockMemory";
 import { admin } from "@/lib/storeBackend";
 import { isSupabaseConfigured } from "@/lib/supabase";
 
+async function currentActorHandles(actors: string[]): Promise<Map<string, string>> {
+  if (!isSupabaseConfigured()) {
+    return new Map(await Promise.all(actors.map(async (actor) => [
+      actor,
+      (await profileStore().getByHandle(actor))?.handle ??
+        (await identityHandleStore().resolve(actor))?.currentHandle ?? actor,
+    ] as const)));
+  }
+
+  const { data: profiles, error: profileError } = await admin()
+    .from("profiles").select("handle").in("handle", actors);
+  if (profileError) throw new Error("Could not resolve actors for Activity.");
+  const handles = new Map((profiles ?? []).map(({ handle }) => [handle, handle]));
+  const missing = actors.filter((actor) => !handles.has(actor));
+  if (missing.length > 0) {
+    const { data: aliases, error: aliasError } = await admin()
+      .from("profile_handle_aliases").select("handle,profiles!inner(handle)").in("handle", missing);
+    if (aliasError) throw new Error("Could not resolve aliases for Activity.");
+    for (const alias of aliases ?? []) {
+      handles.set(alias.handle, alias.profiles.handle);
+    }
+  }
+  return new Map(actors.map((actor) => [actor, handles.get(actor) ?? actor]));
+}
+
 async function blockedActors(viewer: string, actors: string[]): Promise<Set<string>> {
   const profiles = profileStore();
   const recipient = await profiles.getByHandle(viewer);
@@ -40,9 +65,7 @@ export async function projectFollowActivity(
   const actors = [...new Set(notifications.filter((item) => item.kind === "follow").map((item) => item.actorHandle))];
   if (actors.length === 0) return notifications;
   try {
-    const handles = new Map(await Promise.all(actors.map(async (actor) => [
-      actor, (await identityHandleStore().resolve(actor))?.currentHandle ?? actor,
-    ] as const)));
+    const handles = await currentActorHandles(actors);
     const currentActors = [...new Set(handles.values())];
     const [blocked, withdrawn, edges] = await Promise.all([
       blockedActors(viewer, currentActors),
