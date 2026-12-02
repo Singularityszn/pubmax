@@ -232,4 +232,20 @@ describe("GET /api/harvest-overlay listed pint", () => {
     const body = await (await get("venueId=venue-uk-n1720298837")).json();
     expect(body.listedPrice).toBeUndefined();
   });
+
+  it("returns current menu drinks for a base pub even when its overlay store is degraded", async () => {
+    const stamp = new Date(Date.now() - 86_400_000).toISOString();
+    bundleRows.rows = [
+      row("site-harvest", "listed", { observedAt: stamp, drinkLabel: "Guinness", servingSize: "Half pint" }),
+      row("site-harvest", "listed", { observedAt: stamp, category: "wine", drinkLabel: "House Malbec", servingSize: "175ml" }),
+      row("site-harvest", "listed", { category: "wine", drinkLabel: "Old Shiraz", observedAt: "2024-01-01" }),
+    ];
+    vi.spyOn(harvestOverlayStore(), "getByVenueId").mockResolvedValue({ status: "degraded", overlay: null });
+    const body = await (await get("venueId=venue-uk-n1720298837")).json();
+    expect(body.listedPrice).toBeUndefined();
+    expect(body.drinkMenu).toEqual([
+      expect.objectContaining({ name: "Guinness", servingSize: "Half pint" }),
+      expect.objectContaining({ name: "House Malbec", servingSize: "175ml" }),
+    ]);
+  });
 });
