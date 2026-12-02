@@ -149,18 +149,16 @@ async function expectPrimaryActions(page: Page): Promise<void> {
     }),
   );
 
-  // Without a fresh drinker price, logging leads and the plan door joins the toolbar.
   expect(actions.map((action) => action.name)).toEqual([
-    "Make it Stop 1: Arnos Arms",
+    "Log a price at Arnos Arms",
     "Ask for a table at Arnos Arms",
     "Summon mates to Arnos Arms",
-    "Share Arnos Arms",
   ]);
   const planDoors = page
     .locator('.mobileSheetPortal[data-sheet-kind="venue"]')
-    .getByRole("button", { name: /^Make it Stop 1: .+$|^Plan stop$|^In plan$|crawl$|^Crawl$|^Remove$/ });
+    .getByRole("button", { name: /^Add to crawl(?:[:].+)?$|^In crawl$|crawl$|^Crawl$|^Remove$/ });
   await expect(planDoors).toHaveCount(1);
-  await expect(planDoors).toHaveText("Make it Stop 1");
+  await expect(planDoors).toHaveText("Add to crawl");
 
   for (const action of actions) {
     expect(action.width, `${action.name} width should be at least 44px`).toBeGreaterThanOrEqual(44);
@@ -220,6 +218,7 @@ test("mobile venue sheet tabs remain tappable and keep primary controls reachabl
   }
   await openOverviewFold(portal, "price");
   await expect(folds.first().locator(":scope > .venueOverviewFoldBody")).toBeVisible();
+  await openVenueSecondaryActions(portal);
   const priceDoor = portal.getByRole("button", { name: "Log a price at Arnos Arms" });
   await expectTapTarget(priceDoor, "price entry");
 
@@ -466,7 +465,7 @@ for (const width of [320, 390] as const) {
     await expect(peek).toBeVisible();
     await expect(peek.locator(".mobileVenuePeekNearMe")).toHaveCount(0);
     const price = peek.locator(":scope > span");
-    const action = peek.getByRole("button", { name: "Log a price at Arnos Arms" });
+    const action = peek.getByRole("button", { name: "Add to crawl: Arnos Arms" });
     await expectTapTarget(action, "price entry");
     await expectInViewport(price, "price", page);
     await expectInViewport(action, "price entry", page);
@@ -632,7 +631,7 @@ test("the price door stays put while the late Overview rows land", async ({ page
   await expect(portal).toBeVisible();
   const overview = portal.locator("#venuePanel-overview");
   await expect(overview).toBeVisible();
-  const door = portal.getByRole("button", { name: "Log a price at Arnos Arms" });
+  const door = portal.getByRole("button", { name: "Add to crawl: Arnos Arms" });
   await expect(door).toBeVisible();
   const before = await door.boundingBox();
   await overview.getByText("Price details", { exact: true }).click();

@@ -1,3 +1,4 @@
+import { openVenueSecondaryActions } from "./helpers/venueActions";
 import { expect, test, type Page } from "@playwright/test";
 
 import {
@@ -513,6 +514,7 @@ for (const state of Object.keys(STATES) as StateName[]) {
 
     await page.goto(`/map?sel=${fixture.venueId}`);
     const sheet = await openVenueSheet(page);
+    await openVenueSecondaryActions(sheet);
     const door = sheet.getByRole("button", { name: /^Log a price at / });
     await expect(door).toHaveCount(1);
     await expect(door).toBeEnabled();
@@ -544,6 +546,7 @@ test("the log door unfolds the composer in place and folds itself away", async (
 
   await page.goto(`/map?sel=${UNPRICED}`);
   const sheet = await openVenueSheet(page);
+  await openVenueSecondaryActions(sheet);
   const door = sheet.getByRole("button", { name: /^Log a price at / });
   await expect(door).toBeVisible({ timeout: 30_000 });
 

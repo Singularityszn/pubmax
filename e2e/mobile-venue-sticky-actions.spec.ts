@@ -70,13 +70,11 @@ test("mobile venue Share clipboard fallback and the one Plan door stay tappable 
   const moreActions = stickyActions.getByRole("group", { name: "More actions for Arnos Arms" });
   await expect(more).toHaveAttribute("aria-expanded", "true");
   await expect(moreActions.getByRole("button")).toHaveText([
-    "Plan stop",
     "Ask for a table",
     "Summon mates",
-    "Share",
   ]);
 
-  await moreActions.getByRole("button", { name: /share arnos arms/i }).click();
+  await stickyActions.getByRole("button", { name: /share arnos arms/i }).click();
   await expect(stickyActions.getByRole("status")).toHaveText(
     "Share failed, but the link was copied.",
   );
@@ -84,12 +82,11 @@ test("mobile venue Share clipboard fallback and the one Plan door stay tappable 
     `/map?sel=${ARNOS_ARMS_ID}`,
   );
 
-  // With no fresh drinker price, the More section also carries the plan door.
   await portal.getByRole("tab", { name: "Overview", exact: true }).click();
-  const planDoor = portal.locator(".venueActionCard").getByRole("button", { name: "Plan stop", exact: true });
+  const planDoor = portal.locator(".venueActionCard").getByRole("button", { name: "Add to crawl", exact: true });
   await expect(planDoor).toHaveAttribute("aria-pressed", "false");
   await planDoor.click();
-  const inPlan = portal.locator(".venueActionCard").getByRole("button", { name: "In plan", exact: true });
+  const inPlan = portal.locator(".venueActionCard").getByRole("button", { name: "In crawl", exact: true });
   await expect(inPlan).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => new URL(page.url()).searchParams.get("pubs")).toBe(`${COMMUNITY_SHEET_FIXTURE_VENUE_ID},${ARNOS_ARMS_ID}`);
   await inPlan.click();
@@ -139,25 +136,22 @@ test("mobile sticky actions stay reachable across content tabs and the sheet reo
 });
 
 for (const width of [320, 540, 640]) {
-  test(`${width}px: the collapsed More bar does not cover the primary price-log target`, async ({ page }, testInfo) => {
+  test(`${width}px: the collapsed More bar does not cover the primary crawl action`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: width === 320 ? 640 : 844 });
     await page.goto(`/map?sel=${ARNOS_ARMS_ID}`);
     const portal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-    const log = portal.getByRole("button", { name: "Log a price at Arnos Arms", exact: true });
-    await expect(log).toBeVisible();
+    const primary = portal.getByRole("button", { name: "Add to crawl: Arnos Arms", exact: true });
+    await expect(primary).toBeVisible();
     await expect(portal.getByRole("button", { name: "More actions for Arnos Arms" })).toHaveAttribute("aria-expanded", "false");
     await page.screenshot({ path: testInfo.outputPath("price-log-targets.png") });
-    expect(await log.evaluate((button) => {
+    expect(await primary.evaluate((button) => {
       const box = button.getBoundingClientRect();
       const midX = box.left + box.width / 2;
       const midY = box.top + box.height / 2;
       return [[box.left + 1, midY], [box.right - 1, midY], [midX, box.top + 1], [midX, box.bottom - 1], [midX, midY]]
         .map(([x, y]) => document.elementFromPoint(x, y)?.closest("button")?.getAttribute("aria-label") ?? null);
-    })).toEqual(Array(5).fill("Log a price at Arnos Arms"));
-    await log.click();
-    const form = portal.locator(".venuePriceSubmit");
-    const signIn = portal.getByRole("heading", { name: "Sign in to add a price" });
-    await expect(form.or(signIn)).toBeVisible();
+    })).toEqual(Array(5).fill("Add to crawl: Arnos Arms"));
+
   });
 }
 
@@ -165,7 +159,7 @@ for (const width of [320, 540, 640]) {
  * At large text the footer stacks or wraps and never overlaps itself (#3329,
  * #3348). The price's plaque and its words (caption, date, source) are the
  * price's honesty, so they stay inside the price column, clear of the walk
- * and every button. Log a price and More keep a 44px target for listed and
+ * and every button. Add to crawl and More keep a 44px target for listed and
  * recent drinker prices.
  */
 const FRESH_DROP = {
@@ -211,7 +205,7 @@ for (const { viewport, fontPx } of [
       const portal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
       const card = portal.locator(".venueActionCard");
       await expect(card.locator(".mobileVenuePeekSummary .priceBadge")).toBeVisible();
-      await expect(card.getByRole("button", { name: "Log a price at Arnos Arms", exact: true })).toBeVisible();
+      await expect(card.getByRole("button", { name: "Add to crawl: Arnos Arms", exact: true })).toBeVisible();
       await expect(card.getByRole("button", { name: "More actions for Arnos Arms" })).toBeVisible();
 
       await expect

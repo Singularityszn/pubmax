@@ -70,9 +70,7 @@ const props: Props = {
     setComposerOpen: noop, seedComposerPrice: noop,
   } as unknown as Props["pintDrops"],
   userLocation: null, locationRequestStatus: "idle", onRequestLocation: noop, onClearLocation: noop,
-  actionSummary: (onLog) => onLog ? createElement("button", {
-    "data-testid": "footer-log", onClick: onLog,
-  }, "Log a price") : null,
+
 };
 
 let host: HTMLDivElement;
@@ -105,7 +103,13 @@ async function click(selector: string) {
 }
 
 const gate = () => host.querySelector("#venuePriceSignInTitle");
-const footer = () => host.querySelector('[data-testid="footer-log"]');
+async function logPrice() {
+  const more = '.venueActionMoreToggle[aria-expanded="false"]';
+  if (host.querySelector(more)) await click(more);
+  await click("[data-log-door]");
+}
+
+const footer = () => host.querySelector('[data-log-door]');
 const form = () => host.querySelector('[data-testid="price-form"]');
 
 describe("the inspector shares its footer with the price composer", () => {
@@ -113,13 +117,13 @@ describe("the inspector shares its footer with the price composer", () => {
     '.presenceHere button', '.saveToListToggle', '.wantedSaveBtn',
   ])("reclaims a repeated signed-out request from %s", async (otherPrompt) => {
     await render();
-    await click('[data-testid="footer-log"]');
+    await logPrice();
     expect(gate()).not.toBeNull();
     expect(footer()).toBeNull();
     await click(otherPrompt);
     expect(gate()).toBeNull();
     await click("#venueTab-story");
-    await click('[data-testid="footer-log"]');
+    await logPrice();
     expect(gate()).not.toBeNull();
     expect(host.querySelector("#venuePanel-overview")?.hasAttribute("hidden")).toBe(false);
     expect(footer()).toBeNull();
@@ -149,7 +153,7 @@ describe("the inspector shares its footer with the price composer", () => {
     account.handle = "mia";
     if (entry !== "request") missions.current = { venueId: venue.id, reason: "missing" };
     await render();
-    if (entry === "request") await click('[data-testid="footer-log"]');
+    if (entry === "request") await logPrice();
     if (entry === "receipt") await click('[data-testid="price-form"]');
     expect(form()).not.toBeNull();
     expect(footer()).toBeNull();
@@ -160,7 +164,7 @@ describe("the inspector shares its footer with the price composer", () => {
     expect(form()).toBeNull();
     expect(gate()).toBeNull();
     expect(footer()).not.toBeNull();
-    await click('[data-testid="footer-log"]');
+    await logPrice();
     expect(gate()).not.toBeNull();
     expect(footer()).toBeNull();
   });
@@ -169,12 +173,12 @@ describe("the inspector shares its footer with the price composer", () => {
     account.user = { id: "signed-in" };
     account.handle = "mia";
     await render();
-    await click('[data-testid="footer-log"]');
+    await logPrice();
     expect(form()).not.toBeNull();
     expect(footer()).toBeNull();
     await click("#venueTab-story");
     expect(footer()).not.toBeNull();
-    await click('[data-testid="footer-log"]');
+    await logPrice();
     expect(form()?.closest("[hidden]")).toBeNull();
     expect(footer()).toBeNull();
     await click("#venueTab-pints");

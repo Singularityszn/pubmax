@@ -1,3 +1,4 @@
+import { openVenueSecondaryActions } from "./helpers/venueActions";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { RECEIPT_OPTIONAL_LINE } from "@/lib/pintDropReceipt";
@@ -184,6 +185,7 @@ for (const viewport of VIEWPORTS) {
 
     await page.goto(`/map?sel=${HATTON}`);
     const inspector = await openVenueSheet(page);
+    if (viewport.width <= 640) await openVenueSecondaryActions(page.locator('.mobileSheetPortal[data-sheet-kind="venue"]'));
     const door = viewport.width <= 640
       ? page.getByRole("button", { name: /^Log a price at / })
       : inspector.locator('[data-price-door="log"]');

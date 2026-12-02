@@ -126,19 +126,18 @@ test("Near separates browsing from permanent Venue acceptance", async ({ page },
   await expect(page.locator(".nmnAccept").first()).toBeVisible();
   await page.locator(".nmnAccept").first().click();
   await expect(page).toHaveURL(/\/map(\/[a-z-]+)?\?[^#]*\bsel=[^&]+&accept=1&src=near/);
-  await expect(page.getByText("Kept for tonight. Make it Stop 1 when you are ready.")).toBeVisible();
-  await openVenueSecondaryActions(page.locator('.mobileSheetPortal[data-sheet-kind="venue"]'));
+  await expect(page.getByText("Kept for tonight. Add it to your crawl when you are ready.")).toBeVisible();
   const acceptStop1 = page
     .locator('.mobileSheetPortal[data-sheet-kind="venue"] .venueActionCard')
-    .getByRole("button", { name: /^Make it Stop 1: .+$/ });
+    .getByRole("button", { name: /^Add to crawl: .+$/ });
   await expect(acceptStop1).toBeVisible({ timeout: 30_000 });
-  await expect(acceptStop1).toHaveText("Make it Stop 1");
+  await expect(acceptStop1).toHaveText("Add to crawl");
   // The receipt names ONE door, and the phone sheet has exactly one: the
   // card's plan door (lib/venuePlanDoor.ts), regardless of its action priority.
   await expect(
     page
       .locator('.mobileSheetPortal[data-sheet-kind="venue"]')
-      .getByRole("button", { name: /^Make it Stop 1: .+$/ }),
+      .getByRole("button", { name: /^Add to crawl: .+$/ }),
   ).toHaveCount(1);
   // The acceptance markers must survive the Venue detail load. Canonicalising
   // the selected id is the SAME pub resolving its own name, never a switch to
@@ -157,8 +156,8 @@ test("Near separates browsing from permanent Venue acceptance", async ({ page },
   // the first arrival above does; the receipt lives inside it.
   await openVenueSecondaryActions(page.locator('.mobileSheetPortal[data-sheet-kind="venue"]'));
   await expect(acceptStop1).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("Kept for tonight. Make it Stop 1 when you are ready.")).toBeVisible();
-  await expect(acceptStop1).toHaveText("Make it Stop 1");
+  await expect(page.getByText("Kept for tonight. Add it to your crawl when you are ready.")).toBeVisible();
+  await expect(acceptStop1).toHaveText("Add to crawl");
   await page.evaluate(async () => {
     await document.fonts.ready;
     await new Promise<void>((resolve) => {
@@ -235,10 +234,9 @@ test("Map rejects forged Near acceptance markers", async ({ page }) => {
   ).toBeNull();
   await page.goto(forgedUrl.toString());
 
-  await openVenueSecondaryActions(page.locator('.mobileSheetPortal[data-sheet-kind="venue"]'));
   const acceptStop1 = page
     .locator('.mobileSheetPortal[data-sheet-kind="venue"] .venueActionCard')
-    .getByRole("button", { name: /^Make it Stop 1: .+$/ });
+    .getByRole("button", { name: /^Add to crawl: .+$/ });
   await expect(acceptStop1).toBeVisible({ timeout: 45_000 });
   await expect(page.locator(".venueAcceptanceReceipt")).toHaveCount(0);
 

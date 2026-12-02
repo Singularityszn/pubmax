@@ -67,9 +67,7 @@ type VenueInspectorProps = {
    * read by the map (components/map/inspector/VenueActionSummary.tsx). The
    * card owns every plan action, so the sheet takes no crawl props of its own.
    */
-  actionSummary?: (onLog?: (() => void) | false) => ReactNode;
-  /** The plan door as a ghost, when the coral is "Log what you paid" (lib/venuePlanDoor.ts). */
-  actionPlanDoor?: ReactNode;
+  actionSummary?: ReactNode;
   phonePrice?: boolean;
   latestContributorPrice: number | null | undefined;
   /** Epoch ms of the latest Pint Drop, from the unmerged drop signal - see
@@ -196,7 +194,6 @@ function inspectorRevealPresentation(
 export default function VenueInspector({
   venue,
   actionSummary,
-  actionPlanDoor,
   phonePrice = false,
   latestContributorPrice,
   latestPintDropAt,
@@ -488,19 +485,17 @@ export default function VenueInspector({
       <VenueOverviewTab
         venue={venue}
         phonePrice={phonePrice}
-        actionCard={(onLog, priceEntryOpen) => {
-          const phoneLog = tab === "pints" || (tab === "overview" && priceEntryOpen) ? false : onLog;
-          return (
-            <VenueActionCard
-              venue={venue}
-              summary={actionSummary?.(phonePrice ? phoneLog : undefined)}
-              planDoor={actionPlanDoor}
-              shareVenue={shareVenue}
-              currentShareFeedback={currentShareFeedback}
-              acceptanceError={acceptanceError}
-            />
-          );
-        }}
+        actionCard={(onLog, priceEntryOpen) => (
+          <VenueActionCard
+            venue={venue}
+            summary={actionSummary}
+            onLogPrice={tab === "pints" || (tab === "overview" && priceEntryOpen)
+              ? undefined : phonePrice ? onLog : onOpenComposerForLog ?? onLog}
+            shareVenue={shareVenue}
+            currentShareFeedback={currentShareFeedback}
+            acceptanceError={acceptanceError}
+          />
+        )}
         tab={tab}
         cityId={cityId}
         latestContributorPrice={latestContributorPrice}
