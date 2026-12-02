@@ -1,6 +1,9 @@
 # Identity, accounts and sessions
 
-Moved from [`lib/AGENTS.md`](../../lib/AGENTS.md). Authoritative policy detail lives here; the area index stays short.
+Moved from [`lib/AGENTS.md`](../../lib/AGENTS.md). Implementation contracts live here; the area index stays short.
+
+The [product vision](../factory/vision.md#meeting-someone-new-is-always-a-choice) owns target access policy.
+The age gates below describe the existing implementation.
 
 <a id="the-password-ask-is-separate-from-password-creation"></a>
 

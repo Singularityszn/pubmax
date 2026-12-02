@@ -1,6 +1,6 @@
 # PUBMAXX Master Product Requirements Document
 
-**Status:** Canonical product and delivery contract
+**Status:** Delivery contract, subject to the [product vision](factory/vision.md)
 
 **Version:** 1.0
 
@@ -9,7 +9,9 @@
 **Target:** Mobile-web v1 in August 2026, followed by the complete gated programme
 **Vocabulary authority:** [`CONTEXT.md`](../CONTEXT.md)
 
-This document is the sole roadmap for PUBMAXX. Older PRDs remain useful evidence,
+The [product vision](factory/vision.md) owns product direction, launch scope and access policy.
+It takes precedence over this document and its appendices.
+This document records delivery requirements within that direction. Older PRDs remain useful evidence,
 history, or specialist appendices only as classified in the crosswalk below. When
 an older document conflicts with this one, this document wins. `CONTEXT.md`
 continues to own canonical language and domain definitions; accepted ADRs continue

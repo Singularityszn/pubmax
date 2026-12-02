@@ -244,9 +244,8 @@ press. Every animation sits behind the reduced-motion contract.
 `--z-overlay-top`. Never a literal.
 
 The four primitives: `Kicker` is the sentence-case line above a heading;
-`TrustPill` is a pure renderer over the one standing `lib/priceTier.ts`
-decided, and it says that standing in WORDS: confirmed (with its day), listed,
-estimated (which prints `est. £X` and offers its method) and no price yet. Its
+`TrustPill` is a pure renderer over the standing `lib/priceTier.ts` decides.
+Its price copy follows the [price copy rule](VOICE.md#the-mission-said-plainly). Its
 only colour is the price band of the figure it prints (`lib/priceBand.ts`,
 captain's law 2026-09-05), so a pill with no figure is neutral;
 `EmptyState` is a title, one line and at most one quiet way onward. See
