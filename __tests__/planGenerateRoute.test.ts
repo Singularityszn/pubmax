@@ -1583,11 +1583,11 @@ describe("POST /api/plans/generate", () => {
 
   it("plans a £20 crawl inside its total, and names the cheapest route found when a crawl budget fits nothing", async () => {
     const clock = vi.spyOn(Date, "now").mockReturnValue(PLAN_GENERATION_TEST_NOW);
+    const generate = (query: string) => POST(new Request("http://localhost/api/plans/generate", {
+      method: "POST", body: JSON.stringify({ query }),
+    }));
     try {
-      const fits = await POST(new Request("http://localhost/api/plans/generate", {
-        method: "POST",
-        body: JSON.stringify({ query: "Clapham, a £20 crawl" }),
-      }));
+      const fits = await generate("Clapham, a £20 crawl");
       expect(fits.status).toBe(200);
       const route = await fits.json();
       expect(route.inferredContext.budgetLimitPence).toBe(2000);
@@ -1598,10 +1598,7 @@ describe("POST /api/plans/generate", () => {
         expect(stop.priceEvidence?.source?.observedAt).toEqual(expect.any(String));
       }
 
-      const tight = await POST(new Request("http://localhost/api/plans/generate", {
-        method: "POST",
-        body: JSON.stringify({ query: "Clapham, a £10 crawl" }),
-      }));
+      const tight = await generate("Clapham, a £10 crawl");
       expect(tight.status).toBe(422);
       const body = await tight.json();
       expect(body.code).toBe("GROUNDED_CONSTRAINTS_UNSATISFIED");
