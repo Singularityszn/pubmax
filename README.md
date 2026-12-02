@@ -619,6 +619,10 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   Delivery is best effort and does not block the join action. Missing email settings do not prevent in-app delivery. These notices do not use push.
 
+  With [migration 0291](supabase/migrations/20261202104500_0291_social_crew_invitation_inbox.sql) applied, named crawl invitations appear under **Crawl invitations** in `/activity` when you have verified Social access. Choose **Reply**, then **Join the crew** or **Decline invitation**. Declining returns you to Activity. The host can also send you the invitation link. That link works only for its named recipient.
+
+  The bell includes pending crawl invitations alongside unread activity. Opening Activity does not dismiss an invitation. Accepted or declined invitations leave the list.
+
   Open crawl links at `/social/crews/<crewId>` have an image preview for sharing on Luma, X and other services.
   Anyone can read the [public crawl details](https://pubmaxxing.com/privacy#crews) without an account.
   Crews that are not open and failed reads show a plain PUBMAXX image instead.

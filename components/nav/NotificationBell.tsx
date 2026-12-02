@@ -140,9 +140,8 @@ export default function NotificationBell(): React.JSX.Element | null {
     >
       <Bell size={20} aria-hidden="true" />
       {socialFriendsLaunchEnabled && total > 0 ? (
-        // key={unread} remounts the badge whenever the count changes, so the
-        // CSS pop-in (siteNav.css .siteNavBellBadge) replays as a bump —
-        // no separate "did it change" animation state to track.
+        // Remounting on total changes replays the CSS pop-in without
+        // separate animation state (siteNav.css .siteNavBellBadge).
         <span key={total} className="siteNavBellBadge" aria-hidden="true">
           {total > 99 ? "99+" : total}
         </span>

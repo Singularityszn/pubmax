@@ -11,10 +11,6 @@
 // Private and friends crews remain relationship-bound at the database. Open
 // crews have a separate account-free preview and still require verified Social
 // authority before somebody can ask to join.
-//
-// There is no read of invitations addressed to you. An invitation is reachable
-// only through the link its host sends (crewId + invitationId), the same way a
-// plan invite already travels in lib/planCrewInviteUrl.ts.
 
 import type { Route } from "next";
 import { parseCrewChat } from "@/lib/crewChatLink";
