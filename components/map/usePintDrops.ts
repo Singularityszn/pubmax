@@ -66,6 +66,7 @@ import {
   UNCHECKED_RECEIPT_LINE,
   isPricedWrite,
   isUncheckedPrice,
+  readAwardedPricePoints,
   photoRefusal,
   priceEvidenceFor,
 } from "@/lib/pintDropReceipt";
@@ -106,6 +107,7 @@ export type PhotoSlotName = "pint" | "venue" | "receipt";
 export type DropMsg = {
   ok: boolean;
   text: string;
+  pointsEarned?: number;
   links?: Array<{ href: Route; label: string }>;
   /** A priced drop landed, so the duty census card may follow the receipt. */
   census?: boolean;
@@ -239,10 +241,7 @@ function groupDropsByVenueId(drops: DropWithPhotos[]): Map<string, DropWithPhoto
 // `cityId` scopes the unscoped map-layer fetch so Manchester demo seeds colour
 // Manchester pins without leaking into the London feed.
 /**
- * The receipt under a landed drop: the line it always printed, plus the one
- * sentence the second-reporter pass earned it (lib/pintDropSecondDrinker.ts),
- * so a drinker who just repeated their own report is told so here rather than
- * left reading "needs a second drinker" over the figure they sent.
+ * Refresh the other report once the second-reporter pass confirms a price.
  */
 function rereadLaneOnMint(
   outcome: PintDropConfirmationOutcome | null,
@@ -1003,6 +1002,7 @@ export function usePintDrops(
         setDropMsg({
           ok: !ratingNotSaved,
           text: ratingNotSaved ? PINT_DROP_STARS_NOT_SAVED : dropReceiptText(addedToNight, outcome, submittedPrice, dropReceiptWait(data)),
+          pointsEarned: readAwardedPricePoints(data.pointsEarned),
           retry: ratingNotSaved ? { venueId, send } : undefined,
           links,
           census: isPricedWrite(submittedPrice),

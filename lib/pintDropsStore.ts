@@ -196,11 +196,11 @@ type PintDropCreateOptions = {
   readonly communityPrice?: { actor: string; submittedAt: number };
 };
 
-type OwnDropContribution = Pick<PintDrop, "venueId" | "createdAt" | "priceGbp" | "priceEvidence" | "confirmation" | "drink" | "measure">;
+type OwnDropContribution = Pick<PintDrop, "id" | "venueId" | "createdAt" | "priceGbp" | "priceEvidence" | "confirmation" | "drink" | "measure">;
 
 function ownDropContribution(drop: PintDrop): OwnDropContribution {
-  const { venueId, createdAt, priceGbp, priceEvidence, confirmation, drink, measure } = drop;
-  return { venueId, createdAt, priceGbp, priceEvidence, confirmation, drink, measure };
+  const { id, venueId, createdAt, priceGbp, priceEvidence, confirmation, drink, measure } = drop;
+  return { id, venueId, createdAt, priceGbp, priceEvidence, confirmation, drink, measure };
 }
 
 /** The one seam the API route talks to. Both implementations below. */

@@ -146,6 +146,8 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | Hidden rows and `actor` or `hidden_at` columns at the table | denied | denied | denied | n/a |
 | Pint Drop and structured visit rows at the table, including an anonymous author's handle and moderator notes | denied | denied | denied | n/a |
 | `community_prices.contributor_handle` at the table | denied | denied | denied | n/a |
+| Price award ledger and write records at the table | denied | denied | denied | denied. Price and moderation triggers write the ledger. |
+| Price award RPCs (`read_price_points`, `price_points_earned`) | denied | denied | denied | service role only |
 | Read Social reports or flagged DMs, resolve a report, review a DM, suspend or reinstate (`/api/admin/social-safety`) | 403 | 403 | 403 | Both an admin credential (`ADMIN_TOKEN` header or admin session) and an active moderator staff role are required. Suspension and reinstatement require a reason. Each state change writes its audit row in the same transaction. |
 | View a flagged DM attachment (`POST /api/admin/social-safety`, `view_message_evidence`) | 403 | 403 | 403 | Moderator access only. Reported content remains available after an unsend. Each read covers one flagged message and records an audit row. Photo URLs expire after 180 seconds. |
 | View reported content (`POST /api/admin/social-safety`, `view_report_evidence`) | 403 | 403 | 403 | Moderator access only. Only the post, comment or quote named by an open report is available. Evidence includes its full text and, for posts, the primary photo, every carousel photo and video. Parent threads and other items by the author are excluded. Every read writes an audit row. Media URLs expire after 180 seconds. |
@@ -156,6 +158,7 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | Export account data (`GET /api/account/export`) | 401 | own account only, whatever the query names | own account only | not an identity: 401 |
 | Read A's PUBLIC profile card (`GET /api/profiles/[handle]`) | allowed | allowed | allowed | n/a |
 | Read A's PRIVATE profile card | limited card | full for a mate, limited for anybody else | full: she owns it | n/a |
+| Read A's points breakdown (`GET /api/profiles/[handle]/points`) | 403 | 403 | own breakdown only | n/a |
 | Set who can see A's profile (`PATCH` `visibility`) | denied | 403, and the stored choice does not move | allowed | n/a |
 | A's `profiles` row at the table, the choice included | denied | no rows | own row, without the reporter's text, the reporter hashes or the moderator's note (0265) | n/a |
 | Write A's `profiles` row at the table (handle, founding number, avatar moderation, report count, moderator note, or delete) | denied | denied | denied | n/a |

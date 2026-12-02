@@ -296,7 +296,7 @@ Cosmetic progression earned through planning, discovery, verified contribution, 
 _Avoid_: Drinking streak, consumption score, recommendation tier
 
 **Points**:
-What a Pubmaxxer earns from their own records: a pub backed by their Pint Drop, a price they logged, a price a bill or a Second Drinker checked, a logged drink review, a London postcode letter area where every listed district is finished, a London postcode district with proven visits to every pub we list, a pub they added or fixed once a person accepted it, and a finished Challenge. A proven pub earns 5 points once per account. A plain Been or nearby check-in earns no points. Points set a Level. A logged drink review earns points, never days running. `lib/points.ts` owns the values and `lib/points.server.ts` reads the records.
+What a Pubmaxxer earns from their own records: a pub backed by their Pint Drop, a price they logged, a price a bill or a Second Drinker checked, a logged drink review, a London postcode letter area where every listed district is finished, a London postcode district with proven visits to every pub we list, a pub they added or fixed once a person accepted it, and a finished Challenge. Points set a Level. A logged drink review earns points, never days running. See [profile scoring](README.md#features) and the [price points rule](docs/rules/lib-prices-trust-and-drinks.md#price-points).
 _Avoid_: XP, mastery points, a streak
 
 **League**:

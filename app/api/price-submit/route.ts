@@ -81,6 +81,7 @@ import {
 import {
   writeOneTapPintDrop,
 } from "@/lib/oneTapPintDrop.server";
+import { readEarnedPricePoints } from "@/lib/pricePoints.server";
 import { readVenuePintTrust, runSecondReporterPass } from "@/lib/pintDropConfirm.server";
 import type { PintDropConfirmationOutcome } from "@/lib/pintDropSecondDrinker";
 import { pintDropAuthorityKey } from "@/lib/pintDropAuthority.server";
@@ -359,7 +360,13 @@ export async function POST(request: Request): Promise<Response> {
   // own map transiently un-paint an already-corroborated figure until the next
   // read. Only when the read-back really produced a row, though - a degraded
   // or empty read stays candidate-less rather than inventing one.
-  const categoryRow = (await readCommunityPrices(submission.venueId)).find(
+  const [categoryRows, pointsEarned] = await Promise.all([
+    readCommunityPrices(submission.venueId),
+    pairedDropId && pairedDropCreated && contributor.actor.startsWith("profile:")
+      ? readEarnedPricePoints(pairedDropId, { profileId: contributor.actor.slice("profile:".length) })
+      : 0,
+  ]);
+  const categoryRow = categoryRows.find(
     (row) => row.drinkCategory === price.drinkCategory,
   );
   return jsonNoStore(
@@ -374,6 +381,7 @@ export async function POST(request: Request): Promise<Response> {
       ...(confirmationOutcome ? { confirmationOutcome } : {}),
       ...(pintTrust ? { pintTrust } : {}),
       ...(billCheck ? { billCheck } : {}),
+      ...(pointsEarned > 0 ? { pointsEarned } : {}),
       price: submittedPriceRecord(price, categoryRow, observation),
     },
     { status: 201 },

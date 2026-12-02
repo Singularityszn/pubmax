@@ -71,7 +71,7 @@ export default function PointsCard({ read }: { read: OwnerPointsRead }) {
             <span className="pointsLineLabel">{POINTS_COPY.lines[line.key]}</span>
             <span className="pointsLineCount">
               <span className="pointsFigure">{nf(line.count)}</span>
-              {` × ${line.each}`}
+              {line.each === null ? null : ` × ${line.each}`}
             </span>
             <span className="pointsLinePoints pointsFigure">{nf(line.points)}</span>
           </li>

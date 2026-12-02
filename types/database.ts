@@ -10416,6 +10416,13 @@ export type Database = {
         };
         Returns: boolean;
       };
+      price_points_earned: {
+        Args: {
+          p_drop_id: string | null;
+          p_profile_id: string | null;
+        };
+        Returns: number;
+      };
       promote_wanted_to_saved_list: {
         Args: {
           p_owner_actor: string | null;
@@ -10551,6 +10558,17 @@ export type Database = {
           venue_id: string;
           rating: number;
           reviewed_at: string;
+        }[];
+      };
+      read_price_points: {
+        Args: {
+          p_profile_id: string | null;
+          p_after_drop_id?: string | null;
+        };
+        Returns: {
+          drop_id: string;
+          logged: number;
+          checked: number;
         }[];
       };
       read_private_referral_status: {
