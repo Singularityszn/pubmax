@@ -51,7 +51,10 @@ async function fetchStopCoords(
           signal,
           headers: { accept: "application/json" },
         });
-        if (!res.ok) return null;
+        if (!res.ok) {
+          discardBody(res);
+          return null;
+        }
         const body = (await res.json()) as { venue?: unknown };
         const venue = body.venue as
           | { latitude?: unknown; longitude?: unknown; locality?: unknown; primaryBorough?: unknown }
