@@ -9,8 +9,12 @@
  * hand keeps the return value honest (null means a blocker really ate it) and
  * still leaves the new tab no handle on this page.
  */
-export function openExternalTab(href: string): boolean {
+export function openExternalTab(href: string, target: "_blank" | "_self" = "_blank"): boolean {
   if (typeof window === "undefined") return false;
+  if (target === "_self") {
+    window.location.assign(href);
+    return true;
+  }
   const tab = window.open(href, "_blank");
   if (!tab) return false;
   try {
