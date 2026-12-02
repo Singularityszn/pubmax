@@ -835,7 +835,7 @@ export default function TonightClient({
                   ) : (
                     <div className="tonightRowLink">{RowInner}</div>
                   )}
-                  <SourceCredit source={row.source} />
+                  {row.kind !== "deal" ? <SourceCredit source={row.source} /> : null}
                   {mapHref ? (
                     <Link<string> prefetch={false}
                       className="tonightRowMapLink pressable"
