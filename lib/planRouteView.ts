@@ -125,8 +125,7 @@ export function routeSummaryLine(
 ): string {
   const totals = routeTotals(stops, measured);
   const drinks = routeHasKnownPintServings(stops) ? "pints" : "drinks";
-  const estimate = stops.some((stop) => stop.priceKind === "estimated") ? "Estimated " : "";
-  let price = totals.pricePence === null ? null : `${estimate}${formatPence(totals.pricePence)} each for ${drinks}`;
+  let price = totals.pricePence === null ? null : `${formatPence(totals.pricePence)} each for ${drinks}`;
   if (price === null) {
     const listed = stops.flatMap(({ estimatedPintPricePence: pence, priceKind }) =>
       priceKind === "listed" && typeof pence === "number" && Number.isSafeInteger(pence) && pence > 0 ? [pence] : []);

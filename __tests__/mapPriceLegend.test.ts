@@ -301,7 +301,7 @@ describe("mapPriceLegend", () => {
         tone: "grey",
       },
     ]);
-    expect(legend.hint).toContain("sourced menu prices stay on venue cards");
+    expect(legend.hint).toContain("menu prices stay on venue cards");
     expect(legend.hint).not.toContain(priceBandLegendLabel("cheap", { city: "london" }));
     expect(legend.hint).not.toContain("trusted food prices");
     expect(legend.cluster?.note).toBe(
@@ -399,7 +399,6 @@ describe("map key inventory", () => {
       "provisional",
       "tonight-opportunity",
       "pint-drop",
-      "aging-price",
       "quiz",
       "sport",
       "deal",
@@ -409,14 +408,7 @@ describe("map key inventory", () => {
       "selected",
       "story-band",
     ]);
-    // The broken rim the pins wear on an aging price is in the key, in the
-    // windows the Price Standings own (lib/priceTier.ts).
-    expect(legend.marks?.find((row) => row.id === "aging-price")).toEqual({
-      id: "aging-price",
-      label: "Glass with a broken rim",
-      detail:
-        "Its price may have changed: a drinker logged it over 30 days ago, or it has no read date.",
-    });
+    expect(legend.marks?.some((row) => row.id === "aging-price")).toBe(false);
     expect(legend.marks?.[0]).toEqual({
       id: "your-location",
       label: "Blue centre with a pulse",

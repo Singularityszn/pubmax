@@ -40,7 +40,7 @@ import type { ZonePintIndex } from "@/lib/zones";
  */
 export const PROVISIONAL_PRICE_LINE = "Logged once, needs a second drinker";
 
-export const PRICE_PENDING_LINE = "Checking prices…";
+export const PRICE_PENDING_LINE = "Loading prices…";
 
 /**
  * The ONE line an AGED report prints. Captain's cut 5 Sept 2026: a drop past

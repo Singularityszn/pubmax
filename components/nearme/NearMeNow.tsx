@@ -938,8 +938,8 @@ function NearMeRequestingStatus({ patch }: { patch: NightPatch | null }) {
     <div className="nmnStatus" role="status">
       <span className="nmnSpinner" aria-hidden="true" />
       {patch
-        ? `Checking listed pint prices around ${patch.label}…`
-        : "Checking listed pint prices near you…"}
+        ? `Loading pint prices around ${patch.label}…`
+        : "Loading pint prices near you…"}
     </div>
   );
 }
@@ -973,7 +973,7 @@ function NearMeFallbackStatus() {
   return (
     <div className="nmnStatus" role="status">
       <span className="nmnSpinner" aria-hidden="true" />
-      Checking listed pint prices in town…
+      Loading pint prices in town…
     </div>
   );
 }

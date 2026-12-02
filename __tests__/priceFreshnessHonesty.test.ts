@@ -170,7 +170,7 @@ describe("price freshness honesty (Grok W5.7)", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("prints the bundled baseline as-of date on the Pint Index arrival strip", () => {
+  it("keeps the price without the collection date on the Pint Index arrival strip", () => {
     const html = renderToStaticMarkup(
       createElement(PintIndexArrival, {
         areas: [
@@ -186,6 +186,7 @@ describe("price freshness honesty (Grok W5.7)", () => {
       }),
     );
 
-    expect(html).toContain(AS_OF_LABEL);
+    expect(html).not.toContain(AS_OF_LABEL);
+    expect(html).toContain("£4.50");
   });
 });

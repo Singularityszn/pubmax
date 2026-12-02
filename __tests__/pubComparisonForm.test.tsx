@@ -194,9 +194,9 @@ describe("comparison request lifecycle", () => {
     expect(current.init.cache).toBe("no-store");
     expect(JSON.parse(current.init.body as string)).toEqual({ venueIds: ["venue-a", "venue-b"], order, meetingPointId: "big-ben" });
     await reply(current, result(600));
-    expect(container.querySelector(".pubComparisonResults")?.textContent).toContain("Listed order total £6.00");
+    expect(container.querySelector(".pubComparisonResults")?.textContent).toContain("Order total £6.00");
     await reply(obsolete, status === 200 ? result(500) : { error: "Obsolete comparison failure" }, status);
-    expect(container.querySelector(".pubComparisonResults")?.textContent).toContain("Listed order total £6.00");
+    expect(container.querySelector(".pubComparisonResults")?.textContent).toContain("Order total £6.00");
     expect(container.textContent).not.toContain("£5.00");
     expect(container.textContent).not.toContain("Obsolete comparison failure");
     expect(container.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(false);

@@ -18,7 +18,7 @@ import { CENTRAL_PATCH } from "@/lib/nightPatches";
 const ROOT = join(__dirname, "..");
 
 describe("public pint-price clock", () => {
-  it("omits Today's collection date and preserves the Pint Index period", () => {
+  it("omits collection dates from Today and Pint Index arrival", () => {
     const drinkOverlay = JSON.parse(
       readFileSync(
         join(ROOT, "public", "data", "drink_price_updates", "latest.json"),
@@ -75,7 +75,7 @@ describe("public pint-price clock", () => {
     expect(todayHtml).not.toContain(`Records from ${formatObservedDate(PINT_DATASET_OBSERVED_AT)}`);
     expect(todayHtml).not.toContain("today's price");
     expect(todayHtml).not.toContain(asOf);
-    expect(pintIndexHtml).toContain(asOf);
+    expect(pintIndexHtml).not.toContain(asOf);
     expect(pintIndexHtml).not.toContain(snapshotCaption);
 
     // Neither surface may call a months-old bundle a collection that just

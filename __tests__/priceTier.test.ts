@@ -9,7 +9,6 @@ import {
   priceStandingFigure,
   priceStandingFor,
   priceStandingLabel,
-  priceStandingNote,
   standingCarriesAuthority,
 } from "@/lib/priceTier";
 import * as priceTierModule from "@/lib/priceTier";
@@ -18,13 +17,12 @@ const NOW = Date.parse("2026-09-03T12:00:00.000Z");
 const daysAgo = (days: number) => new Date(NOW - days * 24 * 60 * 60 * 1000).toISOString();
 
 describe("price standings", () => {
-  it("names four standings and gives every one a label and a note, and no tone", () => {
+  it("names four standings and gives every one a label, and no tone", () => {
     expect(PRICE_STANDINGS).toEqual(["confirmed", "listed", "estimate", "none"]);
     // Colour on a price is its BAND (lib/priceBand.ts), never its standing.
     expect("PRICE_STANDING_TONE" in priceTierModule).toBe(false);
     for (const standing of PRICE_STANDINGS) {
       expect(priceStandingLabel(standing).length).toBeGreaterThan(0);
-      expect(priceStandingNote(standing).length).toBeGreaterThan(0);
     }
   });
 
@@ -105,12 +103,6 @@ describe("price standings", () => {
       );
       expect(decision.standing).not.toBe("listed");
     }
-  });
-
-  it("describes listed prices by their source without claiming the venue published them", () => {
-    expect(priceStandingNote("listed")).toContain("A public source lists this price");
-    expect(priceStandingNote("listed")).not.toContain("The pub or its chain published");
-    expect(priceStandingNote("none")).toBe("This record does not support a current confirmed or listed price.");
   });
 
   it("refuses a future observation rather than treating it as the freshest evidence", () => {

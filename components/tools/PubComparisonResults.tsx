@@ -11,7 +11,6 @@ export default function PubComparisonResults({ result }: { result: PubComparison
 
   return <section className="pubComparisonResults" aria-labelledby="comparison-result-title">
     <h2 id="comparison-result-title" tabIndex={-1}>Your order, pub by pub</h2>
-    <p>These are recorded prices, not a quote for today. Check at the bar.</p>
     {result.completeVenueCount < 2 ? <p>No saving is shown until two pubs have prices for your whole order.</p> : null}
     {result.meetingPoint ? <p>Walks start at {result.meetingPoint.name}. Times use the same walking pace and do not include stops.</p> : null}
     <ol className="pubComparisonResultList">
@@ -21,7 +20,7 @@ export default function PubComparisonResults({ result }: { result: PubComparison
           <h3>{comparisonPubLabel(venue)}</h3>
           <p className="pubComparisonTotal">{venue.totalPence === null
             ? `Known subtotal ${comparisonMoney(venue.knownSubtotalPence)}. Order incomplete.`
-            : `Listed order total ${comparisonMoney(venue.totalPence)}`}</p>
+            : `Order total ${comparisonMoney(venue.totalPence)}`}</p>
           <ul className="pubComparisonEvidence">
             {venue.items.map((item, itemIndex) => <li key={itemIndex}>
               <p>{item.requested.quantity} × {item.requested.drinkLabel}, {item.requested.serving}
@@ -32,7 +31,7 @@ export default function PubComparisonResults({ result }: { result: PubComparison
           </ul>
           {venue.walk.status === "routed" ? <p>{venue.walk.minutes} minutes on a walking route.</p>
             : venue.walk.status === "unavailable" ? <p>The walking comparison is unavailable for this pub.</p> : null}
-          {detour && first ? <p>Compared with {comparisonPubLabel(first)}: {detour.savingPence === 0 ? "the same listed total"
+          {detour && first ? <p>Compared with {comparisonPubLabel(first)}: {detour.savingPence === 0 ? "the same total"
             : `${comparisonMoney(Math.abs(detour.savingPence))} ${detour.savingPence > 0 ? "less" : "more"}`}, and {detour.extraMinutes === 0 ? "the same walk time"
               : `${Math.abs(detour.extraMinutes)} minutes ${detour.extraMinutes > 0 ? "more" : "less"} walking`}.</p> : null}
           <div className="pubComparisonActions">

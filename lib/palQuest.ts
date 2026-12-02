@@ -106,8 +106,7 @@ export function palQuestStampToday(stamps: readonly PalQuestStamp[], now: Date =
  */
 export function palQuestLine(palName: string, reason: PriceEvidenceMissionReason, venueName: string): string {
   const pub = venueName.trim() || "this pub";
-  if (reason === "missing") return `${palName}'s quest for today: log a price at ${pub}?`;
-  if (reason === "stale") return `${palName}'s quest for today: the price at ${pub} is out of date. Check the board for me?`;
+  if (reason === "missing" || reason === "stale") return `${palName}'s quest for today: log a price at ${pub}?`;
   return `${palName}'s quest for today: check the price at ${pub}?`;
 }
 

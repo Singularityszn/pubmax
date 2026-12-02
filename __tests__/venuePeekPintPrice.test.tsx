@@ -180,7 +180,7 @@ describe("held pint evidence while venue details load", () => {
       { detailLoading: false, priceReadStatus: "ready", dropReadStatus: "idle" },
     ] as const) {
       await render({ ...evidence, ...pending });
-      expect(host.textContent).toBe("Checking prices…");
+      expect(host.textContent).toBe("Loading prices…");
       expect(host.querySelector('[role="status"]')).not.toBeNull();
       expect(host.querySelector("button")).toBeNull();
       expect(host.querySelector('[data-estimate-legend]')).toBeNull();

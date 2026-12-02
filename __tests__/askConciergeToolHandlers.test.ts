@@ -1823,7 +1823,8 @@ describe("venue_prices read availability", () => {
       expect(result.cards[0]?.note).toContain("couldn't read");
       expect(result.cards[0]?.note).not.toContain("No recorded pint");
     } else {
-      expect(result.answerHint).toContain("Estimate £5.75");
+      expect(result.answerHint).toContain("pint £5.75.");
+      expect(result.answerHint).not.toMatch(/estimate|recorded pint|Zone 2/i);
     }
   });
 

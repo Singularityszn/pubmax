@@ -68,7 +68,7 @@ const REASONS = {
   booking_unknown: "The booking conditions need checking.", booking_required: "This offer needs a confirmed booking.",
   availability_unknown: "Availability needs checking.", unavailable: "The selected items or slot are unavailable.",
   terms_unknown: "Some offer conditions need checking.", stacking_unknown: "These offers cannot be combined without confirmed terms.",
-  evidence_unknown: "The price date or publisher needs checking.", stale: "The listed price or offer needs a new check.",
+  evidence_unknown: "We could not calculate this total.", stale: "We could not calculate this total.",
   conflict: "The recorded prices or conditions disagree.", provider_error: "The provider could not confirm the details.",
   price_unknown: "Some item prices need checking.", serving_unknown: "Some serving sizes need checking.",
   tax_unknown: "Tax needs checking.", charges_unknown: "Required fees need checking.",

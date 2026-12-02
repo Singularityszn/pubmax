@@ -339,7 +339,7 @@ export function missionHeading(input: {
   const name = input.venueName.trim() || "this pub";
   if (input.reason === "missing") return `Log a price at ${name}`;
   const drink = missionDrinkNoun(missionNamedCategory(input));
-  if (input.reason === "stale") return `The ${drink}price at ${name} is out of date`;
+  if (input.reason === "stale") return `Log the ${drink}price at ${name}`;
   return `Check the ${drink}price at ${name}`;
 }
 

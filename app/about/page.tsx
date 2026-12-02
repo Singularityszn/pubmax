@@ -443,13 +443,12 @@ export default async function AboutPage() {
                   <strong>{fmtInt(pintIndexSummary.boroughCount)}</strong>{" "}
                   boroughs from{" "}
                   <strong>{fmtInt(pintIndexSnapshot.observations.length)}</strong>{" "}
-                  dated prices across{" "}
+                  prices across{" "}
                   <strong>{fmtInt(pintIndexSummary.pubCount)}</strong> pubs.
                 </li>
                 <li>
-                  <strong>A price series, not a one-off headline.</strong> Only
-                  prices with a public source and date enter the Index. Closed
-                  months keep their own frozen edition.
+                  <strong>Follow prices over time.</strong> Closed months keep
+                  their own frozen edition.
                 </li>
               </>
             ) : (

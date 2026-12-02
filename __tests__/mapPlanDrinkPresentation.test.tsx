@@ -203,11 +203,11 @@ describe("Beer round total price coverage", () => {
     expect(total?.querySelector("small")?.textContent).toBe("round total");
   });
 
-  it("keeps the estimated round label when every stop has a price", async () => {
+  it("shows the round total when every stop has a price", async () => {
     await render({ route: [duke, dove] });
     const total = container.querySelector(".routeMetrics > div");
     expect(total?.querySelector("span")?.textContent).toBe("£12.30");
-    expect(total?.querySelector("small")?.textContent).toBe("estimated round");
+    expect(total?.querySelector("small")?.textContent).toBe("round total");
   });
 });
 

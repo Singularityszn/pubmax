@@ -417,7 +417,7 @@ describe("missionHeading", () => {
     ).toBe("Check the wine price at The Crown");
     expect(
       missionHeading({ reason: "stale", venueName: "The Crown", drinkCategory: "soft-drink" }),
-    ).toBe("The soft drink price at The Crown is out of date");
+    ).toBe("Log the soft drink price at The Crown");
   });
 
   it("never prints the catch-all category as a drink noun", () => {
@@ -426,7 +426,7 @@ describe("missionHeading", () => {
     ).toBe("Check the price at The Crown");
     expect(
       missionHeading({ reason: "stale", venueName: "The Crown", drinkCategory: "other" }),
-    ).toBe("The price at The Crown is out of date");
+    ).toBe("Log the price at The Crown");
   });
 
   it("asks for any price when nothing is logged", () => {

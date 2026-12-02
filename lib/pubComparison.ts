@@ -179,9 +179,7 @@ function compareItem(requested: PubComparisonOrderLine, venue: PubComparisonVenu
     ? "Serving size is not recorded." : "Serving size does not match.";
   else if (evidence) {
     if (!comparisonServingIsExplicit(evidence.serving)) reason = "The serving label does not state a comparable size.";
-    else if (!evidence.sourceUrl) reason = "A source link is not recorded.";
-    else if (!evidence.date) reason = "The source read date is not recorded.";
-    else reason = "This dated price no longer qualifies for comparison.";
+    else reason = "No price available for this order.";
   }
   return { requested, status: "missing", evidence, reason, lineTotalPence: null };
 }

@@ -38,9 +38,8 @@ import {
   type VenueRequirement,
 } from "@/lib/concierge/requirements";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
-import { zoneEstimateNote, zonePriceEstimate } from "@/lib/zonePriceEstimate";
+import { zonePriceEstimate } from "@/lib/zonePriceEstimate";
 import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
-import { zoneLabel } from "@/lib/zones";
 import { BUNDLE_DEFAULT_CATEGORY, bundlePricesForCategory } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { venuePriceLane, venuePriceLaneObservedGbp } from "@/lib/venuePriceLane";
@@ -498,7 +497,7 @@ async function toolVenuePrices(
     recordedPrice !== null
       ? ""
       : zoneEstimate
-        ? `No recorded pint. ${zoneEstimateNote(zoneEstimate)}`
+        ? formatGbp(zoneEstimate.priceGbp)
         : pricesUnavailable
           ? "I couldn't read all recorded pint prices."
           : "No recorded pint price.",
@@ -541,7 +540,7 @@ async function toolVenuePrices(
       : recordedPrice !== null
         ? `${venue.name}: pint ${formatGbp(recordedPrice)}.`
         : zoneEstimate
-          ? `${venue.name}: no recorded pint price. Estimate ${formatGbp(zoneEstimate.priceGbp)}, the middle of ${zoneEstimate.sampleSize} recorded pint prices in ${zoneLabel(zoneEstimate.zone)}. Not a recorded price.`
+          ? `${venue.name}: pint ${formatGbp(zoneEstimate.priceGbp)}.`
           : pricesUnavailable
             ? `${venue.name}: recorded pint prices are unavailable.`
             : `${venue.name}: no recorded pint price.`;

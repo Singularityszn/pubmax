@@ -370,7 +370,7 @@ describe("renewed venue price reads", () => {
     expect(prices.venuePriceStatus.get(VENUE_ID)).toBe("ready");
     expect(prices.byVenueId.get(VENUE_ID)).toEqual([]);
     expect(output().pending).toBe(true);
-    expect(output().html).toContain("Checking prices…");
+    expect(output().html).toContain("Loading prices…");
     expect(output().html).not.toContain("£6.50");
     await answer(takeRead("/api/pint-drops"), [observed()]);
     expect(output().pending).toBe(false);
@@ -397,7 +397,7 @@ describe("renewed venue price reads", () => {
     expect(drops.dropsByVenueId.get(VENUE_ID)).toEqual([]);
     await act(async () => { drops.refreshVenueDrops(VENUE_ID); });
     expect(output().pending).toBe(true);
-    expect(output(venue()).html).toContain("Checking prices…");
+    expect(output(venue()).html).toContain("Loading prices…");
     expect(output(venue()).html).not.toContain(firstDropNudgeCopy(VENUE_ID).line);
     await fail(takeRead("/api/pint-drops"), kind);
     expect(output().pending).toBe(false);

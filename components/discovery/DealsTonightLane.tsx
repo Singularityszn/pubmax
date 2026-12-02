@@ -123,7 +123,7 @@ export default function DealsTonightLane({
       </div>
       <p className="dealsTonightLead">
         Listed offers and other deals, {meta.badgeLabel.toLowerCase()}.
-        Prices and inclusions vary; check the source.
+        See each deal for its inclusions and conditions.
       </p>
       <ul className="dealsTonightList">
         {rows.map((row) => {

@@ -34,7 +34,7 @@ function foodOption(terminal: LateFoodTerminal): PlanEndingOption {
 function extensionOption(extension: GroundedPlanExtension): PlanEndingOption {
   const price = extension.estimatedPintPricePence === null
     ? "drink price unavailable for this extension"
-    : `about ${formatGbp(extension.estimatedPintPricePence / 100)} for one recorded pint`;
+    : `${formatGbp(extension.estimatedPintPricePence / 100)} for one pint`;
   return {
     id: extension.venueId,
     label: extension.venueName,

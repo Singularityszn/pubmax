@@ -34,7 +34,7 @@ import "./pint-index.css";
 const SITE_URL = "https://pubmaxxing.com";
 const PAGE_TITLE = "London pint prices by borough and fare zone";
 const PAGE_DESCRIPTION =
-  "Compare London’s listed pint prices by fare zone. The borough league uses only prices with a public source and date.";
+  "Compare London’s pint prices by fare zone and borough.";
 
 // LIVE IS NOT THE SAME AS INDEXED (captain decision D10). This route always
 // serves a validated snapshot, including its valid empty state. The borough, About
@@ -245,10 +245,7 @@ export default async function PintIndexPage({ searchParams }: PageProps = {}) {
           <section className="pintIndexSection" aria-labelledby="nationalHeading">
             <h2 id="nationalHeading" className="listingSectionTitle">Against the national figures</h2>
             <p className="listingSectionDek">
-              None of these figures are ours. They are here so the prices on this
-              page have something to sit against, and each one names who counted
-              it, when, and exactly what they counted. A national cask ale is not
-              a London pint.
+              Compare London prices with national figures for the same drink and period.
             </p>
             <NationalPintBenchmarks rows={national} headingId="nationalHeading" />
           </section>
@@ -267,13 +264,9 @@ export default async function PintIndexPage({ searchParams }: PageProps = {}) {
         </section>
 
         <section className="pintIndexSection" aria-labelledby="methodHeading">
-          <h2 id="methodHeading" className="listingSectionTitle">Method and sources</h2>
+          <h2 id="methodHeading" className="listingSectionTitle">How prices are grouped</h2>
           <div className="pintIndexProse">
-            <p>Only prices with a public source and date are published. Older map-only prices stay out.</p>
-            <p><strong>What counts.</strong> Community submissions, a pub or brewery&rsquo;s own published material, and properly licensed open data may enter the public Index only with a public source URL and price date.</p>
             <p><strong>Boroughs.</strong> We place coordinates inside versioned Greater London boundary shapes. A point outside every shape gets no borough. We never assign it to an arbitrary nearby one.</p>
-            <p><strong>What stays out.</strong> The map may still use an older price baseline. Those rows stay out of this public Index, its CSV and its structured data.</p>
-            <p><strong>Dates.</strong> Price dates come from the source record. We never present build time or file modification time as when a price was seen.</p>
           </div>
         </section>
 

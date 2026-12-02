@@ -15,7 +15,6 @@ import { type FairPintDrawn } from "@/lib/fairPint";
 import { priceEvidenceUsableForCeiling } from "@/lib/planRouteEvidence";
 import type { SlimVenue } from "@/lib/venuesSlim";
 import type { WildCrawl } from "@/lib/wildPintLineCrawl";
-import { planningConfidenceLabel } from "@/lib/planIntelligence";
 import { categoryLabel, isDrinkCategory } from "@/lib/drinks";
 import { formatPence } from "@/lib/formatGbp";
 import FairPintStops, { listedFairPintStops } from "./FairPintStops";
@@ -212,8 +211,8 @@ export default function FairPintResult({
         />
         <p className="fairPintStamp">
           {priced.length === stops.length
-            ? `${stops.length} stops · Listed cost: ${formatPence(total)}, one pint per stop`
-            : `Prices listed for ${priced.length} of ${stops.length} stops`}
+            ? `${stops.length} stops · Cost: ${formatPence(total)}, one pint per stop`
+            : `Prices for ${priced.length} of ${stops.length} stops`}
         </p>
         {generated.routeTotals?.estimatedWalkingMinutes != null ? (
           <p>
@@ -222,7 +221,6 @@ export default function FairPintResult({
           </p>
         ) : null}
         <FairPintStops stops={stops} />
-        <strong>{planningConfidenceLabel(generated.planningConfidence.level)}</strong>
         {generated.planningConfidence.missingEvidence.includes("opening_hours") ? (
           <p>Opening times are not checked.</p>
         ) : null}

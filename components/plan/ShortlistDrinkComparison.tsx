@@ -64,7 +64,7 @@ function DrinkPrices({ venueKey, drink }: { venueKey: string; drink: PubComparis
     setError("");
     setAttempt((value) => value + 1);
   }}>Retry prices</Button></div>;
-  if (!answer) return <p role="status">Checking prices…</p>;
+  if (!answer) return <p role="status">Loading prices…</p>;
   const rows = answer.venues.map((venue) => {
     const item = venue.items[0];
     const evidence = item?.status === "matched" && item.evidence && (!now || comparisonEvidenceEligible(item.evidence, now.getTime())) ? item.evidence : null;

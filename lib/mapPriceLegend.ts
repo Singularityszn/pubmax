@@ -1,6 +1,5 @@
 import type { CategoryPriceIndexStatus } from "@/lib/mapExperienceLens";
 import { priceBandLegendLabel, type PriceBandArea } from "@/lib/priceBand";
-import { CONFIRMED_MAX_AGE_DAYS } from "@/lib/priceTier";
 import {
   SPOONS_VALUE_BANDS,
   SPOONS_VALUE_LENS_LABEL,
@@ -134,13 +133,6 @@ const MAP_SHAPES: MapKeyEntry[] = [
   },
 ];
 
-/**
- * What the broken rim on a glass says, in the windows the standings own. A
- * listing past its window never reaches a pin (lib/slimPayload.ts), so only a
- * drinker's old log or a missing read date can break the rim.
- */
-const AGING_PRICE_MARK_DETAIL = `Its price may have changed: a drinker logged it over ${CONFIRMED_MAX_AGE_DAYS} days ago, or it has no read date.`;
-
 const MAP_MARKS: [MapKeyEntry, ...MapKeyEntry[]] = [
   {
     id: "your-location",
@@ -156,13 +148,6 @@ const MAP_MARKS: [MapKeyEntry, ...MapKeyEntry[]] = [
     id: "pint-drop",
     label: "Blue ring",
     detail: "This pub has a visible Pint Drop.",
-  },
-  {
-    // An aging price (lib/priceTier.ts `priceAgeFor`): the glass keeps its band
-    // colour and its rim breaks, because colour carries the band alone.
-    id: "aging-price",
-    label: "Glass with a broken rim",
-    detail: AGING_PRICE_MARK_DETAIL,
   },
   { id: "quiz", label: "Amber ring", detail: "Quiz on tonight." },
   { id: "sport", label: "Bright blue ring", detail: "Live sport shown here." },
@@ -565,7 +550,7 @@ export function mapPriceLegend(
         ariaLabel: "Food map key: pins and clusters do not show prices",
         title: "Food view",
         hint:
-          "Pins and clusters stay grey. Any sourced menu prices stay on venue cards and sheets.",
+          "Pins and clusters stay grey. Menu prices stay on venue cards and sheets.",
       },
       {
         cluster:

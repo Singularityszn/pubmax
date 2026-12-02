@@ -339,25 +339,11 @@ export function priceStandingLabel(standing: PriceStanding): string {
   }
 }
 
-/** One sentence saying what the standing means, for the pill's own title. */
-export function priceStandingNote(standing: PriceStanding): string {
-  switch (standing) {
-    case "confirmed":
-      return `A drinker confirmed this price in the last ${CONFIRMED_MAX_AGE_DAYS} days.`;
-    case "listed":
-      return "A public source lists this price. Its source and read day are shown when recorded.";
-    case "estimate":
-      return "Nobody has published this price. We modelled it, and it is not a quote.";
-    case "none":
-      return "This record does not support a current confirmed or listed price.";
-  }
-}
-
 /** Where the estimate method is written down for a reader. */
 export const HOW_WE_ESTIMATE_HREF = "/how-we-estimate";
 
 /** The link text beside an estimate. */
-export const HOW_WE_ESTIMATE_LABEL = "How we estimate";
+export const HOW_WE_ESTIMATE_LABEL = "How prices work";
 
 /**
  * THE ONE place a standing's figure becomes a string, so no surface can print a

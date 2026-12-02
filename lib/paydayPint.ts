@@ -34,8 +34,8 @@ export function paydayStationsWithPints(stations: readonly PaydayStation[], venu
 
 export function renderPaydayPint(station: PaydayStation, pints: readonly PaydayPint[], footer = ""): string {
   const items = pints.map((pint) => `<li><strong>${escapeHtml(pint.name)}</strong> - ${formatGbp(pint.pricePence / 100)}</li>`).join("");
-  const content = items ? `<ul>${items}</ul><p>Prices may have changed. Distances are straight-line estimates.</p>` : "<p>We could not find a listed pint price within 1 km of this station.</p>";
-  return `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:24px;background:#f8f4ef;color:#1c1b20"><h1>Payday pint</h1><p>Listed pint prices within 1 km of ${escapeHtml(station.name)} station.</p>${content}${footer}</div>`;
+  const content = items ? `<ul>${items}</ul><p>Distances are straight-line estimates.</p>` : "<p>We could not find a pint price within 1 km of this station.</p>";
+  return `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:24px;background:#f8f4ef;color:#1c1b20"><h1>Payday pint</h1><p>Pint prices within 1 km of ${escapeHtml(station.name)} station.</p>${content}${footer}</div>`;
 }
 
 export function paydayPintEmail(station: PaydayStation, pints: readonly PaydayPint[], options: { to: string; unsubscribeUrl: string; postalAddress: string }) {
@@ -47,7 +47,7 @@ export function paydayPintEmail(station: PaydayStation, pints: readonly PaydayPi
     to: options.to,
     subject: `Payday pint near ${station.name}`,
     html,
-    text: [`Listed pint prices within 1 km of ${station.name} station.`, ...(lines.length ? lines : ["We could not find a listed pint price within 1 km of this station."]), "Prices may have changed. Distances are straight-line estimates.", `Unsubscribe: ${url}`, options.postalAddress].join("\n\n"),
+    text: [`Pint prices within 1 km of ${station.name} station.`, ...(lines.length ? lines : ["We could not find a pint price within 1 km of this station."]), "Distances are straight-line estimates.", `Unsubscribe: ${url}`, options.postalAddress].join("\n\n"),
     headers: { "List-Unsubscribe": `<${url}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
   };
 }

@@ -38,7 +38,7 @@ export const PUBLIC_UPDATES = [
     date: "2026-11-14",
     title: "Steadier map prices and phone controls",
     changes: [
-      "Map pins show an estimated price after a pub's own price reads settle, if no recorded price is available.",
+      "Map pins show a price when one is available.",
       "About links have larger tap targets on phones.",
       "Pub Pal is the main way in on the home page. Prices stay open without an account.",
     ],

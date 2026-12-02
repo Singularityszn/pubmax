@@ -74,7 +74,7 @@ function routePricing(
   });
   if (budgetPence !== undefined && (pintCosts || !generated)
     && !priceEvidence.every(priceEvidenceUsableForCeiling)) {
-    throw new NightArchitectError("This budget ceiling needs attributable, non-stale pint prices at every stop. Remove the ceiling for an estimate with gaps.");
+    throw new NightArchitectError("We could not calculate a total for every stop. Remove the budget limit to continue.");
   }
   const selectedPrices = stops.map((stop) => {
     const selected = cleanSelectedDrinkPriceEvidence(stop?.selectedDrinkPriceEvidence);
