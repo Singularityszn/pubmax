@@ -351,20 +351,13 @@ detail pack:
 
 | Output | Role |
 |---|---|
-| `public/data/venues_slim.manifest.json` | London map shard manifest for viewport loading. |
-| `public/data/venues_slim.core.json` and `public/data/venues_slim.cell.*.json` | London map rows loaded for the opening viewport and later camera bounds. |
-| `public/data/venues_slim.json` | Complete compatibility index for server and whole-index readers. |
+| London venue artifacts | See the [venue index guide](../README.md#venue-detail-index) for generated files, consumers and local fallbacks. |
 | `public/data/cities/*/venues_slim*.json` | City slim indexes, compatibility cores, and manifests. |
 | `public/data/uk_base/` | Deferred, viewport-streamed unverified UK pub layer. See its README for the delivery contract. |
-| `data/generated/venue_detail_index.json` | Byte-offset manifest for lazy detail reads. |
-| `data/generated/venue_details.jsonl` | Per-venue detail payloads: pub price rows or curated venue facts (not committed). |
 
 Do not commit the `data/generated/` detail binaries. Vercel/CI regenerates all
 build-time packs in `npm run build`; the UK base pack remains committed so first
-paint never needs server-side generation. If venue detail artifacts are absent
-locally, `lib/venueDetailArtifact.server.ts` falls back to the raw pint dataset plus
-`data/famous_venues/` outside production so `/api/venue/[id]` still works in
-dev/test.
+paint never needs server-side generation.
 
 ## Continuous integration and deployment checks
 
