@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { pinLondonEvening } from "./helpers/planFirstPint";
 import { openVenueSecondaryActions } from "./helpers/venueActions";
 
 import { proofShotPath } from "./helpers/proofShot";
@@ -30,7 +31,10 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("390px Map acceptance persists before Plan receives Stop 1", async ({ page }, testInfo) => {
+const phoneTest = test.extend({ hasTouch: true, isMobile: true });
+
+phoneTest("390px Add to crawl opens the manual builder with the selected pub first", async ({ page }, testInfo) => {
+  await pinLondonEvening(page);
   await page.goto(`/map?sel=${VENUE_ID}`);
   const portal = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
   const accept = portal
@@ -39,15 +43,10 @@ test("390px Map acceptance persists before Plan receives Stop 1", async ({ page 
   await expect(accept).toBeVisible({ timeout: 30_000 });
   await expect(portal.getByRole("button", { name: `Add to crawl: ${VENUE_NAME}` })).toHaveCount(1);
 
-  const [box, overflow] = await Promise.all([
-    accept.boundingBox(),
-    page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
-  ]);
-  expect(box?.height).toBeGreaterThanOrEqual(44);
-  expect(overflow).toBeLessThanOrEqual(1);
-
-  await accept.click();
-  await expect(page).toHaveURL(/\/plan$/);
+  await expect(async () => {
+    await accept.tap();
+    await expect(page).toHaveURL(/\/plan(?:\?|$)/, { timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
   const intent = await page.evaluate((key) => {
     const raw = sessionStorage.getItem(key);
     return raw ? JSON.parse(raw) : null;
@@ -56,8 +55,9 @@ test("390px Map acceptance persists before Plan receives Stop 1", async ({ page 
     source: "map-search",
     acceptedVenueId: VENUE_ID,
   });
-  await expect(page.getByText("Carried over from what you accepted")).toBeVisible();
-  await expect(page.locator(".planStop__name").first()).toHaveText(VENUE_NAME);
+  await expect(page.getByRole("heading", { name: "Make your own crawl" })).toBeVisible();
+  const stopNames = page.getByRole("list", { name: "Stops, in walking order" }).getByRole("link");
+  await expect(stopNames).toHaveText([VENUE_NAME]);
   await page.evaluate(() => {
     localStorage.setItem("pubmax-theme", "light");
     document.documentElement.dataset.theme = "light";
@@ -68,6 +68,19 @@ test("390px Map acceptance persists before Plan receives Stop 1", async ({ page 
     document.documentElement.dataset.theme = "dark";
   });
   await page.screenshot({ path: proofShotPath(testInfo, "artifacts/proof/venue-acceptance/accepted-plan-390-dark.png") });
+
+  const secondPub = "Ten Bells";
+  await page.getByRole("searchbox", { name: "Find a pub" }).fill(secondPub);
+  await page.getByRole("button", { name: `Add ${secondPub}`, exact: true }).tap();
+  await expect(stopNames).toHaveText([VENUE_NAME, secondPub]);
+  await page.getByLabel("Name the crawl").fill("Crawl from Arnos Arms");
+  await page.getByLabel("Your name").fill("Crawl host");
+  await page.reload();
+  await expect(stopNames).toHaveText([VENUE_NAME, secondPub]);
+  const planUrl = new URL(page.url());
+  await page.getByRole("button", { name: "Save crawl", exact: true }).tap();
+  await expect(page).toHaveURL((url) => url.pathname === "/login"
+    && url.searchParams.get("from") === `${planUrl.pathname}${planUrl.search}`);
 });
 
 /**

@@ -252,7 +252,7 @@ export default function PlanStopList({
     setRevealedKey(null);
   }
   const keys = useMemo(() => stops.map((stop) => stop.key), [stops]);
-  const firstLocked = Boolean(heldVenueId) && stops[0]?.venueId === heldVenueId;
+  const firstLocked = !ownCrawl && Boolean(heldVenueId) && stops[0]?.venueId === heldVenueId;
   const isCard = (stop: DraftStop, index: number) => Boolean(
     stop.venueId.trim() && (stop.venueName.trim() || (index === 0 && stop.venueId === heldVenueId)),
   );

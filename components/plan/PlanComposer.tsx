@@ -66,6 +66,7 @@ import {
   parsePlanHandoffQueryFromSearch,
   shouldAutoGeneratePalHandoffPlan,
 } from "@/lib/planOccasion";
+import { PLAN_MANUAL_ENTRY_PARAM } from "@/lib/mapArrivalParams";
 import { recordPlanNudgeTrigger } from "@/lib/identityNudge";
 import { CREW_NAME_MAX, creatorNameFromAccount } from "@/lib/crew";
 import { readRememberedPlanHostName, rememberPlanHostName } from "@/lib/planHostName";
@@ -2052,9 +2053,10 @@ type UrlPrefill = {
   ask: string | null;
   /** The Pub Pal handoff `query` alone, which is the narrower question. */
   handoffAsk: string | null;
+  manualCrawl: boolean;
 };
 
-const NO_URL_PREFILL: UrlPrefill = { ask: null, handoffAsk: null };
+const NO_URL_PREFILL: UrlPrefill = { ask: null, handoffAsk: null, manualCrawl: false };
 
 function planWindowContainsStart(option: (typeof PLAN_TIME_WINDOWS)[number], exactStartIso: string): boolean {
   const clock = londonDateTimeInputFromIso(exactStartIso)?.slice(11);
@@ -2117,6 +2119,7 @@ function describeAskFromLocation(): UrlPrefill {
     return {
       ask: parsePlanDescribeFromSearch(search),
       handoffAsk: parsePlanHandoffQueryFromSearch(search),
+      manualCrawl: new URLSearchParams(search).get(PLAN_MANUAL_ENTRY_PARAM) === "1",
     };
   } catch {
     return NO_URL_PREFILL;
@@ -2189,8 +2192,17 @@ function PlanComposerForm({
   useEffect(() => {
     liveHeldVenueId.current = heldVenueId;
   }, [heldVenueId]);
+  const [urlPrefill] = useState(() =>
+    canPersist && allowUrlPrefill ? describeAskFromLocation() : NO_URL_PREFILL,
+  );
+  const urlAsk = urlPrefill.ask;
+  const heldMapPub = heldVenueId !== null && handoff?.acceptedSource === "map-search";
+  const startsManualCrawl = urlPrefill.manualCrawl && heldMapPub && provisionalRequest;
+  const [ownCrawl, setOwnCrawl] = useState(!urlAsk && (
+    startsManualCrawl || (recoveredDraft?.entryMode === "manual" && (!heldVenueId || heldMapPub))
+  ));
   const draftFields = initialComposerDraftFields(handoff, recoveredDraft);
-  const [title, setTitle] = useState(draftFields.title);
+  const [title, setTitle] = useState(ownCrawl && !recoveredDraft ? "" : draftFields.title);
   const [creatorName, setCreatorName] = useState(draftFields.creatorName);
   const automaticCreatorName = useRef<string | null>(null);
   const pendingDraftSave = useRef(false);
@@ -2228,10 +2240,6 @@ function PlanComposerForm({
   const [venueIndexRead, setVenueIndexRead] = useState(0);
   const [venueIndexStatus, setVenueIndexStatus] = useState<"reading" | "read" | "failed">("reading");
   const pathname = usePathname();
-  const [urlPrefill] = useState(() =>
-    canPersist && allowUrlPrefill ? describeAskFromLocation() : NO_URL_PREFILL,
-  );
-  const urlAsk = urlPrefill.ask;
   const recoveredStopCount = urlAsk
     ? matchPlanStopCount(urlAsk)
     : recoveredIntent.stopCount;
@@ -2270,7 +2278,6 @@ function PlanComposerForm({
   const [draftSaveFailure, setDraftSaveFailure] = useState<ComposerDraftSaveFailure>(null);
   const [wizardChosen, setWizardChosen] = useState(recoveredDraft?.entryMode === "wizard");
   const [entryMode, setEntryMode] = useState<"describe" | "wizard">(initialEntryMode);
-  const [ownCrawl, setOwnCrawl] = useState(recoveredDraft?.entryMode === "manual" && !urlAsk && !heldVenueId);
   const [suggestionsOpened, setSuggestionsOpened] = useState(
     Boolean(handoff || recoveredDraft || recoveredRouteDraft || hasDurableIntakeDraft || urlAsk),
   );
@@ -3094,7 +3101,7 @@ function PlanComposerForm({
   }
 
   function isLockedHeldStop(stop: DraftStop, index: number): boolean {
-    return index === 0 && Boolean(heldVenueId) && stop.venueId === heldVenueId && !isUnnamedHeldStop(stop, index);
+    return !ownCrawl && index === 0 && Boolean(heldVenueId) && stop.venueId === heldVenueId && !isUnnamedHeldStop(stop, index);
   }
 
   function clearUnnamedHeldStop(key: number, index: number) {
@@ -3168,6 +3175,7 @@ function PlanComposerForm({
 
   function updateOwnStops(next: DraftStop[], message: string) {
     if (activityRef.current !== "idle") return;
+    if (heldVenueId && next[0]?.venueId !== heldVenueId) dropAcceptance();
     pendingDraftSave.current = true;
     setStops(next);
     setRouteStatus(message);
@@ -4243,7 +4251,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null }: {
   useLayoutEffect(() => {
     if (accountGeneration === 0) return;
     const url = new URL(window.location.href);
-    for (const parameter of [PLAN_QUERY_PARAM, PLAN_DESCRIBE_PARAM, PLAN_OCCASION_PARAM]) {
+    for (const parameter of [PLAN_QUERY_PARAM, PLAN_DESCRIBE_PARAM, PLAN_OCCASION_PARAM, PLAN_MANUAL_ENTRY_PARAM]) {
       url.searchParams.delete(parameter);
     }
     window.history.replaceState(window.history.state, "", url);

@@ -696,6 +696,7 @@ import {
   PLANNING_INTENT_CHANGED_EVENT,
   readPlanningIntent,
 } from "@/lib/planningIntent";
+import { PLAN_MANUAL_ENTRY_HREF } from "@/lib/mapArrivalParams";
 import {
   acceptMapVenue,
   invalidateAcceptedArrivalSource,
@@ -3409,7 +3410,6 @@ export default function PubMap({
     ],
   );
   useEarlyVenueSelection(selectVenue, dismissAmbientBanners);
-  // Only a confirmed PlanningIntent write may hand the pub to Plan.
   const acceptStop1 = useCallback(() => {
     const venue = selectedVenue;
     if (!venue) return;
@@ -3425,7 +3425,7 @@ export default function PubMap({
     setAcceptanceError(null);
     trackEvent("venue_accepted", result.telemetry);
     trackEvent("planning_handoff_opened", { from: result.telemetry.source, to: "plan" });
-    if (typeof window !== "undefined") window.location.assign(result.destination);
+    if (typeof window !== "undefined") window.location.assign(result.telemetry.source === "map-search" ? PLAN_MANUAL_ENTRY_HREF : result.destination);
   }, [selectedVenue, cityId]);
 
   const handleUkBasePubClick = useCallback(
