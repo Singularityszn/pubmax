@@ -40,7 +40,6 @@ import { broadcastMessageSent, deferMessagesSignal } from "@/lib/messagesBroadca
 import { notifyMessageRecipients } from "@/lib/messageNotifications.server";
 import { attachParticipantCards } from "@/lib/messageParticipantCards.server";
 import {
-  messageAdultRefusal,
   messageSuspendedRefusal,
   messageBlockRefusal,
   messageMatesRefusal,
@@ -154,12 +153,6 @@ export async function POST(request: Request): Promise<Response> {
     return publicApiErrorFromStatus(ownership.error, ownership.status);
   }
 
-  // MESSAGING IS FOR OVER-18s, asked through the one adult gate before any
-  // conversation row is written. The refusal carries the contribution gate's
-  // `status`, so the surface can offer the one tap.
-  const adultRefusal = await messageAdultRefusal(actor.userId);
-  if (adultRefusal) return adultRefusal;
-
   // A suspended account opens and sends nothing (0224).
   const suspended = await messageSuspendedRefusal(handle);
   if (suspended) return suspended;
@@ -182,8 +175,6 @@ export async function POST(request: Request): Promise<Response> {
     // nobody: the sender is never told which side set it.
     const blockRefusal = await messageBlockRefusal([handle, other]);
     if (blockRefusal) return blockRefusal;
-    // Mates only for a NEW conversation until the age check is live
-    // (lib/messageSafety.ts); a pair that already has one keeps reaching it.
     const matesRefusal = await messageNewPairMatesRefusal(handle, other);
     if (matesRefusal) return matesRefusal;
   }
@@ -281,7 +272,6 @@ async function openGroup(
   // them, with the same sentence a pair gets, so it names nobody.
   const blockRefusal = await messageBlockRefusal([handle, ...members]);
   if (blockRefusal) return blockRefusal;
-  // The opener must be mates with every member until the age check is live.
   const matesRefusal = await messageMatesRefusal(handle, members);
   if (matesRefusal) return matesRefusal;
   const opened = await store.openGroupConversation(
