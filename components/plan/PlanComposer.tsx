@@ -23,7 +23,7 @@ import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/PlanAcceptedContext";
 export { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/PlanAcceptedContext";
 import PlanDescribeFirst, { type PlanEntryStarter } from "@/components/plan/PlanDescribeFirst";
-import { PLAN_EARLY_SUGGEST_ID, takePlanEarlyChoice } from "@/components/plan/planEarlyChoice";
+import { PLAN_EARLY_SUGGEST_ID, resolvePlanEarlyRequest, takePlanEarlyChoice } from "@/components/plan/planEarlyChoice";
 import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import PourLine from "@/components/plan/PourLine";
@@ -2145,6 +2145,7 @@ function PlanComposerForm({
   starter,
   areaTimeFits,
   earlyChoice,
+  earlyQuery,
 }: {
   recoveredDraft: ReturnType<typeof parsePlanDraft>;
   recoveredRouteDraft: StoredRouteDraft | null;
@@ -2164,6 +2165,7 @@ function PlanComposerForm({
   starter: PlanEntryStarter | null;
   areaTimeFits: PlanAreaTimeFits | null;
   earlyChoice: boolean;
+  earlyQuery?: string;
 }) {
   const router = useRouter();
   const formLifetime = useRef<AbortController | null>(null);
@@ -2193,7 +2195,7 @@ function PlanComposerForm({
   const [title, setTitle] = useState(draftFields.title);
   const [creatorName, setCreatorName] = useState(draftFields.creatorName);
   const automaticCreatorName = useRef<string | null>(null);
-  const pendingDraftSave = useRef(false);
+  const pendingDraftSave = useRef(earlyQuery !== undefined);
   // Counts the reader's area choices, so a response sent before a newer choice cannot undo it.
   const geographyChoice = useRef(0);
   const requestOwner = useRef(acceptedOwner);
@@ -2298,7 +2300,7 @@ function PlanComposerForm({
   // exactly the surface that still needs it (e2e/plan-held-acceptance.spec.ts).
   // A recovered route draft IS a route, so it seeds this true.
   const [routeSorted, setRouteSorted] = useState(!ownCrawl && Boolean(recoveredRouteDraft));
-  const routeSaveRevoked = useRef(Boolean(urlAsk));
+  const routeSaveRevoked = useRef(earlyQuery !== undefined || Boolean(urlAsk));
   const routeDraftFields = initialComposerRouteDraft(recoveredRouteDraft);
   const [nightContext, setNightContext] = useState<NightContext | null>(routeDraftFields.nightContext);
   const recoveredExplicitNightContext = recoveredIntent.explicitNightContext;
@@ -2358,7 +2360,7 @@ function PlanComposerForm({
   useEffect(() => {
     // The URL ask is already in state; this effect exists to SPEND the draft,
     // which is a storage write and waits for its request to be selected.
-    if (!canPersist || !allowUrlPrefill) return;
+    if (!canPersist || (!allowUrlPrefill && earlyQuery === undefined)) return;
     if (askDraftConsumedRef.current) return;
     askDraftConsumedRef.current = true;
     try {
@@ -2373,6 +2375,7 @@ function PlanComposerForm({
       } catch {
         raw = null;
       }
+      if (earlyQuery !== undefined) return;
       // The address is re-read HERE rather than closed over: this effect is
       // scheduled by the mount render, which on a client-side navigation
       // still saw the previous route, so a captured ask would read as none
@@ -2401,7 +2404,7 @@ function PlanComposerForm({
     } catch {
       /* private mode or bad JSON */
     }
-  }, [canPersist, allowUrlPrefill, hasDurableIntakeDraft, recoveredIntake.completed, adoptFreshAsk]);
+  }, [canPersist, allowUrlPrefill, earlyQuery, hasDurableIntakeDraft, recoveredIntake.completed, adoptFreshAsk]);
   const palHandoffAutoGenerateStartedRef = useRef(false);
   // D3: a generated route must be SEEN. The reveal is requested by the
   // generation success path and runs in an effect, because on a describe-first
@@ -4227,7 +4230,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null }: {
     () => true,
     () => false,
   );
-  const [earlyChoice, setEarlyChoice] = useState(false);
+  const [earlyChoice, setEarlyChoice] = useState<ReturnType<typeof takePlanEarlyChoice>>(null);
   useLayoutEffect(() => {
     const choice = takePlanEarlyChoice(document);
     // Adopted in the hydration commit, so the first live paint keeps the reader's choice.
@@ -4238,13 +4241,13 @@ export default function PlanComposer({ starter = null, areaTimeFits = null }: {
   // Ignore stored inputs and URL prefills for the rest of this composer's lifetime.
   const accountGeneration = useLiveAccountGeneration();
   useLayoutEffect(() => {
-    if (accountGeneration === 0) return;
+    if (accountGeneration === 0 && (!hydrated || earlyChoice?.query === undefined)) return;
     const url = new URL(window.location.href);
     for (const parameter of [PLAN_QUERY_PARAM, PLAN_DESCRIBE_PARAM, PLAN_OCCASION_PARAM]) {
       url.searchParams.delete(parameter);
     }
     window.history.replaceState(window.history.state, "", url);
-  }, [accountGeneration]);
+  }, [accountGeneration, hydrated, earlyChoice]);
   // Account resets must read ownership again even when hydration is unchanged.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const records = useMemo(() => hydrated ? readComposerAcceptanceRecords() : null, [hydrated, accountGeneration, recoveryVersion]);
@@ -4278,12 +4281,15 @@ export default function PlanComposer({ starter = null, areaTimeFits = null }: {
   const recoveredRouteDraft = recovery?.route.route ?? null;
   const handoff = recovery?.handoff ?? null;
   const recoveredIntake = useMemo(() => selectRecoveredComposerIntake(recovery), [recovery]);
+  const earlyRequest = useMemo(() => accountGeneration === 0 && recoveryVersion === 0 && earlyChoice?.query !== undefined
+    ? resolvePlanEarlyRequest(earlyChoice.query, recoveredDraft, recoveredIntake.intent) : null,
+  [accountGeneration, recoveryVersion, earlyChoice, recoveredDraft, recoveredIntake]);
   const onboarding = hydrated && accountGeneration === 0
     && new URLSearchParams(window.location.search).get("from") === "onboarding"
     && Boolean(describeAskFromLocation().ask);
-  const incomingRequest = onboarding || (hydrated && accountGeneration === 0
+  const incomingRequest = !earlyRequest && (onboarding || (hydrated && accountGeneration === 0
     && Boolean(palPlanDraftFor(safeSessionStorage()?.getItem(ASK_PLAN_DRAFT_STORAGE_KEY) ?? null,
-      describeAskFromLocation().handoffAsk)));
+      describeAskFromLocation().handoffAsk))));
   const alternative = hydrated && accountGeneration === 0 && identityResolved
     ? readOnboardingAlternative(safeSessionStorage(), user?.id ?? null) : null;
   const requestId = hydrated && accountGeneration === 0 ? describeAskFromLocation().ask || null : null;
@@ -4395,12 +4401,13 @@ export default function PlanComposer({ starter = null, areaTimeFits = null }: {
       handoff={handoff}
       starter={starter}
       areaTimeFits={areaTimeFits}
-      earlyChoice={!remount && accountGeneration === 0 && earlyChoice}
+      earlyChoice={accountGeneration === 0 && recoveryVersion === 0 && Boolean(earlyChoice)}
       canPersist={hydrated && alternative?.phase !== "deferred"}
       readOnly={alternative?.phase === "deferred"}
       allowUrlPrefill={accountGeneration === 0 && alternative?.phase !== "deferred" && !keepExisting
         && (!alternative || (requestId !== null && alternative.currentRequestId === requestId))
         && !(alternative && Boolean(recoveredDraft || recoveredRouteDraft || recoveredIntake.hasDurableDraft))}
+      {...earlyRequest}
     />
     </div>
   </>;
