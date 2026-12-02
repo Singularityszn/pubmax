@@ -2,9 +2,9 @@ PUBMAXX: Your London week in pints
 near Kentish Town
 
 CHEAPEST NEW PRICES THIS WEEK
-  £4.80  The Pineapple · Camden, logged yesterday (The Pineapple menu: https://example.com/pineapple)
-  £5.20  The Southampton Arms · Camden, logged 2 days ago (Pint Drop (confirmed): https://pubmaxxing.com/drops/v2)
-  £5.90  The Lord Palmerston · Camden, logged 4 days ago (The Lord Palmerston: https://example.com/palmerston)
+  £4.80  The Pineapple · Camden
+  £5.20  The Southampton Arms · Camden
+  £5.90  The Lord Palmerston · Camden
 
 NEW PRICES LOGGED
   3 new pint prices were logged near Kentish Town this week.
@@ -17,6 +17,6 @@ WORTH REMEMBERING
   Happy-hour times can change. Check the pub's own listing before you set off.
 
 ---
-You're getting this because you asked us to keep you posted. We link the source beside a price or event when we have one.
+You're getting this because you asked us to keep you posted. We link event details when we have them.
 Unsubscribe: https://pubmaxxing.com/u/EXAMPLE-UNSUBSCRIBE-TOKEN
 EXAMPLE ONLY: PUBMAXX, 1 Example Street, London, TEST 1AA
