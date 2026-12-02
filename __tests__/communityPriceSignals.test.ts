@@ -182,6 +182,29 @@ describe("mergeCommunityPriceSignals", () => {
 describe("mergeCommunityPriceSignals trust gate", () => {
   const baseline: PricedVenueSignal = { hasPintDrops: false, latestContributorPrice: null };
 
+  it("uses a signed-in drinker's first recent report when the pub has only an estimate", () => {
+    const observation = { ...price("v1", 4.2, NOW - MINUTE, "beer", 1), accountVerified: true };
+    const merged = mergeCommunityPriceSignals(
+      signals([["v1", baseline]]),
+      new Map([["v1", observation]]),
+      NOW,
+      [{ id: "v1", cheapestPrice: null }],
+    );
+    expect(merged.get("v1")?.latestContributorPrice).toBe(4.2);
+    expect(merged.get("v1")?.latestContributorAt).toBe(NOW - MINUTE);
+  });
+
+  it("keeps a source-listed price behind the existing corroboration gate", () => {
+    const observation = { ...price("v1", 4.2, NOW - MINUTE, "beer", 1), accountVerified: true };
+    const merged = mergeCommunityPriceSignals(
+      signals([["v1", baseline]]),
+      new Map([["v1", observation]]),
+      NOW,
+      [{ id: "v1", cheapestPrice: 5.1, priceSource: "Listed menu" }],
+    );
+    expect(merged.get("v1")?.latestContributorPrice).toBeNull();
+  });
+
   it("does NOT restamp a pin from a single uncorroborated report", () => {
     const merged = merge(signals([["v1", baseline]]), [
       ["v1", price("v1", 4.2, NOW - MINUTE, "beer", 1)],

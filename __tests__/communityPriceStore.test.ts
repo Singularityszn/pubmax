@@ -56,6 +56,21 @@ describe("communityPriceStore (memory backend)", () => {
     }
   });
 
+  it("marks an account-owned report without exposing its private actor", async () => {
+    const now = Date.now();
+    await submitCommunityPrice({ venueId: "v1", drinkCategory: "beer", priceGbp: 4.2, actor: "profile:account-a" }, now);
+    const [row] = await readCommunityPrices("v1", now);
+    expect(row).toMatchObject({ accountVerified: true, priceGbp: 4.2 });
+    expect(row).not.toHaveProperty("actor");
+  });
+
+  it("does not mark a legacy anonymous report as account-owned", async () => {
+    const now = Date.now();
+    await submitCommunityPrice({ venueId: "v1", drinkCategory: "beer", priceGbp: 4.2 }, now);
+    const [row] = await readCommunityPrices("v1", now);
+    expect(row).not.toHaveProperty("accountVerified", true);
+  });
+
   it("hides only the observation checked by a bill, including corrections at the same clock tick", async () => {
     const input = { venueId: "v1", drinkCategory: "beer" as const, priceGbp: 4.5, actor: "a" };
     const original = await submitCommunityPrice(input, 1_793_900_000_000);
