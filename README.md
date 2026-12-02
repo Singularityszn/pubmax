@@ -284,8 +284,8 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
   Keep the form open when you retry after a connection error.
   The [table request rules](docs/rules/lib-shared-seams-stores-http-freshness-brand.md#a-table-request-is-a-message-to-a-pub-and-only-a-send-counts-as-sent) explain delivery and contact fallback.
 
-  Map Ask and keyless typed chat accept "Find three quiet pubs in Soho for tonight. Show the source and date for any price you use."
-  The evidence instruction preserves your requested pub count and preferences. It does not require a recorded price for every pub.
+  Map Ask and keyless typed chat accept "Find three quiet pubs in Soho for tonight."
+  The planner preserves your requested pub count and preferences. It does not require a recorded price for every pub.
 
   If a map search finds no matches, choose **Ask Pub Pal** to continue with that question.
   Pal fills the question box without sending it. You can edit the question before choosing **Ask**.

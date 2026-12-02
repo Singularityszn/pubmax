@@ -8,9 +8,8 @@
 // London was re-collected) and the two drifted apart within a day of each other
 // shipping. The hold is over and the vocabulary is one.
 //
-// Colour never carries the standing at all: every standing prints a word, the
-// confirmed standing prints the day too, and the only colour the pill wears is
-// the price band of its figure (captain's law 2026-09-05, lib/priceBand.ts).
+// Colour follows the price band alone (lib/priceBand.ts). Components decide
+// whether to display a standing label under docs/VOICE.md.
 
 import {
   priceStandingLabel,
@@ -65,8 +64,8 @@ export function formatTrustDate(atMs: number): string {
  *
  * The word comes from `priceStandingLabel`, so a standing renamed there is
  * renamed here, and a fifth standing added there cannot silently print nothing.
- * The day is only ever printed on `confirmed`, because a listed price shows its
- * source date beside it and a modelled figure has no observation to date.
+ * Only `confirmed` accepts an optional day. A modelled figure has no
+ * observation to date. The caller controls whether the label is displayed.
  */
 export function trustPillLabel(standing: PriceStanding, confirmedAtMs?: number | null): string {
   const word = priceStandingLabel(standing);

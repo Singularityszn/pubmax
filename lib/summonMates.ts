@@ -48,7 +48,7 @@ export function formatSummonTime(time: string): string {
   return minutes === "00" ? `${hour12}${suffix}` : `${hour12}:${minutes}${suffix}`;
 }
 
-/** The words a mate receives in a message: the invite, then any dated price. */
+/** The words a mate receives in a message: the invite, then any eligible price. */
 export function summonText(pubName: string, time: string, price?: SummonPriceEvidence | null): string {
   const invite = `Come to ${pubName} at ${formatSummonTime(time)}?`;
   return price ? `${invite} ${summonPriceSentence(price)}` : invite;

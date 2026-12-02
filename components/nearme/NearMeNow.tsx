@@ -1325,7 +1325,7 @@ export function NearMeCardList({
   priceTrust?: NearPriceTrustView;
 }) {
   const topShare = nearTopPintShare(cards, priceTrust);
-  // THE PRICE ANSWER HAS LANDED: the top card wears a sourced, dated price.
+  // The top card qualifies for sharing through its internal price evidence.
   // The install ask waits for this (lib/priceAnswerMoment.ts). A mark, never a
   // beacon.
   const answered = topShare !== null;

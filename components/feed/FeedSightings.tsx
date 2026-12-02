@@ -8,9 +8,8 @@ import { type SightingDTO } from "@/lib/feedSightings";
 import "./feedSightings.css";
 
 // Ambient price sightings on the feed's London tab. These are NOT user drops:
-// each is a real price from a NAMED source with a date, grouped under one
-// sourced-price heading and styled apart from drinker cards so we never fake
-// activity (docs/VOICE.md taste doctrine). Two shapes:
+// each retains its named source and date internally. They are styled apart
+// from drinker cards so we never fake activity (docs/VOICE.md taste doctrine). Two shapes:
 //   - "primary" — the whole surface when no drinker has logged tonight, replacing
 //     the dead empty state with honest content;
 //   - "strip"   — a quiet strip BELOW real user drops when there are some.

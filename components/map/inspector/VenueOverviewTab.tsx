@@ -441,7 +441,7 @@ function UnpricedPubBlock({
   oldListed: OldListedPrice | null;
 }) {
   // A pub whose only price expired has a price on record, so it is never
-  // invited to be the first. It says it has no current price, then dates the old one.
+  // invited to be the first.
   if (oldListed) {
     return (
       <div className="firstDropNudge" role="note">

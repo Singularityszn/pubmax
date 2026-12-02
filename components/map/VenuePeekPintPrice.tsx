@@ -15,7 +15,6 @@ import {
   type VenuePriceLane,
 } from "@/lib/venuePriceLane";
 
-/** The peek's short word for an aging figure; the Overview says the whole why. */
 export const PEEK_AGING_SUFFIX = " · may have changed";
 
 export function peekPriceAging(lane: VenuePriceLane | null): boolean {

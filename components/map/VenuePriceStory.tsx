@@ -17,12 +17,11 @@ import {
 
 import "./venuePriceStory.css";
 
-// Each figure keeps the drink, serving, attribution and date from its own
-// record. Only comparable observations show a price change. A memory's era
-// cannot date its price. Demo and anecdotal provenance remain separate.
+// Each figure retains its own drink, serving and internal evidence. Only
+// comparable observations show a price change. A memory's era cannot date
+// its price. Demo and anecdotal provenance remain separate.
 
-// A sourced figure's label already names its standing ("Listed"), so a
-// "Sourced" chip would call one price two things.
+// Price attribution stays hidden. Non-price story provenance keeps its chip.
 function ProvChip({ provenance }: { provenance: Provenance }) {
   if (provenance === "sourced") return null;
   return <span className={`provChip ${provenance}`}>{PROVENANCE_LABEL[provenance]}</span>;
@@ -132,7 +131,7 @@ export default function VenuePriceStory({ venue, drops, onPriceChanged }: VenueP
       </div>
 
       {/* Then vs Now: the baseline on record against the freshest community
-          price. Data prices use stable badges; provenance keeps its own chip. */}
+          price. Data prices use stable badges. */}
       {baseline || now ? (
         <div className="vpsPricePair">
           {baseline ? (

@@ -8,9 +8,8 @@ import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { formatPrice } from "@/lib/venues";
 
 // The first thing the front door shows (captain decisions 2 and 3, 1 Nov
-// 2026): the cheapest pint found across the UK cities on our map, with the pub, the
-// price, who listed it and the day that source was read. It replaced the stock
-// photograph of Tower Bridge.
+// 2026): the cheapest pint found across the UK cities on our map, with the pub
+// and price. It replaced the stock photograph of Tower Bridge.
 //
 // A SERVER COMPONENT, AND IT STAYS ONE. app/page.tsx renders it at prerender and
 // hands the finished element to the client hero as a slot, so the card costs

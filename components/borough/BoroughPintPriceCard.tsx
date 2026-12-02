@@ -18,12 +18,9 @@ type BoroughPintPriceCardProps = {
 };
 
 /**
- * CityMCP-sourced average pint price for the borough — a small provenance-
- * labelled chip on the borough page's header. Client-fetched (CityMCP is a
- * live upstream, not baked into the static dataset build at build time) and
- * fail-soft: a missing/errored response just renders nothing, never a
- * broken chip. Always labelled "CityMCP" — never presented as our own
- * community data, since it isn't.
+ * CityMCP supplies the average pint price for the borough header. It is
+ * fetched at runtime rather than baked into the static dataset. A missing
+ * or failed response renders nothing.
  */
 export default function BoroughPintPriceCard({
   boroughName,
