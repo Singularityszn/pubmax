@@ -653,11 +653,11 @@ describe("legal content pages", () => {
   });
 
   it("describes durable rate-limit retention", () => {
-    expect(privacy).toMatch(/durable limiter rows are\s+keyed to salted hashes/);
-    expect(privacy).toMatch(/expires\s+at\s+the end of its limiter window/i);
-    expect(privacy).toMatch(/deleted\s+the next time the\s+durable limiter runs/i);
-    expect(privacy).not.toMatch(/the key row remains/);
-    expect(privacy).not.toMatch(/Server and rate-limit records/);
+    expect(privacyText).toContain("durable limiter rows are keyed to salted hashes");
+    expect(privacyText).toContain("Each row expires at the end of its limiter window.");
+    expect(privacyText).toContain("A separate cleanup job deletes expired rows in bounded batches.");
+    expect(privacyText).toContain("Locked rows or a backlog can delay deletion.");
+    expect(privacyText).not.toContain("deleted the next time the durable limiter runs");
   });
 
   it("discloses the durable Recommendation row and its retention", () => {
