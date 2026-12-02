@@ -32,7 +32,7 @@ import {
   venueRevealRootClasses,
   type VenueRevealRequest,
 } from "@/lib/venueReveal";
-import { useVenueReveal } from "@/components/map/useVenueReveal";
+import { useVenueReveal, type VenueRevealState } from "@/components/map/useVenueReveal";
 import { useVenueSheetOpened } from "@/components/map/useVenueSheetOpened";
 import { prefetchLastRide } from "@/lib/lastRideClient";
 import {
@@ -170,6 +170,29 @@ function photoContentIsEmpty(content: PhotoContent, key: string): boolean {
   return content.key === key && content.hasPhotos === false;
 }
 
+function inspectorRevealPresentation(
+  reveal: VenueRevealState | null,
+  request: VenueRevealRequest | null,
+  venueId: string,
+) {
+  const currentReveal =
+    reveal && request && request.venueId === venueId &&
+    request.sequence === reveal.sequence && !request.interrupted
+      ? reveal
+      : null;
+  const revealRecord = currentReveal?.form === "full";
+  return {
+    revealVenueId: currentReveal?.active ? venueId : null,
+    revealRecord,
+    revealRecordLate: revealRecord && !currentReveal?.active,
+    priceRevealMotionClass: currentReveal?.priceMotionClass ?? "",
+    // Keep the completed record class when the inspector mounts late.
+    currentRevealRootClasses: currentReveal
+      ? venueRevealRootClasses({ active: true, form: currentReveal.form, interrupted: false })
+      : "",
+  };
+}
+
 export default function VenueInspector({
   venue,
   actionSummary,
@@ -253,36 +276,13 @@ export default function VenueInspector({
     );
   }, [revealRequest, updateRevealPriceMotion, venue.id]);
 
-  function revealIsCurrent(): boolean {
-    return Boolean(
-      reveal &&
-        revealRequest &&
-        revealRequest.venueId === venue.id &&
-        revealRequest.sequence === reveal.sequence &&
-        !revealRequest.interrupted,
-    );
-  }
-  const currentReveal = revealIsCurrent() ? reveal : null;
-  const revealVenueId =
-    currentReveal?.active
-      ? venue.id
-      : null;
-  const revealRecord =
-    currentReveal?.form === "full";
-  const revealRecordLate = revealRecord && !currentReveal?.active;
-  const priceRevealMotionClass =
-    currentReveal?.priceMotionClass ?? "";
-  // Keep a completed record class on a late-mounted inspector. Its negative
-  // animation delay places content at final values, while interruption still
-  // removes the class through revealIsCurrent.
-  const currentRevealRootClasses =
-    currentReveal
-      ? venueRevealRootClasses({
-          active: true,
-          form: currentReveal.form,
-          interrupted: false,
-        })
-      : "";
+  const {
+    revealVenueId,
+    revealRecord,
+    revealRecordLate,
+    priceRevealMotionClass,
+    currentRevealRootClasses,
+  } = inspectorRevealPresentation(reveal, revealRequest, venue.id);
   const { dropsByVenueId, setComposerOpen, seedComposerPrice } = pintDrops;
   const { user, handle, loading: authLoading, configured: authConfigured } = useAuth();
   const [priceSignInVenueId, setPriceSignInVenueId] = useState<string | null>(

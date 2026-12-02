@@ -188,6 +188,39 @@ export function overviewComposerOpen({
   return focusRequest > 0 || signInRequested || missionPresent || priceLogged;
 }
 
+function useOverviewPriceEntry({
+  venueId,
+  pub,
+  priceEntryAllowed,
+  priceSignInRequested,
+  priceFocusRequest,
+  onLogTonightPrice,
+}: {
+  venueId: string;
+  pub: boolean;
+  priceEntryAllowed: boolean;
+  priceSignInRequested: boolean;
+  priceFocusRequest: number;
+  onLogTonightPrice: () => void;
+}) {
+  const mission = useOverviewMission(venueId, pub, priceEntryAllowed);
+  // Keep the receipt open after its mission completes, but only for this pub.
+  const [loggedVenueId, setLoggedVenueId] = useState<string | null>(null);
+  const priceRequest = priceSignInRequested ? "sign-in" : priceFocusRequest ? String(priceFocusRequest) : null;
+  const promptSlot = useSheetPromptSlot(venueId, onLogTonightPrice, priceRequest);
+  const composerOpen = overviewComposerOpen({
+    focusRequest: priceFocusRequest,
+    signInRequested: priceSignInRequested,
+    missionPresent: mission.mission !== null,
+    priceLogged: loggedVenueId === venueId,
+  });
+  const priceEntryOpen = Boolean(
+    pub && composerOpen && (priceEntryAllowed || priceSignInRequested) &&
+    promptSlot.priceGateOpen(priceSignInRequested),
+  );
+  return { mission, promptSlot, priceEntryOpen, markPriceLogged: setLoggedVenueId };
+}
+
 /** A beer absence claim needs both the community-price and Pint Drop reads. */
 function overviewDrinkPriceReadStatus(
   pub: boolean,
@@ -938,23 +971,15 @@ export default function VenueOverviewTab({
   // on its own). The mission read is taken here rather than one component down
   // so the door and the form can never both stand on one screen.
   const pub = isPubVenue(venue);
-  const mission = useOverviewMission(venue.id, pub, priceEntryAllowed);
-  // The pub whose composer has already taken a price. Kept by venue id rather
-  // than as a flag, so selecting another pub starts closed again.
-  const [loggedVenueId, setLoggedVenueId] = useState<string | null>(null);
-  const priceRequest = priceSignInRequested ? "sign-in" : priceFocusRequest ? String(priceFocusRequest) : null;
-  const promptSlot = useSheetPromptSlot(venue.id, onLogTonightPrice, priceRequest);
-  const { logTonightPrice } = promptSlot;
-  const composerOpen = overviewComposerOpen({
-    focusRequest: priceFocusRequest,
-    signInRequested: priceSignInRequested,
-    missionPresent: mission.mission !== null,
-    priceLogged: loggedVenueId === venue.id,
+  const { mission, promptSlot, priceEntryOpen, markPriceLogged } = useOverviewPriceEntry({
+    venueId: venue.id,
+    pub,
+    priceEntryAllowed,
+    priceSignInRequested,
+    priceFocusRequest,
+    onLogTonightPrice,
   });
-  const priceEntryOpen = Boolean(
-    pub && composerOpen && (priceEntryAllowed || priceSignInRequested) &&
-    promptSlot.priceGateOpen(priceSignInRequested),
-  );
+  const { logTonightPrice } = promptSlot;
 
   // The ordinary view names the freshest category; the no-alcohol view admits
   // only its two categories, while the food view reserves this slot for the
@@ -1049,7 +1074,7 @@ export default function VenueOverviewTab({
       onDismissMission={mission.dismiss}
       onMissionFulfilled={mission.complete}
       onLogged={(loggedId) => {
-        setLoggedVenueId(loggedId);
+        markPriceLogged(loggedId);
         onLogged?.(loggedId);
       }}
     />
