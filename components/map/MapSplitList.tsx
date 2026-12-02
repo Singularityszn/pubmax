@@ -42,7 +42,6 @@ import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBan
 import type { UkBasePub, UkBaseStreamStatus } from "@/lib/ukBasePubs";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { FOCUS_TRAP_EXEMPT_ATTRIBUTE } from "@/lib/useFocusTrap";
-import { PEEK_AGING_SUFFIX } from "@/lib/venuePriceLane";
 import type { Venue } from "@/lib/venues";
 import type { ZonePintIndex } from "@/lib/zones";
 

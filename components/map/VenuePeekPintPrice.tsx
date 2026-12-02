@@ -1,5 +1,4 @@
 import PriceBadge from "@/components/PriceBadge";
-import EstimateLegend from "@/components/ui/estimate-legend";
 import { useDealPrices } from "@/components/map/useDealPrices";
 import { DROP_READ_UNAVAILABLE_LINE, firstDropNudgeMayClaimAbsence } from "@/lib/firstDropNudge";
 import type { VenuePriceReadStatus } from "@/lib/mapExperienceLens";
@@ -8,7 +7,6 @@ import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBan
 import { peekPriceChip } from "@/lib/pubMap";
 import type { VenueDropReadStatus } from "@/lib/venueDropRead";
 import {
-  PEEK_AGING_SUFFIX,
   PRICE_PENDING_LINE,
   peekPriceAging,
   venuePriceFallbackPending,
@@ -27,7 +25,6 @@ function PeekPriceFigure({ venueId, lane, price, compact }: {
   const figure = price.observed ? (
     <PriceBadge band={band} className={aging ? "priceBadge--aging" : undefined}>
       {price.figure}
-      {aging ? <span className="sr-only">{PEEK_AGING_SUFFIX}</span> : null}
     </PriceBadge>
   ) : (
     <strong className={priceBandClass(band) || undefined}>{price.figure}</strong>
@@ -43,7 +40,6 @@ function PeekPriceFigure({ venueId, lane, price, compact }: {
   return (
     <span {...trust}>
       {figure}
-      {!price.observed ? <EstimateLegend /> : null}
     </span>
   );
 }

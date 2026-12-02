@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import VenuePeekPintPrice from "@/components/map/VenuePeekPintPrice";
-import { PEEK_AGING_SUFFIX, peekPriceAging, type VenuePriceLane } from "@/lib/venuePriceLane";
+import { peekPriceAging, type VenuePriceLane } from "@/lib/venuePriceLane";
 
 import { pricePillFilter } from "@/components/map/canvas/filters";
 import { pinPriceAging, pubsToGeoJSON } from "@/components/map/canvas/geojson";
@@ -167,7 +167,7 @@ describe("the phone peek's price chip", () => {
     const date = new Date(Date.now() - 40 * DAY).toISOString();
     const aged = render({ lane: "aged", agedPrice: 4.5, observedAt: date }, compact);
     expect(aged).toContain("priceBadge--aging");
-    expect(aged).toContain('<span class="sr-only"> · may have changed</span>');
+    expect(aged).not.toContain("may have changed");
     expect(aged).not.toContain(date);
     expect(aged).not.toContain("Logged by");
     const fresh = render({ lane: "provisional", provisionalPrice: 4.5, observedAt: new Date().toISOString() }, compact);
@@ -176,7 +176,7 @@ describe("the phone peek's price chip", () => {
     expect(fresh).not.toContain("may have changed");
     const estimate = render({ lane: "estimate", estimate: { priceGbp: 5, basis: "regional_baseline:camden", sampleSize: 10, computedAt: new Date().toISOString() } }, compact);
     expect(estimate).toContain("£5.00");
-    expect(estimate).toContain("est.");
+    expect(estimate).not.toContain("est.");
     expect(estimate).not.toContain("priceBadge--aging");
   });
 
@@ -184,7 +184,7 @@ describe("the phone peek's price chip", () => {
     expect(peekPriceAging(baseline(null))).toBe(true);
     const html = render(baseline(null), compact);
     expect(html).toContain("priceBadge--aging");
-    expect(html).toContain(`<span class="sr-only">${PEEK_AGING_SUFFIX}</span>`);
+    expect(html).not.toContain("may have changed");
   });
 
   it.each([false, true])("leaves a recent price clean in compact=%s", (compact) => {
@@ -192,6 +192,6 @@ describe("the phone peek's price chip", () => {
     expect(peekPriceAging(baseline(fresh))).toBe(false);
     const html = render(baseline(fresh), compact);
     expect(html).not.toContain("priceBadge--aging");
-    expect(html).not.toContain(PEEK_AGING_SUFFIX.trim());
+    expect(html).not.toContain("may have changed");
   });
 });

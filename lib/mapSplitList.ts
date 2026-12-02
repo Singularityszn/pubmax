@@ -32,7 +32,6 @@ import type { UkBasePub } from "@/lib/ukBasePubs";
 import { isPubVenueKind, venueKindLabel } from "@/lib/venueKindFilters";
 import { compactVenueAnchor, type CompactVenueAnchor } from "@/lib/venueAnchorPresentation";
 import {
-  peekPriceAging,
   venueBundlePrices,
   venuePriceLane,
   venueSourcedPrice,
