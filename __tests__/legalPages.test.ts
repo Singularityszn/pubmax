@@ -137,7 +137,6 @@ describe("legal content pages", () => {
   it("discloses Social ownership and the self-asserted 18+ gate", () => {
     for (const page of [privacy, terms]) {
       expect(page).toMatch(/18\+/);
-      expect(page).toMatch(/date of birth you gave at onboarding/i);
     }
     expect(privacy).toMatch(/Supabase sign-in/);
     expect(privacy).toMatch(/private product account/);
@@ -147,7 +146,7 @@ describe("legal content pages", () => {
   });
 
   it("describes self-asserted 18+ honestly and keeps Yoti optional", () => {
-    expect(privacy).toMatch(/date of birth you gave at onboarding/i);
+    expect(privacyText).toContain("The date of birth you add in your profile decides when it is present.");
     expect(privacy).toMatch(/do not run a\s+separate\s+hosted\s+age\s+check/i);
     expect(terms).toMatch(/do not run a\s+separate\s+hosted\s+age\s+check/i);
     expect(privacy).toMatch(/does not currently\s+send data to Yoti/i);
@@ -809,9 +808,10 @@ describe("legal content pages", () => {
       expect(text).toContain("Public pub photos can be read without an age check or account.");
     }
     expect(termsText).toMatch(/Social is live by default/i);
-    expect(termsText).toMatch(/one recorded self-assertion can answer the access question/i);
+    expect(privacyText).toMatch(/one recorded self-assertion can answer the access question/i);
     expect(termsText).toContain("Pubs decide who they serve");
     const document = new JSDOM(renderToStaticMarkup(createElement(TermsPage))).window.document;
+    expect(document.querySelector('section[aria-labelledby="age"] a[href="/privacy#age"]')).not.toBeNull();
     const link = document.querySelector('a[href="https://www.drinkaware.co.uk"]');
     expect(link?.textContent?.trim()).toBe("drinkaware.co.uk");
   });
