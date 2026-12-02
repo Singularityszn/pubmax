@@ -12514,24 +12514,8 @@
         "rowIdentitySetSha256": "bd68e14d26d19a00fd0c000c49a56ac6632688eb3198bab2651c742832934764"
       },
       "currentBundle": {
-        "rowCount": 48845,
-        "siteHarvestRows": 6661
-      }
-    },
-    {
-      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-thegriffinglasgow-co-uk-s-griffin-drinks-list-nov2551-pdf.json",
-      "sourceEvidenceSha256": "cada30a6451711354ca2175f45b98ad1fb672f3d8c73259b7e26892b8a44ed7a",
-      "sourceUrl": "https://thegriffinglasgow.co.uk/s/Griffin-drinks-list-Nov2551.pdf",
-      "sourceObservedAt": "2026-12-02T20:02:28.355Z",
-      "addedRows": 7,
-      "currentLedger": {
-        "sha256": "ffbae3997063f2be2fb8a66ba9ed7ea45a98f35fdd2e46729c2809907d9c3e1d",
-        "rowCount": 6972,
-        "rowIdentitySetSha256": "fea449f70819b802720216191c3a9622e0dc90fe9889dc548aa05bc582101150"
-      },
-      "currentBundle": {
-        "rowCount": 48845,
-        "siteHarvestRows": 6661
+        "rowCount": 48838,
+        "siteHarvestRows": 6654
       }
     }
   ],
