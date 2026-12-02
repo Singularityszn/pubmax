@@ -18,6 +18,7 @@
 
 import type { SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
+import { isPlanStopCount } from "@/lib/planStopCount";
 
 export type RouteRevision = string | number;
 
@@ -123,4 +124,45 @@ export type RouteSaveOutcome = "saved" | "conflict" | "refused";
 export function routeSaveOutcome(status: number, ok: boolean): RouteSaveOutcome {
   if (ok) return "saved";
   return status === 409 || status === 412 ? "conflict" : "refused";
+}
+
+export function routeHasChanged(before: ReadonlyArray<{ venueId: string }>, after: ReadonlyArray<{ venueId: string }>): boolean {
+  return before.length !== after.length || before.some((stop, index) => stop.venueId !== after[index]?.venueId);
+}
+
+export function canBeginPlanRouteEdit(input: {
+  hasMemberToken: boolean;
+  collaborationAuthorized: boolean;
+  isHost: boolean;
+  anchoredPlan: boolean;
+}): boolean {
+  return input.hasMemberToken
+    && input.collaborationAuthorized
+    && (input.isHost || !input.anchoredPlan);
+}
+
+export function validRouteDraft(stops: ReadonlyArray<EditableStop>): boolean {
+  return isPlanStopCount(stops.length)
+    && stops.every((stop) => stop.venueId.trim() && stop.venueName.trim())
+    && new Set(stops.map((stop) => stop.venueId)).size === stops.length;
+}
+
+export function stopWithNextAlternative(stop: EditableStop, excludedVenueIds: ReadonlySet<string>): EditableStop {
+  const alternatives = stop.alternatives ?? [];
+  const nextIndex = alternatives.findIndex((alternative) => !excludedVenueIds.has(alternative.venueId));
+  if (nextIndex < 0) return stop;
+  const next = alternatives[nextIndex];
+  const remaining = alternatives.filter((_, index) => index !== nextIndex);
+  if (!next) return stop;
+  return {
+    ...stop,
+    venueId: next.venueId,
+    venueName: next.venueName,
+    selectedDrinkPriceEvidence: next.selectedDrinkPriceEvidence,
+    alternatives: [
+      ...remaining,
+      { venueId: stop.venueId, venueName: stop.venueName, ...(stop.selectedDrinkPriceEvidence
+        ? { selectedDrinkPriceEvidence: stop.selectedDrinkPriceEvidence } : {}) },
+    ],
+  };
 }

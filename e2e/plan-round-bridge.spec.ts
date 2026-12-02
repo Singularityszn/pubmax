@@ -126,7 +126,7 @@ test("an active Plan starts a Round with its ordered stops", async ({ page }) =>
   // The editor opens on the STORED stops in their stored order; the
   // generator's answer only supplies the backups (D02, 5 Sep 2026).
   await page.getByRole("button", { name: "Edit route" }).click();
-  await expect(page.locator(".planSummary__editStops strong")).toHaveText(
+  await expect(page.locator(".planSummary__editor .planStop__name")).toHaveText(
     stops.map((stop) => stop.venueName),
   );
   await page.getByRole("button", { name: "Close editor" }).click();

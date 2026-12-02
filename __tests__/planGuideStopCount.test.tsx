@@ -286,7 +286,8 @@ it("saves the selected pubs in order through Plan creation", async () => {
   vi.stubGlobal("fetch", fetchPlan);
   await mountComposer();
   await press(prerequisite(buttonByText("Build a crawl"), "manual crawl action"));
-  const search = prerequisite(document.querySelector<HTMLInputElement>("#plan-own-crawl-search"), "pub search");
+  await vi.waitFor(() => expect(document.querySelector('input[type="search"]')).not.toBeNull());
+  const search = prerequisite(document.querySelector<HTMLInputElement>('input[type="search"]'), "pub search");
   for (const name of ["The Anchor", "The Crown"]) {
     await typeInto(search, name);
     await press(prerequisite(document.querySelector<HTMLButtonElement>(`[aria-label="Add ${name}"]`), name));

@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { type APIRequestContext, type Page } from "@playwright/test";
 import { expect, test } from "./helpers/ownClientIp";
 
-import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { ACCOUNTS, answerClaimedHandleReads, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
 // Core-loop battle test, 5 Sep 2026: D02 (silent data loss in the route
 // editor) and M03 (a triple-clicked Save sent two PATCHes and printed two
@@ -104,7 +104,7 @@ const editorLines = (page: Page) => routeRegion(page).locator(".planSummary__sta
 const statusLine = (page: Page) => editorLines(page).and(page.locator("[role='status']"));
 const alertLine = (page: Page) => editorLines(page).and(page.locator("[role='alert']"));
 
-async function openEditor(page: Page): Promise<void> {
+async function openEditor(page: Page, suggest = true): Promise<void> {
   // The member view remounts when the account resolves, so open the editor after it.
   await expect(page.getByRole("button", { name: /Account options/ }).first()).toBeVisible();
   const fullPlan = page.getByRole("dialog", { name: "Night mode" })
@@ -118,11 +118,59 @@ async function openEditor(page: Page): Promise<void> {
     await expect(page.getByRole("heading", { name: "Route preview" })).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 20_000 });
   await expect(page.getByRole("button", { name: "Edit route" })).toHaveCount(0);
+  if (suggest) await page.getByRole("button", { name: "Suggest swaps", exact: true }).click();
 }
 
 async function pendingDraft(page: Page, planId: string): Promise<string | null> {
   return page.evaluate((key) => window.localStorage.getItem(key), `${PENDING_KEY_PREFIX}${planId}`);
 }
+
+test("My crawls opens a saved crawl from Profile and Tonight", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { planId } = await createPlan(page.context().request);
+  await preparePage(page);
+  await answerClaimedHandleReads(page, (handle) => handle === ACCOUNTS.A.handle
+    ? { id: ACCOUNTS.A.id, handle, name: "Sam" } : null);
+  await page.route((url) => url.pathname === "/api/plans", (route) => route.fulfill({
+    json: {
+      crawls: [{ id: planId, title: "Route editor integrity", startTime: "2026-12-10T19:00:00Z" }],
+      next: null,
+    },
+  }));
+
+  for (const path of ["/u/you", "/tonight"]) {
+    await page.goto(path);
+    if (path === "/tonight") await page.getByText("My crawls", { exact: true }).click();
+    if (path === "/u/you") await expect(page.getByText("Crawl stories", { exact: true })).toBeVisible();
+    const crawl = page.getByRole("list", { name: "My crawls" }).getByRole("link", { name: "Route editor integrity" });
+    await expect(crawl).toBeVisible();
+    await crawl.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: testInfo.outputPath(path === "/tonight" ? "after-tonight.png" : "after-profile.png") });
+    await crawl.click();
+    await expect(page).toHaveURL(new RegExp(`/plan/${planId}$`));
+    await expect(routeRegion(page)).toBeVisible();
+  }
+});
+
+test("a host can save hand-picked stops in a saved crawl", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const api = page.context().request;
+  const { planId } = await createPlan(api);
+  await preparePage(page);
+  await page.goto(`/plan/${planId}`);
+  await openEditor(page, false);
+  await page.getByRole("button", { name: "Remove The Bohemia", exact: true }).click();
+  await page.getByRole("button", { name: "Swap The Elephant Inn", exact: true }).click();
+  await page.getByRole("searchbox", { name: "Find a replacement pub" }).fill("The Oxford Arms");
+  await page.getByRole("button", { name: "Swap to The Oxford Arms", exact: true }).click();
+  await page.getByRole("searchbox", { name: "Find a pub" }).fill("The Black Heart");
+  await page.getByRole("button", { name: "Add The Black Heart", exact: true }).click();
+  await page.getByRole("link", { name: "The Black Heart", exact: true }).press("Alt+ArrowUp");
+  await page.screenshot({ path: testInfo.outputPath("after-saved-editor.png"), fullPage: true });
+  await page.getByRole("button", { name: "Save route changes", exact: true }).click();
+  await expect(statusLine(page)).toContainText("Route saved.");
+  expect((await storedStops(api, planId)).names).toEqual(["Arnos Arms", "The Black Heart", "The Oxford Arms"]);
+});
 
 test("the editor opens on the stored route, a save clears the draft, and a second save never loses a stop", async ({ page }) => {
   const api = page.context().request;

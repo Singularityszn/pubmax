@@ -674,6 +674,15 @@
   padding-block-start: var(--space-6);
 }
 
+.planOwnCrawl__controls {
+  display: grid;
+  gap: var(--space-6);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
 .planOwnCrawl__heading,
 .planOwnCrawl__search,
 .planOwnCrawl__details {
@@ -729,6 +738,16 @@
 .planOwnCrawl .planOwnCrawl__searchField > input {
   width: 100%;
   padding-inline-start: 48px;
+}
+
+.planSummary__editor .planOwnCrawl__searchField > input {
+  min-height: var(--control-height);
+  padding-inline-end: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
 }
 
 .planOwnCrawl__searchStatus {
