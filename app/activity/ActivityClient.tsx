@@ -290,7 +290,7 @@ function ActivityGridBody({
                 </Link>{" "}
                 <span className="activityVerb">{mates ? "and you are mates" : verb(n.kind)}</span>
                 {n.subjectLabel ? <span className="activitySubject">: {n.subjectLabel}</span> : null}
-                <span className="activityTime"> · {relativeTime(n.createdAt)}</span>
+                <span className="activityTime">{followBack || mates ? null : " · "}{relativeTime(n.createdAt)}</span>
               </span>
               {followBack ? <FollowBackAction actor={n.actorHandle} refresh={followBack.refresh} /> : null}
               {mates ? (

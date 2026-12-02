@@ -43,6 +43,11 @@
   overflow-wrap: anywhere;
 }
 
+.activityFollowItem .activityTime {
+  display: block;
+  white-space: nowrap;
+}
+
 .activityFollowAction {
   flex: 0 0 auto;
   max-width: 50%;
