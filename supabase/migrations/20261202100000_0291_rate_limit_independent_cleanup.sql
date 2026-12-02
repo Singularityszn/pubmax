@@ -44,7 +44,8 @@ begin
     p_key,
     now() + make_interval(secs => p_window_ms / 1000.0)
   )
-  on conflict (key) do nothing;
+  on conflict (key) do update
+    set key = excluded.key;
 
   select array(
            select hit
@@ -138,7 +139,8 @@ begin
     p_key,
     now() + make_interval(secs => p_window_ms / 1000.0)
   )
-  on conflict (key) do nothing;
+  on conflict (key) do update
+    set key = excluded.key;
 
   select array(
            select hit

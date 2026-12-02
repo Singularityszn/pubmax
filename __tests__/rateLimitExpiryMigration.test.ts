@@ -9,6 +9,7 @@ import {
   startPostgres,
   type PostgresSession,
 } from "./helpers/postgres";
+import { postgresPoll } from "./helpers/postgresPoll";
 
 const skipReason = postgresSkipReason();
 
@@ -82,6 +83,61 @@ function storedKeys(): string[] {
 }
 
 describe.skipIf(skipReason !== null)("durable rate-limit expiry migration", () => {
+  it.each([
+    ["check", "select public.check_rate_limit('expired', 1, 60000)", "f", "0"],
+    ["round", `select public.charge_round_price_line(
+      'profile:test', 'expired', 1, 0, '11111111-1111-4111-8111-111111111111', 60000)`, "charged", "1"],
+  ])("keeps the %s bucket accounted for when cleanup interleaves with acquisition", async (_kind, query, verdict, receipts) => {
+    const db = requireSession();
+    db.applyFile(join(process.cwd(), "supabase/migrations/20261017090000_0181_rate_limit_refusals_uncharged.sql"));
+    db.applyFile(join(process.cwd(), "supabase/migrations/20261202100000_0291_rate_limit_independent_cleanup.sql"));
+    db.sql(`insert into public.rate_limits (key, hits, expires_at)
+      values ('expired', array[now() - interval '2 minutes'], now() - interval '1 minute');
+      insert into public.round_spends (id, items, promotion_actor) values
+      ('11111111-1111-4111-8111-111111111111', '[{"promotionStatus":"pending"},{"promotionStatus":"pending"}]', 'profile:test');
+      create function public.pause_bucket_acquisition() returns trigger language plpgsql as $$
+      begin
+        perform pg_advisory_xact_lock(291);
+        return null;
+      end;
+      $$;
+      create trigger pause_bucket_acquisition after insert on public.rate_limits
+      for each statement execute function public.pause_bucket_acquisition()`);
+    const holder = spawn(db.psql, [...db.databaseArgs, "-X", "-qAt"], { stdio: "pipe" });
+    const closed = once(holder, "exit");
+    holder.stdin.write("select pg_advisory_lock(291);\n");
+    let writer: Promise<{ ok: boolean; value: string }> | undefined;
+    try {
+      await postgresPoll(() => db.sql(`select count(*) from pg_locks
+        where locktype = 'advisory' and objid = 291 and granted`)).toBe("1");
+      writer = db.sqlAsync(query).then(
+        value => ({ ok: true, value }),
+        error => ({ ok: false, value: String(error) }),
+      );
+      await postgresPoll(() => db.sql(`select count(*) from pg_locks
+        where locktype = 'advisory' and objid = 291 and not granted`)).toBe("1");
+      expect(db.sql("select public.prune_expired_rate_limits()")).toBe("0");
+      holder.stdin.end("select pg_advisory_unlock(291);\n");
+      await closed;
+      expect(await writer).toEqual({ ok: true, value: verdict });
+      expect(db.sql("select cardinality(hits) from public.rate_limits where key = 'expired'")).toBe("1");
+      expect(db.sql("select count(*) from public.round_price_line_charges")).toBe(receipts);
+      expect(db.sql("select public.prune_expired_rate_limits()")).toBe("0");
+      expect(db.sql("select public.check_rate_limit('expired', 1, 60000)")).toBe("t");
+      expect(db.sql(`select public.charge_round_price_line(
+        'profile:test', 'expired', 1, 1, '11111111-1111-4111-8111-111111111111', 60000)`)).toBe("limited");
+      expect(db.sql("select cardinality(hits) from public.rate_limits where key = 'expired'")).toBe("1");
+      expect(db.sql("select count(*) from public.round_price_line_charges")).toBe(receipts);
+    } finally {
+      if (!holder.stdin.writableEnded) holder.stdin.end();
+      await closed;
+      await writer;
+      db.sql(`drop trigger pause_bucket_acquisition on public.rate_limits;
+        drop function public.pause_bucket_acquisition()`);
+      db.applyFile(MIGRATION_PATH);
+    }
+  });
+
   it("does not wait for an unrelated expired row locked by another transaction", async () => {
     const db = requireSession();
     db.applyFile(join(process.cwd(), "supabase/migrations/20261017090000_0181_rate_limit_refusals_uncharged.sql"));
