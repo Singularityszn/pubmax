@@ -100,14 +100,7 @@ export default function VenueMenuTab({
   }, [menuView.mode, tab]);
 
   return (
-    <div
-      ref={panelRef}
-      role="tabpanel"
-      id="venuePanel-menu"
-      aria-labelledby="venueTab-menu"
-      className="venueTabPanel"
-      hidden={tab !== "menu"}
-    >
+    <div ref={panelRef}>
       {menuView.mode === "hub" ? (
         <>
           {/* Booking lives on Overview only (finding 2.16). */}

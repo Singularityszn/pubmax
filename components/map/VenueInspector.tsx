@@ -565,23 +565,39 @@ export default function VenueInspector({
 
       {/* Pints — the primary tab: demo note, drops list, composer / log bar. */}
       {pubVenue && pintsOpened ? (
-        <VenuePintsTab
-          venue={venue}
-          tab={tab}
-          pintDrops={pintDrops}
-          drops={drops}
-          lastTrainDecision={lastTrainDecision}
-          onComposerOpen={onComposerOpen}
-        />
+        <div
+          role="tabpanel"
+          id="venuePanel-pints"
+          aria-labelledby="venueTab-pints"
+          className="venueTabPanel"
+          hidden={tab !== "pints"}
+        >
+          <VenuePintsTab
+            venue={venue}
+            tab={tab}
+            pintDrops={pintDrops}
+            drops={drops}
+            lastTrainDecision={lastTrainDecision}
+            onComposerOpen={onComposerOpen}
+          />
+        </div>
       ) : null}
 
       {menuOpened ? (
-        <VenueMenuTab
-          venue={venue}
-          tab={tab}
-          pintDrops={drops}
-          onAddDrink={pubVenue ? startPintDrop : undefined}
-        />
+        <div
+          role="tabpanel"
+          id="venuePanel-menu"
+          aria-labelledby="venueTab-menu"
+          className="venueTabPanel"
+          hidden={tab !== "menu"}
+        >
+          <VenueMenuTab
+            venue={venue}
+            tab={tab}
+            pintDrops={drops}
+            onAddDrink={pubVenue ? startPintDrop : undefined}
+          />
+        </div>
       ) : null}
 
       {/* Story — description / heritage note + provenance-stamped claims. */}
