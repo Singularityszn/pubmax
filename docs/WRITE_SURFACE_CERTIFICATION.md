@@ -205,6 +205,7 @@ local helpers each handler calls. Protection in a sibling method cannot certify 
 - `POST app/api/social/rankings`
 - `POST app/api/social/tags`
 - `POST app/api/social/tags/with`
+- `POST app/api/social/stories`
 - `POST app/api/social/videos/uploads`
 - `POST app/api/starter-packs/[slug]/follow`
 - `POST app/api/summon`
@@ -1933,7 +1934,8 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
 - **Abuse control:** ten intents an hour per salted profile digest, at most
   five open intents per profile (enforced in `create_social_video_upload`),
   and the Social freeze runs first. The keyless PUT shares the intent's owner
-  check and size ceiling.
+  check and size ceiling. Intents marked `source_cleanup_due` do not count
+  towards the five-intent limit and cannot attach to another post or story.
 - **Validation:** the [Social video guide](../README.md#social-video-posts)
   owns supported formats and limits. `lib/socialPostVideos.ts` defines the
   shared upload rules. The database creates the source object key.
@@ -1957,9 +1959,9 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
   Named staff approve or reject videos through `app/api/admin/social-videos`.
 - **Cleanup:** the upload sweep removes a claimed source marked
   `source_cleanup_due` only after its upload URL expires, with an additional
-  hour of grace. Abandoned uploads lose their source, derived clip and cover
-  before their intent row is removed. Account deletion includes all three
-  objects.
+  hour of grace. Unclaimed uploads, including consumed story sources, lose their
+  source, derived clip and cover before their intent row is removed.
+  Account deletion includes all three objects.
 
 ### `app/api/admin/social-videos` - held Social video review (route 97)
 
@@ -1977,6 +1979,55 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
   the store, which the route maps to 404 `NOT_FOUND`, as for a missing video.
   The memory store enforces this guard directly. Supabase requires migration
   `0228`, which the captain applies separately.
+
+Story moderation uses this same route. `GET ?queue=stories` lists up to 50
+unexpired pending or reported approved stories, oldest first.
+`GET ?storyId=<id>` streams media only for a story in that queue.
+`POST` accepts `{ storyId, decision, expectedRevision }`, with the same decision words and authority
+as video review. A decision updates a pending story or a reported approved story
+and clears its reports only when the queue revision matches `expectedRevision`.
+Each decision and new report increments that revision. A stale decision returns
+409 `CONFLICT` without clearing reports, and the console refreshes its queue.
+A later report can return an approved story to the queue.
+
+### `app/api/social/stories` - Social story publication and actions
+
+- **Route / method:** `POST app/api/social/stories/route.ts` accepts multipart
+  publication or JSON actions. Stories require migration `0288`, which the
+  captain applies separately.
+  Stories use Supabase without an in-memory fallback.
+- **Authority:** every request requires a verified Social actor. The
+  [story permission matrix](security/PERMISSION_MATRIX.md#social-stories) owns
+  audience, moderation, and author-only permissions.
+- **Publication:** multipart fields are a UUID `id`, an optional caption of up
+  to 180 characters, an optional `venueId`, and exactly one `photo` or `uploadId`.
+  The server resolves the pub and prepares the media before publication.
+  Photo checks run during publication. An approval publishes the photo.
+  Other photo outcomes and all videos remain pending for manual review.
+  The [story guide](../README.md#social-stories) owns the user instructions.
+- **Retries:** the author and request ID identify one reservation.
+  A digest binds the media, caption, and pub. Changed content returns
+  `409 IDEMPOTENCY_CONFLICT`. A completed request returns its existing story.
+  Video completion marks its upload intent `source_cleanup_due` atomically.
+  The [video upload sweep](#appapisocialvideosuploads---social-video-upload-intents-route-96)
+  removes that unclaimed source and intent after expiry and the grace period.
+- **Actions:** JSON accepts a UUID `id` and `action` of `seen`, `hide`, `report`,
+  or `delete`. Reporting also hides the story for that reader.
+  The Social freeze stops publication but leaves these actions available.
+- **Limits:** each profile digest allows eight publication attempts per minute,
+  120 seen actions per minute, and 12 actions per minute for each other action.
+  Reads allow 240 requests per minute.
+- **Reads:** `GET` lists stories. `?story=<id>&asset=media` streams authorised
+  bytes with `private, no-store`, without exposing a signed Storage URL.
+  `asset=viewers` returns viewer handles and view times to the author.
+  Missing and inaccessible story IDs answer 404.
+- **Replies:** `POST /api/messages` with `action: "send"` and `storyId` rechecks
+  story access and the intended recipient before the existing messaging write.
+  Only another author's approved story qualifies. The saved text starts with
+  `Reply to your story:`. This sends no story attachment.
+- **Removal:** account deletion collects story media keys before deleting the
+  account. The [cron runbook](CRON_PLANE_RUNBOOK.md#failure-posture-never-fake-success)
+  owns scheduled story cleanup.
 
 ### `app/api/social/posts/[postId]/photos` - Social photos 2 to 4 (route 98)
 

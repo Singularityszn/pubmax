@@ -268,6 +268,7 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
     "lib/socialPostStore.ts",
     "lib/socialPostVideoStore.ts",
     "lib/socialPubRankingStore.ts",
+    "lib/socialStoryStore.server.ts",
     "lib/stepOutNudgeDispatch.server.ts",
     "lib/stepOutNudgeSelect.server.ts",
     "lib/storeBackend.ts",

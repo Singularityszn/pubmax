@@ -10,6 +10,7 @@ import {
 import { socialPostStore } from "@/lib/socialPostStore";
 import { socialPostExtraPhotoStore } from "@/lib/socialPostExtraPhotoStore";
 import { socialPostVideoStore } from "@/lib/socialPostVideoStore";
+import { purgeSocialStories } from "@/lib/socialStoryStore.server";
 import {
   isSocialFriendsLaunchEnabled,
   SOCIAL_FRIENDS_LAUNCH_ENV,
@@ -24,11 +25,18 @@ export const maxDuration = 30;
 export async function GET(request: Request): Promise<Response> {
   const denied = assertCronRequest(request);
   if (denied) return denied;
+  const action = new URL(request.url).searchParams.get("action");
+  if (action === null) {
+    try {
+      await purgeSocialStories();
+    } catch (error) {
+      log("error", "social_stories.cleanup_failed", { detail: thrownMessage(error) });
+    }
+  }
   if (!isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV])) {
     return jsonNoStore({ ok: true, skipped: "social_rollback" });
   }
   try {
-    const action = new URL(request.url).searchParams.get("action");
     if (action === "requeue-terminal") {
       const requeued = await socialPostStore().requeueTerminalModeration(20);
       return jsonNoStore({ ok: true, requeued });

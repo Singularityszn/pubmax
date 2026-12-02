@@ -87,6 +87,7 @@ const CrewsPanel = socialLazy(() => import("@/components/social/CrewsPanel"), "Y
 const PubRankingPanel = socialLazy(() => import("@/components/social/PubRankingPanel"), "Your pub ranking", <p role="status">Loading your pub ranking…</p>);
 const SocialTagInbox = socialLazy(() => import("./SocialTagInbox"), "Tags", <p role="status" className="sr-only">Loading tags…</p>);
 const SocialOutbox = socialLazy(() => import("./SocialOutbox"), "Your posts", <p role="status" className="sr-only">Loading your posts…</p>);
+const SocialStoriesRow = dynamic(() => import("@/components/social/SocialStoriesRow"), { ssr: false });
 const ReelsViewer = socialLazy(
   () => import("@/components/social/ReelsViewer"),
   "Video",
@@ -927,11 +928,6 @@ function SocialPageAccountState({
   // there rather than in the narrow rail, where they left the column empty.
   const packsBesideTheDoor =
     friendsLaunchEnabled && isPosts && viewerPhase === "signed-out";
-  // The route's one primary action is Post (docs/design/LAUNCH_SCREENS.md).
-  // For a verified account it IS the composer: the trigger sits in the Screen's
-  // primary slot and the sheet it opens is fixed, so nothing else on the page
-  // wears the fill.
-  //
   const composeReady = showPostsControls && draftScope !== null;
   const primary: ReactElement = composeReady ? (
     <SocialComposer
@@ -1114,6 +1110,7 @@ function SocialPageAccountState({
         <div className={isPosts ? "socialLayout" : "socialLayout socialLayout--discover"}>
           <div className="socialFeedColumn">
             {identityRecovery}
+            {showPostsControls && viewerHandle ? <SocialStoriesRow key={accountRevision} viewerHandle={viewerHandle} /> : null}
             {isPosts && publicAlternatives ? <SocialLondonEmpty alternatives={publicAlternatives} openTable={featuredOpenTable} /> : null}
             {showPostsControls ? <PostsControls state={initialState} /> : null}
             {checkingPosts && initialState.tab === "posts" ? (

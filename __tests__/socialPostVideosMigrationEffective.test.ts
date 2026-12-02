@@ -23,6 +23,10 @@ const ROLLBACK = join(
   process.cwd(),
   "supabase/migrations/rollback/20261017140000_0183_social_post_videos_rollback.sql",
 );
+const STORIES_ROLLBACK = join(
+  process.cwd(),
+  "supabase/migrations/rollback/20261202000200_0288_social_stories_rollback.sql",
+);
 const SHORT_VIDEO_ROLLBACK = join(
   process.cwd(),
   "supabase/migrations/rollback/20261201191715_0286_social_short_video_rollback.sql",
@@ -72,6 +76,7 @@ function createClip(uploadId: string, options: { author?: string; duration?: num
 beforeAll(async () => {
   if (skipReason) return;
   database = await startMigratedPostgres({ label: "post-videos", database: "pubmax_post_videos" });
+  db().applyFile(STORIES_ROLLBACK);
   db().applyFile(SHORT_VIDEO_ROLLBACK);
   db().sql(`insert into public.profiles (id, handle) values ('${ALICE}', 'alice'), ('${BOB}', 'bob');`);
   for (const [id, author, handle] of [[ALICE_POST, ALICE, "alice"], [BOB_POST, BOB, "bob"], [LEGACY_VIDEO, ALICE, "alice"], [LEGACY_BOTH, BOB, "bob"]]) {

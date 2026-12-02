@@ -29,6 +29,8 @@ vi.mock("@/lib/socialPostConsentStore", async (importOriginal) => ({
   socialPostConsentStore: { outbox: async () => ({ posts: state.outbox, nextCursor: null }) },
 }));
 
+import { POST as reviewVideo } from "@/app/api/admin/social-videos/route";
+
 import { GET as getOutbox } from "@/app/api/social/outbox/route";
 import { POST as publish } from "@/app/api/social/posts/route";
 import { GET as getPost, PATCH as editPost } from "@/app/api/social/posts/[postId]/route";
@@ -102,8 +104,25 @@ it("publishes one checked clip and keeps its cover and shared post behind access
   expect((await cover()).status).toBe(404);
   const shared = () => getPost(request(`/api/social/posts/${post.id}?view=shared`), context);
   expect((await shared()).status).toBe(404);
-  expect(await store.review(post.id, "approved")).toBe(true);
+  const review = await reviewVideo(new Request("http://localhost/api/admin/social-videos", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ postId: post.id, decision: "approved" }),
+  }));
+  expect(review.status).toBe(200);
   const approved = await shared();
   expect(approved.status).toBe(200);
   expect((await approved.json()).post.video).toMatchObject({ reviewState: "approved", posterUrl: post.video.posterUrl });
+});
+
+it("requires a reviewed revision only for story moderation decisions", async () => {
+  for (const decision of ["approved", "rejected"]) {
+    for (const expectedRevision of [undefined, null, -1, 1.5, "0"]) {
+      const response = await reviewVideo(new Request("http://localhost/api/admin/social-videos", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ storyId: "10000000-0000-4000-8000-000000000001", decision, expectedRevision }),
+      }));
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({ code: "INVALID_REQUEST" });
+    }
+  }
 });

@@ -7475,6 +7475,98 @@ export type Database = {
           },
         ];
       };
+      social_stories: {
+        Row: {
+          id: string;
+          request_id: string;
+          author_profile_id: string | null;
+          kind: string;
+          caption: string;
+          venue_id: string | null;
+          venue_name: string | null;
+          duration_seconds: number | null;
+          request_digest: string;
+          state: string;
+          review_revision: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          request_id?: string;
+          author_profile_id?: string | null;
+          kind: string;
+          caption?: string;
+          venue_id?: string | null;
+          venue_name?: string | null;
+          duration_seconds?: number | null;
+          request_digest: string;
+          state?: string;
+          review_revision?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          request_id?: string;
+          author_profile_id?: string | null;
+          kind?: string;
+          caption?: string;
+          venue_id?: string | null;
+          venue_name?: string | null;
+          duration_seconds?: number | null;
+          request_digest?: string;
+          state?: string;
+          review_revision?: number;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "social_stories_author_profile_id_fkey";
+            columns: ["author_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      social_story_activity: {
+        Row: {
+          story_id: string;
+          viewer_profile_id: string;
+          seen_at: string | null;
+          hidden: boolean;
+          reported_at: string | null;
+        };
+        Insert: {
+          story_id: string;
+          viewer_profile_id: string;
+          seen_at?: string | null;
+          hidden?: boolean;
+          reported_at?: string | null;
+        };
+        Update: {
+          story_id?: string;
+          viewer_profile_id?: string;
+          seen_at?: string | null;
+          hidden?: boolean;
+          reported_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "social_story_activity_story_id_fkey";
+            columns: ["story_id"];
+            isOneToOne: false;
+            referencedRelation: "social_stories";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "social_story_activity_viewer_profile_id_fkey";
+            columns: ["viewer_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       social_video_uploads: {
         Row: {
           id: string;
@@ -8824,6 +8916,14 @@ export type Database = {
         };
         Returns: boolean;
       };
+      act_on_social_story: {
+        Args: {
+          p_viewer: string | null;
+          p_story: string | null;
+          p_action: string | null;
+        };
+        Returns: boolean;
+      };
       act_social_post_tag: {
         Args: {
           p_actor: string | null;
@@ -9296,6 +9396,15 @@ export type Database = {
           p_decision?: string | null;
           p_error_code?: string | null;
           p_retry_at?: string | null;
+        };
+        Returns: boolean;
+      };
+      complete_social_story_upload: {
+        Args: {
+          p_author: string | null;
+          p_story: string | null;
+          p_state: string | null;
+          p_upload?: string | null;
         };
         Returns: boolean;
       };
@@ -11013,6 +11122,38 @@ export type Database = {
           source_post: Json;
         }[];
       };
+      read_social_stories: {
+        Args: {
+          p_viewer: string | null;
+          p_story?: string | null;
+        };
+        Returns: {
+          id: string;
+          author_id: string;
+          author_handle: string;
+          author_name: string;
+          avatar_generation: string;
+          kind: string;
+          caption: string;
+          venue_name: string;
+          duration_seconds: number;
+          state: string;
+          created_at: string;
+          expires_at: string;
+          owned: boolean;
+          seen: boolean;
+        }[];
+      };
+      read_social_story_viewers: {
+        Args: {
+          p_author: string | null;
+          p_story: string | null;
+        };
+        Returns: {
+          handle: string;
+          seen_at: string;
+        }[];
+      };
       read_social_tag_inbox: {
         Args: {
           p_viewer: string | null;
@@ -11424,6 +11565,14 @@ export type Database = {
         };
         Returns: boolean;
       };
+      review_social_story: {
+        Args: {
+          p_story: string | null;
+          p_decision: string | null;
+          p_expected_revision: number | null;
+        };
+        Returns: boolean;
+      };
       revoke_plan_invite_atomic: {
         Args: {
           p_plan_id: string | null;
@@ -11583,6 +11732,26 @@ export type Database = {
           p_second_profile_id: string | null;
         };
         Returns: string;
+      };
+      social_stories_for_cleanup: {
+        Args: {
+          p_limit: number | null;
+        };
+        Returns: {
+          id: string;
+          kind: string;
+        }[];
+      };
+      social_stories_for_review: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          kind: string;
+          caption: string;
+          created_at: string;
+          reported: boolean;
+          review_revision: number;
+        }[];
       };
       transfer_social_crew_owner_atomic: {
         Args: {

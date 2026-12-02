@@ -15,7 +15,7 @@ vi.mock("@/lib/profileStore", () => ({
 
 import { deleteOwnAccount } from "@/lib/accountDeletion.server";
 
-const TABLES = ["social_post_media", "social_post_media_uploads", "social_video_uploads", "social_post_extra_photos"];
+const TABLES = ["social_post_media", "social_post_media_uploads", "social_video_uploads", "social_post_extra_photos", "social_stories"];
 const USER = "00000000-0000-4000-8000-000000000259";
 
 beforeEach(() => {
@@ -23,9 +23,13 @@ beforeEach(() => {
 });
 
 function storageFixture(table: string, failLaterPage = false) {
-  const keys = Array.from({ length: 1001 }, (_, n) => table === "social_video_uploads"
-    ? `social-video/00000000-0000-4000-8000-${String(n).padStart(12, "0")}/video.mp4`
-    : `social/${String(n).padStart(4, "0")}/image.jpg`);
+  const stories = Array.from({ length: 1001 }, (_, n) => ({
+    id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`, kind: n % 2 ? "video" : "photo",
+  }));
+  const keys = stories.map(({ id, kind }, n) => {
+    if (table === "social_stories") return `social-story/${id}/${kind === "photo" ? "image.jpg" : "clip.mp4"}`;
+    return table === "social_video_uploads" ? `social-video/${id}/video.mp4` : `social/${String(n).padStart(4, "0")}/image.jpg`;
+  });
   const removed = new Set<string>();
   let authDeleted = false;
   state.admin = createClient("https://deletion.example.test", "service-fixture-key", {
@@ -40,6 +44,11 @@ function storageFixture(table: string, failLaterPage = false) {
           const limit = Math.min(1000, Number(url.searchParams.get("limit") ?? 1000));
           if (failLaterPage && offset > 0) {
             return Response.json({ message: "media read unavailable" }, { status: 503 });
+          }
+          if (table === "social_stories") {
+            expect(url.searchParams.get("author_profile_id")).toBe("eq.profile-259");
+            expect(url.searchParams.get("order")).toBe("id.asc");
+            return Response.json(stories.slice(offset, offset + limit));
           }
           const ordered = url.searchParams.get("order") === "object_key.asc" ? keys : [...keys].reverse();
           return Response.json(ordered.slice(offset, offset + limit).map((object_key) => ({ object_key })));
@@ -82,4 +91,5 @@ describe("account deletion with the hosted 1000-row response cap", () => {
     expect(fixture.authDeleted()).toBe(false);
     expect(fixture.removed.size).toBe(0);
   });
+
 });

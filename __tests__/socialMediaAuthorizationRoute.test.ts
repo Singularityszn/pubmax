@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { GET } from "@/app/api/social/media/[mediaId]/route";
+import { GET as readStories } from "@/app/api/social/stories/route";
 import { GET as adminGET } from "@/app/api/admin/social-posts/media/[mediaId]/route";
 import { POST as createModeratorSession } from "@/app/api/admin/session/route";
 import { POST as createSocialPost } from "@/app/api/social/posts/route";
@@ -18,6 +19,7 @@ const USER_ID = "33333333-3333-4333-8333-333333333333";
 const ACCOUNT_ID = "44444444-4444-4444-8444-444444444444";
 const STAFF_ID = "55555555-5555-4555-8555-555555555555";
 const OBJECT_KEY = `social/${MEDIA_ID}/66666666-6666-4666-8666-666666666666/image.jpg`;
+const STORY_KEY = `social-story/${MEDIA_ID}/image.jpg`;
 const JPEG = new Uint8Array([255, 216, 255, 224, 1, 2, 3, 255, 217]);
 const state = {
   authorized: true, staffActive: true, limited: false,
@@ -138,6 +140,16 @@ const fixtureFetch: typeof fetch = async (input, init) => {
     expect(body).toEqual({ p_staff_role_id: STAFF_ID, p_media_id: MEDIA_ID });
     return state.staffActive ? json([{ object_key: OBJECT_KEY }]) : json({ message: "staff required" }, 400);
   }
+  if (url.pathname === "/rest/v1/rpc/read_social_stories") {
+    expect(JSON.parse(String(init?.body))).toEqual({ p_viewer: PROFILE_ID, p_story: MEDIA_ID });
+    return json(state.authorized ? [{
+      id: MEDIA_ID, author_id: PROFILE_ID, author_handle: "alice", kind: "photo", state: "approved", owned: false,
+    }] : []);
+  }
+  if (url.pathname === `/storage/v1/object/sign/pint-drops/${STORY_KEY}`) {
+    return url.searchParams.has("token") ? new Response(JPEG, { headers: { "Content-Type": "image/jpeg" } })
+      : json({ signedURL: `/object/sign/pint-drops/${STORY_KEY}?token=fixture-story-signature` });
+  }
   if (url.pathname.startsWith("/storage/v1/object/sign/")) {
     return json({ signedURL: `/object/sign/pint-drops/${OBJECT_KEY}?token=fixture-signed-token` });
   }
@@ -171,6 +183,26 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fixtureFetch);
   vi.spyOn(console, "log").mockImplementation(() => {});
 });
+
+it("serves story bytes only while the signed-in viewer still has access", async () => {
+  const url = `https://pubmaxx.test/api/social/stories?story=${MEDIA_ID}&asset=media`;
+  const signedOut = await readStories(new Request(url));
+  expect(signedOut.status).toBe(404);
+  const request = () => new Request(url, { headers: { Authorization: "Bearer fixture-user-token" } });
+  const initial = await readStories(request());
+  expect(initial.status).toBe(200);
+  expect(initial.headers.get("Cache-Control")).toBe("private, no-store");
+  expect(initial.headers.get("Location")).toBeNull();
+  expect(new Uint8Array(await initial.arrayBuffer())).toEqual(JPEG);
+
+  state.authorized = false;
+  state.paths = [];
+  const denied = await readStories(request());
+  expect(denied.status).toBe(404);
+  expect(await denied.json()).toEqual(await signedOut.json());
+  expect(state.paths.some((path) => path.startsWith("/storage/"))).toBe(false);
+});
+
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();

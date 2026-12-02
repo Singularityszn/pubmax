@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { nightAreasByCity } from "@/lib/nightAreas";
 import { getCity } from "@/lib/cities";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
-import { authedActionFetch, authedActionJson } from "@/lib/authedFetch";
+import { authedActionJson } from "@/lib/authedFetch";
 import { readSocialDraftPhoto, saveSocialDraftPhoto } from "@/lib/socialComposerDrafts";
 import {
   HIDDEN_NAME_OWN_LINE,
@@ -18,6 +18,7 @@ import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { SOCIAL_REVIEW_MAX, SOCIAL_REVIEW_MIN, SOCIAL_REVIEW_STEP } from "@/lib/socialPostReviews";
 import { captureSocialVideoPoster } from "@/lib/captureSocialVideoPoster";
+import { uploadSocialVideo } from "@/lib/uploadSocialVideo.client";
 import {
   isSocialVideoUploadType,
   SOCIAL_VIDEO_FORMAT_ERROR,
@@ -256,27 +257,6 @@ function ReviewEditor({ draft, onDraft }: { draft: Draft; onDraft: (draft: Draft
       </div>
     </div>
   );
-}
-
-async function uploadSocialVideo(video: File): Promise<string> {
-  const { response, body } = await authedActionJson<{ upload?: { uploadId: string; uploadUrl: string }; error?: string }>(
-    "/api/social/videos/uploads",
-    {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ contentType: video.type, byteSize: video.size }),
-    },
-    { requiresIdentity: true },
-  );
-  if (!response.ok || !body.upload) throw new Error(errorMessageFrom(body, "That video could not start uploading."));
-  const { uploadId, uploadUrl } = body.upload;
-  const sameOrigin = uploadUrl.startsWith("/");
-  const put = sameOrigin
-    ? await authedActionFetch(uploadUrl, { method: "PUT", credentials: "same-origin", headers: { "Content-Type": video.type }, body: video }, { requiresIdentity: true })
-    : await fetch(uploadUrl, { method: "PUT", headers: { "Content-Type": video.type }, body: video });
-  if (!put.ok) throw new Error("That video did not finish uploading. Try again.");
-  return uploadId;
 }
 
 type StagedVideo = { file: File; uploadId: string; poster: File };
