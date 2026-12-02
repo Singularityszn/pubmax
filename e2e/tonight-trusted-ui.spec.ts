@@ -267,9 +267,11 @@ test.describe("Tonight trusted UI", () => {
   test("renders honest unknown freshness, never request time", async ({ page }) => {
     await mockWhatsOn(page, { sourceFreshnessKind: "unknown", sourceObservedAt: null });
     await openTonight(page);
-    // Source dates stay internal.
-    await expect(page.locator('[data-tonight-provenance="whats-on"]')).toHaveCount(0);
-    await expect(page.locator('[data-tonight-provenance="undated-whats-on"]')).toHaveCount(0);
+    // An undatable source leaves the interpunct chain and states the fact in
+    // its own sentence, so the header stops reading like debug output. Anchored
+    // on the line's own data attribute, not on that sentence.
+    await expect(page.locator('[data-tonight-provenance="whats-on"]')).toHaveAttribute("data-tonight-dated", "no");
+    await expect(page.locator('[data-tonight-provenance="undated-whats-on"]')).toBeVisible();
     // 24 Jul is the mocked servedAt. The hyped pubs pack carries its own real
     // credit dates (one of them is 24 Jul), so only a stamp outside that
     // section is the request time leaking.

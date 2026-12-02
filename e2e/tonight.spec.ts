@@ -107,9 +107,11 @@ test("unknown source freshness never displays request time as checked", async ({
   );
 
   await page.goto("/tonight");
-  // Source dates stay internal.
-  await expect(page.locator('[data-tonight-provenance="whats-on"]')).toHaveCount(0);
-  await expect(page.locator('[data-tonight-provenance="undated-whats-on"]')).toHaveCount(0);
+  // The source cannot be dated, so the What's-On line carries no dated segment
+  // and the plain sentence prints under that lane alone. Anchored on the line,
+  // not on its wording.
+  await expect(page.locator('[data-tonight-provenance="whats-on"]')).toHaveAttribute("data-tonight-dated", "no");
+  await expect(page.locator('[data-tonight-provenance="undated-whats-on"]')).toBeVisible();
   await expect(page.getByText(/Checked 15 Jul/i)).toHaveCount(0);
 });
 
@@ -285,7 +287,9 @@ test("a failed listings request can be retried", async ({ page }) => {
     "empty",
   );
   await expectNoEventsWithPubSuggestions(page);
-  await expect(page.locator('[data-tonight-provenance="whats-on"]')).toHaveCount(0);
+  await expect(page.locator('[data-tonight-provenance="whats-on"]')).toHaveText(
+    /^No pub-matched events · /,
+  );
   expect(requests).toBe(2);
 });
 
@@ -445,7 +449,9 @@ test("scopes the empty answer to events when the whole feed is Ticketmaster", as
   );
   await expect(page.getByTestId("tonight-hyped-row").first()).toBeVisible();
   await expect(page.locator(".tonightStatus")).toContainText("1 sourced live music listing below.");
-  await expect(page.locator('[data-tonight-provenance="whats-on"]')).toHaveCount(0);
+  await expect(page.locator('[data-tonight-provenance="whats-on"]')).toHaveText(
+    /^1 listing · via what’s-on/,
+  );
   await expect(page.locator(".tonightList")).toHaveCount(0);
   const music = page.locator('[aria-labelledby="music-tonight-title"]');
   await expect(music).toBeVisible();

@@ -238,7 +238,8 @@ describe("the tonight lede, hydrated", () => {
     await mount({ hypedPubs: HYPED });
     expect(container.textContent).not.toContain("Quiet one tonight");
     expect(container.textContent).not.toContain("city’s having a quiet one tonight");
-    expect(container.querySelector('[data-tonight-provenance="whats-on"]')).toBeNull();
+    expect(container.querySelector('[data-tonight-provenance="whats-on"]')?.textContent)
+      .not.toContain("Quiet night");
     expect(ledeText()).toContain("Chain listings are available below.");
     expect(ledeText()).not.toContain("No confirmed events listed tonight");
   });
@@ -265,10 +266,14 @@ describe("the tonight lede, hydrated", () => {
     );
   });
 
-  it("keeps chain-only source commentary out of the page", async () => {
+  it("dates the chain-only source matches from the read that produced them", async () => {
     await mount();
-    expect(container.querySelector('[data-tonight-provenance="whats-on"]')).toBeNull();
-    expect(container.querySelector('[data-testid="tonight-chain-lanes"]')).not.toBeNull();
+    const provenance = container.querySelector('[data-tonight-provenance="whats-on"]');
+    expect(provenance?.textContent).toContain("Pub-matched listings");
+    expect(provenance?.textContent).toContain("Checked");
+    expect(provenance?.textContent).not.toContain("Quiet night");
+    expect(provenance?.textContent).not.toContain("No pub-matched events");
+    expect(provenance?.textContent).not.toContain("No date on this yet");
   });
 
   it("puts real pubs above the vibe chips on a quiet night", async () => {
