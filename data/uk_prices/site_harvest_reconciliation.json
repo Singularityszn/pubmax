@@ -12517,6 +12517,70 @@
         "rowCount": 48835,
         "siteHarvestRows": 6651
       }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-therebelinn-com-drinks.json",
+      "sourceEvidenceSha256": "8a236f3943ec811010e709ccdedd613b1542ffdd1a630dff940b9beec5ba8e50",
+      "sourceUrl": "https://www.therebelinn.com/drinks",
+      "sourceObservedAt": "2026-12-02T20:03:24.944Z",
+      "addedRows": 75,
+      "currentLedger": {
+        "sha256": "5a791253385cd5976b35cf0b46fa54c55f23be1d21271c7fce9b350d17e3ec26",
+        "rowCount": 7037,
+        "rowIdentitySetSha256": "86f29a38e8f544848c8d0765af0982594241766f4a1fcc7447e0f485750fea1a"
+      },
+      "currentBundle": {
+        "rowCount": 49160,
+        "siteHarvestRows": 6976
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-thealbionpub-com-uploads-drink-pdf.json",
+      "sourceEvidenceSha256": "fd024804d13345a77e3b505e7be3d83ad3a6551ccfac2997ef436e32a6556b00",
+      "sourceUrl": "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206",
+      "sourceObservedAt": "2026-12-02T20:05:37.035Z",
+      "addedRows": 132,
+      "currentLedger": {
+        "sha256": "c17793ee81f1251f06f1c792cd2efdf9682cf816b698b79fb6c20b0dd9b0d027",
+        "rowCount": 7169,
+        "rowIdentitySetSha256": "0884f6cab1a5b292874b5af2666f279fb042fb9e1286e4b1d1fff3e34e9f6fc9"
+      },
+      "currentBundle": {
+        "rowCount": 49160,
+        "siteHarvestRows": 6976
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-sydneyarmschelsea-com-menu.json",
+      "sourceEvidenceSha256": "0a5d26f7275e7fcbf44b54c2441f14fe97ba0258e65d8ffbc4a5ba7fa8e2d82d",
+      "sourceUrl": "https://www.sydneyarmschelsea.com/menu/",
+      "sourceObservedAt": "2026-12-02T20:05:31.759Z",
+      "addedRows": 53,
+      "currentLedger": {
+        "sha256": "8e8314a3d2ab61c1c7f148bd78be1b38677812545c27e97be237138a069a98f7",
+        "rowCount": 7222,
+        "rowIdentitySetSha256": "cfa65d20b89062b16cfbd067dc9534edc51e641d37f8d73ec5187f6e1b10b25a"
+      },
+      "currentBundle": {
+        "rowCount": 49160,
+        "siteHarvestRows": 6976
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-georgeanddragonacton-co-uk-drinks-menu.json",
+      "sourceEvidenceSha256": "86fc7a4f1d01261e2d7fd9203214df27bd75df384c7cd0645a2811375511ec2e",
+      "sourceUrl": "https://georgeanddragonacton.co.uk/drinks-menu",
+      "sourceObservedAt": "2026-12-02T20:05:57.468Z",
+      "addedRows": 117,
+      "currentLedger": {
+        "sha256": "a253decb9817b9af44fc836e4d67bf4b9d3ab7aa33baf54350a7aac06cf5aa09",
+        "rowCount": 7339,
+        "rowIdentitySetSha256": "f4fdab596248841635f0c3e1a06cf0333bb0314106d035fd0e5458f408984d53"
+      },
+      "currentBundle": {
+        "rowCount": 49160,
+        "siteHarvestRows": 6976
+      }
     }
   ],
   "bundleWithdrawals": [
