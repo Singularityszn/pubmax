@@ -216,7 +216,7 @@ describe("an open overlay's own control closes it down the trail", () => {
 
   it("steps back from search on a limited-coverage map too", () => {
     const props = mount({ limitedCoverage: true, overlay: "search" });
-    tapControl("Search the map");
+    tapControl("Close search");
     expect(props.onBack).toHaveBeenCalledTimes(1);
     expect(props.onOverlayChange).not.toHaveBeenCalled();
   });

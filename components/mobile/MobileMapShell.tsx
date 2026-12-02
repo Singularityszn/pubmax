@@ -1,10 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useLayoutEffect, useRef } from "react";
-import { Ellipsis, LocateOff, Search, X } from "lucide-react";
+import { Ellipsis, LocateOff, X } from "lucide-react";
 
-import PubmaxxWordmark from "@/components/brand/PubmaxxWordmark";
 import CitySwitcher from "@/components/map/CitySwitcher";
 import { IconButton } from "@/components/ui/icon-button";
 import { Sheet } from "@/components/ui/sheet";
@@ -15,8 +13,6 @@ import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
 import ExploreMapDock, { ExploreFilter, type ExplorePin } from "./ExploreMapDock";
 import { MobileWildNightPreviewGate } from "@/components/wild/WildNightPreviewGate";
 import { useWildMode } from "@/lib/useWildMode";
-
-import "./mobileMapShell.css";
 
 import { lazyPanel, MAP_CONTROLS_CHUNK_RELOAD_KEY, SEARCH_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
 import type { MapSearchSuggestProps } from "@/components/map/MapSearchSuggest";
@@ -202,50 +198,6 @@ export default function MobileMapShell({
     };
   }, [wild, sheetsEnabled, limitedCoverage]);
 
-  // The glyph is half the claim. LocateFixed is this map's "you are here" mark
-  // (the Near me chip wears it), so it may appear only when a granted location
-  // sits inside the named area. Otherwise the chip wears the map itself.
-  if (limitedCoverage) {
-    // As `set` below: closing an open overlay steps back down the trail.
-    const setLimitedOverlay = (next: MapOverlay) =>
-      overlay === next ? onBack() : onOverlayChange(next);
-
-    return (
-      <div
-        ref={chromeRef}
-        className="mobileMapChrome"
-        aria-label="Map controls"
-      >
-        <header className="mobileMapTopbar mobileMapTopbarLimited">
-          <Link href="/?home=1" prefetch={false} className="mobileMapBrand" aria-label="Open PUBMAXX landing page">
-            <PubmaxxWordmark />
-          </Link>
-          <CitySwitcher
-            cityId={cityId}
-            triggerLabel={cityLabel}
-            className="citySwitcher--mobile"
-            onUseMyLocation={onNearMe}
-          />
-          <IconButton
-            aria-label="Search the map"
-            aria-expanded={overlay === "search"}
-            onClick={() => setLimitedOverlay("search")}
-          >
-            <Search size={20} />
-          </IconButton>
-        </header>
-        {sheetsEnabled ? <MobileWildNightPreviewGate /> : null}
-        {overlay === "search" ? (
-          <div className="mobileMapSearchRow">
-            {searchProps ? (
-              <MapSearchSuggest {...searchProps} />
-            ) : searchContent}
-          </div>
-        ) : null}
-      </div>
-    );
-  }
-
   // Tapping an open overlay's own control closes it the way Escape does: one
   // step back down the surface trail, because every deliberate exit calls
   // back() or home() (components/map/pubmap/useMapSurfaceNavigation.ts).
@@ -275,7 +227,9 @@ export default function MobileMapShell({
     moment: momentContent,
     "near-me": nearMeContent,
     area: areaContent,
-    "choose-area": chooseAreaContent,
+    "choose-area": limitedCoverage
+      ? <CitySwitcher variant="list" cityId={cityId} outsideCurated onClose={onHome} />
+      : chooseAreaContent,
     "pub-pal": palContent,
   });
   const sheetPresentation = contextualSheetPresentation(sheetKind, chooseAreaOpening);
@@ -322,6 +276,7 @@ export default function MobileMapShell({
         <ExploreFilter label={`Map area: ${cityLabel}. Change city`} expanded={overlay === "choose-area"} onClick={() => set("choose-area")}>
           <span>{cityLabel}</span>
         </ExploreFilter>
+        {limitedCoverage ? null : <>
         <ExploreFilter label={`Drink shown on the map: ${drinkLaneLabel}. Choose another drink`} expanded={overlay === "drink"} onClick={() => set("drink")}>
           {drinkLaneLabel}
         </ExploreFilter>
@@ -335,6 +290,7 @@ export default function MobileMapShell({
           onClick={() => overlay === "layers" ? onBack() : onOpenControls("key")}>
           <Ellipsis size={18} aria-hidden="true" />
         </button>
+        </>}
       </ExploreMapDock>
       <Sheet kind={sheetKind} {...sheetPresentation} onClose={onHome} backLabel={backLabel} onBack={onBack}>{sheetContent}</Sheet>
     </>

@@ -4,10 +4,20 @@
 }
 
 @media (max-width: 640px) {
-  .mapStage:has(.exploreMapDock) {
+  :is(body, body:has(.analyticsConsentPrompt)) .appShell .mapStage:has(.exploreMapDock) {
     --explore-dock-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--analytics-consent-reserve, 0px) + 4px);
     --explore-dock-top: calc(var(--explore-dock-bottom) + var(--explore-dock-height, 120px));
-    --mobile-map-credit-bottom: var(--explore-dock-top);
+    --mobile-map-credit-bottom: calc(var(--explore-dock-top) + var(--explore-pin-height, 0px) + 4px);
+  }
+
+  :is(body, body:has(.analyticsConsentPrompt)) .appShell .mapStage:has(.exploreMapDock) .maplibregl-ctrl-bottom-right {
+    bottom: var(--mobile-map-credit-bottom);
+  }
+
+  .mapStage:has(.exploreMapDock) .mapFallback {
+    padding-top: max(24px, env(safe-area-inset-top, 0px));
+    padding-bottom: calc(var(--explore-dock-top) + 18px);
+    scroll-padding-bottom: calc(var(--explore-dock-top) + 18px);
   }
 
   .exploreMapDock:not([hidden]) {
@@ -40,6 +50,7 @@
     align-items: center;
     gap: 8px;
     min-height: 44px;
+    border: 0;
     background: transparent;
     color: inherit;
     cursor: pointer;
@@ -74,7 +85,7 @@
   }
 
   .exploreFilter > span {
-    max-width: 108px;
+    max-width: 52vw;
   }
 
   .exploreMapDock .mobileMapNearMeAlert {
@@ -149,7 +160,7 @@
 
   .explorePinOpen > span:first-child { flex: 1; min-width: 0; }
   .explorePinOpen strong,
-  .explorePinOpen small { display: block; }
+  .explorePinOpen small { display: block; overflow-wrap: anywhere; }
   .explorePinOpen small { color: var(--color-text-muted); }
   .explorePinPrice { font-variant-numeric: tabular-nums; font-weight: 750; white-space: nowrap; }
 

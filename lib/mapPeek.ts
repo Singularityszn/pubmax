@@ -6,7 +6,6 @@ import { compactVenueAnchor, type CompactVenueAnchor } from "@/lib/venueAnchorPr
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 import type { Venue } from "@/lib/venues";
 import { walkMinutesFromKm } from "@/lib/walkMinutes";
-import type { MapBounds } from "@/lib/slimShards";
 
 // The phone map's resting answer: the cheapest listed price among the venues
 // the reader can see, one line under the map. A pure leaf so the peek card, its
@@ -24,49 +23,6 @@ export function mapPeekViewStatus(input: Parameters<typeof mapPeekViewReady>[0] 
   if (mapPeekViewReady(input)) return "ready";
   if (!input.landing && (input.failed || input.coverage === false)) return "unread";
   return "loading";
-}
-
-function mapPeekProjectionIsCurrent(
-  projection: { projectionVenues: readonly Venue[] } | null,
-  venues: readonly Venue[],
-  loadedCityId: string | null,
-  cityId: string,
-): boolean {
-  return projection?.projectionVenues === venues && loadedCityId === cityId;
-}
-
-function sameMapPeekBounds(a: MapBounds | null, b: MapBounds | null): boolean {
-  return a !== null && b !== null && a.west === b.west && a.east === b.east && a.north === b.north && a.south === b.south;
-}
-
-function mapPeekCoverageForView(
-  coverage: { cityId: string; bounds: MapBounds; coverage: boolean | null; delivered: boolean } | null,
-  cityId: string,
-  bounds: MapBounds | null,
-) {
-  return coverage?.cityId === cityId && sameMapPeekBounds(coverage.bounds, bounds)
-    ? { coverage: coverage.coverage, delivered: coverage.delivered }
-    : { coverage: null, delivered: false };
-}
-
-export function mapPeekStatusForView(input: {
-  coverage: Parameters<typeof mapPeekCoverageForView>[0];
-  cityId: string;
-  bounds: MapBounds | null;
-  projection: Parameters<typeof mapPeekProjectionIsCurrent>[0];
-  venues: readonly Venue[];
-  loadedCityId: string | null;
-  landing: boolean;
-  failed: boolean;
-}): ReturnType<typeof mapPeekViewStatus> {
-  return mapPeekViewStatus({
-    ...mapPeekCoverageForView(input.coverage, input.cityId, input.bounds),
-    projectingCurrent: mapPeekProjectionIsCurrent(
-      input.projection, input.venues, input.loadedCityId, input.cityId,
-    ),
-    landing: input.landing,
-    failed: input.failed && input.loadedCityId === input.cityId,
-  });
 }
 
 type MapPeekAnswer = {

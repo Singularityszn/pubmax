@@ -1,7 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { MAP_CANVAS_READINESS_CEILING_MS } from "@/lib/mapCanvasAvailability";
-import { SURFACE_CACHE_NAMESPACE } from "@/lib/surfaceDataCache";
 
 export async function openMobileFilterRefinements(sheet: Locator): Promise<void> {
   const disclosure = sheet.locator(".mobileFilterDisclosure");
@@ -47,18 +46,22 @@ export async function expectMobileMapShellReady(
   page: Page,
   timeout: number = MOBILE_MAP_SHELL_READY_MS,
 ): Promise<void> {
-  await expect(page.locator(".exploreMapDock, .mobileMapTopbarLimited").filter({ visible: true })).toBeVisible({
+  await expect(page.locator(".exploreMapDock")).toBeVisible({
     timeout: Math.max(timeout, MOBILE_MAP_SHELL_READY_MS),
   });
 }
 
-export type MobileMapShellControl = "search" | "filters" | "more" | "tfl" | "nearMe" | "drink";
+export type MobileMapShellControl = "search" | "area" | "price" | "filters" | "more" | "tfl" | "nearMe" | "drink";
 
 function shellControlLocator(page: Page, control: MobileMapShellControl): Locator {
-  const dock = page.locator(".exploreMapDock, .mobileMapTopbarLimited");
+  const dock = page.locator(".exploreMapDock");
   switch (control) {
     case "search":
       return dock.getByRole("button", { name: "Search the map", exact: true });
+    case "area":
+      return dock.getByRole("button", { name: /^Map area:/ });
+    case "price":
+      return dock.getByRole("button", { name: /^(?:Price|≤£)/ });
     case "filters":
       return dock.getByRole("button", { name: /^Filters/ });
     case "more":
@@ -85,6 +88,18 @@ export async function mobileMapShellControl(
 ): Promise<Locator> {
   await expectMobileMapShellReady(page, timeout);
   return shellControlLocator(page, control);
+}
+
+export async function openMobileMapLayers(page: Page): Promise<Locator> {
+  await (await mobileMapShellControl(page, "more")).click();
+  const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="layers"]:visible');
+  await sheet.getByRole("tab", { name: "Layers", exact: true }).click();
+  return sheet;
+}
+
+export async function openPlanFromMobileMap(page: Page): Promise<void> {
+  const layers = await openMobileMapLayers(page);
+  await layers.locator(".mobilePlannerLaunch").click();
 }
 
 /**
@@ -135,16 +150,4 @@ export async function routeTubeStatus(page: Page, kind: "urgent" | "routine"): P
       }),
     }),
   );
-}
-
-/**
- * Forget the TfL feed the page already read, before a reload that must ask
- * again. The phone map holds its last status answer in session storage
- * (`useMobileTflStatus`, components/mobile/useMobileTflStatus.ts) and reuses it
- * without a network read for `SURFACE_JUST_READ_MS`. A reload inside that
- * window paints the held answer and never asks the route a spec just swapped
- * in, so the new feed is only seen when the reload happens to land late.
- */
-export async function forgetHeldTubeStatus(page: Page): Promise<void> {
-  await page.evaluate((key) => window.sessionStorage.removeItem(key), `${SURFACE_CACHE_NAMESPACE}/api/citymcp/status`);
 }

@@ -1,5 +1,6 @@
 import { wireFairPintPaint } from "@/components/map/fairpint/fairPintPaint";
 import type * as maplibregl from "maplibre-gl";
+import { MOBILE_MEDIA_QUERY } from "@/lib/breakpoints";
 import { ROUTE_STOP_NAME_ANCHOR_OFFSET } from "@/lib/routeStopLabel";
 import { ROUTE_STOP_DISC_RADIUS, ROUTE_STOP_DISC_STROKE } from "@/lib/routeStopDiscs";
 import {
@@ -1399,12 +1400,11 @@ function buildUserLocation(ctx: SceneCtx) {
 
 export function buildPubs(ctx: SceneCtx) {
   const { map, tokens, dark, textFont, addLayerOnce, pubsData, bandMemberIds, bandColor, selectedId } = ctx;
-  const phone = typeof matchMedia === "function" && matchMedia("(max-width: 640px)").matches;
+  const phone = typeof matchMedia === "function" && matchMedia(MOBILE_MEDIA_QUERY).matches;
   const isEstimated: maplibregl.ExpressionSpecification = ["boolean", ["get", "estimated"], false];
   const pillLabel: maplibregl.ExpressionSpecification = phone
-    ? ["step", ["zoom"], ["case", isEstimated, ["get", "name"], ["get", "priceLabel"]], 14.5,
-      ["case", isEstimated, ["get", "name"],
-        ["format", ["get", "priceLabel"], {}, "  ", {}, ["get", "name"], { "font-scale": 0.84 }]]]
+    ? ["case", isEstimated, ["get", "name"],
+      ["format", ["get", "priceLabel"], {}, "  ", {}, ["get", "name"], { "font-scale": 0.84 }]]
     : ["get", "priceLabel"];
   // --- Pubs: clustered GeoJSON source + designed data-driven layers.
   // clusterRadius / clusterMaxZoom are create-time only (MapLibre does not
@@ -1925,7 +1925,7 @@ export function buildPubs(ctx: SceneCtx) {
     source: "pubs",
     filter: CLUSTER_COUNT_BADGE_FILTER,
     layout: {
-      "text-field": CLUSTER_COUNT_CAPTION_EXPR,
+      "text-field": phone ? "" : CLUSTER_COUNT_CAPTION_EXPR,
       "text-font": textFont,
       "text-size": CLUSTER_COUNT_BADGE_SIZE_PX,
       "text-anchor": "top",
@@ -1959,7 +1959,9 @@ export function buildPubs(ctx: SceneCtx) {
       // "from" over the cheapest price in the disc, that price in its own
       // band's ink, or the count where no pub in it says a price. See
       // CLUSTER_FIGURE_EXPR for why that figure is the pins' own.
-      "text-field": clusterLabelExpr(dark ? tokens.ink : tokens.inkDeep, tokens.bandInk),
+      "text-field": phone
+        ? ["to-string", ["get", "point_count_abbreviated"]]
+        : clusterLabelExpr(dark ? tokens.ink : tokens.inkDeep, tokens.bandInk),
       "text-font": textFont,
       "text-size": [
         "step",

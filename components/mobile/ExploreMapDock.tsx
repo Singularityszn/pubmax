@@ -3,8 +3,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { ChevronDown, ChevronRight, LocateFixed, Search, X } from "lucide-react";
 
-import "./exploreMapDock.css";
-
 export type ExplorePin = {
   name: string;
   area?: string;
@@ -55,28 +53,32 @@ export default function ExploreMapDock({
   children: ReactNode;
 }) {
   const dock = useRef<HTMLElement>(null);
+  const card = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const node = dock.current;
     const stage = node?.closest<HTMLElement>(".mapStage");
     if (!node || !stage || typeof ResizeObserver === "undefined") return;
     const measure = () => {
       stage.style.setProperty("--explore-dock-height", `${Math.ceil(node.getBoundingClientRect().height)}px`);
+      stage.style.setProperty("--explore-pin-height", `${Math.ceil(card.current?.getBoundingClientRect().height ?? 0)}px`);
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(node);
+    if (card.current) observer.observe(card.current);
     return () => {
       observer.disconnect();
       stage.style.removeProperty("--explore-dock-height");
+      stage.style.removeProperty("--explore-pin-height");
     };
-  }, []);
+  }, [pin?.name]);
 
   return (
     <>
       {!searchOpen ? (
         <div className="exploreMapEdge">
           {pin ? (
-            <div className="explorePinCard">
+            <div className="explorePinCard" ref={card}>
               <button type="button" className="explorePinOpen" onClick={pin.open}>
                 <span>
                   <strong>{pin.name}</strong>

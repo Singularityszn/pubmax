@@ -33,7 +33,7 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
 });
 
-test("mobile map controls: top bar, drink filters, and coordinated layers are tappable", async ({
+test("Explore search, drink filters and map layers are tappable", async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -46,12 +46,9 @@ test("mobile map controls: top bar, drink filters, and coordinated layers are ta
   await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 45_000 });
 
   await expectMobileMapShellReady(page);
-  const topbar = page.locator(".mobileMapTopbar");
-  // The place name is the city switcher's own full label, the text a phone
-  // reader sees in the one top bar (components/map/CitySwitcher.tsx).
-  const area = topbar.getByRole("button", { name: "Map area: London. Change city" });
+  const area = await mobileMapShellControl(page, "area");
   await expectTapTarget(area, "map area switcher");
-  await expect(area.locator(".citySwitcherLabelFull")).toHaveText("London");
+  await expect(area).toHaveText("London");
   const search = await mobileMapShellControl(page, "search");
   await expectTapTarget(search, "map search action");
   await search.click();
@@ -60,15 +57,10 @@ test("mobile map controls: top bar, drink filters, and coordinated layers are ta
   await expect(searchInput).toBeVisible();
   await expectTapTarget(searchInput.locator(".."), "map search field");
 
-  await search.click();
-  const filtersButton = await mobileMapShellControl(page, "filters");
-  await expectTapTarget(filtersButton, "filters button");
-  await filtersButton.click();
-  const filters = page.locator('.mobileSheetPortal[data-sheet-kind="filters"]');
-  await expect(filters).toBeVisible();
-  await expect(page.locator(".mobileSheetPortal:visible")).toHaveCount(1);
-
-  await filters.locator(".mobileFilterDrink button").click();
+  await page.getByRole("button", { name: "Close search" }).click();
+  const drink = await mobileMapShellControl(page, "drink");
+  await expectTapTarget(drink, "drink button");
+  await drink.click();
   const drinks = page.locator('.mobileSheetPortal[data-sheet-kind="drink"]');
   const drinkGroup = drinks.getByRole("group", { name: "Drink prices shown on the map" });
   await expect(drinkGroup).toBeVisible();
@@ -88,12 +80,7 @@ test("mobile map controls: top bar, drink filters, and coordinated layers are ta
   await expect(page).toHaveURL(/[?&]drink=gin(?:&|$)/);
   await drinks.locator(".surfaceNavHome").click();
   await expect(drinks).toHaveCount(0);
-  await expect(filters).toHaveCount(0);
-  await expect(
-    page
-      .locator(".mobileMapChrome")
-      .getByRole("button", { name: "Drink shown on the map: Gin. Choose another drink" }),
-  ).toBeVisible();
+  await expect(drink).toHaveAccessibleName("Drink shown on the map: Gin. Choose another drink");
 
   const layersFab = await mobileMapShellControl(page, "more");
   await expectTapTarget(layersFab, "layers button");
@@ -131,7 +118,7 @@ test("mobile map controls: top bar, drink filters, and coordinated layers are ta
   expect(errors).toEqual([]);
 });
 
-test("critical city status badges TfL without adding a third chrome row", async ({
+test("critical city status is available in Transit without a map overlay", async ({
   page,
 }) => {
   test.setTimeout(90_000);
@@ -148,8 +135,6 @@ test("critical city status badges TfL without adding a third chrome row", async 
             severity: "notable",
           },
         ],
-        // The map-edge badge counts only urgent tube lines (lib/mapChromeTiers.ts
-        // isUrgentTubeStatus); routine updates stay in the sheet.
         tubeLines: [{ line: "Weaver", status: "Part Suspended" }],
         weather: null,
       }),
@@ -161,14 +146,12 @@ test("critical city status badges TfL without adding a third chrome row", async 
   await expect(page.locator(".mapCanvasWrap")).toBeVisible({ timeout: 45_000 });
   await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 45_000 });
 
-  await expect(page.locator(".mobileMapChrome > :visible")).toHaveCount(2);
   await expect(page.locator(".cityStatusBanner")).toHaveCount(0);
-  const tfl = await mobileMapShellControl(page, "tfl");
-  await expectTapTarget(tfl, "TfL status chip");
-  await expect(tfl).toContainText("1");
-  await tfl.click();
-  const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="tfl"]');
+  await expect(await mobileMapShellControl(page, "tfl")).toHaveCount(0);
+  await (await mobileMapShellControl(page, "more")).click();
+  const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="layers"]');
   await expect(sheet).toBeVisible();
+  await sheet.getByRole("tab", { name: "Transit" }).click();
   await expect(sheet.getByText("Weaver Line suspension")).toBeVisible();
 });
 

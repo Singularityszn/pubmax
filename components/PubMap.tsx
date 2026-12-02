@@ -629,6 +629,7 @@ import { currentSurface, homeActionLabel, type SurfaceEntry } from "@/lib/surfac
 import { readMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
 import { mapListOpenFromSearch } from "@/lib/mapListRoute";
 import { buildTonightChip } from "@/lib/mapChromeTiers";
+import { planActivationPill } from "@/lib/planActivationPill";
 import { tonightPubListingCount } from "@/lib/tonightOutListings";
 import type { ExplorePin } from "@/components/mobile/ExploreMapDock";
 import {
@@ -3398,10 +3399,10 @@ export default function PubMap({
         setSelectedBasePub(pub);
         selectVenue(pub.id);
       };
-      if (mobileViewport && !ukPlaceArrival && fromPin) setExplorePin({ name: pub.name, area: pub.address || undefined, open });
+      if (mobileViewport && fromPin) setExplorePin({ name: pub.name, area: pub.address || undefined, open });
       else open();
     },
-    [mobileViewport, selectVenue, ukPlaceArrival],
+    [mobileViewport, selectVenue],
   );
   // Selecting anything else (or closing the sheet) retires the base pub, by
   // derivation rather than by a state-sync effect: the record only ever shows
@@ -5611,6 +5612,14 @@ export default function PubMap({
     );
   }
   function renderMobileLayersPanel() {
+    const pickedStops = builtStopCountFor({ mode, routeMappedActive, builtCount: builtIds.length });
+    const planAction = planActivationPill({
+      planActive: routeMappedActive || activePlanRoute.length >= 2,
+      planStopCount: routeForMap.length,
+      builtStopCount: pickedStops,
+      fixedWalk: Boolean(walkForMap),
+    });
+    const planLabel = activePlanHref && !planAction.active ? "Open active Plan" : planAction.label;
     return (
       <Tabs className="mobileLayersPanel" value={!isLondon && mobileLayersTab === "transit" ? "key" : mobileLayersTab} onValueChange={(value) => setMobileLayersTab(value as typeof mobileLayersTab)}>
         <TabsList
@@ -5633,11 +5642,11 @@ export default function PubMap({
         </TabsContent>
         <TabsContent value="layers" className="mobileLayersPanel">
           <div className="mobileLayerShortcuts">
-            <Button className="mobilePlannerLaunch w-full uiButton--start" onClick={() => {
-              if (activePlanHref && builtStopCountFor({ mode, routeMappedActive, builtCount: builtIds.length }) === 0) window.location.assign(activePlanHref);
+            <Button className="mobilePlannerLaunch w-full uiButton--start" aria-label={planLabel} onClick={() => {
+              if (activePlanHref && pickedStops === 0) window.location.assign(activePlanHref);
               else openPlanning();
             }}>
-              <MapPinned size={16} aria-hidden="true" />{activePlanHref ? "Open active Plan" : PLAN_HEADING}
+              <MapPinned size={16} aria-hidden="true" />{planAction.active ? planAction.strong : planLabel}
             </Button>
             <Button asChild variant="secondary"><Link prefetch={false} href="/nearby">Nearby list</Link></Button>
             {isLondon ? (
@@ -5884,7 +5893,7 @@ export default function PubMap({
           },
         }}
         onDismissPin={() => setExplorePin(undefined)}
-        mapNotice={mobileViewport && !ukPlaceArrival ? renderMapSurfaceToast() : null}
+        mapNotice={renderMapSurfaceToast()}
         onOpenControls={(tab) => {
           setMobileLayersTab(tab);
           if (mobileShellState.overlay !== "layers") changeMapOverlay("layers");
@@ -6815,7 +6824,7 @@ export default function PubMap({
         {/* One toast at a time. A soft retry owns the surface outright, so the
             arrival and national-browse banners stand down with the selection
             note rather than stacking under it. */}
-        {!mobileViewport || ukPlaceArrival ? renderMapSurfaceToast() : null}
+        {!mobileViewport ? renderMapSurfaceToast() : null}
         {/* Hold the pitched-London loading chrome until the canvas announces
             painted, tappable pins. A canvas error lifts it immediately so the
             fallback card is never hidden behind it. */}

@@ -1,3 +1,4 @@
+import { openPlanFromMobileMap } from "./helpers/mobileMapShell";
 import { test, expect, type Page } from "@playwright/test";
 import sharp from "sharp";
 
@@ -209,7 +210,7 @@ test("three-stop invite handoff fits the mobile map canvas", async ({ page }) =>
 
   await expect(page.locator(".mapLoading")).toHaveCount(0, { timeout: 20_000 });
   const planner = page.locator('.mobileSheetPortal[data-sheet-kind="planner"]');
-  if ((await planner.count()) === 0) await page.locator(".mobilePlanActivation").click();
+  if ((await planner.count()) === 0) await openPlanFromMobileMap(page);
   await expect.poll(() => planner.locator("ol.routeList > li").count()).toBeGreaterThan(1);
   const canvas = page.locator(".maplibreMap canvas").first();
   await expect(canvas).toBeVisible({ timeout: 20_000 });
