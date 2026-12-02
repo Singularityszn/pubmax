@@ -15,14 +15,14 @@ import { clampOgText } from "@/lib/ogCardText";
 import { resolvePintShare } from "@/lib/pintShare.server";
 
 // The pint share card: the preview behind "Share this pint" (lib/pintShare.ts).
-// One pub, its listed pint, its area and who listed it when. A route rather
+// One pub, its listed pint and its area. A route rather
 // than an `opengraph-image` file because the card belongs to a `/map` query
 // (`?sel=<id>&card=pint`) and an opengraph-image cannot read searchParams.
 //
 // The query names the pub and nothing else. The figure, the publisher and the
 // day are read from the venue dataset (`resolvePintShare`), and a pub whose
-// pint lacks any of the three is drawn with NO figure at all, never a figure
-// without its source line. An unknown id draws the plain map poster.
+// pint lacks any of the three is drawn with NO figure at all. The evidence
+// stays internal. An unknown id draws the plain map poster.
 //
 // runtime = "nodejs": the venue packs and the Space Grotesk fonts are read
 // from the filesystem.

@@ -45,9 +45,8 @@ export type DrinkCategory = (typeof DRINK_CATEGORIES)[number];
 
 // Provenance for a single drink fact. Mirrors the shape the PRD pins for every
 // drink: where the price/metadata came from, under what licence, and when it
-// was observed — so the UI can always show a source chip and a stale price is
-// never presented as live. `source:"seed"` + `licence:"n/a"` marks demo menu
-// content (seeded for day-one liveliness), distinct from a real permissible
+// was observed. The evidence stays internal for price selection and freshness.
+// `source:"seed"` + `licence:"n/a"` marks demo menu content, distinct from a real permissible
 // source (a chain's own site, Wikidata, Open Food Facts…).
 export type DrinkProvenance = {
   source: string;
@@ -261,7 +260,7 @@ export function venueCheapestPintObservedAt(venue: {
   return row ? legacyPintPriceObservedAt(row) : null;
 }
 
-/** The `YYYY-MM-DD` London day of that read, the day every caption prints, or null. */
+/** The `YYYY-MM-DD` London day of that read, or null. */
 export function legacyPintPriceObservedOn(price: LegacyPintPrice): string | null {
   const observedAt = legacyPintPriceObservedAt(price);
   return observedAt ? londonDayKey(new Date(observedAt)) : null;

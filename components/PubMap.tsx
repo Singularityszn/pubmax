@@ -1880,7 +1880,7 @@ export default function PubMap({
   // The merge also gates: only a corroborated, under-30-days figure reaches
   // these signals (see communityPriceSignals.ts). The venue sheet reads
   // `communityPrices.byVenueId` for itself, so an uncorroborated submission
-  // still shows there, dated - it just doesn't move a pin.
+  // still shows there - it just doesn't move a pin.
   const communityPrices = useCommunityPrices();
   const loadNoAlcoholPriceIndex = communityPrices.loadNoAlcoholIndex;
   const loadProvisionalBaseVenues =
@@ -5544,9 +5544,9 @@ export default function PubMap({
         <VenueInspector
           venue={selectedVenue}
           {...venueActionCardProps(selectedVenue)}
-          // The UNMERGED drop signal on purpose: the sheet gives every source its
-          // own row, so the "Latest Pint Drop price" line must stay the Pint Drop
-          // price. The community submission gets its own dated row alongside it.
+          // The UNMERGED drop signal on purpose: the sheet keeps the Pint Drop
+          // price separate from community submissions. Each signal keeps
+          // its own row rather than borrowing the other signal's price.
           // Only the pins/list - which can show one number - take the merged one.
           latestContributorPrice={dropSignals.get(selectedVenue.id)?.latestContributorPrice}
           latestPintDropAt={dropSignals.get(selectedVenue.id)?.latestContributorAt}
@@ -5557,7 +5557,7 @@ export default function PubMap({
           agedPrice={sheetDropLanes.aged}
           disputedPrice={sheetDropLanes.disputed}
           // Share copy prefers the MERGED map-authority figure (same seam as
-          // pins), dated — never a sheet-only uncorroborated report.
+          // pins), never a sheet-only uncorroborated report.
           shareLoggedPintGbp={venueSignals.get(selectedVenue.id)?.latestContributorPrice}
           shareLoggedAt={venueSignals.get(selectedVenue.id)?.latestContributorAt ?? null}
           onSelectVenue={selectVenue}

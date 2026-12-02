@@ -84,7 +84,7 @@ Moved from [`components/AGENTS.md`](../../components/AGENTS.md). Authoritative p
 
   `loadOpeningPricedVenues` in `lib/mapOpeningPreview.server.ts` requires matching slim-pack and detail evidence for each price. Missing or mismatched evidence omits that pub. If no buttons qualify, the default discs remain. `lib/mapOpeningPricedVenues.ts` preserves input order when removing overlapping targets. The controls use the ground's container sizing, `150cqh` perspective, and coverage-limited arrival bearing.
 
-  Each button opens a lightweight detail with the pub, drink, price, source, and date before MapLibre is ready. Aging prices retain their dashed ring and age note. **Open full details** links to the selected pub on the full map. While the early controls show, the canvas does not take pointer input. `components/map/useEarlyVenueSelection.ts` cancels the automatic camera when it detects an open detail. At preview handoff, it closes that detail, selects the same pub, and moves focus to the venue-sheet heading.
+  Each button opens a lightweight detail with the pub, drink and price before MapLibre is ready. Aging prices retain their dashed ring. **Open full details** links to the selected pub on the full map. While the early controls show, the canvas does not take pointer input. `components/map/useEarlyVenueSelection.ts` cancels the automatic camera when it detects an open detail. At preview handoff, it closes that detail, selects the same pub, and moves focus to the venue-sheet heading.
 
   <a id="opening-map-search"></a>
 

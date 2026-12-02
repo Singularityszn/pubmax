@@ -14,7 +14,7 @@ import "./sharePint.css";
 // "Share this pint": ONE quiet action beside a listed pint (lib/pintShare.ts).
 // The caller only renders it with a `PintShare`, which exists only when the
 // price, its publisher and its read day are all known, so the button cannot
-// share a figure without its source. The share itself (OS sheet, then the
+// share a figure without internal evidence. The share itself (OS sheet, then the
 // clipboard) is loaded on tap, so the surface pays for a button and no more.
 
 type Status = { tone: "ok" | "error"; text: string } | null;

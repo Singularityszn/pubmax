@@ -11,10 +11,8 @@ import "./nationalPintBenchmarks.css";
 // The national yardstick, on the Pint Index.
 //
 // Everything else on this page is a price we hold evidence for. Nothing in this
-// block is. So the block says so in its own heading, prints WHAT each publisher
-// counted right beside the figure, and carries the publisher and the day under
-// every line. A reader who wants to check us can, in one tap, and a reader who
-// does not still cannot mistake a national cask average for a London pub.
+// block is. Its heading and measurement labels keep national benchmarks
+// separate from London pub measurements. Source evidence stays internal.
 //
 // The two-figure row reuses the venue sheet's then-and-now idiom exactly (see
 // components/map/VenuePriceThen.tsx): the old price, the newer price, then one

@@ -160,9 +160,6 @@ export function pintFactStats(
   };
 }
 
-// The average is dated by the reads of the prices it averages, never by the day
-// the pub list was last refreshed: a re-collection does not re-read every row,
-// so "As of October" over prices read in July claims a month they were not read.
 function averageSentence(stats: PintFactStats): string {
   return `The average pint in ${stats.name} costs ${formatPrice(stats.averageGbp)} across ${stats.pubCount} tracked ${plural(stats.pubCount, "pub")}.`;
 }

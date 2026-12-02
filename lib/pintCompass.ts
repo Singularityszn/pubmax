@@ -13,10 +13,8 @@ import { walkMinutesFromKm } from "@/lib/walkMinutes";
 //
 // THREE RULES ride with it.
 //
-// 1. A TARGET IS A PRICED PUB, AND ITS LABEL IS ITS OWN ROW'S. The bar is the
-//    one /near uses (a public pub with a finite listed price), and the source
-//    line is the /near card's own words (`nearPriceTrustLabel`), read off the
-//    slim index's `priceSource` and `priceObservedAt`. No price is made here.
+// 1. A TARGET IS A PRICED PUB. `comparableVenuePint` qualifies the
+//    recorded pint price. No price is made here.
 // 2. NOTHING LEAVES THE PHONE. These functions take a point and return a
 //    point's answer. The page reads the slim index, which is the same public
 //    file for every reader, so no request ever carries where somebody stands.

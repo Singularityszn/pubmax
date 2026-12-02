@@ -6,10 +6,9 @@
 // browser, the swap is instant, and the first paint always matches SSR: the
 // central default).
 //
-// Copy claims "near you" only for a resolved remembered patch. The baseline
-// collection date stays visible on every render. Every row deep-links to its venue on
-// the map. Fail-soft: an area with no verified prices renders nothing, never an
-// empty box.
+// Copy claims "near you" only for a resolved remembered patch.
+// Every row deep-links to its venue on the map. An area with no verified
+// prices renders nothing, never an empty box.
 
 import Link from "next/link";
 import PriceBadge from "@/components/PriceBadge";

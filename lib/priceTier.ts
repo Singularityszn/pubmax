@@ -72,8 +72,7 @@ export type ListedPriceInput = {
 };
 
 /**
- * A listed price past LISTED_MAX_AGE_DAYS. It is no pub's current price. A
- * surface prints it only through `oldListedPriceLine`, beside its publisher.
+ * A listed price past LISTED_MAX_AGE_DAYS. It cannot establish a current price.
  */
 export type OldListedPrice = {
   priceGbp: number;

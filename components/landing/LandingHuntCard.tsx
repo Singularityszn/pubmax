@@ -18,7 +18,7 @@ import { formatPrice } from "@/lib/venues";
 // take a hook or an event handler.
 //
 // NO JOKE IN SIGHT OF THE FIGURE (docs/VOICE.md, "Where the jokes live"). The
-// heading sets the scope; the figure line and the source line say
+// heading sets the scope; the figure line says
 // what the data says and nothing more. lib/cheapestHunt.ts decides the winner,
 // so this file only prints it: an estimate can never reach it.
 

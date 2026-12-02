@@ -1,4 +1,4 @@
-// ONE HONEST SHARE MOMENT: a listed pint, its pub, and who listed it when.
+// ONE HONEST SHARE MOMENT: a listed pint and its pub.
 //
 // Product owner, Oct 2026 UX audit (P2-C). A reader looking at a cheap listed
 // pint (the top answer on /near, the price block of a pub's own sheet) gets
@@ -7,7 +7,7 @@
 // card cannot tell two stories about one pint.
 //
 // THREE RULES.
-//   1. A FIGURE NEVER TRAVELS WITHOUT ITS SOURCE AND ITS DAY. `pintShareFrom`
+//   1. SHARE ELIGIBILITY REQUIRES INTERNAL SOURCE AND DATE EVIDENCE. `pintShareFrom`
 //      answers null unless it holds a positive price, a named publisher AND the
 //      day that publisher's row was read. No share is offered on null, and the
 //      card draws no figure on null. Nothing here invents either half.
@@ -56,7 +56,7 @@ export type PintShare = {
   publisher: string;
   /**
    * "2 Oct 2026" in London time: the publisher row's own read, never a
-   * collection day. A share is frozen once sent, so it always carries the year.
+   * collection day. This evidence remains internal to the share object.
    */
   readDay: string;
 };
@@ -91,7 +91,7 @@ export function pintShareFrom(input: PintShareInput): PintShare | null {
   };
 }
 
-/** "£2.99 a pint at The Crosse Keys (listed by whatpub.com, 2 Oct 2026)." */
+/** "£2.99 a pint at The Crosse Keys." */
 export function buildPintShareText(share: PintShare): string {
   return `${formatGbp(share.priceGbp)} a pint at ${share.name}.`;
 }

@@ -29,8 +29,8 @@ import { missingStopsText } from "@/lib/wildPintLineCrawl";
 import "@/components/listing/listing.css";
 
 // A named route page (SEO audit #2126, findings 15, 16 and 26): one curated
-// crawl, its stops in order, each stop's cheapest listed pint with its
-// publisher and read day, and the straight-line walk between stops. The
+// crawl, its stops in order, each stop's cheapest listed pint,
+// and the straight-line walk between stops. The
 // namespace is /routes; /crawls/[slug] belongs to user Crawl Stories.
 //
 // THIS DOCUMENT IS PRERENDERED (captain's decision, 30 Oct 2026, recorded in

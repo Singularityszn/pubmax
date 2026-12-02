@@ -10,7 +10,7 @@
 
 - **Price** — every real observed pint price in London, colour-coded (cheap → mid → expensive).
 - **Setting** — by the water, gardens, the right room, a walkable route shape.
-- **Story** — pub heritage (era, listed status, who drank here), sourced editorial picks, and **Pint Drops** (community photos + the price you paid + a "passed-down note"), each carrying visible **provenance** so history and legend never blur.
+- **Story** — pub heritage (era, listed status, who drank here), sourced editorial picks, and **Pint Drops** (community photos + the price you paid + a "passed-down note"), with distinct origins so history and legend never blur.
 
 The [README](../README.md#features) owns the product overview and The Landlord behaviour.
 See its [stack](../README.md#stack) for runtime choices.
@@ -69,7 +69,7 @@ PubMaxxing is a **thin, deterministic pipeline** with a small server seam. The d
 
 **Four ideas run through everything:**
 
-1. **Provenance never flattens.** Sourced editorial, community contributions, anecdotes, and demo seeds stay visibly distinct — the badge *is* the product's trust signal.
+1. **Provenance never flattens.** Sourced editorial, community contributions, anecdotes, and demo seeds retain distinct origins. The [price copy rule](VOICE.md#the-mission-said-plainly) owns price attribution display.
 2. **Seams light up with keys, honest fallbacks without.** No Supabase → in-memory + production-503; no Claude key → Ask answers from its deterministic tools and a bill stays unchecked; the app never *pretends* to have data or durability it doesn't.
 3. **Content-hashed stable ids.** A venue's id is an FNV hash of its name+address+coords, not an array index — so seeds and curated crawls survive dataset reordering.
 4. **One write path, one URL write path, one map lifecycle.** Single seams keep the invariants enforceable.
@@ -352,7 +352,7 @@ Five state atoms: `mode`, `filters`, `builtIds`, `selectedVenueId`, `rows`. A se
 
 ### Design system
 
-Tokens in `globals.css` (`:root`, light) overridden in `theme.css` (dark): `--ink`/`--paper`/`--panel` families, semantic accents `--pint`/`--amber`/`--brick`/`--river`, and **one brass accent** `--brass` (tuned to WCAG AA on paper). Serif for headlines, Inter for UI. **Provenance chips** (`Sourced`/`Contributor`/`Anecdote`/`Demo`/`Baseline`/`Needs Source`) are the visual half of the honesty contract. `prefers-reduced-motion` respected app-wide; the landing's reveal only hides content behind `(prefers-reduced-motion: no-preference) and (scripting: enabled)` — so reduced-motion *and* no-JS visitors get static, fully-visible content.
+Tokens in `globals.css` (`:root`, light) overridden in `theme.css` (dark): `--ink`/`--paper`/`--panel` families, semantic accents `--pint`/`--amber`/`--brick`/`--river`, and **one brass accent** `--brass` (tuned to WCAG AA on paper). Serif for headlines, Inter for UI. Non-price provenance chips distinguish the origins of claims. Price attribution follows the [price copy rule](VOICE.md#the-mission-said-plainly). `prefers-reduced-motion` respected app-wide; the landing's reveal only hides content behind `(prefers-reduced-motion: no-preference) and (scripting: enabled)` — so reduced-motion *and* no-JS visitors get static, fully-visible content.
 
 ### Testing & delivery
 

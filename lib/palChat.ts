@@ -23,8 +23,7 @@ import type { AskMenuEvidence, AskSource } from "@/lib/ask/types";
 type PalProvenanceKind = AskSource["kind"];
 
 type PalProvenance = {
-  // The chip label a reader sees. Never blank — a card is not rendered without
-  // an honest provenance label.
+  // The internal source label remains required even when attribution is hidden.
   label: string;
   // A real, attributable link when the underlying fact carries one. What's-On
   // rows always do; first-party directory rows are on record with us and carry
@@ -69,9 +68,7 @@ export function palCardHasPriceAttribution(card: PalCard): boolean {
       && ["directory", "citymcp"].includes(card.provenance.kind));
 }
 
-// Provenance label for a first-party directory row. Matches the house
-// convention already used for on-record dataset facts (see DrinkMenu ProvChip:
-// a first-party dataset reads "On record").
+// Internal provenance label for a first-party directory row.
 export const DIRECTORY_PROVENANCE_LABEL = "On record";
 
 // Curated, house-voice fallback when even the request itself fails. Reused by
