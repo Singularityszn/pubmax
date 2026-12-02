@@ -2,7 +2,7 @@ import { formatPence } from "@/lib/formatGbp";
 import type { PlanStarterView } from "@/lib/planStarter";
 import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBand";
 
-/** The priced route /plan leads with (lib/planStarter.ts): each stop's listed pint with its own record. */
+/** The priced starter in suggestions, validated by lib/planStarter.ts. */
 export default function PlanStarterRoute({ starter }: { starter: PlanStarterView }) {
   return (
     <section className="planStarter" aria-labelledby="plan-starter-title">

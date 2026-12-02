@@ -187,10 +187,10 @@ import {
   type PlanIntakeStep,
 } from "@/lib/planIntake";
 
-// These parts load when the composer renders them. The describe-first arrival
-// does not need them and must meet the JS ceiling in perf/route-budgets.json.
-// The stop-list styles live in app/plan/plan.css, so the
-// layout is ready before their chunks arrive. Tune details loads its own CSS.
+// These parts load when the composer renders them. The entry does not need
+// them and must meet the JS ceiling in perf/route-budgets.json. Stop-list
+// styles live in app/plan/plan.css so layout is ready before its chunk arrives.
+// Tune details loads its own CSS.
 const PlanStopList = dynamic(() => import("@/components/plan/PlanStopList"), {
   ssr: false,
   loading: () => <div className="planStops__placeholder" aria-hidden="true" />,
@@ -2232,7 +2232,7 @@ function PlanComposerForm({
   const recoveredStopCount = urlAsk
     ? matchPlanStopCount(urlAsk)
     : recoveredIntent.stopCount;
-  // Describe-first is the default open. A returning visitor with real,
+  // Within suggestions, a returning visitor with real,
   // unfinished wizard progress lands back on the wizard instead, so their
   // answers so far are not hidden behind the question they already passed.
   // ONLY the Pub Pal handoff overrides that: it is a fresh ask the drinker
@@ -2642,13 +2642,7 @@ function PlanComposerForm({
   // in flight really disables it.
   const lockBusy = submitting || sorting;
 
-  // The venue index behind the pub finder's datalist. It is only ever read
-  // by the composer's own stop rows (the datalist, the pub finder's match, and
-  // the held pub's name), so it is asked for only once the
-  // composer is on screen. `/plan` opens on describe-first at every width, and
-  // measured on the audit's phone rig that arrival spent 1821 KB on two reads
-  // of a 911 KB index for a control it had not drawn: 1821 KB of the route's
-  // 3554 KB. Once the composer is up, the read runs exactly as it always did.
+  // Defer the venue index until manual search or the stop editor needs it.
   useEffect(() => {
     if (!composerVisible) return;
     let active = true;
@@ -4209,7 +4203,7 @@ function PlanComposerForm({
 // The recovery boundary arbitrates saved drafts before the composer mounts.
 // eslint-disable-next-line complexity
 export default function PlanComposer({ starter = null, areaTimeFits = null }: {
-  /** The priced route the prerendered page leads with (lib/planStarter.ts). */
+  /** The prerendered starter shown in suggestions (lib/planStarter.ts). */
   starter?: PlanEntryStarter | null;
   /** Which times each area's listed opening hours can meet, read with the page. */
   areaTimeFits?: PlanAreaTimeFits | null;
