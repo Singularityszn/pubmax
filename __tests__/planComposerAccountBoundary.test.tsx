@@ -3,10 +3,6 @@
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean })
   .IS_REACT_ACT_ENVIRONMENT = true;
 
-// Issue #2539: the account boundary clears the stored Plan drafts, but a /plan
-// that stays mounted across the switch still held account A's request in React
-// state, showed it to B, and wrote it back to storage on B's next edit.
-
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -49,7 +45,6 @@ vi.mock("@/components/auth/authContext", () => ({
   useAuth: () => ({ ...authFixture, session: null, loading: false, providerAuthState: "signed-out" }),
 }));
 
-// Each test is a fresh page, so each gets a fresh provider store.
 const provider = vi.hoisted(() => ({
   store: null as import("@/lib/authProviderRevision").ProviderIdentityRevisionStore | null,
 }));
@@ -152,7 +147,6 @@ async function mountComposer(): Promise<void> {
   }
 }
 
-/** The auth context changed: every consumer re-renders with the new account. */
 async function rerender(): Promise<void> {
   await act(async () => { root!.render(createElement(PlanComposer)); });
   await settle();
@@ -178,7 +172,6 @@ function storedRequest(): string | null {
   return raw ? (JSON.parse(raw) as { draft: { conciergeQuery: string } }).draft.conciergeQuery : null;
 }
 
-/** A types a private request into the mounted form, and it is saved. */
 async function accountADrafts(): Promise<void> {
   authFixture.user = ACCOUNT_A;
   bindDeviceAccountOwner(ACCOUNT_A.id, localStorage, sessionStorage);
@@ -311,7 +304,6 @@ describe("a newer area choice wins over a waiting Plan response", () => {
     await vi.waitFor(() => expect(generateCalls(fetchMock)).toHaveLength(1));
     expect(JSON.parse(String(generateCalls(fetchMock)[0]![1]?.body)).context).toMatchObject({ areaFocus: answeredFocus });
 
-    // The reader picks again while the request waits.
     if (newer === "a wizard Soho pick") await chooseSohoInWizard();
     else await chooseWholeAreaInTune();
     await act(async () => { release(); await waiting; });
@@ -688,8 +680,6 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
   it("drops account A's request when account B takes over the open /plan", async () => {
     await accountADrafts();
 
-    // AuthProvider's boundary: clear this tab's set, bind the device to B,
-    // then publish B's session to every consumer.
     clearDeviceAccountSessionArtifacts(sessionStorage);
     bindDeviceAccountOwner(ACCOUNT_B.id, localStorage, sessionStorage);
     authFixture.user = ACCOUNT_B;
@@ -698,7 +688,6 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     expect(queryValue()).toBe("");
     expect(storedRequest()).toBeNull();
 
-    // B's own edit saves B's words and nothing of A's.
     await editInput(QUERY, "Two pubs near Borough");
     await vi.waitFor(() => expect(storedRequest()).toBe("Two pubs near Borough"));
     expect(JSON.stringify({ ...sessionStorage })).not.toContain(A_REQUEST);
@@ -726,18 +715,15 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
 
   it("drops account A's request when A signs out with /plan open", async () => {
     await accountADrafts();
-
     releaseDeviceAccountOwner(localStorage, sessionStorage);
     authFixture.user = null;
     await rerender();
-
     expect(queryValue()).toBe("");
     expect(storedRequest()).toBeNull();
   });
 
   it("keeps the request through a re-render that stays on account A", async () => {
     await accountADrafts();
-
     authFixture.handle = "account_a";
     await rerender();
 
