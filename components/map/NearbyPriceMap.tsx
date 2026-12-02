@@ -122,8 +122,14 @@ export default function NearbyPriceMap({ rows, center, onSearch, onUnavailable }
     else map.jumpTo({ center });
     setSearchReady(false);
     const placePins = () => {
+      const container = map.getContainer();
+      const halfWidth = Math.max(0, ...markers.map(({ link }) => link.offsetWidth / 2));
+      const halfHeight = Math.max(0, ...markers.map(({ link }) => link.offsetHeight / 2));
       const points = markers.map(({ marker }) => map.project(marker.getLngLat()));
-      palRecommendationPinOffsets(points).forEach(({ x, y }, index) => {
+      palRecommendationPinOffsets(points, {
+        left: halfWidth + 4, right: container.clientWidth - halfWidth - 4,
+        top: halfHeight + 4, bottom: container.clientHeight - halfHeight - 4,
+      }).forEach(({ x, y }, index) => {
         const { link, leader } = markers[index]!;
         link.style.left = `${x}px`;
         link.style.top = `${y}px`;
