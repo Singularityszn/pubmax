@@ -608,9 +608,17 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   New comments and replies appear to you as **In review**. Other readers see them only after automated moderation approves them. Quote posts also require approval. Flagged text stays hidden from other readers without a manual-review queue. Approved text follows the post's visibility rules. The [Social interaction contract](docs/WRITE_SURFACE_CERTIFICATION.md#appapisocialinteractions---verified-social-interactions-and-governance-route-80) describes feature-request status and staff history.
 
+  On profiles, **Posts** offers **Grid** and **List** when the loaded posts include photos or videos. **Grid** shows media posts in three square columns, with a play marker on videos from approved posts. **List** also shows text-only posts. The section follows profile privacy and each post's audience.
+
+  The profile header shows **Posts**, **Followers** and **Following** together when the post count is available. **Posts** counts all posts you can read, including those beyond the loaded page. The count stays hidden while unavailable.
+
+  On a pub page, **Tagged here** shows a sideways strip of media posts you can read with permission to see that pub tag. The strip stays hidden when no media is available. Select a profile or pub tile to open the post. Videos from approved posts offer **Watch full screen**.
+
+  While a post awaits review, its primary photo shows **Photo awaiting review.** instead of the image. Its video shows **Video awaiting review.** without a poster or playback controls. Approved extra photos can remain visible in the same post.
+
   Choose **Share post** on an approved public or friends-only post. **Share via…** opens your device's sharing options when available. **Copy link** copies its `/social?post=<postId>` link. **Send to chat** lets you select an existing conversation, then choose **Send link**. Sharing keeps the post's audience restrictions.
 
-  Recipients must sign in and complete account setup and the Social adult check when required. Sign-in and new-account setup return them to the same post. An unavailable post shows no content. **Back to Social** returns to the feed. Choose **Watch full screen** on a shared video for playback and sound controls.
+  Recipients must sign in and complete account setup and the Social adult check when required. Sign-in and new-account setup return shared and gallery links to the same post. An unavailable post shows no content. **Back to Social** returns to the feed. Choose **Watch full screen** on a shared video for playback and sound controls.
 
   A new crawl join request notifies the host, and an acceptance notifies the guest. Each notice links to the crawl page. Delivery uses Activity and, when [email is configured](.env.example), the recipient's account email. A decline, cancellation or replay sends no notice.
 

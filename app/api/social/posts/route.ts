@@ -20,7 +20,9 @@ import { parseSocialCreateSubmission } from "@/lib/socialPostSubmission";
 import { projectSocialVenueName, resolveSocialVenueId, type SocialVenueResolution } from "@/lib/socialPostVenue.server";
 import { enrichSocialPostAuthors, isSocialPostArea, normalizeSocialHashtag, type SocialPostDTO, type SocialPostFields } from "@/lib/socialPosts";
 import { normalizeHandle } from "@/lib/profiles";
+import { resolveProfileProjection } from "@/lib/profileVisibilityBoundary.server";
 import { isProfileTombstoned, profileStore } from "@/lib/profileStore";
+import { isProfileWithdrawnFromPublic } from "@/lib/accountPublicAccess.server";
 import { clientIp, hashActor, hashIp } from "@/lib/supabase";
 import {
   londonLanePost,
@@ -137,11 +139,13 @@ async function londonLaneRead(request: Request, params: URLSearchParams): Promis
 /**
  * ONE PERSON'S POSTS, for the Posts section on /u/[handle]. The store owns the
  * rule (`authorFeed`): public for anyone verified, friends for a mutual, all of
- * their own for the owner, and a hidden-name post for the owner only. Paged
- * the same way as the lanes.
+ * their own for the owner, and a hidden-name post for the owner only. The
+ * account's privacy also applies when listing posts by handle.
  */
 async function authorRead(
+  request: Request,
   actor: SocialPostActor,
+  authUserId: string,
   rawAuthor: string,
   params: URLSearchParams,
   limit: number,
@@ -156,7 +160,11 @@ async function authorRead(
   }
   try {
     const author = await profileStore().getByHandle(handle);
-    if (!author || isProfileTombstoned(author)) {
+    if (!author || isProfileTombstoned(author) || await isProfileWithdrawnFromPublic(author)) {
+      return publicApiError("We couldn't find that person.", "NOT_FOUND", 404, { headers: { "Cache-Control": "private, no-store" } });
+    }
+    const profile = await resolveProfileProjection({ request, profile: author, verifyCaller: async () => authUserId });
+    if (profile.projection === "limited") {
       return publicApiError("We couldn't find that person.", "NOT_FOUND", 404, { headers: { "Cache-Control": "private, no-store" } });
     }
     const page = await socialPostStore().authorFeed(actor, { profileId: author.id, handle: author.handle }, {
@@ -169,6 +177,22 @@ async function authorRead(
   }
 }
 
+async function venueMediaRead(actor: SocialPostActor, venue: string, params: URLSearchParams): Promise<Response> {
+  if (!venue.trim() || venue.length > 100 || params.size !== 1) {
+    return publicApiError("Choose a pub.", "INVALID_VENUE", 400, { headers: { "Cache-Control": "private, no-store" } });
+  }
+  const key = `social-post-feed:${hashActor(actor.profileId)}:venue`;
+  if (await isLimited(key, key, FEED_RATE_LIMIT, FEED_RATE_WINDOW_MS)) {
+    return publicApiError("Too many Social feed requests. Slow down.", "RATE_LIMITED", 429, { headers: { "Cache-Control": "private, no-store" } });
+  }
+  try {
+    const posts = await socialPostStore().venueMedia(actor, venue, 12);
+    return privateJson({ posts: await projectSocialPostPage(posts, actor) });
+  } catch (error) {
+    return storeError(error);
+  }
+}
+
 export async function GET(request: Request): Promise<Response> {
   const params = new URL(request.url).searchParams;
   // The one read a stranger may make. Every other read below needs a verified
@@ -176,6 +200,8 @@ export async function GET(request: Request): Promise<Response> {
   if (params.get("lane") === SOCIAL_LONDON_LANE) return londonLaneRead(request, params);
   const access = await requireVerifiedSocialActor(request);
   if (!access.ok) return accessError(access);
+  const venue = params.get("venue");
+  if (venue !== null) return venueMediaRead(access.actor, venue, params);
   const author = params.get("author");
   if (author !== null) {
     const rawLimit = params.get("limit");
@@ -183,7 +209,7 @@ export async function GET(request: Request): Promise<Response> {
     if (!Number.isInteger(authorLimit) || authorLimit < 1 || authorLimit > 50) {
       return publicApiError("Feed size must be between 1 and 50.", "INVALID_LIMIT", 400, { headers: { "Cache-Control": "private, no-store" } });
     }
-    return authorRead(access.actor, author, params, authorLimit);
+    return authorRead(request, access.actor, access.authUserId, author, params, authorLimit);
   }
   const lane = params.get("lane") ?? "discover";
   if (lane !== "discover" && lane !== "nearby" && lane !== "following") {

@@ -192,6 +192,12 @@
   font-size: var(--text-md);
 }
 
+.pubPage__socialPosts {
+  min-inline-size: 0;
+  gap: var(--space-6);
+  padding-block-start: var(--space-6);
+}
+
 /* A link inside a section reads in ink with an underline, never the user
    agent's blue or a visited purple. */
 .pubPage__section p a:not(.ledgerMapLink, .ledgerPrimaryLink) {

@@ -8,7 +8,7 @@ import { buildCityRivalrySnapshot } from "@/lib/cityRivalry";
 import { loadFeaturedOpenTable } from "@/lib/featuredOpenTable.server";
 import { FEATURED_OPEN_TABLE_SELECTION } from "@/lib/featuredOpenTableSelection";
 import { loadHeritageCrawls } from "@/lib/heritageCrawls";
-import { isSocialPostId } from "@/lib/socialPostPermalink";
+import { isSocialPostId, type SocialPostView } from "@/lib/socialPostPermalink";
 import { parseSocialShellSearch } from "@/lib/socialShell";
 import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV, socialDocumentRobots, socialSurfaceName } from "@/lib/socialLaunch";
 import { socialLondonLaneOpen } from "@/lib/socialLondonLane.server";
@@ -33,8 +33,12 @@ function toUrlSearchParams(input: SearchParams): URLSearchParams {
   return params;
 }
 
-function sharedPostId(input: SearchParams): string | null {
-  return Object.keys(input).length === 1 && isSocialPostId(input.post) ? input.post : null;
+function selectedPost(input: SearchParams): { postId: string; view: SocialPostView } | null {
+  if (!isSocialPostId(input.post)) return null;
+  const keys = Object.keys(input).length;
+  if (keys === 1) return { postId: input.post, view: "shared" };
+  if (keys === 2 && input.view === "gallery") return { postId: input.post, view: "gallery" };
+  return null;
 }
 
 // THE TITLE FOLLOWS THE TAB (launch review, 30 Oct 2026, item 10). `/discover`
@@ -51,8 +55,9 @@ export async function generateMetadata(
 ): Promise<Metadata> {
   const friendsLaunchEnabled = isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV]);
   const input = props?.searchParams ? await props.searchParams : {};
-  if (sharedPostId(input)) {
-    return { title: "Shared post", description: "A post on PUBMAXX.", robots: { index: false, follow: false } };
+  const selection = selectedPost(input);
+  if (selection) {
+    return { title: selection.view === "gallery" ? "Social post" : "Shared post", description: "A post on PUBMAXX.", robots: { index: false, follow: false } };
   }
   const state = parseSocialShellSearch(toUrlSearchParams(input));
   const discover = state?.valid === true && state.tab === "discover";
@@ -81,9 +86,9 @@ export default async function SocialPage({
   searchParams: Promise<SearchParams>;
 }) {
   const input = await searchParams;
-  const postId = sharedPostId(input);
-  if (postId) {
-    return <><SiteNav active="social" /><SharedSocialPost postId={postId} /></>;
+  const selection = selectedPost(input);
+  if (selection) {
+    return <><SiteNav active="social" /><SharedSocialPost {...selection} /></>;
   }
   const state = parseSocialShellSearch(toUrlSearchParams(input));
   if (!state.valid) redirect("/social");

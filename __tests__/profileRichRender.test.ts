@@ -50,6 +50,18 @@ function editor(initial: Record<string, string> = {}): string {
 }
 
 describe("public profile card", () => {
+  it("groups a verified Social total with the existing follow counts", () => {
+    const render = (posts?: number) => renderToStaticMarkup(createElement(ProfileHeader, {
+      profile: { handle: "alice", displayName: "Alice", bio: "London pubs" },
+      stats: STATS, followers: 12, following: 8, posts,
+    }));
+    expect(render()).not.toContain('Posts:');
+    expect(render(27)).toContain('aria-label="Posts: 27. Open Social posts."');
+    expect(render(27)).toContain('aria-label="Social statistics"');
+    expect(render(0)).toContain('aria-label="Posts: 0. Open Social posts."');
+    expect(render(27).match(/Followers: 12\./g)).toHaveLength(1);
+    expect(render(27).match(/Following: 8\./g)).toHaveLength(1);
+  });
   it("uses neutral loading shapes while viewer identity is unresolved", () => {
     const markup = header({ handle: "you", displayName: "You" }, "loading");
 

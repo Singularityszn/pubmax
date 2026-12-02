@@ -171,6 +171,8 @@ describe("post-callback handle claim routing", () => {
     "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     "https://pubmaxxing.com/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     "/social?post=AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA",
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&view=gallery",
+    "https://pubmaxxing.com/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&view=gallery",
   ])("keeps the shared post through callback and handle claiming: %s", async (landedUrl) => {
     const door = landedUrl.replace("https://pubmaxxing.com", "");
     const destination = await handleClaimRouteAfterSignIn(
@@ -263,6 +265,11 @@ describe("post-callback handle claim routing", () => {
     "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&next=/map",
     "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&post=bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
     "/social?post=%61aaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&view=gallery&next=/map",
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&view=gallery&view=gallery",
+    "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&view=shared",
+    "/social?post=%61aaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&view=gallery",
+    "/social?post=not-a-post&view=gallery",
   ])("does not carry an unrelated callback destination through claim: %s", async (destination) => {
     await expect(
       handleClaimRouteAfterSignIn(

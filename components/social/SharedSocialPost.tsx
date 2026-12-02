@@ -11,7 +11,7 @@ import ReelsPending from "@/components/social/ReelsPending";
 import SocialPostCard from "@/components/social/SocialPostCard";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { discardBody } from "@/lib/responseBody";
-import { isSocialPostId, socialPostPermalink } from "@/lib/socialPostPermalink";
+import { isSocialPostId, socialPostPermalink, type SocialPostView } from "@/lib/socialPostPermalink";
 import type { SocialPostDTO } from "@/lib/socialPosts";
 
 const ReelsViewer = socialLazy(
@@ -21,7 +21,7 @@ const ReelsViewer = socialLazy(
   (state, { opener, onClose }) => <ReelsPending opener={opener} onClose={onClose}>{state}</ReelsPending>,
 );
 
-function SharedPostContent({ postId }: { postId: string }) {
+function SharedPostContent({ postId, view }: { postId: string; view: SocialPostView }) {
   const [state, setState] = useState<"loading" | "unavailable" | "error" | "adult_check_required">("loading");
   const [post, setPost] = useState<SocialPostDTO | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -29,7 +29,7 @@ function SharedPostContent({ postId }: { postId: string }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    void authedActionFetch(`/api/social/posts/${encodeURIComponent(postId)}?view=shared`, {
+    void authedActionFetch(`/api/social/posts/${encodeURIComponent(postId)}?view=${view}`, {
       cache: "no-store",
       signal: controller.signal,
     }, { requiresIdentity: true }).then(async (response) => {
@@ -56,7 +56,7 @@ function SharedPostContent({ postId }: { postId: string }) {
       if (!controller.signal.aborted) setPost(value.post);
     }).catch(() => { if (!controller.signal.aborted) setState("error"); });
     return () => controller.abort();
-  }, [attempt, postId]);
+  }, [attempt, postId, view]);
 
   if (post) return (
     <>
@@ -82,18 +82,18 @@ function SharedPostContent({ postId }: { postId: string }) {
   return <p role="status">Loading post…</p>;
 }
 
-export default function SharedSocialPost({ postId }: { postId: string }) {
+export default function SharedSocialPost({ postId, view = "shared" }: { postId: string; view?: SocialPostView }) {
   const { accountRevision, user } = useAuth();
   const viewer = useViewerSession();
   return (
     <main id="main-content" className="socialPage">
       <div className="socialSharedPost">
         <Link href="/social" prefetch={false}>Back to Social</Link>
-        <h1>Shared post</h1>
+        <h1>{view === "gallery" ? "Social post" : "Shared post"}</h1>
         {viewer.signedOut ? (
-          <Link href={`/login?mode=signin&from=${encodeURIComponent(socialPostPermalink(postId))}`}>Sign in to view this post</Link>
+          <Link href={`/login?mode=signin&from=${encodeURIComponent(socialPostPermalink(postId, view))}`}>Sign in to view this post</Link>
         ) : viewer.signedIn ? (
-          <SharedPostContent key={`${postId}:${user?.id ?? ""}:${accountRevision}`} postId={postId} />
+          <SharedPostContent key={`${postId}:${view}:${user?.id ?? ""}:${accountRevision}`} postId={postId} view={view} />
         ) : (
           <p role="status">Checking your account…</p>
         )}

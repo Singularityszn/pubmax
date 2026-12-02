@@ -638,6 +638,16 @@
   background: var(--panel);
 }
 
+.profilePage .profileSocialStats {
+  display: flex;
+  margin-top: var(--space-6);
+}
+
+.profilePage .profileSocialStats .profileStat {
+  flex: 1;
+  min-width: 0;
+}
+
 /* The whole tile is the target, so the 44px floor is the tile, not the label. */
 .profilePage .profileStatLink {
   display: flex;

@@ -1757,9 +1757,64 @@ span.socialPostAvatar {
 
 .socialSharedPost {
   display: grid;
-  gap: 12px;
+  gap: var(--space-6);
   width: min(100%, 660px);
   margin-inline: auto;
+  padding-block: var(--space-6);
+}
+
+.socialSharedPost > a {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--control-height);
+  max-inline-size: 100%;
+  inline-size: fit-content;
+}
+
+.socialSharedPost .socialPostCard a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--control-height);
+}
+
+.socialSharedPost > h1,
+.profilePosts > h2 {
+  margin: 0;
+}
+
+.profilePosts {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--space-6);
+  container-type: inline-size;
+}
+
+.profilePosts .socialPostList,
+.profilePosts .profilePostsViews {
+  gap: var(--space-6);
+  min-inline-size: 0;
+}
+
+.profilePosts .socialLoadMore {
+  min-block-size: var(--control-height);
+  margin-block-start: 0;
+}
+
+:is(.profilePosts, .socialSharedPost) .socialPostCard {
+  padding-block-end: var(--space-4);
+}
+
+:is(.profilePosts, .socialSharedPost) .socialPostCard > :not(.socialPostPhoto, .socialPostVideo, .socialPostCarousel) {
+  margin-inline: var(--space-4);
+}
+
+:is(.profilePosts, .socialSharedPost) :is(.socialPostMeta, .socialPostPlace, .socialPostTags, .socialPostActions__row) {
+  gap: var(--space-3);
+}
+
+:is(.profilePosts, .socialSharedPost) .socialPostCard .socialPostBody {
+  margin-block-start: var(--space-3);
+  line-height: 1.6;
 }
 
 .socialPostComments ul {
