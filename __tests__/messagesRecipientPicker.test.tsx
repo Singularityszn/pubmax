@@ -484,11 +484,9 @@ describe("message recipient picker", () => {
 
     await typeInto(searchInput()!, "unknown-prefix");
     await settle(RECIPIENT_SEARCH_DEBOUNCE_MS);
-    const chat = buttonNamed("Chat");
-    expect(chat).not.toBeNull();
-    expect(chat!.disabled || chat!.getAttribute("aria-disabled") === "true").toBe(
-      true,
-    );
+    expect(buttonNamed("Chat")).toBeNull();
+    expect(buttonNamed("Message @unknown-prefix")).toBeNull();
+    expect(postBodies()).toEqual([]);
   });
 
   it("keeps selection after a failed create and permits a deliberate retry", async () => {
