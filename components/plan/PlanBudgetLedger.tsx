@@ -1,11 +1,9 @@
-import PlanPintPriceCaption from "@/components/plan/PlanPintPriceCaption";
 import { planBudgetLedger, type PlanBudgetLedgerStop } from "@/lib/planBudgetCrawl";
 
 import "./planBudgetLedger.css";
 
 /**
- * The running subtotal against the per-person budget, with evidence for each
- * listed price. The summary says in words how the subtotal compares.
+ * The running subtotal against the per-person budget.
  */
 export default function PlanBudgetLedger({
   stops,
@@ -28,12 +26,7 @@ export default function PlanBudgetLedger({
               {row.position}. {row.venueName}
             </span>
             {row.price ? (
-              <span className="planBudgetLedger__price">
-                {row.price}
-                <span className="planBudgetLedger__read">
-                  {" · "}<PlanPintPriceCaption evidence={row.pintPriceEvidence} />
-                </span>
-              </span>
+              <span className="planBudgetLedger__price">{row.price}</span>
             ) : (
               <span className="planBudgetLedger__read">No listed pint price</span>
             )}

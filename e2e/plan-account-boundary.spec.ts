@@ -3,6 +3,7 @@ import { ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, accessJwt, installAuth
 import { createPlanIntakeDraft, skipRemainingPlanIntake } from '../lib/planIntake';
 import { DEFAULT_PAL_DRAFT } from '../lib/pubPal';
 
+import { openPlanSuggestions } from "./helpers/planDescribeFirst";
 // Oracle: #2539 and the recorded account-departure decisions. A departing
 // person's unpublished Plan must not survive, while their Pal survives a
 // transient provider sign-out. Auth doubles replace only the external provider.
@@ -115,6 +116,7 @@ test(`${departure} clears the mounted recovered Plan and host before B starts cl
   if (departure === 'provider sign-out') await providerEvent(page, null);
   else await switchRememberedAccount(page, 'A', 'B');
   expect(await form!.evaluate(el => el.isConnected)).toBe(false);
+  await openPlanSuggestions(page);
   await expect(page.locator(QUERY)).toHaveValue('');
   await expect(page.locator('.planStop')).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('pubmax:plan-host-name:v1'))).toBeNull();
@@ -123,7 +125,9 @@ test(`${departure} clears the mounted recovered Plan and host before B starts cl
   ].map(key => [key, localStorage.getItem(key)])))).toEqual(retained);
   await shot(page, `${departure}-plan-cleared`);
   if (departure === 'provider sign-out') await providerEvent(page, 'B');
+  await openPlanSuggestions(page);
   await expect(page.locator(QUERY)).toHaveValue('');
+  await openPlanSuggestions(page);
   await page.locator(QUERY).fill('B own request');
   await expect.poll(() => savedQuery(page)).toBe('B own request');
   const storage = await page.evaluate(() => JSON.stringify({ ...sessionStorage }) + JSON.stringify({ ...localStorage }));
@@ -161,10 +165,12 @@ for (const parameter of ['query', 'describe', 'occasion']) {
     }
     const count = requests;
     await switchRememberedAccount(page, 'A', 'B');
+    await openPlanSuggestions(page);
     await expect(page.locator(QUERY)).toHaveValue('');
     await expect(page.locator('.planStop')).toHaveCount(0);
     expect(new URL(page.url()).searchParams.has(parameter)).toBe(false);
     expect(new URL(page.url()).searchParams.get('from')).toBe('pal');
+    await openPlanSuggestions(page);
     await page.locator(QUERY).fill('B own new request');
     await expect.poll(() => savedQuery(page)).toBe('B own new request');
     expect(requests).toBe(count);
@@ -176,6 +182,7 @@ test('refreshing the same account preserves the mounted request and its saved dr
   await seed(page);
   await page.goto('/plan');
   await signedIn(page, 'A');
+  await openPlanSuggestions(page);
   await page.locator(QUERY).fill('A same-account request');
   await expect.poll(() => savedQuery(page)).toBe('A same-account request');
   const form = await page.locator('form.planComposer').elementHandle();
@@ -187,6 +194,7 @@ test('refreshing the same account preserves the mounted request and its saved dr
 });
 
 async function generate(page: Page) {
+  await openPlanSuggestions(page);
   await page.locator(QUERY).fill(REQUEST);
   await page.getByRole('button', { name: 'Plan it', exact: true }).click();
   await expect(page.locator('.planStop')).toHaveCount(3, { timeout: 60_000 });
@@ -220,6 +228,7 @@ test('explicit sign-out clears the open Plan before the cookie deletion finishes
   await seed(page);
   await page.goto('/plan');
   await signedIn(page, 'A');
+  await openPlanSuggestions(page);
   await page.locator(QUERY).fill('A private sign-out request');
   await expect.poll(() => savedQuery(page)).toBe('A private sign-out request');
   await page.evaluate(() => localStorage.setItem('pubmax:plan-host-name:v1', 'A remembered sign-out host'));
@@ -229,6 +238,7 @@ test('explicit sign-out clears the open Plan before the cookie deletion finishes
   await page.locator('.authAccountMenu').getByRole('button', { name: `Sign out of @${ACCOUNTS.A.handle}`, exact: true }).click();
   try {
     await hold.ready();
+    await openPlanSuggestions(page);
     await expect(page.locator(QUERY)).toHaveValue('');
     expect(await savedQuery(page)).toBeNull();
     expect(await page.evaluate(() => localStorage.getItem('pubmax:plan-host-name:v1'))).toBeNull();
@@ -236,6 +246,7 @@ test('explicit sign-out clears the open Plan before the cookie deletion finishes
     hold.release();
     await hold.done;
     await signedIn(page, 'B');
+    await openPlanSuggestions(page);
     await expect(page.locator(QUERY)).toHaveValue('');
     await shot(page, 'explicit-signout-switched-b');
   } finally { hold.release(); }
@@ -289,6 +300,7 @@ for (const stage of ['generation', 'creation', 'metadata'] as const) {
     const hold = holdResponse(page, stage === 'generation' ? '**/api/plans/generate' : stage === 'creation' ? '**/api/plans' : '**/api/plans/*', stage === 'metadata' ? 'PATCH' : 'POST');
     await hold.install;
     if (stage === 'generation') {
+      await openPlanSuggestions(page);
       await page.locator(QUERY).fill(REQUEST);
       await page.getByRole('button', { name: 'Plan it', exact: true }).click();
     } else {
@@ -299,6 +311,7 @@ for (const stage of ['generation', 'creation', 'metadata'] as const) {
     try {
       await hold.ready();
       await switchRememberedAccount(page, 'A', 'B');
+      await openPlanSuggestions(page);
       await page.locator(QUERY).fill('B pending-safe request');
       await expect.poll(() => savedQuery(page)).toBe('B pending-safe request');
       hold.release();
@@ -318,10 +331,12 @@ for (const stage of ['generation', 'creation', 'metadata'] as const) {
 test('sign-in cancels signed-out generation, retains the form, and permits retry', async ({ page }) => {
   await seed(page, null);
   await page.goto('/plan');
+  await openPlanSuggestions(page);
   await expect(page.locator(QUERY)).toBeEnabled();
   const form = await page.locator('form.planComposer').elementHandle();
   const hold = holdResponse(page, '**/api/plans/generate', 'POST');
   await hold.install;
+  await openPlanSuggestions(page);
   await page.locator(QUERY).fill(REQUEST);
   await page.getByRole('button', { name: 'Plan it', exact: true }).click();
   try {

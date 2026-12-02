@@ -70,6 +70,7 @@ const serverRememberedOneTapSlug = () => "";
 export default function PlanDescribeFirst({
   onSubmit,
   onGuideMeInstead,
+  onMakeOwnCrawl,
   onQueryChange,
   onPrefillQueryChange,
   initialQuery = "",
@@ -82,6 +83,7 @@ export default function PlanDescribeFirst({
   onSubmit: (query: string, stopCount?: PlanStopCount) => void;
   /** The guide takes the count this form holds when the reader chose it or their words named it. */
   onGuideMeInstead: (stopCount?: PlanStopCount) => void;
+  onMakeOwnCrawl?: () => void;
   onQueryChange?: (query: string) => void;
   /** External handoffs only: URL or Ask prefills while the field stays untouched. */
   onPrefillQueryChange?: (query: string) => void;
@@ -273,13 +275,18 @@ export default function PlanDescribeFirst({
         </button>
       }
       secondary={
-        <button
-          type="button"
-          aria-disabled={ready ? undefined : true}
-          onClick={() => { if (ready) onGuideMeInstead(requestedCountForQuery(query)); }}
-        >
-          {PLAN_STEP_BY_STEP_LABEL}
-        </button>
+        <>
+          <button
+            type="button"
+            aria-disabled={ready ? undefined : true}
+            onClick={() => { if (ready) onGuideMeInstead(requestedCountForQuery(query)); }}
+          >
+            {PLAN_STEP_BY_STEP_LABEL}
+          </button>
+          {onMakeOwnCrawl ? (
+            <button type="button" disabled={!ready} onClick={onMakeOwnCrawl}>Make your own crawl</button>
+          ) : null}
+        </>
       }
     >
       {/* Plain markup, not a form: this whole surface already sits inside

@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
+import { openPlanSuggestions } from "./helpers/planDescribeFirst";
 /**
  * /plan opens on the describe-first question (components/plan/PlanDescribeFirst.tsx).
  * These tests need the full composer, which only renders once composerVisible
@@ -8,6 +9,7 @@ import { expect, type Page, test } from "@playwright/test";
  * field's visibility, which would false-positive.
  */
 async function openComposer(page: Page): Promise<void> {
+  await openPlanSuggestions(page);
   await page.getByRole("button", { name: "Step by step" }).click();
   await page.getByRole("button", { name: "Describe instead" }).click();
   await expect(page.getByLabel("Where, how many, what budget")).toBeVisible();

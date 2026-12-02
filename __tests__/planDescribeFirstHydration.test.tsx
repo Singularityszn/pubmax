@@ -208,7 +208,7 @@ describe("the describe-first field on the form PlanComposer replaces", () => {
     expect(onGuideMeInstead).toHaveBeenLastCalledWith(requested);
   });
 
-  it("is painted read-only by the server and takes a query once PlanComposer hydrates", async () => {
+  it("enables suggestions after hydration and takes a query when opened", async () => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     const fetchMock = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ error: "offline" }), { status: 503 }));
     vi.stubGlobal("fetch", fetchMock);
@@ -216,13 +216,14 @@ describe("the describe-first field on the form PlanComposer replaces", () => {
     host.innerHTML = renderToString(createElement(PlanComposer));
     document.body.append(host);
 
-    expect(field().readOnly).toBe(true);
-    expect(button("Plan it").getAttribute("aria-disabled")).toBe("true");
+    expect(button("Suggest pubs").disabled).toBe(true);
+    expect(host.querySelector("#plan-describe-first-query")).toBeNull();
 
     await act(async () => {
       root = hydrateRoot(host!, createElement(PlanComposer));
     });
 
+    await act(async () => button("Suggest pubs").click());
     expect(field().readOnly).toBe(false);
     expect(button("Plan it").hasAttribute("aria-disabled")).toBe(false);
     await act(async () => typeInto(field(), "Quiet in Clapham for 4"));
@@ -233,7 +234,7 @@ describe("the describe-first field on the form PlanComposer replaces", () => {
     expect(String(generate![1]?.body)).toContain("Quiet in Clapham for 4");
   });
 
-  it("paints the priced starter on the server and plans its words when Plan it is tapped on an empty field", async () => {
+  it("shows the priced starter after opening suggestions and plans its words on an empty field", async () => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     // The case above left its request on this device; a first visit holds none.
     window.localStorage.clear();
@@ -267,10 +268,7 @@ describe("the describe-first field on the form PlanComposer replaces", () => {
     host.innerHTML = renderToString(createElement(PlanComposer, { starter }));
     document.body.append(host);
 
-    // The price and its record are in the server's own markup, ahead of the field.
-    const painted = host.querySelector(".planStarter")!;
-    expect(painted.textContent).toContain("The Old George£3.501 pint · Pint Prices · Source read 9 November 2026");
-    expect(painted.compareDocumentPosition(field()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(host.querySelector(".planStarter")).toBeNull();
 
     await act(async () => {
       root = hydrateRoot(host!, createElement(PlanComposer, { starter }));
@@ -278,6 +276,8 @@ describe("the describe-first field on the form PlanComposer replaces", () => {
     expect(errors.mock.calls.filter(([message]) => /hydrat/i.test(String(message)))).toEqual([]);
     errors.mockRestore();
 
+    await act(async () => button("Suggest pubs").click());
+    expect(host.querySelector(".planStarter")?.textContent).toContain("The Old George£3.50");
     await act(async () => button("Plan it").click());
     const generate = fetchMock.mock.calls.find(([url]) => String(url) === "/api/plans/generate");
     expect(JSON.parse(String(generate![1]?.body)).query).toBe(starter.ask);
@@ -301,12 +301,12 @@ describe("PlanComposer's hydration remount", () => {
     host = document.createElement("div");
     host.innerHTML = renderToString(createElement(PlanComposer));
     document.body.append(host);
-    const painted = host.querySelector("#plan-composer");
-    expect(field().readOnly).toBe(true);
+    const painted = host.querySelector(".planOwnCrawl__entry");
+    expect(button("Suggest pubs").disabled).toBe(true);
     await act(async () => {
       root = hydrateRoot(host!, createElement(PlanComposer));
     });
-    return { painted, live: host.querySelector("#plan-composer") };
+    return { painted, live: host.querySelector(".planOwnCrawl__entry, #plan-composer") };
   }
 
   async function reload() {
@@ -341,7 +341,7 @@ describe("PlanComposer's hydration remount", () => {
 
     expect(painted).not.toBeNull();
     expect(live).toBe(painted);
-    expect(field().readOnly).toBe(false);
+    expect(button("Suggest pubs").disabled).toBe(false);
   });
 
   it.each([false, true])("leaves an untouched first visit unsaved across hydration and reload with writes blocked: %s", async (blocked) => {
@@ -350,10 +350,8 @@ describe("PlanComposer's hydration remount", () => {
     expect(initial.live).toBe(initial.painted);
 
     for (let visit = 0; visit < 2; visit += 1) {
-      expect(field()).not.toBeNull();
-      expect(field().readOnly).toBe(false);
-      expect(field().value).toBe("");
-      expect(button("Plan it")).toBeDefined();
+      expect(host!.querySelector("#plan-describe-first-query")).toBeNull();
+      expect(button("Suggest pubs").disabled).toBe(false);
       expect(window.localStorage.getItem(PLAN_INTAKE_STORAGE_KEY)).toBeNull();
       expect(window.sessionStorage.getItem(PLAN_DRAFT_KEY)).toBeNull();
       expect(window.sessionStorage.getItem(PLAN_DRAFT_V2_KEY)).toBeNull();
@@ -369,6 +367,7 @@ describe("PlanComposer's hydration remount", () => {
   it.each([false, true])("recognises a real stop-count edit after hydration with writes blocked: %s", async (blocked) => {
     if (blocked) blockStorageWrites();
     await hydrateAt("");
+    await act(async () => button("Suggest pubs").click());
     await act(async () => button("5").click());
 
     expect(button("5").getAttribute("aria-pressed")).toBe("true");

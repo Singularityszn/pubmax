@@ -8,7 +8,7 @@ import {
   cards, dom, generated, mount, picked, planStopListHooks, PlanStopList, third,
   type PlanStopListProps,
 } from "@/__tests__/helpers/planStopListHarness";
-import { HOW_WE_ESTIMATE_HREF, priceStandingLabel } from "@/lib/priceTier";
+import { priceStandingLabel } from "@/lib/priceTier";
 
 planStopListHooks();
 
@@ -203,8 +203,7 @@ describe("PlanStopList prices", () => {
     });
     const card = cards()[0]!;
     expect(card.querySelector(".planStop__price")?.textContent).toContain("£2.43");
-    expect(card.textContent).toContain("Listed price");
-    expect(card.textContent).toContain("Pint Prices");
+    expect(card.textContent).not.toContain("Pint Prices");
     expect(card.textContent).not.toContain(priceStandingLabel("none"));
   });
 
@@ -218,17 +217,16 @@ describe("PlanStopList prices", () => {
       },
     });
     expect(dom.host!.textContent).toContain("est. £4.95");
-    expect(cards()[0]!.querySelector('[data-estimate-legend] a')?.getAttribute("href")).toBe(HOW_WE_ESTIMATE_HREF);
     expect(dom.host!.textContent).not.toContain(priceStandingLabel("none"));
   });
 
   it("prints the route's area only on stops the generator placed there", async () => {
     await mount();
     const meta = cards().map((card) => card.querySelector(".planStop__meta")?.textContent ?? null);
-    expect(meta).toEqual(["Clapham · Listed price", null, "Clapham · Listed price"]);
+    expect(meta).toEqual(["Clapham", null, "Clapham"]);
   });
 
-  it("shows the selected serving, publisher and full London source-read day beside its price", async () => {
+  it("shows the price for a confirmed pint without its provenance in the stop", async () => {
     await mount({ stops: [{
       ...generated,
       venueName: "The Beehive",
@@ -241,12 +239,10 @@ describe("PlanStopList prices", () => {
     const card = cards()[0]!;
     expect(card.querySelector(".planStop__price")?.textContent).toBe("£2.89");
     expect(card.querySelector(".planStop__price")?.classList.contains("priceBand-cheap")).toBe(true);
-    expect(card.querySelector(".planStop__meta")?.textContent).toContain("Listed pint price");
-    expect(card.querySelector("small")?.textContent).toBe("1 pint · Pint Prices · Source read 2 October 2026");
-    expect(card.querySelector('a[href="https://pint-prices.com/"]')?.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(card.textContent).not.toMatch(/Pint Prices|2 October 2026/);
   });
 
-  it("shows a named publisher without an unsafe link, and marks an estimate's evidence as missing", async () => {
+  it("distinguishes an estimate from a listed amount with unknown serving size", async () => {
     const evidence = {
       venueId: generated.venueId, pence: 620, serving: null,
       source: { label: "Pub menu", url: null, observedAt: null },
@@ -255,17 +251,10 @@ describe("PlanStopList prices", () => {
       { ...generated, pintPriceEvidence: evidence },
       { ...third, priceKind: "estimated", pintPriceEvidence: evidence },
     ] });
-    expect(cards()[0]!.querySelector("small")?.textContent).toBe(
-      "Serving size not recorded · Pub menu. Link unavailable. · Source read date unknown",
-    );
-    expect(cards()[0]!.querySelector("small a")).toBeNull();
+    expect(cards()[0]!.querySelector(".planStop__price")?.textContent).toBe("£6.20");
     expect(cards()[0]!.querySelector(".planStop__price")?.className).toBe("planStop__price");
-    expect(cards()[0]!.querySelector(".planStop__meta")?.textContent).toBe("Clapham · Listed price");
-    expect(cards()[1]!.querySelector(".planStop__meta")?.textContent).toBe("Clapham · Estimated price");
     expect(cards()[1]!.querySelector(".planStop__price")?.className).toBe("planStop__price");
-    expect(cards()[1]!.querySelector("small")?.textContent).toBe(
-      "Serving size not recorded · Publisher not recorded · Source read date unknown",
-    );
+    expect(cards()[1]!.querySelector(".planStop__price")?.textContent).toMatch(/^est\. £/);
   });
 
   it("keeps the amount in neutral ink when the same price belongs to another pub", async () => {
@@ -279,9 +268,6 @@ describe("PlanStopList prices", () => {
     const card = cards()[0]!;
     expect(card.querySelector(".planStop__price")?.textContent).toBe("£6.20");
     expect(card.querySelector(".planStop__price")?.className).toBe("planStop__price");
-    expect(card.querySelector("small")?.textContent).toBe(
-      "Serving size not recorded · Publisher not recorded · Source read date unknown",
-    );
   });
 
   it("prints the area on an unpriced first stop the generator placed", async () => {

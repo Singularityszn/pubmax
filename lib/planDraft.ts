@@ -35,7 +35,8 @@ export type StoredPlanDraft = {
   provisionalSavedAt?: string;
   explicitNightContext?: Partial<NightContext>;
   requestIntake?: PlanIntakeDraft;
-  entryMode?: "wizard";
+  entryMode?: "wizard" | "manual";
+  crawlVisibility?: "private" | "open";
   requestedStopCount?: PlanStopCount;
   requestedStopCountSource?: PlanStopCountSource;
   routeReference?: { savedAt: string; operationKey: string } | null;
@@ -130,7 +131,7 @@ function parseAcceptedArea(area: unknown): PlanningIntentArea | undefined {
 function hasDraftKeys(value: Record<string, unknown>): boolean {
   const keys = Object.keys(value).filter((key) => key !== "requestedStopCount" && key !== "requestedStopCountSource"
     && key !== "routeReference" && key !== "explicitNightContext" && key !== "requestIntake"
-    && key !== "entryMode" && key !== "provisionalStop" && key !== "provisionalSavedAt");
+    && key !== "entryMode" && key !== "crawlVisibility" && key !== "provisionalStop" && key !== "provisionalSavedAt");
   return [DRAFT_KEYS, DRAFT_KEYS_WITH_ANCHOR].some((allowed) =>
     keys.length === allowed.length && keys.every((key) => (allowed as readonly string[]).includes(key)));
 }
@@ -152,7 +153,7 @@ export function parsePlanExplicitNightContext(value: unknown): Partial<NightCont
   return patch;
 }
 
-function parseRequestOptions(value: Record<string, unknown>, now: number): Pick<StoredPlanDraft, "requestedStopCount" | "requestedStopCountSource" | "routeReference" | "explicitNightContext" | "requestIntake" | "entryMode"> {
+function parseRequestOptions(value: Record<string, unknown>, now: number): Pick<StoredPlanDraft, "requestedStopCount" | "requestedStopCountSource" | "routeReference" | "explicitNightContext" | "requestIntake" | "entryMode" | "crawlVisibility"> {
   const count = isPlanStopCount(value.requestedStopCount) ? value.requestedStopCount : undefined;
   const source = cleanPlanStopCountSource(value.requestedStopCountSource, count);
   const routeReference = parsePlanRouteReference(value.routeReference);
@@ -161,7 +162,9 @@ function parseRequestOptions(value: Record<string, unknown>, now: number): Pick<
   return {
     ...(explicitNightContext !== undefined ? { explicitNightContext } : {}),
     ...(requestIntake ? { requestIntake } : {}),
-    ...(value.entryMode === "wizard" ? { entryMode: "wizard" as const } : {}),
+    ...(value.entryMode === "wizard" || value.entryMode === "manual" ? { entryMode: value.entryMode } : {}),
+    ...(value.entryMode === "manual" && (value.crawlVisibility === "private" || value.crawlVisibility === "open")
+      ? { crawlVisibility: value.crawlVisibility } : {}),
     ...(count !== undefined ? { requestedStopCount: count } : {}),
     ...(source ? { requestedStopCountSource: source } : {}),
     ...(routeReference !== undefined ? { routeReference } : {}),

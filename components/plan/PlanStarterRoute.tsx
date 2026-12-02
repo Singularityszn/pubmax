@@ -1,4 +1,3 @@
-import PlanPintPriceCaption from "@/components/plan/PlanPintPriceCaption";
 import { formatPence } from "@/lib/formatGbp";
 import type { PlanStarterView } from "@/lib/planStarter";
 import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBand";
@@ -20,7 +19,6 @@ export default function PlanStarterRoute({ starter }: { starter: PlanStarterView
               <span className="planStarter__number" aria-hidden="true">{index + 1}</span>
               <span className="planStarter__name">{stop.venueName}</span>
               <strong className={`planStarter__price ${priceBandClass(band)}`.trim()}>{formatPence(pence)}</strong>
-              <small className="planStarter__source"><PlanPintPriceCaption evidence={evidence} /></small>
             </li>
           );
         })}

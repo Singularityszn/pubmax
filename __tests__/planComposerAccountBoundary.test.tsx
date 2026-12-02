@@ -72,6 +72,7 @@ vi.mock("@/components/plan/PlanRouteMiniMap", () => ({ default: () => null }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: () => undefined, trackMeaningfulCoreAction: () => undefined, laneSourceFromSearch: () => null }));
 
 import PlanComposer from "@/components/plan/PlanComposer";
+import { openPlanSuggestions, settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import {
   bindDeviceAccountOwner,
   clearDeviceAccountSessionArtifacts,
@@ -133,12 +134,6 @@ afterEach(async () => {
   localStorage.clear();
 });
 
-async function settle(): Promise<void> {
-  await act(async () => {
-    for (let turn = 0; turn < 5; turn += 1) await Promise.resolve();
-  });
-}
-
 async function mountComposer(): Promise<void> {
   host = document.createElement("div");
   document.body.append(host);
@@ -147,6 +142,7 @@ async function mountComposer(): Promise<void> {
     root.render(createElement(PlanComposer));
   });
   await settle();
+  await openPlanSuggestions(host);
   if (document.querySelector(".planStops__placeholder")) {
     await vi.waitFor(() => expect(document.querySelector(".planStops__placeholder")).toBeNull());
   }
@@ -156,6 +152,7 @@ async function mountComposer(): Promise<void> {
 async function rerender(): Promise<void> {
   await act(async () => { root!.render(createElement(PlanComposer)); });
   await settle();
+  await openPlanSuggestions();
 }
 
 async function editInput(selector: string, value: string): Promise<void> {

@@ -26,12 +26,20 @@ export function describeFirstSubmit(page: Page): Locator {
   return page.getByRole("button", { name: "Plan it", exact: true });
 }
 
+export async function openPlanSuggestions(page: Page): Promise<void> {
+  const entry = page.getByRole("button", { name: "Suggest pubs", exact: true });
+  const query = describeFirstQuery(page);
+  await expect(entry.or(query).first()).toBeVisible();
+  if (await entry.isVisible()) await entry.click();
+}
+
 /**
  * /plan leads with a priced route, and the stop picker, the £20 crawl, the Dry
  * round and the examples wait behind Options. The row is a native details
  * element, so it opens before the composer hydrates.
  */
 export async function openDescribeFirstOptions(page: Page): Promise<void> {
+  await openPlanSuggestions(page);
   const options = page.locator(".planDescribeFirst__options");
   if (!(await options.evaluate((node) => (node as HTMLDetailsElement).open))) {
     await options.locator("summary").click();
@@ -72,6 +80,7 @@ export async function sortDescribeFirst(
   query: string,
   { stopCount }: { stopCount?: number } = {},
 ): Promise<Response> {
+  await openPlanSuggestions(page);
   await describeFirstQuery(page).fill(query);
   if (stopCount !== undefined) await chooseDescribeFirstStopCount(page, stopCount);
   const generation = page.waitForResponse((response) =>

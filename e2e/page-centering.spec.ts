@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { DEFAULT_PAL_DRAFT } from "../lib/pubPal";
 import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { expectLayoutSettled } from "./helpers/layoutSettled";
-import { describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
+import { openPlanSuggestions, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
 import { expectStreamedPageSettled } from "./helpers/streamedPage";
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -67,6 +67,7 @@ for (const { width, planWidth, pageWidth } of [
     await page.setViewportSize({ width, height: 1000 });
     await page.goto("/plan");
     await expectStreamedPageSettled(page);
+    await openPlanSuggestions(page);
     const field = describeFirstQuery(page);
     await expect(field).toBeEditable();
     await page.evaluate(() => document.fonts.ready);

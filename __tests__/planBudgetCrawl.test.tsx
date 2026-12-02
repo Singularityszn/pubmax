@@ -209,7 +209,7 @@ describe("the running total", () => {
 });
 
 describe("the surfaces render", () => {
-  it("the ledger prints each price with its serving, publisher, full read day and the running total", () => {
+  it("the ledger prints each price and its running total", () => {
     const html = renderToStaticMarkup(
       <PlanBudgetLedger
         limitPence={2000}
@@ -222,10 +222,7 @@ describe("the surfaces render", () => {
     expect(html).toContain("Your £20.00 crawl, one pint a stop");
     expect(html).toContain("1. The Crown");
     expect(html).toContain("£4.80");
-    expect(html).toContain("1 pint");
-    expect(html).toContain('href="https://example.com/menu"');
-    expect(html).toContain("Pub menu");
-    expect(html).toContain("2 October 2026");
+    expect(html).not.toMatch(/Pub menu|2 October 2026/);
     expect(html).toContain("Running total £9.90");
     expect(html).toContain("£9.90 for one pint at each stop, inside your £20.00.");
   });

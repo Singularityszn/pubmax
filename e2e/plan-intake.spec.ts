@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
-import { openDescribeFirstOptions } from "./helpers/planDescribeFirst";
+import { openPlanSuggestions, openDescribeFirstOptions } from "./helpers/planDescribeFirst";
 
 // #1402 seated /plan's opening question on the Screen primitive, which
 // renders the head this asserts. The old "What’s the plan?" h2 went with it.
@@ -14,6 +14,7 @@ async function continueIntake(page: Page): Promise<void> {
 }
 
 async function openWizard(page: Page): Promise<void> {
+  await openPlanSuggestions(page);
   await page.getByRole("button", { name: "Step by step" }).click();
 }
 
@@ -40,12 +41,13 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("blank Plan opens on describe-first, with the wizard reachable behind Step by step", async ({
+test("the suggestions button opens the Plan guide", async ({
   page,
 }) => {
   await page.goto("/plan");
 
   await expect(page.getByRole("heading", { name: DESCRIBE_FIRST_HEADING })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Suggest pubs", exact: true })).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Where should the night happen?" }),
   ).toHaveCount(0);

@@ -41,6 +41,7 @@ vi.mock("@/components/wanted/WantedPlanChips", () => ({ default: () => null }));
 vi.mock("@/components/plan/PlanRouteMiniMap", () => ({ default: () => null }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: () => undefined, trackMeaningfulCoreAction: () => undefined, laneSourceFromSearch: () => null }));
 import PlanComposer from "@/components/plan/PlanComposer";
+import { openPlanSuggestions, settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import { createPlanIntakeDraft, defaultLondonStartInput, nextLondonOccurrenceIso, PLAN_INTAKE_STORAGE_KEY, readPlanIntakeDraftWithMetadata, reopenPlanIntakeStep, skipRemainingPlanIntake, writePlanIntakeDraft } from "@/lib/planIntake";
 import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
 import { rememberPlanHostName } from "@/lib/planHostName";
@@ -110,12 +111,6 @@ afterEach(async () => {
   localStorage.clear();
 });
 
-async function settle(): Promise<void> {
-  await act(async () => {
-    for (let turn = 0; turn < 5; turn += 1) await Promise.resolve();
-  });
-}
-
 async function mountComposer(): Promise<void> {
   host = document.createElement("div");
   document.body.append(host);
@@ -124,6 +119,7 @@ async function mountComposer(): Promise<void> {
     root.render(createElement(PlanComposer));
   });
   await settle();
+  await openPlanSuggestions(host);
   if (document.querySelector(".planStops__placeholder")) {
     await act(async () => {
       await vi.waitFor(() => expect(document.querySelector(".planStops__placeholder")).toBeNull(), { timeout: 4000 });
@@ -5397,6 +5393,7 @@ it.each((["sign-out", "account switch"] as const).flatMap((departure) =>
     authSeedFixture.user = departure === "sign-out" ? null : { id: "arriving-account" };
     await act(async () => { root!.render(createElement(PlanComposer)); });
     await settle();
+    await openPlanSuggestions();
     expectRequestField("#plan-describe-first-query", "", "Plan it");
     expect(document.body.textContent).not.toContain("Private Soho night");
     expect(document.querySelector('[aria-label="Accepted plan context"]')).toBeNull();
