@@ -45,6 +45,7 @@ type ShareBarProps = {
   // existing channel (X, WhatsApp, copy, native) still lives one tap away —
   // nothing is removed, it just starts folded.
   compact?: boolean;
+  onShare?: (channel: string) => void;
 };
 
 // Which shareable route a link points at, read from its path alone.
@@ -71,7 +72,7 @@ function toAbsoluteUrl(url: string, origin = typeof window === "undefined" ? PRO
   }
 }
 
-export default function ShareBar({ url, title, text, compact = false }: ShareBarProps) {
+export default function ShareBar({ url, title, text, compact = false, onShare }: ShareBarProps) {
   const [copied, setCopied] = useState(false);
   const [shareError, setShareError] = useState("");
   // Compact mode starts folded — the toggle reveals the exact same channel
@@ -104,7 +105,8 @@ export default function ShareBar({ url, title, text, compact = false }: ShareBar
   const trackPlanInvite = useCallback((channel: string) => {
     if (isPlanInvite) trackEvent("plan_invite_sent", { channel });
     trackEvent("content_shared", { channel, surface: shareSurfaceFromUrl(url) });
-  }, [isPlanInvite, url]);
+    onShare?.(channel);
+  }, [isPlanInvite, url, onShare]);
 
   const flashCopied = useCallback(() => {
     setCopied(true);

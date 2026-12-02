@@ -24,6 +24,7 @@ import { safeInviteReturnTo } from "@/lib/inviteReturnTo";
 import { safePlanInviteRsvpReturnTo } from "@/lib/planInviteRsvpReturn";
 import { normalizeHandle } from "@/lib/profiles";
 import { safeSocialPostPermalink } from "@/lib/socialPostPermalink";
+import { safePlanActionReturnTo } from "@/lib/planSignIn";
 
 /**
  * The one search parameter the add page reads. `?auto=1` says the person is
@@ -86,6 +87,8 @@ export function addLinkAwareDestination(
   from: string | null,
   accountPath: string,
 ): string {
+  const planReturnTo = safePlanActionReturnTo(from);
+  if (planReturnTo) return planReturnTo;
   const claimReturnTo = safeInviteReturnTo(from)
     ?? safePintDropDoorReturnTo(from)
     ?? safeLeagueInviteReturnTo(from)
