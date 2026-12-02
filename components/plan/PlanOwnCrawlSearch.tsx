@@ -2,6 +2,7 @@ import { Plus, Search } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { haversineKm } from "@/lib/haversine";
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
 import { normalizeSearchText } from "@/lib/textSlug";
 
@@ -10,12 +11,14 @@ const RESULT_LIMIT = 5;
 export default function PlanOwnCrawlSearch({
   pubs,
   selected,
+  lastStop,
   indexStatus,
   onRetry,
   onPick,
 }: {
   pubs: readonly PlanVenueOption[];
   selected: ReadonlySet<string>;
+  lastStop?: PlanVenueOption;
   indexStatus: "reading" | "read" | "failed";
   onRetry: () => void;
   onPick: (pub: PlanVenueOption) => void;
@@ -31,7 +34,16 @@ export default function PlanOwnCrawlSearch({
       return { pub, text, rank: name === search ? 0 : name.startsWith(search) ? 1 : 2 };
     })
     .filter(({ text }) => terms.every((term) => text.includes(term)))
-    .sort((left, right) => left.rank - right.rank || left.pub.name.localeCompare(right.pub.name))
+    .map((match) => {
+      const { lat, lng } = match.pub;
+      const distance = lastStop?.lat !== undefined && lastStop.lng !== undefined
+        && lat !== undefined && lng !== undefined
+        ? haversineKm([lastStop.lng, lastStop.lat], [lng, lat])
+        : Number.MAX_VALUE;
+      return { ...match, distance };
+    })
+    .sort((left, right) =>
+      left.distance - right.distance || left.rank - right.rank || left.pub.name.localeCompare(right.pub.name))
     .slice(0, RESULT_LIMIT) : [];
 
   return (

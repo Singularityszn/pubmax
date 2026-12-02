@@ -797,6 +797,20 @@
   font-size: var(--text-sm);
 }
 
+.planOwnCrawl__summary {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 2;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
 .planStop__clear {
   flex: none;
   display: grid;
@@ -2058,6 +2072,15 @@ html[data-theme="dark"] .planCrew__join button { color: #090d0b; }
   font-size: var(--text-sm);
   line-height: 1.35;
   font-variant-numeric: tabular-nums;
+}
+
+.planStop__walkWarning {
+  display: block;
+  color: var(--ink);
+}
+
+.planStop__walk:has(.planStop__walkWarning) {
+  padding-block: var(--space-2);
 }
 
 .planStops .planStop__card {

@@ -13,6 +13,22 @@ import { priceStandingLabel } from "@/lib/priceTier";
 planStopListHooks();
 
 describe("PlanStopList prices", () => {
+  it("totals the displayed stops and flags a long walk", async () => {
+    await mount({
+      ownCrawl: true,
+      stops: [generated, { ...picked, walkFromVenueId: generated.venueId, walkingMinutesFromPrevious: 42 }],
+      venues: [{
+        id: picked.venueId,
+        name: picked.venueName,
+        listedPint: { pence: 480, observedAt: null, sourceLabel: null, sourceUrl: null },
+      }],
+    });
+    const summary = dom.host!.querySelector('[role="status"]');
+    expect(summary?.textContent).toContain("£11");
+    expect(summary?.textContent).toContain("42 min walk");
+    expect(cards()[1]?.textContent).toContain("Long walk");
+  });
+
   const unpricedStopProps: Partial<PlanStopListProps> = {
     stops: [picked],
     venues: [{ id: picked.venueId, name: picked.venueName, zone: 4, hasRecordedPrice: false }],
