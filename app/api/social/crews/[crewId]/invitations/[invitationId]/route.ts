@@ -1,3 +1,4 @@
+import { deferCrewRsvpNotice } from "@/lib/hostRsvpNotice.server";
 import {
   isSocialCrewId,
   socialCrewActor,
@@ -34,12 +35,12 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
     return socialCrewInvalidResponse();
   }
 
-  return socialCrewMutation(() => store.acceptInvitation(authority.actor, {
-    crewId,
-    invitationId,
-    action: input.body.action as "accept" | "decline",
-    idempotencyKey,
-  }));
+  const action = input.body.action;
+  return socialCrewMutation(async () => {
+    const result = await store.acceptInvitation(authority.actor, { crewId, invitationId, action, idempotencyKey });
+    if (!result.replayed) deferCrewRsvpNotice(crewId, authority.actor, action === "accept" ? "going" : "declined");
+    return result;
+  });
 }
 
 export async function DELETE(request: Request, context: Context): Promise<Response> {

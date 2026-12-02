@@ -3,6 +3,7 @@
 import { offlineOrMessage } from "@/lib/apiErrorMessage";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import PlanHostRsvpTally from "@/components/plan/PlanHostRsvpTally";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
 
 import { discardBody } from "@/lib/responseBody";
@@ -206,6 +207,7 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
           </button>
         ) : null}
       </div>
+      {isHost ? <PlanHostRsvpTally key={planId} planId={planId} memberToken={memberToken} /> : null}
       {status ? (
         <p className="planHostInviteLink__status" role="status">
           {status}

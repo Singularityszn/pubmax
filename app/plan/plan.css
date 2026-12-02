@@ -1666,6 +1666,45 @@ html[data-theme="dark"] .planCrew__join button { color: #090d0b; }
   color: var(--muted);
 }
 
+.planHostRsvpTally,
+.planHostRsvpTally__group,
+.planHostRsvpTally__faces {
+  display: flex;
+  align-items: center;
+}
+.planHostRsvpTally {
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin-top: 0.2rem;
+}
+.planHostRsvpTally__group {
+  gap: 0.4rem;
+  min-height: 2rem;
+  font-size: var(--text-sm);
+  color: var(--ink);
+}
+.planHostRsvpTally__faces {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.planHostRsvpTally__faces li {
+  display: grid;
+  place-items: center;
+  min-width: 1.85rem;
+  min-height: 1.85rem;
+  padding: 0.125rem;
+  border: 2px solid var(--panel);
+  border-radius: 50%;
+  background: var(--control-secondary-surface);
+  color: var(--ink);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+.planHostRsvpTally__faces li + li {
+  margin-inline-start: -0.25rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .planPage *, .planPage *::before, .planPage *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }

@@ -10410,6 +10410,14 @@ export type Database = {
         };
         Returns: Json;
       };
+      plan_push_account_web_targets: {
+        Args: {
+          p_user_id: string | null;
+        };
+        Returns: {
+          token: string;
+        }[];
+      };
       plan_push_targets: {
         Args: {
           p_plan_id: string | null;
@@ -11684,6 +11692,23 @@ export type Database = {
           p_stops: Json;
         };
         Returns: string;
+      };
+      save_plan_invite_rsvp_reply: {
+        Args: {
+          p_plan_id: string | null;
+          p_submitter_hash: string | null;
+          p_display_name: string | null;
+          p_status: string | null;
+          p_member_id: string | null;
+          p_existing_member_id: string | null;
+          p_member_name: string | null;
+          p_member_token_hash: string | null;
+          p_member_join_key_hash: string | null;
+          p_member_request_hash: string | null;
+          p_joined_at: string | null;
+          p_rsvp_ceiling: number | null;
+        };
+        Returns: Json;
       };
       set_crew_status: {
         Args: {

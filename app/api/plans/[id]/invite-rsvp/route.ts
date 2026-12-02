@@ -16,12 +16,31 @@ import { resolveClassicInvitePlan } from "@/lib/planInviteResolve";
 import { attachPlanMemberSession, planMemberCapability } from "@/lib/planMemberCapability";
 import { planMemberIdentity, planMemberIdentityResult, planStateResult } from "@/lib/planStore";
 import { PlanCrewFullError, PlanInviteMembershipMismatchError, RsvpCapExceededError, UnknownPlanError, rsvpStore } from "@/lib/planInviteRsvpStore";
+import { deferPlanRsvpNotice } from "@/lib/hostRsvpNotice.server";
 import { cleanText, readString } from "@/lib/textClean";
 
 type Context = { params: Promise<{ id: string }> };
 
 const RSVP_LIMIT = 8;
 const RSVP_WINDOW_MS = 60_000;
+
+export async function GET(request: Request, context: Context): Promise<Response> {
+  const { id: planId } = await context.params;
+  if (!isPlanId(planId)) {
+    return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+  }
+
+  try {
+    const identity = await planMemberIdentityResult(planId, planMemberCapability(request, undefined));
+    if (!identity.ok) throw new Error("Plan membership unavailable");
+    if (identity.identity?.role !== "host") {
+      return publicApiError("Only the host can open this RSVP tally.", "PLAN_INVITE_RSVP_FORBIDDEN", 403);
+    }
+    return jsonNoStore(await rsvpStore().summarize(planId));
+  } catch {
+    return publicApiError("Couldn't read the RSVP tally.", "PLAN_INVITE_RSVP_UNAVAILABLE", 503, { retryable: true });
+  }
+}
 
 export async function POST(request: Request, context: Context): Promise<Response> {
   const frozen = socialFreezeResponse();
@@ -82,13 +101,14 @@ export async function POST(request: Request, context: Context): Promise<Response
   }
 
   try {
-    const { summary, isUpdate, membership } = await rsvpStore().upsert(
+    const { summary, isUpdate, statusChanged, membership } = await rsvpStore().upsert(
       planId,
       submitterHash,
       displayName,
       status,
       { memberToken: memberToken!, identity },
     );
+    if (statusChanged) deferPlanRsvpNotice(planId, status, displayName);
     const response = jsonNoStore({ summary, isUpdate, ...(membership ?? {}) }, { status: 200 });
     return membership
       ? attachPlanMemberSession(response, request, planId, membership.memberToken)

@@ -15,6 +15,7 @@ import { attachPlanMemberSession } from "@/lib/planMemberCapability";
 import { planCrewCommittedReceipt, type PlanCrewCommittedReceipt } from "@/lib/planCrewCommitted.server";
 import { planStateResult } from "@/lib/planStore";
 import { clientIp, hashActor, hashIp } from "@/lib/supabase";
+import { deferPlanRsvpNotice } from "@/lib/hostRsvpNotice.server";
 import { cleanText, readString } from "@/lib/textClean";
 
 const RSVP_LIMIT = 8;
@@ -59,12 +60,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   }
 
   try {
-    const { summary, isUpdate, membership } = await rsvpStore().upsert(
+    const { summary, isUpdate, statusChanged, membership } = await rsvpStore().upsert(
       resolved.planId,
       submitterHash,
       displayName,
       status,
     );
+    if (statusChanged) deferPlanRsvpNotice(resolved.planId, status, displayName);
     // A Going RSVP seats the guest in the crew, so the seat that crosses the
     // crew-night threshold carries the same receipt the join does. A plan
     // read that fails costs the beacon, never the RSVP.
