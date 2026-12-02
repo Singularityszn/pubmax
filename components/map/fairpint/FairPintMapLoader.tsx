@@ -5,6 +5,19 @@ import { fairPence } from "@/lib/fairPintPricing";
 import type FairPintMap from "./FairPintMap";
 import { waitForFairPintRelease } from "./FairPintBridge";
 
+let mapCode: Promise<typeof import("./FairPintMap")> | undefined;
+
+function loadFairPintMap() {
+  return mapCode ??= import("./FairPintMap").catch((error: unknown) => {
+    mapCode = undefined;
+    throw error;
+  });
+}
+
+export function warmFairPintMap(): void {
+  void loadFairPintMap().catch(() => {});
+}
+
 export default function FairPintMapLoader({ loading, ...props }: Omit<ComponentProps<typeof FairPintMap>, "priceReader"> & { loading: ReactNode }) {
   const [Map, setMap] = useState<typeof FairPintMap | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -15,7 +28,7 @@ export default function FairPintMapLoader({ loading, ...props }: Omit<ComponentP
       void (async () => {
         await waitForFairPintRelease();
         if (cancelled) return;
-        const loaded = await import("./FairPintMap");
+        const loaded = await loadFairPintMap();
         if (!cancelled) setMap(() => loaded.default);
       })()
         .catch(() => { if (!cancelled) setFailed(true); });

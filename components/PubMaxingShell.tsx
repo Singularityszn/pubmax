@@ -1,12 +1,12 @@
 "use client";
 
-import FairPintMapLoader from "@/components/map/fairpint/FairPintMapLoader";
+import FairPintMapLoader, { warmFairPintMap } from "@/components/map/fairpint/FairPintMapLoader";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 import CityPubsOnlyNoteMount from "@/components/map/CityPubsOnlyNote";
 import MapLoadingSkeleton from "@/components/map/MapLoadingSkeleton";
 import { MapPricesReadContext } from "@/components/map/mapPricesReadContext";
-import { warmCityMapFirstPaint, warmMapFirstPaint } from "@/lib/mapWarmup";
+import { shouldWarmMapIntent, warmCityMapFirstPaint, warmMapFirstPaint } from "@/lib/mapWarmup";
 import { resolveMapDisplayName } from "@/lib/mapDisplayName";
 import type { CityId } from "@/lib/cities";
 import { DEFAULT_CITY_ID, getCity } from "@/lib/cities";
@@ -35,12 +35,12 @@ function DynamicMapSkeleton() {
   );
 }
 
-// Cold /map (London prerendered document only): start the MapLibre canvas
-// chunk as soon as this module evaluates, instead of waiting for useEffect.
+// Start the map code while React hydrates. Fair Pint keeps its drag handoff.
 if (typeof window !== "undefined") {
   const path = window.location.pathname;
   if (path === "/map" || path === "/map/") {
     warmMapFirstPaint();
+    if (shouldWarmMapIntent(window.navigator)) warmFairPintMap();
   }
 }
 
