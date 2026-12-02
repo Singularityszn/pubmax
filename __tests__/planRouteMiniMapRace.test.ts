@@ -149,6 +149,18 @@ describe("PlanRouteMiniMap request identity", () => {
     expect(host.querySelector(".planRouteMiniMap__title")?.textContent).toContain("Route map:");
   });
 
+  it("draws the swapped stops from the venue index without waiting for price or detail requests", async () => {
+    const indexed = [...PLAN_A, PLAN_B[0]!].map((stop, position) => ({
+      ...stop, position, location: { lat: 51.51 + position / 100, lng: -0.14, area: "Clapham" },
+    }));
+    await act(async () => root.render(createElement(PlanRouteMiniMap, { stops: indexed })));
+    const swapped = [indexed[0]!, { ...indexed[1]!, ...PLAN_B[1]!, position: 1 }, indexed[2]!];
+    await act(async () => root.render(createElement(PlanRouteMiniMap, { stops: swapped })));
+    expect(host.querySelector(".planRouteMiniMap__title")?.textContent).toContain("3 stops in Clapham");
+    expect(host.textContent).toContain("First pub, Fourth pub, Third pub");
+    expect(pending.some(({ url }) => url.includes("/api/venue/"))).toBe(false);
+  });
+
   it("opens the route from a link, not a button wrapped around the map", async () => {
     await act(async () => {
       root.render(
