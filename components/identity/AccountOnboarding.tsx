@@ -33,7 +33,6 @@ import {
   emitIdentityHandleChanged,
   syncDeviceHandle,
 } from "@/lib/identityClient";
-import { londonCalendarDate } from "@/lib/privateIdentity";
 import { normalizeHandle } from "@/lib/profiles";
 import { assessPubmaxxHandle } from "@/lib/pubmaxxIdentity";
 import { useReconnectRecovery } from "@/lib/useReconnectRecovery";
@@ -58,15 +57,11 @@ type AccountOnboardingProps = {
 type AccountOnboardingFormProps = {
   dialogRef?: RefObject<HTMLElement | null>;
   handle: string;
-  dateOfBirth: string;
-  fullName: string;
   availability: Availability;
   busy: boolean;
   error: string | null;
   accountActions?: ReactNode;
   onHandleChange: (value: string) => void;
-  onDateOfBirthChange: (value: string) => void;
-  onFullNameChange: (value: string) => void;
   onSubmit: () => void;
 };
 
@@ -89,38 +84,17 @@ function availabilityCopy(availability: Availability): string | null {
   return null;
 }
 
-/**
- * The first-timer welcome. Two beats and one action.
- *
- * Beat one is why they are here: a line of the place itself, not a form
- * heading. Beat two is the only thing the account genuinely cannot start
- * without, the handle. A name and a date of birth ride beside it and both are
- * OPTIONAL, because the age answer is the recorded adult tap (the 10 Aug rule,
- * `lib/socialLaunch.ts`) and a demanded birth date was a door with nothing
- * behind it. No second button offering to skip what was never demanded, and no
- * private details that profile editing already owns
- * (components/identity/PrivateIdentityEditor.tsx). A returning account never
- * reaches this surface at all.
- */
 export function AccountOnboardingForm({
   dialogRef,
   handle,
-  dateOfBirth,
-  fullName,
   availability,
   busy,
   error,
   accountActions,
   onHandleChange,
-  onDateOfBirthChange,
-  onFullNameChange,
   onSubmit,
 }: AccountOnboardingFormProps): React.JSX.Element {
   const status = availabilityCopy(availability);
-  const [dateOfBirthMax] = useState(() => londonCalendarDate(Date.now()));
-  // ONE RULE (captain, 5 Sep 2026): the handle is the only thing this card
-  // demands. A date of birth is optional here as it is in profile editing, so
-  // the age answer is the recorded adult tap for anybody who gives none.
   const canSubmit =
     availability === "available" && handle.trim().length > 0 && !busy;
   return (
@@ -143,79 +117,58 @@ export function AccountOnboardingForm({
           </p>
         </header>
 
-        <div className="accountOnboardingStep">
-          <label className="accountOnboardingField accountOnboardingHandle">
-            <span>Your handle</span>
-            <span className="accountOnboardingInputWrap">
-              <i aria-hidden="true">@</i>
-              <input
-                value={handle}
-                onChange={(event) => onHandleChange(event.target.value)}
-                autoComplete="username"
-                autoCapitalize="none"
-                spellCheck={false}
-                maxLength={31}
-                aria-describedby="account-onboarding-handle-status"
-              />
-            </span>
-          </label>
-          <p
-            id="account-onboarding-handle-status"
-            className={`accountOnboardingStatus is-${availability}`}
-            role={availability === "taken" || availability === "reserved" ? "alert" : "status"}
-          >
-            {status ?? "Letters, numbers and underscores."}
-          </p>
-
-          <div className="accountOnboardingPair">
-            <label className="accountOnboardingField">
-              <span>
-                Name <small>Optional</small>
+        <form
+          className="accountOnboardingForm"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (canSubmit) onSubmit();
+          }}
+        >
+          <div className="accountOnboardingStep">
+            <label className="accountOnboardingField accountOnboardingHandle">
+              <span>Your handle</span>
+              <span className="accountOnboardingInputWrap">
+                <i aria-hidden="true">@</i>
+                <input
+                  value={handle}
+                  onChange={(event) => onHandleChange(event.target.value)}
+                  autoComplete="username"
+                  enterKeyHint="done"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  maxLength={31}
+                  aria-describedby="account-onboarding-handle-status"
+                />
               </span>
-              <input
-                value={fullName}
-                onChange={(event) => onFullNameChange(event.target.value)}
-                autoComplete="name"
-                maxLength={100}
-              />
             </label>
-            <label className="accountOnboardingField">
-              <span>
-                Date of birth <small>Optional</small>
-              </span>
-              <input
-                type="date"
-                value={dateOfBirth}
-                autoComplete="bday"
-                min="1900-01-01"
-                max={dateOfBirthMax}
-                onChange={(event) => onDateOfBirthChange(event.target.value)}
-              />
-            </label>
+            <p
+              id="account-onboarding-handle-status"
+              className={`accountOnboardingStatus is-${availability}`}
+              role={availability === "taken" || availability === "reserved" ? "alert" : "status"}
+            >
+              {status ?? "Letters, numbers and underscores."}
+            </p>
           </div>
-        </div>
 
-        <p id="account-onboarding-privacy" className="accountOnboardingPrivacy">
-          Only your handle is public. Date of birth and name stay private. We
-          use a date of birth you give to check your age, and both for product
-          analytics and social features.
-        </p>
-        {error ? (
-          <p className="accountOnboardingError" role="alert">
-            {error}
+          <p id="account-onboarding-privacy" className="accountOnboardingPrivacy">
+            Your handle is public. You can add private details in your profile later.
           </p>
-        ) : null}
-        <div className="accountOnboardingActions">
-          <button
-            type="button"
-            className="accountOnboardingPrimary"
-            disabled={!canSubmit}
-            onClick={onSubmit}
-          >
-            {busy ? "One moment…" : availability === "checking" ? "Checking…" : "Claim handle"}
-          </button>
-          {accountActions}
-        </div>
+          {error ? (
+            <p className="accountOnboardingError" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <div className="accountOnboardingActions">
+            <button
+              type="submit"
+              className="accountOnboardingPrimary"
+              disabled={!canSubmit}
+            >
+              {busy ? "One moment…" : availability === "checking" ? "Checking…" : "Claim handle"}
+            </button>
+            {accountActions}
+          </div>
+        </form>
       </section>
     </div>
   );
@@ -283,8 +236,6 @@ function AccountOnboardingForUser({
   );
   const [statusAttempt, setStatusAttempt] = useState(0);
   const [handle, setHandle] = useState(suggestedHandle);
-  const [dateOfBirth, setDateOfBirth] = useState("");
-  const [fullName, setFullName] = useState("");
   const [availability, setAvailability] =
     useState<Availability>("idle");
   const [checkedHandle, setCheckedHandle] = useState<string | null>(null);
@@ -474,13 +425,7 @@ function AccountOnboardingForUser({
           {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({
-              handle,
-              // A blank field is left out rather than sent empty: the claim
-              // stores no date of birth, and nothing about it is a refusal.
-              ...(dateOfBirth.trim() ? { dateOfBirth } : {}),
-              ...(fullName.trim() ? { fullName } : {}),
-            }),
+            body: JSON.stringify({ handle }),
           },
         );
         const body = (await response.json().catch(() => ({}))) as {
@@ -552,9 +497,7 @@ function AccountOnboardingForUser({
       availability,
       busy,
       checkedHandle,
-      dateOfBirth,
       finish,
-      fullName,
       handle,
     ],
   );
@@ -582,8 +525,6 @@ function AccountOnboardingForUser({
     <AccountOnboardingForm
       dialogRef={dialogRef}
       handle={handle}
-      dateOfBirth={dateOfBirth}
-      fullName={fullName}
       availability={availability}
       busy={busy}
       error={error}
@@ -611,8 +552,6 @@ function AccountOnboardingForUser({
         </div>
       }
       onHandleChange={changeHandle}
-      onDateOfBirthChange={setDateOfBirth}
-      onFullNameChange={setFullName}
       onSubmit={() => void submit()}
     />
   );

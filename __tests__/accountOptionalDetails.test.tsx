@@ -24,7 +24,6 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/authClient", () => ({ getAccessToken: async () => "local-test-token" }));
 
 import PubmaxxAccountHub from "@/components/profile/PubmaxxAccountHub";
-import { AccountOnboardingForm } from "@/components/identity/AccountOnboarding";
 import { forgetCurrentIdentityRead } from "@/lib/currentIdentityRead";
 import { publishAuthActionState } from "@/lib/authedFetch";
 
@@ -44,18 +43,6 @@ it("keeps unclaimed profile guidance consistent with optional onboarding details
     expect(host.textContent).toContain("Your name and date of birth are optional.");
     expect(host.textContent).not.toContain("Claiming a handle alone is not enough");
     expect(requests.mock.calls.some(([, init]) => init?.method === "POST")).toBe(false);
-    await act(async () => root.render(createElement(AccountOnboardingForm, {
-      handle: "night_owl", dateOfBirth: "", fullName: "", availability: "available",
-      busy: false, error: null, onHandleChange: vi.fn(), onDateOfBirthChange: vi.fn(),
-      onFullNameChange: vi.fn(), onSubmit: vi.fn(),
-    })));
-    const labels = [...host.querySelectorAll("label")];
-    expect(labels.find((label) => label.textContent?.startsWith("Name"))?.textContent).toContain("Optional");
-    expect(labels.find((label) => label.textContent?.startsWith("Date of birth"))?.textContent).toContain("Optional");
-    const claim = [...host.querySelectorAll("button")].find((button) => button.textContent === "Claim handle");
-    expect(claim).toBeDefined();
-    expect(claim?.disabled).toBe(false);
-    expect(host.querySelector<HTMLInputElement>('input[type="date"]')?.value).toBe("");
   } finally {
     await act(async () => root.unmount());
     host.remove();
