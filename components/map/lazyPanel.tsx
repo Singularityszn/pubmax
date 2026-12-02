@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 
 import "./lazyPanel.css";
 
-// Keep a failed search import inside its panel so the map remains usable.
+// Keep a failed import inside its panel so the map remains usable.
 // A fresh lazy component clears React's rejected promise. The bundler can keep
 // the failed chunk cached, so a ChunkLoadError after an explicit retry reloads
 // the document. The initial attempt never reloads, which prevents a reload loop.
