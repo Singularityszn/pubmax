@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { type APIRequestContext, type Page } from "@playwright/test";
+import { expect, test } from "./helpers/ownClientIp";
 
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 

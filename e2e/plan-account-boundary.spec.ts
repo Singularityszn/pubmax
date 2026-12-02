@@ -1,4 +1,5 @@
-import { test, expect, type Page, type Route } from '@playwright/test';
+import { type Page, type Route } from '@playwright/test';
+import { test, expect } from './helpers/ownClientIp';
 import { ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, accessJwt, installAuthDoubles, seedSignedIn, switchRememberedAccount } from './helpers/authDoubles';
 import { createPlanIntakeDraft, skipRemainingPlanIntake } from '../lib/planIntake';
 import { DEFAULT_PAL_DRAFT } from '../lib/pubPal';

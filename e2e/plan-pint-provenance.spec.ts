@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
+import { expect, test } from "./helpers/ownClientIp";
 import { mkdir, writeFile } from "node:fs/promises";
 import { sortDescribeFirst } from "./helpers/planDescribeFirst";
 import { formatPence } from "../lib/formatGbp";
@@ -42,7 +43,7 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url());
     return url.hostname === "127.0.0.1" || url.hostname === "localhost"
-      ? route.continue() : route.abort();
+      ? route.fallback() : route.abort();
   });
 });
 test.afterEach(async ({ page }, info) => {
