@@ -1943,9 +1943,9 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
   upload ID. Short-video publication requires migration `0286`, which the
   captain applies separately. It backfills existing video attachments and
   enforces media exclusivity for new attachments.
-- **Access:** the video starts held. Playback and cover reads use
+- **Access:** videos publish immediately. Playback and cover reads use
   `/api/social/videos/:postId`, with `?asset=poster` selecting the cover.
-  Both require post-read permission. New videos publish to the post’s audience immediately.
+  Both require post-read permission for the post’s audience.
 - **Cleanup:** the upload sweep removes a claimed source marked
   `source_cleanup_due` only after its upload URL expires, with an additional
   hour of grace. Unclaimed uploads, including consumed story sources, lose their
