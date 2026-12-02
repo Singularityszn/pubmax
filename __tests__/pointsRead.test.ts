@@ -55,6 +55,22 @@ function line(breakdown: Awaited<ReturnType<typeof readPointsBreakdown>>, key: s
 }
 
 describe("readPointsBreakdown", () => {
+  it("adds ledger awards once and preserves points from drops logged before the ledger", async () => {
+    const breakdown = await readPointsBreakdown(OWNER, deps("u-owner", {
+      drops: async () => [
+        { id: "old", venueId: "lamb", createdAt: "2026-10-03", priced: true, checked: true },
+        { id: "award", venueId: "anchor", createdAt: "2026-11-02", priced: true, checked: true },
+        { id: "reversed", venueId: "stars", createdAt: "2026-11-02", priced: true, checked: true },
+      ],
+      priceAwards: async () => new Map([
+        ["award", { logged: 15, checked: 2 }],
+        ["reversed", { logged: 0, checked: 0 }],
+      ]),
+    }));
+    expect(line(breakdown, "priceLogged")).toMatchObject({ count: 3, points: 20 });
+    expect(line(breakdown, "priceChecked")).toMatchObject({ count: 3, points: 12 });
+  });
+
   it("awards no visit or completion points for unproven Beens", async () => {
     const breakdown = await readPointsBreakdown(OWNER, deps("u-owner", {
       drops: async () => [],
