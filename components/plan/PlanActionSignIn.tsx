@@ -9,6 +9,7 @@ import { useViewerSession } from "@/components/auth/useViewerSession";
 import SocialSignInButtons from "@/components/auth/SocialSignInButtons";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
 import { trackEvent } from "@/lib/analytics";
+import { nativePlatform } from "@/lib/nativePlatform";
 import { NO_SOCIAL_AUTH_PROVIDERS } from "@/lib/authProviderAvailability";
 import { PLAN_ACTION_RETURN_PARAM, consumePlanActionReturn, openPlanSignIn, planActionDefersHandleClaim, preparePlanActionReturn } from "@/lib/planSignIn";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
@@ -98,6 +99,7 @@ export function usePlanActionSignIn(action: "save" | "send", onBlocked: (message
           onGoogle={() => start("google")}
           onApple={() => start("apple")}
           onMicrosoft={openLogin}
+          appleFirst={nativePlatform() === "ios" || /iPhone|iPad|iPod|^((?!Chrome|Chromium|Android).)*Safari/i.test(navigator.userAgent)}
           fullLabels
         />
         <button type="button" className="authSignIn" disabled={busy} onClick={openLogin}>More sign-in options</button>
