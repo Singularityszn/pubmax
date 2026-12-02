@@ -525,8 +525,7 @@ function projectSocialCrewAuthorityRead(
   }
   if (
     !ownerIsViewer &&
-    viewer.ownerRelationship !== "mutual" &&
-    !((raw.visibility === "open" || raw.visibility === "private") && viewer.ownerRelationship !== "blocked")
+    viewer.ownerRelationship === "blocked"
   ) {
     return null;
   }

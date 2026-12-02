@@ -1,8 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { asBrowserRole, asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
+
+vi.mock("server-only", () => ({}));
+
+import { projectSocialCrewRead } from "@/lib/socialCrewProjection.server";
 
 const skipReason = postgresSkipReason();
 const migration = "20261202001000_0287_crawl_join_requests";
@@ -31,7 +35,7 @@ function person() {
 
 type Person = ReturnType<typeof person>;
 
-function crawl(host: Person, visibility: "private" | "open") {
+function crawl(host: Person, visibility: "private" | "friends" | "open") {
   const plan = randomUUID();
   const link = randomUUID().replaceAll("-", "");
   db.sql(`insert into public.plans(id,title,start_time,status,owner_user_id,invite_token)
@@ -39,7 +43,10 @@ function crawl(host: Person, visibility: "private" | "open") {
     insert into public.plan_stops(plan_id,venue_id,venue_name,position) values ('${plan}','pub','Camden Arms',0);
     insert into public.plan_crew_members(plan_id,name,token_hash,status,user_id)
       values ('${plan}','Host','${hostTokenHash}','in','${host.user}');`);
-  const publish = `publish_social_crew_plan_atomic('${host.account}','${plan}','${hostTokenHash}',4,'pub','Friday night','${randomUUID()}','${digest}','${visibility}')`;
+  const key = randomUUID();
+  const publish = visibility === "open"
+    ? `open_social_crew_with_plan_atomic('${host.account}','${plan}','${hostTokenHash}',4,'pub','Friday night','${key}','${digest}')`
+    : `create_social_crew_atomic('${host.account}','${plan}','${hostTokenHash}','${visibility}','${key}','${digest}')`;
   const result = rpc(publish);
   expect(result).toMatchObject({ ok: true, code: "created" });
   return { plan, link, crew: result.crew_id as string, publish };
@@ -66,9 +73,9 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
   }, 300_000);
   afterAll(async () => { await db?.stop(); });
 
-  it("keeps an unlisted crawl out of public discovery and admits a link holder through the existing queue and seat", () => {
+  it.each(["private", "friends"] as const)("admits a %s link holder into their readable and listed Crew", (visibility) => {
     const host = person(), guest = person();
-    const { crew, plan, link } = crawl(host, "private");
+    const { crew, plan, link } = crawl(host, visibility);
     expect(rpc(`read_social_crew_share_card('${crew}')`)).toBeNull();
     expect(admission(crew)).toBeNull();
     expect(admission(crew, guest)).toBeNull();
@@ -78,11 +85,36 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
     expect(asked).toMatchObject({ ok: true, code: "requested" });
     expect(admission(crew, guest, link)).toMatchObject({ joinRequestState: "pending" });
     expect(queue(guest, crew)).toBeNull();
+    expect(rpc(`read_social_crew_snapshot('${guest.account}','${guest.profile}','${crew}')`)).toBeNull();
+    expect(rpc(`read_social_crew_member_page('${guest.account}','${guest.profile}',null,null,50)`))
+      .toMatchObject({ items: [] });
     expect(queue(host, crew)).toEqual({ items: [{ requestId: asked.request_id, requesterHandle: guest.handle }], hasMore: false });
     expect(decide(guest, crew, asked.request_id)).toEqual(missing);
     expect(decide(host, crew, asked.request_id)).toMatchObject({ ok: true, code: "accepted" });
-    expect(rpc(`read_social_crew_snapshot('${guest.account}','${guest.profile}','${crew}')`)).toMatchObject({ kind: "member" });
+    const snapshot = rpc(`read_social_crew_snapshot('${guest.account}','${guest.profile}','${crew}')`);
+    expect(snapshot).toMatchObject({ kind: "member" });
+    expect(projectSocialCrewRead(snapshot, { accountId: guest.account, profileId: guest.profile, handle: guest.handle }))
+      .toMatchObject({ kind: "member", visibility });
+    expect(rpc(`read_social_crew_member_page('${guest.account}','${guest.profile}',null,null,50)`))
+      .toMatchObject({ items: [{ crewId: crew }] });
     expect(db.sql(`select count(*) from public.plan_crew_members where plan_id='${plan}' and user_id='${guest.user}' and status='in'`)).toBe("1");
+  });
+
+  it.each(["block", "remove"])("revokes an accepted Friends guest after %s", (action) => {
+    const host = person(), guest = person();
+    const { crew, link } = crawl(host, "friends");
+    const asked = request(guest, crew, link);
+    expect(decide(host, crew, asked.request_id)).toMatchObject({ ok: true, code: "accepted" });
+    if (action === "block") {
+      db.sql(asServiceRole(`select public.set_social_block('${host.profile}','${guest.profile}',true)`));
+    } else {
+      const member = db.sql(`select id from public.social_crew_members where crew_id='${crew}' and social_account_id='${guest.account}'`);
+      expect(rpc(`remove_social_crew_member_atomic('${host.account}','${crew}','${member}','${randomUUID()}','${digest}')`))
+        .toMatchObject({ ok: true, code: "removed" });
+    }
+    expect(rpc(`read_social_crew_snapshot('${guest.account}','${guest.profile}','${crew}')`)).toBeNull();
+    expect(rpc(`read_social_crew_member_page('${guest.account}','${guest.profile}',null,null,50)`))
+      .toMatchObject({ items: [] });
   });
 
   it("checks who can see, request, and approve after a block or mute", () => {
@@ -157,13 +189,23 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
         expect(result.said).toContain("permission denied");
       }
     }
+    const friends = crawl(host, "friends");
+    const asked = request(guest, friends.crew, friends.link);
+    expect(decide(host, friends.crew, asked.request_id)).toMatchObject({ ok: true, code: "accepted" });
     db.applyFile(join(migrations, "rollback", `${migration}_rollback.sql`));
     try {
+      expect(rpc(`read_social_crew_snapshot('${guest.account}','${guest.profile}','${friends.crew}')`)).toBeNull();
+      expect(rpc(`read_social_crew_member_page('${guest.account}','${guest.profile}',null,null,50)`))
+        .toMatchObject({ items: [] });
       expect(queue(host, crew)).toBeNull();
       expect(rpc(`request_social_crew_join_atomic('${guest.account}','${crew}','pending','${randomUUID()}','${digest}')`)).toEqual(missing);
     } finally {
       db.applyFile(join(migrations, `${migration}.sql`));
     }
     expect(admission(crew, guest, link)).toMatchObject({ acceptsRequests: true });
+    expect(rpc(`read_social_crew_snapshot('${guest.account}','${guest.profile}','${friends.crew}')`))
+      .toMatchObject({ kind: "member" });
+    expect(rpc(`read_social_crew_member_page('${guest.account}','${guest.profile}',null,null,50)`))
+      .toMatchObject({ items: [{ crewId: friends.crew }] });
   });
 });

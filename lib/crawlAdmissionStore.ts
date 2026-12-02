@@ -17,7 +17,6 @@ type OpenWithPlanInput = {
   capacity: number;
   meetingVenueId: string;
   description: string;
-  visibility?: "private" | "open";
 };
 type SettingsInput = Omit<CrawlAdmissionSettings, "shareToken"> & {
   crewId: string;
@@ -31,7 +30,7 @@ function unavailable(): never {
 
 export function createCrawlAdmissionStore(
   snapshot: (name: "read_crawl_admission" | "filter_open_crawl_ids", input: Record<string, unknown>) => Promise<unknown>,
-  write: (name: "update_crawl_admission_atomic" | "open_social_crew_with_plan_atomic" | "publish_social_crew_plan_atomic", actor: SocialPostActor, operation: string, key: string,
+  write: (name: "update_crawl_admission_atomic" | "open_social_crew_with_plan_atomic", actor: SocialPostActor, operation: string, key: string,
     input: Record<string, unknown>) => Promise<SocialCrewMutationResult>,
 ) {
   return {
@@ -48,14 +47,12 @@ export function createCrawlAdmissionStore(
       ) {
         return Promise.reject(new SocialCrewStoreError("INVALID", 400, "Social Crew request is not valid."));
       }
-      const privateCrawl = input.visibility === "private";
-      return write(privateCrawl ? "publish_social_crew_plan_atomic" : "open_social_crew_with_plan_atomic", actor, "open-crawl", input.idempotencyKey, {
+      return write("open_social_crew_with_plan_atomic", actor, "open-crawl", input.idempotencyKey, {
         p_plan_id: input.planId,
         p_host_token_hash: hashPlanMemberToken(input.hostCapability.trim()),
         p_capacity: input.capacity,
         p_meeting_venue_id: input.meetingVenueId.trim(),
         p_description: input.description.trim(),
-        ...(privateCrawl ? { p_visibility: "private" } : {}),
       });
     },
 

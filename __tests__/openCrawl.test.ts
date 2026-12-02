@@ -291,11 +291,10 @@ describe("POST /api/plans/[id]/open-crew", () => {
     });
   });
 
-  it("publishes an unlisted crawl when the host selects private", async () => {
-    const response = await openCrew(openRequest({ ...GOOD, visibility: "private" }), ctx);
-    expect(response.status).toBe(201);
-    expect(await response.json()).toMatchObject({ crewId: CREW_ID });
-    expect(routeStore.openWithPlan).toHaveBeenCalledWith(ACTOR, expect.objectContaining({ visibility: "private" }));
+  it.each(["private", "open", "friends"])("refuses the extra %s publishing option", async (visibility) => {
+    const response = await openCrew(openRequest({ ...GOOD, visibility }), ctx);
+    expect(response.status).toBe(422);
+    expect(routeStore.openWithPlan).not.toHaveBeenCalled();
   });
 
   it("is the host's alone: a guest seat, no seat and a stranger's seat all answer 404 and write nothing", async () => {

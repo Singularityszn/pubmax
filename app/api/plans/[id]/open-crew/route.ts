@@ -39,7 +39,7 @@ type Context = { params: Promise<{ id: string }> };
 
 const store = createSocialCrewStore();
 
-const BODY_KEYS = new Set(["memberToken", "capacity", "meetingVenueId", "description", "visibility"]);
+const BODY_KEYS = new Set(["memberToken", "capacity", "meetingVenueId", "description"]);
 
 /** The seat capability from the body, else the path-scoped cookie. Never the bearer. */
 function hostSeatCapability(request: Request, planId: string, memberToken: unknown): string | null {
@@ -63,8 +63,6 @@ export async function POST(request: Request, context: Context): Promise<Response
   const input = await socialCrewBody(request);
   if (!input.ok) return input.response;
   if (Object.keys(input.body).some((key) => !BODY_KEYS.has(key))) return socialCrewInvalidResponse();
-  const visibility = input.body.visibility ?? "open";
-  if (visibility !== "open" && visibility !== "private") return socialCrewInvalidResponse();
 
   const memberToken = hostSeatCapability(request, planId, input.body.memberToken);
   if (!memberToken) return socialCrewNotFoundResponse();
@@ -99,7 +97,6 @@ export async function POST(request: Request, context: Context): Promise<Response
     capacity: checked.value.capacity,
     meetingVenueId: checked.value.meetingVenueId,
     description: checked.value.description,
-    ...(visibility === "private" ? { visibility } : {}),
     idempotencyKey,
   }), 201);
 }

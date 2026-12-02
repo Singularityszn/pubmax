@@ -58,7 +58,6 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-
 export type SocialCrewRpcName =
   | "create_social_crew_atomic"
   | "open_social_crew_with_plan_atomic"
-  | "publish_social_crew_plan_atomic"
   | "invite_social_crew_member_atomic"
   | "accept_social_crew_invitation_atomic"
   | "revoke_social_crew_invitation_atomic"
@@ -254,7 +253,6 @@ const AUTHORITY_REVISION_CONTRACT: FixedWriteContract = {
 const FIXED_WRITE_CONTRACTS: Partial<Record<SocialCrewRpcName, FixedWriteContract>> = {
   create_social_crew_atomic: CREATE_CONTRACT,
   open_social_crew_with_plan_atomic: CREATE_CONTRACT,
-  publish_social_crew_plan_atomic: CREATE_CONTRACT,
   invite_social_crew_member_atomic: {
     codes: ["invited", "replayed"],
     result: (base, value) => ({ ...base, invitationId: requiredUuid(value.invitation_id) }),

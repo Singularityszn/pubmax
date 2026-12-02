@@ -69,7 +69,9 @@ export default function CrawlsYouCanJoin() {
   const { accountRevision, providerAuthState } = useAuth();
   const scope = `${providerAuthState}:${accountRevision}`;
   const [answer, setAnswer] = useState<{ scope: string; state: LoadState } | null>(null);
-  const state: LoadState = answer?.scope === scope ? answer.state : { status: "loading" };
+  const state: LoadState = providerAuthState === "unavailable"
+    ? { status: friendsLaunchEnabled ? "degraded" : "preview" }
+    : answer?.scope === scope ? answer.state : { status: "loading" };
 
   useEffect(() => {
     if (providerAuthState === "unresolved" || providerAuthState === "unavailable") return;

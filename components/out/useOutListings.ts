@@ -49,7 +49,7 @@ export function useOutListings(
   const { accountRevision, providerAuthState } = useAuth();
   const authenticated = providerAuthState === "authenticated";
   const viewer = `${providerAuthState}:${accountRevision}`;
-  const sharedTonight = !authenticated && window === "tonight" && options.shareCurrentNight === true;
+  const sharedTonight = providerAuthState === "signed-out" && window === "tonight" && options.shareCurrentNight === true;
   const [answer, setAnswer] = useState<HeldOutAnswer | null>(null);
   const [generation, setGeneration] = useState(0);
   const view = outAnswerView(
@@ -63,7 +63,7 @@ export function useOutListings(
   }, [setAnswer, setGeneration]);
 
   useEffect(() => {
-    if (providerAuthState === "unresolved" || providerAuthState === "unavailable") return;
+    if (providerAuthState === "unresolved") return;
     let cancelled = false;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), OUT_FETCH_TIMEOUT_MS);
@@ -101,7 +101,12 @@ export function useOutListings(
         }
         const json = (await res.json()) as OutResponse;
         if (cancelled) return;
-        setAnswer({ viewer, day: apiDay, city, body: json, failed: false });
+        setAnswer({
+          viewer, day: apiDay, city, failed: false,
+          body: providerAuthState === "unavailable"
+            ? { ...json, openPlans: [], openPlansStatus: "degraded" }
+            : json,
+        });
       } catch {
         // Offline, DNS, a timeout abort: the reader is owed the same honest
         // line as a refused read, never day chips over an empty page with no
