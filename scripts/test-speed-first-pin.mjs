@@ -34,3 +34,40 @@ test('records the visible priced pin before document loading completes', async (
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('records a visible priced canvas frame while remote tiles remain pending', async () => {
+  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
+  try {
+    for (const kind of ['pin', 'cluster']) {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+      await page.setContent('<div id="map" style="display:none"><canvas class="maplibregl-canvas" width="300" height="300"></canvas></div>');
+      await page.evaluate((kind) => {
+        window.__pubmaxPaintedMapTapPoints = Object.assign(() => [], {
+          frame: () => [{ kind, priceGbp: 5, x: 100, y: 100 }],
+        });
+      }, kind);
+      await page.evaluate(observeFirstPricedPin);
+      for (const style of [
+        'display:none', 'visibility:hidden', 'opacity:0', 'transform:scale(0)',
+        'position:absolute;left:500px', 'position:absolute;left:-500px',
+        'position:absolute;top:900px', 'position:absolute;top:-500px',
+      ]) {
+        await page.locator('#map').evaluate((map, style) => { map.style.cssText = style; }, style);
+        const timestamp = await page.evaluate(async () => {
+          await new Promise(requestAnimationFrame);
+          return window.__speedFirstPricedPin;
+        });
+        assert.equal(timestamp, undefined, `${kind}: ${style}`);
+      }
+      await page.locator('#map').evaluate((map) => { map.style.cssText = ''; });
+      const timestamp = await page.evaluate(async () => {
+        await new Promise(requestAnimationFrame);
+        return window.__speedFirstPricedPin;
+      });
+      assert.ok(Number.isFinite(timestamp), `${kind}: visible frame must be recorded before tiles settle`);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
