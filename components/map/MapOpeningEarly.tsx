@@ -60,8 +60,6 @@ export default function MapOpeningEarly({ venues }: { venues: readonly EarlyVenu
         <div key={venue.id} id={`early-venue-${index}`} className="mapEarlyDetail" data-venue-id={venue.id} popover="auto" role="dialog" aria-labelledby={`early-venue-title-${index}`}>
           <h2 id={`early-venue-title-${index}`}>{venue.name}</h2>
           <p><strong>{venue.figure}</strong> · {venue.drink}</p>
-          <p>Listed by {venue.source} · <time dateTime={venue.date}>{venue.date}</time></p>
-          {venue.aging ? <p>{venue.ageNote}</p> : null}
           <a href={venueMapUrl(venue.id)}>Open full details</a>
         </div>
       ))}

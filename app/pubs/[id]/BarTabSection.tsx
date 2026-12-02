@@ -46,13 +46,13 @@ function Tile({ tile, venueName, venueId }: { tile: BarTabTile; venueName: strin
     ) : null;
   const date = new Date(tile.createdAt);
   const dateLabel = Number.isNaN(date.getTime()) ? "Date unknown" : new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(date);
-  const source = <span className="barTabTileSource">{tile.handle} · {price && "Price reported "}<time dateTime={tile.createdAt}>{dateLabel}</time></span>;
+  const author = <span className="barTabTileSource">{tile.handle}{!price && !tile.menuPriceCount ? <> · <time dateTime={tile.createdAt}>{dateLabel}</time></> : null}</span>;
 
   if (tile.menuPriceCount) {
     return <Link className="barTabTile barTabTile--receipt" href={`/p/${tile.id}`}>
-      <span className="barTabTileEyebrow">Menu checked</span>
+      <span className="barTabTileEyebrow">Pint Drop</span>
       <span className="barTabTileDrink">{tile.menuPriceCount} {tile.menuPriceCount === 1 ? "drink price" : "drink prices"}</span>
-      {source}
+      {author}
     </Link>;
   }
   if (tile.kind === "photo" && tile.photoUrl) {
@@ -68,7 +68,7 @@ function Tile({ tile, venueName, venueId }: { tile: BarTabTile; venueName: strin
           unoptimized
         />
         {price}
-        {source}
+        {author}
       </Link>
     );
   }
@@ -80,7 +80,7 @@ function Tile({ tile, venueName, venueId }: { tile: BarTabTile; venueName: strin
       {price ?? <span className="barTabTileMemory">A memory</span>}
       {tile.drink ? <span className="barTabTileDrink">{tile.drink}</span> : null}
       {tile.note ? <span className="barTabTileNote">{tile.note}</span> : null}
-      {source}
+      {author}
     </Link>
   );
 }

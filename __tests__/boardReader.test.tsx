@@ -97,22 +97,33 @@ afterEach(() => {
 });
 
 describe("BoardReader", () => {
-  it("shows the reporter and date on both kinds of Bar Tab price", async () => {
-    const tile = { priceGbp: 2.5, measure: "half", drink: "Lager", handle: "a PUBMAXXER", note: "", createdAt: "2026-11-23T12:00:00Z" };
+  it.each(["pint", "half"] as const)("keeps %s Bar Tab prices and authors without price dates", async (measure) => {
+    const tile = { priceGbp: 2.5, measure, drink: "Lager", handle: "a PUBMAXXER", note: "", createdAt: "2026-11-23T12:00:00Z" };
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({
       pintPrice: null, publicPricePresence: "absent", claims: [], entries: [], familyEntries: [],
-      barTab: { tileCount: 2, photoCount: 1, cheapestGbp: null, tiles: [
+      barTab: { tileCount: 4, photoCount: 1, cheapestGbp: null, tiles: [
         { ...tile, id: "photo", kind: "photo", photoUrl: "/photo.jpg" },
         { ...tile, id: "receipt", kind: "receipt", photoUrl: null },
+        { ...tile, id: "menu", kind: "receipt", priceGbp: null, menuPriceCount: 2, photoUrl: null },
+        { ...tile, id: "memory", kind: "receipt", priceGbp: null, photoUrl: null },
       ] },
     })));
     await act(async () => root.render(<LedgerLiveProvider venueId="venue-eltcmh"><BarTabSection venueId="venue-eltcmh" venueName="The Blackfriar" /></LedgerLiveProvider>));
     for (const id of ["photo", "receipt"]) {
-      const text = container.querySelector(`a[href="/p/${id}"]`)?.textContent;
+      const row = container.querySelector(`a[href="/p/${id}"]`);
+      const text = row?.textContent;
       expect(text).toContain("a PUBMAXXER");
-      expect(text).toContain("23 Nov 2026");
-      expect(text).toContain("Half");
+      expect(text).toContain("£2.50");
+      expect(text).not.toContain("23 Nov 2026");
+      expect(text).not.toContain("Price reported");
+      expect(row?.querySelector("time")).toBeNull();
+      if (measure === "half") expect(text).toContain("Half");
     }
+    const menu = container.querySelector('a[href="/p/menu"]');
+    expect(menu?.textContent).toContain("2 drink prices");
+    expect(menu?.textContent).not.toContain("Menu checked");
+    expect(menu?.querySelector("time")).toBeNull();
+    expect(container.querySelector('a[href="/p/memory"] time')?.textContent).toBe("23 Nov 2026");
   });
   it("shows an unavailable tab instead of an empty claim when the live read fails", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("store unavailable")));
