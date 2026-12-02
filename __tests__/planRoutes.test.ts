@@ -2,6 +2,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+const planEffects = vi.hoisted(() => ({
+  after: vi.fn<(task: Promise<unknown> | (() => Promise<unknown>)) => void>(),
+  send: vi.fn(async (tokens: readonly string[]) => tokens.map((token) => ({ token, status: "sent" }))),
+}));
+vi.mock("next/server", async (original) => ({ ...await original<typeof import("next/server")>(), after: planEffects.after }));
+vi.mock("@/lib/pushProvider", async (original) => ({
+  ...await original<typeof import("@/lib/pushProvider")>(),
+  selectPushProvider: () => ({ send: planEffects.send }),
+}));
+
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
   return { ...actual, isSupabaseConfigured: () => false };
@@ -30,9 +40,13 @@ import { POST as CONFIRM_SHORTLIST } from "@/app/api/plans/[id]/shortlist/route"
 import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { PLAN_MEMBER_SESSION_MAX_AGE_SECONDS } from "@/lib/planMemberCapability";
 import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
-import { __resetMemoryPlans, memoryPlanStore } from "@/lib/planStore";
+import { __resetMemoryPlans, __setMemoryPlanOwnerUserId, memoryPlanStore } from "@/lib/planStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import type { PlanState } from "@/lib/plan";
+import { __resetMemoryNotifications, memoryNotificationsStore } from "@/lib/notificationsStore";
+import { __resetMemoryProfiles, __seedMemoryOwnedProfile } from "@/lib/profileStore";
+import { __resetMemoryPushTokens, memoryPushTokenStore } from "@/lib/pushTokenStore";
+import { clearSocialMemoryBlocks, setSocialMemoryBlock } from "@/lib/socialBlockMemory";
 import { parsePlanDraft } from "@/lib/planDraft";
 
 const URL = "http://localhost/api/plans";
@@ -64,6 +78,12 @@ beforeEach(() => {
   __resetPintDrops();
   __resetMemoryPlans();
   __resetPlanCollaboration();
+  __resetMemoryNotifications();
+  __resetMemoryProfiles();
+  __resetMemoryPushTokens();
+  clearSocialMemoryBlocks();
+  planEffects.after.mockClear();
+  planEffects.send.mockClear();
 });
 
 describe("Plan public HTTP contract", () => {
@@ -557,6 +577,53 @@ describe("Plan public HTTP contract", () => {
     ]);
     expect(state.context).toMatchObject({ nightArea: "clapham", daypart: "evening" });
     expect(JSON.stringify(state)).not.toContain(body.memberToken);
+  });
+
+  it("alerts eligible crew once when the host changes the ordered stops", async () => {
+    const { body } = await createPlan();
+    const id = body.plan.plan.id;
+    const host = __seedMemoryOwnedProfile("plan_host", "plan-host-user");
+    const guest = __seedMemoryOwnedProfile("plan_guest", "plan-guest-user");
+    const silent = __seedMemoryOwnedProfile("quiet_guest", "quiet-guest-user");
+    const blocked = __seedMemoryOwnedProfile("blocked_guest", "blocked-guest-user");
+    __setMemoryPlanOwnerUserId(id, "plan-host-user");
+    for (const profile of [guest, silent, blocked]) {
+      expect((await memoryPlanStore.join(id, profile.handle, { userId: profile.userId! })).ok).toBe(true);
+    }
+    setSocialMemoryBlock(blocked.id, host.id, true);
+    for (const profile of [host, guest, blocked]) {
+      await memoryPushTokenStore.writePlanOwner(
+        { token: profile.handle, platform: "web" }, profile.userId!, 1, profile.handle, undefined, 0,
+      );
+    }
+    await memoryPushTokenStore.save({ token: "public-web-device", platform: "web" });
+
+    const stops = ["venue-1f5ygjb", "venue-xjf3n0", "venue-3h52h"].map((venueId) => ({ venueId }));
+    const update = (expectedRouteRevision: number) => PATCH(new Request(`${URL}/${id}`, {
+      method: "PATCH",
+      headers: { authorization: `Bearer ${body.memberToken}` },
+      body: JSON.stringify({ expectedRouteRevision, stops }),
+    }), ctx(id));
+    const flush = async () => {
+      const effects = planEffects.after.mock.calls.splice(0);
+      for (const [task] of effects) await (typeof task === "function" ? task() : task);
+    };
+
+    expect((await update(1)).status).toBe(200);
+    await flush();
+    expect((await memoryNotificationsStore.list(guest.handle)).notifications).toMatchObject([
+      { kind: "plan_updated", actorHandle: host.handle, subjectRef: id },
+    ]);
+    expect((await memoryNotificationsStore.list(silent.handle)).unread).toBe(1);
+    expect((await memoryNotificationsStore.list(blocked.handle)).unread).toBe(0);
+    expect((await memoryNotificationsStore.list(host.handle)).unread).toBe(0);
+    expect(planEffects.send.mock.calls.map(([tokens]) => tokens)).toEqual([[guest.handle]]);
+
+    expect((await update(1)).status).toBe(409);
+    expect((await update(2)).status).toBe(200);
+    await flush();
+    expect((await memoryNotificationsStore.list(guest.handle)).unread).toBe(1);
+    expect(planEffects.send).toHaveBeenCalledTimes(1);
   });
 
   it("rejects unauthorized, stale, duplicate, and unknown canonical route replacements", async () => {
