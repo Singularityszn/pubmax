@@ -94,11 +94,15 @@ export function buildMapSearchIndex(
 ): MapSearchIndex {
   const knownCities = new Set(cities.map((city) => city.id));
   const venues: MapSearchIndexVenue[] = [];
+  const seen = new Set<string>();
 
   for (const pack of packs) {
     if (!knownCities.has(pack.cityId)) continue;
     for (const venue of pack.venues) {
       if (!venue.id || !venue.name || isVerifiedClosedCuratedVenue(venue.id)) continue;
+      const key = `${pack.cityId}:${venue.id}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
       venues.push({
         id: venue.id,
         name: venue.name,
