@@ -785,15 +785,15 @@ export default function PrivacyPage() {
           <div className="legalRow">
             <dt>OpenAI</dt>
             <dd>
-              Social post text goes to OpenAI for omni moderation after the
-              post enters our moderation queue. It stays held until OpenAI
-              returns a decision. We don&rsquo;t send the Social account ID,
-              handle, area or venue with that text. Normalised Social photos go
-              to OpenAI through short-lived signed links for the same moderation
-              decision. Profile pictures, primary and gallery covers, private-message
+              Normalised Social photos go to OpenAI as inline image data to check
+              for sexual content and graphic violence before publication. We refuse
+              the upload if the image is flagged or the check fails. We do not send
+              Social videos, text, captions, comments or tags for screening. We do not
+              send the Social account ID, handle, area or venue with the image.
+              Profile pictures, primary and gallery covers, private-message
               photos, venue photos and drink-wall photos use an advisory OpenAI
               moderation check. When OpenAI is not set up, an AI model performs
-              that check. A Social post stays held until a usable decision returns.
+              that check.
             </dd>
           </div>
           <div className="legalRow">

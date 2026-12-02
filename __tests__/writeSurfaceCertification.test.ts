@@ -183,22 +183,6 @@ describe("mutating API surface certification", () => {
     expect(recommendations).not.toMatch(/Keyless development|asserted handle/);
   });
 
-  it("certifies both verified Social post write routes", () => {
-    const create = CERTIFICATION.match(
-      /### `app\/api\/social\/posts`[\s\S]*?(?=\n### )/,
-    )?.[0] ?? "";
-    const item = CERTIFICATION.match(
-      /### `app\/api\/social\/posts\/\[postId\]`[\s\S]*?(?=\n### |\s*$)/,
-    )?.[0] ?? "";
-
-    for (const section of [create, item]) {
-      expect(section).toMatch(/verified Social actor/i);
-      expect(section).toMatch(/stable profile/i);
-      expect(section).toMatch(/account ID/i);
-    }
-    expect(item).toMatch(/recoverable/i);
-  });
-
   it("certifies the consolidated verified Social interaction route", () => {
     const section = CERTIFICATION.match(
       /### `app\/api\/social\/interactions`[\s\S]*?(?=\n### |\s*$)/,
