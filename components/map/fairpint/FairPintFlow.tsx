@@ -90,11 +90,13 @@ export default function FairPintFlow({
   readerPosition = null,
   venueDataReady = false,
   standDown = false,
+  onDismiss,
 }: {
   priceReader: typeof fairPence;
   readerPosition?: MapReaderPosition | null;
   venueDataReady?: boolean;
   standDown?: boolean;
+  onDismiss?: () => void;
   mobile: boolean;
   cityId: CityId;
   bounds: MapBounds;
@@ -249,6 +251,7 @@ export default function FairPintFlow({
   const render = (plan?: ReturnType<typeof useFairPintPlan>) => {
   const close = () => {
     setFairPintSession(false);
+    onDismiss?.();
     dismissMapFirstVisitArrival(undefined, Date.now(), true);
     if (!plan || plan.state.phase === "dial") mapSearchControl()?.focus({ preventScroll: true });
   };
@@ -335,7 +338,7 @@ export default function FairPintFlow({
       <Planner
         cityId={cityId} area={area.slug} initialArea={firstDraw.area} pence={firstDraw.pence} onGenerated={activateRoute}
         resultProps={{ typedName, onName: setTypedName, mobile, venues: data.rows, returnFocus: resultReturnFocus,
-          onClose: () => { setFairPintSession(false); dismissMapFirstVisitArrival(undefined, Date.now(), true); },
+          onClose: close,
           onBack: () => setReturnToCard(true) }}
       >
         {render}

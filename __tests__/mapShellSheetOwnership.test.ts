@@ -69,23 +69,15 @@ function shellProps(overrides: Record<string, unknown> = {}) {
     nearMeError: null,
     onDismissNearMeError: vi.fn(),
     nearbyCount: 0,
-    tflCount: 0,
-    tflStatus: "clear" as const,
+    onOpenControls: vi.fn(),
+    onDismissPin: vi.fn(),
     priceLabel: "Any price",
     drinkFiltersActive: false,
     zoneActive: false,
     openNowActive: false,
     drinkLaneLabel: "Pints",
-    drinkLaneSelected: false,
     drinkContent: null,
     priceCapActive: false,
-    planOpen: false,
-    planActive: false,
-    planStopCount: 0,
-    planInteractive: true,
-    venueListOpen: false,
-    bandNoticeOpen: false,
-    onPlan: vi.fn(),
     searchContent: null,
     filtersContent: null,
     tflContent: null,
@@ -111,19 +103,17 @@ function mount(overrides: Record<string, unknown> = {}) {
   return props;
 }
 
-it("shows the Near me failure outside map controls and opens the area picker", () => {
-  // Oracle: a location failure must not add a row inside the map controls.
-  // This rejects a nested alert and a recovery button that does not open Area.
+it("shows the Near me failure in Explore controls and opens the area picker", () => {
   const props = mount({
-    overlay: null,
+    overlay: "none",
     nearMeStatus: "error",
     nearMeError: "Location access was denied. Pick an area or allow location in your browser settings.",
   });
   const alert = container.querySelector('[role="alert"]')!;
-  const controls = container.querySelector('[aria-label="Map controls"]')!;
+  const controls = container.querySelector('[aria-label="Explore controls"]')!;
   expect(alert).not.toBeNull();
   expect(controls).not.toBeNull();
-  expect(controls.contains(alert)).toBe(false);
+  expect(controls.contains(alert)).toBe(true);
   expect(alert.textContent).toContain("Location access was denied.");
   const area = [...alert.querySelectorAll("button")].find(button => button.textContent === "Pick an area")!;
   act(() => area.click());
@@ -143,47 +133,23 @@ function pressEscape(): KeyboardEvent {
   return event;
 }
 
-describe("the Plan door yields the foot of the map", () => {
-  const peek = { status: "none" as const };
-  const hiddenStates = [
-    { overlay: "filters" },
-    { overlay: "search" },
-    { overlay: "drink" },
-    { overlay: "tfl" },
-    { overlay: "tonight" },
-    { overlay: "layers" },
-    { overlay: "venue" },
-    { overlay: "planner" },
-    { overlay: "landmark" },
-    { overlay: "pub-pal" },
-    { overlay: "moment" },
-    { overlay: "near-me" },
-    { overlay: "area" },
-    { overlay: "choose-area" },
-    { planOpen: true },
-    { venueListOpen: true },
-    { bandNoticeOpen: true },
-  ];
+it("opens the selected pub from the pin card and offers a way to dismiss it", () => {
+  const open = vi.fn();
+  const props = mount({ overlay: "none", pin: { name: "The Example", open } });
+  const button = [...container.querySelectorAll("button")].find((node) => node.textContent === "The Example");
+  expect(button).toBeDefined();
+  act(() => button?.click());
+  expect(open).toHaveBeenCalledOnce();
+  tapControl("Dismiss selected pub");
+  expect(props.onDismissPin).toHaveBeenCalledOnce();
+});
 
-  for (const state of hiddenStates) {
-    for (const withPeek of [false, true]) {
-      it(`removes the Plan button for ${JSON.stringify(state)} with card ${withPeek}`, () => {
-        const props = {
-          overlay: "none", ...state,
-          peek: withPeek ? peek : null,
-          onPeekOpenVenue: vi.fn(), onPeekOpenList: vi.fn(),
-        };
-        mount(props);
-        expect(container.querySelector(".mobilePlanActivation")).toBeNull();
-        if (withPeek) expect(container.querySelector(".mapPeek")).not.toBeNull();
-        const restored = mount({ ...props, overlay: "none", planOpen: false, venueListOpen: false, bandNoticeOpen: false });
-        const door = container.querySelector<HTMLButtonElement>(".mobilePlanActivation")!;
-        expect(door.getAttribute("aria-label")).toBe("Plan a pub crawl");
-        act(() => door.click());
-        expect(restored.onPlan).toHaveBeenCalledTimes(1);
-      });
-    }
-  }
+it("opens the price settings from the price chip", () => {
+  const props = mount({ overlay: "none", priceLabel: "Price" });
+  const button = [...container.querySelectorAll("button")].find((node) => node.textContent === "Price");
+  expect(button).toBeDefined();
+  act(() => button?.click());
+  expect(props.onOpenControls).toHaveBeenCalledWith("prices");
 });
 
 describe("the phone sheet lane belongs to the phone", () => {
@@ -236,7 +202,7 @@ function tapControl(name: string) {
 describe("an open overlay's own control closes it down the trail", () => {
   it("steps back from an open search rather than setting none", () => {
     const props = mount({ overlay: "search" });
-    tapControl("Search the map");
+    tapControl("Close search");
     expect(props.onBack).toHaveBeenCalledTimes(1);
     expect(props.onOverlayChange).not.toHaveBeenCalled();
   });

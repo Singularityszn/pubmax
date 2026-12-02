@@ -785,9 +785,9 @@ it("keeps an early release when Close arrives before the controller loads", asyn
   }
 });
 
-it("stands down while the map shows a recovery notice, and comes back after it", async () => {
+it("opens on request on a phone and stands down for a recovery notice", async () => {
   const { FairPintHost } = await import("@/components/map/fairpint/FairPintHost");
-  const { FairPintMapBridge } = await import("@/components/map/fairpint/FairPintBridge");
+  const { FairPintMapBridge, OpenFairPint } = await import("@/components/map/fairpint/FairPintBridge");
   const { clearEarlyFairPint, setFairPintSession } = await import("@/lib/fairPint");
   const shards = await import("@/lib/slimShards");
   const loader = shards.createSlimShardLoader("london");
@@ -802,6 +802,7 @@ it("stands down while the map shows a recovery notice, and comes back after it",
   const view = (standDown: boolean) => (
     <FairPintHost priceReader={fairPence} cityId="london">
       <FairPintMapBridge bounds={{ west: -0.14, east: -0.12, south: 51.50, north: 51.52 }} center={[-0.13, 51.513]} onCommit={() => {}} onRoute={() => {}} standDown={standDown} />
+      <OpenFairPint.Consumer>{(open) => <button type="button" onClick={open ?? undefined}>Draw a route by price</button>}</OpenFairPint.Consumer>
     </FairPintHost>
   );
   const card = () => host.querySelector<HTMLElement>(".fairPintCard");
@@ -810,6 +811,8 @@ it("stands down while the map shows a recovery notice, and comes back after it",
     // room for it do not move under the notice (fairPint.css).
     const state = () => ({ hidden: card()?.hidden, standDown: card()?.hasAttribute("data-stand-down") });
     await act(async () => root.render(view(false)));
+    expect(card()).toBeNull();
+    await act(async () => host.querySelector("button")?.click());
     expect(state()).toEqual({ hidden: false, standDown: false });
     await act(async () => root.render(view(true)));
     expect(state()).toEqual({ hidden: false, standDown: true });

@@ -40,47 +40,35 @@ export async function expectMapLoadingFrameReleased(page: Page): Promise<void> {
 }
 
 /**
- * The phone map's top bar is on screen, and with it every control the shell
- * owns (the top bar's buttons and the map-edge column). Wait here, or reach a
- * control through `mobileMapShellControl`, before touching any of them. A
- * longer budget (a throttled perf run) may be passed; a shorter one is raised
- * to the floor.
+ * Wait for the Explore dock or the limited-coverage map bar before using its
+ * controls. A slower test can pass a longer budget.
  */
 export async function expectMobileMapShellReady(
   page: Page,
   timeout: number = MOBILE_MAP_SHELL_READY_MS,
 ): Promise<void> {
-  await expect(page.locator(".mobileMapTopbar")).toBeVisible({
+  await expect(page.locator(".exploreMapDock, .mobileMapTopbarLimited").filter({ visible: true })).toBeVisible({
     timeout: Math.max(timeout, MOBILE_MAP_SHELL_READY_MS),
   });
 }
 
-/**
- * The controls the phone shell owns (components/mobile/MobileMapShell.tsx):
- * the top bar's Search, Filters and More map controls, and the map edge's Near
- * me button and TfL control. TfL is painted on the edge only while a tube line
- * is badly disrupted (`routeTubeStatus(page, "urgent")` below); otherwise its
- * home is the Transit tab of More map controls. Search, Filters, TfL and Near
- * me have namesakes on the desktop toolbar and in sheets, so each is scoped to
- * the shell's own container rather than found by name across the page.
- */
 export type MobileMapShellControl = "search" | "filters" | "more" | "tfl" | "nearMe" | "drink";
 
 function shellControlLocator(page: Page, control: MobileMapShellControl): Locator {
-  const topbar = page.locator(".mobileMapTopbar");
+  const dock = page.locator(".exploreMapDock, .mobileMapTopbarLimited");
   switch (control) {
     case "search":
-      return topbar.getByRole("button", { name: "Search the map", exact: true });
+      return dock.getByRole("button", { name: "Search the map", exact: true });
     case "filters":
-      return topbar.locator(".mobileMapFiltersButton");
+      return dock.getByRole("button", { name: /^Filters/ });
     case "more":
-      return topbar.getByRole("button", { name: "More map controls", exact: true });
+      return dock.getByRole("button", { name: "More map controls", exact: true });
     case "tfl":
       return page.locator(".mobileMapUtilityCorner .mobileMapTflButton");
     case "nearMe":
-      return page.locator(".mobileMapUtilityCorner .mobileMapLocateFab");
+      return page.locator(".exploreMapEdge .mobileMapLocateFab");
     case "drink":
-      return page.locator(".mobileMapChipRow").getByRole("button", { name: /Drink shown on the map/ });
+      return dock.getByRole("button", { name: /Drink shown on the map/ });
   }
 }
 

@@ -1399,6 +1399,13 @@ function buildUserLocation(ctx: SceneCtx) {
 
 export function buildPubs(ctx: SceneCtx) {
   const { map, tokens, dark, textFont, addLayerOnce, pubsData, bandMemberIds, bandColor, selectedId } = ctx;
+  const phone = typeof matchMedia === "function" && matchMedia("(max-width: 640px)").matches;
+  const isEstimated: maplibregl.ExpressionSpecification = ["boolean", ["get", "estimated"], false];
+  const pillLabel: maplibregl.ExpressionSpecification = phone
+    ? ["step", ["zoom"], ["case", isEstimated, ["get", "name"], ["get", "priceLabel"]], 14.5,
+      ["case", isEstimated, ["get", "name"],
+        ["format", ["get", "priceLabel"], {}, "  ", {}, ["get", "name"], { "font-scale": 0.84 }]]]
+    : ["get", "priceLabel"];
   // --- Pubs: clustered GeoJSON source + designed data-driven layers.
   // clusterRadius / clusterMaxZoom are create-time only (MapLibre does not
   // update them via setData). Theme setStyle clears sources, so rebuilds
@@ -1653,7 +1660,7 @@ export function buildPubs(ctx: SceneCtx) {
       "icon-ignore-placement": false,
       "icon-padding": 2,
       "symbol-sort-key": pinSortKeyExpr(selectedId),
-      "text-field": ["get", "priceLabel"],
+      "text-field": pillLabel,
       "text-font": textFont,
       "text-size": PIN_PRICE_PILL_TEXT_SIZE_EXPR,
       "text-letter-spacing": 0.01,
@@ -1749,7 +1756,7 @@ export function buildPubs(ctx: SceneCtx) {
       "icon-allow-overlap": true,
       "icon-ignore-placement": false,
       "icon-padding": 2,
-      "text-field": ["get", "priceLabel"],
+      "text-field": pillLabel,
       "text-font": textFont,
       "text-size": SELECTED_PRICE_PILL_TEXT_SIZE_EXPR,
       "text-letter-spacing": 0.01,

@@ -1,0 +1,116 @@
+"use client";
+
+import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { ChevronDown, ChevronRight, LocateFixed, Search, X } from "lucide-react";
+
+import "./exploreMapDock.css";
+
+export type ExplorePin = {
+  name: string;
+  area?: string;
+  price?: string;
+  open: () => void;
+};
+
+export function ExploreFilter({
+  children,
+  onClick,
+  expanded,
+  label,
+}: {
+  children: ReactNode;
+  onClick: () => void;
+  expanded: boolean;
+  label?: string;
+}) {
+  return (
+    <button type="button" className="exploreFilter" aria-expanded={expanded} aria-label={label} onClick={onClick}>
+      {children}
+      <ChevronDown size={12} aria-hidden="true" />
+    </button>
+  );
+}
+
+export default function ExploreMapDock({
+  searchLabel,
+  searchOpen,
+  onSearch,
+  onClear,
+  locate,
+  onLocate,
+  pin,
+  onDismissPin,
+  notice,
+  children,
+}: {
+  searchLabel: string;
+  searchOpen: boolean;
+  onSearch: () => void;
+  onClear?: () => void;
+  locate: { label: string; disabled?: boolean; pressed?: boolean };
+  onLocate: () => void;
+  pin?: ExplorePin;
+  onDismissPin: () => void;
+  notice?: ReactNode;
+  children: ReactNode;
+}) {
+  const dock = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const node = dock.current;
+    const stage = node?.closest<HTMLElement>(".mapStage");
+    if (!node || !stage || typeof ResizeObserver === "undefined") return;
+    const measure = () => {
+      stage.style.setProperty("--explore-dock-height", `${Math.ceil(node.getBoundingClientRect().height)}px`);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      stage.style.removeProperty("--explore-dock-height");
+    };
+  }, []);
+
+  return (
+    <>
+      {!searchOpen ? (
+        <div className="exploreMapEdge">
+          {pin ? (
+            <div className="explorePinCard">
+              <button type="button" className="explorePinOpen" onClick={pin.open}>
+                <span>
+                  <strong>{pin.name}</strong>
+                  {pin.area ? <small>{pin.area}</small> : null}
+                </span>
+                {pin.price ? <span className="explorePinPrice">{pin.price}</span> : null}
+                <ChevronRight size={16} aria-hidden="true" />
+              </button>
+              <button type="button" className="explorePinClose" aria-label="Dismiss selected pub" onClick={onDismissPin}>
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+          ) : null}
+          <button type="button" className="mobileMapLocateFab" aria-label={locate.label}
+            aria-pressed={locate.pressed} disabled={locate.disabled} onClick={onLocate}>
+            <LocateFixed size={20} aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
+      <section ref={dock} className="exploreMapDock" aria-label="Explore controls" hidden={searchOpen}>
+        <div className="exploreMapNotice">{notice}</div>
+        <div className="exploreMapSearch">
+          <button type="button" aria-label="Search the map" aria-expanded={searchOpen} onClick={onSearch}>
+            <Search size={19} aria-hidden="true" />
+            <span>{searchLabel}</span>
+          </button>
+          {onClear ? (
+            <button type="button" className="exploreMapClear" aria-label="Clear pub search" onClick={onClear}>
+              <X size={18} aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
+        <div className="exploreMapFilters" aria-label="Map filters">{children}</div>
+      </section>
+    </>
+  );
+}
