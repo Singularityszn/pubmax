@@ -134,12 +134,6 @@ export function routeSummaryLine(
   ].filter((part): part is string => part !== null).join(" · ");
 }
 
-export function priceKindLabel(kind: RouteViewStop["priceKind"]): string | null {
-  if (kind === "listed") return "Listed pint price";
-  if (kind === "estimated") return "Estimated pint price";
-  return null;
-}
-
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** Past this many nights ahead a weekday alone reads as this week's, so the date rides with it. */

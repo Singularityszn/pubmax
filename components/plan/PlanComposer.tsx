@@ -79,7 +79,7 @@ import { getNightArea, NIGHT_AREAS, type NightArea } from "@/lib/nightAreas";
 import { nightAreaOptionLabel, nightAreaPickerSplits, nightAreaSelectorGroups } from "@/lib/nightAreaPicker";
 import { focusForArea, nightAreaFocusFromQuery, nightAreaHasFocus, planAreaName } from "@/lib/nightAreaFocus";
 import { nightAreaCoverageMeta, nightAreaCoverageSummary } from "@/lib/nightPresentation";
-export { nightAreaCoverageMeta, nightAreaCoverageSummary, type NightAreaCoverageSummary } from "@/lib/nightPresentation";
+export { nightAreaCoverageMeta, nightAreaCoverageSummary } from "@/lib/nightPresentation";
 import { nearestNightPatch } from "@/lib/nearestNightPatch";
 import { venueAreaClaim } from "@/lib/venueTruth";
 import {
@@ -3552,6 +3552,8 @@ function PlanComposerForm({
     return attempt;
   }
 
+  const manualListing = ownCrawl ? crawlVisibility : null;
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const lifetimeSignal = formLifetime.current?.signal;
@@ -3660,8 +3662,8 @@ function PlanComposerForm({
       clearPersistentPlanMutationKey("create", operationKey);
       haptic("plan-locked");
       rememberLockedReportLine(planId, generatedReportRef.current, completeStops);
-      const visibilityQuery = ownCrawl ? `?listing=${crawlVisibility}` : "";
-      const anchor = ownCrawl && crawlVisibility === "open" ? "crawl-listing" : "share";
+      const visibilityQuery = manualListing ? `?listing=${manualListing}` : "";
+      const anchor = manualListing === "open" ? "crawl-listing" : "share";
       router.push(`/plan/${planId}${visibilityQuery}#${anchor}` as `/plan/${string}`);
     } catch (caught) {
       if (!signal.aborted) setError(caught instanceof Error ? caught.message : "The plan could not be created.");

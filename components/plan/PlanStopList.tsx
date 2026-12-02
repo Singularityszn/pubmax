@@ -260,6 +260,7 @@ export default function PlanStopList({
     onRemove(key);
   };
   const lowest = firstLocked ? 1 : 0;
+  const showSwipeRemove = removable && !ownCrawl;
 
   return (
     <div className="planStops">
@@ -397,7 +398,7 @@ export default function PlanStopList({
                       </div>
                     </div>
                   </div>
-                  {removable && !ownCrawl ? (
+                  {showSwipeRemove ? (
                   <button
                     className="planStop__remove planComposer__remove"
                     type="button"
