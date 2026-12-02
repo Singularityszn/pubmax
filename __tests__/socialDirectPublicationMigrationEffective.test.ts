@@ -179,6 +179,14 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     const checked = createPhoto("Screened upload");
     expect(state(checked)).toBe("approved");
     expect(service(`select handle from public.read_social_post_tags_many('${bob}',array['${checked}']::uuid[]);`)).toBe("pubbob");
+    for (const slot of [2, 3, 4]) {
+      const media = db.sql(`select gen_random_uuid();`);
+      expect(service(`select moderation_state from public.attach_social_post_extra_photo(
+        '${checked}','${alice}','${media}',${slot},repeat('a',64),800,800,100,'Screened extra photo'
+      );`)).toBe("approved");
+      expect(service(`select object_key from public.read_social_post_extra_photo_object('${bob}','${media}');`))
+        .toBe(`social-extra/${media}/image.jpg`);
+    }
 
     const oldId = "a2910000-0000-4000-8000-000000000006";
     const oldKey = service(`select object_key from public.reserve_social_post_media_upload(
@@ -233,7 +241,57 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     expect(db.sql(`select attachment_state from public.social_post_media where id='${media}';`)).toBe("detached");
   });
 
-  it("releases historical text holds and preserves hidden and removed content", () => {
+  it.each(["comment", "reply", "quote"])("releases machine-hidden %s text even when reported without staff action", (kind) => {
+    db.applyFile(rollback);
+    const source = textPost("Source for machine-hidden interactions");
+    db.sql(`update public.social_posts set moderation_state='approved', moderated_at=now() where id='${source}';`);
+    const root = service(`select id from public.create_social_comment(
+      '${alice}','${source}','pubalice','Thread root',repeat('a',64),repeat('b',64)
+    );`);
+    db.sql(`update public.social_comments set moderation_state='approved' where id='${root}';`);
+    const records = [false, true].map((reported) => {
+      const key = db.sql(`select replace(gen_random_uuid()::text,'-','');`).repeat(2);
+      const id = kind === "quote"
+        ? service(`select id from public.create_social_quote(
+          '${alice}','${source}','pubalice','Machine-hidden quote','public','${key}',repeat('c',64)
+        );`)
+        : kind === "reply"
+          ? service(`select id from public.create_social_comment_reply(
+            '${alice}','${source}','${root}','pubalice','Machine-hidden reply','${key}',repeat('d',64)
+          );`)
+          : service(`select id from public.create_social_comment(
+            '${alice}','${source}','pubalice','Machine-hidden comment','${key}',repeat('e',64)
+          );`);
+      const table = kind === "quote" ? "social_quotes" : "social_comments";
+      const contentKind = kind === "quote" ? "quote" : "comment";
+      if (reported) {
+        db.sql(`update public.${table} set moderation_state='approved' where id='${id}';`);
+        service(`select id from public.report_social_content('${bob}','${contentKind}','${id}','other');`);
+        db.sql(`update public.${table} set moderation_state='pending' where id='${id}';`);
+      }
+      expect(service(`select public.complete_social_interaction_moderation('${contentKind}','${id}','needs_review');`)).toBe("t");
+      expect(db.sql(`select status || ':' || moderation_state from public.${table} where id='${id}';`)).toBe("hidden:approved");
+      const read = kind === "quote" ? `public.read_social_derivatives('${bob}',null,null,50)`
+        : `public.read_social_comment_thread('${bob}','${source}',null,null,50,${kind === "reply" ? `'${root}'` : "null"})`;
+      expect(service(`select id from ${read} where id='${id}';`)).toBe("");
+      return { id, table, read };
+    });
+
+    db.applyFile(forward);
+
+    for (const { id, table, read } of records) {
+      expect(db.sql(`select status || ':' || moderation_state from public.${table} where id='${id}';`)).toBe("visible:approved");
+      expect(service(`select id from ${read} where id='${id}';`)).toBe(id);
+    }
+    db.applyFile(rollback);
+    for (const { id, table, read } of records) {
+      expect(db.sql(`select status || ':' || moderation_state from public.${table} where id='${id}';`)).toBe("visible:approved");
+      expect(service(`select id from ${read} where id='${id}';`)).toBe(id);
+    }
+    db.applyFile(forward);
+  });
+
+  it("releases historical text holds and preserves staff-hidden and removed content", () => {
     db.applyFile(rollback);
     const source = textPost("Source for legacy interactions");
     db.sql(`update public.social_posts set moderation_state='approved', moderated_at=now() where id='${source}';`);
@@ -242,7 +300,7 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     );`);
     db.sql(`update public.social_comments set moderation_state='approved' where id='${root}';`);
     const records = [];
-    for (const initial of ["pending", "needs_review"]) {
+    for (const initial of ["pending", "needs_review", "approved"]) {
       for (const status of ["visible", "hidden", "removed"]) {
         for (const kind of ["post", "comment", "reply", "quote"]) {
           const key = db.sql(`select replace(gen_random_uuid()::text,'-','');`).repeat(2);
@@ -260,6 +318,9 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
           const table = kind === "post" ? "social_posts" : kind === "quote" ? "social_quotes" : "social_comments";
           db.sql(`update public.${table} set moderation_state='approved' where id='${id}';`);
           service(`select id from public.report_social_content('${bob}','${kind === "reply" ? "comment" : kind}','${id}','other');`);
+          if (status === "hidden" && kind !== "post") {
+            service(`select public.moderate_social_interaction('${moderator}','${kind === "reply" ? "comment" : kind}','${id}','hide');`);
+          }
           db.sql(`update public.${table} set status='${status}', moderation_state='${initial}' where id='${id}';`);
           records.push({ kind, table, id, status, initial });
         }
