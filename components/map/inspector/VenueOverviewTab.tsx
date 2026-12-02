@@ -63,6 +63,7 @@ import VenueDrinkPrices, { VenueDrinkAbsence } from "@/components/map/VenueDrink
 import { VenueDealPricesView } from "@/components/map/VenueDealPrices";
 import { useDealPrices } from "@/components/map/useDealPrices";
 import VenuePriceEntryPanel from "./VenuePriceEntryPanel";
+import { canReplaceEstimate } from "@/components/map/communityPriceSignals";
 import VenueSpoonsValueRow from "./VenueSpoonsValueRow";
 import OverviewFold from "./OverviewFold";
 import VenueCorrectionDoor from "./VenueCorrectionDoor";
@@ -1057,6 +1058,7 @@ export default function VenueOverviewTab({
       showSignInGate={priceSignInRequested}
       authLoading={priceAuthLoading}
       baselinePriceGbp={latestContributorPrice ?? venue.cheapestPrice}
+      replaceEstimate={canReplaceEstimate(venue, latestContributorPrice)}
       latestPintDropAt={latestPintDropAt}
       focusRequest={priceFocusRequest}
       includeSignals={false}

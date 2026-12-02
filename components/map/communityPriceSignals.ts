@@ -1,10 +1,12 @@
 import {
   drivesMap,
+  isWithinMaxAge,
   mapCandidateOf,
   marksMapProvisionally,
   type CommunityPrice,
 } from "@/lib/communityPrice";
 import type { VenueSignal } from "./canvas/types";
+import type { Venue } from "@/lib/venues";
 
 // The one seam that turns a submitted price into a restamped map.
 //
@@ -19,22 +21,24 @@ import type { VenueSignal } from "./canvas/types";
 // a logged price is not a Pint Drop, and it must not light the "has drops" halo
 // or pass the has-drops filter.
 //
-// AND IT IS THE TRUST GATE. Because this is the only door onto the map, it is
-// also where a community figure has to earn the map: `drivesMap` (see
-// lib/communityPrice.ts) requires a second independent submitter agreeing about
-// the same drink, and drops the price back to the scraped baseline once it is
-// over 30 days old. Captain decision 2026-07-26, closing review findings F1
-// (product half) and F4.
-//
-// A gated price is not deleted, it is simply not merged - the venue sheet reads
-// `communityPrices.byVenueId` directly and still shows every submission, dated,
-// with `communityTrustNote` saying where it stands. That split is the whole
-// design: the pub's own page is a record of what people reported; the map is a
-// claim about tonight's prices, and only a corroborated, recent figure gets to
-// make it.
+// This gate requires a fresh corroborated price where a recorded price exists.
+// A first fresh account report can replace an estimate for an unpriced venue.
 
 /** The venue-signal fields this merge reads; usePintDrops supplies them all. */
 export type PricedVenueSignal = VenueSignal;
+
+export function canReplaceEstimate(
+  venue: Pick<Venue, "cheapestPrice" | "priceSource" | "priceObservedAt" | "hasRecordedPrice" | "fairPint">,
+  contributorPrice: number | null | undefined,
+): boolean {
+  return venue.cheapestPrice === null && !venue.hasRecordedPrice && !venue.priceSource &&
+    !venue.priceObservedAt && !venue.fairPint && contributorPrice == null;
+}
+
+export function isFirstAccountPint(price: CommunityPrice, now = Date.now()): boolean {
+  return price.drinkCategory === "beer" && price.accountVerified === true &&
+    isWithinMaxAge(price, now) && price.submittedAt <= now;
+}
 
 /**
  * Merge community-submitted prices into the venue-signal map used for pin
@@ -49,8 +53,10 @@ export function mergeCommunityPriceSignals<S extends PricedVenueSignal>(
   signals: Map<string, S>,
   communityPrices: Map<string, CommunityPrice>,
   now: number = Date.now(),
+  venues: readonly Pick<Venue, "id" | "cheapestPrice" | "priceSource" | "priceObservedAt" | "hasRecordedPrice" | "fairPint">[] = [],
 ): Map<string, S> {
   if (communityPrices.size === 0) return signals;
+  const venueById = new Map(venues.map((venue) => [venue.id, venue]));
   let merged: Map<string, S> | null = null;
   for (const [venueId, price] of communityPrices) {
     // Defence in depth. The normal caller already supplies its beer-only
@@ -61,11 +67,14 @@ export function mergeCommunityPriceSignals<S extends PricedVenueSignal>(
     // (mapCandidateOf), not the freshest report - so a lone fresh disagreement
     // can neither repaint the map nor un-paint a corroborated price. The sheet
     // keeps showing the freshest row for itself, standing note and all.
-    const candidate = mapCandidateOf(price);
-    // The trust gate, before anything else: uncorroborated or stale prices
-    // never reach a pin, a list row or a cheapest bucket.
-    if (!drivesMap(candidate, now)) continue;
+    let candidate = mapCandidateOf(price);
+    // A first account report can replace an estimate, but not a recorded price.
     const existing = (merged ?? signals).get(venueId);
+    if (!drivesMap(candidate, now)) {
+      const venue = venueById.get(venueId);
+      if (!venue || !canReplaceEstimate(venue, existing?.latestContributorPrice) || !isFirstAccountPint(price, now)) continue;
+      candidate = price;
+    }
     const dropAt = existing?.latestContributorAt;
     // Only step aside for a Pint Drop we KNOW is newer. An unknown drop age
     // yields to the submission, which is the observation we can date.

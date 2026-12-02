@@ -5,6 +5,8 @@ import { Check, Camera, Tag } from "lucide-react";
 
 import {
   communityReachNote,
+  drivesMap,
+  mapCandidateOf,
   marksMapProvisionally,
   paintsMap,
   COMMUNITY_PRICE_MAX_GBP,
@@ -39,6 +41,7 @@ import { formatPrice } from "@/lib/venues";
 
 import { noteCrawlBingoAction } from "@/lib/crawlBingoNightLog";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
+import { isFirstAccountPint } from "@/components/map/communityPriceSignals";
 import { useContributionGate } from "@/components/identity/ContributionGateDialog";
 import { trackEvent } from "@/lib/analytics";
 import { haptic } from "@/lib/nativeHaptics";
@@ -78,15 +81,9 @@ export type VenuePriceSubmitMission = {
 // Price-entry surfaces check account state before mounting it, so nobody
 // types a price and only then learns they need to sign in.
 //
-// Provenance is first-class, not decoration: the confirmation shows the price
-// with its own dated "today · community" badge, and the scraped/sourced
-// baseline keeps rendering underneath it untouched. Nothing here overwrites a
-// dataset price - the submission is an additional dated observation.
+// A submission is an additional observation and does not overwrite the dataset.
 //
-// And the receipt tells the truth about REACH, not just about landing. Since
-// the trust wave a lone report is on the pub's page but not on the map, so both
-// the receipt and the pre-submit note say so rather than promising a restamp
-// this tap has not earned yet (lib/communityPrice.ts owns the policy).
+// The receipt describes the reach earned by the server response.
 
 type VenuePriceSubmitProps = {
   venueId: string;
@@ -95,6 +92,7 @@ type VenuePriceSubmitProps = {
   communityPrices: CommunityPricesState;
   /** The venue's price on record, used to lead the quick-tap chips. */
   baselinePriceGbp?: number | null;
+  replaceEstimate?: boolean;
   /**
    * Epoch ms of the venue's latest Pint Drop, from the SAME unmerged drop
    * signal mergeCommunityPriceSignals consults - a drop newer than the map
@@ -209,6 +207,7 @@ export default function VenuePriceSubmit({
   venueName,
   communityPrices,
   baselinePriceGbp = null,
+  replaceEstimate = false,
   latestPintDropAt = null,
   mapReach = "paint",
   focusRequest = 0,
@@ -438,11 +437,14 @@ export default function VenuePriceSubmit({
   // What this tap actually did to the map, asked of the same predicates the map
   // itself obeys - `paintsMap` for the price, `marksMapProvisionally` for the
   // badge - so the receipt can never claim a reach the pin does not have.
+  const firstPintPaints = !!stamped && replaceEstimate && mapReach === "paint" &&
+    !drivesMap(mapCandidateOf(stamped)) && isFirstAccountPint(stamped) &&
+    (latestPintDropAt == null || latestPintDropAt <= stamped.submittedAt);
   const markedProvisionally =
-    mapReach !== "page" && stamped ? marksMapProvisionally(stamped) : false;
+    !firstPintPaints && mapReach !== "page" && stamped ? marksMapProvisionally(stamped) : false;
   const stampStanding = !stamped
     ? ""
-    : mapReach === "paint" && paintsMap(stamped, latestPintDropAt)
+    : mapReach === "paint" && (paintsMap(stamped, latestPintDropAt) || firstPintPaints)
       ? "On the map"
       : markedProvisionally
         ? "Marked on the map"
@@ -866,9 +868,9 @@ export default function VenuePriceSubmit({
 
       {stampBlock() ?? (
         <p className="vpsubNote">
-          Your price shows on this pub&rsquo;s page straight away, dated and
-          badged as community. It never replaces the price on record.{" "}
-          {reachNote}{" "}
+          {replaceEstimate && category === "beer" && measureIsPint(submittedMeasure)
+            ? "Your price can replace the estimate on the map. "
+            : <>Your price shows on this pub&rsquo;s page. {reachNote} </>}
           Up to £{COMMUNITY_PRICE_MAX_GBP} a drink. It counts under your public
           handle on the contributor record.
         </p>

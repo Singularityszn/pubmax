@@ -205,6 +205,16 @@ describe("mergeCommunityPriceSignals trust gate", () => {
     expect(merged.get("v1")?.latestContributorPrice).toBeNull();
   });
 
+  it("does not use an anonymous or expired report as the first price", () => {
+    const venue = [{ id: "v1", cheapestPrice: null }];
+    const anonymous = price("v1", 4.2, NOW - MINUTE, "beer", 1);
+    const expired = { ...price("v1", 4.2, NOW - 31 * DAY, "beer", 1), accountVerified: true as const };
+    for (const observation of [anonymous, expired]) {
+      const merged = mergeCommunityPriceSignals(signals([["v1", baseline]]), new Map([["v1", observation]]), NOW, venue);
+      expect(merged.get("v1")?.latestContributorPrice).toBeNull();
+    }
+  });
+
   it("does NOT restamp a pin from a single uncorroborated report", () => {
     const merged = merge(signals([["v1", baseline]]), [
       ["v1", price("v1", 4.2, NOW - MINUTE, "beer", 1)],

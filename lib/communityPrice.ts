@@ -100,6 +100,8 @@ export type CommunityPrice = {
   submittedAt: number;
   /** Always "community" - the provenance lane this price lives in. */
   source: "community";
+  /** Set by the server only when this observation belongs to an account. */
+  accountVerified?: true;
   /**
    * How many INDEPENDENT submitters agree with this figure, counting the one
    * who logged it - so a lone report is 1. Derived on the read path from the
@@ -374,10 +376,8 @@ export function bestCorroboratedRow<T extends CommunityPriceAgreementRow>(
 }
 
 /**
- * THE gate. A community price drives the map - pin colour, list rows, cheapest
- * buckets - only when it is both corroborated and inside the age window. The
- * pub's own sheet deliberately does NOT consult this: it shows every submission,
- * dated, and explains its standing with `communityTrustNote` below.
+ * A corroborated community price drives the map inside the age window.
+ * The map merge also permits a first account report for an unpriced venue.
  */
 export function drivesMap(
   price: Pick<CommunityPrice, "corroborations" | "submittedAt">,
