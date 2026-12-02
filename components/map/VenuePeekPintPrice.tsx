@@ -87,7 +87,7 @@ export default function VenuePeekPintPrice({
   if (price) return <PeekPriceFigure venueId={venueId} lane={lane} price={price} compact={compact} />;
   if (!isPub) return null;
   if (deals.status !== "ready") {
-    return <span role="status"><small>{deals.status === "loading" ? "Checking deals…" : "Deal information is unavailable right now."}</small></span>;
+    return <span role="status"><small>{deals.status === "loading" ? "Loading…" : "Deal information is unavailable right now."}</small></span>;
   }
   const headline = hasOldPrice ? "No current price." : hasDeals ? "No regular price yet." : "No price yet.";
   if (compact) return <span><strong>{headline}</strong></span>;
