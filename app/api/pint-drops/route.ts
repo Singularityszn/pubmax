@@ -53,6 +53,7 @@ import {
 } from "@/lib/pintDropConfirm.server";
 import { gateHandleAction, gateHasVerifiedActor } from "@/lib/profileOwnership";
 import { pintDropAuthorityKey } from "@/lib/pintDropAuthority.server";
+import { readEarnedPricePoints } from "@/lib/pricePoints.server";
 import { signalPintDropLanded } from "@/lib/pintDropsBroadcast.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp, requiresSupabaseStore, isSupabaseConfigured } from "@/lib/supabase";
@@ -412,6 +413,12 @@ function requestedRatingSaved(drop: PintDropDTO, requestedRating: PintDrop["rati
   return requestedRating === undefined || drop.rating === requestedRating;
 }
 
+async function dropPriceAward(drop: PintDropDTO, userId: string | null) {
+  if (drop.priceGbp === null || drop.measure !== "pint" || !userId) return {};
+  const pointsEarned = await readEarnedPricePoints(drop.id, { userId });
+  return pointsEarned > 0 ? { pointsEarned } : {};
+}
+
 // A RETRY IS ANSWERED, NOT COUNTED AGAIN. A keyed drop that already landed is
 // the same observation, so the drinker gets it back rather than a daily-cap
 // refusal or a second note. The lookup fails open: the id is still the keyed
@@ -603,6 +610,7 @@ export async function POST(request: Request): Promise<Response> {
         ...(confirmation ? { confirmation } : {}),
         ...(confirmationOutcome ? { confirmationOutcome } : {}),
         ...(billCheck ? { billCheck } : {}),
+        ...await dropPriceAward(drop, ownership.callerUserId),
       },
       { status: 201 },
     );

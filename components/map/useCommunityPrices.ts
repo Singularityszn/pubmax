@@ -42,6 +42,7 @@ import type { AccountAuthSnapshot } from "@/lib/accountBoundFetch";
 import { discardBody } from "@/lib/responseBody";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { postCommunityContribution } from "@/lib/communityContributionClient";
+import { readAwardedPricePoints } from "@/lib/pintDropReceipt";
 import {
   cleanDrinkMeasure,
   measureIsPint,
@@ -92,11 +93,7 @@ type CommunityPriceSubmitResult =
        * otherwise, and the receipt claims no trust without it.
        */
       pintTrust: PintTrustState | null;
-      /**
-       * What the second-reporter pass made of this write, in the closed
-       * vocabulary lib/pintDropSecondDrinker.ts owns. The composer's receipt
-       * uses it to show what the server confirmed.
-       */
+      /** What the second-reporter pass confirmed. */
       confirmationOutcome: PintDropConfirmationOutcome | null;
       pointsEarned?: number;
     }
@@ -1124,7 +1121,7 @@ export function useCommunityPrices(): CommunityPricesState {
           ...(typeof data?.reportedAt === "string" ? { reportedAt: data.reportedAt } : {}),
           pintTrust: readPintTrustState(data?.pintTrust),
           confirmationOutcome: parseConfirmationOutcome(data?.confirmationOutcome),
-          ...(typeof data?.pointsEarned === "number" && data.pointsEarned > 0 ? { pointsEarned: data.pointsEarned } : {}),
+          pointsEarned: readAwardedPricePoints(data?.pointsEarned),
         };
       } catch {
         rollback();

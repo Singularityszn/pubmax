@@ -362,7 +362,9 @@ export async function POST(request: Request): Promise<Response> {
   // or empty read stays candidate-less rather than inventing one.
   const [categoryRows, pointsEarned] = await Promise.all([
     readCommunityPrices(submission.venueId),
-    pairedDropId && pairedDropCreated ? readEarnedPricePoints(pairedDropId, contributor.actor) : 0,
+    pairedDropId && pairedDropCreated && contributor.actor.startsWith("profile:")
+      ? readEarnedPricePoints(pairedDropId, { profileId: contributor.actor.slice("profile:".length) })
+      : 0,
   ]);
   const categoryRow = categoryRows.find(
     (row) => row.drinkCategory === price.drinkCategory,

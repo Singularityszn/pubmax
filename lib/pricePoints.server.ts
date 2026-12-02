@@ -2,6 +2,7 @@ import "server-only";
 
 import { withdrawnHandles } from "@/lib/accountPublicAccess.server";
 import { log } from "@/lib/log";
+import { profileStore } from "@/lib/profileStore";
 import { getSupabaseAdmin } from "@/lib/supabase";
 
 export type PriceAward = { logged: number; checked: number };
@@ -32,13 +33,18 @@ export async function readPriceAwards(profileId: string): Promise<ReadonlyMap<st
   }
 }
 
-export async function readEarnedPricePoints(dropId: string, actor: string): Promise<number> {
-  const client = getSupabaseAdmin();
-  if (!client || !actor.startsWith("profile:")) return 0;
+export async function readEarnedPricePoints(
+  dropId: string,
+  owner: { profileId: string } | { userId: string },
+): Promise<number> {
   try {
+    const client = getSupabaseAdmin();
+    if (!client) return 0;
+    const profileId = "profileId" in owner ? owner.profileId : (await profileStore().getByUserId(owner.userId))?.id;
+    if (!profileId) return 0;
     const { data, error } = await client.rpc("price_points_earned", {
       p_drop_id: dropId,
-      p_profile_id: actor.slice("profile:".length),
+      p_profile_id: profileId,
     });
     if (error && !missingMigration(error.code)) throw new Error(error.message);
     return data ?? 0;

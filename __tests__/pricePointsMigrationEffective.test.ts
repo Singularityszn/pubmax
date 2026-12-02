@@ -102,6 +102,14 @@ describe.skipIf(skip !== null)("price points", () => {
     }
     expect(database.sql("select count(*) from pubmax_private.price_points_ledger where created_at < now() - interval '1 minute'")).toBe("0");
   });
+  it("awards a standalone pint price and leaves other measures unscored", () => {
+    database.sql(`insert into public.pint_drops
+      (id, venue_id, handle, drink, measure, price_gbp, price_evidence, passed_down_note, era, provenance, status, visibility)
+      values (extensions.gen_random_uuid(), 'standalone', 'price_hero', 'Beer', 'pint', 5, 'unchecked', '', '', 'contributor', 'visible', 'public'),
+        (extensions.gen_random_uuid(), 'other-measure', 'price_hero', 'Beer', 'half', 3, 'unchecked', '', '', 'contributor', 'visible', 'public')`);
+    expect(points()).toBe("10");
+    expect(database.sql(asServiceRole(`select count(*) from public.read_price_points('${profile}') where logged = 0`))).toBe("1");
+  });
   it("rolls back the ledger without changing the price or drop", () => {
     save();
     database.applyFile(join(root, "rollback", migration.replace(".sql", "_rollback.sql")));

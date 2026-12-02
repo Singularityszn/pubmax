@@ -29,6 +29,9 @@ export default function PintDropMessage({
         style={block ? { display: "block", marginTop: "8px" } : undefined}
       >
         {msg.text}
+        {msg.pointsEarned ? (
+          <strong> +{msg.pointsEarned} {msg.pointsEarned === 1 ? "point" : "points"}</strong>
+        ) : null}
         {msg.retry ? (
           <Button type="button" variant="secondary" onClick={() => { void msg.retry?.send(); }}>Retry</Button>
         ) : null}
