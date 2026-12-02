@@ -603,11 +603,19 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   New comments and replies appear to you as **In review**. Other readers see them only after automated moderation approves them. Quote posts also require approval. Flagged text stays hidden from other readers without a manual-review queue. Approved text follows the post's visibility rules. The [Social interaction contract](docs/WRITE_SURFACE_CERTIFICATION.md#appapisocialinteractions---verified-social-interactions-and-governance-route-80) describes feature-request status and staff history.
 
+  On profiles, **Posts** offers **Grid** and **List** when the loaded posts include photos or videos. **Grid** shows media posts in three square columns, with a play marker on videos from approved posts. **List** also shows text-only posts. The section follows profile privacy and each post's audience.
+
+  The profile header shows **Posts**, **Followers** and **Following** together when the post count is available. **Posts** counts all posts you can read, including those beyond the loaded page. The count stays hidden while unavailable.
+
+  On a pub page, **Tagged here** shows a sideways strip of media posts you can read with permission to see that pub tag. The strip stays hidden when no media is available. Select a profile or pub tile to open the post. Videos from approved posts offer **Watch full screen**.
+
+  While a post awaits review, its primary photo shows **Photo awaiting review.** instead of the image. Its video shows **Video awaiting review.** without a poster or playback controls. Approved extra photos can remain visible in the same post.
+
   Choose **Share post** on an approved public or friends-only post. **Share via…** opens your device's sharing options when available. **Copy link** copies its `/social?post=<postId>` link. **Send to chat** lets you select an existing conversation, then choose **Send link**. Sharing keeps the post's audience restrictions.
 
-  Recipients must sign in and complete account setup and the Social adult check when required. Sign-in and new-account setup return them to the same post. An unavailable post shows no content. **Back to Social** returns to the feed. Choose **Watch full screen** on a shared video for playback and sound controls.
+  Recipients must sign in and complete account setup and the Social adult check when required. Sign-in and new-account setup return shared and gallery links to the same post. An unavailable post shows no content. **Back to Social** returns to the feed. Choose **Watch full screen** on a shared video for playback and sound controls.
 
-  For open crawls, a new join request notifies the host, and an acceptance notifies the guest. Each notice links to the crawl page. Delivery uses Activity and, when [email is configured](.env.example), the recipient's account email. A decline, cancellation or replay sends no notice.
+  A new crawl join request notifies the host, and an acceptance notifies the guest. Each notice links to the crawl page. Delivery uses Activity and, when [email is configured](.env.example), the recipient's account email. A decline, cancellation or replay sends no notice.
 
   Delivery is best effort and does not block the join action. Missing email settings do not prevent in-app delivery. These notices do not use push.
 
@@ -617,13 +625,17 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   <a id="one-pub-nights"></a>
 
-  For an open crawl with exactly one stop, choose **I'll be there**. Other crawls show **Ask to join**. Both send a join request. The host accepts or declines it.
+  For an open crawl with exactly one stop, choose **I'll be there**. Other crawls show **Request to join**. Both send a join request. The page shows **Pending** until the host or co-host approves or declines it. Approval gives you access to the crawl page and route.
+
+  Private crawls appear as **Unlisted**. The host can copy the current invite link from **Crawl settings**. This link opens a limited preview and lets eligible people request a place. Friends crawls also accept requests through that link. A shared link does not grant membership.
+
+  In **Crawl settings**, the host can change **Accept join requests** and the capacity, including the host. Capacity must be between 4 and 20 and cannot fall below the current active member count. Closing requests prevents new requests. Earlier requests remain available for approval, subject to capacity. Hosts and co-hosts manage requests for Public, Friends and Unlisted crawls. The host can also remove a guest from the member list.
 
   A one-pub page counts unexpired pending requests and accepted active guests once per person, excluding the host from **said yes**. **Marked here** counts active members whose place is marked Here, including the host. Unavailable counts stay hidden. With no requests or accepted guests, the page says **Nobody has said yes yet.** Zero arrivals stay hidden. After a successful join request, the page reads the public facts again.
 
   The listed pint appears only when its drink, price, publisher and source-read date are all available. The page omits the places-left line and price range for one-pub nights. Shared image previews retain the general crawl details.
 
-  If you are signed out, **I'll be there** opens sign-in and returns you to the same night, including after account setup. An automatic request requires the saved tap in the same browser on the device that started sign-in. A shared return link alone cannot send a request. If the saved tap expires or browser storage is unavailable, tap again after sign-in.
+  If you are signed out, either request button opens sign-in and returns you to the same night, including after account setup. An automatic request requires the saved tap in the same browser on the device that started sign-in. A shared return link alone cannot send a request. If the saved tap expires or browser storage is unavailable, tap again after sign-in.
 
   See the [Crew membership rules](docs/WRITE_SURFACE_CERTIFICATION.md#social-crew-authority-routes-routes-81-89) for invitation closure and returning after leaving or removal.
 
@@ -799,6 +811,34 @@ npm run dev            # http://localhost:3000 — works with NO secrets
 ```
 
 The app runs **keyless** for local dev: Pint Drops use an in-memory store and The Landlord reads back the cited facts on record (it never calls a model). For persistent storage, copy `.env.example` to `.env.local` and configure Supabase. For optional model features, follow [Claude setup](docs/PUB_PAL_SETUP.md#typed-chat-on-claude).
+
+The [phone performance harness](scripts/pubmax-speed-harness.mjs) uses a production server at `http://127.0.0.1:3200` by default.
+When a build is authorised, prepare and serve an isolated keyless build:
+
+```sh
+NEXT_DIST_DIR=.next-prod PUBMAX_E2E_KEYLESS=1 npm run build
+NEXT_DIST_DIR=.next-prod PUBMAX_E2E_KEYLESS=1 npm run start -- --port 3200
+```
+
+Restore build-generated changes under `public/data` before staging. Preserve any existing edits.
+In another terminal, run `npm run perf:pubmax-speed` for five samples per available journey in both WebKit and Chromium.
+Use `npm run perf:pubmax-speed:smoke` for one Chromium sample per available journey.
+WebKit is unthrottled. Chromium uses 150 ms network latency, 1.6 Mbps download throughput and 4x CPU throttling.
+Both use a 390 × 844 touch viewport.
+
+The journeys cover the first priced pin, a pub page, search, Plan, Social and the direct Christmas walk route.
+The Plan journey chooses **Suggest pubs** and waits for a visible, enabled, editable query field.
+The Christmas journey records `NOT AVAILABLE` if its route returns 404 or 410, or navigation or readiness times out.
+To measure production, use `PUBMAX_SPEED_BASE_URL=https://pubmaxxing.com PUBMAX_SPEED_ENGINE=webkit npm run perf:pubmax-speed`.
+`PUBMAX_SPEED_ENGINE` accepts `webkit`, `chromium` or `both`. `PUBMAX_SPEED_RUNS` accepts `1` or `5`.
+Set `PUBMAX_SPEED_PR_URL` to a full GitHub pull request URL to associate the results with a PR.
+
+The harness appends samples and medians to [`data/pubmax-speed/results.md`](data/pubmax-speed/results.md).
+It reads the target commit from `/api/version`, or records `UNKNOWN` when that identity is unavailable.
+The `journey-ready-v3 (ms)` metric measures elapsed time from navigation start until the journey's readiness check passes.
+For the first priced pin, the browser records a visible early price button or a visible canvas frame with a priced pin or cluster.
+This timestamp can precede `DOMContentLoaded` and does not require all map tiles to finish loading.
+Comparisons use the latest numeric median for the same journey, profile and metric. Earlier `legacy-unverified (ms)` rows are excluded.
 
 ### WebMCP Agent Night Board
 

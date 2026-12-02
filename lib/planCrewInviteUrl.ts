@@ -5,7 +5,7 @@
 // one-use invites keep the hash shape (PlanCollaborationPanel).
 
 import type { Route } from "next";
-import { isPlanId } from "@/lib/plan";
+import { isPlanId } from "@/lib/planId";
 import { siteOrigin } from "@/lib/siteUrl";
 
 /** Classic plans.invite_token (32 hex). Distinct from 64-hex collaboration invites. */

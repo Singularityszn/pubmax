@@ -32,7 +32,7 @@ import {
   mergedEditFields, refuseHiddenNameTags, SocialPostStoreError,
 } from "@/lib/socialPostWriteRules";
 import {
-  createDurableShortVideoPost, memoryVideoUploadReceiver, SocialPostVideoError, type SocialVideoPublication,
+  createDurableShortVideoPost, memoryVideoUploadReceiver, socialPostVideoStore, SocialPostVideoError, type SocialVideoPublication,
 } from "@/lib/socialPostVideoStore";
 
 export { SocialPostStoreError } from "@/lib/socialPostWriteRules";
@@ -163,6 +163,7 @@ export type SocialPostStore = {
   listOwned(owner: SocialPostActor, limit: number): Promise<SocialPostDTO[]>;
   readServerProjection(id: string, viewer: SocialPostActor): Promise<SocialPostServerProjection | null>;
   feed(viewer: SocialPostActor, input: SocialPostFeedInput): Promise<SocialPostPage>;
+  venueMedia(viewer: SocialPostActor, venueId: string, limit: number): Promise<SocialPostDTO[]>;
   /**
    * ONE AUTHOR'S POSTS, as this viewer may read them: the profile's Posts
    * section. Anyone verified reads the public ones, a mutual follow also reads
@@ -176,7 +177,7 @@ export type SocialPostStore = {
     viewer: SocialPostActor,
     author: SocialPostAuthor,
     input: SocialPostAuthorInput,
-  ): Promise<SocialPostFeedPage>;
+  ): Promise<SocialPostFeedPage & { totalCount?: number }>;
   /**
    * THE LONDON LANE, read by nobody (captain decision 7, 1 Nov 2026): the
    * Across-town rule for a reader who follows, blocks and mutes nobody, narrowed
@@ -677,6 +678,17 @@ export function createMemorySocialPostStore(options: {
       const graph = await relationships(viewer);
       return makePage(await dropWithdrawnHiddenNamePosts([...rows.values()], viewer), viewer, input, graph);
     },
+    async venueMedia(viewer, venueId, limit) {
+      const graph = await relationships(viewer);
+      const candidates = [...rows.values()].filter((post) => post.venueId === venueId &&
+        canRead(post, viewer, graph) && exactVenueAllowed(post, viewer, graph) &&
+        !graph.mutedProfileIds?.has(post.authorProfileId));
+      const videos = await socialPostVideoStore().forPosts(candidates.filter((post) => !post.photo).map((post) => post.id), viewer);
+      return candidates.filter((post) => post.photo || videos.get(post.id)?.reviewState === "approved")
+        .sort(compareSocialPostPositions)
+        .slice(0, Math.min(resolvedLimit(limit), 24))
+        .map((post) => projectedPost(post, viewer, graph));
+    },
     async authorFeed(viewer, author, input) {
       const limit = resolvedLimit(input.limit);
       const cursor = decodeCursor(input.cursor, viewer.profileId, "author", author.profileId);
@@ -684,13 +696,18 @@ export function createMemorySocialPostStore(options: {
       const relationship = viewer.profileId === author.profileId ? "self"
         : graph.blockedProfileIds?.has(author.profileId) ? "blocked"
           : graph.mutualProfileIds.has(author.profileId) ? "mutual" : "not_mutual";
-      const matches = [...rows.values()]
-        .filter((post) => authorAllows(post, viewer, author.profileId, relationship))
-        .filter((post) => isBefore(post, cursor))
+      const candidates = [...rows.values()]
+        .filter((post) => authorAllows(post, viewer, author.profileId, relationship));
+      const videos = await socialPostVideoStore().forPosts(
+        candidates.filter((post) => !post.body && !post.photo).map((post) => post.id), viewer,
+      );
+      const readable = candidates.filter((post) => post.body || post.photo || videos.has(post.id));
+      const matches = readable.filter((post) => isBefore(post, cursor))
         .sort(compareSocialPostPositions);
       const pageRows = matches.slice(0, limit);
       const last = pageRows.at(-1);
       return {
+        ...(!cursor ? { totalCount: readable.length } : {}),
         posts: pageRows.map((post) => projectedPost(post, viewer, graph)),
         nextCursor: matches.length > limit && last
           ? encodeCursor({ v: 1, lane: "author", area: author.profileId, createdAt: last.createdAt, id: last.id }, viewer.profileId)
@@ -1155,6 +1172,20 @@ export const supabaseSocialPostStore: SocialPostStore = {
       };
     }, () => memorySocialPostStore.feed(viewer, input), false);
   },
+  async venueMedia(viewer, venueId, limit) {
+    return durableOrMemory(async () => {
+      const { data, error } = await requireSupabaseAdmin().rpc("read_social_venue_posts", {
+        p_viewer_profile_id: viewer.profileId,
+        p_venue_id: venueId,
+        p_limit: limit,
+      });
+      if (error) throw error;
+      return (data ?? []).map((row) => socialPostDTO(socialPostFromRow(row), {
+        exactVenue: true,
+        viewerProfileId: viewer.profileId,
+      }));
+    }, () => memorySocialPostStore.venueMedia(viewer, venueId, limit), false);
+  },
   async authorFeed(viewer, author, input) {
     const limit = resolvedLimit(input.limit);
     const cursor = decodeCursor(input.cursor, viewer.profileId, "author", author.profileId);
@@ -1163,14 +1194,17 @@ export const supabaseSocialPostStore: SocialPostStore = {
         ? "self"
         : await socialRelationshipBetweenProfiles(viewer.profileId, author.profileId);
       if (relationship === "unavailable") throw new Error("Social relationship is unavailable.");
-      if (relationship === "blocked") return { posts: [], nextCursor: null };
+      if (relationship === "blocked") return { posts: [], nextCursor: null, ...(!cursor ? { totalCount: 0 } : {}) };
       let query = requireSupabaseAdmin()
         .from("social_posts")
-        .select("*")
+        .select("*,readable_video:social_post_videos(post_id)", !cursor ? { count: "exact" } : {})
         .eq("author_profile_id", author.profileId)
-        .eq("status", "visible");
+        .eq("status", "visible")
+        .or("body.neq.,photo_media_id.not.is.null,readable_video.not.is.null");
+      query = query.or(`review_state.eq.approved,author_profile_id.eq.${viewer.profileId}`, { referencedTable: "readable_video" });
       if (relationship !== "self") {
         query = query
+          .eq("author_name_hidden", false)
           .eq("moderation_state", "approved")
           .in("visibility", relationship === "mutual" ? ["public", "friends"] : ["public"]);
       }
@@ -1179,19 +1213,18 @@ export const supabaseSocialPostStore: SocialPostStore = {
           `created_at.lt."${cursor.createdAt}",and(created_at.eq."${cursor.createdAt}",id.lt.${cursor.id})`,
         );
       }
-      const { data, error } = await query
+      const { data, error, count } = await query
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
         .limit(limit + 1);
       if (error) throw error;
+      if (!cursor && count === null) throw new Error("Author post count is unavailable.");
       const posts: SocialPost[] = (data ?? []).map(socialPostFromRow);
       const pageRows = posts.slice(0, limit);
-      // The cursor is the last row READ, so a row the rule drops below (a
-      // hidden-name post) never makes the next page skip or repeat.
       const last = pageRows.at(-1);
       return {
+        ...(!cursor ? { totalCount: count! } : {}),
         posts: pageRows
-          .filter((post) => authorAllows(post, viewer, author.profileId, relationship))
           .map((post) => socialPostDTO(post, {
             exactVenue: relationship === "self" || relationship === "mutual" ? Boolean(post.venueId) : false,
             viewerProfileId: viewer.profileId,

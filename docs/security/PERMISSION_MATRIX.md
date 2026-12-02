@@ -159,6 +159,8 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | Read A's PUBLIC profile card (`GET /api/profiles/[handle]`) | allowed | allowed | allowed | n/a |
 | Read A's PRIVATE profile card | limited card | full for a mate, limited for anybody else | full: she owns it | n/a |
 | Read A's points breakdown (`GET /api/profiles/[handle]/points`) | 403 | 403 | own breakdown only | n/a |
+| Read pub-tagged Social media (`GET /api/social/posts?venue=…`) | 401 | readable media only when the exact pub tag is visible to the reader | same restrictions | verified Social access required |
+| Call `read_social_venue_posts` directly | denied | denied | denied | service role only ([0290](../../supabase/migrations/20261202001100_0290_social_venue_media.sql)). The function applies post audience, exact-venue access, blocks, mutes and media approval. |
 | Set who can see A's profile (`PATCH` `visibility`) | denied | 403, and the stored choice does not move | allowed | n/a |
 | A's `profiles` row at the table, the choice included | denied | no rows | own row, without the reporter's text, the reporter hashes or the moderator's note (0265) | n/a |
 | Write A's `profiles` row at the table (handle, founding number, avatar moderation, report count, moderator note, or delete) | denied | denied | denied | n/a |
@@ -192,7 +194,11 @@ no side effect, as above.
 | Cell | anonymous | unrelated | blocked | invited (pending) | member | removed member | owner |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Raise a Crew over a Plan (`POST /api/social/crews`) | denied | denied, Plan untouched | n/a | n/a | n/a | n/a | host seat only |
-| Read a Crew (`GET /api/social/crews/[crewId]`) | denied | denied | denied | denied | allowed | denied, immediately | allowed |
+| Read an unlisted Crew (`GET /api/social/crews/[crewId]`) | denied | preview with the current share token | denied | preview for the named invitee | active membership, no mutual follow required | denied, immediately | allowed |
+| Preview a crawl (`GET .../public`) | public crawl or current share token | same as anonymous | denied | same as anonymous | same as anonymous | denied | allowed |
+| Request to join (`POST .../join-requests`) | denied | allowed if requests are open and the crawl is visible | denied | allowed if requests are open | already a member | denied | already the host |
+| Read and decide on join requests (`GET .../join-requests`, `PATCH .../join-requests/[id]`) | denied | denied | denied | denied | co-host only | denied | allowed |
+| Set join request intake and capacity (`PATCH /api/social/crews/[crewId]`) | denied | denied | denied | denied | denied | denied | current authority revision required |
 | Set own open-crawl arrival (`POST .../arrival`) | denied | denied | denied | denied | own seat during the night only | denied | own seat only, excluded from guest receipts |
 | Invite to a Crew | denied | denied | may not be invited | denied | denied | denied | allowed |
 | Spend an invitation (`PATCH .../invitations/[id]`) | denied | denied, invitation stays pending | denied | allowed, once | n/a | spent invitation is not a way back | n/a |

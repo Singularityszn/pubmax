@@ -364,7 +364,6 @@ export function hostOnDatePlanBody(input: HostOnDateInput): Record<string, unkno
 // are rows: people who joined or were accepted, and seats marked here.
 
 export const STILL_TRUE_JOIN_LABEL = "I'll be there";
-export const STILL_TRUE_PENDING_LINE = "You said yes. The host decides.";
 export const STILL_TRUE_SMALL_PRINT = "Buy your own. When the pint lands, log what you paid.";
 export const STILL_TRUE_EMPTY_LINE = "Nobody has said yes yet.";
 

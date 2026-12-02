@@ -328,8 +328,9 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
   Video submissions use the [video upload contract](#appapisocialvideosuploads---social-video-upload-intents-route-96).
 - **Moderation:** Durable creation starts in pending moderation and the same
   database write queues an OpenAI moderation job carrying body plus normalised
-  hashtags. Pending content cannot reach direct reads or any feed. A protected
-  cron drains isolated leased jobs with bounded provider timeouts. Terminal
+  hashtags. Pending content stays hidden from other readers. Owner access
+  follows the [gallery-read contract](#appapisocialpostspostid---verified-social-post-editing-route-77).
+  A protected cron drains isolated leased jobs with bounded provider timeouts. Terminal
   holds are counted and only an authenticated operator action can requeue them.
 - **Freeze:** The Social freeze guard runs before identity, limiter or storage
   work and pauses creation while reads stay available.
@@ -344,9 +345,15 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
   verified Social access and normal post-read permission. It returns only
   approved public or friends-only posts, with the feed's media, consent,
   author and venue projections. It never falls back to the owner's held or
-  private content. Reads allow 60 requests per minute per salted profile
-  digest and return `private, no-store`. Access refusals retain `details.gate`
-  when supplied, so the shared page can request the adult check and retry.
+  private content.
+- **Gallery read:** `GET` with `?view=gallery` requires verified Social access
+  and applies the same projections. It also permits the owner's held or
+  private posts through `readOwned`. Other readers retain normal post-read
+  restrictions.
+- **Read limits:** Shared and gallery reads share a limit of 60 requests per
+  minute per salted profile digest and return `private, no-store`. Access
+  refusals retain `details.gate` when supplied, so the page can request the
+  adult check and retry.
 - **Authority:** `requireVerifiedSocialActor` supplies the verified Social actor,
   and the store matches the row against that stable profile ID. No
   account ID or author field is accepted from the body.
@@ -369,7 +376,7 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
 - **Freeze:** The Social freeze guard runs before identity, limiter or storage
   work for edits and removals.
 - **Failure:** A post outside stable profile ownership returns 403 or 404. A
-  hidden, removed or moderation-held post never appears through the item read.
+  hidden or removed post never appears through the item read.
 
 ### `app/api/plans/[id]/group-prefs` - shared Plan group preferences (route 78)
 
@@ -531,7 +538,9 @@ per minute. Every success and failure is `private, no-store` JSON. Statuses are
 stable: 401 for sign-in, 403 for Social policy, 404 for unknown or protected
 denial, 409 for write conflict, 422 for invalid input, 429 for the write budget,
 and 503 for unavailable authority or storage. Store transactions re-check
-membership, current reciprocal follows, blocks, role, state, and revision.
+the operation's membership, relationship, block, role, state, and revision rules.
+The [permission matrix](security/PERMISSION_MATRIX.md#cells-added-for-the-wider-roles)
+owns crawl visibility and admission authority.
 
 With migration `0232` applied, becoming an active member closes pending invitations to that Crew.
 Unexpired invitations become accepted, and expired invitations become expired.
@@ -553,9 +562,12 @@ only Plan ID and Crew visibility. Capability is never returned or stored.
 
 #### `app/api/social/crews/[crewId]` (route 82)
 
-`PATCH` changes visibility through owner authority and an expected authority
-revision in PostgreSQL `int4` range 0 to 2147483647. Sibling `GET` returns only
-the projected Crew DTO and is not a mutating route.
+`PATCH` accepts separate payloads for visibility, admission settings, or the group chat link.
+Admission settings use exactly `acceptsRequests`, `capacity`, and `expectedAuthorityRevision`.
+The admission revision is an integer from 1 to 2147483647.
+Visibility uses an expected authority revision from 0 to 2147483647.
+Sibling `GET` returns the projected Crew DTO and is not a mutating route.
+It accepts the optional `share` and `invitation` query parameters for admission previews.
 
 #### `app/api/social/crews/[crewId]/invitations` (route 83)
 
@@ -571,6 +583,11 @@ revoke a pending invitation. Neither method reads legacy host capability.
 
 `POST` requests membership for verified actor. `DELETE` cancels that actor's
 pending request. Neither body accepts another requester.
+The optional `share` query parameter carries the current Plan invite token.
+The optional `invitation` parameter carries a pending, unexpired invitation ID for the named actor.
+These credentials permit a request, not automatic membership.
+A closed intake returns 409 with reason `requests_closed`.
+Approval at capacity returns 409 with reason `full`.
 
 #### `app/api/social/crews/[crewId]/join-requests/[requestId]` (route 86)
 

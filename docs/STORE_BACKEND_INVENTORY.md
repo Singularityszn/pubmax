@@ -51,6 +51,7 @@ silently stale.
 | commentsStore | factory-eligible, policy-heavy | Comment moderation and report flow. |
 | communityPriceStore | factory-eligible, policy-heavy | Moderation, corroboration, venue signals, and Round source ownership. |
 | contributorLeaderboardStore | legacy-exception | Inline Supabase configuration check; durable aggregate read. |
+| crawlAdmissionStore | not dual-backend | Admission RPC adapter injected by `socialCrewStore`, with no memory implementation. |
 | crawlStoryStore | legacy-exception | Multiple inline Supabase configuration checks. |
 | dealPriceStore | factory-eligible, policy-heavy | Shared selector with alias-aware ownership and revision-checked moderation. See the [timed-deal contract](rules/lib-prices-trust-and-drinks.md#timed-deal-prices). |
 | diaryStore | factory-ready | Owner-scoped private Diary entries with shared backend selection. |
@@ -131,7 +132,7 @@ The following stores intentionally stay outside the factory-ready path:
   `pubPalStore`, and `savedPubsStore`. Each needs a separate selector
   refactor before a factory wrapper can preserve its behavior. Owner: the
   next issue #727 store wave.
-- **not dual-backend:** `importNotesStore`, `openCrawlArrivalStore`, `socialCrewStore`,
+- **not dual-backend:** `crawlAdmissionStore`, `importNotesStore`, `openCrawlArrivalStore`, `socialCrewStore`,
   `socialPostConsentStore`, `socialSafetyModerationStore`, and `whatsOnStore`. Their storage premise is not
   memory-or-Supabase. Owner: not applicable for this factory.
 - **policy-heavy:** `commentsStore`, `communityPriceStore`, `dealPriceStore`,
@@ -150,7 +151,7 @@ The following stores intentionally stay outside the factory-ready path:
 
 Every production file with an inline `selectStore` or `isSupabaseConfigured` branch is listed here. This includes non-store modules such as `lib/messageAuth.ts`. The test compares this list with repository search results.
 
-`lib/openCrawlInvite.server.ts` checks Supabase inline because keyless development holds no crews, so the open-crawl lookup returns none without Supabase.
+`lib/openCrawlInvite.server.ts` checks Supabase inline because keyless development holds no crews, so its crawl lookups return none without Supabase.
 
 <!-- inline-backend-references:start -->
 ```json
@@ -176,6 +177,7 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
     "app/api/pub-pal/voice-token/route.ts",
     "app/api/saved-pubs/list-follows/route.ts",
     "app/api/saved-pubs/route.ts",
+    "app/api/social/crews/[crewId]/public/route.ts",
     "app/api/starter-packs/[slug]/follow/route.ts",
     "app/api/starter-packs/route.ts",
     "app/bar-tab/[id]/opengraph-image.tsx",

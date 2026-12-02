@@ -37,6 +37,7 @@ type ProfileHeaderProps = {
   memories?: number;
   followers?: number;
   following?: number;
+  posts?: number;
   drops?: readonly ProfileDrop[];
   actions?: ReactNode;
   sectionLinks?: { timeline: boolean; crawls: boolean; memories: boolean };
@@ -134,6 +135,7 @@ function ProfileHeaderCard({
   memories,
   followers,
   following,
+  posts,
   drops,
   actions,
   sectionLinks,
@@ -161,6 +163,27 @@ function ProfileHeaderCard({
     typeof memories === "number" ? memories : stats.memoriesPosted ?? 0;
 
   const earnedBadges: Badge[] = pintStatsUnavailable ? [] : computeBadges(drops, stats).filter((b) => b.earned);
+
+  const followStats = (
+    <>
+      {typeof followers === "number" ? (
+        <ProfileStatTile
+          label="Followers"
+          value={followers}
+          href={profileHref("/people/followers")}
+          hint="See who follows this handle"
+        />
+      ) : null}
+      {typeof following === "number" ? (
+        <ProfileStatTile
+          label="Following"
+          value={following}
+          href={profileHref("/people/following")}
+          hint="See who this handle follows"
+        />
+      ) : null}
+    </>
+  );
 
   return (
     <header className={`profileHeader${showCover ? " profileHeaderWithCover" : ""}`}>
@@ -247,6 +270,13 @@ function ProfileHeaderCard({
         ) : null}
       </div>
 
+      {typeof posts === "number" ? (
+        <div className="profileStats profileSocialStats" role="list" aria-label="Social statistics">
+          <ProfileStatTile label="Posts" value={posts} href={profileHref("#posts")} hint="Open Social posts" />
+          {followStats}
+        </div>
+      ) : null}
+
       {/* A statistic opens only a section this page can render. Private or
           absent sections keep their figures without a destination. */}
       <div className="profileStats" role="list" aria-label="Profile statistics">
@@ -262,22 +292,7 @@ function ProfileHeaderCard({
           href={sectionLinks?.timeline ? profileHref("#timeline") : undefined}
           hint="Open the pint timeline"
         />
-        {typeof followers === "number" ? (
-          <ProfileStatTile
-            label="Followers"
-            value={followers}
-            href={profileHref("/people/followers")}
-            hint="See who follows this handle"
-          />
-        ) : null}
-        {typeof following === "number" ? (
-          <ProfileStatTile
-            label="Following"
-            value={following}
-            href={profileHref("/people/following")}
-            hint="See who this handle follows"
-          />
-        ) : null}
+        {typeof posts !== "number" ? followStats : null}
         <ProfileStatTile
           label="Crawls"
           value={formatStatCount(crawlsPosted)}

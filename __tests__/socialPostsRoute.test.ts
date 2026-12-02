@@ -6,6 +6,7 @@ const state = vi.hoisted(() => ({
   access: {
     ok: true,
     actor: { accountId: "account-a", profileId: "profile-a", handle: "alice" },
+    authUserId: "auth-user-a",
   } as unknown,
   calls: [] as Array<{ name: string; args: unknown[] }>,
   limitCalls: [] as unknown[][],
@@ -152,7 +153,7 @@ import { GET as list, POST } from "@/app/api/social/posts/route";
 import { GET as read, PATCH } from "@/app/api/social/posts/[postId]/route";
 import { SocialPostStoreError } from "@/lib/socialPostStore";
 import { socialPhotoMediaId, socialPostRequestDigest } from "@/lib/socialPostIdempotency.server";
-import { __seedMemoryOwnedProfile } from "@/lib/profileStore";
+import { __resetMemoryProfiles, __seedMemoryOwnedProfile } from "@/lib/profileStore";
 import { __resetMemoryProfileWithdrawals, __setMemoryProfileWithdrawn } from "@/lib/accountPublicAccess.server";
 
 const actor = { accountId: "account-a", profileId: "profile-a", handle: "alice" };
@@ -168,11 +169,12 @@ function request(path: string, method = "GET", body?: unknown): Request {
 }
 
 beforeEach(() => {
-  state.access = { ok: true, actor };
+  state.access = { ok: true, actor, authUserId: "auth-user-a" };
   state.calls = [];
   state.limitCalls = [];
   state.read = null;
   state.feedPage = null;
+  __resetMemoryProfiles();
   __resetMemoryProfileWithdrawals();
   state.ownedRead = null;
   state.limited = false;
@@ -576,11 +578,16 @@ describe("/api/social/posts/[postId]", () => {
     });
   });
 
-  it("keeps private and held posts out of the shared link", async () => {
+  it("keeps private and held posts out of the shared link but lets the owner open the gallery", async () => {
     const shared = request(`/api/social/posts/${postId}?view=shared`);
-    state.ownedRead = { id: postId, body: "Held", moderationState: "pending", ownedByViewer: true };
+    state.ownedRead = { id: postId, body: "Held", moderationState: "pending", visibility: "private",
+      photo: null, author: { handle: "alice" }, ownedByViewer: true };
     expect((await read(shared, context)).status).toBe(404);
     expect(state.calls).toEqual([{ name: "read", args: [postId, actor] }]);
+    const gallery = request(`/api/social/posts/${postId}?view=gallery`);
+    await expect((await read(gallery, context)).json()).resolves.toMatchObject({ post: { body: "Held" } });
+    state.ownedRead = null;
+    expect((await read(gallery, context)).status).toBe(404);
     state.read = { id: postId, body: "Private", moderationState: "approved", visibility: "private" };
     const response = await read(shared, context);
     expect(response.status).toBe(404);

@@ -23,6 +23,7 @@ import { usePassportRead } from "@/components/profile/PassportData";
 import { discoveryBadges, type PointsBreakdown } from "@/lib/points";
 import ProfileEditor from "@/components/profile/ProfileEditor";
 import ProfileHeader from "@/components/profile/ProfileHeader";
+import { useProfilePostCount } from "@/components/profile/useProfilePostCount";
 import ProfileSectionNav from "@/components/profile/ProfileSectionNav";
 import SocialLinksEditor from "@/components/profile/SocialLinksEditor";
 import type { PublicSocialLink } from "@/lib/socialConnections";
@@ -420,7 +421,6 @@ function useDocumentComplete(): boolean {
   );
 }
 
-/** Social posts sit beside Moments under the same launch gate as /social. */
 function profilePostsVisible(launchEnabled: boolean, signedOut: boolean, handle: string): boolean {
   return launchEnabled && !signedOut && Boolean(handle) && handle !== YOU_SENTINEL;
 }
@@ -445,6 +445,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
   const editRequested = useSearchParams().get("edit") === "1";
   const documentComplete = useDocumentComplete();
   const { accountRevision, user, identityResolved, identityUnavailable, retryIdentity, loading: sessionLoading, signOut } = useAuth();
+  const { count: postCount, receiveCount: receivePostCount } = useProfilePostCount(routeHandle);
   const viewerSession = useViewerSession();
   const socialFriendsLaunchEnabled = useSocialFriendsLaunch();
   const storedBadgeEventOptInRaw = useSyncExternalStore(
@@ -1573,7 +1574,6 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
 
         {timelineSection()}
 
-        {/* Social posts sit beside Moments and use the same launch gate as /social. */}
         {postsSection()}
 
         {crawlsSection()}
@@ -1717,6 +1717,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
                 drops={drops}
                 followers={visibleSocialData.counts?.followers}
                 following={visibleSocialData.counts?.following}
+                posts={showProfilePosts && projection === "full" ? postCount : undefined}
                 actions={headerActions}
               />
               <PassportCover handle={routeHandle} />
@@ -1760,7 +1761,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
 
   function postsSection() {
     if (!showProfilePosts || !routeHandle) return null;
-    return <ProfilePostsSection authorHandle={routeHandle} isOwn={isOwnProfile} />;
+    return <ProfilePostsSection authorHandle={routeHandle} isOwn={isOwnProfile} onCountChange={receivePostCount} />;
   }
 
   function surfaceBody() {

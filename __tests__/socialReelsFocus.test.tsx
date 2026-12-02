@@ -60,6 +60,30 @@ import { authedActionFetch } from "@/lib/authedFetch";
 import SocialPageClient from "@/app/social/SocialPageClient";
 import SharedSocialPost from "@/components/social/SharedSocialPost";
 
+it.each(["pending", "needs_review"] as const)("keeps held video gallery detail reachable without offering playback (%s)", async (moderationState) => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const postId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const host = document.createElement("div");
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  vi.mocked(authedActionFetch).mockResolvedValueOnce(Response.json({ post: {
+    id: postId, body: "My clip awaiting review", moderationState, ownedByViewer: true,
+    createdAt: "2026-11-01T19:00:00Z", author: { handle: "alice" }, hashtags: [],
+    visibility: "public", kind: "standard", photo: null, venueProjected: false,
+    video: { url: "/held.mp4", posterUrl: "/held.jpg", durationSeconds: 10, reviewState: "held" },
+  } }));
+  try {
+    await act(async () => { root.render(<SharedSocialPost postId={postId} view="gallery" />); });
+    expect(host.textContent).toContain("My clip awaiting review");
+    expect(host.querySelector('[role="status"]')?.textContent).toMatch(/video.*review/i);
+    expect(host.querySelector("video, img, [aria-label='Watch full screen']")).toBeNull();
+    expect(host.querySelector('a[href="/social"]')).not.toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
+
 it("shows reel downloads in the reel layer, closes a failure and restores each actual opener", async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   let rejectFirst!: (error: Error) => void;

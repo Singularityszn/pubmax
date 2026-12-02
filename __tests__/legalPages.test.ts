@@ -215,16 +215,15 @@ describe("legal content pages", () => {
   });
 
   it("discloses Social Crew reads, authority records, and retention", () => {
-    for (const page of [privacy, terms]) {
+    for (const page of [privacyText, termsText]) {
       expect(page).toMatch(/Social Crews/);
       expect(page).toMatch(/Planned Night title/i);
       expect(page).toMatch(/private[^]*friends-only[^]*open/i);
       expect(page).toMatch(/Crew-bound Plan/i);
+      expect(page).toMatch(/owner[^]*active members without a block between them and the owner[^]*full roster and Crew-bound Plan/i);
+      expect(page).toMatch(/An active member does not need a mutual follow with the owner/i);
+      expect(page).toMatch(/friends[^]*current Mutuals[^]*preview/i);
     }
-    expect(privacy).toMatch(/owner[^]*active members who remain Mutual with the owner[^]*full roster[^]*Crew-bound Plan/i);
-    expect(privacy).toMatch(/friends[^]*current Mutuals[^]*preview/i);
-    // The rendered notice must disclose the approved open-crawl sharing fields
-    // and limits, including the member-only roster and remaining stops.
     expect(privacyText).toMatch(
       /While a plan is open, anyone can see its title, your handle as host, its meeting pub or place, and its start day and time/i,
     );
@@ -243,19 +242,20 @@ describe("legal content pages", () => {
       termsDom.window.close();
     }
     expect(termsText).toMatch(/Close the plan and it drops out of the public list/i);
-    expect(privacy).toMatch(/private Crew[^]*owner[^]*active members who\s+remain Mutual with the owner/i);
-    expect(privacy).toMatch(/invitation[^]*sender[^]*recipient[^]*expiry[^]*state/i);
-    expect(privacy).toMatch(/Join Request[^]*requester[^]*owner and\s+cohosts/i);
-    expect(privacy).toMatch(/pending request[^]*expires[^]*decision history/i);
-    expect(privacy).toMatch(/write receipts[^]*actor[^]*action[^]*audit/i);
-    expect(privacy).toMatch(/write receipts[^]*never public/i);
-    expect(privacy).toMatch(/left or\s+removed[^]*membership\s+row[^]*history/i);
-    expect(privacy).toMatch(/invitations and Join Requests[^]*Crew-bound Plan is deleted/i);
-    expect(privacy).toMatch(/write\s+receipts[^]*account deletion request/i);
-    expect(terms).toMatch(/owner chooses one visibility setting[^]*private[^]*friends-only[^]*open/i);
-    expect(terms).toMatch(/active members\s+who remain Mutual with the owner[^]*roster[^]*Crew-bound Plan/i);
-    expect(terms).toMatch(/owner can\s+change roles[^]*owner or a cohost[^]*remove a non-owner/i);
-    expect(terms).toMatch(/leaving or removal[^]*doesn&rsquo;t erase/i);
+    expect(privacyText).toMatch(/Private Crews appear as Unlisted[^]*invite link reveals a private or friends-only Crew preview without an account/i);
+    expect(privacyText).toMatch(/A shared link does not grant membership/i);
+    expect(privacyText).toMatch(/invitation[^]*sender[^]*recipient[^]*expiry[^]*state/i);
+    expect(privacyText).toMatch(/Join Request[^]*requester[^]*owner and\s+cohosts/i);
+    expect(privacyText).toMatch(/pending request[^]*expires[^]*decision history/i);
+    expect(privacyText).toMatch(/write receipts[^]*actor[^]*action[^]*audit/i);
+    expect(privacyText).toMatch(/write receipts[^]*never public/i);
+    expect(privacyText).toMatch(/left or\s+removed[^]*membership\s+row[^]*history/i);
+    expect(privacyText).toMatch(/invitations and Join Requests[^]*Crew-bound Plan is deleted/i);
+    expect(privacyText).toMatch(/write\s+receipts[^]*account deletion request/i);
+    expect(termsText).toMatch(/owner chooses one visibility setting[^]*private[^]*friends-only[^]*open/i);
+    expect(termsText).toMatch(/current invite link[^]*limited private or friends-only Crew preview without an account[^]*named invitee[^]*limited preview[^]*invitation remains pending and unexpired/i);
+    expect(termsText).toMatch(/owner can\s+change roles[^]*owner or a cohost[^]*remove a non-owner/i);
+    expect(termsText).toMatch(/leaving or removal[^]*doesn’t erase/i);
   });
 
   it("discloses interrupted Social upload retention without widening local drafts", () => {

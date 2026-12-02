@@ -11,6 +11,7 @@ import SiteNav from "@/components/nav/SiteNav";
 import JsonLd from "@/components/seo/JsonLd";
 import BookingClickAnalytics from "@/components/pubs/BookingClickAnalytics";
 import PubLotReviews from "@/components/pubs/PubLotReviews";
+import PubSocialPosts from "@/components/pubs/PubSocialPosts";
 import RankThisPub from "@/components/pubs/RankThisPub";
 import SaveToListControl from "@/components/savedpubs/SaveToListControl";
 import AddRegularNight from "@/components/tonight/AddRegularNight";
@@ -426,6 +427,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
         ) : null}
 
         <PubLotReviews venueId={venue.id} venueName={venue.name} />
+        <PubSocialPosts venueId={venue.id} />
 
         {story.text || listed ? (
           <section className="pubPage__section" aria-labelledby="pub-story-title">
