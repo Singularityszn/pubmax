@@ -157,7 +157,7 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
         where post_id='${post}';
       `);
       const photo = db.sql(`select id from public.social_post_tag_proposals where post_id='${post}';`);
-      const drop = service(`insert into public.pint_drops(price_gbp) values (5.50) returning id;`);
+      const drop = service(`insert into public.pint_drops(venue_id,handle,price_gbp) values ('legacy-${initial}','pubalice',5.50) returning id;`);
       const diary = service(`insert into public.diary_entries(owner_user_id,venue_id,venue_name,visited_on)
         values ('${alice}','legacy-${initial}','The Pub','2026-12-01') returning id;`);
       const withTags = [
@@ -327,8 +327,9 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     db.applyFile(rollback);
     const source = textPost("Source for machine-hidden interactions");
     db.sql(`update public.social_posts set moderation_state='approved', moderated_at=now() where id='${source}';`);
+    const rootKey = db.sql(`select replace(gen_random_uuid()::text,'-','');`).repeat(2);
     const root = service(`select id from public.create_social_comment(
-      '${alice}','${source}','pubalice','Thread root',repeat('a',64),repeat('b',64)
+      '${alice}','${source}','pubalice','Thread root','${rootKey}',repeat('b',64)
     );`);
     db.sql(`update public.social_comments set moderation_state='approved' where id='${root}';`);
     const records = [false, true].map((reported) => {
@@ -398,12 +399,12 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
                 '${alice}','${source}','pubalice','Legacy comment','${key}',repeat('9',64)
               );`);
           const table = kind === "post" ? "social_posts" : kind === "quote" ? "social_quotes" : "social_comments";
-          db.sql(`update public.${table} set moderation_state='approved' where id='${id}';`);
+          db.sql(`update public.${table} set moderation_state='approved'${kind === "post" ? ", moderated_at=now()" : ""} where id='${id}';`);
           service(`select id from public.report_social_content('${bob}','${kind === "reply" ? "comment" : kind}','${id}','other');`);
           if (status === "hidden" && kind !== "post") {
             service(`select public.moderate_social_interaction('${moderator}','${kind === "reply" ? "comment" : kind}','${id}','hide');`);
           }
-          db.sql(`update public.${table} set status='${status}', moderation_state='${initial}' where id='${id}';`);
+          db.sql(`update public.${table} set status='${status}', moderation_state='${initial}'${kind === "post" ? `, moderated_at=${initial === "pending" ? "null" : "now()"}` : ""} where id='${id}';`);
           records.push({ kind, table, id, status, initial });
         }
       }
