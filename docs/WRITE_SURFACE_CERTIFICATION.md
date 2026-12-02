@@ -276,16 +276,15 @@ accepted only for newly created accounts in the same sign-in journey.
 
 Social access is Supabase-only. `GET /api/social/access` calls
 `resolveSocialAccess`, which accepts the caller's verified Supabase bearer or
-resume cookie and reads the server-owned product account, profile, date of
-birth, and adult assertion. It accepts no account ID, handle, or email from a
+resume cookie and reads the server-owned product account and profile. It accepts no account ID, handle, or email from a
 request body. When `PUBMAX_SOCIAL_FRIENDS_LAUNCH=0`, it returns preview before
 session or account work. There is no Social access POST, Clerk session check,
 Yoti migration, or account migration RPC in this path.
 
 Social post and Crew writes use one account boundary. Their routes call
 `requireVerifiedSocialActor`, which returns the server-held product account ID,
-stable profile ID, and current handle only after Supabase session verification,
-product ownership, and the adult decision pass. No account ID, profile ID,
+stable profile ID, and current handle after it verifies the Supabase session,
+active product ownership, and a claimed handle. No account ID, profile ID,
 handle, moderation state, revision, or timestamp is accepted from request
 bodies.
 
@@ -406,7 +405,7 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
 - **Route / methods:** `GET`, `PUT`, `POST`, and `DELETE` share one reviewed
   route. GET reads bounded interaction pages. PUT and DELETE set Cheers,
   private saves, reposts, comment policy, blocks and mutes to explicit desired state.
-  POST creates held comments, replies and quotes, removes owned comments,
+  POST publishes comments, replies and quotes immediately, removes owned comments,
   queues reports, changes owned notification state, appends feature-request
   history, or performs named staff moderation.
 - **Authority:** `requireVerifiedSocialActor` derives the verified Social actor,
@@ -459,25 +458,25 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
   comments and author removals. The original 0073 rollback removes its
   interaction tables and RPCs, leaving Social posts, profiles and follows intact.
 
-### `app/api/social/tags` - verified photo-tag consent (route 81)
+### `app/api/social/tags` - verified photo-tag removal (route 81)
 
 - **Route / method:** `POST app/api/social/tags/route.ts`.
 - **Authority:** `requireVerifiedSocialActor` derives stable profile authority.
-  Proposal IDs do not grant authority. The target can approve or decline, and
-  the photo author can cancel. An approved target can withdraw later.
-- **Consent:** identity appears only while proposal state is approved and the
-  current block graph still permits the author-target edge. Each state change
-  appends an immutable consent event.
+  Proposal IDs do not grant authority. Tags appear immediately without recipient
+  approval. The tagged person can withdraw a tag. The photo author can cancel it.
+- **Visibility:** identity appears while the tag is active and the current block
+  graph permits the author-target edge. Each state change appends an immutable
+  consent event.
 - **Failure:** malformed requests return 400. Wrong actors, blocked edges and
   invalid state transitions use one denied response without exposing proposal
   state.
 
-### `app/api/social/tags/with` - verified Pint Drop "With" tag proposals
+### `app/api/social/tags/with` - verified Pint Drop "With" tags
 
 - **Route / method:** `POST app/api/social/tags/with/route.ts`; the same
   `POST app/api/social/tags` door removes them with `kind: "with"`.
 - **Authority:** `requireVerifiedSocialActor` derives stable profile authority.
-  Only the drop's author may propose, and an anonymous drop takes no tags. A
+  Only the drop's author may add tags, and an anonymous drop takes no tags. A
   tag needs a live claimed handle. The tag appears immediately. The person
   tagged can remove it. The author can cancel it. A block prevents publication.
 - **Failure:** malformed requests return 400; a caller who is not the author
@@ -1753,9 +1752,9 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
   missing RPC or a malformed result answers retryable 503 `STORE_UNAVAILABLE`
   and never writes to process-memory. The keyless in-memory store is unchanged.
 - **Crosspost honesty:** "Also share to your feed" is a request, never a
-  guarantee. The feed write goes through the existing Social post machinery
-  behind `requireVerifiedSocialActor`, so the wall never buys a lane around
-  Social's own gate or moderation queue. The reply carries a three-state
+  guarantee. The feed write uses the existing Social post flow through
+  `requireVerifiedSocialActor` and retains Social's account, audience, block
+  and image checks. The reply carries a three-state
   `crosspost` answer (`off`, `posted`, `unavailable`); a feed failure is
   reported and never fails the wall, because the photo is already approved and
   stored by then.
@@ -1972,8 +1971,10 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
 - **Publication:** multipart fields are a UUID `id`, an optional caption of up
   to 180 characters, an optional `venueId`, and exactly one `photo` or `uploadId`.
   The server resolves the pub and prepares the media before publication.
-  Photo checks run during publication. An approval publishes the photo.
-  Other photo outcomes and all videos remain pending for manual review.
+  Photos receive a synchronous OpenAI image check for explicit sexual content
+  and graphic violence. A refused or unavailable check prevents publication.
+  Accepted photos and all videos publish immediately. Videos receive no
+  automatic check or staff review.
   The [story guide](../README.md#social-stories) owns the user instructions.
 - **Retries:** the author and request ID identify one reservation.
   A digest binds the media, caption, and pub. Changed content returns
@@ -2012,8 +2013,10 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
   (type from bytes, size and pixel ceilings, re-encoded to a 1200px JPEG with
   metadata dropped), a description of 1 to 300 characters, and a slot of 2, 3
   or 4 that is not already taken.
-- **Moderation:** each photo starts pending and is shown only to its author
-  until its own model check approves it, drained by the Social post cron.
+- **Image check:** each photo receives the synchronous OpenAI image check for
+  explicit sexual content and graphic violence before storage. A refused or
+  unavailable check rejects the upload. Accepted photos publish immediately.
+  There is no pending queue or scheduled moderation job.
 
 ### `app/api/social/rankings` - your pubs in your own order (route 99)
 
