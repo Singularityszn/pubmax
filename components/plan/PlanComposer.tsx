@@ -2355,7 +2355,6 @@ function PlanComposerForm({
     appliedUrlAskRef.current = null;
     palDraftRef.current = null;
     // The selection and its words must reach the same paint after recovery.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     adoptFreshAsk(earlyQuery, true);
     onEarlyChoiceAdopted();
   }, [canPersist, earlyQuery, adoptFreshAsk, onEarlyChoiceAdopted]);
