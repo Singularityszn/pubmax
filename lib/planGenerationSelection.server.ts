@@ -13,7 +13,7 @@ import {
   type PlanAccessibilityNeed,
 } from "@/lib/planIntake";
 import type { ParsedPlanGenerationIntake } from "@/lib/planGenerationIntake";
-import { DEFAULT_PLAN_STOP_COUNT, normalizePlanStopCount } from "@/lib/planStopCount";
+import { DEFAULT_PLAN_STOP_COUNT, normalizePlanStopCount, PLAN_STOP_COUNTS } from "@/lib/planStopCount";
 import {
   planAccessEvidenceForVenue,
   planOpeningSchedulesForVenues,
@@ -59,6 +59,7 @@ export type PlanGenerationSelection<T extends ScoredPlanCandidate> =
        * Null without a budget, or when no route is fully priced.
        */
       cheapestRoute: PlanCheapestRoute | null;
+      shorterRoute: PlanCheapestRoute | null;
     };
 
 /** The cheapest route a budget refusal names, as the wire carries it. */
@@ -236,15 +237,19 @@ export function planGenerationRefusalMessage(
   areaName: string,
   mustHaves: readonly string[],
   cheapestRoute: PlanCheapestRoute | null,
+  shorterRoute: PlanCheapestRoute | null = null,
 ): string {
   const stopCount = normalizePlanStopCount(context.stopCount);
-  if (cheapestRoute && context.budgetLimitPence !== null && cheapestRoute.totalPence > context.budgetLimitPence) {
-    return planBudgetMissLine({
+  if (context.budgetLimitPence !== null && (shorterRoute || (cheapestRoute && cheapestRoute.totalPence > context.budgetLimitPence))) {
+    const refusal = planBudgetMissLine({
       stopCount,
       areaName,
       limitPence: context.budgetLimitPence,
-      cheapest: cheapestRoute.stops,
+      cheapest: cheapestRoute?.stops ?? null,
     });
+    if (!shorterRoute) return refusal;
+    const names = shorterRoute.stops.map((stop) => stop.venueName).join(" and ");
+    return `${refusal} Try ${shorterRoute.stops.length === 1 ? "one stop" : `${shorterRoute.stops.length} stops`} for ${formatGbp(shorterRoute.totalPence / 100)}: ${names}.`;
   }
   return planRouteRefusalMessage(stopCount, areaName, mustHaves);
 }
@@ -302,10 +307,22 @@ export async function selectPlanGenerationCandidates<T extends ScoredPlanCandida
     };
   }
   if (transportOnly) return legacy();
+  let shorterRoute: PlanCheapestRoute | null = null;
+  if (constraints.budgetLimitPence !== null) {
+    for (const count of [...PLAN_STOP_COUNTS].reverse()) {
+      if (count >= normalizePlanStopCount(context.stopCount)) continue;
+      const route = cheapestRouteForRefusal(grounded, { ...constraints, stopCount: count });
+      if (route && route.totalPence <= constraints.budgetLimitPence) {
+        shorterRoute = route;
+        break;
+      }
+    }
+  }
   return {
     ok: false,
     selection,
     mustHaves: mustHaveWords(context, intake, accessibilityNeeds),
+    shorterRoute,
     cheapestRoute: cheapestRouteForRefusal(grounded, constraints),
   };
 }
