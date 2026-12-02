@@ -8,7 +8,7 @@ import type { NotificationDTO } from "@/lib/notifications";
 import { isProfileTombstoned, profileStore } from "@/lib/profileStore";
 import { socialMemoryBlocked } from "@/lib/socialBlockMemory";
 import { admin } from "@/lib/storeBackend";
-import { isSupabaseConfigured } from "@/lib/supabase";
+import { isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";
 
 type ActorIdentity = { handle: string; tombstoned: boolean };
 
@@ -30,7 +30,7 @@ async function currentActorIdentities(actors: string[]): Promise<Map<string, Act
   ]));
   const missing = actors.filter((actor) => !identities.has(actor));
   if (missing.length > 0) {
-    const { data: aliases, error: aliasError } = await admin()
+    const { data: aliases, error: aliasError } = await requireSupabaseAdmin()
       .from("profile_handle_aliases").select("handle,profiles!inner(handle,tombstoned_at)").in("handle", missing);
     if (aliasError) throw new Error("Could not resolve aliases for Activity.");
     for (const alias of aliases ?? []) {

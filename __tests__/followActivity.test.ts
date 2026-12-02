@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
-  rows: {} as Record<string, Record<string, unknown>[]>,
+  rows: { profiles: [] } as Record<string, Record<string, unknown>[]> & { profiles: Record<string, unknown>[] },
   requests: [] as URL[],
   failedTable: "",
 }));
