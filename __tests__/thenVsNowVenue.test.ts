@@ -64,6 +64,19 @@ function pricedReport(over: Partial<VenuePriceStoryDrop> = {}): VenuePriceStoryD
   });
 }
 
+it("announces equal prices without identifying the reporter", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(NOW);
+  try {
+    const markup = renderToStaticMarkup(createElement(VenuePriceStory, { venue: listedVenue(), drops: [pricedReport({ priceGbp: 4 })] }));
+    expect(markup).toContain("No change from the earlier price");
+    expect(markup).toContain("The price matches the earlier £4.00 price.");
+    expect(markup).not.toMatch(/community price|@reporter|pint-prices\.com|2026-10-02/);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 describe("parseEraYear", () => {
   it("pulls a bare 4-digit year out of a free-text era", () => {
     expect(parseEraYear("The wedding, 1971")).toBe(1971);

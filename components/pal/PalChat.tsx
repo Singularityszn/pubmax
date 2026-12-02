@@ -67,7 +67,7 @@ import {
   palVoiceMapIntent,
 } from "@/lib/palVoiceTranscript";
 import { palMapAskTarget, palPubAskVenue, type PalMapAskVenue } from "@/lib/palMapAsk";
-import { formatPalWhen, type PalCard } from "@/lib/palChat";
+import { formatPalWhen, palCardHasPriceAttribution, type PalCard } from "@/lib/palChat";
 import { venueAcceptUrl, venueMapUrl, venueTableRequestUrl } from "@/lib/venueMapUrl";
 import { tableRequestPartySizeInText } from "@/lib/tableRequestIntent";
 import { TABLE_REQUEST_ACTION_LABEL } from "@/lib/tableRequests";
@@ -181,9 +181,7 @@ function VenueLink({
 }
 
 function ProvChip({ card }: { card: PalCard }) {
-  if (card.price !== null && ["directory", "community-price", "published-menu", "citymcp"].includes(card.provenance.kind)) return null;
-  // Provenance is non-negotiable and kept on every card. A What's-On row carries
-  // an attributable link; a first-party directory row reads "On record".
+  if (palCardHasPriceAttribution(card)) return null;
   const { provenance } = card;
   const label = provenance.label;
   const href = safePriceSourceHref(provenance.url);

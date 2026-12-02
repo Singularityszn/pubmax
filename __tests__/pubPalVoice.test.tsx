@@ -1617,6 +1617,38 @@ function transcriptLines(): string[] {
 }
 
 describe("Pub Pal voice transcript", () => {
+  it.each(["directory", "community-price", "published-menu", "citymcp", "whats-on"] as const)("keeps %s prices and independent credits", async (kind) => {
+    const canvas = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    try {
+      const session = await startLiveSession();
+      await act(async () => {
+        session.onAgentToolRequest?.({ tool_call_id: "price", event_id: 2, tool_name: "search_venues" });
+        session.onAgentToolResponse?.({
+          tool_call_id: "price", event_id: 2, tool_name: "search_venues", is_error: false, is_called: true,
+          full_tool_result: JSON.stringify({ result: {
+            ok: true, tool: "search_venues", answerHint: "The Lamb: £5.20, pint.",
+            cards: [{ key: "price", venueId: "venue-lamb", title: "The Lamb", place: "Camden", note: "Lager · Pint", price: 5.2,
+              provenance: { kind, label: "Evidence publisher, read 9 October 2026", url: "https://example.com/evidence" } }],
+            data: { venues: [] },
+          } }),
+        });
+      });
+      const results = container.querySelector('[aria-label="Pubs from the voice answer"]');
+      expect(results?.textContent).toContain("The Lamb");
+      expect(results?.textContent).toContain("£5.20");
+      expect(results?.textContent).toContain("Lager · Pint");
+      if (kind === "whats-on") {
+        expect(results?.querySelector('a[href="https://example.com/evidence"]')).not.toBeNull();
+      } else {
+        expect(results?.textContent).not.toMatch(/Evidence publisher|9 October 2026/);
+        expect(results?.querySelector('a[href="https://example.com/evidence"]')).toBeNull();
+      }
+      expect(results?.querySelector('a[href="/map?sel=venue-lamb"]')).not.toBeNull();
+    } finally {
+      canvas.mockRestore();
+    }
+  });
+
   it.each(["stop", "disconnect", "error"])("forgets map picks after %s while the panel stays mounted", async (ending) => {
     const session = await startLiveSession();
     groundPalMapResult(["venue-lamb"]);

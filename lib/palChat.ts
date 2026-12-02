@@ -61,6 +61,12 @@ export type PalAnswer = {
   toolsUsed?: import("@/lib/ask/types").AskToolName[];
 };
 
+export function palCardHasPriceAttribution(card: PalCard): boolean {
+  return card.provenance.kind === "community-price"
+    || card.provenance.kind === "published-menu"
+    || (card.price !== null && ["directory", "citymcp"].includes(card.provenance.kind));
+}
+
 // Provenance label for a first-party directory row. Matches the house
 // convention already used for on-record dataset facts (see DrinkMenu ProvChip:
 // a first-party dataset reads "On record").

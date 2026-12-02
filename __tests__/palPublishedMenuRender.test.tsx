@@ -11,10 +11,28 @@ vi.mock("@/lib/supabase", () => ({ clientIp: () => "203.0.113.44", hashIp: (ip: 
 import { POST } from "@/app/api/pub-pal/chat/route";
 import { createPalChatSession } from "@/lib/palChatClient";
 import { AnswerCard } from "@/components/pal/PalChat";
+import type { PalCard } from "@/lib/palChat";
+import { renderToStaticMarkup } from "react-dom/server";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 afterEach(() => { vi.unstubAllEnvs(); document.body.replaceChildren(); });
+
+it.each(["directory", "community-price", "published-menu", "citymcp", "whats-on"] as const)("shows the %s answer while retaining only independent credits", (kind) => {
+  const card: PalCard = { key: "price", venueId: "venue-lamb", title: "The Lamb", place: "Camden", note: "Lager · Pint", price: 5.2,
+    provenance: { kind, label: "Evidence publisher, read 9 October 2026", url: "https://example.com/evidence" } };
+  const host = document.createElement("div");
+  host.innerHTML = renderToStaticMarkup(createElement(AnswerCard, { card, onOpen: vi.fn(), locality: null }));
+  expect(host.textContent).toContain("£5.20");
+  expect(host.textContent).toContain("Lager · Pint");
+  if (kind === "whats-on") {
+    expect(host.querySelector('a[href="https://example.com/evidence"]')).not.toBeNull();
+  } else {
+    expect(host.textContent).not.toMatch(/Evidence publisher|9 October 2026/);
+    expect(host.querySelector('a[href="https://example.com/evidence"]')).toBeNull();
+  }
+  expect(card.provenance.label).toBe("Evidence publisher, read 9 October 2026");
+});
 
 it("renders app_price_002044's price and serving without price evidence", async () => {
   vi.stubEnv("ELEVENLABS_API_KEY", "");

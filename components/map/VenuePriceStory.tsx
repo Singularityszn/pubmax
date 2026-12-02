@@ -176,7 +176,7 @@ export default function VenuePriceStory({ venue, drops, onPriceChanged }: VenueP
           </span>
           <span className="srOnly">
             {dir === "flat"
-              ? `The community price matches the earlier ${formatPrice(baseline!.gbp)} price on record.`
+              ? `The price matches the earlier ${formatPrice(baseline!.gbp)} price.`
               : `${dir === "up" ? "Up" : "Down"} ${formatPrice(Math.abs(deltaGbp))} (${Math.abs(
                   pct,
                 ).toFixed(0)}%) from the ${formatPrice(

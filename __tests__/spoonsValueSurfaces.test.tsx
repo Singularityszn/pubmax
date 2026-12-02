@@ -238,6 +238,10 @@ describe("the ranking page", () => {
   });
 
   it("credits Oliver Clegg and links SpoonMe without adopting its headline", () => {
+    const costs = page.querySelector(".spoonsSourceNote");
+    expect(costs?.textContent).toContain("Prices may have changed.");
+    expect(costs?.textContent).not.toMatch(/SpoonMe|published|2026-08-30/);
+    expect(costs?.querySelector('a[href="https://spoonme.vercel.app/report"]')).toBeNull();
     const credit = page.querySelector('[aria-label="Where these figures come from"]');
     const link = credit?.querySelector("a");
     expect(link?.textContent).toBe("Ranking method after SpoonMe by Oliver Clegg");

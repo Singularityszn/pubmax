@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import PalCardPrice from "@/components/pal/PalCardPrice";
+import PalVoiceBar from "@/components/pubpal/PalVoiceBar";
 import type { PalCard } from "@/lib/palChat";
 import { palChatResultFromBody } from "@/lib/palChatClient";
 
@@ -32,4 +33,39 @@ it("retains community provenance through response normalization before displayin
   if (answer.status === "error") throw new Error("Expected the recorded card");
   expect(answer.cards[0]?.provenance.kind).toBe("community-price");
   expect(render(answer.cards[0]!)).not.toContain('title=');
+});
+
+describe("price attribution in the compact voice view", () => {
+  const source = { label: "Evidence publisher, read 9 October 2026", url: "https://example.com/price-evidence" };
+  const renderBar = (value: PalCard) => renderToStaticMarkup(createElement(PalVoiceBar, {
+    palName: "Ripley", lines: [], pick: { number: 1, card: value }, error: null,
+    live: true, speaking: false, starting: false, ended: null,
+    onEnd: () => {}, onCarryOn: () => {}, onClose: () => {},
+  }));
+
+  it.each(["directory", "community-price", "published-menu", "citymcp"] as const)("keeps the %s figure without its publisher or date", (kind) => {
+    const value = { ...card, provenance: { ...source, kind } };
+    const markup = renderBar(value);
+    expect(markup).toContain("£9.00");
+    expect(markup).toContain(card.title);
+    expect(markup).not.toMatch(/Evidence publisher|9 October 2026|price-evidence/);
+    expect(value.provenance).toEqual({ ...source, kind });
+  });
+
+  it.each(["community-price", "published-menu"] as const)("also hides %s attribution when the figure is unavailable", (kind) => {
+    const markup = renderBar({ ...card, price: null, provenance: { ...source, kind } });
+    expect(markup).toContain(card.title);
+    expect(markup).not.toMatch(/£|Evidence publisher|9 October 2026|price-evidence/);
+  });
+
+  it("keeps independent event credits even when the event has a price", () => {
+    expect(renderBar({ ...card, provenance: { kind: "whats-on", label: "Event organiser", url: "https://example.com/event" } }))
+      .toContain('href="https://example.com/event"');
+  });
+
+  it("keeps opening-hours evidence on a card without a price", () => {
+    const markup = renderBar({ ...card, price: null, provenance: { kind: "directory", label: "Hours checked 9 October 2026", url: "https://example.com/hours" } });
+    expect(markup).toContain("Hours checked 9 October 2026");
+    expect(markup).toContain('href="https://example.com/hours"');
+  });
 });
