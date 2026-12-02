@@ -141,6 +141,20 @@ Quick post-migration smoke:
 - `POST /api/ratings` with `{ "kind": "venue", "venueId": "venue-16pnwmm", "handle": "alice", "rating": 5 }` returns `200`.
 - Anonymous REST reads of raw `conversations`, `messages`, `drink_ratings`, and `venue_ratings` should not expose rows.
 
+#### Rate-limit cleanup
+
+Migration [`0291`](../supabase/migrations/20261202100000_0291_rate_limit_independent_cleanup.sql)
+moves expired-row cleanup out of `check_rate_limit` and
+`charge_round_price_line`. The independent cleanup function,
+`public.prune_expired_rate_limits()`, deletes a bounded batch and skips locked
+rows. The migration owns the batch limit and the `pg_cron` schedule.
+
+If `pg_cron` is unavailable or `cron.database_name` is unset, the migration
+emits a notice and installs no job. Configure an independent scheduler to call
+`public.prune_expired_rate_limits()` with service-role credentials at the
+interval specified in the migration. Limiter requests do not replace that
+scheduler.
+
 ### 2. Create the storage bucket
 
 Buckets are not SQL objects, so create it **out of band** (Supabase dashboard → Storage, or the Management API):
