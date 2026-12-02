@@ -19,6 +19,8 @@ import {
 import { discardBody } from "@/lib/responseBody";
 import { safeLeagueInviteReturnTo } from "@/lib/leagueInvite";
 import { normalizeHandle } from "@/lib/profiles";
+import { planActionDefersHandleClaim } from "@/lib/planSignIn";
+import { safeSessionStorage } from "@/lib/safeStorage";
 import { clearClaimedRoundAnonymousHandle } from "@/lib/roundRequest";
 import { safeSocialPostPermalink } from "@/lib/socialPostPermalink";
 
@@ -172,6 +174,7 @@ export async function handleClaimRouteAfterSignIn(
   let returnTo: string | null;
   try {
     const landed = new URL(landedUrl, "https://pubmax.invalid");
+    if (planActionDefersHandleClaim(safeSessionStorage(), userId, landed.pathname)) return null;
     if (landed.hash) return null;
     if (landed.pathname === HANDLE_CLAIM_NEXT) return null;
     const destination = `${landed.pathname}${landed.search}`;
