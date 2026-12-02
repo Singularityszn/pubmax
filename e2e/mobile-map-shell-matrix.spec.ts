@@ -395,7 +395,7 @@ for (const [width, height] of [[320, 568], [390, 844], [440, 894]]) {
       await option.click({ trial: true });
     }
     const tabs = page.locator(".mobileTabList a");
-    await expect(tabs).toHaveCount(4);
+    await expect(tabs).toHaveText(["Explore", "Tonight", "Social"]);
     for (const tab of await tabs.all()) await tab.click({ trial: true });
     await saveShot(page, `pint-drop-picker-${width}`);
     const alpha = await sheet.locator(".mobileSharedSheet").evaluate((panel) => {
