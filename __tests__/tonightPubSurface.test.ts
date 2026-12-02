@@ -72,7 +72,7 @@ describe("/tonight pub surface", () => {
     expect(tonightListingLede("error", [quiz], SELECTABLE)).toBeNull();
     expect(tonightListingLede("ready", [])).toBeNull();
     expect(tonightListingLede("ready", [deal, quiz, deal], SELECTABLE)).toBe(
-      "Pub quizzes and deals from sourced listings. Open a listed venue on the map.",
+      "Pub quizzes and deals. Open a listed venue on the map.",
     );
   });
 
@@ -95,7 +95,7 @@ describe("/tonight pub surface", () => {
     expect(tonightListingLede("ready", [derivedSport], SELECTABLE)).toBeNull();
     expect(
       tonightListingLede("ready", [derivedSport, listedQuiz], SELECTABLE),
-    ).toBe("Pub quizzes from sourced listings. Open a listed venue on the map.");
+    ).toBe("Pub quizzes. Open a listed venue on the map.");
   });
 
   it("does not offer the map when no rendered listing has a usable map link", () => {
@@ -108,7 +108,7 @@ describe("/tonight pub surface", () => {
     });
 
     expect(tonightListingLede("ready", [listedQuiz], SELECTABLE)).toBe(
-      "Pub quizzes from sourced listings.",
+      "Pub quizzes.",
     );
   });
 

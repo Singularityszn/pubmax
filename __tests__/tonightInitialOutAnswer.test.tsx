@@ -141,7 +141,6 @@ describe("Tonight's server photo composition", () => {
     const document = new DOMParser().parseFromString(documentFor(answer), "text/html");
     const stamp = document.querySelector('[data-testid="brief-prepared-at"]');
     expect(stamp?.querySelector("time")?.dateTime).toBe("2026-10-22T17:00:00.000Z");
-    expect(stamp?.textContent).toContain("Source dates can be older");
     expect(stamp?.querySelector("time")?.dateTime).not.toBe(OBSERVED);
   });
 

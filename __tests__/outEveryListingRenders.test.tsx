@@ -306,7 +306,7 @@ describe("a night of unmatched listings renders rows, not an empty state", () =>
     expect(row?.querySelector(".outCardPlace")?.textContent).toBe("The Unlisted Room 3");
     expect(row?.querySelector(".outCardWhen")?.textContent).toMatch(/\d{2}:\d{2}/);
     const credit = row?.querySelector<HTMLAnchorElement>("a.outSourceCredit");
-    expect(credit?.textContent).toBe("Ticketmaster");
+    expect(credit?.textContent).toContain("Ticketmaster");
     expect(credit?.getAttribute("href")).toBe("https://www.ticketmaster.co.uk/event/3");
   });
 

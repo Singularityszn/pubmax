@@ -69,7 +69,7 @@ export function tonightListingLede(
   })
     ? " Open a listed venue on the map."
     : "";
-  return `${categories.charAt(0).toUpperCase()}${categories.slice(1)} from sourced listings.${mapPrompt}`;
+  return `${categories.charAt(0).toUpperCase()}${categories.slice(1)}.${mapPrompt}`;
 }
 
 export type TonightOutAnswer = {
