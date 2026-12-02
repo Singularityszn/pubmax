@@ -1,3 +1,5 @@
+import { isPlanId } from "@/lib/planId";
+
 type DraftStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 type PendingPlanAction = { at: number; id: string | null; path: string };
 type GuestPlan = {
@@ -50,6 +52,18 @@ export function preparePlanActionReturn(local: DraftStorage | null, session: Dra
   return `${path}${url.search}${url.hash}`;
 }
 
+export function safePlanActionReturnTo(raw: string | null | undefined): string | null {
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) return null;
+  try {
+    const url = new URL(raw, "https://pubmax.invalid");
+    if (raw.split(/[?#]/)[0] !== url.pathname) return null;
+    if (url.pathname !== "/plan" && !(url.pathname.startsWith("/plan/") && isPlanId(url.pathname.slice(6)))) return null;
+    if (url.hash && url.hash !== "#share") return null;
+    const ids = url.searchParams.getAll(PLAN_ACTION_RETURN_PARAM);
+    return ids.length === 1 && isPlanId(ids[0]) ? `${url.pathname}${url.search}${url.hash}` : null;
+  } catch { return null; }
+}
+
 function recent(at: number): boolean {
   return Number.isFinite(at) && at <= Date.now() && Date.now() - at <= MAX_AGE;
 }
@@ -78,41 +92,33 @@ export function restoreGuestPlanAfterSignIn(held: GuestPlan | null, local: Draft
   } catch {}
 }
 
-function ownedPlanAction(session: DraftStorage | null, userId: string, path: string) {
+function ownedPlanAction(session: DraftStorage | null, userId: string) {
   try {
     const action = JSON.parse(session?.getItem(PLAN_ACTION_RETURN_KEY) ?? "null") as
       (PendingPlanAction & { userId: string }) | null;
-    return action && recent(action.at) && action.path === path && action.userId === userId ? action : null;
+    return action && recent(action.at) && action.userId === userId ? action : null;
   } catch { return null; }
 }
 
-export function planActionDefersHandleClaim(session: DraftStorage | null, userId: string, path: string): boolean {
-  return ownedPlanAction(session, userId, path) !== null;
+export function planActionDefersHandleClaim(session: DraftStorage | null, userId: string): boolean {
+  return ownedPlanAction(session, userId) !== null;
 }
 
 /** Only the tab that asked to save/send can spend its return ticket, once. */
 export function consumePlanActionReturn(session: DraftStorage | null, userId: string, path: string, id: string): boolean {
-  const action = ownedPlanAction(session, userId, path);
-  if (action?.id !== id || !session) return false;
+  const action = ownedPlanAction(session, userId);
+  if (action?.path !== path || action.id !== id || !session) return false;
   try {
     session.setItem(PLAN_ACTION_RETURN_KEY, JSON.stringify({ ...action, id: null }));
     return true;
   } catch { return false; }
 }
 
-export function deferHandleClaimOnSharePage(session: DraftStorage | null, userId: string | undefined, planId: string): void {
-  if (!userId) return;
-  const action = ownedPlanAction(session, userId, "/plan");
-  if (!action || action.id !== null) return;
-  try {
-    session?.setItem(PLAN_ACTION_RETURN_KEY, JSON.stringify({ ...action, path: `/plan/${planId}` }));
-  } catch {}
-}
-
-export function finishPlanActionShare(session: DraftStorage | null, userId: string | undefined, path: string): boolean {
-  if (!userId || !ownedPlanAction(session, userId, path)) return false;
+export function finishPlanActionShare(session: DraftStorage | null, userId: string | undefined): boolean {
+  if (!userId || !ownedPlanAction(session, userId)) return false;
   try {
     session?.removeItem(PLAN_ACTION_RETURN_KEY);
+    if (typeof window !== "undefined") window.dispatchEvent(new Event(PLAN_ACTION_SHARE_OPENED));
     return true;
   } catch { return false; }
 }

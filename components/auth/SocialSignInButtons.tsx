@@ -76,7 +76,6 @@ export default function SocialSignInButtons({
   onMicrosoft,
   className,
   fullLabels = false,
-  appleFirst = false,
 }: {
   availability: SocialAuthProviderAvailability;
   disabled: boolean;
@@ -85,7 +84,6 @@ export default function SocialSignInButtons({
   onMicrosoft: () => void | Promise<void>;
   className?: string;
   fullLabels?: boolean;
-  appleFirst?: boolean;
 }): React.JSX.Element | null {
   if (!availability.google && !availability.apple && !availability.microsoft) return null;
 
@@ -120,8 +118,8 @@ export default function SocialSignInButtons({
   ) : null;
   return (
     <div className={classes}>
-      {appleFirst ? apple : google}
-      {appleFirst ? google : apple}
+      {google}
+      {apple}
       {availability.microsoft ? (
         <button
           type="button"

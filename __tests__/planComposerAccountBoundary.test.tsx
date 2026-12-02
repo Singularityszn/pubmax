@@ -10,6 +10,8 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { addLinkAwareDestination } from "@/lib/addLink";
+import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
 
 vi.mock("server-only", () => ({}));
 
@@ -753,7 +755,8 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     expect(queryValue()).toBe(A_REQUEST);
   });
 
-  it("locks the guest's Plan once when sign-in returns to the composer", async () => {
+  it.each(["signin", "signup", "claim"])("locks the guest's Plan once when %s returns to the composer", async (door) => {
+    window.history.replaceState({}, "", "/plan#request");
     const created = { created: true, grounded: true, plan: { plan: { id: "guest-plan", status: "draft" } } };
     const fetchMock = vi.fn<typeof fetch>(async (input) =>
       Response.json(String(input).includes("/api/plans/generate") ? GENERATED : created));
@@ -764,7 +767,10 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     await vi.waitFor(() => expect(document.querySelectorAll(".planStop")).toHaveLength(3));
     await editInput("#plan-name", "Guest host");
     await act(async () => { document.querySelector<HTMLButtonElement>(".planComposer__submit")!.click(); });
-    const returnTo = new URL(navigation.push.mock.lastCall?.[0] ?? "/", location.origin).searchParams.get("from");
+    const from = new URL(navigation.push.mock.lastCall?.[0] ?? "/", location.origin).searchParams.get("from")!;
+    const returnTo = door === "claim"
+      ? accountClaimReturnToFromUrl(`https://pubmaxxing.com/u/you?returnTo=${encodeURIComponent(from)}`)!
+      : addLinkAwareDestination(door as "signin" | "signup", from, "/u/you");
     expect(fetchMock.mock.calls.some(([input]) => String(input) === "/api/plans")).toBe(false);
     bindDeviceAccountOwner(ACCOUNT_A.id, localStorage, sessionStorage);
     await act(async () => root!.unmount());
