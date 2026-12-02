@@ -10,9 +10,10 @@ const user = "a0000000-0000-4000-8000-000000000287";
 let database: PostgresSession;
 let profile: string;
 const points = () => database.sql("select coalesce(sum(points), 0) from pubmax_private.price_points_ledger");
-function log(pub = "pub-points", price = 5, bill = false, at = "statement_timestamp()") {
-  return `select public.create_one_tap_price_pair_atomic('${pub}', 'beer', ${price * 100}, 'profile:${profile}',
-    'price_hero', ${at}, jsonb_build_object('venue_id', '${pub}', 'handle', 'price_hero', 'drink', 'Beer',
+function log(pub = "pub-points", price = 5, bill = false, at = "statement_timestamp()",
+  owner = { profileId: profile, handle: "price_hero" }) {
+  return `select public.create_one_tap_price_pair_atomic('${pub}', 'beer', ${price * 100}, 'profile:${owner.profileId}',
+    '${owner.handle}', ${at}, jsonb_build_object('venue_id', '${pub}', 'handle', '${owner.handle}', 'drink', 'Beer',
     'measure', 'pint', 'price_gbp', ${price}, 'price_evidence', 'unchecked', 'passed_down_note', '', 'era', '',
     'vibe_tags', '[]'::jsonb, 'visibility', 'public', 'status', 'visible', 'provenance', 'contributor',
     'receipt_photo_key', ${bill ? "'bill.jpg'" : "null"}, 'created_at', ${at}, 'report_count', 0))`;
@@ -111,6 +112,24 @@ describe.skipIf(skip !== null)("price points", () => {
     expect(database.sql(asServiceRole(`select logged from public.read_price_points('${roundProfile}') where drop_id = '${id}'`))).toBe(earlierAwards === 5 ? "0" : "10");
     database.sql(`update public.pint_drops set price_evidence = 'receipt' where id = '${id}'`);
     expect(database.sql(asServiceRole(`select checked from public.read_price_points('${roundProfile}') where drop_id = '${id}'`))).toBe(earlierAwards === 5 ? "0" : "10");
+    expect(points()).toBe(earlierAwards === 5 ? "50" : "20");
+  });
+  it.each([
+    ["paired", 0], ["paired", 5], ["standalone", 0], ["standalone", 5],
+  ] as const)("registers an in-flight %s insert under a retired handle with %i earlier awards", (form, earlierAwards) => {
+    const flightUser = `a1000000-${form === "paired" ? "0001" : "0002"}-4000-8000-00000000028${earlierAwards}`;
+    const handle = `flight_${form}_${earlierAwards}`;
+    database.sql(`insert into auth.users(id) values ('${flightUser}')`);
+    const profileId = JSON.parse(database.sql(`select public.claim_pubmaxx_handle('${flightUser}', '${handle}')`)).profile_id;
+    for (let i = 0; i < earlierAwards; i++) standalone(`flight-cap-${i}`, 5, "statement_timestamp()", handle);
+    expect(points()).toBe(earlierAwards === 5 ? "50" : "0");
+    expect(JSON.parse(database.sql(`select public.rename_pubmaxx_handle('${flightUser}', '${handle}_new')`)).ok).toBe(true);
+    const id = form === "paired"
+      ? JSON.parse(database.sql(asServiceRole(log("in-flight", 5, false, "statement_timestamp()", { profileId, handle })))).drop.id
+      : standalone("in-flight", 5, "statement_timestamp()", handle);
+    expect(database.sql(asServiceRole(`select logged from public.read_price_points('${profileId}') where drop_id = '${id}'`))).toBe(earlierAwards === 5 ? "0" : "10");
+    database.sql(`update public.pint_drops set price_evidence = 'receipt' where id = '${id}'`);
+    expect(database.sql(asServiceRole(`select checked from public.read_price_points('${profileId}') where drop_id = '${id}'`))).toBe(earlierAwards === 5 ? "0" : "10");
     expect(points()).toBe(earlierAwards === 5 ? "50" : "20");
   });
   it("serialises concurrent awards and caps all price points at 50", async () => {

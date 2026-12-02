@@ -133,8 +133,9 @@ begin
 
   if tg_op = 'INSERT' then
     if new.price_gbp is null or new.visibility = 'legacy' then return new; end if;
-    select p.id into v_profile from public.profiles p
-    where p.handle = new.handle
+    select p.id into v_profile from public.profile_handle_aliases a
+    join public.profiles p on p.id = a.profile_id
+    where lower(a.handle) = lower(new.handle)
       and p.user_id is not null and p.tombstoned_at is null;
   else
     if old.status = new.status and old.price_evidence is not distinct from new.price_evidence
