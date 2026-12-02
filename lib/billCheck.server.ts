@@ -39,6 +39,7 @@ import {
 } from "@/lib/billCheck";
 import { billCheckStore, type BillCheckStore } from "@/lib/billCheckStore";
 import { log } from "@/lib/log";
+import { resolveStoredVenue } from "@/lib/venueIndex";
 import { claudeJsonKeyed, jpegImage, readClaudeJson, type ClaudeJsonDependencies } from "@/lib/claudeJson.server";
 import type { DrinkMeasure } from "@/lib/drinkMeasure";
 import type { RoundPriceSource } from "@/lib/rounds";
@@ -60,7 +61,8 @@ export type BillReadOutcome =
   | ({ status: "read" } & BillRead);
 
 // The captain's shape for a bill: the venue, the priced lines, the date. Basic
-// types only, as the board reader's schema is. Only the lines leave the parser.
+// types only, as the board reader's schema is. The judge checks the venue and
+// the date; only the lines are ever stored.
 const billSchema = z.object({
   venue_name: z.string(),
   lines: z.array(z.object({ name: z.string(), price_gbp: z.number() })),
@@ -137,7 +139,15 @@ export type BillCheckDependencies = ClaudeJsonDependencies & {
   store?: BillCheckStore;
   grantReceipt?: (pintDropId: string) => Promise<boolean>;
   signal?: () => void;
+  /** The names a bill may print for this venue. */
+  venueNames?: (venueId: string) => Promise<string[]>;
+  now?: () => number;
 };
+
+async function storedVenueNames(venueId: string): Promise<string[]> {
+  const venue = await resolveStoredVenue(venueId);
+  return venue ? [venue.name, ...(venue.sourceName ? [venue.sourceName] : [])] : [];
+}
 
 class BillPhotoError extends Error {}
 
@@ -224,7 +234,10 @@ async function checkBillObservation(
 
     const read = await readPhoto();
     if (read.status !== "read") return done(read.status);
-    const verdict = judgeBill(read, run.priceGbp, run.drink, run.measure, run.measureLabel);
+    const verdict = judgeBill(read, run.priceGbp, run.drink, run.measure, run.measureLabel, {
+      venueNames: await (deps.venueNames ?? storedVenueNames)(run.venueId),
+      submittedAt: run.communityPriceSubmittedAt ?? (deps.now ?? Date.now)(),
+    });
 
     await store.record({
       ...(run.pintDropId ? { pintDropId: run.pintDropId } : {}),

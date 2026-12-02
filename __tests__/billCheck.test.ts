@@ -26,7 +26,7 @@ describe("parseBillReadAnswer", () => {
         { name: "Guinness", price_gbp: 6.2 },
         { name: "Salt and vinegar crisps", price_gbp: 1.5 },
       ])),
-    ).toEqual({
+    ).toMatchObject({
       lines: [
         { name: "Guinness", priceGbp: 6.2 },
         { name: "Salt and vinegar crisps", priceGbp: 1.5 },
@@ -34,9 +34,14 @@ describe("parseBillReadAnswer", () => {
     });
   });
 
-  it("never keeps the venue name or the date it was asked to read", () => {
-    const read = parseBillReadAnswer(bill([{ name: "Guinness", price_gbp: 6.2 }]));
-    expect(Object.keys(read)).toEqual(["lines"]);
+  it("reads the venue name and the date only so the judge can check them", () => {
+    expect(parseBillReadAnswer(bill([{ name: "Guinness", price_gbp: 6.2 }]))).toMatchObject({
+      venueName: "The Blackfriar",
+      billedOn: "2026-11-05",
+    });
+    const blank = parseBillReadAnswer(bill([], { venue_name: "  ", date: "5th Nov" }));
+    expect(blank.venueName).toBeUndefined();
+    expect(blank.billedOn).toBeUndefined();
   });
 
   it("drops a line with no price, a price that is not a number, or a price no bill line holds", () => {
@@ -90,6 +95,46 @@ describe("parseBillReadAnswer", () => {
 describe("judgeBill", () => {
   const read = (lines: Array<[string, number]>) => ({
     lines: lines.map(([name, priceGbp]) => ({ name, priceGbp })),
+  });
+
+  describe("against the pub and the night it is for", () => {
+    const submittedAt = Date.parse("2026-11-06T21:00:00Z");
+    const subject = { venueNames: ["The Blackfriar"], submittedAt };
+    const billed = (venueName: string | undefined, billedOn: string | undefined) => ({
+      ...read([["Guinness", 6.2]]),
+      ...(venueName ? { venueName } : {}),
+      ...(billedOn ? { billedOn } : {}),
+    });
+
+    it("matches a recent bill from the same pub", () => {
+      expect(judgeBill(billed("BLACKFRIAR", "2026-11-05"), 6.2, "Guinness", undefined, undefined, subject).result)
+        .toBe("match");
+    });
+
+    it("matches a short pub name exactly, never as part of a longer one", () => {
+      const cow = { venueNames: ["The Cow"], submittedAt };
+      expect(judgeBill(billed("THE COW", "2026-11-05"), 6.2, "Guinness", undefined, undefined, cow).result).toBe("match");
+      expect(judgeBill(billed("The Cowshed", "2026-11-05"), 6.2, "Guinness", undefined, undefined, cow).result).toBe("mismatch");
+    });
+
+    it("never matches a bill from another pub, however well its price agrees", () => {
+      expect(judgeBill(billed("The Crown & Anchor", "2026-11-05"), 6.2, "Guinness", undefined, undefined, subject).result)
+        .toBe("mismatch");
+    });
+
+    it("never matches an old bill or one dated after the price", () => {
+      expect(judgeBill(billed("The Blackfriar", "2025-11-05"), 6.2, "Guinness", undefined, undefined, subject).result)
+        .toBe("mismatch");
+      expect(judgeBill(billed("The Blackfriar", "2026-11-09"), 6.2, "Guinness", undefined, undefined, subject).result)
+        .toBe("mismatch");
+    });
+
+    it("cannot match a bill that names no pub or no date", () => {
+      expect(judgeBill(billed(undefined, "2026-11-05"), 6.2, "Guinness", undefined, undefined, subject))
+        .toEqual({ result: "unreadable", lines: [] });
+      expect(judgeBill(billed("The Blackfriar", undefined), 6.2, "Guinness", undefined, undefined, subject))
+        .toEqual({ result: "unreadable", lines: [] });
+    });
   });
 
   it("answers match when a line holds the submitted price to the penny, keeping only that line", () => {
