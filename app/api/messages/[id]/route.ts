@@ -63,7 +63,7 @@ import { CHAT_DELETE_FAILED_LINE, MESSAGE_UNSEND_FAILED_LINE } from "@/lib/messa
 import { attachMessageAttachmentCards } from "@/lib/messageAttachmentCards.server";
 import { isMember, type ConversationMembership, type MessageDTO } from "@/lib/messages";
 import { MAX_MESSAGES, MessageReadUnavailableError, messagesStore } from "@/lib/messagesStore";
-import { messageAdultRefusal, messageBlockRefusal, messageSuspendedRefusal } from "@/lib/messageSafety.server";
+import { messageBlockRefusal, messageSuspendedRefusal } from "@/lib/messageSafety.server";
 import { socialFreezeResponse } from "@/lib/opsFreeze";
 import { isLimited } from "@/lib/pintDrops";
 import { gateHandleAction } from "@/lib/profileOwnership";
@@ -332,9 +332,6 @@ export async function POST(request: Request, { params }: Ctx): Promise<Response>
     });
   }
 
-  // Sending asks the one adult gate, like opening does.
-  const adultRefusal = await messageAdultRefusal(actor.userId);
-  if (adultRefusal) return adultRefusal;
   const suspended = await messageSuspendedRefusal(handle);
   if (suspended) return suspended;
 

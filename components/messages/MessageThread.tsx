@@ -38,7 +38,6 @@ import MessageThreadMenu from "@/components/messages/MessageThreadMenu";
 import MessageNotificationSettings from "@/components/messages/MessageNotificationSettings";
 import { useMessageThreadPresence } from "@/components/messages/useMessageThreadPresence";
 import MessageVenueCard from "@/components/messages/MessageVenueCard";
-import { useMessageAdultGate } from "@/components/messages/useMessageAdultGate";
 import { useThreadViewportFit } from "@/components/messages/useThreadViewportFit";
 import { useThreadReadingPosition } from "@/components/messages/useThreadReadingPosition";
 import { useThreadReadRetry } from "@/components/messages/useThreadReadRetry";
@@ -240,7 +239,6 @@ export default function MessageThread({
   const [state, setState] = useState<ThreadState>("loading");
   const [reportFailure, setReportFailure] = useState<{ owner: string; message: string } | null>(null);
   const [failedRead, setFailedRead] = useState<ThreadReadKey | null>(null);
-  const { fromRefusal, adultGateDialog } = useMessageAdultGate();
   const [picking, setPicking] = useState<OpenPicker>(null);
   const [identity, setIdentity] = useState<ThreadIdentity | null>(null);
   // The other person's own face and name. A group is not a person, so it asks
@@ -508,7 +506,7 @@ export default function MessageThread({
   const {
     sentPhotos, releaseSentPhoto, draft, setDraft, pending, setPending, outbox, sending, preparing, preparationProgress, error,
     selectPhotos, clearPending, cancelPreparation, abandon, send, retrySend,
-  } = useMessageComposer({ conversationId, accountRevision, user, authHandle, refresh, onStored, onSignedOut, fromRefusal });
+  } = useMessageComposer({ conversationId, accountRevision, user, authHandle, refresh, onStored, onSignedOut });
   const inputRef = useMessageInputSize(draft);
 
   useEffect(() => {
@@ -1193,7 +1191,7 @@ export default function MessageThread({
           key={`${accountRevision}:${conversationId}`}
           groupDetails={identity?.kind === "group" ? {
             conversationId, handle, title: identity.title, hasPhoto: Boolean(identity.photoGeneration),
-            onSaved: () => void refresh(), onRefusal: fromRefusal,
+            onSaved: () => void refresh(),
           } : undefined}
           onDeleteChat={() => ask({ kind: "delete" })}
           onLeaveGroup={() => ask({ kind: "leave" })}
@@ -1332,7 +1330,6 @@ export default function MessageThread({
 
       {renderComposer()}
       </div>
-      {adultGateDialog}
       {renderConfirm()}
     </div>
   );
