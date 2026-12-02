@@ -371,7 +371,7 @@ vocabularies. The column here is the question the event exists to answer.
 | `invite_map_opened` | The invite sent somebody to the Map. |
 | `friend_edge_via_crew` | A mutual pair formed because both were on one crew. |
 | `open_crawl_opened` | A host opened a locked plan up to strangers. |
-| `crew_join_requested` | Somebody asked to join an open crawl. |
+| `crew_join_requested` | Somebody requested a crawl place from a public preview or a preview with a host handle, including an unlisted share. |
 | `crew_join_accepted` | The host let a join request in. |
 | `crew_arrived` | A hosted night reached a guest arrival band. [METRICS section 3.3](METRICS.md#33-the-host-loop-and-hosted-night-arrivals) owns the counting rules and limits. |
 | `out_tonight_beacon_on` | The crew-only beacon went on. |

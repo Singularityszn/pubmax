@@ -189,7 +189,7 @@ no side effect, as above.
 | Cell | anonymous | unrelated | blocked | invited (pending) | member | removed member | owner |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Raise a Crew over a Plan (`POST /api/social/crews`) | denied | denied, Plan untouched | n/a | n/a | n/a | n/a | host seat only |
-| Read an unlisted Crew (`GET /api/social/crews/[crewId]`) | denied | preview with the current share token | denied | preview for the named invitee | allowed | denied, immediately | allowed |
+| Read an unlisted Crew (`GET /api/social/crews/[crewId]`) | denied | preview with the current share token | denied | preview for the named invitee | active membership, no mutual follow required | denied, immediately | allowed |
 | Preview a crawl (`GET .../public`) | public crawl or current share token | same as anonymous | denied | same as anonymous | same as anonymous | denied | allowed |
 | Request to join (`POST .../join-requests`) | denied | allowed if requests are open and the crawl is visible | denied | allowed if requests are open | already a member | denied | already the host |
 | Read and decide on join requests (`GET .../join-requests`, `PATCH .../join-requests/[id]`) | denied | denied | denied | denied | co-host only | denied | allowed |

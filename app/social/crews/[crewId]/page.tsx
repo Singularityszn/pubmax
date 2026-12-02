@@ -11,9 +11,8 @@ import {
 
 import PublicCrewRouteClient from "@/components/social/PublicCrewRouteClient";
 
-// Invite and Crew routes stay noindex. Open Crews may show a narrow public
-// preview without an account, while member data and every write remain behind
-// the verified Social actor route.
+// Invite and Crew routes stay noindex. Account-free previews never grant
+// member data or write authority.
 const CREW_ROBOTS = { index: false, follow: false } as const;
 
 type SearchParams = Record<string, string | string[] | undefined>;

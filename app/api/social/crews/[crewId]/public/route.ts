@@ -18,8 +18,8 @@ type Context = { params: Promise<{ crewId: string }> };
 const store = createSocialCrewStore();
 
 /**
- * Account-free read for a listed Open Crew. The database is the visibility and
- * lifecycle authority; the current venue/POI index is the meeting-point
+ * Account-free preview for an open crawl or a current unlisted share link.
+ * The database owns visibility and lifecycle. The current venue/POI index is the meeting-point
  * authority. The Social Crews notice at /privacy#crews owns the public
  * disclosure contract. Joining remains on the verified Social route.
  */

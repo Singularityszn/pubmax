@@ -525,7 +525,7 @@ export default function CrewDetailClient({
     if (!window.confirm(`Remove ${displayHandle(member.handle)} from this crawl?`)) return;
     void run(async () => {
       await write(`${crewApi}/members/${encodeURIComponent(member.memberId)}`, {
-        method: "DELETE", prefix: "crew-remove-member",
+        method: "DELETE", body: "{}", prefix: "crew-remove-member",
       });
       setNotice({ identityKey, text: `${displayHandle(member.handle)} was removed.` });
       refreshCrew();

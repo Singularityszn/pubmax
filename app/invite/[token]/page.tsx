@@ -52,8 +52,8 @@ type PageProps = {
 };
 
 /**
- * A Crew-bound plan whose crew is OPEN redirects to that crew's page; this call
- * then never returns. Otherwise it answers whether the crew lookup could run.
+ * Open crawls redirect without a token. Unlisted crawls redirect only when the
+ * caller supplies the validated invite token, which the destination checks again.
  */
 async function followCrawl(planId: string, token?: string): Promise<"unavailable" | "none"> {
   const crew = await openCrawlCrewIdForPlan(planId);

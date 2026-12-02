@@ -7,9 +7,8 @@ import "server-only";
 // asks this module for the open crew that now carries the plan and sends the
 // reader there.
 //
-// Only an OPEN crew is answered. A private crew's page is for its members, so
-// a plan that became one keeps reading as "not valid" and never says the crew
-// exists. One plan carries at most one crew (social_crews.plan_id is unique).
+// Unlisted redirects must retain the current invite token. A Crew ID alone
+// does not grant a private preview or membership.
 
 import { isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";
 

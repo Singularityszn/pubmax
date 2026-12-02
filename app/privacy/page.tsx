@@ -562,16 +562,18 @@ export default function PrivacyPage() {
           store its visibility, owner, and roster. Visibility is private,
           friends-only, or open. Roster data includes each member&rsquo;s account,
           role, join time and current state.
-          The owner, and active members who remain Mutual with the owner, can
+          The owner, and active members without a block between them and the owner, can
           read the full roster and Crew-bound Plan, including its stops, night
-          details, actions and ending.
+          details, actions and ending. An active member does not need a mutual follow with the owner.
         </p>
         <p className="legalBody">
-          A private Crew is readable only by the owner and active members who
-          remain Mutual with the owner. Friends visibility lets current Mutuals
-          of the owner read a limited preview with the Planned Night title,
+          Private Crews appear as Unlisted. A current invite link reveals a private or friends-only Crew preview without an account.
+          This preview can show the title, phase, start time, host handle and meeting pub name.
+          A named invitee can also read a limited preview after sign-in while their invitation remains pending and unexpired.
+          Friends visibility lets current Mutuals of the owner read a limited preview with the Planned Night title,
           phase, area, start time and their own Join Request state. That preview
-          does not show the roster or Crew-bound Plan details. A block in either
+          does not show the roster or full Crew-bound Plan. Eligible signed-in readers can request a place when the host accepts requests.
+          A shared link does not grant membership. A block between the reader and owner in either
           direction closes the read. While a plan is open, anyone can see its
           title, your handle as host, its meeting pub or place, and its start
           day and time. Its page and shared link previews can also show the
