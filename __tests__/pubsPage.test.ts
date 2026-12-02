@@ -52,7 +52,7 @@ describe("/pubs head", () => {
     const { heading, html } = await rendered();
     expect(heading).toBe(meta.title);
     expect(html).toContain(
-      "3 Young&#x27;s, Nicholson&#x27;s and Greene King pubs whose menus we&#x27;ve checked.",
+      "3 Young&#x27;s, Nicholson&#x27;s and Greene King pubs in London.",
     );
     // The admin-style tally is gone from the heading.
     expect(heading).not.toMatch(/\(\d+ chain pubs\)/);
@@ -66,7 +66,7 @@ describe("/pubs head", () => {
     const { heading, html } = await rendered();
     expect(heading).toBe(meta.title);
     expect(html).toContain(
-      "Young&#x27;s, Nicholson&#x27;s and Greene King pubs whose menus we&#x27;ve checked.",
+      "Young&#x27;s, Nicholson&#x27;s and Greene King pubs in London.",
     );
     expect(html).not.toMatch(/\d+ Young/);
   });

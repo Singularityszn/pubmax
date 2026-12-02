@@ -38,7 +38,7 @@ vi.mock("@/lib/publicPintIndexSnapshot.server", () => ({
   loadPublicPintIndexSnapshot: async () => fixtures.snapshot,
 }));
 
-import AboutPage from "@/app/about/page";
+import AboutPage, { metadata } from "@/app/about/page";
 import { siteJsonLd } from "@/lib/siteJsonLd";
 
 function snapshot(
@@ -131,7 +131,7 @@ describe("About Pint Index story", () => {
 
     expect(story).toContain("currently ranks");
     expect(story).toContain("<strong>2</strong> boroughs");
-    expect(story).toContain("<strong>2</strong> dated prices");
+    expect(story).toContain("<strong>2</strong> prices");
     expect(story).toContain("<strong>2</strong> pubs");
     expect(story).not.toContain("2,796");
   });
@@ -146,10 +146,8 @@ describe("About outings story (Wave S1)", () => {
     const html = await renderAbout();
 
     expect(html).toContain("coffee, food and alcohol-free choices");
-    expect(html).toContain("alcohol-free drinks and logged coffee prices");
-    expect(html).toContain("name their source and stay separate from pint prices");
+    expect(html).toContain("stay separate from pint prices");
     expect(html).toContain("Wetherspoons prices");
-    expect(html).toContain("second independent drinker");
     expect(html).toContain("is built by");
     expect(html).toContain("Karan Manoharan");
     expect(html).toContain("Find a pub, compare listed prices and share a plan");
@@ -162,24 +160,19 @@ describe("About outings story (Wave S1)", () => {
     expect(html).not.toContain("!");
   });
 
-  it("shows publisher and date limits in the visible price policy", async () => {
+  it("keeps price figures without evidence claims in page output and metadata", async () => {
     const document = new JSDOM(await renderAbout()).window.document;
-    const policy = document.querySelector('section[aria-labelledby="fights"] > p');
-    expect(policy?.textContent?.replace(/\s+/gu, " ").trim()).toBe(
-      "Listed prices name their publisher when recorded and say when one is missing. Drinker reports show the day they were logged. Prices can change, so check at the bar.",
+    const sections = ["map", "fights", "team", "traction"].map((id) =>
+      document.querySelector(`section[aria-labelledby="${id}"]`)?.textContent ?? "",
     );
-    document.querySelectorAll("script, style").forEach((node) => node.remove());
-    const copy = document.querySelector("main")?.textContent ?? "";
-    for (const claim of [
-      "Every one names where it came from",
-      "Listed prices name their sources",
-      "Listed pint prices with named sources",
-      "Every price and every fact",
-      "Nothing in here nudges you to drink more",
-    ]) {
-      expect(copy).not.toContain(claim);
-    }
-    expect(copy).not.toMatch(/prices from real people|every figure links back/iu);
+    const copy = [...sections, JSON.stringify(metadata), document.querySelector('script[type="application/ld+json"]')?.textContent ?? ""].join(" ");
+    expect(copy).not.toMatch(/publisher|source status|named sources|name their source|day they were logged|stated day|check at the bar|needs confirmation|second independent drinker|recent enough/iu);
+    const prices = document.querySelector('section[aria-labelledby="traction"]')?.textContent;
+    expect(prices).toContain("£4.00");
+    expect(prices).toContain("£8.00");
+    expect(prices).toContain("£6.00");
+    expect(prices).toContain("2,796");
+    expect(document.querySelector('a[href="/credits"]')).not.toBeNull();
   });
 
   it("explains device saves, plan invites and account features in visible HTML", async () => {
@@ -189,41 +182,6 @@ describe("About outings story (Wave S1)", () => {
     expect(text).toContain("Browse and save pubs on this device without an account");
     expect(text).toContain("send an invite link to your mates");
     expect(text).toContain("Sign in to sync your saves, log prices and use Social when it is available");
-  });
-
-  it("keeps the founder note to the owner-approved beats", async () => {
-    const html = await renderAbout();
-
-    // The note lives inside the "Who builds it" section, after the intro line.
-    const teamAt = html.indexOf('aria-labelledby="team"');
-    const noteAt = html.indexOf('class="aboutFounderNote"');
-    expect(teamAt).toBeGreaterThan(-1);
-    expect(noteAt).toBeGreaterThan(teamAt);
-
-    const note = html.slice(noteAt, html.indexOf("</figure>", noteAt));
-    expect(note).not.toMatch(
-      /\b(?:minute|hour|day|week|month|summer|year)s?\s+(?:away|ago)\b/iu,
-    );
-    // Plain source-status sentence only. No invented origin anecdote.
-    expect(note).not.toContain("pint prices became hard to know");
-    expect(note).toContain("source status");
-    expect(note).toContain("named publisher where one is recorded");
-    expect(note).toContain("publisher is not recorded");
-    expect(note).toContain("drinker who logged it on a stated day");
-    expect(note).toContain("nobody has logged a figure");
-    expect(note).not.toContain("best way in the world");
-    expect(note).toContain("Karan Manoharan, founder of PUBMAXX");
-    // Provenance rule: the note claims no personal facts the site cannot
-    // stand behind - no dates, no CV, no schools, no prior employers.
-    expect(note).not.toMatch(/\b(19|20)\d\d\b/u);
-    expect(note).not.toMatch(/university|school|degree|ex-|previously (at|worked)/iu);
-    expect(note).not.toMatch(
-      /\b(?:thousands?|millions?|followers?|downloads?|revenue|growth|customers?)\b/iu,
-    );
-    // House voice fences hold inside the note too.
-    expect(note).not.toContain("—");
-    expect(note).not.toContain("!");
-    expect(note).not.toMatch(/\b(journey|unlock|seamless|curated|discover|elevate|experience)\b/iu);
   });
 
   it("links AboutPage to the site's single organization and website identities", async () => {

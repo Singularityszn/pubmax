@@ -29,7 +29,7 @@ import "./time-machine.css";
 const PAGE_PATH = "/time-machine";
 const PAGE_TITLE = "Pint price time machine";
 const PAGE_DESCRIPTION =
-  "Pick a year and see what a pint cost at London pubs that year, from dated reviews anyone can open. Only pubs with a dated record light up.";
+  "Pick a year and see what a pint cost at London pubs that year.";
 
 type PageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
@@ -68,9 +68,6 @@ export async function generateMetadata({ searchParams }: PageProps = {}): Promis
 export default async function TimeMachinePage({ searchParams }: PageProps) {
   const data = await loadTimeMachine();
   const year = data ? resolveTimeMachineYear(data, (await searchParams)?.year) : null;
-  const sources = data
-    ? [...new Set(Object.values(data.rowsByYear).flat().map((row) => row.sourceLabel))].sort()
-    : [];
 
   return (
     <>
@@ -82,7 +79,7 @@ export default async function TimeMachinePage({ searchParams }: PageProps) {
           kicker="Price history"
           title={PAGE_TITLE}
           titleId="timeMachineHeading"
-          lede="Each lit pub is a price a drinker wrote down in a review on a known day. None of it is what a pint costs today."
+          lede="Explore historic pint prices by year."
         >
           {data && year !== null ? (
             <TimeMachineClient data={data} initialYear={year} />
@@ -90,9 +87,6 @@ export default async function TimeMachinePage({ searchParams }: PageProps) {
             <p className="tmEmpty">The price history file could not be read, so there is no year to show.</p>
           )}
           <p className="tmFoot">
-            {sources.length > 0
-              ? `The records come from archived reviews on ${sources.join(" and ")}, each read by a person before it shipped. `
-              : null}
             <Link href="/historic" className="listingLink">
               London&apos;s historic pubs
             </Link>

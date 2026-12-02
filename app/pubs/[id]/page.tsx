@@ -146,7 +146,7 @@ function DrinkPricesSection({ prices }: {
       {prices.status === "unavailable" ? (
         <p role="status">The price record did not answer just now.</p>
       ) : rows.length === 0 ? (
-        <p>No published drink prices in this record yet.</p>
+        <p>No drink prices here yet.</p>
       ) : (
         <ul className="pubPage__pints">
           {rows.map((row, index) => (

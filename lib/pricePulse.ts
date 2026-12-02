@@ -15,9 +15,7 @@
 //
 //   Mechanically: an item carries NO numeric field at all. Every figure lives
 //   inside its prose, so a merge that wanted a price would find no field to
-//   read. This module and its registry are imported only by the
-//   /price-pulse route, and `__tests__/pricePulse.test.tsx` pins both the import
-//   fence and the shape.
+//   read.
 //
 // The parser is strict in the opposite direction from the price guards: one
 // bad item refuses the WHOLE edition. An edition is a reviewed document, so a
@@ -28,9 +26,6 @@ import { isHttpUrl } from "@/lib/httpUrl";
 import { isNonBlankString } from "@/lib/priceUpdateRowShape";
 
 const PRICE_PULSE_SCHEMA_VERSION = 1;
-
-/** The label every line carries unless PUBMAXX holds a Confirmed price for it. */
-export const NOT_CHECKED_LABEL = "Not checked by PUBMAXX";
 
 /** A short attributed quote, never more. Longer than this is copying a post. */
 export const MAX_QUOTE_WORDS = 15;
