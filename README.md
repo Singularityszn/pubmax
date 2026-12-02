@@ -186,7 +186,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
   If the map cannot read Pint Drops, it shows an availability notice with
   **Retry**. Previously verified pub reads remain visible during recovery.
 
-  If the map code or library fails to load, **Retry loading map** or **Retry** reloads the page. Your saved fair-pint price stays on this device. If search, **Menu**, **Prices**, visit notes, or the **Log what you paid** form cannot load, choose **Try again**. Another chunk failure during that retry reloads the page. On phones, search reopens at the same address when browser session storage is available. If the download still fails, you can retry again after reconnecting.
+  If the map code or library fails to load, **Retry loading map** or **Retry** reloads the page. Your saved fair-pint price stays on this device. If search, **Menu**, or **Prices** cannot load, choose **Try again**. The same control appears if visit notes, train times, bus departures, or the **Log what you paid** form cannot load. Another chunk failure during that retry reloads the page. On phones, search reopens at the same address when browser session storage is available. If the download still fails, you can retry again after reconnecting.
 
   If the map's Tonight listing request fails, the lane says it could not check and offers **Retry**, including after a cached answer. While checking, the lane shows a loading message. An empty result requires a successful read. **Pins** controls remain available when present.
 
