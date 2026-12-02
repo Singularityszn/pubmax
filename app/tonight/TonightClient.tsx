@@ -744,9 +744,9 @@ export default function TonightClient({
           </Link>
         }
         secondary={
-          <Link prefetch={false} href="/plan">
+          <a href="/plan">
             {hasPlanDraft ? "Continue planning" : "Plan a crawl"}
-          </Link>
+          </a>
         }
       >
       <div className="tonightPrimary" data-status={listingsStatus}>
