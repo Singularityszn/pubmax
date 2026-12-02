@@ -26,6 +26,21 @@ afterEach(async () => {
 });
 
 describe("landing community Pint Drops", () => {
+  it.each([true, false, undefined, "true"])("shows the server badge only for literal true (%s)", async (verifiedContributor) => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
+      drops: [{
+        id: "verified-price", handle: "verified_drinker", priceGbp: 5,
+        passedDownNote: "A pint by the Thames.", provenance: "contributor",
+        venueId: "venue-test", createdAt: "2026-11-20T12:00:00Z", verifiedContributor,
+      }],
+    }))));
+    await act(async () => root.render(createElement(PintDropStrip)));
+    const card = container.querySelector(".dropStripCard");
+    expect(card?.textContent).toContain("verified_drinker");
+    expect(card?.textContent).toContain("£5.00");
+    expect(card?.textContent?.includes("Verified Contributor")).toBe(verifiedContributor === true);
+  });
+
   it.each([
     { evidence: "unchecked", measure: "pint", price: 3, band: null, warning: true },
     { evidence: "receipt", measure: "pint", price: 3, band: "cheap", warning: false },

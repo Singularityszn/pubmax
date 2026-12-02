@@ -7,6 +7,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import ReadLedgerButton from "@/components/ledger/ReadLedgerButton";
+import VerifiedContributorMark from "@/components/profile/VerifiedContributorMark";
 import VisitReportPanel from "@/components/visits/VisitReportPanel";
 import VenuePhotoWall from "@/components/venue/VenuePhotoWall";
 import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
@@ -376,6 +377,7 @@ function LedgerLogSections({
                     <span className={`ledgerProvenance ledgerProvenance--${entry.provenance}`}>
                       {entry.provenance === "demo" ? "Demo" : entry.handle}
                     </span>
+                    {entry.verifiedContributor ? <VerifiedContributorMark /> : null}
                   </div>
                   <p className="ledgerEntryNote">{entry.note}</p>
                   {entry.priceLabel ? (

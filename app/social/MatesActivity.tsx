@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import PriceBadge from "@/components/PriceBadge";
+import VerifiedContributorMark from "@/components/profile/VerifiedContributorMark";
 import { Button } from "@/components/ui/button";
 import EmptyState from "@/components/ui/empty-state";
 import { RowList, RowListItem } from "@/components/ui/row-list";
@@ -38,7 +39,7 @@ function PintRow({ item, now }: { item: MatesActivityPint; now: Date }) {
       title={item.venueName}
       meta={
         <>
-          @{item.handle} logged {matesPriceDrink(item)}{" "}
+          @{item.handle}{item.verifiedContributor ? <> <VerifiedContributorMark /></> : null} logged {matesPriceDrink(item)}{" "}
           <time dateTime={item.loggedAt}>{matesPriceDay(item.loggedAt, now)}</time>
         </>
       }

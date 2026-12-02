@@ -94,6 +94,7 @@ function toPintDropDTO(drop: Record<string, unknown>): PintDropDTO | null {
   return {
     id,
     handle,
+    ...(drop.verifiedContributor === true ? { verifiedContributor: true } : {}),
     priceGbp: price,
     measure: statedDrinkMeasure(drop.measure) ?? undefined,
     measureLabel: typeof drop.measureLabel === "string" ? drop.measureLabel : undefined,

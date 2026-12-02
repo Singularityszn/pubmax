@@ -41,7 +41,7 @@ export default function ReceiptShareStep({ share }: { share: ReceiptShare }) {
   return (
     <div className="receiptShareStep">
       <div className="receiptShareStep__counter">
-        <PintReceiptPaper receipt={share.receipt} variant="stub" />
+        <PintReceiptPaper receipt={share.receipt} variant="stub" verifiedContributor={share.verifiedContributor} />
       </div>
       <div className="receiptShareStep__actions">
         <Button

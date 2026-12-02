@@ -216,6 +216,7 @@ function pickDrops(raw: unknown): TonightDrop[] {
         typeof d.priceGbp === "number" && Number.isFinite(d.priceGbp) ? d.priceGbp : null,
       createdAt: typeof d.createdAt === "string" ? d.createdAt : "",
       handle: typeof d.handle === "string" && d.handle.trim() ? d.handle : undefined,
+      ...(d.verifiedContributor === true ? { verifiedContributor: true } : {}),
       venueName:
         typeof d.venueName === "string" && d.venueName.trim() ? d.venueName : undefined,
     });

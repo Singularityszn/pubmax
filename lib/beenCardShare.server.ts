@@ -75,6 +75,7 @@ export function beenCardSharePath(handle: string, token: string): string {
 }
 
 export type BeenCard = VerifiedBeenCard & {
+  verifiedContributor?: true;
   /** The cheapest pint as its receipt, or null when that drop no longer stands. */
   receipt: PintReceipt | null;
 };
@@ -90,7 +91,7 @@ const defaultReadDeps: BeenCardReadDeps = {
     return resolved?.status === "live" ? resolved.currentHandle : null;
   },
   // No viewer: the drop is read as a stranger would read it.
-  drop: (id) => getPintDropById(id),
+  drop: (id) => getPintDropById(id, undefined, true),
 };
 
 /**
@@ -120,5 +121,5 @@ export async function readBeenCard(
     : null;
   const ownedDrop = drop && owner === handle ? { ...drop, handle } : null;
   const receipt = ownedDrop && beenCardDropQualifies(ownedDrop, handle) ? buildPintReceipt(ownedDrop) : null;
-  return { ...card, receipt };
+  return { ...card, receipt, ...(receipt && ownedDrop?.verifiedContributor ? { verifiedContributor: true as const } : {}) };
 }

@@ -62,6 +62,7 @@ import { FUNCTION_REQUEST_BODY_LIMIT_BYTES } from "@/lib/uploadBodyLimit";
 import { loadVenueAliasResolver, lookupCanonicalVenueId } from "@/lib/venueAliases";
 import { storedVenueName, storedVenueRef } from "@/lib/storedVenueRef";
 import { getVenueIndex, getVenueIndexSnapshot, lookupCanonicalVenue, venueMapUrl } from "@/lib/venueIndex";
+import { verifiedPublicContributionIds } from "@/lib/verifiedContributor.server";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 
 // Fail fast at module load: a misconfigured production deploy (no Supabase)
@@ -419,6 +420,11 @@ async function dropPriceAward(drop: PintDropDTO, userId: string | null) {
   return pointsEarned > 0 ? { pointsEarned } : {};
 }
 
+async function withContributorBadge(drop: PintDropDTO) {
+  const verified = await verifiedPublicContributionIds([drop]);
+  return { ...drop, ...(verified.has(drop.id) ? { verifiedContributor: true as const } : {}) };
+}
+
 // A RETRY IS ANSWERED, NOT COUNTED AGAIN. A keyed drop that already landed is
 // the same observation, so the drinker gets it back rather than a daily-cap
 // refusal or a second note. The lookup fails open: the id is still the keyed
@@ -430,7 +436,7 @@ async function keyedReplay(drop: PintDrop, photos: PintDropPhotos, mintedId: str
     if (prior === "conflict") {
       return publicApiError("That Pint Drop was already sent with other details.", "IDEMPOTENCY_CONFLICT", 409);
     }
-    return prior ? jsonNoStore({ drop: prior, ratingSaved: requestedRatingSaved(prior, drop.rating) }, { status: 200 }) : null;
+    return prior ? jsonNoStore({ drop: await withContributorBadge(prior), ratingSaved: requestedRatingSaved(prior, drop.rating) }, { status: 200 }) : null;
   } catch (err) {
     log("warn", "pint_drops.replay_check_failed", {
       route: "POST /api/pint-drops",
@@ -589,7 +595,7 @@ export async function POST(request: Request): Promise<Response> {
     const { created, ...drop } = await pintDropsStore().create(dropPayload, photos, {
       underDailyPriceCap: true,
     });
-    if (!created) return jsonNoStore({ drop, ratingSaved: requestedRatingSaved(drop, dropPayload.rating) }, { status: 200 });
+    if (!created) return jsonNoStore({ drop: await withContributorBadge(drop), ratingSaved: requestedRatingSaved(drop, dropPayload.rating) }, { status: 200 });
     signalPintDropLanded();
     const { confirmation, confirmationOutcome } = await settleConfirmation(
       drop,
@@ -605,7 +611,7 @@ export async function POST(request: Request): Promise<Response> {
     const billCheck = scheduleDropBillCheck(drop, dropPayload.priceGbp, photos.receipt);
     return jsonNoStore(
       {
-        drop,
+        drop: await withContributorBadge(drop),
         ratingSaved: requestedRatingSaved(drop, dropPayload.rating),
         ...(confirmation ? { confirmation } : {}),
         ...(confirmationOutcome ? { confirmationOutcome } : {}),
@@ -713,7 +719,10 @@ export async function GET(request: Request): Promise<Response> {
       author,
       cityId,
     );
-    const enriched = await enrichItemsWithAvatarUrls(await withVenueNames(drops));
+    const [enriched, verified] = await Promise.all([
+      withVenueNames(drops).then(enrichItemsWithAvatarUrls),
+      verifiedPublicContributionIds(drops),
+    ]);
     // Geography uses the complete attributed history, independently of the feed cap.
     // A failed page fails this response rather than publishing a partial lifetime count.
     let passportAreas: string[] | undefined;
@@ -724,7 +733,10 @@ export async function GET(request: Request): Promise<Response> {
       const venues = await withVenueNames(venueIds.map((venueId) => ({ venueId })));
       passportAreas = [...new Set(venues.flatMap((venue) => venue.borough ? [venue.borough] : []))].sort();
     }
-    return jsonNoStore({ drops: enriched, ...(passportAreas ? { passportAreas } : {}) }, { status: 200 });
+    return jsonNoStore({
+      drops: enriched.map((drop) => verified.has(drop.id) ? { ...drop, verifiedContributor: true } : drop),
+      ...(passportAreas ? { passportAreas } : {}),
+    }, { status: 200 });
   } catch (err) {
     log("error", "pint_drops.list_visible_failed", {
       route: "GET /api/pint-drops",

@@ -1,5 +1,7 @@
 "use client";
 
+import VerifiedContributorMark from "@/components/profile/VerifiedContributorMark";
+
 import VenueImage from "@/components/media/VenueImage";
 import PintDropWithLine from "@/components/map/composer/PintDropWithLine";
 import StarRating from "@/components/ratings/StarRating";
@@ -72,7 +74,10 @@ export default function PintDropsList({
             className={hasPhotos ? "dropCard instaPint" : "dropCard"}
           >
             <div className="dropHead">
-              <span className="dropHandle">{drop.handle}</span>
+              <span className="dropHandle">
+                {drop.handle}
+                {drop.verifiedContributor ? <span className="verifiedContributorDropMark"><VerifiedContributorMark /></span> : null}
+              </span>
               <span style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
                 {/* One price look: a pint wears its band, any other measure
                     stays on the neutral plaque (components/PriceBadge.tsx).

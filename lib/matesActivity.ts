@@ -19,6 +19,7 @@ export type MatesActivityPint = {
   /** The price as the mate logged it, or null for a drop with no price. */
   priceGbp: number | null;
   priceEvidence?: PriceEvidence;
+  verifiedContributor?: true;
   /** When the drop was logged (ISO). */
   loggedAt: string;
 };
@@ -89,6 +90,7 @@ export function parseMatesActivity(body: unknown): MatesActivityItem[] | null {
       ...(typeof row.measureLabel === "string" && row.measureLabel ? { measureLabel: row.measureLabel } : {}),
       priceGbp: row.priceGbp as number | null,
       ...(priceEvidence ? { priceEvidence } : {}),
+      ...(row.verifiedContributor === true ? { verifiedContributor: true } : {}),
       loggedAt: row.loggedAt,
     });
   }

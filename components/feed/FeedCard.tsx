@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import PriceBadge from "@/components/PriceBadge";
 import { DrinkGlyph } from "@/components/drinks/DrinkGlyph";
 import HandleAvatar from "@/components/profile/HandleAvatar";
+import VerifiedContributorMark from "@/components/profile/VerifiedContributorMark";
 import CommentThread from "@/components/pintdrop/CommentThread";
 import ShareBar from "@/components/share/ShareBar";
 import { useIsSample } from "@/components/ui/sample-skeleton-context";
@@ -361,6 +362,7 @@ export default function FeedCard({
               />
               <div className="feedSpillWhoText">
                 <span className="feedSpillHandle">{shownHandle}</span>
+                <VerifiedContributorMark visible={Boolean(item.verifiedContributor)} />
                 {/* Pub identity anchor (taste fix, feed card slim): its own
                     bold line, ahead of the timestamp — the price stamp stays
                     prominent but stops being the only thing that reads at a
@@ -421,6 +423,7 @@ export default function FeedCard({
             />
             <div className="feedWho">
               <span className="feedHandle">{shownHandle}</span>
+              <VerifiedContributorMark visible={Boolean(item.verifiedContributor)} />
               {/* Pub identity is the card's anchor (taste fix: it used to only
                   surface in a buried line under the receipt, well below the
                   price). It sits right under the handle, one tap from the map. */}

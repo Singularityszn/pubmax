@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 
 import { getPintDropById } from "@/lib/pintDropLookup";
 import { CrossingMark, OG, OG_CACHE_HEADERS, loadOgFonts } from "@/lib/ogBrand";
-import { OgPintReceipt } from "@/lib/ogPintReceipt";
+import { OgPintReceipt, OgVerifiedContributorMark } from "@/lib/ogPintReceipt";
 import { buildPintReceipt } from "@/lib/pintReceipt";
 
 export const runtime = "nodejs";
@@ -14,7 +14,7 @@ const font = '"Space Grotesk"';
 
 export default async function Image({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const drop = await getPintDropById(id).catch(() => null);
+  const drop = await getPintDropById(id, undefined, true).catch(() => null);
   const receipt = drop ? buildPintReceipt(drop) : null;
 
   return new ImageResponse(
@@ -48,9 +48,11 @@ export default async function Image({ params }: { params: Promise<{ id: string }
             alignSelf: "center", background: OG.panel, color: OG.ink, fontSize: 42 }}>
             <div style={{ display: "flex", fontSize: 32 }}>Drinks menu</div>
             <div style={{ display: "flex", marginTop: 20 }}>{drop.venueName}</div>
+            <div style={{ display: "flex", fontSize: 24, marginTop: 20 }}>{receipt?.drinker}</div>
+            {drop.verifiedContributor ? <OgVerifiedContributorMark /> : null}
             <div style={{ display: "flex", marginTop: 32 }}>{drop.menuPrices.length} prices</div>
           </div>
-        ) : <OgPintReceipt receipt={receipt} top={-30} left={96} />}
+        ) : <OgPintReceipt receipt={receipt} verifiedContributor={drop?.verifiedContributor} top={-30} left={96} />}
 
         <div
           style={{

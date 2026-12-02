@@ -54,6 +54,7 @@ import { authUnavailableError, publicApiError, publicApiErrorFromStatus } from "
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV } from "@/lib/socialLaunch";
+import { hasVerifiedContributorBadge } from "@/lib/verifiedContributor.server";
 
 assertServerEnv();
 
@@ -234,19 +235,24 @@ export async function GET(
     // falls back to cover #1. It is handed over as a THUNK the seam spends only
     // on the full lane, because a limited card carries no backdrop and a private
     // profile a stranger opened must not pay for photographs nobody hands them.
-    const projection = await resolveProfileProjection({
-      request,
-      profile,
-      readCoverUrls: async () =>
-        profile ? await publicCoverUrls(profile.id) : undefined,
-    });
+    const [projection, verifiedContributor] = await Promise.all([
+      resolveProfileProjection({
+        request,
+        profile,
+        readCoverUrls: async () =>
+          profile ? await publicCoverUrls(profile.id) : undefined,
+      }),
+      presence === "visible" && hasVerifiedContributorBadge(profile),
+    ]);
     // The linked socials are public BY CHOICE on a public account, so they are
     // exactly as private as the bio beside them.
     const carriesLinks =
       socialEnabled && projectionCarriesSocialLinks(projection.projection);
     return jsonNoStore(
       {
-        profile: projection.profile,
+        profile: projection.profile && verifiedContributor
+          ? { ...projection.profile, verifiedContributor: true }
+          : projection.profile,
         projection: projection.projection,
         socialLinks: carriesLinks ? await publicLinksFor(profile) : [],
         counts,

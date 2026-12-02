@@ -5,6 +5,7 @@ import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { HandCoins } from "lucide-react";
 
 import PriceBadge from "@/components/PriceBadge";
+import VerifiedContributorMark from "@/components/profile/VerifiedContributorMark";
 import { formatGbp } from "@/lib/formatGbp";
 import { isComparablePintServing } from "@/lib/comparablePint.mjs";
 import { drinkMeasureName, statedDrinkMeasure, type DrinkMeasure } from "@/lib/drinkMeasure";
@@ -29,6 +30,7 @@ import "./pintDropStrip.css";
 type PublicDrop = {
   id: string;
   handle: string;
+  verifiedContributor?: true;
   priceGbp: number | null;
   priceEvidence?: PriceEvidence;
   drink: string;
@@ -106,6 +108,7 @@ function pickDrops(raw: unknown): PublicDrop[] {
     clean.push({
       id: String(d.id ?? handle + note.slice(0, 12)),
       handle,
+      ...(d.verifiedContributor === true ? { verifiedContributor: true } : {}),
       drink: typeof d.drink === "string" ? d.drink : "",
       measure: statedDrinkMeasure(d.measure),
       measureLabel: typeof d.measureLabel === "string" ? d.measureLabel : undefined,
@@ -154,6 +157,7 @@ function DropCardBody({ drop: d, isNew, sample = false }: { drop: PublicDrop; is
           {formatPrice(d.priceGbp)}
         </PriceBadge>
       </div>
+      {d.verifiedContributor ? <VerifiedContributorMark /> : null}
       <p className="dropStripNote dropStripFact">
         {d.drink ? `${d.drink} · ` : ""}
         {d.measure ? drinkMeasureName(d.measure, d.measureLabel) : "Measure unknown"}

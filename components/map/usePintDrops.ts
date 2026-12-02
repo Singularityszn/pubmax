@@ -90,6 +90,7 @@ export type DropWithPhotos = PintDrop & {
   /** The bill behind this price, or null (captain 7 Sept 2026). Absent on every
    *  drop written before migration 0153, and on every drop with no price. */
   receiptPhotoUrl?: string | null;
+  verifiedContributor?: true;
   optimistic?: PintDropDTO["optimistic"];
 };
 

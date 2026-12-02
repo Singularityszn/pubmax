@@ -25,6 +25,7 @@ import { admin, selectStore } from "@/lib/storeBackend";
 import { storedVenueName } from "@/lib/storedVenueRef";
 import { loadVenueAliasResolver } from "@/lib/venueAliases";
 import { resolveStoredVenue, venueMapUrl } from "@/lib/venueIndex";
+import { verifiedPublicContributionIds } from "@/lib/verifiedContributor.server";
 
 const VENUE_FALLBACK_LABEL = "A London pub";
 
@@ -145,9 +146,11 @@ export async function readMatesActivity(
   }
 
   const venueIds = [...new Set(picked.map((drop) => drop.venueId))];
-  const venues = new Map(
-    await Promise.all(venueIds.map(async (venueId) => [venueId, await deps.venue(venueId)] as const)),
-  );
+  const [venueEntries, verified] = await Promise.all([
+    Promise.all(venueIds.map(async (venueId) => [venueId, await deps.venue(venueId)] as const)),
+    verifiedPublicContributionIds(picked),
+  ]);
+  const venues = new Map(venueEntries);
   const pints: MatesActivityPint[] = picked.map((drop) => {
     const venue = venues.get(drop.venueId) ?? { venueId: drop.venueId, name: VENUE_FALLBACK_LABEL };
     const priceGbp = cleanPrice(drop.priceGbp);
@@ -161,6 +164,7 @@ export async function readMatesActivity(
       measure: cleanDrinkMeasure(drop.measure),
       ...(drop.measureLabel ? { measureLabel: drop.measureLabel } : {}),
       priceGbp,
+      ...(verified.has(drop.id) ? { verifiedContributor: true } : {}),
       ...(priceGbp !== null && drop.priceEvidence ? { priceEvidence: drop.priceEvidence } : {}),
       loggedAt: drop.createdAt,
     };
