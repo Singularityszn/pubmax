@@ -100,6 +100,10 @@ export function openCrawlSharePlacesLine(placesLeft: number | null): string | nu
   return placesLeft > 0 ? openCrawlPlacesLine(placesLeft) : "Full";
 }
 
+export function formatOpenCrawlShareSpendBand(band: OpenCrawlShareSpendBand): string {
+  return formatPlanInviteSpendBand(band);
+}
+
 /** The link title: the night's name and the host's public handle. */
 export function openCrawlShareTitle(card: Pick<OpenCrawlShareCard, "title" | "hostHandle">): string {
   return `${card.title} · open crawl hosted by ${displayHandle(card.hostHandle)}`;

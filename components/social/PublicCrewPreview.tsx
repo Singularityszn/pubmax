@@ -1,7 +1,5 @@
 "use client";
 
-import { formatPlanInviteSpendBand } from "@/lib/shareArtifacts";
-
 import type { SocialCrewPreviewDTO, SocialCrewPublicPreviewDTO } from "@/lib/socialCrew";
 import CrawlJoinAction, { type CrawlJoinState } from "@/components/social/CrawlJoinAction";
 import ReportPerson from "@/components/social/ReportPerson";
@@ -14,6 +12,7 @@ import {
 } from "@/lib/openCrawl";
 import { crewStartsCaption } from "@/lib/socialCrewsUi";
 import {
+  formatOpenCrawlShareSpendBand,
   openCrawlShareAreaLine,
   openCrawlSharePlacesLine,
 } from "@/lib/openCrawlShareCard";
@@ -43,7 +42,7 @@ export default function PublicCrewPreview({
   const meetingName = preview.kind === "public" ? preview.meetingPoint.name : preview.stopVenueName;
   const night = listedCrawl?.stillTrue ?? null;
   const places = night ? null : openCrawlSharePlacesLine(listedCrawl?.placesLeft ?? null);
-  const band = night || !listedCrawl?.spendBand ? null : formatPlanInviteSpendBand(listedCrawl.spendBand);
+  const band = night || !listedCrawl?.spendBand ? null : formatOpenCrawlShareSpendBand(listedCrawl.spendBand);
   const headcount = night && !refreshing ? stillTrueHeadcountLines(night) : [];
   const listed = night ? stillTrueListedLine(night.listedPint) : null;
   return (

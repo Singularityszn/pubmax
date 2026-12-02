@@ -20,6 +20,7 @@ import { displayHandle } from "@/lib/handleDisplay";
 import { clampOgText } from "@/lib/ogCardText";
 import { loadOpenCrawlShareCard } from "@/lib/openCrawlShareCard.server";
 import {
+  formatOpenCrawlShareSpendBand,
   openCrawlShareAreaLine,
   openCrawlShareDescription,
   openCrawlSharePlacesLine,
@@ -41,6 +42,18 @@ const CARD: OpenCrawlShareCard = {
 };
 
 describe("open crawl link preview words", () => {
+  it.each([
+    { minGbp: 4.5, maxGbp: 6.2, expected: "£4.50–£6.20 per pint" },
+    { minGbp: 4.5, maxGbp: 4.5, expected: "£4.50 per pint" },
+  ])("formats a crawl price band without its internal evidence: $expected", ({ minGbp, maxGbp, expected }) => {
+    expect(formatOpenCrawlShareSpendBand({
+      minGbp,
+      maxGbp,
+      observedOn: "2026-11-03",
+      sourceKind: "listed",
+    })).toBe(expected);
+  });
+
   it("titles the link with the night and the host's public handle", () => {
     expect(openCrawlShareTitle(CARD)).toBe("Thursday in Soho · open crawl hosted by @scouthost");
   });
