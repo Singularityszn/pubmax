@@ -1,3 +1,4 @@
+import { openVenueSecondaryActions } from "./helpers/venueActions";
 import { test, expect, type Page } from "@playwright/test";
 import { expectMobileMapShellReady, mobileMapShellControl } from "./helpers/mobileMapShell";
 import { openOverviewFold } from "./helpers/overviewFolds";
@@ -437,6 +438,7 @@ test("mobile venue sheet reaches Train, holds no price action in the strip, and 
     await expect(overviewTab).toHaveAttribute("aria-selected", "true", { timeout: 2_000 });
     await expect(portal.locator("#venuePanel-overview")).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 20_000 });
+  await openVenueSecondaryActions(sheetFooter);
   const priceDoor = sheetFooter.getByRole("button", { name: "Log a price at Arnos Arms", exact: true });
   await expect(priceDoor).toHaveCount(1);
   await expect(priceDoor).toBeInViewport();

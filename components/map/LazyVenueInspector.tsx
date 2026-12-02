@@ -59,7 +59,7 @@ export default function LazyVenueInspector(props: Props) {
       fallback={
         <>
           <VenueSheetSkeleton />
-          <PendingActionCard venueName={props.venue.name} summary={props.actionSummary?.()} />
+          <PendingActionCard venueName={props.venue.name} summary={props.actionSummary} />
         </>
       }
     >

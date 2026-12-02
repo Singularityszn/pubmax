@@ -1,3 +1,4 @@
+import { openVenueSecondaryActions } from "./helpers/venueActions";
 import { expect, test, type Page } from "@playwright/test";
 
 import {
@@ -513,6 +514,7 @@ for (const state of Object.keys(STATES) as StateName[]) {
 
     await page.goto(`/map?sel=${fixture.venueId}`);
     const sheet = await openVenueSheet(page);
+    await openVenueSecondaryActions(sheet);
     const door = sheet.getByRole("button", { name: /^Log a price at / });
     await expect(door).toHaveCount(1);
     await expect(door).toBeEnabled();
@@ -529,9 +531,8 @@ for (const state of Object.keys(STATES) as StateName[]) {
     for (const retired of RETIRED) {
       await expect(page.getByRole("button", { name: retired }), String(retired)).toHaveCount(0);
     }
-    // The action card's toolbar carries no price action and no painted primary.
     const toolbar = page.locator(".venueSheetStickyBar");
-    await expect(toolbar.locator("button", { hasText: /price/i })).toHaveCount(0);
+    await expect(toolbar.locator("button", { hasText: /price/i })).toHaveCount(1);
     await expect(toolbar.locator(".venueSheetStickyPrimary")).toHaveCount(0);
   });
 }
@@ -544,6 +545,7 @@ test("the log door unfolds the composer in place and folds itself away", async (
 
   await page.goto(`/map?sel=${UNPRICED}`);
   const sheet = await openVenueSheet(page);
+  await openVenueSecondaryActions(sheet);
   const door = sheet.getByRole("button", { name: /^Log a price at / });
   await expect(door).toBeVisible({ timeout: 30_000 });
 

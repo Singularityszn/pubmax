@@ -2,7 +2,6 @@ import { expect, test } from "@playwright/test";
 
 import { installAuthDoubles } from "./helpers/authDoubles";
 import { pinLondonEvening, setFirstPintIn } from "./helpers/planFirstPint";
-import { openVenueSecondaryActions } from "./helpers/venueActions";
 
 test("a phone guest checks a price, corrects an incomplete plan, signs in to lock it, and invites a mate", async ({ page, browser }, testInfo) => {
   testInfo.setTimeout(120_000);
@@ -20,8 +19,7 @@ test("a phone guest checks a price, corrects an incomplete plan, signs in to loc
   const pub = page.getByRole("dialog", { name: venueName, exact: true });
   await expect(pub).toContainText(price!);
   await expect(pub.getByRole("tabpanel", { name: "Overview" }).getByRole("link", { name: "Pint Prices", exact: true })).toBeVisible();
-  await openVenueSecondaryActions(page.locator('.mobileSheetPortal[data-sheet-kind="venue"]'));
-  await pub.getByRole("button", { name: `Make it Stop 1: ${venueName}` }).click();
+  await pub.getByRole("button", { name: `Add to crawl: ${venueName}` }).click();
   await expect(page).toHaveURL(/\/plan$/);
 
   const description = page.getByRole("textbox", { name: "Where, how many, what budget" });
@@ -122,9 +120,8 @@ test("a five-stop incomplete plan keeps its count after clearing, then accepts a
   await pinLondonEvening(page);
   await page.goto("/near?patch=clapham");
   await page.getByRole("button", { name: /The Coach & Horses.*View pub/ }).click();
-  await openVenueSecondaryActions(page.locator('.mobileSheetPortal[data-sheet-kind="venue"]'));
   await page.getByRole("dialog", { name: "The Coach & Horses", exact: true })
-    .getByRole("button", { name: "Make it Stop 1: The Coach & Horses" }).click();
+    .getByRole("button", { name: "Add to crawl: The Coach & Horses" }).click();
   const description = page.getByRole("textbox", { name: "Where, how many, what budget" });
   await description.fill("Five pubs in Clapham, all step-free, with listed pint prices.");
   await page.getByRole("button", { name: "Make a plan", exact: true }).click();

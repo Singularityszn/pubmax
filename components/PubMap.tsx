@@ -704,7 +704,8 @@ import {
   type AcceptedArrivalInput,
 } from "@/lib/mapAcceptance";
 import { VENUE_ACCEPTANCE_STORAGE_ERROR } from "@/lib/venueAcceptance";
-import { venueActionDoors } from "@/components/map/inspector/venueActionDoors";
+import VenuePeekPlanDoor from "@/components/map/inspector/VenuePeekPlanDoor";
+import { phoneVenuePlanDoor } from "@/lib/venuePlanDoor";
 import VenueActionSummary, { VenueActionFavoritePintPrice, VenueActionLensPrice } from "@/components/map/inspector/VenueActionSummary";
 import { venueActionCardWalk } from "@/lib/venueActionCard";
 import { useLastOrdersVenueIds } from "@/components/map/pubmap/useLastOrdersVenueIds";
@@ -3408,12 +3409,7 @@ export default function PubMap({
     ],
   );
   useEarlyVenueSelection(selectVenue, dismissAmbientBanners);
-  // §4.8 Make it Stop 1. Only a confirmed PlanningIntent write may emit
-  // acceptance telemetry or hand the person to Plan. The source is never the
-  // calling surface's belief about where the selection came from: acceptMapVenue
-  // reads it from the verified stored intent, so a matching Near/Tonight arrival
-  // keeps its richer area and provenance envelope and everything else is a
-  // plain map search.
+  // Only a confirmed PlanningIntent write may hand the pub to Plan.
   const acceptStop1 = useCallback(() => {
     const venue = selectedVenue;
     if (!venue) return;
@@ -5423,21 +5419,14 @@ export default function PubMap({
   function venueActionCardProps(selectedVenue: Venue) {
     const phonePrice = mobileViewport && selectedVenueIsPub;
     const selectedLensPrice = activeLensPrices?.get(selectedVenue.id) ?? null;
-    // THE PEEK ASKS THE ONE PRECEDENCE. It used to test `cheapestPrice` itself
-    // and word every other answer as "No price yet", so a pub carrying one
-    // drinker's report read as unpriced on a phone while the sheet a short
-    // scroll below printed the figure (#1426 follow-up). A null lane is the only thing
-    // this chip may word as an absence (lib/venuePriceLane.ts).
     const peekDropSignal = dropSignals.get(selectedVenue.id);
     const peekBundle = venueBundlePrices(selectedVenue, zoneIndex);
     // ONE builder for the three drop-lane inputs, shared with the sheet below,
     // so an unchecked figure is named and unbanded on both (decision 9).
     const peekDropLanes = dropLaneInputsFor(peekDropSignal);
-    const doors = venueActionDoors({
-      venueId: selectedVenue.id, venueName: selectedVenue.name, isPub: selectedVenueIsPub, mode, builtIds,
-      phonePrice,
-      drops: dropsByVenueId.get(selectedVenue.id), communityPrices: communityPrices.byVenueId.get(selectedVenue.id),
-      onLog: openComposerForLog, onAcceptStop1: acceptStop1, onToggleStop: toggleBuiltStop,
+    const planDoor = phoneVenuePlanDoor({
+      venueId: selectedVenue.id, isPub: selectedVenueIsPub, mode, builtIds,
+      canAcceptStop1: selectedVenueIsPub,
     });
     const peekLane = venuePriceLane(
       selectedVenue,
@@ -5448,7 +5437,7 @@ export default function PubMap({
       peekDropLanes.aged,
       peekDropLanes.disputed,
     );
-    const actionSummary = (onLog?: (() => void) | false) => (
+    const actionSummary = (
       <VenueActionSummary
         label={selectedVenueLabels.summaryLabel}
         compact={phonePrice}
@@ -5468,16 +5457,23 @@ export default function PubMap({
               detailLoading={selectedDetailStatus === "loading"}
               priceReadStatus={communityPrices.venuePriceStatus.get(selectedVenue.id) ?? "idle"}
               dropReadStatus={pintDrops.venueDropStatus.get(selectedVenue.id) ?? "idle"}
-              onLog={doors.logFirst ? undefined : openComposerForLog}
               hasOldPrice={Boolean(venueOldListedPrice(selectedVenue, peekBundle))}
               compact={phonePrice}
             />
           )
         }
-        planDoor={onLog === false ? null : doors.coral(onLog)}
+        planDoor={
+          <VenuePeekPlanDoor
+            door={planDoor}
+            venueId={selectedVenue.id}
+            venueName={selectedVenue.name}
+            onAcceptStop1={acceptStop1}
+            onToggleStop={toggleBuiltStop}
+          />
+        }
       />
     );
-    return { actionSummary, actionPlanDoor: doors.ghost, phonePrice };
+    return { actionSummary, phonePrice };
   }
 
   function renderVenuePanel() {
@@ -5519,7 +5515,7 @@ export default function PubMap({
       <>
         {showsAcceptedArrivalReceipt ? (
           <p className="venueAcceptanceReceipt" role="status">
-            Kept for tonight. Make it Stop 1 when you are ready.
+            Kept for tonight. Add it to your crawl when you are ready.
           </p>
         ) : null}
         {selectedDetailStatus === "loading" ? (

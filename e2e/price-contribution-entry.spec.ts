@@ -1,3 +1,4 @@
+import { openVenueSecondaryActions } from "./helpers/venueActions";
 import { expect, test } from "@playwright/test";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { tapMapLogPrice } from "./helpers/mobileMapShell";
@@ -131,6 +132,7 @@ test("a drinker opens the folded price form from the one price door", async ({
   await page.goto(`/map?sel=${SEED_VENUE_ID}`);
 
   const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
+  await openVenueSecondaryActions(sheet);
   const log = sheet.getByRole("button", { name: `Log a price at ${SEED_VENUE_NAME}` });
   await expect(log).toHaveCount(1);
   await log.click();

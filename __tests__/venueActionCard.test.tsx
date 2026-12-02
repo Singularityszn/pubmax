@@ -55,7 +55,8 @@ dynamicDialog.component = TableRequestDialog as React.ComponentType<never>;
 import { VenueActionFavoritePintPrice } from "@/components/map/inspector/VenueActionSummary";
 import VenueActionSummary from "@/components/map/inspector/VenueActionSummary";
 import VenueOverviewTab from "@/components/map/inspector/VenueOverviewTab";
-import { venueActionDoors } from "@/components/map/inspector/venueActionDoors";
+import VenuePeekPlanDoor from "@/components/map/inspector/VenuePeekPlanDoor";
+import { phoneVenuePlanDoor } from "@/lib/venuePlanDoor";
 import VenuePeekPintPrice from "@/components/map/VenuePeekPintPrice";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import {
@@ -422,18 +423,6 @@ function renderSheet(
     lanes.aged,
     lanes.disputed,
   );
-  const doors = venueActionDoors({
-    venueId: pub.id,
-    venueName: pub.name,
-    isPub: true,
-    mode: options.mode ?? "suggest",
-    builtIds: options.builtIds ?? [],
-    drops,
-    communityPrices: [],
-    onLog: noop,
-    onAcceptStop1: noop,
-    onToggleStop: noop,
-  });
   const summary = createElement(VenueActionSummary, {
     label: `${pub.name} summary`,
     walkMinutes: venueActionCardWalkMinutes(options.userLocation ?? null, pub),
@@ -446,15 +435,26 @@ function renderSheet(
       detailLoading: false,
       priceReadStatus: "ready",
       dropReadStatus: "ready",
-      onLog: doors.logFirst ? undefined : noop,
       hasOldPrice: Boolean(venueOldListedPrice(pub, venueBundlePrices(pub))),
     }),
-    planDoor: doors.coral(),
+    planDoor: createElement(VenuePeekPlanDoor, {
+      door: phoneVenuePlanDoor({
+        venueId: pub.id,
+        isPub: true,
+        canAcceptStop1: true,
+        mode: options.mode ?? "suggest",
+        builtIds: options.builtIds ?? [],
+      }),
+      venueId: pub.id,
+      venueName: pub.name,
+      onAcceptStop1: noop,
+      onToggleStop: noop,
+    }),
   });
   const card = createElement(VenueActionCard, {
     venue: pub,
     summary,
-    planDoor: doors.ghost,
+    onLogPrice: noop,
     shareVenue: async () => {},
     currentShareFeedback: null,
   });
@@ -596,7 +596,7 @@ describe("one coral action", () => {
       expect(card.querySelector(`.${ACTION_CARD_CORAL_CLASS}`)?.hasAttribute("data-plan-door")).toBe(true);
       // Secondary actions stay ghosts.
       const ghosts = [...card.querySelectorAll('[role="group"][aria-label="More actions for The Action Arms"] button')];
-      expect(ghosts.map(actionName)).toEqual(["Ask for a table at The Action Arms", "Summon mates to The Action Arms", "Share The Action Arms"]);
+      expect(ghosts.map(actionName)).toEqual(["Log a price at The Action Arms", "Ask for a table at The Action Arms", "Summon mates to The Action Arms"]);
       for (const ghost of ghosts) expect(ghost.className).toBe("venueSheetStickyGhost");
     }
   });
@@ -604,20 +604,12 @@ describe("one coral action", () => {
   it.each([
     ["no drinker price", () => []],
     ["a drinker price past the window", () => defined(DROPS["aged-out"])()],
-  ] as const)("with %s, the one painted door is Log what you paid and the plan door is a ghost", (_label, drops) => {
-    for (const [mode, builtIds, plan] of [
-      ["suggest", [], "Make it Stop 1: The Action Arms"],
-      ["build", ["venue-other"], "Plan stop"],
-    ] as const) {
+  ] as const)("with %s, the crawl remains the primary action", (_label, drops) => {
+    for (const [mode, builtIds] of [["suggest", []], ["build", ["venue-other"]]] as const) {
       const view = renderSheet(drops(), { mode, builtIds: [...builtIds] });
-      const card = cardOf(view);
-      const coral = [...view.querySelectorAll(`.${ACTION_CARD_CORAL_CLASS}`)];
-      expect(coral.map(actionName)).toEqual(["Log what you paid at The Action Arms"]);
-      const ghosts = [...card.querySelectorAll('[role="group"][aria-label="More actions for The Action Arms"] button')];
-      expect(ghosts.map(actionName)).toEqual([plan, "Ask for a table at The Action Arms", "Summon mates to The Action Arms", "Share The Action Arms"]);
-      for (const ghost of ghosts) expect(ghost.className).toBe("venueSheetStickyGhost");
-      // The coral already asks, so the price cell says and does not ask again.
-      expect(card.querySelector(".mobileVenuePeekDrop")).toBeNull();
+      const coral = view.querySelectorAll(`.${ACTION_CARD_CORAL_CLASS}`);
+      expect(coral).toHaveLength(1);
+      expect(coral[0]?.hasAttribute("data-plan-door")).toBe(true);
     }
   });
 

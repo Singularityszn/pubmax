@@ -827,19 +827,15 @@ describe("the Overview's crawl toggle", () => {
 });
 
 describe("price actions beside the Overview", () => {
-  it.each([
-    { kind: "pub" as const, names: ["Ask for a table", "Summon mates", "Share"] },
-    { kind: "bar" as const, names: ["Share"] },
-  ])("the action card's own row offers no price action for a $kind", ({ kind, names }) => {
+  it("a bar can be shared without exposing pub-only actions", () => {
     const view = document.createElement("div");
     view.innerHTML = renderToStaticMarkup(createElement(VenueActionCard, {
-      venue: venue({ kind }),
+      venue: venue({ kind: "bar" }),
+      onLogPrice: () => {},
       shareVenue: async () => {}, currentShareFeedback: null,
     }));
-    const actions = view.querySelector('[role="group"][aria-label="Venue actions"] [role="group"]');
-    expect(actions).not.toBeNull();
-    expect(Array.from(actions?.querySelectorAll("button") ?? [], (button) => button.textContent?.trim())).toEqual(names);
-    expect(view.querySelectorAll(".venueSheetStickyPrimary, [data-price-door]")).toHaveLength(0);
+    const actions = view.querySelector('[role="group"][aria-label="Venue actions"]');
+    expect([...actions!.querySelectorAll("button")].map((button) => button.textContent?.trim())).toEqual(["Share"]);
   });
 
   it("the first-drop nudge adds no price action beside the supplied door", () => {
