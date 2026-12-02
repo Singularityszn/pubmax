@@ -12,6 +12,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { addLinkAwareDestination } from "@/lib/addLink";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
+import { finishPlanActionShare } from "@/lib/planSignIn";
 
 vi.mock("server-only", () => ({}));
 
@@ -755,7 +756,9 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     expect(queryValue()).toBe(A_REQUEST);
   });
 
-  it.each(["signin", "signup", "claim"])("locks the guest's Plan once when %s returns to the composer", async (door) => {
+  it.each(["signin", "signup", "claim"].flatMap((door) =>
+    ["occasion=quiet", "query=Three+pubs+in+Soho", "describe=Quiet+in+Clapham+for+4%2C+not+pricey"]
+      .map((input) => ({ door, input }))))("locks the guest's Plan once when $door returns after $input", async ({ door, input }) => {
     window.history.replaceState({}, "", "/plan#request");
     const created = { created: true, grounded: true, plan: { plan: { id: "guest-plan", status: "draft" } } };
     const fetchMock = vi.fn<typeof fetch>(async (input) =>
@@ -766,6 +769,7 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     await act(async () => { [...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Plan it")!.click(); });
     await vi.waitFor(() => expect(document.querySelectorAll(".planStop")).toHaveLength(3));
     await editInput("#plan-name", "Guest host");
+    window.history.replaceState({}, "", `/plan?${input}&src=lane`);
     await act(async () => { document.querySelector<HTMLButtonElement>(".planComposer__submit")!.click(); });
     const from = new URL(navigation.push.mock.lastCall?.[0] ?? "/", location.origin).searchParams.get("from")!;
     const returnTo = door === "claim"
@@ -785,6 +789,8 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     const writes = fetchMock.mock.calls.filter(([input, init]) => String(input) === "/api/plans" && init?.method === "POST");
     expect(writes).toHaveLength(1);
     expect(JSON.parse(String(writes[0]?.[1]?.body))).toMatchObject({ creatorName: "Guest host", stops: GENERATED.stops });
+    expect(fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate"))).toHaveLength(1);
+    expect(finishPlanActionShare(sessionStorage, ACCOUNT_A.id, "guest-plan")).toBe(true);
   });
 
   it("preserves a newer intake after sign-in clears the anonymous request", async () => {
