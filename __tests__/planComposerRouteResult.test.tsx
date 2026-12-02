@@ -3273,7 +3273,7 @@ describe("the First pint beside a night the default stepped over", () => {
 
     const tonight = tonightChoice();
     expect(tonight).not.toBeNull();
-    expect(tonight!.textContent).toBe("Tonight, Thu 15 Oct, 23:00");
+    expect(tonight!.textContent).toBe("Start tonight: Thu 15 Oct, 23:00");
 
     await act(async () => { tonight!.click(); });
     await settle();
@@ -3293,7 +3293,7 @@ describe("the First pint beside a night the default stepped over", () => {
     onTestFinished(() => { vi.useRealTimers(); });
     await mountComposer();
     await sortIt("Quiet in Clapham for 4");
-    expect(tonightChoice()!.textContent).toBe("Tonight, Thu 15 Oct, 23:00");
+    expect(tonightChoice()!.textContent).toBe("Start tonight: Thu 15 Oct, 23:00");
 
     // Twenty minutes of describing and sorting later, 23:00 is behind us.
     vi.setSystemTime(new Date("2026-10-15T22:05:00.000Z"));
@@ -3320,7 +3320,7 @@ describe("the First pint beside a night the default stepped over", () => {
     await mountComposer();
     await sortIt("Quiet in Clapham for 4");
     const tonight = tonightChoice()!;
-    expect(tonight.textContent).toBe("Tonight, Fri 16 Oct, 00:15");
+    expect(tonight.textContent).toBe("Start tonight: Fri 16 Oct, 00:15");
 
     // Back at 00:40, with no render in between.
     vi.setSystemTime(new Date("2026-10-15T23:40:00.000Z"));
@@ -3368,7 +3368,7 @@ describe("the First pint beside a night the default stepped over", () => {
     expect(resolveFutureLondonStartIso(startField().value, null, new Date())).toBeNull();
     const again = tonightChoice();
     expect(again).not.toBeNull();
-    expect(again!.textContent).toBe("Tonight, Thu 15 Oct, 23:45");
+    expect(again!.textContent).toBe("Start tonight: Thu 15 Oct, 23:45");
 
     await act(async () => { again!.click(); });
     await settle();
@@ -3388,7 +3388,7 @@ describe("the First pint beside a night the default stepped over", () => {
     onTestFinished(() => { vi.useRealTimers(); });
     await mountComposer();
     await sortIt("Quiet in Clapham for 4");
-    expect(tonightChoice()!.textContent).toBe("Tonight, Fri 16 Oct, 04:45");
+    expect(tonightChoice()!.textContent).toBe("Start tonight: Fri 16 Oct, 04:45");
 
     // A start the reader chose, so a wrong write is visible rather than hidden
     // behind the default the door would otherwise have fallen back to.
@@ -3418,7 +3418,7 @@ describe("the First pint beside a night the default stepped over", () => {
     onTestFinished(() => { vi.useRealTimers(); });
     await mountComposer();
     await sortIt("Quiet in Clapham for 4");
-    expect(tonightChoice()!.textContent).toBe("Tonight, Thu 15 Oct, 23:00");
+    expect(tonightChoice()!.textContent).toBe("Start tonight: Thu 15 Oct, 23:00");
 
     vi.setSystemTime(new Date("2026-10-15T22:05:00.000Z"));
     // Any re-render re-reads the clock: the name on the door follows it.
@@ -3429,7 +3429,7 @@ describe("the First pint beside a night the default stepped over", () => {
     });
     await settle();
 
-    expect(tonightChoice()!.textContent).toBe("Tonight, Thu 15 Oct, 23:30");
+    expect(tonightChoice()!.textContent).toBe("Start tonight: Thu 15 Oct, 23:30");
   });
 
   it("leaves an ordinary evening alone: the default is tonight and there is no second choice", async () => {
