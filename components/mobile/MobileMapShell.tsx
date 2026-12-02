@@ -23,7 +23,7 @@ import { useWildMode } from "@/lib/useWildMode";
 
 import "./mobileMapShell.css";
 
-import { lazyPanel, SEARCH_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
+import { lazyPanel, MAP_CONTROLS_CHUNK_RELOAD_KEY, SEARCH_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
 import type { MapSearchSuggestProps } from "@/components/map/MapSearchSuggest";
 
 const MapSearchSuggest = lazyPanel(
@@ -376,6 +376,7 @@ export default function MobileMapShell({ cityId = DEFAULT_CITY_ID, cityLabel, li
     restoredSearch.current = true;
     try {
       if (sessionStorage.getItem(SEARCH_CHUNK_RELOAD_KEY) === location.href) onOverlayChange("search");
+      else if (sessionStorage.getItem(MAP_CONTROLS_CHUNK_RELOAD_KEY) === location.href) onOverlayChange("layers");
     } catch { /* The map still works without session storage. */ }
   }, [onOverlayChange, sheetsEnabled]);
   useLayoutEffect(() => {
