@@ -844,13 +844,18 @@ Useful scripts:
 
 - `public/data/venues_slim.manifest.json` plus `venues_slim.core.json` and `venues_slim.cell.*.json` — location-aware map shards loaded for the current viewport
 - `public/data/venues_slim.json` — complete compatibility index for server and whole-index readers
-- `data/generated/venue_detail_index.json` + `venue_details.jsonl` — server-side lazy detail for `/api/venue/[id]`
+- `public/data/nearby_london_prices.json` - gitignored London Nearby pack containing non-retired pubs with comparable pint prices at build time
+- `data/generated/venue_detail_index.json` + `venue_details.jsonl` - byte-offset manifest and per-venue price rows or curated facts for `/api/venue/[id]`
 
 For London, the map loads the manifest and only the cells around its opening
 viewport, then loads neighbouring cells as the camera settles. Other city packs
 use one compatibility core. The generated detail files are gitignored (large).
-Local/dev falls back to the raw pint dataset and curated venue packs when they
-are missing; production should run `npm run build` / `build:slim` so the index exists.
+
+London Nearby requests its smaller price pack when location, search or price filters need a client index.
+If that pack cannot load, Nearby requests the full city index. Other cities use their full city indexes directly.
+
+Outside production, missing generated detail files fall back to the raw pint dataset and curated venue packs.
+Production should run `npm run build` / `build:slim` so the index exists.
 `npm run build:venue-details` writes only the two detail files and leaves the
 committed map packs untouched.
 See [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) and the [map speed evidence](docs/perf/map-speed-caching-2026-08-28.md).

@@ -12,7 +12,7 @@ vi.mock("@/lib/offlineCache", () => ({
   },
 }));
 
-import { loadSlimVenuesFromPathResult } from "@/lib/venuesSlim";
+import { loadNearbyPricedVenues, loadSlimVenuesFromPathResult } from "@/lib/venuesSlim";
 import { createSlimShardLoader } from "@/lib/slimShards";
 
 const PARTIAL_PATH = "/data/slim-partial-cache.json";
@@ -35,6 +35,24 @@ describe("loadSlimVenues caches only complete payloads", () => {
 
   afterEach(() => {
     globalThis.fetch = originalFetch;
+  });
+
+  it.each([true, false])("serves London Nearby prices when the smaller pack is present: %s", async (hasNearbyPack) => {
+    const row = {
+      ...VALID_ROW,
+      cheapestPint: "Cask Ale",
+      priceSource: "Pub menu",
+      priceObservedAt: new Date(Date.now() - 86_400_000).toISOString().slice(0, 10),
+    };
+    const fullRow = { ...row, name: "The Crown" };
+    const fetcher = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ rows: [fullRow] }) });
+    fetcher.mockResolvedValueOnce(hasNearbyPack ? { ok: true, json: async () => ({ rows: [row] }) } : new Response(null, { status: 404 }));
+    globalThis.fetch = fetcher;
+
+    await expect(loadNearbyPricedVenues("london")).resolves.toEqual({
+      rows: [hasNearbyPack ? row : fullRow], status: "ready",
+    });
+    expect(fetcher).toHaveBeenCalledTimes(hasNearbyPack ? 1 : 2);
   });
 
   it("does not treat a later fetch failure as a complete cached index", async () => {

@@ -1,9 +1,5 @@
-// Client-safe loader for the SLIM venue index (public/data/venues_slim.json,
-// built by scripts/build_slim_index.mjs). This is the minimum the map needs to
-// render pins + labels + price colour + neighbourhood + filter hints: the map fetches THIS
-// (~400 KB) on load
-// instead of the heavier source datasets, and fetches per-venue detail lazily
-// via /api/venue/[id] only when a venue is opened.
+// Client-safe loaders for slim venue packs. README.md#venue-detail-index owns
+// the generated files and their consumers.
 //
 // Legacy pub ids remain byte-identical to the "venue-…" ids groupVenuePrices
 // produces, while curated rows retain their governed seed ids. In both cases a
@@ -24,6 +20,7 @@ import { isSampledPintEstimate } from "@/lib/sampledPintEstimate";
 import { discardBody } from "@/lib/responseBody";
 import { takeEarlyWarmJson } from "@/lib/mapEarlyWarm";
 import { getCity, type CityId, DEFAULT_CITY_ID } from "@/lib/cities";
+import { LONDON_NEARBY_PRICES_FILE } from "@/lib/nearbyPricePack";
 import { isFoodCategory, type FoodCategory } from "@/lib/food";
 import { offlineCache } from "@/lib/offlineCache";
 import { isVenueKind } from "@/lib/venueKinds";
@@ -643,6 +640,15 @@ export function loadSlimVenuesForCityResult(
   const city = getCity(cityId);
   const request = directMonolithRequest(city.slimVenuesPath);
   return loadSlimVenuesFromPathResult(request.path, request.options);
+}
+
+export async function loadNearbyPricedVenues(cityId: CityId): Promise<SlimVenueLoadResult> {
+  if (cityId === DEFAULT_CITY_ID) {
+    const { path, options } = directMonolithRequest(`/data/${LONDON_NEARBY_PRICES_FILE}`);
+    const prices = await loadSlimVenuesFromPathResult(path, options).catch(() => null);
+    if (prices?.status === "ready") return prices;
+  }
+  return loadSlimVenuesForCityResult(cityId);
 }
 
 export function retainSlimVenuesForCity(

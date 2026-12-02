@@ -697,7 +697,7 @@ function expectedVenueManifestVersion(pathname) {
 
 function isVenueShardPath(pathname) {
   return (
-    pathname === "/data/venues_slim.json" ||
+    pathname === "/data/venues_slim.json" || pathname === "/data/nearby_london_prices.json" ||
     /^\/data\/cities\/[^/]+\/venues_slim\.json$/.test(pathname) ||
     pathname === "/data/venues_slim.core.json" ||
     /^\/data\/venues_slim\.cell\..+\.json$/.test(pathname) ||
