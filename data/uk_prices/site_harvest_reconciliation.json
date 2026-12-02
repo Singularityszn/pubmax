@@ -12504,14 +12504,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-crown-menu.json",
-      "sourceEvidenceSha256": "6f7b4741091cc451a5398889e98b28b66b4e13187135824acd907a19bd589943",
+      "sourceEvidenceSha256": "587df6f0b7b9823c4000f8820afe9ac5ab06ee8a64afbf3ff545ec649bc068d9",
       "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu",
       "sourceObservedAt": "2026-12-02T20:02:58.239Z",
-      "addedRows": 95,
+      "addedRows": 71,
       "currentLedger": {
-        "sha256": "6561b08bf3761096abbdf96a68674890b6c9688ada2987afbc3966cd9e2d88da",
-        "rowCount": 7046,
-        "rowIdentitySetSha256": "119a18b2197db3a216de5644edac54415feec21b99472ef63f965592759d66da"
+        "sha256": "ad7b32e21f94824f75ba0c78a08a9faafe8e6294c2b1bd15d999011ee9cf669b",
+        "rowCount": 7022,
+        "rowIdentitySetSha256": "b30890b2939b125a74cc17133e261dcde20b49bf2789d7ac69a5b7f30df8575f"
       },
       "currentBundle": {
         "rowCount": 50503,
@@ -12520,14 +12520,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-swan-menu.json",
-      "sourceEvidenceSha256": "0bc1a1bf84d30a8d679b2f4c301a97671bdf8fd3f40313f58020bda0f912edab",
+      "sourceEvidenceSha256": "eb81ba05968b3ffad9421ea5c36ee9e0d0882ec86e3c400b8d8d4ba2249547af",
       "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/swan/menu",
       "sourceObservedAt": "2026-12-02T20:03:06.421Z",
-      "addedRows": 96,
+      "addedRows": 71,
       "currentLedger": {
-        "sha256": "8ac3fda631402ca03205b3646af20f5c8a42fae4cac8d1beae89d0f8bee75d83",
-        "rowCount": 7142,
-        "rowIdentitySetSha256": "9d726fb990fc760b744a4d108032eb6fe46866795183d6fc5491ba91fb660139"
+        "sha256": "24dcc6c458f9a2ed5c2ec94d31f864288e6211a4d746b53e50cdb6ceb754a2a3",
+        "rowCount": 7093,
+        "rowIdentitySetSha256": "f553cf9438001f39af91da2aeb1742a45323d8564c78f7ca2814ff8ddab26eb2"
       },
       "currentBundle": {
         "rowCount": 50503,
@@ -12536,14 +12536,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-leicester-arms-menu.json",
-      "sourceEvidenceSha256": "ed3721e5603b4012b88d86bd43d64e15b239ef858bb46e6f2cd0001ee8153fb9",
+      "sourceEvidenceSha256": "c3c729fd851ffd5536dc5f1977b188d393317ec110ffc96c69575bbc2485c0c6",
       "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/leicester-arms/menu",
       "sourceObservedAt": "2026-12-02T20:13:19.360Z",
-      "addedRows": 87,
+      "addedRows": 64,
       "currentLedger": {
-        "sha256": "5321f12a53f80612ca5aac1e63cd58fced51c758a54c40a7a0fa44eaa910b3ce",
-        "rowCount": 7229,
-        "rowIdentitySetSha256": "42d978bf1e9382089585a1d1b9d911df2a919752548be4719f176e4fd17a0f02"
+        "sha256": "921df2f333f48559f79c6eb00918cbc013cfebc62e1bca7c46b47e65c2da9681",
+        "rowCount": 7157,
+        "rowIdentitySetSha256": "9361951f31208f01a34e01352e00e7f1f72b3a3811b2880c0199816efa794a88"
       },
       "currentBundle": {
         "rowCount": 50503,
@@ -12552,14 +12552,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-punch-and-judy-menu.json",
-      "sourceEvidenceSha256": "34c0c78388d34c4db9ab754cddc9db347ef2466295a3cc55e0210294519909ba",
+      "sourceEvidenceSha256": "4c0cd2fbd7cf34b5fa7e97e317e447f4cb7cffebc3f9501135334a031674297b",
       "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/punch-and-judy/menu",
       "sourceObservedAt": "2026-12-02T20:03:24.671Z",
       "addedRows": 59,
       "currentLedger": {
-        "sha256": "94d18b726e7bf716fdcc4659fba124c0f431b410f2561f070bda26c109c9dba1",
-        "rowCount": 7288,
-        "rowIdentitySetSha256": "27b4f7f1516b472c84d7d674bb30a7d1360974dd87687323725d27a6c4aade82"
+        "sha256": "d01d7154a2734773d9e758b6fcc98204d5f8de3703526be29c175eabf9d4d939",
+        "rowCount": 7216,
+        "rowIdentitySetSha256": "62083e951d5e91e4e5cbf8e93120f84af9ab922d05a8fca2e624c1251d5f5c24"
       },
       "currentBundle": {
         "rowCount": 50503,
@@ -12568,14 +12568,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-goat-tavern-menu.json",
-      "sourceEvidenceSha256": "55dc98bc153cf31c66ace12b4045a480944db1767955d1b45f94e6c911bfd145",
+      "sourceEvidenceSha256": "003f606ed80a2d1aa54b593ed56ce0079cfe3a667a91dc7c88880beacfdb511e",
       "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/goat-tavern/menu",
       "sourceObservedAt": "2026-12-02T20:03:44.681Z",
-      "addedRows": 90,
+      "addedRows": 68,
       "currentLedger": {
-        "sha256": "cd37e85d09ffcbafa10efff8162b9b2fed30eb4a1bdbd6c7348cc97d84811f5b",
-        "rowCount": 7378,
-        "rowIdentitySetSha256": "6a1eaad6e3cf952ecc40b4eaba71a8b8fe6069806a500dcbdf0beecb1de010b2"
+        "sha256": "6b1c7f049c209b8bb52df579578e504eec14083f99ee1f4ba2080f131c41ec13",
+        "rowCount": 7284,
+        "rowIdentitySetSha256": "b9efb384339ecc459d38d81724885096cf0643a9d6c4a0ce3e5bf23a06dfcadf"
       },
       "currentBundle": {
         "rowCount": 50503,
@@ -12584,14 +12584,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-salisbury-menu.json",
-      "sourceEvidenceSha256": "ba677ae413a58d09e5074034376a6d72b701324b97631ffd821f31eaeba88685",
+      "sourceEvidenceSha256": "0de13dca7a10205ed87a7de8d0d3e9095c3cd0089857581423c471e7b74a367a",
       "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/salisbury/menu",
       "sourceObservedAt": "2026-12-02T20:03:56.390Z",
-      "addedRows": 96,
+      "addedRows": 68,
       "currentLedger": {
-        "sha256": "fca9ac03fbe2df7f9d738aea21b063f8d71c58b646560613c32142cf1b841392",
-        "rowCount": 7474,
-        "rowIdentitySetSha256": "4cf87608cc2c66afc3cab50e1689dd13779c5d2cc86c66bd95848844386abad1"
+        "sha256": "90228255236679a904fa462ccbf0f7fa73bb52b14d201302f7a8815a9e707950",
+        "rowCount": 7352,
+        "rowIdentitySetSha256": "9244bbdfb3597e2a1ae10fa48019443fcf8dd04a5584df4700940a798a73ac7d"
       },
       "currentBundle": {
         "rowCount": 50503,
@@ -12600,14 +12600,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-sawyers-arms-menu.json",
-      "sourceEvidenceSha256": "d2ebdfc1daddc1aed5c79b81817f58e2579eeff04ca6eae3cdf565fe5d2401b1",
+      "sourceEvidenceSha256": "ab6ded5b5cbc4844972a61b5e51e0747e334dad1165b772ae87922eb524e4c24",
       "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/sawyers-arms/menu",
       "sourceObservedAt": "2026-12-02T20:03:58.320Z",
-      "addedRows": 77,
+      "addedRows": 59,
       "currentLedger": {
-        "sha256": "0aed9a1dac841eddcb83219662c0739a84501ff1369ab61a18dd94f4293667a6",
-        "rowCount": 7551,
-        "rowIdentitySetSha256": "4689ecc3e2b8a36146f0704e457ef6114fd4b1e2174a609f716a37e4fad049d4"
+        "sha256": "fbc2724b82348f53b968467e72c6a85c3e40a4ce517149830039d60e425bdb50",
+        "rowCount": 7411,
+        "rowIdentitySetSha256": "41e8dc990817c802440d1b737c16efccee6ab84f138ac9474d0481b9dd97ad15"
       },
       "currentBundle": {
         "rowCount": 50503,
@@ -12616,14 +12616,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-plumbers-arms-menu.json",
-      "sourceEvidenceSha256": "5b52a4af4d6c946a101125e38db36db16466d27692ac24b7ba70533e9dd8a229",
+      "sourceEvidenceSha256": "d356705975a80bb9ab160f38abf8269fbf7477819e30e9e8e64a7f4de5ffb2d4",
       "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/plumbers-arms/menu",
       "sourceObservedAt": "2026-12-02T20:14:59.125Z",
-      "addedRows": 76,
+      "addedRows": 59,
       "currentLedger": {
-        "sha256": "85cd1cc73a24cc051a75520c35da07307b313eff37eda8ecd4480beb64f6c69c",
-        "rowCount": 7627,
-        "rowIdentitySetSha256": "d0259e112209f6fe3cb7359909488df6835eb8922d353d3ec17d67e35b341a24"
+        "sha256": "3072aff257cbd2f8134af58d43aea071dc5a41ace2f603f8f5a579c0ade5be42",
+        "rowCount": 7470,
+        "rowIdentitySetSha256": "5761b998655ad47a8a3bc8fe63e346dfdb64f2df80429059c65635172c6c3577"
       },
       "currentBundle": {
         "rowCount": 50503,
@@ -12632,14 +12632,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-ye-olde-cock-tavern-menu.json",
-      "sourceEvidenceSha256": "296ba7daa0d5e4ea82ce38cc95d2f5b5d5cc8f67b1cf32bddca6b962dcd86c7e",
+      "sourceEvidenceSha256": "f36b56c802eb04063d418572931111d3e9ceced4f885602118f27d451109386e",
       "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/ye-olde-cock-tavern/menu",
       "sourceObservedAt": "2026-12-02T20:04:04.287Z",
-      "addedRows": 88,
+      "addedRows": 65,
       "currentLedger": {
-        "sha256": "9ac43c7e51b6f0caf7eb15feec7ca7e59566c749a609ccb69af0dbbdd7ca851f",
-        "rowCount": 7715,
-        "rowIdentitySetSha256": "9ea510d445798ffe61615f7ba951acae51567d26ff9e2941ca53568d1f1fd3d8"
+        "sha256": "bceef95fbfeb5875ad9ab472b2f0beaed61b6bec5166c9f1fe86a8c1665dae8e",
+        "rowCount": 7535,
+        "rowIdentitySetSha256": "0ab478e4dc0e63e873638f1422547f7b61db372f3d1ac6b6489de42ae4f54365"
       },
       "currentBundle": {
         "rowCount": 50503,
@@ -12648,14 +12648,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-rutland-arms-menu.json",
-      "sourceEvidenceSha256": "8f9dc256c0e7cb985d6003ad25a30f77755fd614cd92d15960c8aecca4c3982e",
+      "sourceEvidenceSha256": "2e0b74e6f6e5d80c0b5f181d2d7ea10114587633f43d01effda5305831deb121",
       "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/rutland-arms/menu",
       "sourceObservedAt": "2026-12-02T20:04:07.686Z",
-      "addedRows": 91,
+      "addedRows": 68,
       "currentLedger": {
-        "sha256": "7b2d8802f8317f360d3961ab9e9097f509f418fadc0af16bdfd6a879788716db",
-        "rowCount": 7806,
-        "rowIdentitySetSha256": "0b980b299d22981e2b0ae7b06465b29841eb723efd928105d73a8651a5e281ca"
+        "sha256": "b09cb438141128f9228a4d754ff7862aafeaa8e3f2ca5f022fc8c4b02077a766",
+        "rowCount": 7603,
+        "rowIdentitySetSha256": "ba3199d1913497eb15eccff8500d9255115335cb4731a2b50af907f92f380c30"
       },
       "currentBundle": {
         "rowCount": 50503,
@@ -12664,14 +12664,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-prospect-of-whitby-menu.json",
-      "sourceEvidenceSha256": "42972c9ebce615e9211bf2d1de9ae34c6686a5ca8d0b02a379ec6c1dbb1f026a",
+      "sourceEvidenceSha256": "f9a6985243d19f9e0685029dc6987a41a72bf75fbf060192c9003e621fc16fac",
       "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/prospect-of-whitby/menu",
       "sourceObservedAt": "2026-12-02T20:04:13.440Z",
-      "addedRows": 90,
+      "addedRows": 65,
       "currentLedger": {
-        "sha256": "bb3fe1f8c9ad95ef80be862ddeef2acf38aa2613d6dfc62bfb6b9c3f245954eb",
-        "rowCount": 7896,
-        "rowIdentitySetSha256": "c0dc155ce9c17f3bc89deb815b18543bc832c97f175ced14146e4bac4aaffcdb"
+        "sha256": "711485d38ee2957ff47eb2ad3d89c472b474f8c7ec9a984d3409d96462461b63",
+        "rowCount": 7668,
+        "rowIdentitySetSha256": "3db1cb67d11b98f5735c0323721e345fbe27d65b3393c62815dacba206503f97"
       },
       "currentBundle": {
         "rowCount": 50503,
@@ -12680,14 +12680,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-three-tuns-menu.json",
-      "sourceEvidenceSha256": "5041cbe38d0368e49e563febbe3824d33a02efb19de582219cc8cf8aec3d3b47",
+      "sourceEvidenceSha256": "94cc4f1ca6f7a2c7a8d2e38bdf5797b4626f53973472722480c7a5d3af4a308d",
       "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/three-tuns/menu",
       "sourceObservedAt": "2026-12-02T20:15:43.631Z",
-      "addedRows": 78,
+      "addedRows": 59,
       "currentLedger": {
-        "sha256": "1ed2f6df0995deae8f5fd17bd6cae0e4c71980caf08b86d6f8f7ccdcfa1539c6",
-        "rowCount": 7974,
-        "rowIdentitySetSha256": "e672d2a6658cf60a4fb674fa5e67c669091c379847dc285562883285cee4537a"
+        "sha256": "d766660c9e42b4e53a775244819deb0578bd3f4ffbfc0a00a19355ed0ede4897",
+        "rowCount": 7727,
+        "rowIdentitySetSha256": "2d6428d3f264e4c0bfde4e27483ceb727e85ce2f796fa8f693fe0962b562da8d"
       },
       "currentBundle": {
         "rowCount": 50503,
@@ -12696,14 +12696,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-tabard-menu.json",
-      "sourceEvidenceSha256": "0406fa5b8aac2e0da64c46668c6de0306006e3e90eadb2b873b68055dd3bf648",
+      "sourceEvidenceSha256": "43aa45703a294dfe4601d24c139efee5512c5a75ae8bc3aae77e093ff32864ec",
       "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/tabard/menu",
       "sourceObservedAt": "2026-12-02T20:15:45.268Z",
-      "addedRows": 94,
+      "addedRows": 71,
       "currentLedger": {
-        "sha256": "2f89a4577bcb6f1411cfd552686dfbd890e07180cc93b0248cd0803383573162",
-        "rowCount": 8068,
-        "rowIdentitySetSha256": "a58489e98d1dbb5bc824812fe83bc0fef16a83b4c8ea4bb097c1e9482f04d711"
+        "sha256": "cb4e5a0565bc2ec554fba05933473a2455f442769d76825e89465ccc6e3c36ba",
+        "rowCount": 7798,
+        "rowIdentitySetSha256": "f4eec4ee6b83a40fd4def02ea2c24ce4ec161f76614cc10b7a93323939889bdc"
       },
       "currentBundle": {
         "rowCount": 50503,
@@ -12712,14 +12712,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-shakespeares-head-menu.json",
-      "sourceEvidenceSha256": "0c4f67386cf6e6d190216587a7fe1d66e5f045012793004306af2f804b2cca42",
+      "sourceEvidenceSha256": "1aac25e6164aec97f175768115d366897764c16d7d2257727f5d819d92288178",
       "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu",
       "sourceObservedAt": "2026-12-02T20:04:21.749Z",
-      "addedRows": 91,
+      "addedRows": 69,
       "currentLedger": {
-        "sha256": "d2874839efec14fb27ebc738d802cdf1b829324e0f510b6f954bdcf739c04546",
-        "rowCount": 8159,
-        "rowIdentitySetSha256": "8bc7a52cfea59a0f732eab044b753c82b539d26fe0f3232b6bde748c402458a4"
+        "sha256": "703ece41e51f2e36c2a5b68f1db4ab0db7f4c8dc913d8196325585fb4f1e198c",
+        "rowCount": 7867,
+        "rowIdentitySetSha256": "892bdf50b37d8f5420fcb7c7c43013eb5cbbaf320b258e75754e7b1c88760311"
       },
       "currentBundle": {
         "rowCount": 50503,
@@ -12728,14 +12728,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-yacht-menu.json",
-      "sourceEvidenceSha256": "13f70879b4b92a943a72ab548cf35c7c48a6f6589cb2a483997683f6e89d3eb7",
+      "sourceEvidenceSha256": "be04f623d2d48e9094e5773915b742c6c37f319271b88461f7f7f43ee5c3d1c3",
       "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/yacht/menu",
       "sourceObservedAt": "2026-12-02T20:15:48.891Z",
-      "addedRows": 93,
+      "addedRows": 67,
       "currentLedger": {
-        "sha256": "3b67ac304471c9b4277bbe91f0e56fa7e178c155a8c5ea71bc56956b9c446b32",
-        "rowCount": 8252,
-        "rowIdentitySetSha256": "8a31fb7da9bdf81b647a6bd2ff277f19178c3579c9c5544620c1eea3871c88b8"
+        "sha256": "12d7570956d6f05508f836aa0ed0bf654ec621581d9669f28e47d67754f52c56",
+        "rowCount": 7934,
+        "rowIdentitySetSha256": "7897b8e127708be7cc6709c9189301ac0837c9982ba16d88a62b146d2d3a75df"
       },
       "currentBundle": {
         "rowCount": 50503,
@@ -12744,14 +12744,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-rising-sun-menu.json",
-      "sourceEvidenceSha256": "1859f9ac2bb31c62c0a43b0e897177f7babb4e98d34ec426c44dd0da8514f379",
+      "sourceEvidenceSha256": "e75e0ac560774ddbc89aa9f643a3e6b27875f818df23790867027c3325ac638f",
       "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/rising-sun/menu",
       "sourceObservedAt": "2026-12-02T20:04:34.426Z",
-      "addedRows": 87,
+      "addedRows": 65,
       "currentLedger": {
-        "sha256": "d0663a0656e46db05ba1d2cfe91fb6ba8fd2a15e1d6a7c251f71ed9d5070a7ad",
-        "rowCount": 8339,
-        "rowIdentitySetSha256": "48a9389c6bc703e12b8fc8df9e5e8567a2118db1daf4c3ac5dbd8ba72f5e6f51"
+        "sha256": "34b76ceb855b1ed1861e0deb9b822eafeaab2f1eea3647979136b48b383ef41f",
+        "rowCount": 7999,
+        "rowIdentitySetSha256": "3d555b8e46d9af8f728ed923aa6d643b47f4e528377111e0f2f812efe8999fa5"
       },
       "currentBundle": {
         "rowCount": 50503,
@@ -12760,14 +12760,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-two-chairmen-menu.json",
-      "sourceEvidenceSha256": "3d3774e688694c9c6ca4929505034140c401c20e2129f25f8c2de88862388506",
+      "sourceEvidenceSha256": "71e9042f15923622ff7740759b584810f019d5fdfcceba70feff3ca7f05c37ff",
       "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/two-chairmen/menu",
       "sourceObservedAt": "2026-12-02T20:17:59.795Z",
-      "addedRows": 91,
+      "addedRows": 69,
       "currentLedger": {
-        "sha256": "aa462d1fcce066cf9571b33c437b26078633b06822fb24a4c58ea7f6bd70512d",
-        "rowCount": 8430,
-        "rowIdentitySetSha256": "7cd7b16fc7bd96410d5566d0207163487ebd37d293246af08d67e3500fe208a9"
+        "sha256": "a8695ee6e4c11eaafbaf615ad8d6afbd4b0422a125d968e5bbd0bd00205874b6",
+        "rowCount": 8068,
+        "rowIdentitySetSha256": "c9dcb2bcbf865f9b0765b56c6ee2f99eba0d4b40e53c9787f36635ac001f20b3"
       },
       "currentBundle": {
         "rowCount": 50503,
@@ -12776,14 +12776,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-bag-o-nails-menu.json",
-      "sourceEvidenceSha256": "9dedddd8165765f33a514ce76c0de4e38d7acd544b5f20c8cecfedc80b65f71a",
+      "sourceEvidenceSha256": "c6e35922ccd5c1183b88ba6f6e929bd4261730a31cef82e5d56d2f30b4ed20fa",
       "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/bag-o-nails/menu",
       "sourceObservedAt": "2026-12-02T20:04:44.643Z",
-      "addedRows": 73,
+      "addedRows": 56,
       "currentLedger": {
-        "sha256": "0720be9d49be4a691ef2c9d97ee62f9a56141b70952b68ab2ecb321442682156",
-        "rowCount": 8503,
-        "rowIdentitySetSha256": "ff6957b1a8e6e43910e7df1fe899d481cafd034f8108a1a1d3e458a11343c294"
+        "sha256": "e545c955c6699b9138190e054a4f977f35445fb8b6c116b68d176772cb950007",
+        "rowCount": 8124,
+        "rowIdentitySetSha256": "ea15f803422e8afddd2f2da968b985b3514db33f398d5c2a2930a6dfceb365f1"
       },
       "currentBundle": {
         "rowCount": 50503,
@@ -12792,14 +12792,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-museum-tavern-menu.json",
-      "sourceEvidenceSha256": "8dc897029f3b74e88a34df4050ad9f95815318f131ee20db374a97688969bd0c",
+      "sourceEvidenceSha256": "de7c3ade526dbba2afed04d418a8c298925ecd4ef9378ba205d709b4dcf0c850",
       "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/museum-tavern/menu",
       "sourceObservedAt": "2026-12-02T20:18:03.659Z",
-      "addedRows": 91,
+      "addedRows": 68,
       "currentLedger": {
-        "sha256": "f65583592ff3329b165ee68af7bc066d7d35a48b8c913f3e5ea8ab1b4d5f5f7a",
-        "rowCount": 8594,
-        "rowIdentitySetSha256": "e722a50022355be4ece74aff2839dc634e57f2779bb002f0cd3d8ff409693550"
+        "sha256": "d2a76afb5cab8ada002414c6189ad0b426fc92a4ce6d27e31c2257f4db1fadb6",
+        "rowCount": 8192,
+        "rowIdentitySetSha256": "7d38fc39907ff21725987cab7bbd210b75b1b015f91f94d930074e10d281b643"
       },
       "currentBundle": {
         "rowCount": 50503,
@@ -12808,14 +12808,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-kings-head-menu.json",
-      "sourceEvidenceSha256": "a905386d3a044d7bd096746b3d8efa3362ce75400c34b4641eb3b747cc4a33c3",
+      "sourceEvidenceSha256": "9bd09bba3b9fc5dd49655563c1d99211e3401dc29c1032dae49da2208ba2d9f5",
       "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/kings-head/menu",
       "sourceObservedAt": "2026-12-02T20:05:03.005Z",
-      "addedRows": 95,
+      "addedRows": 67,
       "currentLedger": {
-        "sha256": "b222ef938e34cf94c8505a1c78e7a19bd0d24edb837e7bdd78675f173b5a85bf",
-        "rowCount": 8689,
-        "rowIdentitySetSha256": "0772ab0d6d64b2f81b50e8db5df1b4c43410ae9844624baeada0ddef78fc44f5"
+        "sha256": "c1b155f9cdfc8b2419d8ef60f0f4b573aa47434e2c6211fb5ccc8a981ea14455",
+        "rowCount": 8259,
+        "rowIdentitySetSha256": "5133e2f78362da52f6553599ac15a601fbff114803c3bd13e0513dce4a9a2941"
       },
       "currentBundle": {
         "rowCount": 50503,
@@ -12824,14 +12824,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-anchor-bankside-menu.json",
-      "sourceEvidenceSha256": "cdd85b14262f57f41839777f37ac1d2ddd07f10535177c523810f5c93bed4b5d",
+      "sourceEvidenceSha256": "070c86e1b765ce743af09f5d94c6b52b6953680c81536bee31cb5de1c75c319b",
       "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/anchor-bankside/menu",
       "sourceObservedAt": "2026-12-02T20:05:07.255Z",
-      "addedRows": 93,
+      "addedRows": 66,
       "currentLedger": {
-        "sha256": "94658e92d7d6de6e3cfda9d750fe7c053fb7543fc04f9bdec41090f2a7dfe46b",
-        "rowCount": 8782,
-        "rowIdentitySetSha256": "43c4c9b23cb071fcf8f0227494efeb3555231ce7c2035670342c9f58b195166f"
+        "sha256": "4d8d9d9d1fdb7d797013cb11e03205ae57c1a333f8d76f5bcda40abeee5b0f42",
+        "rowCount": 8325,
+        "rowIdentitySetSha256": "e7748961092a50f489b42c8ac2aa32801b2c8df34acf4ffe5ff450e4c459a55b"
       },
       "currentBundle": {
         "rowCount": 50503,
@@ -12840,14 +12840,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-golden-lion-st-james-s-menu.json",
-      "sourceEvidenceSha256": "63ddb3faddaa8319c741edf16067d0be3c63cab38adf758d914dc2f833fcdacf",
+      "sourceEvidenceSha256": "17c5f78195505a97b5ec16c4c9025fb4d3257e75454b36e9591c0780a2c16cbc",
       "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/golden-lion-st-james-s/menu",
       "sourceObservedAt": "2026-12-02T20:05:10.512Z",
-      "addedRows": 95,
+      "addedRows": 70,
       "currentLedger": {
-        "sha256": "efe799ad72d8bd4a6c1bb37be2e308cfe63e550edc54483ec281fb45dcde16dc",
-        "rowCount": 8877,
-        "rowIdentitySetSha256": "9a90ca94c548224694e4367a7fd09949f99e3f3a7a9ac9ee055a20b98d1d8cea"
+        "sha256": "257b8d6d8dd314f7b5a76446ad1d8b8e094b48e636671692217dc847500ba050",
+        "rowCount": 8395,
+        "rowIdentitySetSha256": "9ccf124bcfb1e144f21df27eb9953c78a2c2b6aab49265877f6278254becad98"
       },
       "currentBundle": {
         "rowCount": 50503,
@@ -12856,14 +12856,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-lamb-and-flag-menu.json",
-      "sourceEvidenceSha256": "efec9e2fd8b038d809003d96720107fe62b9c0e63475dcd9db9bc4965133bc0a",
+      "sourceEvidenceSha256": "4bb3ca3fbb96f5e605510a287c7ea9c08e5efa20477b64115623d1c14041f0e7",
       "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/lamb-and-flag/menu",
       "sourceObservedAt": "2026-12-02T20:18:05.783Z",
-      "addedRows": 73,
+      "addedRows": 55,
       "currentLedger": {
-        "sha256": "caafd4121e68595d77d0c2f98c3b2963f0fda82c61eb2fd541b586eb4412e7ef",
-        "rowCount": 8950,
-        "rowIdentitySetSha256": "184bf729dcbc37fab037a164c8b6a7620f49d65c125fc7568d8f6d51d2a656fa"
+        "sha256": "d41b3367851aba80e664bd8b29a5c3b293c8cde8803758214aaeffb70dc34000",
+        "rowCount": 8450,
+        "rowIdentitySetSha256": "0d9d6df1b84d3bfb48c7ca3ecc35eec761a9e73108e0779ae282686585ba09c3"
       },
       "currentBundle": {
         "rowCount": 50503,
@@ -12872,14 +12872,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-blue-posts-menu.json",
-      "sourceEvidenceSha256": "232c02fded4cb5d06f59cfa1623ff86f3add3c0dacfa344427e6d06362773fb0",
+      "sourceEvidenceSha256": "4664bbc82f2e80996693f472f8e660dffdc55a5ccedc2b73b64262d72278eab7",
       "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/blue-posts/menu",
       "sourceObservedAt": "2026-12-02T20:05:13.835Z",
-      "addedRows": 62,
+      "addedRows": 46,
       "currentLedger": {
-        "sha256": "950e8218d0b25d5f7953b67b1ade626cbdeb5313d1e73661b107281d75811443",
-        "rowCount": 9012,
-        "rowIdentitySetSha256": "c367aacc616468f140d89f43b6f60f44ab8dce1176d9932928ea1aed882d12e8"
+        "sha256": "11b6ac2c640f4c884707e051a2fa38a9fd06dd2be48cc7810e77b4fb4689d53d",
+        "rowCount": 8496,
+        "rowIdentitySetSha256": "5c2780d97ee22264ce6888a1ff3031adf9003f82bba857a35c983c4a419918cc"
       },
       "currentBundle": {
         "rowCount": 50503,
@@ -12888,14 +12888,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-ship-menu.json",
-      "sourceEvidenceSha256": "33c04394c08e4bd69504f74b4f42d0fd9639c760e215538a0913a172fd7b7540",
+      "sourceEvidenceSha256": "7277774d7296e8c3c76ed87058fb621eac1fafd6f1e73315626acbf1c1d838cc",
       "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/ship/menu",
       "sourceObservedAt": "2026-12-02T20:05:15.928Z",
-      "addedRows": 90,
+      "addedRows": 67,
       "currentLedger": {
-        "sha256": "6f7e8e730c27977193d5388b4753f3c3e05d3bd7faffb0aa5394635b5ff994fb",
-        "rowCount": 9102,
-        "rowIdentitySetSha256": "b8cf3c9e6085c7bf95a10426a3e4ca1b3ab4a38d5aeed6df58cf3d72cb69e040"
+        "sha256": "e32b13fd6fd010b611e905fcf52bb7815a1d71f7809f5633c3aa55d1e6a3dc88",
+        "rowCount": 8563,
+        "rowIdentitySetSha256": "74fc7754190ff38172005aadc77f3ab0afec6d8feb3b3655440e04a496f93353"
       },
       "currentBundle": {
         "rowCount": 50503,
@@ -12904,14 +12904,14 @@
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-surrey-druids-head-menu.json",
-      "sourceEvidenceSha256": "2ad837fb3c9f487d24bad81dfb797487a63c670e3d41c906454a668a1adcab03",
+      "sourceEvidenceSha256": "b0ee3676f68e736aa2d72c83422bc92703a78444f0413d3dbb60572e5d02a6a3",
       "sourceUrl": "https://www.greeneking.co.uk/pubs/surrey/druids-head/menu",
       "sourceObservedAt": "2026-12-02T20:08:45.949Z",
-      "addedRows": 74,
+      "addedRows": 56,
       "currentLedger": {
-        "sha256": "9f7c78779a778761449c59b06d7fc4eb828da206abd43d0f358adc6a3c48c893",
-        "rowCount": 9176,
-        "rowIdentitySetSha256": "ee83855d53030c1384a689a35377485aa7ca4f0ecae4e62a61feb956dfecacce"
+        "sha256": "0d0ad2f37d91e705c63b01284f6ae6a7cd23d56fdb5cf835b80eff39e2daffed",
+        "rowCount": 8619,
+        "rowIdentitySetSha256": "3758e1add89bdafb73c6dd1a250eb80cd4a1c80dba271dab271953d319c41b83"
       },
       "currentBundle": {
         "rowCount": 50503,
