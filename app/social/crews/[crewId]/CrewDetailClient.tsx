@@ -677,7 +677,7 @@ export default function CrewDetailClient({
           <h1>{crew.title}</h1>
           <p className="crewPage__meta">
             <span className="crews__status">{manages ? "Hosting" : "Going"}</span>
-            <span>{CREW_PHASE_LABEL[crew.phase]}</span>
+            {crew.phase !== "planning" ? <span>{CREW_PHASE_LABEL[crew.phase]}</span> : null}
             {crew.nightArea ? <span>{crew.nightArea}</span> : null}
             {starts ? <time dateTime={crew.startsAt}>{starts}</time> : null}
             <span>{CREW_VISIBILITY_LABEL[crew.visibility]}</span>
@@ -691,19 +691,6 @@ export default function CrewDetailClient({
           <CrawlAdmissionSettings key={`${crew.admission.acceptsRequests}-${crew.admission.capacity}`}
             settings={crew.admission} busy={busy} onSave={(settings) => void saveAdmission(settings)} />
         ) : null}
-
-        <CrewPlanSection crew={crew} />
-        <PlanLiveLocation seat={{ planId: crew.plan.plan.id, via: "crew" }} ownerKey={`${crew.viewer.memberId}:${accountRevision ?? 0}`} />
-
-        {crew.visibility === "open" && crew.arrival ? (
-          <CrewArrivalControl arrival={crew.arrival} busy={busy} onMark={() => void markArrival()} />
-        ) : null}
-        {crew.visibility === "open" ? <CrewAttendance crewId={crew.crewId} members={crew.members} identityKey={identityKey} hosts={canManageCrew(crew.viewer.role)} /> : null}
-
-        <CrewSeeAgain crewId={crew.crewId} identityKey={identityKey} visibility={crew.visibility} viewerRole={crew.viewer.role} />
-
-        <CrewChatLink crew={crew} scope={scopeKey} write={write} refresh={refreshCrew} />
-        <CrewMembers crew={crew} busy={busy} onRemove={ownsCrawl ? removeMember : undefined} />
 
         {manages ? (
           joinRequestStatus === "ready" ? (
@@ -784,6 +771,19 @@ export default function CrewDetailClient({
             </section>
           ) : null
         ) : null}
+
+        <CrewPlanSection crew={crew} />
+        <PlanLiveLocation seat={{ planId: crew.plan.plan.id, via: "crew" }} ownerKey={`${crew.viewer.memberId}:${accountRevision ?? 0}`} />
+
+        {crew.visibility === "open" && crew.arrival ? (
+          <CrewArrivalControl arrival={crew.arrival} busy={busy} onMark={() => void markArrival()} />
+        ) : null}
+        {crew.visibility === "open" ? <CrewAttendance crewId={crew.crewId} members={crew.members} identityKey={identityKey} hosts={canManageCrew(crew.viewer.role)} /> : null}
+
+        <CrewSeeAgain crewId={crew.crewId} identityKey={identityKey} visibility={crew.visibility} viewerRole={crew.viewer.role} />
+
+        <CrewChatLink crew={crew} scope={scopeKey} write={write} refresh={refreshCrew} />
+        <CrewMembers crew={crew} busy={busy} onRemove={ownsCrawl ? removeMember : undefined} />
 
         {manages ? (
           <section aria-labelledby="crew-invite-title">

@@ -94,9 +94,9 @@ export const CREW_ROLE_LABEL: Record<SocialCrewRole, string> = {
 };
 
 export const CREW_VISIBILITY_LABEL: Record<SocialCrewVisibility, string> = {
-  private: "Invite only",
-  friends: "Your lot can ask to join",
-  open: "Anyone can ask to join",
+  private: "Unlisted",
+  friends: "Friends",
+  open: "Public",
 };
 
 /** Only a host or co-host may invite, set a role, or remove somebody. */
