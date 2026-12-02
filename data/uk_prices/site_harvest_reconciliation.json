@@ -12501,6 +12501,422 @@
         "rowCount": 48835,
         "siteHarvestRows": 6651
       }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-crown-menu.json",
+      "sourceEvidenceSha256": "6f7b4741091cc451a5398889e98b28b66b4e13187135824acd907a19bd589943",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/crown/menu",
+      "sourceObservedAt": "2026-12-02T20:02:58.239Z",
+      "addedRows": 95,
+      "currentLedger": {
+        "sha256": "6561b08bf3761096abbdf96a68674890b6c9688ada2987afbc3966cd9e2d88da",
+        "rowCount": 7046,
+        "rowIdentitySetSha256": "119a18b2197db3a216de5644edac54415feec21b99472ef63f965592759d66da"
+      },
+      "currentBundle": {
+        "rowCount": 50503,
+        "siteHarvestRows": 8319
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-swan-menu.json",
+      "sourceEvidenceSha256": "0bc1a1bf84d30a8d679b2f4c301a97671bdf8fd3f40313f58020bda0f912edab",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/swan/menu",
+      "sourceObservedAt": "2026-12-02T20:03:06.421Z",
+      "addedRows": 96,
+      "currentLedger": {
+        "sha256": "8ac3fda631402ca03205b3646af20f5c8a42fae4cac8d1beae89d0f8bee75d83",
+        "rowCount": 7142,
+        "rowIdentitySetSha256": "9d726fb990fc760b744a4d108032eb6fe46866795183d6fc5491ba91fb660139"
+      },
+      "currentBundle": {
+        "rowCount": 50503,
+        "siteHarvestRows": 8319
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-leicester-arms-menu.json",
+      "sourceEvidenceSha256": "ed3721e5603b4012b88d86bd43d64e15b239ef858bb46e6f2cd0001ee8153fb9",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/leicester-arms/menu",
+      "sourceObservedAt": "2026-12-02T20:13:19.360Z",
+      "addedRows": 87,
+      "currentLedger": {
+        "sha256": "5321f12a53f80612ca5aac1e63cd58fced51c758a54c40a7a0fa44eaa910b3ce",
+        "rowCount": 7229,
+        "rowIdentitySetSha256": "42d978bf1e9382089585a1d1b9d911df2a919752548be4719f176e4fd17a0f02"
+      },
+      "currentBundle": {
+        "rowCount": 50503,
+        "siteHarvestRows": 8319
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-punch-and-judy-menu.json",
+      "sourceEvidenceSha256": "34c0c78388d34c4db9ab754cddc9db347ef2466295a3cc55e0210294519909ba",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/punch-and-judy/menu",
+      "sourceObservedAt": "2026-12-02T20:03:24.671Z",
+      "addedRows": 59,
+      "currentLedger": {
+        "sha256": "94d18b726e7bf716fdcc4659fba124c0f431b410f2561f070bda26c109c9dba1",
+        "rowCount": 7288,
+        "rowIdentitySetSha256": "27b4f7f1516b472c84d7d674bb30a7d1360974dd87687323725d27a6c4aade82"
+      },
+      "currentBundle": {
+        "rowCount": 50503,
+        "siteHarvestRows": 8319
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-goat-tavern-menu.json",
+      "sourceEvidenceSha256": "55dc98bc153cf31c66ace12b4045a480944db1767955d1b45f94e6c911bfd145",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/goat-tavern/menu",
+      "sourceObservedAt": "2026-12-02T20:03:44.681Z",
+      "addedRows": 90,
+      "currentLedger": {
+        "sha256": "cd37e85d09ffcbafa10efff8162b9b2fed30eb4a1bdbd6c7348cc97d84811f5b",
+        "rowCount": 7378,
+        "rowIdentitySetSha256": "6a1eaad6e3cf952ecc40b4eaba71a8b8fe6069806a500dcbdf0beecb1de010b2"
+      },
+      "currentBundle": {
+        "rowCount": 50503,
+        "siteHarvestRows": 8319
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-salisbury-menu.json",
+      "sourceEvidenceSha256": "ba677ae413a58d09e5074034376a6d72b701324b97631ffd821f31eaeba88685",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/salisbury/menu",
+      "sourceObservedAt": "2026-12-02T20:03:56.390Z",
+      "addedRows": 96,
+      "currentLedger": {
+        "sha256": "fca9ac03fbe2df7f9d738aea21b063f8d71c58b646560613c32142cf1b841392",
+        "rowCount": 7474,
+        "rowIdentitySetSha256": "4cf87608cc2c66afc3cab50e1689dd13779c5d2cc86c66bd95848844386abad1"
+      },
+      "currentBundle": {
+        "rowCount": 50503,
+        "siteHarvestRows": 8319
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-sawyers-arms-menu.json",
+      "sourceEvidenceSha256": "d2ebdfc1daddc1aed5c79b81817f58e2579eeff04ca6eae3cdf565fe5d2401b1",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/sawyers-arms/menu",
+      "sourceObservedAt": "2026-12-02T20:03:58.320Z",
+      "addedRows": 77,
+      "currentLedger": {
+        "sha256": "0aed9a1dac841eddcb83219662c0739a84501ff1369ab61a18dd94f4293667a6",
+        "rowCount": 7551,
+        "rowIdentitySetSha256": "4689ecc3e2b8a36146f0704e457ef6114fd4b1e2174a609f716a37e4fad049d4"
+      },
+      "currentBundle": {
+        "rowCount": 50503,
+        "siteHarvestRows": 8319
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-plumbers-arms-menu.json",
+      "sourceEvidenceSha256": "5b52a4af4d6c946a101125e38db36db16466d27692ac24b7ba70533e9dd8a229",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/plumbers-arms/menu",
+      "sourceObservedAt": "2026-12-02T20:14:59.125Z",
+      "addedRows": 76,
+      "currentLedger": {
+        "sha256": "85cd1cc73a24cc051a75520c35da07307b313eff37eda8ecd4480beb64f6c69c",
+        "rowCount": 7627,
+        "rowIdentitySetSha256": "d0259e112209f6fe3cb7359909488df6835eb8922d353d3ec17d67e35b341a24"
+      },
+      "currentBundle": {
+        "rowCount": 50503,
+        "siteHarvestRows": 8319
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-ye-olde-cock-tavern-menu.json",
+      "sourceEvidenceSha256": "296ba7daa0d5e4ea82ce38cc95d2f5b5d5cc8f67b1cf32bddca6b962dcd86c7e",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/ye-olde-cock-tavern/menu",
+      "sourceObservedAt": "2026-12-02T20:04:04.287Z",
+      "addedRows": 88,
+      "currentLedger": {
+        "sha256": "9ac43c7e51b6f0caf7eb15feec7ca7e59566c749a609ccb69af0dbbdd7ca851f",
+        "rowCount": 7715,
+        "rowIdentitySetSha256": "9ea510d445798ffe61615f7ba951acae51567d26ff9e2941ca53568d1f1fd3d8"
+      },
+      "currentBundle": {
+        "rowCount": 50503,
+        "siteHarvestRows": 8319
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-rutland-arms-menu.json",
+      "sourceEvidenceSha256": "8f9dc256c0e7cb985d6003ad25a30f77755fd614cd92d15960c8aecca4c3982e",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/rutland-arms/menu",
+      "sourceObservedAt": "2026-12-02T20:04:07.686Z",
+      "addedRows": 91,
+      "currentLedger": {
+        "sha256": "7b2d8802f8317f360d3961ab9e9097f509f418fadc0af16bdfd6a879788716db",
+        "rowCount": 7806,
+        "rowIdentitySetSha256": "0b980b299d22981e2b0ae7b06465b29841eb723efd928105d73a8651a5e281ca"
+      },
+      "currentBundle": {
+        "rowCount": 50503,
+        "siteHarvestRows": 8319
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-prospect-of-whitby-menu.json",
+      "sourceEvidenceSha256": "42972c9ebce615e9211bf2d1de9ae34c6686a5ca8d0b02a379ec6c1dbb1f026a",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/prospect-of-whitby/menu",
+      "sourceObservedAt": "2026-12-02T20:04:13.440Z",
+      "addedRows": 90,
+      "currentLedger": {
+        "sha256": "bb3fe1f8c9ad95ef80be862ddeef2acf38aa2613d6dfc62bfb6b9c3f245954eb",
+        "rowCount": 7896,
+        "rowIdentitySetSha256": "c0dc155ce9c17f3bc89deb815b18543bc832c97f175ced14146e4bac4aaffcdb"
+      },
+      "currentBundle": {
+        "rowCount": 50503,
+        "siteHarvestRows": 8319
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-three-tuns-menu.json",
+      "sourceEvidenceSha256": "5041cbe38d0368e49e563febbe3824d33a02efb19de582219cc8cf8aec3d3b47",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/three-tuns/menu",
+      "sourceObservedAt": "2026-12-02T20:15:43.631Z",
+      "addedRows": 78,
+      "currentLedger": {
+        "sha256": "1ed2f6df0995deae8f5fd17bd6cae0e4c71980caf08b86d6f8f7ccdcfa1539c6",
+        "rowCount": 7974,
+        "rowIdentitySetSha256": "e672d2a6658cf60a4fb674fa5e67c669091c379847dc285562883285cee4537a"
+      },
+      "currentBundle": {
+        "rowCount": 50503,
+        "siteHarvestRows": 8319
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-tabard-menu.json",
+      "sourceEvidenceSha256": "0406fa5b8aac2e0da64c46668c6de0306006e3e90eadb2b873b68055dd3bf648",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/tabard/menu",
+      "sourceObservedAt": "2026-12-02T20:15:45.268Z",
+      "addedRows": 94,
+      "currentLedger": {
+        "sha256": "2f89a4577bcb6f1411cfd552686dfbd890e07180cc93b0248cd0803383573162",
+        "rowCount": 8068,
+        "rowIdentitySetSha256": "a58489e98d1dbb5bc824812fe83bc0fef16a83b4c8ea4bb097c1e9482f04d711"
+      },
+      "currentBundle": {
+        "rowCount": 50503,
+        "siteHarvestRows": 8319
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-shakespeares-head-menu.json",
+      "sourceEvidenceSha256": "0c4f67386cf6e6d190216587a7fe1d66e5f045012793004306af2f804b2cca42",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu",
+      "sourceObservedAt": "2026-12-02T20:04:21.749Z",
+      "addedRows": 91,
+      "currentLedger": {
+        "sha256": "d2874839efec14fb27ebc738d802cdf1b829324e0f510b6f954bdcf739c04546",
+        "rowCount": 8159,
+        "rowIdentitySetSha256": "8bc7a52cfea59a0f732eab044b753c82b539d26fe0f3232b6bde748c402458a4"
+      },
+      "currentBundle": {
+        "rowCount": 50503,
+        "siteHarvestRows": 8319
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-yacht-menu.json",
+      "sourceEvidenceSha256": "13f70879b4b92a943a72ab548cf35c7c48a6f6589cb2a483997683f6e89d3eb7",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/yacht/menu",
+      "sourceObservedAt": "2026-12-02T20:15:48.891Z",
+      "addedRows": 93,
+      "currentLedger": {
+        "sha256": "3b67ac304471c9b4277bbe91f0e56fa7e178c155a8c5ea71bc56956b9c446b32",
+        "rowCount": 8252,
+        "rowIdentitySetSha256": "8a31fb7da9bdf81b647a6bd2ff277f19178c3579c9c5544620c1eea3871c88b8"
+      },
+      "currentBundle": {
+        "rowCount": 50503,
+        "siteHarvestRows": 8319
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-rising-sun-menu.json",
+      "sourceEvidenceSha256": "1859f9ac2bb31c62c0a43b0e897177f7babb4e98d34ec426c44dd0da8514f379",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/rising-sun/menu",
+      "sourceObservedAt": "2026-12-02T20:04:34.426Z",
+      "addedRows": 87,
+      "currentLedger": {
+        "sha256": "d0663a0656e46db05ba1d2cfe91fb6ba8fd2a15e1d6a7c251f71ed9d5070a7ad",
+        "rowCount": 8339,
+        "rowIdentitySetSha256": "48a9389c6bc703e12b8fc8df9e5e8567a2118db1daf4c3ac5dbd8ba72f5e6f51"
+      },
+      "currentBundle": {
+        "rowCount": 50503,
+        "siteHarvestRows": 8319
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-two-chairmen-menu.json",
+      "sourceEvidenceSha256": "3d3774e688694c9c6ca4929505034140c401c20e2129f25f8c2de88862388506",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/two-chairmen/menu",
+      "sourceObservedAt": "2026-12-02T20:17:59.795Z",
+      "addedRows": 91,
+      "currentLedger": {
+        "sha256": "aa462d1fcce066cf9571b33c437b26078633b06822fb24a4c58ea7f6bd70512d",
+        "rowCount": 8430,
+        "rowIdentitySetSha256": "7cd7b16fc7bd96410d5566d0207163487ebd37d293246af08d67e3500fe208a9"
+      },
+      "currentBundle": {
+        "rowCount": 50503,
+        "siteHarvestRows": 8319
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-bag-o-nails-menu.json",
+      "sourceEvidenceSha256": "9dedddd8165765f33a514ce76c0de4e38d7acd544b5f20c8cecfedc80b65f71a",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/bag-o-nails/menu",
+      "sourceObservedAt": "2026-12-02T20:04:44.643Z",
+      "addedRows": 73,
+      "currentLedger": {
+        "sha256": "0720be9d49be4a691ef2c9d97ee62f9a56141b70952b68ab2ecb321442682156",
+        "rowCount": 8503,
+        "rowIdentitySetSha256": "ff6957b1a8e6e43910e7df1fe899d481cafd034f8108a1a1d3e458a11343c294"
+      },
+      "currentBundle": {
+        "rowCount": 50503,
+        "siteHarvestRows": 8319
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-museum-tavern-menu.json",
+      "sourceEvidenceSha256": "8dc897029f3b74e88a34df4050ad9f95815318f131ee20db374a97688969bd0c",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/museum-tavern/menu",
+      "sourceObservedAt": "2026-12-02T20:18:03.659Z",
+      "addedRows": 91,
+      "currentLedger": {
+        "sha256": "f65583592ff3329b165ee68af7bc066d7d35a48b8c913f3e5ea8ab1b4d5f5f7a",
+        "rowCount": 8594,
+        "rowIdentitySetSha256": "e722a50022355be4ece74aff2839dc634e57f2779bb002f0cd3d8ff409693550"
+      },
+      "currentBundle": {
+        "rowCount": 50503,
+        "siteHarvestRows": 8319
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-kings-head-menu.json",
+      "sourceEvidenceSha256": "a905386d3a044d7bd096746b3d8efa3362ce75400c34b4641eb3b747cc4a33c3",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/kings-head/menu",
+      "sourceObservedAt": "2026-12-02T20:05:03.005Z",
+      "addedRows": 95,
+      "currentLedger": {
+        "sha256": "b222ef938e34cf94c8505a1c78e7a19bd0d24edb837e7bdd78675f173b5a85bf",
+        "rowCount": 8689,
+        "rowIdentitySetSha256": "0772ab0d6d64b2f81b50e8db5df1b4c43410ae9844624baeada0ddef78fc44f5"
+      },
+      "currentBundle": {
+        "rowCount": 50503,
+        "siteHarvestRows": 8319
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-anchor-bankside-menu.json",
+      "sourceEvidenceSha256": "cdd85b14262f57f41839777f37ac1d2ddd07f10535177c523810f5c93bed4b5d",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/anchor-bankside/menu",
+      "sourceObservedAt": "2026-12-02T20:05:07.255Z",
+      "addedRows": 93,
+      "currentLedger": {
+        "sha256": "94658e92d7d6de6e3cfda9d750fe7c053fb7543fc04f9bdec41090f2a7dfe46b",
+        "rowCount": 8782,
+        "rowIdentitySetSha256": "43c4c9b23cb071fcf8f0227494efeb3555231ce7c2035670342c9f58b195166f"
+      },
+      "currentBundle": {
+        "rowCount": 50503,
+        "siteHarvestRows": 8319
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-golden-lion-st-james-s-menu.json",
+      "sourceEvidenceSha256": "63ddb3faddaa8319c741edf16067d0be3c63cab38adf758d914dc2f833fcdacf",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/golden-lion-st-james-s/menu",
+      "sourceObservedAt": "2026-12-02T20:05:10.512Z",
+      "addedRows": 95,
+      "currentLedger": {
+        "sha256": "efe799ad72d8bd4a6c1bb37be2e308cfe63e550edc54483ec281fb45dcde16dc",
+        "rowCount": 8877,
+        "rowIdentitySetSha256": "9a90ca94c548224694e4367a7fd09949f99e3f3a7a9ac9ee055a20b98d1d8cea"
+      },
+      "currentBundle": {
+        "rowCount": 50503,
+        "siteHarvestRows": 8319
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-lamb-and-flag-menu.json",
+      "sourceEvidenceSha256": "efec9e2fd8b038d809003d96720107fe62b9c0e63475dcd9db9bc4965133bc0a",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/lamb-and-flag/menu",
+      "sourceObservedAt": "2026-12-02T20:18:05.783Z",
+      "addedRows": 73,
+      "currentLedger": {
+        "sha256": "caafd4121e68595d77d0c2f98c3b2963f0fda82c61eb2fd541b586eb4412e7ef",
+        "rowCount": 8950,
+        "rowIdentitySetSha256": "184bf729dcbc37fab037a164c8b6a7620f49d65c125fc7568d8f6d51d2a656fa"
+      },
+      "currentBundle": {
+        "rowCount": 50503,
+        "siteHarvestRows": 8319
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-blue-posts-menu.json",
+      "sourceEvidenceSha256": "232c02fded4cb5d06f59cfa1623ff86f3add3c0dacfa344427e6d06362773fb0",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/blue-posts/menu",
+      "sourceObservedAt": "2026-12-02T20:05:13.835Z",
+      "addedRows": 62,
+      "currentLedger": {
+        "sha256": "950e8218d0b25d5f7953b67b1ade626cbdeb5313d1e73661b107281d75811443",
+        "rowCount": 9012,
+        "rowIdentitySetSha256": "c367aacc616468f140d89f43b6f60f44ab8dce1176d9932928ea1aed882d12e8"
+      },
+      "currentBundle": {
+        "rowCount": 50503,
+        "siteHarvestRows": 8319
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-ship-menu.json",
+      "sourceEvidenceSha256": "33c04394c08e4bd69504f74b4f42d0fd9639c760e215538a0913a172fd7b7540",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/ship/menu",
+      "sourceObservedAt": "2026-12-02T20:05:15.928Z",
+      "addedRows": 90,
+      "currentLedger": {
+        "sha256": "6f7e8e730c27977193d5388b4753f3c3e05d3bd7faffb0aa5394635b5ff994fb",
+        "rowCount": 9102,
+        "rowIdentitySetSha256": "b8cf3c9e6085c7bf95a10426a3e4ca1b3ab4a38d5aeed6df58cf3d72cb69e040"
+      },
+      "currentBundle": {
+        "rowCount": 50503,
+        "siteHarvestRows": 8319
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-surrey-druids-head-menu.json",
+      "sourceEvidenceSha256": "2ad837fb3c9f487d24bad81dfb797487a63c670e3d41c906454a668a1adcab03",
+      "sourceUrl": "https://www.greeneking.co.uk/pubs/surrey/druids-head/menu",
+      "sourceObservedAt": "2026-12-02T20:08:45.949Z",
+      "addedRows": 74,
+      "currentLedger": {
+        "sha256": "9f7c78779a778761449c59b06d7fc4eb828da206abd43d0f358adc6a3c48c893",
+        "rowCount": 9176,
+        "rowIdentitySetSha256": "ee83855d53030c1384a689a35377485aa7ca4f0ecae4e62a61feb956dfecacce"
+      },
+      "currentBundle": {
+        "rowCount": 50503,
+        "siteHarvestRows": 8319
+      }
     }
   ],
   "bundleWithdrawals": [
