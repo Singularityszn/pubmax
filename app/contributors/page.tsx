@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import ContributorRecord from "@/components/contributors/ContributorRecord";
 import SiteNav from "@/components/nav/SiteNav";
+import { readWeeklyPriceHeroes } from "@/lib/pricePoints.server";
 import {
   enrichContributorBoard,
   readContributorLeaderboard,
@@ -20,12 +21,15 @@ export const metadata: Metadata = {
 };
 
 export default async function ContributorsPage() {
-  const board = await enrichContributorBoard(await readContributorLeaderboard());
+  const [board, heroes] = await Promise.all([
+    readContributorLeaderboard().then(enrichContributorBoard),
+    readWeeklyPriceHeroes(),
+  ]);
   return (
     <div className="contributorPage">
       <SiteNav active="profile" />
       <main id="main" className="contributorMain">
-        <ContributorRecord board={board} />
+        <ContributorRecord board={board} heroes={heroes} />
       </main>
     </div>
   );

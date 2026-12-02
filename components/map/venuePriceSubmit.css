@@ -418,6 +418,18 @@
   color: var(--pint);
 }
 
+.vpsubPointsToast {
+  inline-size: fit-content;
+  margin: var(--space-2) 0 0 auto;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--panel-raised);
+  color: var(--ink);
+  font-family: var(--font-data);
+  font-size: var(--text-xs);
+}
+
 .vpsubStampPrice {
   font-family: var(--font-body);
   font-variant-numeric: tabular-nums;

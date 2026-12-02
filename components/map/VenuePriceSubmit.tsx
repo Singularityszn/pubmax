@@ -283,6 +283,7 @@ export default function VenuePriceSubmit({
   const [logged, setLogged] = useState<{
     category: DrinkCategory;
     attribution: CommunityPriceAttribution;
+    pointsEarned?: number;
     missionReceipt?: MissionReceipt;
     /**
      * What the server's second-reporter pass made of this write, already worded
@@ -526,6 +527,7 @@ export default function VenuePriceSubmit({
         setLogged({
           category,
           attribution: result.attribution,
+          pointsEarned: result.pointsEarned,
           missionReceipt,
           outcomeLine: confirmationOutcomeLine(
             result.confirmationOutcome,
@@ -821,6 +823,11 @@ export default function VenuePriceSubmit({
           {missionPending ? "Checking..." : submitting ? "Logging…" : "Log it"}
         </button>
       </div>
+      {logged?.category === category && logged.pointsEarned ? (
+        <p className="vpsubPointsToast" role="status">
+          +{logged.pointsEarned} {logged.pointsEarned === 1 ? "point" : "points"}
+        </p>
+      ) : null}
 
       {missionLocksCategory ? null : (
         <div className="vpsubQuickBlock">

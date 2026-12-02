@@ -9,14 +9,16 @@ import type { ChallengeId, ChallengeProgress } from "@/lib/challenges";
 import { LONDON_BOROUGH_NAMES } from "@/lib/londonBoroughNames.mjs";
 import type { Badge } from "@/lib/profiles";
 
+export const PRICE_POINTS_EACH = { priceLogged: 5, priceChecked: 10 } as const;
+
 const POINTS_EACH = {
   /** A distinct pub backed by the owner's Pint Drop. */
   been: 5,
   /** A Pint Drop with a price. */
-  priceLogged: 5,
+  priceLogged: PRICE_POINTS_EACH.priceLogged,
   drinkReview: 5,
   /** A price a bill check or a second drinker confirmed. On top of priceLogged. */
-  priceChecked: 10,
+  priceChecked: PRICE_POINTS_EACH.priceChecked,
   /** A London postcode district where you have been to every pub we list. */
   district: 50,
   letterArea: 1000,
@@ -45,7 +47,7 @@ const LINE_ORDER: readonly PointsLineKey[] = [
   "challengeDoubled",
 ];
 
-type PointsLine = { key: PointsLineKey; count: number; each: number; points: number };
+type PointsLine = { key: PointsLineKey; count: number; each: number | null; points: number };
 
 /** Only the owner's complete points read and the Passport's London stamps feed these badges. */
 export function discoveryBadges(lines: readonly PointsLine[], areas: readonly string[]) {
@@ -101,9 +103,13 @@ export function buildPointsBreakdown(
     progress: [],
     ofTheMonth: null,
   },
+  priceTotals?: Pick<PointsCounts, "priceLogged" | "priceChecked">,
 ): PointsBreakdown {
   const lines = LINE_ORDER.map((key) => {
     const count = Math.max(0, Math.floor(counts[key] || 0));
+    if (priceTotals && (key === "priceLogged" || key === "priceChecked")) {
+      return { key, count, each: null, points: priceTotals[key] };
+    }
     return { key, count, each: POINTS_EACH[key], points: count * POINTS_EACH[key] };
   });
   const total = lines.reduce((sum, line) => sum + line.points, 0);
@@ -208,7 +214,8 @@ export const POINTS_COPY = {
   howTitle: "How points work",
   how: [
     "5 once per pub backed by your Pint Drop. A Been or nearby check-in on its own earns no points.",
-    "5 for each price you log, and 10 more when a bill or a second drinker checks it.",
+    "5 for an accepted pint price. Add 5 for a price that updates an old or missing price, and 5 for a bill photo.",
+    "A checked price can earn 10 more. Price points are capped at 50 a day, with one scoring update per pub every 24 hours.",
     "5 for each drink review logged to your account.",
     "50 for a London postcode district once every pub we list in it has a proven visit.",
     "1,000 for a London postcode letter area once you finish every district we list in it.",

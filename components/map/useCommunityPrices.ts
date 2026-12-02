@@ -95,11 +95,10 @@ type CommunityPriceSubmitResult =
       /**
        * What the second-reporter pass made of this write, in the closed
        * vocabulary lib/pintDropSecondDrinker.ts owns. The composer's receipt
-       * PRINTS this rather than deciding a standing of its own, so a drinker
-       * who answered "Which did you pay?" with a third price is told the pub
-       * now holds two, not shown a line asking for a drinker who has been.
+       * uses it to show what the server confirmed.
        */
       confirmationOutcome: PintDropConfirmationOutcome | null;
+      pointsEarned?: number;
     }
   // `reason` is the coarse funnel bucket for the failure - the analytics enum,
   // not a second copy of the sentence. `error` stays the human sentence and is
@@ -1084,6 +1083,7 @@ export function useCommunityPrices(): CommunityPricesState {
               attribution?: unknown;
               pintTrust?: unknown;
               confirmationOutcome?: unknown;
+              pointsEarned?: unknown;
               error?: unknown;
               status?: string;
             }
@@ -1124,6 +1124,7 @@ export function useCommunityPrices(): CommunityPricesState {
           ...(typeof data?.reportedAt === "string" ? { reportedAt: data.reportedAt } : {}),
           pintTrust: readPintTrustState(data?.pintTrust),
           confirmationOutcome: parseConfirmationOutcome(data?.confirmationOutcome),
+          ...(typeof data?.pointsEarned === "number" && data.pointsEarned > 0 ? { pointsEarned: data.pointsEarned } : {}),
         };
       } catch {
         rollback();
