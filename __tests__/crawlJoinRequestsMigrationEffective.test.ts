@@ -10,7 +10,7 @@ import { projectSocialCrewRead } from "@/lib/socialCrewProjection.server";
 
 const skipReason = postgresSkipReason();
 const migration = "20261202001000_0289_crawl_join_requests";
-const invitationInboxMigration = "20261202104500_0291_social_crew_invitation_inbox";
+const invitationInboxMigration = "20261202104500_0292_social_crew_invitation_inbox";
 const migrations = join(process.cwd(), "supabase/migrations");
 const digest = "a".repeat(64);
 const hostTokenHash = "b".repeat(64);
