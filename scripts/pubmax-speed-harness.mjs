@@ -8,6 +8,7 @@ import path from "node:path";
 import process from "node:process";
 import { chromium, webkit } from "@playwright/test";
 import { normalizeCommitSha } from "../lib/buildInfo.mjs";
+import { observeFirstPricedPin } from "./speedFirstPin.mjs";
 
 const ROOT = process.cwd();
 const RESULTS = path.join(ROOT, "data/pubmax-speed/results.md");
@@ -18,7 +19,7 @@ const PR_URL = process.env.PUBMAX_SPEED_PR_URL ?? "UNKNOWN";
 const BASE_HOST = new URL(BASE_URL).hostname;
 const TARGET = ["127.0.0.1", "localhost", "::1"].includes(BASE_HOST) ? "local" : "live";
 const CHROMIUM_PRICE_PUB = "/pubs/venue-e1srzr";
-const METRIC = "journey-ready-v2 (ms)";
+const METRIC = "journey-ready-v3 (ms)";
 
 function profileFor(engine) {
   const profile = engine === "webkit" ? "webkit-phone-unthrottled" : "chromium-4g-4x";
@@ -29,17 +30,7 @@ const journeys = [
   {
     name: "first-priced-pin",
     path: "/map",
-    ready: (page) => page.waitForFunction(() => {
-      const earlyVisible = [...document.querySelectorAll(".mapEarlyButton")].some((early) => {
-        if (!early.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
-        const rect = early.getBoundingClientRect();
-        return rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.right > 0
-          && rect.top < innerHeight && rect.left < innerWidth;
-      });
-      if (earlyVisible) return true;
-      const probe = window.__pubmaxPaintedMapTapPoints;
-      return typeof probe === "function" && probe().some((mark) => Number.isFinite(mark.priceGbp));
-    }),
+    ready: (page) => page.waitForFunction(() => window.__speedFirstPricedPin != null),
   },
   {
     name: "pub-page",
@@ -138,6 +129,7 @@ async function measureJourney(browser, journey, engine) {
   }
 
   try {
+    if (journey.name === "first-priced-pin") await page.addInitScript(observeFirstPricedPin);
     const startedAt = performance.now();
     const response = await page.goto(new URL(journey.path, BASE_URL).href, { waitUntil: "domcontentloaded" });
     if (journey.optional && [404, 410].includes(response?.status())) return null;
@@ -145,6 +137,9 @@ async function measureJourney(browser, journey, engine) {
       throw new Error(`${journey.name} returned ${response?.status() ?? "no response"}`);
     }
     await journey.ready(page);
+    if (journey.name === "first-priced-pin") {
+      return await page.evaluate(() => window.__speedFirstPricedPin);
+    }
     return performance.now() - startedAt;
   } catch (error) {
     if (journey.optional && error.name === "TimeoutError") return null;

@@ -839,7 +839,7 @@ Set `PUBMAX_SPEED_PR_URL` to a full GitHub pull request URL to associate the res
 
 The harness appends samples and medians to [`data/pubmax-speed/results.md`](data/pubmax-speed/results.md).
 It reads the target commit from `/api/version`, or records `UNKNOWN` when that identity is unavailable.
-The `journey-ready-v2 (ms)` metric measures elapsed time from navigation start until the journey's readiness check passes.
+The `journey-ready-v3 (ms)` metric measures elapsed time from navigation start until the journey's readiness check passes. For the first priced pin, the browser records the first visible frame even when it appears before `DOMContentLoaded`.
 Comparisons use the latest numeric median for the same journey, profile and metric. Earlier `legacy-unverified (ms)` rows are excluded.
 
 ### WebMCP Agent Night Board
