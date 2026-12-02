@@ -4052,6 +4052,9 @@ function PlanComposerForm({
     pendingDraftSave.current = true;
     setGroundingProof(null);
     setCreateOperationKey(null);
+    setNightContext(null);
+    setExplicitNightContext({});
+    setRouteNight(null);
     setRouteSorted(false);
     setRouteStale(false);
     setCultureOpener(null);
