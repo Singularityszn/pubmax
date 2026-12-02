@@ -222,7 +222,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
           {showingMap || area ? "No prices here yet" : query.trim() || hasPintPriceCap(maxPrice) ? "No listed pints match." : "No listed pint prices here yet."}
         </p> : null}
         <div className="nearbyLinks">
-          <Link href="/pint-index" prefetch={false}>Rankings</Link>
+          {cityId === "london" && <Link href="/pint-index" prefetch={false}>Rankings</Link>}
           <Link href={cityAwareMapPath(cityId, "log=1")} prefetch={false}>Log a price</Link>
         </div>
       </main>
