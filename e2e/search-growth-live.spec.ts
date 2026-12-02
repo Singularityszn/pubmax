@@ -114,7 +114,7 @@ for (const width of [390, 1440]) {
     await expect(page.locator(".pintLine__label")).toHaveCount(5);
     await capturePage(page, { path: info.outputPath(`soho-${width}.png`), fullPage: true });
     await page.goto("/area/victoria");
-    await expect(page.locator(".drinkBrandDirectory__from")).toContainText(/Source read \d{1,2} \w+ \d{4}/);
+    await expect(page.locator(".drinkBrandDirectory__from")).not.toContainText(/Source read \d{1,2} \w+ \d{4}/);
     await capturePage(page, { path: info.outputPath(`victoria-${width}.png`), fullPage: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
   });

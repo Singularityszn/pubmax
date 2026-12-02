@@ -136,33 +136,6 @@ async function expectVisibleFocus(locator: Locator, label: string): Promise<void
   expect(focusStyle.outlineWidth, `${label} should show a visible focus outline`).not.toBe("0px");
 }
 
-async function expectHeroPublisherLink(page: Page): Promise<void> {
-  const status = page.locator(".drinkBrandDirectory__fromPublisher");
-  await expect(status).toHaveText("Publisher: Pint Prices");
-
-  const link = status.getByRole("link", {
-    name: "Publisher: Pint Prices",
-    exact: true,
-  });
-  await expect(link).toHaveAttribute(
-    "href",
-    /^https:\/\/www\.pint-prices\.com\/pub\//,
-  );
-  await expectTouchTarget(link, "hero publisher link");
-
-  const colours = await link.evaluate((element) => {
-    const heading = document.querySelector(".drinkBrandLanding h1");
-    return {
-      link: getComputedStyle(element).color,
-      ink: heading ? getComputedStyle(heading).color : "",
-    };
-  });
-  expect(colours.link, "hero publisher link should use the theme ink token").toBe(
-    colours.ink,
-  );
-  await expectVisibleFocus(link, "hero publisher link");
-}
-
 async function assertLandingContract(page: Page): Promise<void> {
   const response = await page.goto(`/drink/${BRAND_SLUG}`, { waitUntil: "domcontentloaded" });
   expect(response?.status()).toBe(200);
@@ -172,7 +145,7 @@ async function assertLandingContract(page: Page): Promise<void> {
 
   await expectAboveFold(page, page.locator(".drinkBrandDirectory__from strong"), "From price");
   await expect(page.locator(".drinkBrandDirectory__from strong")).toHaveText("From £3.09");
-  await expectHeroPublisherLink(page);
+  await expect(page.locator(".drinkBrandDirectory__fromPublisher")).toHaveCount(0);
 
   const summary = page.locator(".drinkBrandDirectory__summary");
   await expect(summary).toHaveText(SUMMARY);
@@ -231,9 +204,9 @@ async function assertLandingContract(page: Page): Promise<void> {
   // One publisher block per price: the hero states the "From" figure's, and
   // every row states its own beside its own figure, rank 1 included
   // (docs/VOICE.md).
-  await expect(page.locator(".drinkBrandDirectory__fromPublisher")).toHaveCount(1);
-  await expect(page.locator(".drinkBrandDirectory__publisher")).toHaveCount(20);
-  await expect(rows.first().locator(".drinkBrandDirectory__publisher")).toHaveCount(1);
+  await expect(page.locator(".drinkBrandDirectory__fromPublisher")).toHaveCount(0);
+  await expect(page.locator(".drinkBrandDirectory__publisher")).toHaveCount(0);
+  await expect(rows.first().locator(".drinkBrandDirectory__publisher")).toHaveCount(0);
   await expect(page.locator(".drinkBrandDirectory__venue")).toHaveCount(20);
 
   for (let index = 0; index < 20; index += 1) {
@@ -241,7 +214,7 @@ async function assertLandingContract(page: Page): Promise<void> {
     const rank = row.locator(".drinkBrandDirectory__rank");
     const price = row.locator(".drinkBrandDirectory__price");
     await expect(row.locator(".drinkBrandDirectory__venue")).toHaveCount(1);
-    await expect(row.locator(".drinkBrandDirectory__publisher")).toHaveCount(1);
+    await expect(row.locator(".drinkBrandDirectory__publisher")).toHaveCount(0);
     await expectHorizontallyInsideViewport(page, rank, `row ${index + 1} rank`);
     await expectHorizontallyInsideViewport(page, price, `row ${index + 1} price`);
     await expectTouchTarget(row.locator(".drinkBrandDirectory__venue"), `row ${index + 1} Ledger link`);
@@ -254,10 +227,7 @@ async function assertLandingContract(page: Page): Promise<void> {
   await expectVisibleFocus(primaryAction, "Find on the map action");
   await expectVisibleFocus(secondaryAction, "Log pint price action");
   await expectVisibleFocus(rows.first().locator(".drinkBrandDirectory__venue"), "Ledger row link");
-  await expectVisibleFocus(
-    page.locator(".drinkBrandDirectory__fromPublisher a"),
-    "hero publisher link",
-  );
+
   await expectNoHorizontalOverflow(page);
   await page.evaluate(() => window.scrollTo(0, 0));
 }
@@ -297,7 +267,7 @@ for (const viewport of MOBILE_VIEWPORTS) {
           page.getByRole("heading", { level: 1, name: `Cheapest ${BRAND} pints in London`, exact: true }),
         ).toBeVisible();
         await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-        await expectHeroPublisherLink(page);
+        await expect(page.locator(".drinkBrandDirectory__fromPublisher")).toHaveCount(0);
         await expectNoHorizontalOverflow(page);
         await page.screenshot({
           path: drinkBrandProofScreenshotPath(testInfo, "guinness-390-dark.png"),

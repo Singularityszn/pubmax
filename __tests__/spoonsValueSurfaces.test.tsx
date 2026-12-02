@@ -348,7 +348,7 @@ describe("Spoons figures in the real venue sheets", () => {
       expect(round!.textContent).toContain("£9.96");
       expect(round!.textContent).toContain("Sandford Orchards The General");
       const credit = round!.querySelector<HTMLAnchorElement>('a[href="https://spoonme.vercel.app/report"]');
-      expect(credit?.textContent).toBe("Ranking method after SpoonMe by Oliver Clegg");
+      expect(credit).toBeNull();
       expect(round!.textContent).not.toMatch(/most drunk|get you drunk|drink more|hammered/i);
       expect(round!.querySelector('a[href="/spoons-value"]')?.textContent).toBe("See the whole ranking");
       const requests = fetchMock.mock.calls.map(([url]) => String(url));

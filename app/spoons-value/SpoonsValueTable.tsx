@@ -31,7 +31,7 @@ function RoundCosts({ row }: { row: SpoonsValueTableRow }) {
             ))}
           </ul>
           <p>Round total {formatBasketCost(row.pence)} · {formatUnitsLabel(row.milliunits)}</p>
-          {row.checkedAt ? <p>Source read {row.checkedAt.slice(0, 10)}. Prices may have changed.</p> : null}
+
         </>
       ) : null}
     </details>

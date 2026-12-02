@@ -13,8 +13,8 @@ async function expectSelectedEvidence(page: Page) {
   await expect(card).toContainText("The Return Arms");
   await expect(card).toContainText("£3.25");
   await expect(card).toContainText("Fixture Ale · pint");
-  await expect(card.getByRole("link", { name: "Pint Prices" })).toHaveAttribute("href", sourceUrl);
-  await expect(card.locator("time")).toHaveText("15 Jan 2025");
+  await expect(card.getByRole("link", { name: "Pint Prices" })).toHaveCount(0);
+  await expect(card.locator("time")).toHaveCount(0);
   await expect(card).not.toContainText("Other Ale");
 }
 

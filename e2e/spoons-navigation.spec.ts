@@ -57,7 +57,7 @@ for (const width of [641, 768, 900, 1440]) {
     await rows.first().locator("summary").click();
     await expect(rows.first()).toContainText("£8.97 total");
     await expect(rows.first()).toContainText("£0.99 total");
-    await expect(rows.first()).toContainText("Source read 2026-08-30");
+    await expect(rows.first()).not.toContainText("Source read 2026-08-30");
     await page.screenshot({ path: testInfo.outputPath(`spoons-costs-${width}.png`) });
 
     await search.fill("no-such-pub-for-this-search");

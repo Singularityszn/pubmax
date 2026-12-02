@@ -6,7 +6,7 @@ import {
   type PriceStandingDecision,
 } from "@/lib/priceTier";
 import { priceBand, priceBandClass, type PriceBandArea } from "@/lib/priceBand";
-import { confirmedAtMsOf, trustPillLabel } from "@/lib/trustPill";
+import { trustPillLabel } from "@/lib/trustPill";
 
 import "./trustPill.css";
 
@@ -54,11 +54,11 @@ export default function TrustPill({
       className={classes}
       data-standing={standing}
       data-price-band={band ?? undefined}
-      title={priceStandingNote(standing)}
+      title={isEstimate ? priceStandingNote(standing) : undefined}
     >
       <span className="trustPillDot" aria-hidden="true" />
       {figure ? <span className="trustPillFigure">{figure}</span> : null}
-      {trustPillLabel(standing, confirmedAtMsOf(decision))}
+      {!figure || isEstimate ? trustPillLabel(standing) : null}
     </span>
   );
 

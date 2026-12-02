@@ -15,7 +15,7 @@ import { mapHrefForCity } from "@/lib/cityPreference";
 import { haptic } from "@/lib/nativeHaptics";
 import { formatNearDistance } from "@/lib/nearMeAnswer";
 import { nearMeLocationMessage } from "@/lib/nearMeLocation";
-import { NEAR_PRICE_TRUST_CAPTION } from "@/lib/nearPriceTrust";
+
 import { NIGHT_PATCHES, type NightPatch } from "@/lib/nightPatches";
 import {
   COMPASS_WALK_MINUTES,
@@ -439,7 +439,7 @@ function CompassAnswerView({
           onStep={step}
         />
       ) : null}
-      {targets.length > 0 ? <p className="pcCaption">{NEAR_PRICE_TRUST_CAPTION}</p> : null}
+
     </section>
   );
 }

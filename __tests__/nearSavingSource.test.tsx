@@ -3,7 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import NearMeNow, { nearSavingSource } from "@/components/nearme/NearMeNow";
+import NearMeNow from "@/components/nearme/NearMeNow";
 import type { NearMeCard, PricedPoint } from "@/lib/nearMeAnswer";
 import type { NearPriceTrustResponse } from "@/lib/nearPriceTrust";
 
@@ -107,9 +107,7 @@ describe("the saving line's comparator evidence on /near", () => {
     expect(host.querySelector('[data-testid="near-saving-line"]')?.textContent).toBe(
       "The Coach & Horses (29 greek st) is £0.45 a pint less than Coach & Horses (1 great malborough street), the nearest pub with a listed price (£6.15, right here).",
     );
-    expect(host.querySelector('[data-testid="near-saving-source"]')?.textContent).toMatch(
-      /^Coach & Horses \(1 great malborough street\): On record/,
-    );
+    expect(host.querySelector('[data-testid="near-saving-source"]')).toBeNull();
   });
 
   it("reads and prints the doorstep pub's evidence when it falls outside the cards", async () => {
@@ -126,9 +124,9 @@ describe("the saving line's comparator evidence on /near", () => {
       "Pub a is £2.65 a pint less than Pub doorstep, the nearest pub with a listed price (£6.75, right here).",
     );
     const source = host.querySelector('[data-testid="near-saving-source"]')?.textContent ?? "";
-    expect(source).toMatch(/^Pub doorstep: On record · Doorstep Pub Co · read /);
+    expect(source).toBe("");
     // The comparator was read on its own, one id, beside the cards' read.
-    expect(boundary.trustCalls).toContainEqual(["doorstep"]);
+    expect(boundary.trustCalls).not.toContainEqual(["doorstep"]);
   });
 
   it("prints no saving line where the surface shows no price evidence", async () => {
@@ -138,52 +136,5 @@ describe("the saving line's comparator evidence on /near", () => {
     await settle();
     expect(host.querySelectorAll(".nmnList .nmnCardName").length).toBeGreaterThan(0);
     expect(host.querySelector('[data-testid="near-saving-line"]')).toBeNull();
-  });
-});
-
-describe("nearSavingSource", () => {
-  const doorstep: NearMeCard = { id: "doorstep", name: "The Crown", borough: "Camden", cheapestPrice: 6.2 };
-  const card: NearMeCard = { id: "a", name: "The Lamb", borough: "Camden", cheapestPrice: 4.9 };
-  const read = (ids: string[], publisher: string | null): NearPriceTrustResponse => ({
-    status: "ready",
-    collectedAt: "2026-10-02",
-    results: ids.map((venueId) => ({ venueId, price: 6.2, publisher, observedAt: null })),
-  });
-
-  it("takes a doorstep outside the cards from its own read, never the cards'", () => {
-    expect(nearSavingSource(doorstep, [card], read(["a"], "Card Co"), read(["doorstep"], "Crown Co"))).toBe(
-      "The Crown: On record · Crown Co · read date not recorded",
-    );
-  });
-
-  it("takes a doorstep that is a card from the cards' read", () => {
-    expect(nearSavingSource(doorstep, [card, doorstep], read(["doorstep"], "Crown Co"), undefined)).toBe(
-      "The Crown: On record · Crown Co · read date not recorded",
-    );
-  });
-
-  it("names a missing or unreadable read date rather than dropping it (review P2)", () => {
-    const dated = (observedAt: string | null): NearPriceTrustResponse => ({
-      status: "ready",
-      collectedAt: "2026-10-02",
-      results: [{ venueId: "doorstep", price: 6.2, publisher: "Crown Co", observedAt }],
-    });
-    expect(nearSavingSource(doorstep, [card], undefined, dated("not a date"))).toBe(
-      "The Crown: On record · Crown Co · read date not recorded",
-    );
-    expect(nearSavingSource(doorstep, [card], undefined, dated("2026-10-02T12:00:00.000Z"))).toMatch(
-      /^The Crown: On record · Crown Co · read \d+ \w+( \d{4})?$/,
-    );
-  });
-
-  it("says so while its read is pending, and when the read could not name it", () => {
-    expect(nearSavingSource(doorstep, [card], undefined, undefined)).toBe("The Crown: On record · Checking publisher");
-    expect(nearSavingSource(doorstep, [card], undefined, "loading")).toBe("The Crown: On record · Checking publisher");
-    expect(nearSavingSource(doorstep, [card], undefined, read(["a"], "Card Co"))).toBe(
-      "The Crown: On record · Publisher could not be checked",
-    );
-    expect(nearSavingSource(doorstep, [card], undefined, read(["doorstep"], null))).toBe(
-      "The Crown: On record · Publisher not recorded · read date not recorded",
-    );
   });
 });

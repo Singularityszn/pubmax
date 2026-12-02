@@ -10,7 +10,7 @@ import CrawlReceiptGate from "@/components/wild/CrawlReceiptGate";
 import PintLineGate from "@/components/wild/PintLineGate";
 import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
 import { formatGbp } from "@/lib/formatGbp";
-import { listedPriceReceipt } from "@/lib/listedPriceReceipt";
+
 import {
   buildNamedRoute,
   namedRouteCrawl,
@@ -86,10 +86,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 function stopMeta(stop: NamedRouteStop) {
   const place = `${[stop.address, stop.area].filter(Boolean).join(", ")}.`;
   const pint = stop.pint
-    ? `${displayDrinkName(stop.pint.drinkName)}. ${listedPriceReceipt({
-        priceSource: stop.pint.source ?? undefined,
-        priceObservedAt: stop.pint.readDay ?? undefined,
-      })}`
+    ? `${displayDrinkName(stop.pint.drinkName)}.`
     : "No listed price.";
   const leg = stop.legKm !== null ? `${straightLineMinutesLabel(stop.legKm)} from the stop before.` : null;
   return [place, pint, leg].filter(Boolean).join(" ");

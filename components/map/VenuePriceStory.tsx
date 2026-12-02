@@ -1,15 +1,13 @@
 "use client";
 
 import { ArrowDownRight, ArrowUpRight, Minus, TrendingUp } from "lucide-react";
-import { priceDateWord } from "@/lib/priceDateWord";
-import PriceSourceName from "@/components/venue/PriceSourceName";
 
 import PriceBadge from "@/components/PriceBadge";
 import { formatPrice, type Venue } from "@/lib/venues";
 import type { Provenance } from "@/lib/curation";
 import { PROVENANCE_LABEL } from "@/lib/provenanceLabels";
 import { PRICES_CHANGE_LINE } from "@/lib/venuePriceLane";
-import { formatObservedDate } from "@/lib/dataFreshness";
+
 import {
   computeVenuePriceStory,
   type VenuePriceStamp,
@@ -17,7 +15,6 @@ import {
 } from "@/lib/thenVsNow";
 
 import "./venuePriceStory.css";
-import { formatDrinkTagName } from "@/lib/drinkTagName";
 
 // Each figure keeps the drink, serving, attribution and date from its own
 // record. Only comparable observations show a price change. A memory's era
@@ -28,22 +25,6 @@ import { formatDrinkTagName } from "@/lib/drinkTagName";
 function ProvChip({ provenance }: { provenance: Provenance }) {
   if (provenance === "sourced") return null;
   return <span className={`provChip ${provenance}`}>{PROVENANCE_LABEL[provenance]}</span>;
-}
-
-function PriceEvidence({ stamp }: { stamp: VenuePriceStamp }) {
-  const { drink, serving, publisher, sourceUrl, recordedAt, dateKind } = stamp.evidence;
-  const at = recordedAt ? Date.parse(recordedAt) : Number.NaN;
-  const date = Number.isFinite(at) ? formatObservedDate(new Date(at)) : null;
-  return (
-    <span className="vpsEvidence">
-      <span>{drink ? formatDrinkTagName(drink) : "Drink not recorded"} · {serving ?? "Serving size not recorded"}</span>
-      <span><PriceSourceName label={publisher} url={sourceUrl} /></span>
-      <span>{date
-        ? <>{priceDateWord(dateKind, true)} <time dateTime={recordedAt!}>{date}</time></>
-        : `${dateKind === "read" ? "Source read date" : "Log date"} unknown`}</span>
-      {stamp.evidence.priceDateKnown === false ? <span>When this price was seen is not recorded.</span> : null}
-    </span>
-  );
 }
 
 function direction(deltaGbp: number): "up" | "down" | "flat" {
@@ -150,12 +131,11 @@ export default function VenuePriceStory({ venue, drops, onPriceChanged }: VenueP
         <div className="vpsPricePair">
           {baseline ? (
             <div className="vpsPriceGroup">
-              <span className="vpsPriceLabel">{baseline.label}</span>
+              <span className="vpsPriceLabel">Earlier</span>
               <PriceBadge variant="baseline" className="vpsPriceValue vpsPriceThen">
                 {formatPrice(baseline.gbp)}
               </PriceBadge>
-              <ProvChip provenance={baseline.provenance} />
-              <PriceEvidence stamp={baseline} />
+
             </div>
           ) : null}
           {baseline && now && deltaGbp !== null ? (
@@ -165,15 +145,14 @@ export default function VenuePriceStory({ venue, drops, onPriceChanged }: VenueP
           ) : null}
           {now ? (
             <div className="vpsPriceGroup">
-              <span className="vpsPriceLabel">{now.label}</span>
+              <span className="vpsPriceLabel">Latest</span>
               <PriceBadge
                 variant={dir === "up" ? "increase" : "current"}
                 className="vpsPriceValue vpsPriceNow"
               >
                 {formatPrice(now.gbp)}
               </PriceBadge>
-              <ProvChip provenance={now.provenance} />
-              <PriceEvidence stamp={now} />
+
             </div>
           ) : null}
         </div>
@@ -202,7 +181,7 @@ export default function VenuePriceStory({ venue, drops, onPriceChanged }: VenueP
                   pct,
                 ).toFixed(0)}%) from the ${formatPrice(
                   baseline!.gbp,
-                )} earlier price, community-reported.`}
+                )} earlier price.`}
           </span>
         </p>
       ) : null}

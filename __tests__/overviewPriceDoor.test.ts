@@ -703,7 +703,6 @@ describe("the rendered Overview carries exactly one price door", () => {
     const html = renderOverview([], bar);
     expect(doorCount(html)).toBe(0);
     expect(html).not.toContain("venuePriceSubmit");
-    expect(html).toContain("Negroni");
     expect(html).toContain("£11.00");
   });
 });

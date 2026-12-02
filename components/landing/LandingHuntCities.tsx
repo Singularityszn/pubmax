@@ -1,3 +1,4 @@
+import { formatPrice } from "@/lib/venues";
 import Link from "next/link";
 
 import {
@@ -12,7 +13,7 @@ import {
   type HuntPint,
 } from "@/lib/cheapestHunt";
 
-import { HuntPrice, HuntSource } from "./LandingHuntCard";
+import { HuntPrice } from "./LandingHuntCard";
 
 function PricedCity({ name, pint }: { name: string; pint: HuntPint }) {
   return (
@@ -26,7 +27,7 @@ function PricedCity({ name, pint }: { name: string; pint: HuntPint }) {
           {pint.pubName}
         </Link>
       </span>
-      <HuntSource pint={pint} className="lpHuntCitySource" />
+
     </>
   );
 }
@@ -56,7 +57,7 @@ export default function LandingHuntCities({ hunt }: { hunt: CheapestHunt | null 
                   <Link prefetch={false} href={row.oldPrice.mapHref}>
                     {row.oldPrice.pubName}
                   </Link>
-                  : {row.oldPrice.line}. Listed by {row.oldPrice.publisher}.{" "}
+                  : Old price {formatPrice(row.oldPrice.priceGbp)}. {" "}
                   <Link prefetch={false} href={row.logHref}>
                     {HUNT_CITY_OLD_ACTION}
                   </Link>

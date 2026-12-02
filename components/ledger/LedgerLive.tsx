@@ -2,9 +2,7 @@
 
 import Link from "next/link";
 import type { BarTab } from "@/lib/feed";
-import { priceDateWord } from "@/lib/priceDateWord";
-import { priceSourceOf } from "@/lib/priceSourceLink";
-import PriceSourceName from "@/components/venue/PriceSourceName";
+
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -12,11 +10,11 @@ import ReadLedgerButton from "@/components/ledger/ReadLedgerButton";
 import VisitReportPanel from "@/components/visits/VisitReportPanel";
 import VenuePhotoWall from "@/components/venue/VenuePhotoWall";
 import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
-import ListedPriceSource from "@/components/venue/ListedPriceSource";
+
 import VenuePriceThen from "@/components/map/VenuePriceThen";
 import { displayDrinkName } from "@/components/listing/displayCase";
 import { formatGbp } from "@/lib/formatGbp";
-import { formatLedgerDate, type LedgerPintPrice } from "@/lib/ledger";
+import { type LedgerPintPrice } from "@/lib/ledger";
 import { dropAuthorLabel } from "@/lib/handleDisplay";
 import { PINT_TRUST_LINE } from "@/lib/pintTrust";
 import { pintPriceSplitLine } from "@/lib/pintDropAgreement";
@@ -161,31 +159,25 @@ function LedgerPublishedPriceRecord({ publishedLane, listedPint, venueId }: {
     : publishedLane?.lane === "listed"
       ? { ...publishedLane.listed, sourceLabel: publishedLane.listed.publisher }
       : null;
-  const sourceLabel = typeof publication?.sourceLabel === "string" ? publication.sourceLabel.trim() : "";
   return publication ? <>
     <p>Published price</p>
     <p>
       {publication.priceGbp !== null ? <PintPriceBadge priceGbp={publication.priceGbp} venueId={venueId} /> : null}{" "}
       Cheapest listed pint
     </p>
-    <p>
-      {sourceLabel ? "Listed by " : null}<PriceSourceName className="ledgerSourceLink" label={sourceLabel} url={publication.sourceUrl} />
-      {priceSourceOf(sourceLabel, publication.sourceUrl).kind === "refused" ? ` ${priceDateWord("read", true)}` : `, ${priceDateWord("read")}`}{" "}
-      <time dateTime={publication.observedAt}>{formatLedgerDate(publication.observedAt)}</time>.
-    </p>
+
   </> : publishedLane?.lane === "baseline" ? <>
     <p>
       <PintPriceBadge priceGbp={publishedLane.cheapestPrice} venueId={venueId} />{" "}
       {listedPint?.pintName ? displayDrinkName(listedPint.pintName) : "Cheapest listed pint"}
     </p>
-    <ListedPriceSource evidence={listedPint ?? publishedLane} />
+
   </> : publishedLane?.lane === "estimate" ? <>
     <p>Estimated pint price</p>
     <p>{priceStandingFigure(priceStandingFor({ estimate: publishedLane.estimate }))}</p>
     <p>{priceStandingNote("estimate")}</p>
     <p>
-      Modelled from {publishedLane.estimate.sampleSize} published {publishedLane.estimate.sampleSize === 1 ? "price" : "prices"} ({publishedLane.estimate.basis.replaceAll("_", " ")}), calculated on{" "}
-      <time dateTime={publishedLane.estimate.computedAt}>{formatLedgerDate(publishedLane.estimate.computedAt)}</time>.{" "}
+      Modelled from {publishedLane.estimate.sampleSize} published {publishedLane.estimate.sampleSize === 1 ? "price" : "prices"} ({publishedLane.estimate.basis.replaceAll("_", " ")}).{" "}
       <Link className="ledgerMapLink" href={HOW_WE_ESTIMATE_HREF}>{HOW_WE_ESTIMATE_LABEL}</Link>
     </p>
   </> : null;
@@ -255,8 +247,6 @@ export function LedgerPriceRecord({ venue, bundle, publishedPrice }: {
       <p><PriceBadge>{formatGbp(publicPint.priceGbp)}</PriceBadge>{" "}{displayDrinkName(publicPint.drink) || "Beer"} · Pint</p>
     ) : null}
     <p>
-      {ledgerReportAuthor(publicPint)} on{" "}
-      <time dateTime={publicPint.createdAt}>{formatLedgerDate(publicPint.createdAt)}</time>.{" "}
       <Link className="ledgerMapLink" href={`/p/${encodeURIComponent(publicPint.dropId)}`}>View Pint Drop</Link>
     </p>
     {PINT_TRUST_LINE[publicPint.state] ? <p>{PINT_TRUST_LINE[publicPint.state]}</p> : null}

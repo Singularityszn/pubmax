@@ -14,7 +14,7 @@ import { trackEvent } from "@/lib/analytics";
 import type { NearAnswerSource } from "@/lib/analyticsEvents";
 import { CITIES, DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
 import { mapHrefForCity } from "@/lib/cityPreference";
-import { NEAR_PRICE_TRUST_CAPTION, nearPriceTrustLabel, nearPriceTrustObservedAt } from "@/lib/nearPriceTrust";
+import { nearPriceTrustObservedAt } from "@/lib/nearPriceTrust";
 import { formatPrice } from "@/lib/venues";
 import { acceptNearVenue, VENUE_ACCEPTANCE_STORAGE_ERROR, type RawAcceptedArea } from "@/lib/venueAcceptance";
 import { venueMapUrl } from "@/lib/venueMapUrl";
@@ -165,7 +165,6 @@ function AnswerHeadline({
     <h2>{text}</h2>
   );
 }
-
 
 // The /near heading. It names only what the listed prices guarantee (listed,
 // near you, cheapest first), which __tests__/localityTruthCopy.test.ts pins,
@@ -422,24 +421,7 @@ export default function NearMeNow({
     activeAnswerGeneration,
     answerContext?.generation ?? null,
   );
-  // The saving line prints the doorstep pub's price, and that pub is often not
-  // one of the cards, so its evidence is read on its own: one id, through the
-  // same endpoint, response guard and answer generation as the cards' read.
-  const comparator = useMemo(
-    () => (nearest && !cards.some((card) => card.id === nearest.id) ? [nearest] : []),
-    [cards, nearest],
-  );
-  const comparatorTrust = useNearPriceTrust(
-    comparator,
-    showPriceTrust,
-    activeAnswerGeneration,
-    answerContext?.generation ?? null,
-  );
-  // A printed price carries its publisher and read day, or says why it cannot.
-  // Where this surface shows no evidence at all, the line is not printed.
   const savingLine = showPriceTrust ? nearSavingLine(cards, nearest) : null;
-  const savingSource =
-    savingLine && nearest ? nearSavingSource(nearest, cards, priceTrust, comparatorTrust) : null;
 
   const resolvedMapHref = mapHref ?? mapHrefForCity(cityId);
 
@@ -825,7 +807,6 @@ export default function NearMeNow({
           titledByHost={titledByHost}
           cards={cards}
           savingLine={savingLine}
-          savingSource={savingSource}
           onOpen={openVenue}
           onAccept={acceptVenue}
           allowVenueAcceptance={allowVenueAcceptance}
@@ -1086,7 +1067,6 @@ function NearMeLocatedAnswer({
   titledByHost,
   cards,
   savingLine,
-  savingSource,
   onOpen,
   onAccept,
   allowVenueAcceptance,
@@ -1103,8 +1083,6 @@ function NearMeLocatedAnswer({
   cards: NearMeCard[];
   /** The pounds the top answer is worth against the doorstep pub (nearSavingLine). */
   savingLine: string | null;
-  /** The doorstep pub's price evidence, in the cards' own words. */
-  savingSource: string | null;
   onOpen: (id: string) => void;
   onAccept: (id: string) => void;
   allowVenueAcceptance: boolean;
@@ -1133,11 +1111,7 @@ function NearMeLocatedAnswer({
             <p className="nmnSaving" data-testid="near-saving-line">
               {savingLine}
             </p>
-            {savingSource ? (
-              <p className="nmnSavingSource" data-testid="near-saving-source">
-                {savingSource}
-              </p>
-            ) : null}
+
           </>
         ) : null}
       </header>
@@ -1284,55 +1258,10 @@ export const NEAR_ME_PRICE_CAPTION = "Cheapest pint";
 /** The visible action for the row's browse tap. */
 const NEAR_ME_VIEW_LABEL = "View pub";
 
-function collectedPriceLabel(): string {
-  return NEAR_PRICE_TRUST_CAPTION;
-}
-
-function trustLabelForCard(
-  card: NearMeCard,
-  priceTrust: NearPriceTrustView | undefined,
-): string | null {
-  if (!priceTrust) return null;
-  if (priceTrust === "loading") return nearPriceTrustLabel("loading");
-  const match = priceTrust.results.find(
-    (item) => item.venueId === card.id && item.price === card.cheapestPrice,
-  );
-  if (!match) return nearPriceTrustLabel("degraded");
-  return match.publisher
-    ? nearPriceTrustLabel("named", match.publisher, match.observedAt)
-    : nearPriceTrustLabel("unrecorded", null, match.observedAt);
-}
-
-/**
- * The doorstep pub's evidence under the saving line, in the cards' own words.
- * When the pub is one of the cards its evidence comes from the cards' read;
- * otherwise from its own one-id read. A read not yet answered says so.
- */
-export function nearSavingSource(
-  nearest: NearMeCard,
-  cards: readonly NearMeCard[],
-  priceTrust: NearPriceTrustView | undefined,
-  comparatorTrust: NearPriceTrustView | undefined,
-): string {
-  const view = cards.some((card) => card.id === nearest.id) ? priceTrust : comparatorTrust;
-  const label = trustLabelForCard(nearest, view) ?? nearPriceTrustLabel("loading");
-  // The cards' label drops a missing or unreadable read day; under the saving
-  // line the day is named as missing instead, because this price is printed
-  // in a sentence of its own (review on PR 2414, P2).
-  const match =
-    view && view !== "loading"
-      ? view.results.find((item) => item.venueId === nearest.id && item.price === nearest.cheapestPrice)
-      : undefined;
-  const dated = match?.observedAt ? Number.isFinite(Date.parse(match.observedAt)) : false;
-  return `${nearest.name}: ${label}${match && !dated ? " · read date not recorded" : ""}`;
-}
-
 function NearMeCardBody({
   card,
-  trustLabel,
 }: {
   card: NearMeCard;
-  trustLabel: string | null;
 }) {
   const distance = formatNearDistance(card.distanceKm);
   return (
@@ -1349,7 +1278,7 @@ function NearMeCardBody({
             </span>
           ) : null}
         </span>
-        {trustLabel ? <span className="nmnCardTrust">{trustLabel}</span> : null}
+
       </span>
       <span className="nmnCardPrice">
         {/* The figure is a plaque wearing its price BAND (lib/priceBand.ts):
@@ -1404,10 +1333,6 @@ export function NearMeCardList({
     if (answered) markPriceAnswerMoment("near-answer");
   }, [answered]);
   if (cards.length === 0) return null;
-  const collectedLabel =
-    priceTrust && priceTrust !== "loading"
-      ? collectedPriceLabel()
-      : null;
   return (
     <>
     <p className="nmnListCaption">{NEAR_ME_PRICE_CAPTION}</p>
@@ -1418,7 +1343,7 @@ export function NearMeCardList({
         return onAccept ? (
           <li key={card.id} className="nmnCardRow">
             <ReadyButton type="button" className="nmnCard nmnCardBrowse" onClick={() => onOpen(card.id)}>
-              <NearMeCardBody card={card} trustLabel={trustLabelForCard(card, priceTrust)} />
+              <NearMeCardBody card={card} />
             </ReadyButton>
             <ReadyButton
               type="button"
@@ -1433,14 +1358,14 @@ export function NearMeCardList({
         ) : (
           <li key={card.id}>
             <ReadyButton type="button" className="nmnCard" onClick={() => onOpen(card.id)}>
-              <NearMeCardBody card={card} trustLabel={trustLabelForCard(card, priceTrust)} />
+              <NearMeCardBody card={card} />
             </ReadyButton>
             {share ? <SharePintButton share={share} className="nmnSharePint" /> : null}
           </li>
         );
       })}
     </ul>
-    {collectedLabel ? <p className="nmnPriceCollected">{collectedLabel}</p> : null}
+
     </>
   );
 }

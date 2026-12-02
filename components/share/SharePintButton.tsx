@@ -36,7 +36,7 @@ export default function SharePintButton({
       const { sharePint } = await import("@/lib/pintShareAction");
       const outcome = await sharePint(share);
       if (outcome === "copied") {
-        setStatus({ tone: "ok", text: "Link copied, with the price and who listed it." });
+        setStatus({ tone: "ok", text: "Link copied with the price." });
       } else if (outcome === "failed") {
         setStatus({ tone: "error", text: "Couldn't share that. Copy the link from your browser bar." });
       }

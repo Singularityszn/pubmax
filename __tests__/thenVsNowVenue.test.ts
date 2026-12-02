@@ -227,9 +227,9 @@ describe("computeVenuePriceStory", () => {
     venue.prices.push({ ...venue.prices[1]!, pint_name: "Dearer beer", price_gbp: 7 });
     const markup = renderToStaticMarkup(createElement(VenuePriceStory, { venue, drops: [] }));
     expect(markup).toContain("£4.00");
-    expect(markup).toContain("Drink not recorded");
-    expect(markup).toContain("Publisher not recorded");
-    expect(markup).toContain("Source read date unknown");
+    expect(markup).not.toContain("Drink not recorded");
+    expect(markup).not.toContain("Publisher not recorded");
+    expect(markup).not.toContain("Source read date unknown");
     expect(markup).not.toContain("Newer tied beer");
     expect(markup).not.toContain("newer.example");
     expect(markup).not.toContain("14 October 2026");
@@ -289,9 +289,9 @@ describe("computeVenuePriceStory", () => {
       provenance: "sourced", sourceLabel: "The Anchor menu", sourceUrl: "javascript:alert(1)", observedAt: "",
     } });
     const markup = renderToStaticMarkup(createElement(VenuePriceStory, { venue, drops: [] }));
-    expect(markup).toContain("The Anchor menu");
-    expect(markup).toContain("Link unavailable");
-    expect(markup).toContain("Source read date unknown");
+    expect(markup).not.toContain("The Anchor menu");
+    expect(markup).not.toContain("Link unavailable");
+    expect(markup).not.toContain("Source read date unknown");
     expect(markup).not.toContain("javascript:");
   });
 
@@ -306,11 +306,11 @@ describe("computeVenuePriceStory", () => {
 
     const markup = renderToStaticMarkup(createElement(VenuePriceStory, { venue, drops: [] }));
     expect(markup).toContain("£6.50");
-    expect(markup).toContain("Pravha · pint");
-    expect(markup).toContain("pint");
-    expect(markup).toContain("Pint Prices");
-    expect(markup).toContain(bundledReadDay("app_price_000264").words);
-    expect(markup).toContain('href="https://www.pint-prices.com/');
+    expect(markup).not.toContain("Pravha · pint");
+    expect(markup).not.toContain("pint");
+    expect(markup).not.toContain("Pint Prices");
+    expect(markup).not.toContain(bundledReadDay("app_price_000264").words);
+    expect(markup).not.toContain('href="https://www.pint-prices.com/');
   });
 
   it("names a held price with the word the sheet's footer and Overview print", () => {
@@ -389,9 +389,9 @@ describe("computeVenuePriceStory", () => {
       drink: null, serving: null, publisher: "The Anchor menu", sourceUrl: "https://anchor.example/menu",
     });
     const markup = renderToStaticMarkup(createElement(VenuePriceStory, { venue, drops: [] }));
-    expect(markup).toContain("The Anchor menu");
+    expect(markup).not.toContain("The Anchor menu");
     expect(markup).toContain("14 October 2026");
-    expect(markup).toContain("Drink not recorded");
+    expect(markup).not.toContain("Drink not recorded");
     expect(markup).toContain("Serving size not recorded");
     expect(markup).not.toMatch(/pravha/i);
     expect(markup).not.toContain("Pint Prices");
@@ -422,7 +422,7 @@ describe("computeVenuePriceStory", () => {
     expect(markup).not.toMatch(/pravha/i);
     expect(markup).not.toContain("Pint Prices");
     expect(markup.match(/£3\.00/g)).toHaveLength(1);
-    expect(markup.match(/Reported by @reporter/g)).toHaveLength(1);
+    expect(markup).not.toContain("Reported by @reporter");
     expect(markup).not.toContain("Price comparison unavailable");
   });
 

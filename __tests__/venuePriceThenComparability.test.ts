@@ -70,10 +70,8 @@ describe("the venue sheet's then line", () => {
     expect(container.querySelector(".vptThen")?.textContent).toBe("£2.89");
     expect(container.querySelector(".vptNow")?.textContent).toBe("£2.43");
     expect(words).toContain("April 2013.");
-    expect(container.querySelector(".vptSource a")?.getAttribute("href")).toBe(
-      "https://www.beerintheevening.com/pubs/moon",
-    );
-    expect(container.querySelector(".vptSource")?.textContent).toBe("beerintheevening.com, 24 April 2013");
+    expect(container.querySelector(".vptSource a")).toBeNull();
+    expect(container.querySelector(".vptSource")).toBeNull();
     expect(container.querySelector(".vptMovement")).toBeNull();
     expect(words).not.toMatch(MOVEMENT);
     expect(words).toContain(PRICE_NOT_COMPARED_LINE);

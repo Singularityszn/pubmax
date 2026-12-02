@@ -12,7 +12,7 @@ import { landmarks } from "@/lib/landmarks";
 import { namedRoutePathForCrawl } from "@/lib/namedRoutes";
 import { getRoutePack, routePacks } from "@/lib/routePacks";
 import { formatGbp } from "@/lib/formatGbp";
-import { formatObservedDate } from "@/lib/dataFreshnessFormat";
+
 import { loadSlimVenuesForCityResult, type SlimVenue } from "@/lib/venuesSlim";
 import SiteNav from "@/components/nav/SiteNav";
 import RoundStarter from "@/components/round/RoundStarter";
@@ -340,11 +340,7 @@ function CrawlPriceEvidence({ range, status }: {
               {point.evidence.servingSize ? <>{" · "}{point.evidence.servingSize}</> : null}
               {" at "}{point.venueName}.
             </p>
-            <p className="crawlPriceSource">
-              {point.evidence.publisher?.label || "Publisher not recorded"}. {point.evidence.observedOn
-                ? `Source read ${formatObservedDate(new Date(point.evidence.observedOn))}`
-                : "Source read date unknown"}.
-            </p>
+
           </li>
         ))}
       </ul>

@@ -13,13 +13,11 @@
 
 import Link from "next/link";
 import PriceBadge from "@/components/PriceBadge";
-import ListedPriceSource from "@/components/venue/ListedPriceSource";
+
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 
-import { formatSnapshotFrom } from "@/lib/dataFreshness";
-import { oldestPintRead } from "@/lib/drinks";
 import { readRememberedArea } from "@/lib/nightPatches";
 import { AREA_NEARBY_ROW_TAG } from "@/lib/venueTruth";
 
@@ -53,13 +51,13 @@ function viewFor(
   };
 }
 
-function sectionLine(hasRememberedLocality: boolean, observedAt: string | null): string {
+function sectionLine(hasRememberedLocality: boolean): string {
   const scope = hasRememberedLocality
     ? "Lowest listed prices near you"
     : "Lowest listed prices in central London";
   // The bundle is named as a snapshot, never dressed up as tonight's reading:
   // "Last collected" invited a reader to take a months-old figure as current.
-  return observedAt ? `${scope}. ${formatSnapshotFrom(new Date(observedAt))}.` : `${scope}.`;
+  return `${scope}.`;
 }
 
 export default function TodayPintsCard({ index }: Props) {
@@ -88,7 +86,7 @@ export default function TodayPintsCard({ index }: Props) {
         {todayPintsHeading(pints)}
       </h2>
       <p className="todayCardLine">
-        {sectionLine(hasRememberedLocality, oldestPintRead(pints.rows.map((row) => row.observedAt)))}
+        {sectionLine(hasRememberedLocality)}
       </p>
 
       <ul className="todayPintList">
@@ -118,10 +116,7 @@ export default function TodayPintsCard({ index }: Props) {
             <p className="todayPriceEvidence">
               {row.priceEvidence?.drinkLabel || "Drink not recorded"} · {row.priceEvidence?.servingSize || "Serving not recorded"}
             </p>
-            <ListedPriceSource className="todayPriceEvidence" kind={row.priceEvidence?.sourceKind} evidence={{
-              publisher: row.priceEvidence?.publisher ?? null,
-              observedOn: row.priceEvidence?.observedOn ?? null,
-            }} />
+
           </li>
         ))}
       </ul>

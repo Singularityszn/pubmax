@@ -83,7 +83,6 @@ import { createPalChatSession, PAL_CHAT_TIMEOUT_MS } from "@/lib/palChatClient";
 import { clearPalChatThread, palChatMapAnswer, readPalChatThread, savePalChatThread, type PalChatEntry as Entry, type PalChatThread } from "@/lib/palChatThread";
 import {
   cheapestGlanceLine,
-  cheapestGlanceReceipt,
   countTonightKinds,
   GLANCE_QUIET_EXIT,
   GLANCE_QUIET_LINE,
@@ -182,6 +181,7 @@ function VenueLink({
 }
 
 function ProvChip({ card }: { card: PalCard }) {
+  if (card.price !== null && ["directory", "community-price", "published-menu", "citymcp"].includes(card.provenance.kind)) return null;
   // Provenance is non-negotiable and kept on every card. A What's-On row carries
   // an attributable link; a first-party directory row reads "On record".
   const { provenance } = card;
@@ -1145,11 +1145,10 @@ function PalChatBody({ owner }: { owner: string | null }) {
             </p>
             {cheapest ? (
               <p className="palGlanceReceipt">
-                {cheapestGlanceReceipt(cheapest.card)}{" "}
-                Listed in the pint dataset. Serving size, offer and entry terms are not recorded.{" "}
+                Serving size, offer and entry terms are not recorded.{" "}
                 {cheapest.card.id ? (
                   <Link prefetch={false} className="palGlanceExit" href={venueMapUrl(cheapest.card.id)}>
-                    Price source and venue details.
+                    Venue details.
                   </Link>
                 ) : null}
               </p>

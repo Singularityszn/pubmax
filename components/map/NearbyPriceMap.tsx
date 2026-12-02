@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import * as maplibregl from "maplibre-gl";
+
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import { FALLBACK_STYLES, MAP_STYLES, OSM_ATTRIBUTION, STYLE_LOAD_TIMEOUT_MS } from "@/components/map/canvas/tokens";
@@ -11,7 +11,7 @@ import { MAPLIBRE_WORKER_URL } from "@/lib/maplibreWorkerAssets";
 import type { NearbyOrigin, NearbyPint } from "@/lib/nearbyPints";
 import { palRecommendationPinOffsets } from "@/lib/palRecommendationMap";
 import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBand";
-import { formatTrustDate } from "@/lib/trustPill";
+
 import { venueMapUrl } from "@/lib/venueMapUrl";
 
 maplibregl.setWorkerUrl(MAPLIBRE_WORKER_URL);
@@ -111,8 +111,7 @@ export default function NearbyPriceMap({ rows, center, onSearch, onUnavailable }
       link.className = `nearbyMapPin ${priceBandClass(priceBand(row.price, priceBandAreaForVenue(row.id)))}`;
       link.href = venueMapUrl(row.id);
       link.textContent = price;
-      link.title = `${row.source} · ${formatTrustDate(Date.parse(row.observedOn))}`;
-      link.setAttribute("aria-label", `${row.name}, ${price}. ${link.title}`);
+      link.setAttribute("aria-label", `${row.name}, ${price}`);
       anchor.append(leader, link);
       const marker = new maplibregl.Marker({ element: anchor }).setLngLat([row.lng, row.lat]).addTo(map);
       return { marker, link, leader };

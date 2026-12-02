@@ -24,7 +24,7 @@ import { CENTRAL_PATCH } from "@/lib/nightPatches";
 import { hasPintPriceCap, NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
 import { appliedPintPriceCap, pintPriceCapsFor } from "@/lib/pintPriceCaps";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
-import { formatTrustDate } from "@/lib/trustPill";
+
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { loadNearbyPricedVenues, type SlimVenue } from "@/lib/venuesSlim";
 
@@ -66,19 +66,6 @@ function useNearbyFilters() {
     query: filters.get("query") ?? "",
     price: filters.get("price") ?? "",
   };
-}
-
-function PriceSources({ rows }: { rows: NearbyPint[] }) {
-  if (!rows.length) return null;
-  return <details className="nearbySources">
-    <summary>Price sources</summary>
-    <ul aria-label="Price sources">
-      {rows.map((row) => <li key={row.id}>
-        <span>{row.name} · {formatGbp(row.price)}</span>
-        <span>{row.source} · <time dateTime={row.observedOn}>{formatTrustDate(Date.parse(row.observedOn))}</time></span>
-      </li>)}
-    </ul>
-  </details>;
 }
 
 export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
@@ -214,14 +201,12 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
               href={venueMapUrl(row.id)}
               title={row.name}
               meta={`${row.walkMinutes} min · ${row.drink ?? "Pint"}`}
-              trailing={<PriceBadge band={priceBand(row.price, priceBandAreaForVenue(row.id))} title={`${row.source} · ${formatTrustDate(Date.parse(row.observedOn))}`}>
+              trailing={<PriceBadge band={priceBand(row.price, priceBandAreaForVenue(row.id))}>
                 {formatGbp(row.price)}
-                <span className="sr-only"> · {row.source} · {formatTrustDate(Date.parse(row.observedOn))}</span>
               </PriceBadge>}
             />)}
           </RowList>
         )}
-        <PriceSources rows={rows} />
         {loading && !rows.length ? <p role="status">Loading prices…</p> : null}
         {currentRead?.rows === null ? <div className="nearbyControls">
           <p role="status">Could not load prices.</p>

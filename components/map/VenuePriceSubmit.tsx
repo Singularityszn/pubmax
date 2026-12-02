@@ -36,7 +36,7 @@ import { formatPriceGbp, QUICK_ADD_PRICES_GBP } from "@/lib/spill";
 import { mergePriceChips } from "@/lib/spillPreview";
 import type { DrinkCategory } from "@/lib/drinks";
 import { formatPrice } from "@/lib/venues";
-import { reportedPriceDate } from "@/lib/trustPill";
+
 import { noteCrawlBingoAction } from "@/lib/crawlBingoNightLog";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import { useContributionGate } from "@/components/identity/ContributionGateDialog";
@@ -179,17 +179,15 @@ function submittedReachNote(
 function NonPintReceipt({
   priceGbp,
   measureName,
-  reportedAt,
 }: {
   priceGbp: number;
   measureName: string;
-  reportedAt?: string;
 }) {
   return (
     <>
       <strong className="vpsubStampPrice">{formatPrice(priceGbp)}</strong>
       <span className="vpsubStampMeta">
-        {[measureName, reportedPriceDate(reportedAt), "On this pub’s page"].filter(Boolean).join(" · ")}
+        {[measureName, "On this pub’s page"].filter(Boolean).join(" · ")}
       </span>
     </>
   );
@@ -298,7 +296,7 @@ export default function VenuePriceSubmit({
      * dated Pint Drop alone), so the receipt carries the figure and the serving
      * this tap sent. Absent on every pint log, which reads the stamped record.
      */
-    nonPint?: { priceGbp: number; measureName: string; reportedAt?: string };
+    nonPint?: { priceGbp: number; measureName: string };
   } | null>(null);
   const { requestContribution, contributionGateDialog } =
     useContributionGate();
@@ -539,7 +537,6 @@ export default function VenuePriceSubmit({
                 nonPint: {
                   priceGbp: Number(price.replace(",", ".")),
                   measureName: drinkMeasureName(submittedMeasure, measureLabel),
-                  reportedAt: result.reportedAt,
                 },
               }),
         });
@@ -590,7 +587,7 @@ export default function VenuePriceSubmit({
             <>
               <strong className="vpsubStampPrice">{formatPrice(stamped.priceGbp)}</strong>
               <span className="vpsubStampMeta">
-                {reportedPriceDate(stamped.submittedAt)} · {stampStanding}
+                {stampStanding}
               </span>
             </>
           ) : null}

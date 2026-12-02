@@ -87,7 +87,7 @@ for (const width of [390, 1440]) {
         expect(candidates.filter(({ row }) => row.cheapestPrice! < expected.priceGbp).map(({ row }) => row.id)).toEqual([]);
         await expect(price).toContainText(`${expected.priceLabel} at ${expected.name}`);
         await expect(price).not.toContainText("The Three Tuns - LSE Student Union");
-        await expect(price.locator(".palGlanceReceipt")).toContainText(`${expected.source}. Source read ${expected.readDay}.`);
+        await expect(price.locator(".palGlanceReceipt")).not.toContainText(expected.source);
         await expect(price).toContainText("Serving size, offer and entry terms are not recorded.");
         await price.scrollIntoViewIfNeeded();
         const layout = await price.locator(".palGlanceReceipt").evaluate((element) => {

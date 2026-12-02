@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 // The collection day is derived from the freshness registry, never typed.
-import { NEAR_PRICE_TRUST_CAPTION } from "../lib/nearPriceTrust";
+
 import { stubSocialAuthProviders } from "./helpers/authDoubles";
 
 test.setTimeout(60_000);
@@ -50,15 +50,11 @@ test("Near shows prices before bounded publisher evidence on mobile", async ({ p
   const cards = page.locator(".nmnCard");
   await expect(cards).toHaveCount(5);
   await expect(cards.first().locator(".nmnCardPriceValue")).toBeVisible();
-  await expect(cards.first().locator(".nmnCardTrust")).toHaveText(
-    "On record · Checking publisher",
-  );
+  await expect(cards.first().locator(".nmnCardTrust")).toHaveCount(0);
 
   releaseTrust();
-  await expect(page.locator(".nmnCardTrust")).toHaveCount(5);
-  await expect(page.locator(".nmnPriceCollected")).toHaveText(
-    NEAR_PRICE_TRUST_CAPTION,
-  );
+  await expect(page.locator(".nmnCardTrust")).toHaveCount(0);
+  await expect(page.locator(".nmnPriceCollected")).toHaveCount(0);
 
   expect(trustRequests).toHaveLength(1);
   const trustUrl = new URL(trustRequests[0]);
@@ -91,10 +87,8 @@ test("Near keeps trust layout usable in dark desktop mode", async ({ page }) => 
   const response = await page.goto("/near?patch=soho", { waitUntil: "commit" });
   expect(response?.status()).toBe(200);
   await expect(page.locator(".nmnCard")).toHaveCount(5);
-  await expect(page.locator(".nmnCardTrust")).toHaveCount(5);
-  await expect(page.locator(".nmnPriceCollected")).toHaveText(
-    NEAR_PRICE_TRUST_CAPTION,
-  );
+  await expect(page.locator(".nmnCardTrust")).toHaveCount(0);
+  await expect(page.locator(".nmnPriceCollected")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1440);
   expect(errors).toEqual([]);
 });

@@ -91,14 +91,9 @@ export function pintShareFrom(input: PintShareInput): PintShare | null {
   };
 }
 
-/** "listed by whatpub.com, 2 Oct 2026": the half that may never be dropped. */
-export function pintShareSourceLine(share: PintShare): string {
-  return `listed by ${share.publisher}, ${share.readDay}`;
-}
-
 /** "£2.99 a pint at The Crosse Keys (listed by whatpub.com, 2 Oct 2026)." */
 export function buildPintShareText(share: PintShare): string {
-  return `${formatGbp(share.priceGbp)} a pint at ${share.name} (${pintShareSourceLine(share)}).`;
+  return `${formatGbp(share.priceGbp)} a pint at ${share.name}.`;
 }
 
 /** The pub's own map link, asking the document for this pint's card. */
@@ -126,7 +121,7 @@ export function pintShareCardVenue(
 
 const PINT_SHARE_TITLE = "A listed pint on the PUBMAXX map";
 const PINT_SHARE_DESCRIPTION =
-  "The price, the pub and who listed it when. Open it on the PUBMAXX map.";
+  "The price and the pub. Open it on the PUBMAXX map.";
 
 /**
  * The `/map` document's metadata for a pint share link. It reads NOTHING: the

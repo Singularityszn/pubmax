@@ -1,16 +1,14 @@
-import { createElement } from "react";
+// @vitest-environment jsdom
+import { act, createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import DrinkMenu from "@/components/drinks/DrinkMenu";
 import VenueOverviewTab from "@/components/map/inspector/VenueOverviewTab";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import type { Drink } from "@/lib/drinks";
-import { venueDrinkMenu } from "@/lib/drinkMenu";
-import {
-  PINT_DATASET_OBSERVED_AT,
-  PINT_DATASET_PRESENTATION_BUDGET_DAYS,
-} from "@/lib/dataFreshness";
+
 import type { PricedVenue } from "@/lib/priceUpdates";
 import type { Venue, VenuePrice } from "@/lib/venues";
 
@@ -45,7 +43,12 @@ function drink(
   };
 }
 
-afterEach(() => {
+let root: Root | null = null;
+afterEach(async () => {
+  await act(async () => root?.unmount());
+  root = null;
+  document.body.replaceChildren();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
@@ -166,6 +169,7 @@ function communityPrices(venueId: string): CommunityPricesState {
 function renderOverview(
   pubUrl: string,
   sourcedPrice: PricedVenue["sourcedPrice"] = null,
+  overrides: Partial<ComponentProps<typeof VenueOverviewTab>> = {},
 ): string {
   const currentVenue: PricedVenue = {
     ...venue(pubUrl),
@@ -192,193 +196,85 @@ function renderOverview(
       priceSignInRequested: false,
       priceAuthLoading: false,
       priceFocusRequest: 0,
+      ...overrides,
     }),
   );
 }
 
-describe("baseline price-source presentation", () => {
-  it("labels an unattributed drink price beside the figure", () => {
-    const html = renderToStaticMarkup(
-      createElement(DrinkMenu, {
-        drinks: [drink("app-dataset")],
-        venueName: "The Test Arms",
-      }),
-    );
+const EVIDENCE_URL = "https://example.com/price-evidence";
+vi.mock("@/lib/priceHistoryLoader", () => ({
+  loadPriceHistory: async () => new Map([["venue-test", [{
+    venueId: "venue-test", venueName: "The Test Arms", priceGbp: 3.6,
+    observedOn: "2013-07-14", source: { label: "Archive publisher", url: "https://example.com/archive-evidence", licence: "Quote" },
+  }]]]),
+}));
+vi.mock("@/components/map/useDealPrices", () => ({
+  useDealPrices: (venueId: string) => ({ status: "ready", venueId, deals: [{
+    id: "deal", venueId, drinkCategory: "beer", drink: "Lager", measure: "pint", measureLabel: "",
+    priceGbp: 3.75, schedule: { days: [3], start: "17:00", end: "19:00" },
+    reportedAt: "2026-12-01T12:00:00Z", endDate: "2026-12-31", conditions: "With a meal",
+  }] }),
+}));
 
-    expect(html).toContain("£6.40");
-    expect(html).toContain("Publisher not recorded");
-    expect(html).toContain(
-      "the price is on record but its publisher is not",
-    );
-    expect(html).not.toContain(">On record<");
+function expectNoEvidence(host: HTMLElement) {
+  expect(host.textContent).not.toMatch(/publisher|records from|last seen|logged by a PUBMAXXER|menu checked|source read|reported \d/i);
+  expect(host.querySelector('a[href*="example.com"]')).toBeNull();
+  expect(host.querySelector("time")).toBeNull();
+  expect(host.innerHTML).not.toContain(OBSERVED);
+  expect(host.innerHTML).not.toContain(EVIDENCE_URL);
+}
+
+describe("price views keep figures and omit price evidence", () => {
+  it.each(["dataset", "drink-price-update", "pint-drop"] as const)("omits %s evidence in the menu", (lane) => {
+    const host = document.createElement("div");
+    const row = drink("Evidence publisher", EVIDENCE_URL, OBSERVED, lane === "pint-drop" ? undefined : lane);
+    host.innerHTML = renderToStaticMarkup(createElement(DrinkMenu, { drinks: [row] }));
+    expect(host.textContent).toContain("£6.40");
+    expect(host.textContent).toContain("Test Lager");
+    expectNoEvidence(host);
   });
 
-  it("keeps a named publisher linked without an unattributed label", () => {
-    const sourceUrl = "https://www.pint-prices.com/pub/the-test-arms";
-    const html = renderToStaticMarkup(
-      createElement(DrinkMenu, {
-        drinks: [drink("Pint Prices", sourceUrl)],
-        venueName: "The Test Arms",
-      }),
-    );
-
-    expect(html).toContain(`href="${sourceUrl}"`);
-    expect(html).toContain(">Pint Prices</a>");
-    expect(html).not.toContain("Publisher not recorded");
+  it.each([false, true])("omits evidence with Price details expanded, compact=%s", async (phonePrice) => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 503 })));
+    const currentVenue = venue(EVIDENCE_URL);
+    const state = communityPrices(currentVenue.id);
+    state.byVenueId.set(currentVenue.id, [
+      { venueId: currentVenue.id, drinkCategory: "beer", priceGbp: 5.1, submittedAt: Date.parse(OBSERVED), source: "community" },
+      { venueId: currentVenue.id, drinkCategory: "wine", priceGbp: 7.2, submittedAt: Date.parse(OBSERVED), source: "community" },
+    ]);
+    const host = document.body.appendChild(document.createElement("div"));
+    root = createRoot(host);
+    await act(async () => root!.render(createElement(VenueOverviewTab, {
+      venue: currentVenue, tab: "overview", phonePrice, cityId: "london", latestContributorPrice: null,
+      communityPrices: state, experienceLens: "all", presenceState: "idle",
+      markPresenceHere: noop, leavePresenceHere: noop, userLocation: null,
+      locationRequestStatus: "idle", onRequestLocation: noop, onClearLocation: noop,
+      onLogTonightPrice: noop, onOpenVisitReports: noop, priceEntryAllowed: false,
+      priceSignInRequested: false, priceAuthLoading: false, priceFocusRequest: 0,
+    })));
+    const fold = host.querySelector<HTMLDetailsElement>('#venueFold-price')!;
+    expect(fold).not.toBeNull();
+    await act(async () => { fold.open = true; fold.dispatchEvent(new Event("toggle", { bubbles: true })); });
+    expect(fold.open).toBe(true);
+    expect(fold.textContent).toContain("£5.10");
+    expect(fold.textContent).toContain("£7.20");
+    expect(fold.textContent).toContain("£3.75");
+    expect(fold.textContent).toContain("17:00 to 19:00");
+    expect(fold.textContent).toContain("ends 2026-12-31");
+    expect(fold.textContent).toContain("With a meal");
+    expect(fold.textContent).toContain("£3.60");
+    expect(fold.textContent).toContain("July 2013");
+    expect(fold.querySelector('button[aria-label="Report deal for Lager"]')).not.toBeNull();
+    expectNoEvidence(fold);
   });
 
-  it("shows a sourced menu price's publisher and dates it as a snapshot", () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-05T12:00:00.000Z"));
-    const sourceUrl = "https://www.pint-prices.com/pub/the-test-arms";
-    const observedAt = "2026-08-01T12:00:00.000Z";
-    const html = renderToStaticMarkup(
-      createElement(DrinkMenu, {
-        drinks: [drink("Pint Prices", sourceUrl, observedAt, "drink-price-update")],
-        venueName: "The Test Arms",
-      }),
-    );
-
-    expect(html).toContain(">Pint Prices</a>");
-    // The sourced menu lane (drink_price_updates) is a CLOSED static snapshot
-    // after the captain's 2026-09-05 ruling: its one permitted source publishes
-    // no per-drink web prices, so no run can advance it. The row is dated and
-    // claims nothing about currency.
-    expect(html).toContain("Records from");
-    expect(html).toContain(
-      `<time dateTime="${observedAt}">1 Aug 2026</time>`,
-    );
-  });
-
-  it("dates a sourced menu price at any age without warning about it", () => {
-    // This used to read "Last seen" past a 14-day budget borrowed from the
-    // freshness registry. That budget is gone: a staleness warning over a lane
-    // nobody may lawfully refresh warns about the lane doing exactly what it
-    // was ruled to do. The date still carries the whole claim, and no wording
-    // here may imply the figure speaks for tonight.
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-05T12:00:00.000Z"));
-    const observedAt = "2026-07-21T12:00:00.000Z";
-    const html = renderToStaticMarkup(
-      createElement(DrinkMenu, {
-        drinks: [
-          drink(
-            "Pint Prices",
-            "https://www.pint-prices.com/pub/the-test-arms",
-            observedAt,
-            "drink-price-update",
-          ),
-        ],
-        venueName: "The Test Arms",
-      }),
-    );
-
-    expect(html).toContain("Records from");
-    expect(html).not.toContain("Last seen");
-    expect(html).toContain(
-      `<time dateTime="${observedAt}">21 Jul 2026</time>`,
-    );
-    expect(html).not.toMatch(/\b(current|tonight)\b/i);
-  });
-
-  // What a drinker is told has ONE owner: PINT_DATASET_PRESENTATION_BUDGET_DAYS,
-  // the shared price-authority window. This test reads it rather than restating
-  // a day count, and it deliberately does NOT read the freshness registry: that
-  // budget is the release gate's neglect ceiling and says nothing about whether
-  // a figure still speaks for tonight.
-  it("labels the dataset lane against the price-authority window", () => {
-    const budgetMs = PINT_DATASET_PRESENTATION_BUDGET_DAYS * 24 * 60 * 60 * 1000;
-    const observedAtMs = PINT_DATASET_OBSERVED_AT.getTime();
-    // Derived, never typed: a re-collection moves the stamp, and a hardcoded
-    // day here would turn an honest refresh into a test edit.
-    const observedTimeTag =
-      `<time dateTime="${PINT_DATASET_OBSERVED_AT.toISOString()}">` +
-      `${new Intl.DateTimeFormat("en-GB", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        timeZone: "Europe/London",
-      }).format(PINT_DATASET_OBSERVED_AT)}</time>`;
-    const render = () =>
-      renderToStaticMarkup(
-        createElement(DrinkMenu, {
-          drinks: venueDrinkMenu(
-            "venue-test",
-            [{ ...price(""), scraped_at_values: PINT_DATASET_OBSERVED_AT.toISOString() }],
-            () => [],
-          ),
-          venueName: "The Test Arms",
-        }),
-      );
-
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date(observedAtMs + budgetMs - 60 * 60 * 1000));
-    const withinBudget = render();
-
-    expect(withinBudget).toContain("Seen");
-    expect(withinBudget).not.toContain("Last seen");
-    expect(withinBudget).toContain(observedTimeTag);
-
-    vi.setSystemTime(new Date(observedAtMs + budgetMs + 60 * 60 * 1000));
-    const pastBudget = render();
-
-    expect(pastBudget).toContain("Last seen");
-    expect(pastBudget).toContain(observedTimeTag);
-  });
-
-  it("formats a late UTC observation on its Europe/London calendar day", () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-05T12:00:00.000Z"));
-    const observedAt = "2026-08-01T23:30:00.000Z";
-    const html = renderToStaticMarkup(
-      createElement(DrinkMenu, {
-        drinks: [
-          drink(
-            "Pint Prices",
-            "https://www.pint-prices.com/pub/the-test-arms",
-            observedAt,
-            "drink-price-update",
-          ),
-        ],
-        venueName: "The Test Arms",
-      }),
-    );
-
-    expect(html).toContain(
-      `<time dateTime="${observedAt}">2 Aug 2026</time>`,
-    );
-  });
-
-  it("omits missing-publisher text beside an Overview baseline price", () => {
-    const html = renderOverview("");
-
-    expect(html).toContain("£6.40");
-    expect(html).not.toContain("Price on record, publisher not recorded");
-    expect(html).not.toContain("Source not named in record");
-  });
-
-  it("omits the Overview publisher link while keeping the price", () => {
-    const sourceUrl = "https://www.pint-prices.com/pub/the-test-arms";
-    const html = renderOverview(sourceUrl);
-
-    expect(html).not.toContain(`href="${sourceUrl}"`);
-    expect(html).not.toContain(">Pint Prices</a>");
-    expect(html).not.toContain("publisher not recorded");
-    expect(html).toContain("£6.40");
-  });
-
-  it("shows a winning refresh-file price without its publisher", () => {
-    const sourceUrl = "https://example.com/menu/test-arms";
-    const html = renderOverview("", {
-      provenance: "sourced",
-      sourceLabel: "The Test Arms menu",
-      sourceUrl,
-      observedAt: OBSERVED,
-    });
-
-    expect(html).not.toContain("Sourced price");
-    expect(html).not.toContain(`href="${sourceUrl}"`);
-    expect(html).not.toContain(">The Test Arms menu</a>");
-    expect(html).toContain("£6.40");
+  it("keeps the baseline and refreshed figures without publisher links", () => {
+    for (const source of [null, { provenance: "sourced" as const, sourceLabel: "Evidence publisher", sourceUrl: EVIDENCE_URL, observedAt: OBSERVED }]) {
+      const host = document.createElement("div");
+      host.innerHTML = renderOverview(EVIDENCE_URL, source);
+      expect(host.textContent).toContain("£6.40");
+      expectNoEvidence(host);
+    }
   });
 });

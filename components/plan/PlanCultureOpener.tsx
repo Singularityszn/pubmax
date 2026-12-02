@@ -6,7 +6,6 @@ import type {
   CultureUnknownCost,
 } from "@/lib/cultureCrawl";
 import { formatGbp } from "@/lib/formatGbp";
-import PriceSourceName from "@/components/venue/PriceSourceName";
 
 const UNKNOWN_COST_LABELS: Record<CultureUnknownCost, string> = {
   admission: "Admission",
@@ -30,8 +29,7 @@ function PlanCultureCosts({ costs }: { costs: CultureOutingCostsDTO }) {
         <ul aria-label="Known costs">
           {costs.knownItems.map((item) => (
             <li key={item.venueId}>
-              Pint at {item.venueName}: {pounds(item.pence)},{" "}
-              <PriceSourceName label={item.source.label} url={item.source.url} />
+              Pint at {item.venueName}: {pounds(item.pence)}
             </li>
           ))}
         </ul>

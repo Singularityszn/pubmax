@@ -31,11 +31,8 @@ import {
   freshestCommunityPrice,
   type CommunityPricesState,
 } from "@/components/map/useCommunityPrices";
-import { ClaimBadge } from "@/components/map/venueInspectorBits";
+
 import {
-  communityStampLabel,
-  communityTrustNote,
-  submitCategoryLabel,
   type CommunityPrice,
 } from "@/lib/communityPrice";
 import { DEFAULT_DRINK_LANE } from "@/lib/drinkLanes";
@@ -43,7 +40,7 @@ import type { DrinkCategory } from "@/lib/drinks";
 import { parsePublicOverlay, type PublicHarvestOverlay } from "@/lib/harvestFold";
 import { discardBody } from "@/lib/responseBody";
 import type { UkBasePub } from "@/lib/ukBasePubs";
-import { COMMUNITY_PRICE_NOTE, formatPrice, type Venue } from "@/lib/venues";
+import { formatPrice, type Venue } from "@/lib/venues";
 import { osmPubFactsFromRow, type OsmPubFacts } from "@/lib/osmPubFacts";
 import { type PlacesEnrichmentRecord } from "@/lib/placesEnrichment";
 import { slimVenueToPin } from "@/lib/slimPins";
@@ -257,12 +254,10 @@ function BaseListedPint({ listed, placeNoun, area }: { listed: ListedPriceInput;
   return (
     <>
       <p className="unverifiedPubLead">
-        We know this {placeNoun} from OpenStreetMap. A public source listed this price.
+        We know this {placeNoun} from OpenStreetMap.
       </p>
       <div className="contributorPrice">
-        <span>
-          <ClaimBadge kind="sourced" /> {LISTED_TAG}
-        </span>
+
         <TrustPill decision={priceStandingFor({ listed })} area={area} />
         <ListedPriceLine listed={listed} />
       </div>
@@ -317,9 +312,6 @@ export default function UnverifiedPubSheet({
   const estimateEvidence = useMemo(() => new Map([[pub.id, JSON.stringify(rows ?? [])]]), [pub.id, rows]);
   const presence = useBasePricePresence(estimateIds, estimateEvidence);
   const communityPrice = freshestCommunityPrice(lensCommunityRows(rows, experienceLens, drinkLensCategory));
-  const communityTrustStanding = communityPrice
-    ? communityTrustNote(communityPrice, undefined, "mark")
-    : "";
   // A base pub's id names no city, so the area answers null and the band is cut
   // from the whole dataset (review finding F-21). Taken once, so the plaque's
   // colour and its own sentence cannot come from two readings.
@@ -413,13 +405,10 @@ export default function UnverifiedPubSheet({
       {communityPrice ? (
         <>
           <p className="unverifiedPubLead">
-            We know this {placeNoun} from OpenStreetMap. Here is what the
-            community last logged.
+            We know this {placeNoun} from OpenStreetMap. Here are the prices we hold.
           </p>
           <div className="contributorPrice communityPriceRow">
-            <span>
-              <ClaimBadge kind="contributor" /> Logged by a PUBMAXXER
-            </span>
+
             <PriceBadge
               variant="current"
               band={basePriceBand}
@@ -430,14 +419,6 @@ export default function UnverifiedPubSheet({
             >
               {formatPrice(communityPrice.priceGbp)}
             </PriceBadge>
-            <small className="communityPriceStamp">
-              {submitCategoryLabel(communityPrice.drinkCategory)} ·{" "}
-              {communityStampLabel(communityPrice.submittedAt)}
-            </small>
-            {communityTrustStanding ? (
-              <small className="communityPriceStanding">{communityTrustStanding}</small>
-            ) : null}
-            <small className="communityPriceNote">{COMMUNITY_PRICE_NOTE}</small>
             <CommunityPriceReport
               price={communityPrice}
               communityPrices={communityPrices}

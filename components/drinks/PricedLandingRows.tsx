@@ -1,49 +1,15 @@
 import type { Route } from "next";
-import { priceSourceOf } from "@/lib/priceSourceLink";
-import PriceSourceName from "@/components/venue/PriceSourceName";
+
 import Link from "next/link";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 
 import PriceBadge from "@/components/PriceBadge";
-import { formatObservedDate } from "@/lib/dataFreshness";
+
 import { formatDrinkTagName } from "@/lib/drinkTagName";
 import {
-  formatPricedLandingPublisherStatus,
   type PricedLandingRow,
 } from "@/lib/pricedLanding";
 import { formatPrice } from "@/lib/venues";
-
-export function formatPricedLandingCollectedDate(iso: string): string {
-  return formatObservedDate(new Date(iso));
-}
-
-export function PricedLandingPublisher({
-  className,
-  row,
-  variant = "row",
-}: {
-  className: string;
-  row: PricedLandingRow;
-  variant?: "hero" | "row";
-}) {
-  const status = formatPricedLandingPublisherStatus(row.publisher);
-  const source = priceSourceOf(row.publisher?.label, row.publisher?.url);
-
-  return (
-    <span className={className}>
-      {source.kind === "missing" ? status : variant === "hero" && source.kind === "link" ? (
-        <a href={source.href} target="_blank" rel="noopener noreferrer">
-          {status}
-        </a>
-      ) : (
-        <>
-          <span>Publisher: </span>
-          <PriceSourceName label={row.publisher?.label} url={row.publisher?.url} />
-        </>
-      )}
-    </span>
-  );
-}
 
 /**
  * The ONE ranked price list every governed landing page prints.
@@ -103,10 +69,7 @@ export default function PricedLandingRows({
               <span className="drinkBrandDirectory__pint">
                 {formatDrinkTagName(row.pintName)}
               </span>
-              <PricedLandingPublisher
-                className="drinkBrandDirectory__publisher"
-                row={row}
-              />
+
               {action ? (
                 <Link
                   className="drinkBrandDirectory__contribution"

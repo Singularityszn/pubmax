@@ -166,12 +166,12 @@ describe("/near row cue leaves the trust captions where they were", () => {
 
     const text = host.textContent ?? "";
     expect(occurrences(text, NEAR_ME_PRICE_CAPTION)).toBe(1);
-    expect(occurrences(text, NEAR_PRICE_TRUST_CAPTION)).toBe(1);
+    expect(occurrences(text, NEAR_PRICE_TRUST_CAPTION)).toBe(0);
     expect(host.querySelector(".nmnListCaption")?.textContent).toBe(NEAR_ME_PRICE_CAPTION);
-    expect(host.querySelector(".nmnPriceCollected")?.textContent).toBe(NEAR_PRICE_TRUST_CAPTION);
+    expect(host.querySelector(".nmnPriceCollected")).toBeNull();
 
     const trust = Array.from(host.querySelectorAll(".nmnCardTrust")).map((node) => node.textContent);
-    expect(trust).toEqual(["On record · Pint Prices", "On record · Publisher not recorded"]);
+    expect(trust).toEqual([]);
     // The cue never rides the record line or the list's captions.
     for (const node of host.querySelectorAll(".nmnCardTrust, .nmnListCaption, .nmnPriceCollected")) {
       expect(node.textContent).not.toContain(VIEW_LABEL);

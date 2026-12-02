@@ -11,7 +11,7 @@ import {
   loadDrinkBrandAreaLandings,
 } from "@/lib/drinkBrandAreaLanding.server";
 import { loadMapSelectableVenueIds } from "@/lib/mapEagerVenueIndex.server";
-import { formatPricedLandingPublisherStatus } from "@/lib/pricedLanding";
+
 import { formatPrice } from "@/lib/venues";
 
 import "@/components/drinks/drinkBrandDirectory.css";
@@ -50,7 +50,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const firstRow = landing.rows[0];
   const title = `Cheapest ${landing.brandLabel} pints in ${landing.areaName}`;
-  const description = `${landing.totalPricedVenues} ${landing.areaName} pubs with listed ${landing.brandLabel} pints from ${formatPrice(firstRow.priceGbp)}. ${formatPricedLandingPublisherStatus(firstRow.publisher)}.`;
+  const description = `${landing.totalPricedVenues} ${landing.areaName} pubs with listed ${landing.brandLabel} pints from ${formatPrice(firstRow.priceGbp)}.`;
   const canonical = drinkBrandAreaLandingRoute(landing);
 
   return {

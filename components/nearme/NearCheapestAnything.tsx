@@ -20,17 +20,10 @@ import {
   type NearDrinkPoint,
 } from "@/lib/nearCheapestAnything";
 import { NEAR_GUINNESS_HREF } from "@/lib/nearMeAnswer";
-import { nearPriceTrustLabel } from "@/lib/nearPriceTrust";
+
 import { venueMapUrl } from "@/lib/venueMapUrl";
 
 import "./nearPlayful.css";
-
-/** The source half of a row, in the words every /near row uses. */
-function sourceLine(answer: NearDrinkAnswer): string {
-  return answer.publisher
-    ? nearPriceTrustLabel("named", answer.publisher, answer.observedOn)
-    : nearPriceTrustLabel("unrecorded", null, answer.observedOn);
-}
 
 function AnswerRow({ answer }: { answer: NearDrinkAnswer }) {
   return (
@@ -48,7 +41,7 @@ function AnswerRow({ answer }: { answer: NearDrinkAnswer }) {
       <span className="nmnAnythingMeta">
         <Footprints size={14} aria-hidden="true" /> {answer.walkMinutes} min walk
       </span>
-      <span className="nmnAnythingSource">{sourceLine(answer)}</span>
+
     </li>
   );
 }

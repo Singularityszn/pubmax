@@ -65,18 +65,16 @@ test("Manchester landing, pub sheet, pin and cheapest answer agree on the landin
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/", { waitUntil: "domcontentloaded" });
   const row = page.locator('[data-city="manchester"]');
-  await expect(row).toContainText("Source read");
+  await expect(row).not.toContainText("Source read");
   const link = row.locator(".lpHuntCityPub a");
   const name = await link.innerText();
   const id = new URL((await link.getAttribute("href"))!, "http://local").searchParams.get("sel")!;
   const price = (await row.locator(".lpHuntCityPrice").innerText()).trim();
-  const readDay = await row.locator(".lpHuntCitySource time").innerText();
-  const publisher = await row.locator(".lpHuntCitySource a").innerText();
   await row.scrollIntoViewIfNeeded();
   await capture(page, "manchester-landing");
   await link.click();
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
-  await expect(page.getByText(`Listed by ${publisher}, source read ${readDay}. May have changed since.`)).toBeVisible();
+  await expect(page.locator(".venueInspector")).toContainText(price);
   await expectMapLoadingFrameReleased(page);
   await capture(page, "manchester-sourced-sheet");
   await closePub(page);
@@ -84,7 +82,7 @@ test("Manchester landing, pub sheet, pin and cheapest answer agree on the landin
   await paintedPin(page, id, Number(price.replace("£", "")));
   await expect(page.getByRole("region", { name: "Cheapest in this view", exact: true })).toContainText(price);
   await test.info().attach("landing-price-oracle", {
-    body: JSON.stringify({ name, id, price, readDay, publisher }),
+    body: JSON.stringify({ name, id, price }),
     contentType: "application/json",
   });
   await expect(page.locator(".cityPubsOnlyNote")).toContainText("Few prices here yet.");

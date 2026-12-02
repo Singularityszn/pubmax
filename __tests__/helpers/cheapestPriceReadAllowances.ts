@@ -258,7 +258,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   ],
   "components/landing/LandingHero.tsx": [
     {"owner": "nearAnswer", "count": 2, "reason": "Prints a qualified Near card."},
-    {"owner": "NearbyCard", "count": 1, "reason": "Reads the receipt for the qualified comparison pub."},
   ],
   "components/landing/LandingLondonCollage.tsx": [
     {"owner": "CollageTile", "count": 2, "reason": "Prints the qualified area minimum."},
@@ -294,8 +293,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "VenuePicker", "count": 1, "reason": "Preserves user-selected general venue browsing."},
   ],
   "components/nearme/NearMeNow.tsx": [
-    {"owner": "trustLabelForCard", "count": 1, "reason": "Matches the qualified card to its own receipt."},
-    {"owner": "nearSavingSource", "count": 1, "reason": "Matches the qualified comparison card to its receipt."},
     {"owner": "NearMeCardBody", "count": 2, "reason": "Renders an already qualified Near card."},
   ],
   "components/night/NightModeCard.tsx": [

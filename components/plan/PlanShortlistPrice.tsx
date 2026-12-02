@@ -5,8 +5,7 @@ import { useEffect, useState } from "react";
 
 import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
 import { Button } from "@/components/ui/button";
-import PriceSourceName from "@/components/venue/PriceSourceName";
-import { formatObservedDate } from "@/lib/dataFreshnessFormat";
+
 import { cleanDrinkMeasure, drinkMeasureName } from "@/lib/drinkMeasure";
 import { formatGbp } from "@/lib/formatGbp";
 import { pintDropDoorHref } from "@/lib/landingHero";
@@ -68,19 +67,13 @@ export default function PlanShortlistPrice({ option }: { option: ShortlistOption
       {listedPint?.observedOn && pintName ? (
         <div>
           <p><PintPriceBadge priceGbp={listedPint.priceGbp} venueId={venueId} /> {pintName} · Pint</p>
-          <p className="planShortlist__priceSource">
-            Menu checked <time dateTime={listedPint.observedOn}>{formatObservedDate(new Date(listedPint.observedOn))}</time>
-            {" · "}<PriceSourceName label={listedPint.publisher?.label} url={listedPint.publisher?.url} />
-          </p>
+
         </div>
       ) : null}
       {report ? (
         <div>
           <p><PriceBadge>{formatGbp(report.priceGbp)}</PriceBadge> {report.drink} · {drinkMeasureName(report.measure, report.measureLabel)}</p>
-          <p className="planShortlist__priceSource">
-            Price reported <time dateTime={report.createdAt}>{formatObservedDate(new Date(report.createdAt))}</time>
-            {" · "}<Link href={`/p/${encodeURIComponent(report.id)}`}>View report</Link>
-          </p>
+
         </div>
       ) : null}
       {listedPint || report ? <p className="planShortlist__note">Prices at the bar may differ.</p> : null}

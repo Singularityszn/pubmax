@@ -17,7 +17,7 @@ import { ArrowRight, ExternalLink } from "lucide-react";
 
 import { ProseDisclosure } from "@/components/Disclosure";
 import { PintPriceBadge } from "@/components/PriceBadge";
-import ListedPriceSource from "@/components/venue/ListedPriceSource";
+
 import type { QuietPintModule } from "@/lib/quietPint";
 
 import "./quietPintCard.css";
@@ -69,10 +69,7 @@ export default function TodayQuietPintCard({ module }: Props) {
               <p className="todayPriceEvidence">
                 {row.priceEvidence?.drinkLabel || "Drink not recorded"} · {row.priceEvidence?.servingSize || "Serving not recorded"}
               </p>
-              <ListedPriceSource className="todayPriceEvidence" kind={row.priceEvidence?.sourceKind} evidence={{
-                publisher: row.priceEvidence?.publisher ?? null,
-                observedOn: row.priceEvidence?.observedOn ?? null,
-              }} />
+
             </> : null}
             <div className="quietPintHeritage">
               <ProseDisclosure text={row.heritageLine} />

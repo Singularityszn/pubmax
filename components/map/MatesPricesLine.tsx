@@ -109,10 +109,10 @@ export default function MatesPricesLine({ venueId }: Props) {
         Your mates paid
       </h4>
       <ul className="matesPricesList">
-        {facts.map(({ price, day }) => (
+        {facts.map(({ price }) => (
           <li className="matesPricesFact" key={price.handle}>
-            <strong>@{price.handle}</strong> paid <strong>{formatGbp(price.priceGbp)}</strong> for{" "}
-            {matesPriceDrink(price)} here {day}
+            <strong>{formatGbp(price.priceGbp)}</strong> for{" "}
+            {matesPriceDrink(price)}
           </li>
         ))}
       </ul>

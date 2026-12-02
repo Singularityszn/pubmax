@@ -145,7 +145,6 @@ export default async function PintIndexPage({ searchParams }: PageProps = {}) {
   const summary = indexSummary(rows);
   const jsonLd = datasetJsonLd(snapshot, summary.boroughCount, summary.pubCount);
   const nonce = jsonLd ? (await headers()).get("x-nonce") ?? undefined : undefined;
-  const window = snapshot.observationWindow;
   // The month currently filling, and the day it closes and gets its own dated
   // page. Read at render time on purpose: this is the one live claim on the
   // page, and it must move with the calendar rather than harden into a stale
@@ -159,10 +158,7 @@ export default async function PintIndexPage({ searchParams }: PageProps = {}) {
   const dearestPint = summary.dearestPint;
 
   const ledeZones = zoneLede(zoneIndex);
-  const ledeWindow = window
-    ? `Prices seen: ${formatPintIndexDate(window.start)} to ${formatPintIndexDate(window.end)}.`
-    : null;
-  const lede = [ledeZones, ledeWindow].filter(Boolean).join(" ") || undefined;
+  const lede = ledeZones || undefined;
 
   // London's own figures come first, then the reader's own patch, then the
   // league and its history; the national yardstick follows them, because it is

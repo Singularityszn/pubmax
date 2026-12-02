@@ -9,7 +9,7 @@ import SharePintButton from "@/components/share/SharePintButton";
 import { Button } from "@/components/ui/button";
 import { formatGbp } from "@/lib/formatGbp";
 import { NEAR_ME_LOCATION_OPTIONS } from "@/lib/nearMeLocation";
-import { nearPriceTrustLabel } from "@/lib/nearPriceTrust";
+
 import { CENTRAL_PATCH } from "@/lib/nightPatches";
 import { budgetCeiling, readBudgetChoice } from "@/lib/onboardingFlow";
 import { pintShareFrom } from "@/lib/pintShare";
@@ -88,9 +88,7 @@ export function PintRouletteCard({
         <PriceBadge band={priceBand(pick.priceGbp, priceBandAreaForVenue(pick.id))}>
           {formatGbp(pick.priceGbp)}
         </PriceBadge>
-        <span className="nmnRouletteSource">
-          {nearPriceTrustLabel("named", pick.publisher, pick.observedAt)}
-        </span>
+
       </p>
       <p className="nmnRouletteWalk">
         <Footprints size={14} aria-hidden="true" />

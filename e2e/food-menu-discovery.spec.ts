@@ -184,9 +184,8 @@ for (const menu of [
     await expectDietaryEvidenceLayout(dietary);
     await expect(row.locator(".foodCalories")).toContainText(`${menu.calories} kcal on the menu`);
     const price = row.locator(".drinkRowSide");
-    await expect(price.getByRole("link", { name: menu.publisher, exact: true })).toHaveAttribute("href", menu.source);
-    await expect(price.locator("time")).toHaveAttribute("datetime", menu.observedAt);
-    await expect(price.locator("time")).toHaveText("13 October 2026");
+    await expect(price.getByRole("link")).toHaveCount(0);
+    await expect(price.locator("time")).toHaveCount(0);
     await panel.getByRole("button", { name: "Back to menus", exact: true }).click();
     await expect(food).toBeFocused();
   });

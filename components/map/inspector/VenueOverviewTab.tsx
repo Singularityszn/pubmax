@@ -1018,7 +1018,6 @@ export default function VenueOverviewTab({
     priceEntryOpen || phonePrice,
   );
 
-
   // The install ask waits for this (lib/priceAnswerMoment.ts). A mark in
   // sessionStorage, never a beacon.
   const priceAnswered = overviewPriceAnswered(showsPriceSummary, priceLane);
@@ -1104,9 +1103,6 @@ export default function VenueOverviewTab({
             communityPrices={communityPrices}
             onLogPrice={logTonightPrice}
             canLog={isPubVenue(venue)}
-            priceRevealMotionClass={priceRevealMotionClass}
-            revealRecord={revealRecord}
-            revealRecordLate={revealRecordLate}
           />
         )}
         {isPubVenue(venue) ? <VenueDealPricesView result={deals} experienceLens={experienceLens} drinkLensCategory={drinkLensCategory} /> : null}

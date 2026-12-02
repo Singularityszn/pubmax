@@ -23,7 +23,7 @@ test.describe("Nearby price evidence on a phone", () => {
   test.use({ hasTouch: true });
 
   for (const theme of ["light", "dark"] as const) {
-    test(`readers can disclose each publisher and date in both views, ${theme}`, async ({ page }) => {
+    test(`readers see price-only evidence-free results in both views, ${theme}`, async ({ page }) => {
       await page.clock.setFixedTime(new Date("2026-12-01T12:00:00Z"));
       await page.addInitScript((value) => localStorage.setItem("pubmax-theme", value), theme);
       await installDeterministicMapBasemap(page);
@@ -42,32 +42,17 @@ test.describe("Nearby price evidence on a phone", () => {
       await page.getByRole("searchbox", { name: "Search pubs or areas" }).fill("Westminster");
       const list = page.getByRole("list", { name: "Listed pint prices" });
       await expect(list.getByRole("link")).toHaveCount(2);
-      const disclosure = page.locator("details").filter({ has: page.locator("summary", { hasText: "Price sources" }) });
-      const summary = disclosure.locator("summary");
-      const evidence = disclosure.getByRole("list", { name: "Price sources" });
       for (const view of ["list", "map"] as const) {
         if (view === "map") {
           await page.getByRole("button", { name: "View map" }).tap();
           await expect(map.getByRole("link", { name: /^Hercules Pillars, £4.50/ })).toBeVisible();
         }
-        await expect(evidence).toBeHidden();
-        await summary.tap();
-        await expect(evidence.getByRole("listitem")).toHaveText([
-          "Hercules Pillars · £4.50Pub menu · 30 Nov 2026",
-          "Crown & Anchor · £5.00Venue website · 29 Nov 2026",
-        ]);
-        await expect(evidence).toBeVisible();
-        const accessible = await disclosure.ariaSnapshot();
-        expect(accessible).toContain("Pub menu");
-        expect(accessible).toContain("29 Nov 2026");
-        await page.getByRole("link", { name: "Rankings", exact: true }).focus();
-        await page.keyboard.press("Shift+Tab");
-        await expect(summary).toBeFocused();
-        await page.keyboard.press("Enter");
-        await expect(evidence).toBeHidden();
-        await page.keyboard.press("Space");
-        await expect(evidence).toBeVisible();
-        await summary.tap();
+        await expect(page.getByRole("main")).not.toContainText("Pub menu");
+        await expect(page.getByRole("main")).not.toContainText("Venue website");
+        await expect(page.locator(".nearbySources, .nearbyRows time, .nearbyMap time")).toHaveCount(0);
+        const accessible = await page.getByRole("main").ariaSnapshot();
+        expect(accessible).not.toContain("30 Nov 2026");
+        expect(accessible).not.toContain("Pub menu");
       }
       await map.getByRole("link", { name: /^Hercules Pillars, £4.50/ }).tap();
       await expect(page.getByRole("heading", { name: "Hercules Pillars", exact: true })).toBeVisible();

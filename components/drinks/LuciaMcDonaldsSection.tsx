@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 import Pagination from "@/components/listing/Pagination";
 import PriceBadge from "@/components/PriceBadge";
 import { trackEvent } from "@/lib/analytics";
-import { formatPriceDay } from "@/lib/communityPrice";
+
 import { drinkSubtypePricedMapHref } from "@/lib/drinkSubtypeObservedPrice";
 import {
   FOOD_PLACE_PRICE_SUBTYPE_ID,
@@ -32,10 +32,10 @@ function statusLine(section: Section): string | null {
 function standingLine(row: LuciaMcDonaldsRow): string | null {
   const { standing } = row;
   if (standing.kind === "agreed") {
-    return `Coke Zero or Diet Coke · ${standing.corroborations} drinkers agree · latest ${formatPriceDay(standing.submittedAt)}`;
+    return `Coke Zero or Diet Coke · ${standing.corroborations} drinkers agree`;
   }
   if (standing.kind === "logged-once") {
-    return `One report: ${formatPrice(standing.priceGbp)}, ${formatPriceDay(standing.submittedAt)}. A second drinker can confirm it.`;
+    return `One report: ${formatPrice(standing.priceGbp)}. A second drinker can confirm it.`;
   }
   return null;
 }

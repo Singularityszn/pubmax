@@ -63,10 +63,10 @@ function ChainLane({
       <h2 className="tonightChainTitle" id={titleId}>
         {lane.title}
       </h2>
-      <p className="tonightChainCredit">
+      {lane.rows.every((row) => row.kind === "deal") ? null : <p className="tonightChainCredit">
         <span>{lane.sourceLabel}</span>
         {lane.rows.every((row) => row.confidence !== "derived") ? <span className="tonightChainChecked">{checkedLabel(lane.observedAt)}</span> : null}
-      </p>
+      </p>}
       <ul className="tonightChainList">
         {lead.map((group) => (
           <ChainRow

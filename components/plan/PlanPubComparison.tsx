@@ -37,7 +37,7 @@ export default function PlanPubComparison() {
         <PubComparisonForm />
         <section className="pubToolsMethod" aria-labelledby="pub-tools-method">
           <h2 id="pub-tools-method">How the comparison works</h2>
-          <p>Each price shows the drink, serving, branch, source and read date.</p>
+          <p>Each price shows the drink, serving and branch.</p>
           <p>If a price is missing, you will see a subtotal for the drinks with listed prices.</p>
           <p>Walking times use the same public meeting point for each pub.</p>
         </section>

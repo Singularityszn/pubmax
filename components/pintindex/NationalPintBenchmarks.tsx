@@ -1,10 +1,9 @@
 import {
-  formatPublishedDay,
   nationalPintArc,
   type NationalPintBenchmark,
 } from "@/lib/nationalPintBenchmarks";
 import { priceMovementLine } from "@/lib/priceMovementLine";
-import PriceSourceName from "@/components/venue/PriceSourceName";
+
 import { formatPrice } from "@/lib/venues";
 
 import "./nationalPintBenchmarks.css";
@@ -73,10 +72,7 @@ export default function NationalPintBenchmarks({
             </dt>
             <dd className="nationalPintValue">
               <BenchmarkFigures row={row} />
-              <p className="nationalPintSource">
-                <PriceSourceName label={row.publisher} url={row.sourceUrl} />
-                , {formatPublishedDay(row.publishedOn)}. {row.method}.
-              </p>
+
             </dd>
           </div>
         ))}

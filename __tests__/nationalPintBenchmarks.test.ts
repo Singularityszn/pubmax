@@ -239,13 +239,6 @@ describe("national yardstick: the presentation fence", () => {
     expect(jsonLd).not.toMatch(/national|NATIONAL/);
   });
 
-  it("prints the publisher, the day and the measure beside every figure", () => {
-    expect(block).toMatch(/row\.measure/);
-    expect(block).toMatch(/row\.publisher/);
-    expect(block).toMatch(/formatPublishedDay\(row\.publishedOn\)/);
-    expect(block).toMatch(/url=\{row\.sourceUrl\}/);
-  });
-
   it("says on the page that the figures are not ours", () => {
     // The national block follows London's own figures (taste plan, 18 Oct
     // 2026), so its dek is read from its heading to the end of its section.

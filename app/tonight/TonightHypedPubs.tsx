@@ -5,7 +5,7 @@ import PlacePhoto from "@/components/listing/PlacePhoto";
 import type { PlacePhoto as PlacePhotoData } from "@/components/listing/placePhotoRules";
 import { PintPriceBadge } from "@/components/PriceBadge";
 import { RowList } from "@/components/ui/row-list";
-import { formatObservedDate, formatObservedDayShort } from "@/lib/dataFreshnessFormat";
+
 import {
   hypedPubCredit,
   hypedPubMapHref,
@@ -191,15 +191,7 @@ function HypedRow({
         <span className="rowListTrailing tonightHypedPrice" data-testid="tonight-hyped-price">
           <span className="tonightHypedSr">Cheapest listed pint </span>
           <PintPriceBadge priceGbp={pint.priceGbp} venueId={row.venueId} />
-          <span className="tonightHypedListed">
-            {"listed "}
-            <time
-              dateTime={pint.observedAt}
-              title={formatObservedDate(new Date(pint.observedAt))}
-            >
-              {formatObservedDayShort(new Date(pint.observedAt))}
-            </time>
-          </span>
+
         </span>
       ) : null}
     </li>

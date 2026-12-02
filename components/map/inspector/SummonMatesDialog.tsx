@@ -15,7 +15,7 @@
 // shows the shared invite. The send posts no price: the server reads its own.
 
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import PriceSourceName from "@/components/venue/PriceSourceName";
+
 import { createPortal } from "react-dom";
 
 import { useAuth } from "@/components/auth/authContext";
@@ -334,8 +334,7 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
                   <a href={venueSummonUrl(venue.id, validTime)}>map link</a>
                 </p>
                 <p>
-                  {summonPriceSentence(price)}{" "}
-                  Source: <PriceSourceName label={price.sourceLabel} url={price.sourceUrl} />
+                  {summonPriceSentence(price)}
                 </p>
               </div>
             ) : null}

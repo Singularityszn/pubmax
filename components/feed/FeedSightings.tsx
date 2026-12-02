@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 import PriceBadge from "@/components/PriceBadge";
-import { formatSightingDay, type SightingDTO } from "@/lib/feedSightings";
+import { type SightingDTO } from "@/lib/feedSightings";
 
 import "./feedSightings.css";
 
@@ -17,15 +17,11 @@ import "./feedSightings.css";
 // Placement is decided upstream (lib/feedSightings.ts sightingPlacement).
 
 function SightingRow({ sighting }: { sighting: SightingDTO }) {
-  const day = formatSightingDay(sighting.observedAt);
-  const dated = day ? `${sighting.sourceDomain} · ${day}` : sighting.sourceDomain;
   return (
     <Link
       className="feedSighting"
       href={sighting.venueMapUrl}
-      aria-label={`Sourced price: ${sighting.drink} at ${sighting.priceLabel}, ${sighting.venueName}. Source ${sighting.sourceDomain}${
-        day ? `, seen ${day}` : ""
-      }. Open on the map.`}
+      aria-label={`${sighting.drink} at ${sighting.priceLabel}, ${sighting.venueName}. Open on the map.`}
     >
       <span className="feedSightingMain" aria-hidden="true">
         <span className="feedSightingDrink">{sighting.drink}</span>
@@ -33,7 +29,7 @@ function SightingRow({ sighting }: { sighting: SightingDTO }) {
           {sighting.priceLabel}
         </PriceBadge>
         <span className="feedSightingVenue">{sighting.venueName}</span>
-        <span className="feedSightingSource">{dated}</span>
+
       </span>
     </Link>
   );
@@ -60,12 +56,11 @@ export default function FeedSightings({
       aria-labelledby={TITLE_ID}
     >
       <h2 className="feedSightingsTitle" id={TITLE_ID}>
-        Recent sourced prices
+        Pint prices
       </h2>
       {variant === "primary" ? (
         <p className="feedSightingsLede">
-          No pints logged here yet tonight, so these are the latest prices from
-          named sources, each with the day it was seen.
+          No pints logged here yet tonight. Here are the prices we hold.
         </p>
       ) : null}
       <ul className="feedSightingsList">
