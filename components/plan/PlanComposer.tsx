@@ -23,7 +23,7 @@ import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/PlanAcceptedContext";
 export { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/PlanAcceptedContext";
 import PlanDescribeFirst, { type PlanEntryStarter } from "@/components/plan/PlanDescribeFirst";
-import { PLAN_EARLY_SUGGEST_ID, takePlanEarlyChoice, type PlanEarlyChoice } from "@/components/plan/planEarlyChoice";
+import { PLAN_EARLY_SUGGEST_ID, takePlanEarlyChoice } from "@/components/plan/planEarlyChoice";
 import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import PourLine from "@/components/plan/PourLine";
@@ -2144,7 +2144,7 @@ function PlanComposerForm({
   allowUrlPrefill,
   starter,
   areaTimeFits,
-  earlyChoice: capturedEarlyChoice,
+  earlyChoice,
 }: {
   recoveredDraft: ReturnType<typeof parsePlanDraft>;
   recoveredRouteDraft: StoredRouteDraft | null;
@@ -2163,7 +2163,7 @@ function PlanComposerForm({
   allowUrlPrefill: boolean;
   starter: PlanEntryStarter | null;
   areaTimeFits: PlanAreaTimeFits | null;
-  earlyChoice: PlanEarlyChoice;
+  earlyChoice: boolean;
 }) {
   const router = useRouter();
   const formLifetime = useRef<AbortController | null>(null);
@@ -2254,16 +2254,15 @@ function PlanComposerForm({
   // it - a held acceptance opens the full composer instead - it lands in that
   // surface's own field, and it WINS there: the drinker chose this ask just
   // now, where a recovered concierge line is whatever they left behind.
-  const initialOwnCrawl = recoveredDraft?.entryMode === "manual" && !urlAsk && !hydratedHandoff?.heldVenueId;
-  const showsDescribeFirstOnMount = planComposerShowsDescribeFirst({
-    heldVenueId: hydratedHandoff?.heldVenueId ?? null,
-    completed: recoveredIntake.completed,
-    entryMode: initialEntryMode,
-  });
-  const earlyChoice = !initialOwnCrawl && showsDescribeFirstOnMount ? capturedEarlyChoice : null;
-  const askNeedsConciergeField = Boolean(urlAsk) && !showsDescribeFirstOnMount;
+  const askNeedsConciergeField =
+    Boolean(urlAsk)
+    && !planComposerShowsDescribeFirst({
+      heldVenueId,
+      completed: recoveredIntake.completed,
+      entryMode: initialEntryMode,
+    });
   const [conciergeQuery, setConciergeQuery] = useState(
-    earlyChoice?.query || (askNeedsConciergeField ? urlAsk ?? "" : "") || recoveredIntent.conciergeQuery,
+    (askNeedsConciergeField ? urlAsk ?? "" : "") || recoveredIntent.conciergeQuery,
   );
   const [planIntake, setPlanIntake] = useState(() =>
     initialComposerIntake(recoveredIntake, recoveredStopCount, urlAsk ? "text" : recoveredIntent.stopCountSource, startTime));
@@ -2271,7 +2270,7 @@ function PlanComposerForm({
   const [draftSaveFailure, setDraftSaveFailure] = useState<ComposerDraftSaveFailure>(null);
   const [wizardChosen, setWizardChosen] = useState(recoveredDraft?.entryMode === "wizard");
   const [entryMode, setEntryMode] = useState<"describe" | "wizard">(initialEntryMode);
-  const [ownCrawl, setOwnCrawl] = useState(initialOwnCrawl);
+  const [ownCrawl, setOwnCrawl] = useState(recoveredDraft?.entryMode === "manual" && !urlAsk && !heldVenueId);
   const [suggestionsOpened, setSuggestionsOpened] = useState(
     Boolean(handoff || recoveredDraft || recoveredRouteDraft || hasDurableIntakeDraft || urlAsk),
   );
@@ -4129,7 +4128,7 @@ function PlanComposerForm({
         <PlanDescribeFirst
           ready={canPersist}
           starter={starter}
-          initialQuery={earlyChoice?.query || askDraftQuery || recoveredIntent.conciergeQuery}
+          initialQuery={askDraftQuery || recoveredIntent.conciergeQuery}
           initialStopCount={requestedStopCount}
           initialStopCountSource={planIntake.answers.stopCountSource}
           onStopCountChange={(count) => { pendingDraftSave.current = true; setPlanIntake((current) => applyPlanStopCount(current, null, count, "picker").draft); }}
@@ -4228,7 +4227,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null }: {
     () => true,
     () => false,
   );
-  const [earlyChoice, setEarlyChoice] = useState<PlanEarlyChoice>(null);
+  const [earlyChoice, setEarlyChoice] = useState(false);
   useLayoutEffect(() => {
     const choice = takePlanEarlyChoice(document);
     // Adopted in the hydration commit, so the first live paint keeps the reader's choice.
@@ -4320,10 +4319,6 @@ export default function PlanComposer({ starter = null, areaTimeFits = null }: {
   }
   // The form is MOUNTED AGAIN once hydrated when there is something to recover,
   // so its state initialisers read the recovered drafts and the URL's ask.
-  // Whatever the server-painted form held is thrown away with it, so that form
-  // takes no input (`canPersist` reaches the describe-first field as `ready`).
-  // On a slow load the browser suite typed a query into it, lost it at the
-  // remount, and tapped Sort it on an empty field (5 Oct 2026).
   //
   // With nothing to recover the remount would rebuild the same form the server
   // painted, and a fresh paint of every node in it is scored by the browser as
@@ -4400,7 +4395,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null }: {
       handoff={handoff}
       starter={starter}
       areaTimeFits={areaTimeFits}
-      earlyChoice={accountGeneration === 0 ? earlyChoice : null}
+      earlyChoice={!remount && accountGeneration === 0 && earlyChoice}
       canPersist={hydrated && alternative?.phase !== "deferred"}
       readOnly={alternative?.phase === "deferred"}
       allowUrlPrefill={accountGeneration === 0 && alternative?.phase !== "deferred" && !keepExisting

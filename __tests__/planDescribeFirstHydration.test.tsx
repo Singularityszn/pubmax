@@ -49,8 +49,7 @@ import { PLAN_INTAKE_STORAGE_KEY, readPlanIntakeDraft } from "@/lib/planIntake";
 // draft or an ask to recover, MOUNTS IT AGAIN so the state initialisers read
 // them. On a throttled phone the script lands seconds after the paint, so the
 // painted entry opens suggestions natively and its field takes the reader's
-// words before hydration. Those words survive hydration, with or without the
-// remount. The painted form offers no action until it is live.
+// words before hydration. The painted form offers no action until it is live.
 
 let host: HTMLDivElement | null = null;
 let root: Root | null = null;
@@ -441,7 +440,7 @@ describe("PlanComposer's hydration remount", () => {
     expect(field().value).toBe("");
   });
 
-  it("saves early words over the recovered description after a count edit and reload", async () => {
+  it("keeps the recovered description and count over early words after a remount", async () => {
     await hydrateAt("");
     await act(async () => button("Suggest pubs").click());
     await act(async () => typeInto(field(), "Quiet pints in Clapham"));
@@ -453,19 +452,36 @@ describe("PlanComposer's hydration remount", () => {
 
     expect(live).not.toBe(painted);
     await act(async () => { await Promise.resolve(); });
-    expect(field().value).toBe("Cheap pints in Soho");
+    expect(field().value).toBe("Quiet pints in Clapham");
     expect(button("5").getAttribute("aria-pressed")).toBe("true");
     await act(async () => button("4").click());
-    expect(parsePlanDraft(window.sessionStorage.getItem(PLAN_DRAFT_KEY))?.conciergeQuery).toBe("Cheap pints in Soho");
+    expect(parsePlanDraft(window.sessionStorage.getItem(PLAN_DRAFT_KEY))?.conciergeQuery).toBe("Quiet pints in Clapham");
     await reload();
-    expect(field().value).toBe("Cheap pints in Soho");
+    expect(field().value).toBe("Quiet pints in Clapham");
     expect(button("4").getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("still mounts the form again when the address carries an ask", async () => {
-    const { painted, live } = await hydrateAt("?query=Quiet%20in%20Clapham%20for%204");
+  it.each([
+    ["?occasion=quiet", "Quiet in Clapham for 4, not pricey"],
+    ["?describe=Quiet%20in%20Clapham%20for%204%2C%20not%20pricey", "Quiet in Clapham for 4, not pricey"],
+  ])("keeps the recovered address ask over early words: %s", async (search, query) => {
+    const { painted, live } = await hydrateAt(search, true, "Cheap pints in Soho");
 
     expect(painted).not.toBeNull();
     expect(live).not.toBe(painted);
+    expect(field().value).toBe(query);
+    await act(async () => button("5").click());
+    expect(parsePlanDraft(window.sessionStorage.getItem(PLAN_DRAFT_KEY))?.conciergeQuery).toBe(query);
+  });
+
+  it("generates the address handoff instead of the early words after a remount", async () => {
+    const { painted, live } = await hydrateAt("?query=Quiet%20in%20Clapham%20for%204", true, "Cheap pints in Soho");
+
+    expect(painted).not.toBeNull();
+    expect(live).not.toBe(painted);
+    const generate = vi.mocked(fetch).mock.calls.find(([url]) => String(url) === "/api/plans/generate");
+    expect(generate).toBeDefined();
+    expect(String(generate![1]?.body)).toContain("Quiet in Clapham for 4");
+    expect(String(generate![1]?.body)).not.toContain("Cheap pints in Soho");
   });
 });
