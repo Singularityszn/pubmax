@@ -4,6 +4,8 @@ import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import PintLine from "@/components/wild/PintLine";
+import type { WildCrawl } from "@/lib/wildPintLineCrawl";
 import FairPintStops from "@/components/map/fairpint/FairPintStops";
 import ListedPriceLine from "@/components/map/inspector/ListedPriceLine";
 import LandingHuntCard from "@/components/landing/LandingHuntCard";
@@ -31,7 +33,15 @@ const price: SummonPriceEvidence = {
   observedAt: READ, readDay: "2026-10-09",
 };
 
+const crawl: WildCrawl = {
+  name: "Test route", plannedStops: 1, totalKm: 0, totalMinutes: 0,
+  stops: [{ position: 1, name: "The Dog", point: [-0.12, 51.5], legMinutes: null,
+    pint: { priceGbp: 5.2, drink: "Lager", band: "average", source: "Evidence publisher",
+      readDay: "2026-10-09", readDayLabel: "9 October 2026" } }],
+};
+
 const surfaces = {
+  pintLine: <PintLine crawl={crawl} />,
   coldMap: <MapOpeningEarly venues={[{ id: "v", name: "The Dog", figure: "£5.20", drink: "Lager", x: 0, y: 0, source: "Evidence publisher", date: "2026-10-09", aging: false, ageNote: "" }]} />,
   agingColdMap: <MapOpeningEarly venues={[{ id: "v", name: "The Dog", figure: "£5.20", drink: "Lager", x: 0, y: 0, source: "Evidence publisher", date: "2026-10-09", aging: true, ageNote: "Read over 180 days ago, so this price may have changed." }]} />,
   coffee: <CoffeePilotSheet cafe={{ id: "c", name: "The Cafe", address: "London", lat: 51.5, lng: -0.12, prices: [{ drink: "flat white", priceGbp: 5.2, sourceUrl: SOURCE, observedAt: "2026-10-09" }] }} />,
@@ -94,6 +104,29 @@ describe("price views omit evidence while preserving their answer", () => {
     expect(summonShareText("The Dog", "20:00", price, map)).toContain(map);
   });
 
+  it("shares the Pint Line total without price evidence", async () => {
+    const share = vi.fn(async (_payload: ShareData) => undefined);
+    vi.stubGlobal("navigator", { share });
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const canvas = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+    const host = document.createElement("div");
+    const root = createRoot(host);
+    try {
+      await act(async () => { root.render(<PintLine crawl={crawl} />); });
+      const button = [...host.querySelectorAll("button")].find((node) => node.textContent === "Share the line");
+      expect(button).toBeDefined();
+      await act(async () => { button!.click(); });
+      expect(share).toHaveBeenCalledOnce();
+      const payload = share.mock.calls[0]?.[0];
+      expect(payload).toMatchObject({ title: "Test route", text: "Test route: 1 stop, about 0 min on foot, £5.20 subtotal for a pint at every stop." });
+      expect(JSON.stringify(payload)).not.toMatch(/Evidence publisher|2026-10-09|9 October 2026/);
+    } finally {
+      await act(async () => { root.unmount(); });
+      canvas.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("keeps the cafe location credit", () => {
     const host = document.createElement("div");
     host.innerHTML = renderToStaticMarkup(surfaces.coffee);
@@ -122,7 +155,7 @@ describe("price views omit evidence while preserving their answer", () => {
   });
 
   it("shares the authoritative price through the venue Share action without its report date", async () => {
-    const share = vi.fn(async () => undefined);
+    const share = vi.fn(async (_payload: ShareData) => undefined);
     const shareDescriptor = Object.getOwnPropertyDescriptor(navigator, "share");
     Object.defineProperty(navigator, "share", { configurable: true, value: share });
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);

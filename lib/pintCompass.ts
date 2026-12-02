@@ -1,6 +1,5 @@
 import { comparableVenuePint, type ComparablePintVenue } from "@/lib/comparableVenuePint";
 import { haversineKm } from "@/lib/haversine";
-import { nearPriceTrustLabel } from "@/lib/nearPriceTrust";
 import { WALK_KMH } from "@/lib/routeLegs";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import type { VenueKind } from "@/lib/venues";
@@ -68,8 +67,6 @@ export type CompassTarget = {
   lng: number;
   /** Always finite and positive: a target exists only for a priced pub. */
   price: number;
-  /** The /near card's own source line for this row. */
-  priceLabel: string;
   distanceKm: number;
   walkMinutes: number;
   /** Degrees clockwise from true north, from the origin to the pub. */
@@ -238,14 +235,6 @@ function qualifies(venue: CompassVenue): boolean {
   );
 }
 
-/** The /near card's source line for this pub's cheapest listed price. */
-export function compassPriceLabel(venue: Pick<CompassVenue, "priceSource" | "priceObservedAt">): string {
-  const source = venue.priceSource?.trim() || null;
-  return source
-    ? nearPriceTrustLabel("named", source, venue.priceObservedAt ?? null)
-    : nearPriceTrustLabel("unrecorded", null, venue.priceObservedAt ?? null);
-}
-
 function targetsWithin(
   origin: CompassPoint,
   venues: readonly CompassVenue[],
@@ -264,7 +253,6 @@ function targetsWithin(
       lat: venue.lat,
       lng: venue.lng,
       price: priceOf(venue) as number,
-      priceLabel: compassPriceLabel(venue),
       distanceKm: km,
       walkMinutes: walkMinutesFromKm(km),
       bearing: bearingDegrees(origin, venue),

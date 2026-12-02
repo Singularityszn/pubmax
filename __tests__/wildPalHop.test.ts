@@ -178,14 +178,14 @@ describe("where the robin stands", () => {
 });
 
 describe("what the robin says", () => {
-  it("names the price's publisher and read day, and the beer only when the record names it", () => {
+  it("names the beer only when the record names it, without price attribution", () => {
     const answer = palHopAnswer(stop("w", 4.2), "Camden Hells");
     expect(answer).toMatchObject({ kicker: "Cheapest pint on screen", drink: "A pint of Camden Hells", pub: "Pub w" });
-    expect(answer.provenance).toMatch(/^On record · Pint Prices · read 2 Oct/);
+    expect(answer).toEqual({ kicker: "Cheapest pint on screen", drink: "A pint of Camden Hells", pub: "Pub w" });
     expect(palHopDrinkLine(null)).toBe("A pint");
     expect(palHopDrinkLine("  ")).toBe("A pint");
     const unsourced = palHopAnswer({ ...stop("u", 4), priceSource: null, priceObservedAt: null }, null);
-    expect(unsourced.provenance).toBe("On record · Publisher not recorded");
+    expect(unsourced).toEqual({ kicker: "Cheapest pint on screen", drink: "A pint", pub: "Pub u" });
   });
 
   it("says plainly why it found nothing, in the house voice", () => {
@@ -207,20 +207,12 @@ describe("what the robin says", () => {
     expect(nearestPricedArea([], { lng: 0, lat: 0 })).toBeNull();
   });
 
-  it("calls a figure people logged since the listing people-logged, and claims no publisher for it", () => {
-    expect(palHopAnswer({ ...stop("c", 3.8), peopleLogged: true }, null).provenance).toBe(
-      "People-logged price · Date not known",
-    );
-  });
-
-  it("never dates a people-logged figure with the listing's read day, and says its day is not known", () => {
-    const listed = palHopAnswer(stop("c", 3.8), null).provenance;
-    expect(listed).toContain("Pint Prices");
-    expect(listed).toMatch(/read 2 Oct/);
-    const logged = palHopAnswer({ ...stop("c", 3.6), peopleLogged: true }, null).provenance;
-    expect(logged).not.toContain("Pint Prices");
-    expect(logged).not.toMatch(/Oct|2026|read/);
-    expect(logged).toContain("Date not known");
+  it("omits price evidence for both listed and people-logged figures", () => {
+    for (const peopleLogged of [false, true]) {
+      expect(palHopAnswer({ ...stop("c", 3.8), peopleLogged }, null)).toEqual({
+        kicker: "Cheapest pint on screen", drink: "A pint", pub: "Pub c",
+      });
+    }
   });
 
   it("reads the slim pack around what the camera shows, wider for a tilted camera", () => {

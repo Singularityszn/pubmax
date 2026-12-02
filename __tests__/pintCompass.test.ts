@@ -6,7 +6,6 @@ import {
   bearingDegrees,
   bearingText,
   compassPointName,
-  compassPriceLabel,
   distanceKm,
   headingFromOrientation,
   isAligned,
@@ -24,7 +23,6 @@ import {
   walkRadiusKm,
   type CompassVenue,
 } from "@/lib/pintCompass";
-import { nearPriceTrustLabel } from "@/lib/nearPriceTrust";
 
 // Soho's night-patch centre, so the fixtures read as real streets.
 const ORIGIN = { lat: 51.5136, lng: -0.1365 };
@@ -165,7 +163,7 @@ describe("ranking", () => {
     expect(ids).not.toContain("bar");
   });
 
-  it("carries a bearing, a walk and the /near card's source line on every target", () => {
+  it("carries the amount, bearing and walk without price attribution", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(Date.UTC(2026, 10, 22, 12));
     onTestFinished(() => {
@@ -174,13 +172,8 @@ describe("ranking", () => {
     const cheap = rankCompassTargets(ORIGIN, venues, 10).targets.find((target) => target.id === "cheap");
     expect(cheap?.bearing).toBeCloseTo(90, 0);
     expect(cheap?.walkMinutes).toBe(6);
-    expect(cheap?.priceLabel).toBe(nearPriceTrustLabel("named", "Pint Prices", "2026-10-02"));
-    expect(cheap?.priceLabel).toBe("On record · Pint Prices · read 2 Oct");
-  });
-
-  it("says when a price has no publisher rather than inventing one", () => {
-    expect(compassPriceLabel({})).toBe("On record · Publisher not recorded");
-    expect(compassPriceLabel({ priceSource: "  " })).toBe("On record · Publisher not recorded");
+    expect(cheap?.price).toBe(4.9);
+    expect(cheap).not.toHaveProperty("priceLabel");
   });
 
   it("widens once, to twice the walk, when nothing is inside it", () => {

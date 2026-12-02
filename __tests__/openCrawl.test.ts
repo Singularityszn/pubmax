@@ -400,7 +400,7 @@ describe("a one-pub night", () => {
       observedOn: "2026-08-20",
     });
     expect(stillTrueListedLine(pint)).toBe(
-      "Lager listed £6.20. pint-prices.com, read 20 August 2026.",
+      "Lager: £6.20.",
     );
     expect(stillTrueListedPint({
       priceGbp: 6.2,

@@ -251,7 +251,6 @@ function TargetCard({
           ) : null}
         </span>
       </div>
-      <p className="pcTrust">{target.priceLabel}</p>
       {roughFixM !== null ? (
         <p className="pcHint">
           Your location is rough, about <span className="pcFigure">{Math.round(roughFixM)}</span> m, so the

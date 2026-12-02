@@ -47,7 +47,7 @@ describe("open crawl link preview words", () => {
 
   it("describes day, time, area, meeting pub, places left and price band", () => {
     expect(openCrawlShareDescription(CARD)).toBe(
-      "Thu 12 Nov, 19:00 in Piccadilly & Soho. Meet at The Blue Posts. 5 places left. £4.50–£6.20 per pint, listed prices seen 3 Nov 2026.",
+      "Thu 12 Nov, 19:00 in Piccadilly & Soho. Meet at The Blue Posts. 5 places left. £4.50–£6.20 per pint.",
     );
   });
 
@@ -121,7 +121,8 @@ describe("open crawl share image text", () => {
     expect(lines).toContain("Meet at The Blue Posts");
     expect(lines).toContain("Thu 12 Nov, 19:00");
     expect(lines).toContain("5 places left");
-    expect(lines).toContain("£4.50–£6.20 per pint, listed prices seen 3 Nov 2026");
+    expect(lines).toContain("£4.50–£6.20 per pint");
+    expect(lines).not.toMatch(/seen|3 Nov 2026|2026-11-03/);
   });
 
   it("dates the band in page, Open Graph and Twitter descriptions", async () => {
@@ -138,7 +139,8 @@ describe("open crawl share image text", () => {
       searchParams: Promise.resolve({}),
     });
     for (const description of [metadata.description, metadata.openGraph?.description, metadata.twitter?.description]) {
-      expect(description).toContain("£4.50–£6.20 per pint, listed prices seen 3 Nov 2026");
+      expect(description).toContain("£4.50–£6.20 per pint");
+      expect(description).not.toMatch(/seen|3 Nov 2026|2026-11-03/);
     }
   });
 

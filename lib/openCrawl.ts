@@ -15,7 +15,6 @@
 // so the route, the store, the client and the tests read one answer.
 
 import { CREW_MAX_MEMBERS } from "@/lib/crew";
-import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import { formatGbp } from "@/lib/formatGbp";
 import { PLAN_STOP_MAX } from "@/lib/plan";
 import { londonDateTimeInputToIso } from "@/lib/planIntake";
@@ -486,8 +485,7 @@ export function stillTrueListedPint(price: {
 export function stillTrueListedLine(pint: StillTrueListedPint | null): string | null {
   const parsed = pint ? listedPintField(pint) : null;
   if (!parsed) return null;
-  const day = formatObservedDate(new Date(`${parsed.readOn}T12:00:00Z`));
-  return `${parsed.drink} listed ${formatGbp(parsed.priceGbp)}. ${parsed.source}, read ${day}.`;
+  return `${parsed.drink}: ${formatGbp(parsed.priceGbp)}.`;
 }
 
 export function parseStillTrueField(

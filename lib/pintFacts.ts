@@ -160,11 +160,6 @@ export function pintFactStats(
   };
 }
 
-export function factCoverageSentence(stats: PintFactStats): string {
-  const dated = stats.pubCount - stats.undatedCount;
-  return `${stats.publisherCount} of ${stats.pubCount} ${plural(stats.pubCount, "price")} ${stats.publisherCount === 1 ? "names" : "name"} a publisher. ${dated} of ${stats.pubCount} ${dated === 1 ? "records" : "record"} a full read day.`;
-}
-
 // The average is dated by the reads of the prices it averages, never by the day
 // the pub list was last refreshed: a re-collection does not re-read every row,
 // so "As of October" over prices read in July claims a month they were not read.

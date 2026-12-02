@@ -144,7 +144,7 @@ describe("Pal hops on the map", () => {
     expect(launcher?.className).toContain("palHopLauncher--edge");
   });
 
-  it("lands on the cheapest priced pub on screen and says the price, the beer, the pub and who listed it when", async () => {
+  it("lands on the cheapest priced pub on screen and says the price, the beer, the pub without price attribution", async () => {
     const shown: string[] = [];
     await render(createElement(PalHop, { cityId: "london", placement: "edge", onShowVenue: (id: string) => shown.push(id) }));
     await tapLauncher();
@@ -153,7 +153,7 @@ describe("Pal hops on the map", () => {
     expect(bubble()!.querySelector(".price-plaque")?.textContent).toBe("£4.20");
     expect(text).toContain("A pint of Camden Hells");
     expect(text).toContain("at The B");
-    expect(text).toContain("On record · Pint Prices · read 2 Oct");
+    expect(bubble()!.innerHTML).not.toMatch(/Pint Prices|read 2 Oct|2026-10-02|Publisher not recorded/);
     // The pub drawn off screen at £2.50 is not "on screen".
     expect(text).not.toContain("£2.50");
     // The bubble keeps to the robin, which keeps to the pub's pin.
@@ -168,7 +168,7 @@ describe("Pal hops on the map", () => {
     expect(shown).toEqual(["venue-b"]);
   });
 
-  it("agrees with the map's own bottom card, and calls a figure people logged since people-logged", async () => {
+  it("agrees with the map's own bottom card, without adding price attribution", async () => {
     const peek = {
       status: "answer" as const,
       answer: {
@@ -181,7 +181,7 @@ describe("Pal hops on the map", () => {
     const text = bubble()?.textContent ?? "";
     expect(text).toContain("at The A");
     expect(bubble()!.querySelector(".price-plaque")?.textContent).toBe("£3.90");
-    expect(text).toContain("People-logged price · Date not known");
+    expect(text).not.toMatch(/People-logged price|Date not known|read 2 Oct/);
     expect(text).not.toContain("Pint Prices");
     // The record's beer is at another price, so no beer is named.
     expect(text).toContain("A pint");

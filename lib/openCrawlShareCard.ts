@@ -41,13 +41,6 @@ export function isOpenCrawlShareSpendBand(value: unknown): value is OpenCrawlSha
   return Number.isFinite(day) && new Date(day).toISOString().slice(0, 10) === band.observedOn;
 }
 
-export function formatOpenCrawlShareSpendBand(band: OpenCrawlShareSpendBand): string {
-  const day = new Intl.DateTimeFormat("en-GB", {
-    day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
-  }).format(new Date(band.observedOn));
-  return `${formatPlanInviteSpendBand(band)}, listed prices seen ${day}`;
-}
-
 export type OpenCrawlShareCard = {
   crewId: string;
   title: string;
@@ -121,6 +114,6 @@ export function openCrawlShareDescription(card: OpenCrawlShareCard): string {
   const sentences = [area ? `${when} ${area}.` : `${when}.`, `Meet at ${card.meetingPubName}.`];
   const places = openCrawlSharePlacesLine(card.placesLeft);
   if (places) sentences.push(`${places}.`);
-  if (card.spendBand) sentences.push(`${formatOpenCrawlShareSpendBand(card.spendBand)}.`);
+  if (card.spendBand) sentences.push(`${formatPlanInviteSpendBand(card.spendBand)}.`);
   return sentences.join(" ");
 }

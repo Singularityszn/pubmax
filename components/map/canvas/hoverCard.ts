@@ -1,17 +1,12 @@
 import { COMMUNITY_PROVISIONAL_SHORT_NOTE } from "@/lib/communityPrice";
 import { priceBand, priceBandAreaForVenue, priceBandClass, type PriceBand } from "@/lib/priceBand";
-import { formatFreshness, formatSourceReadAge, hasPintPriceSemantics, type Venue } from "@/lib/venues";
+import { hasPintPriceSemantics, type Venue } from "@/lib/venues";
 import { proxiedVenueImageUrl } from "@/lib/venueImages";
-import type { PricedVenue } from "@/lib/priceUpdates";
 import {
   drinkLensUnknownSentence,
   type CategoryPriceIndexStatus,
   type MapLensPrice,
 } from "@/lib/mapExperienceLens";
-import {
-  anchorMonthLabel,
-  anchorSourceLabel,
-} from "@/lib/venueAnchorPresentation";
 import {
   isPubVenueKind,
   venueKindLabel,
@@ -52,11 +47,6 @@ export function hoverImageUrlFor(
   return src;
 }
 
-export type HoverPriceLine = {
-  price: number | null;
-  provenance: string;
-};
-
 /** The band a beer lens figure wears; a wine or a cocktail is not measured against pint terciles. */
 function lensBandFor(lensPrice: MapLensPrice): PriceBand | null {
   return lensPrice.category === "beer"
@@ -85,49 +75,11 @@ export type HoverCardCopy = {
   /** The price BAND the figure wears (lib/priceBand.ts); null for a non-pint figure. */
   priceBand: PriceBand | null;
   priceSuffix: string;
-  provenance: string;
+  availabilityNote: string;
   detailLabel: string;
   /** The provisional mark explained, or "" when the pin wears no badge. */
   pendingNote: string;
 };
-
-// Compact honesty line for the map hover card. Price and provenance share one
-// precedence stack (community → sourced → baseline) so a baseline API detail
-// fetch never pairs with a Community/Sourced label.
-export function hoverPriceLine(
-  mapVenue: Venue | undefined,
-  signal: VenueSignal | undefined,
-  hoverDetail: Venue | null | undefined,
-): HoverPriceLine {
-  const communityPrice =
-    signal?.latestContributorPrice ?? mapVenue?.latestContributorPrice ?? null;
-  if (communityPrice !== null && communityPrice !== undefined) {
-    const fresh = formatFreshness(
-      signal?.latestContributorAt ?? mapVenue?.latestContributorAt,
-    );
-    return {
-      price: communityPrice,
-      provenance: fresh ? `Community · ${fresh}` : "Community · tap for detail",
-    };
-  }
-  const sourced = (mapVenue as PricedVenue | undefined)?.sourcedPrice ?? null;
-  if (sourced) {
-    const observed = formatSourceReadAge(sourced.observedAt);
-    // mergePriceUpdates already wrote the sourced amount onto cheapestPrice.
-    const price =
-      mapVenue?.cheapestPrice ?? hoverDetail?.cheapestPrice ?? null;
-    return {
-      price: price ?? null,
-      provenance: observed ? `Menu · ${observed}` : "Menu · tap for detail",
-    };
-  }
-  const baseline =
-    mapVenue?.cheapestPrice ?? hoverDetail?.cheapestPrice ?? null;
-  if (baseline !== null && baseline !== undefined) {
-    return { price: baseline, provenance: "Baseline · tap for detail" };
-  }
-  return { price: null, provenance: "Tap for detail" };
-}
 
 function experienceHoverCardCopy(
   kind: Venue["kind"],
@@ -143,31 +95,19 @@ function experienceHoverCardCopy(
       price: null,
       priceBand: null,
       priceSuffix: noun ? `for ${noun}` : "for this view",
-      provenance: noun
+      availabilityNote: noun
         ? drinkLensUnknownSentence(noun, lensStatus)
         : "No price logged for this view",
       detailLabel: isPubVenueKind(kind) ? "pub detail" : "venue detail",
       pendingNote: "",
     };
   }
-  const provenance =
-    experiencePrice.source === "community"
-      ? ["Community", formatFreshness(experiencePrice.submittedAt)]
-          .filter(Boolean)
-          .join(" · ")
-      : [
-          "Sourced",
-          anchorMonthLabel(experiencePrice.observedAt),
-          anchorSourceLabel(experiencePrice.sourceUrl),
-        ]
-          .filter(Boolean)
-          .join(" · ");
   return {
     venueTypeLabel,
     price: experiencePrice.priceGbp,
     priceBand: lensBandFor(experiencePrice),
     priceSuffix: experiencePrice.categoryLabel,
-    provenance,
+    availabilityNote: "",
     detailLabel: isPubVenueKind(kind) ? "pub detail" : "venue detail",
     pendingNote: "",
   };
@@ -202,13 +142,14 @@ export function hoverCardCopy(
     );
   }
   if (hasPintPriceSemantics(hoverDetail ?? mapVenue ?? {})) {
-    const line = hoverPriceLine(mapVenue, signal, hoverDetail);
+    const price = signal?.latestContributorPrice ?? mapVenue?.latestContributorPrice ??
+      mapVenue?.cheapestPrice ?? hoverDetail?.cheapestPrice ?? null;
     return {
       venueTypeLabel,
-      price: line.price,
-      priceBand: pintBandFor(line.price, mapVenue, hoverDetail),
+      price,
+      priceBand: pintBandFor(price, mapVenue, hoverDetail),
       priceSuffix: "cheapest pint",
-      provenance: line.provenance,
+      availabilityNote: price === null ? "Tap for detail" : "",
       detailLabel: isPubVenueKind(kind) ? "pub detail" : "venue detail",
       pendingNote: provisional && isPubVenueKind(kind) ? COMMUNITY_PROVISIONAL_SHORT_NOTE : "",
     };
@@ -218,17 +159,6 @@ export function hoverCardCopy(
     hoverDetail?.cheapestPrice ?? mapVenue?.cheapestPrice ?? null;
   const anchorLabel =
     hoverDetail?.anchorLabel ?? mapVenue?.anchorLabel;
-  const observedAt =
-    hoverDetail?.anchorObservedAt ?? mapVenue?.anchorObservedAt;
-  const sourceUrl =
-    hoverDetail?.anchorSourceUrl ?? mapVenue?.anchorSourceUrl;
-  const provenance = [
-    "Anchor",
-    anchorMonthLabel(observedAt),
-    anchorSourceLabel(sourceUrl),
-  ]
-    .filter(Boolean)
-    .join(" · ");
   return {
     venueTypeLabel,
     price,
@@ -237,7 +167,7 @@ export function hoverCardCopy(
     priceSuffix:
       anchorLabel ??
       (kind === "bar" ? "cocktail anchor" : "large doner anchor"),
-    provenance,
+    availabilityNote: "",
     detailLabel: "venue detail",
     pendingNote: "",
   };

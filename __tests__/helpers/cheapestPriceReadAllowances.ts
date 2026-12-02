@@ -275,8 +275,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "pinPriceStack", "count": 1, "reason": "Preserves ordinary pin price display and other lenses."},
   ],
   "components/map/canvas/hoverCard.ts": [
-    {"owner": "hoverPriceLine", "count": 4, "reason": "Preserves ordinary hover prices and other drink lenses."},
-    {"owner": "hoverCardCopy", "count": 2, "reason": "Displays a selected hover card without ranking."},
+    {"owner": "hoverCardCopy", "count": 4, "reason": "Displays a selected hover card without ranking."},
   ],
   "components/map/inspector/VenueOverviewTab.tsx": [
     {"owner": "VenuePriceSummary", "count": 5, "reason": "Displays a selected venue price lane."},

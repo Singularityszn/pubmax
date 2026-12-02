@@ -8,7 +8,6 @@ import { comparableVenuePint } from "@/lib/comparableVenuePint";
 // the painted-pin probe (components/map/canvas/paintedPinProbe.ts) for where
 // each pin is drawn, and the city's slim pack for what each one costs.
 
-import { compassPriceLabel } from "@/lib/pintCompass";
 import type { NightArea } from "@/lib/nightAreas";
 import type { SlimVenue } from "@/lib/venuesSlim";
 
@@ -356,8 +355,6 @@ export type PalHopAnswer = {
   /** "A pint of Camden Hells", or "A pint" when the record names no beer. */
   drink: string;
   pub: string;
-  /** Who listed the figure and when, in the house's own words. */
-  provenance: string;
 };
 
 /** The drink line. The beer is named only when its record names it. */
@@ -366,25 +363,11 @@ export function palHopDrinkLine(beer: string | null | undefined): string {
   return name ? `A pint of ${name}` : "A pint";
 }
 
-/**
- * The line under a figure people logged. The robin reads that figure off the
- * map's bottom card, which carries no day for it, and the slim row's read day
- * belongs to the listed figure it replaced. So the line says the day is not
- * known here rather than borrow the listing's.
- */
-const PAL_HOP_PEOPLE_LOGGED_LINE = "People-logged price · Date not known";
-
 export function palHopAnswer(winner: PalHopStop, beer: string | null): PalHopAnswer {
   return {
     kicker: "Cheapest pint on screen",
     drink: palHopDrinkLine(beer),
     pub: winner.name,
-    provenance: winner.peopleLogged
-      ? PAL_HOP_PEOPLE_LOGGED_LINE
-      : compassPriceLabel({
-          priceSource: winner.priceSource ?? undefined,
-          priceObservedAt: winner.priceObservedAt ?? undefined,
-        }),
   };
 }
 

@@ -26,7 +26,7 @@ export default async function Image() {
         </div>
         <div style={{ display: "flex", color: OG.inkSoft, fontSize: 32, lineHeight: 1.35, marginTop: 26 }}>{line}</div>
         <div style={{ display: "flex", color: OG.muted, fontSize: 26, lineHeight: 1.35, marginTop: 14 }}>
-          What people are saying about pint prices, with a source and a date on every line.
+          What people are saying about pint prices.
         </div>
       </div>
       <div style={{ display: "flex", color: OG.muted, fontSize: 21 }}>pubmaxxing.com/price-pulse</div>

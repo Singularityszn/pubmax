@@ -4946,7 +4946,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
               `Tap for full ${hoverCopy.detailLabel}`
             )}
           </span>
-          <span className="venueHoverProvenance">{hoverCopy.provenance}</span>
+          {hoverCopy.availabilityNote ? <span className="venueHoverProvenance">{hoverCopy.availabilityNote}</span> : null}
           {/* The badge on the pin, said in words. Its dot is the same colour
               as the one the map is drawing, so the card explains a mark the
               reader can see rather than introducing a new one. */}
