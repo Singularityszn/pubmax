@@ -1,6 +1,6 @@
 # City menu-price coverage
 
-Observed on 2 December 2026. This batch retains 27 reviewed observations from two Glasgow pubs. Both pubs already had prices.
+Observed on 2 December 2026. This batch retains 21 reviewed observations from two Glasgow pubs. Both pubs already had prices.
 
 ## Coverage before and after
 
@@ -22,16 +22,16 @@ Five cities use `lib/cityBounds.mjs`. Edinburgh uses latitude 55.9 to 56.0 and l
 | Venue | Observations | Categories |
 | --- | ---: | --- |
 | The Gate, 251 Gallowgate, Glasgow | 14 | Alcohol-free, beer, cocktails, soft drinks |
-| The Griffin, 266 Bath Street, Glasgow | 13 | Cocktails, gin |
+| The Griffin, 266 Bath Street, Glasgow | 7 | Gin |
 
 Every retained row keeps its source URL and collection timestamp. Its printed name, category and amount passed a contiguous source-quote check and direct review. No serving measure is inferred. The three beer rows carry `servingSize: "unknown"` and cannot establish a comparable pint. Other categories retain no serving field where the menu states none.
 
-The public bundle grows from 48,835 to 48,845 rows. Seventeen retained observations refresh existing keys. Ten add keys for clean gin names or explicitly unknown beer measures. This does not prove ten new drinks or new pint coverage.
+The public bundle grows from 48,835 to 48,845 rows. Eleven retained observations refresh existing bundle keys. Ten add keys for clean gin names or explicitly unknown beer measures. This does not prove ten new drinks or new pint coverage.
 
 The existing recorder retains the source captures and accepted rows:
 
 - [The Gate official menu](https://thegateglasgow.com) retains 14 observations. [Recorded evidence](../../data/uk_prices/later_publications/2026-12-02-thegateglasgow-com.json).
-- [The Griffin official drinks list](https://thegriffinglasgow.co.uk/s/Griffin-drinks-list-Nov2551.pdf) retains 13 observations. [Recorded evidence](../../data/uk_prices/later_publications/2026-12-02-thegriffinglasgow-co-uk-s-griffin-drinks-list-nov2551-pdf.json).
+- [The Griffin official drinks list](https://thegriffinglasgow.co.uk/s/Griffin-drinks-list-Nov2551.pdf) retains 7 observations. [Recorded evidence](../../data/uk_prices/later_publications/2026-12-02-thegriffinglasgow-co-uk-s-griffin-drinks-list-nov2551-pdf.json).
 
 ## Collection and exclusions
 
@@ -39,6 +39,6 @@ The document CLI checked 279 candidate hosts across Manchester, Bristol, Birming
 
 A bounded Edinburgh read used existing policy, robots, terms and identity readers for 124 single-pub official sites. Outcomes were 3 priced candidates, 37 unreadable, 43 with no price, 29 without confirmed identity, 2 terms refusals and 10 partial reads. Its 32 candidate observations remain unpublished.
 
-Of 103 document candidates, 76 remain excluded. All 21 Eagle & Ball candidates failed review. Exclusions include two-pint steins, generic Price or measure labels, ingredients used as names, damaged PDF labels, incorrect categories and unresolved wine servings. Failed contiguous quotes, including Lost Orchards Cider and Sauvignon Blanc (Esp.), remain excluded. The full-menu reconstruction was not retried.
+Of 103 document candidates, 76 failed review and six already have a source-ledger key. All 82 remain excluded. All 21 Eagle & Ball candidates failed review. Exclusions include two-pint steins, generic Price or measure labels, ingredients used as names, damaged PDF labels, incorrect categories and unresolved wine servings. Failed contiguous quotes, including Lost Orchards Cider and Sauvignon Blanc (Esp.), remain excluded. The full-menu reconstruction was not retried.
 
 This batch does not establish complete menus, every pub or every drink. The remaining UK sites, JavaScript menus, external menu assets, unreadable sources and omitted servings remain incomplete. Provider keys became available after collection. This batch used no paid API call, application build or production database write.

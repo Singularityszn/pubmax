@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-02T20:10:52.830Z",
+  "generatedAt": "2026-12-02T20:23:26.536Z",
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
     "rows": 48845,
@@ -17,7 +17,7 @@
     }
   },
   "notes": [
-    "site-harvest: 6978 row(s) read from data-harvest/uk_prices/rows.jsonl",
+    "site-harvest: 6972 row(s) read from data-harvest/uk_prices/rows.jsonl",
     "drink-price-update: 1170 row(s) considered",
     "listing-site: 2548 Guinndex row(s) considered",
     "estimate: 38541 UK pub(s) offered to the engine, 0 with no basis",
