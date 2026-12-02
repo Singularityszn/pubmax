@@ -227,9 +227,9 @@ function InviteNotFound({ expired = false }: { expired?: boolean }) {
       <div className="invite__emptyCard">
         <p className="invite__eyebrow">Invite</p>
         <h1 className="invite__emptyTitle">{expired ? "This invite link has expired" : "This invite link isn’t valid"}</h1>
-        <p className="invite__emptyBody">{expired ? "Ask the organiser for a new shortlist." : "It may have been removed, or the link is wrong."}</p>
-        <Link className="invite__primary" href="/">
-          Go to PUBMAXX
+        <p className="invite__emptyBody">{expired ? "Ask the organiser for a new shortlist." : "Ask the person who sent it for a fresh link."}</p>
+        <Link className="invite__primary" href="/plan" prefetch={false}>
+          Start your own plan
         </Link>
       </div>
     </main>
