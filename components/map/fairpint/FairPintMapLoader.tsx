@@ -39,7 +39,7 @@ export default function FairPintMapLoader({ loading, ...props }: Omit<ComponentP
   return <>{loading}{failed ? (
     <aside className="fairPintCard" role="alert">
       <p>Could not load the map. Your fair pint is still here.</p>
-      <button type="button" onClick={() => { setFailed(false); setAttempt((held) => held + 1); }}>Retry loading map</button>
+      <button type="button" onClick={() => location.reload()}>Retry loading map</button>
       <button type="button" onClick={() => {
         document.querySelector<HTMLElement>('[data-fair-prelude] [aria-label="Close"]')?.click();
         setFailed(false);
