@@ -53,8 +53,8 @@ describe.skipIf(skip !== null)("price points", () => {
     expect(save().created).toBe(false);
     expect(database.sql(asServiceRole(log(undefined, 5, false, "statement_timestamp() + interval '10 seconds'")))).toContain('"created": true');
     expect(points()).toBe("15");
-    database.sql(`update public.community_prices set hidden_at = now() where id = '${first.price.id}'`);
-    expect(points()).toBe("0");
+    database.sql(`update public.community_prices set hidden_at = now(), moderated_at = now() where id = '${first.price.id}'`);
+    expect(points()).toBe("15");
   });
   it("gives a correction bonus but only the base for the same recent price", () => {
     database.sql(`insert into public.community_prices(venue_id, drink_category, price_pennies, actor, submitted_at)
@@ -161,7 +161,7 @@ describe.skipIf(skip !== null)("price points", () => {
   });
   it("claws back a rejected observation and keeps the cooldown spent", () => {
     const first = save();
-    database.sql(`update public.community_prices set hidden_at = now() where id = '${first.price.id}'`);
+    database.sql(`update public.community_prices set hidden_at = now(), moderated_at = now() where id = '${first.price.id}'`);
     expect(points()).toBe("0");
     save(undefined, 6);
     expect(points()).toBe("0");
@@ -183,13 +183,74 @@ describe.skipIf(skip !== null)("price points", () => {
       expect(database.sql(asServiceRole(`select logged from public.read_price_points('${profile}') where drop_id = '${id}'`))).toBe("10");
     }
   });
-  it("reverses a hidden Pint Drop without reversing another price", () => {
+  describe.each(["paired", "standalone"])("%s moderation", (form) => {
+    function awardedDrop() {
+      const id = form === "paired" ? save().drop.id : standalone("pub-points");
+      database.sql(asServiceRole(`update public.pint_drops set price_evidence = 'receipt' where id = '${id}'`));
+      return id;
+    }
+    function reportHide(id: string) {
+      for (const actor of ["reporter-one", "reporter-two"]) {
+        database.sql(asServiceRole(`select public.report_pint_drop_v2('${id}', '${actor}', 'wrong price', 2)`));
+      }
+      expect(database.sql(`select status || ':' || (moderated_at is null)::text from public.pint_drops where id = '${id}'`)).toBe("hidden:true");
+    }
+    it("preserves report-hidden awards and restores without spending another cap or cooldown", () => {
+      const id = awardedDrop();
+      const ledger = database.sql("select row_to_json(l) from pubmax_private.price_points_ledger l order by write_id, reason");
+      reportHide(id);
+      expect(points()).toBe("20");
+      database.sql(asServiceRole(`update public.pint_drops set status = 'visible', moderated_at = clock_timestamp() where id = '${id}'`));
+      expect(database.sql("select row_to_json(l) from pubmax_private.price_points_ledger l order by write_id, reason")).toBe(ledger);
+      save(undefined, 6);
+      expect(points()).toBe("20");
+      save("cap-one", 5, true);
+      save("cap-two", 5, true);
+      expect(points()).toBe("50");
+    });
+    it.each([false, true])("reverses only moderator rejection and restores original awards after report-hide=%s", (reported) => {
+      const id = awardedDrop();
+      const other = save("other");
+      const ledger = database.sql("select row_to_json(l) from pubmax_private.price_points_ledger l order by write_id, reason");
+      if (reported) reportHide(id);
+      database.sql(asServiceRole(`update public.pint_drops set status = 'hidden', moderated_at = clock_timestamp() where id = '${id}'`));
+      expect(database.sql(asServiceRole(`select public.price_points_earned('${id}', '${profile}')`))).toBe("0");
+      expect(database.sql(asServiceRole(`select logged || ':' || checked from public.read_price_points('${profile}') where drop_id = '${id}'`))).toBe("0:0");
+      expect(database.sql(asServiceRole(`select public.price_points_earned('${other.drop.id}', '${profile}')`))).toBe("10");
+      database.sql(asServiceRole(`update public.pint_drops set status = 'visible', moderated_at = clock_timestamp() where id = '${id}'`));
+      expect(database.sql(asServiceRole(`select logged || ':' || checked from public.read_price_points('${profile}') where drop_id = '${id}'`))).toBe("10:10");
+      expect(database.sql("select row_to_json(l) from pubmax_private.price_points_ledger l order by write_id, reason")).toBe(ledger);
+    });
+  });
+  it("rejects only the latest same-price observation version and restores its original award", () => {
+    const first = JSON.parse(database.sql(asServiceRole(log("refresh", 5, false, "statement_timestamp() - interval '31 days'"))));
+    database.sql(asServiceRole(`update public.pint_drops set price_evidence = 'receipt' where id = '${first.drop.id}'`));
+    database.sql("update pubmax_private.price_points_ledger set created_at = now() - interval '31 days'");
+    const latest = save("refresh");
+    expect(latest.price.id).toBe(first.price.id);
+    database.sql(asServiceRole(`update public.pint_drops set price_evidence = 'receipt' where id = '${latest.drop.id}'`));
+    expect(points()).toBe("40");
+    const ledger = database.sql("select row_to_json(l) from pubmax_private.price_points_ledger l order by write_id, reason");
+    database.sql(asServiceRole(`update public.community_prices set hidden_at = clock_timestamp(), moderated_at = clock_timestamp() where id = '${latest.price.id}'`));
+    expect(database.sql(asServiceRole(`select public.price_points_earned('${first.drop.id}', '${profile}')`))).toBe("20");
+    expect(database.sql(asServiceRole(`select public.price_points_earned('${latest.drop.id}', '${profile}')`))).toBe("0");
+    database.sql(asServiceRole(`update public.community_prices set hidden_at = null, moderated_at = clock_timestamp() where id = '${latest.price.id}'`));
+    expect(database.sql("select row_to_json(l) from pubmax_private.price_points_ledger l order by write_id, reason")).toBe(ledger);
+  });
+  it("keeps either moderator rejection until both paired records are restored", () => {
     const first = save();
-    const other = save("other");
-    database.sql(`update public.pint_drops set status = 'hidden' where id = '${other.drop.id}'`);
+    database.sql(asServiceRole(`update public.community_prices set hidden_at = now(), moderated_at = clock_timestamp() where id = '${first.price.id}'`));
+    database.sql(asServiceRole(`update public.pint_drops set status = 'hidden', moderated_at = clock_timestamp() where id = '${first.drop.id}'`));
+    database.sql(asServiceRole(`update public.community_prices set hidden_at = null, moderated_at = clock_timestamp() where id = '${first.price.id}'`));
+    expect(points()).toBe("0");
+    database.sql(asServiceRole(`update public.pint_drops set status = 'visible', moderated_at = clock_timestamp() where id = '${first.drop.id}'`));
     expect(points()).toBe("10");
-    expect(database.sql(asServiceRole(`select public.price_points_earned('${first.drop.id}', '${profile}')`))).toBe("10");
-    expect(database.sql(asServiceRole(`select public.price_points_earned('${other.drop.id}', '${profile}')`))).toBe("0");
+    database.sql(asServiceRole(`update public.community_prices set hidden_at = now(), moderated_at = clock_timestamp() where id = '${first.price.id}'`));
+    database.sql(asServiceRole(`update public.pint_drops set status = 'hidden', moderated_at = clock_timestamp() where id = '${first.drop.id}'`));
+    database.sql(asServiceRole(`update public.pint_drops set status = 'visible', moderated_at = clock_timestamp() where id = '${first.drop.id}'`));
+    expect(points()).toBe("0");
+    database.sql(asServiceRole(`update public.community_prices set hidden_at = null, moderated_at = clock_timestamp() where id = '${first.price.id}'`));
+    expect(points()).toBe("10");
   });
   it("keeps the ledger private and reads the owner's awards", () => {
     const first = save();

@@ -69,15 +69,28 @@ begin
   where id = substring(new.actor from 9)::uuid and user_id is not null and tombstoned_at is null;
   if v_profile is null then return new; end if;
   if tg_op = 'UPDATE' and old.submitted_at = new.submitted_at and old.price_pennies = new.price_pennies
-    and old.hidden_at is not distinct from new.hidden_at then return new; end if;
+    and old.hidden_at is not distinct from new.hidden_at
+    and old.moderated_at is not distinct from new.moderated_at then return new; end if;
 
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('price-points:' || v_profile::text, 0));
   if tg_op = 'UPDATE' then
-    if new.hidden_at is not null then
-      for v_old_write in update pubmax_private.price_point_writes set rejected = true
-        where observation_id = old.id and price_pennies = old.price_pennies and not rejected returning id
+    if new.moderated_at is not null and (old.moderated_at is distinct from new.moderated_at
+      or old.hidden_at is distinct from new.hidden_at) then
+      for v_old_write in update pubmax_private.price_point_writes set rejected = new.hidden_at is not null
+        where observation_id = old.id and written_at = old.submitted_at
+          and price_pennies = old.price_pennies returning id
       loop
-        perform pubmax_private.reverse_price_points(v_old_write);
+        if new.hidden_at is not null then
+          perform pubmax_private.reverse_price_points(v_old_write);
+        else
+          delete from pubmax_private.price_points_ledger l
+          where l.write_id = v_old_write and l.reason = 'reversed'
+            and not exists (
+              select 1 from pubmax_private.price_point_writes w
+              join public.pint_drops d on d.id = w.drop_id
+              where w.id = v_old_write and d.status = 'hidden' and d.moderated_at is not null
+            );
+        end if;
       end loop;
     end if;
     if old.submitted_at = new.submitted_at and old.price_pennies = new.price_pennies then return new; end if;
@@ -124,12 +137,6 @@ declare
   v_now timestamptz;
   v_previous record;
 begin
-  if tg_op = 'DELETE' then
-    select id into v_write.id from pubmax_private.price_point_writes where drop_id = old.id;
-    perform pubmax_private.reverse_price_points(v_write.id);
-    return old;
-  end if;
-
   if tg_op = 'INSERT' then
     if new.price_gbp is null or new.visibility = 'legacy' then return new; end if;
     select p.id into v_profile from public.profile_handle_aliases a
@@ -138,7 +145,8 @@ begin
       and p.user_id is not null and p.tombstoned_at is null;
   else
     if old.status = new.status and old.price_evidence is not distinct from new.price_evidence
-      and old.confirmation_id is not distinct from new.confirmation_id then return new; end if;
+      and old.confirmation_id is not distinct from new.confirmation_id
+      and old.moderated_at is not distinct from new.moderated_at then return new; end if;
     select * into v_write from pubmax_private.price_point_writes where drop_id = new.id;
     v_profile := v_write.profile_id;
   end if;
@@ -186,9 +194,15 @@ begin
         + case when new.receipt_photo_key is not null then 5 else 0 end, v_now);
   end if;
 
-  if new.status <> 'visible' then
-    perform pubmax_private.reverse_price_points(v_write.id);
-  elsif not v_write.rejected and (new.price_evidence = 'receipt' or new.confirmation_id is not null)
+  if tg_op = 'UPDATE' and new.moderated_at is not null
+    and (old.moderated_at is distinct from new.moderated_at or old.status <> new.status) then
+    if new.status = 'hidden' then
+      perform pubmax_private.reverse_price_points(v_write.id);
+    elsif new.status = 'visible' and not v_write.rejected then
+      delete from pubmax_private.price_points_ledger where write_id = v_write.id and reason = 'reversed';
+    end if;
+  end if;
+  if new.status = 'visible' and not v_write.rejected and (new.price_evidence = 'receipt' or new.confirmation_id is not null)
     and exists (select 1 from pubmax_private.price_points_ledger where write_id = v_write.id and reason = 'logged')
     and not exists (select 1 from pubmax_private.price_points_ledger where write_id = v_write.id and reason = 'reversed')
     and (tg_op = 'INSERT' or
@@ -197,7 +211,7 @@ begin
   end if;
   return new;
 end $$;
-create trigger price_points_award after insert or update of status, price_evidence, confirmation_id or delete
+create trigger price_points_award after insert or update of status, moderated_at, price_evidence, confirmation_id
 on public.pint_drops for each row execute function pubmax_private.award_pint_price_points();
 
 create function public.read_price_points(p_profile_id uuid, p_after_drop_id uuid default null)
