@@ -131,7 +131,10 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
   const rows = useMemo(() => {
     const cap = hasPintPriceCap(maxPrice) ? maxPrice : Infinity;
     if (index) return nearbyPints(index, area ?? origin ?? (cityId === DEFAULT_CITY_ID ? CENTRAL_PATCH : { lat: cityLat, lng: cityLng }), { query, maxPrice: cap });
-    if (needsIndex) return [];
+    // A located visitor keeps the central rows, labelled as central, until the
+    // full index can rank from where they stand.
+    const onlyLocated = origin && !area && !query.trim() && !hasPintPriceCap(maxPrice) && cityId === DEFAULT_CITY_ID;
+    if (needsIndex && !onlyLocated) return [];
     return initialRows;
   }, [area, origin, cityId, cityLat, cityLng, initialRows, index, maxPrice, needsIndex, query]);
   const mapCenter = useMemo<[number, number]>(() => {
