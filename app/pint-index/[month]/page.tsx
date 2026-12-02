@@ -48,7 +48,7 @@ export async function generateMetadata({ params }: EditionPageProps): Promise<Me
   if (!edition) return { title: "Edition not found" };
   const label = pintIndexMonthLabel(month);
   const title = `The London Pint Index: ${label}`;
-  const description = `The London Pint Index for ${label}, frozen on ${formatPintIndexDate(edition.archive.publishedAt)}.`;
+  const description = `The London Pint Index for ${label}.`;
   return {
     title,
     description,
@@ -79,7 +79,7 @@ function datasetJsonLd(edition: ArchivedPintIndexSnapshot, boroughCount: number,
     dateModified: publishedAt,
     temporalCoverage: pintIndexMonthTemporalCoverage(month),
     spatialCoverage: { "@type": "Place", name: "London, United Kingdom" },
-    measurementTechnique: "Confirmed Pint Drops, official pub or brewery sources, and explicitly licensed open datasets with price dates, assigned to London boroughs from map boundaries.",
+    measurementTechnique: "Pint prices assigned to London boroughs from map boundaries.",
     variableMeasured: "Pint price in GBP, grouped by London borough",
     isBasedOn: `${SITE_URL}/pint-index`,
     ...(pubCount > 0
@@ -151,12 +151,12 @@ export default async function PintIndexEditionPage({ params }: EditionPageProps)
           <h2 id="leagueHeading" className="pintIndexSectionTitle">Borough league table</h2>
           {rows.length === 0 ? (
             <p className="pintIndexNote">
-              <strong>No eligible prices in {label}.</strong>
+              <strong>No prices in {label}.</strong>
             </p>
           ) : (
             <PintIndexLeagueTable
               rows={rows}
-              caption={`London boroughs ranked by average published pint price, ${label}`}
+              caption={`London boroughs ranked by average pint price, ${label}`}
             />
           )}
           {rows.length > 0 ? (
@@ -181,7 +181,7 @@ export default async function PintIndexEditionPage({ params }: EditionPageProps)
             </p>
             <PintIndexLeagueTable
               rows={dearestFirst(rows)}
-              caption={`London boroughs ranked by their dearest published pint price, ${label}`}
+              caption={`London boroughs ranked by their dearest pint price, ${label}`}
               highlight="dearest"
             />
           </section>

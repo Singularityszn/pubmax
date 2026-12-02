@@ -106,7 +106,7 @@ function datasetJsonLd(snapshot: PintIndexSnapshot, boroughCount: number, pubCou
     isAccessibleForFree: true,
     dateModified: snapshot.generatedAt,
     temporalCoverage: `${snapshot.observationWindow.start}/${snapshot.observationWindow.end}`,
-    measurementTechnique: "Confirmed Pint Drops, official pub or brewery sources, and licensed open datasets with price dates, assigned to London boroughs from map boundaries.",
+    measurementTechnique: "Pint prices assigned to London boroughs from map boundaries.",
     variableMeasured: "Pint price in GBP, grouped by London borough",
     distribution: [{
       "@type": "DataDownload",
