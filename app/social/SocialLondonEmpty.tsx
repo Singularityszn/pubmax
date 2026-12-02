@@ -46,11 +46,13 @@ export default function SocialLondonEmpty({
   }, []);
   return (
     <div className="socialLondonEmpty">
-      {crawlRead === "preview" ? null : openTable?.status === "upcoming" ? <OpenTableCard table={openTable.table} /> : crawlRead !== "empty" ? (
+      {crawlRead === "preview" ? null : openTable?.status === "upcoming" ? <OpenTableCard table={openTable.table} /> : (
         <section className="socialOpenTable" aria-labelledby="social-open-table">
           <Kicker>Open crawls</Kicker>
           <h2 id="social-open-table">Find a crawl to join</h2>
-          <p>Meet other pub-goers on a night out.</p>
+          <p>{crawlRead === "empty"
+            ? "No open crawls this week. Browse a route or start your own."
+            : "Meet other pub-goers on a night out."}</p>
           {crawlRead === "unavailable" ? (
             <p className="socialAlternativeMeta">We couldn&apos;t check open crawls just now.</p>
           ) : null}
@@ -59,7 +61,7 @@ export default function SocialLondonEmpty({
           ) : null}
           <Link className="socialOpenTableAction" prefetch={false} href="/crawls">Explore open crawls</Link>
         </section>
-      ) : null}
+      )}
       <section aria-labelledby="social-empty-prices">
         <h2 id="social-empty-prices">Latest pint prices we hold</h2>
         {alternatives.prices.length ? <ul className="socialAlternativeList">
