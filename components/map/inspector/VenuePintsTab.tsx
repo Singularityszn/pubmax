@@ -34,6 +34,8 @@ export default function VenuePintsTab({
 }) {
   const { composerOpen, setComposerOpen, dealComposerOpen, setDealComposerOpen, dropMsg, reportDrop } = pintDrops;
   const readStatus = pintDrops.venueDropStatus.get(venue.id) ?? "idle";
+  const emptyMessage = readStatus === "ready" ? undefined
+    : readStatus === "unavailable" ? DROP_READ_UNAVAILABLE_LINE : PRICE_PENDING_LINE;
   const hasDemoDrops = drops.some((drop) => drop.provenance === "demo");
   return (
     <div
@@ -60,6 +62,7 @@ export default function VenuePintsTab({
           <VenuePriceStory
             venue={venue}
             drops={drops}
+            emptyMessage={emptyMessage}
             onPriceChanged={() => {
               onComposerOpen?.();
               setComposerOpen(true);
@@ -102,9 +105,7 @@ export default function VenuePintsTab({
           {!composerOpen && dropMsg?.ok && dropMsg.census ? <DutyCensusAfterLog /> : null}
           {drops.length === 0 ? (
             <p className="description muted" role="status">
-              {readStatus === "ready" && "No Pint Drops here yet."}
-              {readStatus === "idle" && PRICE_PENDING_LINE}
-              {readStatus === "unavailable" && DROP_READ_UNAVAILABLE_LINE}
+              {emptyMessage ?? "No Pint Drops here yet."}
             </p>
           ) : (
             <PintDropsList
