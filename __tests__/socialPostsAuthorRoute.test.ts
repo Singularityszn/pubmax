@@ -24,6 +24,7 @@ import { __resetPintDrops } from "@/lib/pintDrops";
 import { __seedMemoryOwnedProfile, profileStore, type ProfileRecord } from "@/lib/profileStore";
 import { setSocialMemoryBlock } from "@/lib/socialBlockMemory";
 import { socialPostStore } from "@/lib/socialPostStore";
+import { socialPostVideoStore } from "@/lib/socialPostVideoStore";
 import { validateSocialPostCreate, type SocialPostDTO } from "@/lib/socialPosts";
 
 const people: Record<string, ProfileRecord> = {};
@@ -48,7 +49,7 @@ function fields(overrides: Record<string, unknown>) {
   return result.value;
 }
 
-async function read(query: string): Promise<{ status: number; body: { posts?: SocialPostDTO[]; nextCursor?: string | null; status?: string; code?: string } }> {
+async function read(query: string): Promise<{ status: number; body: { posts?: SocialPostDTO[]; totalCount?: number; nextCursor?: string | null; status?: string; code?: string } }> {
   const res = await GET(new Request(`http://localhost/api/social/posts?${query}`));
   return { status: res.status, body: await res.json() };
 }
@@ -94,6 +95,18 @@ beforeEach(() => {
 });
 
 describe("GET /api/social/posts?author= : the visibility matrix", () => {
+  it.each([
+    ["ownerpa", "ownerpa", 5],
+    ["mutualpa", "ownerpa", 2],
+    ["strangerpa", "ownerpa", 1],
+    ["blockedpa", "ownerpa", 0],
+    ["ownerpa", "blockedpa", 0],
+  ] as const)("counts all readable rows for %s reading %s", async (viewer, author, total) => {
+    access.viewer = actor(viewer);
+    const { status, body } = await read(`author=${author}&limit=1`);
+    expect(status).toBe(200);
+    expect(body.totalCount).toBe(total);
+  });
   it("refuses a signed-out reader the same way the lanes do", async () => {
     access.viewer = null;
     const { status, body } = await read("author=ownerpa");
@@ -134,6 +147,7 @@ describe("GET /api/social/posts?author= : the visibility matrix", () => {
   it("pages the same way as the feed", async () => {
     access.viewer = actor("ownerpa");
     const first = await read("author=ownerpa&limit=2");
+    expect(first.body.totalCount).toBe(5);
     expect(first.body.posts).toHaveLength(2);
     expect(typeof first.body.nextCursor).toBe("string");
     const seen = new Set((first.body.posts ?? []).map((post) => post.id));
@@ -141,6 +155,7 @@ describe("GET /api/social/posts?author= : the visibility matrix", () => {
     while (cursor) {
       const next = await read(`author=ownerpa&limit=2&cursor=${encodeURIComponent(cursor)}`);
       expect(next.status).toBe(200);
+      expect(next.body.totalCount).toBeUndefined();
       for (const post of next.body.posts ?? []) {
         expect(seen.has(post.id)).toBe(false);
         seen.add(post.id);
@@ -169,10 +184,12 @@ describe("GET /api/social/posts?author= : private profiles", () => {
     expect(await authorBodies("ownerpa")).toEqual([
       "friends one", "hidden name one", "pending one", "private one", "public one",
     ]);
+    expect((await read("author=ownerpa&limit=1")).body.totalCount).toBe(5);
   });
 
   it("lists a private profile's posts to an authenticated mutual reader", async () => {
     expect(await authorBodies("mutualpa")).toEqual(["friends one", "public one"]);
+    expect((await read("author=ownerpa&limit=1")).body.totalCount).toBe(2);
   });
 
   it.each(["neither", "viewer-to-owner", "owner-to-viewer"])("denies private posts without mutual follows: %s", async (direction) => {
@@ -186,7 +203,45 @@ describe("GET /api/social/posts?author= : private profiles", () => {
 
     expect(status).toBe(404);
     expect(body.posts).toBeUndefined();
+    expect(body.totalCount).toBeUndefined();
     expect(JSON.stringify(body)).not.toContain("ownerpa");
+  });
+});
+
+describe("author count and media readability before pagination", () => {
+  it("counts only readable content, including clips held for their owner", async () => {
+    people.mediapa = __seedMemoryOwnedProfile("mediapa", "auth-mediapa");
+    const owner = actor("mediapa");
+    const store = socialPostStore();
+    const videos = socialPostVideoStore();
+    const clips: string[] = [];
+    for (const body of ["", "", "A caption remains readable"]) {
+      const upload = await videos.createUpload(owner, "video/mp4", 10);
+      const post = await store.create(owner, { ...fields({}), body }, {
+        idempotencyKey: upload.uploadId,
+        requestDigest: upload.uploadId,
+        video: { uploadId: upload.uploadId, sourceBytes: 10, byteSize: 10, durationSeconds: 1 },
+      });
+      clips.push(post.id);
+    }
+    await videos.review(clips[0]!, "approved");
+    await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
+    access.viewer = actor("strangerpa");
+    const first = await read("author=mediapa&limit=1");
+    expect(first.body.totalCount).toBe(2);
+    expect(first.body.posts).toHaveLength(1);
+    const next = await read(`author=mediapa&limit=1&cursor=${encodeURIComponent(first.body.nextCursor!)}`);
+    expect(next.body.posts).toHaveLength(1);
+    expect(next.body.nextCursor).toBeNull();
+    expect([...(first.body.posts ?? []), ...(next.body.posts ?? [])].map(post => post.id).sort())
+      .toEqual([clips[0], clips[2]].sort());
+    access.viewer = owner;
+    expect((await read("author=mediapa&limit=1")).body.totalCount).toBe(3);
+    setSocialMemoryBlock(owner.profileId, actor("strangerpa").profileId, true);
+    access.viewer = actor("strangerpa");
+    expect((await read("author=mediapa")).body).toMatchObject({ posts: [], totalCount: 0 });
+    access.viewer = owner;
+    expect((await read("author=strangerpa")).body).toMatchObject({ posts: [], totalCount: 0 });
   });
 });
 

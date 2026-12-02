@@ -177,7 +177,7 @@ export type SocialPostStore = {
     viewer: SocialPostActor,
     author: SocialPostAuthor,
     input: SocialPostAuthorInput,
-  ): Promise<SocialPostFeedPage>;
+  ): Promise<SocialPostFeedPage & { totalCount?: number }>;
   /**
    * THE LONDON LANE, read by nobody (captain decision 7, 1 Nov 2026): the
    * Across-town rule for a reader who follows, blocks and mutes nobody, narrowed
@@ -696,13 +696,18 @@ export function createMemorySocialPostStore(options: {
       const relationship = viewer.profileId === author.profileId ? "self"
         : graph.blockedProfileIds?.has(author.profileId) ? "blocked"
           : graph.mutualProfileIds.has(author.profileId) ? "mutual" : "not_mutual";
-      const matches = [...rows.values()]
-        .filter((post) => authorAllows(post, viewer, author.profileId, relationship))
-        .filter((post) => isBefore(post, cursor))
+      const candidates = [...rows.values()]
+        .filter((post) => authorAllows(post, viewer, author.profileId, relationship));
+      const videos = await socialPostVideoStore().forPosts(
+        candidates.filter((post) => !post.body && !post.photo).map((post) => post.id), viewer,
+      );
+      const readable = candidates.filter((post) => post.body || post.photo || videos.has(post.id));
+      const matches = readable.filter((post) => isBefore(post, cursor))
         .sort(compareSocialPostPositions);
       const pageRows = matches.slice(0, limit);
       const last = pageRows.at(-1);
       return {
+        ...(!cursor ? { totalCount: readable.length } : {}),
         posts: pageRows.map((post) => projectedPost(post, viewer, graph)),
         nextCursor: matches.length > limit && last
           ? encodeCursor({ v: 1, lane: "author", area: author.profileId, createdAt: last.createdAt, id: last.id }, viewer.profileId)
@@ -1189,14 +1194,17 @@ export const supabaseSocialPostStore: SocialPostStore = {
         ? "self"
         : await socialRelationshipBetweenProfiles(viewer.profileId, author.profileId);
       if (relationship === "unavailable") throw new Error("Social relationship is unavailable.");
-      if (relationship === "blocked") return { posts: [], nextCursor: null };
+      if (relationship === "blocked") return { posts: [], nextCursor: null, ...(!cursor ? { totalCount: 0 } : {}) };
       let query = requireSupabaseAdmin()
         .from("social_posts")
-        .select("*")
+        .select("*,readable_video:social_post_videos(post_id)", !cursor ? { count: "exact" } : {})
         .eq("author_profile_id", author.profileId)
-        .eq("status", "visible");
+        .eq("status", "visible")
+        .or("body.neq.,photo_media_id.not.is.null,readable_video.not.is.null");
+      query = query.or(`review_state.eq.approved,author_profile_id.eq.${viewer.profileId}`, { referencedTable: "readable_video" });
       if (relationship !== "self") {
         query = query
+          .eq("author_name_hidden", false)
           .eq("moderation_state", "approved")
           .in("visibility", relationship === "mutual" ? ["public", "friends"] : ["public"]);
       }
@@ -1205,19 +1213,18 @@ export const supabaseSocialPostStore: SocialPostStore = {
           `created_at.lt."${cursor.createdAt}",and(created_at.eq."${cursor.createdAt}",id.lt.${cursor.id})`,
         );
       }
-      const { data, error } = await query
+      const { data, error, count } = await query
         .order("created_at", { ascending: false })
         .order("id", { ascending: false })
         .limit(limit + 1);
       if (error) throw error;
+      if (!cursor && count === null) throw new Error("Author post count is unavailable.");
       const posts: SocialPost[] = (data ?? []).map(socialPostFromRow);
       const pageRows = posts.slice(0, limit);
-      // The cursor is the last row READ, so a row the rule drops below (a
-      // hidden-name post) never makes the next page skip or repeat.
       const last = pageRows.at(-1);
       return {
+        ...(!cursor ? { totalCount: count! } : {}),
         posts: pageRows
-          .filter((post) => authorAllows(post, viewer, author.profileId, relationship))
           .map((post) => socialPostDTO(post, {
             exactVenue: relationship === "self" || relationship === "mutual" ? Boolean(post.venueId) : false,
             viewerProfileId: viewer.profileId,

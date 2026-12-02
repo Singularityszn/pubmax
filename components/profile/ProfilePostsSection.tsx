@@ -23,14 +23,16 @@ import "@/app/social/social.css";
 
 type LoadState = "loading" | "ready" | "hidden" | "error";
 
-type PostPage = { posts: SocialPostDTO[]; nextCursor: string | null };
+type PostPage = { posts: SocialPostDTO[]; nextCursor: string | null; totalCount: number | null };
 
 function readPage(value: unknown): PostPage | null {
   if (!value || typeof value !== "object") return null;
-  const page = value as { posts?: unknown; nextCursor?: unknown };
+  const page = value as { posts?: unknown; nextCursor?: unknown; totalCount?: unknown };
   if (!Array.isArray(page.posts)) return null;
   const nextCursor = typeof page.nextCursor === "string" ? page.nextCursor : null;
-  return { posts: page.posts as SocialPostDTO[], nextCursor };
+  const totalCount = typeof page.totalCount === "number" && Number.isSafeInteger(page.totalCount) && page.totalCount >= 0
+    ? page.totalCount : null;
+  return { posts: page.posts as SocialPostDTO[], nextCursor, totalCount };
 }
 
 function authorHref(handle: string, cursor: string | null): string {
@@ -39,7 +41,7 @@ function authorHref(handle: string, cursor: string | null): string {
   return `/api/social/posts?${params.toString()}`;
 }
 
-type Props = { authorHandle: string; isOwn: boolean };
+type Props = { authorHandle: string; isOwn: boolean; onCountChange: (count: number | null) => void };
 
 export default function ProfilePostsSection(props: Props) {
   const { user, accountRevision } = useAuth();
@@ -47,7 +49,7 @@ export default function ProfilePostsSection(props: Props) {
   return <ProfilePosts key={`${user.id}:${accountRevision}:${props.authorHandle}`} {...props} />;
 }
 
-function ProfilePosts({ authorHandle, isOwn }: Props) {
+function ProfilePosts({ authorHandle, isOwn, onCountChange }: Props) {
   const [state, setState] = useState<LoadState>("loading");
   const [posts, setPosts] = useState<SocialPostDTO[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -80,6 +82,7 @@ function ProfilePosts({ authorHandle, isOwn }: Props) {
   useEffect(() => {
     const id = ++requestId.current;
     const controller = new AbortController();
+    onCountChange(null);
     load(null, controller.signal)
       .then((page) => {
         if (requestId.current !== id) return;
@@ -89,18 +92,21 @@ function ProfilePosts({ authorHandle, isOwn }: Props) {
         }
         setPosts(page.posts);
         setNextCursor(page.nextCursor);
+        onCountChange(page.totalCount);
         setState("ready");
       })
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === "AbortError") return;
-        if (requestId.current === id) setState("error");
+        if (requestId.current === id) {
+          setState("error");
+        }
       });
     return () => {
       requestId.current += 1;
       controller.abort();
       more.current?.abort();
     };
-  }, [attempt, load]);
+  }, [attempt, load, onCountChange]);
 
   const loadMore = useCallback(() => {
     if (!nextCursor || loadingMore) return;
@@ -110,7 +116,12 @@ function ProfilePosts({ authorHandle, isOwn }: Props) {
     more.current = controller;
     load(nextCursor, controller.signal)
       .then((page) => {
-        if (requestId.current !== id || page === "hidden") return;
+        if (requestId.current !== id) return;
+        if (page === "hidden") {
+          onCountChange(null);
+          setState("hidden");
+          return;
+        }
         setPosts((current) => {
           const seen = new Set(current.map((post) => post.id));
           return [...current, ...page.posts.filter((post) => !seen.has(post.id))];
@@ -118,14 +129,17 @@ function ProfilePosts({ authorHandle, isOwn }: Props) {
         setNextCursor(page.nextCursor);
       })
       .catch(() => {
-        if (requestId.current === id) setState("error");
+        if (requestId.current === id) {
+          onCountChange(null);
+          setState("error");
+        }
       })
       .finally(() => {
         if (requestId.current !== id) return;
         more.current = null;
         setLoadingMore(false);
       });
-  }, [load, loadingMore, nextCursor]);
+  }, [load, loadingMore, nextCursor, onCountChange]);
 
   if (state === "hidden") return null;
   const hasMedia = posts.some((post) => post.photo || post.video);

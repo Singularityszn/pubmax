@@ -97,6 +97,7 @@ const THREE_COLUMN_CONTROLS = [
   "components/nav/mobileNav.css", // enlarged-text navigation controls
   "components/moment/moment.css", // decorator action buttons
   "components/night/routeEndingCard.css", // three ending choices
+  "components/social/SocialMediaTiles.module.css", // photo and video gallery
   "components/venue/venuePhotoWall.css", // photo grid
   "components/visits/visitReports.css", // observation chips
   "components/zones/zonePintIndex.css", // a stat row
