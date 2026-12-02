@@ -14,6 +14,7 @@
 
 import type { Route } from "next";
 import { parseCrewChat } from "@/lib/crewChatLink";
+import { isCrewId } from "@/lib/socialCrewId";
 import type {
   SocialCrewListItemDTO,
   SocialCrewListPageDTO,
@@ -38,6 +39,7 @@ import { parseStillTrueField } from "@/lib/openCrawl";
 import { isOpenCrawlShareSpendBand, type OpenCrawlShareArea } from "@/lib/openCrawlShareCard";
 
 export { CREW_EMPTY_COPY, CREW_WHAT_IT_IS } from "@/lib/socialCrewsCopy";
+export { isCrewId } from "@/lib/socialCrewId";
 
 /**
  * The cap on the name a drinker types when starting a crew. Narrower than the
@@ -46,14 +48,6 @@ export { CREW_EMPTY_COPY, CREW_WHAT_IT_IS } from "@/lib/socialCrewsCopy";
  * the row into three lines.
  */
 export const CREW_NAME_MAX = 30;
-
-/** Ids are UUIDs everywhere in the crew API (isSocialCrewId in socialCrewHttp). */
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-export function isCrewId(value: unknown): value is string {
-  return typeof value === "string" && UUID_RE.test(value);
-}
 
 /** Collapse whitespace and cap; empty means the drinker gave no name. */
 export function cleanCrewName(value: unknown): string {

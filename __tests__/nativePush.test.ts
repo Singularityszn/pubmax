@@ -39,6 +39,9 @@ import {
   registerNativePush,
 } from "@/lib/nativePush";
 
+const crewPath = "/social/crews/8791e573-c548-4176-813e-641c4bafd783";
+const invitationPath = `${crewPath}?invitation=b791e573-c548-4176-813e-641c4bafd784`;
+
 let onRegistration: ((token: { value: string }) => void) | undefined;
 let onRegistrationError: (() => void) | undefined;
 
@@ -251,6 +254,15 @@ describe("nativePushNavigationPath", () => {
     { data: { url: "/messages/c1/extra" } },
     { data: { url: "/messages/c1%2fextra" } },
     { data: { url: "/messages/c1?next=/admin" } },
+    { data: { url: "/u/new_follower/people/followers" } },
+    { data: { url: "/u/new%2ffollower" } },
+    { data: { url: "/u/new_follower?next=/admin" } },
+    { data: { url: "/plan/../u/new_follower" } },
+    { data: { url: `${crewPath}/edit` } },
+    { data: { url: `${crewPath}?invitation=invalid` } },
+    { data: { url: `${invitationPath}&next=//evil.example` } },
+    { data: { url: `${invitationPath}&invitation=b791e573-c548-4176-813e-641c4bafd784` } },
+    { data: { url: `${invitationPath}#access_token=secret` } },
   ])("rejects a missing, external, or unsupported notification target", (notification) => {
     expect(nativePushNavigationPath(notification)).toBeNull();
   });
@@ -300,6 +312,27 @@ describe("activateNativePushNavigation", () => {
     tap?.({ notification: { data: { url: group } } });
 
     expect(navigate.mock.calls).toEqual([[direct], [group]]);
+    cleanup();
+  });
+
+  it.each([
+    ["follow", "/u/new_follower"],
+    ["host_rsvp", "/plan/8791e573-c548-4176-813e-641c4bafd783"],
+    ["host_rsvp", crewPath],
+    ["plan_update", "/plan/8791e573-c548-4176-813e-641c4bafd783"],
+    ["crew_invitation", invitationPath],
+    ["crew_join_request", crewPath],
+    ["crew_join_accepted", crewPath],
+  ])("opens the destination for a %s notification", async (kind, url) => {
+    addListener.mockImplementation(async (_event, callback) => {
+      callback({ notification: { data: { kind, url } } });
+      return { remove: removeListener };
+    });
+    const navigate = vi.fn();
+
+    const cleanup = await activateNativePushNavigation(navigate);
+
+    expect(navigate.mock.calls).toEqual([[url]]);
     cleanup();
   });
 
