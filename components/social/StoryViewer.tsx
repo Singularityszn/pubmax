@@ -50,6 +50,9 @@ function StoryViewerContent({ story, segments, hasPrevious, viewerHandle, muted,
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const progress = useRef<HTMLSpanElement>(null);
+  const photoElapsed = useRef(0);
+  const nextStory = useRef(onNext);
+  nextStory.current = onNext;
   const closeButton = useRef<HTMLButtonElement>(null);
   const gesture = useRef<{ x: number; y: number; time: number } | null>(null);
   const ignoreClick = useRef(false);
@@ -57,6 +60,24 @@ function StoryViewerContent({ story, segments, hasPrevious, viewerHandle, muted,
   const replyKey = useRef<string | null>(null);
   const playing = !mediaError && !paused && !holding && !hidden && !panel && !replyFocused && !busy;
   const onAutoplayRefused = useCallback(() => setPaused(true), []);
+
+  useEffect(() => {
+    if (story.kind !== "photo" || !ready || !playing) return;
+    const started = performance.now();
+    const elapsed = photoElapsed.current;
+    let frame: number;
+    function tick(now: number) {
+      const total = Math.min(elapsed + now - started, 6_000);
+      if (progress.current) progress.current.style.transform = `scaleX(${total / 6_000})`;
+      if (total >= 6_000) nextStory.current();
+      else frame = requestAnimationFrame(tick);
+    }
+    frame = requestAnimationFrame(tick);
+    return () => {
+      photoElapsed.current = Math.min(elapsed + performance.now() - started, 6_000);
+      cancelAnimationFrame(frame);
+    };
+  }, [story.kind, ready, playing]);
 
   useEffect(() => {
     closeButton.current?.focus({ preventScroll: true });
@@ -164,8 +185,7 @@ function StoryViewerContent({ story, segments, hasPrevious, viewerHandle, muted,
           <div className="storyViewer__progress" aria-label={`Story ${activeIndex + 1} of ${segments.length}`}>
             {segments.map(({ id }, index) => <div key={id} className="storyViewer__track">
               {index < activeIndex ? <span className="storyViewer__complete" /> : null}
-              {index === activeIndex ? <span ref={progress} className={story.kind === "photo" && ready ? "storyViewer__timer" : undefined}
-                style={{ animationPlayState: playing ? "running" : "paused" }} onAnimationEnd={onNext} /> : null}
+              {index === activeIndex ? <span ref={progress} /> : null}
             </div>)}
           </div>
           <div className="storyViewer__toolbar">

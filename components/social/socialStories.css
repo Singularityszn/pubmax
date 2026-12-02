@@ -173,8 +173,6 @@
 .storyViewer__track { flex: 1; height: 3px; overflow: hidden; border-radius: 3px; background: rgb(255 255 255 / 43%); }
 .storyViewer__track span { display: block; height: 100%; transform: scaleX(0); transform-origin: left; background: #fff; }
 .storyViewer__track .storyViewer__complete { transform: scaleX(1); }
-.storyViewer__timer { animation: story-time 6s linear forwards; }
-@keyframes story-time { to { transform: scaleX(1); } }
 
 .storyViewer__panel {
   display: grid;
@@ -195,6 +193,6 @@
 .storyViewer__mediaError { position: absolute; inset: 50% 16px auto; text-align: center; pointer-events: none; }
 .storyViewer__pub { justify-self: start; gap: 5px; padding: 4px 8px; border-radius: 8px; background: rgb(0 0 0 / 78%); }
 .storyViewer__caption { line-height: 1.4; overflow-wrap: anywhere; }
-.storyViewer__reply { gap: 4px; border: 1px solid rgb(255 255 255 / 65%); border-radius: 24px; background: rgb(0 0 0 / 55%); }
+.storyViewer__reply { min-width: 0; gap: 4px; border: 1px solid rgb(255 255 255 / 65%); border-radius: 24px; background: rgb(0 0 0 / 55%); }
 .storyViewer__reply input { flex: 1; border: 0; background: transparent; color: inherit; font-size: 16px; }
 .storyViewer__reply input::placeholder { color: rgb(255 255 255 / 86%); }

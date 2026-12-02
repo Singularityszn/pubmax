@@ -9401,6 +9401,7 @@ export type Database = {
           p_author: string | null;
           p_story: string | null;
           p_state: string | null;
+          p_upload?: string | null;
         };
         Returns: boolean;
       };
