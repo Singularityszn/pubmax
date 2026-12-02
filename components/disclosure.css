@@ -51,7 +51,7 @@
   min-height: 340px;
   padding: 12px 14px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm);
   background: var(--panel-raised);
   color: var(--ink-soft);
   font-size: var(--text-sm);
@@ -65,7 +65,7 @@
 
 .venueGettingHomeTrainSkeleton span {
   height: 14px;
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm);
   background: var(--line);
 }
 
