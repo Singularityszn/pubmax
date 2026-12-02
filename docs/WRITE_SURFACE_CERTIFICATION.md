@@ -678,7 +678,7 @@ owns receipt counting and deduplication rules.
   no longer shares it: both follow lanes refuse a caller with no bearer (401
   `UNAUTHENTICATED`), because an add link needs an account.
   Signed-in POST callers also pass `accountAdultWriteRefusal`, which uses the
-  [shared adult rule](rules/lib-identity-accounts-and-sessions.md#everybody-who-joins-is-taken-to-be-an-adult-on-one-recorded-tap).
+  [contribution access rule](rules/lib-identity-accounts-and-sessions.md#contributing-asks-two-questions-and-the-age-one-is-the-10-aug-rule-s).
   An unavailable age read returns a retryable 503 rather than admitting the write.
 - **DELETE stance:** deliberately skips `socialFreezeResponse()` — turning off is
   safety-reducing, so a solo-operator emergency freeze of social writes must

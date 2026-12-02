@@ -413,7 +413,7 @@ their functions. Story routes require a verified Social account. A follower or
 current crew mate can read a public profile's approved stories. A private profile
 requires a mutual follow. Blocks, the viewer's mutes and hides, and expiry also
 apply to media requests. Only the author reads the viewer list or deletes a story.
-Only moderators review held or reported stories. The story reply uses the
+Only moderators review reported stories. The story reply uses the
 existing messaging gates. See `__tests__/socialStoriesMigrationEffective.test.ts`.
 
 ## The URL allow-list
@@ -476,10 +476,10 @@ The service role writes after the API checks the account and resolves the pub ID
 Account deletion cascades to these drafts. The account export includes the owner's drafts.
 Migration 0195 and its rollback leave existing plans and pub records unchanged.
 
-Private see-again uses the existing verified adult Social route gate. SQL checks both
+Private see-again uses the [Social account gate](../rules/lib-identity-accounts-and-sessions.md#everybody-who-joins-is-taken-to-be-an-adult-on-one-recorded-tap). SQL checks both
 accounts again under the Crew, auth, participant-account and stable unordered pair
 locks. The participant roster is alphabetical. Reads recheck current membership,
-attendance revision, adult evidence, blocks, mutes, account access and expiry.
+attendance revision, blocks, mutes, account access and expiry.
 Writes never return mutual results. Only the two eligible people can read a mutual
 outcome. Hosts and moderators have no choice reader. Social freeze denies new
 choices while authorised reads, withdrawal, reporting and deletion remain open.

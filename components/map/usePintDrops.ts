@@ -895,7 +895,7 @@ export function usePintDrops(
     body.set("measureLabel", submittedMeasure.measureLabel);
     body.set("priceGbp", submittedPrice);
     // Free-text "with" names are folded into the note ("with Jo, Dan");
-    // @handles are consented tags sent after the drop saves. See
+    // @handles are structured tags sent after the drop saves. See
     // lib/spill.ts and lib/pintDropWithTags.ts.
     body.set("passedDownNote", passedDownNote);
     body.set("era", submittedEra);

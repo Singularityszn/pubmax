@@ -25,7 +25,7 @@ const WITH_SEPARATOR_RE = /[,\s]+/;
 
 /**
  * Split the "With" field into the free-text names it keeps and the handles it
- * proposes. A token that starts with `@` is a handle; everything else is a
+ * collects. A token that starts with `@` is a handle; everything else is a
  * name and stays in the note exactly as it did before tags existed. Picked
  * handles (from the search) are added by the caller and merged here.
  */
