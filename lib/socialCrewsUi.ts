@@ -121,19 +121,15 @@ export const CREW_OWNER_LEAVE_NOTE =
 export const CREW_MUTUALS_ONLY_NOTE =
   "You can only bring in mates who follow you back.";
 
-/** The one honest sentence about how somebody joins. */
 export const CREW_INVITE_LINK_NOTE =
-  "Send this link to your mate. It only works for them.";
+  "Your mate can reply in Activity. You can also send this link. It only works for them.";
 
 
 export const CREW_LIST_UNAVAILABLE_COPY =
   "Couldn't load your crews. That's us, not you.";
 
 /**
- * The link a host sends. It carries the invitation id because there is no read
- * that tells an invitee they were invited; `accept_social_crew_invitation_atomic`
- * still refuses anybody who is not the named target, so the link is a pointer,
- * never authority.
+ * The link for a named invitation. The database checks the recipient account.
  */
 export function crewInvitePath(crewId: string, invitationId: string): Route {
   return `/social/crews/${encodeURIComponent(crewId)}?invitation=${encodeURIComponent(invitationId)}` as Route;
@@ -247,6 +243,7 @@ function parseCrewPreview(value: Record<string, unknown>): SocialCrewPreviewDTO 
     startsAt: value.startsAt,
     joinRequestState: value.joinRequestState,
     ...(typeof value.acceptsRequests === "boolean" ? { acceptsRequests: value.acceptsRequests } : {}),
+    ...(typeof value.canDecideInvitation === "boolean" ? { canDecideInvitation: value.canDecideInvitation } : {}),
     ...(typeof value.hostHandle === "string" ? { hostHandle: value.hostHandle } : {}),
     ...(value.stopVenueId === null || typeof value.stopVenueId === "string"
       ? { stopVenueId: value.stopVenueId }

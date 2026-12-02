@@ -17,6 +17,8 @@ export default function CrewDetailPreview({
   onChangeJoinRequest: (action: "request" | "cancel") => void;
 }) {
   const starts = crewStartsCaption(crew.startsAt);
+  const canDecideInvitation = invitationId && (crew.canDecideInvitation ??
+    (crew.acceptsRequests !== true && crew.joinRequestState === "none"));
   return (
     <>
       <header className="crewPage__head">
@@ -28,7 +30,7 @@ export default function CrewDetailPreview({
         </p>
       </header>
       {crew.stopVenueName ? <p className="crews__note">Meet at {crew.stopVenueName}</p> : null}
-      {invitationId && crew.acceptsRequests !== true && crew.joinRequestState === "none" ? (
+      {canDecideInvitation ? (
         <section className="crews__notice">
           <p>You were invited to this night.</p>
           <div className="crews__formActions">
@@ -46,7 +48,7 @@ export default function CrewDetailPreview({
               disabled={busy}
               onClick={() => onDecideInvitation("decline")}
             >
-              No thanks
+              Decline invitation
             </button>
           </div>
         </section>

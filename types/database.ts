@@ -10832,6 +10832,14 @@ export type Database = {
         };
         Returns: Json;
       };
+      read_social_crew_pending_invitations: {
+        Args: {
+          p_viewer_user_id: string | null;
+          p_crew_id?: string | null;
+          p_invitation_id?: string | null;
+        };
+        Returns: Json;
+      };
       read_social_crew_public_preview: {
         Args: {
           p_crew_id: string | null;

@@ -426,7 +426,7 @@ export default function CrewDetailClient({
         { method: "PATCH", body: JSON.stringify({ action }), prefix: "crew-invite-decide" },
       );
       if (action === "decline") {
-        router.push("/social");
+        router.replace("/activity");
         return;
       }
       setNotice({

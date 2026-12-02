@@ -17,6 +17,7 @@ import {
 import { isSocialCrewVisibility, parseCrawlAdmissionSettings } from "@/lib/socialCrew";
 import { cleanCrewChatLink, isCrewChatRevision } from "@/lib/crewChatLink";
 import { readCrewChat, saveCrewChat } from "@/lib/crewChatLink.server";
+import { readCrewInvitationInbox } from "@/lib/crewInvitationInbox.server";
 import { OPEN_PLAN_PLACE_REFUSED_LINE } from "@/lib/openSocialCrew";
 import { resolveOpenMeetingFromStops } from "@/lib/openSocialCrew.server";
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
@@ -37,7 +38,12 @@ export async function GET(request: Request, context: Context): Promise<Response>
   if (!isSocialCrewId(crewId)) return socialCrewNotFoundResponse();
   try {
     const invite = crawlAccessFromUrl(request);
-    const admission = await store.readAdmission(crewId, authority.actor, invite);
+    const [admission, invitation] = await Promise.all([
+      store.readAdmission(crewId, authority.actor, invite),
+      invite.invitationId && access.ok
+        ? readCrewInvitationInbox(access.authUserId, { crewId, invitationId: invite.invitationId }).catch(() => null)
+        : null,
+    ]);
     if (admission === null) return socialCrewNotFoundResponse();
     const crew = await store.read(crewId, authority.actor).catch((error: unknown) => {
       if (admission && error instanceof SocialCrewStoreError && error.code === "NOT_FOUND") {
@@ -46,7 +52,11 @@ export async function GET(request: Request, context: Context): Promise<Response>
       throw error;
     });
     if (crew.kind !== "member") {
-      return socialCrewPrivateJson(admission ? { ...crew, acceptsRequests: admission.acceptsRequests } : crew);
+      return socialCrewPrivateJson({
+        ...crew,
+        ...(admission ? { acceptsRequests: admission.acceptsRequests } : {}),
+        ...(invitation ? { canDecideInvitation: invitation.length > 0 } : {}),
+      });
     }
     const chat = await readCrewChat(crewId, authority.actor).catch(() => null);
     return socialCrewPrivateJson({
