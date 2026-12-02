@@ -257,6 +257,22 @@ describe("the card a link draws", () => {
     expect(card).toMatchObject({ pubs: 7, receipt: { venueName: "The Lamb", price: "£3.90", drinker: "@sam", loggedOn: "Tue 10 Nov 2026" } });
   });
 
+  it("keeps the public contributor mark only while the owner's receipt stands", async () => {
+    const token = mintBeenCardShare("sam", 7, "cheap", 5_000);
+    const marked = { ...publicDrop, verifiedContributor: true } as PublicDrop;
+    expect(await readBeenCard("sam", token, readDeps(marked))).toMatchObject({ verifiedContributor: true });
+    expect((await readBeenCard("sam", token, readDeps(publicDrop)))?.verifiedContributor).toBeUndefined();
+    for (const invalid of [
+      { ...marked, visibility: "anonymous" },
+      { ...marked, visibility: "friends" },
+      { ...marked, handle: "alex" },
+    ] as PublicDrop[]) {
+      const card = await readBeenCard("sam", token, readDeps(invalid));
+      expect(card?.receipt).toBeNull();
+      expect(card?.verifiedContributor).toBeUndefined();
+    }
+  });
+
   it("drops the pint, and keeps the count, once the drop is no longer the owner's public pint", async () => {
     const token = mintBeenCardShare("sam", 7, "cheap", 5_000);
     expect(await readBeenCard("sam", token, readDeps(null))).toMatchObject({ pubs: 7, receipt: null });

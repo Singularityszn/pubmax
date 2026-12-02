@@ -109,7 +109,9 @@ export async function readLedgerLog(
   ]);
   const legacySources = legacyDrops.map(sourceOf);
   return {
-    barTab: buildBarTab(publicDrops.map(normalizePintDrop)),
+    barTab: buildBarTab(publicDrops.map((drop) => normalizePintDrop({
+      ...drop, ...(verified.has(drop.id) ? { verifiedContributor: true } : {}),
+    }))),
     pintPrice,
     publicPricePresence: presence[canonicalId] ?? "unknown",
     freshDrinkerPrice: hasFreshDrinkerPrice({ drops: publicDrops, communityPrices }),

@@ -716,7 +716,7 @@ export async function GET(request: Request): Promise<Response> {
     );
     const [enriched, verified] = await Promise.all([
       withVenueNames(drops).then(enrichItemsWithAvatarUrls),
-      venueId || author ? verifiedPublicContributionIds(drops) : new Set<string>(),
+      verifiedPublicContributionIds(drops),
     ]);
     // Geography uses the complete attributed history, independently of the feed cap.
     // A failed page fails this response rather than publishing a partial lifetime count.

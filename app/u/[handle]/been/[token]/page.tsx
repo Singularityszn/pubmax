@@ -60,7 +60,7 @@ export default async function BeenCardSharePage({ params }: PageProps) {
             <div className="beenCard__pint">
               <h2 className="beenCard__label">{BEEN_CARD_COPY.cheapestLabel}</h2>
               <div className="beenCard__counter">
-                <PintReceiptPaper receipt={card.receipt} variant="stub" />
+                <PintReceiptPaper receipt={card.receipt} variant="stub" verifiedContributor={card.verifiedContributor} />
               </div>
               <p className="beenCard__line">
                 <Link prefetch={false} href={`/p/${encodeURIComponent(card.dropId)}`}>

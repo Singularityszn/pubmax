@@ -6,6 +6,7 @@ import Link from "next/link";
 import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
 import EmptyState from "@/components/ui/empty-state";
 import ShareBar from "@/components/share/ShareBar";
+import VerifiedContributorMark from "@/components/profile/VerifiedContributorMark";
 import type { BarTabTile } from "@/lib/feed";
 import { useLedgerLive } from "@/components/ledger/LedgerLive";
 import { buildBarTabShareText } from "@/lib/shareArtifacts";
@@ -48,7 +49,7 @@ function Tile({ tile, venueName, venueId }: { tile: BarTabTile; venueName: strin
     ) : null;
   const date = new Date(tile.createdAt);
   const dateLabel = Number.isNaN(date.getTime()) ? "Date unknown" : new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(date);
-  const author = <span className="barTabTileSource">{tile.handle}{!price && !tile.menuPriceCount ? <> · <time dateTime={tile.createdAt}>{dateLabel}</time></> : null}</span>;
+  const author = <span className="barTabTileSource">{tile.handle}{tile.verifiedContributor ? <VerifiedContributorMark /> : null}{!price && !tile.menuPriceCount ? <> · <time dateTime={tile.createdAt}>{dateLabel}</time></> : null}</span>;
 
   if (tile.menuPriceCount) {
     return <Link className="barTabTile barTabTile--receipt" href={`/p/${tile.id}`}>
