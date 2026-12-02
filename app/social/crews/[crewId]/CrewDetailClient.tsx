@@ -6,7 +6,6 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import SiteNav from "@/components/nav/SiteNav";
-import CrawlJoinAction from "@/components/social/CrawlJoinAction";
 import CrewAttendance from "@/components/social/CrewAttendance";
 import CrewChatLink from "@/components/social/CrewChatLink";
 import CrewSeeAgain from "@/components/social/CrewSeeAgain";
@@ -44,6 +43,7 @@ import {
 import "@/components/social/crews.css";
 import CrawlAdmissionSettings from "./CrawlAdmissionSettings";
 import CrewMembers from "./CrewMembers";
+import CrewDetailPreview from "./CrewDetailPreview";
 import CrewPlanSection, { CREW_PLAN_ANCHOR } from "./CrewPlanSection";
 
 type LoadState = "loading" | "ready" | "missing" | "error";
@@ -625,50 +625,19 @@ export default function CrewDetailClient({
       );
     }
 
-    const starts = crewStartsCaption(crew.startsAt);
-
     if (crew.kind === "preview") {
       return (
-        <>
-          <header className="crewPage__head">
-            <h1>{crew.title}</h1>
-            <p className="crewPage__meta">
-              {crew.hostHandle ? <span>{displayHandle(crew.hostHandle)}</span> : null}
-              {crew.nightArea ? <span>{crew.nightArea}</span> : null}
-              {starts ? <time dateTime={crew.startsAt}>{starts}</time> : null}
-            </p>
-          </header>
-          {crew.stopVenueName ? <p className="crews__note">Meet at {crew.stopVenueName}</p> : null}
-          {invitationId && crew.acceptsRequests !== true && crew.joinRequestState === "none" ? (
-            <section className="crews__notice">
-              <p>You were invited to this night.</p>
-              <div className="crews__formActions">
-                <button
-                  type="button"
-                  className="crews__button crews__button--primary"
-                  disabled={busy}
-                  onClick={() => void decideInvitation("accept")}
-                >
-                  {busy ? "Working…" : "Join the crew"}
-                </button>
-                <button
-                  type="button"
-                  className="crews__button"
-                  disabled={busy}
-                  onClick={() => void decideInvitation("decline")}
-                >
-                  No thanks
-                </button>
-              </div>
-            </section>
-          ) : (
-            <CrawlJoinAction state={crew.joinRequestState} acceptsRequests={crew.acceptsRequests} busy={busy}
-              onRequest={() => void changeJoinRequest("request")} onCancel={() => void changeJoinRequest("cancel")} />
-          )}
-        </>
+        <CrewDetailPreview
+          crew={crew}
+          invitationId={invitationId}
+          busy={busy}
+          onDecideInvitation={(decision) => void decideInvitation(decision)}
+          onChangeJoinRequest={(action) => void changeJoinRequest(action)}
+        />
       );
     }
 
+    const starts = crewStartsCaption(crew.startsAt);
     const manages = canManageCrew(crew.viewer.role);
     const ownsCrawl = crew.viewer.role === "owner";
     return (

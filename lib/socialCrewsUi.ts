@@ -24,6 +24,7 @@ import type {
   SocialCrewJoinRequestQueueDTO,
   SocialCrewMemberDTO,
   SocialCrewPageDTO,
+  SocialCrewPreviewDTO,
   SocialCrewPhase,
   SocialCrewReadDTO,
   SocialCrewPublicPreviewDTO,
@@ -226,38 +227,40 @@ function parseMember(value: unknown): SocialCrewMemberDTO | null {
   };
 }
 
+function parseCrewPreview(value: Record<string, unknown>): SocialCrewPreviewDTO | null {
+  if (
+    typeof value.title !== "string" ||
+    !isPhase(value.phase) ||
+    (value.nightArea !== null && typeof value.nightArea !== "string") ||
+    typeof value.startsAt !== "string" ||
+    (value.joinRequestState !== "none" &&
+      value.joinRequestState !== "pending" &&
+      value.joinRequestState !== "declined")
+  ) {
+    return null;
+  }
+  return {
+    kind: "preview",
+    title: value.title,
+    phase: value.phase,
+    nightArea: value.nightArea as string | null,
+    startsAt: value.startsAt,
+    joinRequestState: value.joinRequestState,
+    ...(typeof value.acceptsRequests === "boolean" ? { acceptsRequests: value.acceptsRequests } : {}),
+    ...(typeof value.hostHandle === "string" ? { hostHandle: value.hostHandle } : {}),
+    ...(value.stopVenueId === null || typeof value.stopVenueId === "string"
+      ? { stopVenueId: value.stopVenueId }
+      : {}),
+    ...(value.stopVenueName === null || typeof value.stopVenueName === "string"
+      ? { stopVenueName: value.stopVenueName }
+      : {}),
+    ...(Number.isInteger(value.memberCount) ? { memberCount: Number(value.memberCount) } : {}),
+  };
+}
+
 export function parseCrewRead(value: unknown): SocialCrewReadDTO | null {
   if (!isRecord(value)) return null;
-  if (value.kind === "preview") {
-    if (
-      typeof value.title !== "string" ||
-      !isPhase(value.phase) ||
-      (value.nightArea !== null && typeof value.nightArea !== "string") ||
-      typeof value.startsAt !== "string" ||
-      (value.joinRequestState !== "none" &&
-        value.joinRequestState !== "pending" &&
-        value.joinRequestState !== "declined")
-    ) {
-      return null;
-    }
-    return {
-      kind: "preview",
-      title: value.title,
-      phase: value.phase,
-      nightArea: value.nightArea as string | null,
-      startsAt: value.startsAt,
-      joinRequestState: value.joinRequestState,
-      ...(typeof value.acceptsRequests === "boolean" ? { acceptsRequests: value.acceptsRequests } : {}),
-      ...(typeof value.hostHandle === "string" ? { hostHandle: value.hostHandle } : {}),
-      ...(value.stopVenueId === null || typeof value.stopVenueId === "string"
-        ? { stopVenueId: value.stopVenueId }
-        : {}),
-      ...(value.stopVenueName === null || typeof value.stopVenueName === "string"
-        ? { stopVenueName: value.stopVenueName }
-        : {}),
-      ...(Number.isInteger(value.memberCount) ? { memberCount: Number(value.memberCount) } : {}),
-    };
-  }
+  if (value.kind === "preview") return parseCrewPreview(value);
   if (value.kind !== "member") return null;
   if (
     !isCrewId(value.crewId) ||

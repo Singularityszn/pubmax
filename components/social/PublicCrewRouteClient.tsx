@@ -37,6 +37,21 @@ import "@/components/social/crews.css";
 
 type LoadState = "idle" | "loading" | "ready" | "missing" | "error";
 
+function crewAccessQueries(invitationId: string | null, share: string | null) {
+  const shareQuery = share ? `?share=${share}` : "";
+  const accessQuery = invitationId ? `?invitation=${invitationId}${share ? `&share=${share}` : ""}` : shareQuery;
+  return { shareQuery, accessQuery };
+}
+
+function privateCrewReadPending(
+  unresolved: boolean,
+  signedIn: boolean,
+  scopeMatches: boolean,
+  state: LoadState,
+): boolean {
+  return unresolved || (signedIn && (!scopeMatches || state === "idle" || state === "loading"));
+}
+
 function crewAuthScope(
   crewId: string,
   identityKey: string,
@@ -69,6 +84,25 @@ function RollbackPreview() {
   );
 }
 
+function MissingCrewNotice({ crewId, invitationId, signedOut }: {
+  crewId: string;
+  invitationId: string | null;
+  signedOut: boolean;
+}) {
+  const invitationSignIn = signedOut && invitationId
+    ? crawlJoinSignInHref(crewId, `invitation=${invitationId}`) : null;
+  return (
+    <Shell>
+      <section className="crews__notice" role="status">
+        <h1>{invitationSignIn ? "Sign in to see your invitation" : "This crew isn't open to you."}</h1>
+        <Link className="crews__button" href={invitationSignIn ?? "/social"}>
+          {invitationSignIn ? "Sign in" : "Back to Social"}
+        </Link>
+      </section>
+    </Shell>
+  );
+}
+
 export default function PublicCrewRouteClient({
   crewId,
   invitationId,
@@ -84,8 +118,7 @@ export default function PublicCrewRouteClient({
   const friendsLaunchEnabled = useSocialFriendsLaunch();
   const scope = crewAuthScope(crewId, String(accountRevision), identityResolved);
   const apiPath = `/api/social/crews/${encodeURIComponent(crewId)}`;
-  const shareQuery = share ? `?share=${share}` : "";
-  const accessQuery = invitationId ? `?invitation=${invitationId}${share ? `&share=${share}` : ""}` : shareQuery;
+  const { shareQuery, accessQuery } = crewAccessQueries(invitationId, share);
   const [publicRevision, setPublicRevision] = useState(0);
   const [privateRevision, setPrivateRevision] = useState(0);
   const [publicState, setPublicState] = useState<LoadState>("idle");
@@ -396,12 +429,9 @@ export default function PublicCrewRouteClient({
   const currentBusy = busyScope === scope && busy;
   const currentProblem = problemScope === scope ? problem : "";
   if (!friendsLaunchEnabled) return <RollbackPreview />;
-  const privateReadPending =
-    unresolved ||
-    (signedIn &&
-      (privateStateScope !== scope ||
-        currentPrivateState === "idle" ||
-        currentPrivateState === "loading"));
+  const privateReadPending = privateCrewReadPending(
+    unresolved, signedIn, privateStateScope === scope, currentPrivateState,
+  );
 
   // Preserve existing authenticated invitation behaviour even when the same
   // crew also has an account-free public preview. CrewDetailClient owns the
@@ -457,18 +487,7 @@ export default function PublicCrewRouteClient({
     (signedOut && publicState === "missing") ||
     (signedIn && currentPrivateState === "missing")
   ) {
-    const invitationSignIn = signedOut && invitationId
-      ? crawlJoinSignInHref(crewId, `invitation=${invitationId}`) : null;
-    return (
-      <Shell>
-        <section className="crews__notice" role="status">
-          <h1>{invitationSignIn ? "Sign in to see your invitation" : "This crew isn't open to you."}</h1>
-          <Link className="crews__button" href={invitationSignIn ?? "/social"}>
-            {invitationSignIn ? "Sign in" : "Back to Social"}
-          </Link>
-        </section>
-      </Shell>
-    );
+    return <MissingCrewNotice crewId={crewId} invitationId={invitationId} signedOut={signedOut} />;
   }
 
   return (
