@@ -11,6 +11,8 @@ npm run harvest:uk-prices-rendered   # rendered lane: read what a page SHOWS
 npm run harvest:uk-prices-ocr        # scan lane:     read what a pub PHOTOGRAPHED
 npm run harvest:uk-prices-tavily     # Tavily lane:   find the site, read it through Tavily
 npm run build:uk-price-bundle        # bundle every lane into one dataset
+npm run build:slim                   # refresh the London map index
+npm run build:city-slim              # refresh the other city map indexes
 npm run validate-data                # refuse a row nobody could check
 ```
 

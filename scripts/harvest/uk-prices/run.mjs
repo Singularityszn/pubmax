@@ -18,43 +18,10 @@
 // lib/harvest/ukPriceCrawl.ts is used unchanged. Pass --judged to refuse a run
 // that would fall back to regex.
 //
-// FIVE RULES, and they are the whole design.
-//
-// 1. THE HOST LIST IS DERIVED, NOT TYPED. Candidates are the `website` tags the
-//    committed UK OSM pub snapshot already carries, plus the allowed
-//    `chain-menu-prices` sources in lib/harvest/sourcePolicy.ts. With --london,
-//    the `website` a curated London venue states in
-//    public/data/pint_prices_app_dataset.json joins them where the snapshot
-//    carries no such host, attached to that curated venue's id, name and
-//    position (an aggregator, a social page, a source-table estate host and a
-//    URL sourcePolicy refuses never do). There is no
-//    --url flag that takes an arbitrary host: a pub's own site is first-party by
-//    definition, and everything else has to be argued for in the source table.
-//
-// 2. PERMISSION IS ASKED LIVE, PER HOST, AND AN UNREADABLE ANSWER IS A REFUSAL.
-//    lib/harvest/robots.ts does the asking, so a challenge page or a 403 stops
-//    the host rather than being shrugged off. An ordinary HTML page on a 200 is
-//    an ABSENT rules file (captain, 2026-09-05) and the ledger row says so as
-//    `robots: "html-page"`. A host sourcePolicy refuses on
-//    permission is never asked at all: `isHarvestableOperatorUrl` drops it,
-//    which is what stops a refused estate arriving wearing one pub's own domain.
-//
-// 3. A PRICE MUST BE ON THE PAGE. Every figure is verbatim-checked against the
-//    page text and needs a drink word beside it and no food word, in
-//    lib/harvest/ukPriceCrawl.ts. Nothing is inferred, and every drop is counted.
-//
-// 4. THE RUN IS RESUMABLE AND BOUNDED. A ledger records what each host answered
-//    and when, so a rerun continues rather than restarting; a per-host page
-//    ceiling stops one estate spending the national budget; a per-host delay
-//    honours the host's own Crawl-delay where it publishes one.
-//
-// 5. A SKIP IS A FINDING. Every host that answered nothing is counted under the
-//    reason it answered nothing FOR, because "we crawled 7,000 sites and found
-//    900 prices" is only honest beside the reasons the other 6,100 gave.
-//
-// Nothing here writes to a price surface. The rows land in the harvest ledger,
-// and scripts/build_uk_price_bundle.mjs is the separate, deliberate step that
-// publishes them.
+// docs/UK_PRICE_HARVEST.md covers source selection and publication. Candidate
+// hosts must come from the snapshot or an approved source input. Every page
+// goes through source policy and live robots checks, including redirects.
+// This crawl records evidence in the ledger. The bundle builder publishes it.
 
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, appendFileSync } from "node:fs";
 import path from "node:path";
@@ -304,9 +271,9 @@ function candidateHosts({ londonOnly = false } = {}) {
   let outsideLondon = 0;
 
   for (const pub of pubs) {
-    if (londonOnly && !inGreaterLondon(pub)) {
+    if (LONDON_ONLY && !inGreaterLondon(pub)) {
       outsideLondon += 1;
-      continue;
+      if (londonOnly) continue;
     }
     const website = pub.website;
     if (typeof website !== "string" || website.trim().length === 0) continue;
@@ -911,11 +878,12 @@ async function main() {
     process.exitCode = 1;
     return;
   }
-  const { crawlHosts, hostsOutsideCityScope } = hostsInCityScope(hosts, cityScope);
+  const { crawlHosts: scopedHosts, hostsOutsideCityScope } = hostsInCityScope(hosts, cityScope);
+  const crawlHosts = taggedMenus
+    ? scopedHosts.filter((entry) => taggedMenus.seededHosts.has(entry.host) && (!LONDON_ONLY || entry.pubs.some(inGreaterLondon)))
+    : scopedHosts;
 
   const pending = crawlHosts
-    .filter((entry) => !taggedMenus || (taggedMenus.seededHosts.has(entry.host) &&
-      (!LONDON_ONLY || entry.pubs.some(inGreaterLondon))))
     .filter((entry) => (ONLY ? entry.host.includes(ONLY) : true))
     .filter((entry) => (EXA_SITES_ONLY ? entry.exaSite === true : true))
     .filter((entry) => !ledger.hosts[entry.host] || RECHECK.includes(ledger.hosts[entry.host].outcome))
