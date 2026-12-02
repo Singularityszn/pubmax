@@ -244,7 +244,10 @@ for (const width of [390, 1440]) {
     await page.goto("/places");
     await expect.poll(async () => (await readDeviceIdentity(page)).handle).toBe(ACCOUNTS.A.handle);
     await auth.signedInAs("B");
-    await page.goto("/places");
+    // A phone's top bar wears the face, a link to You; the account menu that
+    // switches in place is the same slot on the person's own page.
+    const home = width <= 640 ? `/u/${ACCOUNTS.B.handle}` : "/places";
+    await page.goto(home);
     await expect.poll(async () => (await readDeviceIdentity(page)).handle).toBe(ACCOUNTS.B.handle);
     await expectBothAccountsRemembered(page);
     await expect(page.getByRole("link", { name: "Messages, 5 unread", exact: true })).toBeVisible();
@@ -271,7 +274,7 @@ for (const width of [390, 1440]) {
     await expect.poll(() => refusedReads).toBeGreaterThanOrEqual(2);
     await expect(page.getByRole("link", { name: "Messages", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Activity", exact: true })).toBeVisible();
-    await expect(page).toHaveURL(/\/places$/);
+    expect(new URL(page.url()).pathname).toBe(home);
     await page.screenshot({ path: info.outputPath("badges-refused-after-switch.png") });
   });
 }
