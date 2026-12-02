@@ -2,6 +2,25 @@ import { useEffect, useState } from "react";
 import { discardBody } from "@/lib/responseBody";
 import type { WalkRouteResponse } from "@/lib/walkRoute";
 
+function retainWalkingLegs(previous: WalkRouteResponse | null, next: WalkRouteResponse | null): WalkRouteResponse | null {
+  if (!previous || next?.source === "ors") return next;
+  if (!next || previous.source === "ors" || !next.legs.some((leg) => leg.source === "ors")) return previous;
+  if (!previous.legs.some((leg) => leg.source === "ors")) return next;
+
+  const retained = next.legs.map((leg, index) =>
+    leg.source === "straight" && previous.legs[index]?.source === "ors");
+  const legs = next.legs.map((leg, index) => retained[index] ? previous.legs[index]! : leg);
+  return {
+    source: legs.every((leg) => leg.source === "ors") ? "ors" : "straight",
+    legs,
+    line: {
+      type: "FeatureCollection",
+      features: next.line.features.map((feature, index) =>
+        retained[index] ? previous.line.features[index]! : feature),
+    },
+  };
+}
+
 export function useWalkRoute(stops: string, enabled: boolean): WalkRouteResponse | null | undefined {
   const [result, setResult] = useState<{ stops: string; route: WalkRouteResponse | null }>();
 
@@ -17,8 +36,10 @@ export function useWalkRoute(stops: string, enabled: boolean): WalkRouteResponse
       discardBody(response);
       return null;
     }).catch(() => null).then((route) => {
-      if (!retired) setResult((previous) => route === null && previous?.stops === stops
-        ? previous : { stops, route });
+      if (!retired) setResult((previous) => ({
+        stops,
+        route: previous?.stops === stops ? retainWalkingLegs(previous.route, route) : route,
+      }));
     }).finally(() => window.clearTimeout(timeout));
     return () => {
       retired = true;
