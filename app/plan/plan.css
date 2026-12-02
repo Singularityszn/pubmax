@@ -663,8 +663,12 @@
 
 .planOwnCrawl__entry {
   grid-column: 1 / -1;
-  padding-block: var(--space-6);
+  padding-block: var(--space-6) 0;
   padding-inline: 0;
+}
+
+.planComposer[data-plan-entry]:not(:has(> .planComposer__earlyChoice:popover-open)) {
+  padding-block-end: var(--space-2);
 }
 
 /* Before hydration, Suggest pubs opens this popover natively and the painted
