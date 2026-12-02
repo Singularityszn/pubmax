@@ -175,9 +175,13 @@ test("critical city status badges TfL without adding a third chrome row", async 
 test("Wine and More stay usable while the city Pint Drops read fails", async ({ page }) => {
   await page.setViewportSize({ width: 440, height: 894 });
   let available = false;
+  let holdRetry = false;
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
   let reads = 0;
-  await page.route("**/api/pint-drops?city=*", route => {
+  await page.route("**/api/pint-drops?city=*", async route => {
     reads++;
+    if (holdRetry) await held;
     return route.fulfill({ status: available ? 200 : 503, json: { drops: [] } });
   });
   await page.goto("/map?drink=wine");
@@ -186,7 +190,13 @@ test("Wine and More stay usable while the city Pint Drops read fails", async ({ 
   await page.getByRole("button", { name: "More map controls" }).click();
   const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="layers"]');
   await expect(sheet.getByRole("heading", { name: "Wine price bands" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Clear Wine filter" })).toBeVisible();
   await sheet.locator(".surfaceNavHome").click();
+  holdRetry = true;
+  await warning.getByRole("button", { name: "Retry" }).click();
+  await expect(warning.getByRole("button", { name: "Retrying…" })).toBeDisabled();
+  release();
+  await expect(warning.getByRole("button", { name: "Retry", exact: true })).toBeEnabled();
   const before = reads;
   available = true;
   await warning.getByRole("button", { name: "Retry" }).click();
@@ -194,12 +204,16 @@ test("Wine and More stay usable while the city Pint Drops read fails", async ({ 
   await expect.poll(() => reads).toBeGreaterThan(before);
   await page.getByRole("button", { name: /Drink shown on the map: Wine/ }).first().click();
   await page.getByRole("button", { name: "Clear Wine filter" }).click();
-  await expect(page).not.toHaveURL(/drink=wine/);
+  await expect.poll(() => new URL(page.url()).searchParams.get("drink")).toBeNull();
+  expect(new URL(page.url()).pathname).toBe("/map");
+  await page.reload();
+  await expect(page.getByRole("button", { name: /Drink shown on the map: Pints/ }).first()).toBeVisible();
 });
 
 test("a failed Key chunk has its own retry inside More", async ({ page }) => {
   let block = true;
   let attempted = 0;
+  await page.route("**/api/pint-drops?city=*", route => route.fulfill({ status: 503, json: { drops: [] } }));
   await page.goto("/map?drink=wine");
   await page.route("**/_next/static/chunks/**", async route => {
     if (!route.request().url().includes(".js")) return route.continue();
