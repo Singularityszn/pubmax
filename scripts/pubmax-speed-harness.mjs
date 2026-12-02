@@ -56,12 +56,15 @@ const journeys = [
   {
     name: "plan",
     path: "/plan",
-    ready: (page) => page.waitForFunction(() =>
-      [...document.querySelectorAll("#plan-describe-first-query")].some((input) =>
-        input instanceof HTMLInputElement && !input.readOnly && !input.disabled
-        && input.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }),
-      ),
-    ),
+    ready: async (page) => {
+      await page.getByRole("button", { name: "Suggest pubs", exact: true }).click();
+      await page.waitForFunction(() =>
+        [...document.querySelectorAll("#plan-describe-first-query")].some((input) =>
+          input instanceof HTMLInputElement && !input.readOnly && !input.disabled
+          && input.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }),
+        ),
+      );
+    },
   },
   {
     name: "social",

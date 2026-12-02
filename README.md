@@ -832,6 +832,7 @@ WebKit is unthrottled. Chromium uses 150 ms network latency, 1.6 Mbps download t
 Both use a 390 × 844 touch viewport.
 
 The journeys cover the first priced pin, a pub page, search, Plan, Social and the direct Christmas walk route.
+The Plan journey chooses **Suggest pubs** and waits for a visible, enabled, editable query field.
 The Christmas journey records `NOT AVAILABLE` if its route returns 404 or 410, or navigation or readiness times out.
 To measure production, use `PUBMAX_SPEED_BASE_URL=https://pubmaxxing.com PUBMAX_SPEED_ENGINE=webkit npm run perf:pubmax-speed`.
 `PUBMAX_SPEED_ENGINE` accepts `webkit`, `chromium` or `both`. `PUBMAX_SPEED_RUNS` accepts `1` or `5`.
@@ -839,7 +840,9 @@ Set `PUBMAX_SPEED_PR_URL` to a full GitHub pull request URL to associate the res
 
 The harness appends samples and medians to [`data/pubmax-speed/results.md`](data/pubmax-speed/results.md).
 It reads the target commit from `/api/version`, or records `UNKNOWN` when that identity is unavailable.
-The `journey-ready-v3 (ms)` metric measures elapsed time from navigation start until the journey's readiness check passes. For the first priced pin, the browser records the first visible frame even when it appears before `DOMContentLoaded`.
+The `journey-ready-v3 (ms)` metric measures elapsed time from navigation start until the journey's readiness check passes.
+For the first priced pin, the browser records a visible early price button or a visible canvas frame with a priced pin or cluster.
+This timestamp can precede `DOMContentLoaded` and does not require all map tiles to finish loading.
 Comparisons use the latest numeric median for the same journey, profile and metric. Earlier `legacy-unverified (ms)` rows are excluded.
 
 ### WebMCP Agent Night Board
