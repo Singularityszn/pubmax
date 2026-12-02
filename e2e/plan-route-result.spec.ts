@@ -377,6 +377,11 @@ test.describe("the stop cards under a thumb", () => {
         await search.fill(name);
         await page.getByRole("button", { name: `Add ${name}`, exact: true }).tap();
       }
+      await search.fill("Cross Keys");
+      const matches = page.getByRole("list", { name: "Pub search results" });
+      await expect(matches.getByRole("button", { name: "Add Cross Keys", exact: true })).toBeVisible();
+      await expect(matches.getByRole("button").first()).not.toContainText("Barking and Dagenham");
+      await search.clear();
     });
 
     const first = await surface(0);

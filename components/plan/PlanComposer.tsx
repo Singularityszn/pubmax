@@ -4077,6 +4077,7 @@ function PlanComposerForm({
         <PlanOwnCrawlSearch
           pubs={venues}
           selected={new Set(completeStopIds)}
+          lastStop={venueById.get(completeStopIds.at(-1) ?? "")}
           indexStatus={venueIndexStatus}
           onRetry={() => {
             setVenueIndexStatus("reading");

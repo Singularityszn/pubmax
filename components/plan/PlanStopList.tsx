@@ -24,19 +24,48 @@ import type { PlanVenueOption } from "@/lib/planVenueOptions";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import type { ZonePintIndex } from "@/lib/zones";
 
-/** What a card prints on its price stamp, and whether a pint band may colour it. */
+type StopPrice = {
+  text: string;
+  bandClass: string;
+  pence: number;
+  estimated: boolean;
+  pint: boolean;
+};
+
 function stampFor(
   stop: DraftStop,
-  pintServingKnown: boolean,
+  venue: PlanVenueOption | undefined,
   estimate: StopZoneEstimate,
-): { text: string; bandClass: string } | null {
+  allowPintPrices: boolean,
+): StopPrice | null {
   const drink = stop.selectedDrinkPriceEvidence;
-  if (drink) return { text: formatPence(drink.pence), bandClass: "" };
+  if (drink) return { text: formatPence(drink.pence), bandClass: "", pence: drink.pence, estimated: false, pint: false };
   const pence = stop.estimatedPintPricePence;
-  if (typeof pence !== "number" || pence <= 0) return estimate?.stamp ?? null;
-  const band = pintServingKnown ? priceBand(pence / 100, priceBandAreaForVenue(stop.venueId)) : null;
+  if (typeof pence !== "number" || pence <= 0) {
+    if (estimate) return { ...estimate.stamp, pence: estimate.pence, estimated: true, pint: true };
+    const listed = allowPintPrices ? planStopListedPintFallback(stop, venue, false) : null;
+    return listed ? {
+      text: formatPence(listed.pence),
+      bandClass: priceBandClass(priceBand(listed.pence / 100, priceBandAreaForVenue(stop.venueId))),
+      pence: listed.pence,
+      estimated: false,
+      pint: true,
+    } : null;
+  }
+  const evidence = matchingPlanPintPriceEvidence(stop.venueId, pence, stop.priceKind, stop.pintPriceEvidence);
+  const pint = evidence?.serving === "pint";
+  const band = pint ? priceBand(pence / 100, priceBandAreaForVenue(stop.venueId)) : null;
   const figure = formatPence(pence);
-  return { text: stop.priceKind === "estimated" ? `est. ${figure}` : figure, bandClass: priceBandClass(band) };
+  const estimated = stop.priceKind === "estimated";
+  return { text: estimated ? `est. ${figure}` : figure, bandClass: priceBandClass(band), pence, estimated, pint };
+}
+
+function crawlCost(prices: readonly (StopPrice | null)[]): string | null {
+  if (prices.length === 0 || prices.some((price) => price === null)) return null;
+  const total = prices.reduce((pence, price) => pence + (price?.pence ?? 0), 0);
+  const about = prices.some((price) => price?.estimated) ? "About " : "";
+  const drinks = prices.every((price) => price?.pint) ? "pints" : "drinks";
+  return `${about}${formatPence(total)} each for ${drinks}`;
 }
 
 /**
@@ -69,10 +98,22 @@ function placeOf(venue: PlanVenueOption): string | undefined {
   return venue.address ?? venue.borough;
 }
 
-function straightWalkLabel(from?: PlanVenueOption, to?: PlanVenueOption): string | null {
+function straightWalkMinutes(from?: PlanVenueOption, to?: PlanVenueOption): number | null {
   if (from?.lat === undefined || from.lng === undefined || to?.lat === undefined || to.lng === undefined) return null;
   const minutes = legMinutes(haversineKm([from.lng, from.lat], [to.lng, to.lat]));
-  return minutes > 0 ? `About ${walkLabel(minutes)} · straight line` : null;
+  return minutes > 0 ? minutes : null;
+}
+
+function crawlWalkSummary(legs: readonly ({ minutes: number; straight: boolean } | null)[]): string | null {
+  if (legs.length === 0) return null;
+  let minutes = 0;
+  let straight = false;
+  for (const leg of legs) {
+    if (!leg) return null;
+    minutes += leg.minutes;
+    straight ||= leg.straight;
+  }
+  return straight ? `About ${walkLabel(minutes)} · includes straight-line estimates` : walkLabel(minutes);
 }
 
 function counted(values: readonly string[]): Map<string, number> {
@@ -261,9 +302,33 @@ export default function PlanStopList({
   };
   const lowest = firstLocked ? 1 : 0;
   const showSwipeRemove = removable && !ownCrawl;
+  const prices = stops.map((stop) => {
+    const venue = venueById.get(stop.venueId);
+    const estimate = publicPriceAbsent.has(stop.venueId) ? stopZoneEstimate(stop, venue, zoneIndex) : null;
+    return stampFor(stop, venue, estimate, allowPintPrices);
+  });
+  const legs = stops.slice(1).map((stop, previousIndex) => {
+    const previous = stops[previousIndex]!;
+    if (!isCard(previous, previousIndex) || !isCard(stop, previousIndex + 1)) return null;
+    const minutes = walkMinutesBetween(previous, stop, measured);
+    if (minutes !== null) return { minutes, straight: false };
+    const straight = ownCrawl ? straightWalkMinutes(venueById.get(previous.venueId), venueById.get(stop.venueId)) : null;
+    return straight === null ? null : { minutes: straight, straight: true };
+  });
+  const walking = ownCrawl ? crawlWalkSummary(legs) : null;
+  const cost = ownCrawl ? crawlCost(prices) : null;
 
   return (
     <div className="planStops">
+      {ownCrawl && stops.length > 0 ? (
+        <p className="planOwnCrawl__summary" role="status">
+          {[
+            stops.length === 1 ? "1 pub" : `${stops.length} pubs`,
+            cost,
+            walking,
+          ].filter(Boolean).join(" · ")}
+        </p>
+      ) : null}
       <ol
         ref={listRef}
         key={refreshKey}
@@ -273,26 +338,11 @@ export default function PlanStopList({
       >
         {stops.map((stop, index) => {
           const resolved = isCard(stop, index);
-          const previous = stops[index - 1];
-          const minutes = previous && isCard(previous, index - 1) && resolved
-            ? walkMinutesBetween(previous, stop, measured)
-            : null;
-          const pintEvidence = matchingPlanPintPriceEvidence(
-            stop.venueId, stop.estimatedPintPricePence, stop.priceKind, stop.pintPriceEvidence,
-          );
-          const pintServingKnown = pintEvidence?.serving === "pint";
+          const leg = legs[index - 1];
           const venue = venueById.get(stop.venueId);
-          const walk = minutes !== null ? walkLabel(minutes) : ownCrawl && previous
-            ? straightWalkLabel(venueById.get(previous.venueId), venue) : null;
-          const estimate = publicPriceAbsent.has(stop.venueId)
-            ? stopZoneEstimate(stop, venue, zoneIndex) : null;
-          const stamp = stampFor(stop, pintServingKnown, estimate);
-          const venuePint = allowPintPrices ? planStopListedPintFallback(stop, venue, estimate !== null) : null;
-          const venueStamp = venuePint ? {
-            text: formatPence(venuePint.pence),
-            bandClass: priceBandClass(priceBand(venuePint.pence / 100, priceBandAreaForVenue(stop.venueId))),
-          } : null;
-          const shownStamp = stamp ?? venueStamp;
+          const walk = leg ? walkLabel(leg.minutes) : null;
+          const longWalk = (leg?.minutes ?? 0) > 30;
+          const shownStamp = prices[index];
           const meta = stop.selectedDrinkPriceEvidence
             ? categoryLabel(stop.selectedDrinkPriceEvidence.category)
             : (stop.reason ? areaName : null) ?? venue?.borough ?? venue?.address;
@@ -311,7 +361,10 @@ export default function PlanStopList({
               {index > 0 ? (
                 <div className="planStop__walk" aria-hidden={walk === null ? true : undefined}>
                   <span className="planStop__walkLine" aria-hidden="true" />
-                  {walk ? <span className="planStop__walkLabel">{walk}</span> : null}
+                  {walk ? <span className="planStop__walkLabel">
+                    {leg?.straight ? `About ${walk} · straight line` : walk}
+                    {longWalk ? <strong className="planStop__walkWarning">Long walk. Check transport.</strong> : null}
+                  </span> : null}
                 </div>
               ) : null}
               {resolved ? (
