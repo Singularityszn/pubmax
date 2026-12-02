@@ -8,6 +8,8 @@ vi.mock("@/lib/authedFetch", () => ({ authedFetch: transport.read, authedActionF
 
 import SocialPostActions from "@/components/social/SocialPostActions";
 import SocialPostCard from "@/components/social/SocialPostCard";
+import SocialMediaTiles from "@/components/social/SocialMediaTiles";
+import type { SocialPostDTO } from "@/lib/socialPosts";
 
 type Observation = { callback: IntersectionObserverCallback; target: Element | null; observer: IntersectionObserver };
 let observations: Observation[];
@@ -110,4 +112,44 @@ it("cheers a photo on a double tap and removes the cheer only through the button
   await act(async () => cheer.click());
   expect(cheer.getAttribute("aria-pressed")).toBe("false");
   expect(cheer.textContent).toBe("Cheers 3");
+});
+
+const heldPhotoPost: SocialPostDTO = {
+  id: "11111111-1111-4111-8111-111111111111", kind: "standard", visibility: "private",
+  body: "My pub photo", area: null, hashtags: [], nameHidden: false,
+  photo: { mediaId: "held-photo", altText: "Outside the pub" },
+  moderationState: "needs_review", ownedByViewer: true, author: { handle: "alice" },
+  venueId: null, venueName: null, venueProjected: false, commentPolicy: "open",
+  featureRequest: null, revision: 0, mutationVersion: 0, editedAt: null,
+  createdAt: "2026-11-20T18:00:00.000Z", updatedAt: "2026-11-20T18:00:00.000Z",
+};
+
+it.each(["pending", "needs_review"] as const)("replaces a held primary photo with a review status in the grid and gallery (%s)", async (moderationState) => {
+  const post = { ...heldPhotoPost, moderationState };
+  await act(async () => root.render(createElement(SocialMediaTiles, { posts: [post] })));
+  expect(host.querySelector('img[src="/api/social/media/held-photo"]')).toBeNull();
+  expect(host.querySelector('[role="status"]')?.textContent).toMatch(/review/i);
+  expect(host.querySelector('a')?.getAttribute("href")).toBe(`/social?post=${post.id}&view=gallery`);
+
+  await act(async () => root.render(createElement(SocialPostCard, { post })));
+  expect(host.querySelector('img[src="/api/social/media/held-photo"]')).toBeNull();
+  expect(host.querySelector('[role="status"]')?.textContent).toMatch(/review/i);
+  expect(host.textContent).toContain(post.body);
+
+  await act(async () => root.render(createElement(SocialPostCard, { post: { ...post, moderationState: "approved" } })));
+  expect(host.querySelector('img[src="/api/social/media/held-photo"]')).not.toBeNull();
+  expect(host.querySelector('[role="status"]')).toBeNull();
+  await act(async () => root.render(createElement(SocialMediaTiles, { posts: [{ ...post, moderationState: "approved" }] })));
+  expect(host.querySelector('img[src="/api/social/media/held-photo"]')).not.toBeNull();
+});
+
+it("withholds a held primary carousel photo while retaining independently approved extra photos", async () => {
+  const post = { ...heldPhotoPost, extraPhotos: [{
+    mediaId: "approved-extra", altText: "Pub garden", slot: 2 as const,
+    moderationState: "approved" as const, url: "/api/social/extra-photos/approved-extra",
+  }] };
+  await act(async () => root.render(createElement(SocialPostCard, { post })));
+  expect(host.querySelector('img[src="/api/social/media/held-photo"]')).toBeNull();
+  expect(host.querySelector('[role="status"]')?.textContent).toMatch(/review/i);
+  expect(host.querySelector('img[alt="Pub garden"]')?.getAttribute("src")).toBe("/api/social/extra-photos/approved-extra");
 });

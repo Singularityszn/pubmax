@@ -46,6 +46,24 @@
   outline-offset: 2px;
 }
 
+.review,
+.reviewPhoto {
+  box-sizing: border-box;
+  margin: 0;
+  padding: var(--space-4);
+  text-align: center;
+}
+
+.reviewPhoto {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  max-height: 640px;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
 .tile img {
   position: absolute;
   inset: 0;

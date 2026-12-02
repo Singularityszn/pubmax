@@ -2,10 +2,11 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRef, useState, type MouseEventHandler } from "react";
+import SocialPhotoReview from "@/components/social/SocialPhotoReview";
 
 export type CarouselPhoto = {
   key: string;
-  src: string;
+  src?: string;
   altText: string;
   /** A photo still waiting on its check: only its author is ever shown one. */
   held?: boolean;
@@ -50,15 +51,17 @@ export default function SocialPostCarousel({ photos, caption, onPhotoClick }: {
             aria-roledescription="slide"
             aria-label={`${position + 1} of ${photos.length}`}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element -- private, reader-checked delivery route. */}
-            <img
-              src={photo.src}
-              alt={photo.altText}
-              loading="lazy"
-              decoding="async"
-              className={onPhotoClick ? "socialPostPhoto--cheer" : undefined}
-              onClick={onPhotoClick}
-            />
+            {photo.src ? (
+              // eslint-disable-next-line @next/next/no-img-element -- private, reader-checked delivery route.
+              <img
+                src={photo.src}
+                alt={photo.altText}
+                loading="lazy"
+                decoding="async"
+                className={onPhotoClick ? "socialPostPhoto--cheer" : undefined}
+                onClick={onPhotoClick}
+              />
+            ) : <SocialPhotoReview />}
             {photo.held ? <span className="socialPostCarousel__held">Only you see this photo until it is checked.</span> : null}
           </div>
         ))}
