@@ -3,6 +3,7 @@ import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 
 import PriceBadge from "@/components/PriceBadge";
 import HandleAvatar from "@/components/profile/HandleAvatar";
+import VerifiedContributorMark from "@/components/profile/VerifiedContributorMark";
 import prefetchVenue from "@/lib/prefetchVenue";
 import { DEFAULT_CITY_ID } from "@/lib/cities";
 import { cityAwareMapPath } from "@/lib/curatedCrawls";
@@ -71,6 +72,7 @@ export default function TonightBoard({
                       size={24}
                     />
                     <span className="tonightHandle">{dropAuthorLabel(entry.handle)}</span>
+                    <VerifiedContributorMark visible={entry.verifiedContributor === true} />
                   </span>
                 ) : (
                   <span className="tonightHandle tonightHandleAnon">anon</span>

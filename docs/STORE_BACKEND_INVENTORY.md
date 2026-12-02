@@ -283,6 +283,7 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
     "lib/venuePhotoServe.server.ts",
     "lib/venuePhotoStore.ts",
     "lib/venueSubmissionMedia.server.ts",
+    "lib/verifiedContributorStore.server.ts",
     "lib/visitReportsStore.ts",
     "lib/wantedPromotion.server.ts",
     "lib/weatherRecommendationStore.ts",
