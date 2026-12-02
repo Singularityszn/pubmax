@@ -76,9 +76,12 @@ function mapWarmPathsFor(href: string): { venueIndex: string[]; overlays: string
 }
 
 /** Slim (+ optional POI/transit) paths to warm for a map href. */
-export function warmPathsForMapHref(href: string): readonly string[] {
+export function warmPathsForMapHref(
+  href: string,
+  { includeOverlays = true }: { includeOverlays?: boolean } = {},
+): readonly string[] {
   const { venueIndex, overlays } = mapWarmPathsFor(href);
-  return [...venueIndex.map(venueWarmRequestPath), ...overlays];
+  return [...venueIndex.map(venueWarmRequestPath), ...(includeOverlays ? overlays : [])];
 }
 
 export function shouldWarmMapIntent(nav: unknown): boolean {
