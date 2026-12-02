@@ -111,6 +111,12 @@ describe("judgeBill", () => {
         .toBe("match");
     });
 
+    it("matches a short pub name exactly, never as part of a longer one", () => {
+      const cow = { venueNames: ["The Cow"], submittedAt };
+      expect(judgeBill(billed("THE COW", "2026-11-05"), 6.2, "Guinness", undefined, undefined, cow).result).toBe("match");
+      expect(judgeBill(billed("The Cowshed", "2026-11-05"), 6.2, "Guinness", undefined, undefined, cow).result).toBe("mismatch");
+    });
+
     it("never matches a bill from another pub, however well its price agrees", () => {
       expect(judgeBill(billed("The Crown & Anchor", "2026-11-05"), 6.2, "Guinness", undefined, undefined, subject).result)
         .toBe("mismatch");

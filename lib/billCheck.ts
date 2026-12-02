@@ -152,6 +152,7 @@ function billNamesVenue(billed: string, venueNames: readonly string[]): boolean 
   const printed = venueWords(billed);
   return venueNames.some((name) => {
     const venue = venueWords(name);
+    if (printed === venue) return Boolean(venue);
     const shorter = printed.length < venue.length ? printed : venue;
     return shorter.length >= 4 && (printed.includes(venue) || venue.includes(printed));
   });
