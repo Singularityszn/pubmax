@@ -236,6 +236,7 @@ describe("nativePushNavigationPath", () => {
   it.each([
     [{ data: { url: "/tonight" } }, "/tonight"],
     [{ data: { url: "/plan/abc?from=push#crew" } }, "/plan/abc?from=push#crew"],
+    [{ data: { url: "/messages/8791e573-c548-4176-813e-641c4bafd783" } }, "/messages/8791e573-c548-4176-813e-641c4bafd783"],
   ])("accepts a safe internal notification target", (notification, expected) => {
     expect(nativePushNavigationPath(notification)).toBe(expected);
   });
@@ -247,6 +248,9 @@ describe("nativePushNavigationPath", () => {
     { data: { url: "//evil.example/tonight" } },
     { data: { url: "/admin" } },
     { data: { url: "/auth/callback#access_token=secret" } },
+    { data: { url: "/messages/c1/extra" } },
+    { data: { url: "/messages/c1%2fextra" } },
+    { data: { url: "/messages/c1?next=/admin" } },
   ])("rejects a missing, external, or unsupported notification target", (notification) => {
     expect(nativePushNavigationPath(notification)).toBeNull();
   });
@@ -279,6 +283,24 @@ describe("activateNativePushNavigation", () => {
     expect(navigate).toHaveBeenCalledWith("/tonight");
     cleanup();
     expect(remove).toHaveBeenCalledOnce();
+  });
+
+  it("opens the thread from a retained cold tap and a later warm tap", async () => {
+    const direct = "/messages/c1";
+    const group = "/messages/c2";
+    let tap: ((event: { notification: { data: { url: string } } }) => void) | undefined;
+    addListener.mockImplementation(async (_event, callback) => {
+      tap = callback;
+      callback({ notification: { data: { url: direct } } });
+      return { remove: removeListener };
+    });
+    const navigate = vi.fn();
+
+    const cleanup = await activateNativePushNavigation(navigate);
+    tap?.({ notification: { data: { url: group } } });
+
+    expect(navigate.mock.calls).toEqual([[direct], [group]]);
+    cleanup();
   });
 
   it("fails soft when the push plugin cannot attach", async () => {
