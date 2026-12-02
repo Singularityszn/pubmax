@@ -149,8 +149,8 @@ test.describe("notifications — bell + activity feed", () => {
 
       await expect(page.locator("h1")).toContainText("Activity");
 
-      // No `pubmax_handle` in a fresh context: the page renders the "claim a
-      // handle" EmptyState rather than a populated list or a loading spinner
+      // No `pubmax_handle` in a fresh context: the page renders the signed-out
+      // EmptyState rather than a populated list or a loading spinner
       // stuck forever.
       const empty = page.locator(".emptyState");
       await expect(empty).toBeVisible();
