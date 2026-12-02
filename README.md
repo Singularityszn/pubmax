@@ -63,6 +63,10 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   The `/signup` and `/join` addresses temporarily redirect to `/login`.
 
+  <a id="handle-setup"></a>
+
+  After sign-in, a new account needs only an available public handle. Select **Claim handle** or use the keyboard submit action. You can add private details later under **Private account details** in your profile.
+
   When email sign-in is available, you can select its button before you enter an address. An empty or invalid submission shows an error without sending a link.
 
   If you forget your password, use the reset flow.

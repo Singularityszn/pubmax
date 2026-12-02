@@ -107,7 +107,7 @@ afterEach(async () => {
 });
 
 describe("AccountOnboarding cold-open identity race", () => {
-  it("returns the search question after sign-up, email callback and onboarding claim", async () => {
+  it("claims with the keyboard submit action and returns the search question", async () => {
     vi.useFakeTimers();
     const question = "quiet pub with a fire near soho";
     const door = `/pal/chat?draft=${encodeURIComponent(question)}`;
@@ -139,7 +139,9 @@ describe("AccountOnboarding cold-open identity race", () => {
       await vi.advanceTimersByTimeAsync(300);
     });
     expect(submit.disabled).toBe(false);
-    await commit(() => submit.click());
+    const form = document.querySelector<HTMLFormElement>('.accountOnboarding form');
+    expect(form).not.toBeNull();
+    await commit(() => form!.requestSubmit());
 
     expect(localStorage.getItem("pubmax_handle")).toBe("night_owl");
     expect(location.assign).toHaveBeenCalledWith(door);

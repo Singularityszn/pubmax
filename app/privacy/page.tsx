@@ -144,10 +144,9 @@ export default function PrivacyPage() {
         </p>
         <p className="legalBody">
           Full Social access is for signed-in accounts with a claimed handle and
-          an 18+ answer. The date of birth you gave at onboarding decides when
-          it is present. A date of birth is optional at onboarding. Where an
-          account recorded none, one self-assertion can answer the access
-          question. Social is live by default and may return
+          an 18+ answer. The <a href="#age" className="legalLink">Age and access</a>{" "}
+          section explains how we use age answers.
+          Social is live by default and may return
           to preview during an emergency rollback. We do not run a separate hosted
           age check. None of that private data appears on your profile as an age or
           verification badge.
@@ -1281,9 +1280,8 @@ export default function PrivacyPage() {
           Public pub photos can be read without an age check or account.
           Social is live by default and may return to preview during an
           emergency rollback. Full access needs a signed-in account, a claimed
-          handle and an 18+ answer. The date of birth you gave at onboarding
-          decides when it is present. A date of birth is optional at onboarding.
-          Where an account recorded none, one self-assertion can answer the
+          handle and an 18+ answer. The date of birth you add in your profile
+          decides when it is present. Otherwise, one recorded self-assertion can answer the
           access question. We do not run a separate hosted age check.
           Pubs remain responsible for deciding who they serve.
         </p>

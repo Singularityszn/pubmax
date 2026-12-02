@@ -85,9 +85,8 @@ export default function TermsPage() {
           Public pub photos can be read without an age check or account.
           Social is live by default and may return to preview during an
           emergency rollback. Full access needs a signed-in account, a claimed
-          handle and an 18+ answer. The date of birth you gave at onboarding
-          decides when it is present; otherwise, one recorded self-assertion can
-          answer the access question. We do not run a separate hosted age check.
+          handle and an 18+ answer. The <Link href="/privacy#age" className="legalLink">Age and access privacy notice</Link>{" "}
+          explains how we use age answers. We do not run a separate hosted age check.
           Pubs decide who they serve. Nothing in the app is designed to encourage
           you to drink more. Know your limits, and know the facts at{" "}
           <a
@@ -130,9 +129,8 @@ export default function TermsPage() {
           and stable profile. PUBMAXX doesn&rsquo;t use your email or handle to join
           accounts.
           Social content returns to preview during an emergency rollback. Full
-          access also needs a claimed handle and an 18+ answer. The date of birth
-          you gave at onboarding decides when it is present; otherwise, one
-          recorded self-assertion can answer the access question. We do not run a
+          access also needs a claimed handle and an 18+ answer. The <Link href="/privacy#age" className="legalLink">Age and access privacy notice</Link>{" "}
+          explains how we use age answers. We do not run a
           separate hosted age check. Your date of birth,
           documents and verification status aren&rsquo;t public profile fields or
           badges.
