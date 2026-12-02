@@ -116,6 +116,13 @@ describe("receiptShareFromSavedDrop", () => {
     expect(share?.receipt.drinker).toBe(ANON_HANDLE_LABEL);
   });
 
+  it.each([true, false, undefined, "true"])("carries only a public server badge to the saved receipt (%s)", (verifiedContributor) => {
+    expect(receiptShareFromSavedDrop({ ...saved, verifiedContributor }, "The Hatton")?.verifiedContributor)
+      .toBe(verifiedContributor === true ? true : undefined);
+    expect(receiptShareFromSavedDrop({ ...saved, visibility: "anonymous", verifiedContributor }, "The Hatton"))
+      .not.toHaveProperty("verifiedContributor");
+  });
+
   it("offers nothing a stranger's link could not open", () => {
     expect(receiptShareFromSavedDrop({ ...saved, visibility: "friends" }, "x")).toBeNull();
     expect(receiptShareFromSavedDrop({ ...saved, visibility: "legacy" }, "x")).toBeNull();

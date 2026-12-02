@@ -420,6 +420,11 @@ async function dropPriceAward(drop: PintDropDTO, userId: string | null) {
   return pointsEarned > 0 ? { pointsEarned } : {};
 }
 
+async function withContributorBadge(drop: PintDropDTO) {
+  const verified = await verifiedPublicContributionIds([drop]);
+  return { ...drop, ...(verified.has(drop.id) ? { verifiedContributor: true as const } : {}) };
+}
+
 // A RETRY IS ANSWERED, NOT COUNTED AGAIN. A keyed drop that already landed is
 // the same observation, so the drinker gets it back rather than a daily-cap
 // refusal or a second note. The lookup fails open: the id is still the keyed
@@ -431,7 +436,7 @@ async function keyedReplay(drop: PintDrop, photos: PintDropPhotos, mintedId: str
     if (prior === "conflict") {
       return publicApiError("That Pint Drop was already sent with other details.", "IDEMPOTENCY_CONFLICT", 409);
     }
-    return prior ? jsonNoStore({ drop: prior, ratingSaved: requestedRatingSaved(prior, drop.rating) }, { status: 200 }) : null;
+    return prior ? jsonNoStore({ drop: await withContributorBadge(prior), ratingSaved: requestedRatingSaved(prior, drop.rating) }, { status: 200 }) : null;
   } catch (err) {
     log("warn", "pint_drops.replay_check_failed", {
       route: "POST /api/pint-drops",
@@ -590,7 +595,7 @@ export async function POST(request: Request): Promise<Response> {
     const { created, ...drop } = await pintDropsStore().create(dropPayload, photos, {
       underDailyPriceCap: true,
     });
-    if (!created) return jsonNoStore({ drop, ratingSaved: requestedRatingSaved(drop, dropPayload.rating) }, { status: 200 });
+    if (!created) return jsonNoStore({ drop: await withContributorBadge(drop), ratingSaved: requestedRatingSaved(drop, dropPayload.rating) }, { status: 200 });
     signalPintDropLanded();
     const { confirmation, confirmationOutcome } = await settleConfirmation(
       drop,
@@ -606,7 +611,7 @@ export async function POST(request: Request): Promise<Response> {
     const billCheck = scheduleDropBillCheck(drop, dropPayload.priceGbp, photos.receipt);
     return jsonNoStore(
       {
-        drop,
+        drop: await withContributorBadge(drop),
         ratingSaved: requestedRatingSaved(drop, dropPayload.rating),
         ...(confirmation ? { confirmation } : {}),
         ...(confirmationOutcome ? { confirmationOutcome } : {}),
