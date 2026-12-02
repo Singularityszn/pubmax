@@ -1570,10 +1570,8 @@
   .profilePage .profileCardFacts { grid-template-columns: minmax(0, 1fr); }
   .profilePage .profileEditorGroup { padding: 14px; }
 
-  /* A phone stacks the card. Two columns put a 72px face beside a 29px
-     display heading, so "Make the night yours." broke across the face and
-     the lede wrapped in a 230px column; one column lets the heading, the
-     lede and the two actions share the card's full width. */
+  /* Stack the introduction on phones so the avatar does not narrow the
+     heading, benefits or actions. */
   .profilePage .youIdentityIntro { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
   .profilePage .youIdentityAvatar { width: 60px; font-size: var(--text-xs); }
   /* Two fixed columns cut each action to about 150px at 390px, and neither
