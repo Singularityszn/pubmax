@@ -184,6 +184,15 @@ function request(path: string, method = "GET", body?: unknown): Request {
   });
 }
 
+function photoCreateRequest(post: unknown, key: string): Request {
+  const form = new FormData();
+  form.set("post", JSON.stringify(post));
+  form.set("photo", new File([Buffer.from([0xff, 0xd8, 0xff])], "night.jpg", { type: "image/jpeg" }));
+  return new Request("http://localhost/api/social/posts", {
+    method: "POST", headers: { "Idempotency-Key": key }, body: form,
+  });
+}
+
 beforeEach(() => {
   state.access = { ok: true, actor, authUserId: "auth-user-a" };
   state.calls = [];
@@ -338,22 +347,14 @@ describe("/api/social/posts", () => {
     expect(state.calls).toEqual([]);
   });
   it("accepts multipart photo create without caller media keys", async () => {
-    const form = new FormData();
-    form.set("post", JSON.stringify({
+    const response = await POST(photoCreateRequest({
       kind: "standard",
       visibility: "friends",
       body: "",
       commentPolicy: "friends",
       photoAltText: "Friends outside a pub",
       tagHandles: ["bob"],
-    }));
-    form.set("photo", new File([Buffer.from([0xff, 0xd8, 0xff])], "night.jpg", { type: "image/jpeg" }));
-
-    const response = await POST(new Request("http://localhost/api/social/posts", {
-      method: "POST",
-      headers: { "Idempotency-Key": "test-social-photo-key" },
-      body: form,
-    }));
+    }, "test-social-photo-key"));
 
     expect(response.status).toBe(201);
     expect(await response.json()).toMatchObject({ post: { moderationState: "approved" } });
@@ -389,16 +390,10 @@ describe("/api/social/posts", () => {
     // The photo policy requires an immediate refusal without creating or uploading a post.
     state.imageRefused = category === "sexual";
     state.graphicRefused = category === "violence/graphic";
-    const form = new FormData();
-    form.set("post", JSON.stringify({
+    const response = await POST(photoCreateRequest({
       kind: "standard", visibility: "friends", body: "A night out",
       commentPolicy: "friends", photoAltText: "Friends outside a pub",
-    }));
-    form.set("photo", new File([Buffer.from([0xff, 0xd8, 0xff])], "night.jpg", { type: "image/jpeg" }));
-
-    const response = await POST(new Request("http://localhost/api/social/posts", {
-      method: "POST", headers: { "Idempotency-Key": "refused-primary-photo-key" }, body: form,
-    }));
+    }, "refused-primary-photo-key"));
 
     expect(response.status).toBe(422);
     expect(await response.json()).toMatchObject({ code: "IMAGE_REFUSED", error: "Choose a different image.", retryable: false });
@@ -407,17 +402,13 @@ describe("/api/social/posts", () => {
   });
   it("removes an uploaded object when atomic create fails", async () => {
     state.createError = new Error("database unavailable");
-    const form = new FormData();
-    form.set("post", JSON.stringify({
+    const response = await POST(photoCreateRequest({
       kind: "standard",
       visibility: "friends",
       body: "Photo",
       commentPolicy: "friends",
       photoAltText: "A pub sign",
-    }));
-    form.set("photo", new File([Buffer.from([0xff, 0xd8, 0xff])], "night.jpg", { type: "image/jpeg" }));
-
-    const response = await POST(new Request("http://localhost/api/social/posts", { method: "POST", headers: { "Idempotency-Key": "test-social-photo-key" }, body: form }));
+    }, "test-social-photo-key"));
 
     expect(response.status).toBe(503);
     expect(state.removedObjects).toEqual([
@@ -426,22 +417,14 @@ describe("/api/social/posts", () => {
   });
   it("maps rejected create tags without disclosing validation details", async () => {
     state.createError = new Error("invalid Social tags");
-    const form = new FormData();
-    form.set("post", JSON.stringify({
+    const response = await POST(photoCreateRequest({
       kind: "standard",
       visibility: "friends",
       body: "Photo",
       commentPolicy: "friends",
       photoAltText: "A pub sign",
       tagHandles: ["unknown"],
-    }));
-    form.set("photo", new File([Buffer.from([0xff, 0xd8, 0xff])], "night.jpg", { type: "image/jpeg" }));
-
-    const response = await POST(new Request("http://localhost/api/social/posts", {
-      method: "POST",
-      headers: { "Idempotency-Key": "invalid-create-tags-key" },
-      body: form,
-    }));
+    }, "invalid-create-tags-key"));
 
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toEqual({
@@ -464,16 +447,10 @@ describe("/api/social/posts", () => {
   it("does not delete committed media when create commits before its response fails", async () => {
     state.createError = new Error("response lost after commit");
     state.createWinnerMediaId = "uploaded";
-    const form = new FormData();
-    form.set("post", JSON.stringify({
+    const response = await POST(photoCreateRequest({
       kind: "standard", visibility: "private", body: "Committed", commentPolicy: "locked",
       photoAltText: "A committed photo",
-    }));
-    form.set("photo", new File([Buffer.from([0xff, 0xd8, 0xff])], "night.jpg", { type: "image/jpeg" }));
-
-    const response = await POST(new Request("http://localhost/api/social/posts", {
-      method: "POST", headers: { "Idempotency-Key": "commit-then-error-key" }, body: form,
-    }));
+    }, "commit-then-error-key"));
 
     expect(response.status).toBe(503);
     expect(state.removedObjects).toEqual([]);
