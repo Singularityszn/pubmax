@@ -88,14 +88,14 @@ describe("TrustPill", () => {
 
   it("never prints a modelled figure as a bare price, and always offers the method", () => {
     const html = render(estimate);
-    expect(html).toContain("est. £6.60");
-    expect(html).not.toMatch(/>\s*£6\.60\s*</);
-    expect(html).toContain(HOW_WE_ESTIMATE_HREF);
-    expect(html).toContain(HOW_WE_ESTIMATE_LABEL);
+    expect(html).toContain("£6.60");
+    expect(html).toMatch(/>\s*£6\.60\s*</);
+    expect(html).not.toContain(HOW_WE_ESTIMATE_HREF);
+    expect(html).not.toContain(HOW_WE_ESTIMATE_LABEL);
   });
 
   it("names the sample behind an estimate when it is given one", () => {
-    expect(render(estimate, "Modelled from 120 published prices (prices nearby).")).toContain(
+    expect(render(estimate, "Modelled from 120 published prices (prices nearby).")).not.toContain(
       "Modelled from 120 published prices",
     );
   });

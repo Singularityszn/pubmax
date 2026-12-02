@@ -36,7 +36,6 @@ import { loadVenueZone, loadZonePintIndex } from "@/lib/zonePintIndex.server";
 import rawPriceUpdates from "@/public/data/price_updates/latest.json";
 import { getListedBuilding } from "@/lib/heritageListings";
 import { priceBandLabel, type PriceBand } from "@/lib/priceBand";
-import { listedPriceExpired } from "@/lib/priceTier";
 import { pintDisplayName, pubPintRows } from "@/lib/pubPintRows";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
 import { ukBaseIdFor, type UkBasePub } from "@/lib/ukBasePubs";
@@ -157,11 +156,7 @@ function DrinkPricesSection({ prices }: {
                 <p>{row.servingSize ?? "Serving size not recorded"}</p>
 
               </div>
-              {row.standing === "listed" && listedPriceExpired(row.observedAt) ? (
-                <p className="pubPage__note" data-price-age="old">Old price {formatPrice(row.priceGbp)}.</p>
-              ) : (
-                <PriceBadge>{formatPrice(row.priceGbp)}</PriceBadge>
-              )}
+              <PriceBadge>{formatPrice(row.priceGbp)}</PriceBadge>
             </li>
           ))}
         </ul>

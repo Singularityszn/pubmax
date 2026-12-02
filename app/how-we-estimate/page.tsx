@@ -84,8 +84,7 @@ export default function HowWeEstimatePage() {
         <Kicker>Prices</Kicker>
         <h1 className="legalTitle">How we estimate</h1>
         <p className="legalLede">
-          Each figure says whether it is confirmed, listed or estimated.
-          If we have no price, we say so.
+          Prices are shown without labels. If we have no price, we say so.
         </p>
       </header>
 
@@ -102,15 +101,14 @@ export default function HowWeEstimatePage() {
           ))}
         </ul>
         <p className="legalBody">
-          The label is always a word. Beside a real price the pill also takes
+          Beside a price the pill takes
           that price&rsquo;s colour: green for a cheap pint, yellow for an
           average one, red for a dear one.
         </p>
         <p className="legalBody">
           A confirmation lasts {CONFIRMED_MAX_AGE_DAYS} days.
           We can label a price Listed for up to {LISTED_MAX_AGE_DAYS} days from the day
-          we read its source. After that, it is not a current price. We show the
-          estimate or no price, and print the old figure only with its month.
+          we read its source. After that, the app can use an estimate or show no price.
         </p>
       </section>
 
@@ -118,10 +116,8 @@ export default function HowWeEstimatePage() {
         <h2 id="estimate" className="legalH2">What an estimate is</h2>
         <p className="legalBody">
           An estimate is a figure we modelled. Nobody published it, no drinker
-          reported it, and the pub has not agreed to it. That is why it always
-          reads <strong>est. £X</strong> and never a plain price, and why it
-          never reaches the Pint Index, the cheapest-pint lists, or anything else
-          that quotes a price as fact.
+          reported it, and the pub has not agreed to it. Estimates do not enter
+          the Pint Index or cheapest-pint lists.
         </p>
         <p className="legalBody">
           Our baseline table uses two bases and tries the narrower one first.
@@ -149,8 +145,7 @@ export default function HowWeEstimatePage() {
           UK-wide average. Each figure is the middle price in its sample.
         </p>
         <p className="legalBody">
-          These estimates always read <strong>est. £X</strong>, never a recorded
-          price. Estimated map pins stay grey.
+          Estimated map pins stay grey.
         </p>
         <p className="legalBody">
           <strong>London pubs.</strong>{" "}A pub without a price in the available
@@ -209,8 +204,7 @@ export default function HowWeEstimatePage() {
         <h2 id="replaced" className="legalH2">How an estimate gets replaced</h2>
         <p className="legalBody">
           By a real price. When a pub publishes its menu, or a drinker logs what
-          they paid and somebody else confirms it, the estimate goes and the
-          published or confirmed figure takes its place.
+          they paid, the estimate goes and the recorded figure takes its place.
         </p>
         <p className="legalBody">
           <Link href="/pint-index" className="legalLink">The Pint Index</Link>{" "}

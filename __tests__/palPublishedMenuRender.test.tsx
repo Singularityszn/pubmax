@@ -51,7 +51,7 @@ it.each([
   expect(cards[0]).toMatchObject({ price: 5, priceAging: aging, menuEvidence: { menu, observedAt } });
   const message = publishedMenuAnswer(cards);
   expect(message).toContain("£5.00");
-  expect(message.includes("Price may have changed.")).toBe(aging);
+  expect(message).not.toContain("Price may have changed.");
   expect(message).not.toMatch(/example\.com|2026-11-01|2026-01-01|Price observed/);
   const answer = palChatResultFromBody({ answer: message, cards });
   if (answer.status === "error") throw new Error("Expected the menu answer");
@@ -65,7 +65,7 @@ it.each([
     host.innerHTML = renderToStaticMarkup(content);
     expect(host.textContent).toContain("£5.00");
     expect(host.querySelector(".priceBadge")?.classList.contains("priceBadge--aging")).toBe(aging);
-    expect(host.textContent?.includes("may have changed")).toBe(aging);
+    expect(host.textContent?.includes("may have changed")).toBe(false);
     expect(host.textContent).not.toMatch(/example\.com|2026-11-01|2026-01-01/);
     expect(host.querySelector('a[href="https://example.com/menu"]')).toBeNull();
   }
@@ -172,6 +172,6 @@ it.each([false, true])("keeps aging=%s through response normalization into typed
   host.innerHTML = renderToStaticMarkup(createElement(AnswerCard, { card: answer.cards[0]!, onOpen: vi.fn(), locality: null }));
   expect(host.textContent).toContain("£4.70");
   expect(host.querySelector(".priceBadge")?.classList.contains("priceBadge--aging")).toBe(priceAging);
-  expect(host.textContent?.includes("may have changed")).toBe(priceAging);
+  expect(host.textContent?.includes("may have changed")).toBe(false);
   expect(host.textContent).not.toMatch(/Evidence publisher|9 October 2026/);
 });

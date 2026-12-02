@@ -93,7 +93,7 @@ describe("MapVenueList", () => {
         {
           id: "venue-uk-n123",
           name: "Base Arms",
-          priceLabel: "Other pub · price not checked",
+          priceLabel: "Other pub",
           pub: {
             id: "venue-uk-n123",
             name: "Base Arms",
@@ -125,9 +125,9 @@ describe("MapVenueList", () => {
     );
 
     expect(html).toContain('aria-label="Listed pubs and venues"');
-    expect(html).toContain('aria-label="Other pubs and bars with prices not checked"');
+    expect(html).toContain('aria-label="Other pubs and bars"');
     expect(html).toContain("Base Arms");
-    expect(html).toContain("Other pub · price not checked");
+    expect(html).toContain("Other pub");
   });
 
   it("gives every restaurant pin in view a row, so a keyboard reader can open it", () => {
@@ -305,7 +305,7 @@ describe("MapVenueList", () => {
       rows: [{
         id: "venue-uk-n123",
         name: "Base Arms",
-        priceLabel: "Other pub · price not checked",
+        priceLabel: "Other pub",
         pub: { id: "venue-uk-n123", name: "Base Arms", address: "", lat: 51.5, lng: -0.1, curatedVenueId: "", kind: "pub" },
       }],
       total: 1,

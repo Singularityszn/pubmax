@@ -598,7 +598,7 @@ describe("computeVenuePriceStory", () => {
     expect(staleMarkup).not.toContain('class="vpsBarLabel">Now</span>');
     expect(staleMarkup).not.toContain("logged 39 days ago");
     expect(staleMarkup).toContain("£4.70");
-    expect(staleMarkup).toMatch(/vpsPriceNow[^>]*>£4.70<span class="sr-only"> · may have changed/);
+    expect(staleMarkup).toMatch(/vpsPriceNow[^>]*>£4.70<\/span>/);
     expect(staleMarkup).toContain("priceBadge--aging");
     expect(freshMarkup).toContain("£4.70");
     expect(freshMarkup).not.toMatch(/vpsPriceNow[^>]*>£4.70<span/);
@@ -615,7 +615,7 @@ it.each([1, 200, null])("marks the selected history record for age %s", (age) =>
     const markup = renderToStaticMarkup(createElement(VenuePriceStory, { venue, drops: [] }));
     expect(markup).toContain("£4.00");
     expect(markup.includes("priceBadge--aging")).toBe(age !== 1);
-    expect(markup.includes("may have changed")).toBe(age !== 1);
+    expect(markup.includes("may have changed")).toBe(false);
     expect(markup).not.toMatch(/pint-prices.com|Reported by|invalid/);
   } finally { vi.useRealTimers(); }
 });

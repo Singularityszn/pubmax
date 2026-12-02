@@ -74,7 +74,7 @@ describe("a pin's price standing", () => {
 
   it("prints a modelled figure as est. on a pub that has no price of its own", () => {
     const [feature] = build([makeVenue({ cheapestPrice: null })], new Map([["venue-1", estimateDecision(6.6)]]));
-    expect(defined(feature).properties?.priceLabel).toBe("est. £6.60");
+    expect(defined(feature).properties?.priceLabel).toBe("£6.60");
     expect(defined(feature).properties?.standing).toBe("estimate");
   });
 

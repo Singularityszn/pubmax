@@ -469,7 +469,7 @@ describe("the fare-zone estimate", () => {
       lane: "estimate",
       estimate: { priceGbp: 5.45, basis: "zone_median", sampleSize: 10, computedAt: PUBLISHED.computedAt, zone: 2 },
     });
-    expect(priceStandingFigure(priceStandingFor({ estimate: lane?.lane === "estimate" ? lane.estimate : null }))).toBe("est. £5.45");
+    expect(priceStandingFigure(priceStandingFor({ estimate: lane?.lane === "estimate" ? lane.estimate : null }))).toBe("£5.45");
   });
 
   it.each([true, undefined])("withholds estimates when recorded-price availability is %s", (hasRecordedPrice) => {
@@ -487,7 +487,7 @@ describe("the fare-zone estimate", () => {
   it.each([undefined, "unknown", "absent"] as const)("shows an estimate while public-price presence is %s", (publicPricePresence) => {
     const pub = makeVenue({ zone: 2, publicPricePresence });
     expect(zoneEstimatePinStandings([pub], new Map(), PUBLISHED)?.get(pub.id)?.priceGbp).toBe(5.45);
-    expect(buildMapVenueListModel([pub], null, 1, null, "this view", "ready", "nearest", null, PUBLISHED).rows[0]?.priceLabel).toBe("est. £5.45");
+    expect(buildMapVenueListModel([pub], null, 1, null, "this view", "ready", "nearest", null, PUBLISHED).rows[0]?.priceLabel).toBe("£5.45");
     expect(mapSplitListPrice(pub, undefined, undefined, PUBLISHED).figure).toContain("5.45");
   });
 
@@ -514,7 +514,7 @@ describe("the fare-zone estimate", () => {
     expect(standings?.get("empty")?.priceGbp).toBe(5.45);
     expect(venueBundlePrices(listed, published)).toEqual({});
     expect(buildMapVenueListModel([listed, empty], null, 2, null, "this view", "ready", "nearest", null, published)
-      .rows.map((row) => row.priceLabel)).toEqual(["Price TBD", "est. £5.45"]);
+      .rows.map((row) => row.priceLabel)).toEqual(["Price TBD", "£5.45"]);
     expect(mapSplitListPrice(listed, undefined, undefined, published).figure).toBeNull();
     expect(mapSplitListPrice(empty, undefined, undefined, published).figure).toContain("5.45");
     expect(venueBundlePrices({ ...empty, hasRecordedPrice: true }, published)).toEqual({});
@@ -568,8 +568,8 @@ describe("the fare-zone estimate", () => {
       return standing ? priceStandingFigure(standing) : null;
     };
     // While the reads run, or after they fail, the pin holds what it had.
-    expect(pinLabel(new Map())).toBe("est. £5.45");
-    expect(pinLabel(new Map([[pub.id, { latestContributorPrice: null, pintTrust: "none" }]]))).toBe("est. £5.45");
+    expect(pinLabel(new Map())).toBe("£5.45");
+    expect(pinLabel(new Map([[pub.id, { latestContributorPrice: null, pintTrust: "none" }]]))).toBe("£5.45");
     expect(pinLabel(new Map([[pub.id, { latestContributorPrice: 5.9 }]]))).toBeNull();
     expect(pinLabel(new Map([[pub.id, { latestContributorPrice: null, pintTrust: "logged-once" }]]))).toBeNull();
   });
@@ -819,7 +819,7 @@ describe("the base-pub price summary", () => {
   it("shows a lone community report before no-price framing", () => {
     const view = renderPrice([price], "ready");
     expect(view.textContent).toContain("£4.60");
-    expect(view.textContent).toContain("Community price");
+    expect(view.querySelector(".unverifiedPubTag")?.textContent).toBe("Price");
     expect(view.textContent).not.toContain("No price yet");
     expect(view.textContent).not.toContain("Nobody has logged");
   });

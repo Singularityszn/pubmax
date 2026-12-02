@@ -65,7 +65,6 @@ export default function PriceBadge({
   return (
     <span className={classes} style={style} title={title}>
       {children}
-      {aging ? <span className="sr-only"> · may have changed</span> : null}
     </span>
   );
 }

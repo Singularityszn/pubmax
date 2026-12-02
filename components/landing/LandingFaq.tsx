@@ -26,13 +26,13 @@ export const LANDING_FAQ: readonly Question[] = [
     id: "how-it-works",
     question: `How does ${BRAND_NAME} work?`,
     answer:
-      "Find nearby pubs, compare listed pint prices and share a plan with friends. Prices can change, so check at the bar.",
+      "Find nearby pubs, compare pint prices and share a plan with friends.",
   },
   {
     id: "prices",
-    question: "Where do the prices come from?",
+    question: "How much does PUBMAXX cost?",
     answer:
-      "From pub menus, public directories and drinkers logging what they paid.",
+      "PUBMAXX is free to use.",
   },
   {
     id: "log-a-price",

@@ -49,7 +49,7 @@ describe("price attribution in the compact voice view", () => {
     const markup = renderBar(answer.cards[0]!);
     expect(markup).toContain("£9.00");
     expect(markup.includes("priceBadge--aging")).toBe(priceAging);
-    expect(markup.includes("may have changed")).toBe(priceAging);
+    expect(markup.includes("may have changed")).toBe(false);
     expect(markup).not.toMatch(/Evidence publisher|9 October 2026|price-evidence/);
   });
 

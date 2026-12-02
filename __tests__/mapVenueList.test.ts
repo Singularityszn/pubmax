@@ -317,7 +317,7 @@ describe("buildMapVenueListModel — ordering (mirrors the eye)", () => {
       zoneIndex,
     );
     expect(model.rows.map((r) => r.id)).toEqual(["estimated", "none"]);
-    expect(model.rows[0]?.priceLabel).toContain("est.");
+    expect(model.rows[0]?.priceLabel).toBe("£4.50");
     expect(model.rows[1]?.priceLabel).toBe("Price TBD");
   });
 
@@ -613,7 +613,7 @@ describe("buildUkBasePubListModel", () => {
     expect(model.rows[0]).toMatchObject({
       id: "venue-uk-n-near",
       name: "Near Arms",
-      priceLabel: "Other pub · price not checked",
+      priceLabel: "Other pub",
       pub: basePubs[1],
     });
   });

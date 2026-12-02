@@ -5,7 +5,6 @@ import { PlusCircle } from "lucide-react";
 
 import PriceBadge from "@/components/PriceBadge";
 import TrustPill from "@/components/ui/trust-pill";
-import { pintPriceSplitLine } from "@/lib/pintDropAgreement";
 import {
   LOG_PRICE_DOOR_LABEL,
   overviewPriceDoor,
@@ -16,7 +15,6 @@ import {
   priceAgeFor,
   priceStandingFor,
   type ConfirmedPriceInput,
-  type EstimatedPriceInput,
   type OldListedPrice,
 } from "@/lib/priceTier";
 import { priceBand, priceBandAreaForVenue, type PriceBandArea } from "@/lib/priceBand";
@@ -34,10 +32,7 @@ import {
 } from "@/lib/venueAccessibility";
 import { isPubVenue } from "@/lib/venueKindFilters";
 import {
-  AGED_PRICE_LINE,
-  PROVISIONAL_PRICE_LINE,
   PRICE_PENDING_LINE,
-  UNCHECKED_PRICE_LINE,
   venueBundlePrices,
   venueOldListedPrice,
   venuePriceLaneEstimate,
@@ -115,8 +110,6 @@ import { type DrinkCategory } from "@/lib/drinks";
 import { overviewDisplayablePintGbp } from "@/lib/overviewDisplayablePint";
 import { confirmPintActionName } from "@/lib/pintDropSecondDrinker";
 import type { ZonePintIndex } from "@/lib/zones";
-import { zoneEstimateBasisNote } from "@/lib/zonePriceEstimate";
-import { sampledPintEstimateNote } from "@/lib/sampledPintEstimate";
 import SunChaserVenueLine from "@/components/map/sunChaser/SunChaserVenueLine";
 
 const VisitReportPanel = lazyPanel(
@@ -394,16 +387,8 @@ function DrinkerLogBlock({
   priceRevealMotionClass: string;
   door: ReactNode;
 }) {
-  const split = lane.lane === "disputed" ? lane.split : null;
   const figure = venuePriceLaneObservedGbp(lane);
   const uncheckedBy = venuePriceLaneUncheckedBy(lane);
-  const line = split
-    ? pintPriceSplitLine(split)
-    : lane.lane === "aged"
-      ? AGED_PRICE_LINE
-      : uncheckedBy !== null
-        ? UNCHECKED_PRICE_LINE
-        : PROVISIONAL_PRICE_LINE;
   return (
     <div
       className="contributorPrice"
@@ -413,13 +398,13 @@ function DrinkerLogBlock({
       {figure !== null ? (
         <PriceBadge
           variant="current"
+          className={priceRevealMotionClass}
           band={uncheckedBy !== null ? null : priceBand(figure, bandArea)}
           aging={lane.lane === "aged"}
         >
           {formatPrice(figure)}
         </PriceBadge>
       ) : null}
-      <small className={`communityPriceStanding ${priceRevealMotionClass}`.trim()}>{line}</small>
       {door}
     </div>
   );
@@ -465,10 +450,6 @@ function UnpricedPubBlock({
       {door}
     </div>
   );
-}
-
-function estimateBasisNote(estimate: EstimatedPriceInput | null): string | null {
-  return zoneEstimateBasisNote(estimate) ?? (estimate ? sampledPintEstimateNote(estimate) : null);
 }
 
 function VenuePriceSummary({
@@ -631,15 +612,9 @@ function VenuePriceSummary({
   if (lane?.lane === "estimate") {
     return (
       <div className="contributorPrice">
-        {/* NO CLAIM BADGE. Nobody published this figure, so nothing here may
-            wear the mark that says somebody did. The pill prints "est. £X" and
-            carries the method link beside it, and the basis line is left to
-            /how-we-estimate rather than restated here in a second vocabulary.
-            A zone estimate names its zone, so a reader knows where it is from. */}
         <TrustPill
           decision={priceStanding}
           area={bandArea}
-          basisNote={estimateBasisNote(estimate)}
         />
         {door}
       </div>

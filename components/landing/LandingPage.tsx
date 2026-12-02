@@ -126,7 +126,7 @@ export default function LandingPage({
             <a href="https://www.drinkaware.co.uk" rel="noreferrer">
               drinkaware.co.uk
             </a>
-            . Prices change, so check at the bar.
+            .
           </p>
         </div>
       </footer>

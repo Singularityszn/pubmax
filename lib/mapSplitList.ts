@@ -69,6 +69,7 @@ export type MapSplitListPrice = {
   observed: boolean;
   /** The trust wording, from the sheet's own reading. */
   caption: string;
+  drinkLabel?: string;
   /** The day the figure was read or logged, when the caption does not already say it. */
   day: string | null;
   /** The published figure is past its window and says so. */
@@ -187,6 +188,7 @@ function mapSplitListFavoritePintPrice(venue: Venue, beer: Beer): MapSplitListPr
     bandGbp: price.priceGbp,
     observed: true,
     caption: `${beer.label} · ${publisher ?? "Publisher not recorded"}`,
+    drinkLabel: beer.label,
     day: day ?? "Read date not recorded",
     aging: priceAgeFor("published", price.observedAt) === "aging",
     rankGbp: comparablePint({
@@ -236,6 +238,7 @@ export function mapSplitListPrice(
       bandGbp: lensPrice.category === "beer" ? lensPrice.priceGbp : null,
       observed: true,
       caption: lensPrice.categoryLabel,
+      drinkLabel: lensPrice.categoryLabel,
       day: mapSplitListDay(lensPrice.observedAt ?? lensPrice.submittedAt ?? null),
       aging: false,
       trust: null,

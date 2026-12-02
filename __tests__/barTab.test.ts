@@ -150,7 +150,7 @@ it.each([1, 60, null])("marks both Bar Tab serving variants for age %s", (age) =
     expect(markup).toContain("£4.70");
     expect(markup).toContain("£2.40");
     expect(markup.match(/priceBadge--aging/g)?.length ?? 0).toBe(age === 1 ? 0 : 2);
-    expect(markup.match(/may have changed/g)?.length ?? 0).toBe(age === 1 ? 0 : 2);
+    expect(markup).not.toContain("may have changed");
     expect(markup).not.toMatch(/<time|Price reported|2026-10/);
     expect(markup).toContain('/p/half');
   } finally { vi.useRealTimers(); }

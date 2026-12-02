@@ -22,7 +22,7 @@ import { venuePriceLane, venuePriceLaneIsDrinkerLog, venuePriceLaneObservedGbp, 
 import type { VenueListedPint } from "@/lib/venueListedPint";
 import type { LedgerPublishedPrice } from "@/lib/ledgerPublishedPrice";
 import type { PricedVenue } from "@/lib/priceUpdates";
-import { HOW_WE_ESTIMATE_HREF, HOW_WE_ESTIMATE_LABEL, priceStandingFor, priceStandingFigure, priceStandingNote } from "@/lib/priceTier";
+import { priceStandingFor, priceStandingFigure } from "@/lib/priceTier";
 import ShareWithFamilyButton from "@/components/ledger/ShareWithFamilyButton";
 import type { VenueClaim } from "@/lib/curation";
 import type { FamilyTableEntry, LedgerEntry, RedactedFamilyEntry } from "@/lib/ledger";
@@ -173,13 +173,7 @@ function LedgerPublishedPriceRecord({ publishedLane, listedPint, venueId }: {
     </p>
 
   </> : publishedLane?.lane === "estimate" ? <>
-    <p>Estimated pint price</p>
     <p>{priceStandingFigure(priceStandingFor({ estimate: publishedLane.estimate }))}</p>
-    <p>{priceStandingNote("estimate")}</p>
-    <p>
-      Modelled from {publishedLane.estimate.sampleSize} published {publishedLane.estimate.sampleSize === 1 ? "price" : "prices"} ({publishedLane.estimate.basis.replaceAll("_", " ")}).{" "}
-      <Link className="ledgerMapLink" href={HOW_WE_ESTIMATE_HREF}>{HOW_WE_ESTIMATE_LABEL}</Link>
-    </p>
   </> : null;
 }
 

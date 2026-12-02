@@ -64,9 +64,9 @@ describe("price views omit evidence while preserving their answer", () => {
     if (name === "hunt") expect(host.querySelector('a[href="/map"]')).not.toBeNull();
     if (name === "coldMap" || name === "agingColdMap") {
       expect(host.textContent).not.toContain("Read over");
-      expect(host.querySelector(".mapEarlyButton")?.getAttribute("aria-label")?.includes("may have changed")).toBe(name === "agingColdMap");
+      expect(host.querySelector(".mapEarlyButton")?.getAttribute("aria-label")?.includes("may have changed")).toBe(false);
       expect(host.querySelector(".mapEarlyDetail .priceBadge")?.classList.contains("priceBadge--aging")).toBe(name === "agingColdMap");
-      expect(host.querySelector(".mapEarlyDetail")?.textContent?.includes("may have changed")).toBe(name === "agingColdMap");
+      expect(host.querySelector(".mapEarlyDetail")?.textContent?.includes("may have changed")).toBe(false);
       expect(host.querySelector('button[popovertarget="early-venue-0"]')).not.toBeNull();
       expect(host.querySelector('a[href="/map?sel=v"]')).not.toBeNull();
     }

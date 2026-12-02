@@ -1,13 +1,8 @@
 // What a price surface may CLAIM about one pub's pint, and nothing about how
 // that claim looks.
 //
-// FOUR STANDINGS, AND THE GAP BETWEEN TWO OF THEM IS THE WHOLE POINT. A
-// `listed` price was published by a public source and carries the URL and
-// its observation date. An `estimate` was MODELLED here and was never published
-// by anybody, so it may never be printed as a bare figure: it says "est. £X",
-// it carries the basis it was modelled from, and it links to the method. A
-// surface that formats a standing's price itself can drop that "est.", which is
-// why `priceStandingFigure` is the ONE place a figure becomes a string.
+// Listed and modelled prices retain their standing and evidence internally.
+// `priceStandingFigure` formats both for display.
 //
 // A `confirmed` input comes from the community confirmation path. A public
 // publisher URL and its read timestamp do not supply community confirmation.
@@ -372,7 +367,7 @@ export const HOW_WE_ESTIMATE_LABEL = "How we estimate";
 export function priceStandingFigure(decision: PriceStandingDecision): string | null {
   if (decision.priceGbp === null) return null;
   const figure = formatGbp(decision.priceGbp);
-  return decision.standing === "estimate" ? `est. ${figure}` : figure;
+  return figure;
 }
 
 /**

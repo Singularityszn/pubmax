@@ -339,8 +339,7 @@ describe.each([
     expect(current.querySelector("time")).toBeNull();
     const historic = defined(items.find((item) => item.textContent?.includes("Fixture stout")));
     expect(historic.textContent).toContain("Pint");
-    expect(historic.querySelector(".priceBadge")).toBeNull();
-    expect(historic.querySelector('[data-price-age="old"]')?.textContent).toContain("Old price £234.56.");
+    expect(historic.querySelector(".priceBadge")?.textContent).toBe("£234.56");
     expect(historic.textContent).not.toContain("Historic fixture menu");
     expect(historic.querySelector("a")).toBeNull();
     expect(historic.querySelector("time")).toBeNull();
@@ -397,8 +396,7 @@ describe.each([
     expect(drinks[1]?.querySelector(".priceBadge")?.textContent).toBe("£234.56");
     const historic = defined(drinks[2]);
     expect(historic.textContent).toContain("Fixture spritz");
-    expect(historic.querySelector(".priceBadge")).toBeNull();
-    expect(historic.querySelector('[data-price-age="old"]')?.textContent).toContain("Old price £345.67.");
+    expect(historic.querySelector(".priceBadge")?.textContent).toBe("£345.67");
     expect(historic.querySelector("a")).toBeNull();
     expect(historic.querySelector("time")).toBeNull();
   });

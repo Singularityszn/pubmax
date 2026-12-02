@@ -132,8 +132,7 @@ export default async function SpoonsValuePage() {
           ) : null}
 
           <p className="spoonsSourceNote">
-            Prices may have changed.
-            {" "}<Link prefetch={false} href={SPOONS_VALUE_MAP_HREF}>Open the Spoons map</Link>
+            <Link prefetch={false} href={SPOONS_VALUE_MAP_HREF}>Open the Spoons map</Link>
           </p>
           <SpoonsValueTable rows={rows} cuts={cuts} />
 

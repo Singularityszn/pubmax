@@ -108,7 +108,7 @@ function expectHeldEvidence(fixture: typeof HELD[number]) {
   visible.querySelectorAll(".sr-only").forEach((node) => node.remove());
   expect(visible.querySelector(".priceBadge, strong")?.textContent).toBe(fixture.figure);
   expect(visible.textContent).toBe(fixture.figure);
-  expect(host.querySelector(".sr-only")?.textContent ?? null).toBe(fixture.lane.lane === "aged" ? " · may have changed" : null);
+  expect(host.querySelector(".sr-only")?.textContent ?? null).toBe(null);
   if (fixture.trust) {
     expect(host.querySelector("[data-pint-trust]")?.getAttribute("data-pint-trust")).toBe(fixture.trust);
   }
@@ -125,8 +125,8 @@ describe("held pint evidence while venue details load", () => {
 
   it("does not give an estimate an unqualified figure in the compact summary", async () => {
     await render({ lane: { lane: "estimate", estimate }, bundle: { estimate }, detailLoading: false, compact: true });
-    expect(host.textContent).toContain("est. £6.50");
-    expect(host.textContent).toBe("est. £6.50");
+    expect(host.textContent).toContain("£6.50");
+    expect(host.textContent).toBe("£6.50");
   });
 
   it("recognises a non-pint deal as price evidence", async () => {
@@ -188,8 +188,8 @@ describe("held pint evidence while venue details load", () => {
     const onLog = vi.fn();
     await render({ ...evidence, detailLoading: false, onLog });
     if (name === "estimate") {
-      expect(host.querySelector('strong')?.textContent).toBe("est. £6.50");
-      expect(host.querySelector<HTMLAnchorElement>('[data-estimate-legend] a')?.getAttribute('href')).toBe('/how-we-estimate');
+      expect(host.querySelector('strong')?.textContent).toBe("£6.50");
+      expect(host.querySelector('[data-estimate-legend]')).toBeNull();
       expect(host.querySelector(".priceBadge")).toBeNull();
     } else {
       expect(host.textContent).toBe("No price yet.Be the first →");

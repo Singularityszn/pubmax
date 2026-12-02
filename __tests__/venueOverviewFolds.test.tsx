@@ -224,7 +224,7 @@ it.each(["contributor", "sourced", "listed", "baseline"] as const)("keeps the %s
       const badge = host.querySelector(".contributorPrice .priceBadge");
       expect(badge?.textContent).toContain("£4.70");
       expect(badge?.classList.contains("priceBadge--aging")).toBe(observedAt === "");
-      expect(badge?.textContent?.includes("may have changed")).toBe(observedAt === "");
+      expect(badge?.textContent?.includes("may have changed")).toBe(false);
       expect(host.querySelector(".contributorPrice")?.textContent).not.toMatch(/Evidence publisher|2026-10-19/);
     }
   } finally { vi.useRealTimers(); }

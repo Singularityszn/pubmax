@@ -98,7 +98,7 @@ describe("UnverifiedPubSheet", () => {
     }]);
     expect(html).toContain("£4.50");
     expect(html.includes("priceBadge--aging")).toBe(aging);
-    expect(html.includes('class="sr-only"> · may have changed')).toBe(aging);
+    expect(html.includes('class="sr-only"> · may have changed')).toBe(false);
     expect(html).not.toContain(observedAt);
     expect(html).not.toContain("Price reported");
   });
@@ -250,7 +250,7 @@ describe("UnverifiedPubSheet", () => {
       "food",
     );
 
-    expect(html).toContain("No sourced food price recorded here.");
+    expect(html).toContain("No food price recorded here.");
     expect(html).not.toContain("£5.80");
   });
 

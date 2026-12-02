@@ -7,7 +7,6 @@ import { formatPrice, type Venue } from "@/lib/venues";
 import { priceAgeFor } from "@/lib/priceTier";
 import type { Provenance } from "@/lib/curation";
 import { PROVENANCE_LABEL } from "@/lib/provenanceLabels";
-import { PRICES_CHANGE_LINE } from "@/lib/venuePriceLane";
 
 import {
   computeVenuePriceStory,
@@ -216,7 +215,6 @@ export default function VenuePriceStory({ venue, drops, emptyMessage, onPriceCha
         </div>
       ) : null}
 
-      <p className="vpsFootnote">{PRICES_CHANGE_LINE}</p>
     </section>
   );
 }

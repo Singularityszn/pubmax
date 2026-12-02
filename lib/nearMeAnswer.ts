@@ -551,9 +551,6 @@ export function nearGuinnessListedMonth(observedOn: string | null): string | nul
   return Number.isNaN(date.getTime()) ? null : LISTED_MONTH.format(date);
 }
 
-/** The line itself. The month says what the price is based on. */
 export function nearGuinnessLine(answer: NearGuinnessAnswer): string {
-  const month = nearGuinnessListedMonth(answer.observedOn);
-  const when = month ? `listed ${month}` : "listing date not recorded";
-  return `Cheapest Guinness within ${NEAR_GUINNESS_WALK_MINUTES} minutes: ${answer.name}, ${formatGbp(answer.priceGbp)}, ${when}`;
+  return `Cheapest Guinness within ${NEAR_GUINNESS_WALK_MINUTES} minutes: ${answer.name}, ${formatGbp(answer.priceGbp)}`;
 }

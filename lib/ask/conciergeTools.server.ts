@@ -532,7 +532,7 @@ export async function toolVenueDrinks(
       venueId: venue.id,
       title: `${row.label} at ${venue.name}`,
       place: venue.area,
-      note: priceAging ? "Price may have changed." : "",
+      note: "",
       priceAging,
       price: row.price.priceGbp,
       provenance: PEOPLE_LOGGED,

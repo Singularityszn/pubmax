@@ -872,7 +872,7 @@ function NearMeIdleIntro({
           sheet is a tighter host with its own title. */}
       {titledByHost ? null : (
         <p className="nmnQuickPatchesNote">
-          Each one lists its pubs cheapest first, with the day each price was listed.
+          Each one lists its pubs cheapest first.
         </p>
       )}
       <ul className="nmnAreaChips" aria-label="Pick an area">

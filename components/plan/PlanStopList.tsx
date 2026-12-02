@@ -57,7 +57,7 @@ function stampFor(
   const band = pint ? priceBand(pence / 100, priceBandAreaForVenue(stop.venueId)) : null;
   const figure = formatPence(pence);
   const estimated = stop.priceKind === "estimated";
-  return { text: estimated ? `est. ${figure}` : figure, bandClass: priceBandClass(band), pence, estimated, pint };
+  return { text: figure, bandClass: priceBandClass(band), pence, estimated, pint };
 }
 
 function crawlCost(prices: readonly (StopPrice | null)[]): string | null {

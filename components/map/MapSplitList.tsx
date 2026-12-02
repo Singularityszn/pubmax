@@ -15,7 +15,6 @@ import type * as maplibregl from "maplibre-gl";
 import PriceBadge from "@/components/PriceBadge";
 import CompactVenuePrice from "@/components/map/CompactVenuePrice";
 import type { VenueSignal } from "@/components/map/canvas/types";
-import { PEEK_AGING_SUFFIX } from "@/components/map/VenuePeekPintPrice";
 import { Button } from "@/components/ui/button";
 import {
   drinkLensCoverageNote,
@@ -166,8 +165,7 @@ function RowPrice({ row }: { row: MapSplitListRow }) {
 
 function rowTrustLine(row: MapSplitListRow): string {
   if (!row.price) return row.unpricedLabel ?? "";
-  const { caption, day, aging } = row.price;
-  return `${caption}${day ? ` · ${day}` : ""}${aging ? PEEK_AGING_SUFFIX : ""}`;
+  return row.price.drinkLabel ?? (row.price.figure ? "" : row.price.caption);
 }
 
 /**
@@ -233,7 +231,7 @@ function listStatusLine(
 
 const GROUP_TITLES = {
   venue: "Listed pubs and venues",
-  base: "Other pubs and bars · prices not checked",
+  base: "Other pubs and bars",
   restaurant: "Restaurants · no listed price",
 } as const;
 

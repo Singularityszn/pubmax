@@ -49,7 +49,7 @@ export default function MapOpeningEarly({ venues }: { venues: readonly EarlyVenu
               data-venue-id={venue.id}
               data-aging={venue.aging}
               popoverTarget={`early-venue-${index}`}
-              aria-label={`${venue.name}, ${venue.figure}${venue.aging ? ", may have changed" : ""}. Show price details`}
+              aria-label={`${venue.name}, ${venue.figure}. Show price details`}
               style={{ "--x": `${venue.x}px`, "--y": `${venue.y}px` } as CSSProperties}
             >
               <span className="mapEarlyFigure">{venue.figure}</span>

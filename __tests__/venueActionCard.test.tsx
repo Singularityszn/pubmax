@@ -521,7 +521,7 @@ describe("the card prints the sheet's own price without attribution", () => {
     expect(card.querySelector("[data-price-dated], [data-price-source]")).toBeNull();
     expect(block.textContent).not.toMatch(/Price reported|Logged by|Listed by/);
     expect(block.querySelector(".priceBadge")?.classList.contains("priceBadge--aging")).toBe(state === "aged-out");
-    expect(block.querySelector(".priceBadge")?.textContent?.includes("may have changed")).toBe(state === "aged-out");
+    expect(block.querySelector(".priceBadge")?.textContent?.includes("may have changed")).toBe(false);
   });
 
   it("keeps unchecked prices unbanded and shows the walk when known", () => {
@@ -661,6 +661,6 @@ it.each([1, null])("keeps the favourite pint age cue for observation age %s", (a
   }));
   expect(view.textContent).toContain("£4.70");
   expect(view.querySelector(".priceBadge")?.classList.contains("priceBadge--aging")).toBe(age === null);
-  expect(view.textContent?.includes("may have changed")).toBe(age === null);
+  expect(view.textContent?.includes("may have changed")).toBe(false);
   expect(view.innerHTML).not.toMatch(/example.com|Read date|Logged by|<time/);
 });

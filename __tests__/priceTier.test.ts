@@ -73,7 +73,7 @@ describe("price standings", () => {
 
     const withEstimate = priceStandingFor({ listed: april, estimate }, today);
     expect(withEstimate.standing).toBe("estimate");
-    expect(priceStandingFigure(withEstimate)).toBe("est. £5.50");
+    expect(priceStandingFigure(withEstimate)).toBe("£5.50");
     expect(withEstimate.sourceUrl).toBeNull();
     expect(withEstimate.oldListed).toEqual(april);
 
@@ -129,12 +129,12 @@ describe("price standings", () => {
     expect(priceStandingFor({ estimate: { ...complete, computedAt: "not a date" } }, NOW).standing).toBe("none");
   });
 
-  it("prints an estimate as est. and never as a bare price", () => {
+  it("prints an estimate as a price while retaining its internal standing", () => {
     const estimate = priceStandingFor(
       { estimate: { priceGbp: 5.8, basis: "regional_baseline", sampleSize: 40, computedAt: daysAgo(1) } },
       NOW,
     );
-    expect(priceStandingFigure(estimate)).toBe("est. £5.80");
+    expect(priceStandingFigure(estimate)).toBe("£5.80");
 
     const listed = priceStandingFor(
       { listed: { priceGbp: 5.8, sourceUrl: "https://pub.example/menu", observedAt: daysAgo(1) } },

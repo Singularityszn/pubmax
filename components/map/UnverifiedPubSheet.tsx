@@ -137,13 +137,13 @@ function knownHereLead(placeNoun: string, venue: Venue): string {
     : `We know this ${placeNoun} is here, and that is all we know.`;
 }
 
-const LISTED_TAG = "Published price";
+const LISTED_TAG = "Price";
 
 /** The one tag above the pub's name, in the order the sheet's claims rank. */
 function sheetTag(hasCommunityPrice: boolean, hasListedPrice: boolean, readStatus: string, hasEstimate: boolean): string {
-  if (hasCommunityPrice) return "Community price";
+  if (hasCommunityPrice) return "Price";
   if (hasListedPrice) return LISTED_TAG;
-  if (hasEstimate) return "Estimated price";
+  if (hasEstimate) return "Price";
   if (readStatus === "ready") return "No regular price yet";
   return readStatus === "degraded" ? "Prices unread" : "Checking community prices";
 }
@@ -228,7 +228,7 @@ function NoPriceLead({
   if (pricesKnown && experienceLens === "food") {
     return (
       <p className="unverifiedPubLead">
-        No sourced food price recorded here.
+        No food price recorded here.
       </p>
     );
   }

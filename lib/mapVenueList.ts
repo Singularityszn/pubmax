@@ -78,8 +78,8 @@ export type MapVenueListModel = {
  * states: a bar reads as a bar. Neither kind carries a price.
  */
 type UkBasePubListLabel =
-  | "Other pub · price not checked"
-  | "Other bar · price not checked";
+  | "Other pub"
+  | "Other bar";
 
 type UkBasePubListRow = {
   id: string;
@@ -411,8 +411,8 @@ export function buildUkBasePubListModel(
     name: pub.name,
     priceLabel:
       pub.kind === "bar"
-        ? "Other bar · price not checked"
-        : "Other pub · price not checked",
+        ? "Other bar"
+        : "Other pub",
     ...(origin
       ? { distanceKm: haversineKm([origin.lng, origin.lat], [pub.lng, pub.lat]) }
       : {}),

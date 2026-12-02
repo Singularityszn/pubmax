@@ -87,7 +87,7 @@ describe("menu price evidence stays internal", () => {
     const html = render([pintDropDrink(observedAt)]);
     expect(html).toContain("£4.50");
     expect(html.includes("priceBadge--aging")).toBe(aging);
-    expect(html.includes('class="sr-only"> · may have changed')).toBe(aging);
+    expect(html.includes('class="sr-only"> · may have changed')).toBe(false);
     expect(html).not.toContain(observedAt);
     expect(html).not.toContain("Pint Drop");
   });
@@ -96,7 +96,7 @@ describe("menu price evidence stays internal", () => {
     const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-02T12:00:00Z"));
     onTestFinished(() => clock.mockRestore());
     expect(render([datasetDrink("2026-10-01")])).not.toContain("may have changed");
-    expect(render([datasetDrink("2026-01-01")])).toContain("may have changed");
+    expect(render([datasetDrink("2026-01-01")])).not.toContain("may have changed");
     expect(render([overlayDrink()])).not.toContain("priceBadge--aging");
     const demo = pintDropDrink("2026-01-01");
     demo.provenance.source = "Pint Drop demo";

@@ -538,9 +538,9 @@ describe("the Overview chip", () => {
     expect(PINT_TRUST_LINE["logged-once"]).toBe(PROVISIONAL_PRICE_LINE);
     expect(PINT_TRUST_LINE.unchecked).toBe(UNCHECKED_PRICE_LINE);
     expect(PINT_TRUST_LINE["aged-out"]).toBe(AGED_PRICE_LINE);
-    expect(renderOverview([drop()])).toContain(PROVISIONAL_PRICE_LINE);
-    expect(renderOverview([uncheckedDrop()])).toContain(UNCHECKED_PRICE_LINE);
-    expect(renderOverview([drop({ createdAt: daysAgo(90) })])).toContain(AGED_PRICE_LINE);
+    expect(renderOverview([drop()])).not.toContain(PROVISIONAL_PRICE_LINE);
+    expect(renderOverview([uncheckedDrop()])).not.toContain(UNCHECKED_PRICE_LINE);
+    expect(renderOverview([drop({ createdAt: daysAgo(90) })])).not.toContain(AGED_PRICE_LINE);
     expect(renderOverview(corroboratedPair())).not.toContain("Latest price from a drinker");
   });
 

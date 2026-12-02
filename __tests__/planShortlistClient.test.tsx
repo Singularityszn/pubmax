@@ -351,7 +351,7 @@ it.each([1, 60])("marks a shortlist report for age %s without its date or report
   const badge = container.querySelector(".priceBadge");
   expect(badge?.textContent).toContain("£4.70");
   expect(badge?.classList.contains("priceBadge--aging")).toBe(age === 60);
-  expect(badge?.textContent?.includes("may have changed")).toBe(age === 60);
+  expect(badge?.textContent?.includes("may have changed")).toBe(false);
   expect(container.textContent).not.toMatch(/Evidence reporter|2026-10/);
   expect(container.querySelector('a[href*="log=1"]')).not.toBeNull();
 });

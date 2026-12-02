@@ -69,7 +69,7 @@ export async function publishedMenuCards(venueId: string, query: string, categor
     cards.push({
       key: `${venue.id}:menu:${evidence.itemId}`, venueId: venue.id,
       title: `${evidence.itemName} at ${venue.name}`, place: venue.address,
-      note: `${evidence.serving ? `Published serving: ${evidence.serving}.` : "Serving size not recorded."} ${calories} ${tags} ${dates} Availability unknown.${priceAging ? " Price may have changed." : ""}`,
+      note: `${evidence.serving ? `Published serving: ${evidence.serving}.` : "Serving size not recorded."} ${calories} ${tags} ${dates} Availability unknown.`,
       price, priceAging, menuEvidence: evidence,
       provenance: { label: evidence.source, kind: "published-menu", ...(evidence.sourceUrl ? { url: evidence.sourceUrl } : {}) },
     });

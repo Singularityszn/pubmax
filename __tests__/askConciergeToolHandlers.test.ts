@@ -1437,7 +1437,7 @@ describe("venue_drinks", () => {
     const card = result.cards[0]!;
     expect(card.price).toBe(5.4);
     expect(card.priceAging).toBe(age !== 1);
-    expect(card.note).toBe(age === 1 ? "" : "Price may have changed.");
+    expect(card.note).toBe("");
     expect(card.provenance?.kind).toBe("community-price");
   });
 

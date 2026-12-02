@@ -66,7 +66,7 @@ describe("the pub's own drop list", () => {
         const html = renderList([drop({ priceEvidence, measure, createdAt })]);
         expect(html).toContain("£4.50");
         expect(html.includes("priceBadge--aging")).toBe(aging);
-        expect(html.includes('class="sr-only"> · may have changed')).toBe(aging);
+        expect(html.includes('class="sr-only"> · may have changed')).toBe(false);
         expect(html).not.toContain(createdAt);
       }
     }

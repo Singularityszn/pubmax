@@ -109,7 +109,7 @@ describe("Ledger price record", () => {
     expect(container.textContent).toContain("Checking the price record");
     expect(container.textContent).not.toContain("£6.50");
     await act(async () => resolveRetry(answer(null)));
-    expect(container.textContent).toContain("Estimated pint price");
+    expect(container.textContent).not.toContain("Estimated pint price");
     expect(container.textContent).toContain("£6.50");
     expect(container.textContent).not.toContain("did not answer");
   });
@@ -126,12 +126,12 @@ describe("Ledger price record", () => {
     await act(async () => root.render(view(null, "venue-1vle947", { estimate: {
       priceGbp: 6.5, basis: "regional_baseline", sampleSize: 120, computedAt: "2026-10-01T12:00:00Z",
     } })));
-    expect(container.textContent).toContain("Estimated pint price");
-    expect(container.textContent).toContain("est. £6.50");
-    expect(container.textContent).toContain("120 published prices");
-    expect(container.textContent).toContain("regional baseline");
-    expect(container.textContent).toContain("not a quote");
-    expect(container.querySelector('a[href="/how-we-estimate"]')?.textContent).toBe("How we estimate");
+    expect(container.textContent).not.toContain("Estimated pint price");
+    expect(container.textContent).toContain("£6.50");
+    expect(container.textContent).not.toContain("120 published prices");
+    expect(container.textContent).not.toContain("regional baseline");
+    expect(container.textContent).not.toContain("not a quote");
+    expect(container.querySelector('a[href="/how-we-estimate"]')).toBeNull();
     expect(container.querySelector("time")).toBeNull();
   });
   it("does not claim absence while loading or when the store fails", async () => {
