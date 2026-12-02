@@ -51,7 +51,7 @@ it("shows a timed price without claiming the pub has no prices", async () => {
   const root = createRoot(container);
   try {
     await act(async () => root.render(createElement(UnverifiedPubSheet, { pub, communityPrices })));
-    const deals = container.querySelector('[aria-label="Reported deals"]');
+    const deals = container.querySelector('[aria-label="Deals"]');
     expect(deals?.textContent).toContain("£4.50");
     expect(deals?.textContent).toContain("With a meal");
     expect(container.querySelector(".unverifiedPubTag")?.textContent).toContain("regular");
@@ -62,10 +62,10 @@ it("shows a timed price without claiming the pub has no prices", async () => {
       { drinkLensCategory: "coffee" as const },
     ]) {
       await act(async () => root.render(createElement(UnverifiedPubSheet, { pub, communityPrices, ...lens })));
-      expect(container.querySelector('[aria-label="Reported deals"]')).toBeNull();
+      expect(container.querySelector('[aria-label="Deals"]')).toBeNull();
     }
     await act(async () => root.render(createElement(UnverifiedPubSheet, { pub, communityPrices })));
-    expect(container.querySelector('[aria-label="Reported deals"]')?.textContent).toContain("£4.50");
+    expect(container.querySelector('[aria-label="Deals"]')?.textContent).toContain("£4.50");
   } finally {
     await act(async () => root.unmount());
   }

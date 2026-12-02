@@ -14,7 +14,7 @@ import "./sharePint.css";
 // "Share this pint": ONE quiet action beside a listed pint (lib/pintShare.ts).
 // The caller only renders it with a `PintShare`, which exists only when the
 // price, its publisher and its read day are all known, so the button cannot
-// share a figure without its source. The share itself (OS sheet, then the
+// share a figure without internal evidence. The share itself (OS sheet, then the
 // clipboard) is loaded on tap, so the surface pays for a button and no more.
 
 type Status = { tone: "ok" | "error"; text: string } | null;
@@ -36,7 +36,7 @@ export default function SharePintButton({
       const { sharePint } = await import("@/lib/pintShareAction");
       const outcome = await sharePint(share);
       if (outcome === "copied") {
-        setStatus({ tone: "ok", text: "Link copied, with the price and who listed it." });
+        setStatus({ tone: "ok", text: "Link copied with the price." });
       } else if (outcome === "failed") {
         setStatus({ tone: "error", text: "Couldn't share that. Copy the link from your browser bar." });
       }

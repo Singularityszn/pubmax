@@ -32,7 +32,7 @@ import {
   venueRevealRootClasses,
   type VenueRevealRequest,
 } from "@/lib/venueReveal";
-import { useVenueReveal } from "@/components/map/useVenueReveal";
+import { useVenueReveal, type VenueRevealState } from "@/components/map/useVenueReveal";
 import { useVenueSheetOpened } from "@/components/map/useVenueSheetOpened";
 import { prefetchLastRide } from "@/lib/lastRideClient";
 import {
@@ -67,9 +67,10 @@ type VenueInspectorProps = {
    * read by the map (components/map/inspector/VenueActionSummary.tsx). The
    * card owns every plan action, so the sheet takes no crawl props of its own.
    */
-  actionSummary?: ReactNode;
+  actionSummary?: (onLog?: (() => void) | false) => ReactNode;
   /** The plan door as a ghost, when the coral is "Log what you paid" (lib/venuePlanDoor.ts). */
   actionPlanDoor?: ReactNode;
+  phonePrice?: boolean;
   latestContributorPrice: number | null | undefined;
   /** Epoch ms of the latest Pint Drop, from the unmerged drop signal - see
    *  VenueOverviewTab, which hands it to the submit receipt. */
@@ -96,10 +97,7 @@ type VenueInspectorProps = {
   acceptanceError?: string | null;
   /** A tab, or the "getting-home" fold on Overview. */
   initialTab?: VenueTabRequest;
-  /**
-   * Counts getting-home requests. A new count lands the sheet on Overview with
-   * the fold open, even when the same pub is already open on another tab.
-   */
+  /** Counts requests to reopen the Getting home fold on Overview. */
   gettingHomeRequestId?: number;
   pintDrops: PintDropsState;
   /**
@@ -172,10 +170,34 @@ function photoContentIsEmpty(content: PhotoContent, key: string): boolean {
   return content.key === key && content.hasPhotos === false;
 }
 
+function inspectorRevealPresentation(
+  reveal: VenueRevealState | null,
+  request: VenueRevealRequest | null,
+  venueId: string,
+) {
+  const currentReveal =
+    reveal && request && request.venueId === venueId &&
+    request.sequence === reveal.sequence && !request.interrupted
+      ? reveal
+      : null;
+  const revealRecord = currentReveal?.form === "full";
+  return {
+    revealVenueId: currentReveal?.active ? venueId : null,
+    revealRecord,
+    revealRecordLate: revealRecord && !currentReveal?.active,
+    priceRevealMotionClass: currentReveal?.priceMotionClass ?? "",
+    // Keep the completed record class when the inspector mounts late.
+    currentRevealRootClasses: currentReveal
+      ? venueRevealRootClasses({ active: true, form: currentReveal.form, interrupted: false })
+      : "",
+  };
+}
+
 export default function VenueInspector({
   venue,
   actionSummary,
   actionPlanDoor,
+  phonePrice = false,
   latestContributorPrice,
   latestPintDropAt,
   confirmedPrice,
@@ -254,36 +276,13 @@ export default function VenueInspector({
     );
   }, [revealRequest, updateRevealPriceMotion, venue.id]);
 
-  function revealIsCurrent(): boolean {
-    return Boolean(
-      reveal &&
-        revealRequest &&
-        revealRequest.venueId === venue.id &&
-        revealRequest.sequence === reveal.sequence &&
-        !revealRequest.interrupted,
-    );
-  }
-  const currentReveal = revealIsCurrent() ? reveal : null;
-  const revealVenueId =
-    currentReveal?.active
-      ? venue.id
-      : null;
-  const revealRecord =
-    currentReveal?.form === "full";
-  const revealRecordLate = revealRecord && !currentReveal?.active;
-  const priceRevealMotionClass =
-    currentReveal?.priceMotionClass ?? "";
-  // Keep a completed record class on a late-mounted inspector. Its negative
-  // animation delay places content at final values, while interruption still
-  // removes the class through revealIsCurrent.
-  const currentRevealRootClasses =
-    currentReveal
-      ? venueRevealRootClasses({
-          active: true,
-          form: currentReveal.form,
-          interrupted: false,
-        })
-      : "";
+  const {
+    revealVenueId,
+    revealRecord,
+    revealRecordLate,
+    priceRevealMotionClass,
+    currentRevealRootClasses,
+  } = inspectorRevealPresentation(reveal, revealRequest, venue.id);
   const { dropsByVenueId, setComposerOpen, seedComposerPrice } = pintDrops;
   const { user, handle, loading: authLoading, configured: authConfigured } = useAuth();
   const [priceSignInVenueId, setPriceSignInVenueId] = useState<string | null>(
@@ -363,6 +362,7 @@ export default function VenueInspector({
   }, [selectTab, venue.id]);
 
   function requestPriceEntry(): void {
+    if (phonePrice) onComposerOpen?.();
     // Signed-in but unfinished profile: send to claim before the form, so the
     // drinker never types a price and only then learns they need a handle.
     if (authConfigured && user && !handle) {
@@ -463,6 +463,7 @@ export default function VenueInspector({
       className={`venueInspector ${currentRevealRootClasses}${revealRecord ? " venueRevealRecords" : ""}`.trim()}
       data-venue-id={venue.id}
       data-venue-tab={tab}
+      data-compact-prices={phonePrice || undefined}
       data-reveal={revealVenueId ?? undefined}
       style={revealStyle}
     >
@@ -483,21 +484,23 @@ export default function VenueInspector({
         revealCheckedLate={revealRecordLate}
       />
 
-      {/* The action card: price, walk, the one coral door, "Ask for a table"
-          and Share. On a phone it moves into the shared sheet footer; from
-          641px it is the sticky top of the drawer, under this head. */}
-      <VenueActionCard
-        venue={venue}
-        summary={actionSummary}
-        planDoor={actionPlanDoor}
-        shareVenue={shareVenue}
-        currentShareFeedback={currentShareFeedback}
-        acceptanceError={acceptanceError}
-      />
-
       {/* Overview — identity, latest price, "I'm here tonight". */}
       <VenueOverviewTab
         venue={venue}
+        phonePrice={phonePrice}
+        actionCard={(onLog, priceEntryOpen) => {
+          const phoneLog = tab === "pints" || (tab === "overview" && priceEntryOpen) ? false : onLog;
+          return (
+            <VenueActionCard
+              venue={venue}
+              summary={actionSummary?.(phonePrice ? phoneLog : undefined)}
+              planDoor={actionPlanDoor}
+              shareVenue={shareVenue}
+              currentShareFeedback={currentShareFeedback}
+              acceptanceError={acceptanceError}
+            />
+          );
+        }}
         tab={tab}
         cityId={cityId}
         latestContributorPrice={latestContributorPrice}

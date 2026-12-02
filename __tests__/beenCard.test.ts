@@ -355,14 +355,14 @@ describe("cards across a handle rename", () => {
 });
 
 describe("the Been image response", () => {
-  it("prints the pint's own logged day and refuses response caching", async () => {
+  it("omits the pint's logged day and refuses response caching", async () => {
     const profile = __seedMemoryOwnedProfile("sam", "user-sam");
     saveDrops([storedDrop({ id: "october-pint", priceGbp: 3, createdAt: "2026-10-01T20:00:00.000Z" })]);
     const token = mintBeenCardShare("sam", 5, "october-pint", Date.parse("2026-11-12T12:00:00.000Z"));
     const response = await BeenImage({ params: Promise.resolve({ handle: "sam", token }) });
     const output = await response.text();
     expect(output).toContain("£3.00");
-    expect(output).toContain("Logged Thu 1 Oct 2026");
+    expect(output).not.toContain("Logged Thu 1 Oct 2026");
     expect(output).toContain("Counted on 12 Nov 2026");
     expect(response.headers.get("cache-control")).toBe("private, no-store");
 

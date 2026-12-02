@@ -291,13 +291,13 @@ describe("the chip row renders", () => {
     coffee: [] as NearDrinkRow[],
   };
 
-  it("opens on Pint with the listed pint, its source and day, and the walk", () => {
+  it("opens on Pint with the price and walk without attribution", () => {
     const html = renderToStaticMarkup(<NearCheapestAnything centre={here} venues={venues} lanes={lanes} />);
     expect(html).toContain("Drink prices nearby");
     expect(html).toMatch(/aria-pressed="true"[^>]*>Pint</);
     expect(html).toContain("Cheapest pint within 15 minutes");
     expect(html).toContain("£5.00");
-    expect(html).toContain("On record · Pint Prices · read 2 Oct");
+    expect(html).not.toContain("On record · Pint Prices · read 2 Oct");
     expect(html).toContain("min walk");
   });
 

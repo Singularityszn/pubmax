@@ -1,9 +1,6 @@
 import Link from "next/link";
 
-import PricedLandingRows, {
-  PricedLandingPublisher,
-  formatPricedLandingCollectedDate,
-} from "@/components/drinks/PricedLandingRows";
+import PricedLandingRows from "@/components/drinks/PricedLandingRows";
 import Screen from "@/components/ui/screen";
 import type { DrinkBrandLanding } from "@/lib/drinkBrandLanding";
 import {
@@ -59,11 +56,7 @@ export default function DrinkBrandLandingContent({
         lede={
           <span className="drinkBrandDirectory__from">
             <strong>From {lowestPrice}</strong>
-            <PricedLandingPublisher
-              className="drinkBrandDirectory__fromPublisher"
-              row={firstRow}
-              variant="hero"
-            />
+
           </span>
         }
         primary={<Link prefetch={false} href={mapHref}>Open the map</Link>}
@@ -71,11 +64,8 @@ export default function DrinkBrandLandingContent({
       >
         <p className="drinkBrandDirectory__summary">
           {landing.totalPricedVenues} pubs with listed {landing.brandLabel} pints.
-          {landing.collectedAt
-            ? ` Collected ${formatPricedLandingCollectedDate(landing.collectedAt)}.`
-            : null}
-        </p>
 
+        </p>
 
         <section
           className="drinkBrandDirectory__prices"

@@ -62,9 +62,9 @@ describe("food menu price evidence", () => {
     const doc = new DOMParser().parseFromString(html, "text/html");
     const price = doc.querySelector(".drinkRowSide");
     expect(price?.textContent).toContain("£4.00");
-    expect(price?.querySelector("a")?.textContent).toBe("Later price source");
-    expect(price?.querySelector("a")?.getAttribute("href")).toBe("https://www.theeaglew12.co.uk/prices");
-    expect(price?.querySelector("time")?.getAttribute("datetime")).toBe("2026-10-14T06:00:00.000Z");
+    expect(price?.querySelector("a")).toBeNull();
+    expect(price?.querySelector("a")).toBeNull();
+    expect(price?.querySelector("time")).toBeNull();
     const dietary = doc.querySelector(".drinkServing");
     expect(dietary?.textContent).toContain("vegan");
     expect(dietary?.querySelector("a")?.textContent).toBe("The Eagle - official published menu");
@@ -111,9 +111,9 @@ describe("food menu price evidence", () => {
     expect(row.textContent).toContain("Mango sorbet (2 scoops)");
     const price = row.querySelector(".drinkRowSide");
     expect(price?.textContent).toContain("£4.00");
-    expect(price?.querySelector("a")?.textContent).toBe("Later price source");
-    expect(price?.querySelector("a")?.getAttribute("href")).toBe("https://www.theeaglew12.co.uk/prices");
-    expect(price?.querySelector("time")?.getAttribute("datetime")).toBe("2026-10-14T06:00:00.000Z");
+    expect(price?.querySelector("a")).toBeNull();
+    expect(price?.querySelector("a")).toBeNull();
+    expect(price?.querySelector("time")).toBeNull();
     const dietary = row.querySelector(".drinkServing");
     expect(dietary?.textContent).toContain("vegan");
     expect(dietary?.querySelector("a")?.textContent).toBe("The Eagle - official published menu");
@@ -162,8 +162,8 @@ describe("food menu price evidence", () => {
     expect(doc.querySelectorAll(".drinkRow")).toHaveLength(1);
     expect(doc.querySelector(".drinkName")?.textContent).toBe("Soup (one bowl)");
     expect(doc.querySelector(".drinkPrice")?.textContent).toBe("£6.00");
-    expect(doc.querySelector(".drinkRowSide a")?.textContent).toBe("New price publisher");
-    expect(doc.querySelector(".drinkRowSide time")?.getAttribute("datetime")).toBe("2026-10-14T12:00:00.000Z");
+    expect(doc.querySelector(".drinkRowSide a")).toBeNull();
+    expect(doc.querySelector(".drinkRowSide time")).toBeNull();
     const dietaryEvidence = doc.querySelector(".drinkServing");
     if (label === "withdrawn") {
       expect(dietaryEvidence).toBeNull();
@@ -213,9 +213,8 @@ describe("food menu price evidence", () => {
     expect(doc.querySelectorAll(".drinkRow")).toHaveLength(1);
     expect(doc.querySelector(".drinkName")?.textContent).toBe("Soup (one bowl)");
     expect(doc.querySelector(".drinkPrice")?.textContent).toBe("£6.00");
-    expect(doc.querySelector(".drinkRowSide a")?.textContent).toBe("Later price");
-    expect(doc.querySelector(".drinkRowSide a")?.getAttribute("href")).toBe("https://example.com/prices");
-    expect(doc.querySelector(".drinkRowSide time")?.getAttribute("datetime")).toBe("2026-10-13T12:00:00.000Z");
+    expect(doc.querySelector(".drinkRowSide a")).toBeNull();
+    expect(doc.querySelector(".drinkRowSide time")).toBeNull();
     const dietary = doc.querySelector(".drinkServing");
     expect(dietary?.textContent).toContain("vegan");
     expect(dietary?.querySelector("a")?.textContent).toBe("Original menu");
@@ -239,8 +238,8 @@ describe("food menu price evidence", () => {
     expect(dietary?.querySelector("a")?.getAttribute("href")).toBe(item.source);
     expect(dietary?.querySelector("time")?.getAttribute("datetime")).toBe(item.provenance.observedAt);
     expect(dietary?.querySelector("time")?.textContent).toBe("11 July 2026");
-    expect(doc.querySelector(".drinkRowSide a")?.getAttribute("href")).toBe(item.source);
-    expect(doc.querySelector(".drinkRowSide time")?.getAttribute("datetime")).toBe(item.provenance.observedAt);
+    expect(doc.querySelector(".drinkRowSide a")).toBeNull();
+    expect(doc.querySelector(".drinkRowSide time")).toBeNull();
   });
 
   it.each([
@@ -259,8 +258,8 @@ describe("food menu price evidence", () => {
     expect(doc.querySelector(".drinkServing")).toBeNull();
     expect(doc.body.textContent).not.toContain("vegan");
     expect(doc.querySelector(".drinkRowSide")?.textContent).toContain("£12.50");
-    expect(doc.querySelector(".drinkRowSide a")?.getAttribute("href")).toBe(item.source);
-    expect(doc.querySelector(".drinkRowSide time")?.getAttribute("datetime")).toBe(item.provenance.observedAt);
+    expect(doc.querySelector(".drinkRowSide a")).toBeNull();
+    expect(doc.querySelector(".drinkRowSide time")).toBeNull();
     expect(html).not.toContain("javascript:");
   });
 
@@ -273,8 +272,8 @@ describe("food menu price evidence", () => {
     }), "text/html");
     expect(doc.querySelector(".drinkServing")).toBeNull();
     expect(doc.body.textContent).not.toContain("Independent dietary menu");
-    expect(doc.querySelectorAll(".drinkRow a")).toHaveLength(1);
-    expect(doc.querySelectorAll(".drinkRow time")).toHaveLength(1);
+    expect(doc.querySelectorAll(".drinkRow a")).toHaveLength(0);
+    expect(doc.querySelectorAll(".drinkRow time")).toHaveLength(0);
   });
 
   it("shows one attribution when the price and calories share the exact observation", () => {
@@ -285,7 +284,7 @@ describe("food menu price evidence", () => {
     expect(doc.querySelector(".foodCalories")?.textContent).toContain("650 kcal on the menu");
     expect(doc.querySelectorAll(".drinkRow a")).toHaveLength(1);
     expect(doc.querySelectorAll(".drinkRow time")).toHaveLength(1);
-    expect(doc.querySelector(".drinkRowSide")?.textContent).toContain("Price and calories");
+    expect(doc.querySelector(".foodCalories a")).not.toBeNull();
   });
 
   it.each([
@@ -298,8 +297,8 @@ describe("food menu price evidence", () => {
     const doc = new DOMParser().parseFromString(renderFood({ caloriesKcal: 650, caloriesProvenance }), "text/html");
     expect(doc.querySelector(".foodCalories a")?.getAttribute("href")).toBe(caloriesProvenance.sourceUrl);
     expect(doc.querySelector(".foodCalories time")?.getAttribute("datetime")).toBe(caloriesProvenance.observedAt);
-    expect(doc.querySelectorAll(".drinkRow a")).toHaveLength(2);
-    expect(doc.querySelectorAll(".drinkRow time")).toHaveLength(2);
+    expect(doc.querySelectorAll(".drinkRow a")).toHaveLength(1);
+    expect(doc.querySelectorAll(".drinkRow time")).toHaveLength(1);
   });
 
   it("shows published calories with their own source and date after a price-only update", () => {
@@ -313,7 +312,7 @@ describe("food menu price evidence", () => {
     expect(calories?.querySelector("a")?.href).toBe("https://example.com/earlier-menu");
     expect(calories?.querySelector("time")?.getAttribute("datetime")).toBe("2026-06-01T12:00:00Z");
     expect(html).not.toContain("healthy");
-    expect(doc.querySelector(".drinkRowSide time")?.getAttribute("datetime")).toBe(item.provenance.observedAt);
+    expect(doc.querySelector(".drinkRowSide time")).toBeNull();
   });
 
   it("keeps unknown calories absent and preserves a published zero", () => {
@@ -333,21 +332,12 @@ describe("food menu price evidence", () => {
       source: "seed", licence: "demo", observedAt: item.provenance.observedAt, sourceUrl: item.source,
     } })).not.toContain("kcal");
   });
-  it("links the named publisher and shows the original collection date beside the price", () => {
+  it("shows the price without its publisher, link or observation day", () => {
     const html = renderFood();
-    expect(html).toContain('href="https://www.theeagle.co.uk/food-drink"');
-    const time = new DOMParser().parseFromString(html, "text/html").querySelector("time");
-    expect(time?.getAttribute("datetime")).toBe("2026-07-11T12:00:00Z");
-    expect(time?.textContent).toBe("11 July 2026");
-    expect(html).toContain("Records from");
-    expect(html).toContain("£12.50");
-  });
-
-  it("keeps publisher attribution without making an unsafe source clickable", () => {
-    const html = renderFood({ source: "javascript:alert(1)" });
-    expect(html).not.toContain("javascript:");
-    expect(html).toContain("Young&#x27;s official menu");
-    expect(html).toContain("Link unavailable");
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    expect(doc.querySelector(".drinkPrice")?.textContent).toBe("£12.50");
+    expect(doc.querySelector("a, time")).toBeNull();
+    expect(doc.body.textContent).not.toContain("Young's official menu");
   });
 
   it("does not present a demo menu as a dated publisher snapshot", () => {

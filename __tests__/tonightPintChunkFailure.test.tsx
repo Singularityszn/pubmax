@@ -20,10 +20,10 @@ describe("a failed presentation chunk", () => {
     expect(boundary.requested).toHaveBeenCalledOnce();
     expect(host.querySelector('.tonightCheapPintsBeltList a[href*="venue-a"]')).not.toBeNull();
     expect(host.textContent).toContain("£5.00");
-    expect(host.textContent).toContain("Selected lager");
-    expect(host.textContent).toContain("Winner");
-    expect(host.textContent).toContain("2 Oct 2026");
-    expect(host.querySelector('a[href="https://winner.example/menu"]')).not.toBeNull();
+    expect(host.textContent).not.toContain("Selected lager");
+    expect(host.textContent).not.toContain("Winner");
+    expect(host.textContent).not.toContain("2 Oct 2026");
+    expect(host.querySelector('a[href="https://winner.example/menu"]')).toBeNull();
     act(() => root.unmount()); host.remove(); vi.unstubAllGlobals();
   });
 });

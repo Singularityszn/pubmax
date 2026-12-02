@@ -1,10 +1,21 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 
-// The collection day is derived from the freshness registry, never typed.
-import { NEAR_PRICE_TRUST_CAPTION } from "../lib/nearPriceTrust";
+import type { NearPriceTrustResponse } from "../lib/nearPriceTrust";
 import { stubSocialAuthProviders } from "./helpers/authDoubles";
+import { storeThemeChoice } from "./helpers/themeClock";
 
 test.setTimeout(60_000);
+
+async function fulfillPriceEvidence(route: Route): Promise<void> {
+  const response = await route.fetch();
+  const body = await response.json() as NearPriceTrustResponse;
+  await route.fulfill({ response, json: {
+    ...body,
+    results: body.results.map((row) => ({
+      ...row, publisher: "Evidence publisher", observedAt: "2026-10-09T12:00:00.000Z",
+    })),
+  } });
+}
 
 function watchErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -38,11 +49,12 @@ test("Near shows prices before bounded publisher evidence on mobile", async ({ p
   });
 
   await page.setViewportSize({ width: 390, height: 844 });
+  await storeThemeChoice(page, "light");
   await prepareReturningVisitor(page);
   await page.route("**/api/near-price-trust**", async (route) => {
     trustRequests.push(route.request().url());
     await trustGate;
-    await route.continue();
+    await fulfillPriceEvidence(route);
   });
 
   const response = await page.goto("/near?patch=soho", { waitUntil: "commit" });
@@ -50,15 +62,14 @@ test("Near shows prices before bounded publisher evidence on mobile", async ({ p
   const cards = page.locator(".nmnCard");
   await expect(cards).toHaveCount(5);
   await expect(cards.first().locator(".nmnCardPriceValue")).toBeVisible();
-  await expect(cards.first().locator(".nmnCardTrust")).toHaveText(
-    "On record · Checking publisher",
-  );
+  await expect(cards.first().locator(".nmnCardTrust")).toHaveCount(0);
+  await expect(page.locator(".nmnSharePint button")).toHaveCount(0);
 
   releaseTrust();
-  await expect(page.locator(".nmnCardTrust")).toHaveCount(5);
-  await expect(page.locator(".nmnPriceCollected")).toHaveText(
-    NEAR_PRICE_TRUST_CAPTION,
-  );
+  await expect(page.locator(".nmnList > li").first().getByRole("button", { name: /^Share this pint at / })).toBeVisible();
+  await expect(page.locator(".nmnCardTrust")).toHaveCount(0);
+  await expect(page.locator(".nmnPriceCollected")).toHaveCount(0);
+  await expect(page.locator(".nmnList")).not.toContainText("Evidence publisher");
 
   expect(trustRequests).toHaveLength(1);
   const trustUrl = new URL(trustRequests[0]);
@@ -86,15 +97,17 @@ test("Near keeps trust layout usable in dark desktop mode", async ({ page }) => 
   const errors = watchErrors(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ colorScheme: "dark" });
+  await storeThemeChoice(page, "dark");
   await prepareReturningVisitor(page);
+  await page.route("**/api/near-price-trust**", fulfillPriceEvidence);
 
   const response = await page.goto("/near?patch=soho", { waitUntil: "commit" });
   expect(response?.status()).toBe(200);
   await expect(page.locator(".nmnCard")).toHaveCount(5);
-  await expect(page.locator(".nmnCardTrust")).toHaveCount(5);
-  await expect(page.locator(".nmnPriceCollected")).toHaveText(
-    NEAR_PRICE_TRUST_CAPTION,
-  );
+  await expect(page.locator(".nmnList > li").first().getByRole("button", { name: /^Share this pint at / })).toBeVisible();
+  await expect(page.locator(".nmnCardTrust")).toHaveCount(0);
+  await expect(page.locator(".nmnPriceCollected")).toHaveCount(0);
+  await expect(page.locator(".nmnList")).not.toContainText("Evidence publisher");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1440);
   expect(errors).toEqual([]);
 });

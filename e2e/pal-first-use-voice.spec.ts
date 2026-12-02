@@ -33,15 +33,15 @@ for (const width of [390, 1440]) {
     }));
     expect(body.answer).toContain("£7.20");
     expect(body.answer).toContain("Serving size not recorded.");
-    expect(body.answer).toContain("Price observed 2026-09-21.");
+    expect(body.answer).not.toContain("Price observed");
     expect(body.proposals).toMatchObject([{ kind: "open_venue", label: "Open Sherlock Holmes", venueId: expect.any(String) }]);
     await expect(page.getByText(body.answer, { exact: true })).toBeVisible();
     const publishedCard = page.locator(".palChatCard").filter({ hasText: "Organic Pinot Grigio, Riff, Italy" });
     await expect(publishedCard).toHaveCount(1);
     await expect(publishedCard).toContainText("£7.20");
     await expect(publishedCard).toContainText("Serving size not recorded.");
-    await expect(publishedCard).toContainText("Price observed 2026-09-21.");
-    await expect(publishedCard.locator('a[href="https://www.greeneking.co.uk/pubs/greater-london/sherlock-holmes/menu"]')).toBeVisible();
+    await expect(publishedCard).not.toContainText("Price observed");
+    await expect(publishedCard.locator('a[href="https://www.greeneking.co.uk/pubs/greater-london/sherlock-holmes/menu"]')).toHaveCount(0);
     const venueLink = publishedCard.locator(`a.palChatCardMain[href="/map?sel=${body.proposals[0].venueId}"]`);
     await expect(venueLink).toBeVisible();
     await venueLink.click();
@@ -57,8 +57,9 @@ for (const width of [390, 1440]) {
     await expect(row).toHaveCount(1);
     await expect(row.locator(".drinkPrice")).toHaveText("£7.20");
     await expect(row.locator(".drinkServing")).toHaveCount(0);
-    await expect(row.locator(".drinkProvChip")).toHaveAttribute("href", "https://www.greeneking.co.uk/pubs/greater-london/sherlock-holmes/menu");
-    await expect(row.locator("time")).toHaveAttribute("datetime", "2026-09-21T18:41:07.759Z");
+    await expect(row.locator(".drinkProvChip")).toHaveCount(0);
+    await expect(row.locator("time")).toHaveCount(0);
+    await expect(row).not.toContainText("2026-09-21");
   });
 }
 

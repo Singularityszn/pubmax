@@ -15,7 +15,6 @@ import { venuePriceEvidence, type VenuePriceEvidence } from "@/lib/venuePriceEvi
 // Legacy unknown evidence stays in that population and is counted openly.
 // Named extremes retain the stricter comparable-pint qualification.
 
-import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import { formatPrice } from "@/lib/venues";
 
 // Both full Venue and SlimVenue records satisfy this input shape.
@@ -161,40 +160,14 @@ export function pintFactStats(
   };
 }
 
-export function factCoverageSentence(stats: PintFactStats): string {
-  const dated = stats.pubCount - stats.undatedCount;
-  return `${stats.publisherCount} of ${stats.pubCount} ${plural(stats.pubCount, "price")} ${stats.publisherCount === 1 ? "names" : "name"} a publisher. ${dated} of ${stats.pubCount} ${dated === 1 ? "records" : "record"} a full read day.`;
-}
-
-// The average is dated by the reads of the prices it averages, never by the day
-// the pub list was last refreshed: a re-collection does not re-read every row,
-// so "As of October" over prices read in July claims a month they were not read.
 function averageSentence(stats: PintFactStats): string {
-  const { name } = stats;
-  const figure = `the average pint in ${name} costs ${formatPrice(stats.averageGbp)} across ${stats.pubCount} tracked ${plural(stats.pubCount, "pub")}.`;
-  let sentence: string;
-  if (stats.oldestObservedAt && stats.newestObservedAt) {
-    const from = formatObservedDate(new Date(stats.oldestObservedAt));
-    const to = formatObservedDate(new Date(stats.newestObservedAt));
-    sentence = from === to ? `From prices read on ${to}, ${figure}` : `From prices read between ${from} and ${to}, ${figure}`;
-  } else {
-    sentence = `T${figure.slice(1)}`;
-  }
-  if (stats.undatedCount === 0) return `${sentence} ${factCoverageSentence(stats)}`;
-  if (stats.undatedCount === stats.pubCount) {
-    return `${sentence} ${stats.pubCount === 1 ? "That price records" : "Those prices record"} no read date. ${factCoverageSentence(stats)}`;
-  }
-  return `${sentence} ${stats.undatedCount} of those prices ${stats.undatedCount === 1 ? "records" : "record"} no read date. ${factCoverageSentence(stats)}`;
+  return `The average pint in ${stats.name} costs ${formatPrice(stats.averageGbp)} across ${stats.pubCount} tracked ${plural(stats.pubCount, "pub")}.`;
 }
 
 export function extremeDescription(evidence: VenuePriceEvidence | null): string {
   const drink = evidence?.drinkLabel ?? "Pint name unavailable";
   const serving = evidence?.servingSize ?? "Serving size not recorded";
-  const publisher = evidence?.publisher?.label ? `Listed by ${evidence.publisher.label}` : "Publisher not recorded";
-  const day = evidence?.observedOn
-    ? `collected on ${formatObservedDate(new Date(`${evidence.observedOn}T12:00:00Z`))}`
-    : "Read date unavailable";
-  return `${drink} (${serving}). ${publisher}, ${day}.`;
+  return `${drink} (${serving}).`;
 }
 
 /** True when the area has at least one priced pub — the block/FAQ can render. */
@@ -207,7 +180,6 @@ export function hasFactData(stats: PintFactStats): boolean {
 // Empty array when there's no priced data — caller renders nothing.
 export function factBlockSentences(
   stats: PintFactStats,
-  opts: { monthYear: string; observedDate: string },
 ): string[] {
   if (!hasFactData(stats)) return [];
   const { name } = stats;
@@ -230,9 +202,6 @@ export function factBlockSentences(
       )}. From ${stats.minPubName}: ${extremeDescription(stats.minEvidence)} To ${stats.maxPubName}: ${extremeDescription(stats.maxEvidence)}`,
     );
   }
-  sentences.push(
-    `Prices last collected ${opts.observedDate} for PUBMAXX's tracked pint dataset, refreshed by community Pint Drops. Never a live feed.`,
-  );
   return sentences;
 }
 

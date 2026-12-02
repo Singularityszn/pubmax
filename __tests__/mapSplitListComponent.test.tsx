@@ -133,7 +133,7 @@ function pointer(target: Element, type: "pointerover" | "pointerout") {
 }
 
 describe("the list beside the map, at desktop width", () => {
-  it.each(["2026-11-01T12:00:00.000Z", "2027-01-01T00:30:00.000Z"])("shows the French House anchor item, source and full read date once at %s", (now) => {
+  it.each(["2026-11-01T12:00:00.000Z", "2027-01-01T00:30:00.000Z"])("shows the French House anchor item without attribution at %s", (now) => {
     vi.setSystemTime(new Date(now));
     const french = { ...venue("venue-1kpe609", "The French House", 3.4), kind: "bar" as const,
       anchorLabel: "Half pint house lager", anchorObservedAt: "2026-07-26",
@@ -144,8 +144,8 @@ describe("the list beside the map, at desktop width", () => {
     const row = rows()[1]!;
     expect(row.textContent).toContain("Half pint house lager");
     expect(row.textContent).toContain("£3.40");
-    expect(row.textContent).toContain("frenchhousesoho.com");
-    expect(row.querySelector(".mapSplitListAnchor small")?.textContent).toBe("read 26 Jul 2026 · frenchhousesoho.com");
+    expect(row.textContent).not.toContain("frenchhousesoho.com");
+    expect(row.querySelector(".mapSplitListAnchor small")).toBeNull();
     expect(row.querySelector(".price-plaque, [class*=price-band], [class*=priceBand]")).toBeNull();
     expect(row.querySelector("a, button")).toBeNull();
     act(() => { row.focus(); row.click(); });
@@ -158,7 +158,7 @@ describe("the list beside the map, at desktop width", () => {
         anchorLabel: "House cocktail", anchorObservedAt: date,
         anchorSourceUrl: "https://example.com/menu" };
       render({ visibleVenues: [bar], filteredVenues: [bar] });
-      expect(rows()[0]?.textContent).toContain("Read date unavailable");
+      expect(rows()[0]?.textContent).not.toContain("Read date unavailable");
       expect(rows()[0]?.textContent).not.toMatch(/read \d/);
     },
   );
@@ -183,8 +183,8 @@ describe("the list beside the map, at desktop width", () => {
     render({ visibleVenues: [bar, CROWN], filteredVenues: [bar, CROWN] });
     const ordinary = rows().find((row) => row.textContent?.includes("The Crown"))!;
     const anchor = rows().find((row) => row.textContent?.includes("House cocktail"))!;
-    expect(anchor.textContent).toContain("Read date not recorded");
-    expect(anchor.textContent).toContain("Publisher not recorded");
+    expect(anchor.textContent).not.toContain("Read date not recorded");
+    expect(anchor.textContent).not.toContain("Publisher not recorded");
     expect(anchor.querySelector(".price-plaque")).toBeNull();
     expect(ordinary.querySelector(".price-plaque")?.textContent).toBe("£5.40");
   });

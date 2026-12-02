@@ -3,7 +3,6 @@ import { legacyCheapestPriceRow, legacyPintPriceObservedAt, namedLegacyPintPrice
 import { isComparablePintServing } from "@/lib/comparablePint.mjs";
 export { legacyPintPriceObservedAt, namedLegacyPintPriceSource } from "@/lib/legacyPriceEvidence.mjs";
 import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
-import { firstHttp } from "@/lib/httpUrl";
 import { londonDayKey } from "@/lib/londonHour";
 
 // The all-drinks data model (PRD E1 — "extend, do not fork"). A venue today
@@ -46,9 +45,8 @@ export type DrinkCategory = (typeof DRINK_CATEGORIES)[number];
 
 // Provenance for a single drink fact. Mirrors the shape the PRD pins for every
 // drink: where the price/metadata came from, under what licence, and when it
-// was observed — so the UI can always show a source chip and a stale price is
-// never presented as live. `source:"seed"` + `licence:"n/a"` marks demo menu
-// content (seeded for day-one liveliness), distinct from a real permissible
+// was observed. The evidence stays internal for price selection and freshness.
+// `source:"seed"` + `licence:"n/a"` marks demo menu content, distinct from a real permissible
 // source (a chain's own site, Wikidata, Open Food Facts…).
 export type DrinkProvenance = {
   source: string;
@@ -68,18 +66,6 @@ export function isDemoDrinkSource(source: string): boolean {
 
 export function isDemoDrinkProvenance(provenance: Pick<DrinkProvenance, "source" | "lane">): boolean {
   return provenance.lane === "demo" || isDemoDrinkSource(provenance.source);
-}
-
-/** An internal dataset marker without a publisher URL names no publisher. */
-export function isUnattributedDrinkPrice(provenance: Pick<DrinkProvenance, "source" | "sourceUrl">): boolean {
-  return provenance.source === "app-dataset" && !firstHttp(provenance.sourceUrl);
-}
-
-/** Shared source wording for the drink menu and the selected basket rows. */
-export function drinkProvenanceLabel(provenance: Pick<DrinkProvenance, "source" | "sourceUrl" | "lane">): string {
-  if (isDemoDrinkProvenance(provenance)) return "Demo";
-  if (isUnattributedDrinkPrice(provenance)) return "Publisher not recorded";
-  return provenance.source;
 }
 
 export type AlcoholType = "alcoholic" | "low-no" | "unknown";
@@ -274,7 +260,7 @@ export function venueCheapestPintObservedAt(venue: {
   return row ? legacyPintPriceObservedAt(row) : null;
 }
 
-/** The `YYYY-MM-DD` London day of that read, the day every caption prints, or null. */
+/** The `YYYY-MM-DD` London day of that read, or null. */
 export function legacyPintPriceObservedOn(price: LegacyPintPrice): string | null {
   const observedAt = legacyPintPriceObservedAt(price);
   return observedAt ? londonDayKey(new Date(observedAt)) : null;

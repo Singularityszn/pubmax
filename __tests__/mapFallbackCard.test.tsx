@@ -23,7 +23,8 @@ it("does not show a fallback price without evidence for that price", () => {
       onSelectVenue: vi.fn(),
     })));
     expect(host.querySelector(".mapFallbackVenueMeta")?.textContent).not.toContain("£4.60");
-    expect(host.querySelectorAll(".mapFallbackVenueMeta")[1]?.textContent).toContain("£5.00 · Pub menu · Read");
+    expect(host.querySelectorAll(".mapFallbackVenueMeta")[1]?.textContent).toContain("£5.00");
+    expect(host.textContent).not.toContain("Pub menu");
   } finally {
     act(() => root.unmount());
     host.remove();

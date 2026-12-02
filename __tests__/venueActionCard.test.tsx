@@ -1,20 +1,5 @@
 // @vitest-environment jsdom
 
-// THE VENUE SHEET'S ACTION CARD (launch plan 1 Nov 2026, section 5): one card
-// that stays in view while the Overview scrolls, holding the pub's best honest
-// price with its trust words and date, the walk, the ONE plan door, "Ask for a
-// table" and Share.
-//
-// Three things are pinned here, on the sheet as the map composes it (the card
-// with its first row built the way components/PubMap.tsx builds it, beside
-// the real Overview):
-//   1. The card prints the SHEET'S OWN price and date: the figure and the date
-//      the Overview's price block prints for the same lane, for every lane a
-//      drinker's log can take, because both read one lane and one formatter.
-//   2. Exactly ONE coral action: the card's plan door. The card's other
-//      commands are ghosts.
-//   3. No action appears twice on the sheet: the card's actions left the body.
-
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -67,6 +52,7 @@ vi.mock("@/components/auth/authContext", () => ({
 import VenueActionCard from "@/components/map/inspector/VenueActionCard";
 import TableRequestDialog from "@/components/map/inspector/TableRequestDialog";
 dynamicDialog.component = TableRequestDialog as React.ComponentType<never>;
+import { VenueActionFavoritePintPrice } from "@/components/map/inspector/VenueActionSummary";
 import VenueActionSummary from "@/components/map/inspector/VenueActionSummary";
 import VenueOverviewTab from "@/components/map/inspector/VenueOverviewTab";
 import { venueActionDoors } from "@/components/map/inspector/venueActionDoors";
@@ -74,7 +60,6 @@ import VenuePeekPintPrice from "@/components/map/VenuePeekPintPrice";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import {
   ACTION_CARD_CORAL_CLASS,
-  venueActionCardPriceDate,
   venueActionCardWalk,
   venueActionCardWalkMinutes,
 } from "@/lib/venueActionCard";
@@ -88,6 +73,7 @@ import {
   venueBundlePrices,
   venuePriceLane,
   venueSourcedPrice,
+  venueOldListedPrice,
 } from "@/lib/venuePriceLane";
 import { mergeVenueDrops, type SummaryDrop, type Venue } from "@/lib/venues";
 import { defined } from "@/__tests__/helpers/defined";
@@ -461,9 +447,9 @@ function renderSheet(
       priceReadStatus: "ready",
       dropReadStatus: "ready",
       onLog: doors.logFirst ? undefined : noop,
-      dated: venueActionCardPriceDate(lane, pub),
+      hasOldPrice: Boolean(venueOldListedPrice(pub, venueBundlePrices(pub))),
     }),
-    planDoor: doors.coral,
+    planDoor: doors.coral(),
   });
   const card = createElement(VenueActionCard, {
     venue: pub,
@@ -521,7 +507,7 @@ function actionName(element: Element): string {
   return (element.getAttribute("aria-label") ?? element.textContent ?? "").replace(/\s+/g, " ").trim();
 }
 
-describe("the card prints the sheet's own price and date", () => {
+describe("the card prints the sheet's own price without attribution", () => {
   it.each(Object.keys(DROPS) as PintTrustState[])("for a %s pint", (state) => {
     const view = renderSheet(defined(DROPS[state])());
     const card = cardOf(view);
@@ -532,15 +518,14 @@ describe("the card prints the sheet's own price and date", () => {
     expect(cardFigure).toBeTruthy();
     expect(blockFigure).toContain(cardFigure ?? "missing");
 
-    const cardDate = card.querySelector("[data-price-dated]")?.textContent?.trim();
-    expect(cardDate).toMatch(/^Price reported \d{1,2} [A-Z][a-z]+(?: \d{4})?$/);
-    const blockSmalls = [...block.querySelectorAll("small")].map((small) => small.textContent?.trim());
-    expect(blockSmalls).toContain(cardDate);
+    expect(card.querySelector("[data-price-dated], [data-price-source]")).toBeNull();
+    expect(block.textContent).not.toMatch(/Price reported|Logged by|Listed by/);
+    expect(block.querySelector(".priceBadge")?.classList.contains("priceBadge--aging")).toBe(state === "aged-out");
+    expect(block.querySelector(".priceBadge")?.textContent?.includes("may have changed")).toBe(state === "aged-out");
   });
 
-  it("prints the trust words the price carries, and the walk only when it is known", () => {
+  it("keeps unchecked prices unbanded and shows the walk when known", () => {
     const unchecked = cardOf(renderSheet(defined(DROPS.unchecked)()));
-    expect(unchecked.textContent).toMatch(/not checked/i);
     // An unchecked figure wears no band, on the card as in the block.
     expect(unchecked.querySelector(".priceBadge")?.className).not.toMatch(/priceBand--/);
 
@@ -672,23 +657,18 @@ describe("no action appears twice on the sheet", () => {
   });
 });
 
-describe("the peek dates a published price as a source read", () => {
-  const now = new Date("2026-07-06T12:00:00.000Z");
-  const read = "2026-07-03T12:00:00.000Z";
-  const pub = { latestContributorAt: null };
-  it.each([
-    ["sourced", { lane: "sourced", cheapestPrice: 4.7, sourcedPrice: { provenance: "sourced", sourceLabel: "Pub menu", sourceUrl: "https://example.com/menu", observedAt: read } }],
-    ["listed", { lane: "listed", listed: { priceGbp: 4.7, sourceUrl: "https://example.com/menu", observedAt: read } }],
-  ])("%s", (_name, lane) => {
-    expect(venueActionCardPriceDate(lane as Parameters<typeof venueActionCardPriceDate>[0], pub, now)).toBe("source read 3 days ago");
-  });
 
-  it("dates an expired listing as an old price under an estimate or no price, and nowhere else", () => {
-    const today = new Date("2026-11-23T12:00:00.000Z");
-    const expired = { ...pub, cheapestPrice: null, oldListedPrice: { priceGbp: 5.85, observedAt: "2026-04-11", publisher: "Guinndex" } };
-    const estimate = { lane: "estimate" as const, estimate: { priceGbp: 5.5, basis: "postcode_area:LL", sampleSize: 26, computedAt: "2026-11-23" } };
-    expect(venueActionCardPriceDate(estimate, expired, today)).toBe("Old price £5.85 in April, may have changed. Listed by Guinndex.");
-    expect(venueActionCardPriceDate(null, expired, today)).toBe("Old price £5.85 in April, may have changed. Listed by Guinndex.");
-    expect(venueActionCardPriceDate(estimate, pub, today)).toBeNull();
-  });
+it.each([1, null])("keeps the favourite pint age cue for observation age %s", (age) => {
+  const pub = venue({ cheapestPrice: 4.7, cheapestPint: "Guinness", prices: [{
+    pint_name: "Guinness", measure: "pint", price_gbp: 4.7,
+    pub_url: "https://example.com/price", scraped_at_values: age === null ? "" : daysAgo(age),
+  }] as Venue["prices"] });
+  const view = document.createElement("div");
+  view.innerHTML = renderToStaticMarkup(createElement(VenueActionFavoritePintPrice, {
+    venue: pub, beer: { id: "guinness", label: "Guinness" }, checking: false,
+  }));
+  expect(view.textContent).toContain("£4.70");
+  expect(view.querySelector(".priceBadge")?.classList.contains("priceBadge--aging")).toBe(age === null);
+  expect(view.textContent?.includes("may have changed")).toBe(age === null);
+  expect(view.innerHTML).not.toMatch(/example.com|Read date|Logged by|<time/);
 });

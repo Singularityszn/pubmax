@@ -1375,8 +1375,9 @@ commit.
 - **Provenance (the honesty boundary):** the route only ever APPENDS to
   `community_prices`. It touches NOTHING in the versioned venue dataset, the
   scraped price CSV, or `visit_reports` - a submission cannot overwrite a scraped
-  or sourced price. The venue sheet renders the community price on its own dated,
-  badged row ABOVE the price on record, which still renders untouched. A venue
+  or sourced price. The venue sheet keeps community prices separate from the
+  price on record. The [price copy rule](VOICE.md#the-mission-said-plainly)
+  owns attribution display. A venue
   signal is held to the same line: it is an OBSERVATION, never a venue fact, so
   it never edits the dataset's amenity, access or character fields and the sheet
   words it as drinkers' reports (`lib/communityVenueSignals.ts` owns that copy

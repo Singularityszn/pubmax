@@ -180,14 +180,11 @@ test.describe("landing hierarchy", () => {
 
     const saving = /^.+ is £\d+\.\d{2} a pint less than .+, the nearest pub with a listed price \(£\d+\.\d{2}, (right here|\d+\.\d km)\)\.$/;
     await expect(page.getByTestId("near-saving-line")).toHaveText(saving, { timeout: 20_000 });
-    await expect(page.getByTestId("near-saving-source")).toHaveText(/^.+: On record · (?!Checking).+$/, { timeout: 20_000 });
+    await expect(page.getByTestId("near-saving-source")).toHaveCount(0);
 
     await page.goBack();
     await expect(page.getByTestId("landing-saving-line")).toHaveText(saving);
-    await expect(page.getByTestId("landing-saving-source")).toHaveText(
-      /^.+: (Publisher could not be checked|(Listed by .+|Publisher not recorded), (source read .+|read day not recorded))\.$/,
-      { timeout: 20_000 },
-    );
+    await expect(page.getByTestId("landing-saving-source")).toHaveCount(0);
   });
 
   test("shows a sourced pub card and keeps the map door separate", async ({ page }) => {
@@ -196,10 +193,10 @@ test.describe("landing hierarchy", () => {
     await expect(card).toBeVisible();
     await expect(card.locator(".lpPubName a")).toHaveAttribute("href", /\/map\?sel=/);
     await expect(card.locator(".priceBadge").first()).toContainText(/£\d+\.\d\d/);
-    await expect(card.locator(".lpPubSource")).toContainText(/source read \d+ \w+ \d{4}\./);
-    await expect(card.locator(".lpStanding")).toContainText("Listed");
+    await expect(card.locator(".lpPubSource")).toHaveCount(0);
+    await expect(card.locator(".lpStanding")).toHaveCount(0);
     await expect(card.locator(".lpPubThen")).toContainText(/£\d+\.\d\d in \w+ \d{4}\./);
-    await expect(card.locator(".lpPubThenSource a")).toHaveAttribute("href", /^https?:\/\//);
+    await expect(card.locator(".lpPubThenSource a")).toHaveCount(0);
 
     const mapLink = page.locator(".lpHero .screenSecondary a").first();
     await expect(mapLink).toHaveText(LANDING_MAP_NAME);

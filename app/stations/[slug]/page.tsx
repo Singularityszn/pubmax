@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import SiteNav from "@/components/nav/SiteNav";
 import { RowList, RowListItem } from "@/components/ui/row-list";
-import ListedPriceSource from "@/components/venue/ListedPriceSource";
+
 import BoroughScreen from "@/app/borough/BoroughScreen";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { nearbyStationPubs, stationFromSlug } from "@/lib/stationPages";
@@ -44,7 +44,7 @@ export default async function StationPage({ params }: Props) {
             const minutes = walkMinutesFromKm(distanceMetres / 1000);
             return <RowListItem key={venue.id} href={`/pubs/${encodeURIComponent(venue.id)}#ledger` as Route} title={venue.name}
               meta={`${distance} m ${street ? "estimated walk" : "straight line"} · about ${minutes} min${street ? " on foot" : " (straight-line estimate)"}`}
-              detail={evidence ? <><p>{evidence.drinkLabel ?? "Drink not recorded"} · {evidence.servingSize ?? "Serving not recorded"}</p><ListedPriceSource evidence={evidence} kind={evidence.sourceKind} /></> : undefined}
+              detail={evidence ? <><p>{evidence.drinkLabel ?? "Drink not recorded"} · {evidence.servingSize ?? "Serving not recorded"}</p></> : undefined}
               trailing={price === null ? "No comparable pint price" : formatPrice(price)} />;
           })}
         </RowList>}

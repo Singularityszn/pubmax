@@ -96,7 +96,7 @@ describe("discovery claims use complete same-row pint evidence", () => {
     const stats = pintFactStats(pubs, "Havering", "havering");
     expect(stats).toMatchObject({ averageGbp: 5, pubCount: 1, totalPubCount: 2, minGbp: 5, maxGbp: 5 });
     expect(faqItems(stats, { monthYear: "November 2026", year: "2026" })[0]?.answer).toContain("£5.00 at pint");
-    expect(factBlockSentences(stats, { monthYear: "November 2026", observedDate: "3 November 2026" }).join(" ")).not.toContain("at The Moon");
+    expect(factBlockSentences(stats).join(" ")).not.toContain("at The Moon");
     expect(pubsInBorough(pubs, "havering")).toHaveLength(2);
   });
 
@@ -107,7 +107,7 @@ describe("discovery claims use complete same-row pint evidence", () => {
     expect(stats).toMatchObject({ minGbp: null, maxGbp: null, averageGbp: 5.7, totalPubCount: 2 });
     expect(faqItems(stats, { monthYear: "November 2026", year: "2026" }).map((item) => item.question))
       .not.toContain("What is the cheapest pint in Havering?");
-    const html = renderToStaticMarkup(createElement(FactBlock, { stats, headingId: "facts", title: "Facts", monthYear: "November 2026", observedDate: "3 November 2026" }));
+    const html = renderToStaticMarkup(createElement(FactBlock, { stats, headingId: "facts", title: "Facts" }));
     expect(html).toContain("£5.70");
     expect(html).not.toContain("at null");
     const { generateMetadata } = await import("@/app/borough/[slug]/page");

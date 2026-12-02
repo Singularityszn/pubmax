@@ -788,12 +788,6 @@ export type SummaryDrop = {
   priceEvidence?: PriceEvidence;
 };
 
-// Honesty note the venue detail can render alongside a community-updated price,
-// so a Pint Drop override never reads as an authoritative live feed. Exported as
-// a plain constant (no new UI) — the integrator drops it in next to the price.
-export const COMMUNITY_PRICE_NOTE =
-  "Prices are community-updated, logged by drinkers, not a live feed.";
-
 // Shared relative-age core for freshness labels. Verb differs by layer:
 // community drops say "logged", sourced observations say "observed".
 // Returns "" for a missing/invalid ISO so the UI can skip the note. Future /
@@ -1101,10 +1095,10 @@ export function uncheckedPriceDrop<D extends SummaryDrop>(
 // older than the authority window is a record of a night rather than evidence
 // about tonight, so it reaches no band, no bucket, no pin figure and no pin
 // mark. What it still is, is a VISIBLE PUBLIC DROP: the sheet's own drop list
-// prints it, dated, and a price area that says "No price yet" above that list
+// prints it, and a price area that says "No price yet" above that list
 // is telling the reader two things about one pub (captain's cut, 5 Sept 2026:
-// that regression may never return). So the sheet keeps the figure, dated,
-// and words what it lacks (lib/venuePriceLane.ts, the `aged` lane).
+// that regression may never return). The sheet keeps the figure with an aging
+// treatment (lib/venuePriceLane.ts, the `aged` lane).
 //
 // An AGED-OUT CONFIRMATION lands here too. A confirmation is never deleted for
 // being old; it simply stops answering (confirmationIsLive), and both drops of
@@ -1171,7 +1165,7 @@ export function provisionalPintDropVenueIds<D extends SummaryDrop>(
 //   ONLY once it has earned the map (authoritativePriceDrop above): it beats
 //   a held figure that shows no evidence at any price (#3550), an evidenced
 //   figure only when cheaper, and a lone drop stays on the venue sheet,
-//   dated, never moving the map's price surfaces;
+//   never moving the map's price surfaces;
 // - hasStory lights ONLY from a drop carrying a passed-down note — a bare
 //   price log is not a story and must not boost heritage scoring;
 // - "demo" seeds are display-only: they never move prices or story signals,

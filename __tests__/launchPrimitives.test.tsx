@@ -63,9 +63,10 @@ describe("TrustPill", () => {
   );
   const nothing = priceStandingFor({}, day);
 
-  it("prints the meaning in words, with the day on a confirmed price", () => {
+  it("prints the confirmed price without attribution", () => {
     const html = render(confirmed);
-    expect(html).toContain("Confirmed 3 Sept");
+    expect(html).toContain("£5.40");
+    expect(html).not.toContain("Confirmed 3 Sept");
     expect(html).toContain('data-standing="confirmed"');
     expect(html).toContain('aria-hidden="true"');
   });
@@ -80,7 +81,7 @@ describe("TrustPill", () => {
   it("prints a published price plainly and offers no method link", () => {
     const html = render(listed);
     expect(html).toContain("£5.90");
-    expect(html).toContain("Listed");
+    expect(html).not.toContain("Listed");
     expect(html).not.toContain("est.");
     expect(html).not.toContain(HOW_WE_ESTIMATE_HREF);
   });

@@ -1,12 +1,12 @@
 "use client";
 
 import { useId, useState } from "react";
-import { LINK_UNAVAILABLE, safePriceSourceHref } from "@/lib/priceSourceLink";
+
 import { Button } from "@/components/ui/button";
-import { drinkProvenanceLabel, isUnattributedDrinkPrice, type Drink } from "@/lib/drinks";
+import { type Drink } from "@/lib/drinks";
 import type { FoodItem } from "@/lib/food";
 import { menuBasketItems, quoteMenuBasket } from "@/lib/menuBasket";
-import { formatObservedDate } from "@/lib/dataFreshness";
+
 import "./menuBasket.css";
 
 const money = (pence: number) => new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(pence / 100);
@@ -44,8 +44,6 @@ export default function MenuBasket({ venueId, food, drinks }: { venueId: string;
         <div role="group" aria-labelledby={labelId}>
           {selected.map((item) => {
             const quantity = quantities[item.id] ?? 0;
-            const provenance = { source: item.evidence.source, sourceUrl: item.evidence.url ?? undefined };
-            const publisherLabel = drinkProvenanceLabel(provenance);
             return <div key={item.id} className="menuBasketRow">
               <label>
                 <span>{item.name}</span>
@@ -56,10 +54,7 @@ export default function MenuBasket({ venueId, food, drinks }: { venueId: string;
                   setQuantities((old) => ({ ...old, [item.id]: Number.isInteger(next) && next >= 0 && next <= 100 ? next : "" }));
                 }} />
               </label>
-              <span className="menuBasketMeta">
-                {safePriceSourceHref(item.evidence.url) ? <a href={safePriceSourceHref(item.evidence.url)!} target="_blank" rel="noopener noreferrer">{publisherLabel}</a> : <>{publisherLabel}{!isUnattributedDrinkPrice(provenance) ? `. ${LINK_UNAVAILABLE}` : null}</>}
-                {item.evidence.observedAt ? <> · Collected <time dateTime={item.evidence.observedAt}>{formatObservedDate(new Date(item.evidence.observedAt))}</time></> : " · Collection date not recorded"}
-              </span>
+
             </div>;
           })}
         </div>
@@ -68,7 +63,7 @@ export default function MenuBasket({ venueId, food, drinks }: { venueId: string;
             <p>Menu subtotal: <strong>{quote?.menuSubtotalPence == null ? "Incomplete" : money(quote.menuSubtotalPence)}</strong></p>
             {pending ? <p>Enter a whole quantity from 0 to 100 for each item.</p> : null}
             <p>Full cost unknown. Required fees, tax, deposits and availability need checking.</p>
-            {quote?.reasons.some((r) => r.code === "stale") ? <p>Some prices need a new check. Their collection dates are shown above.</p> : null}
+            {quote?.reasons.some((r) => r.code === "stale") ? <p>Some prices need a new check.</p> : null}
             <Button variant="ghost" type="button" onClick={() => setQuantities({})}>Clear items</Button>
           </> : <p>Choose an item to see the menu subtotal.</p>}
         </div>

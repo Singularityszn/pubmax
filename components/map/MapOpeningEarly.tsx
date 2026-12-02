@@ -1,3 +1,4 @@
+import PriceBadge from "@/components/PriceBadge";
 import type { CSSProperties } from "react";
 import { MAP_OPENING_PREVIEW_CAMERA } from "@/lib/mapOpeningPreview";
 import { PHONE_OPENING_OFFSET_Y } from "@/lib/phoneOpeningFrame";
@@ -48,7 +49,7 @@ export default function MapOpeningEarly({ venues }: { venues: readonly EarlyVenu
               data-venue-id={venue.id}
               data-aging={venue.aging}
               popoverTarget={`early-venue-${index}`}
-              aria-label={`${venue.name}, ${venue.figure}. Show price details`}
+              aria-label={`${venue.name}, ${venue.figure}${venue.aging ? ", may have changed" : ""}. Show price details`}
               style={{ "--x": `${venue.x}px`, "--y": `${venue.y}px` } as CSSProperties}
             >
               <span className="mapEarlyFigure">{venue.figure}</span>
@@ -59,9 +60,7 @@ export default function MapOpeningEarly({ venues }: { venues: readonly EarlyVenu
       {venues.map((venue, index) => (
         <div key={venue.id} id={`early-venue-${index}`} className="mapEarlyDetail" data-venue-id={venue.id} popover="auto" role="dialog" aria-labelledby={`early-venue-title-${index}`}>
           <h2 id={`early-venue-title-${index}`}>{venue.name}</h2>
-          <p><strong>{venue.figure}</strong> · {venue.drink}</p>
-          <p>Listed by {venue.source} · <time dateTime={venue.date}>{venue.date}</time></p>
-          {venue.aging ? <p>{venue.ageNote}</p> : null}
+          <p><PriceBadge aging={venue.aging}>{venue.figure}</PriceBadge> · {venue.drink}</p>
           <a href={venueMapUrl(venue.id)}>Open full details</a>
         </div>
       ))}

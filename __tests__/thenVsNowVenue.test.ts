@@ -64,6 +64,19 @@ function pricedReport(over: Partial<VenuePriceStoryDrop> = {}): VenuePriceStoryD
   });
 }
 
+it("announces equal prices without identifying the reporter", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(NOW);
+  try {
+    const markup = renderToStaticMarkup(createElement(VenuePriceStory, { venue: listedVenue(), drops: [pricedReport({ priceGbp: 4 })] }));
+    expect(markup).toContain("No change from the earlier price");
+    expect(markup).toContain("The price matches the earlier £4.00 price.");
+    expect(markup).not.toMatch(/community price|@reporter|pint-prices\.com|2026-10-02/);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 describe("parseEraYear", () => {
   it("pulls a bare 4-digit year out of a free-text era", () => {
     expect(parseEraYear("The wedding, 1971")).toBe(1971);
@@ -184,8 +197,8 @@ describe("computeVenuePriceStory", () => {
       const markup = renderToStaticMarkup(createElement(VenuePriceStory, { venue, drops: [report] }));
       expect(markup).toContain("£4.00");
       expect(markup).toContain(`£${priceGbp.toFixed(2)}`);
-      expect(markup).toContain("Logged");
-      expect(markup).toContain("15 September 2026");
+      expect(markup).not.toContain("Logged");
+      expect(markup).not.toContain("15 September 2026");
       expect(markup).toContain("Price comparison unavailable. These records do not establish a change for the same drink and serving.");
       expect(markup).not.toContain("vpsArrow");
       expect(markup).not.toContain("vpsBars");
@@ -216,6 +229,14 @@ describe("computeVenuePriceStory", () => {
     const story = computeVenuePriceStory(listedVenue(row), [pricedReport(report)], NOW);
     expect(story.deltaGbp).toBeNull();
     expect(story.pct).toBeNull();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(NOW);
+    try {
+      const markup = renderToStaticMarkup(createElement(VenuePriceStory, { venue: listedVenue(row), drops: [pricedReport(report)] }));
+      expect(markup).toContain("£4.00");
+      expect(markup).not.toMatch(/>Earlier<|>Latest<|vpsBars|vpsDelta/);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it("does not fill missing evidence from a newer tied or more expensive row", () => {
@@ -227,9 +248,9 @@ describe("computeVenuePriceStory", () => {
     venue.prices.push({ ...venue.prices[1]!, pint_name: "Dearer beer", price_gbp: 7 });
     const markup = renderToStaticMarkup(createElement(VenuePriceStory, { venue, drops: [] }));
     expect(markup).toContain("£4.00");
-    expect(markup).toContain("Drink not recorded");
-    expect(markup).toContain("Publisher not recorded");
-    expect(markup).toContain("Source read date unknown");
+    expect(markup).not.toContain("Drink not recorded");
+    expect(markup).not.toContain("Publisher not recorded");
+    expect(markup).not.toContain("Source read date unknown");
     expect(markup).not.toContain("Newer tied beer");
     expect(markup).not.toContain("newer.example");
     expect(markup).not.toContain("14 October 2026");
@@ -261,8 +282,8 @@ describe("computeVenuePriceStory", () => {
       expect(story.deltaGbp).toBeNull();
       expect(story.inflation).toBeNull();
       const markup = renderToStaticMarkup(createElement(VenuePriceStory, { venue, drops: [report] }));
-      expect(markup).toContain("14 October 2026");
-      expect(markup).toContain("When this price was seen is not recorded.");
+      expect(markup).not.toContain("14 October 2026");
+      expect(markup).not.toContain("When this price was seen is not recorded.");
       expect(markup).not.toContain("vs earlier price");
       expect(markup).not.toContain("A pint here was");
     },
@@ -283,19 +304,19 @@ describe("computeVenuePriceStory", () => {
     expect(computeVenuePriceStory(venue, reports, NOW).baseline?.evidence.publisher).toBeNull();
   });
 
-  it("retains an update publisher as text when its link is unsafe and its date is unknown", () => {
+  it("keeps a price without exposing its unsafe publisher link", () => {
     const venue = listedVenue();
     Object.assign(venue, { sourcedPrice: {
       provenance: "sourced", sourceLabel: "The Anchor menu", sourceUrl: "javascript:alert(1)", observedAt: "",
     } });
     const markup = renderToStaticMarkup(createElement(VenuePriceStory, { venue, drops: [] }));
-    expect(markup).toContain("The Anchor menu");
-    expect(markup).toContain("Link unavailable");
-    expect(markup).toContain("Source read date unknown");
+    expect(markup).not.toContain("The Anchor menu");
+    expect(markup).not.toContain("Link unavailable");
+    expect(markup).not.toContain("Source read date unknown");
     expect(markup).not.toContain("javascript:");
   });
 
-  it("shows the Blackfriar baseline with the drink, serving and that price's publisher and read day", () => {
+  it("keeps the Blackfriar baseline evidence internally", () => {
     const rows = JSON.parse(readFileSync(
       new URL("../public/data/pint_prices_app_dataset.json", import.meta.url),
       "utf8",
@@ -306,11 +327,11 @@ describe("computeVenuePriceStory", () => {
 
     const markup = renderToStaticMarkup(createElement(VenuePriceStory, { venue, drops: [] }));
     expect(markup).toContain("£6.50");
-    expect(markup).toContain("Pravha · pint");
-    expect(markup).toContain("pint");
-    expect(markup).toContain("Pint Prices");
-    expect(markup).toContain(bundledReadDay("app_price_000264").words);
-    expect(markup).toContain('href="https://www.pint-prices.com/');
+    expect(markup).not.toContain("Pravha · pint");
+    expect(markup).not.toContain("pint");
+    expect(markup).not.toContain("Pint Prices");
+    expect(markup).not.toContain(bundledReadDay("app_price_000264").words);
+    expect(markup).not.toContain('href="https://www.pint-prices.com/');
   });
 
   it("names a held price with the word the sheet's footer and Overview print", () => {
@@ -361,10 +382,10 @@ describe("computeVenuePriceStory", () => {
     expect(story.deltaGbp).toBeNull();
     expect(story.pct).toBeNull();
     const markup = renderToStaticMarkup(createElement(VenuePriceStory, { venue, drops: [report] }));
-    expect(markup).toContain("Guinness");
-    expect(markup).toContain("half");
-    expect(markup).toContain("@reporter");
-    expect(markup).toContain("14 October 2026");
+    expect(markup).toContain("£3.00");
+    expect(markup).not.toContain("half");
+    expect(markup).not.toContain("@reporter");
+    expect(markup).not.toContain("14 October 2026");
     expect(markup).toContain("Price comparison unavailable");
     expect(markup).not.toContain("vs earlier price");
     expect(markup).not.toContain("No change from the earlier price");
@@ -389,10 +410,10 @@ describe("computeVenuePriceStory", () => {
       drink: null, serving: null, publisher: "The Anchor menu", sourceUrl: "https://anchor.example/menu",
     });
     const markup = renderToStaticMarkup(createElement(VenuePriceStory, { venue, drops: [] }));
-    expect(markup).toContain("The Anchor menu");
-    expect(markup).toContain("14 October 2026");
-    expect(markup).toContain("Drink not recorded");
-    expect(markup).toContain("Serving size not recorded");
+    expect(markup).not.toContain("The Anchor menu");
+    expect(markup).not.toContain("14 October 2026");
+    expect(markup).not.toContain("Drink not recorded");
+    expect(markup).not.toContain("Serving size not recorded");
     expect(markup).not.toMatch(/pravha/i);
     expect(markup).not.toContain("Pint Prices");
   });
@@ -422,7 +443,7 @@ describe("computeVenuePriceStory", () => {
     expect(markup).not.toMatch(/pravha/i);
     expect(markup).not.toContain("Pint Prices");
     expect(markup.match(/£3\.00/g)).toHaveLength(1);
-    expect(markup.match(/Reported by @reporter/g)).toHaveLength(1);
+    expect(markup).not.toContain("Reported by @reporter");
     expect(markup).not.toContain("Price comparison unavailable");
   });
 
@@ -543,7 +564,7 @@ describe("computeVenuePriceStory", () => {
     expect(story.pct).toBeNull();
   });
 
-  it("does not render TONIGHT for stale community prices, but keeps it for fresh prices", () => {
+  it("distinguishes aged community prices without rendering their attribution", () => {
     const venue = v({ id: "v8", name: "The Sir Christopher Hatton", cheapestPrice: 4.5 });
     const staleDrop = drop({
       venueId: "v8",
@@ -575,8 +596,26 @@ describe("computeVenuePriceStory", () => {
 
     expect(staleMarkup).not.toContain("Community tonight");
     expect(staleMarkup).not.toContain('class="vpsBarLabel">Now</span>');
-    expect(staleMarkup).toContain("logged 39 days ago");
-    expect(staleMarkup).toContain("Over 30 days old, needs a fresh drinker");
-    expect(freshMarkup).toContain("Community tonight");
+    expect(staleMarkup).not.toContain("logged 39 days ago");
+    expect(staleMarkup).toContain("£4.70");
+    expect(staleMarkup).toMatch(/vpsPriceNow[^>]*>£4.70<span class="sr-only"> · may have changed/);
+    expect(staleMarkup).toContain("priceBadge--aging");
+    expect(freshMarkup).toContain("£4.70");
+    expect(freshMarkup).not.toMatch(/vpsPriceNow[^>]*>£4.70<span/);
+    expect(freshMarkup).not.toContain("Community tonight");
   });
+});
+
+
+it.each([1, 200, null])("marks the selected history record for age %s", (age) => {
+  vi.useFakeTimers();
+  vi.setSystemTime(NOW);
+  try {
+    const venue = listedVenue({ scraped_at_values: age === null ? "" : new Date(NOW - age * DAY_MS).toISOString() });
+    const markup = renderToStaticMarkup(createElement(VenuePriceStory, { venue, drops: [] }));
+    expect(markup).toContain("£4.00");
+    expect(markup.includes("priceBadge--aging")).toBe(age !== 1);
+    expect(markup.includes("may have changed")).toBe(age !== 1);
+    expect(markup).not.toMatch(/pint-prices.com|Reported by|invalid/);
+  } finally { vi.useRealTimers(); }
 });

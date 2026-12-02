@@ -285,14 +285,6 @@ body:has(.mapArrivalCard) .palHopLauncher--edge {
   font: 500 var(--text-sm) / var(--leading-snug) var(--font-body);
 }
 
-/* Who listed it and when: wraps, never ellipses (a trust caption). */
-.palHopBubbleSource {
-  margin: var(--space-1) 0 0;
-  color: var(--color-text-muted);
-  font: 500 var(--text-xs) / var(--leading-snug) var(--font-body);
-  overflow-wrap: anywhere;
-}
-
 .palHopBubbleLine {
   margin: 0;
   color: var(--color-text-soft);

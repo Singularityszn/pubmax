@@ -35,11 +35,12 @@ describe("Pal eval suite (deterministic)", () => {
     }
   });
 
-  it("grades the people-logged wine absence through the committed answer key", async () => {
+  it("asks for the area before claiming wine price absence at an ambiguous pub", async () => {
     const { cases, answerKey, now } = loadPalEvalSuite();
     const caseDef = defined(cases.find((entry) => entry.id === "wine-lamb-honest"));
     const body = await runAsk({ query: caseDef.query, cityId: "london", now, skipModel: true, fetchImpl: offlineFetch });
-    expect(body.answer).toContain("No people-logged wine prices recorded");
+    expect(body.answer).toContain("Name the pub's area");
+    expect(body.cards).toEqual([]);
     const grade = gradePalCase(body, defined(answerKey[caseDef.id]), loadPalEvalVenueIndex(process.cwd()));
     expect(grade.checks.filter((check) => !check.pass)).toEqual([]);
   });

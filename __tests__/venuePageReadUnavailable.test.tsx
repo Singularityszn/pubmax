@@ -256,15 +256,15 @@ describe.each([
     expect(meta.alternates?.canonical).toBe(`/pubs/${id}`);
   });
 
-  it("shows Crofton Park Tavern's shipped Paloma price with its menu and read date", async () => {
+  it("shows Crofton Park Tavern's Paloma price without attribution", async () => {
     const markup = await render(page, "venue-uk-n616235574");
     const document = new JSDOM(markup).window.document;
     const paloma = defined([...document.querySelectorAll("li")].find((row) => row.textContent?.includes("Paloma 0%")));
     expect(paloma.textContent).toContain("£8.50");
     expect(paloma.textContent).toContain("Serving size not recorded");
-    expect(paloma.querySelector("a")?.getAttribute("href")).toBe("https://croftonparktavern.co.uk/wp-content/uploads/CPT-Drinks-booklet-Core-2026-2.pdf");
-    expect(paloma.querySelector("time")?.getAttribute("datetime")).toBe("2026-11-22");
-    expect(paloma.textContent).toContain("croftonparktavern.co.uk");
+    expect(paloma.querySelector("a")).toBeNull();
+    expect(paloma.querySelector("time")).toBeNull();
+    expect(paloma.textContent).not.toContain("croftonparktavern.co.uk");
   });
 
   it.each(["venue-uk-w234967160", "venue-1137z1c"])("keeps drink servings and evidence separate for %s", async (id) => {
@@ -286,7 +286,7 @@ describe.each([
     const document = new JSDOM(await render(page, id)).window.document;
     const drinks = [...document.querySelectorAll('section[aria-labelledby="pub-drinks-title"] li')];
     expect(drinks).toHaveLength(4);
-    for (const [name, serving, price, source, date, publisher] of [
+    for (const [name, serving, price, , , publisher] of [
       ["Test lager", "Pint", "£5.50", "drinks", "2026-11-22", "Pub menu"],
       ["House red", "125ml", "£4.50", "drinks", "2026-11-22", "Pub menu"],
       ["House red", "Btl", "£24.00", "wine", "2026-08-21", "Wine menu"],
@@ -294,9 +294,9 @@ describe.each([
     ] as const) {
       const row = defined(drinks.find((item) => item.textContent?.includes(name) && item.textContent?.includes(serving)));
       expect(row.textContent).toContain(price);
-      expect(row.textContent).toContain(publisher);
-      expect(row.querySelector("a")?.getAttribute("href")).toBe(`https://example.com/${source}`);
-      expect(row.querySelector("time")?.getAttribute("datetime")).toBe(date);
+      expect(row.textContent).not.toContain(publisher);
+      expect(row.querySelector("a")).toBeNull();
+      expect(row.querySelector("time")).toBeNull();
     }
     expect(document.body.textContent).not.toContain("Modelled lager");
     expect(document.body.textContent).not.toContain("Another pub's drink");
@@ -335,15 +335,15 @@ describe.each([
     const current = defined(items.find((item) => item.textContent?.includes("Fixture spritz")));
     expect(current.textContent).toContain("250ml");
     expect(current.querySelector(".priceBadge")?.textContent).toBe("£123.45");
-    expect(current.querySelector("a")?.getAttribute("href")).toBe("https://example.com/fixture-drinks");
-    expect(current.querySelector("time")?.getAttribute("datetime")).toBe("2026-11-22");
+    expect(current.querySelector("a")).toBeNull();
+    expect(current.querySelector("time")).toBeNull();
     const historic = defined(items.find((item) => item.textContent?.includes("Fixture stout")));
     expect(historic.textContent).toContain("Pint");
     expect(historic.querySelector(".priceBadge")).toBeNull();
-    expect(historic.querySelector('[data-price-age="old"]')?.textContent).toContain("£234.56 in April, may have changed");
-    expect(historic.textContent).toContain("Historic fixture menu");
-    expect(historic.querySelector("a")?.getAttribute("href")).toBe("https://example.com/fixture-old-drinks");
-    expect(historic.querySelector("time")?.getAttribute("datetime")).toBe("2026-04-12");
+    expect(historic.querySelector('[data-price-age="old"]')?.textContent).toContain("Old price £234.56.");
+    expect(historic.textContent).not.toContain("Historic fixture menu");
+    expect(historic.querySelector("a")).toBeNull();
+    expect(historic.querySelector("time")).toBeNull();
   });
 
   it.each(["venue-uk-w234967160", "venue-1137z1c"])("distinguishes unavailable and empty drink records for %s", async (id) => {
@@ -398,9 +398,9 @@ describe.each([
     const historic = defined(drinks[2]);
     expect(historic.textContent).toContain("Fixture spritz");
     expect(historic.querySelector(".priceBadge")).toBeNull();
-    expect(historic.querySelector('[data-price-age="old"]')?.textContent).toContain("£345.67 in April, may have changed");
-    expect(historic.querySelector("a")?.getAttribute("href")).toBe("https://example.com/former-menu");
-    expect(historic.querySelector("time")?.getAttribute("datetime")).toBe("2026-04-12");
+    expect(historic.querySelector('[data-price-age="old"]')?.textContent).toContain("Old price £345.67.");
+    expect(historic.querySelector("a")).toBeNull();
+    expect(historic.querySelector("time")).toBeNull();
   });
 
   it("keeps a missing bundle record separate from published pint evidence", async () => {
@@ -420,8 +420,8 @@ describe.each([
     ok(pints, "The pub page must render its pint prices section");
     expect(pints.textContent).toMatch(/Fixture pale/i);
     expect(pints.textContent).toContain("£7.89");
-    expect(pints.querySelector("a")?.getAttribute("href")).toBe("https://example.com/fixture-pints");
-    expect(pints.textContent).toContain("22 November 2026");
+    expect(pints.querySelector("a")).toBeNull();
+    expect(pints.textContent).not.toContain("22 November 2026");
     expect(document.body.textContent).toContain("No published drink prices in this record yet");
     expect(document.body.textContent).not.toContain("No published drink prices recorded here yet");
   });

@@ -92,7 +92,7 @@ export default function MapFallbackCard({
                 <span className="mapFallbackVenueMeta">
                   {venueAreaLabel(venue)}
                   {price != null && evidence?.priceGbp === price
-                    ? ` · ${evidence.priceLabel} · ${evidence.sourceLabel} · ${evidence.dateKind} ${evidence.dateLabel}`
+                    ? ` · ${evidence.priceLabel}`
                     : ""}
                 </span>
               </button>

@@ -258,7 +258,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   ],
   "components/landing/LandingHero.tsx": [
     {"owner": "nearAnswer", "count": 2, "reason": "Prints a qualified Near card."},
-    {"owner": "NearbyCard", "count": 1, "reason": "Reads the receipt for the qualified comparison pub."},
   ],
   "components/landing/LandingLondonCollage.tsx": [
     {"owner": "CollageTile", "count": 2, "reason": "Prints the qualified area minimum."},
@@ -276,8 +275,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "pinPriceStack", "count": 1, "reason": "Preserves ordinary pin price display and other lenses."},
   ],
   "components/map/canvas/hoverCard.ts": [
-    {"owner": "hoverPriceLine", "count": 4, "reason": "Preserves ordinary hover prices and other drink lenses."},
-    {"owner": "hoverCardCopy", "count": 2, "reason": "Displays a selected hover card without ranking."},
+    {"owner": "hoverCardCopy", "count": 4, "reason": "Displays a selected hover card without ranking."},
   ],
   "components/map/inspector/VenueOverviewTab.tsx": [
     {"owner": "VenuePriceSummary", "count": 5, "reason": "Displays a selected venue price lane."},
@@ -294,8 +292,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "VenuePicker", "count": 1, "reason": "Preserves user-selected general venue browsing."},
   ],
   "components/nearme/NearMeNow.tsx": [
-    {"owner": "trustLabelForCard", "count": 1, "reason": "Matches the qualified card to its own receipt."},
-    {"owner": "nearSavingSource", "count": 1, "reason": "Matches the qualified comparison card to its receipt."},
     {"owner": "NearMeCardBody", "count": 2, "reason": "Renders an already qualified Near card."},
   ],
   "components/night/NightModeCard.tsx": [

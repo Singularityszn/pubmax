@@ -42,7 +42,7 @@ const PAL_EVAL_ROUTING: Record<string, Partial<PalEvalAnswerExpectations>> = {
   "area-buzz-camden": { expectedTools: ["area_buzz", "venue_prices"] },
   "hampstead-quiet": { expectedTools: ["search_venues"], venueIds: ["venue-1mawqri", "venue-agudyf", "venue-1jfqq2o", "venue-1grqjsu"] },
   "food-midnight-covent": { expectedTools: ["search_venues"], answerIncludes: ["no current late-food record"] },
-  "wine-lamb-honest": { expectedTools: ["venue_drinks"], answerIncludes: ["No people-logged wine prices recorded", "The Lamb"] },
+  "wine-lamb-honest": { expectedTools: ["venue_drinks"], answerIncludes: ["Name the pub's area", "The Lamb"] },
   "dearest-soho-honest": { expectedTools: ["venue_prices"], answerIncludes: ["listed pub"] },
   "report-crowd-lamb": { expectedTools: ["report_occupancy"] },
   "journey-lamb": { expectedTools: ["journey"] },

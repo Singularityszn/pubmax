@@ -12,14 +12,12 @@ export default function CompactVenuePrice({
   anchor,
   band = null,
   className,
-  provenanceClassName,
 }: {
   priceLabel: string;
   anchor: CompactVenueAnchor | null;
   /** The price BAND the figure wears (lib/priceBand.ts); absent keeps it in ink. */
   band?: PriceBand | null;
   className?: string;
-  provenanceClassName?: string;
 }) {
   if (!anchor) {
     return (
@@ -34,9 +32,7 @@ export default function CompactVenuePrice({
       <span>
         {anchor.label} · <Figure label={priceLabel} band={band} />
       </span>
-      <small className={provenanceClassName}>
-        {anchor.observedLabel} · {anchor.sourceLabel}
-      </small>
+
     </span>
   );
 }

@@ -873,7 +873,7 @@ describe("POST /api/pub-pal/chat", () => {
     expect(runPalElevenLabsChatTurn).not.toHaveBeenCalled();
     const body = await response.json();
     expect(body.toolsUsed).toContain("cheapest_pint_near");
-    expect(body.answer).toMatch(/Cheapest listed pints in Camden/i);
+    expect(body.answer).toMatch(/Cheapest pints in Camden/i);
     expect(body.error).toBeUndefined();
   });
 
@@ -1126,7 +1126,7 @@ describe("POST /api/pub-pal/chat", () => {
       const response = await POST(streamRequest({ query: "Cheapest pint in Camden tonight", cityId: "london" }));
       expect(response.status).toBe(200);
       expect(response.headers.get("content-type")).toContain("application/json");
-      expect((await response.json()).answer).toMatch(/Cheapest listed pints in Camden/i);
+      expect((await response.json()).answer).toMatch(/Cheapest pints in Camden/i);
     });
 
     it("sends an error event with the curated fallback when the turn fails after the stream began", async () => {

@@ -184,9 +184,8 @@ for (const menu of [
     await expectDietaryEvidenceLayout(dietary);
     await expect(row.locator(".foodCalories")).toContainText(`${menu.calories} kcal on the menu`);
     const price = row.locator(".drinkRowSide");
-    await expect(price.getByRole("link", { name: menu.publisher, exact: true })).toHaveAttribute("href", menu.source);
-    await expect(price.locator("time")).toHaveAttribute("datetime", menu.observedAt);
-    await expect(price.locator("time")).toHaveText("13 October 2026");
+    await expect(price.getByRole("link")).toHaveCount(0);
+    await expect(price.locator("time")).toHaveCount(0);
     await panel.getByRole("button", { name: "Back to menus", exact: true }).click();
     await expect(food).toBeFocused();
   });
@@ -230,9 +229,10 @@ test.describe("public screenshot evidence", () => {
       await expect(row.locator(".drinkPrice")).toHaveText("£5.50");
       await expect(row.locator(".foodCalories")).toContainText("104 kcal on the menu");
       const price = row.locator(".drinkRowSide");
-      await expect(price).toContainText("Price and calories");
-      await expect(price.getByRole("link", { name: "The New Inn - official published menu", exact: true })).toHaveAttribute("href", "https://www.newinnealing.com/food-and-drink");
-      await expect(price.locator("time")).toHaveAttribute("datetime", "2026-10-13T09:43:11.443Z");
+      await expect(price.locator("a, time")).toHaveCount(0);
+      const calories = row.locator(".foodCalories");
+      await expect(calories.getByRole("link", { name: "The New Inn - official published menu", exact: true })).toHaveAttribute("href", "https://www.newinnealing.com/food-and-drink");
+      await expect(calories.locator("time")).toHaveAttribute("datetime", "2026-10-13T09:43:11.443Z");
       const dietary = row.locator(".drinkServing");
       if (evidence.phase === "after") {
         await expect(dietary).toContainText("vegan");

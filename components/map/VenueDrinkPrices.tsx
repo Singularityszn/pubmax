@@ -1,13 +1,12 @@
 "use client";
 
 import CommunityPriceReport from "@/components/map/CommunityPriceReport";
-import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBand";
-import { ClaimBadge } from "@/components/map/venueInspectorBits";
+import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
+import { priceAgeFor } from "@/lib/priceTier";
+
 import PriceBadge from "@/components/PriceBadge";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import {
-  communityStampLabel,
-  communityTrustNote,
   type CommunityPrice,
 } from "@/lib/communityPrice";
 import {
@@ -20,7 +19,7 @@ import {
   drinkLensEmptyVenueNote,
   type VenuePriceReadStatus,
 } from "@/lib/mapExperienceLens";
-import { COMMUNITY_PRICE_NOTE } from "@/lib/venues";
+
 import { formatPrice } from "@/lib/venues";
 
 import "./venueDrinkPrices.css";
@@ -56,9 +55,6 @@ export default function VenueDrinkPrices({
   communityPrices,
   onLogPrice,
   canLog,
-  priceRevealMotionClass = "",
-  revealRecord = false,
-  revealRecordLate = false,
 }: {
   venueId: string;
   venueName: string;
@@ -99,9 +95,6 @@ export default function VenueDrinkPrices({
   onLogPrice: () => void;
   /** False where this venue takes no community price (a bar, a restaurant). */
   canLog: boolean;
-  priceRevealMotionClass?: string;
-  revealRecord?: boolean;
-  revealRecordLate?: boolean;
 }) {
   const ordered = orderVenueDrinkPrices(rows, activeLane);
   const [lead, ...rest] = ordered;
@@ -136,45 +129,10 @@ export default function VenueDrinkPrices({
     >
       {lead ? (
         <div className="contributorPrice communityPriceRow">
-          <span className={priceRevealMotionClass || undefined}>
-            <ClaimBadge kind="contributor" /> Logged by a PUBMAXXER
-          </span>
-          <PriceBadge variant="current" band={beerBand(lead.category, lead.price.priceGbp)}>
+          <PriceBadge variant="current" band={beerBand(lead.category, lead.price.priceGbp)} aging={priceAgeFor("drinker", lead.price.submittedAt) === "aging"}>
             {formatPrice(lead.price.priceGbp)}
           </PriceBadge>
-          <small
-            className={
-              [
-                "communityPriceStamp",
-                priceRevealMotionClass,
-                revealRecord ? "venueRevealRecord" : "",
-              ]
-                .filter(Boolean)
-                .join(" ") || undefined
-            }
-            data-reveal-delay={revealRecord && !revealRecordLate ? "0" : undefined}
-          >
-            {lead.label} · {communityStampLabel(lead.price.submittedAt)}
-          </small>
-          {communityTrustNote(lead.price) ? (
-            <small
-              className={
-                [
-                  "communityPriceStanding",
-                  priceRevealMotionClass,
-                  revealRecord ? "venueRevealRecord" : "",
-                ]
-                  .filter(Boolean)
-                  .join(" ") || undefined
-              }
-              data-reveal-delay={revealRecord && !revealRecordLate ? "1" : undefined}
-            >
-              {communityTrustNote(lead.price)}
-            </small>
-          ) : null}
-          <small className={`communityPriceNote ${priceRevealMotionClass}`.trim()}>
-            {COMMUNITY_PRICE_NOTE}
-          </small>
+          <small className="venueDrinkPriceTag">{lead.label}</small>
           <CommunityPriceReport
             price={lead.price}
             communityPrices={communityPrices}
@@ -188,21 +146,16 @@ export default function VenueDrinkPrices({
       {rest.length > 0 ? (
         <ul className="venueDrinkPricesList">
           {rest.map((row) => {
-            const standing = communityTrustNote(row.price);
             return (
               <li key={`${venueId}-${row.category}`} className="venueDrinkPriceRow">
                 <span className="venueDrinkPriceTag">{row.label}</span>
-                <span
-                  className={`venueDrinkPriceFigure ${priceBandClass(beerBand(row.category, row.price.priceGbp))}`.trim()}
+                <PriceBadge
+                  className="venueDrinkPriceFigure"
+                  band={beerBand(row.category, row.price.priceGbp)}
+                  aging={priceAgeFor("drinker", row.price.submittedAt) === "aging"}
                 >
                   {formatPrice(row.price.priceGbp)}
-                </span>
-                <span className="venueDrinkPriceStamp">
-                  {communityStampLabel(row.price.submittedAt)}
-                </span>
-                {standing ? (
-                  <span className="venueDrinkPriceStanding">{standing}</span>
-                ) : null}
+                </PriceBadge>
                 <CommunityPriceReport
                   price={row.price}
                   communityPrices={communityPrices}

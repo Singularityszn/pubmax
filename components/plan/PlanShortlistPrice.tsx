@@ -5,11 +5,11 @@ import { useEffect, useState } from "react";
 
 import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
 import { Button } from "@/components/ui/button";
-import PriceSourceName from "@/components/venue/PriceSourceName";
-import { formatObservedDate } from "@/lib/dataFreshnessFormat";
+
 import { cleanDrinkMeasure, drinkMeasureName } from "@/lib/drinkMeasure";
 import { formatGbp } from "@/lib/formatGbp";
 import { pintDropDoorHref } from "@/lib/landingHero";
+import { priceAgeFor } from "@/lib/priceTier";
 import type { PintDrop } from "@/lib/pintDropShared";
 import type { PintDropServing } from "@/lib/pintDropServing";
 import type { ShortlistOption } from "@/lib/planShortlist";
@@ -67,20 +67,14 @@ export default function PlanShortlistPrice({ option }: { option: ShortlistOption
     <div className="planShortlist__price">
       {listedPint?.observedOn && pintName ? (
         <div>
-          <p><PintPriceBadge priceGbp={listedPint.priceGbp} venueId={venueId} /> {pintName} · Pint</p>
-          <p className="planShortlist__priceSource">
-            Menu checked <time dateTime={listedPint.observedOn}>{formatObservedDate(new Date(listedPint.observedOn))}</time>
-            {" · "}<PriceSourceName label={listedPint.publisher?.label} url={listedPint.publisher?.url} />
-          </p>
+          <p><PintPriceBadge priceGbp={listedPint.priceGbp} venueId={venueId} aging={priceAgeFor("published", listedPint.observedOn) === "aging"} /> {pintName} · Pint</p>
+
         </div>
       ) : null}
       {report ? (
         <div>
-          <p><PriceBadge>{formatGbp(report.priceGbp)}</PriceBadge> {report.drink} · {drinkMeasureName(report.measure, report.measureLabel)}</p>
-          <p className="planShortlist__priceSource">
-            Price reported <time dateTime={report.createdAt}>{formatObservedDate(new Date(report.createdAt))}</time>
-            {" · "}<Link href={`/p/${encodeURIComponent(report.id)}`}>View report</Link>
-          </p>
+          <p><PriceBadge aging={priceAgeFor("drinker", report.createdAt) === "aging"}>{formatGbp(report.priceGbp)}</PriceBadge> {report.drink} · {drinkMeasureName(report.measure, report.measureLabel)}</p>
+
         </div>
       ) : null}
       {listedPint || report ? <p className="planShortlist__note">Prices at the bar may differ.</p> : null}

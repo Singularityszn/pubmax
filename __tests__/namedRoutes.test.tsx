@@ -148,7 +148,7 @@ describe("named route pages", () => {
     const html = renderToStaticMarkup(await NamedRoutePage({ params: Promise.resolve({ slug: "victorian-soho" }) }));
     expect(html).toContain("<h1");
     expect(html).toContain("Victorian Soho");
-    expect(html).toMatch(/Source read \d{1,2} [A-Z][a-z]+ \d{4}|Source read date unknown/);
+    expect(html).not.toMatch(/Source read \d{1,2} [A-Z][a-z]+ \d{4}|Source read date unknown/);
     expect(html).toContain("(straight-line estimate)");
     expect(html).not.toMatch(/\d+ min walk/);
     expect(html).toContain('href="/pubs/venue-1ufn31x#ledger"');

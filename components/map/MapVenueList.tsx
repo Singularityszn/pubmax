@@ -300,9 +300,7 @@ export default function MapVenueList({
                               <span className="mapVenueListCompactPrice">
                                 {row.priceEvidence ? <>
                                   <span>{row.priceEvidence.priceLabel}</span>
-                                  <small className="mapVenueListPriceProvenance">
-                                    {row.priceEvidence.sourceLabel} · {row.priceEvidence.dateKind} {row.priceEvidence.dateLabel}
-                                  </small>
+
                                 </> : "No dated price yet"}
                               </span>
                             ) : <CompactVenuePrice
@@ -310,7 +308,6 @@ export default function MapVenueList({
                               anchor={row.anchor}
                               band={row.priceBand ?? null}
                               className="mapVenueListCompactPrice"
-                              provenanceClassName="mapVenueListPriceProvenance"
                             />}
                           </span>
                         </button>

@@ -15,7 +15,6 @@ import {
   priceStamp,
 } from "@/lib/ogBrand";
 import { clampOgText } from "@/lib/ogCardText";
-import { formatPricedLandingPublisherStatus } from "@/lib/pricedLanding";
 
 // This page owns its own card. Without one Next serves the nearest ancestor's,
 // which would show the area card on a one-brand page while the page declares
@@ -42,7 +41,6 @@ export default async function Image({
     "",
     { collapseWhitespace: true, collapseBeforeFilter: true },
   );
-  const publisherStatus = formatPricedLandingPublisherStatus(firstRow.publisher);
   const route = drinkBrandAreaLandingRoute(landing);
 
   return new ImageResponse(
@@ -118,7 +116,7 @@ export default async function Image({
           fontSize: 22,
         }}
       >
-        <div style={{ display: "flex" }}>{publisherStatus}</div>
+
         <div style={{ display: "flex", color: OG.inkSoft }}>{`pubmaxxing.com${route}`}</div>
       </div>
     </CardShell>,

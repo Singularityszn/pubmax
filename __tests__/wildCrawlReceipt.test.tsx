@@ -15,13 +15,9 @@ import { buildNamedRoute } from "@/lib/namedRoutes";
 import { groupVenuePrices, type VenuePrice } from "@/lib/venues";
 import {
   clampPeople,
-  crawlPriceListing,
   crawlRound,
   formatKm,
-  listedDaysText,
   missingStopsText,
-  sourcesText,
-  unsourcedText,
   type WildCrawl,
   type WildCrawlStop,
 } from "@/lib/wildPintLineCrawl";
@@ -97,24 +93,6 @@ describe("the receipt's sums", () => {
     expect(missingStopsText(0)).toBeNull();
     expect(missingStopsText(1)).toBe("1 planned stop is missing from our pub list, so it is not shown or counted.");
     expect(missingStopsText(2)).toBe("2 planned stops are missing from our pub list, so they are not shown or counted.");
-    expect(unsourcedText(0)).toBeNull();
-    expect(unsourcedText(1)).toBe("1 price names no publisher.");
-    expect(unsourcedText(3)).toBe("3 prices name no publisher.");
-  });
-
-  it("says who listed the prices and when, and what it does not know", () => {
-    const listing = crawlPriceListing([
-      stop(1, 6.1, { readDay: "2026-10-09", readDayLabel: "9 October 2026" }),
-      stop(2, 5.5),
-      stop(3, 6, { source: null, readDay: null, readDayLabel: null }),
-      stop(4, null),
-    ]);
-    expect(listedDaysText(listing)).toBe("2 October 2026 to 9 October 2026");
-    expect(sourcesText(listing.sources)).toBe("Pint Prices");
-    expect(listing.undated).toBe(1);
-    expect(listing.unsourced).toBe(1);
-    expect(sourcesText(["A", "B", "C"])).toBe("A, B and C");
-    expect(listedDaysText(crawlPriceListing([stop(1, 6.1)]))).toBe("2 October 2026");
   });
 
   it("prints a short walk in metres and a longer one in kilometres", () => {
@@ -186,7 +164,7 @@ describe("the receipt as it renders", () => {
     expect(html).toContain("1 stop has no listed price, so the total leaves it out.");
   });
 
-  it("keeps each publisher and read day beside its own stop", () => {
+  it("keeps each amount without the publisher or read day", () => {
     const mixed = renderToStaticMarkup(createElement(CrawlReceipt, { crawl: {
       ...CRAWL,
       stops: [stop(1, 6.1, { source: "First source", readDay: "2026-07-04", readDayLabel: "4 July 2026" }),
@@ -194,11 +172,9 @@ describe("the receipt as it renders", () => {
     } }));
     const rows = mixed.match(/<li class="crawlReceipt__item">[\s\S]*?<\/li>/g) ?? [];
     expect(rows).toHaveLength(2);
-    expect(rows[0]).toContain("First source");
-    expect(rows[0]).toContain('dateTime="2026-07-04"');
-    expect(rows[0]).not.toContain("Second source");
-    expect(rows[1]).toContain("Second source");
-    expect(rows[1]).toContain('dateTime="2026-10-02"');
+    expect(rows[0]).toContain("£6.10");
+    expect(rows[1]).toContain("£6.20");
+    expect(mixed).not.toMatch(/First source|Second source|2026-07-04|2026-10-02|4 July 2026|2 October 2026/);
   });
 
   it("paints each price through its band class", () => {
@@ -219,7 +195,7 @@ describe("the receipt as it renders", () => {
   it("gives the walk as an estimate and keeps the honest footer", () => {
     expect(html).toContain("about 6 min, 0.5 km");
     expect(html).toContain("A straight-line estimate.");
-    expect(html).toMatch(/Prices listed <span class="crawlReceipt__listedDate">2 October 2026<\/span> by Pint Prices\./);
+    expect(html).not.toMatch(/Pint Prices|2 October 2026|2026-10-02/);
     expect(html).toContain("Pay what the bar charges.");
   });
 
@@ -259,8 +235,8 @@ describe("the receipt over a crawl that has lost a stop", () => {
     expect(text).not.toContain("no listed price, so the total");
   });
 
-  it("names the publisher it has, and counts the price that names none", () => {
-    expect(html).toMatch(/Prices listed <span class="crawlReceipt__listedDate">2 October 2026<\/span> by Pint Prices\. 1 price names no publisher\./);
+  it("omits publishers and publisher-absence copy", () => {
+    expect(html).not.toMatch(/Pint Prices|2 October 2026|publisher/);
   });
 
   it("still says the missing stop when no stop it holds is priced", () => {
@@ -281,19 +257,19 @@ describe("the Pint Line over a crawl that has lost a stop", () => {
     expect(text).toContain("a pint at the 4 priced stops");
     expect(text).toContain("1 planned stop is missing from our pub list, so it is not shown or counted.");
     expect(text).not.toContain("no listed price.");
-    expect(text).toContain("1 price names no publisher.");
+    expect(text).not.toMatch(/Pint Prices|2 October 2026|publisher/);
   });
 });
 
 describe("the Pint Line poster before it has measured", () => {
   const html = renderToStaticMarkup(createElement(PintLine, { crawl: CRAWL }));
 
-  it("names the route and its totals, and who listed the pints and when", () => {
+  it("names the route and its totals without price attribution", () => {
     expect(html).toContain("The Pint Line");
     expect(html).toContain("Victorian Soho");
     expect(html).toContain("£18.55");
     expect(html).toContain("a pint at the 3 priced stops");
-    expect(html).toContain("Pints listed by Pint Prices, read 2 October 2026.");
+    expect(html).not.toMatch(/Pint Prices|2 October 2026|2026-10-02|publisher/);
     expect(html).toContain("1 stop has no listed price.");
     expect(html).toContain("Walk times are straight-line estimates");
   });

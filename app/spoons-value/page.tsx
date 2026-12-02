@@ -132,8 +132,7 @@ export default async function SpoonsValuePage() {
           ) : null}
 
           <p className="spoonsSourceNote">
-            Recorded rounds and costs from <a href={pack.provenance.sourceUrl} target="_blank" rel="noopener noreferrer">SpoonMe</a>,
-            published {pack.provenance.publishedAt}. Prices may have changed.
+            Prices may have changed.
             {" "}<Link prefetch={false} href={SPOONS_VALUE_MAP_HREF}>Open the Spoons map</Link>
           </p>
           <SpoonsValueTable rows={rows} cuts={cuts} />

@@ -196,10 +196,10 @@ describe("a pub card we hold no photograph of is text and price", () => {
     expect(own).not.toContain("Photo: ");
   });
 
-  it("keeps the name, the listed price, who listed it and when, and the map link", () => {
+  it("keeps the name, price and map link without price attribution", () => {
     expect(own).toContain("£4.20");
     expect(own).toContain("a pint of Ruddles");
-    expect(own).toContain(
+    expect(own).not.toContain(
       'Listed by <a href="https://www.pint-prices.com/pub/x" target="_blank" rel="noopener noreferrer">pint-prices.com</a>, source read 3 July 2026.',
     );
     expect(own).toMatch(/<a [^>]*href="[^"]*sel=venue-not-in-the-set"[^>]*>The Moon on the Hill<\/a>/);

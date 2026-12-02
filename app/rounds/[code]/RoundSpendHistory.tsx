@@ -94,7 +94,7 @@ export function RoundSpendHistory({
                               : ""}
                         </span>
                         <strong>{formatPrice(item.pricePence / 100)}</strong>
-                        {item.sharedServing && item.promotionStatus === "promoted" && <small>{item.sharedServing} · Price reported {roundDateLabel(spend.recordedAt)}</small>}
+                        {item.sharedServing && item.promotionStatus === "promoted" && <small>{item.sharedServing}</small>}
                         {sharing && spend.recordedByHandle === sharing.handle && item.canShare && (item.promotionStatus === "diary_only" || item.promotionStatus === "share_requested") ? (
                           <RoundSharePrice sharing={sharing} spendId={spend.id} lineIndex={index} drink={item.drinkName} />
                         ) : null}

@@ -22,6 +22,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import PlanShortlistEntry from "@/components/plan/PlanShortlistEntry";
+import PlanShortlistPrice from "@/components/plan/PlanShortlistPrice";
 import PlanShortlistHost from "@/components/plan/PlanShortlistHost";
 import { ConfirmedShortlist, ShortlistOptionDetails } from "@/components/plan/PlanShortlistCard";
 import { publishAuthActionState } from "@/lib/authedFetch";
@@ -335,4 +336,22 @@ it("shows both the agreed Plan time and the changed fixture time", async () => {
   ]);
   expect(container.querySelector("[role=status] time")?.getAttribute("datetime")).toBe("2099-01-01T20:00:00Z");
   expect(container.querySelector("a[href*='maps']")).not.toBeNull();
+});
+
+
+it.each([1, 60])("marks a shortlist report for age %s without its date or reporter", async (age) => {
+  const now = Date.parse("2026-10-20T12:00:00Z");
+  vi.spyOn(Date, "now").mockReturnValue(now);
+  const createdAt = new Date(now - age * 86_400_000).toISOString();
+  vi.spyOn(globalThis, "fetch").mockResolvedValue(json({ drops: [{
+    id: "price-report", venueId: "pub-a", drink: "Guinness", priceGbp: 4.7, measure: "pint",
+    status: "visible", provenance: "contributor", visibility: "public", createdAt, handle: "Evidence reporter",
+  }] }));
+  await act(async () => root.render(createElement(PlanShortlistPrice, { option })));
+  const badge = container.querySelector(".priceBadge");
+  expect(badge?.textContent).toContain("£4.70");
+  expect(badge?.classList.contains("priceBadge--aging")).toBe(age === 60);
+  expect(badge?.textContent?.includes("may have changed")).toBe(age === 60);
+  expect(container.textContent).not.toMatch(/Evidence reporter|2026-10/);
+  expect(container.querySelector('a[href*="log=1"]')).not.toBeNull();
 });

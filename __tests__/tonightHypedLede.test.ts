@@ -228,8 +228,8 @@ describe("the tonight lede, hydrated", () => {
     const price = pubs[0]!.querySelector('[data-testid="tonight-hyped-price"]');
     expect(price?.textContent).toContain("Cheapest listed pint");
     expect(price?.textContent).toContain("£5.20");
-    expect(price?.textContent).toContain("listed 1 Sept");
-    expect(price?.querySelector("time")?.getAttribute("title")).toBe("1 September 2026");
+    expect(price?.textContent).not.toContain("listed 1 Sept");
+    expect(price?.querySelector("time")).toBeNull();
     expect(pubs[1]!.querySelector('[data-testid="tonight-hyped-price"]')).toBeNull();
     expect(pubs[1]!.textContent).toContain("Not on our map yet");
   });
@@ -251,7 +251,7 @@ describe("the tonight lede, hydrated", () => {
     expect(ledeText()).not.toContain("No confirmed events listed tonight");
     const chains = container.querySelector('[data-testid="tonight-chain-lanes"]');
     expect(chains?.textContent).toContain("Wetherspoon deals tonight");
-    expect(chains?.textContent).toContain("J D Wetherspoon - Food & drink");
+    expect(chains?.textContent).not.toContain("J D Wetherspoon - Food & drink");
     expect(chains?.textContent).toContain("Small Plates Club");
     // Three offers show and the fourth folds away, each row saying how many
     // pubs run that offer rather than repeating itself 24 times.

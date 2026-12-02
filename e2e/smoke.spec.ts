@@ -26,7 +26,7 @@ test.beforeEach(async ({ page }) => {
   await dismissMapFirstRunTour(page);
 });
 
-test("landing / serves, shows hero + Demo disclosure + a direct map link", async ({
+test("landing / serves, shows the hero and a direct map link without uncaught errors", async ({
   page,
 }) => {
   const errors = watchPageErrors(page);
@@ -39,8 +39,6 @@ test("landing / serves, shows hero + Demo disclosure + a direct map link", async
   await expect(page.locator("#hero-title")).toContainText(
     "Plan the night. See the pint prices.",
   );
-
-  await expect(page.getByText("Demo labels mark seeded examples.", { exact: false })).toBeVisible();
 
   // Map entry is direct. City choice remains a separate, labelled route.
   const cta = page.getByRole("navigation", { name: "Footer", exact: true })
@@ -425,22 +423,24 @@ test("mobile venue sheet reaches Train, holds no price action in the strip, and 
   await expect(sheet).toHaveClass(/sheet-half/);
   await expect(stickyActions).toBeInViewport();
 
-  // The strip holds actions, not price doors. #1517 folded its "Add price"
-  // into the Overview's one door (lib/pintTrust.ts, `overviewPriceDoor`), so a
-  // price action here would be the second painted primary that rule removed.
+  // Prices owns the price action while this tab is open. Neither the
+  // secondary strip nor the footer summary may duplicate that action.
   await expect(
     stickyActions.getByRole("button", { name: /price/i }),
   ).toHaveCount(0);
+  await expect(sheetFooter.getByRole("button", { name: /price/i })).toHaveCount(0);
 
-  // The price path is the Overview's ONE door, whichever kind the pub's trust
-  // state names, and there is exactly one of it on the sheet.
+  // Overview offers one price action in the footer. Prices owns its action
+  // within the tab instead, so the footer must not duplicate it there.
   await expect(async () => {
     await overviewTab.click();
     await expect(overviewTab).toHaveAttribute("aria-selected", "true", { timeout: 2_000 });
     await expect(portal.locator("#venuePanel-overview")).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 20_000 });
-  const priceDoor = portal.locator("[data-price-door]");
+  const priceDoor = sheetFooter.getByRole("button", { name: "Log a price", exact: true });
   await expect(priceDoor).toHaveCount(1);
+  await expect(priceDoor).toBeInViewport();
+  await expect(portal.getByRole("button", { name: /price/i })).toHaveCount(1);
 
   // Anonymous sessions have always been routed to sign-in before the price
   // form (runPriceContributionRequest in lib/priceContributionIntent.ts,

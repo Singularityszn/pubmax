@@ -8,7 +8,6 @@ import { useContributionGate } from "@/components/identity/ContributionGateDialo
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import { trackEvent } from "@/lib/analytics";
 import {
-  formatPriceDay,
   validateCommunityPrice,
 } from "@/lib/communityPrice";
 import {
@@ -81,9 +80,9 @@ export default function LondonFoodPlaceSheet({
 
       <p className="londonRestaurantLead" data-food-place-standing={standing.kind}>
         {standing.kind === "agreed"
-          ? `Coke Zero or Diet Coke: ${formatPrice(standing.priceGbp)}. ${standing.corroborations} drinkers agree, latest ${formatPriceDay(standing.submittedAt)}.`
+          ? `Coke Zero or Diet Coke: ${formatPrice(standing.priceGbp)}. ${standing.corroborations} drinkers agree.`
           : standing.kind === "logged-once"
-            ? `Coke Zero or Diet Coke: ${formatPrice(standing.priceGbp)}, Price reported ${formatPriceDay(standing.submittedAt)}. A second drinker can confirm it.`
+            ? `Coke Zero or Diet Coke: ${formatPrice(standing.priceGbp)}. A second drinker can confirm it.`
             : readStatus === "degraded"
               ? "We could not check the prices logged here just now."
               : readStatus === "ready"

@@ -25,6 +25,7 @@ function spend(promotionStatus: RoundPromotionStatus): RoundSpendDTO {
         pricePence: 620,
         source: "round",
         promotionStatus,
+        sharedServing: "Pint",
       },
     ],
     recordedAt: "2026-07-29T20:00:00.000Z",
@@ -44,6 +45,10 @@ describe("Round spend history", () => {
     );
     expect(promoted).toContain("stays provisional");
     expect(promoted).not.toContain("diary only");
+    expect(promoted).toContain("£6.20");
+    expect(promoted).toContain("Pint");
+    expect(promoted).not.toContain("Price reported");
+    expect(promoted).toContain("Logged in this Round by");
   });
 
   it("keeps legacy promotion outcomes neutral", () => {

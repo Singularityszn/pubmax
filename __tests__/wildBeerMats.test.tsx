@@ -35,18 +35,18 @@ describe("the beer mats", () => {
     expect(button.getAttribute("aria-pressed")).toBe("true");
     expect(back.hasAttribute("inert")).toBe(false);
     expect(back.textContent).toContain("Jaipur");
-    expect(back.querySelector('a[href="https://www.pint-prices.com/pub/x"]')).not.toBeNull();
+    expect(back.querySelector('a[href="https://www.pint-prices.com/pub/x"]')).toBeNull();
     expect(back.querySelector("a.beerMatLog")?.getAttribute("href")).toBe("/map?sel=venue-a&log=1");
     act(() => button.click());
     expect(back.hasAttribute("inert")).toBe(true);
   });
 
-  it("states which evidence is missing instead of inventing it", () => {
+  it("states missing drink and serving without price attribution", () => {
     act(() => root.render(createElement(BeerMats, { rows: ROWS })));
     const back = host.querySelectorAll(".beerMatBack")[1]!;
     expect(back.textContent).toContain("Drink not recorded");
     expect(back.textContent).toContain("Serving not recorded");
-    expect(back.textContent).toContain("Publisher not recorded");
-    expect(back.textContent).toContain("Read day not recorded");
+    expect(back.textContent).not.toContain("Publisher not recorded");
+    expect(back.textContent).not.toContain("Read day not recorded");
   });
 });

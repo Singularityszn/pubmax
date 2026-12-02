@@ -14,7 +14,7 @@ import { storeThemeChoice } from "./helpers/themeClock";
 const LAMB = "venue-1yd70c7";
 const NOW = new Date("2026-11-17T14:00:00Z");
 const SOURCE = "https://www.pint-prices.com/pub/94%20Lamb's%20Conduit%20St,%20London%20WC1N%201EA/The%20Lamb";
-const SENTENCE = "Pint Prices listed Fixture Lager (pint) at £5.50, read 10 November 2026.";
+const SENTENCE = "Fixture Lager (pint): £5.50.";
 const CONDITIONS = "£5.50 for CAMRA members showing a card, Monday to Thursday from 5pm until 7pm, not on match days, £1 refundable glass deposit";
 
 type DetailRow = Record<string, unknown>;
@@ -142,7 +142,7 @@ for (const { width, height, theme } of [
   { width: 768, height: 1024, theme: "dark" },
   { width: 1440, height: 900, theme: "light" },
 ] as const) {
-  test(`a stated pint shows its dated source and copies whole at ${width} in ${theme}`, async ({ page }, testInfo) => {
+  test(`a stated pint shows its price and copies without sources at ${width} in ${theme}`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height });
     await storeThemeChoice(page, theme);
     await fixtureLambDetail(page, fixtureRow());
@@ -151,10 +151,10 @@ for (const { width, height, theme } of [
 
     const preview = dialog.getByRole("group", { name: "Your invite", exact: true });
     await expect(preview).toHaveText(
-      `Your invite Come to The Lamb at 2:30pm? It's on the PUBMAXX map: map link ${SENTENCE} Source: Pint Prices`,
+      `Your invite Come to The Lamb at 2:30pm? It's on the PUBMAXX map: map link ${SENTENCE}`,
       { useInnerText: true },
     );
-    await expect(preview.getByRole("link", { name: "Source: Pint Prices", exact: true })).toHaveAttribute("href", SOURCE);
+    await expect(preview.locator('a[href="' + SOURCE + '"]')).toHaveCount(0);
     await expect(preview).not.toContainText("%20");
     await shot(page, testInfo, `${width}-${theme}-priced`);
     const share = dialog.getByRole("button", { name: "Share a link", exact: true });
@@ -162,7 +162,7 @@ for (const { width, height, theme } of [
     await page.keyboard.press("Enter");
     await expect(dialog.getByRole("status")).toHaveText("Sharing didn't open, so we copied the invite and link.");
     const text = await copied(page);
-    expect(text).toBe(`Come to The Lamb at 2:30pm? It's on the PUBMAXX map: ${mapLink(page)} ${SENTENCE} Source: ${SOURCE}`);
+    expect(text).toBe(`Come to The Lamb at 2:30pm? It's on the PUBMAXX map: ${mapLink(page)} ${SENTENCE}`);
     const overflow = await dialog.evaluate((node) => node.scrollWidth - node.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
   });
@@ -176,7 +176,7 @@ test("a conditional listing is quoted whole at 390 with large text", async ({ pa
   await page.addStyleTag({ content: "html { font-size: 150% !important; }" });
   const dialog = summonDialog(page);
 
-  await expect(dialog.locator("[data-summon-preview]")).toContainText(`Fixture Lager (pint) as "${CONDITIONS}", read 10 November 2026.`);
+  await expect(dialog.locator("[data-summon-preview]")).toContainText(`Fixture Lager (pint): ${CONDITIONS}.`);
   const overflow = await dialog.evaluate((node) => node.scrollWidth - node.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
   await shot(page, testInfo, "390-dark-large-conditions");

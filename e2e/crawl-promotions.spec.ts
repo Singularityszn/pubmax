@@ -7,7 +7,7 @@ import { expectSoleDesktopDrawer } from "./helpers/mapSurfaceDrawers";
 import { storeThemeChoice } from "./helpers/themeClock";
 
 const STOP_IDS = ["venue-1ufn31x", "venue-1t8siin", "venue-xiesdn", "venue-phqazo", "venue-15i2wst"];
-type Stop = { name: string; price: string; drink: string; publisher: string; day: string };
+type Stop = { name: string; price: string; drink: string };
 
 async function prepare(page: Page, theme: "light" | "dark") {
   await storeThemeChoice(page, theme);
@@ -29,12 +29,12 @@ async function routeStops(page: Page): Promise<Stop[]> {
   const stops: Stop[] = [];
   for (const row of await rows.all()) {
     const meta = await row.locator(".rowListMeta").innerText();
-    const evidence = meta.match(/\. ([^.]+)\. ([^.]+)\. Source read ([^.]+)\./);
-    expect(evidence, meta).not.toBeNull();
+    const drink = meta.split(". ")[1]?.replace(/\.$/, "");
+    expect(drink, meta).toBeTruthy();
     stops.push({
       name: await row.locator(".rowListTitle").innerText(),
       price: await row.locator(".rowListTrailing").innerText(),
-      drink: evidence![1]!, publisher: evidence![2]!, day: evidence![3]!,
+      drink: drink!,
     });
   }
   return stops;
@@ -111,7 +111,7 @@ for (const width of [390, 1440]) {
         await expect(item.locator(".crawlReceipt__itemName")).toHaveText(stop.name);
         await expect(item.locator(".crawlReceipt__itemPrice")).toHaveText(stop.price);
         await expect(item).toContainText(`${stop.drink}, a pint`);
-        await expect(item).toContainText(`${stop.publisher}. Read ${stop.day}.`);
+        await expect(item.locator("time")).toHaveCount(0);
         await expect(line.locator(`.pintLine__label[data-at="${index}"]`)).toContainText(stop.price);
       }
       const subtotal = stops.reduce((sum, stop) => sum + Math.round(Number(stop.price.replace("£", "")) * 100), 0);
@@ -170,14 +170,12 @@ for (const width of [390, 1440]) {
         const sheet = page.locator(".mapDrawer.right .venueInspector");
         await expect(sheet.getByRole("heading", { name: stops[0]!.name, exact: true })).toBeVisible();
         await expect(sheet).toContainText(stops[0]!.price);
-        await expect(sheet).toContainText(`Listed by ${stops[0]!.publisher}`);
+        await expect(sheet).not.toContainText("Listed by");
         await sheet.getByRole("tab", { name: "Menu", exact: true }).click();
         await sheet.getByRole("button", { name: /^Drinks \d+ on record$/ }).click();
         const drink = sheet.locator(".drinkRow").filter({ hasText: stops[0]!.drink }).first();
         await expect(drink).toContainText(stops[0]!.price);
-        await expect(drink).toContainText(stops[0]!.publisher);
-        const expectedDay = new Date(`${stops[0]!.day} 12:00:00 GMT`).toISOString().slice(0, 10);
-        await expect(drink.locator("time")).toHaveAttribute("dateTime", new RegExp(`^${expectedDay}`));
+        await expect(drink.locator("time")).toHaveCount(0);
         const drinkPath = info.outputPath("actual-pub-sheet-menu.png");
         await drink.screenshot({ path: drinkPath });
         await info.attach("actual-pub-sheet-menu", { path: drinkPath, contentType: "image/png" });

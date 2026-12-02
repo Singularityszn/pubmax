@@ -32,7 +32,7 @@ export const LANDING_FAQ: readonly Question[] = [
     id: "prices",
     question: "Where do the prices come from?",
     answer:
-      "From pub menus, public directories and drinkers logging what they paid, with source read days where known. Each price names its publisher when recorded, or says one is missing, and drinker reports show their date.",
+      "From pub menus, public directories and drinkers logging what they paid.",
   },
   {
     id: "log-a-price",

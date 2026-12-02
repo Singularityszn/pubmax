@@ -840,10 +840,9 @@ viewBox, so they stay crisp from 16px to 128px and take the category colour from
 whatever sets `color`.
 
 **Licence rule for any future raster imagery:** do NOT scrape or embed
-copyrighted photos. Any bitmap must be **CC0 / public-domain**, credited in the
-provenance the same way drink prices are (source + licence + observedAt). Until
-then, the SVG glyphs are the drink imagery — they're ours, so there's no licence
-risk.
+copyrighted photos. Any bitmap must be **CC0 / public-domain**, credited with
+its source, licence and observation date. Until then, the SVG glyphs are the
+drink imagery. They are ours, so there is no licence risk.
 
 ### The Regulars: the pixel family
 

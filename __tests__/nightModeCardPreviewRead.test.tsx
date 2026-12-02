@@ -169,6 +169,7 @@ describe("the Night Mode card and a revoked capability", () => {
   it.each(["food", "get_home", "keep_going"] as const)("review regression: confirms %s only through a named action", async (ending) => {
     planBody = { ...memberBody, stops: [memberBody.stops[0]], context: { nightArea: "clapham" } };
     const food = getLateFoodForArea("clapham", [], { now: Date.parse("2026-07-16T23:00:00.000Z") })[0]!;
+    food.anchor = { ...food.anchor, sourceUrl: "https://example.com/price-evidence", observedAt: "2026-10-09T12:00:00.000Z" };
     const read = async (input: RequestInfo | URL) => String(input).includes("/api/late-food") ? jsonResponse({ terminals: [food] }) : routeAnswer(input);
     vi.mocked(fetch).mockImplementation(read);
     vi.mocked(loadSlimVenues).mockResolvedValueOnce([
@@ -187,6 +188,16 @@ describe("the Night Mode card and a revoked capability", () => {
     expect(confirmation.textContent).toContain(label);
     expect(confirmation.getAttribute("aria-label") ?? confirmation.textContent?.trim()).toBe(label);
     if (ending === "keep_going") expect(confirmation.textContent).toContain("hours not checked");
+    const expectFoodPriceOnly = (selector: string) => {
+      const view = container.querySelector(selector);
+      expect(view).not.toBeNull();
+      expect(view!.textContent).toContain(food.anchor.label);
+      expect(view!.textContent).toContain(`£${food.anchor.price.toFixed(2)}`);
+      expect(view!.textContent).toContain(food.hours.service);
+      expect(view!.querySelector('a[href="https://example.com/price-evidence"]')).toBeNull();
+      expect(view!.textContent).not.toMatch(/Opens operator menu|observed|October 2026/);
+    };
+    if (ending === "food") expectFoodPriceOnly(".nightCard__foodPicker");
     vi.mocked(fetch).mockImplementation(async (input) => String(input).endsWith("/complete")
       ? jsonResponse({ ...(planBody as object), plan: { ...memberBody.plan, status: "completed" }, ending })
       : read(input));
@@ -196,6 +207,13 @@ describe("the Night Mode card and a revoked capability", () => {
     expect(calls).toHaveLength(1);
     expect(container.textContent).toContain("Night complete");
     expect(JSON.parse(calls[0]![1]!.body as string)).toMatchObject({ ending, terminalVenueId: "v-george", endingSelection: { kind: ending, ...(ending === "keep_going" ? { venueId: "v-stone" } : ending === "food" ? { optionId: food.id } : {}) } });
+    if (ending === "food") {
+      expectFoodPriceOnly(".nightCard__foodList");
+      expect(JSON.parse(calls[0]![1]!.body as string).endingSelection.evidenceSnapshot).toMatchObject({
+        source: `${food.provenance.source} · ${food.provenance.sourceUrl}`,
+        observedAt: food.provenance.observedAt,
+      });
+    }
   });
 
   it("puts the route and the get-in report down when a read answers the preview", async () => {

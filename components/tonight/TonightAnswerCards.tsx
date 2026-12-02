@@ -1,5 +1,5 @@
 import type { Route } from "next";
-import PriceSourceName from "@/components/venue/PriceSourceName";
+
 import Link from "next/link";
 import { ArrowRight, ExternalLink, LocateFixed } from "lucide-react";
 
@@ -64,8 +64,6 @@ function mapHref(venueId: string): Route {
 
 function CheapestCard({ cheapest }: { cheapest: TonightCheapestAnswer | null }) {
   if (!cheapest) return null;
-  const date = cheapest.observedAt ? new Date(cheapest.observedAt) : null;
-  const readable = date && Number.isFinite(date.getTime());
   return (
     <li className="tonightAnswer" data-testid="tonight-answer-cheapest" data-basis={cheapest.basis}>
       <h2 className="tonightAnswerTitle">{tonightCheapestHeading(cheapest.basis)}</h2>
@@ -81,12 +79,9 @@ function CheapestCard({ cheapest }: { cheapest: TonightCheapestAnswer | null }) 
       </p>
       <p className="tonightAnswerMeta tonightAnswerMetaWithSource tonightAnswerEvidence">
         <span>
-          {cheapest.placeLine} · {cheapest.drinkLabel || (cheapest.evidenceUnavailable ? "Drink unavailable" : "Drink not recorded")} · {cheapest.servingSize || (cheapest.evidenceUnavailable ? "Serving unavailable" : "Serving not recorded")} ·{" "}
+          {cheapest.placeLine} · {cheapest.drinkLabel || (cheapest.evidenceUnavailable ? "Drink unavailable" : "Drink not recorded")} · {cheapest.servingSize || (cheapest.evidenceUnavailable ? "Serving unavailable" : "Serving not recorded")}
         </span>
-        <span className="tonightAnswerSourceDate">
-          <span><PriceSourceName className="tonightAnswerSource" label={cheapest.publisher?.label} url={cheapest.publisher?.url} /></span>
-          <span className="tonightAnswerReadDate">·{" "}{readable ? <time dateTime={cheapest.observedAt ?? undefined}>{new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/London" }).format(date)}</time> : "Read date not recorded"}</span>
-        </span>
+
       </p>
       <TonightPubPulse key={cheapest.venueId} venueId={cheapest.venueId} />
     </li>

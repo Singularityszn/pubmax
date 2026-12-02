@@ -74,7 +74,7 @@ export default async function Image({ params }: ImageProps) {
             ) : null}
             {receipt ? (
               <div style={{ display: "flex", fontSize: 24, color: OG.muted }}>
-                {`${BEEN_CARD_COPY.cheapestLabel}${receipt.loggedOn ? ` · Logged ${receipt.loggedOn}` : ""}`}
+                {BEEN_CARD_COPY.cheapestLabel}
               </div>
             ) : null}
           </div>

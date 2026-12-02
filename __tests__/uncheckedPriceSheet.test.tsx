@@ -1,15 +1,3 @@
-// CAPTAIN DECISION 9, 1 November 2026: a typed price WITHOUT a receipt photo is
-// accepted. It saves and shows as "logged by @handle, not checked" with its
-// date. It does NOT colour the pin until a receipt confirms it or a second,
-// independent person confirms it (docs/plans/LAUNCH_PLAN_2026-11-01.md, ADR
-// 0010's dated amendment).
-//
-// This file pins the two places a drinker meets the decision. (1) The pub's
-// own drop list prints an unchecked price as a dated, named row on the neutral
-// plaque: weaker in words, never in a colour of its own, because colour means
-// the price band and never trust. (2) The Pint Drop composer offers the bill in
-// one optional line and never blocks Log it for want of it.
-
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
@@ -70,17 +58,24 @@ function renderList(drops: DropWithPhotos[]): string {
 }
 
 describe("the pub's own drop list", () => {
-  it("prints an unchecked price as a dated row, logged by its drinker and not checked", () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(Date.UTC(2026, 10, 22, 12));
-    onTestFinished(() => {
-      vi.useRealTimers();
-    });
-    const html = renderList([drop({ priceEvidence: "unchecked" })]);
-    expect(html).toContain('data-price-check="unchecked"');
-    expect(html).toContain("Logged by @sam, not checked");
-    // The day it was logged, in London time, as the trust pill prints a day.
-    expect(html).toContain('<time dateTime="2026-10-30T20:00:00.000Z">30 Oct</time>');
+  it.each(["unchecked", "receipt", undefined] as const)("preserves aging for %s prices and every serving", (priceEvidence) => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-02T12:00:00Z"));
+    onTestFinished(() => clock.mockRestore());
+    for (const measure of ["pint", "half"] as const) {
+      for (const [createdAt, aging] of [["2026-10-01T12:00:00Z", true], ["2026-12-01T12:00:00Z", false]] as const) {
+        const html = renderList([drop({ priceEvidence, measure, createdAt })]);
+        expect(html).toContain("£4.50");
+        expect(html.includes("priceBadge--aging")).toBe(aging);
+        expect(html.includes('class="sr-only"> · may have changed')).toBe(aging);
+        expect(html).not.toContain(createdAt);
+      }
+    }
+  });
+
+  it.each(["unchecked", "receipt", undefined] as const)("keeps the %s price and author without evidence annotations", (priceEvidence) => {
+    const html = renderList([drop({ priceEvidence })]);
+    expect(html).not.toMatch(/Logged by|not checked|Price reported|2026-10-30|<time|provChip/);
+    expect(html).toContain("sam");
     expect(html).toContain("£4.50");
   });
 
@@ -101,7 +96,8 @@ describe("the pub's own drop list", () => {
     expect(uncheckedPriceLine("")).toBe(`Logged by ${ANON_HANDLE_LABEL}, not checked`);
     expect(uncheckedPriceLine("@@sam")).toBe("Logged by @sam, not checked");
     const html = renderList([drop({ priceEvidence: "unchecked", handle: ANON_HANDLE_LABEL })]);
-    expect(html).toContain(`Logged by ${ANON_HANDLE_LABEL}, not checked`);
+    expect(html).toContain(ANON_HANDLE_LABEL);
+    expect(html).not.toContain("Logged by");
   });
 
   it("says nothing about checking on a note with no price", () => {

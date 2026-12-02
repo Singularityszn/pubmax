@@ -10,7 +10,7 @@ import PubsFilters, {
 } from "@/components/pubs/PubsFilters";
 import VenueImage from "@/components/media/VenueImage";
 import PriceBadge from "@/components/PriceBadge";
-import ListedPriceSource from "@/components/venue/ListedPriceSource";
+
 import { DRINK_MEASURE_LABEL } from "@/lib/drinkMeasure";
 import { formatDrinkTagName } from "@/lib/drinkTagName";
 import { isComparablePintServing } from "@/lib/comparablePint.mjs";
@@ -186,7 +186,7 @@ export default function PubsGallery({
                       {priceEvidence?.pintName ? formatDrinkTagName(priceEvidence.pintName) : "Drink not recorded"}
                       {" · "}{priceEvidence?.measure ? DRINK_MEASURE_LABEL[priceEvidence.measure] : "Serving not recorded"}
                     </p>
-                    <ListedPriceSource className="pubsCardPriceSource" evidence={priceEvidence ?? { publisher: null, observedOn: null }} />
+
                   </>
                 ) : null}
                 {/* THE CARD IS ONE DOOR: the whole card opens the pub on the

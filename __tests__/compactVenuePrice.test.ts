@@ -20,8 +20,8 @@ describe("CompactVenuePrice", () => {
 
     expect(html).toContain("House cocktail");
     expect(html).toContain("£18.00");
-    expect(html).toContain("Jul 2025");
-    expect(html).toContain("bar.example");
+    expect(html).not.toContain("Jul 2025");
+    expect(html).not.toContain("bar.example");
   });
 
   it("keeps pub price presentation compact", () => {

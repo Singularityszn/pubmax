@@ -7,8 +7,7 @@ import { categoryLabel } from "@/lib/drinks";
 import { formatPence } from "@/lib/formatGbp";
 import type { ShortlistOption } from "@/lib/planShortlist";
 import { comparisonEvidenceEligible, type PubComparisonDrink, type PubComparisonResponse } from "@/lib/pubComparison";
-import { safePriceSourceHref } from "@/lib/priceSourceLink";
-import { formatObservedDate } from "@/lib/dataFreshnessFormat";
+
 import { useLiveClock } from "@/lib/useLiveClock";
 import { fetchPubComparison, usePubComparisonCatalogue } from "@/lib/usePubComparisonCatalogue";
 
@@ -78,16 +77,11 @@ function DrinkPrices({ venueKey, drink }: { venueKey: string; drink: PubComparis
     <caption className="sr-only">{drinkLabel}, {serving}</caption>
     <thead><tr><th scope="col">Pub</th><th scope="col">Listed price</th></tr></thead>
     <tbody>{rows.map(({ venue, evidence }) => {
-      const href = safePriceSourceHref(evidence?.sourceUrl);
       const duplicateName = rows.some((other) => other.venue.id !== venue.id && other.venue.name === venue.name);
       return <tr key={venue.id}>
         <th scope="row">{venue.name}
           {duplicateName ? <small>{venue.address || venue.borough}</small> : null}
-          {evidence && href && evidence.date ? <small>
-            {evidence.publisher ? null : <>Publisher not recorded. </>}
-            <a href={href} target="_blank" rel="noopener noreferrer">{evidence.publisher || "Read source"}</a>
-            {" · Read "}<time dateTime={evidence.date}>{formatObservedDate(new Date(evidence.date))}</time>
-          </small> : null}
+
         </th>
         <td>{evidence ? <><strong>{formatPence(evidence.pricePence)}</strong>
           {evidence.pricePence === lowest ? <small>{tied ? "Joint lowest listed" : "Lowest listed"}</small> : null}

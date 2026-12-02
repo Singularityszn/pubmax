@@ -1,11 +1,11 @@
 import Link from "next/link";
-import PriceSourceName from "@/components/venue/PriceSourceName";
+
 import { useEffect, useState } from "react";
 
 import PriceBadge from "@/components/PriceBadge";
 import OpenTableCard from "@/components/social/OpenTableCard";
 import Kicker from "@/components/ui/kicker";
-import { formatObservedDate } from "@/lib/dataFreshness";
+
 import type { FeaturedOpenTableResult } from "@/lib/featuredOpenTable.server";
 import { formatGbp } from "@/lib/formatGbp";
 import type { SocialAlternatives } from "@/lib/socialAlternatives";
@@ -69,10 +69,7 @@ export default function SocialLondonEmpty({
               {price.drink}, {price.serving}{" · "}
               <PriceBadge variant="current" band={null}>{formatGbp(price.priceGbp)}</PriceBadge>
             </span>
-            <span className="socialAlternativeSource">
-              Listed by <PriceSourceName label={price.publisher.label} url={price.publisher.url} />
-              {", read "}<time dateTime={price.observedOn}>{formatObservedDate(new Date(`${price.observedOn}T12:00:00Z`))}</time>.
-            </span>
+
           </li>)}
         </ul> : <p className="socialAlternativeMeta">
           {alternatives.priceRead === "unavailable"

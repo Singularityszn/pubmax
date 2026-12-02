@@ -121,9 +121,8 @@ describe("the bottom card's honest states", () => {
     );
     expect(html).toContain('<span class="mapPeekLine"><span class="mapPeekPrice">£4.00</span>');
     expect(render(ANSWER)).not.toContain("mapPeekLabel");
-    expect(html).toContain(
-      "Source: example.com, Sep. Open this venue",
-    );
+    expect(html).toContain("Open this venue");
+    expect(html).not.toContain("example.com");
   });
 
   it("offers the list as a real, named button as well as the pull", () => {

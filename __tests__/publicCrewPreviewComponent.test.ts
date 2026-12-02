@@ -58,7 +58,8 @@ describe("public Open Crew preview", () => {
     );
 
     expect(html).toContain("Camden Arms · in Camden Town");
-    expect(html).toContain("3 places left · £4.50–£6.20 per pint, listed prices seen 3 Nov 2026");
+    expect(html).toContain("3 places left · £4.50–£6.20 per pint");
+    expect(html).not.toContain("listed prices seen 3 Nov 2026");
   });
 
   it("replaces join action with deterministic request state", () => {
@@ -104,7 +105,8 @@ describe("public Open Crew preview", () => {
     expect(html).toContain("I&#x27;ll be there");
     expect(html).toContain("2 said yes.");
     expect(html).toContain("1 marked here.");
-    expect(html).toContain("Lager listed £6.20. pint-prices.com, read 20 August 2026.");
+    expect(html).toContain("Lager: £6.20.");
+    expect(html).not.toMatch(/pint-prices.com|20 August 2026|2026-08-20/);
     expect(html).toContain("Buy your own. When the pint lands, log what you paid.");
     expect(html).not.toContain("Request to join");
     expect(html).not.toContain("places left");

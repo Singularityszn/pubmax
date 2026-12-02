@@ -37,8 +37,9 @@ states, or touch behaviour make a night harder to understand.
 ## Honesty is constitutional
 
 PUBMAXX does not invent prices, hours, heritage, availability, or social
-activity. Every claim names its Provenance. A Sourced fact, Contributor Pint
-Drop, Anecdote, and Community observation remain distinct. Missing data stays
+activity. Claims retain their Provenance. The [price copy rule](../VOICE.md#the-mission-said-plainly)
+owns price attribution display. A Sourced fact, Contributor Pint Drop,
+Anecdote, and Community observation remain distinct. Missing data stays
 missing. Thin nights stay thin. The product earns trust by showing what it
 knows, what it does not know, and who contributed it.
 

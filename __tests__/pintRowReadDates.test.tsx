@@ -47,7 +47,7 @@ describe("a price is dated by its own row's read", () => {
     expect(oldestPintRead([])).toBeNull();
   });
 
-  it("dates a brand page with a row last read in July as July, not 2 October", () => {
+  it("retains the oldest brand price read internally without displaying it", () => {
     const venues = Array.from({ length: 24 }, (_, index) =>
       venue(`pub-${String(index).padStart(2, "0")}`, 5 + index / 10, index === 3 ? JULY : OCTOBER),
     );
@@ -56,11 +56,12 @@ describe("a price is dated by its own row's read", () => {
     const html = renderToStaticMarkup(
       createElement(DrinkBrandLandingContent, { landing: landing!, mapSelectableVenueIds: null }),
     );
-    expect(html).toContain("Collected 3 July 2026.");
+    expect(html).toContain("£5.00");
+    expect(html).not.toContain("3 July 2026");
     expect(html).not.toContain("2 October 2026");
   });
 
-  it("dates the quiet-night cheap pints by their own reads", () => {
+  it("shows quiet-night pint figures without their read dates", () => {
     const html = renderToStaticMarkup(
       createElement(TonightCheapPints, {
         rows: [
@@ -69,7 +70,9 @@ describe("a price is dated by its own row's read", () => {
         ],
       }),
     );
-    expect(html).toContain("Records from 3 July 2026");
+    expect(html).toContain("£4.00");
+    expect(html).toContain("£4.20");
+    expect(html).not.toContain("3 July 2026");
     expect(html).not.toContain("2 October 2026");
   });
 
@@ -77,7 +80,7 @@ describe("a price is dated by its own row's read", () => {
     const stats = pintFactStats([venue("cheap", 3.5, JULY), venue("dear", 7, OCTOBER)], "Camden", "camden");
     const [cheapest] = faqItems(stats, { monthYear: "October 2026", year: "2026" });
     expect(defined(cheapest).answer).toBe(
-      "The cheapest tracked pint in Camden is £3.50 at The cheap. Guinness (Serving size not recorded). Listed by Pint Prices, collected on 3 July 2026.",
+      "The cheapest tracked pint in Camden is £3.50 at The cheap. Guinness (Serving size not recorded).",
     );
     const unread = faqItems(
       pintFactStats([venue("cheap", 3.5, undefined)], "Camden", "camden"),
@@ -89,26 +92,26 @@ describe("a price is dated by its own row's read", () => {
   it("dates a borough's average by the reads it averages, never by the list's refresh", () => {
     const opts = { monthYear: "October 2026", year: "2026", observedDate: "2 October 2026" };
     const mixed = pintFactStats([venue("cheap", 4, JULY), venue("dear", 6, OCTOBER)], "Camden", "camden");
-    const [average] = factBlockSentences(mixed, opts);
+    const [average] = factBlockSentences(mixed);
     expect(average).toBe(
-      "From prices read between 3 July 2026 and 2 October 2026, the average pint in Camden costs £5.00 across 2 tracked pubs. 2 of 2 prices name a publisher. 2 of 2 record a full read day.",
+      "The average pint in Camden costs £5.00 across 2 tracked pubs.",
     );
     const answer = faqItems(mixed, opts).find((item) => item.question.startsWith("How much is a pint"));
     expect(defined(answer).answer).toBe(average);
 
     const july = pintFactStats([venue("a", 4, JULY), venue("b", 6, JULY)], "Camden", "camden");
-    expect(factBlockSentences(july, opts)[0]).toBe(
-      "From prices read on 3 July 2026, the average pint in Camden costs £5.00 across 2 tracked pubs. 2 of 2 prices name a publisher. 2 of 2 record a full read day.",
+    expect(factBlockSentences(july)[0]).toBe(
+      "The average pint in Camden costs £5.00 across 2 tracked pubs.",
     );
 
     const partly = pintFactStats([venue("a", 4, JULY), venue("b", 6, undefined)], "Camden", "camden");
-    expect(factBlockSentences(partly, opts)[0]).toBe(
-      "From prices read on 3 July 2026, the average pint in Camden costs £5.00 across 2 tracked pubs. 1 of those prices records no read date. 2 of 2 prices name a publisher. 1 of 2 records a full read day.",
+    expect(factBlockSentences(partly)[0]).toBe(
+      "The average pint in Camden costs £5.00 across 2 tracked pubs.",
     );
 
     const unread = pintFactStats([venue("a", 4, undefined)], "Camden", "camden");
-    expect(factBlockSentences(unread, opts)[0]).toBe(
-      "The average pint in Camden costs £4.00 across 1 tracked pub. That price records no read date. 1 of 1 price names a publisher. 0 of 1 record a full read day.",
+    expect(factBlockSentences(unread)[0]).toBe(
+      "The average pint in Camden costs £4.00 across 1 tracked pub.",
     );
   });
 

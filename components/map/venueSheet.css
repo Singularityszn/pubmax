@@ -527,6 +527,16 @@ html[data-text-scale="large"] .mobileSharedSheet .venueInspector > .inspectorTit
    the sign's lazy chunk lands, so nothing moves when it does. The stage's 3:2
    is the sign's viewBox (PubSign.tsx). */
 @media (max-width: 640px) {
+  .mobileSharedSheet:not(.sheet-full) [data-compact-prices] > .venueBaselinePhoto:not(.venueImage--empty) {
+    aspect-ratio: auto;
+    height: 8rem;
+    margin-block-end: var(--space-4);
+  }
+
+  .mobileSharedSheet [data-compact-prices] > .venueTabs {
+    margin-block-end: var(--space-4);
+  }
+
   .mobileSharedSheet:not(.sheet-full) .venueInspector > .venueBaselinePhoto.venueImage--named {
     height: 48px;
     padding-block: 2px;

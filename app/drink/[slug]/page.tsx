@@ -13,7 +13,6 @@ import {
 import { loadDrinkBrandAreaLandingsForBrand } from "@/lib/drinkBrandAreaLanding.server";
 import { loadMapSelectableVenueIds } from "@/lib/mapEagerVenueIndex.server";
 import {
-  formatPricedLandingPublisherStatus,
   pricedLandingBrandAreaLinks,
 } from "@/lib/pricedLanding";
 import { formatPrice } from "@/lib/venues";
@@ -52,10 +51,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const title = `Cheapest ${landing.brandLabel} pints in London`;
   const firstRow = landing.rows[0];
-  const publisherStatus = formatPricedLandingPublisherStatus(
-    firstRow.publisher,
-  );
-  const description = `${landing.totalPricedVenues} London pubs with listed ${landing.brandLabel} pints from ${formatPrice(firstRow.priceGbp)}. ${publisherStatus}.`;
+  const description = `${landing.totalPricedVenues} London pubs with listed ${landing.brandLabel} pints from ${formatPrice(firstRow.priceGbp)}.`;
   const canonical = `/drink/${encodeURIComponent(landing.slug)}`;
 
   return {

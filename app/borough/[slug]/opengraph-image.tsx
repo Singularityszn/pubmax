@@ -1,4 +1,4 @@
-import { extremeDescription, factCoverageSentence, pintFactStats } from "@/lib/pintFacts";
+import { extremeDescription, pintFactStats } from "@/lib/pintFacts";
 import { ImageResponse } from "next/og";
 
 import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
@@ -40,7 +40,7 @@ async function loadVenues() {
 
 // A raised stat tile: a value over a muted label, on a panel step above the
 // page. Used for the average pint + tracked-pub count.
-function StatTile({ value, label, detail }: { value: string; label: string; detail?: string }) {
+function StatTile({ value, label }: { value: string; label: string }) {
   return (
     <div
       style={{
@@ -76,7 +76,6 @@ function StatTile({ value, label, detail }: { value: string; label: string; deta
       >
         {label}
       </div>
-      {detail ? <div style={{ display: "flex", fontSize: 20, lineHeight: 1.25, color: OG.inkSoft, marginTop: 12 }}>{detail}</div> : null}
     </div>
   );
 }
@@ -99,7 +98,6 @@ export default async function Image({
   const cheapest = priceStamp(stats.minGbp);
   const avg = priceStamp(stats.averageGbp);
   const averageLabel = `average across ${stats.pubCount} listed ${stats.pubCount === 1 ? "pub" : "pubs"}`;
-  const averageCoverage = factCoverageSentence(stats);
   const pubCount = pubs.length;
 
   // Borough name scales down as it gets longer so it never collides with the
@@ -203,7 +201,7 @@ export default async function Image({
 
               {/* Supporting stat tiles */}
               <div style={{ display: "flex", gap: 18, width: 564 }}>
-                {avg ? <StatTile value={avg} label={averageLabel} detail={averageCoverage} /> : null}
+                {avg ? <StatTile value={avg} label={averageLabel} /> : null}
                 <div style={{ display: "flex", width: 170 }}>
                   <StatTile
                     value={String(pubCount)}
@@ -243,7 +241,7 @@ export default async function Image({
               >
                 {stats.pubCount > 0 ? "No comparable pint price yet." : "Real prices land as the area gets walked."}
               </div>
-              {avg ? <div style={{ display: "flex", marginTop: 18, width: "100%" }}><StatTile value={avg} label={averageLabel} detail={averageCoverage} /></div> : null}
+              {avg ? <div style={{ display: "flex", marginTop: 18, width: "100%" }}><StatTile value={avg} label={averageLabel} /></div> : null}
             </div>
           )}
         </div>

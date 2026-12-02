@@ -83,7 +83,7 @@ test.describe("Pub Pal concierge at 390px", () => {
 
     const answer = page.locator(".palChatRow--pal").last();
     await expect(answer.locator(".palChatBubble").first()).toContainText(
-      /Cheapest listed pints in Camden/i,
+      /Cheapest pints in Camden/i,
     );
     await expect(answer.locator(".palChatBubble").first()).not.toContainText(
       "Name a listed pub or a London area",

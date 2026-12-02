@@ -104,7 +104,6 @@ describe("menu basket controls", () => {
   });
 });
 
-
 it("discloses the missing publisher of a selected legacy pint", async () => {
   const row = { app_price_id: "fake", pint_name: "Fake lager", price_gbp: 5 };
   const drinks = legacyPricesToDrinks([row]);
@@ -112,17 +111,16 @@ it("discloses the missing publisher of a selected legacy pint", async () => {
   if (!selected) throw new Error("Missing projected legacy drink");
   const h = await mount([], drinks);
   await addItem(`drink:${selected.id}`);
-  expect(h.textContent).toContain("Publisher not recorded");
+  expect(h.textContent).not.toContain("Publisher not recorded");
   expect(h.textContent).not.toContain("app-dataset");
   expect(h.textContent).toContain("£5.00");
 });
 
-
 it("retains a named publisher when its link is unavailable", async () => {
   const h = await mount([], [{ ...drink, provenance: { ...drink.provenance, source: "Recorded menu publisher", sourceUrl: "javascript:alert(1)" } }]);
   await addItem("drink:soft");
-  expect(h.textContent).toContain("Recorded menu publisher");
-  expect(h.textContent).toContain("Link unavailable.");
+  expect(h.textContent).not.toContain("Recorded menu publisher");
+  expect(h.textContent).not.toContain("Link unavailable.");
   expect(h.querySelector("a")).toBeNull();
   expect(h.textContent).not.toContain("Publisher not recorded");
 });

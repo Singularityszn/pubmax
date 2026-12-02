@@ -12,7 +12,7 @@ import { landmarks } from "@/lib/landmarks";
 import { namedRoutePathForCrawl } from "@/lib/namedRoutes";
 import { getRoutePack, routePacks } from "@/lib/routePacks";
 import { formatGbp } from "@/lib/formatGbp";
-import { formatObservedDate } from "@/lib/dataFreshnessFormat";
+
 import { loadSlimVenuesForCityResult, type SlimVenue } from "@/lib/venuesSlim";
 import SiteNav from "@/components/nav/SiteNav";
 import RoundStarter from "@/components/round/RoundStarter";
@@ -313,11 +313,11 @@ export default function CrawlsPageClient({ pack, encodedStory, featuredPhoto = n
   );
 }
 
-// Each endpoint retains its own pub, drink, serving and source day. The slim
+// Each endpoint retains its own pub, drink and serving. The slim
 // index drops the drink name of a comparable pint to stay small, so a missing
 // drink or serving means "not in this index", never "not recorded": the line
-// leaves it out rather than claim an absence. The compact row renders this
-// evidence beside its navigation link, never inside it.
+// leaves it out rather than claim an absence. The compact row renders these
+// price details beside its navigation link, never inside it.
 function CrawlPriceEvidence({ range, status }: {
   range: CrawlPriceRange | undefined;
   status: "loading" | "ready" | "error";
@@ -340,11 +340,7 @@ function CrawlPriceEvidence({ range, status }: {
               {point.evidence.servingSize ? <>{" · "}{point.evidence.servingSize}</> : null}
               {" at "}{point.venueName}.
             </p>
-            <p className="crawlPriceSource">
-              {point.evidence.publisher?.label || "Publisher not recorded"}. {point.evidence.observedOn
-                ? `Source read ${formatObservedDate(new Date(point.evidence.observedOn))}`
-                : "Source read date unknown"}.
-            </p>
+
           </li>
         ))}
       </ul>

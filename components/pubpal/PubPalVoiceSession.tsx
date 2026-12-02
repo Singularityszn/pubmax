@@ -104,8 +104,7 @@ import type { PalGenome } from "@/lib/palGenome";
 import { palMapAskTarget, palPubAskVenue } from "@/lib/palMapAsk";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { loadSlimVenuesForCity } from "@/lib/venuesSlim";
-import PalRecommendationMap from "@/components/pal/PalRecommendationMap";
-import PalCardPrice from "@/components/pal/PalCardPrice";
+import PalVoiceResults from "@/components/pubpal/PalVoiceResults";
 import type { PalCard } from "@/lib/palChat";
 import { palVoiceToolAnswer } from "@/lib/palVoiceToolAnswer";
 import { applyPalMapCommand, groundPalMapResult, resetPalMap } from "@/lib/palMapCommands";
@@ -871,21 +870,7 @@ function VoiceControls({ panel, onStateChange, resetPendingSession, text, setTex
         mapLabel={mapLabel}
         onStayHere={stayHere}
       />
-      {voiceCards.some((card) => card.venueId) ? (
-        <div className="palVoiceResults">
-          <PalRecommendationMap cards={recommendationCards} />
-          <ul aria-label="Pubs from the voice answer">
-            {voiceCards.filter((card) => card.venueId).map((card) => (
-              <li key={card.key}>
-                <Link href={venueMapUrl(card.venueId)} prefetch={false}>{card.title}</Link>{" "}
-                <PalCardPrice card={card} />{" "}
-                {card.provenance.url ? <a href={card.provenance.url} target="_blank" rel="noreferrer noopener">{card.provenance.label}</a> : <span>{card.provenance.label}</span>}
-                {card.note ? <p>{card.note}</p> : null}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      <PalVoiceResults cards={voiceCards} recommendationCards={recommendationCards} />
       {memoryCards.length ? <section aria-label="Memory suggestions" className="palVoiceMemoryCards">
         {memoryCards.map((proposal) => <PalMemoryConfirmCard key={proposal.id} proposal={proposal}
           onDismiss={() => setMemoryCards((current) => current.filter((card) => card.id !== proposal.id))}

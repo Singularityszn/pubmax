@@ -18,7 +18,7 @@ import { CENTRAL_PATCH } from "@/lib/nightPatches";
 const ROOT = join(__dirname, "..");
 
 describe("public pint-price clock", () => {
-  it("separates Today's baseline collection date from the Pint Index as-of clock", () => {
+  it("omits Today's collection date and preserves the Pint Index period", () => {
     const drinkOverlay = JSON.parse(
       readFileSync(
         join(ROOT, "public", "data", "drink_price_updates", "latest.json"),
@@ -71,8 +71,8 @@ describe("public pint-price clock", () => {
       }),
     );
 
-    expect(todayHtml).toContain(snapshotCaption);
-    expect(todayHtml).toContain(`Records from ${formatObservedDate(PINT_DATASET_OBSERVED_AT)}`);
+    expect(todayHtml).not.toContain(snapshotCaption);
+    expect(todayHtml).not.toContain(`Records from ${formatObservedDate(PINT_DATASET_OBSERVED_AT)}`);
     expect(todayHtml).not.toContain("today's price");
     expect(todayHtml).not.toContain(asOf);
     expect(pintIndexHtml).toContain(asOf);
@@ -88,7 +88,7 @@ describe("public pint-price clock", () => {
   // near-identical undated sentence at the foot naming a different geography.
   // A reader met the same claim twice and only one copy said which day it came
   // from, so the dated one is the only one that stays.
-  it("says what these prices are exactly once, and dates it", () => {
+  it("says what these prices are once without a collection date", () => {
     const html = renderToStaticMarkup(
       createElement(TodayPintsCard, {
         index: {
@@ -111,7 +111,7 @@ describe("public pint-price clock", () => {
 
     expect(html.split("Lowest listed prices")).toHaveLength(2);
     expect(html).toContain(
-      `Lowest listed prices in central London. ${formatPintDatasetSnapshot()}.`,
+      "Lowest listed prices in central London.",
     );
     expect(html).not.toContain("Lowest listed prices in Piccadilly &amp; Soho.");
     // The way onward out of the card is untouched.

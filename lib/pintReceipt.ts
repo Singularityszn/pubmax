@@ -97,7 +97,7 @@ export function formatReceiptItem(receipt: PintReceipt): string {
 
 function receiptShareDetails(receipt: PintReceipt): string {
   const what = formatReceiptItem(receipt);
-  const bits = [`${what} at ${receipt.venueName}`, receipt.price, receipt.loggedOn].filter(Boolean);
+  const bits = [`${what} at ${receipt.venueName}`, receipt.price].filter(Boolean);
   return bits.join(", ");
 }
 

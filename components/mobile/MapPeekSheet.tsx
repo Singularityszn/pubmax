@@ -285,7 +285,6 @@ export default function MapPeekSheet({
               ) : null}
             </span>
             <span id={descriptionId} hidden>
-              {model.answer.anchor ? `Source: ${model.answer.anchor.sourceLabel}, ${model.answer.anchor.observedLabel}. ` : ""}
               {`Open this ${model.answer.isPub ? "pub" : "venue"}`}
             </span>
           </button>

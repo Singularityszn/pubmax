@@ -60,22 +60,20 @@ function render(overrides: Partial<LandingPubCardData> = {}, index: LandingArchi
 describe("landing answer card copy", () => {
   const html = render();
 
-  it("prints the listed price, who listed it and the source-read day", () => {
+  it("prints the price and drink without attribution", () => {
     expect(html).toContain("£6.50");
     expect(html).toContain("a pint of Pravha");
-    expect(html).toMatch(/Listed by <a href="https:\/\/www\.pint-prices\.com\/pub\/x"[^>]*>pint-prices\.com<\/a>, source read 3 July 2026\./);
+    expect(html).not.toMatch(/Listed by <a href="https:\/\/www\.pint-prices\.com\/pub\/x"[^>]*>pint-prices\.com<\/a>, source read 3 July 2026\./);
     expect(html).toContain('href="/map?sel=venue-test"');
   });
 
-  it("wears the standing lib/priceTier.ts decided, in words and in no tone", () => {
-    // The chip carries the standing as a WORD. Colour on this card belongs to
-    // the price band alone (captain's law 2026-09-05), so the chip's class
-    // list is exactly `lpStanding` and the figure's badge wears the band.
-    expect(html).toMatch(/<span class="lpStanding" data-standing="listed" title="[^"]+"><span class="lpStandingDot" aria-hidden="true"><\/span>Listed<\/span>/);
+  it("omits standing badges from the price summary", () => {
+    expect(html).not.toMatch(/<span class="lpStanding" data-standing="listed" title="[^"]+"><span class="lpStandingDot" aria-hidden="true"><\/span>Listed<\/span>/);
     expect(html).not.toMatch(/lpStanding-(green|amber|grey|modelled)/);
     expect(html).not.toContain("Confirmed");
     const none = render({ standing: "none" });
-    expect(none).toMatch(/<span class="lpStanding" data-standing="none"[^>]*>[\s\S]*?No price yet<\/span>/);
+    expect(none).toContain("£6.50");
+    expect(none).not.toMatch(/<span class="lpStanding" data-standing="none"[^>]*>[\s\S]*?No price yet<\/span>/);
   });
 
   it("paints the figure with its price band, red for a £6.50 London pint", () => {
@@ -84,14 +82,14 @@ describe("landing answer card copy", () => {
     expect(cheap).toMatch(/priceBand-cheap[^"]*"[^>]*>£4\.20</);
   });
 
-  it("prints the archive line with its month and its source day, and no movement it was not given", () => {
+  it("prints the archive month without attribution or invented movement", () => {
     expect(html).toContain('<details class="lpEarlierPrices"><summary>Earlier prices</summary>');
     expect(html).not.toMatch(/<details[^>]*\bopen[=>\s]/);
     expect(html).toMatch(
       /<strong>£3\.60<\/strong> in July 2013\. We can&#x27;t tell it was the same pint, so we don&#x27;t call it a change\./,
     );
     expect(html).not.toMatch(/\b(?:Up|Down) £\d|\bSame price\b/);
-    expect(html).toMatch(/<a href="https:\/\/www\.beerintheevening\.com\/pubs\/x"[^>]*>beerintheevening\.com<\/a>, 14 July 2013/);
+    expect(html).not.toMatch(/<a href="https:\/\/www\.beerintheevening\.com\/pubs\/x"[^>]*>beerintheevening\.com<\/a>, 14 July 2013/);
   });
 
   it("prints a decided movement only beside the figure it was decided for", () => {
@@ -118,15 +116,15 @@ describe("landing answer card copy", () => {
     expect(words).not.toContain("!");
   });
 
-  it("says no publisher is recorded when the row names none, and prints no day it does not hold", () => {
+  it("omits missing-publisher and missing-date text", () => {
     const bare = render({ publisher: null, observedOn: null });
-    expect(bare).toContain("Publisher not recorded, read day not recorded.");
+    expect(bare).not.toContain("Publisher not recorded, read day not recorded.");
     expect(bare).not.toMatch(/source read \d/);
   });
 
-  it("dates the listing by the day its own row was read", () => {
+  it("omits the listing observation date", () => {
     const unread = render({ observedOn: "2026-08-21" });
-    expect(unread).toContain("source read 21 August 2026.");
+    expect(unread).not.toContain("source read 21 August 2026.");
   });
 
 });

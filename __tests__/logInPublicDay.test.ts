@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { LOG_IN_PUBLIC_DAY, logInPublicDayActive } from "@/lib/logInPublicDay";
-import { logInPublicTime, pickLogInPublicDrops } from "@/lib/logInPublicDrops";
+import { pickLogInPublicDrops } from "@/lib/logInPublicDrops";
 
 // The Product Hunt "log in public" day shows only real, priced, public Pint
 // Drops logged on that London day. A demo seed, an unpriced note, a friends-only
@@ -96,10 +96,5 @@ describe("the drops the day shows", () => {
     expect(pickLogInPublicDrops({ drops: [drop({ provenance: "demo" })] }, DAY)).toEqual([]);
     expect(pickLogInPublicDrops(null, DAY)).toBeNull();
     expect(pickLogInPublicDrops({ nope: true }, DAY)).toBeNull();
-  });
-
-  it("stamps each drop with its London clock time", () => {
-    expect(logInPublicTime("2026-11-17T19:05:00.000Z")).toBe("19:05");
-    expect(logInPublicTime("2026-07-01T18:05:00.000Z")).toBe("19:05");
   });
 });

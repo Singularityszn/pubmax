@@ -29,7 +29,7 @@ import { tonightHeading } from "@/lib/tonight";
 import { nearMeAnswerHeadline } from "@/lib/nearMeAnswer";
 
 describe("locality and recency claims", () => {
-  it("names central London and the last collection date for older Today prices", () => {
+  it("names central London without a price collection date", () => {
     const html = renderToStaticMarkup(
       createElement(TodayPintsCard, {
         index: {
@@ -51,13 +51,13 @@ describe("locality and recency claims", () => {
       }),
     );
 
-    expect(html).toContain("Lowest listed prices in central London. Records from 3 July 2026.");
+    expect(html).toContain("Lowest listed prices in central London.");
     expect(html).not.toContain(formatPintDatasetSnapshot());
     expect(html).not.toContain(formatPintDatasetAsOf());
     expect(html).not.toContain("Lowest listed prices near you today");
   });
 
-  it("keeps the baseline collection date without presenting it as today's clock", () => {
+  it("keeps the baseline scope without a collection date", () => {
     const html = renderToStaticMarkup(
       createElement(TodayPintsCard, {
         index: {
@@ -79,7 +79,7 @@ describe("locality and recency claims", () => {
       }),
     );
 
-    expect(html).toContain("Lowest listed prices in central London. Records from 3 July 2026.");
+    expect(html).toContain("Lowest listed prices in central London.");
     expect(html).not.toContain(formatPintDatasetSnapshot());
     expect(html).not.toContain(formatPintDatasetAsOf());
   });

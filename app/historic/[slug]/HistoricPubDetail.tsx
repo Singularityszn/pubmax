@@ -1,5 +1,5 @@
 import type { Route } from "next";
-import PriceSourceName from "@/components/venue/PriceSourceName";
+
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 
@@ -103,17 +103,7 @@ function HistoricListedPint({
           {listedPint.pintName ? displayDrinkName(listedPint.pintName) : "Cheapest pint"}
         </span>
       </p>
-      <p className="hdPriceSource">
-        {listedPint.publisher ? (
-          <>
-            Listed by{" "}
-            <PriceSourceName label={listedPint.publisher.label} url={listedPint.publisher.url} />
-          </>
-        ) : (
-          "Publisher not recorded"
-        )}
-        {listedPint.observedOn ? `, collected ${collectedDay(listedPint.observedOn)}` : ""}.
-      </p>
+
     </section>
   );
 }

@@ -7,7 +7,6 @@ import { useStaggeredRead } from "@/lib/useStaggeredRead";
 import { discardBody } from "@/lib/responseBody";
 import {
   BEST_VALUE_ROUND_LABEL,
-  SPOONS_VALUE_NOT_OUR_FIGURE_LINE,
   SPOONS_VALUE_ROUTE,
   bestValueRoundLine,
   formatUnitsLabel,
@@ -101,8 +100,8 @@ export default function VenueSpoonsValueRow({
         {band ? <span className="venueSpoonsValueBand">{spoonsValueBandLabel(band)}</span> : null}
         <span>{`Ranked ${held.row.rankNumber} of ${held.rankedCount}`}</span>
       </p>
+
       <p className="venueSpoonsValueCredit">
-        {`${SPOONS_VALUE_NOT_OUR_FIGURE_LINE} `}
         <a href={held.credit.sourceUrl} rel="noopener noreferrer" target="_blank">
           {spoonsValueCreditLine(held.credit)}
         </a>

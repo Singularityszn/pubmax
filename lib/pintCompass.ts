@@ -1,6 +1,5 @@
 import { comparableVenuePint, type ComparablePintVenue } from "@/lib/comparableVenuePint";
 import { haversineKm } from "@/lib/haversine";
-import { nearPriceTrustLabel } from "@/lib/nearPriceTrust";
 import { WALK_KMH } from "@/lib/routeLegs";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import type { VenueKind } from "@/lib/venues";
@@ -14,10 +13,8 @@ import { walkMinutesFromKm } from "@/lib/walkMinutes";
 //
 // THREE RULES ride with it.
 //
-// 1. A TARGET IS A PRICED PUB, AND ITS LABEL IS ITS OWN ROW'S. The bar is the
-//    one /near uses (a public pub with a finite listed price), and the source
-//    line is the /near card's own words (`nearPriceTrustLabel`), read off the
-//    slim index's `priceSource` and `priceObservedAt`. No price is made here.
+// 1. A TARGET IS A PRICED PUB. `comparableVenuePint` qualifies the
+//    recorded pint price. No price is made here.
 // 2. NOTHING LEAVES THE PHONE. These functions take a point and return a
 //    point's answer. The page reads the slim index, which is the same public
 //    file for every reader, so no request ever carries where somebody stands.
@@ -68,8 +65,6 @@ export type CompassTarget = {
   lng: number;
   /** Always finite and positive: a target exists only for a priced pub. */
   price: number;
-  /** The /near card's own source line for this row. */
-  priceLabel: string;
   distanceKm: number;
   walkMinutes: number;
   /** Degrees clockwise from true north, from the origin to the pub. */
@@ -238,14 +233,6 @@ function qualifies(venue: CompassVenue): boolean {
   );
 }
 
-/** The /near card's source line for this pub's cheapest listed price. */
-export function compassPriceLabel(venue: Pick<CompassVenue, "priceSource" | "priceObservedAt">): string {
-  const source = venue.priceSource?.trim() || null;
-  return source
-    ? nearPriceTrustLabel("named", source, venue.priceObservedAt ?? null)
-    : nearPriceTrustLabel("unrecorded", null, venue.priceObservedAt ?? null);
-}
-
 function targetsWithin(
   origin: CompassPoint,
   venues: readonly CompassVenue[],
@@ -264,7 +251,6 @@ function targetsWithin(
       lat: venue.lat,
       lng: venue.lng,
       price: priceOf(venue) as number,
-      priceLabel: compassPriceLabel(venue),
       distanceKm: km,
       walkMinutes: walkMinutesFromKm(km),
       bearing: bearingDegrees(origin, venue),

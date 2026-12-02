@@ -2,7 +2,7 @@
 
 _The one doc that decides how every string in the app reads. If copy fights this, the copy is wrong._
 
-PUBMAX sounds like a Londoner who knows the pub, not a brand that owns one. Dry, warm, direct, a bit funny, never salesy. We're for the commoners: the people getting mugged £7.20 for a lager who just want a good pint without thinking about it. The whole point of the app is in the voice: **a pint shouldn't cost a day's lunch, so we show listed prices with honest publisher status, and nobody ever pays to rank.**
+PUBMAX sounds like a Londoner who knows the pub, not a brand that owns one. Dry, warm, direct, a bit funny, never salesy. We're for the commoners: the people getting mugged £7.20 for a lager who just want a good pint without thinking about it. The whole point of the app is in the voice: **a pint shouldn't cost a day's lunch, so we show listed prices, and nobody ever pays to rank.**
 
 ---
 
@@ -11,7 +11,7 @@ PUBMAX sounds like a Londoner who knows the pub, not a brand that owns one. Dry,
 Say it the way you'd say it to a mate, not the way a startup says it in a deck.
 
 - London pints cost a fortune. We show you what every pub actually charges, so you stop guessing and stop overpaying.
-- Every price says exactly what its own record supports. Plan's starter, editable stop cards, budget ledger and dry-round ledger omit publisher and source-date captions. Stop cards also omit serving and community-report descriptions. Estimated amounts keep **est.** beside the figure, and unavailable prices stay explicit. This display exception does not change price validation or saved evidence. Elsewhere, when the record names a publisher, show its valid label and link it only if the URL is safe. If the URL is refused, keep the label as plain text and say "Link unavailable." Reserve "Publisher not recorded" for a price with no valid recorded publisher label. Never infer one from venue notes, image credits, or unrelated metadata. Drinker reports distinguish log dates from dates when the drinker saw the price. Listed prices can show when their source was read. The phone peek and venue sheet use "Menu checked 1 Dec" for first-party prices with a valid check date. This caption uses the day and short month in London time, without a year. They use "Reported price" for third-party listings, with a separate recorded date when available. A source read does not confirm the pub's current price. Never describe it as "accurate until" a date. No made-up numbers.
+- Every price says exactly what its own record supports. Price figures do not show publisher labels, source links or read and report dates. Keep that evidence internally for validation, freshness and selection. Keep independent credits for history, events, photos, calories and dietary claims. Historical comparison periods and estimate distinctions remain. Estimated amounts keep **est.** beside the figure, and unavailable prices stay explicit. A source read does not confirm the pub's current price. Never describe it as "accurate until" a date. No made-up numbers.
 - Nobody buys their way to the top. There's a hard wall in the code (`lib/sponsorship.ts`) between paid placements and the prices you see. A sponsored thing says "Sponsored" and sits in its own slot. Prices are never for sale.
 
 Never write the mission as a mission. No "we're on a journey to democratise fair pricing." State the problem, hand the reader a choice, move on.
@@ -180,9 +180,9 @@ Copy the rhythm of these. They are the voice at its best.
 ## Page-level editing
 
 Lead with the answer and one clear next action. Explain each policy once, then
-link to it where useful. Keep prices and uncertainty beside the facts they qualify.
-Source labels and dates follow the price disclosure rule above. Optional history and background can use a labelled
-disclosure. Permission and data-loss explanations stay visible before the action.
+link to it where useful. Follow the [price copy rule](#the-mission-said-plainly).
+Keep other source labels, relevant dates and uncertainty beside the facts they
+qualify. Optional history and background can use a labelled disclosure. Permission and data-loss explanations stay visible before the action.
 
 A short sentence must still say something useful. Replace internal progress
 counts with the action available to the reader. Keep quoted sources and

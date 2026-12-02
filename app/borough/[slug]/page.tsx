@@ -13,7 +13,6 @@ import { venueMapUrl } from "@/lib/venueIndex";
 import { pintFactStats, faqItems, faqPageJsonLd } from "@/lib/pintFacts";
 import {
   formatMonthYear,
-  formatObservedDate,
   PINT_DATASET_OBSERVED_AT,
 } from "@/lib/dataFreshness";
 import { formatPrice, type Venue } from "@/lib/venues";
@@ -387,8 +386,6 @@ export default async function BoroughPage({ params }: PageProps) {
 
         <FactBlock
           stats={factStats}
-          monthYear={formatMonthYear(observedAt)}
-          observedDate={formatObservedDate(observedAt)}
           headingId="boroughFactHeading"
           title={`Pint prices in ${name}, by the numbers`}
         />

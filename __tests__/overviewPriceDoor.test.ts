@@ -52,7 +52,6 @@ import {
   type PintTrustState,
 } from "@/lib/pintTrust";
 import {
-  BASELINE_NO_PUBLISHER_CAPTION,
   venueBundlePrices,
   venuePriceFallbackPending,
   venuePriceLane,
@@ -206,12 +205,13 @@ function communityPrices(venueId: string, readStatus: VenuePriceReadStatus = "re
 function renderOverview(
   drops: SummaryDrop[],
   base: Venue = venue(),
-  options: { priceFocusRequest?: number; priceSignInRequested?: boolean; withConfirm?: boolean; priceReadStatus?: VenuePriceReadStatus; dropReadStatus?: VenueDropReadStatus; communityState?: CommunityPricesState; phoneSheet?: boolean } = {},
+  options: { phonePrice?: boolean; priceFocusRequest?: number; priceSignInRequested?: boolean; withConfirm?: boolean; priceReadStatus?: VenuePriceReadStatus; dropReadStatus?: VenueDropReadStatus; communityState?: CommunityPricesState; phoneSheet?: boolean } = {},
 ): string {
   const [merged] = mergeVenueDrops([base], new Map([[VENUE_ID, drops]]), NOW);
   const signal = pintTrustSignalFields(pintTrustFor(drops, NOW));
   const overview = createElement(VenueOverviewTab, {
       venue: defined(merged),
+      phonePrice: options.phonePrice,
       tab: "overview",
       cityId: "london",
       latestContributorPrice: signal.latestContributorPrice,
@@ -614,18 +614,14 @@ describe("the rendered Overview carries exactly one price door", () => {
       },
     } as Partial<Venue>);
     const listedHtml = renderOverview([], listed);
-    expect(listedHtml).toContain("Published price");
+    expect(listedHtml).not.toContain("Published price");
     expect(doorCount(listedHtml)).toBe(1);
     expect(listedHtml).toContain('data-price-door="log"');
     expect(listedHtml).toContain("£6.00");
-    expect(listedHtml).toContain('href="https://pub.example/menu"');
+    expect(listedHtml).not.toContain('href="https://pub.example/menu"');
     expect(listedHtml).not.toContain(firstDropNudgeCopy(VENUE_ID).line);
 
     const baselineHtml = renderOverview([], venue({ cheapestPrice: 6.2 }));
-    // The fixture's baseline carries no publisher, so it cannot claim a
-    // listing and says what it really is (captain 6 Sep 2026). "Baseline on
-    // record" was our word, not the reader's, and may not come back.
-    expect(baselineHtml).toContain(BASELINE_NO_PUBLISHER_CAPTION);
     expect(baselineHtml).not.toContain("Baseline on record");
     expect(doorCount(baselineHtml)).toBe(1);
     expect(baselineHtml).toContain('data-price-door="log"');
@@ -633,16 +629,16 @@ describe("the rendered Overview carries exactly one price door", () => {
     expect(baselineHtml).not.toContain(firstDropNudgeCopy(VENUE_ID).line);
   });
 
-  it("prints the sourced figure and attribution ahead of the baseline", () => {
+  it("prints the sourced figure without attribution ahead of the baseline", () => {
     const sourced: PricedVenue = {
       ...venue({ cheapestPrice: 5.9 }),
       sourcedPrice: { provenance: "sourced", sourceLabel: "Test menu", sourceUrl: "https://pub.example/current-menu", observedAt: "2026-09-04" },
     };
     const html = renderOverview([], sourced);
-    expect(html).toContain("Sourced price");
+    expect(html).not.toContain("Sourced price");
     expect(html).toContain("£5.90");
-    expect(html).toContain('href="https://pub.example/current-menu"');
-    expect(html).toContain("Test menu");
+    expect(html).not.toContain('href="https://pub.example/current-menu"');
+    expect(html).not.toContain("Test menu");
     expect(html).not.toContain(firstDropNudgeCopy(VENUE_ID).line);
     expect(doorCount(html)).toBe(1);
   });
@@ -707,7 +703,6 @@ describe("the rendered Overview carries exactly one price door", () => {
     const html = renderOverview([], bar);
     expect(doorCount(html)).toBe(0);
     expect(html).not.toContain("venuePriceSubmit");
-    expect(html).toContain("Negroni");
     expect(html).toContain("£11.00");
   });
 });
@@ -770,27 +765,32 @@ describe("price precedence in the rendered Overview", () => {
   });
 
   it.each([
-    { name: "anchor", base: venue({ kind: "restaurant", anchorLabel: "Negroni", cheapestPrice: 11 }), drops: [], figure: "£11.00", caption: "Not a pint price.", door: null, source: null },
-    { name: "contributor over sourced, listed and baseline", base: sourcedVenue(), drops: confirmedPair(), figure: "£4.50", caption: "Latest price from a drinker", door: "log", source: null },
-    { name: "sourced over listed, provisional and baseline", base: sourcedVenue(), drops: [drop()], figure: "£6.20", caption: "Sourced price", door: "log", source: sourced.sourceUrl },
-    { name: "listed over provisional and baseline", base: venue({ cheapestPrice: 6.2, bundlePrices: { listed, estimate } } as Partial<Venue>), drops: [drop()], figure: "£6.00", caption: "Published price", door: "log", source: listed.sourceUrl },
+    { name: "anchor", base: venue({ kind: "restaurant", anchorLabel: "Negroni", cheapestPrice: 11, anchorSourceUrl: "https://anchor.example/menu", anchorObservedAt: daysAgo(1) }), drops: [], figure: "£11.00", caption: "", door: null, source: null },
+    { name: "contributor over sourced, listed and baseline", base: sourcedVenue(), drops: confirmedPair(), figure: "£4.50", caption: "", door: "log", source: null },
+    { name: "sourced over listed, provisional and baseline", base: sourcedVenue(), drops: [drop()], figure: "£6.20", caption: "", door: "log", source: sourced.sourceUrl },
+    { name: "listed over provisional and baseline", base: venue({ cheapestPrice: 6.2, bundlePrices: { listed, estimate } } as Partial<Venue>), drops: [drop()], figure: "£6.00", caption: "", door: "log", source: listed.sourceUrl },
     { name: "provisional over baseline", base: venue({ cheapestPrice: 6.2 }), drops: [drop()], figure: "£4.50", caption: "Logged once, needs a second drinker", door: "confirm", source: null },
     { name: "disputed over baseline", base: venue({ cheapestPrice: 6.2 }), drops: FIXTURES.disputed(), figure: "£4.50 and £4.70", caption: "Two drinkers, two prices", door: "choose", source: null },
-    { name: "baseline over aged and estimate", base: venue({ cheapestPrice: 6.2, bundlePrices: { estimate } } as Partial<Venue>), drops: FIXTURES["aged-out"](), figure: "£6.20", caption: "Price on record", door: "log", source: null },
+    { name: "baseline over aged and estimate", base: venue({ cheapestPrice: 6.2, priceSource: "Guinndex", priceObservedAt: daysAgo(1), bundlePrices: { estimate } } as Partial<Venue>), drops: FIXTURES["aged-out"](), figure: "£6.20", caption: "", door: "log", source: null },
     { name: "aged over estimate", base: venue({ bundlePrices: { estimate } } as Partial<Venue>), drops: FIXTURES["aged-out"](), figure: "£4.50", caption: "needs a fresh drinker", door: "confirm", source: null },
     { name: "estimate", base: venue({ bundlePrices: { estimate } } as Partial<Venue>), drops: [], figure: "£6.50", caption: "est.", door: "log", source: null },
-  ])("prints $name with its figure, provenance and single door", ({ base, drops, figure, caption, door, source }) => {
-    const view = document.createElement("div");
-    view.innerHTML = renderOverview(drops, base);
-    const summary = view.querySelector(".contributorPrice");
-    expect(summary).not.toBeNull();
-    expect(summary?.textContent).toContain(figure);
-    expect(summary?.textContent).toContain(caption);
-    expect(view.querySelector(".firstDropNudge")).toBeNull();
-    expect(summary?.textContent).not.toContain("No price");
-    expect(view.querySelectorAll("[data-price-door]")).toHaveLength(door === null ? 0 : 1);
-    expect(view.querySelector("[data-price-door]")?.getAttribute("data-price-door") ?? null).toBe(door);
-    if (source !== null) expect(summary?.querySelector("a.priceSourceLink")?.getAttribute("href")).toBe(source);
+  ])("prints $name without source or date text in either layout", ({ base, drops, figure, caption, door, source }) => {
+    for (const phonePrice of [true, false]) {
+      const view = document.createElement("div");
+      view.innerHTML = renderOverview(drops, base, { phonePrice });
+      const summary = view.querySelector(".contributorPrice");
+      expect(summary).not.toBeNull();
+      expect(summary?.textContent).toContain(figure);
+      if (caption) expect(summary?.textContent).toContain(caption);
+      expect(summary?.querySelector('a.priceSourceLink, a[href="https://anchor.example/menu"], time')).toBeNull();
+      expect(summary?.textContent).not.toMatch(/Listed by|Logged by|publisher|source|Guinndex|reported \d|read \d|Confirmed \d/i);
+      if (source) expect(summary?.innerHTML).not.toContain(source);
+      expect(view.querySelector(".firstDropNudge")).toBeNull();
+      expect(summary?.textContent).not.toContain("No price");
+      const visibleDoor = phonePrice && door === "log" ? null : door;
+      expect(view.querySelectorAll("[data-price-door]")).toHaveLength(visibleDoor === null ? 0 : 1);
+      expect(view.querySelector("[data-price-door]")?.getAttribute("data-price-door") ?? null).toBe(visibleDoor);
+    }
   });
 
   it.each(["ready", "unavailable", "idle"] as const)("words an absent price honestly after a %s drop read", (dropReadStatus) => {

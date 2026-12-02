@@ -373,10 +373,8 @@ describe("price archaeology: the venue sheet", () => {
     expect(block?.querySelector(".vptThen")?.textContent).toBe("£2.89");
     expect(block?.querySelector(".vptNow")?.textContent).toBe("£5.40");
     expect(block?.textContent).toContain("April 2013.");
-    expect(block?.querySelector(".vptSource a")?.getAttribute("href")).toBe(
-      "https://www.beerintheevening.com/pubs/venue-moon",
-    );
-    expect(block?.querySelector(".vptSource")?.textContent).toBe("beerintheevening.com, 24 April 2013");
+    expect(block?.querySelector(".vptSource a")).toBeNull();
+    expect(block?.querySelector(".vptSource")).toBeNull();
     expect(block?.querySelector(".vptMovement")).toBeNull();
     expect(block?.textContent).toContain(PRICE_NOT_COMPARED_LINE);
     const summary = view.querySelector(".contributorPrice")?.textContent ?? "";
@@ -432,7 +430,7 @@ describe("price archaeology: the venue sheet", () => {
       currentVenue(PUB_ID, "The Moon on the Hill", { kind: "bar", anchorLabel: "Negroni", cheapestPrice: 11 } as Partial<Venue>),
       history,
     );
-    expect(view.textContent).toContain("Negroni");
+    expect(view.textContent).not.toContain("Negroni");
     expect(view.textContent).toContain("£11.00");
     expect(view.querySelector(".venuePriceThen .vptThen")?.textContent).toBe("£2.89");
   });

@@ -6,18 +6,18 @@ import {
   type PriceStandingDecision,
 } from "@/lib/priceTier";
 import { priceBand, priceBandClass, type PriceBandArea } from "@/lib/priceBand";
-import { confirmedAtMsOf, trustPillLabel } from "@/lib/trustPill";
+import { trustPillLabel } from "@/lib/trustPill";
 
 import "./trustPill.css";
 
 /**
- * How far to trust the price beside it, in WORDS, and what it costs, in
- * COLOUR. A PURE RENDERER over one decided standing: it takes the decision
+ * A PURE RENDERER over one decided standing: it takes the decision
  * `lib/priceTier.ts` made and never re-decides anything, which is what stops a
  * second opinion about a price existing.
  *
- * The word is the standing: "Confirmed 3 Sept", "Listed", "Estimated", "No
- * price yet". The colour is the price BAND of the figure (lib/priceBand.ts):
+ * Observed figures hide standing labels and dates. Estimates and absent
+ * figures keep their standing label. The colour is the price BAND
+ * (lib/priceBand.ts):
  * red expensive, yellow average, green cheap, and neutral ink when there is no
  * figure to band. The pill used to wear a tone per standing instead, and a
  * reader saw a green "Confirmed" over a dear pint (captain's law 2026-09-05).
@@ -27,7 +27,7 @@ import "./trustPill.css";
  * way to a screen. A modelled figure still owes its method, and that link is a
  * sibling of the pill.
  *
- * The meaning rides in the text, never in the colour alone. The dot is
+ * The amount and estimate distinction remain in text. The dot is
  * decorative and hidden from assistive technology.
  */
 export default function TrustPill({
@@ -54,11 +54,11 @@ export default function TrustPill({
       className={classes}
       data-standing={standing}
       data-price-band={band ?? undefined}
-      title={priceStandingNote(standing)}
+      title={isEstimate ? priceStandingNote(standing) : undefined}
     >
       <span className="trustPillDot" aria-hidden="true" />
       {figure ? <span className="trustPillFigure">{figure}</span> : null}
-      {trustPillLabel(standing, confirmedAtMsOf(decision))}
+      {!figure || isEstimate ? trustPillLabel(standing) : null}
     </span>
   );
 

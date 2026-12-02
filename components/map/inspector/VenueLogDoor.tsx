@@ -18,9 +18,11 @@ const LABEL_HALVES = [LABEL_WORDS.slice(0, 2).join(" "), LABEL_WORDS.slice(2).jo
 export default function VenueLogDoor({
   venueName,
   onLog,
+  shortLabel = false,
 }: {
   venueName: string;
-  onLog: () => void;
+  onLog?: () => void;
+  shortLabel?: boolean;
 }) {
   const clipId = useId();
   return (
@@ -28,7 +30,8 @@ export default function VenueLogDoor({
       type="button"
       className={`${ACTION_CARD_CORAL_CLASS} venueLogDoor`}
       data-log-door=""
-      aria-label={`${LOG_WHAT_YOU_PAID_LABEL} at ${venueName}`}
+      aria-label={`${shortLabel ? "Log a price" : LOG_WHAT_YOU_PAID_LABEL} at ${venueName}`}
+      disabled={!onLog}
       onClick={onLog}
     >
       <svg className="venueLogDoorGlass" viewBox="0 0 20 24" aria-hidden="true" focusable="false">
@@ -42,7 +45,7 @@ export default function VenueLogDoor({
         </g>
         <path className="venueLogDoorOutline" d="M3 2h14l-1.6 20H4.6z" />
       </svg>
-      <span>{LABEL_HALVES[0]}</span> <span>{LABEL_HALVES[1]}</span>
+      {shortLabel ? <span>Log a price</span> : <><span>{LABEL_HALVES[0]}</span> <span>{LABEL_HALVES[1]}</span></>}
     </button>
   );
 }

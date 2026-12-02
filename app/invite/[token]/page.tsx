@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import RouteThumbnail from "@/app/crawls/RouteThumbnail";
 import InvitePageView from "@/components/plan/InvitePageView";
 import { PintPriceBadge } from "@/components/PriceBadge";
-import ListedPriceSource from "@/components/venue/ListedPriceSource";
+
 import { venueListedPint, type VenueListedPint } from "@/lib/venueListedPint";
 import PlanShortlistGuest from "@/components/plan/PlanShortlistGuest";
 import { readPlanShortlist } from "@/lib/planShortlistStore";
@@ -375,7 +375,7 @@ export default async function PlanInvitePage({ params }: PageProps) {
                 <span className="invite__stopPosition">{stop.number}</span>
                 <div className="invite__stopName">
                   <span>{stop.venueName}</span>
-                  {stop.listedPint ? <ListedPriceSource evidence={stop.listedPint} className="invite__stopSource" /> : null}
+
                 </div>
                 {stop.listedPint ? (
                   <PintPriceBadge className="invite__stopPrice" priceGbp={stop.listedPint.priceGbp} venueId={stop.venueId} />

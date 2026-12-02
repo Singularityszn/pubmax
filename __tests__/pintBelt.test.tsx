@@ -112,14 +112,14 @@ describe("the pint belt", () => {
     expect(mats[0]?.textContent).toContain("2.09");
   });
 
-  it("shows the same selected serving and source evidence as the mat", () => {
+  it("shows price-only mats without publisher evidence", () => {
     stubMotion(false);
     render();
-    expect(host.textContent).toContain("Selected lager");
-    expect(host.textContent?.toLowerCase()).toContain("pint");
-    expect(host.textContent).toContain("Winner");
-    expect(host.textContent).toContain("2 Oct 2026");
-    expect(host.querySelector('a[href="https://winner.example/menu"]')).not.toBeNull();
+    expect(host.textContent).not.toContain("Selected lager");
+    expect(host.textContent).toContain("£2.09");
+    expect(host.textContent).not.toContain("Winner");
+    expect(host.textContent).not.toContain("2 Oct 2026");
+    expect(host.querySelector('a[href="https://winner.example/menu"]')).toBeNull();
   });
 
   it("keeps a keyboard activation after a cancelled drag", () => {

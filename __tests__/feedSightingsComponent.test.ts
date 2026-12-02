@@ -20,15 +20,15 @@ const sighting: SightingDTO = {
 };
 
 describe("FeedSightings", () => {
-  it("groups rows under one sourced-price heading without a repeated badge", () => {
+  it("groups prices under one heading without attribution", () => {
     const html = renderToStaticMarkup(
       createElement(FeedSightings, { variant: "primary", sightings: [sighting] }),
     );
 
-    expect(html).toContain("Recent sourced prices");
+    expect(html).toContain("Pint prices");
     expect(html).not.toMatch(/spotted/i);
     expect(html).toContain("Hawk Ridge White IPA with a deliberately long name");
-    expect(html).toContain("greeneking.co.uk");
+    expect(html).not.toContain("greeneking.co.uk");
 
     const drink = html.indexOf('class="feedSightingDrink"');
     const price = html.indexOf("feedSightingPrice");
@@ -37,25 +37,25 @@ describe("FeedSightings", () => {
     expect(drink).toBeGreaterThan(-1);
     expect(drink).toBeLessThan(price);
     expect(price).toBeLessThan(venue);
-    expect(venue).toBeLessThan(source);
+    expect(source).toBe(-1);
   });
 
-  it("preserves sourced-price context in each row's accessible name", () => {
+  it("names the drink, price and pub in each accessible name", () => {
     const html = renderToStaticMarkup(
       createElement(FeedSightings, { variant: "strip", sightings: [sighting] }),
     );
 
     expect(html).toMatch(
-      /aria-label="Sourced price: Hawk Ridge White IPA with a deliberately long name at £5.25, The Crown and Horseshoes\. Source greeneking\.co\.uk, seen 20 Jul\. Open on the map\."/,
+      /aria-label="Hawk Ridge White IPA with a deliberately long name at £5.25, The Crown and Horseshoes\. Open on the map\."/,
     );
   });
 
-  it("dates each row with the day it was seen, never a bare age", () => {
+  it("omits publishers and observation dates from each row", () => {
     const html = renderToStaticMarkup(
       createElement(FeedSightings, { variant: "primary", sightings: [sighting] }),
     );
 
-    expect(html).toContain("greeneking.co.uk · 20 Jul");
+    expect(html).not.toContain("greeneking.co.uk · 20 Jul");
     expect(html).not.toMatch(/\d+[dwhm] ago/);
   });
 

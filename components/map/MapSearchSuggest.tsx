@@ -61,7 +61,6 @@ type FlatItem =
   | { type: "place"; item: PlaceSuggestion }
   | { type: "ukBase"; item: UkBasePubSuggestion };
 
-
 export type MapSearchSuggestProps = {
   id: string;
   mode?: "overlay" | "toolbar";
@@ -548,7 +547,6 @@ export default function MapSearchSuggest({
                   priceLabel={pub.priceLabel}
                   anchor={pub.anchor}
                   className="mapSearchSuggestPrice"
-                  provenanceClassName="mapSearchSuggestPriceProvenance"
                 />
               ) : null}
               {pub.distanceLabel ? (

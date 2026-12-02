@@ -109,7 +109,7 @@ describe("VenueOverviewTab drink comparison", () => {
 
     try {
       await act(async () => root.render(createElement(VenueOverviewTab, props)));
-      expect(container.querySelector('[aria-label="Reported deals"]')?.textContent).toContain("£4.50");
+      expect(container.querySelector('[aria-label="Deals"]')?.textContent).toContain("£4.50");
       expect(leagueLoader.load).toHaveBeenCalledOnce();
       // Before the league settles, only the hidden sample holds the line's room.
       expect(container.querySelector(".venueAreaPriceCompare")?.closest("[data-sample-skeleton]")).not.toBeNull();
@@ -155,18 +155,18 @@ describe("VenueOverviewTab drink comparison", () => {
         .toContain("No regular wine price logged here yet.");
       expect(container.querySelector(".venueAreaPriceCompare")).toBeNull();
       expect(container.textContent).not.toContain(pintComparison);
-      expect(container.querySelector('[aria-label="Reported deals"]')).toBeNull();
+      expect(container.querySelector('[aria-label="Deals"]')).toBeNull();
 
       for (const experienceLens of ["no-alcohol", "food"] as const) {
         await act(async () => root.render(createElement(VenueOverviewTab, { ...props, experienceLens })));
-        expect(container.querySelector('[aria-label="Reported deals"]')).toBeNull();
+        expect(container.querySelector('[aria-label="Deals"]')).toBeNull();
       }
 
       // Returning to ordinary Pints retains its eligible comparison.
       await act(async () => root.render(createElement(VenueOverviewTab, props)));
       expect(container.querySelector(".venueAreaPriceCompare")?.textContent)
         .toBe(pintComparison);
-      expect(container.querySelector('[aria-label="Reported deals"]')?.textContent).toContain("£4.50");
+      expect(container.querySelector('[aria-label="Deals"]')?.textContent).toContain("£4.50");
     } finally {
       await act(async () => root.unmount());
       container.remove();

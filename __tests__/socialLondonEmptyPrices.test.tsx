@@ -147,12 +147,11 @@ describe("Social empty-state pint prices from the published price bundle", () =>
     expect(section?.querySelector(".socialAlternativeMeta")?.textContent).toBe("No dated menu prices to show here yet.");
   });
 
-  it("prints a published pint with its complete name, serving, publisher and read day", () => {
+  it("prints the pint name, serving and price without attribution", () => {
     const { alternatives, section } = pricesSection(THIRSTY_BEAR);
     expect(alternatives.prices).toHaveLength(1);
     expect(section?.querySelector(".socialAlternativeMeta")?.textContent).toBe("Inches Cider, pint · £5.95");
-    expect(section?.querySelector(".socialAlternativeSource a")?.getAttribute("href"))
-      .toBe("https://www.thethirstybear.com/drinks");
-    expect(section?.querySelector("time")?.dateTime).toBe("2026-10-09");
+    expect(section?.querySelector(".socialAlternativeSource a")).toBeNull();
+    expect(section?.querySelector("time")).toBeNull();
   });
 });

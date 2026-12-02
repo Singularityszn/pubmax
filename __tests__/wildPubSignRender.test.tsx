@@ -105,7 +105,7 @@ describe("with the wild switch off", () => {
 });
 
 describe("the sign", () => {
-  it("letters the name, hangs the listed pint through its band and says who listed it", async () => {
+  it("letters the name and hangs the price through its band without attribution", async () => {
     await render(createElement(PubSign, { name: "The Montagu Pyke", venueId: "venue-1lqxwbp", listedPint: LISTED, photoDoor: true }));
     const art = container.querySelector("svg.pubSign__art");
     expect(art?.getAttribute("role")).toBe("img");
@@ -115,7 +115,7 @@ describe("the sign", () => {
     expect(plaques).toHaveLength(1);
     expect(plaques[0]?.textContent).toBe("£6.13");
     expect([...plaques[0]!.classList].some((name) => name.startsWith("priceBand-"))).toBe(true);
-    expect(container.textContent).toContain("Listed by Pint Prices");
+    expect(container.textContent).not.toContain("Listed by Pint Prices");
     expect(container.textContent).toContain("No photo of this pub yet.");
     expect(container.querySelector("button.pubSign__door")?.textContent).toBe("Add a photo");
     expect(container.textContent).not.toMatch(/since/i);

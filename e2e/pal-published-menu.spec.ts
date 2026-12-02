@@ -39,10 +39,15 @@ for (const width of [390, 1440]) {
       if (scenario.foodCalories !== undefined) {
         await expect(card).toContainText("Serving size not recorded.");
         await expect(card).toContainText("Dietary labels not recorded.");
-        await expect(card).toContainText(`Price observed ${scenario.observed}.`);
+        await expect(card).not.toContainText("Price observed");
       }
       await expect(card).toContainText("Availability unknown");
-      await expect(card.locator(`a[href="${scenario.source}"]`)).toBeVisible();
+      const evidenceLinks = card.locator(`a[href="${scenario.source}"]`);
+      if (scenario.item === "Steinbock, Riesling, Germany" || scenario.item === "Organic Pinot Grigio, Riff, Italy") {
+        await expect(evidenceLinks).toHaveCount(0);
+      } else {
+        await expect(evidenceLinks.first()).toBeVisible();
+      }
       if (scenario.item === "Mixed Olives") await expect(card).toContainText("vegan, vegetarian");
       if (scenario.venueId === "venue-17qpap6") await expect(card).toContainText("2026-10-13");
       await card.scrollIntoViewIfNeeded();

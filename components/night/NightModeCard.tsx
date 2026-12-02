@@ -71,13 +71,11 @@ import { lastRideFetchUrl } from "@/lib/lastRide";
 import { useNightModeEndingOwner } from "@/lib/nightModeHandoff";
 import type { NightAreaSlug } from "@/lib/nightAreas";
 import {
-  LATE_FOOD_OPERATOR_MENU_LINK_LABEL,
   lateFoodHoursConfidenceLabel,
   lateFoodNearMapUrl,
   type LateFoodApiResponse,
   type LateFoodTerminal,
 } from "@/lib/lateFood";
-import { anchorMonthLabel } from "@/lib/venueAnchorPresentation";
 import {
   getHomeEndingDescription,
   keepGoingDistanceDescription,
@@ -237,11 +235,6 @@ function isLateFoodAnalyticsConfidence(
   value: string,
 ): value is LateFoodAnalyticsConfidence {
   return (LATE_FOOD_CONFIDENCES as readonly string[]).includes(value);
-}
-
-function anchorObservedClause(terminal: LateFoodTerminal): string {
-  const observed = anchorMonthLabel(terminal.anchor.observedAt);
-  return observed ? ` · observed ${observed}` : "";
 }
 
 export function foodEndingSelection(
@@ -1422,16 +1415,6 @@ function FoodEndingPicker({
             </button>
             <small>{terminal.hours.service}</small>
             <small>{lateFoodHoursConfidenceLabel(terminal.confidence)}</small>
-            <small>
-              <a
-                href={terminal.anchor.sourceUrl}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {LATE_FOOD_OPERATOR_MENU_LINK_LABEL}
-              </a>
-              {anchorObservedClause(terminal)}
-            </small>
           </li>
         ))}
       </ul>
@@ -1667,16 +1650,6 @@ function NightEndingResult({
                 </small>
                 <small>{terminal.hours.service}</small>
                 <small>{lateFoodHoursConfidenceLabel(terminal.confidence)}</small>
-                <small>
-                  <a
-                    href={terminal.anchor.sourceUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {LATE_FOOD_OPERATOR_MENU_LINK_LABEL}
-                  </a>
-                  {anchorObservedClause(terminal)}
-                </small>
               </li>
             ))}
           </ul>

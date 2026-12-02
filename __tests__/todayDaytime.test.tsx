@@ -127,7 +127,8 @@ describe("Today renders no row with zero items", () => {
     expect(html).toContain("Soho Library");
     expect(html).toContain("OpenStreetMap");
     expect(html).toContain('data-testid="today-coffee"');
-    expect(html).toContain("Listed on");
+    expect(html).not.toContain("Listed on");
+    expect(html).toContain("Flat white");
     expect(html).toContain('data-testid="today-lunch"');
     expect(html).toContain("Menu on youngs.co.uk");
     expect(html).toContain("Records from 2 October 2026");

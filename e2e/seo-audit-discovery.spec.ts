@@ -77,18 +77,19 @@ test.describe("completed public discovery documents without JavaScript", () => {
     }
   });
 
-  test("homepage explains planning and price sources in completed HTML", async ({ page }) => {
+  test("homepage exposes prices, history and planning in completed HTML", async ({ page }) => {
     expect((await page.goto("/"))?.status()).toBe(200);
     await expect(page).toHaveTitle("London pint prices and pub crawls with friends | PUBMAXX");
     await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /Plan a crawl and share the route with your mates/);
-    await expect(page.locator(".lpPubCard")).toContainText("Current price may differ.");
-    await expect(page.locator("#cheapest-pint-by-city .lpHuntCitySource time").first()).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}$/);
+    await expect(page.locator(".lpPubCard .lpPubPrice")).toContainText("£4.80");
+    await page.locator(".lpPubCard").getByText("Earlier prices", { exact: true }).click();
+    await expect(page.locator(".lpPubThen")).toContainText("£3.00 in December 2012");
+    await expect(page.locator(".lpPubThen")).toContainText("We can't tell it was the same pint");
+    await expect(page.locator("#cheapest-pint-by-city")).toContainText("Current prices may differ.");
     await expect(page.getByRole("link", { name: "London pub crawl routes", exact: true })).toHaveAttribute("href", "/crawls");
     await expect(page.locator("#faq")).toContainText("public directories");
-    await expect(page.locator("#faq")).toContainText("source read days where known");
+    await expect(page.locator("#faq")).toContainText("Prices can change, so check at the bar.");
     await expect(page.locator("#faq")).toContainText("sign in if asked");
-    await expect(page.locator(".lpPubSource")).toContainText(/source read|read day not recorded/);
-    await expect(page.locator('.lpStanding[data-standing="listed"]')).toHaveAttribute("title", "A public source lists this price. Its source and read day are shown when recorded.");
     const graph = await page.locator('script[type="application/ld+json"]').first().textContent();
     const nodes = JSON.parse(graph ?? "[]") as Array<Record<string, unknown>>;
     const website = nodes.find((node) => node["@type"] === "WebSite");
@@ -157,14 +158,14 @@ test.describe("completed public discovery documents without JavaScript", () => {
     await expect(description).toContainText("Sign in to sync your saves, log prices and use Social when it is available");
   });
 
-  test("Victoria and Victorian Soho expose dated prices and map arrivals", async ({ page, request }) => {
+  test("Victoria and Victorian Soho expose prices and map arrivals", async ({ page, request }) => {
     const sitemap = await (await request.get("/sitemap.xml")).text();
 
     expect((await page.goto("/area/victoria"))?.status()).toBe(200);
     await expect(page).toHaveTitle("Cheapest pints in Victoria | PUBMAXX");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://pubmaxxing.com/area/victoria");
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /^index, follow/);
-    await expect(page.locator(".drinkBrandDirectory__from")).toContainText(/Source read \d{1,2} \w+ \d{4}/);
+    await expect(page.locator(".drinkBrandDirectory__from")).toHaveText("From £4.39");
     await expect(page.getByRole("link", { name: "Open Victoria on the map" })).toHaveAttribute("href", "/map?area=victoria");
     expect(sitemap).toContain("<loc>https://pubmaxxing.com/area/victoria</loc>");
 

@@ -83,16 +83,6 @@ describe("the hero's hunt card", () => {
     expect(text(figure)).not.toMatch(/[!?]|\(/);
   });
 
-  it("names who listed it and the day that source was read", () => {
-    const source = part(html, /<p class="lpHuntSource"[\s\S]*?<\/p>/);
-    expect(text(source)).toBe("Source read 21 September 2026. Listed by thescolthead.co.uk. Current price may differ.");
-    expect(source).toContain(
-      '<a href="https://www.thescolthead.co.uk/drinks" target="_blank" rel="noopener noreferrer">thescolthead.co.uk</a>',
-    );
-    expect(source).toContain('<time dateTime="2026-09-21">21 September 2026</time>');
-    expect(text(source)).toContain("Current price may differ.");
-  });
-
   it("wears its price band, never a colour of its own", () => {
     expect(html).toMatch(/class="priceBadge priceBadge--current [^"]*"/);
   });
@@ -101,13 +91,14 @@ describe("the hero's hunt card", () => {
     const confirmed = renderToStaticMarkup(
       createElement(LandingHuntCard, { pint: pint({ standing: "confirmed" }) }),
     );
-    expect(text(part(confirmed, /<p class="lpHuntSource"[\s\S]*?<\/p>/))).toBe("Price observed 21 September 2026. Confirmed by thescolthead.co.uk. Current price may differ.");
+    expect(confirmed).toContain("£2.00");
+    expect(confirmed).not.toContain("<time");
+    expect(confirmed).not.toContain("lpHuntSource");
   });
 
   it("renders nothing when no pint may win, never an invented one", () => {
     expect(renderToStaticMarkup(createElement(LandingHuntCard, { pint: null }))).toBe("");
   });
-
 
 });
 
@@ -156,7 +147,7 @@ describe("Britain's cheapest pint, city by city", () => {
   it("prints a priced city's cheapest pint with its source and its day", () => {
     const birmingham = part(html, /<li class="lpHuntCityRow" data-city="birmingham">[\s\S]*?<\/li>/);
     expect(text(birmingham)).toBe(
-      "Birmingham£2.50The Brum TapSource read 4 September 2026. Listed by brumtap.co.uk.",
+      "Birmingham£2.50The Brum Tap",
     );
   });
 

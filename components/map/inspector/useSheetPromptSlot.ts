@@ -8,14 +8,16 @@ export type SheetPromptOwner = "list" | "night" | "presence" | "price";
  * second control hands the slot over, so two prompts never stack. The owner is
  * kept by venue id, so selecting another pub starts with none open.
  */
-export function useSheetPromptSlot(venueId: string, onLogTonightPrice: () => void) {
+export function useSheetPromptSlot(venueId: string, onLogTonightPrice: () => void, priceRequest: string | null) {
   const [promptState, setPromptState] = useState<{
     venueId: string;
     owner: SheetPromptOwner | null;
-  }>({ venueId, owner: null });
-  const owner = promptState.venueId === venueId ? promptState.owner : null;
+    priceRequest: string | null;
+  }>({ venueId, owner: null, priceRequest: null });
+  const ownRequest = promptState.venueId === venueId && promptState.priceRequest === priceRequest;
+  const owner = ownRequest ? promptState.owner : priceRequest === null ? null : "price";
   const claim = (next: SheetPromptOwner | null) =>
-    setPromptState({ venueId, owner: next });
+    setPromptState({ venueId, owner: next, priceRequest });
   // A prompt may show when the slot is free or it already owns the slot.
   const allows = (candidate: SheetPromptOwner) =>
     owner === null || owner === candidate;

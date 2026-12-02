@@ -167,7 +167,7 @@ describe.each(["typed", "voice"] as const)("%s recommendation map isolation", (c
       expect(host.textContent).toContain("The map preview is unavailable. Open a pub below to see its location.");
     }
     for (const card of cards) {
-      expect(host.querySelector(`a[href="${card.provenance.url}"]`)?.textContent).toBe("On record");
+      expect(host.querySelector(`a[href="${card.provenance.url}"]`)).toBeNull();
       expect(host.textContent).toContain(card.title);
     }
     const composer = host.querySelector("input");

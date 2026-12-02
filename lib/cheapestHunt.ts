@@ -2,8 +2,8 @@
 //
 // Captain decisions 2 and 3, 1 Nov 2026 (docs/plans/LAUNCH_PLAN_2026-11-01.md):
 // the launch story is the hunt for the UK's cheapest drink, framed "UK hunt,
-// London deep". Every claim shows a real, dated price, a city with no prices
-// says so, and London stays the deep, complete city. The homepage city list,
+// London deep". Every claim uses a real price with internal date evidence.
+// A city with no prices says so, and London stays the deep, complete city. The homepage city list,
 // About, Tonight and Discover use this eligibility policy.
 //
 // WHAT MAY WIN. Only a price the one decider (lib/priceTier.ts) calls `listed`
@@ -189,7 +189,7 @@ export type HuntPlaceSources = {
 };
 
 /** An expired listed price, worded by `oldListedPriceLine`, never a city's cheapest. */
-export type HuntOldPrice = { pubName: string; mapHref: Route; publisher: string; line: string };
+export type HuntOldPrice = { pubName: string; mapHref: Route; publisher: string; line: string; priceGbp: number };
 
 /** One row of the city-by-city list: the cheapest pint, or the honest empty line. */
 type HuntCityRow = {
@@ -469,7 +469,7 @@ export function citiesWithUnnamedPints(
 
 /**
  * Each map city's cheapest listed pint that has EXPIRED (lib/priceTier.ts), so
- * a city whose only prices are old says so with a date rather than "No prices
+ * a city whose only prices are old says so rather than "No prices
  * yet". It never feeds a winner.
  */
 export function citiesWithOldPints(
@@ -486,6 +486,7 @@ export function citiesWithOldPints(
       mapHref: pint.mapHref,
       publisher: pint.publisher.label,
       line: oldListedPriceLine({ priceGbp: pint.priceGbp, observedAt: pint.observedOn }, now),
+      priceGbp: pint.priceGbp,
     });
   }
   return cities;

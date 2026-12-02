@@ -81,7 +81,9 @@ it("renders the selected station's prices only when preview is enabled", async (
   vi.stubEnv("PAYDAY_PINT_PREVIEW", "1");
   const response = await preview(request);
   expect(response.status).toBe(200);
-  expect(await response.text()).toContain("£4.50");
+  const html = await response.text();
+  expect(html).toContain("£4.50");
+  expect(html).not.toMatch(/example\.test\/price|2026-11-01|Source:/);
 });
 
 it("omits expired prices from the preview at the current time", async () => {
@@ -91,5 +93,5 @@ it("omits expired prices from the preview at the current time", async () => {
   const html = await response.text();
   expect(response.status).toBe(200);
   expect(html).not.toContain("£4.50");
-  expect(html).toContain("could not find a sourced pint price");
+  expect(html).toContain("could not find a listed pint price");
 });

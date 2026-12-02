@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-
 vi.mock("next/og", () => ({
   ImageResponse: class ImageResponse {
     element: unknown;
@@ -36,11 +35,13 @@ vi.mock("next/navigation", async (importOriginal) => {
 });
 
 import DrinkBrandAreaLandingPage, {
+  dynamic,
+  revalidate,
   dynamicParams,
   generateMetadata,
   generateStaticParams,
 } from "@/app/area/[slug]/drink/[brand]/page";
-import * as drinkBrandAreaLandingPageModule from "@/app/area/[slug]/drink/[brand]/page";
+
 import DrinkBrandAreaLandingImage from "@/app/area/[slug]/drink/[brand]/opengraph-image";
 import DrinkBrandAreaLandingContent from "@/components/drinks/DrinkBrandAreaLandingContent";
 import {
@@ -72,8 +73,8 @@ describe("governed drink brand by Night Area landing page", () => {
     expect(dynamicParams).toBe(false);
     // task vercel-f2-seo-cdn: no nonce, so the document prerenders and the CDN
     // holds it for the ISR window.
-    expect(drinkBrandAreaLandingPageModule.dynamic).toBe("force-static");
-    expect(drinkBrandAreaLandingPageModule.revalidate).toBe(3600);
+    expect(dynamic).toBe("force-static");
+    expect(revalidate).toBe(3600);
     expect(await generateStaticParams()).toEqual(
       landings.map(({ areaSlug, brandSlug }) => ({ slug: areaSlug, brand: brandSlug })),
     );
@@ -101,9 +102,9 @@ describe("governed drink brand by Night Area landing page", () => {
 
     expect(html).toContain(`>Cheapest ${landing!.brandLabel} pints in ${landing!.areaName}</h1>`);
     expect(html).toContain(`From £${firstRow.priceGbp.toFixed(2)}`);
-    expect(html).toContain(formatPricedLandingPublisherStatus(firstRow.publisher));
+    expect(html).not.toContain(formatPricedLandingPublisherStatus(firstRow.publisher));
     expect(landing!.collectedAt).not.toBeNull();
-    expect(html).toContain(`Collected ${formatObservedDate(new Date(landing!.collectedAt!))}.`);
+    expect(html).not.toContain(`Collected ${formatObservedDate(new Date(landing!.collectedAt!))}.`);
     expect(html.match(new RegExp(`href="${escapeRegExp(htmlHref(mapHref))}"`, "g"))).toHaveLength(1);
     expect(html).not.toContain("q=Clapham");
     expect(html).not.toContain("drink=beer");
@@ -171,9 +172,9 @@ describe("governed drink brand by Night Area landing page", () => {
 
     // Once in the hero, and once beside each row's own figure: every price
     // states what its own record supports (docs/VOICE.md), rank 1 included.
-    expect(html.match(/Publisher not recorded/g)).toHaveLength(3);
-    expect(html.match(/drinkBrandDirectory__fromPublisher/g)).toHaveLength(1);
-    expect(html.match(/drinkBrandDirectory__publisher\b/g)).toHaveLength(2);
+    expect(html).not.toContain("Publisher not recorded");
+    expect(html).not.toContain("drinkBrandDirectory__fromPublisher");
+    expect(html).not.toContain("drinkBrandDirectory__publisher");
     // The area photograph's credit is the ONE thing on this page that links
     // out, and it is a claim about the picture (lib/landingImagery.ts) rather
     // than about a price. Strip it, then hold the whole of the rest of the
@@ -334,7 +335,7 @@ describe("governed drink brand by Night Area landing page", () => {
   it("binds canonical and Open Graph metadata to the exact area-brand route", async () => {
     const landing = (await loadDrinkBrandAreaLanding("clapham", "guinness"))!;
     const firstRow = landing.rows[0]!;
-    const description = `${landing.totalPricedVenues} ${landing.areaName} pubs with listed ${landing.brandLabel} pints from £${firstRow.priceGbp.toFixed(2)}. ${formatPricedLandingPublisherStatus(firstRow.publisher)}.`;
+    const description = `${landing.totalPricedVenues} ${landing.areaName} pubs with listed ${landing.brandLabel} pints from £${firstRow.priceGbp.toFixed(2)}.`;
 
     await expect(
       generateMetadata({
@@ -368,7 +369,7 @@ describe("governed drink brand by Night Area landing page", () => {
     );
 
     expect(html).toContain("Cheapest listed Guinness pints in Clapham");
-    expect(html).toContain(
+    expect(html).not.toContain(
       formatPricedLandingPublisherStatus(landing.rows[0]!.publisher),
     );
     expect(html).toContain("pubmaxxing.com/area/clapham/drink/guinness");

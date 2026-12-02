@@ -1,15 +1,10 @@
 "use client";
 
 import { trackEvent } from "@/lib/analytics";
-import { safePriceSourceHref } from "@/lib/priceSourceLink";
+
 import type { PubComparisonResponse } from "@/lib/pubComparison";
 import { comparisonDetour, comparisonMoney, comparisonPubLabel } from "@/lib/pubComparisonPresentation";
 import PubComparisonShare from "./PubComparisonShare";
-
-function sourceDate(value: string | null): string {
-  if (!value || !Number.isFinite(Date.parse(value))) return "Source read date not recorded";
-  return `Source read ${new Date(value).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/London" })}`;
-}
 
 export default function PubComparisonResults({ result }: { result: PubComparisonResponse }) {
   const first = result.venues[0];
@@ -31,10 +26,7 @@ export default function PubComparisonResults({ result }: { result: PubComparison
             {venue.items.map((item, itemIndex) => <li key={itemIndex}>
               <p>{item.requested.quantity} × {item.requested.drinkLabel}, {item.requested.serving}
                 {item.lineTotalPence !== null ? `: ${comparisonMoney(item.lineTotalPence)}` : ""}</p>
-              {item.evidence ? <p className="pubComparisonSource">
-                {item.evidence.eligible ? "Listed." : "Source record, not counted in this total."} {item.evidence.publisher || "Publisher not recorded"}. {sourceDate(item.evidence.date)}.
-                {safePriceSourceHref(item.evidence.sourceUrl) ? <> <a href={safePriceSourceHref(item.evidence.sourceUrl)!} target="_blank" rel="noopener noreferrer">Read source<span className="sr-only"> for {item.requested.drinkLabel} at {venue.name}</span></a></> : null}
-              </p> : null}
+
               {item.reason ? <p>{item.reason}</p> : null}
             </li>)}
           </ul>

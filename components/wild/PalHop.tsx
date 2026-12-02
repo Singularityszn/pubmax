@@ -677,7 +677,6 @@ export default function PalHop({
                 <span className="palHopBubblePub">at {phase.answer.pub}</span>
               </p>
             </div>
-            <p className="palHopBubbleSource">{phase.answer.provenance}</p>
             <div className="palHopBubbleActions">
               <Button variant="primary" onClick={() => showMe(phase.route.winner.stop)}>
                 <MapPin size={ICON_SIZE.inline} aria-hidden="true" />

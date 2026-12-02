@@ -431,7 +431,7 @@ export default function PriceGlass({ glass }: { glass: WildPriceGlass }) {
               data-active={pour.id === selected.id ? "true" : "false"}
             >
               <TextLine parts={pour.what} className="wildGlassWhat" />
-              <TextLine parts={pour.source} className="wildGlassSource" />
+
             </div>
           ))}
         </div>

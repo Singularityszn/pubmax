@@ -12,7 +12,6 @@ import {
   priceStamp,
 } from "@/lib/ogBrand";
 import { clampOgText } from "@/lib/ogCardText";
-import { formatPricedLandingPublisherStatus } from "@/lib/pricedLanding";
 
 export const runtime = "nodejs";
 export const alt = "London drink brand pint prices. PUBMAXX";
@@ -35,9 +34,6 @@ export default async function Image({
   const firstRow = landing.rows[0];
   const cheapest = priceStamp(firstRow.priceGbp);
   const pricedVenueCount = landing.totalPricedVenues;
-  const publisherStatus = formatPricedLandingPublisherStatus(
-    firstRow.publisher,
-  );
   const route = `/drink/${encodeURIComponent(landing.slug)}`;
 
   return new ImageResponse(
@@ -113,7 +109,7 @@ export default async function Image({
           fontSize: 22,
         }}
       >
-        <div style={{ display: "flex" }}>{publisherStatus}</div>
+
         <div style={{ display: "flex", color: OG.inkSoft }}>{`pubmaxxing.com${route}`}</div>
       </div>
     </CardShell>,

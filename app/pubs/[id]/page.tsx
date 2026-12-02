@@ -17,14 +17,14 @@ import SaveToListControl from "@/components/savedpubs/SaveToListControl";
 import AddRegularNight from "@/components/tonight/AddRegularNight";
 import Screen from "@/components/ui/screen";
 import VenueReadUnavailable from "@/components/venue/VenueReadUnavailable";
-import ListedPriceSource from "@/components/venue/ListedPriceSource";
+
 import LastOrdersBellSlot from "@/components/wild/LastOrdersBellSlot";
 import { BRAND_NAME } from "@/lib/brandNaming";
 import { categoryLabel, isDrinkCategory } from "@/lib/drinks";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { canonicalOsmId } from "@/lib/harvestFold";
 import { ledgerPublishedPrice } from "@/lib/ledgerPublishedPrice";
-import { londonDayKey } from "@/lib/londonHour";
+
 import { isLondonVenueId, LONDON_VENUE_ID_PREFIX } from "@/lib/londonVenueShards";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { mergePriceUpdates, parsePriceUpdates } from "@/lib/priceUpdates";
@@ -36,8 +36,8 @@ import { loadVenueZone, loadZonePintIndex } from "@/lib/zonePintIndex.server";
 import rawPriceUpdates from "@/public/data/price_updates/latest.json";
 import { getListedBuilding } from "@/lib/heritageListings";
 import { priceBandLabel, type PriceBand } from "@/lib/priceBand";
-import { listedPriceExpired, oldListedPriceLine } from "@/lib/priceTier";
-import { pintDisplayName, pubPintRows, samePintReceipt, sharedPintReceipt } from "@/lib/pubPintRows";
+import { listedPriceExpired } from "@/lib/priceTier";
+import { pintDisplayName, pubPintRows } from "@/lib/pubPintRows";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
 import { ukBaseIdFor, type UkBasePub } from "@/lib/ukBasePubs";
 import { lookupCanonicalVenueId } from "@/lib/venueAliases";
@@ -155,17 +155,10 @@ function DrinkPricesSection({ prices }: {
               <div>
                 <span>{row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category)}</span>
                 <p>{row.servingSize ?? "Serving size not recorded"}</p>
-                <ListedPriceSource
-                  evidence={{
-                    publisher: { label: row.publisher?.trim() || row.sourceUrl || "", url: row.sourceUrl },
-                    observedOn: londonDayKey(new Date(row.observedAt)),
-                  }}
-                  kind={row.standing === "confirmed" ? "reported" : "listed"}
-                  className="pubPage__priceSource"
-                />
+
               </div>
               {row.standing === "listed" && listedPriceExpired(row.observedAt) ? (
-                <p className="pubPage__note" data-price-age="old">Old price {oldListedPriceLine(row)}.</p>
+                <p className="pubPage__note" data-price-age="old">Old price {formatPrice(row.priceGbp)}.</p>
               ) : (
                 <PriceBadge>{formatPrice(row.priceGbp)}</PriceBadge>
               )}
@@ -292,7 +285,6 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   const amenities = AMENITIES.filter(({ key }) => status[key] === "known-true");
   const pints = pubPintRows(venue.prices);
   const shownPints = pints.slice(0, SHOWN_PINTS);
-  const pintsReceipt = sharedPintReceipt(shownPints);
   const { priceVenue, bundle, publishedPrice, prices } = await resolvePublishedPrice(venue);
   const listedPint = publishedPrice.publishedPint;
   const band = venue.priceBand === undefined ? null : BANDS[venue.priceBand];
@@ -342,7 +334,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
                     <span>Cheapest pint</span>
                     {listedPint.pintName ? <strong>{pintDisplayName(listedPint.pintName)}</strong> : null}
                   </p>
-                  <ListedPriceSource evidence={listedPint} className="pubPage__priceSource" />
+
                 </div>
               ) : null}
               {band || listed || venue.address ? (
@@ -391,15 +383,13 @@ export default async function PubPage({ params, searchParams }: PageProps) {
         {pints.length > 0 ? (
           <section className="pubPage__section" aria-labelledby="pub-pints-title">
             <h2 id="pub-pints-title">Pints and prices</h2>
-            {pintsReceipt ? <ListedPriceSource evidence={pintsReceipt} className="pubPage__priceSource" /> : null}
+
             <ul className="pubPage__pints">
               {shownPints.map((pint) => (
                 <li key={pint.name}>
                   <div>
                     <span>{pint.name}</span>
-                    {pintsReceipt && samePintReceipt(pint.receipt, pintsReceipt) ? null : (
-                      <ListedPriceSource evidence={pint.receipt} className="pubPage__priceSource" />
-                    )}
+
                   </div>
                   <PintPriceBadge priceGbp={pint.price} venueId={venue.id} />
                 </li>

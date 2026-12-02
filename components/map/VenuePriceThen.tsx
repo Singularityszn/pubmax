@@ -1,11 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import PriceSourceName from "@/components/venue/PriceSourceName";
 
 import { loadPriceHistory } from "@/lib/priceHistoryLoader";
 import {
-  formatObservedDay,
   formatObservedMonth,
   venuePriceArc,
   type PriceComparisonItem,
@@ -98,10 +96,7 @@ export default function VenuePriceThen({
       {deltaGbp !== null ? (
         <p className="vptMovement">{priceMovementLine(deltaGbp, years)}</p>
       ) : null}
-      <p className="vptSource">
-        <PriceSourceName label={then.source.label} url={then.source.url} />
-        , {formatObservedDay(then.observedOn)}
-      </p>
+
       {nowGbp !== null ? (
         <p className="vptNote">
           {deltaGbp !== null

@@ -58,6 +58,7 @@ import {
   venueBundlePrices,
   venuePriceLane,
   venueSourcedPrice,
+  venueOldListedPrice,
 } from "@/lib/venuePriceLane";
 import { dropLaneInputsFor } from "@/lib/pintTrust";
 import { PINT_COMPASS_DOOR_NAME, PINT_COMPASS_HREF, PINT_COMPASS_LABEL } from "@/lib/pintCompassDoor";
@@ -710,7 +711,7 @@ import {
 import { VENUE_ACCEPTANCE_STORAGE_ERROR } from "@/lib/venueAcceptance";
 import { venueActionDoors } from "@/components/map/inspector/venueActionDoors";
 import VenueActionSummary, { VenueActionFavoritePintPrice, VenueActionLensPrice } from "@/components/map/inspector/VenueActionSummary";
-import { venueActionCardPriceDate, venueActionCardWalk } from "@/lib/venueActionCard";
+import { venueActionCardWalk } from "@/lib/venueActionCard";
 import { useLastOrdersVenueIds } from "@/components/map/pubmap/useLastOrdersVenueIds";
 import { lastOrdersMapRequested } from "@/lib/lastOrdersList";
 
@@ -1879,7 +1880,7 @@ export default function PubMap({
   // The merge also gates: only a corroborated, under-30-days figure reaches
   // these signals (see communityPriceSignals.ts). The venue sheet reads
   // `communityPrices.byVenueId` for itself, so an uncorroborated submission
-  // still shows there, dated - it just doesn't move a pin.
+  // still shows there - it just doesn't move a pin.
   const communityPrices = useCommunityPrices();
   const loadNoAlcoholPriceIndex = communityPrices.loadNoAlcoholIndex;
   const loadProvisionalBaseVenues =
@@ -5424,11 +5425,8 @@ export default function PubMap({
     </MapPlannerPanel>
   ) : null;
 
-  /* The action card's first row (components/map/inspector/VenueActionCard.tsx):
-     the price this lens can vouch for, with its date, the walk from the
-     reader's own point, and the sheet's ONE coral door (lib/venuePlanDoor.ts),
-     with the plan door as a ghost when the coral asks for a price. */
   function venueActionCardProps(selectedVenue: Venue) {
+    const phonePrice = mobileViewport && selectedVenueIsPub;
     const selectedLensPrice = activeLensPrices?.get(selectedVenue.id) ?? null;
     // THE PEEK ASKS THE ONE PRECEDENCE. It used to test `cheapestPrice` itself
     // and word every other answer as "No price yet", so a pub carrying one
@@ -5442,6 +5440,7 @@ export default function PubMap({
     const peekDropLanes = dropLaneInputsFor(peekDropSignal);
     const doors = venueActionDoors({
       venueId: selectedVenue.id, venueName: selectedVenue.name, isPub: selectedVenueIsPub, mode, builtIds,
+      phonePrice,
       drops: dropsByVenueId.get(selectedVenue.id), communityPrices: communityPrices.byVenueId.get(selectedVenue.id),
       onLog: openComposerForLog, onAcceptStop1: acceptStop1, onToggleStop: toggleBuiltStop,
     });
@@ -5454,17 +5453,16 @@ export default function PubMap({
       peekDropLanes.aged,
       peekDropLanes.disputed,
     );
-    // The frame is the row's size container: the row measures itself in em, so
-    // large text moves the plan door onto its own line (mobileMapShell.css).
-    const actionSummary = (
+    const actionSummary = (onLog?: (() => void) | false) => (
       <VenueActionSummary
         label={selectedVenueLabels.summaryLabel}
+        compact={phonePrice}
         walkMinutes={venueActionCardWalk(userLocation, selectedVenue, readerPosition)}
         price={
           activeLensPrices !== null ? (
-            <VenueActionLensPrice venueId={selectedVenue.id} price={selectedLensPrice} noun={activeLensNoun} status={drinkIndexStatus} />
+            <VenueActionLensPrice venueId={selectedVenue.id} price={selectedLensPrice} noun={activeLensNoun} status={drinkIndexStatus} compact={phonePrice} />
           ) : favoriteBeer ? (
-            <VenueActionFavoritePintPrice venue={selectedVenue} beer={favoriteBeer} checking={selectedDetailStatus === "loading"} />
+            <VenueActionFavoritePintPrice venue={selectedVenue} beer={favoriteBeer} checking={selectedDetailStatus === "loading"} compact={phonePrice} />
           ) : (
             <VenuePeekPintPrice
               venueId={selectedVenue.id}
@@ -5476,14 +5474,15 @@ export default function PubMap({
               priceReadStatus={communityPrices.venuePriceStatus.get(selectedVenue.id) ?? "idle"}
               dropReadStatus={pintDrops.venueDropStatus.get(selectedVenue.id) ?? "idle"}
               onLog={doors.logFirst ? undefined : openComposerForLog}
-              dated={venueActionCardPriceDate(peekLane, selectedVenue)}
+              hasOldPrice={Boolean(venueOldListedPrice(selectedVenue, peekBundle))}
+              compact={phonePrice}
             />
           )
         }
-        planDoor={doors.coral}
+        planDoor={onLog === false ? null : doors.coral(onLog)}
       />
     );
-    return { actionSummary, actionPlanDoor: doors.ghost };
+    return { actionSummary, actionPlanDoor: doors.ghost, phonePrice };
   }
 
   function renderVenuePanel() {
@@ -5545,9 +5544,9 @@ export default function PubMap({
         <VenueInspector
           venue={selectedVenue}
           {...venueActionCardProps(selectedVenue)}
-          // The UNMERGED drop signal on purpose: the sheet gives every source its
-          // own row, so the "Latest Pint Drop price" line must stay the Pint Drop
-          // price. The community submission gets its own dated row alongside it.
+          // The UNMERGED drop signal on purpose: the sheet keeps the Pint Drop
+          // price separate from community submissions. Each signal keeps
+          // its own row rather than borrowing the other signal's price.
           // Only the pins/list - which can show one number - take the merged one.
           latestContributorPrice={dropSignals.get(selectedVenue.id)?.latestContributorPrice}
           latestPintDropAt={dropSignals.get(selectedVenue.id)?.latestContributorAt}
@@ -5558,7 +5557,7 @@ export default function PubMap({
           agedPrice={sheetDropLanes.aged}
           disputedPrice={sheetDropLanes.disputed}
           // Share copy prefers the MERGED map-authority figure (same seam as
-          // pins), dated — never a sheet-only uncorroborated report.
+          // pins), never a sheet-only uncorroborated report.
           shareLoggedPintGbp={venueSignals.get(selectedVenue.id)?.latestContributorPrice}
           shareLoggedAt={venueSignals.get(selectedVenue.id)?.latestContributorAt ?? null}
           onSelectVenue={selectVenue}

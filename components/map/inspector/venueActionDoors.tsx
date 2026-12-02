@@ -16,12 +16,13 @@ export function venueActionDoors(input: {
   venueId: string;
   venueName: string;
   isPub: boolean;
+  phonePrice?: boolean;
   mode: CrawlMode;
   builtIds: readonly string[];
   onLog: () => void;
   onAcceptStop1: () => void;
   onToggleStop: (id: string) => void;
-} & Parameters<typeof hasFreshDrinkerPrice>[0]): { coral: ReactNode; ghost: ReactNode; logFirst: boolean } {
+} & Parameters<typeof hasFreshDrinkerPrice>[0]): { coral: (onLog?: () => void) => ReactNode; ghost: ReactNode; logFirst: boolean } {
   const { logFirst, planDoor } = venueSheetDoors({
     isPub: input.isPub,
     mode: input.mode,
@@ -40,10 +41,11 @@ export function venueActionDoors(input: {
       tone={tone}
     />
   );
-  if (!logFirst) return { coral: door("coral"), ghost: null, logFirst };
+  const logPrimary = logFirst || Boolean(input.phonePrice && input.isPub);
+  if (!logPrimary) return { coral: () => door("coral"), ghost: null, logFirst: false };
   return {
-    coral: <VenueLogDoor venueName={input.venueName} onLog={input.onLog} />,
+    coral: (onLog) => <VenueLogDoor venueName={input.venueName} onLog={input.phonePrice ? onLog : input.onLog} shortLabel={input.phonePrice} />,
     ghost: door("ghost"),
-    logFirst,
+    logFirst: true,
   };
 }

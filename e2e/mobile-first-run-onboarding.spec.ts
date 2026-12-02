@@ -95,6 +95,8 @@ for (const theme of ["light", "dark"] as const) {
     await expect(page.getByRole("dialog", { name: NATIVE_PUSH_PROMPT_COPY.title })).toHaveCount(0);
     await expectTouchTarget(page.getByRole("button", { name: "Use London" }));
     await expectTouchTarget(page.getByRole("button", { name: "Skip" }));
+    await expect(page.getByRole("button", { name: "Use London" })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("button", { name: "Skip" })).toBeInViewport({ ratio: 1 });
     await expectNoHorizontalOverflow(page);
     await saveShot(page, `london-${theme}-390`);
 

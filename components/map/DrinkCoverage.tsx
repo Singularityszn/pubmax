@@ -41,7 +41,7 @@ export default function DrinkCoverage({ category, coverage }: {
         {coverage.status === "partial" ? <p>Some prices are still missing from this count.</p> : null}
       </>}
       {showsListed && coverage.loadedPubIds ? <p>{listed
-        ? `${listed.count.toLocaleString("en-GB")} loaded ${listed.count === 1 ? "pub has" : "pubs have"} a listed ${noun} price from a published menu.${listed.newest ? ` Latest source read: ${new Date(listed.newest).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}.` : ""} Listed prices are separate from drinker confirmations. Menus can change.`
+        ? `${listed.count.toLocaleString("en-GB")} loaded ${listed.count === 1 ? "pub has" : "pubs have"} ${category === "alcohol-free" ? "an" : "a"} ${noun} price.`
         : listingRead.status === "failed" ? "Listed menu coverage could not be read." : "Checking listed menu coverage."}</p> : null}
       <p>This counts the pubs loaded so far, not every pub in the city.</p>
       {coffeePilot ? <p>{coffeePilot.status === "ready"

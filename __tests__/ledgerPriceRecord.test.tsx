@@ -49,14 +49,14 @@ beforeEach(() => {
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.unstubAllGlobals(); });
 
 describe("Ledger price record", () => {
-  it("shows Hatton's public price, source, serving and London date after the live read", async () => {
+  it("shows Hatton's public price and serving without attribution after the live read", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => answer(report)));
     await render();
     expect(container.textContent).toContain("£4.70");
     expect(container.textContent).toContain("Lager · Pint");
-    expect(container.textContent).toContain("a PUBMAXXER");
-    expect(container.querySelector("time")?.dateTime).toBe(report.createdAt);
-    expect(container.textContent).toContain("6 September 2026");
+    expect(container.textContent).not.toContain("a PUBMAXXER");
+    expect(container.querySelector("time")).toBeNull();
+    expect(container.textContent).not.toContain("6 September 2026");
     expect(container.querySelector("a")?.getAttribute("href")).toBe("/p/hatton-report");
     expect(container.textContent).toContain("Over 30 days old");
     expect(container.textContent).not.toContain("No pint price");
@@ -132,7 +132,7 @@ describe("Ledger price record", () => {
     expect(container.textContent).toContain("regional baseline");
     expect(container.textContent).toContain("not a quote");
     expect(container.querySelector('a[href="/how-we-estimate"]')?.textContent).toBe("How we estimate");
-    expect(container.querySelector("time")?.dateTime).toBe("2026-10-01T12:00:00Z");
+    expect(container.querySelector("time")).toBeNull();
   });
   it("does not claim absence while loading or when the store fails", async () => {
     let rejectRead: (error: Error) => void = () => {};
@@ -153,7 +153,7 @@ describe("Ledger price record", () => {
     await act(async () => root.render(view({ priceGbp: 5.5, pintName: "Lager", publisher: { label: "example.com", url: "https://example.com/menu" }, observedOn: "2026-10-02" })));
     expect(container.textContent).toContain("£5.50");
     expect(container.textContent).toContain("£4.70");
-    expect(container.querySelector("time")?.dateTime).toBe("2026-10-02");
+    expect(container.querySelector("time")).toBeNull();
     expect(container.querySelector("[data-current-price]")?.getAttribute("data-current-price")).toBe("5.5");
   });
   it.each(["logged-once", "corroborated", "confirmed"] as const)("uses the %s report before the baseline", async (state) => {
@@ -162,7 +162,7 @@ describe("Ledger price record", () => {
     await act(async () => root.render(view({ priceGbp: 5, pintName: "Lager", publisher: { label: "example.com", url: "https://example.com/menu" }, observedOn: "2026-10-02" })));
     expect(container.textContent).toContain("£6.00");
     expect(container.textContent).toContain("£5.00");
-    expect(container.querySelector("time")?.dateTime).toBe(fresh.createdAt);
+    expect(container.querySelector("time")).toBeNull();
     expect(container.querySelector("a")?.getAttribute("href")).toBe("/p/hatton-report");
     expect(container.querySelector("[data-current-price]")?.getAttribute("data-current-price")).toBe("6");
   });
@@ -182,28 +182,28 @@ describe("Ledger price record", () => {
     expect(container.querySelector(".priceBadge")?.textContent).toBe("£5.00");
     expect(container.textContent).toContain("£6.00");
     expect(container.textContent).toContain("Published price");
-    expect(container.textContent).toMatch(/smallbeern8\.co\.uk, source read \d/);
+    expect(container.textContent).not.toMatch(/smallbeern8\.co\.uk, source read \d/);
     expect(container.textContent).toContain("Public pint report");
-    expect(container.querySelector('a[href="https://www.smallbeern8.co.uk/drinks"]')?.textContent).toBe("smallbeern8.co.uk");
+    expect(container.querySelector('a[href="https://www.smallbeern8.co.uk/drinks"]')).toBeNull();
     expect(container.querySelector('a[href="/p/small-beer-report"]')?.textContent).toBe("View Pint Drop");
-    expect([...container.querySelectorAll("time")].map((time) => time.dateTime)).toEqual([bundle.listed.observedAt, fresh.createdAt]);
+    expect(container.querySelectorAll("time")).toHaveLength(0);
   });
-  it.each([undefined, null, "", "   "])("discloses a missing publisher without inventing one (%s)", async (publisher) => {
+  it.each([undefined, null, "", "   "])("omits missing-publisher text (%s)", async (publisher) => {
     vi.stubGlobal("fetch", vi.fn(async () => answer(null)));
     await act(async () => root.render(view(null, "venue-19mn6ss", { listed: {
       priceGbp: 5, sourceUrl: "https://www.smallbeern8.co.uk/drinks", publisher, observedAt: "2026-09-21T18:58:02.492Z",
     } })));
-    expect(container.textContent).toContain("Publisher not recorded");
+    expect(container.textContent).not.toContain("Publisher not recorded");
     expect(container.querySelector('a[href="https://www.smallbeern8.co.uk/drinks"]')).toBeNull();
     expect(container.textContent).toContain("£5.00");
   });
-  it("keeps a recorded publisher as text when its URL is unsafe", async () => {
+  it("omits the publisher and unsafe link", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => answer(null)));
     await act(async () => root.render(view(null, "venue-19mn6ss", { listed: {
       priceGbp: 5, sourceUrl: "javascript:alert(1)", publisher: "Small Beer", observedAt: "2026-09-21T18:58:02.492Z",
     } })));
-    expect(container.textContent).toContain("Listed by Small Beer");
-    expect(container.textContent).toContain("Link unavailable.");
+    expect(container.textContent).not.toContain("Listed by Small Beer");
+    expect(container.textContent).not.toContain("Link unavailable.");
     expect(container.querySelector('a[href^="javascript:"]')).toBeNull();
     expect(container.textContent).not.toContain("Publisher not recorded");
   });
@@ -214,7 +214,7 @@ describe("Ledger price record", () => {
     expect(container.querySelector(".priceBadge")?.textContent).toBe("£6.00");
     expect(container.querySelector("[data-current-price]")?.getAttribute("data-current-price")).toBe("6");
     expect(container.textContent).toContain("£5.00");
-    expect(container.querySelector('a[href="https://www.smallbeern8.co.uk/drinks"]')).not.toBeNull();
+    expect(container.querySelector('a[href="https://www.smallbeern8.co.uk/drinks"]')).toBeNull();
   });
   it("keeps the published price while the public read is pending or fails", async () => {
     let rejectRead: (error: Error) => void = () => {};
@@ -234,9 +234,9 @@ describe("Ledger price record", () => {
     await act(async () => root.render(view(listing, "venue-1vle947", { listed: { priceGbp: 5, sourceUrl: "https://example.com/older", observedAt: "2026-10-01" } }, sourcedPrice)));
     expect(container.querySelector(".priceBadge")?.textContent).toBe("£5.50");
     expect(container.querySelector("[data-current-price]")?.getAttribute("data-current-price")).toBe("5.5");
-    expect(container.querySelector('a[href="https://example.com/drinks"]')?.textContent).toBe("Pub menu");
+    expect(container.querySelector('a[href="https://example.com/drinks"]')).toBeNull();
     expect(container.textContent).toContain("£6.00");
-    expect(container.querySelector("time")?.dateTime).toBe(sourcedPrice.observedAt);
+    expect(container.querySelector("time")).toBeNull();
   });
   it("removes the previous pub's price immediately when the next pub read is pending", async () => {
     vi.stubGlobal("fetch", vi.fn((url: string) => url.endsWith("venue-1vle947")

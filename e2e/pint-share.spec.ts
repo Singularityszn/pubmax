@@ -43,7 +43,7 @@ test("the /near top answer offers one share that carries its source and day", as
   });
 
   await page.goto("/near?patch=soho", { waitUntil: "commit" });
-  await expect(page.locator(".nmnCardTrust")).toHaveCount(5);
+  await expect(page.locator(".nmnCardTrust")).toHaveCount(0);
 
   const share = page.locator(".nmnSharePint button");
   await expect(share).toHaveCount(1);
@@ -53,11 +53,11 @@ test("the /near top answer offers one share that carries its source and day", as
 
   await share.click();
   await expect(page.locator(".sharePintStatus")).toHaveText(
-    "Link copied, with the price and who listed it.",
+    "Link copied with the price.",
   );
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toMatch(
-    /^£\d+\.\d{2} a pint at .+ \(listed by Pint Prices, 2 Oct 2026\)\. https?:\/\/[^ ]+\/map(\/[a-z-]+)?\?sel=[^&]+&card=pint$/,
+    /^£\d+\.\d{2} a pint at .+\. https?:\/\/[^ ]+\/map(\/[a-z-]+)?\?sel=[^&]+&card=pint$/,
   );
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });

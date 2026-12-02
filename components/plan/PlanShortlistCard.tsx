@@ -1,7 +1,7 @@
 "use client";
 
 import { PintPriceBadge } from "@/components/PriceBadge";
-import ListedPriceSource from "@/components/venue/ListedPriceSource";
+
 import { shortlistOptionView, type ShortlistOption, type ShortlistView } from "@/lib/planShortlist";
 import { londonMatchTime, type MatchFixture } from "@/lib/sport/matchDay";
 import { useLiveClock } from "@/lib/useLiveClock";
@@ -36,7 +36,7 @@ function ShortlistPrice({ option }: { option: ShortlistOption }) {
   return (
     <div>
       <PintPriceBadge priceGbp={price.priceGbp} venueId={option.venueId} /> {price.pintName}
-      <ListedPriceSource evidence={price} />
+
     </div>
   );
 }
