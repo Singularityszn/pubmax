@@ -9,7 +9,8 @@ let serial = 0;
 export const test = base.extend<{ ownClientIp: string }>({
   ownClientIp: async ({}, provide, testInfo) => {
     serial += 1;
-    await provide(`10.${testInfo.parallelIndex % 256}.${(serial >> 8) & 255}.${serial & 255}`);
+    // workerIndex is new for a replacement worker, whose serial starts again.
+    await provide(`10.${testInfo.workerIndex % 256}.${(serial >> 8) & 255}.${serial & 255}`);
   },
   page: async ({ page, baseURL, ownClientIp }, provide) => {
     const origin = new URL(baseURL!).origin;
