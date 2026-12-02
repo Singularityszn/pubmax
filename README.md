@@ -703,7 +703,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
 - **Summon mates** - open **Summon mates** from the [venue sheet actions](#venue-sheet-actions). Pick a London time, select mates, and choose **Send**. Each recipient gets a direct message with the pub attached. The receipt names successful recipients and shows any delivery failures.
 
-  Sending requires sign-in, a claimed handle, and the Social adult check. Complete handle setup or the adult check when prompted to reload your mates. Only people you follow who follow you back can receive a summon. Blocks and mutes in either direction prevent delivery. Changing accounts clears the form's mates, selections, and receipt.
+  Sending requires sign-in and a claimed handle. Complete handle setup when prompted to reload your mates. Only people you follow who follow you back can receive a summon. Blocks and mutes in either direction prevent delivery. Changing accounts clears the form's mates, selections, and receipt.
 
   Anyone can choose **Share a link**, including signed-out readers. The link opens the selected pub with its meeting time. It carries no date or attendance confirmation. The [map URL contract](docs/MAP_URL_PARAMS.md#parameter-table) owns the `meet` parameter.
 
