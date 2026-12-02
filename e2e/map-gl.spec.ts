@@ -1,9 +1,8 @@
-import { openPlanFromMobileMap } from "./helpers/mobileMapShell";
 import { test, expect, type Page } from "@playwright/test";
 import sharp from "sharp";
-
 import { expectMapToolbarReady } from "./helpers/mapToolbar";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
+import { openPlanFromMobileMap } from "./helpers/mobileMapShell";
 
 test.describe.configure({ mode: "serial" });
 

@@ -1854,16 +1854,8 @@ export function buildPubs(ctx: SceneCtx) {
     ],
     paint: confirmedBadgePaint(tokens, dark, pubIconOpacityExpr(selectedId)),
   });
-  // A cluster is a NEUTRAL paper disc with "from" and the cheapest price in it,
-  // that price in its own band's ink, and the count under it (owner decision
-  // 16 Oct 2026). The band used to be the fill, then a ring of the commonest
-  // band inside, and a ring could contradict its own figure: "£2.49" stood in
-  // the red "dear" ring of the pubs round it. Now the one colour on a disc is
-  // the figure's own band (Price Band law: the colour carries the band only).
-  //
-  // Three circles and two labels, in this order from the bottom: the casing
-  // (ink, so the edge against every basemap tone does not depend on a band),
-  // the disc (paper fill, a neutral hairline ring), the figure, and the count.
+  // Phone discs show the count. Desktop discs show the lowest listed price
+  // in its price band's ink, with the count below.
   const discRadius = (outer: number) => outer - CLUSTER_CASING_PX - CLUSTER_RING_PX;
   const clusterRadiusByZoom = (casing: boolean): maplibregl.ExpressionSpecification => [
     "step",
@@ -1956,9 +1948,6 @@ export function buildPubs(ctx: SceneCtx) {
     source: "pubs",
     filter: CLUSTER_FILTER,
     layout: {
-      // "from" over the cheapest price in the disc, that price in its own
-      // band's ink, or the count where no pub in it says a price. See
-      // CLUSTER_FIGURE_EXPR for why that figure is the pins' own.
       "text-field": phone
         ? ["to-string", ["get", "point_count_abbreviated"]]
         : clusterLabelExpr(dark ? tokens.ink : tokens.inkDeep, tokens.bandInk),

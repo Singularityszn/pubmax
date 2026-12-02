@@ -807,8 +807,6 @@ it("opens on request on a phone and stands down for a recovery notice", async ()
   );
   const card = () => host.querySelector<HTMLElement>(".fairPintCard");
   try {
-    // The card keeps its box while it stands down, so the controls that make
-    // room for it do not move under the notice (fairPint.css).
     const state = () => ({ hidden: card()?.hidden, standDown: card()?.hasAttribute("data-stand-down") });
     await act(async () => root.render(view(false)));
     expect(card()).toBeNull();
@@ -824,7 +822,6 @@ it("opens on request on a phone and stands down for a recovery notice", async ()
     load.mockRestore(); vi.unstubAllGlobals(); localStorage.clear();
   }
 });
-
 it.each([
   { storageFails: false, beforeHost: false },
   { storageFails: true, beforeHost: false },
