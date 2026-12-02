@@ -3,6 +3,15 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const viewer = vi.hoisted(() => ({ userId: null as string | null }));
+vi.mock("@/components/auth/authContext", () => ({
+  useAuth: () => ({
+    user: viewer.userId ? { id: viewer.userId } : null,
+    loading: false,
+    getCurrentUserId: () => viewer.userId,
+  }),
+}));
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }),
   usePathname: () => "/pal",
@@ -25,6 +34,7 @@ vi.mock("@/lib/shareSheet", () => ({
 import PalNightQuestion from "@/components/pal/PalNightQuestion";
 import { writeActivePlan } from "@/lib/activePlan";
 import { DEVICE_IDENTITY_LOCAL_KEYS } from "@/lib/deviceAccountIdentity";
+import { planActionDefersHandleClaim, preparePlanActionReturn, restoreGuestPlanAfterSignIn, takeGuestPlanForSignIn } from "@/lib/planSignIn";
 import { inferNightContext } from "@/lib/nightPlanning";
 import {
   msUntilPalNightBoundary,
@@ -165,6 +175,8 @@ describe("the question on /pal", () => {
 
   beforeEach(() => {
     window.localStorage.clear();
+    sessionStorage.clear();
+    viewer.userId = null;
     crew.token = "0123456789abcdef0123456789abcdef";
     crew.outcome = "shared";
     crew.shared = [];
@@ -213,8 +225,20 @@ describe("the question on /pal", () => {
     const whoLink = () => [...host.querySelectorAll<HTMLAnchorElement>("a")].find((link) => link.textContent === "Who's coming?");
 
     function tonightsPlan(role: "host" | "guest" | null = "host") {
-      writeActivePlan({ id: PLAN_ID, startTime: new Date(LONDON_LATE.getTime() - 60 * 60_000).toISOString(), stopIndex: 0, role });
+      writeActivePlan({ id: PLAN_ID, ownerId: viewer.userId, startTime: new Date(LONDON_LATE.getTime() - 60 * 60_000).toISOString(), stopIndex: 0, role });
     }
+
+    it.each(["shared", "whatsapp", "cancelled", "failed"] as const)("settles handle deferral only for a successful %s invite", async (outcome) => {
+      viewer.userId = "host";
+      crew.outcome = outcome;
+      preparePlanActionReturn(localStorage, sessionStorage, new URL(`https://pubmaxxing.com/plan/${PLAN_ID}`));
+      restoreGuestPlanAfterSignIn(takeGuestPlanForSignIn(localStorage, sessionStorage), localStorage, sessionStorage, "host");
+      writePalNightAnswer(window.localStorage, "big", LONDON_LATE);
+      tonightsPlan();
+      await render();
+      await act(async () => whoButton()!.click());
+      expect(planActionDefersHandleClaim(sessionStorage, "host")).toBe(outcome === "cancelled" || outcome === "failed");
+    });
 
     it("holds Who's coming? until the crew link is read, so a quick tap never takes the fallback", async () => {
       writePalNightAnswer(window.localStorage, "big", LONDON_LATE);
