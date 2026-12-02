@@ -93,9 +93,9 @@ export default function PlanDescribeFirst({
   onStopCountChange?: (count: PlanStopCount) => void;
   starter?: PlanEntryStarter | null;
   /**
-   * False on the server-painted form PlanComposer replaces once it hydrates.
-   * That form is thrown away with whatever was typed into it, so until the
-   * real one mounts the field reads only and no action is available.
+   * False until PlanComposer hydrates. Early words survive only when the same
+   * field stays mounted, so recovery must keep this field hidden until then.
+   * No action is available while false.
    */
   ready?: boolean;
 }) {
@@ -155,6 +155,16 @@ export default function PlanDescribeFirst({
   useEffect(() => {
     onPrefillQueryChangeRef.current = onPrefillQueryChange;
   }, [onPrefillQueryChange]);
+  // Words typed into the painted field before hydration differ from the value
+  // React painted. Adopt them before the live render writes its own value.
+  useLayoutEffect(() => {
+    const field = queryInput.current;
+    if (!field || field.value === field.defaultValue) return;
+    const typed = field.value.slice(0, 500);
+    setTouched(true);
+    setQuery(typed);
+    onQueryChangeRef.current?.(typed);
+  }, []);
   useEffect(() => {
     const nextQuery = initialQuery.slice(0, 500);
     if (!nextQuery || reportedPrefill.current === nextQuery) return;
@@ -299,7 +309,8 @@ export default function PlanDescribeFirst({
           id="plan-describe-first-query"
           type="text"
           value={query}
-          readOnly={!ready}
+          // Until live the field belongs to no form, so Enter cannot submit the page natively.
+          form={ready ? undefined : "plan-describe-first-painted"}
           aria-invalid={emptyAsk && !query.trim() ? true : undefined}
           aria-describedby={emptyAsk && !query.trim() ? "plan-describe-first-empty" : undefined}
           onChange={(event) => {

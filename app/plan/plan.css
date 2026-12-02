@@ -667,6 +667,13 @@
   padding-inline: 0;
 }
 
+/* Before hydration, Suggest pubs opens this popover natively and the painted
+   form under the entry takes its place (components/plan/planEarlyChoice.ts). */
+.planComposer__earlyChoice,
+.planComposer[data-plan-entry] > .planDescribeFirst { display: none; }
+.planComposer[data-plan-entry]:has(> .planComposer__earlyChoice:popover-open) > .planOwnCrawl__entry { display: none; }
+.planComposer[data-plan-entry]:has(> .planComposer__earlyChoice:popover-open) > .planDescribeFirst { display: grid; }
+
 .planComposer.planOwnCrawl {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
