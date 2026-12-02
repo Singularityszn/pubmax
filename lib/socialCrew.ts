@@ -137,6 +137,14 @@ export type SocialCrewPreviewDTO = {
   stopVenueName?: string | null;
   memberCount?: number;
   acceptsRequests?: boolean;
+  canDecideInvitation?: boolean;
+};
+
+export type CrewInvitationInboxItem = {
+  crewId: string;
+  invitationId: string;
+  title: string;
+  hostHandle: string;
 };
 
 export type SocialCrewPageDTO = {

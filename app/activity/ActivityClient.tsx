@@ -24,10 +24,12 @@ import {
   readMapFixSeenAt,
   type MapFixOutcomeRead,
 } from "@/lib/mapFixOutcomes";
-import type { NotificationDTO, NotificationKind } from "@/lib/notifications";
+import { ACTIVITY_REFRESH_EVENT, type NotificationDTO, type NotificationKind } from "@/lib/notifications";
 import { discardBody } from "@/lib/responseBody";
 import { normalizeHandle } from "@/lib/profiles";
 import { relativeTime } from "@/lib/relativeTime";
+import type { CrewInvitationInboxItem } from "@/lib/socialCrew";
+import { crewInvitePath } from "@/lib/socialCrewsUi";
 import { socialBoundaryCopy } from "@/lib/socialLaunch";
 import { useSocialFriendsLaunch } from "@/lib/useSocialFriendsLaunch";
 
@@ -130,13 +132,13 @@ function MapFixList({ outcomes, complete, seenBefore, userId }: MapFixRead & { u
   }, [userId, outcomes, complete, visibleCount]);
   return (
     <section className="activityFixes" aria-labelledby="activity-fixes-title">
-      <h2 id="activity-fixes-title" className="activityFixesTitle">Your map fixes</h2>
+      <h2 id="activity-fixes-title" className="activitySectionTitle">Your map fixes</h2>
       <ul className="activityList">
         {outcomes.slice(0, visibleCount).map((outcome) => {
           const href = mapFixOutcomeHref(outcome);
           const unread = Date.parse(outcome.decidedAt) > (seenBefore ?? 0);
           return (
-            <li key={outcome.id} className={unread ? "activityItem activityFixItem isUnread" : "activityItem activityFixItem"}>
+            <li key={outcome.id} className={unread ? "activityItem activityActionItem isUnread" : "activityItem activityActionItem"}>
               <span>
                 <span className="activityVerb">{mapFixOutcomeLine(outcome)}</span>
                 <span className="activityTime"> · {relativeTime(outcome.decidedAt)}</span>
@@ -153,6 +155,24 @@ function MapFixList({ outcomes, complete, seenBefore, userId }: MapFixRead & { u
       {visibleCount < outcomes.length ? (
         <Chip onClick={() => setVisibleCount((count) => count + 10)}>Show more</Chip>
       ) : null}
+    </section>
+  );
+}
+
+function CrewInvitationList({ invitations }: { invitations: CrewInvitationInboxItem[] }) {
+  return (
+    <section className="activityInvitations" aria-labelledby="activity-invitations-title">
+      <h2 id="activity-invitations-title" className="activitySectionTitle">Crawl invitations</h2>
+      <ul className="activityList">
+        {invitations.map(({ crewId, invitationId, title, hostHandle }) => (
+          <li key={invitationId} className="activityItem activityActionItem">
+            <span><strong className="activityVerb">{title}</strong> · Hosted by @{hostHandle}</span>
+            <Link className="activityLink" href={crewInvitePath(crewId, invitationId)} prefetch={false} aria-label={`Reply to ${title}`}>
+              Reply
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -253,6 +273,7 @@ export default function ActivityClient(): React.JSX.Element {
   const [handle, setHandle] = useState("");
   const [handleReady, setHandleReady] = useState(false);
   const [items, setItems] = useState<NotificationDTO[]>([]);
+  const [crewInvitations, setCrewInvitations] = useState<CrewInvitationInboxItem[]>([]);
   const [mapFixes, setMapFixes] = useState<MapFixRead>(NO_MAP_FIXES);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -276,6 +297,7 @@ export default function ActivityClient(): React.JSX.Element {
         setHandleReady(true);
         setItemsRevision(accountRevision);
         setItems([]);
+        setCrewInvitations([]);
         setMapFixes(NO_MAP_FIXES);
         setFailed(false);
         setLoading(false);
@@ -293,6 +315,7 @@ export default function ActivityClient(): React.JSX.Element {
       setHandleReady(identityReadyForSurface);
       setItemsRevision(accountRevision);
       setItems([]);
+      setCrewInvitations([]);
       setMapFixes(NO_MAP_FIXES);
       setFailed(false);
     });
@@ -307,7 +330,7 @@ export default function ActivityClient(): React.JSX.Element {
     viewerSession.signedIn,
   ]);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (background = false) => {
     if (!socialFriendsLaunchEnabled) {
       setLoading(false);
       return;
@@ -321,7 +344,7 @@ export default function ActivityClient(): React.JSX.Element {
       setLoading(false);
       return;
     }
-    setLoading(true);
+    if (!background) setLoading(true);
     setFailed(false);
     const requestRevision = accountRevision;
     const controller = new AbortController();
@@ -331,15 +354,21 @@ export default function ActivityClient(): React.JSX.Element {
       const res = await authedActionFetch(`/api/notifications?handle=${encodeURIComponent(h)}`, {
         signal: controller.signal,
       }, { requiresIdentity: true });
-      if (accountRevisionRef.current !== requestRevision) return;
+      if (controller.signal.aborted || accountRevisionRef.current !== requestRevision) return;
       if (!res.ok) {
         discardBody(res);
         setFailed(true);
         return;
       }
-      const body = (await res.json()) as { notifications?: NotificationDTO[]; mapFixes?: unknown; mapFixesComplete?: unknown };
-      if (accountRevisionRef.current !== requestRevision) return;
+      const body = (await res.json()) as {
+        notifications?: NotificationDTO[];
+        crewInvitations?: CrewInvitationInboxItem[];
+        mapFixes?: unknown;
+        mapFixesComplete?: unknown;
+      };
+      if (controller.signal.aborted || accountRevisionRef.current !== requestRevision) return;
       setItems(Array.isArray(body.notifications) ? body.notifications : []);
+      setCrewInvitations(Array.isArray(body.crewInvitations) ? body.crewInvitations : []);
       const read = readMapFixOutcomes(body.mapFixes, body.mapFixesComplete);
       setMapFixes({ ...read, seenBefore: userId ? readMapFixSeenAt(userId) : null });
       void authedActionFetch("/api/notifications", {
@@ -352,7 +381,7 @@ export default function ActivityClient(): React.JSX.Element {
       if (controller.signal.aborted || accountRevisionRef.current !== requestRevision) return;
       setFailed(true);
     } finally {
-      if (accountRevisionRef.current === requestRevision) setLoading(false);
+      if (!controller.signal.aborted && accountRevisionRef.current === requestRevision) setLoading(false);
     }
   }, [
     accountRevision,
@@ -367,13 +396,22 @@ export default function ActivityClient(): React.JSX.Element {
   useEffect(() => {
     // Defer through a promise callback so setState (inside load) never runs
     // synchronously in the effect body (react-hooks/set-state-in-effect).
-    void Promise.resolve().then(() => load());
+    let active = true;
+    const refresh = () => void load(true);
+    window.addEventListener(ACTIVITY_REFRESH_EVENT, refresh);
+    void Promise.resolve().then(() => { if (active) void load(); });
+    return () => {
+      active = false;
+      window.removeEventListener(ACTIVITY_REFRESH_EVENT, refresh);
+      requestControllerRef.current?.abort();
+    };
   }, [load]);
 
   // Per-kind tallies drive which filters render and the rail summary; both are
   // derived from the already-loaded feed (no extra fetch). The visible list is
   // the full feed unless a desktop filter narrows it.
   const accountItems = itemsRevision === accountRevision ? items : [];
+  const accountInvitations = itemsRevision === accountRevision ? crewInvitations : [];
   const accountMapFixes = itemsRevision === accountRevision ? mapFixes : NO_MAP_FIXES;
   const mapFixList =
     accountMapFixes.outcomes.length > 0 ? <MapFixList key={accountRevision} {...accountMapFixes} userId={userId} /> : null;
@@ -404,6 +442,10 @@ export default function ActivityClient(): React.JSX.Element {
             handle. Renders nothing without a handle, so the signed-out empty
             state below stays exactly as it is. */}
         {handleReady && visibleHandle.trim() ? <NextBadgeChips handle={visibleHandle} /> : null}
+
+        {socialFriendsLaunchEnabled && visibleHandle && !loading && !failed && accountInvitations.length ? (
+          <CrewInvitationList invitations={accountInvitations} />
+        ) : null}
 
         {!socialFriendsLaunchEnabled ? (
           <EmptyState title="Social preview">{socialBoundaryCopy("preview", false)}</EmptyState>
@@ -442,9 +484,9 @@ export default function ActivityClient(): React.JSX.Element {
               }
             />
           </div>
-        ) : items.length === 0 && mapFixList ? (
+        ) : accountItems.length === 0 && (mapFixList || accountInvitations.length > 0) ? (
           mapFixList
-        ) : items.length === 0 ? (
+        ) : accountItems.length === 0 ? (
           // No way onward of its own: the head's quiet "Find your lot" already
           // goes to /social, and a second door to the same place is noise.
           <EmptyState title="Nothing's landed yet." mascot="empty">
@@ -456,7 +498,7 @@ export default function ActivityClient(): React.JSX.Element {
           <div className="activityGrid">
             <ActivityGridBody
               lead={mapFixList}
-              total={items.length}
+              total={accountItems.length}
               kindCounts={kindCounts}
               unreadCount={unreadCount}
               visibleItems={visibleItems}

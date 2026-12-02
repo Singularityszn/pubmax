@@ -73,7 +73,7 @@ export type BillRead = { lines: BillLine[]; venueName?: string; billedOn?: strin
 export type BillSubject = { venueNames: readonly string[]; submittedAt: number };
 
 /** Oldest bill, in days before the price was sent, that can still mark it. */
-export const BILL_MAX_AGE_DAYS = 14;
+const BILL_MAX_AGE_DAYS = 14;
 
 const DAY_MS = 86_400_000;
 
