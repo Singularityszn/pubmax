@@ -20,6 +20,7 @@ vi.mock("next/link", () => ({
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/plan",
+  useSearchParams: () => new URLSearchParams(location.search),
   useRouter: () => ({
     back: () => undefined,
     forward: () => undefined,
@@ -752,8 +753,17 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     expect(queryValue()).toBe(A_REQUEST);
   });
 
-  it("builds signed out and keeps the unsaved Plan when Lock it in asks for sign-in", async () => {
-    const fetchMock = vi.fn<typeof fetch>(async (input) => String(input).includes("/api/plans/generate") ? Response.json(GENERATED) : Response.json([]));
+  it("locks the guest's Plan once when sign-in returns to the composer", async () => {
+    const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
+      if (String(input).includes("/api/plans/generate")) return Response.json(GENERATED);
+      if (String(input) === "/api/plans" && init?.method === "POST") {
+        return Response.json({
+          created: true, grounded: true,
+          plan: { plan: { id: "guest-plan", status: "draft" }, stops: GENERATED.stops },
+        });
+      }
+      return Response.json([]);
+    });
     vi.stubGlobal("fetch", fetchMock);
     await mountComposer();
     await editInput(QUERY, "Three pubs in Soho");
@@ -761,16 +771,24 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     await vi.waitFor(() => expect(document.querySelectorAll(".planStop")).toHaveLength(3));
     await editInput("#plan-name", "Guest host");
     await act(async () => { document.querySelector<HTMLButtonElement>(".planComposer__submit")!.click(); });
-    expect(navigation.push).toHaveBeenCalledWith("/login?from=%2Fplan");
+    const login = new URL(navigation.push.mock.calls[0][0], location.origin);
+    expect(login.pathname).toBe("/login");
     expect(fetchMock.mock.calls.some(([input]) => String(input) === "/api/plans")).toBe(false);
     bindDeviceAccountOwner(ACCOUNT_A.id, localStorage, sessionStorage);
     await act(async () => root!.unmount());
     root = null;
     host?.remove();
     authFixture.user = ACCOUNT_A;
+    setProviderIdentity("supabase", ACCOUNT_A.id);
+    window.history.replaceState({}, "", login.searchParams.get("from")!);
     await mountComposer();
-    expect(document.querySelectorAll(".planStop")).toHaveLength(3);
-    expect(document.querySelector<HTMLInputElement>("#plan-name")?.value).toBe("Guest host");
+    await vi.waitFor(() => expect(navigation.push).toHaveBeenCalledWith("/plan/guest-plan#share"));
+    await rerender();
+    const writes = fetchMock.mock.calls.filter(([input, init]) => String(input) === "/api/plans" && init?.method === "POST");
+    expect(writes).toHaveLength(1);
+    const payload = JSON.parse(String(writes[0][1]?.body));
+    expect(payload.creatorName).toBe("Guest host");
+    expect(payload.stops.map((stop: { venueId: string }) => stop.venueId)).toEqual(["venue-a", "venue-b", "venue-c"]);
   });
 
   it("preserves a newer intake after sign-in clears the anonymous request", async () => {
