@@ -73,6 +73,21 @@ describe("server Social access resolution", () => {
     });
   });
 
+  it.each([null, "2012-01-01", "not-a-date"])("allows Social without an age answer for a claimed handle (%s)", async (dateOfBirth) => {
+    await expect(requireVerifiedSocialActor(undefined, dependencies({
+      readFriendsLaunchAccess: async () => ({
+        account: { id: "account-1", ownershipState: "active" },
+        profile: { id: "profile-1", handle: "night_owl" },
+        dateOfBirth,
+        adultSelfAssertedAt: null,
+      }),
+    }))).resolves.toEqual({
+      ok: true,
+      actor: { accountId: "account-1", profileId: "profile-1", handle: "night_owl" },
+      authUserId: USER_ID,
+    });
+  });
+
   it("offers one adult tap only for a claimed handle with no age answer", async () => {
     await expect(resolveSocialAccess(undefined, dependencies({
       readFriendsLaunchAccess: async () => ({
