@@ -196,7 +196,6 @@ describe("mutating API surface certification", () => {
       expect(section).toMatch(/stable profile/i);
       expect(section).toMatch(/account ID/i);
     }
-    expect(create).toMatch(/pending moderation/i);
     expect(item).toMatch(/recoverable/i);
   });
 

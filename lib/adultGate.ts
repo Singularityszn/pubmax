@@ -15,7 +15,7 @@ import { londonCalendarDate } from "@/lib/privateIdentity";
 
 /**
  * What the product may say when it asks the age question. The line itself is
- * `adultSelfAssertionLine`, because the surface name follows the launch flag;
+ * contribution prompts decide when to show it;
  * the button is flag-blind and lives here. One place each, because the prompt,
  * the button and the refusal are read together and a second copy of any of
  * them would drift from the others.

@@ -8,6 +8,7 @@ const state = vi.hoisted(() => ({
     actor: { accountId: "account-a", profileId: "profile-a", handle: "alice" },
     authUserId: "auth-user-a",
   } as unknown,
+  imageRefused: false,
   calls: [] as Array<{ name: string; args: unknown[] }>,
   limitCalls: [] as unknown[][],
   read: null as unknown,
@@ -60,6 +61,16 @@ vi.mock("@/lib/socialAccessServer", () => ({
 vi.mock("@/lib/venueIndex", () => ({
   lookupCanonicalVenue: async () => state.venueLookup,
 }));
+
+vi.mock("@/lib/socialPostModeration", async (original) => {
+  const originalModule = await original<typeof import("@/lib/socialPostModeration")>();
+  return {
+    ...originalModule,
+    checkSocialImage: async () => {
+      if (state.imageRefused) throw new originalModule.SocialImageScreeningError("IMAGE_REFUSED");
+    },
+  };
+});
 
 vi.mock("@/lib/socialPostMedia.server", () => ({
   prepareSocialPhoto: async () => ({
@@ -115,7 +126,7 @@ vi.mock("@/lib/socialPostStore", async (importOriginal) => {
         if (state.createError) throw state.createError;
         const fields = args[1] as { venueId?: string | null };
         return {
-          id: "post-1", body: "Hello", moderationState: "pending",
+          id: "post-1", body: "Hello", moderationState: "approved",
           author: { handle: "alice" },
           venueId: fields.venueId ?? null,
           venueName: null,
@@ -171,6 +182,7 @@ function request(path: string, method = "GET", body?: unknown): Request {
 beforeEach(() => {
   state.access = { ok: true, actor, authUserId: "auth-user-a" };
   state.calls = [];
+  state.imageRefused = false;
   state.limitCalls = [];
   state.read = null;
   state.feedPage = null;
@@ -221,7 +233,6 @@ describe("/api/social/posts", () => {
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(state.calls).toEqual([]);
   });
-
   it("passes only server actor and bounded lane inputs to the store", async () => {
     const response = await list(request("/api/social/posts?lane=nearby&area=camden&limit=20"));
     expect(response.status).toBe(200);
@@ -249,7 +260,6 @@ describe("/api/social/posts", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({ posts: [], nextCursor: "server-continuation", scannedThrough });
   });
-
   it("rate-limits verified feed reads before storage", async () => {
     state.limited = true;
     const response = await list(request("/api/social/posts?lane=discover"));
@@ -259,15 +269,13 @@ describe("/api/social/posts", () => {
       "social-post-feed:salted-profile-digest:discover:all",
     );
   });
-
   it("rejects an unlisted nearby area before storage", async () => {
     const response = await list(request("/api/social/posts?lane=nearby&area=not-a-place"));
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ code: "INVALID_AREA" });
     expect(state.calls).toEqual([]);
   });
-
-  it("creates a pending post without accepting author or raw storage fields", async () => {
+  it("publishes a post without accepting author or raw storage fields", async () => {
     const response = await POST(request("/api/social/posts", "POST", {
       kind: "standard", visibility: "public", body: "Hello",
       commentPolicy: "open", hashtags: [],
@@ -284,7 +292,6 @@ describe("/api/social/posts", () => {
     expect(forged.status).toBe(400);
     expect(state.calls).toHaveLength(1);
   });
-
   it("rejects caller-supplied media references", async () => {
     const response = await POST(request("/api/social/posts", "POST", {
       kind: "standard",
@@ -299,7 +306,6 @@ describe("/api/social/posts", () => {
     expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({ code: "INVALID_POST" });
   });
-
   it("canonicalises a public pub Venue and rejects a non-pub Venue", async () => {
     const response = await POST(request("/api/social/posts", "POST", {
       kind: "standard", visibility: "public", body: "At the Venue",
@@ -325,7 +331,6 @@ describe("/api/social/posts", () => {
     expect(await rejected.json()).toMatchObject({ code: "INVALID_VENUE" });
     expect(state.calls).toEqual([]);
   });
-
   it("accepts multipart photo create without caller media keys", async () => {
     const form = new FormData();
     form.set("post", JSON.stringify({
@@ -373,7 +378,6 @@ describe("/api/social/posts", () => {
     });
     expect(JSON.stringify(state.calls[0])).not.toContain("normalised");
   });
-
   it("removes an uploaded object when atomic create fails", async () => {
     state.createError = new Error("database unavailable");
     const form = new FormData();
@@ -393,7 +397,6 @@ describe("/api/social/posts", () => {
       expect.stringMatching(/^social\/[0-9a-f-]+\/[0-9a-f-]+\/image\.jpg$/),
     ]);
   });
-
   it("maps rejected create tags without disclosing validation details", async () => {
     state.createError = new Error("invalid Social tags");
     const form = new FormData();
@@ -421,7 +424,6 @@ describe("/api/social/posts", () => {
     });
     expect(state.removedObjects).toHaveLength(1);
   });
-
   it("does not delete a winning replay photo after an idempotency conflict", async () => {
     state.createError = new SocialPostStoreError("IDEMPOTENCY_CONFLICT", "That post request key was already used for different content.");
     state.createWinnerMediaId = "uploaded";
@@ -432,7 +434,6 @@ describe("/api/social/posts", () => {
     expect(response.status).toBe(409);
     expect(state.removedObjects).toEqual([]);
   });
-
   it("does not delete committed media when create commits before its response fails", async () => {
     state.createError = new Error("response lost after commit");
     state.createWinnerMediaId = "uploaded";
@@ -451,7 +452,6 @@ describe("/api/social/posts", () => {
     expect(state.removedObjects).toEqual([]);
     expect(state.createRequestReads).toBe(1);
   });
-
   it("reuses an exact photo replay without uploading again", async () => {
     const key = "exact-photo-retry-key";
     const mediaId = socialPhotoMediaId(actor.profileId, key, "a".repeat(64));
@@ -747,7 +747,7 @@ describe("/api/social/posts/[postId]/photos", () => {
     return new Request(`http://localhost/api/social/posts/${POST_ID}/photos`, { method: "POST", body: form });
   }
 
-  it("adds photo 2 to the caller's own post that has a first photo, held pending", async () => {
+  it("adds photo 2 to the caller's own post that has a first photo", async () => {
     const { POST: addPhoto } = await import("@/app/api/social/posts/[postId]/photos/route");
     state.ownedRead = { id: POST_ID, ownedByViewer: true, photo: { mediaId: "m-1", altText: "Front bar" } };
     const response = await addPhoto(
@@ -755,7 +755,27 @@ describe("/api/social/posts/[postId]/photos", () => {
       { params: Promise.resolve({ postId: POST_ID }) },
     );
     expect(response.status).toBe(201);
-    expect((await response.json()).photo).toMatchObject({ slot: 2, altText: "The snug", moderationState: "pending" });
+    expect((await response.json()).photo).toMatchObject({ slot: 2, altText: "The snug", moderationState: "approved" });
+  });
+
+  it("refuses a flagged extra photo before attaching it", async () => {
+    const { POST: addPhoto } = await import("@/app/api/social/posts/[postId]/photos/route");
+    state.ownedRead = { id: POST_ID, ownedByViewer: true, photo: { mediaId: "m-1", altText: "Front bar" } };
+    state.imageRefused = true;
+    const response = await addPhoto(photoRequest({
+      photo: new File([new Uint8Array([0xff, 0xd8, 0xff])], "a.jpg", { type: "image/jpeg" }),
+      altText: "The snug",
+      slot: "3",
+    }), { params: Promise.resolve({ postId: POST_ID }) });
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({ code: "IMAGE_REFUSED" });
+    state.imageRefused = false;
+    const retry = await addPhoto(photoRequest({
+      photo: new File([new Uint8Array([0xff, 0xd8, 0xff])], "a.jpg", { type: "image/jpeg" }),
+      altText: "The snug",
+      slot: "3",
+    }), { params: Promise.resolve({ postId: POST_ID }) });
+    expect(retry.status).toBe(201);
   });
 
   it("refuses a post without a first photo, a stranger's post, a bad slot and a missing description", async () => {

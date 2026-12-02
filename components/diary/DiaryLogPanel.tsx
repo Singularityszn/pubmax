@@ -49,7 +49,7 @@ type DiaryDraft = {
   review: string;
   /** "Your usual here". Absent on a draft saved before the field existed. */
   usualDrink?: string;
-  /** "With": names, and `@handles` that are asked first. */
+  /** "With": names and account tags. */
   withWho?: string;
 };
 
@@ -135,8 +135,8 @@ function VenueDiaryLog({ venueId, venueName }: DiaryLogPanelProps) {
           result.tagsSent === undefined
             ? ""
             : result.tagsSent
-              ? " Anyone you tagged gets asked first."
-              : " We could not ask the people you tagged. Tagging needs your Social account.";
+              ? " Your tags were saved."
+              : " We could not save your tags. Tagging needs your Social account.";
         setFeedback({
           kind: "ok",
           text: `Logged ${venueName} for ${diaryVisitedOnLabel(result.entry.visitedOn)}. It's in your diary.${lotLine}${tagLine}`,

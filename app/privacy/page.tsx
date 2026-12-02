@@ -124,7 +124,7 @@ export default function PrivacyPage() {
           Full name, gender and sex are optional. We collect and store date
           of birth, full name, gender and sex as private details for existing
           account tools.
-          Social adult access does not use full name, gender or sex. They are never shown on prices,
+          We do not show these details on prices,
           reports, signals, Recommendations, leaderboards or the public
           contributor record.
         </p>
@@ -143,13 +143,9 @@ export default function PrivacyPage() {
           handle or anything typed into a form.
         </p>
         <p className="legalBody">
-          Full Social access is for signed-in accounts with a claimed handle and
-          an 18+ answer. The <a href="#age" className="legalLink">Age and access</a>{" "}
-          section explains how we use age answers.
-          Social is live by default and may return
-          to preview during an emergency rollback. We do not run a separate hosted
-          age check. None of that private data appears on your profile as an age or
-          verification badge.
+          Full Social access needs a signed-in account and a claimed handle.
+          Social is live by default and may return to preview during an emergency
+          rollback.
         </p>
         <p className="legalBody">
           Your public profile may also contain a display name, home city and
@@ -230,17 +226,12 @@ export default function PrivacyPage() {
           location in the background.
         </p>
         <p className="legalBody">
-          We store Social post text in a private moderation queue, then send
-          it to OpenAI for omni moderation. A post stays held from every Social
-          feed and direct read until OpenAI returns a decision. If OpenAI is
-          unavailable or returns no usable decision, the post stays held. No
-          account ID, public handle, area or exact venue is included in that
-          moderation request. Social photos are normalised to JPEG, resized and
-          stripped of embedded metadata before private storage. OpenAI receives
-          a short-lived signed copy with the post text for moderation. Photo
-          tags appear only after the tagged person approves them and can be
-          withdrawn later. The browser keeps unfinished text and selected photo
-          data on this device until you post or clear the draft.
+          We resize Social photos, convert them to JPEG and strip embedded
+          metadata. We send the image to OpenAI to check for sexual content and
+          graphic violence before publication. We refuse the photo if it is
+          flagged or the check fails. Videos, text, captions, comments and tags
+          publish without screening. A person tagged in a photo can remove the
+          tag. The browser keeps drafts on this device until you post or clear them.
         </p>
         <p className="legalBody">
           You can hide your name on a public Social post. Other people then see
@@ -253,23 +244,21 @@ export default function PrivacyPage() {
         <p className="legalBody">
           Failed or interrupted Social photo uploads can stay temporarily in
           private server storage so an exact retry cannot damage another upload. They become
-          eligible for deletion after 24 hours. A daily scheduled cleanup
+          eligible for deletion after 24 hours. A scheduled cleanup
           removes them. Storage or database outages can delay that cleanup.
         </p>
         <p className="legalBody">
           Cheers, comments, private saves, reposts and quote posts are tied to
           your stable Social profile. Saves are private and have no public
-          count. Comments and quote-post text enter the same kind of private
-          queue, go to OpenAI for omni moderation, and stay held until a usable
-          decision returns. In-app notifications store the people and source
-          records involved, not a copy of protected post or comment text.
+          count. In-app notifications store the people and source records.
+          They do not store protected post or comment text.
         </p>
         <p className="legalBody">
           Blocks remove interactions from both people&rsquo;s Social reads.
           Feature requests keep an append-only staff status and response
           history. Reports from readers join a private review queue and do not hide content.
-          A named staff member must hide or restore a comment or quote,
-          and that decision keeps a private audit record.
+          Staff can remove reported illegal content. We keep a private record
+          of the decision.
         </p>
         <p className="legalBody">
           Social edits keep revision numbers, changed-field names and content
@@ -1280,10 +1269,8 @@ export default function PrivacyPage() {
           posting to pub photo walls require a signed-in account, a claimed handle and an 18+ answer.
           Public pub photos can be read without an age check or account.
           Social is live by default and may return to preview during an
-          emergency rollback. Full access needs a signed-in account, a claimed
-          handle and an 18+ answer. The date of birth you add in your profile
-          decides when it is present. Otherwise, one recorded self-assertion can answer the
-          access question. We do not run a separate hosted age check.
+          emergency rollback. Full Social access needs a signed-in account
+          and a claimed handle.
           Pubs remain responsible for deciding who they serve.
         </p>
       </section>

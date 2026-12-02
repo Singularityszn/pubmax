@@ -43,7 +43,6 @@ import { log } from "@/lib/log";
 import { isLimited } from "@/lib/pintDrops";
 import {
   splitWithInput,
-  WITH_TAG_MAX,
   type DiaryWithTag,
   type PintDropWithSummary,
 } from "@/lib/pintDropWithTags";
@@ -140,7 +139,7 @@ async function withTagsOn(ownerUserId: string, entries: DiaryEntryDTO[]): Promis
 /** Tag ids the owner took off, or null when the field is not a list of ids. */
 function readWithRemove(value: unknown): string[] | null {
   if (value === undefined || value === null) return [];
-  if (!Array.isArray(value) || value.length > WITH_TAG_MAX) return null;
+  if (!Array.isArray(value)) return null;
   return value.every((id) => typeof id === "string" && DIARY_ENTRY_ID.test(id)) ? (value as string[]) : null;
 }
 

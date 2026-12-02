@@ -26,7 +26,7 @@ type SocialPostTagProposal = {
   audienceAtApproval: {
     visibility: SocialPostVisibility;
     revision: number;
-    shownAt: string;
+    shownAt: string | null;
   } | null;
   createdAt: string;
 };
@@ -278,7 +278,7 @@ export function createSocialPostConsentStore(): SocialPostConsentStore {
         }
         if (hasAudience && (
           (item.audience_visibility !== "public" && item.audience_visibility !== "friends" && item.audience_visibility !== "private") ||
-          !Number.isInteger(item.audience_revision) || typeof item.audience_shown_at !== "string"
+          !Number.isInteger(item.audience_revision) || (item.audience_shown_at !== null && typeof item.audience_shown_at !== "string")
         )) throw new SocialPostConsentStoreError("Social consent data is unavailable.");
         return {
           id: item.proposal_id,
@@ -292,7 +292,7 @@ export function createSocialPostConsentStore(): SocialPostConsentStore {
           audienceAtApproval: hasAudience ? {
             visibility: item.audience_visibility as SocialPostVisibility,
             revision: Number(item.audience_revision),
-            shownAt: String(item.audience_shown_at),
+            shownAt: item.audience_shown_at as string | null,
           } : null,
           createdAt: item.created_at,
         };

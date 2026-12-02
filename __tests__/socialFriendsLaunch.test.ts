@@ -22,9 +22,7 @@ describe("friends-launch Social access policy", () => {
         friendsLaunchEnabled: false,
         supabaseUserId: "user-1",
         claimedHandle: "alice",
-        dateOfBirth: "1990-01-01",
         ownershipState: "active",
-        now: NOW,
       }),
     ).toBe("preview");
   });
@@ -35,87 +33,9 @@ describe("friends-launch Social access policy", () => {
         friendsLaunchEnabled: true,
         supabaseUserId: null,
         claimedHandle: null,
-        dateOfBirth: null,
         ownershipState: null,
-        now: NOW,
       }),
     ).toBe("sign_in_required");
-  });
-
-  it("requires a claimed handle and adult date of birth", () => {
-    expect(
-      decideFriendsLaunchSocialAccess({
-        friendsLaunchEnabled: true,
-        supabaseUserId: "user-1",
-        claimedHandle: null,
-        dateOfBirth: "1990-01-01",
-        ownershipState: "active",
-        now: NOW,
-      }),
-    ).toBe("age_verification_required");
-
-    expect(
-      decideFriendsLaunchSocialAccess({
-        friendsLaunchEnabled: true,
-        supabaseUserId: "user-1",
-        claimedHandle: "alice",
-        dateOfBirth: null,
-        ownershipState: "active",
-        now: NOW,
-      }),
-    ).toBe("age_verification_required");
-
-    expect(
-      decideFriendsLaunchSocialAccess({
-        friendsLaunchEnabled: true,
-        supabaseUserId: "user-1",
-        claimedHandle: "alice",
-        dateOfBirth: "2015-02-03",
-        ownershipState: "active",
-        now: NOW,
-      }),
-    ).toBe("age_verification_required");
-  });
-
-  it("grants verified access for an adult with a claimed handle", () => {
-    expect(
-      decideFriendsLaunchSocialAccess({
-        friendsLaunchEnabled: true,
-        supabaseUserId: "user-1",
-        claimedHandle: "alice",
-        dateOfBirth: "1990-01-01",
-        ownershipState: "active",
-        now: NOW,
-      }),
-    ).toBe("verified");
-  });
-
-  it("grants verified access on a recorded assertion with no date of birth", () => {
-    expect(
-      decideFriendsLaunchSocialAccess({
-        friendsLaunchEnabled: true,
-        supabaseUserId: "user-1",
-        claimedHandle: "alice",
-        dateOfBirth: null,
-        adultSelfAssertedAt: "2026-08-10T18:00:00.000Z",
-        ownershipState: "active",
-        now: NOW,
-      }),
-    ).toBe("verified");
-  });
-
-  it("lets a stored under-18 date of birth outrank an assertion", () => {
-    expect(
-      decideFriendsLaunchSocialAccess({
-        friendsLaunchEnabled: true,
-        supabaseUserId: "user-1",
-        claimedHandle: "alice",
-        dateOfBirth: "2015-02-03",
-        adultSelfAssertedAt: "2026-08-10T18:00:00.000Z",
-        ownershipState: "active",
-        now: NOW,
-      }),
-    ).toBe("age_verification_required");
   });
 
   it("keeps suspended accounts closed", () => {
@@ -124,9 +44,7 @@ describe("friends-launch Social access policy", () => {
         friendsLaunchEnabled: true,
         supabaseUserId: "user-1",
         claimedHandle: "alice",
-        dateOfBirth: "1990-01-01",
         ownershipState: "suspended",
-        now: NOW,
       }),
     ).toBe("suspended");
   });

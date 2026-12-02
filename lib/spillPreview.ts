@@ -206,7 +206,7 @@ export function buildSpillPreview(input: SpillPreviewInput): SpillPreviewModel {
     // An anonymous drop takes no tags: the inbox would name its author.
     withLine: anonymous
       ? ""
-      : formatWithLine({ approved: [], pending: splitWithInput(input.withWho).handles.length }),
+      : formatWithLine({ approved: splitWithInput(input.withWho).handles, pending: 0 }),
     provenance,
     provenanceLabel: PROVENANCE_LABEL[provenance],
     venueName: input.venueName,
