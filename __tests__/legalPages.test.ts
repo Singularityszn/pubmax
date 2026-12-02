@@ -135,25 +135,25 @@ describe("legal content pages", () => {
   });
 
   it("discloses Social ownership and the self-asserted 18+ gate", () => {
-    for (const page of [privacy, terms]) {
+    for (const page of [privacyText, termsText]) {
       expect(page).toMatch(/18\+/);
     }
-    expect(privacy).toMatch(/Supabase sign-in/);
-    expect(privacy).toMatch(/private product account/);
-    expect(terms).toMatch(/private product account tied to your Supabase sign-in/);
-    expect(terms).toMatch(/doesn&rsquo;t use your email or handle to join\s+accounts/);
-    expect(terms).toMatch(/do not run a\s+separate\s+hosted\s+age\s+check/i);
+    expect(privacyText).toMatch(/Supabase sign-in/);
+    expect(privacyText).toMatch(/private product account/);
+    expect(termsText).toMatch(/private product account tied to your Supabase sign-in/);
+    expect(termsText).toMatch(/doesn’t use your email or handle to join accounts/);
+    expect(termsText).toMatch(/do not run a separate hosted age check/i);
   });
 
   it("describes self-asserted 18+ honestly and keeps Yoti optional", () => {
     expect(privacyText).toContain("The date of birth you add in your profile decides when it is present.");
-    expect(privacy).toMatch(/do not run a\s+separate\s+hosted\s+age\s+check/i);
-    expect(terms).toMatch(/do not run a\s+separate\s+hosted\s+age\s+check/i);
-    expect(privacy).toMatch(/does not currently\s+send data to Yoti/i);
-    expect(privacy).not.toMatch(/Yoti runs the\s+adult check/i);
-    expect(privacy).not.toMatch(/Hosted 18\+ age checking/i);
-    expect(privacy).not.toMatch(/returns the authoritative result/i);
-    expect(terms).not.toMatch(/until Yoti returns a current\s+18\+ decision/i);
+    expect(privacyText).toMatch(/do not run a separate hosted age check/i);
+    expect(termsText).toMatch(/do not run a separate hosted age check/i);
+    expect(privacyText).toMatch(/does not currently send data to Yoti/i);
+    expect(privacyText).not.toMatch(/Yoti runs the adult check/i);
+    expect(privacyText).not.toMatch(/Hosted 18\+ age checking/i);
+    expect(privacyText).not.toMatch(/returns the authoritative result/i);
+    expect(termsText).not.toMatch(/until Yoti returns a current 18\+ decision/i);
   });
 
   it("discloses OpenAI moderation of held Social post content", () => {
