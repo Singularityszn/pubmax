@@ -1,7 +1,8 @@
 // A handle's notifications / activity inbox (story 34 / Wave I2).
 //   GET  ?handle=<handle>            → { notifications, unread, mapFixes, mapFixesComplete, crewInvitations? }
 //   POST { handle, id? }             → { notifications, unread }   (marks read)
-// `unread` counts social notifications only. The client adds unread map outcomes.
+// `unread` counts social notifications only.
+// The bell adds unread map outcomes and pending crawl invitations.
 //
 // Wave I2: resolve the actor via resolveMessageHandle (JWT-linked handle wins)
 // then gateHandleAction. A read, including the inbox a mark-read returns, is
