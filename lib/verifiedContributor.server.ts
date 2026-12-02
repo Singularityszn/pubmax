@@ -8,6 +8,7 @@ import { pintDropsAgree } from "@/lib/pintDropAgreement";
 import { pintDropAuthorityKey } from "@/lib/pintDropAuthority.server";
 import { isPubliclyReadableDrop, visibilityOf, type PintDrop } from "@/lib/pintDrops";
 import { normalizeHandle } from "@/lib/profiles";
+import { contributorHasRetired } from "@/lib/retiredContributor";
 import { loadVenueAliasResolver } from "@/lib/venueAliases";
 import { resolveStoredVenue } from "@/lib/venueIndex";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
@@ -22,7 +23,7 @@ const REQUIRED_PUBS = 3;
 const CONFIRMATIONS_PER_READ = 40;
 
 function canSupportConfirmation(drop: PintDrop): boolean {
-  return isPubliclyReadableDrop(drop) && !drop.authorRetiredAt
+  return isPubliclyReadableDrop(drop)
     && drop.provenance === "contributor" && measureIsPint(drop.measure)
     && typeof drop.priceGbp === "number" && Number.isFinite(drop.priceGbp) && drop.priceGbp > 0
     && Boolean(drop.authorityKey) && drop.confirmation?.basis === "second_reporter";
@@ -45,7 +46,7 @@ async function verifiedContributorAccounts(profiles: ContributorProfile[]): Prom
   }
   const authorOf = (drop: PintDrop) => {
     const profile = byHandle.get(drop.handle);
-    return visibilityOf(drop) === "public" && profile?.userId
+    return !contributorHasRetired(drop.authorRetiredAt) && visibilityOf(drop) === "public" && profile?.userId
       && drop.authorityKey === pintDropAuthorityKey(drop.venueId, profile.userId) ? profile : undefined;
   };
   const candidateRows = await readContributorConfirmationRows({ handles: [...byHandle.keys()] });
@@ -108,11 +109,12 @@ export async function hasVerifiedContributorBadge(profile: ContributorProfile | 
   }
 }
 
-type PublicPrice = Pick<PintDrop, "id" | "handle" | "visibility" | "priceGbp" | "venueId" | "authorityKey">
+type PublicPrice = Pick<PintDrop, "id" | "handle" | "visibility" | "priceGbp" | "menuPrices" | "venueId" | "authorityKey" | "authorRetiredAt">
   & { provenance: string };
 
 function publicPriceAuthor(drop: PublicPrice): string {
-  return drop.priceGbp !== null && drop.provenance === "contributor" &&
+  return !contributorHasRetired(drop.authorRetiredAt) &&
+    (drop.priceGbp !== null || Boolean(drop.menuPrices?.length)) && drop.provenance === "contributor" &&
     drop.authorityKey && visibilityOf(drop) === "public" ? normalizeHandle(drop.handle) : "";
 }
 

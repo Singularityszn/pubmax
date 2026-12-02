@@ -60,7 +60,7 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
 import { __resetMemoryProfileWithdrawals } from "@/lib/accountPublicAccess.server";
 import { pintDropAuthorityKey } from "@/lib/pintDropAuthority.server";
 import type { PintDrop } from "@/lib/pintDrops";
-import { hasPublicPriceContributorBadge, verifiedPublicContributionIds } from "@/lib/verifiedContributor.server";
+import { hasPublicPriceContributorBadge, hasVerifiedContributorBadge, verifiedPublicContributionIds } from "@/lib/verifiedContributor.server";
 
 const venues = ["venue-cnzol4", "venue-1vle947", "venue-16pnwmm"];
 const now = "2026-12-02T12:00:00.000Z";
@@ -153,4 +153,42 @@ it("includes confirmation history after the first database page", async () => {
   confirm("owner", "owner", venues[2]!, "z-third");
   const own = publicPrice("owner");
   expect(await verifiedPublicContributionIds([own])).toEqual(new Set([own.id]));
+});
+
+it("marks menu contributions without counting them as confirmed pint evidence", async () => {
+  profile("owner");
+  for (const venue of venues.slice(0, 2)) confirm("owner", "owner", venue);
+  const menu: PintDrop = {
+    ...publicPrice("owner"), id: "menu", priceGbp: null,
+    menuPrices: [{ name: "Guinness", category: "beer", measure: "pint", measureLabel: "", pricePence: 500 }],
+  };
+  confirm("owner", "owner", venues[2]!);
+  const third = database.tables.pint_drops!.find((row) => row.id === `owner-${venues[2]}`)!;
+  third.price_gbp = null;
+  third.menu_prices = menu.menuPrices;
+  expect(await hasPublicPriceContributorBadge(menu)).toBe(false);
+  third.price_gbp = 5;
+  expect(await hasPublicPriceContributorBadge(menu)).toBe(true);
+  expect(await hasPublicPriceContributorBadge({ ...menu, menuPrices: [] })).toBe(false);
+  expect(await hasPublicPriceContributorBadge({ ...menu, visibility: "anonymous" })).toBe(false);
+});
+
+it("retains retired supporting evidence but excludes retired recipients", async () => {
+  profile("owner");
+  for (const venue of venues) confirm("owner", "owner", venue);
+  const own = publicPrice("owner");
+  const owner = { id: "profile-owner", handle: "owner", userId: "owner", visibility: "public" as const };
+  const peer = database.tables.pint_drops!.find((row) => row.id === `owner-${venues[2]}-peer`)!;
+  peer.author_retired_at = now;
+  expect(await hasVerifiedContributorBadge(owner)).toBe(true);
+  expect(await verifiedPublicContributionIds([own])).toEqual(new Set([own.id]));
+  expect(await hasPublicPriceContributorBadge({ ...own, authorRetiredAt: now })).toBe(false);
+  peer.status = "hidden";
+  expect(await hasVerifiedContributorBadge(owner)).toBe(false);
+  peer.status = "visible";
+  expect(await hasVerifiedContributorBadge(owner)).toBe(true);
+  const third = database.tables.pint_drops!.find((row) => row.id === `owner-${venues[2]}`)!;
+  third.author_retired_at = now;
+  expect(await hasVerifiedContributorBadge(owner)).toBe(false);
+  expect(await verifiedPublicContributionIds([own])).toEqual(new Set());
 });

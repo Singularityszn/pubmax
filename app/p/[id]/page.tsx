@@ -9,6 +9,7 @@ import CommentThread from "@/components/pintdrop/CommentThread";
 import MenuPriceList from "@/components/board/MenuPriceList";
 
 import PintReceiptPaper from "@/components/pintdrop/PintReceiptPaper";
+import VerifiedContributorMark from "@/components/profile/VerifiedContributorMark";
 import ShareBar from "@/components/share/ShareBar";
 import { resolveViewerContextFromRequest } from "@/lib/pintDropViewer";
 import { getPintDropById, type PublicDrop } from "@/lib/pintDropLookup";
@@ -136,6 +137,10 @@ function ReceiptCard({ drop, id }: { drop: PublicDrop; id: string }) {
         <div className="permalink__counter">
           {drop.menuPrices ? <article className="pintReceipt pintReceipt--full">
             <h1 className="pintReceipt__venue">{drop.venueName}</h1>
+            <p className="verifiedContributorAuthor">
+              {receipt.drinker}
+              {drop.verifiedContributor ? <VerifiedContributorMark /> : null}
+            </p>
             <MenuPriceList prices={drop.menuPrices} />
             {photoUrl ? <details><summary>View menu photo</summary>
               <Image src={photoUrl} alt={`Drinks menu at ${drop.venueName}`} width={720} height={540}

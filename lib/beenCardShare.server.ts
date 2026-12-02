@@ -91,7 +91,7 @@ const defaultReadDeps: BeenCardReadDeps = {
     return resolved?.status === "live" ? resolved.currentHandle : null;
   },
   // No viewer: the drop is read as a stranger would read it.
-  drop: (id) => getPintDropById(id),
+  drop: (id) => getPintDropById(id, undefined, true),
 };
 
 /**
