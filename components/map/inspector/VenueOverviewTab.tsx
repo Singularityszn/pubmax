@@ -94,9 +94,10 @@ import VenueGettingThere, {
 } from "@/components/map/VenueGettingThere";
 import VenueOccupancyRow from "@/components/map/VenueOccupancyRow";
 import DiaryLogPanel from "@/components/diary/DiaryLogPanel";
-import VisitReportPanel from "@/components/visits/VisitReportPanel";
+import { lazyPanel } from "@/components/map/lazyPanel";
 import VenueFromThePub from "@/components/operators/VenueFromThePub";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
+
 import { cuisineTagsForVenue } from "@/lib/cuisineTags";
 import type { CityId } from "@/lib/cities";
 import type { JourneyPoint } from "@/lib/venueJourney";
@@ -117,6 +118,11 @@ import type { ZonePintIndex } from "@/lib/zones";
 import { zoneEstimateBasisNote } from "@/lib/zonePriceEstimate";
 import { sampledPintEstimateNote } from "@/lib/sampledPintEstimate";
 import SunChaserVenueLine from "@/components/map/sunChaser/SunChaserVenueLine";
+
+const VisitReportPanel = lazyPanel(
+  () => import("@/components/visits/VisitReportPanel"),
+  "Visit notes did not open. Check your signal.",
+);
 
 /**
  * The ranked evidence mission for THIS pub, read where the Overview decides

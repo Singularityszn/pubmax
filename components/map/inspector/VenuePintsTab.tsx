@@ -7,12 +7,17 @@ import { PlusCircle, Quote } from "lucide-react";
 import type { Venue } from "@/lib/venues";
 import type { LastPintDecision } from "@/lib/tfl";
 import type { DropWithPhotos, PintDropsState } from "@/components/map/usePintDrops";
-import PintDropComposer from "@/components/map/PintDropComposer";
+import { lazyPanel } from "@/components/map/lazyPanel";
 import PintDropMessage from "@/components/map/PintDropMessage";
 import VenuePriceStory from "@/components/map/VenuePriceStory";
 import type { TabKey } from "@/lib/venueInspectorTabs";
 import DutyCensusAfterLog from "@/components/census/DutyCensusAfterLog";
 import PintDropsList from "./PintDropsList";
+
+const PintDropComposer = lazyPanel(
+  () => import("@/components/map/PintDropComposer"),
+  "The price form did not open. Check your signal.",
+);
 
 export default function VenuePintsTab({
   venue,
