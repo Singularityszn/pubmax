@@ -53,6 +53,8 @@ vi.mock("@/components/map/composer/useActiveRound", () => ({
 import PintDropComposer from "@/components/map/PintDropComposer";
 import VenuePintsTab from "@/components/map/inspector/VenuePintsTab";
 import { SPILL_EXTRAS_TOGGLE_LABEL, SPILL_LOG_ACTION_LABEL } from "@/lib/spill";
+import { DROP_READ_UNAVAILABLE_LINE } from "@/lib/firstDropNudge";
+import { PRICE_PENDING_LINE } from "@/lib/venuePriceLane";
 import { takePintDropSignInHandoff } from "@/lib/pintDropDraft";
 import type { PintDropsState } from "@/components/map/usePintDrops";
 
@@ -106,6 +108,7 @@ function makeState(overrides: StateOverrides = {}): PintDropsState {
     ageAsserted: vi.fn(),
     submitDrop: async () => {},
     venueSignals: new Map(),
+    venueDropStatus: new Map(),
   } as unknown as PintDropsState;
 }
 
@@ -157,6 +160,27 @@ function extrasToggle(): HTMLButtonElement {
 }
 
 describe("price-first Pint Drop door", () => {
+  it("waits for the pub's own reports before showing the empty state", async () => {
+    const state = makeState();
+    root = createRoot(container);
+    for (const status of ["idle", "unavailable", "ready"] as const) {
+      state.venueDropStatus.set(VENUE_ID, status);
+      await act(async () => root!.render(createElement(VenuePintsTab, {
+        venue: { id: VENUE_ID, name: "The Test Arms" } as never,
+        tab: "pints", pintDrops: state, drops: [], lastTrainDecision: null,
+      })));
+      const reports = container.querySelector(".pintDrops")!;
+      if (status === "ready") {
+        expect(reports.textContent).toMatch(/no (?:prices logged|pint drops)/i);
+      } else {
+        expect(reports.querySelector('[role="status"]')?.textContent).toBe(
+          status === "idle" ? PRICE_PENDING_LINE : DROP_READ_UNAVAILABLE_LINE,
+        );
+        expect(reports.textContent).not.toMatch(/no (?:prices logged|pint drops)/i);
+      }
+      expect(reports.querySelector("button")).not.toBeNull();
+    }
+  });
   it("records the age assertion after the composer closes with Social disabled", async () => {
     const state = makeState({
       dropMsg: {
