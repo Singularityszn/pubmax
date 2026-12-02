@@ -197,7 +197,24 @@ describe("member selected drink prices", () => {
 });
 
 describe("the route preview ask", () => {
+  it("lets the host change a saved crawl without generating a new route", async () => {
+    const state = memberState(["The George", "The Swan", "The Crown"], 1);
+    const fetchMock = vi.fn<typeof fetch>(async () => jsonResponse(state));
+    vi.stubGlobal("fetch", fetchMock);
+    await mountWithMemberRead(state);
+    await act(async () => editControl().click());
+    await vi.waitFor(() => expect(container.querySelector('button[aria-label="Remove The Swan"]')).not.toBeNull());
+
+    const remove = container.querySelector<HTMLButtonElement>('button[aria-label="Remove The Swan"]');
+    expect(remove).not.toBeNull();
+    await act(async () => remove!.click());
+    expect([...container.querySelectorAll(".planStop__name")].map((stop) => stop.textContent))
+      .toEqual(["The George", "The Crown"]);
+    expect(fetchMock.mock.calls.some(([input]) => String(input).includes("/api/plans/generate"))).toBe(false);
+  });
+
   it("spends one generate request when the control is tapped twice in one task", async () => {
+    capability.role = "guest";
     const generate = vi.fn().mockResolvedValue(jsonResponse({ stops: [], alternatives: [] }));
     const fetchMock = vi.fn((input: RequestInfo | URL) => {
       const url = String(input);
