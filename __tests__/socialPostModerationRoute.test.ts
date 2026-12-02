@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   calls: 0,
+  fallbackDecision: null as string | null,
   requeueCalls: 0,
   purgeCalls: 0,
   inspectCalls: 0,
@@ -18,8 +19,9 @@ const state = vi.hoisted(() => ({
 
 vi.mock("@/lib/socialPostStore", () => ({
   socialPostStore: () => ({
-    processModerationQueue: async () => {
+    processModerationQueue: async (adapter: { moderate: (input: { postId: string; text: string }) => Promise<{ decision: string }> }) => {
       state.calls += 1;
+      if (!(process.env.OPENAI_API_KEY ?? "").trim()) state.fallbackDecision = (await adapter.moderate({ postId: "post", text: "text" })).decision;
       if (state.drainThrown !== null) throw state.drainThrown;
       return state.drainResult;
     },
@@ -85,6 +87,7 @@ beforeEach(() => {
   vi.stubEnv("CRON_SECRET", "cron-secret");
   vi.stubEnv("OPENAI_API_KEY", "test-key");
   state.calls = 0;
+  state.fallbackDecision = null;
   state.requeueCalls = 0;
   state.purgeCalls = 0;
   state.inspectCalls = 0;
@@ -164,52 +167,12 @@ describe("Social post moderation worker", () => {
     expect(state.purgeCalls).toBe(0);
   });
 
-  it("logs one warning and no error per run when deployed production cannot moderate", async () => {
+  it("sends posts to human review when OpenAI moderation is unconfigured", async () => {
     vi.stubEnv("OPENAI_API_KEY", "");
-    vi.stubEnv("VERCEL_ENV", "production");
-    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-    const warns = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const lines = vi.spyOn(console, "log").mockImplementation(() => {});
-    const { GET } = await import("@/app/api/cron/moderate-social-posts/route");
-    const response = await GET(new Request("http://localhost/api/cron/moderate-social-posts", {
-      headers: { Authorization: "Bearer cron-secret" },
-    }));
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ ok: true, skipped: "openai_not_configured" });
-    const unconfigured = lines.mock.calls
-      .map(([line]) => String(line))
-      .filter((line) => line.includes('"event":"social_posts.moderation_unconfigured"'));
-    expect(unconfigured.map((line) => JSON.parse(line).level)).toEqual(["warn"]);
-    expect(errors.mock.calls.some(([line]) => String(line).includes("moderation_unconfigured"))).toBe(false);
-    expect(warns).not.toHaveBeenCalled();
-    errors.mockRestore();
-    warns.mockRestore();
-    lines.mockRestore();
-  });
-
-  it("skips before claiming jobs when OpenAI moderation is not configured", async () => {
-    vi.stubEnv("OPENAI_API_KEY", "");
-
     const response = await GET(request("cron-secret"));
-
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({
-      ok: true,
-      skipped: "openai_not_configured",
-      expiredVideoUploads: 0,
-      backlog: { pending: 1, strandedTerminal: 1, oldestPendingAgeMs: 45 * 60 * 1000 },
-      findings: [
-        {
-          kind: "stranded_terminal",
-          detail: "stranded",
-          pending: 1,
-          strandedTerminal: 1,
-          oldestPendingAgeMs: 45 * 60 * 1000,
-        },
-      ],
-    });
-    expect(state.calls).toBe(0);
-    expect(state.inspectCalls).toBe(1);
+    expect(state.calls).toBe(1);
+    expect(state.fallbackDecision).toBe("needs_review");
   });
 
   it("answers queue_empty when nothing is waiting", async () => {
