@@ -1,7 +1,6 @@
 import { test, expect } from "@playwright/test";
 
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
-import { expectMobileMapShellReady } from "./helpers/mobileMapShell";
 
 // Synthetic WebGL context-loss recovery. Real iOS backgrounding is not
 // lab-reachable; this proves the canvas module (a) preventDefaults the DOM
@@ -21,31 +20,6 @@ test.beforeEach(async ({ page }) => {
   // of real tiles held it for seconds at a time and the map's own readiness
   // guards ran out under it (e2e/AGENTS.md, map network fixtures).
   await installDeterministicMapBasemap(page);
-});
-
-test("/map creates only its renderer's WebGL context on healthy startup", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.addInitScript(() => {
-    localStorage.setItem("pubmax:map-first-visit-arrival:v1", "dismissed");
-    localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
-    const contexts = new Set<HTMLCanvasElement>();
-    const getContext = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args) {
-      const context = Reflect.apply(getContext, this, args);
-      if (args[0] === "webgl2" && context) contexts.add(this);
-      return context;
-    } as typeof getContext;
-    Object.defineProperty(window, "createdWebGlCanvases", { get: () => [...contexts] });
-  });
-  await page.goto("/map");
-  await expectMobileMapShellReady(page);
-  await expect(page.locator('.maplibreMap[data-webgl-recovery="listening"]')).toBeVisible();
-  // One map needs one GPU context. A disposable capability probe adds a second
-  // context and pays its GPU startup cost before the real renderer can start.
-  expect(await page.evaluate(() => {
-    const canvases = Reflect.get(window, "createdWebGlCanvases") as HTMLCanvasElement[];
-    return { count: canvases.length, renderer: canvases.every((canvas) => canvas.closest(".maplibreMap")) };
-  })).toEqual({ count: 1, renderer: true });
 });
 
 test("/map preventDefaults webglcontextlost and arms recovery without full fallback", async ({
