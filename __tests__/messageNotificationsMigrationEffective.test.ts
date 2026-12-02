@@ -22,6 +22,38 @@ beforeAll(async () => {
 afterAll(async () => { await database?.stop(); });
 
 describe("message notification privacy migration", () => {
+  it("defaults new follower alerts on for live, enabled bindings and rolls back the choice", () => {
+    const root = join(process.cwd(), "supabase/migrations");
+    const migration = "20261202203000_0293_new_follower_push";
+    const targets = () => database.sql(`set role service_role; select token from public.new_follower_push_targets('${OWNER}'); reset role;`);
+    database.applyFile(join(root, "20261116220000_0242_message_notifications.sql"));
+    try {
+      database.sql(`insert into public.message_notification_preferences (user_id, enabled, preview) values ('${OWNER}', true, true);
+        insert into public.message_push_subscriptions (endpoint_hash, user_id, session_id, token)
+        values ('new-follower-hash', '${OWNER}', '${SESSION}', 'current-web-binding'),
+               ('old-session-hash', '${OWNER}', 'd0000000-0000-4000-8000-000000000009', 'expired-web-binding');`);
+      expect(database.sql("select to_regprocedure('public.new_follower_push_targets(uuid)') is null")).toBe("t");
+      database.applyFile(join(root, `${migration}.sql`));
+      try {
+        expect(targets()).toBe("current-web-binding");
+        expect(database.sql("select has_function_privilege('authenticated', 'public.new_follower_push_targets(uuid)', 'EXECUTE')")).toBe("f");
+        database.sql("update public.message_notification_preferences set new_followers = false");
+        expect(targets()).toBe("");
+        database.sql("update public.message_notification_preferences set new_followers = true, enabled = false");
+        expect(targets()).toBe("");
+        database.sql("update public.message_notification_preferences set enabled = true");
+        expect(targets()).toBe("current-web-binding");
+      } finally {
+        database.applyFile(join(root, "rollback", `${migration}_rollback.sql`));
+      }
+      expect(database.sql("select to_regprocedure('public.new_follower_push_targets(uuid)') is null")).toBe("t");
+      expect(database.sql("select enabled, preview from public.message_notification_preferences")).toBe("t|t");
+      expect(database.sql("select count(*) from public.message_push_subscriptions")).toBe("2");
+    } finally {
+      database.applyFile(join(root, "rollback", "20261116220000_0242_message_notifications_rollback.sql"));
+    }
+  });
+
   it("adds durable consent and claims without granting browser access, then rolls back", async () => {
     expect(database.sql("select to_regclass('public.message_push_subscriptions') is null")).toBe("t");
     database.applyFile(join(process.cwd(), "supabase/migrations/20261116220000_0242_message_notifications.sql"));
