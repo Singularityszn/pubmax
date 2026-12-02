@@ -4,6 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // HttpOnly member cookie can authorize after a hard /invite/[token] open.
 
 vi.mock("server-only", () => ({}));
+const scheduled = vi.hoisted(() => [] as Array<Promise<unknown>>);
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: (task: Promise<unknown>) => scheduled.push(task),
+}));
 
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
@@ -23,7 +28,9 @@ import { POST as RSVP } from "@/app/api/invite/[token]/rsvp/route";
 import { GET as GET_REACTIONS, POST as TOGGLE_REACTION } from "@/app/api/invite/[token]/reactions/route";
 import { DELETE as REMOVE_RSVP, GET as GET_RSVPS, POST as UPDATE_RSVP } from "@/app/api/plans/[id]/invite-rsvp/route";
 import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
-import { __resetMemoryPlans } from "@/lib/planStore";
+import { __resetMemoryPlans, __setMemoryPlanOwnerUserId } from "@/lib/planStore";
+import { __seedMemoryOwnedProfile, __resetMemoryProfiles } from "@/lib/profileStore";
+import { __resetMemoryNotifications, memoryNotificationsStore } from "@/lib/notificationsStore";
 import { __resetMemoryRsvps, __resetMemoryReactions, rsvpStore } from "@/lib/planInviteRsvpStore";
 
 const PLANS_URL = "http://localhost/api/plans";
@@ -32,6 +39,9 @@ const tokenCtx = (token: string) => ({ params: Promise.resolve({ token }) });
 const route = [{ venueId: "venue-1f5ygjb" }, { venueId: "venue-xjf3n0" }, { venueId: "venue-3h52h" }];
 
 beforeEach(() => {
+  scheduled.length = 0;
+  __resetMemoryProfiles();
+  __resetMemoryNotifications();
   __resetMemoryPlans();
   __resetMemoryRsvps();
   __resetMemoryReactions();
@@ -207,15 +217,37 @@ describe("DELETE /api/plans/[id]/invite-rsvp", () => {
 });
 
 describe("POST /api/invite/[token]/rsvp", () => {
-  it("marks only a new RSVP or a changed reply for host delivery", async () => {
+  it("delivers both reply routes to the host's Activity and ignores unchanged replies", async () => {
     const host = await createPlan();
     const id = host.plan.plan.id;
-    const save = (status: "going" | "maybe" | "declined") => rsvpStore().upsert(id, "same-guest", "Priya", status);
-    expect(await save("going")).toMatchObject({ statusChanged: true });
-    expect(await save("going")).toMatchObject({ statusChanged: false });
-    expect(await save("maybe")).toMatchObject({ statusChanged: true });
-    expect(await save("declined")).toMatchObject({ statusChanged: true });
-    expect(await save("declined")).toMatchObject({ statusChanged: false });
+    __seedMemoryOwnedProfile("host-rsvp", "user-host-rsvp");
+    expect(__setMemoryPlanOwnerUserId(id, "user-host-rsvp")).toBe(true);
+    const token = await ownInviteToken(id, host.memberToken);
+    const body = (status: string) => JSON.stringify({
+      status, submitterId: "same-guest", displayName: "Priya", inviteToken: token,
+    });
+    const reply = (status: string) => RSVP(new Request(`http://localhost/api/invite/${token}/rsvp`, {
+      method: "POST", body: body(status),
+    }), tokenCtx(token));
+    const going = await reply("going");
+    expect(going.status).toBe(200);
+    const { memberToken } = await going.json() as { memberToken: string };
+    for (const status of ["going", "maybe"]) {
+      const updated = await UPDATE_RSVP(new Request(`${PLANS_URL}/${id}/invite-rsvp`, {
+        method: "POST", headers: { authorization: `Bearer ${memberToken}` }, body: body(status),
+      }), ctx(id));
+      expect(updated.status).toBe(200);
+    }
+    expect((await reply("declined")).status).toBe(200);
+    expect((await reply("declined")).status).toBe(200);
+    await Promise.all(scheduled);
+
+    const inbox = await memoryNotificationsStore.list("host-rsvp");
+    expect(inbox.notifications.map((row) => row.kind)).toEqual(["rsvp_declined", "rsvp_maybe", "rsvp_going"]);
+    for (const notice of inbox.notifications) {
+      expect(notice).toMatchObject({ actorHandle: "", subjectRef: `plan:${id}`, subjectLabel: "Priya" });
+    }
+    expect((await memoryNotificationsStore.list("someone-else")).notifications).toEqual([]);
   });
 
   it("rejects a missing submitter id", async () => {

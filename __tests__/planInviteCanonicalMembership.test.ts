@@ -62,7 +62,7 @@ describe("canonical invite RSVP membership store", () => {
 
   it("uses one atomic RPC and returns the guest capability for Going", async () => {
     storeHarness.rpc.mockResolvedValue({
-      data: { outcome: "saved", is_update: false, member_id: MEMBER_ID },
+      data: { outcome: "saved", is_update: false, status_changed: true, member_id: MEMBER_ID },
       error: null,
     });
 
@@ -75,7 +75,7 @@ describe("canonical invite RSVP membership store", () => {
 
     expect(storeHarness.rpc).toHaveBeenCalledTimes(1);
     expect(storeHarness.rpc).toHaveBeenCalledWith(
-      "upsert_plan_invite_rsvp_membership_atomic",
+      "save_plan_invite_rsvp_reply",
       expect.objectContaining({
         p_plan_id: PLAN_ID,
         p_submitter_hash: SUBMITTER_HASH,
@@ -95,12 +95,25 @@ describe("canonical invite RSVP membership store", () => {
     expect(memberQuery.is).toHaveBeenCalledWith("membership_revoked_at", null);
     expect(result).toMatchObject({
       isUpdate: false,
+      statusChanged: true,
       membership: {
         role: "guest",
         collaborationAuthorized: true,
       },
     });
     expect(result.membership?.memberToken).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("still saves the RSVP while the notice migration is pending", async () => {
+    storeHarness.rpc
+      .mockResolvedValueOnce({ data: null, error: { code: "PGRST202" } })
+      .mockResolvedValueOnce({ data: { outcome: "saved", is_update: true, member_id: null }, error: null });
+
+    expect(await supabaseRsvpStore.upsert(PLAN_ID, SUBMITTER_HASH, "Priya", "declined"))
+      .toMatchObject({ isUpdate: true, statusChanged: false, membership: null });
+    expect(storeHarness.rpc).toHaveBeenLastCalledWith(
+      "upsert_plan_invite_rsvp_membership_atomic", expect.objectContaining({ p_status: "declined" }),
+    );
   });
 
   it("passes an existing canonical guest membership through the atomic write", async () => {
@@ -125,7 +138,7 @@ describe("canonical invite RSVP membership store", () => {
     );
 
     expect(storeHarness.rpc).toHaveBeenCalledWith(
-      "upsert_plan_invite_rsvp_membership_atomic",
+      "save_plan_invite_rsvp_reply",
       expect.objectContaining({ p_existing_member_id: MEMBER_ID }),
     );
     expect(result.membership).toEqual({
