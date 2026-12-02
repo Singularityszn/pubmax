@@ -37,9 +37,10 @@ describe("the Plan result summary line", () => {
     expect(routeSummaryLine([A, B])).toBe("2 stops · £10.80 each for drinks · 4 min walk");
   });
 
-  it("drops the price when one stop has none, rather than totalling a guess", () => {
+  it("shows the known subtotal and keeps the full total unavailable after an unpriced swap", () => {
     const unpriced = { ...C, estimatedPintPricePence: null };
-    expect(routeSummaryLine([A, B, unpriced])).toBe("3 stops · 9 min walk");
+    expect(routeSummaryLine([{ ...A, estimatedPintPricePence: 575 }, { ...B, estimatedPintPricePence: 550 }, unpriced]))
+      .toBe("3 stops · £11.25 known + 1 unpriced stop · 9 min walk");
     expect(routeTotals([A, B, unpriced]).pricePence).toBeNull();
   });
 

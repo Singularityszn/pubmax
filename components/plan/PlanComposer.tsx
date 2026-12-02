@@ -3932,7 +3932,13 @@ function PlanComposerForm({
   const areaName = routeArea ? planAreaName(routeArea.name, routeNight?.areaFocus) : null;
   const viewStops = priceStops.filter((stop) => stop.venueName.trim() && stop.venueId.trim());
   const summaryLine = routeSummaryLine(viewStops, measured, startTime);
-  const stripStops = viewStops.map((stop, position) => ({ venueId: stop.venueId, venueName: stop.venueName, position }));
+  const stripStops = viewStops.map(({ venueId, venueName }, position) => {
+    const venue = venueById.get(venueId);
+    const location = venue?.lat !== undefined && venue.lng !== undefined
+      ? { lat: venue.lat, lng: venue.lng, area: venue.borough ?? "" }
+      : undefined;
+    return { venueId, venueName, position, location };
+  });
   const stopsBlock = (
     <fieldset className="planComposer__stops" disabled={submitting}>
       {ownCrawl ? <legend>Stops</legend> : (
