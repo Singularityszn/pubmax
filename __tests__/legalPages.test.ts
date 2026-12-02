@@ -714,40 +714,40 @@ describe("legal content pages", () => {
   });
 
   it("states exactly what private profile data is retained", () => {
-    expect(privacy).toMatch(/Google or Apple sign-in/);
+    expect(privacyText).toMatch(/Google or Apple sign-in/);
     // ONE RULE (captain, 5 Sep 2026): signup asks for the handle alone, so
     // the notice may not tell a reader a date of birth is needed to finish it.
-    expect(privacy).toMatch(/Date of birth is optional\./);
-    expect(privacy).not.toMatch(/date of birth is needed to finish signup/i);
-    expect(privacy).toMatch(/Full name, gender and sex are optional/);
-    expect(privacy).not.toMatch(/must provide date of birth/i);
-    expect(privacy).toMatch(/only identity shown with contributions/);
+    expect(privacyText).toMatch(/Date of birth is optional\./);
+    expect(privacyText).not.toMatch(/date of birth is needed to finish signup/i);
+    expect(privacyText).toMatch(/Full name, gender and sex are optional/);
+    expect(privacyText).not.toMatch(/must provide date of birth/i);
+    expect(privacyText).toMatch(/only identity shown with contributions/);
     expect(privacyText).toMatch(
       /date of birth[\s\S]*full name[\s\S]*sex[\s\S]*existing\s+account tools[\s\S]*We do not show these details on prices/i,
     );
-    expect(privacy).toMatch(
+    expect(privacyText).toMatch(
       /date of birth[\s\S]*until you delete your profile/i,
     );
-    expect(privacy).toMatch(
+    expect(privacyText).toMatch(
       /Full name, gender and sex[\s\S]*until you edit or clear them[\s\S]*delete your profile/i,
     );
-    expect(privacy).toMatch(
+    expect(privacyText).toMatch(
       /Deleting your profile[\s\S]*removes these\s+private identity fields/,
     );
-    expect(privacy).toMatch(
+    expect(privacyText).toMatch(
       /keeps your authentication account,\s+public\s+handle and\s+handle-keyed contribution history/,
     );
-    expect(terms).toMatch(/Date of birth is optional\./);
-    expect(terms).not.toMatch(/date of birth is needed to finish signup/i);
+    expect(termsText).toMatch(/Date of birth is optional\./);
+    expect(termsText).not.toMatch(/date of birth is needed to finish signup/i);
     expect(termsText).toMatch(
       /date of birth[\s\S]*full name[\s\S]*sex[\s\S]*existing\s+account tools[\s\S]*Only your handle is public/i,
     );
-    expect(terms).toMatch(/date of birth[\s\S]*until you delete your profile/i);
-    expect(terms).toMatch(
+    expect(termsText).toMatch(/date of birth[\s\S]*until you delete your profile/i);
+    expect(termsText).toMatch(
       /Deleting your profile[\s\S]*removes these\s+private identity fields/,
     );
-    expect(terms).toMatch(/Only your handle is public/);
-    for (const page of [privacy, terms]) {
+    expect(termsText).toMatch(/Only your handle is public/);
+    for (const page of [privacyText, termsText]) {
       expect(page).not.toMatch(
         /discard the date of birth|adult confirmation|date you become eligible/i,
       );
