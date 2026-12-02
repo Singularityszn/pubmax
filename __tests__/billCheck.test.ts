@@ -26,7 +26,7 @@ describe("parseBillReadAnswer", () => {
         { name: "Guinness", price_gbp: 6.2 },
         { name: "Salt and vinegar crisps", price_gbp: 1.5 },
       ])),
-    ).toEqual({
+    ).toMatchObject({
       lines: [
         { name: "Guinness", priceGbp: 6.2 },
         { name: "Salt and vinegar crisps", priceGbp: 1.5 },

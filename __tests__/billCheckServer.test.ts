@@ -52,6 +52,8 @@ describe("readBillPhoto", () => {
         { name: "Guinness", priceGbp: 6.2 },
         { name: "Crisps", priceGbp: 1.5 },
       ],
+      venueName: "The Blackfriar",
+      billedOn: "2026-11-05",
     });
     expect(sentClaudeUrl(fetcher.mock.calls[0])).toBe(CLAUDE_MESSAGES_URL);
     const sent = sentClaudeBody(fetcher.mock.calls[0]);

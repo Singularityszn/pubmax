@@ -691,6 +691,7 @@ describe("POST /api/rounds/[code] — actions", () => {
       expect(Buffer.from(await photo.arrayBuffer())).toEqual(jpeg);
       expect(await runBillChecks(photo, observations, {
         env: { ANTHROPIC_API_KEY: "test-key" }, admit: async () => true, fetcher, store: memoryBillCheckStore,
+        venueNames: async () => ["The Ship"],
       })).toEqual([index === 0 ? "mismatch" : "already-checked"]);
     }
     expect(fetcher).toHaveBeenCalledTimes(1);
@@ -1035,6 +1036,7 @@ describe("POST /api/rounds/[code] — actions", () => {
           venue_name: "The Ship", date: "2026-11-05", lines: [{ name: "Guinness", price_gbp: 7.2 }],
         }),
         store: memoryBillCheckStore,
+        venueNames: async () => ["The Ship"],
       })).toEqual(["mismatch"]);
       expect(await memoryBillCheckStore.listMismatchesForReview()).toEqual([
         expect.objectContaining({
