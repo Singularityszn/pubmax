@@ -72,7 +72,7 @@ beforeAll(async () => {
 
 afterAll(async () => { await session?.stop(); });
 
-describe.skipIf(skipReason !== null)("0288 Social venue media", () => {
+describe.skipIf(skipReason !== null)("0290 Social venue media", () => {
   it("shows approved media only under the exact venue and existing audience rules", () => {
     expect(read(null)).toBe("empty");
     expect(read(reader)).toBe("empty");
@@ -96,7 +96,7 @@ describe.skipIf(skipReason !== null)("0288 Social venue media", () => {
     for (const role of ["anon", "authenticated"] as const) {
       expect(db().expectRefusal(asBrowserRole(role, reader, scope(reader)))).toMatch(/permission denied/);
     }
-    db().applyFile(join(process.cwd(), "supabase/migrations/rollback/20261202000200_0288_social_venue_media_rollback.sql"));
+    db().applyFile(join(process.cwd(), "supabase/migrations/rollback/20261202001100_0290_social_venue_media_rollback.sql"));
     expect(db().sql("select to_regprocedure('public.read_social_venue_posts(uuid,text,integer)') is null;")).toBe("t");
     expect(db().sql("select count(*) from public.social_posts;")).toBe("7");
   });
