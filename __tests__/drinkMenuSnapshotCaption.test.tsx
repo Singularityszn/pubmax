@@ -16,7 +16,7 @@
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import DrinkMenu from "@/components/drinks/DrinkMenu";
 
@@ -78,6 +78,34 @@ function render(drinks: Drink[]): string {
 }
 
 describe("menu price evidence stays internal", () => {
+  it.each([
+    ["2026-10-01T12:00:00Z", true],
+    ["2026-12-01T12:00:00Z", false],
+  ] as const)("distinguishes the age of a public Pint Drop from %s", (observedAt, aging) => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-02T12:00:00Z"));
+    onTestFinished(() => clock.mockRestore());
+    const html = render([pintDropDrink(observedAt)]);
+    expect(html).toContain("£4.50");
+    expect(html.includes("priceBadge--aging")).toBe(aging);
+    expect(html.includes('class="sr-only"> · may have changed')).toBe(aging);
+    expect(html).not.toContain(observedAt);
+    expect(html).not.toContain("Pint Drop");
+  });
+
+  it("keeps published prices on their own clock and demo and snapshot rows separate", () => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-02T12:00:00Z"));
+    onTestFinished(() => clock.mockRestore());
+    expect(render([datasetDrink("2026-10-01")])).not.toContain("may have changed");
+    expect(render([datasetDrink("2026-01-01")])).toContain("may have changed");
+    expect(render([overlayDrink()])).not.toContain("priceBadge--aging");
+    const demo = pintDropDrink("2026-01-01");
+    demo.provenance.source = "Pint Drop demo";
+    demo.provenance.licence = "demo";
+    const html = render([demo]);
+    expect(html).toContain(">Demo</span>");
+    expect(html).not.toContain("may have changed");
+  });
+
   it.each([
     [overlayDrink(), "£4.60"],
     [datasetDrink(OBSERVED_AT), "£5.20"],

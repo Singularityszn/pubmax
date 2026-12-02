@@ -1,7 +1,8 @@
 "use client";
 
 import CommunityPriceReport from "@/components/map/CommunityPriceReport";
-import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBand";
+import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
+import { priceAgeFor } from "@/lib/priceTier";
 
 import PriceBadge from "@/components/PriceBadge";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
@@ -128,7 +129,7 @@ export default function VenueDrinkPrices({
     >
       {lead ? (
         <div className="contributorPrice communityPriceRow">
-          <PriceBadge variant="current" band={beerBand(lead.category, lead.price.priceGbp)}>
+          <PriceBadge variant="current" band={beerBand(lead.category, lead.price.priceGbp)} aging={priceAgeFor("drinker", lead.price.submittedAt) === "aging"}>
             {formatPrice(lead.price.priceGbp)}
           </PriceBadge>
           <small className="venueDrinkPriceTag">{lead.label}</small>
@@ -148,11 +149,13 @@ export default function VenueDrinkPrices({
             return (
               <li key={`${venueId}-${row.category}`} className="venueDrinkPriceRow">
                 <span className="venueDrinkPriceTag">{row.label}</span>
-                <span
-                  className={`venueDrinkPriceFigure ${priceBandClass(beerBand(row.category, row.price.priceGbp))}`.trim()}
+                <PriceBadge
+                  className="venueDrinkPriceFigure"
+                  band={beerBand(row.category, row.price.priceGbp)}
+                  aging={priceAgeFor("drinker", row.price.submittedAt) === "aging"}
                 >
                   {formatPrice(row.price.priceGbp)}
-                </span>
+                </PriceBadge>
                 <CommunityPriceReport
                   price={row.price}
                   communityPrices={communityPrices}

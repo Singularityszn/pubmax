@@ -103,8 +103,12 @@ describe("MatesPricesLine", () => {
     expect(facts).toEqual([
       "£5.20 for Guinness",
       "£3.10 for a half of Lager",
-      "£6.00 for Cider",
+      "£6.00 · may have changed for Cider",
     ]);
+    const rows = [...container.querySelectorAll("li")];
+    expect(rows[0]?.querySelector(".priceBadge--aging")).toBeNull();
+    expect(rows[1]?.querySelector(".priceBadge--aging")).toBeNull();
+    expect(rows[2]?.querySelector(".priceBadge--aging .sr-only")?.textContent).toBe(" · may have changed");
     expect(container.querySelector("h4")?.textContent).toBe("Your mates paid");
     // Separate prices, never a sum or an average.
     expect(container.textContent).not.toMatch(/average|your lot pays/i);

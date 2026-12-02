@@ -14,6 +14,7 @@ import {
   spoonsValueBand,
   spoonsValueBandClass,
   spoonsValueBandLabel,
+  spoonsValueCreditLine,
   type SpoonsValueHeld,
 } from "@/lib/spoonsValue";
 
@@ -100,7 +101,13 @@ export default function VenueSpoonsValueRow({
         <span>{`Ranked ${held.row.rankNumber} of ${held.rankedCount}`}</span>
       </p>
 
-      <p className="venueSpoonsValueCredit"><Link href={SPOONS_VALUE_ROUTE}>See the whole ranking</Link></p>
+      <p className="venueSpoonsValueCredit">
+        <a href={held.credit.sourceUrl} rel="noopener noreferrer" target="_blank">
+          {spoonsValueCreditLine(held.credit)}
+        </a>
+        {". "}
+        <Link href={SPOONS_VALUE_ROUTE}>See the whole ranking</Link>
+      </p>
     </section>
   );
 }

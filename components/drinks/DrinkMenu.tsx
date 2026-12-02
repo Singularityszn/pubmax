@@ -5,6 +5,7 @@ import { isPintDrinkServing } from "@/lib/drinkMeasure";
 
 import { formatPrice } from "@/lib/venues";
 import PriceBadge from "@/components/PriceBadge";
+import { priceAgeFor } from "@/lib/priceTier";
 import {
   formatAbv,
   groupDrinksByCategory,
@@ -32,6 +33,9 @@ function drinkMeta(drink: Drink): string {
 
 function DrinkRow({ drink, venueId }: { drink: Drink; venueId?: string }) {
   const meta = drinkMeta(drink);
+  const aging = !isDemoDrinkProvenance(drink.provenance)
+    && drink.provenance.lane !== "drink-price-update"
+    && priceAgeFor(drink.provenance.source === "Pint Drop" ? "drinker" : "published", drink.provenance.observedAt) === "aging";
   return (
     <li className="drinkRow">
       {/* The drink itself, its community score and the detail a drinker opens
@@ -41,6 +45,7 @@ function DrinkRow({ drink, venueId }: { drink: Drink; venueId?: string }) {
       <div className="drinkRowSide">
         <PriceBadge
           variant="neutral"
+          aging={aging}
           className="drinkPrice"
           band={drink.category === "beer" && isPintDrinkServing(drink.name, drink.servingSize) ? priceBand(drink.priceGbp, priceBandAreaForVenue(venueId)) : null}
         >

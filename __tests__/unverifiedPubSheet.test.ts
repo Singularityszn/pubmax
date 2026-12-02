@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import UnverifiedPubSheet, { HarvestOverlayFields } from "@/components/map/UnverifiedPubSheet";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
@@ -82,6 +82,27 @@ function renderSheet(
 // browser, in e2e/map-uk-base-layer.spec.ts.
 
 describe("UnverifiedPubSheet", () => {
+  it.each([
+    ["2026-10-01T12:00:00Z", true],
+    ["2026-12-01T12:00:00Z", false],
+  ] as const)("preserves the community summary's age for %s", (observedAt, aging) => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-02T12:00:00Z"));
+    onTestFinished(() => clock.mockRestore());
+    const html = renderSheet([{
+      venueId: pub.id,
+      drinkCategory: "beer",
+      priceGbp: 4.5,
+      submittedAt: Date.parse(observedAt),
+      source: "community",
+      corroborations: 2,
+    }]);
+    expect(html).toContain("£4.50");
+    expect(html.includes("priceBadge--aging")).toBe(aging);
+    expect(html.includes('class="sr-only"> · may have changed')).toBe(aging);
+    expect(html).not.toContain(observedAt);
+    expect(html).not.toContain("Price reported");
+  });
+
   it("holds a signed-in base-pub form while its price mission loads", () => {
     const html = renderSheet([]);
 

@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 vi.mock("@/lib/authedFetch", () => ({
   authedActionFetch: async () => new Response(JSON.stringify({ ok: true }), { status: 200 }),
@@ -58,6 +58,20 @@ function renderList(drops: DropWithPhotos[]): string {
 }
 
 describe("the pub's own drop list", () => {
+  it.each(["unchecked", "receipt", undefined] as const)("preserves aging for %s prices and every serving", (priceEvidence) => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-02T12:00:00Z"));
+    onTestFinished(() => clock.mockRestore());
+    for (const measure of ["pint", "half"] as const) {
+      for (const [createdAt, aging] of [["2026-10-01T12:00:00Z", true], ["2026-12-01T12:00:00Z", false]] as const) {
+        const html = renderList([drop({ priceEvidence, measure, createdAt })]);
+        expect(html).toContain("£4.50");
+        expect(html.includes("priceBadge--aging")).toBe(aging);
+        expect(html.includes('class="sr-only"> · may have changed')).toBe(aging);
+        expect(html).not.toContain(createdAt);
+      }
+    }
+  });
+
   it.each(["unchecked", "receipt", undefined] as const)("keeps the %s price and author without evidence annotations", (priceEvidence) => {
     const html = renderList([drop({ priceEvidence })]);
     expect(html).not.toMatch(/Logged by|not checked|Price reported|2026-10-30|<time|provChip/);
