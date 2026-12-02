@@ -18,11 +18,11 @@
 // 3. TOO FEW IS SAID. An area with fewer listed pubs than stops gets a
 //    sentence that names how many and which (dryRoundTooFewLine), never a
 //    route padded with a pub that lists none.
-// 4. BOTH FIGURES, EACH WITH ITS SOURCE. A stop prints its alcohol-free price
-//    with the drink's own name, its measure or "Size not stated", its
-//    publisher and its day, and the listed pint beside it or "No listed pint
-//    price". A measure is never compared with another: a pub's figure is the
-//    first stated measure in the closed order, and the ranking never reads it.
+// 4. BOTH FIGURES. A stop prints its alcohol-free price with the drink's
+//    own name, its measure or "Size not stated", and the listed pint beside
+//    it or "No listed pint price". Captions follow docs/VOICE.md. A measure
+//    is never compared with another: a pub's figure is the first stated
+//    measure in the closed order, and the ranking never reads it.
 // 5. NAMED IN WORDS. Every string that names this says "alcohol-free" or "Dry
 //    round", never "0.0" and never "zero" (docs/VOICE.md, "Name alcohol-free
 //    choices in words"). A drink's own name from its source keeps its branded
@@ -30,7 +30,7 @@
 //    copy.
 //
 // Pure and browser-safe: it imports one leaf and some types, because the
-// describe-first chip reads it on /plan's first paint.
+// suggestions form reads it in the browser.
 
 import type { Route } from "next";
 

@@ -1012,11 +1012,6 @@
       "count": 2
     },
     {
-      "file": "e2e/plan-route-result.spec.ts",
-      "kind": "waitForTimeout",
-      "count": 2
-    },
-    {
       "file": "e2e/plan-selected-drink-disposable.spec.ts",
       "kind": "testTimeout",
       "count": 1

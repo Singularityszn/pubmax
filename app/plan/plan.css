@@ -661,6 +661,157 @@
   max-width: var(--content-max);
 }
 
+.planOwnCrawl__entry {
+  grid-column: 1 / -1;
+  padding-block: var(--space-6);
+  padding-inline: 0;
+}
+
+.planComposer.planOwnCrawl {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  padding-block-start: var(--space-6);
+}
+
+.planOwnCrawl__heading,
+.planOwnCrawl__search,
+.planOwnCrawl__details {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.planOwnCrawl__heading {
+  justify-items: start;
+}
+
+.planOwnCrawl__heading h1,
+.planOwnCrawl__details h2 {
+  margin: 0;
+  line-height: 1.2;
+  text-wrap: pretty;
+}
+
+.planOwnCrawl__heading h1 {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+}
+
+.planOwnCrawl__details select {
+  min-width: 0;
+  min-height: 48px;
+  padding-inline: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+}
+
+.planOwnCrawl__search > label,
+.planOwnCrawl .planComposer__stops legend {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.planOwnCrawl__searchField {
+  position: relative;
+}
+
+.planOwnCrawl__searchField > svg {
+  position: absolute;
+  inset-inline-start: var(--space-4);
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.planOwnCrawl .planOwnCrawl__searchField > input {
+  width: 100%;
+  padding-inline-start: 48px;
+}
+
+.planOwnCrawl__searchStatus {
+  margin: 0;
+  color: var(--muted);
+}
+
+.planOwnCrawl__searchStatus:empty {
+  display: none;
+}
+
+.planOwnCrawl__matches {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.planOwnCrawl__matches button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.planOwnCrawl__matches button > span {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.planOwnCrawl__matches button > svg {
+  flex: none;
+}
+
+.planOwnCrawl__matches small {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.planOwnCrawl .planComposer__stops {
+  margin: 0;
+  padding-block-start: var(--space-3);
+  border: 0;
+}
+
+.planOwnCrawl .planStop__name {
+  font-weight: 700;
+}
+
+.planOwnCrawl__dragHint {
+  margin: 0 0 var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.planStop__clear {
+  flex: none;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
 .planComposer__accepted {
   grid-column: 1 / -1;
   min-width: 0;
@@ -823,25 +974,6 @@
   font-weight: 600;
   line-height: 1.3;
   overflow-wrap: anywhere;
-}
-.planStarter__source {
-  grid-column: 2 / -1;
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-  line-height: var(--leading-normal);
-}
-/* A price's publisher link (components/plan/PlanPintPriceCaption.tsx), on the
-   starter and on every stop card, and a stop's estimate legend. Same answer as .priceSourceLink: take the
-   caption's colour, keep the underline. No 44px box here: the link sits
-   inside a stop card, and a touch on [data-stop-action] skips the card's
-   hold-to-lift. */
-.planStop__body [data-estimate-legend] { font-size: inherit; }
-.planPintSourceLink,
-.planStop__body [data-estimate-legend] .priceSourceLink {
-  min-height: 0;
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 .planDescribeFirst > .screenActions { margin-top: var(--space-1); }
 .planDescribeFirst__form { display: grid; }
@@ -1939,7 +2071,7 @@ html[data-theme="dark"] .planCrew__join button { color: #090d0b; }
   align-items: center;
   gap: var(--space-3);
   min-height: 72px;
-  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-3);
+  padding: var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--panel-raised);
@@ -2031,7 +2163,8 @@ html[data-theme="dark"] .planCrew__join button { color: #090d0b; }
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
-.planStop__meta {
+.planStop__meta,
+.planStop__unpriced {
   color: var(--muted);
   font-size: var(--text-sm);
   line-height: 1.35;

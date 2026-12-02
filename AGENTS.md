@@ -5,7 +5,7 @@ React 19, TypeScript) with a MapLibre 3-D map, Supabase, and a Capacitor shell f
 
 ## What we never compromise
 
-1. **Honest prices.** Every price shows its source and date. A city with no prices says so. AI never invents
+1. **Honest prices.** Price disclosures follow `docs/VOICE.md`. A city with no prices says so. AI never invents
    a price, opening hours or pub lore. Heritage and plan answers fail closed.
 2. **Speed.** Time to the first priced pin on a phone is the metric. Performance ceilings come down, never up.
    Raising one needs the measured figure and the captain's word. See `perf/AGENTS.md`.

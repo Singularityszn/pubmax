@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
+import { openPlanSuggestions } from "./helpers/planDescribeFirst";
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
@@ -35,6 +36,7 @@ test("mobile Plan flow stays tappable and usable at 390px", async ({ page }) => 
   // This test exercises the full composer (its own template chips, editable
   // context fields), which needs the wizard's own "Describe instead" skip,
   // not the describe-first entry surface's own free-text field.
+  await openPlanSuggestions(page);
   await page.getByRole("button", { name: "Step by step" }).click();
   await page.getByRole("button", { name: "Describe instead" }).click();
   await expectTouchHeight(page.getByRole("textbox", { name: "Where, how many, what budget" }));

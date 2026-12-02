@@ -41,6 +41,7 @@ vi.mock("@/lib/analytics", () => ({
 }));
 
 import PlanComposer, { planComposerVenueIndexPath } from "@/components/plan/PlanComposer";
+import { openPlanSuggestions } from "./helpers/planComposerHarness";
 import { CULTURE_WAYPOINT_UNKNOWN_NOTE, type CultureOpenerDTO } from "@/lib/cultureCrawl";
 
 // These prices and this observation date are test facts, not current pub claims.
@@ -177,6 +178,7 @@ async function generateCultureRoute() {
     root.render(createElement(PlanComposer));
   });
   await settle();
+  await openPlanSuggestions(host);
 
   const field = host.querySelector<HTMLInputElement>("#plan-describe-first-query");
   expect(field).not.toBeNull();

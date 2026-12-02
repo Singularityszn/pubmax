@@ -1,13 +1,14 @@
 import { expect, type Page, test } from "@playwright/test";
 
+import { openPlanSuggestions } from "./helpers/planDescribeFirst";
 /**
- * /plan opens on the describe-first question (components/plan/PlanDescribeFirst.tsx).
- * These tests need the full composer, which only renders once composerVisible
- * is true, without first generating a route. So this reaches it through the
- * wizard's own "Describe instead" skip rather than trusting the describe-first
- * field's visibility, which would false-positive.
+ * A fresh /plan starts with a choice between manual planning and suggestions.
+ * These tests open suggestions, then use the wizard's "Describe instead" skip
+ * to reach the full composer without generating a route.
+ * The suggestion field's visibility alone does not prove that composerVisible is true.
  */
 async function openComposer(page: Page): Promise<void> {
+  await openPlanSuggestions(page);
   await page.getByRole("button", { name: "Step by step" }).click();
   await page.getByRole("button", { name: "Describe instead" }).click();
   await expect(page.getByLabel("Where, how many, what budget")).toBeVisible();

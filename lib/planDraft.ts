@@ -35,7 +35,7 @@ export type StoredPlanDraft = {
   provisionalSavedAt?: string;
   explicitNightContext?: Partial<NightContext>;
   requestIntake?: PlanIntakeDraft;
-  entryMode?: "wizard";
+  entryMode?: "wizard" | "manual";
   requestedStopCount?: PlanStopCount;
   requestedStopCountSource?: PlanStopCountSource;
   routeReference?: { savedAt: string; operationKey: string } | null;
@@ -161,7 +161,7 @@ function parseRequestOptions(value: Record<string, unknown>, now: number): Pick<
   return {
     ...(explicitNightContext !== undefined ? { explicitNightContext } : {}),
     ...(requestIntake ? { requestIntake } : {}),
-    ...(value.entryMode === "wizard" ? { entryMode: "wizard" as const } : {}),
+    ...(value.entryMode === "wizard" || value.entryMode === "manual" ? { entryMode: value.entryMode } : {}),
     ...(count !== undefined ? { requestedStopCount: count } : {}),
     ...(source ? { requestedStopCountSource: source } : {}),
     ...(routeReference !== undefined ? { routeReference } : {}),

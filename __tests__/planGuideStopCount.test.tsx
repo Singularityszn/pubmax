@@ -15,6 +15,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+const saveAccess = vi.hoisted(() => ({ allowed: false }));
+const navigate = vi.hoisted(() => vi.fn());
+vi.mock("@/components/plan/usePlanActionAccount", () => ({
+  usePlanActionAccount: () => () => saveAccess.allowed,
+}));
+
 vi.mock("next/link", () => ({
   default: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) =>
     createElement("a", { href: String(href), className }, children),
@@ -25,7 +31,7 @@ vi.mock("next/navigation", () => {
     back: () => undefined,
     forward: () => undefined,
     refresh: () => undefined,
-    push: () => undefined,
+    push: navigate,
     replace: () => undefined,
     prefetch: () => Promise.resolve(),
   };
@@ -106,6 +112,8 @@ function requestUrl(input: RequestInfo | URL): string {
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  saveAccess.allowed = false;
+  navigate.mockClear();
   originalHref = window.location.href;
   originalGeolocation = Object.getOwnPropertyDescriptor(window.navigator, "geolocation");
   posts = [];
@@ -210,6 +218,8 @@ function expectFreshPlanState(): void {
 
 /** The live describe field, never the read-only placeholder a server paint would show. */
 async function waitForLiveDescribeField(): Promise<HTMLInputElement> {
+  const suggestions = buttonByText("Suggest pubs");
+  if (suggestions) await press(suggestions);
   await vi.waitFor(() => {
     const field = document.querySelector<HTMLInputElement>("#plan-describe-first-query");
     if (!field) throw new Error("Prerequisite failure: the describe field has not mounted.");
@@ -221,6 +231,92 @@ async function waitForLiveDescribeField(): Promise<HTMLInputElement> {
   }, { timeout: 4000 });
   return document.querySelector<HTMLInputElement>("#plan-describe-first-query")!;
 }
+
+it("starts an empty crawl and finds a pub by area without location or generation", async () => {
+  const getCurrentPosition = vi.fn();
+  Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition } });
+  const fetchIndex = globalThis.fetch;
+  vi.stubGlobal("fetch", vi.fn<typeof fetch>((input, init) =>
+    requestUrl(input) === planComposerVenueIndexPath()
+      ? Promise.resolve(Response.json([
+        { id: "the-elephants-head", name: "The Elephants Head", address: "224 Camden High Street", borough: "Camden" },
+      ]))
+      : fetchIndex(input, init),
+  ));
+  await mountComposer();
+  await press(prerequisite(buttonByText("Make your own crawl"), "manual crawl action"));
+  const search = prerequisite(document.querySelector<HTMLInputElement>('input[type="search"]'), "pub search");
+  expect(document.querySelector('[aria-label="Stops, in walking order"] li')).toBeNull();
+  await typeInto(search, "Camden");
+  const result = document.querySelector<HTMLButtonElement>('[aria-label="Add The Elephants Head"]');
+  await press(prerequisite(result, "Camden pub search result"));
+  await vi.waitFor(() => {
+    expect(document.querySelector('[aria-label="Stops, in walking order"]')?.textContent).toContain("The Elephants Head");
+  });
+  await vi.waitFor(() => {
+    expect(document.querySelector('[role="alert"]')).toBeNull();
+  });
+  await act(async () => { root?.unmount(); });
+  host?.remove();
+  await mountComposer();
+  await vi.waitFor(() => {
+    expect(document.querySelector('[aria-label="Stops, in walking order"]')?.textContent).toContain("The Elephants Head");
+  });
+  expect(getCurrentPosition).not.toHaveBeenCalled();
+  expect(posts).toEqual([]);
+});
+
+it("saves the selected pubs in order through Plan creation", async () => {
+  saveAccess.allowed = true;
+  const fetchPlan = vi.fn<typeof fetch>(async (input) => {
+    switch (requestUrl(input)) {
+      case planComposerVenueIndexPath():
+        return Response.json([
+          { id: "pub-b", name: "The Anchor", borough: "Camden" },
+          { id: "pub-a", name: "The Crown", borough: "Camden" },
+        ]);
+      case "/api/plans":
+        return Response.json({
+          plan: { plan: { id: "21cd142b-122f-4b38-9260-b056d9e55e17" } },
+          created: true,
+          grounded: false,
+        }, { status: 201 });
+      default:
+        throw new Error(`Unexpected request to ${requestUrl(input)}`);
+    }
+  });
+  vi.stubGlobal("fetch", fetchPlan);
+  await mountComposer();
+  await press(prerequisite(buttonByText("Make your own crawl"), "manual crawl action"));
+  const search = prerequisite(document.querySelector<HTMLInputElement>("#plan-own-crawl-search"), "pub search");
+  for (const name of ["The Anchor", "The Crown"]) {
+    await typeInto(search, name);
+    await press(prerequisite(document.querySelector<HTMLButtonElement>(`[aria-label="Add ${name}"]`), name));
+  }
+  const start = `${new Date().getUTCFullYear() + 1}-01-05T19:00`;
+  await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-title"), "crawl name"), "Camden with mates");
+  await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-name"), "host name"), "Test host");
+  await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-time"), "start time"), start);
+  await press(prerequisite(buttonByText("Save crawl"), "save action"));
+
+  await vi.waitFor(() => {
+    const calls = fetchPlan.mock.calls.filter(([url]) => requestUrl(url) === "/api/plans");
+    expect(calls.map(([, init]) => JSON.parse(String(init?.body)))).toEqual([{
+      title: "Camden with mates",
+      creatorName: "Test host",
+      startTime: `${start}:00.000Z`,
+      cityId: "london",
+      stops: [
+        { venueId: "pub-b", venueName: "The Anchor" },
+        { venueId: "pub-a", venueName: "The Crown" },
+      ],
+    }]);
+  });
+  await vi.waitFor(() => {
+    expect(navigate).toHaveBeenCalledWith("/plan/21cd142b-122f-4b38-9260-b056d9e55e17#share");
+  });
+  expect(fetchPlan.mock.calls.some(([url]) => requestUrl(url) === GENERATE_PATH)).toBe(false);
+});
 
 function stopCountGroups(): HTMLElement[] {
   return [...document.querySelectorAll<HTMLElement>(STOP_GROUP)];

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
-import { describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
+import { openPlanSuggestions, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
 
 // A plain /map that stays mounted while the reader plans a night must still
 // draw the walk the locked plan sends back. Runs in chromium-gl so the map has
@@ -26,6 +26,7 @@ test("a reused plain map adopts the saved walking route without reloading", asyn
   await page.getByRole("navigation", { name: "Site navigation" })
     .getByRole("link", { name: "Plan", exact: true }).click();
   await expect(page).toHaveURL(/\/plan$/);
+  await openPlanSuggestions(page);
   await describeFirstQuery(page).fill("Quiet in Clapham for 4, not pricey");
   await describeFirstSubmit(page).click();
   await expect(page.getByText("Route ready. Review the preview")).toBeVisible();

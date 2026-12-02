@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 import { sortDescribeFirst } from "./helpers/planDescribeFirst";
+import { formatPence } from "../lib/formatGbp";
 
 // Oracle: a quote belongs to its venue and amount. A saved quote must retain
 // its publisher, serving and read date. Incomplete data must remain unknown.
@@ -67,7 +68,7 @@ async function restore(page: Page, stops: unknown[]) {
   await expect(page.locator(".planStop__name")).toHaveCount(stops.length);
 }
 
-test("real generated prices keep their source links and dates after reload", async ({ page }) => {
+test("real generated prices show only the amount and survive a reload", async ({ page }) => {
   await page.goto("/plan");
   const response = await sortDescribeFirst(page, "Quiet in Clapham for 4");
   const body = await response.json();
@@ -77,14 +78,14 @@ test("real generated prices keep their source links and dates after reload", asy
   const listed = (body.stops as GeneratedStop[]).filter((s) => s.priceEvidence?.source?.label && s.priceEvidence?.pence === s.estimatedPintPricePence);
   expect(listed.length).toBeGreaterThan(0);
   for (const s of listed) {
-    const source = s.priceEvidence!.source!;
     const card = page.locator(".planStop").filter({ has: page.locator(".planStop__name", { hasText: s.venueName }) });
-    await expect(card.getByRole("link", { name: source.label, exact: true })).toHaveAttribute("href", source.url);
-    await expect(card.locator("time")).toHaveAttribute("datetime", source.observedAt);
+    await expect(card.locator(".planStop__price")).toHaveText(formatPence(s.priceEvidence!.pence));
+    await expect(card.getByRole("link", { name: s.priceEvidence!.source!.label, exact: true })).toHaveCount(0);
   }
-  const captions = await page.locator(".planStop .planComposer__stopReason").allTextContents();
+  const prices = await page.locator(".planStop__price").allTextContents();
   await page.reload();
-  await expect(page.locator(".planStop .planComposer__stopReason")).toHaveText(captions);
+  await expect(page.locator(".planStop__price")).toHaveText(prices);
+  await expect(page.locator(".planStop time")).toHaveCount(0);
 });
 
 test("reorder and repeated swaps retain real generated quotes after reload", async ({ page }) => {
@@ -99,21 +100,19 @@ test("reorder and repeated swaps retain real generated quotes after reload", asy
   await expect(page.locator(".planStop__name")).toHaveCount(body.stops.length);
   const originalNames = await page.locator(".planStop__name").allTextContents();
   const first = body.stops[0];
-  const source = first.priceEvidence.source;
   await page.locator(".planStop__open").nth(1).focus();
   await page.keyboard.press("Alt+ArrowUp");
   await expect(page.locator(".planStop__name")).toHaveText([originalNames[1], originalNames[0], ...originalNames.slice(2)]);
   await page.reload();
   const original = page.locator(".planStop").filter({ has: page.locator(".planStop__name", { hasText: first.venueName }) });
-  await expect(original.getByRole("link", { name: source.label })).toHaveAttribute("href", source.url);
+  await expect(original.locator(".planStop__price")).toHaveText(formatPence(first.priceEvidence.pence));
   const candidates = [...first.alternatives, first];
   for (const candidate of candidates) {
     await page.locator(".planStop").nth(1).locator(".planStop__swap").click();
     const card = page.locator(".planStop").nth(1);
     await expect(card.locator(".planStop__name")).toHaveText(candidate.venueName);
     if (candidate.priceEvidence?.source) {
-      await expect(card.getByRole("link", { name: candidate.priceEvidence.source.label })).toHaveAttribute("href", candidate.priceEvidence.source.url);
-      await expect(card.locator("time")).toHaveAttribute("datetime", candidate.priceEvidence.source.observedAt);
+      await expect(card.locator(".planStop__price")).toHaveText(formatPence(candidate.priceEvidence.pence));
     } else {
       await expect(card.locator(".planStop__price")).toHaveCount(0);
     }
@@ -121,8 +120,7 @@ test("reorder and repeated swaps retain real generated quotes after reload", asy
     await expect(page.locator(".planStop__name").nth(1)).toHaveText(candidate.venueName);
     if (candidate.priceEvidence?.source) {
       const restored = page.locator(".planStop").nth(1);
-      await expect(restored.getByRole("link", { name: candidate.priceEvidence.source.label })).toHaveAttribute("href", candidate.priceEvidence.source.url);
-      await expect(restored.locator("time")).toHaveAttribute("datetime", candidate.priceEvidence.source.observedAt);
+      await expect(restored.locator(".planStop__price")).toHaveText(formatPence(candidate.priceEvidence.pence));
     }
   }
 });
@@ -135,23 +133,22 @@ test("swapping a saved priced alternative updates its quote and budget subtotal"
   await arnos.locator(".planStop__swap").click();
   const bohemia = page.locator(".planStop").filter({ hasText: "The Bohemia" });
   await expect(bohemia.locator(".planStop__price")).toHaveText("£5.20");
-  await expect(bohemia.getByRole("link", { name: "Bohemia menu" })).toHaveAttribute("href", "https://example.org/bohemia");
   await expect(page.locator(".planBudgetLedger")).toContainText("£11.80 for one pint at each stop");
   await page.screenshot({ path: `${evidenceDir}/budget-swapped-quote.png`, fullPage: true });
-  await page.locator(".planStop").filter({ hasText: "The Bohemia" }).locator(".planStop__swap").click();
-  await expect(page.locator(".planStop").filter({ hasText: "Arnos Arms" }).getByRole("link", { name: "Arnos menu" })).toHaveAttribute("href", "https://example.org/arnos");
+  await bohemia.locator(".planStop__swap").click();
+  await expect(page.getByText(/Swap again to take it/)).toBeVisible();
+  await bohemia.locator(".planStop__swap").click();
+  await expect(page.locator(".planStop").filter({ hasText: "Arnos Arms" }).locator(".planStop__price")).toHaveText("£5.60");
   await expect(page.locator(".planBudgetLedger")).toContainText("£12.20 for one pint at each stop");
 });
 
-test("legacy prices show unknown publisher and serving without inventing a pint total", async ({ page }) => {
+test("legacy prices do not invent a pint total", async ({ page }) => {
   await restore(page, [{
     key: 1, venueId: "venue-xjf3n0", venueName: "Arnos Arms", alternatives: [],
     estimatedPintPricePence: 560, priceKind: "listed", priceObservedAt: "2026-10-02",
   }]);
   const card = page.locator(".planStop");
-  await expect(card).toContainText("Serving size not recorded");
-  await expect(card).toContainText("Publisher not recorded");
-  await expect(card.locator("time")).toHaveAttribute("datetime", "2026-10-02");
+  await expect(card.locator(".planStop__price")).toHaveText("£5.60");
   await expect(page.getByTestId("plan-route-summary")).toContainText("£5.60 each for drinks");
   await expect(page.locator(".planBudgetLedger")).toContainText("£5.60 in listed prices");
   await expect(page.locator(".planBudgetLedger__title")).not.toContainText("one pint a stop");
@@ -167,7 +164,7 @@ test("another venue or amount cannot lend its source to a restored price", async
   rows[0].pintPriceEvidence.venueId = "wrong-venue";
   rows[1].pintPriceEvidence.pence = 1;
   await restore(page, rows);
-  await expect(page.locator(".planStop__meta")).toHaveText(["Estimated price", "Estimated price"]);
+  await expect(page.locator(".planStop__price")).toHaveText(["est. £5.60", "est. £6.60"]);
   await expect(page.locator(".planStop time")).toHaveCount(0);
   await expect(page.locator(".planStop").getByRole("link", { name: /menu$/ })).toHaveCount(0);
   await expect(page.getByTestId("plan-route-summary")).toContainText("Estimated £12.20 each for drinks");
@@ -175,28 +172,28 @@ test("another venue or amount cannot lend its source to a restored price", async
   await expect(page.locator(".planStop__price")).toHaveClass(["planStop__price", "planStop__price"]);
 });
 
-test("unsafe links and invalid dates remain unavailable in restored quotes", async ({ page }) => {
+test("invalid source details do not change the amounts in restored quotes", async ({ page }) => {
   const rows = validStops();
   rows[0].pintPriceEvidence.source.url = "javascript:alert(1)";
   rows[0].pintPriceEvidence.source.observedAt = "2026-02-30";
   rows[1].pintPriceEvidence.source.observedAt = "2099-01-01";
   await restore(page, rows);
   const card = page.locator(".planStop").first();
-  await expect(card).toContainText("Arnos menu. Link unavailable.");
-  await expect(card).toContainText("Source read date unknown");
   await expect(card.getByRole("link", { name: "Arnos menu" })).toHaveCount(0);
   await expect(page.locator(".planStop time")).toHaveCount(0);
-  await expect(page.locator(".planStop").nth(1).getByRole("link", { name: "Elephant menu" })).toHaveAttribute("href", "https://example.org/elephant");
+  await expect(page.locator(".planStop__price")).toHaveText(["£5.60", "£6.60"]);
 });
 
 test("an unpriced replacement drops the old quote and budget total", async ({ page }) => {
   const rows = validStops().map((row, index) => index === 0 ? {
-    ...row, alternatives: [{ venueId: "venue-1f5ygjb", venueName: "The Bohemia" }],
+    ...row, alternatives: [{ venueId: "venue-unpriced-test", venueName: "Unpriced pub" }],
   } : row);
   await restore(page, rows);
-  await page.locator(".planStop").first().locator(".planStop__swap").click();
   const card = page.locator(".planStop").first();
-  await expect(card.locator(".planStop__name")).toHaveText("The Bohemia");
+  await card.locator(".planStop__swap").click();
+  await expect(page.getByText(/Swap again to take it/)).toBeVisible();
+  await card.locator(".planStop__swap").click();
+  await expect(card.locator(".planStop__name")).toHaveText("Unpriced pub");
   await expect(card.locator(".planStop__price")).toHaveCount(0);
   await expect(card).not.toContainText("Arnos menu");
   await expect(page.locator(".planBudgetLedger")).toContainText("No total yet");
@@ -204,7 +201,7 @@ test("an unpriced replacement drops the old quote and budget total", async ({ pa
   await expect(page.locator(".planStop").first().locator(".planStop__price")).toHaveCount(0);
 });
 
-test("price credits remain readable on phone and desktop in both themes", async ({ page }) => {
+test("stop prices remain readable on phone and desktop in both themes", async ({ page }) => {
   await restore(page, validStops());
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });

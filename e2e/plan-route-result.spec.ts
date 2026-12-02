@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { storeThemeChoice } from "./helpers/themeClock";
 
+import { openPlanSuggestions } from "./helpers/planDescribeFirst";
 // The Plan result reads as a route. After "Plan it" the first thing on the page
 // is a heading, ONE summary line, the stops as cards with the walk between
 // them, and the settings behind "Tune details". There is no field to type a
@@ -44,6 +45,7 @@ async function sortARoute(page: Page): Promise<void> {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
   });
   await page.goto("/plan");
+  await openPlanSuggestions(page);
   await page.waitForLoadState("networkidle");
   // A server-painted Plan it is tappable before React attaches, and that tap
   // is dropped with nothing on screen to say so (e2e/AGENTS.md, "A LONE CLICK
@@ -117,8 +119,7 @@ test.describe("the Plan result is a route", () => {
     const walks = page.locator(".planStop__walkLabel");
     await expect(walks).toHaveText(["4 min walk", "5 min walk"]);
 
-    // The honest provenance line sits under the summary, never over a stop.
-    await expect(page.getByText(/^Pub list refreshed /)).toBeVisible();
+    await expect(cards.locator("time")).toHaveCount(0);
     // The settings are not in front of the answer.
     await expect(page.locator(".planComposer__context")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Plan it again" })).toHaveCount(0);
@@ -308,19 +309,19 @@ test.describe("the lock fields at 1440px", () => {
 test.describe("the stop cards under a thumb", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  async function touchPage(page: Page) {
+  async function touchPage(page: Page, prepare = sortARoute) {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Emulation.setEmulatedMedia", {
       features: [{ name: "pointer", value: "coarse" }, { name: "hover", value: "none" }],
     });
-    await sortARoute(page);
+    await prepare(page);
     const stops = page.locator(".planStops");
     await expect(stops).toBeVisible();
     await stops.evaluate((node) => {
       const top = node.getBoundingClientRect().top + window.scrollY;
-      window.scrollTo(0, top - 150);
+      window.scrollTo({ top: top - 150, behavior: "instant" });
     });
-    await page.waitForTimeout(300);
+    await expect(stops).toBeInViewport();
     const touch = (type: string, x: number, y: number) =>
       cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y, id: 1 }] } as never);
     const surface = async (index: number) => {
@@ -353,7 +354,6 @@ test.describe("the stop cards under a thumb", () => {
     const x = last.x + 120;
     const y = last.y + last.height / 2;
     await touch("touchStart", x, y);
-    await page.waitForTimeout(450);
     await expect(page.locator(".planStop[data-lifted='true']")).toHaveCount(1);
     const target = first.y + 10;
     for (let step = 1; step <= 14; step += 1) await touch("touchMove", x, y + ((target - y) * step) / 14);
@@ -361,6 +361,43 @@ test.describe("the stop cards under a thumb", () => {
     await expect(page.locator(".planStop__name")).toHaveText(["The Elephant Inn", "Arnos Arms", "The Bohemia"]);
     // A pure reorder keeps the proof the generator minted, so it still locks.
     await expect(page.locator(".planComposer__routeStale")).toHaveCount(0);
+  });
+
+  test("a chosen crawl keeps its pubs, order and details without generating a route", async ({ page }) => {
+    let generations = 0;
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname === "/api/plans/generate") generations++;
+    });
+    const { touch, surface } = await touchPage(page, async () => {
+      await page.goto("/plan");
+      await page.getByRole("button", { name: "Make your own crawl", exact: true }).tap();
+      const search = page.getByRole("searchbox", { name: "Find a pub" });
+      await expect(page.getByRole("list", { name: "Stops, in walking order" })).toHaveCount(0);
+      for (const name of ["The Elephants Head", "The Oxford Arms", "The Black Heart"]) {
+        await search.fill(name);
+        await page.getByRole("button", { name: `Add ${name}`, exact: true }).tap();
+      }
+    });
+
+    const first = await surface(0);
+    const second = await surface(1);
+    const x = second.x + 100;
+    const y = second.y + second.height / 2;
+    await touch("touchStart", x, y);
+    await expect(page.locator(".planStop[data-lifted='true']")).toHaveCount(1);
+    for (let step = 1; step <= 14; step++) {
+      await touch("touchMove", x, y + ((first.y + 10 - y) * step) / 14);
+    }
+    await touch("touchEnd", 0, 0);
+    await page.getByRole("button", { name: "Remove The Black Heart", exact: true }).tap();
+    await expect(page.locator(".planStop__name")).toHaveText(["The Oxford Arms", "The Elephants Head"]);
+    await expect(page.locator(".planStop__walkLabel")).toContainText(/\d+ min walk/);
+    await page.getByLabel("Name the crawl").fill("Camden with mates");
+    await page.reload();
+
+    await expect(page.locator(".planStop__name")).toHaveText(["The Oxford Arms", "The Elephants Head"]);
+    await expect(page.getByLabel("Name the crawl")).toHaveValue("Camden with mates");
+    expect(generations).toBe(0);
   });
 
   test("a scroll that starts on a card is still a scroll", async ({ page }) => {

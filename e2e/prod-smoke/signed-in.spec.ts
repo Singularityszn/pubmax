@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { openOverviewFold } from "../helpers/overviewFolds";
-import { describeFirstQuery, describeFirstSubmit } from "../helpers/planDescribeFirst";
+import { describeFirstQuery, describeFirstSubmit, openPlanSuggestions } from "../helpers/planDescribeFirst";
 import { untilNoFirewallDeny, untilNot429 } from "./firewall";
 import { asReturningVisitor, evidence, watchFirewall, watchPageErrors } from "./smokeSession";
 
@@ -120,6 +120,7 @@ test.describe("signed-in journeys", () => {
 
   test("creates a Plan and locks it in", async () => {
     await page.goto("/plan");
+    await openPlanSuggestions(page);
     await expect(describeFirstQuery(page)).toBeEditable();
     // Retry the tap only until it sends the request: once it lands, "Plan it"
     // gives way to the route, so a slow answer must be waited for, not re-tapped.

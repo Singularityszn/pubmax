@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { openPlanSuggestions } from "./helpers/planDescribeFirst";
 // The route strip needs a real WebGL2 context, so this spec belongs to the
 // chromium-gl project. With the generator stubbed, the strip must show the
 // real MapLibre canvas for the three listed pubs, in both themes, and the
@@ -30,6 +31,7 @@ for (const theme of ["light", "dark"] as const) {
       }),
     );
     await page.goto("/plan");
+    await openPlanSuggestions(page);
     await page.waitForLoadState("networkidle");
     await page.getByRole("textbox", { name: "Where, how many, what budget" }).fill("Quiet in Clapham for 4");
     await page.getByRole("button", { name: "Plan it", exact: true }).click();

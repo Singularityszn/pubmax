@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 
 import FairPintStops from "@/components/map/fairpint/FairPintStops";
 import ListedPriceLine from "@/components/map/inspector/ListedPriceLine";
-import PlanPintPriceCaption from "@/components/plan/PlanPintPriceCaption";
 import { HuntSource } from "@/components/landing/LandingHuntCard";
 import ListedPriceSource from "@/components/venue/ListedPriceSource";
 
@@ -34,9 +33,6 @@ const READ = "2026-10-09T12:00:00.000Z";
 const SURFACES: Record<string, (url: string) => ReactElement> = {
   ListedPriceSource: (url) => <ListedPriceSource evidence={{ publisher: { label: "Pint Prices", url }, observedOn: "2026-10-09" }} />,
   ListedPriceLine: (url) => <ListedPriceLine listed={{ priceGbp: 5.2, sourceUrl: url, observedAt: READ, publisher: "Pint Prices" }} />,
-  PlanPintPriceCaption: (url) => (
-    <PlanPintPriceCaption evidence={{ venueId: "v", pence: 520, serving: "pint", source: { label: "Pint Prices", url, observedAt: READ } }} />
-  ),
   HuntSource: (url) => (
     <HuntSource className="hunt" pint={{
       venueId: "v", pubName: "The Dog", cityId: "london", placeName: "London", priceGbp: 5.2,
