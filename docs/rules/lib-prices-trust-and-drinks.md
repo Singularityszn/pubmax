@@ -272,7 +272,7 @@ A different row at the same price cannot supply missing evidence.
 Records without priced rows use their flat evidence, including listing prices carried through detail loading and map resume.
 The slim builder preserves refused serving text so readers can reject the same figure.
 
-`lib/slimListingPrices.mjs` fills unpriced London slim records from eligible `listing-site` beer rows with an explicit pint serving.
+`lib/slimListingPrices.mjs` fills unpriced London slim records from eligible `listing-site` and `site-harvest` beer rows with an explicit pint serving.
 Each selected listing retains its drink, measure, publisher and observation day. Existing prices remain unchanged.
 The builder and validator share this projection. `__tests__/comparablePintProducer.test.ts` covers eligibility, detail loading and map resume through the shared comparable-price reader.
 

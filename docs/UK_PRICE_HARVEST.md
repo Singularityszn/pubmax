@@ -6,6 +6,7 @@ found beside everything else this tree holds.
 
 ```
 npm run harvest:uk-prices            # document lane: read what a page SERVES
+npm run harvest:uk-prices -- --osm-menu-tags --hosts 12 --pages 12
 npm run harvest:uk-prices-rendered   # rendered lane: read what a page SHOWS
 npm run harvest:uk-prices-ocr        # scan lane:     read what a pub PHOTOGRAPHED
 npm run harvest:uk-prices-tavily     # Tavily lane:   find the site, read it through Tavily
@@ -14,6 +15,12 @@ npm run validate-data                # refuse a row nobody could check
 ```
 
 `npm run tavily:nightly` is a separate pass. It queues Listed evidence for a curator and does not write this bundle. The command and the two ways to schedule it are in [`docs/TAVILY_NIGHTLY_PASS.md`](./TAVILY_NIGHTLY_PASS.md).
+
+The OSM menu-tag pass reads each pub's `website:menu` tag from the committed OSM chunks.
+It checks the tag against the same pub's website in the national snapshot.
+It reads a single menu per eligible host and checks robots and policy before each request.
+Use `--dry-run` to retain the current ledger and print the run counts.
+The pass uses its own host checkpoint and report. Verified prices enter the existing UK price bundle build.
 
 ## London coverage dry run
 

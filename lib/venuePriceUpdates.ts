@@ -1,5 +1,6 @@
-import { alcoholTypeForDrink } from "@/lib/drinks";
+import { alcoholTypeForDrink, isDrinkCategory } from "@/lib/drinks";
 import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
+import { isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
 import { isValidDrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 // The observed price-update rows about ONE venue, as they ride on venue detail.
 //
@@ -41,15 +42,16 @@ export function venuePriceUpdatesOf(venue: Venue): VenuePriceUpdates {
   };
 }
 
-/** Named non-beer menu observations can ride the existing venue-menu read. */
-export function namedNonBeerBundleUpdates(rows: readonly UkPriceBundleRow[], now = Date.now()): DrinkPriceUpdate[] {
+/** Named menu observations ride the existing venue-menu read. */
+export function namedBundleMenuUpdates(rows: readonly UkPriceBundleRow[], now = Date.now()): DrinkPriceUpdate[] {
   return authoritativeBundleRows(rows).flatMap((row) => {
-    if ((row.category !== "coffee" && row.category !== "alcohol-free") || !row.drinkLabel || !row.sourceUrl || !row.publisher || strongestBundleRow([row], now).standing !== "listed") return [];
+    if (!isDrinkCategory(row.category) || !row.drinkLabel || !row.sourceUrl || !row.publisher || strongestBundleRow([row], now).standing !== "listed") return [];
+    if (!row.servingSize && row.priceColumn !== undefined) return [];
     // The legacy reader can mistake a coffee liqueur or its neighbour for coffee.
     // Only plain named coffee servings cross this display adapter.
     if (row.category === "coffee" && !/^(?:(?:single|double|iced|filter|decaf|oat)\s+){0,2}(?:espresso|americano|cappuccino|latte|flat white|mocha|matcha(?: latte)?|macchiato|cortado|coffee)$/i.test(row.drinkLabel.trim())) return [];
     const label = row.drinkLabel.trim();
-    if (/^[^\p{L}\p{N}]|^\p{Ll}/u.test(label)) return [];
+    if (/^[^\p{L}\p{N}]|^\p{Ll}/u.test(label) || isNonDrinkMenuItem(label)) return [];
     if (row.category === "alcohol-free") {
       // A large pack in a label does not establish the serving sold at this price.
       if (!row.servingSize && /\b(?:[7-9]\d\s*cl|[7-9]\d{2}\s*ml)\b/i.test(label)) return [];

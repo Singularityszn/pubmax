@@ -185,9 +185,8 @@ The browser intersects the rows with loaded pub identities and checks their age.
 The displayed source-read date is the newest date in that loaded category.
 It does not establish freshness for every listing or drinker confirmation.
 
-`namedNonBeerBundleUpdates` in `lib/venuePriceUpdates.ts` owns eligibility for
-both this index and the venue-menu adapter. It admits named, unexpired Listed
-coffee and alcohol-free observations with a source URL and publisher.
+`namedBundleMenuUpdates` in `lib/venuePriceUpdates.ts` checks named, unexpired Listed
+observations with a source URL and publisher. This index uses coffee and alcohol-free rows.
 It restricts coffee names and rejects ambiguous headings, fragments and
 unsupported large-pack labels. Explicit ABV uses the existing low-no
 classification in `lib/drinks.ts`. These display restrictions do not reverify
@@ -196,5 +195,6 @@ historical source pages.
 The venue-menu reader adds eligible `site-harvest` rows to `priceUpdates` on
 `GET /api/venue/[id]`. Publisher-update rows already arrive through their own
 pack. The adapter preserves printed names, source dates and recorded serving
-sizes. An unavailable bundle makes this read return `null`. A successful read
+sizes. Rows with price columns need an explicit serving for the menu to distinguish them.
+An unavailable bundle makes this read return `null`. A successful read
 with no matching rows returns `{ drink: [], food: [] }`.
