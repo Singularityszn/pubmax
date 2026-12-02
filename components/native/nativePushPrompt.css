@@ -19,7 +19,7 @@
 }
 
 /* Permission choices remain above an active map sheet. */
-.nativePushPrompt--permission { z-index: var(--z-context-prompt); }
+.nativePushPrompt--permission { z-index: calc(var(--z-tabbar) + 2); }
 
 .nativePushPrompt__card {
   pointer-events: auto;
