@@ -115,6 +115,14 @@ it.each(["signed-out", "restoring", "signed-in"])("does not load profile data fo
   expect(requests.filter((url) => url.pathname === "/api/profiles/you"
     || url.searchParams.get("author") === "you"
     || url.searchParams.get("handle") === "you").map((url) => url.pathname + url.search)).toEqual([]);
+  if (phase === "signed-in") {
+    const ownedParams = Promise.resolve({ handle: author });
+    await act(async () => {
+      root.render(createElement(Suspense, { fallback: null }, createElement(ProfilePageClient, { params: ownedParams })));
+    });
+    expect(requests.some((url) => url.pathname === `/api/profiles/${author}`)).toBe(true);
+    expect(requests.some((url) => url.searchParams.get("author") === author)).toBe(true);
+  }
 });
 
 it("reads signed-in profile pints only once for the passport and badge progress", async () => {

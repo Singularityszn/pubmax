@@ -616,7 +616,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
   const [nightMemoriesInvite, setNightMemoriesInvite] = useState(false);
 
   useEffect(() => {
-    if (!geographyIdentityReady) return;
+    if (!geographyIdentityReady || isYouRoute) return;
     const controller = new AbortController();
     const requestRevision = accountRevision;
 
@@ -674,14 +674,14 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
 
     void load();
     return () => controller.abort();
-  }, [accountRevision, geographyIdentityReady, geographyReadKey, geographyUserId, routeHandle, pintsReadAttempt]);
+  }, [accountRevision, geographyIdentityReady, geographyReadKey, geographyUserId, isYouRoute, routeHandle, pintsReadAttempt]);
 
   // A carry of the first-run Been here taps moves this account's lists, so the
   // saved read below asks again when it lands (lib/beenHere.ts).
   const beenHereMoves = useSyncExternalStore(subscribeBeenHere, beenHereRevision, () => 0);
 
   useEffect(() => {
-    if (sessionLoading) return;
+    if (sessionLoading || isYouRoute) return;
     const controller = new AbortController();
     async function loadSaved() {
       const durable = routeHandle
@@ -694,10 +694,10 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
     }
     void loadSaved();
     return () => controller.abort();
-  }, [accountRevision, routeHandle, sessionLoading, beenHereMoves, profileReadAttempt]);
+  }, [accountRevision, isYouRoute, routeHandle, sessionLoading, beenHereMoves, profileReadAttempt]);
 
   useEffect(() => {
-    if (!socialFriendsLaunchEnabled || sessionLoading) return;
+    if (!socialFriendsLaunchEnabled || sessionLoading || isYouRoute) return;
     const controller = new AbortController();
     async function loadFollowedLists() {
       const lists = routeHandle
@@ -709,7 +709,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
     }
     void loadFollowedLists();
     return () => controller.abort();
-  }, [accountRevision, routeHandle, sessionLoading, socialFriendsLaunchEnabled, profileReadAttempt]);
+  }, [accountRevision, isYouRoute, routeHandle, sessionLoading, socialFriendsLaunchEnabled, profileReadAttempt]);
 
   useEffect(() => {
     // /u/you is the sentinel (not a real handle) — it has no stories to count, and
@@ -837,7 +837,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
   // Fetch the durable profile row + follow counts + whether the viewer follows
   // this handle.
   useEffect(() => {
-    if (!routeHandle) return;
+    if (!routeHandle || isYouRoute) return;
     const controller = new AbortController();
     const requestRevision = accountRevision;
     async function loadProfile() {
