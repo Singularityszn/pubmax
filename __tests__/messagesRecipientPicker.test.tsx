@@ -241,6 +241,30 @@ afterEach(async () => {
 });
 
 describe("message recipient picker", () => {
+  it("opens a direct conversation with one tap on a person", async () => {
+    const onOpened = vi.fn();
+    await mount({ onOpened, suggestedRecipients: [{ handle: "hari", displayName: "Hari" }] });
+    const message = buttonNamed("Message @hari");
+    expect(message).not.toBeNull();
+    await click(message!);
+    expect(postBodies()).toEqual([{ action: "open", handle: "ken", other: "hari" }]);
+    expect(onOpened).toHaveBeenCalledWith("conversation-direct");
+  });
+
+  it("keeps a failed one-tap conversation available to retry", async () => {
+    requests.postRespond = async () => Response.json({ error: "Try again." }, { status: 503 });
+    const onOpened = vi.fn();
+    await mount({ onOpened, suggestedRecipients: [{ handle: "hari" }] });
+    const message = buttonNamed("Message @hari");
+    expect(message).not.toBeNull();
+    await click(message!);
+    expect(onOpened).not.toHaveBeenCalled();
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("Try again.");
+    requests.postRespond = null;
+    await click(buttonNamed("Message @hari")!);
+    expect(onOpened).toHaveBeenCalledWith("conversation-direct");
+  });
+
   it("searches public profiles, starts a selected direct message, and ignores unselected text", async () => {
     const onOpened = vi.fn();
     await mount({ onOpened });
