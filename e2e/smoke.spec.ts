@@ -437,7 +437,7 @@ test("mobile venue sheet reaches Train, holds no price action in the strip, and 
     await expect(overviewTab).toHaveAttribute("aria-selected", "true", { timeout: 2_000 });
     await expect(portal.locator("#venuePanel-overview")).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 20_000 });
-  const priceDoor = sheetFooter.getByRole("button", { name: "Log a price", exact: true });
+  const priceDoor = sheetFooter.getByRole("button", { name: "Log a price at Arnos Arms", exact: true });
   await expect(priceDoor).toHaveCount(1);
   await expect(priceDoor).toBeInViewport();
   await expect(portal.getByRole("button", { name: /price/i })).toHaveCount(1);
