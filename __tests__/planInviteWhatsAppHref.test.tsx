@@ -7,13 +7,21 @@
 // with no host. Both paths now carry the site origin, and never a viewer
 // coordinate.
 
-import { act, createElement } from "react";
+import { act, createElement, Fragment, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-const viewer = vi.hoisted(() => ({ user: { id: "host" } as { id: string } | null, state: "signed-out" as "signed-out" | "authenticated", push: vi.fn() }));
+const viewer = vi.hoisted(() => ({
+  user: { id: "host" } as { id: string } | null,
+  state: "signed-out" as "signed-out" | "authenticated" | "unresolved" | "unavailable",
+  socialProviders: { google: false, apple: false, microsoft: false },
+  push: vi.fn(),
+}));
 vi.mock("@/lib/planSignIn", async (original) => ({ ...await original<typeof import("@/lib/planSignIn")>(), openPlanSignIn: viewer.push }));
-vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ user: viewer.user, loading: false, providerAuthState: viewer.state }) }));
-vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ user: viewer.user, loading: false, providerAuthState: viewer.state }) }));
+vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ user: viewer.user, loading: false, providerAuthState: viewer.state, socialProviders: viewer.socialProviders }) }));
+vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ user: viewer.user, loading: false, providerAuthState: viewer.state, socialProviders: viewer.socialProviders }) }));
+vi.mock("next/dynamic", () => ({
+  default: () => ({ children, title }: { children: ReactNode; title: string }) => createElement("section", { role: "dialog", "aria-label": title }, children),
+}));
 vi.mock("next/navigation", () => ({
   usePathname: () => location.pathname,
   useSearchParams: () => new URLSearchParams(location.search),
@@ -61,6 +69,9 @@ import PlanInviteNextStep from "@/components/plan/PlanInviteNextStep";
 import { trackEvent } from "@/lib/analytics";
 import { bindDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { openExternalTab } from "@/lib/openExternalTab";
+import { usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
+import { addLinkAwareDestination } from "@/lib/addLink";
+import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
 
 let root: Root;
 let container: HTMLDivElement;
@@ -85,6 +96,7 @@ function sharedPayload(href: string): string {
 beforeEach(async () => {
   viewer.user = { id: "host" };
   viewer.state = "signed-out";
+  viewer.socialProviders = { google: false, apple: false, microsoft: false };
   window.history.replaceState({}, "", `/plan/${PLAN}#share`);
   localStorage.clear();
   sessionStorage.clear();
@@ -114,7 +126,7 @@ describe("Send on WhatsApp carries the absolute invite page URL", () => {
     expect(open).toHaveBeenCalledTimes(1);
     expect(viewer.push).not.toHaveBeenCalled();
   });
-  it("resumes a guest's Send in the same tab once after sign-in", async () => {
+  it.each(["signin", "signup", "claim"])("resumes a guest's Send in the same tab once after %s", async (door) => {
     viewer.user = null;
     await act(async () => root.render(createElement(PlanInviteNextStep, { planId: PLAN, title: "Friday sorted", text: "Friday sorted", initialVibeSlug: null })));
     const open = vi.fn();
@@ -125,7 +137,10 @@ describe("Send on WhatsApp carries the absolute invite page URL", () => {
     expect(open).not.toHaveBeenCalled();
     expect(viewer.push).toHaveBeenCalledWith(expect.stringContaining("/login?from="));
     const login = new URL(viewer.push.mock.lastCall?.[0] ?? "/", location.origin);
-    const returnTo = login.searchParams.get("from")!;
+    const from = login.searchParams.get("from")!;
+    const returnTo = door === "claim"
+      ? accountClaimReturnToFromUrl(`https://pubmaxxing.com/u/you?returnTo=${encodeURIComponent(from)}`)!
+      : addLinkAwareDestination(door as "signin" | "signup", from, "/u/you");
     vi.mocked(openExternalTab).mockReturnValueOnce(true);
     viewer.user = { id: "host" };
     bindDeviceAccountOwner(viewer.user.id, localStorage, sessionStorage);
@@ -167,6 +182,26 @@ describe("Send on WhatsApp carries the absolute invite page URL", () => {
     const anchor = container.querySelector<HTMLAnchorElement>("a.planInviteNext__whatsapp");
     const payload = sharedPayload(anchor!.href);
     expect(payload).not.toMatch(/lat=|lng=|lon=|near=/);
+  });
+});
+
+function SignInFixture() {
+  const { requireAccount, dialog } = usePlanActionSignIn("save", () => {});
+  return createElement(Fragment, null, createElement("button", { onClick: requireAccount }, "Save fixture"), dialog);
+}
+
+describe("the open Plan sign-in dialog follows the viewer session", () => {
+  it.each(["unresolved", "unavailable", "authenticated"] as const)("hides the dialog when the session becomes %s", async (state) => {
+    viewer.user = null;
+    viewer.socialProviders = { google: true, apple: true, microsoft: false };
+    await act(async () => root.render(createElement(SignInFixture)));
+    await act(async () => container.querySelector<HTMLButtonElement>("button")!.click());
+    expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+    expect([...container.querySelectorAll('[role="dialog"] button[aria-label]')].map((button) => button.getAttribute("aria-label")))
+      .toEqual(["Continue with Google", "Continue with Apple"]);
+    viewer.state = state;
+    await act(async () => root.render(createElement(SignInFixture)));
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
   });
 });
 

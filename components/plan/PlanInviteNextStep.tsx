@@ -32,7 +32,7 @@ import { PlanInviteShareBar } from "@/components/plan/PlanVibe";
 import { trackEvent } from "@/lib/analytics";
 import { openExternalTab } from "@/lib/openExternalTab";
 import { planInviteSharePath } from "@/lib/planCrewInviteUrl";
-import { PLAN_ACTION_SHARE_OPENED, finishPlanActionShare } from "@/lib/planSignIn";
+import { finishPlanActionShare } from "@/lib/planSignIn";
 import { safeSessionStorage } from "@/lib/safeStorage";
 import {
   clearPlanInviteToken,
@@ -162,15 +162,13 @@ export default function PlanInviteNextStep({
         return;
       }
       trackEvent("plan_invite_sent", { channel: "whatsapp" });
-      if (finishPlanActionShare(safeSessionStorage(), userId, `/plan/${planId}`)) {
-        window.dispatchEvent(new Event(PLAN_ACTION_SHARE_OPENED));
-      }
+      finishPlanActionShare(safeSessionStorage(), userId);
     } catch {
       setShareError(
         offlineOrMessage("Could not open WhatsApp. Try again.")
       );
     }
-  }, [inviteToken, relativeUrl, text, requireAccount, planId, userId]);
+  }, [inviteToken, relativeUrl, text, requireAccount, userId]);
 
   // A reader with no crew session is not the host: the WhatsApp slot, the
   // link tools and the "more" controls are theirs alone. One notice, printed

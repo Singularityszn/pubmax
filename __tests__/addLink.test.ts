@@ -59,6 +59,29 @@ describe("add-link doors", () => {
 
 describe("the add link survives account creation", () => {
   it.each([
+    "/plan?src=lane&resumePlanAction=daea85e1-3307-492c-9c64-294533f770bc",
+    "/plan/6a7d6f2e-0c1a-4c4b-9c3d-1f2a3b4c5d6e?resumePlanAction=daea85e1-3307-492c-9c64-294533f770bc#share",
+  ])("preserves a pending Plan action through signup and an optional handle claim: %s", (door) => {
+    expect(loginDestination("signin", door)).toBe(door);
+    expect(loginDestination("signup", door)).toBe(door);
+    const claimUrl = `https://pubmaxxing.com/u/you?returnTo=${encodeURIComponent(door)}`;
+    expect(accountClaimReturnToFromUrl(claimUrl)).toBe(door);
+    expect(defaultEmailAuthNext(claimUrl)).toBe(`/u/you?returnTo=${encodeURIComponent(door)}`);
+  });
+
+  it.each([
+    "//evil.test/plan?resumePlanAction=daea85e1-3307-492c-9c64-294533f770bc",
+    "/other/../plan?resumePlanAction=daea85e1-3307-492c-9c64-294533f770bc",
+    "/plan/not-a-plan?resumePlanAction=daea85e1-3307-492c-9c64-294533f770bc",
+    "/plan?resumePlanAction=wrong",
+    "/plan?resumePlanAction=daea85e1-3307-492c-9c64-294533f770bc&resumePlanAction=daea85e1-3307-492c-9c64-294533f770bc",
+    "/plan?resumePlanAction=daea85e1-3307-492c-9c64-294533f770bc#outside",
+  ])("rejects an invalid Plan continuation through signup: %s", (door) => {
+    expect(loginDestination("signup", door)).toBe("/u/you");
+    expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com/u/you?returnTo=${encodeURIComponent(door)}`)).toBeNull();
+  });
+
+  it.each([
     "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     "/social?post=AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA",
     "/social?post=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa&view=gallery",

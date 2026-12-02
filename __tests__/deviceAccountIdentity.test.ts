@@ -20,7 +20,7 @@ import { LOCAL_PAL_KEY } from "@/lib/localPal";
 import { OPTIMISTIC_SPILL_STORAGE_KEY } from "@/lib/optimisticSpillPost";
 import { NIGHT_PROFILE_DEVICE_KEY } from "@/lib/nightProfileDeviceProvenance";
 import { readLegRouteOnMap, showLegRouteOnMap } from "@/lib/legRouteOnMap";
-import { consumePlanActionReturn, keepGuestPlanForSignIn, PLAN_ACTION_RETURN_PARAM, PLAN_SIGN_IN_KEY, preparePlanActionReturn } from "@/lib/planSignIn";
+import { consumePlanActionReturn, finishPlanActionShare, keepGuestPlanForSignIn, planActionDefersHandleClaim, PLAN_ACTION_RETURN_PARAM, PLAN_SIGN_IN_KEY, preparePlanActionReturn } from "@/lib/planSignIn";
 
 function fakeStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
@@ -122,6 +122,21 @@ describe("device account identity", () => {
     expect(consumePlanActionReturn(session, "new-account", "/plan", "unrelated")).toBe(false);
     expect(consumePlanActionReturn(session, "new-account", "/plan", id)).toBe(true);
     expect(consumePlanActionReturn(session, "new-account", "/plan", id)).toBe(false);
+  });
+
+  it("defers the owned account's handle independently of the consumed resume destination", () => {
+    const local = fakeStorage();
+    const session = fakeStorage();
+    const returned = new URL(preparePlanActionReturn(local, session, new URL("https://pubmaxxing.com/plan"))!, "https://pubmaxxing.com");
+    bindDeviceAccountOwner("new-account", local, session);
+    expect(planActionDefersHandleClaim(session, "new-account")).toBe(true);
+    expect(planActionDefersHandleClaim(session, "other-account")).toBe(false);
+    expect(consumePlanActionReturn(session, "new-account", "/plan", returned.searchParams.get(PLAN_ACTION_RETURN_PARAM)!)).toBe(true);
+    expect(planActionDefersHandleClaim(session, "new-account")).toBe(true);
+    expect(finishPlanActionShare(session, "other-account")).toBe(false);
+    expect(planActionDefersHandleClaim(session, "new-account")).toBe(true);
+    expect(finishPlanActionShare(session, "new-account")).toBe(true);
+    expect(planActionDefersHandleClaim(session, "new-account")).toBe(false);
   });
 
   it.each(["expired", "sign-out", "account-change"])("does not recover the guest handoff after %s", (reason) => {
