@@ -1,6 +1,20 @@
 -- Previously published content stays published. Restore the hashtag bound on new writes.
 begin;
 
+alter table public.social_posts alter column moderation_state set default 'pending';
+alter table public.social_post_media alter column moderation_state set default 'pending';
+alter table public.social_post_extra_photos alter column moderation_state set default 'pending';
+alter table public.social_comments alter column moderation_state set default 'pending';
+alter table public.social_quotes alter column moderation_state set default 'pending';
+alter table public.social_post_videos alter column review_state set default 'held';
+create trigger social_posts_queue_moderation_insert
+  after insert on public.social_posts
+  for each row execute function public.queue_social_post_moderation();
+create trigger social_posts_queue_moderation_update
+  after update of revision on public.social_posts
+  for each row when (old.revision is distinct from new.revision)
+  execute function public.queue_social_post_moderation();
+
 alter table public.social_posts add constraint social_posts_hashtag_count_check
   check (cardinality(hashtags) <= 10) not valid;
 

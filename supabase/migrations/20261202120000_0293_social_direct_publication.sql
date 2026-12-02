@@ -1,6 +1,14 @@
 begin;
 
 alter table public.social_posts drop constraint social_posts_hashtag_count_check;
+alter table public.social_posts alter column moderation_state set default 'approved';
+alter table public.social_post_media alter column moderation_state set default 'approved';
+alter table public.social_post_extra_photos alter column moderation_state set default 'approved';
+alter table public.social_comments alter column moderation_state set default 'approved';
+alter table public.social_quotes alter column moderation_state set default 'approved';
+alter table public.social_post_videos alter column review_state set default 'approved';
+drop trigger social_posts_queue_moderation_insert on public.social_posts;
+drop trigger social_posts_queue_moderation_update on public.social_posts;
 alter table public.social_post_media_uploads
   add column screened boolean not null default false;
 
@@ -48,9 +56,10 @@ begin
         and upload.height=p_height and upload.byte_size=p_byte_size and upload.state='staged'
       for update;
     if v_upload.media_id is null then raise exception 'invalid Social photo reservation'; end if;
+    if not v_upload.screened then raise exception 'unchecked Social photo'; end if;
     insert into public.social_post_media(id,generation,owner_profile_id,object_key,sha256,width,height,byte_size,moderation_state)
     values (p_media_id,v_upload.generation,p_author_profile_id,p_object_key,p_sha256,p_width,p_height,p_byte_size,
-      case when v_upload.screened then 'approved' else 'pending' end);
+      'approved');
     delete from public.social_post_media_uploads where media_id=p_media_id;
   end if;
   insert into public.social_posts(
@@ -60,8 +69,7 @@ begin
     p_author_profile_id,p_author_handle,p_kind,p_visibility,p_body,p_area_slug,p_venue_id,
     coalesce(p_hashtags,'{}'),p_comment_policy,p_media_id,p_photo_alt_text,
     case when p_kind='feature_request' then 'submitted' else null end,
-    case when (p_media_id is null or v_upload.screened) then 'approved' else 'pending' end,
-    case when (p_media_id is null or v_upload.screened) then now() else null end
+    'approved', now()
   ) returning * into v_post;
   if cardinality(coalesce(p_tag_handles, '{}')) > 0 then
     select count(distinct profile.id)::integer into v_tag_count
@@ -117,7 +125,6 @@ declare
   v_old public.social_posts;
   v_new public.social_posts;
   v_fields text[] := '{}';
-  v_moderation_state text;
   v_retention_expires_at timestamptz;
 begin
   select * into v_old from public.social_posts post
@@ -135,28 +142,9 @@ begin
   if v_old.photo_media_id is distinct from p_photo_media_id then v_fields := array_append(v_fields,'photo'); end if;
   if v_old.photo_alt_text is distinct from p_photo_alt_text then v_fields := array_append(v_fields,'photoAltText'); end if;
   if cardinality(v_fields)=0 then return next v_old; return; end if;
-  v_moderation_state := v_old.moderation_state;
-  if v_old.moderation_state='pending' and not exists (
-    select 1 from public.social_content_reports
-    where content_kind='post' and content_id=v_old.id
-  ) then
-    v_moderation_state := case when
-      (p_photo_media_id is null or exists (
-        select 1 from public.social_post_media where id=p_photo_media_id and moderation_state='approved'
-      ))
-      and not exists (
-        select 1 from public.social_post_extra_photos where post_id=v_old.id and moderation_state<>'approved'
-      )
-      and (not v_old.has_video or exists (
-        select 1 from public.social_post_videos where post_id=v_old.id and review_state='approved'
-      ))
-      then 'approved' else 'pending' end;
-  elsif v_old.moderation_state='approved' and p_photo_media_id is not null
-    and v_old.photo_media_id is distinct from p_photo_media_id
+  if p_photo_media_id is not null and v_old.photo_media_id is distinct from p_photo_media_id
     and not exists (select 1 from public.social_post_media where id=p_photo_media_id and moderation_state='approved')
-  then
-    v_moderation_state := 'pending';
-  end if;
+  then raise exception 'unchecked Social photo'; end if;
   update public.social_posts post set
     kind=p_kind, visibility=p_visibility, body=p_body, area_slug=p_area_slug,
     venue_id=p_venue_id, hashtags=p_hashtags, comment_policy=p_comment_policy,
@@ -166,9 +154,8 @@ begin
     revision=post.revision + case when p_content_changed then 1 else 0 end,
     mutation_version=post.mutation_version + 1,
     edited_at=case when p_content_changed then now() else post.edited_at end,
-    moderation_state=v_moderation_state,
-    moderated_at=case when v_moderation_state is not distinct from post.moderation_state then post.moderated_at
-      when v_moderation_state='approved' then now() else null end,
+    moderation_state='approved',
+    moderated_at=coalesce(post.moderated_at,now()),
     updated_at=now()
   where post.id=v_old.id returning * into v_new;
   insert into public.social_post_edit_audit(
@@ -222,9 +209,10 @@ begin
       and upload.height=p_height and upload.byte_size=p_byte_size and upload.state='staged'
     for update;
   if v_upload.media_id is null then raise exception 'invalid Social photo reservation'; end if;
+  if not v_upload.screened then raise exception 'unchecked Social photo'; end if;
   insert into public.social_post_media(id,generation,owner_profile_id,object_key,sha256,width,height,byte_size,moderation_state)
   values(p_photo_media_id,v_upload.generation,p_author_profile_id,p_object_key,p_sha256,p_width,p_height,p_byte_size,
-    case when v_upload.screened then 'approved' else 'pending' end);
+    'approved');
   delete from public.social_post_media_uploads where media_id=p_photo_media_id;
   select * into v_post from public.edit_social_post(p_post_id,p_author_profile_id,p_expected_mutation_version,
     p_kind,p_visibility,p_body,p_area_slug,p_venue_id,p_hashtags,p_comment_policy,
@@ -466,7 +454,7 @@ returns boolean language plpgsql set search_path = '' as $$
 declare
   v_story public.social_stories;
 begin
-  if p_state not in ('approved', 'pending') or p_state is null then return false; end if;
+  if p_state is distinct from 'approved' then return false; end if;
   select * into v_story from public.social_stories
     where id = p_story and author_profile_id = p_author and state = 'uploading'
       and created_at > now() - interval '24 hours' for update;
@@ -480,7 +468,7 @@ begin
   elsif p_upload is not null then
     return false;
   end if;
-  update public.social_stories set state = case when v_story.kind = 'video' then 'approved' else p_state end where id = p_story;
+  update public.social_stories set state = 'approved' where id = p_story;
   return true;
 end;
 $$;
@@ -613,33 +601,38 @@ $$;
 revoke all on function public.remove_reported_social_content_admin(uuid,uuid) from public, anon, authenticated;
 grant execute on function public.remove_reported_social_content_admin(uuid,uuid) to service_role;
 
--- Release only text without an adverse decision or any report. Historic media
--- holds and earlier staff decisions have no equivalent upload check.
-update public.social_posts post
+update public.social_posts
 set moderation_state = 'approved', moderated_at = now()
-where post.status = 'visible' and post.moderation_state = 'pending'
-  and not post.has_video and post.photo_media_id is null
-  and not exists (select 1 from public.social_post_extra_photos photo where photo.post_id = post.id)
-  and not exists (
-    select 1 from public.social_content_reports report
-    where report.content_kind = 'post' and report.content_id = post.id
-  );
+where status = 'visible' and moderation_state in ('pending', 'needs_review');
 
-update public.social_comments comment
-set moderation_state = 'approved'
-where comment.status = 'visible' and comment.moderation_state = 'pending'
-  and not exists (
-    select 1 from public.social_content_reports report
-    where report.content_kind = 'comment' and report.content_id = comment.id
-  );
+update public.social_post_media media
+set moderation_state = 'approved', updated_at = now()
+from public.social_posts post
+where post.photo_media_id = media.id and post.status = 'visible'
+  and media.moderation_state in ('pending', 'needs_review');
 
-update public.social_quotes quote
+update public.social_post_extra_photos photo
+set moderation_state = 'approved', lease_token = null, lease_until = null
+from public.social_posts post
+where photo.post_id = post.id and post.status = 'visible'
+  and photo.moderation_state in ('pending', 'needs_review');
+
+update public.social_post_videos video
+set review_state = 'approved', reviewed_at = now()
+from public.social_posts post
+where video.post_id = post.id and post.status = 'visible' and video.review_state = 'held';
+
+update public.social_comments
 set moderation_state = 'approved'
-where quote.status = 'visible' and quote.moderation_state = 'pending'
-  and not exists (
-    select 1 from public.social_content_reports report
-    where report.content_kind = 'quote' and report.content_id = quote.id
-  );
+where status = 'visible' and moderation_state in ('pending', 'needs_review');
+
+update public.social_quotes
+set moderation_state = 'approved'
+where status = 'visible' and moderation_state in ('pending', 'needs_review');
+
+update public.social_stories
+set state = 'approved'
+where state = 'pending';
 
 update public.social_post_tag_proposals proposal
 set state = 'approved', decided_at = now(),
