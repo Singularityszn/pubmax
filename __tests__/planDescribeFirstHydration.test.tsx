@@ -47,10 +47,10 @@ import { PLAN_INTAKE_STORAGE_KEY, readPlanIntakeDraft } from "@/lib/planIntake";
 
 // PlanComposer paints its form on the server and, when hydration finds a
 // draft or an ask to recover, MOUNTS IT AGAIN so the state initialisers read
-// them. Whatever the server-painted form held is then thrown away. On a slow
-// load the night-mode browser spec typed its query into that form, lost it at
-// the remount and tapped Plan it on an empty field (5 Oct 2026). That form now
-// takes no input until it is live.
+// them. On a throttled phone the script lands seconds after the paint, so the
+// painted entry opens suggestions natively and its field takes the reader's
+// words before hydration. Those words survive hydration, with or without the
+// remount. The painted form offers no action until it is live.
 
 let host: HTMLDivElement | null = null;
 let root: Root | null = null;
@@ -99,8 +99,18 @@ function typeInto(input: HTMLInputElement, value: string) {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
+// The reader's pre-hydration tap on Suggest pubs opens a popover natively.
+// jsdom has no popover, so the test opens it the way the browser reports it.
+function openEarlySuggestions() {
+  const flag = host!.querySelector<HTMLElement>(`#${button("Suggest pubs").getAttribute("popovertarget")}`)!;
+  const matches = flag.matches.bind(flag);
+  let open = true;
+  flag.matches = (selector: string) => selector === ":popover-open" ? open : matches(selector);
+  Object.assign(flag, { hidePopover: () => { open = false; } });
+}
+
 describe("the describe-first field on the form PlanComposer replaces", () => {
-  it("reads only and offers no action until the real form mounts", async () => {
+  it("takes words but offers no action until the real form mounts", async () => {
     const onSubmit = vi.fn();
     const onGuideMeInstead = vi.fn();
     signedIn.current = true;
@@ -111,7 +121,8 @@ describe("the describe-first field on the form PlanComposer replaces", () => {
     const stopCount = button("2");
     const guideMe = button("Step by step");
 
-    expect(field.readOnly).toBe(true);
+    expect(field.readOnly).toBe(false);
+    expect(field.form).toBeNull();
     for (const action of [sortIt, exampleChip, cultureChip, wantedChip, stopCount, guideMe]) {
       expect(action.getAttribute("aria-disabled")).toBe("true");
       await act(async () => action.click());
@@ -216,12 +227,13 @@ describe("the describe-first field on the form PlanComposer replaces", () => {
     host.innerHTML = renderToString(createElement(PlanComposer));
     document.body.append(host);
 
-    expect(button("Suggest pubs").disabled).toBe(true);
-    expect(host.querySelector("#plan-describe-first-query")).toBeNull();
+    expect(button("Suggest pubs").disabled).toBe(false);
+    expect(host.querySelector("#plan-composer")).toBeNull();
 
     await act(async () => {
       root = hydrateRoot(host!, createElement(PlanComposer));
     });
+    expect(button("Suggest pubs").hasAttribute("popovertarget")).toBe(false);
 
     await act(async () => button("Suggest pubs").click());
     expect(field().readOnly).toBe(false);
@@ -231,6 +243,32 @@ describe("the describe-first field on the form PlanComposer replaces", () => {
 
     const generate = fetchMock.mock.calls.find(([url]) => String(url) === "/api/plans/generate");
     expect(generate).toBeDefined();
+    expect(String(generate![1]?.body)).toContain("Quiet in Clapham for 4");
+  });
+
+  it("keeps suggestions opened and words typed before hydration", async () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ error: "offline" }), { status: 503 }));
+    vi.stubGlobal("fetch", fetchMock);
+    host = document.createElement("div");
+    host.innerHTML = renderToString(createElement(PlanComposer));
+    document.body.append(host);
+    openEarlySuggestions();
+    const painted = field();
+    typeInto(painted, "Quiet in Clapham for 4");
+
+    await act(async () => {
+      root = hydrateRoot(host!, createElement(PlanComposer));
+    });
+
+    expect(host.querySelector(".planOwnCrawl__entry")).toBeNull();
+    expect(field()).toBe(painted);
+    expect(field().value).toBe("Quiet in Clapham for 4");
+    expect(field().form?.id).toBe("plan-composer");
+    await act(async () => button("Plan it").click());
+    const generate = fetchMock.mock.calls.find(([url]) => String(url) === "/api/plans/generate");
     expect(String(generate![1]?.body)).toContain("Quiet in Clapham for 4");
   });
 
@@ -289,7 +327,7 @@ describe("the describe-first field on the form PlanComposer replaces", () => {
 // largest. With nothing to recover the server's form is the form a remount
 // would build, so it is kept and goes live where it stands.
 describe("PlanComposer's hydration remount", () => {
-  async function hydrateAt(search: string, clearStorage = true) {
+  async function hydrateAt(search: string, clearStorage = true, typed = "") {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     vi.stubGlobal("fetch", vi.fn<typeof fetch>(async () => new Response("{}", { status: 503 })));
     window.history.replaceState(null, "", `/plan${search}`);
@@ -302,7 +340,10 @@ describe("PlanComposer's hydration remount", () => {
     host.innerHTML = renderToString(createElement(PlanComposer));
     document.body.append(host);
     const painted = host.querySelector(".planOwnCrawl__entry");
-    expect(button("Suggest pubs").disabled).toBe(true);
+    if (typed) {
+      openEarlySuggestions();
+      typeInto(field(), typed);
+    }
     await act(async () => {
       root = hydrateRoot(host!, createElement(PlanComposer));
     });
@@ -380,6 +421,14 @@ describe("PlanComposer's hydration remount", () => {
       await reload();
       expect(readPlanIntakeDraft()?.answers.stopCount).toBe(5);
     }
+  });
+
+  it("keeps words typed before hydration when the form mounts again", async () => {
+    const { painted, live } = await hydrateAt("?query=Quiet%20in%20Clapham%20for%204", true, "Cheap pints in Soho");
+
+    expect(live).not.toBe(painted);
+    await act(async () => { await Promise.resolve(); });
+    expect(field().value).toBe("Cheap pints in Soho");
   });
 
   it("still mounts the form again when the address carries an ask", async () => {
