@@ -1,9 +1,7 @@
-import Link from "next/link";
 import ShareBar from "@/components/share/ShareBar";
 import type { DutyArea, DutyPubPair } from "@/lib/dutyComparison.server";
 import { DUTY_CENSUS, DUTY_CENSUS_DAYS } from "@/lib/dutyCensus";
 import { formatGbp } from "@/lib/formatGbp";
-import { formatPintIndexDate } from "@/lib/pintIndex";
 import { priceMovementLine } from "@/lib/priceMovementLine";
 
 export function dutyCardKey(pair: DutyPubPair): string {
@@ -14,7 +12,7 @@ export function dutyCardCopy(pair: DutyPubPair) {
   const { before, after } = pair;
   return {
     title: `${pair.drink} at ${pair.pub}`,
-    description: `${pair.serving} · Pint Drops logged ${formatGbp(before.priceGbp)} on ${formatPintIndexDate(before.createdAt)} and ${formatGbp(after.priceGbp)} on ${formatPintIndexDate(after.createdAt)}. ${priceMovementLine(pair.deltaPence / 100, 0)}`,
+    description: `${pair.serving} · ${formatGbp(before.priceGbp)} before the duty change, ${formatGbp(after.priceGbp)} after. ${priceMovementLine(pair.deltaPence / 100, 0)}`,
     url: `/pint-index?duty=${encodeURIComponent(dutyCardKey(pair))}`,
   };
 }
@@ -33,9 +31,6 @@ export function DutyCard({ pair }: { pair: DutyPubPair }) {
               <dt>{period === "before" ? "Before" : "After"}</dt>
               <dd>
                 <strong>{formatGbp(price.priceGbp)}</strong>
-                <Link prefetch={false} href={`/p/${encodeURIComponent(price.id)}`}>
-                  Pint Drop · <time dateTime={price.createdAt}>{formatPintIndexDate(price.createdAt)}</time>
-                </Link>
               </dd>
             </div>
           );

@@ -48,7 +48,7 @@ export async function generateMetadata({ params }: EditionPageProps): Promise<Me
   if (!edition) return { title: "Edition not found" };
   const label = pintIndexMonthLabel(month);
   const title = `The London Pint Index: ${label}`;
-  const description = `The London Pint Index for ${label}, frozen on ${formatPintIndexDate(edition.archive.publishedAt)}. Sourced, dated prices only, and the figures never move again.`;
+  const description = `The London Pint Index for ${label}, frozen on ${formatPintIndexDate(edition.archive.publishedAt)}.`;
   return {
     title,
     description,
@@ -151,12 +151,7 @@ export default async function PintIndexEditionPage({ params }: EditionPageProps)
           <h2 id="leagueHeading" className="pintIndexSectionTitle">Borough league table</h2>
           {rows.length === 0 ? (
             <p className="pintIndexNote">
-              <strong>No eligible prices in {label}.</strong> A price only
-              gets into this league if it names a public source and the day it was
-              seen. None did in this window, so this edition publishes none rather
-              than fill the gap with the legacy prices the map still carries. It
-              stays that way: an edition is written once, and a later price
-              belongs to a later month.
+              <strong>No eligible prices in {label}.</strong>
             </p>
           ) : (
             <PintIndexLeagueTable
