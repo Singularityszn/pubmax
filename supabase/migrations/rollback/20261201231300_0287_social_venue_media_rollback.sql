@@ -1,3 +1,4 @@
+-- Removes the pub media reader and index. Existing posts and media remain intact.
 begin;
 
 drop function if exists public.read_social_venue_posts(uuid,text,integer);

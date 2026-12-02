@@ -344,9 +344,15 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
   verified Social access and normal post-read permission. It returns only
   approved public or friends-only posts, with the feed's media, consent,
   author and venue projections. It never falls back to the owner's held or
-  private content. Reads allow 60 requests per minute per salted profile
-  digest and return `private, no-store`. Access refusals retain `details.gate`
-  when supplied, so the shared page can request the adult check and retry.
+  private content.
+- **Gallery read:** `GET` with `?view=gallery` requires verified Social access
+  and applies the same projections. It also permits the owner's held or
+  private posts through `readOwned`. Other readers retain normal post-read
+  restrictions.
+- **Read limits:** Shared and gallery reads share a limit of 60 requests per
+  minute per salted profile digest and return `private, no-store`. Access
+  refusals retain `details.gate` when supplied, so the page can request the
+  adult check and retry.
 - **Authority:** `requireVerifiedSocialActor` supplies the verified Social actor,
   and the store matches the row against that stable profile ID. No
   account ID or author field is accepted from the body.
