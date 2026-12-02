@@ -382,15 +382,13 @@ describe("a night of unmatched listings renders rows, not an empty state", () =>
     expect(rowTitles.map((node) => node.tagName)).toEqual(["H5", "H5"]);
   });
 
-  it("credits the publishers under the list, never above it", async () => {
-    await renderOut([unmatchedRow(0)]);
-    const surface = container.querySelector('[data-testid="out-listing-surface"]');
-    const credit = container.querySelector('[data-testid="out-listing-credit"]');
-    expect(surface).not.toBeNull();
-    expect(credit).not.toBeNull();
-    expect(credit?.textContent).toContain("Ticketmaster");
-    const position = (surface as Element).compareDocumentPosition(credit as Node);
-    expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  it("keeps the provider link beside its listing", async () => {
+    const row = unmatchedRow(0);
+    await renderOut([row]);
+    const listing = container.querySelector('[data-testid="out-listing-row"]');
+    const credit = listing?.querySelector<HTMLAnchorElement>(".outSourceCredit");
+    expect(credit?.getAttribute("href")).toBe(row.source.url);
+    expect(credit?.closest(".outCard")).toBeNull();
   });
 });
 

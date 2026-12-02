@@ -16,10 +16,11 @@ import {
   parseKindObservedAt,
   type WhatsOnRow,
 } from "@/lib/whatsOn";
-import { checkedLabel, WHATS_ON_KIND_META } from "@/lib/whatsOnBadges";
+import { checkedLabel } from "@/lib/whatsOnBadges";
 import { preferredCityMapHref } from "@/lib/cityPreference";
 import { loadSurfaceJson } from "@/lib/surfaceDataCache";
 import { TONIGHT_CACHED_LISTINGS_LINE } from "@/lib/tonightOutListings";
+import { SourceCredit } from "@/components/out/SourceCredit";
 
 import "./dealsTonightLane.css";
 
@@ -78,7 +79,6 @@ export default function MusicTonightLane({ rows: providedRows, asOf: providedAsO
 
   if (rows.length === 0) return null;
 
-  const meta = WHATS_ON_KIND_META.music;
   const thin = rows.length <= THIN_COVERAGE_MAX;
 
   return (
@@ -92,8 +92,8 @@ export default function MusicTonightLane({ rows: providedRows, asOf: providedAsO
       </div>
       <p className="dealsTonightLead">
         {thin
-          ? `Thin coverage tonight: ${rows.length} sourced listing${rows.length === 1 ? "" : "s"} only. Not a full gig guide.`
-          : `${meta.badgeLabel} from sourced listings. Times and line-ups vary; check the source.`}
+          ? `${rows.length} listing${rows.length === 1 ? "" : "s"}. Not a full gig guide.`
+          : "Times and line-ups can change."}
       </p>
       <ul className="dealsTonightList">
         {rows.map((row) => {
@@ -111,11 +111,8 @@ export default function MusicTonightLane({ rows: providedRows, asOf: providedAsO
                 {cachedRows?.has(row) ? <span className="dealsTonightDetail">{TONIGHT_CACHED_LISTINGS_LINE}</span> : null}
                 <span className="dealsTonightPlace">{row.placeName}</span>
                 {row.detail ? <span className="dealsTonightDetail">{row.detail}</span> : null}
-                <span className="dealsTonightSource">
-                  {row.source.label}
-                  {row.source.url ? " · sourced" : ""}
-                </span>
               </Link>
+              <SourceCredit source={row.source} />
             </li>
           );
         })}

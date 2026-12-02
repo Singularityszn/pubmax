@@ -13,7 +13,7 @@ import {
   type TonightChainLaneAnswer,
 } from "@/lib/tonightChainLanes";
 import type { WhatsOnRow } from "@/lib/whatsOn";
-import { checkedLabel, laneTimeLabel } from "@/lib/whatsOnBadges";
+import { laneTimeLabel } from "@/lib/whatsOnBadges";
 import { sportFixtureSource } from "@/lib/sport/fixtureSource";
 
 /**
@@ -63,10 +63,6 @@ function ChainLane({
       <h2 className="tonightChainTitle" id={titleId}>
         {lane.title}
       </h2>
-      {lane.rows.every((row) => row.kind === "deal") ? null : <p className="tonightChainCredit">
-        <span>{lane.sourceLabel}</span>
-        {lane.rows.every((row) => row.confidence !== "derived") ? <span className="tonightChainChecked">{checkedLabel(lane.observedAt)}</span> : null}
-      </p>}
       <ul className="tonightChainList">
         {lead.map((group) => (
           <ChainRow
@@ -119,7 +115,7 @@ function ChainRow({
         <span>{row.placeName}</span>
         {when ? <span className="tonightChainRowWhen">{when}</span> : null}
       </p>
-      {row.kind === "sport" && row.confidence === "derived" ? <p>Shows live sport. Check with the pub that this match is on. {fixtureSource ? <a href={fixtureSource.url}>Fixture: {fixtureSource.label}</a> : null}</p> : null}
+      {row.kind === "sport" && row.confidence === "derived" ? <p>Shows live sport. Check with the pub that this match is on. {fixtureSource?.label === "football-data.org" ? <a href={fixtureSource.url}>Football data provided by the Football-Data.org API</a> : null}</p> : null}
       {alsoAt ? <p className="tonightChainRowAlso">{alsoAt}</p> : null}
       {mapHref ? (
         <Link<string> prefetch={false} className="tonightChainRowMap pressable" href={mapHref}>

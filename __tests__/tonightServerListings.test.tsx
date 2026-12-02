@@ -117,7 +117,6 @@ describe("Tonight's server listing composition", () => {
     expect(loadOutVenueMatchIndex).toHaveBeenCalledWith("london");
     const html = documentFor(answer);
     expect(html).toContain("Friday pub quiz");
-    expect(html).toContain("via The Fixture Arms");
     expect(html).not.toContain("Theatre quiz");
   });
 
@@ -329,11 +328,10 @@ describe("Tonight's completed server document", () => {
     expect(documentFor(whatsOn)).not.toContain("Loading picks");
   });
 
-  it("contains approved listings and their real source before browser reads run", () => {
+  it("contains approved listings before browser reads run", () => {
     const html = documentFor(whatsOn);
     expect(html).toContain("Friday pub quiz");
     expect(html).toContain("The Fixture Arms");
-    expect(html).toContain("via The Fixture Arms");
     expect(html).toContain("7:00 pm");
     expect(html).toContain("data-listings-status=\"ready\"");
     expect(html).not.toContain("Loading listings");

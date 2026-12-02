@@ -171,7 +171,6 @@ describe("the tonight lede, hydrated", () => {
     const lede = ledeText();
     expect(lede).toContain("Pubs Londoners keep recommending");
     expect(lede).toContain("The Pelican Rise");
-    expect(lede).toContain("r/london");
     expect(lede).toContain("Not on our map yet");
     expect(lede).not.toContain("Wetherspoon");
     expect(lede).not.toContain("Ticketmaster");
@@ -196,9 +195,8 @@ describe("the tonight lede, hydrated", () => {
       const panel = reason!.querySelector<HTMLElement>(`#${CSS.escape(toggle!.getAttribute("aria-controls")!)}`);
       expect(panel?.hidden).toBe(true);
       expect(reason!.querySelector(".tonightHypedWhy")?.textContent).toBe(rows[index]!.whyLine);
-      expect(reason!.querySelector(".tonightHypedSource")?.getAttribute("href"))
+      expect(reason!.querySelector(".tonightHypedWhy a")?.getAttribute("href"))
         .toBe(rows[index]!.sources[0]!.url);
-      expect(reason!.querySelector(".tonightHypedChecked")?.textContent).toContain("Checked");
     }
     const more = container.querySelector<HTMLDetailsElement>(".tonightHypedMore");
     more!.querySelector("summary")!.click();

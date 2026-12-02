@@ -158,9 +158,6 @@ describe("the rendered out card", () => {
 });
 
 describe("Tonight makes the same claim the /out card makes", () => {
-  it("names the destination host on a partner link", () => {
-  });
-
   it("keeps direct provider event pages for music and sport rows", () => {
     expect(
       tonightRowLinks(

@@ -36,6 +36,7 @@ import PreparedBriefStamp from "@/components/seo/PreparedBriefStamp";
 import type { WhatsOnTonight } from "@/components/map/useWhatsOnTonight";
 import { usePublicTonightListings } from "@/components/out/usePublicTonightListings";
 import EditorialRail from "@/components/out/EditorialRail";
+import { SourceCredit } from "@/components/out/SourceCredit";
 import DealsTonightLane from "@/components/discovery/DealsTonightLane";
 import MusicTonightLane from "@/components/discovery/MusicTonightLane";
 import NewSinceMarker from "@/components/seen/NewSinceMarker";
@@ -872,6 +873,7 @@ export default function TonightClient({
                   ) : (
                     <div className="tonightRowLink">{RowInner}</div>
                   )}
+                  {row.kind !== "deal" ? <SourceCredit source={row.source} /> : null}
                   {mapHref ? (
                     <Link<string> prefetch={false}
                       className="tonightRowMapLink pressable"

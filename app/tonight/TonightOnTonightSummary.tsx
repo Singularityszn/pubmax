@@ -111,11 +111,6 @@ export default function TonightOnTonightSummary({
           ))}
         </ul>
       ) : null}
-      {facetKinds.has("music") || facetKinds.has("deal") ? (
-        <p className="tonightOnTonightSummaryNote">
-          Full cards, dates and sources sit in the main list.
-        </p>
-      ) : null}
       <Link className="tonightOnTonightSummaryLink pressable" href="#tonight-list">
         See tonight&apos;s listings
       </Link>

@@ -58,14 +58,13 @@ function render(listing: TonightAnswerListing | null, regular: TonightRegularNig
 }
 
 describe("Tonight's On tonight card", () => {
-  it("shows the regular-nights block, labelled and dated, when the store holds no listing", () => {
+  it("shows the regular-nights block when the store holds no listing", () => {
     const html = render(null, REGULAR);
     expect(html).toContain('data-answer="regular"');
     expect(html).toContain(TONIGHT_NO_CONFIRMED_LISTING_LINE.replace(/'/g, "'"));
     expect(html).toContain('data-testid="tonight-regular-nights"');
     expect(html).toContain(">Regular nights<");
     expect(html).toContain("Not tonight’s listing");
-    expect(html).toContain("per Question One, read 18 July 2026");
     // A regular night is never worded as tonight's listing.
     expect(html).not.toMatch(/tonight’s listings?<|All tonight’s listings/);
   });

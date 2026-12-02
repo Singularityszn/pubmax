@@ -63,13 +63,11 @@ function renderedPubPair(): HTMLElement {
 }
 
 describe("the listings come before the lines about them", () => {
-  it("renders both footnotes after the listing surface", () => {
+  it("renders the match notice after the listing surface", () => {
     const surfaceAt = outClient.indexOf('className="outListingSurface"');
     const noticeAt = outClient.indexOf('data-testid="out-venue-match-notice"');
-    const creditAt = outClient.indexOf('data-testid="out-listing-credit"');
     expect(surfaceAt).toBeGreaterThan(-1);
     expect(noticeAt).toBeGreaterThan(surfaceAt);
-    expect(creditAt).toBeGreaterThan(surfaceAt);
   });
 
   it("keeps the read's own status lines above the listings", () => {
@@ -82,7 +80,6 @@ describe("the listings come before the lines about them", () => {
   it("keeps the footnotes inside the listings section they are about", () => {
     const section = outClient.slice(outClient.indexOf('className="outListings"'));
     expect(section).toContain('data-testid="out-venue-match-notice"');
-    expect(section).toContain('data-testid="out-listing-credit"');
   });
 });
 

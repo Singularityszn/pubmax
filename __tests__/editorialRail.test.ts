@@ -57,8 +57,6 @@ describe("editorial rail", () => {
     expect(markup).toContain(EDITORIAL_RAIL_TITLE);
     expect(markup).toContain('href="https://leytonstoner.substack.com/p/point"');
     expect(markup).toContain('target="_blank"');
-    expect(markup).toContain("via Leytonstoner");
-    expect(markup).toContain("via Greater London Authority");
     expect(markup).toContain(
       "Contains public sector information licensed under the Open Government Licence v3.0.",
     );

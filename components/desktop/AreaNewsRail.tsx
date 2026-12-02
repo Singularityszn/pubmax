@@ -100,13 +100,12 @@ export default function AreaNewsRail({ area }: { area: string | null }) {
           const date = shortDate(entry.observedAt);
           return (
             <li key={entry.id} className="areaNewsRailItem">
-              <p className="areaNewsRailItemTitle">{entry.title}</p>
-              <p className="areaNewsRailItemMeta">
+              <p className="areaNewsRailItemTitle">
                 <a href={entry.sourceUrl} target="_blank" rel="noreferrer noopener">
-                  {entry.sourceName}
+                  {entry.title}
                 </a>
-                {date ? <span> · {date}</span> : null}
               </p>
+              {date ? <p className="areaNewsRailItemMeta">{date}</p> : null}
             </li>
           );
         })}
