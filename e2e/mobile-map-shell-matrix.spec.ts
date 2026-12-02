@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 import { expectMobileMapShellReady, mobileMapShellControl, routeTubeStatus } from "./helpers/mobileMapShell";
+import { storeThemeChoice } from "./helpers/themeClock";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 
 
@@ -372,9 +373,11 @@ test("TfL status is fresh in More map controls before its Transit tab opens", as
   await expect(sheet.getByRole("heading", { name: "Events" })).toBeVisible();
 });
 
-for (const width of [320, 390]) {
+for (const [width, height] of [[320, 568], [390, 844], [440, 894]]) {
   test(`Moment pub picker stays visible in its only sheet at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+    await page.setViewportSize({ width, height });
+    await installDeterministicMapBasemap(page);
+    await storeThemeChoice(page, width === 440 ? "dark" : "light");
     await page.addInitScript(() => {
       window.localStorage.setItem("pubmax-tour-v1-done", "1");
       window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
@@ -385,7 +388,23 @@ for (const width of [320, 390]) {
     await expect(page.locator(".mobileSheetPortal:visible")).toHaveCount(1);
     await expect(sheet.locator(".mobileSharedSheet")).toHaveClass(/sheet-full/);
     await expect(sheet.getByText("Pick a pub to log a Pint Drop")).toBeVisible();
-    await expect(sheet.getByRole("button", { name: "Search pubs" })).toBeVisible();
+    const search = sheet.getByRole("button", { name: "Search pubs" });
+    await expect(search).toBeVisible();
+    for (const option of await sheet.locator(".logIntentActions button:enabled").all()) {
+      await option.focus();
+      await option.click({ trial: true });
+    }
+    const tabs = page.locator(".mobileTabList a");
+    await expect(tabs).toHaveCount(4);
+    for (const tab of await tabs.all()) await tab.click({ trial: true });
+    await saveShot(page, `pint-drop-picker-${width}`);
+    const alpha = await sheet.locator(".mobileSharedSheet").evaluate((panel) => {
+      const ctx = document.createElement("canvas").getContext("2d")!;
+      ctx.fillStyle = getComputedStyle(panel).backgroundColor;
+      ctx.fillRect(0, 0, 1, 1);
+      return ctx.getImageData(0, 0, 1, 1).data[3];
+    });
+    expect(alpha).toBe(255);
     await expectNoHorizontalOverflow(page);
   });
 }
