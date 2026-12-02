@@ -13,15 +13,22 @@ const PROFILE_COLUMNS = "id,handle,user_id,visibility,tombstoned_at";
 
 export type ContributorProfile = Pick<ProfileRecord, "id" | "handle" | "userId" | "visibility" | "tombstonedAt">;
 
-async function readIdentityRows(table: string, columns: string, key: string, values: string[]) {
+async function readIdentityRows(
+  table: "profiles" | "profile_handle_aliases",
+  key: "id" | "handle" | "profile_id",
+  values: string[],
+) {
   const batches: Promise<Record<string, unknown>[]>[] = [];
   for (let start = 0; start < values.length; start += AUTHORS_PER_READ) {
     const chunk = values.slice(start, start + AUTHORS_PER_READ);
     batches.push((async () => {
       const rows: Record<string, unknown>[] = [];
       for (let offset = 0; ; offset += MAX_PUBLIC_DROPS) {
-        const { data, error } = await admin().from(table).select(columns).in(key, chunk)
-          .order("id").range(offset, offset + MAX_PUBLIC_DROPS - 1);
+        const query = table === "profiles"
+          ? admin().from(table).select(PROFILE_COLUMNS)
+          : admin().from(table).select("id,handle,profile_id");
+        const { data, error } = await query.in(key, chunk).order("id")
+          .range(offset, offset + MAX_PUBLIC_DROPS - 1);
         if (error) throw new Error(error.message);
         rows.push(...(data ?? []));
         if ((data ?? []).length < MAX_PUBLIC_DROPS) return rows;
@@ -45,12 +52,12 @@ export function readContributorProfiles(handles: string[]): Promise<ContributorP
     return [...profiles.values()];
   }, async () => {
     const [current, aliases] = await Promise.all([
-      readIdentityRows("profiles", PROFILE_COLUMNS, "handle", handles),
-      readIdentityRows("profile_handle_aliases", "id,handle,profile_id", "handle", handles),
+      readIdentityRows("profiles", "handle", handles),
+      readIdentityRows("profile_handle_aliases", "handle", handles),
     ]);
     const known = new Set(current.map((row) => row.id));
     const missing = [...new Set(aliases.map((row) => String(row.profile_id)).filter((id) => !known.has(id)))];
-    const previous = await readIdentityRows("profiles", PROFILE_COLUMNS, "id", missing);
+    const previous = await readIdentityRows("profiles", "id", missing);
     return [...current, ...previous].map((row) => ({
       id: String(row.id), handle: String(row.handle),
       userId: row.user_id ? String(row.user_id) : undefined,
@@ -64,7 +71,7 @@ export function readContributorHandles(profileIds: string[]): Promise<Map<string
   return selectStore(async () => new Map(await Promise.all(profileIds.map(async (id) => [
     id, (await identityHandleStore().claimWindows(id)).map((row) => row.handle),
   ] as const))), async () => {
-    const rows = await readIdentityRows("profile_handle_aliases", "id,profile_id,handle", "profile_id", profileIds);
+    const rows = await readIdentityRows("profile_handle_aliases", "profile_id", profileIds);
     const grouped = Map.groupBy(rows, (row) => String(row.profile_id));
     return new Map([...grouped].map(([id, aliases]) => [id, aliases.map((row) => String(row.handle))]));
   })();

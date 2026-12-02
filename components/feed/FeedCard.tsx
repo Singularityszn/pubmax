@@ -362,7 +362,7 @@ export default function FeedCard({
               />
               <div className="feedSpillWhoText">
                 <span className="feedSpillHandle">{shownHandle}</span>
-                {item.verifiedContributor ? <VerifiedContributorMark /> : null}
+                <VerifiedContributorMark visible={Boolean(item.verifiedContributor)} />
                 {/* Pub identity anchor (taste fix, feed card slim): its own
                     bold line, ahead of the timestamp — the price stamp stays
                     prominent but stops being the only thing that reads at a
@@ -423,7 +423,7 @@ export default function FeedCard({
             />
             <div className="feedWho">
               <span className="feedHandle">{shownHandle}</span>
-              {item.verifiedContributor ? <VerifiedContributorMark /> : null}
+              <VerifiedContributorMark visible={Boolean(item.verifiedContributor)} />
               {/* Pub identity is the card's anchor (taste fix: it used to only
                   surface in a buried line under the receipt, well below the
                   price). It sits right under the handle, one tap from the map. */}

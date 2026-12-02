@@ -4,7 +4,12 @@ import "./verifiedContributor.css";
 
 const DESCRIPTION = "Helped verify pint prices at 3 or more pubs.";
 
-export default function VerifiedContributorMark({ explain = false }: { explain?: boolean }) {
+export default function VerifiedContributorMark({
+  explain = false,
+  visible = true,
+}: { explain?: boolean; visible?: boolean }) {
+  if (!visible) return null;
+
   return (
     <span className="verifiedContributor">
       <span className="verifiedContributorMark" title={explain ? undefined : DESCRIPTION}>
