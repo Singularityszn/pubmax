@@ -74,6 +74,8 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("GET /api/walk-route", () => {
@@ -166,6 +168,56 @@ describe("GET /api/walk-route", () => {
       type: "LineString", coordinates: [A, bend, B],
     });
     expect(reserveOrsBudget).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps a valid first provider response after three seconds", async () => {
+    vi.useFakeTimers();
+    orsApiKey.mockReturnValue("ork_secret");
+    const provider = await vi.importActual<typeof import("@/lib/walkRouteProvider")>("@/lib/walkRouteProvider");
+    fetchWalkLeg.mockImplementation(provider.fetchWalkLeg);
+    const bend: LngLat = [-0.098, 51.516];
+    vi.stubGlobal("fetch", vi.fn((_url, init: RequestInit) => new Promise((resolve, reject) => {
+      const timer = setTimeout(() => resolve(Response.json({
+        features: [{ geometry: { type: "LineString", coordinates: [A, bend, B] } }],
+      })), 3_100);
+      init.signal?.addEventListener("abort", () => {
+        clearTimeout(timer);
+        reject(new DOMException("Aborted", "AbortError"));
+      }, { once: true });
+    })));
+
+    const pending = get([A, B]);
+    await vi.advanceTimersByTimeAsync(3_100);
+    const result = await body(await pending);
+
+    expect(result.source).toBe("ors");
+    expect(defined(result.line.features[0]).geometry).toEqual({ type: "LineString", coordinates: [A, bend, B] });
+    expect(fetchWalkLeg).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([false, true])("bounds and cancels a hung retry (caller cancels: %s)", async (cancel) => {
+    vi.useFakeTimers();
+    orsApiKey.mockReturnValue("ork_secret");
+    const provider = await vi.importActual<typeof import("@/lib/walkRouteProvider")>("@/lib/walkRouteProvider");
+    fetchWalkLeg.mockImplementation(provider.fetchWalkLeg);
+    const signals: AbortSignal[] = [];
+    vi.stubGlobal("fetch", vi.fn((_url, init: RequestInit) => new Promise((_resolve, reject) => {
+      signals.push(init.signal!);
+      init.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+    })));
+    const controller = new AbortController();
+    const pending = GET(new Request(`https://pubmaxxing.com/api/walk-route?stops=${encodeURIComponent(encodeStops([A, B]))}`, { signal: controller.signal }));
+
+    await vi.advanceTimersByTimeAsync(4_000);
+    expect(signals).toHaveLength(2);
+    expect(signals[0]?.aborted).toBe(true);
+    expect(signals[1]?.aborted).toBe(false);
+    if (cancel) controller.abort();
+    else await vi.advanceTimersByTimeAsync(2_500);
+
+    expect(await body(await pending)).toMatchObject({ source: "straight" });
+    expect(signals[1]?.aborted).toBe(true);
+    expect(fetchWalkLeg).toHaveBeenCalledTimes(2);
   });
 
   it("keeps routed geometry and metrics when another leg fails twice", async () => {

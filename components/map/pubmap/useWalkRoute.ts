@@ -17,7 +17,8 @@ export function useWalkRoute(stops: string, enabled: boolean): WalkRouteResponse
       discardBody(response);
       return null;
     }).catch(() => null).then((route) => {
-      if (!retired) setResult({ stops, route });
+      if (!retired) setResult((previous) => route === null && previous?.stops === stops
+        ? previous : { stops, route });
     }).finally(() => window.clearTimeout(timeout));
     return () => {
       retired = true;

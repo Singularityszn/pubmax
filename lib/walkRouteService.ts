@@ -6,15 +6,15 @@ import { reserveOrsBudget } from "@/lib/walkRouteBudget";
 import { fetchWalkLeg, orsApiKey } from "@/lib/walkRouteProvider";
 import { walkRouteStore } from "@/lib/walkRouteStore";
 
-// Leave time for the second attempt and budget reads inside the client's deadline.
-const ATTEMPT_TIMEOUTS_MS = [1500, 2500] as const;
+const ATTEMPT_TIMEOUTS_MS = [4000, 2500] as const;
 
 async function routeLeg(
   from: LngLat,
   to: LngLat,
   apiKey: string,
-  signal: AbortSignal,
+  callerSignal: AbortSignal,
 ): Promise<LngLat[] | null> {
+  const signal = AbortSignal.any([callerSignal, AbortSignal.timeout(7_000)]);
   for (const timeoutMs of ATTEMPT_TIMEOUTS_MS) {
     if (signal.aborted) return null;
     let reservation;

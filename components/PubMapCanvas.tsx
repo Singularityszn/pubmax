@@ -4432,7 +4432,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     if (!mapReady) return;
     const stops = palWalkStopsFromKey(routeCoordKey);
     if (stops.length > 1) {
-      walkPals({ key: routeCoordKey, stops, path: walkRouting ? palWalkPathFrom(walkRouting.line) : stops, road: walkRouting?.source === "ors" });
+      walkPals({ key: routeCoordKey, stops, path: walkRouting ? palWalkPathFrom(walkRouting.line) : stops, road: walkRouting?.line.features.some((feature) => feature.properties?.source === "ors") });
       const stop = selectedVenueId ? routeIds.split(",").indexOf(selectedVenueId) : -1;
       const visitKey = `${routeCoordKey}|${selectedVenueId}`;
       if (stop >= 0 && visitKey !== palVisitKeyRef.current && !palLeadKeyRef.current) palMarkerRef.current?.visit(stop);

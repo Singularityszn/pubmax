@@ -363,6 +363,27 @@ describe("the Pal on the map", () => {
     expect(markerHarness.instances[0]!.lngLat![1]).toBeLessThan(51.5);
   });
 
+  it("upgrades a mixed route again when its remaining walking leg arrives", () => {
+    store(pal());
+    const marker = createPalMapMarker(map, { pal: readLocalPal("owner") });
+    marker.walk({ key: crawlKey, stops: crawl, path: crawl });
+    runFrames(20);
+    const mixed: LngLat[] = [crawl[0]!, crawl[1]!, [-0.093, 51.503], crawl[2]!];
+    marker.walk({ key: crawlKey, stops: crawl, path: mixed, road: true });
+    runFrames(1);
+    expect(markerHarness.instances[0]!.lngLat![1]).toBeCloseTo(51.5, 9);
+
+    const routed: LngLat[] = [crawl[0]!, [-0.095, 51.501], crawl[1]!, [-0.093, 51.503], crawl[2]!];
+    marker.walk({ key: crawlKey, stops: crawl, path: routed, road: true });
+    runFrames(1);
+    expect(markerHarness.instances[0]!.lngLat![1]).toBeGreaterThan(51.5);
+    marker.walk({ key: crawlKey, stops: crawl, path: routed, road: true });
+    marker.walk({ key: crawlKey, stops: crawl, path: crawl });
+    runFrames(1);
+    expect(markerHarness.instances[0]!.lngLat![1]).toBeGreaterThan(51.5);
+    marker.destroy();
+  });
+
   it("never walks under reduced motion, or for a sleeping Pal: it waits at the first stop", () => {
     reducedMotion(true);
     store(pal());
