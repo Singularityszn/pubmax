@@ -726,7 +726,7 @@ test.describe("map keyboard and screen-reader venue path", () => {
       await expect(logDoor).toBeVisible();
       await expect(priceDoor).toHaveCount(1);
       await expect(actions.getByRole("button")).toHaveText([
-        crawlInProgress ? "Add to crawl" : "Add to crawl", "Ask for a table", "Summon mates", "Share",
+        "Log a price", "Ask for a table", "Summon mates",
       ]);
       for (const theme of ["light", "dark"] as const) {
         await applyTheme(page, theme, [logDoor, planDoor, priceDoor, share]);
