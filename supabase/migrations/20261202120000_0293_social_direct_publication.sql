@@ -641,4 +641,14 @@ where quote.status = 'visible' and quote.moderation_state = 'pending'
     where report.content_kind = 'quote' and report.content_id = quote.id
   );
 
+update public.social_post_tag_proposals proposal
+set state = 'approved', decided_at = now(),
+  audience_visibility = post.visibility, audience_revision = post.revision
+from public.social_posts post
+where proposal.post_id = post.id and proposal.state = 'proposed';
+
+update public.pint_drop_with_tags
+set state = 'approved', decided_at = now()
+where state = 'proposed';
+
 commit;

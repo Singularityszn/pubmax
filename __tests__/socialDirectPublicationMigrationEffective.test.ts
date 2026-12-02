@@ -46,6 +46,82 @@ function state(id: string): string {
 }
 
 describe.skipIf(skipReason !== null)("Social direct publication", () => {
+  it("publishes legacy photo, Pint Drop and diary proposals without restoring removed tags", () => {
+    db.applyFile(rollback);
+    db.sql(`insert into auth.users(id) values ('${alice}') on conflict do nothing;`);
+    const cases = [
+      ["proposed", "approved"],
+      ["approved", "approved"],
+      ["declined", "declined"],
+      ["withdrawn", "withdrawn"],
+      ["cancelled", "cancelled"],
+    ] as const;
+    const tags = cases.map(([initial, expected]) => {
+      const media = db.sql(`select gen_random_uuid();`);
+      const key = service(`select object_key from public.reserve_social_post_media_upload(
+        '${alice}','${media}',repeat('a',64),800,800,100
+      );`);
+      const post = service(`select id from public.create_social_post(
+        '${alice}','pubalice','standard','public','Legacy tagged photo',null,null,'{}','open',
+        '${media}','${key}',repeat('a',64),800,800,100,'A pub',array['pubbob']
+      );`);
+      db.sql(`
+        update public.social_posts set moderation_state='approved',moderated_at=now() where id='${post}';
+        update public.social_post_media set moderation_state='approved' where id='${media}';
+        update public.social_post_tag_proposals set state='${initial}',
+          decided_at=${initial === "proposed" ? "null" : "'2026-12-01T00:00:00Z'"},
+          audience_visibility=${initial === "proposed" ? "null" : "'public'"},
+          audience_revision=${initial === "proposed" ? "null" : "0"}
+        where post_id='${post}';
+      `);
+      const photo = db.sql(`select id from public.social_post_tag_proposals where post_id='${post}';`);
+      const drop = service(`insert into public.pint_drops(price_gbp) values (5.50) returning id;`);
+      const diary = service(`insert into public.diary_entries(owner_user_id,venue_id,venue_name,visited_on)
+        values ('${alice}','legacy-${initial}','The Pub','2026-12-01') returning id;`);
+      const withTags = [
+        ["drop_id", drop],
+        ["diary_entry_id", diary],
+      ].map(([column, subject]) => service(`insert into public.pint_drop_with_tags(
+        ${column},tagger_profile_id,tagger_handle,target_profile_id,target_handle,state,decided_at
+      ) values ('${subject}','${alice}','pubalice','${bob}','pubbob','${initial}',
+        ${initial === "proposed" ? "null" : "'2026-12-01T00:00:00Z'"}) returning id;`));
+      return { initial, expected, post, photo, withTags };
+    });
+    expect(service(`select count(*) from public.read_social_tag_inbox('${bob}','approved');`)).toBe("1");
+    expect(db.sql(`select count(*) from public.pint_drop_with_tags where state='proposed';`)).toBe("2");
+
+    db.applyFile(forward);
+
+    for (const { initial, expected, post, photo, withTags } of tags) {
+      expect(db.sql(`select state from public.social_post_tag_proposals where id='${photo}';`)).toBe(expected);
+      for (const id of withTags) {
+        expect(db.sql(`select state from public.pint_drop_with_tags where id='${id}';`)).toBe(expected);
+        expect(db.sql(`select decided_at is not null from public.pint_drop_with_tags where id='${id}';`)).toBe("t");
+      }
+      if (initial !== "proposed") continue;
+      expect(service(`select audience_visibility || ':' || audience_revision from public.read_social_tag_inbox(
+        '${bob}','approved'
+      ) where proposal_id='${photo}';`)).toBe("public:0");
+      expect(service(`select handle from public.read_social_post_tags_many('${bob}',array['${post}']::uuid[]);`)).toBe("pubbob");
+      expect(db.sql(`select decided_at is not null from public.social_post_tag_proposals where id='${photo}';`)).toBe("t");
+      expect(service(`select public.act_social_post_tag('${bob}','${photo}','withdraw');`)).toBe("t");
+      expect(service(`select handle from public.read_social_post_tags_many('${bob}',array['${post}']::uuid[]);`)).toBe("");
+      expect(service(`select proposal_id from public.read_social_tag_inbox('${bob}','approved')
+        where proposal_id='${photo}';`)).toBe("");
+    }
+    expect(db.sql(`select count(*) from public.social_post_tag_proposals where state='proposed';`)).toBe("0");
+    expect(db.sql(`select count(*) from public.pint_drop_with_tags where state='proposed';`)).toBe("0");
+    db.applyFile(rollback);
+    for (const { initial, expected, photo, withTags } of tags) {
+      expect(db.sql(`select state from public.social_post_tag_proposals where id='${photo}';`))
+        .toBe(initial === "proposed" ? "withdrawn" : expected);
+      for (const id of withTags) {
+        expect(db.sql(`select state from public.pint_drop_with_tags where id='${id}';`)).toBe(expected);
+      }
+    }
+    db.applyFile(forward);
+  });
+
   it("publishes old unreported text and new posts, replies and videos without losing the report gate", () => {
     db.applyFile(rollback);
     const pending = textPost("Pending under the old rules");
