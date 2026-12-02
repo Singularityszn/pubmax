@@ -746,9 +746,16 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     ["occasion=quiet", "query=Three+pubs+in+Soho", "describe=Quiet+in+Clapham+for+4%2C+not+pricey"]
       .map((input) => ({ door, input }))))("locks the guest's Plan once when $door returns after $input", async ({ door, input }) => {
     window.history.replaceState({}, "", "/plan#request");
-    const created = { created: true, grounded: true, plan: { plan: { id: "guest-plan", status: "draft" } } };
-    const fetchMock = vi.fn<typeof fetch>(async (input) =>
-      Response.json(String(input).includes("/api/plans/generate") ? GENERATED : created));
+    const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
+      if (String(input).includes("/api/plans/generate")) return Response.json(GENERATED);
+      if (String(input) === "/api/plans" && init?.method === "POST") {
+        return Response.json({
+          created: true, grounded: true,
+          plan: { plan: { id: "guest-plan", status: "draft" }, stops: GENERATED.stops },
+        });
+      }
+      return Response.json([]);
+    });
     vi.stubGlobal("fetch", fetchMock);
     await mountComposer();
     await editInput(QUERY, "Three pubs in Soho");
@@ -777,6 +784,9 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     expect(JSON.parse(String(writes[0]?.[1]?.body))).toMatchObject({ creatorName: "Guest host", stops: GENERATED.stops });
     expect(fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate"))).toHaveLength(1);
     expect(finishPlanActionShare(sessionStorage, ACCOUNT_A.id, "guest-plan")).toBe(true);
+    const payload = JSON.parse(String(writes[0][1]?.body));
+    expect(payload.creatorName).toBe("Guest host");
+    expect(payload.stops.map((stop: { venueId: string }) => stop.venueId)).toEqual(["venue-a", "venue-b", "venue-c"]);
   });
 
   it("preserves a newer intake after sign-in clears the anonymous request", async () => {
