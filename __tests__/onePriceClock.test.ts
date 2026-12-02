@@ -18,7 +18,7 @@ import { CENTRAL_PATCH } from "@/lib/nightPatches";
 const ROOT = join(__dirname, "..");
 
 describe("public pint-price clock", () => {
-  it("omits Today's collection date and preserves the Pint Index period", () => {
+  it("keeps collection dates off Today and Pint Index prices", () => {
     const drinkOverlay = JSON.parse(
       readFileSync(
         join(ROOT, "public", "data", "drink_price_updates", "latest.json"),
@@ -34,9 +34,6 @@ describe("public pint-price clock", () => {
       PINT_DATASET_OBSERVED_AT.getTime(),
     );
 
-    // Both surfaces name the same bundle as a SNAPSHOT, in the sentence each
-    // one needs: Today's caption stands alone, the Pint Index clause sits
-    // inside a sentence. Neither may borrow the other's wording.
     const asOf = formatPintDatasetAsOf();
     const snapshotCaption = formatPintDatasetSnapshot();
     const todayHtml = renderToStaticMarkup(
@@ -75,7 +72,7 @@ describe("public pint-price clock", () => {
     expect(todayHtml).not.toContain(`Records from ${formatObservedDate(PINT_DATASET_OBSERVED_AT)}`);
     expect(todayHtml).not.toContain("today's price");
     expect(todayHtml).not.toContain(asOf);
-    expect(pintIndexHtml).toContain(asOf);
+    expect(pintIndexHtml).not.toContain(asOf);
     expect(pintIndexHtml).not.toContain(snapshotCaption);
 
     // Neither surface may call a months-old bundle a collection that just
