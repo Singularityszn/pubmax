@@ -336,10 +336,10 @@ test.describe("one Map surface history owner", () => {
       }
       const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
       await expect(sheet).toBeVisible();
-      const plan = page.locator(".mobileTabBar").getByRole("link", { name: "Plans", exact: true });
-      await plan.click();
-      await expect(page).toHaveURL(/\/plan(?:\?|$)/);
-      await expect(page.locator(".mobileTabBar").getByRole("link", { name: "Plans", exact: true })).toHaveAttribute("aria-current", "page");
+      const tonight = page.locator(".mobileTabBar").getByRole("link", { name: "Tonight", exact: true });
+      await tonight.click();
+      await expect(page).toHaveURL(/\/tonight(?:\?|$)/);
+      await expect(page.locator(".mobileTabBar").getByRole("link", { name: "Tonight", exact: true })).toHaveAttribute("aria-current", "page");
       await page.goBack();
       await expect(page).toHaveURL(/\/map(?:\?|$)/);
       await expect(page.locator(".mobileSheetPortal")).toHaveCount(0);
@@ -352,7 +352,7 @@ test.describe("one Map surface history owner", () => {
       await expectMobileMapShellReady(page, 60_000);
       await expect(page.locator(".mobileSheetPortal")).toHaveCount(0);
       await page.goForward();
-      await expect(page).toHaveURL(/\/plan(?:\?|$)/);
+      await expect(page).toHaveURL(/\/tonight(?:\?|$)/);
     });
   }
 
@@ -364,7 +364,7 @@ test.describe("one Map surface history owner", () => {
     await expect(page.locator('.mobileSheetPortal[data-sheet-kind="venue"]')).toBeVisible();
     // Both clicks precede popstate, so the second tab replaces the pending destination.
     await page.locator(".mobileTabBar").evaluate(bar => {
-      (bar.querySelector('a[href="/plan"]') as HTMLElement).click();
+      (bar.querySelector('a[href="/tonight"]') as HTMLElement).click();
       (bar.querySelector('a[href="/social"]') as HTMLElement).click();
     });
     await expect(page).toHaveURL(/\/social(?:\?|$)/);
@@ -391,8 +391,8 @@ test.describe("one Map surface history owner", () => {
       await expect(page.locator(".mobileSheetPortal")).toHaveCount(0);
       await expect.poll(() => page.evaluate(() => window.history.state?.pubmaxMapSurface?.aboveRoot)).toBe(0);
       await page.screenshot({ path: info.outputPath("root-before-tab.png") });
-      await page.locator(".mobileTabBar").getByRole("link", { name: "Plans", exact: true }).click();
-      await expect(page).toHaveURL(/\/plan(?:\?|$)/);
+      await page.locator(".mobileTabBar").getByRole("link", { name: "Tonight", exact: true }).click();
+      await expect(page).toHaveURL(/\/tonight(?:\?|$)/);
       await page.goBack();
       await expectMobileMapShellReady(page);
       await expect(page.locator(".mobileSheetPortal")).toHaveCount(0);

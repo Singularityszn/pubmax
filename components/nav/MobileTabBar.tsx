@@ -5,7 +5,6 @@ import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition, type CSSProperties } from "react";
-import { useNowHref } from "@/lib/useNowHref";
 import { warmNavRoute } from "@/lib/mapWarmup";
 import {
   PHONE_NAV_ITEMS,
@@ -38,7 +37,7 @@ import {
 // navs untouched.
 //
 // Social is named for its launch state. While the friends launch is rolled
-// back, its accessible name is "Social preview" and the dock shows the word
+// back, its accessible description is "Social preview" and the dock shows the word
 // "Social" with the preview dot.
 //
 // Path active-state is pure (usePathname). Route warming starts from pointer,
@@ -60,11 +59,10 @@ type Tab = {
 
 /**
  * The outline each tab's page opens on (components/nav/RouteHeldFrame.tsx).
- * The Nearby destination has no held frame.
+ * The Explore destination has no held frame.
  */
 const TAB_HELD_FRAME: Partial<Record<PrimaryNavKey, RouteHeldFrameShape>> = {
   now: "segment",
-  plan: "screen",
   social: "screen",
 };
 
@@ -72,14 +70,12 @@ const warmedTabs = new Set<string>();
 
 export function buildTabs(
   socialLabel: string = socialSurfaceName(true),
-  nowHref: "/today" | "/tonight" = "/tonight",
 ): Tab[] {
   return PHONE_NAV_ITEMS
     .map((item) => ({
       ...item,
-      ariaLabel: primaryNavLabel(item, socialLabel),
+      ariaLabel: item.label,
       preview: primaryNavLabel(item, socialLabel) !== item.label,
-      href: item.key === "now" ? nowHref : item.href,
       // One icon per door, shared with the desktop SiteNav (navIcons.ts).
       Icon: navIcon(item.key),
     }));
@@ -143,10 +139,9 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
     serverStrictModalFocusTrap,
   );
   const socialLabel = useSocialSurfaceName();
-  const nowHref = useNowHref();
   const tabs = useMemo(
-    () => buildTabs(socialLabel, nowHref),
-    [socialLabel, nowHref],
+    () => buildTabs(socialLabel),
+    [socialLabel],
   );
   // Drives the gliding highlight pill (mobileNav.css). -1 (no match — e.g. a
   // route none of the tabs own) hides it via CSS rather than pinning it to a
@@ -178,7 +173,7 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
   );
 
   // Slow-network measurements live in docs/rules/perf-budgets-and-measured-findings.md.
-  // On /map, prefetching competes with the pins. The map-keyed Nearby
+  // On /map, prefetching competes with the pins. The Explore
   // destination also requires intent rather than an idle warm.
   const onMap = navPathMatches(pathname, ["/map"]);
   const warmOtherTabs = useCallback(() => {
@@ -238,6 +233,7 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
                 prefetch={false}
                 className={"mobileTab pressable navPendingLink" + (lit ? " isActive" : "")}
                 aria-label={tab.ariaLabel}
+                aria-description={tab.preview ? socialLabel : undefined}
                 aria-current={active ? "page" : undefined}
                 onPointerDown={() => warmTab(tab.href)}
                 onNavigate={(event) => {

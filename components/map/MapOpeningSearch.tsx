@@ -9,6 +9,15 @@ export default function MapOpeningSearch({ version }: { version: string }) {
   return (
     <>
       <div className="mapOpeningSearch" suppressHydrationWarning>
+        <a
+          href="/nearby"
+          className={buttonVariants({
+            variant: "secondary",
+            className: "fixed start-3 top-[calc(env(safe-area-inset-top)+10px)] z-25 min-h-11 max-[640px]:inline-flex min-[641px]:hidden! [body:has(.mobileMapTopbar)_&]:hidden!",
+          })}
+        >
+          Nearby list
+        </a>
         <button
           className={`${buttonClass} mapOpeningSearchTrigger`}
           aria-label="Search London pubs"

@@ -1751,14 +1751,14 @@ for (const viewport of VIEWPORTS) {
 }
 
 for (const viewport of VIEWPORTS) {
-  test(`${viewport.width}px phone chrome leads with Nearby and keeps the tab targets usable`, async ({
+  test(`${viewport.width}px phone chrome leads with Explore and keeps the tab targets usable`, async ({
     page,
   }) => {
     await openPhoneMap(page, viewport);
 
     const primary = page.getByRole("navigation", { name: "Primary" });
-    await expect(primary.locator("a").first()).toHaveAttribute("href", "/nearby");
-    await expect(primary.locator("a").first()).toHaveAttribute("aria-label", "Nearby");
+    await expect(primary.locator("a").first()).toHaveAttribute("href", "/map#explore");
+    await expect(primary.locator("a").first()).toHaveAttribute("aria-label", "Explore");
     await expect(primary.getByRole("link", { name: "Tonight", exact: true })).toHaveCount(1);
     await expect(primary.locator('a[href="/social"]')).toHaveCount(1);
     await expect(primary.locator('a[href="/pal"]')).toHaveCount(0);

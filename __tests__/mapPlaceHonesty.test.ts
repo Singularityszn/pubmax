@@ -170,14 +170,13 @@ function renderShell(overrides: Record<string, unknown> = {}) {
 }
 
 describe("Phone chip row", () => {
-  it("holds the drink lane and nothing else, whatever What's On has", () => {
-    // What's On is a lens in the Filters sheet now, so the map rests on three
-    // layers. The row never grows a second chip back (e2e/mobile-map-chrome-fit.spec.ts).
+  it("keeps the drink lane and nearby list available when tonight has events", () => {
     for (const overrides of [{}, { tonightCount: 4 }, { tonightCount: 4, tonightNearReader: true }]) {
       const html = renderShell(overrides);
       expect(html).not.toContain("mobileMapTonightChip");
       expect(html).not.toContain("On tonight");
-      expect(html.match(/class="mobileMapDrinkChip[" ]/g)).toHaveLength(1);
+      expect(html).toContain('href="/nearby"');
+      expect(html.match(/class="mobileMapDrinkChip[" ]/g)).toHaveLength(2);
     }
   });
 });

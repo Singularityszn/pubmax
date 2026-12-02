@@ -306,14 +306,14 @@ test("the first-run dock leads with the loop and only Social may ask a stranger 
 
   const dock = page.getByRole("navigation", { name: "Primary" });
   const tabs = dock.getByRole("link");
-  await expect(tabs).toHaveText(["Nearby", "Tonight", "Plans", "Social"]);
+  await expect(tabs).toHaveText(["Explore", "Tonight", "Social"]);
   await expect(dock.locator('a[href^="/moment"]')).toHaveCount(0);
   await expect(dock.locator('a[href="/pal"]')).toHaveCount(0);
 
   const hrefs = await tabs.evaluateAll((links) =>
     links.map((link) => link.getAttribute("href") ?? ""),
   );
-  expect(hrefs).toHaveLength(4);
+  expect(hrefs).toHaveLength(3);
   for (const href of hrefs.filter((candidate) => !candidate.startsWith("/social"))) {
     const response = await page.goto(href, { waitUntil: "domcontentloaded" });
     expect(response?.status(), `${href} answers`).toBeLessThan(400);

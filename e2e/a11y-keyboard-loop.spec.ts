@@ -180,8 +180,8 @@ test.describe("keyboard: the core loop is operable with no pointer", () => {
     }
     // The exemption is a way out, so the loop must actually take it: a trap
     // that cycles only inside the sheet would pass every check above.
-    expect(navNames, "Tab reaches the four tabs of the exempt primary navigation").toEqual(
-      expect.arrayContaining(["Nearby", "Tonight", "Plans", "Social"]),
+    expect(navNames, "Tab reaches the three tabs of the exempt primary navigation").toEqual(
+      expect.arrayContaining(["Explore", "Tonight", "Social"]),
     );
     // A ring that never repeats is not a ring: the cycle proves it wraps.
     expect(new Set(names).size, "the sheet's focus ring cycles").toBeLessThan(

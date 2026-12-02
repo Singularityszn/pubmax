@@ -61,6 +61,6 @@ test.describe("mobile Moment journey", () => {
     await expect(primary.locator('a[href="/social"]')).toHaveCount(1);
     await expect(primary.locator('a[href^="/moment"]')).toHaveCount(0);
     await expect(primary.locator('a[aria-current="page"]')).toHaveCount(0);
-    await expect(primary.getByRole("link", { name: "Plans", exact: true })).toHaveAttribute("href", "/plan");
+    await expect(primary.getByRole("link", { name: "Tonight", exact: true })).toHaveAttribute("href", "/tonight");
   });
 });

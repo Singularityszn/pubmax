@@ -119,10 +119,10 @@ async function openSwitcher(page: Page): Promise<void> {
 async function youLink(page: Page) {
   await page
     .locator('nav[aria-label="Primary"]:visible')
-    .getByRole("link", { name: "Nearby", exact: true })
+    .getByRole("link", { name: "Explore", exact: true })
     .last()
     .click();
-  await expect(page).toHaveURL(/\/nearby$/);
+  await expect(page).toHaveURL(/\/map#explore$/);
   return page
     .locator("header:visible")
     .getByRole("link", { name: "You", exact: true })

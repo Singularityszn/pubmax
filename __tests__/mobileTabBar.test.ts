@@ -20,10 +20,10 @@ describe("mobile tab bar contract", () => {
     expect(shouldShowMobileTabBar("/area/clapham/drink/guinness")).toBe(true);
   });
 
-  it("renders four tabs in the loop order", () => {
+  it("renders three tabs in the loop order", () => {
     const tabs = buildTabs();
-    expect(tabs.map((tab) => tab.label)).toEqual(["Nearby", "Tonight", "Plans", "Social"]);
-    expect(tabs.map((tab) => tab.key)).toEqual(["map", "now", "plan", "social"]);
+    expect(tabs.map((tab) => tab.label)).toEqual(["Explore", "Tonight", "Social"]);
+    expect(tabs.map((tab) => tab.key)).toEqual(["map", "now", "social"]);
   });
 
   it("names every tab on the link itself, so hiding the word at large text costs nothing", () => {
@@ -35,7 +35,7 @@ describe("mobile tab bar contract", () => {
     const social = buildTabs(socialSurfaceName(false)).find(
       (tab) => tab.key === "social",
     );
-    expect(social).toMatchObject({ label: "Social", ariaLabel: "Social preview", preview: true, href: "/social" });
+    expect(social).toMatchObject({ label: "Social", ariaLabel: "Social", preview: true, href: "/social" });
   });
 
   it("keeps Moment, Places and Out out of the dock", () => {
@@ -51,36 +51,30 @@ describe("mobile tab bar contract", () => {
     const tabs = buildTabs();
     const byLabel = Object.fromEntries(tabs.map((tab) => [tab.label, tab]));
     expect(defined(byLabel.Tonight).href).toBe("/tonight");
-    expect(defined(byLabel.Tonight).match).toEqual(["/today", "/tonight"]);
-    expect(defined(byLabel.Nearby).href).toBe("/nearby");
-    expect(defined(byLabel.Plans).href).toBe("/plan");
+    expect(defined(byLabel.Tonight).match).toEqual(["/today", "/tonight", "/plan", "/crawls"]);
+    expect(defined(byLabel.Explore).href).toBe("/map#explore");
     expect(defined(byLabel.Social).href).toBe("/social");
-  });
-
-  it("accepts the automatic daytime destination without changing the tab name", () => {
-    expect(buildTabs("Social", "/today").find((tab) => tab.key === "now"))
-      .toMatchObject({ href: "/today", label: "Tonight", ariaLabel: "Tonight" });
   });
 
   it("marks each door on its own routes, and the folded doors light nothing", () => {
     expect(activeLabel("/today")).toBe("Tonight");
     expect(activeLabel("/today/highlights")).toBe("Tonight");
     expect(activeLabel("/tonight")).toBe("Tonight");
-    expect(activeLabel("/plan")).toBe("Plans");
-    expect(activeLabel("/plan/abc123")).toBe("Plans");
+    expect(activeLabel("/plan")).toBe("Tonight");
+    expect(activeLabel("/plan/abc123")).toBe("Tonight");
     // /out never renders (it 308s to /tonight) and /places is a setting.
     expect(activeLabel("/out")).toBeUndefined();
     expect(activeLabel("/places")).toBeUndefined();
     expect(activeLabel("/choose-city")).toBeUndefined();
     expect(activeLabel("/social")).toBe("Social");
     expect(activeLabel("/feed")).toBe("Social");
-    expect(activeLabel("/crawls/soho")).toBe("Plans");
-    expect(activeLabel("/crawls")).toBe("Plans");
+    expect(activeLabel("/crawls/soho")).toBe("Tonight");
+    expect(activeLabel("/crawls")).toBe("Tonight");
     expect(activeLabel("/moment")).toBeUndefined();
-    expect(activeLabel("/nearby")).toBe("Nearby");
-    expect(activeLabel("/near")).toBe("Nearby");
-    expect(activeLabel("/map")).toBe("Nearby");
-    expect(activeLabel("/map/manchester")).toBe("Nearby");
+    expect(activeLabel("/nearby")).toBe("Explore");
+    expect(activeLabel("/near")).toBe("Explore");
+    expect(activeLabel("/map")).toBe("Explore");
+    expect(activeLabel("/map/manchester")).toBe("Explore");
     // The Pal is a door in the top bar, never a tab, so its page lights none.
     expect(activeLabel("/pal")).toBeUndefined();
   });

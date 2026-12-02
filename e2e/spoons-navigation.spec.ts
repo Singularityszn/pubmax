@@ -6,14 +6,14 @@ import { expectMobileMapShellReady, mobileMapShellControl } from "./helpers/mobi
 // plan decision 13); Spoons is a desktop door only. On a phone the ranking is
 // reached from the Drink sheet, and Lucia sits under soft drinks on both.
 for (const width of [320, 390]) {
-  test(`${width}px phone dock keeps four tabs and no Spoons tab`, async ({ page }) => {
+  test(`${width}px phone dock keeps three tabs and no Spoons tab`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/privacy");
     const nav = page.getByRole("navigation", { name: "Primary", exact: true });
     await expect(nav).toBeVisible();
     const links = nav.getByRole("link");
-    await expect(links).toHaveCount(4);
-    await expect(links).toHaveText(["Nearby", "Tonight", "Plans", "Social"]);
+    await expect(links).toHaveCount(3);
+    await expect(links).toHaveText(["Explore", "Tonight", "Social"]);
     await expect(nav.getByRole("link", { name: "Spoons", exact: true })).toHaveCount(0);
   });
 }

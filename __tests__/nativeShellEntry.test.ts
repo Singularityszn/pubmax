@@ -78,6 +78,10 @@ type RunResult = {
  */
 function runEntryInit(options: {
   native?: boolean;
+  phone?: boolean;
+  standalone?: boolean;
+  search?: string;
+  hash?: string;
   pathname?: string;
   session?: Record<string, string>;
   local?: Record<string, string>;
@@ -91,7 +95,14 @@ function runEntryInit(options: {
       options.native === false
         ? undefined
         : { isNativePlatform: () => options.native !== false },
+    matchMedia: (query: string) => ({ matches:
+      (query === "(max-width: 640px)" && options.phone === true) ||
+      (query === "(display-mode: standalone)" && options.standalone === true),
+    }),
+    navigator: { standalone: options.standalone },
     location: {
+      search: options.search,
+      hash: options.hash,
       pathname: options.pathname ?? "/",
       replace: (href: string) => void replaced.push(href),
     },
@@ -101,6 +112,19 @@ function runEntryInit(options: {
   new Function("window", ENTRY_INIT_SOURCE)(win);
   return { replaced, session, local };
 }
+
+describe("the phone browser's pre-render entry decision", () => {
+  it("replaces a plain root visit with the London map, even without storage", () => {
+    expect(runEntryInit({ native: false, phone: true, storageUnavailable: true }).replaced).toEqual(["/map#explore"]);
+  });
+
+  it.each([
+    { phone: false }, { standalone: true }, { pathname: "/map" }, { pathname: "/nearby" },
+    { pathname: "/plan/shared" }, { search: "?home=1" }, { search: "?src=poster" }, { hash: "#referral=crew" },
+  ])("preserves explicit destinations and existing entry policies %o", (context) => {
+    expect(runEntryInit({ native: false, phone: true, ...context }).replaced).toEqual([]);
+  });
+});
 
 describe("the native shell's pre-render entry decision", () => {
   it("routes a fresh install from the lightweight entry document with a handoff", () => {

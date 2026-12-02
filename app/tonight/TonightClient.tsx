@@ -97,6 +97,10 @@ import {
   type RememberedArea,
 } from "@/lib/nightPatches";
 import { VibeChipButton, VibeChipLink, VibeChips } from "@/components/vibe/VibeChips";
+import { readPlanDraftEnvelope } from "@/lib/planDraft";
+import { readPlanIntakeDraft } from "@/lib/planIntake";
+import { readPlanRouteDraftEnvelope } from "@/lib/planRouteDraft";
+import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import { planOccasionHref, TONIGHT_SOFT_PLAN_CHIPS } from "@/lib/planOccasion";
 import { DRY_ROUND_LABEL, dryRoundPlanHref } from "@/lib/dryRound";
 import { palChatHref, visibleTonightVibeChips } from "@/lib/vibeChips";
@@ -350,6 +354,7 @@ export default function TonightClient({
   /** Published operator events and offers for tonight, read when the page was prepared. */
   operatorFacts?: readonly TonightOperatorFact[];
 }) {
+  const [hasPlanDraft, setHasPlanDraft] = useState(false);
   const [activeKind, setActiveKind] = useState<WhatsOnKind | null>(null);
   const [origin, setOrigin] = useState<Origin | null>(null);
   // The area the viewer last chose anywhere in the app (#427 nightPatches
@@ -376,6 +381,11 @@ export default function TonightClient({
     // remembered area lands next microtask, before the first fetch settles.
     void Promise.resolve().then(() => {
       if (cancelled) return;
+      setHasPlanDraft(Boolean(
+        readPlanDraftEnvelope(safeSessionStorage()) ||
+        readPlanIntakeDraft() ||
+        readPlanRouteDraftEnvelope(safeLocalStorage())
+      ));
       setRemembered(readRememberedArea());
       setOccasion(parsePlanOccasionIdFromSearch(window.location.search));
     });
@@ -722,12 +732,6 @@ export default function TonightClient({
       <SiteNav active="tonight" />
       <NowSegment current="tonight" />
 
-      {/* Screen composition follows docs/design/LAUNCH_SCREENS.md: the one
-          painted primary, "Open the map", sits in the head with its one
-          quiet secondary beside it. The head is short enough now (no credits,
-          no chips above the list) that the first pub still clears a phone's
-          tab bar with the row in it; the rule and its measure are in
-          docs/rules/app-landing-city-and-listing-pages.md. */}
       <Screen
         as="div"
         className="tonightDesktopGrid"
@@ -740,9 +744,11 @@ export default function TonightClient({
           </Link>
         }
         secondary={
-          <Link prefetch={false} href="/near?locate=1">
-            Find my pint
-          </Link>
+          // The mobile client transition can leave Tonight mounted after a tap.
+          // eslint-disable-next-line @next/next/no-html-link-for-pages -- open the builder as a document
+          <a href="/plan">
+            {hasPlanDraft ? "Continue planning" : "Plan a crawl"}
+          </a>
         }
       >
       <div className="tonightPrimary" data-status={listingsStatus}>

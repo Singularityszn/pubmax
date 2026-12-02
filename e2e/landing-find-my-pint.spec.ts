@@ -39,7 +39,7 @@ async function openLanding(page: Page, viewport: { width: number; height: number
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
   });
-  const response = await page.goto("/");
+  const response = await page.goto("/?home=1");
   expect(response?.status()).toBe(200);
   await expect(
     page.getByRole("heading", {
@@ -71,7 +71,7 @@ for (const signedIn of [false, true]) {
   test(`Plan entry works ${signedIn ? "signed in" : "signed out"}`, async ({ page }) => {
     await installAuthDoubles(page);
     if (signedIn) await seedSignedIn(page, "A");
-    await page.goto("/");
+    await page.goto("/?home=1");
 
     const primary = page.locator(".lpHero [data-primary-action] a");
     const destination = "/plan";
@@ -155,7 +155,7 @@ test.describe("landing hierarchy", () => {
           },
         });
       });
-      await page.goto("/");
+      await page.goto("/?home=1");
 
       const near = page.locator(".lpHero .screenSecondary").getByRole("link", { name: LANDING_NEAR_NAME });
       await expect(near).toHaveAttribute("href", LANDING_NEAR_HREF);
@@ -398,7 +398,7 @@ for (const textSize of [16, 32]) {
 test(`homepage quiet actions remain clickable on a narrow phone with ${textSize}px text`, async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await prepareClearanceLanding(page, "dark", false);
-  await page.goto("/");
+  await page.goto("/?home=1");
   await expect(page.locator(".lpHero [data-primary-action]").getByRole("link", { name: LANDING_PRIMARY_NAME })).toBeVisible();
   await expect(page.getByRole("button", { name: "Create", exact: true })).toHaveCount(0);
   await page.evaluate((size) => { document.documentElement.style.fontSize = `${size}px`; }, textSize);
@@ -429,7 +429,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
       test(`homepage action clears floating controls at ${viewport.width}px, ${theme}, ${withPal ? "saved Pal" : "no saved Pal"}`, async ({ page }) => {
         await page.setViewportSize(withPal ? { width: 1440, height: 900 } : viewport);
         await prepareClearanceLanding(page, theme, withPal);
-        await page.goto("/");
+        await page.goto("/?home=1");
         if (withPal) {
           await expect(page.getByRole("link", { name: "Summon Ripley, your Pub Pal", exact: true })).toBeVisible();
           await page.setViewportSize(viewport);
@@ -456,7 +456,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
 test("desktop homepage retains the saved Pal shortcut beside the primary action", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await prepareClearanceLanding(page, "dark", true);
-  await page.goto("/");
+  await page.goto("/?home=1");
   const primary = page.locator(".lpHero [data-primary-action]").getByRole("link", { name: LANDING_PRIMARY_NAME });
   const summon = page.getByRole("link", { name: "Summon Ripley, your Pub Pal", exact: true });
   await expect(primary).toBeVisible();
@@ -474,7 +474,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 1440, height: 900 });
     await prepareClearanceLanding(page, "dark", true);
-    await page.goto("/");
+    await page.goto("/?home=1");
     await expect(page.getByRole("link", { name: "Summon Ripley, your Pub Pal", exact: true })).toBeVisible();
     await page.setViewportSize(viewport);
 

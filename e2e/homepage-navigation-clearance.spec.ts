@@ -47,7 +47,7 @@ test("homepage styles do not lower Create onto Tonight after client navigation",
     route.fulfill({ json: { active: true, role: "host", collaborationAuthorized: true } }),
   );
 
-  await page.goto("/");
+  await page.goto("/?home=1");
   await expect(page.locator(".lpHero")).toBeVisible();
   await expect(page.locator("body")).toHaveAttribute("data-social-friends-launch", "1");
 
@@ -65,12 +65,12 @@ test("homepage styles do not lower Create onto Tonight after client navigation",
   });
 
   await page.getByRole("navigation", { name: "Primary", exact: true })
-    .getByRole("link", { name: "Nearby", exact: true }).click();
+    .getByRole("link", { name: "Explore", exact: true }).click();
   const you = page.getByRole("link", { name: "You", exact: true });
   await expect(you).toHaveAttribute("href", `/u/${account.handle}`);
 
   await expect(async () => {
-    if (new URL(page.url()).pathname === "/nearby") await you.click();
+    if (new URL(page.url()).pathname === "/map") await you.click();
     await expect(page.locator(".profileIdentity")).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 20_000 });
   await expect(page).toHaveURL(new RegExp(`/u/${account.handle}$`));
