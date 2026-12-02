@@ -37,6 +37,26 @@ async function readSettings(conversationId: string | undefined, signal: AbortSig
   finally { clearTimeout(deadline); signal.removeEventListener("abort", cancel); }
 }
 
+async function registerMessageAlerts(native: boolean, signal: AbortSignal): Promise<void> {
+  if (native) {
+    const token = await registerNativeMessagePush(true, signal);
+    if (!token) throw new Error("Could not register this phone.");
+    await saveMessageNotificationSetting({ action: "subscribe", token }, signal);
+    return;
+  }
+  const token = await registerWebPush(signal, undefined, async (token, signal) => {
+    await saveMessageNotificationSetting({ action: "subscribe", token }, signal);
+    return true;
+  });
+  if (!token) throw new Error("Could not register this browser.");
+}
+
+function settingsError(native: boolean, enabling: boolean): string {
+  if (native && enabling) return "Check your phone’s notification settings and try again.";
+  if (!native && webPushSupport() === "blocked") return "Allow notifications in this browser’s site settings to enable alerts.";
+  return "Could not save message alerts. Try again.";
+}
+
 export default function MessageNotificationSettings({ conversationId, compact }: Props): React.JSX.Element | null {
   const { user } = useAuth();
   return user ? <AccountMessageNotificationSettings key={`${user.id}:${conversationId ?? "inbox"}`} userId={user.id} conversationId={conversationId} compact={compact} /> : null;
@@ -88,12 +108,7 @@ function AccountMessageNotificationSettings({ userId, conversationId, compact }:
     setSettings(next);
     try {
       if (kind === "enabled" && next.enabled) {
-        const token = native ? await registerNativeMessagePush(true, controller.signal) : await registerWebPush(controller.signal, undefined, async (token, signal) => {
-          await saveMessageNotificationSetting({ action: "subscribe", token }, signal);
-          return true;
-        });
-        if (!token) throw new Error("Could not enable alerts. Check notification permission and try again.");
-        if (native) await saveMessageNotificationSetting({ action: "subscribe", token }, controller.signal);
+        await registerMessageAlerts(native, controller.signal);
         next = { ...next, registered: true };
       }
       await saveMessageNotificationSetting(kind === "muted"
@@ -123,11 +138,7 @@ function AccountMessageNotificationSettings({ userId, conversationId, compact }:
         }
       } else if (!controller.signal.aborted) {
         setSettings(settings);
-        setError(native && kind === "enabled" && next.enabled
-          ? "Check your phone’s notification settings and try again."
-          : !native && webPushSupport() === "blocked"
-            ? "Allow notifications in this browser’s site settings to enable alerts."
-            : "Could not save message alerts. Try again.");
+        setError(settingsError(native, kind === "enabled" && next.enabled));
       }
     } finally {
       if (controllerRef.current === controller && !controller.signal.aborted) setSaving(null);

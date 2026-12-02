@@ -135,7 +135,7 @@ and close its notifications. Failed detach requests remain queued for later
 contact. Departure preserves the browser subscription used by public alerts.
 A signed-in account with alerts enabled can restore its device binding without
 another permission prompt. Revoked sessions are excluded when delivery targets
-are read. Generic pushes already in flight can still appear after departure.
+are read. Alerts already in flight can still appear after departure.
 
 ## Price alerts
 

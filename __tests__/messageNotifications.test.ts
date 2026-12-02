@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { PerTokenResult } from "@/lib/pushProvider";
 
 vi.mock("server-only", () => ({}));
 
@@ -6,7 +7,7 @@ const state = vi.hoisted(() => ({
   enabled: true, preview: false, threadMuted: false, socialMuted: false, pairBlocked: false, recipientBlocked: false, duplicate: false, present: false,
   bound: true, live: true, body: "a".repeat(300), groupTitle: null as string | null,
   nativeTargets: [] as string[],
-  send: vi.fn(async (_platform: string, _tokens: readonly string[], _payload: unknown) => []),
+  send: vi.fn<(platform: string, tokens: readonly string[], payload: unknown) => Promise<PerTokenResult[]>>(async () => []),
 }));
 vi.mock("@/lib/messageNotificationStore", () => ({ messageNotificationStore: () => ({
   preferences: async () => ({ enabled: state.enabled, preview: state.preview }),
