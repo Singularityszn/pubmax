@@ -41,7 +41,7 @@ Moved from [`components/AGENTS.md`](../../components/AGENTS.md). Authoritative p
 <a id="the-plan-result-is-a-route-and-the-settings-sit-behind-it"></a>
 
 The stop list shows one notice for the generated opening and travel gaps from `planningConfidence.missingEvidence`.
-Restored stops from either local or session storage say that those checks are unavailable, in both result and non-result layouts.
+Restored generated routes from either local or session storage say that those checks are unavailable, in both result and non-result layouts.
 Changing stop identities replaces the notice with unavailable checks, or removes it when no stops remain.
 A new generated route replaces the notice from its own evidence.
 `__tests__/planComposerRouteResult.test.tsx` covers recovery when local storage writes fail, notice replacement, focus, and editing.

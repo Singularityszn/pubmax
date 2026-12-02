@@ -369,8 +369,8 @@ test.describe("screenshot baseline", () => {
         await mockGeolocation(page, { latitude: 51.527, longitude: -0.08 });
         const response = await page.goto("/plan");
         expect(response?.status()).toBe(200);
-        // /plan opens on the describe-first question; these screenshots
-        // exercise the wizard, reached behind its "Step by step" link.
+        // Open suggestions from the blank-start entry, then "Step by step"
+        // to reach the wizard these screenshots exercise.
         await openPlanSuggestions(page);
         await page.getByRole("button", { name: "Step by step" }).click();
         await waitForStableAreaStep(page);
@@ -390,8 +390,8 @@ test.describe("screenshot baseline", () => {
         await mockGeolocation(page, { latitude: 53.48, longitude: -2.24 });
         const response = await page.goto("/plan");
         expect(response?.status()).toBe(200);
-        // /plan opens on the describe-first question; these screenshots
-        // exercise the wizard, reached behind its "Step by step" link.
+        // Open suggestions from the blank-start entry, then "Step by step"
+        // to reach the wizard these screenshots exercise.
         await openPlanSuggestions(page);
         await page.getByRole("button", { name: "Step by step" }).click();
         await waitForStableAreaStep(page);

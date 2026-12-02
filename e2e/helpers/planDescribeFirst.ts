@@ -14,13 +14,8 @@ export function describeFirstQuery(page: Page): Locator {
 }
 
 /**
- * The describe-first surface's own painted action.
- *
- * A launch screen has ONE primary (docs/design/LAUNCH_SCREENS.md), and #1402
- * made this one "Plan it". "Make a plan" is the concierge's button inside the
- * composer, which is not mounted until a route, a recovered draft or a held
- * pub makes the composer visible, so it is the wrong control to reach for on a
- * blank /plan.
+ * "Plan it" submits the suggestion form after "Suggest pubs" opens it.
+ * "Make a plan" belongs to the full composer's concierge field.
  */
 export function describeFirstSubmit(page: Page): Locator {
   return page.getByRole("button", { name: "Plan it", exact: true });
@@ -34,9 +29,8 @@ export async function openPlanSuggestions(page: Page): Promise<void> {
 }
 
 /**
- * /plan leads with a priced route, and the stop picker, the £20 crawl, the Dry
- * round and the examples wait behind Options. The row is a native details
- * element, so it opens before the composer hydrates.
+ * Open suggestions from the blank-start entry screen before opening Options.
+ * The native details element needs no React state to open.
  */
 export async function openDescribeFirstOptions(page: Page): Promise<void> {
   await openPlanSuggestions(page);
@@ -69,10 +63,9 @@ export async function chooseDescribeFirstStopCount(
 /**
  * Plan a pub crawl, tap "Plan it", and hand back the planner's answer.
  *
- * /plan paints this field on the server, and PlanDescribeFirst keeps it
- * read-only, with its controls aria-disabled, until the composer that owns it
- * has hydrated. Playwright's fill waits for an editable field and its click
- * for an enabled control, so one fill and one tap land on the composer that
+ * PlanDescribeFirst keeps the field read-only and its controls aria-disabled
+ * until the composer is ready. Playwright's fill waits for an editable field.
+ * Its click waits for an enabled control, so both reach the composer that
  * will keep them, and the route is asked for exactly once.
  */
 export async function sortDescribeFirst(
