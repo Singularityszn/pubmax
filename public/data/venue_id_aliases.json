@@ -2,8 +2,11 @@
   "version": 1,
   "generatedBy": "scripts/canonicalize_venue_dataset.mjs",
   "note": "Each former venue ID maps to its canonical venue ID. A duplicate merge collapses records of the same physical pub across dataset lineages into one venue. An address correction uses a verified sourced address that changes a venue's identity hash, so the old ID maps to the new ID. A stored reference to a former ID resolves to its canonical ID through lib/venueAliases.ts. No ID is ever deleted silently.",
-  "aliasCount": 142,
+  "aliasCount": 145,
   "aliases": {
+    "venue-1n6ephn": "venue-fxo0mh",
+    "venue-dzidk0": "venue-19gckez",
+    "venue-1rmjqfw": "venue-1h88l45",
     "venue-7dqmn6": "venue-cnzol4",
     "venue-iec6ez": "venue-1xb7r7i",
     "venue-71tkga": "venue-vslr1u",
