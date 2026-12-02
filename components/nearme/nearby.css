@@ -68,14 +68,6 @@
   font-size: var(--text-sm);
 }
 
-.nearbyRows .rowListItem {
-  padding: var(--space-4) 0;
-}
-
-.nearbyRows .rowListBody {
-  gap: var(--space-1);
-}
-
 .nearbyMapPin {
   font-family: var(--font-data);
   font-size: var(--text-xs);

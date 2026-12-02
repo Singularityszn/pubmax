@@ -204,7 +204,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
         {showingMap ? (
           <NearbyPriceMap rows={rows} center={mapCenter} onUnavailable={onMapUnavailable} onSearch={onMapSearch} />
         ) : (
-          <RowList label="Listed pint prices" className="nearbyRows">
+          <RowList label="Listed pint prices" variant="spacious">
             {rows.map((row) => <RowListItem
               key={row.id}
               href={venueMapUrl(row.id)}
