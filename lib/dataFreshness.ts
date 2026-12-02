@@ -57,9 +57,8 @@ export const PINT_DATASET_STALENESS_BUDGET_DAYS = stalenessBudgetDays(
 );
 
 /**
- * How old a bundled dataset price may be and still read to a drinker as a
- * current price. Past it the menu presents the figure as an estimate, dated
- * with when it was last seen.
+ * How old a bundled dataset price may be and still qualify as current.
+ * `docs/VOICE.md` owns price display rules.
  *
  * This is the shared price-authority window, NOT the registry budget above.
  * The registry budget is a neglect ceiling that decides when the release gate
