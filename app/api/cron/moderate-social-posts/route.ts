@@ -60,24 +60,20 @@ export async function GET(request: Request): Promise<Response> {
     // Videos uploaded and never posted are removed on every pass, model or no
     // model: their bytes are the account's, and nothing else will collect them.
     const expiredVideoUploads = await socialPostVideoStore().sweepExpiredUploads(20);
-    if (!isOpenAISocialModerationConfigured()) {
+    const configured = isOpenAISocialModerationConfigured();
+    if (!configured) {
       log("warn", "social_posts.moderation_unconfigured", {
-        detail: "OPENAI_API_KEY absent: moderation queue skipped.",
-      });
-      const skippedBacklog = await store.inspectModerationBacklog();
-      const skippedFindings = await notifySocialModerationFindings(skippedBacklog);
-      return jsonNoStore({
-        ok: true,
-        skipped: "openai_not_configured",
-        expiredVideoUploads,
-        backlog: skippedBacklog,
-        ...skippedFindings,
+        detail: "OPENAI_API_KEY absent: posts go to human review.",
       });
     }
-    const adapter = new OpenAISocialPostModerationAdapter();
+    const adapter = configured
+      ? new OpenAISocialPostModerationAdapter()
+      : { moderate: async () => ({ decision: "needs_review" as const }) };
     const result = await store.processModerationQueue(adapter, 20);
-    // Photos 2 to 4 are screened one by one on the same pass (0185).
-    const extraPhotos = await socialPostExtraPhotoStore().processModeration(adapter, 20);
+    // Extra photos need the model and remain pending until it is configured.
+    const extraPhotos = configured
+      ? await socialPostExtraPhotoStore().processModeration(adapter, 20)
+      : null;
     // After every drain: a growing pending backlog or exhausted retries is its
     // own named finding. An outage must never read as "nothing to review".
     const backlog = await store.inspectModerationBacklog();
