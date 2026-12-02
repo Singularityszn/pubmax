@@ -144,6 +144,11 @@ vi.mock("@/components/auth/AuthProvider", () => ({
   }),
 }));
 
+vi.mock("@/components/auth/authContext", async () => {
+  const { useAuth } = await import("@/components/auth/AuthProvider");
+  return { useAuth };
+});
+
 vi.mock("@/lib/responseBody", () => responseBody);
 
 vi.mock("@/lib/posthogClient", () => ({
@@ -299,6 +304,23 @@ describe("public open-crawl request analytics", () => {
 });
 
 describe("PublicCrewRouteClient identity and crew boundaries", () => {
+  it("does not offer invitation sign-in when a live user precedes the provider answer", async () => {
+    state.provider = "supabase";
+    state.providerUserId = "supabase-actor-a";
+    state.providerAuthState = "signed-out";
+    state.publicStatus = 404;
+    state.privateStatus = 404;
+    await act(async () => {
+      root.render(createElement(PublicCrewRouteClient, {
+        crewId: CREW_A,
+        invitationId: "60000000-0000-4000-8000-000000000001",
+      }));
+    });
+
+    expect(container.querySelector('a[href^="/login"]')).toBeNull();
+    expect(container.textContent).toContain("This crew isn't open to you.");
+  });
+
   it.each(["unresolved", "unavailable", "authenticated", "signed-out"] as const)(
     "offers invitation sign-in only after a signed-out answer: %s",
     async (providerAuthState) => {

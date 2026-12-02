@@ -16,7 +16,7 @@
 //     anywhere else. components/auth/useViewerSession.ts is that rule as ONE
 //     seam.
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 import ts from "typescript";
@@ -32,7 +32,93 @@ import { AUTH_SESSION_BOOTSTRAP_TIMEOUT_MS } from "@/lib/authSessionBootstrap";
 
 const REPO_ROOT = join(__dirname, "..");
 
+function sourceFiles(dir: string): string[] {
+  const found: string[] = [];
+  const walk = (current: string): void => {
+    for (const entry of readdirSync(current)) {
+      if (entry === "node_modules" || entry.startsWith(".")) continue;
+      const full = join(current, entry);
+      if (statSync(full).isDirectory()) {
+        walk(full);
+        continue;
+      }
+      if (full.endsWith(".tsx")) found.push(full);
+    }
+  };
+  walk(join(REPO_ROOT, dir));
+  return found;
+}
+
+/**
+ * The one argued exception. `ContributionGateDialog` is presentational: its
+ * `mode` is decided by the account-bound contribution lane, which is a server
+ * ANSWER rather than a guess off a null user, and the dialog only mounts once
+ * a reader has asked to contribute.
+ */
+const AMBIENT_DOOR_EXCEPTIONS: Readonly<Record<string, string>> = {
+  "components/identity/ContributionGateDialog.tsx":
+    "the account-bound contribution action supplies its server decision",
+  "components/map/VenueWeatherRecommendations.tsx":
+    "the contribution button delegates its decision to the account-bound gate",
+  "components/visits/VisitReportPanel.tsx":
+    "the contribution button delegates its decision to the account-bound gate",
+};
+
+function withoutComments(source: string): string {
+  return source
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/(^|\r?\n)\s*\/\/[^\r\n]*/g, "$1");
+}
+
+function isAuthInfrastructure(relative: string): boolean {
+  return (
+    relative.startsWith("components/auth/") ||
+    relative.startsWith("app/login/") ||
+    relative.startsWith("app/signin/")
+  );
+}
+
+function hasAmbientDoorSignal(source: string): boolean {
+  return (
+    source.includes('from "@/components/auth/SignInButton"') ||
+    source.includes("from '@/components/auth/SignInButton'") ||
+    /<(?:Link|a)\b[^>]*\bhref\s*=\s*[^>]*\/login/.test(source) ||
+    /\bSign in to\b/.test(source)
+  );
+}
+
+function hasViewerAuthRead(source: string): boolean {
+  return (
+    source.includes("useAuth(") ||
+    source.includes("useViewerHandle(") ||
+    source.includes("identityResolved")
+  );
+}
+
 describe("every ambient sign-in door waits for the live session", () => {
+  it("routes every identity-aware door through the session seam", () => {
+    const offenders: string[] = [];
+    for (const dir of ["app", "components"]) {
+      for (const file of sourceFiles(dir)) {
+        const relative = file.slice(REPO_ROOT.length + 1);
+        if (isAuthInfrastructure(relative) || relative in AMBIENT_DOOR_EXCEPTIONS) continue;
+        const source = withoutComments(readFileSync(file, "utf8"));
+        if (!hasAmbientDoorSignal(source) || !hasViewerAuthRead(source)) continue;
+        if (source.includes("useViewerSession(")) continue;
+        offenders.push(relative);
+      }
+    }
+
+    expect(
+      offenders,
+      "a null user is not sign-out: read components/auth/useViewerSession.ts",
+    ).toEqual([]);
+
+    expect(
+      Object.values(AMBIENT_DOOR_EXCEPTIONS).every((reason) => reason.trim()),
+    ).toBe(true);
+  });
+
   it("keeps the seam itself free of a device-cache fallback", () => {
     const seam = readFileSync(
       join(REPO_ROOT, "components/auth/useViewerSession.ts"),
