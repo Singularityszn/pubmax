@@ -174,7 +174,7 @@ export async function handleClaimRouteAfterSignIn(
   let returnTo: string | null;
   try {
     const landed = new URL(landedUrl, "https://pubmax.invalid");
-    if (planActionDefersHandleClaim(safeSessionStorage(), userId, landed.pathname)) return null;
+    if (planActionDefersHandleClaim(safeSessionStorage(), userId)) return null;
     if (landed.hash) return null;
     if (landed.pathname === HANDLE_CLAIM_NEXT) return null;
     const destination = `${landed.pathname}${landed.search}`;
