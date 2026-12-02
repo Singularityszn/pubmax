@@ -108,17 +108,8 @@ function pinPriceTag(
  * their type-relative band still paints. The shared price contract lives in
  * docs/rules/lib-venues-areas-listings-and-nights.md.
  *
- * A PROVISIONAL report cannot reach either read: an uncorroborated community
- * submission never becomes `latestContributorPrice` (the gate is
- * mergeCommunityPriceSignals), and an uncorroborated Pint Drop never becomes
- * `latestContributorPrice` OR `venue.cheapestPrice` either (the gate is
- * corroboratedPriceDrop in lib/venues.ts, applied by both mergeVenueDrops and
- * usePintDrops.venueSignals). So the rule the `provisional` prop states — a
- * mark, never a figure — holds for the label too, with no gate here to keep
- * in sync. Where such a pub ALSO carries a curated sourced price, that curated
- * figure still shows: it is the same price the bucket is already painting, and
- * hiding it because someone filed an unconfirmed report would be the map lying
- * about what it knows.
+ * mergeCommunityPriceSignals admits a first account report for a pub without
+ * a recorded price. Other uncorroborated reports cannot replace a listed price.
  */
 function pinPriceStack(
   venue: Venue,
