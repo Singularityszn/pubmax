@@ -1397,9 +1397,9 @@ export function socialPostStore(): SocialPostStore {
  * A card the server writes for its author on their say-so ("Tell your lot"):
  * "@sam was at the Lamb", "@sam ranked the Lamb above the Harp". It is an
  * ordinary post in every way that matters: mutuals only, carries the venue,
- * starts `pending` in the same moderation queue, and its author edits or
- * deletes it like any other. Only the words are the server's, so no tag, no
- * photo, no hashtag and never a hidden name. The caller decides consent and
+ * publishes immediately, and its author edits or deletes it like any other.
+ * Only the words are the server's, so no tag, no photo, no hashtag and never
+ * a hidden name. The caller decides consent and
  * verifies the actor; this writes exactly one post.
  */
 export async function createSystemSocialPostCard(

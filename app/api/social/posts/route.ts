@@ -102,7 +102,7 @@ function storeError(error: unknown): Response {
  * It is decided BEFORE identity and reads none: the answer is the same for
  * every caller, a bearer included, so nothing in it can describe the reader.
  * The store owns which posts are in it (`londonLane`); this route adds the
- * consented photo tags read for nobody, drops withdrawn authors without adding
+ * active photo tags read for nobody, drops withdrawn authors without adding
  * a face, and copies each post onto the allow-listed stranger's shape.
  *
  * It answers no-store like every Social read: the posts come from a store that

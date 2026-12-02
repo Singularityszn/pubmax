@@ -1,10 +1,5 @@
-// Operator alert seam for stranded Social moderation (Social Launch WP4).
-//
-// Avatar uploads scan ADVISORY at the route, so an OpenAI outage surfaces
-// nowhere but this log. The ported social-post queue can still leave posts
-// `pending` on outage with nothing for a human to review. This module reports
-// a growing pending backlog and repeated/terminal moderation failures as their
-// own named finding - never as silence.
+// Legacy Social queue diagnostics. Scheduled moderation callers are retired.
+// Social upload checks now report failures directly to the caller.
 //
 // ERROR lines with a distinct `[social-moderation][ALERT]` marker for log-based
 // monitors, plus one post to the operator webhook (lib/alertSink.ts, silent when

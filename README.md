@@ -623,7 +623,11 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   On a pub page, **Tagged here** shows a sideways strip of media posts you can read with permission to see that pub tag. The strip stays hidden when no media is available. Select a profile or pub tile to open the post. Videos from approved posts offer **Watch full screen**.
 
-  The app checks photos before publication. A flagged photo is refused.
+  Social text, captions, comments and tags publish without automatic content filtering. Videos publish immediately without a content check or staff approval.
+
+  Photos receive an instant check for explicit sexual content and graphic violence. A refused photo shows **Choose a different image.** If the check is unavailable, the photo does not publish. Try again when prompted.
+
+  You can report content and block or mute people. Staff can remove reported illegal content.
 
   Choose **Share post** on an approved public or friends-only post. **Share via…** opens your device's sharing options when available. **Copy link** copies its `/social?post=<postId>` link. **Send to chat** lets you select an existing conversation, then choose **Send link**. Sharing keeps the post's audience restrictions.
 

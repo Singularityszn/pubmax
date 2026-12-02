@@ -7,8 +7,8 @@ import { currentDeploymentId } from "@/lib/deploymentEnv";
  *
  * The audit of 6 October 2026 found `[ALERT]` lines, a stale feed, a moderation
  * backlog, a spent paid budget, with no reader: they went to Vercel runtime logs
- * that keep a day or so. `lib/freshnessNotify.ts`, `lib/socialModerationNotify.ts`
- * and `lib/log.ts` (every error-level event, and the named warn events in
+ * that keep a day or so. `lib/freshnessNotify.ts` and `lib/log.ts`
+ * (every error-level event, and the named warn events in
  * `ALERT_WARN_EVENTS`) now hand a line to `sendAlert`, which posts it to ONE
  * webhook named by `PUBMAX_ALERT_WEBHOOK_URL`.
  *
