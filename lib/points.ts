@@ -1,6 +1,6 @@
 // Points and levels: what a person's own records earn, and the level a total
-// reaches. The one owner of the values, so the profile card, the read and the
-// leaderboards that build on it cannot drift.
+// reaches. Fixed values and levels live here. Current price awards come from
+// the ledger described in docs/rules/lib-prices-trust-and-drinks.md#price-points.
 //
 // A PURE LEAF. It imports no store and no React. lib/points.server.ts reads
 // the records; this module only counts them.
@@ -9,6 +9,7 @@ import type { ChallengeId, ChallengeProgress } from "@/lib/challenges";
 import { LONDON_BOROUGH_NAMES } from "@/lib/londonBoroughNames.mjs";
 import type { Badge } from "@/lib/profiles";
 
+/** Historical scoring for drops without a ledger record. */
 export const PRICE_POINTS_EACH = { priceLogged: 5, priceChecked: 10 } as const;
 
 const POINTS_EACH = {

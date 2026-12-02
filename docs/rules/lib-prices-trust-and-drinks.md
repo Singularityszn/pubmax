@@ -304,3 +304,30 @@ Share-image captions are covered in `__tests__/boroughOgPriceEvidence.test.tsx`.
 Coverage and count boundaries are covered in `__tests__/drinkCoverage.test.ts` and `__tests__/pricedPubCountOneAnswer.test.tsx`.
 ESLint enforces reviewed raw reads in `lib/priceReadLint.mjs`.
 The source-read contract and its limits are documented beside `cheapestPriceReads` in `__tests__/helpers/cheapestPriceReadFence.ts`.
+
+## Price points
+
+[Migration 0287](../../supabase/migrations/20261202000100_0287_price_points.sql) defines durable price awards for signed-in accounts.
+Both price forms use the same award rules. A logged award requires a visible Pint Drop with a pint price.
+
+- An eligible price earns 5 points.
+- A missing price, a changed price, or a previous price over 30 days old adds 5 points.
+- A bill photo attached at submission adds 5 points. The photo alone does not confirm the price.
+- A successful bill check or price confirmation adds up to 10 points once, provided the write earned logged points.
+
+The refresh bonus uses the latest visible community beer observation or visible public or anonymous pint price at that pub.
+Repeating your own price at the same pub within 30 days earns no new award.
+Each account can earn logged price points at a pub once every 24 hours.
+All positive price awards share a 50-point cap per account per London calendar day.
+An award uses only the remaining allowance. A reversal does not release the spent allowance or cooldown.
+
+Ordinary price replacements retain earlier awards. Moderator rejection reverses the rejected observation version's awards.
+If both paired records were rejected, both must be restored before their original awards return.
+Report-driven hiding withholds the drop from the profile total during review without reversing its ledger awards.
+A check completed during that review can still earn points within the cap.
+
+The ledger does not backfill older drops. Drops without ledger records retain the historical scoring from `PRICE_POINTS_EACH` in `lib/points.ts`.
+Keyless reads and reads without migration 0287 use that historical scoring too.
+`lib/points.server.ts` combines historical scoring with ledger awards and withholds price points if the ledger read fails.
+`__tests__/pricePointsMigrationEffective.test.ts` covers awards and moderation. `__tests__/pointsRead.test.ts` covers historical totals.
+The [permission matrix](../security/PERMISSION_MATRIX.md) owns ledger access rules.

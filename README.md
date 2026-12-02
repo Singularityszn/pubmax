@@ -95,11 +95,13 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   If you logged a qualifying public pint, the card includes your cheapest one across all cities, with its receipt and logged day. Anonymous and friends-only drops are excluded. A hidden, deleted or restricted drop loses its receipt from the card. The dated count stays. Old links follow a handle rename. Withdrawn or deleted accounts no longer show a card. Sharing opens the device's share sheet or copies the text and link. If sharing fails after preparing the link, tap again to share the retained link.
 
-  Your own profile also shows **Points**, your level, and the points needed for the next level. Open **How points work** for the scoring rules from [`lib/points.ts`](lib/points.ts). Only you can read your breakdown. If some records fail to load, the card warns that the total may be low.
+  Your own profile also shows **Points**, your level, and the points needed for the next level. Open **How points work** for the scoring summary. Only you can read your breakdown. If some records fail to load, the card warns that the total may be low.
+
+  Both the price form and Pint Drop form show positive price awards after saving. The [price points rule](docs/rules/lib-prices-trust-and-drinks.md#price-points) explains bonuses, limits, moderation, and historical scoring.
 
   **Your challenges** shows your progress, with the challenge of the month first. The sets cover every listed Red Lion, King's Head, Ship and matching trade name in London. Other sets cover one pub per listed London postcode district and the London Monopoly board. Monopoly selects one listed pub on each supported street, or within 150 metres of a stored address there. Streets without a supported pub are omitted. Open **Still to do** for the remaining targets. Pub names open on the map.
 
-  A proven pub earns 5 points once per account. A scoring visit needs your Pint Drop. The nearby check-in adds the pub to **Been here** and checks a fresh location fix on the server. The [privacy notice](https://pubmaxxing.com/privacy#collect) explains location use and retention. Durable nearby check-ins require migration 0240. A nearby check-in, plain **Been here** tick, diary entry or finished Plan earns no visit points. A priced Pint Drop keeps its separate 5 points. Historical totals use this rule too.
+  A proven pub earns 5 points once per account. A scoring visit needs your Pint Drop. The nearby check-in adds the pub to **Been here** and checks a fresh location fix on the server. The [privacy notice](https://pubmaxxing.com/privacy#collect) explains location use and retention. Durable nearby check-ins require migration 0240. A nearby check-in, plain **Been here** tick, diary entry or finished Plan earns no visit points. Visit points and price awards are separate. Historical visit totals use this rule too.
 
   <a id="post-visit-ranking"></a>
 
