@@ -512,7 +512,7 @@ export function pintDropReportCountFromRow(row: Record<string, unknown>): number
   return value === null || value === undefined ? undefined : Number(value);
 }
 
-function fromRow(row: Record<string, unknown>): PersistableDrop {
+export function pintDropFromRow(row: Record<string, unknown>): PersistableDrop {
   return {
     id: String(row.id),
     venueId: String(row.venue_id),
@@ -914,7 +914,7 @@ async function cheapestPublicAuthorPint(
 async function durableCreatedDrop(id: string): Promise<PersistableDrop | undefined> {
   const { data, error } = await admin().from(TABLE).select("*").eq("id", id).maybeSingle();
   if (error) throw new Error(error.message);
-  return data ? fromRow(data) : undefined;
+  return data ? pintDropFromRow(data) : undefined;
 }
 
 export class OneTapPriceSupersededError extends Error {
@@ -1437,7 +1437,7 @@ async function createPairedDrop(
   if (!data.created) await deletePhotos(uploaded);
   resetCommunityPriceCategoryIndexMemo();
   return {
-    ...await toDTOWithPhotos(fromRow(data.drop)),
+    ...await toDTOWithPhotos(pintDropFromRow(data.drop)),
     created: data.created,
     communityPrice: data.price as CommunityPrice,
   };
@@ -1497,7 +1497,7 @@ async function durableAuthorVenueIds(
     }
     if (error) throw new Error(error.message);
     const page = data ?? [];
-    const rows = page.map(fromRow)
+    const rows = page.map(pintDropFromRow)
       .filter((drop) => venueId || dropMatchesCityScope(drop.venueId, cityId));
     for (const id of await attributedAuthorVenueIds(rows, author, ownRead ? { handle: author.current } : viewer, ownRead)) visited.add(id);
     if (page.length < MAX_PUBLIC_DROPS) break;
@@ -1526,7 +1526,7 @@ export const supabasePintDropStore: PintDropStore = {
       const { data, error, count } = await query;
       if (error) throw new Error(error.message);
       if (!Array.isArray(data) || count === null || count < data.length) throw new Error("Incomplete public price read.");
-      const rows = data.map(fromRow);
+      const rows = data.map(pintDropFromRow);
       for (const drop of await dropWithdrawnFromViewer(rows.filter((drop) => drop.provenance !== "demo" && isPubliclyReadableDrop(drop)))) {
         if (typeof drop.priceGbp !== "number" || !Number.isFinite(drop.priceGbp) || !storedIds.includes(drop.venueId)) {
           throw new Error("Invalid public price row.");
@@ -1847,7 +1847,7 @@ export const supabasePintDropStore: PintDropStore = {
     // Legacy is already excluded above; public + anonymous always pass, friends
     // gate on the viewer's follow graph. Unscoped reads also city-scope organic
     // rows by venue id prefix (venue-mcr- ↔ Manchester).
-    const organic = (data ?? []).map(fromRow);
+    const organic = (data ?? []).map(pintDropFromRow);
     const permitted = (author ? asAuthorDrops(organic, author) : organic)
       .concat(seeds)
       .filter((d) => venueId || dropMatchesCityScope(d.venueId, cityId))
@@ -1893,7 +1893,7 @@ export const supabasePintDropStore: PintDropStore = {
       const { data, error } = await query;
       if (error) throw new Error(error.message);
       if (!data?.length) break;
-      records.push(...data.map(fromRow)
+      records.push(...data.map(pintDropFromRow)
         .filter((drop) => visibilityOf(drop) !== "legacy")
         .map(ownDropContribution));
       const nextId = data[data.length - 1]!.id;
@@ -1922,7 +1922,7 @@ export const supabasePintDropStore: PintDropStore = {
       .order("created_at", { ascending: false })
       .limit(1);
     if (error) throw new Error(error.message);
-    const rows = (data ?? []).map(fromRow).concat(demoContentEnabled() ? demoPintDrops : []);
+    const rows = (data ?? []).map(pintDropFromRow).concat(demoContentEnabled() ? demoPintDrops : []);
     return cheapestPublicAuthorPint(rows, author);
   },
 
@@ -1942,7 +1942,7 @@ export const supabasePintDropStore: PintDropStore = {
       .limit(MAX_PUBLIC_DROPS);
     const { data, error } = await query;
     if (error) throw new Error(error.message);
-    const published = await dropWithdrawnAuthors((data ?? []).map(fromRow), (d) => d.handle);
+    const published = await dropWithdrawnAuthors((data ?? []).map(pintDropFromRow), (d) => d.handle);
     const rows = newestFirstCapped(published);
     return toDTOsWithBatchedPhotos(rows);
   },
@@ -1979,7 +1979,7 @@ export const supabasePintDropStore: PintDropStore = {
     };
     const { data, error } = await reviewQuery();
     if (error) throw new Error(error.message);
-    return toModeratorDTOsWithBatchedPhotos((data ?? []).map(fromRow));
+    return toModeratorDTOsWithBatchedPhotos((data ?? []).map(pintDropFromRow));
   },
 
   async listForModerationByIds(ids) {
@@ -1990,7 +1990,7 @@ export const supabasePintDropStore: PintDropStore = {
       .in("id", [...ids])
       .limit(MAX_PUBLIC_DROPS);
     if (error) throw new Error(error.message);
-    const byId = new Map((data ?? []).map((row) => [String(row.id), fromRow(row)]));
+    const byId = new Map((data ?? []).map((row) => [String(row.id), pintDropFromRow(row)]));
     return toModeratorDTOsWithBatchedPhotos(
       ids.flatMap((id) => {
         const hit = byId.get(id);
@@ -2031,7 +2031,7 @@ export const supabasePintDropStore: PintDropStore = {
       .order("created_at", { ascending: false })
       .limit(MAX_PUBLIC_DROPS);
     if (error) throw new Error(error.message);
-    return newestFirstCapped((data ?? []).map(fromRow));
+    return newestFirstCapped((data ?? []).map(pintDropFromRow));
   },
 
   /**
@@ -2075,7 +2075,7 @@ export const supabasePintDropStore: PintDropStore = {
     if ((data ?? []).length >= limit) {
       throw new Error(`The confirmed Pint Drop read reached its cap of ${limit}`);
     }
-    return publicConfirmedDrops((data ?? []).map(fromRow), now);
+    return publicConfirmedDrops((data ?? []).map(pintDropFromRow), now);
   },
 
   async listConfirmedVenueIds(venueIds, now = Date.now()) {
@@ -2092,7 +2092,7 @@ export const supabasePintDropStore: PintDropStore = {
       .gte("confirmed_at", liveSince);
     if (error) throw new Error(error.message);
     return new Set(
-      publicConfirmedDrops((data ?? []).map(fromRow), now).flatMap((drop) => {
+      publicConfirmedDrops((data ?? []).map(pintDropFromRow), now).flatMap((drop) => {
         const requested = requestedOf.get(drop.venueId);
         return requested ? [requested] : [];
       }),
@@ -2191,48 +2191,6 @@ const JPEG_QUALITY = 80;
 /** The single backend selection point (mirrors the other stores). */
 export function pintDropsStore(): PintDropStore {
   return selectStore(memoryPintDropStore, supabasePintDropStore);
-}
-
-type ConfirmedContributorScope =
-  | { handles: string[] }
-  | { confirmationIds: string[]; venueIds: string[] };
-
-export async function readContributorConfirmationRows(
-  scope: ConfirmedContributorScope,
-): Promise<PintDrop[]> {
-  if (pintDropsStore() === memoryPintDropStore) {
-    return listConfirmedPintDrops().filter((drop) =>
-      drop.confirmation?.basis === "second_reporter" && (
-        "handles" in scope
-          ? visibilityOf(drop) === "public" && scope.handles.includes(drop.handle)
-          : scope.confirmationIds.includes(drop.confirmation.confirmationId)
-      ),
-    );
-  }
-
-  const rows: PintDrop[] = [];
-  let afterId: string | undefined;
-  for (;;) {
-    const selected = admin().from(TABLE)
-      .select("id,venue_id,handle,authority_key,visibility,status,author_retired_at,drink,measure,price_gbp,provenance,confirmation_id,confirmation_basis,confirmed_at,confirming_drop_id")
-      .eq("status", "visible")
-      .eq("confirmation_basis", "second_reporter")
-      .not("confirmation_id", "is", null);
-    const scoped = "handles" in scope
-      ? selected.in("handle", scope.handles).eq("visibility", "public")
-      : selected.in("confirmation_id", scope.confirmationIds).in("venue_id", scope.venueIds)
-        .in("visibility", ["public", "anonymous"]);
-    const page = scoped.order("id").limit(MAX_PUBLIC_DROPS);
-    const { data, error } = await (afterId ? page.gt("id", afterId) : page);
-    if (error) throw new Error(error.message);
-    rows.push(...(data ?? []).map(fromRow));
-    if ((data ?? []).length < MAX_PUBLIC_DROPS) return rows;
-    const nextId = data?.at(-1)?.id;
-    if (!nextId || (afterId && nextId <= afterId)) {
-      throw new Error("Contributor confirmation pagination did not advance.");
-    }
-    afterId = nextId;
-  }
 }
 
 async function normalizeImage(input: Uint8Array, upright: UprightTransform): Promise<Buffer> {

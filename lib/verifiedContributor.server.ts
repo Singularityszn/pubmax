@@ -8,12 +8,12 @@ import { log } from "@/lib/log";
 import { pintDropsAgree } from "@/lib/pintDropAgreement";
 import { pintDropAuthorityKey } from "@/lib/pintDropAuthority.server";
 import { isPubliclyReadableDrop, visibilityOf, type PintDrop } from "@/lib/pintDrops";
-import { readContributorConfirmationRows } from "@/lib/pintDropsStore";
 import { profileStore, type ProfileRecord } from "@/lib/profileStore";
 import { normalizeHandle } from "@/lib/profiles";
 import { loadVenueAliasResolver } from "@/lib/venueAliases";
 import { resolveStoredVenue } from "@/lib/venueIndex";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
+import { readContributorConfirmationRows } from "@/lib/verifiedContributorStore.server";
 
 const REQUIRED_PUBS = 3;
 const CONFIRMATIONS_PER_READ = 40;
