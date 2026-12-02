@@ -60,7 +60,7 @@ for (const width of [390, 1280]) {
     await expect(page.getByText("A pub gig", { exact: true })).toBeVisible();
     await expect(musicList.locator(".dealsTonightCard")).toHaveCount(1);
     await expect(page.getByText("Unmatched concert", { exact: true })).toHaveCount(0);
-    await expect(page.getByText("1 listing · Checked", { exact: false })).toBeVisible();
+    await expect(page.locator("[data-tonight-provenance]")).toHaveCount(0);
     await expect(page.getByRole("link", { name: /A pub gig The Fixture Arms Ticketmaster/ })).toBeVisible();
     await expect(page.getByText("No confirmed events listed tonight.", { exact: false })).toHaveCount(0);
     await expect(page.getByText("No events listed", { exact: false })).toHaveCount(0);
