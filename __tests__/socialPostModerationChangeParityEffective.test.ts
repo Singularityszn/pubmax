@@ -40,11 +40,11 @@ beforeAll(async () => {
 }, 600_000);
 afterAll(async () => { await session?.stop(); session = null; });
 
-async function memoryHoldsEdit(edit: Partial<SocialPostFields>): Promise<boolean> {
+async function memoryEditState(edit: Partial<SocialPostFields>): Promise<string> {
   const store = createMemorySocialPostStore();
   const post = await store.create(actor, BASE);
   const edited = await store.edit(post.id, actor, 0, edit, true);
-  return edited.moderationState === "pending";
+  return edited.moderationState;
 }
 
 /** One media row attaches to one post, so each case gets its own pair. */
@@ -56,7 +56,7 @@ function freshMedia(): Record<string, string> {
   return { [MEDIA_A]: ids[0]!, [MEDIA_B]: ids[1]! };
 }
 
-function databaseHoldsEdit(edit: Partial<SocialPostFields>): boolean {
+function databaseEditState(edit: Partial<SocialPostFields>): string {
   const media = freshMedia();
   const next = { ...BASE, ...edit };
   const post = db().sql(`insert into public.social_posts(author_profile_id,author_handle,kind,visibility,body,area_slug,venue_id,hashtags,
@@ -67,16 +67,13 @@ function databaseHoldsEdit(edit: Partial<SocialPostFields>): boolean {
   db().sql(`select count(*) from public.edit_social_post('${post}','${AUTHOR}',0,'${next.kind}','${next.visibility}',${text(next.body)},
     ${text(next.area)},${text(next.venueId)},array[${next.hashtags.map(text).join(",")}]::text[],'${next.commentPolicy}',
     ${next.photo ? `'${media[next.photo.mediaId]}'` : "null"},${text(next.photo?.altText ?? null)},false)`);
-  return db().sql(`select moderation_state from public.social_posts where id='${post}'`) === "pending";
+  return db().sql(`select moderation_state from public.social_posts where id='${post}'`);
 }
 
 describe.skipIf(skipReason !== null)("Both post stores keep screened edits published", () => {
   it.each(Object.keys(EDITS))("%s", async (field) => {
     const edit = EDITS[field]!;
-    expect(databaseHoldsEdit(edit)).toBe(await memoryHoldsEdit(edit));
-  });
-
-  it("keeps a body change live in both stores", async () => {
-    expect([databaseHoldsEdit({ body: "Changed" }), await memoryHoldsEdit({ body: "Changed" })]).toEqual([false, false]);
+    expect(databaseEditState(edit), "PostgreSQL edit state").toBe("approved");
+    expect(await memoryEditState(edit), "Memory edit state").toBe("approved");
   });
 });
