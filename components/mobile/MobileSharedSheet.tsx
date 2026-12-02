@@ -113,7 +113,7 @@ export default function MobileSharedSheet({
   kicker,
   initialSnap = "half",
   requestedSnap,
-  surface = "glass",
+  surface = "solid",
   mapInteractive = false,
   onClose,
   onDismiss = onClose,

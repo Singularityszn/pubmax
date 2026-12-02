@@ -1822,9 +1822,9 @@ html[data-theme="dark"] .planCrew__join button { color: #090d0b; }
     border-top: 1px solid var(--line);
     background: var(--paper);
   }
-  /* At large text the pinned bar and the tab bar cover a third of the
-     screen or more, and the route scrolls under them. The bar joins the page
-     flow at the foot of the form, where it needs no edge of its own. */
+  /* Keep the focused control clear of the lock bar. Large text always
+     needs this space, even before focus enters the form. */
+  .planComposer:has(:focus):not(:has(.planComposer__lock :focus)) .planComposer__lock,
   html[data-text-scale="large"] .planComposer__lock {
     position: static;
     border-top: 0;

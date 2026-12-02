@@ -413,3 +413,21 @@ test.describe("the stop cards under a thumb", () => {
     await expect(page.locator(".planStop__name")).toHaveText(["Arnos Arms", "The Bohemia", "The Elephant Inn"]);
   });
 });
+
+for (const [width, height] of [[390, 844], [440, 894]]) {
+  test(`Name the night clears the phone actions at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await sortARoute(page);
+    const title = page.getByRole("textbox", { name: "Name the night" });
+    for (const availableHeight of [height, height - 300]) {
+      await page.setViewportSize({ width, height: availableHeight });
+      await title.focus();
+      const reachable = await title.evaluate((input) => {
+        input.scrollIntoView({ block: "end", behavior: "instant" });
+        const box = input.getBoundingClientRect();
+        return document.elementFromPoint(box.x + box.width / 2, box.bottom - 2) === input;
+      });
+      expect(reachable).toBe(true);
+    }
+  });
+}
