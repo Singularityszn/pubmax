@@ -1,9 +1,5 @@
-// Native push-notification seam. Inside the Capacitor shell this asks for
-// permission, registers with APNs, and POSTs the device token to
-// /api/push-tokens (lib/pushTokenStore.ts). On the web / server every entry
-// point is a no-op — callers can invoke registerNativePush() unconditionally.
-// Like the other native seams, the plugin is imported dynamically so nothing
-// Capacitor-shaped ever lands in the web bundle.
+// Registration scopes are defined in docs/WEB_PUSH.md. Keep the plugin import
+// dynamic and behind the native-platform check.
 
 import { isNativeApp, nativePlatform } from "@/lib/nativePlatform";
 import { navigateNativeBrowser } from "@/lib/nativeNavigation";
@@ -63,9 +59,8 @@ async function postToken(token: string): Promise<boolean> {
 }
 
 /**
- * Request permission and register for push inside the native shell.
- * Resolves true when Capacitor supplies a device token and the API accepts it,
- * false when skipped or registration cannot be persisted.
+ * The persistence callback selects the registry so private registrations do
+ * not enter public broadcasts. Without a callback, registration is public.
  */
 export async function registerNativePushWithPermissionRequest(
   requestPermission: boolean,
@@ -132,8 +127,7 @@ export async function clearDeliveredNativeMessagePush(signal: AbortSignal, conve
   if (!signal.aborted && messages.length) await PushNotifications.removeDeliveredNotifications({ notifications: messages });
 }
 
-/** Contextual first-time opt-in. This is the only path allowed to request the
- * operating-system notification permission. */
+/** Public-alert opt-in. Call only after an explicit user action. */
 export function registerNativePush(): Promise<boolean> {
   return registerNativePushWithPermissionRequest(true);
 }

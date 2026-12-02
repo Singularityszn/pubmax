@@ -274,7 +274,8 @@ Declare the following. Everything else: Not Collected.
 
 - **Data Used to Track You:** None.
 - **Data Linked to You:** Contact Info > Email Address, purpose App Functionality and [Developer's Advertising or Marketing](https://developer.apple.com/app-store/app-privacy-details/). See the Email address row above for the collection paths. Contact Info > Name (optional private full name), Identifiers > User ID (account ID and handle), Other Data > Other Data Types (optional date of birth, gender and sex), and User Content > Emails or Text Messages and Other User Content, purpose App Functionality. User Content > Photos or Videos (a published Moment, a pub wall or Drink Wall photo, or a photo on a logged price), purpose App Functionality. User Content > Audio Data (Pub Pal voice, streamed to ElevenLabs as the conversation provider), purpose App Functionality. Location > Precise Location (crew live location, only when a member turns it on for a night), purpose App Functionality.
-- **Data Not Linked to You:** Identifiers > Device ID (public native push token), purpose App Functionality. Usage Data > Product Interaction (opt-in analytics), purpose Analytics. Browser message subscriptions are separate from native push. See the push row above for their account linkage.
+- **Data Not Linked to You:** Usage Data > Product Interaction (opt-in analytics), purpose Analytics.
+- **Push identifiers:** Declare Identifiers > Device ID for App Functionality. Use the account linkage in the [push row above](#what-the-app-collects).
 - **Location processing:** declare Precise Location because three decimal places is about 70 to 110 metres, and because crew live location sends the full fix. Mark it optional, linked, not used for tracking, and used for App Functionality. Confirm current processor retention terms in App Store Connect before submission.
 
 ### Google Play Data safety form
