@@ -23,9 +23,9 @@ Rules the table obeys:
   account. The head keeps "Sign in" for signed-out visitors, including when
   the lane is empty or paused. With the Friends launch enabled, the Posts
   body shows a featured upcoming open crawl when available, then the latest
-  dated pint prices. Without a featured crawl, the crawl invitation disappears
-  only after a successful read confirms no joinable crawl this week.
-  Pending or failed reads keep the invitation. Failed reads show an unavailable
+  dated pint prices. Without a featured crawl, the invitation keeps its `/crawls`
+  link during pending, successful and failed reads. A confirmed empty list says
+  no joinable crawls are available this week. Failed reads show an unavailable
   notice. A preview rollback response hides both the invitation and any
   prefetched featured table. These display rules also apply to resolved
   accounts and while Social is frozen. A confirmed-empty feed is
