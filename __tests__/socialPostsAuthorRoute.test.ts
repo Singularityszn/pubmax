@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 // A person's posts on their own profile (launch review 2026-10-30, item 9),
 // and the Across-town tag filter. The real in-memory stores carry the posts,
@@ -14,14 +14,14 @@ type Viewer = { accountId: string; profileId: string; handle: string };
 const access = vi.hoisted(() => ({ viewer: null as Viewer | null }));
 vi.mock("@/lib/socialAccessServer", () => ({
   requireVerifiedSocialActor: async () => access.viewer
-    ? { ok: true, actor: access.viewer }
+    ? { ok: true, actor: access.viewer, authUserId: `auth-${access.viewer.handle}` }
     : { ok: false, status: 401, code: "SOCIAL_SIGN_IN_REQUIRED", error: "Sign in to use Social." },
 }));
 
 import { GET } from "@/app/api/social/posts/route";
 import { followStore } from "@/lib/followStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
-import { __seedMemoryOwnedProfile, type ProfileRecord } from "@/lib/profileStore";
+import { __seedMemoryOwnedProfile, profileStore, type ProfileRecord } from "@/lib/profileStore";
 import { setSocialMemoryBlock } from "@/lib/socialBlockMemory";
 import { socialPostStore } from "@/lib/socialPostStore";
 import { validateSocialPostCreate, type SocialPostDTO } from "@/lib/socialPosts";
@@ -62,7 +62,7 @@ async function authorBodies(viewer: string | null, author = "ownerpa"): Promise<
 
 beforeAll(async () => {
   for (const handle of ["ownerpa", "mutualpa", "strangerpa", "blockedpa", "taggerpa"]) {
-    people[handle] = __seedMemoryOwnedProfile(handle, `user-${handle}`);
+    people[handle] = __seedMemoryOwnedProfile(handle, `auth-${handle}`);
   }
   await followStore().follow("ownerpa", "mutualpa");
   await followStore().follow("mutualpa", "ownerpa");
@@ -153,6 +153,40 @@ describe("GET /api/social/posts?author= : the visibility matrix", () => {
   it("answers 404 for a handle nobody holds", async () => {
     access.viewer = actor("strangerpa");
     expect((await read("author=nobodyhere")).status).toBe(404);
+  });
+});
+
+describe("GET /api/social/posts?author= : private profiles", () => {
+  beforeEach(async () => {
+    await profileStore().update("ownerpa", { visibility: "private" });
+  });
+
+  afterEach(async () => {
+    await profileStore().update("ownerpa", { visibility: "public" });
+  });
+
+  it("lists a private profile's posts to its authenticated owner", async () => {
+    expect(await authorBodies("ownerpa")).toEqual([
+      "friends one", "hidden name one", "pending one", "private one", "public one",
+    ]);
+  });
+
+  it("lists a private profile's posts to an authenticated mutual reader", async () => {
+    expect(await authorBodies("mutualpa")).toEqual(["friends one", "public one"]);
+  });
+
+  it.each(["neither", "viewer-to-owner", "owner-to-viewer"])("denies private posts without mutual follows: %s", async (direction) => {
+    const viewer = `quiet_${direction.replaceAll("-", "_")}`;
+    people[viewer] = __seedMemoryOwnedProfile(viewer, `auth-${viewer}`);
+    if (direction === "viewer-to-owner") await followStore().follow(viewer, "ownerpa");
+    if (direction === "owner-to-viewer") await followStore().follow("ownerpa", viewer);
+    access.viewer = actor(viewer);
+
+    const { status, body } = await read("author=ownerpa");
+
+    expect(status).toBe(404);
+    expect(body.posts).toBeUndefined();
+    expect(JSON.stringify(body)).not.toContain("ownerpa");
   });
 });
 

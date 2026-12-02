@@ -127,10 +127,6 @@ vi.mock("@/lib/socialPostStore", async (importOriginal) => {
         state.calls.push({ name: "feed", args });
         return state.feedPage ?? { posts: [], nextCursor: null, scannedThrough: null };
       },
-      authorFeed: async (...args: unknown[]) => {
-        state.calls.push({ name: "authorFeed", args });
-        return { posts: [], nextCursor: null, scannedThrough: null };
-      },
       read: async (...args: unknown[]) => {
         state.calls.push({ name: "read", args });
         return state.read;
@@ -157,9 +153,8 @@ import { GET as list, POST } from "@/app/api/social/posts/route";
 import { GET as read, PATCH } from "@/app/api/social/posts/[postId]/route";
 import { SocialPostStoreError } from "@/lib/socialPostStore";
 import { socialPhotoMediaId, socialPostRequestDigest } from "@/lib/socialPostIdempotency.server";
-import { __resetMemoryProfiles, __seedMemoryOwnedProfile, profileStore } from "@/lib/profileStore";
+import { __resetMemoryProfiles, __seedMemoryOwnedProfile } from "@/lib/profileStore";
 import { __resetMemoryProfileWithdrawals, __setMemoryProfileWithdrawn } from "@/lib/accountPublicAccess.server";
-import { __resetMemoryFollows, memoryFollowStore } from "@/lib/followStore";
 
 const actor = { accountId: "account-a", profileId: "profile-a", handle: "alice" };
 
@@ -181,7 +176,6 @@ beforeEach(() => {
   state.feedPage = null;
   __resetMemoryProfiles();
   __resetMemoryProfileWithdrawals();
-  __resetMemoryFollows();
   state.ownedRead = null;
   state.limited = false;
   state.frozen = false;
@@ -599,53 +593,6 @@ describe("/api/social/posts/[postId]", () => {
     expect(response.status).toBe(404);
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await response.text()).not.toContain("Private");
-  });
-
-  it("lists a private profile's posts to its authenticated owner", async () => {
-    const owner = __seedMemoryOwnedProfile("quiet_owner", "auth-user-a");
-    await profileStore().update(owner.handle, { visibility: "private" });
-    const ownerActor = { ...actor, profileId: owner.id, handle: owner.handle };
-    state.access = { ok: true, actor: ownerActor, authUserId: "auth-user-a" };
-
-    const response = await list(request(`/api/social/posts?author=${owner.handle}`));
-
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toMatchObject({ posts: [], nextCursor: null });
-    expect(state.calls).toContainEqual({
-      name: "authorFeed",
-      args: [ownerActor, { profileId: owner.id, handle: owner.handle }, { cursor: null, limit: 20 }],
-    });
-  });
-
-  it("lists a private profile's posts to an authenticated mutual reader", async () => {
-    const owner = __seedMemoryOwnedProfile("quiet_mate", "private-grid-owner");
-    const viewer = __seedMemoryOwnedProfile("alice", "auth-user-a");
-    await profileStore().update(owner.handle, { visibility: "private" });
-    await memoryFollowStore.follow(viewer.handle, owner.handle);
-    await memoryFollowStore.follow(owner.handle, viewer.handle);
-    const viewerActor = { ...actor, profileId: viewer.id };
-    state.access = { ok: true, actor: viewerActor, authUserId: "auth-user-a" };
-
-    const response = await list(request(`/api/social/posts?author=${owner.handle}`));
-
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toMatchObject({ posts: [], nextCursor: null });
-    expect(state.calls).toContainEqual({
-      name: "authorFeed",
-      args: [viewerActor, { profileId: owner.id, handle: owner.handle }, { cursor: null, limit: 20 }],
-    });
-  });
-
-  it.each(["neither", "viewer-to-owner", "owner-to-viewer"])("denies private posts without mutual follows: %s", async (direction) => {
-    const owner = __seedMemoryOwnedProfile("quiet_reader", "private-grid-owner");
-    const viewer = __seedMemoryOwnedProfile("alice", "auth-user-a");
-    await profileStore().update("quiet_reader", { visibility: "private" });
-    if (direction === "viewer-to-owner") await memoryFollowStore.follow(viewer.handle, owner.handle);
-    if (direction === "owner-to-viewer") await memoryFollowStore.follow(owner.handle, viewer.handle);
-    const response = await list(request("/api/social/posts?author=quiet_reader"));
-    expect(response.status).toBe(404);
-    expect(await response.text()).not.toContain("quiet_reader");
-    expect(state.calls.some((call) => call.name === "authorFeed")).toBe(false);
   });
 
   it("projects a shareable post only after the normal reader check", async () => {
