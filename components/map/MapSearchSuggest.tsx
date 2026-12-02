@@ -185,34 +185,6 @@ export default function MapSearchSuggest({
     if (mode === "overlay" && !searchIndex) ensureSearchIndex();
   }, [cityId, ensureSearchIndex, mode, searchIndex]);
 
-  const suggestions = useMemo(
-    () =>
-      buildMapSearchSuggestions({
-        cityId,
-        query: deferredQuery,
-        venues,
-        drinkCategory,
-        localities,
-        places,
-        includeLocalResults,
-        ukBasePubs,
-        userLocation,
-        mapCenter,
-      }),
-    [
-      cityId,
-      deferredQuery,
-      venues,
-      drinkCategory,
-      localities,
-      places,
-      includeLocalResults,
-      ukBasePubs,
-      userLocation,
-      mapCenter,
-    ],
-  );
-
   const missAreaNames = useMemo(
     () => mapSearchMissAreaNames(cityId, includeLocalResults),
     [cityId, includeLocalResults],
@@ -247,6 +219,23 @@ export default function MapSearchSuggest({
   const indexedCities = useMemo(
     () => indexedResults.filter((result): result is Extract<MapSearchIndexResult, { kind: "city" }> => result.kind === "city"),
     [indexedResults],
+  );
+  const suggestions = useMemo(
+    () => buildMapSearchSuggestions({
+      cityId,
+      query: deferredQuery,
+      venues,
+      drinkCategory,
+      localities,
+      places,
+      includeLocalResults,
+      ukBasePubs,
+      indexedVenueIds: indexedResults.flatMap((result) => result.kind === "venue" ? [result.id] : []),
+      userLocation,
+      mapCenter,
+    }),
+    [cityId, deferredQuery, venues, drinkCategory, localities, places, includeLocalResults,
+      ukBasePubs, indexedResults, userLocation, mapCenter],
   );
   // The map holds only the shards around its viewport, so a pub of this city
   // the reader has not panned to comes from the index. It shares the Venues

@@ -1,6 +1,9 @@
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
+import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
+import { haversineKm } from "@/lib/haversine";
 import { isVenueKind, type VenueKind } from "@/lib/venues";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
+import { normalizeSearchText } from "@/lib/textSlug";
 import { toZoneId } from "@/lib/zones";
 
 type PlanVenueListedPint = {
@@ -15,6 +18,7 @@ export type PlanVenueOption = {
   name: string;
   address?: string;
   borough?: string;
+  locality?: string;
   lat?: number;
   lng?: number;
   /** Nearest-station fare zone, for the stop card's zone estimate. */
@@ -40,8 +44,9 @@ function listedPintFromRow(row: Record<string, unknown>): PlanVenueListedPint | 
 export function planVenueOptions(value: unknown): PlanVenueOption[] {
   const rows = rowsFromSlimPayload(value);
   if (!rows) return [];
-  return rows.flatMap((item) => {
-    if (!item || typeof item !== "object") return [];
+  const options = new Map<string, PlanVenueOption>();
+  for (const item of rows) {
+    if (!item || typeof item !== "object") continue;
     const row = item as Record<string, unknown>;
     const id = typeof row.id === "string" ? row.id.trim() : "";
     const name = typeof row.name === "string" ? row.name.trim() : "";
@@ -49,11 +54,16 @@ export function planVenueOptions(value: unknown): PlanVenueOption[] {
       row.kind === undefined ? undefined : isVenueKind(row.kind) ? row.kind : null;
     // A plan may be shared with people who have never met, so its pub picker
     // offers only pubs the public can walk into (lib/venueKindFilters.ts).
-    if (!id || !name || kind === null || !isPublicRankablePub({ kind, name })) return [];
+    if (!id || !name || kind === null || !isPublicRankablePub({ kind, name })) continue;
+    const canonicalId = canonicalBundledVenueId(id);
+    const existing = options.get(canonicalId);
+    if (existing && (existing.id === canonicalId || id !== canonicalId)) continue;
     const address =
       typeof row.address === "string" ? row.address.trim() : "";
     const borough =
       typeof row.borough === "string" ? row.borough.trim() : "";
+    const locality =
+      typeof row.locality === "string" ? row.locality.trim() : "";
     const coordinates = typeof row.lat === "number" && typeof row.lng === "number"
       && Number.isFinite(row.lat) && Number.isFinite(row.lng)
       && Math.abs(row.lat) <= 90 && Math.abs(row.lng) <= 180
@@ -64,11 +74,43 @@ export function planVenueOptions(value: unknown): PlanVenueOption[] {
     const hasRecordedPrice = typeof price === "number" && Number.isFinite(price) && price > 0
       ? true : typeof row.hasRecordedPrice === "boolean" ? row.hasRecordedPrice : undefined;
     const listedPint = listedPintFromRow(row);
-    return [{
+    options.set(canonicalId, {
       id, name, ...(address ? { address } : {}), ...(borough ? { borough } : {}), ...coordinates,
+      ...(locality ? { locality } : {}),
       ...(zone !== null ? { zone } : {}),
       ...(hasRecordedPrice !== undefined ? { hasRecordedPrice } : {}),
       ...(listedPint ? { listedPint } : {}),
-    }];
-  });
+    });
+  }
+  return [...options.values()];
+}
+
+export function searchPlanVenueOptions(
+  pubs: readonly PlanVenueOption[],
+  query: string,
+  selected: ReadonlySet<string>,
+  lastStop?: PlanVenueOption,
+): PlanVenueOption[] {
+  const search = normalizeSearchText(query);
+  if (search.length < 2) return [];
+  const terms = search.split(/\s+/);
+  const nameQuery = search.replace(/^the /, "");
+  const selectedIds = new Set([...selected].map(canonicalBundledVenueId));
+  return pubs.flatMap((pub) => {
+    if (selectedIds.has(canonicalBundledVenueId(pub.id))) return [];
+    const name = normalizeSearchText(pub.name).replace(/^the /, "");
+    const rank = name === nameQuery ? 0 : name.startsWith(nameQuery) ? 1 : 2;
+    if (rank === 2) {
+      const text = normalizeSearchText([pub.name, pub.address, pub.locality, pub.borough].filter(Boolean).join(" "));
+      if (!terms.every((term) => text.includes(term))) return [];
+    }
+    const distance = lastStop?.lat !== undefined && lastStop.lng !== undefined
+      && pub.lat !== undefined && pub.lng !== undefined
+      ? haversineKm([lastStop.lng, lastStop.lat], [pub.lng, pub.lat])
+      : Number.MAX_VALUE;
+    return [{ pub, rank, distance }];
+  }).sort((left, right) =>
+    left.rank - right.rank || left.distance - right.distance || left.pub.name.localeCompare(right.pub.name))
+    .slice(0, 5)
+    .map(({ pub }) => pub);
 }
