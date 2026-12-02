@@ -13,6 +13,9 @@ import { formatInviteExpiry, invitePrivacyBlurb } from "@/lib/planInviteUi";
 import MatchGroupPrefs from "@/components/plan/MatchGroupPrefs";
 import SlidingDoors from "@/components/plan/SlidingDoors";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
+import { useAuth } from "@/components/auth/authContext";
+import { finishPlanActionShare } from "@/lib/planSignIn";
+import { safeSessionStorage } from "@/lib/safeStorage";
 
 type CollaborationState = {
   memberId: string;
@@ -53,6 +56,7 @@ export default function PlanCollaborationPanel(props: Props) {
 
 function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, routeRevision, canPropose, onProposalCreated, planState, ownerKey }: Props) {
   const requireAccount = usePlanActionAccount();
+  const { user } = useAuth();
   const [state, setState] = useState<CollaborationState>({ memberId: "", invites: [], constraints: [], proposals: [], votes: [] });
   const [kind, setKind] = useState<PlanConstraintKind>("other");
   const [priority, setPriority] = useState<PlanConstraint["priority"]>("preference");
@@ -140,6 +144,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
       try {
         if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
         await navigator.clipboard.writeText(url);
+        finishPlanActionShare(safeSessionStorage(), user?.id, planId);
         setStatus("Private one-use invite copied. It expires when the plan ends, or sooner.");
       } catch {
         setStatus(
