@@ -564,7 +564,7 @@ describe("computeVenuePriceStory", () => {
     expect(story.pct).toBeNull();
   });
 
-  it("retains community price age internally without rendering its attribution", () => {
+  it("distinguishes aged community prices without rendering their attribution", () => {
     const venue = v({ id: "v8", name: "The Sir Christopher Hatton", cheapestPrice: 4.5 });
     const staleDrop = drop({
       venueId: "v8",
@@ -598,7 +598,24 @@ describe("computeVenuePriceStory", () => {
     expect(staleMarkup).not.toContain('class="vpsBarLabel">Now</span>');
     expect(staleMarkup).not.toContain("logged 39 days ago");
     expect(staleMarkup).toContain("£4.70");
+    expect(staleMarkup).toMatch(/vpsPriceNow[^>]*>£4.70<span class="sr-only"> · may have changed/);
+    expect(staleMarkup).toContain("priceBadge--aging");
     expect(freshMarkup).toContain("£4.70");
+    expect(freshMarkup).not.toMatch(/vpsPriceNow[^>]*>£4.70<span/);
     expect(freshMarkup).not.toContain("Community tonight");
   });
+});
+
+
+it.each([1, 200, null])("marks the selected history record for age %s", (age) => {
+  vi.useFakeTimers();
+  vi.setSystemTime(NOW);
+  try {
+    const venue = listedVenue({ scraped_at_values: age === null ? "" : new Date(NOW - age * DAY_MS).toISOString() });
+    const markup = renderToStaticMarkup(createElement(VenuePriceStory, { venue, drops: [] }));
+    expect(markup).toContain("£4.00");
+    expect(markup.includes("priceBadge--aging")).toBe(age !== 1);
+    expect(markup.includes("may have changed")).toBe(age !== 1);
+    expect(markup).not.toMatch(/pint-prices.com|Reported by|invalid/);
+  } finally { vi.useRealTimers(); }
 });

@@ -109,3 +109,16 @@ it("mounts the accepted API answer with price, calories, explicit labels and sou
     await act(async () => root.unmount());
   }
 });
+
+
+it.each([false, true])("keeps aging=%s through response normalization into typed chat", (priceAging) => {
+  const answer = palChatResultFromBody({ answer: "Wine at the Lamb", cards: [{ key: "wine", venueId: "venue-lamb", title: "Wine", place: "Camden", note: "", price: 4.7, priceAging,
+    provenance: { kind: "community-price", label: "Evidence publisher, read 9 October 2026", url: "https://example.com/evidence" } }] });
+  if (answer.status === "error") throw new Error("Expected a price card");
+  const host = document.createElement("div");
+  host.innerHTML = renderToStaticMarkup(createElement(AnswerCard, { card: answer.cards[0]!, onOpen: vi.fn(), locality: null }));
+  expect(host.textContent).toContain("£4.70");
+  expect(host.querySelector(".priceBadge")?.classList.contains("priceBadge--aging")).toBe(priceAging);
+  expect(host.textContent?.includes("may have changed")).toBe(priceAging);
+  expect(host.textContent).not.toMatch(/Evidence publisher|9 October 2026/);
+});

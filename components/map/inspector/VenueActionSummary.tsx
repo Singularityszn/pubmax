@@ -38,7 +38,7 @@ export function VenueActionFavoritePintPrice({ venue, beer, checking, compact = 
   const aging = priceAgeFor("published", price.observedAt) === "aging";
   return (
     <span className={compact ? "venueCompactPrice" : undefined}>
-      <PriceBadge band={priceBand(price.priceGbp, priceBandAreaForVenue(venue.id))} className={aging ? "priceBadge--aging" : undefined}>
+      <PriceBadge band={priceBand(price.priceGbp, priceBandAreaForVenue(venue.id))} aging={aging}>
         {formatPrice(price.priceGbp)}
       </PriceBadge>
     </span>

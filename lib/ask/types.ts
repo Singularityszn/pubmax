@@ -43,6 +43,7 @@ export type AskCard = {
   note: string;
   price: number | null;
   priceContext?: boolean;
+  priceAging?: boolean;
   provenance?: AskSource;
   menuEvidence?: AskMenuEvidence;
 };

@@ -18,7 +18,6 @@ import {
   type ConfirmedPriceInput,
   type EstimatedPriceInput,
   type OldListedPrice,
-  type PriceAgeLane,
 } from "@/lib/priceTier";
 import { priceBand, priceBandAreaForVenue, type PriceBandArea } from "@/lib/priceBand";
 import { Amenity } from "@/components/map/venueInspectorBits";
@@ -409,6 +408,7 @@ function DrinkerLogBlock({
         <PriceBadge
           variant="current"
           band={uncheckedBy !== null ? null : priceBand(figure, bandArea)}
+          aging={lane.lane === "aged"}
         >
           {formatPrice(figure)}
         </PriceBadge>
@@ -552,7 +552,7 @@ function VenuePriceSummary({
         <PriceBadge
           variant="current"
           band={priceBand(lane.contributorPrice, bandArea)}
-          className={agingBadgeClass("drinker", venue.latestContributorAt)}
+          aging={priceAgeFor("drinker", venue.latestContributorAt) === "aging"}
         >
           {formatPrice(lane.contributorPrice)}
         </PriceBadge>
@@ -567,7 +567,7 @@ function VenuePriceSummary({
         <PriceBadge
           variant="current"
           band={priceBand(venue.cheapestPrice, bandArea)}
-          className={agingBadgeClass("published", lane.sourcedPrice.observedAt)}
+          aging={priceAgeFor("published", lane.sourcedPrice.observedAt) === "aging"}
         >
           {formatPrice(venue.cheapestPrice)}
         </PriceBadge>
@@ -579,7 +579,7 @@ function VenuePriceSummary({
   if (lane?.lane === "listed") {
     return (
       <div className="contributorPrice">
-        <PriceBadge band={priceBand(lane.listed.priceGbp, bandArea)}>
+        <PriceBadge band={priceBand(lane.listed.priceGbp, bandArea)} aging={priceAgeFor("published", lane.listed.observedAt) === "aging"}>
           {formatPrice(lane.listed.priceGbp)}
         </PriceBadge>
         {door}
@@ -612,7 +612,7 @@ function VenuePriceSummary({
         <PriceBadge
           variant="baseline"
           band={priceBand(venue.cheapestPrice, bandArea)}
-          className={agingBadgeClass("published", lane.observedOn)}
+          aging={priceAgeFor("published", lane.observedOn) === "aging"}
         >
           {formatPrice(venue.cheapestPrice)}
         </PriceBadge>
@@ -656,19 +656,6 @@ function overviewPriceAnswered(
 ): boolean {
   if (!showsPriceSummary || !lane || lane.lane === "estimate") return false;
   return venuePriceLaneObservedGbp(lane) !== null;
-}
-
-/**
- * An AGING figure looks aging and never fresh (owner decision 16 Oct 2026): its
- * plaque's edge breaks (`priceBadge--aging`, app/globals.css) and a line says
- * why, in the windows the Price Standings own (lib/priceTier.ts). Colour stays
- * the band's alone. A fresh figure gets neither.
- */
-function agingBadgeClass(
-  lane: PriceAgeLane,
-  observedAt: string | number | null | undefined,
-): string | undefined {
-  return priceAgeFor(lane, observedAt) === "aging" ? "priceBadge--aging" : undefined;
 }
 
 /**
