@@ -1020,11 +1020,7 @@ export default function TonightClient({
         <TonightConditionsStrip origin={origin} tonightMode />
       </div>
 
-      {/* The freshness stamp and the share control sit UNDER the listings they
-          are about. A stamp is a footnote on the data, and nobody shares a list
-          they have not read yet. */}
       <div className="tonightHeadCredits">
-        <PreparedBriefStamp preparedAt={pagePreparedAt} />
         <TonightUnmatchedNotice out={outAnswer} />
         <TonightShareButton />
       </div>

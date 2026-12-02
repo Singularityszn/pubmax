@@ -167,14 +167,12 @@ describe("Tonight's server photo composition", () => {
       await act(async () => root.render(createElement(TonightClient, props)));
       expect(target.textContent).toContain("Browser refreshed quiz");
       expect(target.textContent).not.toContain("Thursday pub quiz");
-      expect(target.querySelector('[data-testid="brief-prepared-at"] time')?.getAttribute("datetime"))
-        .toBe("2026-10-22T17:00:00.000Z");
+      expect(target.querySelector('[data-testid="brief-prepared-at"]')).toBeNull();
       await act(async () => root.render(createElement(TonightClient, {
         ...props,
         initialListings: { ...props.initialListings, renderedAt: NOW + 30 * 60 * 1000 },
       })));
-      expect(target.querySelector('[data-testid="brief-prepared-at"] time')?.getAttribute("datetime"))
-        .toBe("2026-10-22T17:30:00.000Z");
+      expect(target.querySelector('[data-testid="brief-prepared-at"]')).toBeNull();
       expect(target.textContent).toContain("Browser refreshed quiz");
     } finally {
       await act(async () => root.unmount());
