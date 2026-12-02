@@ -94,6 +94,37 @@ import { publishAuthActionState } from "@/lib/authedFetch";
 
 const author = "local_geography_profile";
 
+it.each(["signed-out", "restoring", "signed-in"])("does not load profile data for the You placeholder while %s", async (phase) => {
+  Object.assign(session, {
+    user: phase === "signed-in" ? { id: "local-owner" } : null,
+    handle: phase === "signed-in" ? author : "",
+    resolved: phase !== "restoring",
+  });
+  const requests: URL[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+    const url = new URL(String(input), "http://localhost");
+    requests.push(url);
+    if (url.pathname === "/api/pint-drops") return Response.json({ drops: [], passportAreas: [] });
+    if (url.pathname.startsWith("/api/profiles/")) return Response.json({ profile: null });
+    return Response.json({});
+  }));
+  const params = Promise.resolve({ handle: "you" });
+  await act(async () => {
+    root.render(createElement(Suspense, { fallback: null }, createElement(ProfilePageClient, { params })));
+  });
+  expect(requests.filter((url) => url.pathname === "/api/profiles/you"
+    || url.searchParams.get("author") === "you"
+    || url.searchParams.get("handle") === "you").map((url) => url.pathname + url.search)).toEqual([]);
+  if (phase === "signed-in") {
+    const ownedParams = Promise.resolve({ handle: author });
+    await act(async () => {
+      root.render(createElement(Suspense, { fallback: null }, createElement(ProfilePageClient, { params: ownedParams })));
+    });
+    expect(requests.some((url) => url.pathname === `/api/profiles/${author}`)).toBe(true);
+    expect(requests.some((url) => url.searchParams.get("author") === author)).toBe(true);
+  }
+});
+
 it("reads signed-in profile pints only once for the passport and badge progress", async () => {
   Object.assign(session, { user: { id: "local-owner" }, handle: author });
   let reads = 0;
