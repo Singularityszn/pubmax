@@ -2144,7 +2144,7 @@ function PlanComposerForm({
   allowUrlPrefill,
   starter,
   areaTimeFits,
-  earlyChoice,
+  earlyChoice: capturedEarlyChoice,
 }: {
   recoveredDraft: ReturnType<typeof parsePlanDraft>;
   recoveredRouteDraft: StoredRouteDraft | null;
@@ -2254,15 +2254,16 @@ function PlanComposerForm({
   // it - a held acceptance opens the full composer instead - it lands in that
   // surface's own field, and it WINS there: the drinker chose this ask just
   // now, where a recovered concierge line is whatever they left behind.
-  const askNeedsConciergeField =
-    Boolean(urlAsk)
-    && !planComposerShowsDescribeFirst({
-      heldVenueId,
-      completed: recoveredIntake.completed,
-      entryMode: initialEntryMode,
-    });
+  const initialOwnCrawl = recoveredDraft?.entryMode === "manual" && !urlAsk && !hydratedHandoff?.heldVenueId;
+  const showsDescribeFirstOnMount = planComposerShowsDescribeFirst({
+    heldVenueId: hydratedHandoff?.heldVenueId ?? null,
+    completed: recoveredIntake.completed,
+    entryMode: initialEntryMode,
+  });
+  const earlyChoice = !initialOwnCrawl && showsDescribeFirstOnMount ? capturedEarlyChoice : null;
+  const askNeedsConciergeField = Boolean(urlAsk) && !showsDescribeFirstOnMount;
   const [conciergeQuery, setConciergeQuery] = useState(
-    (askNeedsConciergeField ? urlAsk ?? "" : "") || recoveredIntent.conciergeQuery,
+    earlyChoice?.query || (askNeedsConciergeField ? urlAsk ?? "" : "") || recoveredIntent.conciergeQuery,
   );
   const [planIntake, setPlanIntake] = useState(() =>
     initialComposerIntake(recoveredIntake, recoveredStopCount, urlAsk ? "text" : recoveredIntent.stopCountSource, startTime));
@@ -2270,7 +2271,7 @@ function PlanComposerForm({
   const [draftSaveFailure, setDraftSaveFailure] = useState<ComposerDraftSaveFailure>(null);
   const [wizardChosen, setWizardChosen] = useState(recoveredDraft?.entryMode === "wizard");
   const [entryMode, setEntryMode] = useState<"describe" | "wizard">(initialEntryMode);
-  const [ownCrawl, setOwnCrawl] = useState(recoveredDraft?.entryMode === "manual" && !urlAsk && !heldVenueId);
+  const [ownCrawl, setOwnCrawl] = useState(initialOwnCrawl);
   const [suggestionsOpened, setSuggestionsOpened] = useState(
     Boolean(handoff || recoveredDraft || recoveredRouteDraft || hasDurableIntakeDraft || urlAsk),
   );
@@ -4399,7 +4400,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null }: {
       handoff={handoff}
       starter={starter}
       areaTimeFits={areaTimeFits}
-      earlyChoice={earlyChoice}
+      earlyChoice={accountGeneration === 0 ? earlyChoice : null}
       canPersist={hydrated && alternative?.phase !== "deferred"}
       readOnly={alternative?.phase === "deferred"}
       allowUrlPrefill={accountGeneration === 0 && alternative?.phase !== "deferred" && !keepExisting

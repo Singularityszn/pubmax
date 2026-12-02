@@ -5,14 +5,14 @@ import { createRoot, hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const signedIn = vi.hoisted(() => ({ current: false }));
+const signedIn = vi.hoisted(() => ({ current: false, accountId: "account-a" }));
 
 vi.mock("@/components/auth/AuthProvider", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/components/auth/AuthProvider")>();
   return {
     ...original,
     useAuth: () => signedIn.current
-      ? { ...original.useAuth(), identityResolved: true, user: { id: "account-a" } }
+      ? { ...original.useAuth(), identityResolved: true, user: { id: signedIn.accountId } }
       : original.useAuth(),
   };
 });
@@ -42,7 +42,7 @@ vi.mock("next/navigation", () => ({
 import PlanComposer from "@/components/plan/PlanComposer";
 import PlanDescribeFirst from "@/components/plan/PlanDescribeFirst";
 import PlanStarterRoute from "@/components/plan/PlanStarterRoute";
-import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY } from "@/lib/planDraft";
+import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, parsePlanDraft } from "@/lib/planDraft";
 import { PLAN_INTAKE_STORAGE_KEY, readPlanIntakeDraft } from "@/lib/planIntake";
 
 // PlanComposer paints its form on the server and, when hydration finds a
@@ -61,6 +61,7 @@ afterEach(async () => {
   host?.remove();
   host = null;
   signedIn.current = false;
+  signedIn.accountId = "account-a";
   vi.unstubAllGlobals();
 });
 
@@ -425,9 +426,25 @@ describe("PlanComposer's hydration remount", () => {
     }
   });
 
-  it("keeps words typed before hydration when a saved draft mounts the form again", async () => {
+  it.each([null, "account-b"])("discards early words when account A departs for %s", async (nextAccount) => {
+    signedIn.current = true;
+    await hydrateAt("", true, "A private outing in Soho");
+    await act(async () => root!.render(createElement(PlanComposer)));
+    expect(field().value).toBe("A private outing in Soho");
+
+    signedIn.current = nextAccount !== null;
+    signedIn.accountId = nextAccount ?? "account-a";
+    await act(async () => root!.render(createElement(PlanComposer)));
+
+    expect(host!.querySelector(".planOwnCrawl__entry")).not.toBeNull();
+    await act(async () => button("Suggest pubs").click());
+    expect(field().value).toBe("");
+  });
+
+  it("saves early words over the recovered description after a count edit and reload", async () => {
     await hydrateAt("");
     await act(async () => button("Suggest pubs").click());
+    await act(async () => typeInto(field(), "Quiet pints in Clapham"));
     await act(async () => button("5").click());
     await act(async () => root!.unmount());
     root = null;
@@ -438,6 +455,11 @@ describe("PlanComposer's hydration remount", () => {
     await act(async () => { await Promise.resolve(); });
     expect(field().value).toBe("Cheap pints in Soho");
     expect(button("5").getAttribute("aria-pressed")).toBe("true");
+    await act(async () => button("4").click());
+    expect(parsePlanDraft(window.sessionStorage.getItem(PLAN_DRAFT_KEY))?.conciergeQuery).toBe("Cheap pints in Soho");
+    await reload();
+    expect(field().value).toBe("Cheap pints in Soho");
+    expect(button("4").getAttribute("aria-pressed")).toBe("true");
   });
 
   it("still mounts the form again when the address carries an ask", async () => {
