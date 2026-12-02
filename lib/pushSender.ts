@@ -296,6 +296,15 @@ export function __resetNightSignalBroadcasts(): void {
   broadcastedVersions.clear();
 }
 
+export async function sendPlanAlert(
+  userIds: readonly string[],
+  payload: PushPayload,
+  planId?: string,
+): Promise<PushDispatchSummary> {
+  const targets = await pushTokenStore().planAlertTargets(userIds, planId);
+  return dispatch(targets.filter(({ platform }) => platform === "web"), payload);
+}
+
 async function resolvePlanTokens(planId: string): Promise<PushTokenInput[]> {
   const members = await planCrewUserIds(planId);
   if (!members.ok) return [];

@@ -48,6 +48,7 @@ const KIND_FILTERS: ReadonlyArray<{ kind: NotificationKind; label: string }> = [
   { kind: "crawl_save", label: "Saves" },
   { kind: "crew_join_request", label: "Join requests" },
   { kind: "crew_join_accepted", label: "Let in" },
+  { kind: "plan_updated", label: "Plan updates" },
 ];
 
 function verb(kind: NotificationKind): string {
@@ -64,14 +65,13 @@ function verb(kind: NotificationKind): string {
       return "asked to join your crawl";
     case "crew_join_accepted":
       return "let you into their crawl";
+    case "plan_updated":
+      return "updated your Plan";
     default:
       return "did something";
   }
 }
 
-// The subject link for a notification, or null when there's nothing to link to.
-// follow → the actor's profile; reaction/comment → the drop on the map; crawl_save
-// → the crawl story permalink; the two crew kinds → the crew page.
 function subjectHref(n: NotificationDTO): Route | null {
   switch (n.kind) {
     case "follow":
@@ -84,6 +84,8 @@ function subjectHref(n: NotificationDTO): Route | null {
     case "crew_join_request":
     case "crew_join_accepted":
       return n.subjectRef ? (`/social/crews/${encodeURIComponent(n.subjectRef)}` as Route) : null;
+    case "plan_updated":
+      return n.subjectRef ? `/plan/${encodeURIComponent(n.subjectRef)}` : null;
     default:
       return null;
   }

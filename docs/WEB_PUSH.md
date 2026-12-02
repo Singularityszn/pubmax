@@ -246,10 +246,13 @@ that cannot safely retry in the legacy limiter before removing the outcome store
 
 ## Plan alerts
 
-Plan alerts are off until a signed-in person enables them for this device. A
-proposal decision targets only active account-linked members with an enabled
-device and an active sign-in session. Public push registrations are not Plan
-recipients. A device sends an ordered detach before sign-out or account switch.
+Plan alerts are off until a signed-in person enables them for this device.
+Host edits use the same opt-in for web pushes to active, account-linked crew
+members. They also appear in Activity. Crew invitations, join requests, and
+approvals use the same opt-in for web pushes to the invitee, host, or approved
+guest. The sender does not notify a blocked pair. A push opens the Plan or Crew
+and leaves meeting details inside the app. Public push registrations do not
+receive these alerts. A device sends an ordered detach before sign-out or account switch.
 The database keeps an ordering floor and advances the device generation on detach.
 A session keeps the generation from its start, so a stale tab cannot restore its
 owner even if it issues a later request. Failed detach blocks the account transition until retry.
@@ -259,6 +262,10 @@ A guest reply that becomes Going also alerts the host on web Plan alert devices
 only. The [permission matrix](security/PERMISSION_MATRIX.md) owns that rule.
 Migration 0294 adds the reply status check and the host target read, and has
 a rollback. Without it, the reply saves and the host gets no alert.
+A proposal decision is claimed once before delivery. Migration 0282 stores the
+device binding. Migration 0293 adds the Plan Activity item and the targets for
+these web pushes. Both migrations have rollbacks. Applying a migration and
+deploying require separate captain instructions.
 
 
 ## Step Out weekly nudge

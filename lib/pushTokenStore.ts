@@ -59,6 +59,7 @@ export type PushTokenStore = {
   writePlanOwner(input: PushTokenInput, userId: string | null, sequence: number, sessionId?: string, expectedUserId?: string, generation?: number, expectedSessionId?: string, actorUserId?: string, actorSessionId?: string): Promise<{ applied: boolean; generation: number | null }>;
   planTargets(planId: string, userIds: string[]): Promise<PushTokenInput[]>;
   planWebTargetsForAccount(userId: string): Promise<PushTokenInput[]>;
+  planAlertTargets(userIds: readonly string[], planId?: string): Promise<PushTokenInput[]>;
   claimPlanUpdate(eventId: string): Promise<boolean>;
   /** Public broadcast targets for lib/pushSender.ts.
    *  Registration scopes are documented in docs/WEB_PUSH.md. */
@@ -99,6 +100,15 @@ const supabasePushTokenStore: PushTokenStore = {
     const { data, error } = await admin().rpc("plan_push_account_web_targets", { p_user_id: userId });
     if (error) throw error;
     return (data ?? []).map(({ token }: { token: string }) => ({ token, platform: "web" as const }));
+  },
+  async planAlertTargets(userIds, planId) {
+    if (!userIds.length) return [];
+    const { data, error } = await admin().rpc("plan_alert_targets", {
+      p_user_ids: [...userIds],
+      p_plan_id: planId ?? null,
+    });
+    if (error) throw error;
+    return (data ?? []).map((row: PushTokenInput) => ({ token: row.token, platform: row.platform }));
   },
   async save(input) {
     const now = new Date().toISOString();
@@ -208,7 +218,15 @@ export const memoryPushTokenStore: PushTokenStore = {
     return targets.filter(({ platform }) => platform === "web");
   },
   async planTargets(_planId, userIds) {
-    return [...memoryPlanOwners.values()].filter(row => row.userId !== null && userIds.includes(row.userId)).map(row => row.input);
+    return this.planAlertTargets(userIds);
+  },
+  async planAlertTargets(userIds, planId) {
+    const active = planId
+      ? new Set((await import("@/lib/planStore")).memoryPlanCrewUserIds(planId).map(({ userId }) => userId))
+      : null;
+    return [...memoryPlanOwners.values()]
+      .filter(({ userId }) => userId !== null && userIds.includes(userId) && (!active || active.has(userId)))
+      .map(({ input }) => input);
   },
   async save(input) {
     const now = new Date().toISOString();

@@ -10375,6 +10375,16 @@ export type Database = {
           rank_key: number;
         }[];
       };
+      plan_alert_targets: {
+        Args: {
+          p_user_ids: string[] | null;
+          p_plan_id: string | null;
+        };
+        Returns: {
+          token: string;
+          platform: string;
+        }[];
+      };
       plan_invite_id_for_digest: {
         Args: {
           p_plan_id: string | null;

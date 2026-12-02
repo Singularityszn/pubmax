@@ -8,9 +8,7 @@ import { cleanText } from "@/lib/textClean";
 
 export const ACTIVITY_REFRESH_EVENT = "pubmax:activity-refresh";
 
-// The event kinds a notification can carry. Kept in lockstep with the
-// notifications_kind_chk constraint (0010, widened by 0223). The two crew kinds
-// tell a host about a join request and a guest that the host let them in.
+// Keep these kinds in sync with the notifications_kind_chk constraint.
 export const NOTIFICATION_KINDS = [
   "follow",
   "reaction",
@@ -18,6 +16,7 @@ export const NOTIFICATION_KINDS = [
   "crawl_save",
   "crew_join_request",
   "crew_join_accepted",
+  "plan_updated",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

@@ -8,6 +8,7 @@ vi.mock("next/server", async (importOriginal) => ({
 }));
 
 import { SOCIAL_CREW_HOST_CAPABILITY_HEADER, type SocialCrewPageDTO } from "@/lib/socialCrew";
+import { __seedMemoryOwnedProfile } from "@/lib/profileStore";
 import type { SocialPostActor } from "@/lib/socialPostStore";
 import { __resetMemoryNotifications, memoryNotificationsStore } from "@/lib/notificationsStore";
 
@@ -585,14 +586,12 @@ describe("Social Crew membership routes", () => {
   });
 
   it("notifies the host after a repeat request when the private crew read is denied", async () => {
+    __seedMemoryOwnedProfile("alice", ALICE_ACCOUNT_ID);
+    __seedMemoryOwnedProfile("soho_host", "host-account");
     store.read.mockRejectedValue(new SocialCrewStoreError("NOT_FOUND", 404, "Not found"));
     store.readPublicPreview.mockResolvedValue({
-      crewId: CREW_ID,
-      title: "Open Friday",
-      hostHandle: "soho_host",
-      startsAt: "2026-11-12T19:00:00.000Z",
-      stopVenueId: "venue-a",
-      stopVenueName: "The First",
+      crewId: CREW_ID, title: "Open Friday", hostHandle: "soho_host",
+      startsAt: "2026-11-12T19:00:00.000Z", stopVenueId: "venue-a", stopVenueName: "The First",
     });
 
     const privateRead = await readCrew(request(

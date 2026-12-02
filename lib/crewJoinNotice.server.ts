@@ -13,13 +13,18 @@ import "server-only";
 
 import { after } from "next/server";
 
+import { readCrewInvitationInbox } from "@/lib/crewInvitationInbox.server";
 import { selectEmailProvider, type EmailProvider } from "@/lib/emailProvider";
 import { log } from "@/lib/log";
 import type { NewNotification } from "@/lib/notifications";
 import { notificationsStore } from "@/lib/notificationsStore";
+import { isPlanAlertAccount, planAlertAllowed } from "@/lib/planCrewAlerts.server";
+import { profileStore } from "@/lib/profileStore";
+import { fireAndForgetPush, sendPlanAlert } from "@/lib/pushSender";
 import type { SocialCrewPublicPreviewSource, SocialCrewReadDTO } from "@/lib/socialCrew";
-import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
+import { getSupabaseAdmin } from "@/lib/supabase";
 import { escapeHtml } from "@/lib/escapeHtml";
+import { crewInvitePath, crewPath } from "@/lib/socialCrewsUi";
 
 type CrewJoinNoticeKind = "crew_join_request" | "crew_join_accepted";
 
@@ -44,22 +49,11 @@ export type CrewJoinNoticeOutcome = { inApp: boolean; email: "sent" | "not_sent"
 
 type ReadCrew = () => Promise<SocialCrewReadDTO>;
 
-/** The address on the account that owns a handle, or null. Keyless answers null. */
-async function accountAddressForHandle(handle: string): Promise<string | null> {
-  if (!handle || !isSupabaseConfigured()) return null;
+async function accountAddress(userId: string): Promise<string | null> {
   const admin = getSupabaseAdmin();
   if (!admin) return null;
-  const { data: profile, error } = await admin
-    .from("profiles")
-    .select("user_id")
-    .eq("handle", handle)
-    .is("tombstoned_at", null)
-    .maybeSingle();
-  const userId = (profile as { user_id?: unknown } | null)?.user_id;
-  if (error || typeof userId !== "string" || !userId) return null;
-  const { data, error: authError } = await admin.auth.admin.getUserById(userId);
-  if (authError) return null;
-  return data.user?.email?.trim() || null;
+  const { data, error } = await admin.auth.admin.getUserById(userId);
+  return error ? null : data.user?.email?.trim() || null;
 }
 
 /** The email for one notice: plain text plus the same lines as inline-styled HTML. */
@@ -182,16 +176,56 @@ export function deferCrewJoinNotice(build: () => Promise<CrewJoinNotice | null>,
     try {
       const notice = await build();
       if (!notice) return;
-      await deliverCrewJoinNotice(notice, {
+      const profiles = profileStore();
+      const [actor, recipient] = await Promise.all([
+        profiles.getByHandle(notice.actorHandle),
+        profiles.getByHandle(notice.recipientHandle),
+      ]);
+      if (!isPlanAlertAccount(actor) || !isPlanAlertAccount(recipient) || !await planAlertAllowed(actor, recipient)) return;
+
+      const request = notice.kind === "crew_join_request";
+      const emailAndActivity = deliverCrewJoinNotice(notice, {
         emit: (input) => notificationsStore().emit(input),
-        recipientAddress: (handle) => accountAddressForHandle(handle).catch(() => null),
+        recipientAddress: () => accountAddress(recipient.userId),
         emailProvider: selectEmailProvider,
         origin,
       });
+      const push = sendPlanAlert([recipient.userId], {
+        title: request ? "New join request" : "You're in",
+        body: request ? "Someone asked to join your crawl." : "Open the crawl to see the Plan.",
+        threadId: `crew:${notice.crewId}`,
+        data: { kind: notice.kind, url: crewPath(notice.crewId) },
+      }).catch(() => log("warn", "crew_join_notice.push_failed", { kind: notice.kind }));
+      await Promise.all([emailAndActivity, push]);
     } catch (error) {
       log("warn", "crew_join_notice.failed", {
         error: error instanceof Error ? error.message : String(error),
       });
     }
+  });
+}
+
+export function deferCrewInvitationPush(
+  actorProfileId: string,
+  recipientProfileId: string,
+  crewId: string,
+  invitationId: string,
+): void {
+  fireAndForgetPush(async () => {
+    const profiles = profileStore();
+    const [actor, recipient] = await Promise.all([
+      profiles.getById(actorProfileId),
+      profiles.getById(recipientProfileId),
+    ]);
+    if (!isPlanAlertAccount(actor) || !isPlanAlertAccount(recipient) || !await planAlertAllowed(actor, recipient)) return;
+    const pending = await readCrewInvitationInbox(recipient.userId, { crewId, invitationId });
+    if (!pending?.some((invite) => invite.crewId === crewId && invite.invitationId === invitationId)) return;
+
+    await sendPlanAlert([recipient.userId], {
+      title: "Crew invitation",
+      body: "You've been invited to a crawl.",
+      threadId: `crew-invite:${invitationId}`,
+      data: { kind: "crew_invitation", url: crewInvitePath(crewId, invitationId) },
+    });
   });
 }
