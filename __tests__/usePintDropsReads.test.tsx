@@ -78,7 +78,9 @@ describe("a reopened pub's pending price read", () => {
     expect(drops.cityDropStatus).toBe("unavailable");
     expect(drops.dropsByVenueId.get("A")).toEqual([held]);
     cityAvailable = true;
-    await act(async () => { drops.refreshAllDrops(); });
+    vi.mocked(fetch).mockClear();
+    await act(async () => { drops.retryCityDrops(); });
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => String(url))).toEqual(["/api/pint-drops?city=london"]);
     expect(drops.cityDropStatus).toBe("ready");
     expect(drops.dropsByVenueId.get("A")).toEqual([held]);
   });

@@ -171,3 +171,52 @@ test("critical city status badges TfL without adding a third chrome row", async 
   await expect(sheet).toBeVisible();
   await expect(sheet.getByText("Weaver Line suspension")).toBeVisible();
 });
+
+test("Wine and More stay usable while the city Pint Drops read fails", async ({ page }) => {
+  await page.setViewportSize({ width: 440, height: 894 });
+  let available = false;
+  let reads = 0;
+  await page.route("**/api/pint-drops?city=*", route => {
+    reads++;
+    return route.fulfill({ status: available ? 200 : 503, json: { drops: [] } });
+  });
+  await page.goto("/map?drink=wine");
+  const warning = page.locator("aside").filter({ hasText: "Pint Drops could not load" });
+  await expect(warning).toBeVisible();
+  await page.getByRole("button", { name: "More map controls" }).click();
+  const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="layers"]');
+  await expect(sheet.getByRole("heading", { name: "Wine price bands" })).toBeVisible();
+  await sheet.locator(".surfaceNavHome").click();
+  const before = reads;
+  available = true;
+  await warning.getByRole("button", { name: "Retry" }).click();
+  await expect(warning).toHaveCount(0);
+  await expect.poll(() => reads).toBeGreaterThan(before);
+  await page.getByRole("button", { name: /Drink shown on the map: Wine/ }).first().click();
+  await page.getByRole("button", { name: "Clear Wine filter" }).click();
+  await expect(page).not.toHaveURL(/drink=wine/);
+});
+
+test("a failed Key chunk has its own retry inside More", async ({ page }) => {
+  let block = true;
+  let attempted = 0;
+  await page.goto("/map?drink=wine");
+  await page.route("**/_next/static/chunks/**", async route => {
+    if (!route.request().url().includes(".js")) return route.continue();
+    const response = await route.fetch();
+    if ((await response.text()).includes("mapKeyPriceHeading")) {
+      attempted++;
+      if (block) return route.abort("failed");
+    }
+    return route.fulfill({ response });
+  });
+  await page.getByRole("button", { name: "More map controls" }).click();
+  const retry = page.getByRole("alert").filter({ hasText: "The map key could not load" });
+  await expect(retry).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Layers", exact: true })).toBeVisible();
+  const before = attempted;
+  block = false;
+  await retry.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("heading", { name: "Wine price bands" })).toBeVisible();
+  expect(attempted).toBeGreaterThan(before);
+});
