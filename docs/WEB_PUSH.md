@@ -46,7 +46,8 @@ Cancellation does not stop the browser's own subscription work. Regression cover
 ## Message alerts
 
 The [Messages guide](../README.md#features) owns setup and preview controls.
-Message alerts require the VAPID configuration above and migration
+Browser message alerts require VAPID. The iOS and Android apps use the existing
+APNs and FCM providers. All platforms use migration
 `supabase/migrations/20261116220000_0242_message_notifications.sql`.
 Firstmate029 reports that migration 0242 from commit
 `43d3a036208a51c0c0ae0526e8cb0690b4769003` is applied to production and verified.
@@ -77,6 +78,9 @@ still be shared with existing public alerts. The
 [permission matrix](security/PERMISSION_MATRIX.md) owns account, session,
 subscription-secret and preview access rules.
 Private registration and settings writes use a three-second request limit.
+The native apps bind their tokens through the same authenticated route and
+private registry. They refresh a device that opted in without asking for
+permission again. A new native token replaces the previous binding.
 
 Stored sends schedule `lib/messageNotifications.server.ts` alongside Realtime
 signalling. Delivery failure does not fail the message send.
@@ -118,8 +122,10 @@ cancel pending badge reads and refresh when shown again. A completed message
 read replaces a pending badge read. Aborted reads and replies from a previous
 account cannot update the badge.
 
-Transport payloads contain generic text and routing IDs. A preview-enabled
-worker asks an open client for its current authorisation, then resolves the
+Native alerts show the sender's name or handle and the generic text “New message”.
+Taps on iOS and Android open the exact chat. The native payload never carries
+message text. Browser transport payloads contain generic text and routing IDs.
+A preview-enabled worker asks an open client for its current authorisation, then resolves the
 preview through the permission checks above. Missing authorisation or a lookup
 that exceeds 1.5 seconds leaves the generic alert. Notifications share a tag
 per conversation so later alerts replace earlier ones without renotifying.
