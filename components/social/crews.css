@@ -406,7 +406,7 @@
   max-width: 8rem;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 641px) {
   .crews__admission > .crews__button--primary {
     width: auto;
   }
