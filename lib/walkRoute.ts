@@ -1,16 +1,3 @@
-// Pure geometry core for the road-following crawl route. Turns an ordered list
-// of stop coordinates into per-leg cache keys, stitches routed (or straight)
-// leg geometries into ONE drawable LineString, and owns the straight-line
-// fallback each leg degrades to when no router answers. No network, no React,
-// no env — trivially unit tested, mirroring lib/routeLegs.ts.
-//
-// Honesty is the design (same stance as lib/routeLegs.ts): a leg with real
-// routed geometry reads as walked pavement; a leg with only its straight segment
-// is marked source "straight" so the map can dash it as "approximate, not
-// routed" rather than claim a route it never computed. The same honesty carries
-// into the leg LABELS: measure a routed leg's real length along its polyline
-// (polylineDistanceKm) so it can read "walking route" instead of "straight-line".
-
 import { haversineKm } from "@/lib/haversine";
 
 export type LngLat = [number, number];
@@ -147,9 +134,6 @@ export function stitchLegCoordinates(legs: LngLat[][]): LngLat[] {
   return out;
 }
 
-// The whole line reads as "ors" (solid) only when EVERY leg was routed. A
-// single MapLibre line source carries one style, so a mixed route stays
-// "straight" (dashed) rather than dressing its fallback leg up as pavement.
 export function routeSource(legs: WalkLeg[]): WalkRouteSource {
   return legs.length > 0 && legs.every((leg) => leg.source === "ors") ? "ors" : "straight";
 }
@@ -211,26 +195,29 @@ function polylineMidpoint(coordinates: LngLat[]): LngLat {
   return first;
 }
 
-// Stitch legs into ONE GeoJSON FeatureCollection whose single LineString feature
-// carries a `source` property. Shape matches geojson.ts routeToLine so it drops
-// straight into routeLineRef. Fewer than two stitched points yields an empty
-// collection (nothing to draw), same as routeToLine on a single stop.
-export function legsToLineString(legs: WalkLeg[]): GeoJSON.FeatureCollection {
-  const coordinates = stitchLegCoordinates(legs.map((leg) => leg.coordinates));
-  if (coordinates.length < 2) {
-    return { type: "FeatureCollection", features: [] };
-  }
+// Keep a single feature when all legs share a line style.
+export function legsToLineString(legs: WalkLeg[]): GeoJSON.FeatureCollection<GeoJSON.LineString> {
+  const source = routeSource(legs);
+  const segments = source === "straight" && legs.some((leg) => leg.source === "ors")
+    ? legs
+    : [{ source, coordinates: stitchLegCoordinates(legs.map((leg) => leg.coordinates)) }];
   return {
     type: "FeatureCollection",
-    features: [
-      {
+    features: segments.flatMap(({ source, coordinates }) =>
+      coordinates.length < 2 ? [] : [{
         type: "Feature",
-        properties: { source: routeSource(legs) },
+        properties: { source },
         geometry: { type: "LineString", coordinates },
-      },
-    ],
+      }],
+    ),
   };
 }
+
+export type WalkRouteResponse = {
+  line: GeoJSON.FeatureCollection<GeoJSON.LineString>;
+  source: WalkRouteSource;
+  legs: WalkLegDistance[];
+};
 
 // Local projection is adequate for short London walking segments. It measures
 // proximity only. It cannot establish a safe crossing, entrance or visibility.

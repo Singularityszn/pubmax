@@ -8,6 +8,7 @@ export function MappedRouteChip({
   stopCount,
   totalKm,
   totalMinutes,
+  walkRouteNote,
   onEdit,
   onCheckLastTrain,
   onHide,
@@ -16,6 +17,7 @@ export function MappedRouteChip({
   stopCount: number;
   totalKm: number;
   totalMinutes: number;
+  walkRouteNote?: string;
   onEdit: () => void;
   onCheckLastTrain: () => void;
   onHide: () => void;
@@ -36,6 +38,7 @@ export function MappedRouteChip({
         <span>
           <Footprints size={14} aria-hidden="true" />
           Approx. {totalKm.toFixed(1)} km · {totalMinutes} min walk
+          {walkRouteNote ? ` · ${walkRouteNote}` : null}
         </span>
       </div>
       <button type="button" onClick={onEdit}>

@@ -154,16 +154,37 @@ describe("GET /api/walk-route", () => {
     expect(fetchWalkLeg).not.toHaveBeenCalled();
   });
 
-  it("keeps a mixed route approximate when ORS cannot route one leg", async () => {
+  it("retries a failed leg before replacing it with a straight line", async () => {
     orsApiKey.mockReturnValue("ork_secret");
-    fetchWalkLeg
-      .mockResolvedValueOnce([A, [-0.099, 51.5139], B]) // leg 1 routed
-      .mockResolvedValueOnce(null); // leg 2 unroutable -> straight
-    const res = await get([A, B, C]);
-    const { line, source } = await body(res);
+    const bend: LngLat = [-0.098, 51.516];
+    fetchWalkLeg.mockResolvedValueOnce(null).mockResolvedValueOnce([A, bend, B]);
+
+    const { line, source } = await body(await get([A, B]));
+
+    expect(source).toBe("ors");
+    expect(defined(line.features[0]).geometry).toEqual({
+      type: "LineString", coordinates: [A, bend, B],
+    });
+    expect(reserveOrsBudget).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps routed geometry and metrics when another leg fails twice", async () => {
+    orsApiKey.mockReturnValue("ork_secret");
+    const bend: LngLat = [-0.098, 51.516];
+    fetchWalkLeg.mockImplementation(async (from: LngLat) => from[0] === A[0] ? [A, bend, B] : null);
+
+    const { line, source, legs } = await body(await get([A, B, C]));
+
     expect(source).toBe("straight");
-    const coords = (defined(line.features[0]).geometry as GeoJSON.LineString).coordinates;
-    expect(coords[coords.length - 1]).toEqual(C);
+    expect(line.features.map(({ properties, geometry }) => [properties?.source, geometry])).toEqual([
+      ["ors", { type: "LineString", coordinates: [A, bend, B] }],
+      ["straight", { type: "LineString", coordinates: [B, C] }],
+    ]);
+    expect(legs).toMatchObject([
+      { fromIndex: 0, toIndex: 1, source: "ors" },
+      { fromIndex: 1, toIndex: 2, source: "straight" },
+    ]);
+    expect(fetchWalkLeg).toHaveBeenCalledTimes(3);
   });
 
   it("ignores malformed stops and never 500s", async () => {

@@ -3166,7 +3166,7 @@ export default function PubMap({
   // Pals walk together: the crew's opted-in Pals walk only the plan's own
   // route, never a crawl the reader is building beside it.
   const crewPals = useCrewPals();
-  const { route, routePending, routeMappedActive, routeForMap, routeForMapLegs, walkForMap } = useMapPlanPresentation({
+  const { route, routePending, routeMappedActive, routeForMap, routeForMapLegs, walkForMap, mapRouting, walkingLegs, walkRouteNote } = useMapPlanPresentation({
     mode,
     builtIds,
     routeMapped,
@@ -5393,7 +5393,7 @@ export default function PubMap({
         builtIds,
         venueSignals,
         curatedCrawls: cityCuratedCrawls,
-        routeMapped: routeMappedActive,
+        routeMapped: routeMappedActive, walkingLegs,
         originDistanceKm: distanceFromUserKm,
         onMapRoute: mapCurrentRoute,
         onHideRoute: hideRoute,
@@ -5902,7 +5902,7 @@ export default function PubMap({
         }
         planOpen={planningOpen}
         planActive={routeMappedActive || activePlanRoute.length >= 2}
-        planStopCount={routeForMap.length}
+        planStopCount={routeForMap.length} walkRouteNote={walkRouteNote}
         fixedWalk={Boolean(walkForMap)}
         builtStopCount={builtStopCountFor({ mode, routeMappedActive, builtCount: builtIds.length })}
         planInteractive={mobileViewport && !ukPlaceArrival}
@@ -6320,7 +6320,7 @@ export default function PubMap({
         filteredVenueCount={canvasVenues.length}
         venueDataReady={venueDataReady}
         nationalBrowse={ukNationalBrowse}
-        route={routeForMap}
+        route={routeForMap} walkRouting={mapRouting}
         walk={walkForMap}
         walkPanelOpen={Boolean(curatedWalk && planningOpen)}
         selectedRouteStopId={selectedWalkStopId}
@@ -6549,7 +6549,7 @@ export default function PubMap({
         <MappedRouteChip
           stopCount={routeForMap.length} walk={curatedWalk}
           totalKm={routeForMapLegs.totalKm}
-          totalMinutes={routeForMapLegs.totalMinutes}
+          totalMinutes={routeForMapLegs.totalMinutes} walkRouteNote={walkRouteNote}
           onEdit={openPlanning}
           onCheckLastTrain={checkLastTrainAtRouteEnd}
           onHide={hideRoute}

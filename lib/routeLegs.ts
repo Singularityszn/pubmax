@@ -141,11 +141,17 @@ export function formatLeg(leg: RouteLeg): string {
   return `${leg.minutes} min ${verb} · ${leg.distanceKm.toFixed(1)} km, ${basisLabel(leg.distanceBasis)}`;
 }
 
+export function routeTotalBasisLabel(summary: RouteLegsSummary): string {
+  return summary.distanceBasis !== "routed" && summary.legs.some((leg) => leg.distanceBasis === "routed")
+    ? "includes straight-line estimates"
+    : basisLabel(summary.distanceBasis);
+}
+
 export function formatRouteTotal(summary: RouteLegsSummary): string {
   const verb = summary.pace === "run" ? "run" : "walk";
   return `${summary.totalMinutes} min ${verb} total · ${summary.totalKm.toFixed(
     1,
-  )} km, ${basisLabel(summary.distanceBasis)}`;
+  )} km, ${routeTotalBasisLabel(summary)}`;
 }
 
 // Upgrade a straight-line summary with real routed leg distances, keyed by each
