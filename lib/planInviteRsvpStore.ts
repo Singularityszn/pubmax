@@ -20,7 +20,7 @@
 
 import { admin, isForeignKeyViolation, isMissingDatabaseFunction, isUniqueViolation, selectStore } from "@/lib/storeBackend";
 import { cleanCrewName } from "@/lib/crew";
-import { GUEST_LIST_DISPLAY_CAP, isPublicRsvpStatus, RSVP_PLAN_CEILING, type PlanInviteGuest, type PlanInviteRsvpSummary, type RsvpStatus } from "@/lib/planInvite";
+import { GUEST_LIST_DISPLAY_CAP, isPublicRsvpStatus, isRsvpStatus, RSVP_PLAN_CEILING, type PlanInviteGuest, type PlanInviteRsvpSummary, type RsvpStatus } from "@/lib/planInvite";
 import {
   grantMemoryPlanCollaboration,
   hashPlanMemberToken,
@@ -108,6 +108,7 @@ type PlanInviteRsvpUpsertResult = {
   summary: PlanInviteRsvpSummary;
   isUpdate: boolean;
   statusChanged: boolean;
+  previousStatus: RsvpStatus | null;
   membership: PlanInviteMembershipCapability | null;
 };
 
@@ -195,6 +196,7 @@ export const supabaseRsvpStore: PlanInviteRsvpStore = {
       summary,
       isUpdate: result.is_update === true,
       statusChanged: result.status_changed === true,
+      previousStatus: isRsvpStatus(result.previous_status) ? result.previous_status : null,
       membership: status === "going"
         ? existingMembership
           ? {
@@ -280,6 +282,7 @@ const memoryRsvpStore: PlanInviteRsvpStore = {
       summary,
       isUpdate: Boolean(previous),
       statusChanged: previous?.status !== status,
+      previousStatus: previous?.status ?? null,
       membership: status === "going"
         ? existingMembership
           ? {

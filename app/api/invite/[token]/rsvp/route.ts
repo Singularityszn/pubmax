@@ -60,13 +60,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   }
 
   try {
-    const { summary, isUpdate, statusChanged, membership } = await rsvpStore().upsert(
+    const { summary, isUpdate, statusChanged, previousStatus, membership } = await rsvpStore().upsert(
       resolved.planId,
       submitterHash,
       displayName,
       status,
     );
-    if (statusChanged) deferPlanRsvpNotice(resolved.planId, status, displayName);
+    if (statusChanged) deferPlanRsvpNotice(resolved.planId, status, displayName, previousStatus);
     // A Going RSVP seats the guest in the crew, so the seat that crosses the
     // crew-night threshold carries the same receipt the join does. A plan
     // read that fails costs the beacon, never the RSVP.
