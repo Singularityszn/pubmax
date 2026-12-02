@@ -145,8 +145,6 @@ export function crawlJoinSignInHref(crewId: string, query = "there=1"): Route | 
   return `/login?mode=signin&from=${encodeURIComponent(back)}` as Route;
 }
 
-export const stillTrueSignInHref = crawlJoinSignInHref;
-
 export function accountClaimReturnToFromUrl(rawUrl: string): Route | null {
   try {
     return accountClaimReturnTo(new URL(rawUrl).searchParams.get("returnTo"));
