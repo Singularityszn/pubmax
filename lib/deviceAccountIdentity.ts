@@ -28,7 +28,7 @@ import { PLAN_INVITE_RSVP_DOOR_PREFIX } from "@/lib/planInviteRsvpReturn";
 import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
-import { PLAN_SIGN_IN_KEY, PUB_IMPORT_REVIEW_KEY, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn } from "@/lib/planSignIn";
+import { PLAN_ACTION_RETURN_KEY, PLAN_SIGN_IN_KEY, PUB_IMPORT_REVIEW_KEY, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn } from "@/lib/planSignIn";
 
 /** Which account the device-cached identity artifacts below belong to. */
 export const DEVICE_ACCOUNT_OWNER_KEY = "pubmax_account_owner";
@@ -77,6 +77,7 @@ export const DEVICE_IDENTITY_LOCAL_KEYS = [
 /** The sessionStorage half of the same set. */
 export const DEVICE_IDENTITY_SESSION_KEYS = [
   PLAN_SIGN_IN_KEY,
+  PLAN_ACTION_RETURN_KEY,
   PUB_IMPORT_REVIEW_KEY,
   "pubmaxx:plan-draft:v1",
   "pubmax:plan-draft:v2",
@@ -211,7 +212,7 @@ export function bindDeviceAccountOwner(
   const guestPlan = readKey(local, DEVICE_ACCOUNT_OWNER_KEY) === null ? takeGuestPlanForSignIn(local, session) : null;
   clearDeviceAccountArtifacts(local, session);
   writeKey(local, DEVICE_ACCOUNT_OWNER_KEY, userId);
-  restoreGuestPlanAfterSignIn(guestPlan, local, session);
+  restoreGuestPlanAfterSignIn(guestPlan, local, session, userId);
   return true;
 }
 

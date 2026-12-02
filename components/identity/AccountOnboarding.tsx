@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -37,6 +38,8 @@ import { normalizeHandle } from "@/lib/profiles";
 import { assessPubmaxxHandle } from "@/lib/pubmaxxIdentity";
 import { useReconnectRecovery } from "@/lib/useReconnectRecovery";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
+import { PLAN_ACTION_SHARE_OPENED, planActionDefersHandleClaim } from "@/lib/planSignIn";
+import { safeSessionStorage } from "@/lib/safeStorage";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 
 import "./accountOnboarding.css";
@@ -557,11 +560,22 @@ function AccountOnboardingForUser({
   );
 }
 
+function subscribeToPlanShare(onChange: () => void) {
+  window.addEventListener(PLAN_ACTION_SHARE_OPENED, onChange);
+  return () => window.removeEventListener(PLAN_ACTION_SHARE_OPENED, onChange);
+}
+
 export default function AccountOnboarding({
   authBannedNotice = false,
   onDismissAuthBannedNotice,
 }: AccountOnboardingProps = {}): React.JSX.Element | null {
   const { user, loading, session, identityResolved } = useAuth();
+  const pathname = usePathname();
+  const planInProgress = useSyncExternalStore(
+    subscribeToPlanShare,
+    () => Boolean(user && pathname && planActionDefersHandleClaim(safeSessionStorage(), user.id, pathname)),
+    () => false,
+  );
   const sessionAccessToken = session?.access_token ?? null;
   const sessionUserId = session?.user.id ?? null;
   const auth = useMemo(
@@ -574,7 +588,7 @@ export default function AccountOnboarding({
     },
     [sessionAccessToken, sessionUserId, user?.id],
   );
-  if (loading || !user || !auth || typeof document === "undefined") {
+  if (loading || !user || !auth || typeof document === "undefined" || planInProgress) {
     return authBannedNotice ? <AuthAccountBannedNotice onDismiss={onDismissAuthBannedNotice} /> : null;
   }
   return createPortal(

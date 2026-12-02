@@ -14,6 +14,13 @@ const viewer = vi.hoisted(() => ({ user: { id: "host" } as { id: string } | null
 vi.mock("@/lib/planSignIn", async (original) => ({ ...await original<typeof import("@/lib/planSignIn")>(), openPlanSignIn: viewer.push }));
 vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ user: viewer.user, loading: false, providerAuthState: viewer.state }) }));
 vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ user: viewer.user, loading: false, providerAuthState: viewer.state }) }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => location.pathname,
+  useSearchParams: () => new URLSearchParams(location.search),
+}));
+vi.mock("@/lib/openExternalTab", async (original) => ({
+  openExternalTab: vi.fn((await original<typeof import("@/lib/openExternalTab")>()).openExternalTab),
+}));
 
 const PLAN = "6a7d6f2e-0c1a-4c4b-9c3d-1f2a3b4c5d6e";
 const TOKEN = "693fb655a1c34e7d8b0f2a1c4d5e6f70";
@@ -52,9 +59,22 @@ vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
 import PlanInviteNextStep from "@/components/plan/PlanInviteNextStep";
 import { trackEvent } from "@/lib/analytics";
+import { bindDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
+import { openExternalTab } from "@/lib/openExternalTab";
 
 let root: Root;
 let container: HTMLDivElement;
+
+async function renderShare() {
+  await act(async () => {
+    root.render(createElement(PlanInviteNextStep, {
+      planId: PLAN,
+      title: "Friday sorted",
+      text: "Friday sorted",
+      initialVibeSlug: null,
+    }));
+  });
+}
 
 function sharedPayload(href: string): string {
   const url = new URL(href);
@@ -65,23 +85,14 @@ function sharedPayload(href: string): string {
 beforeEach(async () => {
   viewer.user = { id: "host" };
   viewer.state = "signed-out";
+  window.history.replaceState({}, "", `/plan/${PLAN}#share`);
   localStorage.clear();
   sessionStorage.clear();
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  await act(async () => {
-    root.render(
-      createElement(PlanInviteNextStep, {
-        planId: PLAN,
-        title: "Friday sorted",
-        text: "Friday sorted",
-        initialVibeSlug: null,
-      }),
-    );
-    await Promise.resolve();
-  });
+  await renderShare();
 });
 
 afterEach(async () => {
@@ -103,7 +114,7 @@ describe("Send on WhatsApp carries the absolute invite page URL", () => {
     expect(open).toHaveBeenCalledTimes(1);
     expect(viewer.push).not.toHaveBeenCalled();
   });
-  it("asks a guest to sign in at Send without opening WhatsApp", async () => {
+  it("resumes a guest's Send in the same tab once after sign-in", async () => {
     viewer.user = null;
     await act(async () => root.render(createElement(PlanInviteNextStep, { planId: PLAN, title: "Friday sorted", text: "Friday sorted", initialVibeSlug: null })));
     const open = vi.fn();
@@ -113,6 +124,20 @@ describe("Send on WhatsApp carries the absolute invite page URL", () => {
     act(() => anchor.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })));
     expect(open).not.toHaveBeenCalled();
     expect(viewer.push).toHaveBeenCalledWith(expect.stringContaining("/login?from="));
+    const login = new URL(viewer.push.mock.lastCall?.[0] ?? "/", location.origin);
+    const returnTo = login.searchParams.get("from")!;
+    vi.mocked(openExternalTab).mockReturnValueOnce(true);
+    viewer.user = { id: "host" };
+    bindDeviceAccountOwner(viewer.user.id, localStorage, sessionStorage);
+    window.history.replaceState({}, "", returnTo);
+    await renderShare();
+    window.history.replaceState({}, "", returnTo);
+    await renderShare();
+    expect(openExternalTab).toHaveBeenCalledExactlyOnceWith(
+      `https://wa.me/?text=${encodeURIComponent(`Friday sorted https://pubmaxxing.com/invite/${TOKEN}`)}`,
+      "_self",
+    );
+    expect(open).not.toHaveBeenCalled();
   });
   it("puts the site origin and the /invite page in the anchor href, not a bare /plan path", () => {
     const anchor = container.querySelector<HTMLAnchorElement>("a.planInviteNext__whatsapp");
