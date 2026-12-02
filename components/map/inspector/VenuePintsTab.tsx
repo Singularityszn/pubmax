@@ -38,13 +38,7 @@ export default function VenuePintsTab({
   const { composerOpen, setComposerOpen, dealComposerOpen, setDealComposerOpen, dropMsg, reportDrop } = pintDrops;
   const hasDemoDrops = drops.some((drop) => drop.provenance === "demo");
   return (
-    <div
-      role="tabpanel"
-      id="venuePanel-pints"
-      aria-labelledby="venueTab-pints"
-      className="venueTabPanel"
-      hidden={tab !== "pints"}
-    >
+    <>
       {/* Desktop docked panel (N3): price history sits beside the
           Pint Drops list in a two-column layout instead of stacking. This
           wrapper is a no-op on mobile (venueSheet.css only grids it ≥1024px);
@@ -117,6 +111,6 @@ export default function VenuePintsTab({
           )}
         </section>
       </div>
-    </div>
+    </>
   );
 }
