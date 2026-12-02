@@ -8,8 +8,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const analytics = vi.hoisted(() => ({ trackEvent: vi.fn() }));
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: analytics.trackEvent }));
+vi.mock("@/components/auth/authContext", () => ({
+  useAuth: () => ({ user: { id: "host" }, providerAuthState: "authenticated" }),
+}));
 
 import ShareBar from "@/components/share/ShareBar";
+import { PlanInviteShareBar } from "@/components/plan/PlanVibe";
+import { planActionDefersHandleClaim, preparePlanActionReturn, restoreGuestPlanAfterSignIn, takeGuestPlanForSignIn } from "@/lib/planSignIn";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -128,6 +133,60 @@ describe("ShareBar copied flash", () => {
     act(() => root.unmount());
     root = createRoot(container);
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("the first successful Plan invite releases handle deferral", () => {
+  beforeEach(async () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    preparePlanActionReturn(localStorage, sessionStorage, new URL("https://pubmaxxing.com/plan"));
+    restoreGuestPlanAfterSignIn(takeGuestPlanForSignIn(localStorage, sessionStorage), localStorage, sessionStorage, "host");
+    Object.defineProperty(navigator, "share", { configurable: true, value: vi.fn().mockResolvedValue(undefined) });
+    await act(async () => root.render(createElement(PlanInviteShareBar, {
+      planId: "6a7d6f2e-0c1a-4c4b-9c3d-1f2a3b4c5d6e",
+      title: "A night out",
+      text: "Join us",
+      initialVibeSlug: null,
+      inviteToken: "693fb655a1c34e7d8b0f2a1c4d5e6f70",
+    })));
+    expect(planActionDefersHandleClaim(sessionStorage, "host")).toBe(true);
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, "share");
+    localStorage.clear();
+    sessionStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ["Copy link", "copy"],
+    ["Share to another app", "native"],
+    ["Share on WhatsApp", "whatsapp"],
+    ["Share on X", "x"],
+  ])("releases deferral after %s succeeds", async (label, channel) => {
+    vi.spyOn(window, "open").mockReturnValue({ opener: window } as Window);
+    await act(async () => container.querySelector<HTMLElement>(`[aria-label="${label}"]`)!.click());
+    expect(planActionDefersHandleClaim(sessionStorage, "host")).toBe(false);
+    expect(analytics.trackEvent).toHaveBeenCalledWith("plan_invite_sent", { channel });
+  });
+
+  it.each(["cancelled native", "failed copy", "blocked WhatsApp"])("keeps deferral after %s", async (failure) => {
+    let label: string;
+    if (failure === "cancelled native") {
+      vi.mocked(navigator.share).mockRejectedValueOnce(new DOMException("Cancelled", "AbortError"));
+      label = "Share to another app";
+    } else if (failure === "failed copy") {
+      vi.mocked(navigator.clipboard.writeText).mockRejectedValueOnce(new Error("Unavailable"));
+      label = "Copy link";
+    } else {
+      vi.spyOn(window, "open").mockReturnValue(null);
+      label = "Share on WhatsApp";
+    }
+    await act(async () => container.querySelector<HTMLElement>(`[aria-label="${label}"]`)!.click());
+    expect(planActionDefersHandleClaim(sessionStorage, "host")).toBe(true);
+    expect(analytics.trackEvent).not.toHaveBeenCalledWith("plan_invite_sent", expect.anything());
   });
 });
 

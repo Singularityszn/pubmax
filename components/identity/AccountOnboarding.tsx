@@ -570,10 +570,9 @@ export default function AccountOnboarding({
   onDismissAuthBannedNotice,
 }: AccountOnboardingProps = {}): React.JSX.Element | null {
   const { user, loading, session, identityResolved } = useAuth();
-  const pathname = usePathname();
   const planInProgress = useSyncExternalStore(
     subscribeToPlanShare,
-    () => Boolean(user && pathname && planActionDefersHandleClaim(safeSessionStorage(), user.id, pathname)),
+    () => Boolean(user && planActionDefersHandleClaim(safeSessionStorage(), user.id)),
     () => false,
   );
   const sessionAccessToken = session?.access_token ?? null;

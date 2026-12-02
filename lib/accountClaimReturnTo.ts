@@ -7,6 +7,7 @@ import { CLASSIC_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
 import { safeTableRequestReturnTo } from "@/lib/tableRequestIntent";
 import { safeLeagueInviteReturnTo } from "@/lib/leagueInvite";
 import { safeSocialPostPermalink } from "@/lib/socialPostPermalink";
+import { safePlanActionReturnTo } from "@/lib/planSignIn";
 
 const RETURN_ORIGIN = "https://pubmax.invalid";
 
@@ -22,6 +23,8 @@ export function safePalChatReturnTo(raw: string | null | undefined): Route | nul
 }
 
 export function safePlanReturnTo(raw: string | null | undefined): Route | null {
+  const actionReturn = safePlanActionReturnTo(raw);
+  if (actionReturn) return actionReturn as Route;
   if (typeof raw !== "string") return null;
   const candidate = raw.trim();
   if (
