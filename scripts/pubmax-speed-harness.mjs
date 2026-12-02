@@ -42,7 +42,7 @@ const journeys = [
     path: "/map",
     ready: async (page) => {
       const search = page.locator(
-        '#mapSearchInput, #mobileMapSearchInput, input[type="search"][aria-label="Search pubs"]',
+        '#mapSearchInput, #mobileMapSearchInput',
       ).first();
       if (!(await search.isVisible())) await page.getByRole("button", { name: "Search the map" }).click();
       await search.waitFor({ state: "visible" });
