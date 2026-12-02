@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { RowList, RowListItem } from "@/components/ui/row-list";
 import { authedFetch } from "@/lib/authedFetch";
 import type { listAccountCrawls } from "@/lib/planAccountCrawls.server";
+import { isPlanId } from "@/lib/planId";
 import { discardBody } from "@/lib/responseBody";
 import styles from "./myCrawls.module.css";
 
@@ -54,7 +55,12 @@ function MyCrawlsList() {
           discardBody(response);
           throw new Error("Could not read crawls");
         }
-        const next: CrawlPage = await response.json();
+        const next = (await response.json()) as CrawlPage | null;
+        if (!next || !Array.isArray(next.crawls) || (next.next !== null && typeof next.next !== "string")
+          || next.crawls.some((crawl) => !crawl || !isPlanId(crawl.id) || typeof crawl.title !== "string"
+            || typeof crawl.startTime !== "string" || !Number.isFinite(Date.parse(crawl.startTime)))) {
+          throw new Error("Invalid crawl list");
+        }
         if (signal.aborted) return;
         setRead((current) => ({
           page: cursor && current ? { ...next, crawls: [...current.page.crawls, ...next.crawls] } : next,
