@@ -195,12 +195,13 @@ no side effect, as above.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Raise a Crew over a Plan (`POST /api/social/crews`) | denied | denied, Plan untouched | n/a | n/a | n/a | n/a | host seat only |
 | Read an unlisted Crew (`GET /api/social/crews/[crewId]`) | denied | preview with the current share token | denied | preview for the named invitee | active membership, no mutual follow required | denied, immediately | allowed |
+| Read pending Crew invitations (`GET /api/notifications`) | no invitation data | no invitation data | no invitation data | own eligible invitations with verified Social access, including with a pending or declined join request | no invitation for a Crew already joined | no invitation data | no invitation for own Crew |
 | Preview a crawl (`GET .../public`) | public crawl or current share token | same as anonymous | denied | same as anonymous | same as anonymous | denied | allowed |
 | Request to join (`POST .../join-requests`) | denied | allowed if requests are open and the crawl is visible | denied | allowed if requests are open | already a member | denied | already the host |
 | Read and decide on join requests (`GET .../join-requests`, `PATCH .../join-requests/[id]`) | denied | denied | denied | denied | co-host only | denied | allowed |
 | Set join request intake and capacity (`PATCH /api/social/crews/[crewId]`) | denied | denied | denied | denied | denied | denied | current authority revision required |
 | Set own open-crawl arrival (`POST .../arrival`) | denied | denied | denied | denied | own seat during the night only | denied | own seat only, excluded from guest receipts |
-| Invite to a Crew | denied | denied | may not be invited | denied | denied | denied | allowed |
+| Invite to a Crew | denied | denied | may not be invited | denied | co-host only | denied | allowed |
 | Spend an invitation (`PATCH .../invitations/[id]`) | denied | denied, invitation stays pending | denied | allowed, once | n/a | spent invitation is not a way back | n/a |
 | Change a Crew's visibility, remove a member | denied | denied | denied | denied | denied | denied | allowed |
 | Read the group chat link (`GET /api/social/crews/[crewId]`) | denied | denied | denied | denied | active Crew members, including co-hosts | denied immediately | allowed |
