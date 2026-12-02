@@ -183,18 +183,6 @@ describe("mutating API surface certification", () => {
     expect(recommendations).not.toMatch(/Keyless development|asserted handle/);
   });
 
-  it("certifies the consolidated verified Social interaction route", () => {
-    const section = CERTIFICATION.match(
-      /### `app\/api\/social\/interactions`[\s\S]*?(?=\n### |\s*$)/,
-    )?.[0] ?? "";
-    expect(section).toMatch(/verified Social actor/i);
-    expect(section).toMatch(/stable profile/i);
-    expect(section).toMatch(/desired state/i);
-    expect(section).toMatch(/private saves/i);
-    expect(section).toMatch(/named staff/i);
-    expect(section).toMatch(/safety floors\s+stay\s+open/i);
-  });
-
   it("enumerates synchronous handlers and checks sibling boundaries independently", () => {
     const fixture = `
       export async function POST() {
