@@ -90,7 +90,7 @@ export const PUBLIC_UPDATES = [
   {
     id: "2026-11-09-fresh-listings-quicker-map",
     date: "2026-11-09",
-    title: "Fresher listed prices, a quicker map and order compare",
+    title: "More prices, a quicker map and order compare",
     changes: [
       "55 listed prices changed.",
       "Priced pins show up sooner when the map opens on a phone.",
@@ -191,7 +191,7 @@ export const PUBLIC_UPDATES = [
     date: "2026-10-22",
     title: "Updated London menu details",
     changes: [
-      "Updated sourced menu details for London bars and food stops.",
+      "Updated menu details for London bars and food stops.",
       "Removed listings we could not check from current recommendations.",
     ],
   },
@@ -200,7 +200,7 @@ export const PUBLIC_UPDATES = [
     date: "2026-10-19",
     title: "More London menu prices, steadier pub pages",
     changes: [
-      "Added more drink prices from London pubs' own published menus.",
+      "Added more drink prices at London pubs.",
       "The getting-home section on a pub page stays in place while extra price details load.",
     ],
   },

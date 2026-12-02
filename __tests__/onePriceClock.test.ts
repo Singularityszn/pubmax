@@ -79,11 +79,11 @@ describe("public pint-price clock", () => {
       }),
     );
 
-    expect(html.split("Lowest listed prices")).toHaveLength(2);
+    expect(html.split("Lowest prices")).toHaveLength(2);
     expect(html).toContain(
-      "Lowest listed prices in central London.",
+      "Lowest prices in central London.",
     );
-    expect(html).not.toContain("Lowest listed prices in Piccadilly &amp; Soho.");
+    expect(html).not.toContain("Lowest prices in Piccadilly &amp; Soho.");
     // The way onward out of the card is untouched.
     expect(html).toContain("Change area");
   });
