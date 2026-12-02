@@ -674,11 +674,13 @@ names where it is used and where it is not.
 ## Stacking (z-index)
 
 Use the semantic ladder in `:root` in `app/globals.css` for app and component
-overlays. That token block owns the values. Map sheets use `--z-overlay-top`.
-Contextual push cards use `--z-context-prompt`, above map sheets and below
-the primary dock. They stand down while a strict modal owns focus.
+overlays. That token block owns the values. Map sheets normally use `--z-overlay-top`.
+At widths from 641px to 768px, an expanded venue drawer sits above navigation
+so its close button stays reachable. Native and web push permission cards sit
+above navigation and expanded venue drawers, below full-screen modals.
+They stand down while a strict modal owns focus.
 Navigation uses `--z-tabbar`, below full-screen overlays at `--z-modal`.
-If two overlays must not tie, they get separate tokens
+If two overlays must not tie, use separate tokens or token-relative offsets
 (e.g. `--z-map-route-chip` sits under `--z-map-chip`). Map status news uses
 `--z-map-hover`, below route stop panels and modal scrims. Component-internal
 stacking (0–20, local stacking contexts) stays as literals.

@@ -721,6 +721,12 @@ html[data-text-scale="large"] .mobileSharedSheet .venueInspector > .inspectorTit
    pinned — the snap-fraction offsets below (which keep the bar visible in the
    translated legacy sheet) never fired either. Aligning the band fixes both. */
 @media (max-width: 768px) {
+  @media (min-width: 641px) {
+    .appShell .mapDrawer.springDrawer.right.open.sheet-full[data-spring-axis="vertical"] {
+      z-index: calc(var(--z-tabbar) + 1);
+    }
+  }
+
   /* The sheet as wide as the stage steps in by both side insets (above). */
   .mapDrawer {
     padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
