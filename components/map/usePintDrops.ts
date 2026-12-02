@@ -412,15 +412,18 @@ export function usePintDrops(
   // Abort in-flight city-scoped list fetches when city changes or a newer
   // refresh supersedes an older one (avoids stale London drops painting Manchester).
   const cityListAbortRef = useRef<AbortController | null>(null);
-  const [cityDropRead, setCityDropRead] = useState<{ cityId: CityId; status: "ready" | "unavailable" } | null>(null);
+  const [cityDropRead, setCityDropRead] = useState<{ cityId: CityId; status: "ready" | "unavailable" | "retrying" } | null>(null);
   const cityDropStatus = cityDropRead?.cityId === cityId ? cityDropRead.status : "loading";
 
-  useEffect(() => {
+  const readCityDrops = useCallback((initial = false) => {
     cityListAbortRef.current?.abort();
     const ac = new AbortController();
     cityListAbortRef.current = ac;
     const qs = new URLSearchParams({ city: cityId });
-    fetch(`/api/pint-drops?${qs.toString()}`, { signal: ac.signal })
+    const deadline = setTimeout(() => ac.abort(), VENUE_DROP_READ_TIMEOUT_MS);
+    fetch(`/api/pint-drops?${qs.toString()}`, {
+      signal: ac.signal, cache: "no-store",
+    })
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error("bad status"))))
       .then((data: { drops?: DropWithPhotos[] }) => {
         if (!ac.signal.aborted) {
@@ -429,13 +432,20 @@ export function usePintDrops(
         }
       })
       .catch(() => {
-        if (!ac.signal.aborted) {
-          setDropsByVenueId(cityDropsWithVenueReads(new Map(), venueDropReads.current));
+        if (cityListAbortRef.current === ac) {
+          if (initial) setDropsByVenueId(cityDropsWithVenueReads(new Map(), venueDropReads.current));
           setCityDropRead({ cityId, status: "unavailable" });
         }
-      });
-    return () => ac.abort();
+      }).finally(() => clearTimeout(deadline));
   }, [cityId]);
+
+  useEffect(() => {
+    readCityDrops(true);
+    return () => {
+      cityListAbortRef.current?.abort();
+      cityListAbortRef.current = null;
+    };
+  }, [readCityDrops]);
 
   // The per-venue read contract, including cancellation, lives in
   // docs/rules/lib-prices-trust-and-drinks.md#london-zone-estimates.
@@ -502,6 +512,10 @@ export function usePintDrops(
     };
   }, [readVenueDrops]);
 
+  const retryCityDrops = useCallback(() => {
+    setCityDropRead({ cityId, status: "retrying" });
+    readCityDrops();
+  }, [cityId, readCityDrops]);
   // Refresh the WHOLE drops layer from the public list (city-scoped). This is
   // the same read the initial load uses — so #29 visibility filtering re-applies —
   // and re-groups by venue, which repaints every pin halo / venue signal. Live
@@ -511,27 +525,11 @@ export function usePintDrops(
   // prove a drop has left. Each open pub is re-read quietly instead, so a drop
   // moderation or a deleted account withdrew leaves its sheet on this refresh.
   const refreshAllDrops = useCallback(() => {
-    cityListAbortRef.current?.abort();
-    const ac = new AbortController();
-    cityListAbortRef.current = ac;
-    const qs = new URLSearchParams({ city: cityId });
-    fetch(`/api/pint-drops?${qs.toString()}`, { signal: ac.signal })
-      .then((response) => (response.ok ? response.json() : Promise.reject(new Error("bad status"))))
-      .then((data: { drops?: DropWithPhotos[] }) => {
-        if (!ac.signal.aborted) {
-          setDropsByVenueId(cityDropsWithVenueReads(groupDropsByVenueId(data.drops ?? []), venueDropReads.current));
-          setCityDropRead({ cityId, status: "ready" });
-        }
-      })
-      .catch(() => {
-        if (!ac.signal.aborted) setCityDropRead({ cityId, status: "unavailable" });
-        // Keep the existing layer — a live refresh failure / abort is not a
-        // reason to blank the map (unlike the initial load).
-      });
+    readCityDrops();
     for (const venueId of openVenueReads.current) {
       if (!venueDropRequests.current.has(venueId)) readVenueDrops(venueId, true);
     }
-  }, [cityId, readVenueDrops]);
+  }, [readCityDrops, readVenueDrops]);
 
   // Pick a photo for one slot: pre-validate (type + size) before we ever build a
   // preview or submit, so bad files are caught client-side.
@@ -1164,6 +1162,7 @@ export function usePintDrops(
     venueSignals,
     refreshVenueDrops,
     refreshAllDrops,
+    retryCityDrops,
     handle,
     setHandle,
     accountHandle,

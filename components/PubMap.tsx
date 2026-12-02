@@ -31,6 +31,7 @@ const PubPalMascot = dynamic(
 const ThemeToggle = dynamic(() => import("@/components/ThemeToggle"), { ssr: false });
 import MapLiveOverlays from "@/components/map/liveOverlays/MapLiveOverlays";
 import VenuePeekPintPrice from "@/components/map/VenuePeekPintPrice";
+import { lazyPanel, MAP_CONTROLS_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
 import MapPintDropsUnavailable from "@/components/map/MapPintDropsUnavailable";
 import "@/components/map/venueSheet.css";
 import "@/components/map/mapBannerStaging.css";
@@ -208,14 +209,8 @@ const DrinkShapeChips = dynamic(() => import("@/components/map/DrinkShapeChips")
 function MoreSheetPanelReserve() {
   return <div className="mobileSheetPanelReserve" aria-hidden="true" />;
 }
-const MapKey = dynamic(() => import("@/components/map/MapKey"), {
-  ssr: false,
-  loading: MoreSheetPanelReserve,
-});
-const MapCredits = dynamic(() => import("@/components/map/MapCredits"), {
-  ssr: false,
-  loading: MoreSheetPanelReserve,
-});
+const MapKey = lazyPanel(() => import("@/components/map/MapKey"), "The map key could not load.", <MoreSheetPanelReserve />, MAP_CONTROLS_CHUNK_RELOAD_KEY);
+const MapCredits = lazyPanel(() => import("@/components/map/MapCredits"), "Map credits could not load.", <MoreSheetPanelReserve />, MAP_CONTROLS_CHUNK_RELOAD_KEY);
 const MapPriceFilterChips = dynamic(() => import("@/components/map/MapPriceFilterChips"), {
   ssr: false,
 });
@@ -5644,8 +5639,13 @@ export default function PubMap({
     onMaxPriceChange: (maxPrice: number) => setFilters((current) => ({ ...current, maxPrice })),
   };
 
-  /* The phone's More sheet: the map key, the layer shortcuts, the price chips,
-     tonight's events, and London's live transit panel. */
+  function renderClearDrink() {
+    return activeMapDrinkLane === DEFAULT_DRINK_LANE ? null : (
+      <Button type="button" variant="secondary" onClick={() => changeDrinkLane(DEFAULT_DRINK_LANE)}>
+        Clear {drinkLaneLabel(activeMapDrinkLane)} filter
+      </Button>
+    );
+  }
   function renderMobileLayersPanel() {
     return (
       <Tabs className="mobileLayersPanel" value={!isLondon && mobileLayersTab === "transit" ? "key" : mobileLayersTab} onValueChange={(value) => setMobileLayersTab(value as typeof mobileLayersTab)}>
@@ -5662,6 +5662,7 @@ export default function PubMap({
           {isLondon ? <TabsTrigger value="transit">Transit</TabsTrigger> : null}
         </TabsList>
         <TabsContent value="key" className="mobileLayersPanel">
+          {renderClearDrink()}
           <MapKey legend={activePriceLegend} />
           <MapCredits provider={basemapProvider} />
         </TabsContent>
@@ -5925,6 +5926,7 @@ export default function PubMap({
         filtersContent={renderMobileFiltersPanel()}
         drinkContent={
           <>
+            {renderClearDrink()}
             <DrinkLanePicker
               lane={activeMapDrinkLane}
               status={drinkIndexStatus}
@@ -5932,9 +5934,7 @@ export default function PubMap({
               variant="sheet"
               onChange={(lane) => {
                 changeDrinkLane(lane);
-                // An experience view stands the drink lane down, so picking a
-                // drink has to hand the map back to All or the tap does nothing
-                // a reader can see.
+                // Selecting a drink returns the map to its drink lanes.
                 if (experienceLens !== "all") changeExperienceLens("all");
               }}
             />
@@ -6211,7 +6211,7 @@ export default function PubMap({
             <X size={20} aria-hidden="true" />
           </button>
         </aside>
-      ) : pintDrops.cityDropStatus === "unavailable" ? <MapPintDropsUnavailable onRetry={pintDrops.refreshAllDrops} /> : !mapAmbientBannersVisible({ canvasUnavailable: mapCanvasUnavailable }) ? null : ukPlaceArrival ? (
+      ) : (pintDrops.cityDropStatus === "unavailable" || pintDrops.cityDropStatus === "retrying") ? <MapPintDropsUnavailable retrying={pintDrops.cityDropStatus === "retrying"} onRetry={pintDrops.retryCityDrops} /> : !mapAmbientBannersVisible({ canvasUnavailable: mapCanvasUnavailable }) ? null : ukPlaceArrival ? (
         <UkPlaceArrivalBanner arrival={ukPlaceArrival} />
       ) : ukNationalBrowse ? (
         <UkNationalBrowseBanner variant="national" />
