@@ -13,7 +13,7 @@
 
 import type { Route } from "next";
 
-import { summonPriceLine, type SummonPriceEvidence } from "@/lib/summonPrice";
+import { summonPriceSentence, type SummonPriceEvidence } from "@/lib/summonPrice";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 
 /** The map parameter that carries a summon's time beside `sel`. */
@@ -51,14 +51,9 @@ export function formatSummonTime(time: string): string {
 /** The words a mate receives in a message: the invite, then any dated price. */
 export function summonText(pubName: string, time: string, price?: SummonPriceEvidence | null): string {
   const invite = `Come to ${pubName} at ${formatSummonTime(time)}?`;
-  return price ? `${invite} ${summonPriceLine(price)}` : invite;
+  return price ? `${invite} ${summonPriceSentence(price)}` : invite;
 }
 
-/**
- * The shared text: the invite and where the pub is. A priced share names the
- * PUBMAXX link before the publisher's page, so a chat that previews the first
- * link previews the pub, and every fallback keeps that order.
- */
 export function summonShareText(
   pubName: string,
   time: string,
@@ -68,7 +63,7 @@ export function summonShareText(
   const invite = summonText(pubName, time);
   if (!price) return `${invite} It's on the PUBMAXX map.`;
   const where = mapUrl ? `It's on the PUBMAXX map: ${mapUrl}` : "It's on the PUBMAXX map.";
-  return `${invite} ${where} ${summonPriceLine(price)}`;
+  return `${invite} ${where} ${summonPriceSentence(price)}`;
 }
 
 /** The pub's map link with the summon's time beside it. */

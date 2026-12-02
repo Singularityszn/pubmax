@@ -7,7 +7,6 @@
 // No other row lends it a source, a date or a measure.
 
 import { isComparablePintServing } from "@/lib/comparablePint.mjs";
-import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import { statedDrinkMeasure, type DrinkMeasure } from "@/lib/drinkMeasure";
 import { measureNamedInDrinkText, NON_PINT_MEASURE_PATTERNS } from "@/lib/drinkMeasureText.mjs";
 import { formatGbp } from "@/lib/formatGbp";
@@ -207,14 +206,7 @@ export function selectSummonPrice(venue: Venue | null | undefined, nowMs: number
   return row ? evidenceFromRow(venue.id, row, amount, nowMs) : null;
 }
 
-/** "Pint Prices listed Amstel (pint) at £5.50, read 9 November 2026." The line without its source link. */
 export function summonPriceSentence(price: SummonPriceEvidence): string {
-  const figure = price.statement === null ? `at ${formatGbp(price.amountGbp)}` : `as "${price.statement}"`;
-  const day = formatObservedDate(new Date(`${price.readDay}T12:00:00Z`));
-  return `${price.sourceLabel} listed ${price.drink} (${MEASURE_WORD[price.measure]}) ${figure}, read ${day}.`;
-}
-
-/** The sentence, then the publisher's own page in full. */
-export function summonPriceLine(price: SummonPriceEvidence): string {
-  return `${summonPriceSentence(price)} Source: ${price.sourceUrl}`;
+  const figure = price.statement ?? formatGbp(price.amountGbp);
+  return `${price.drink} (${MEASURE_WORD[price.measure]}): ${figure}.`;
 }

@@ -262,7 +262,7 @@ export function AnswerCard({
         </VenueLink>
         <div className="palChatCardMeta">
           <ProvChip card={card} />
-          {[card.menuEvidence?.caloriesProvenance, card.menuEvidence?.dietaryProvenance].map((field, index) => field && field.sourceUrl !== card.provenance.url ? (
+          {[card.menuEvidence?.caloriesProvenance, card.menuEvidence?.dietaryProvenance].map((field, index) => field ? (
             <a key={index} className="palChatProv palChatProv--link" href={field.sourceUrl} target="_blank" rel="noreferrer noopener">
               {index === 0 ? "Calorie source" : "Dietary source"}: {field.source}
             </a>
@@ -866,7 +866,7 @@ function PalChatBody({ owner }: { owner: string | null }) {
         }
         title={"What's the night?"}
         titleId="pal-chat-title"
-        lede="Straight answers from what we've actually seen. Every card shows its source. No made-up venues, prices or events."
+        lede="Straight answers from what we've actually seen. No made-up venues, prices or events."
         secondary={<Link prefetch={false} href="/pal">Back to your Pub Pal</Link>}
       >
 

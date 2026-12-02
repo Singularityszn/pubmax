@@ -21,9 +21,9 @@ it("shows one listed pub beside zero confirmed pubs without counting an unloaded
     { venueId: "pub-outside", category: "coffee", observedAt: "2026-10-25T10:00:00Z" },
   ]))));
   const target = await mount("coffee");
-  expect(target.textContent).toContain("1 loaded pub has a listed coffee price");
+  expect(target.textContent).toContain("1 loaded pub has a coffee price");
   expect(target.textContent).toContain("0 of 2 loaded pubs have a confirmed coffee price");
-  expect(target.textContent).toContain("Latest source read: 25 Oct 2026");
+  expect(target.textContent).not.toContain("Latest source read");
 });
 it("reports a failed listed read without inventing zero", async () => {
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
@@ -42,11 +42,11 @@ it("reuses the static read while the loaded pubs and selected drink change", asy
   ])));
   vi.stubGlobal("fetch", fetch);
   const target = await mount("coffee");
-  expect(target.textContent).toContain("1 loaded pub has a listed coffee price");
+  expect(target.textContent).toContain("1 loaded pub has a coffee price");
   await act(async () => { mounted[0]!.render(<DrinkCoverage category="alcohol-free" coverage={{ count: 0, total: 1, status: "ready", loadedPubIds: ["pub-2"] }} />); });
-  expect(target.textContent).toContain("1 loaded pub has a listed alcohol-free drink price");
+  expect(target.textContent).toContain("1 loaded pub has an alcohol-free drink price");
   await act(async () => { mounted[0]!.render(<DrinkCoverage category="coffee" coverage={{ count: 0, total: 1, status: "ready", loadedPubIds: ["pub-2"] }} />); });
-  expect(target.textContent).toContain("0 loaded pubs have a listed coffee price");
+  expect(target.textContent).toContain("0 loaded pubs have a coffee price");
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 
@@ -60,6 +60,6 @@ it("keeps listed coverage across a picker remount without another request", asyn
   await mount("coffee");
   await act(async () => mounted.pop()!.unmount());
   const target = await mount("coffee");
-  expect(target.textContent).toContain("1 loaded pub has a listed coffee price");
+  expect(target.textContent).toContain("1 loaded pub has a coffee price");
   expect(fetch).toHaveBeenCalledTimes(1);
 });

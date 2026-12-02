@@ -274,7 +274,6 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
       return;
     }
     try {
-      // A priced invite already names the link, before the publisher's page.
       await navigator.clipboard.writeText(fresh ? text : `${text}\n${url}`);
       setShareNote("Sharing didn't open, so we copied the invite and link.");
     } catch {

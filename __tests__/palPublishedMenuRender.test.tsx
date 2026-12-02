@@ -11,13 +11,12 @@ vi.mock("@/lib/supabase", () => ({ clientIp: () => "203.0.113.44", hashIp: (ip: 
 import { POST } from "@/app/api/pub-pal/chat/route";
 import { createPalChatSession } from "@/lib/palChatClient";
 import { AnswerCard } from "@/components/pal/PalChat";
-import { bundledReadDay } from "@/__tests__/helpers/pintDatasetClock";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 afterEach(() => { vi.unstubAllEnvs(); document.body.replaceChildren(); });
 
-it("renders app_price_002044's drink, stated serving, publisher and source-read day", async () => {
+it("renders app_price_002044's price and serving without price evidence", async () => {
   vi.stubEnv("ELEVENLABS_API_KEY", "");
   vi.stubEnv("TYPESAFE_API_KEY", "");
   vi.stubEnv("ANTHROPIC_API_KEY", "");
@@ -27,6 +26,7 @@ it("renders app_price_002044's drink, stated serving, publisher and source-read 
   const card = result.cards.find((item) => item.venueId === "venue-122cuu1");
   expect(card).toBeDefined();
   expect(card?.price).toBe(5.2);
+  expect(result.message).not.toMatch(/Pint Prices|Source read/);
   const host = document.createElement("ul");
   document.body.append(host);
   const root = createRoot(host);
@@ -36,8 +36,8 @@ it("renders app_price_002044's drink, stated serving, publisher and source-read 
     expect(host.textContent).toContain("£5.20");
     expect(host.textContent).toContain("Paulaner · Serving not recorded");
     expect(host.textContent).not.toContain("Drink not recorded");
-    expect(host.textContent).toContain("Pint Prices");
-    expect(host.textContent).toContain(`Source read ${bundledReadDay("app_price_002044").words}`);
+    expect(host.textContent).not.toContain("Pint Prices");
+    expect(host.textContent).not.toContain("Source read");
     expect(onOpen).not.toHaveBeenCalled();
   } finally {
     await act(async () => root.unmount());
@@ -61,7 +61,11 @@ it("mounts the accepted API answer with price, calories, explicit labels and sou
     expect(host.textContent).toContain("£5.00");
     expect(host.textContent).toContain("163 kcal");
     expect(host.textContent).toContain("vegan, vegetarian");
-    expect(host.textContent).toContain("Price observed 2026-10-13");
+    expect(host.textContent).not.toContain("Price observed");
+    expect(result.message).not.toContain("Price observed");
+    expect(host.querySelectorAll('a[href="https://www.newinnealing.com/food-and-drink"]')).toHaveLength(2);
+    expect(host.textContent).toContain("Calorie source");
+    expect(host.textContent).toContain("Dietary source");
     expect(host.textContent).toContain("Availability unknown");
     expect(host.querySelector('a[href="https://www.newinnealing.com/food-and-drink"]')?.textContent).toContain("official published menu");
     expect(host.querySelector('a[href="/map?sel=venue-17qpap6"]')).not.toBeNull();

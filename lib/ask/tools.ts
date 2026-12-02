@@ -2,7 +2,6 @@ import { readPublicPricePresence } from "@/lib/publicPricePresence.server";
 // Night OS Ask tool registry (ADR 0014). Server-only handlers with typed I/O
 // and provenance. No tool invents a price.
 
-import { londonDayKey } from "@/lib/pintContributions";
 import { DEFAULT_CITY_ID, parseCityId, type CityId } from "@/lib/cities";
 import { isIndependentAskTool, isVenueDiscoveryAsk, isVenueHoursQuestion, resolveAskJourney, resolveAskPriceIntent, routeAskDeterministically } from "@/lib/ask/router";
 import { isGenericMapAsk, requestedVenueCount } from "@/lib/ask/routingPolicy";
@@ -10,7 +9,7 @@ import { communityCategoryEvidence, listedPintEvidence } from "@/lib/ask/toolCon
 import { formatGbp } from "@/lib/formatGbp";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { listedPriceReceipt } from "@/lib/listedPriceReceipt";
-import { drivesMap, type CommunityPrice } from "@/lib/communityPrice";
+import { drivesMap } from "@/lib/communityPrice";
 import { readCommunityPricesWithStatus } from "@/lib/communityPriceStore";
 import { palPlaceInQuery } from "@/lib/palPlaces";
 import stationWalkData from "@/data/station_walk_access.json";
@@ -451,13 +450,6 @@ async function toolVenueHeritage(
   };
 }
 
-function communityPriceNote(price: CommunityPrice): string {
-  const when = Number.isFinite(price.submittedAt)
-    ? londonDayKey(new Date(price.submittedAt))
-    : "undated";
-  return `${price.drinkCategory} · people-logged ${when}`;
-}
-
 async function toolVenuePrices(
   args: AskToolArgs,
   ctx: AskToolContext,
@@ -518,7 +510,7 @@ async function toolVenuePrices(
     venueId: venue.id,
     title: venue.name,
     place: venue.area,
-    note: communityPriceNote(p),
+    note: p.drinkCategory,
     price: p.priceGbp,
     provenance: {
       label: "People-logged",

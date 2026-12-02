@@ -26,7 +26,6 @@ import {
   splitTonightRowsByNow,
   tonightNowLine,
   VENUE_DRINKS_NO_VENUE,
-  venueDrinkRowNote,
   venueDrinksAnswerLine,
   type CheapestNearAnchor,
   type FindDeskEmptyReason,
@@ -41,7 +40,6 @@ import type {
 import { communityCategoryEvidence, listedPintEvidence } from "@/lib/ask/toolContract";
 import { askCardSources, type AskCard, type AskProposal, type AskSource } from "@/lib/ask/types";
 import {
-  communityStampLabel,
   drivesMap,
   type CommunityPrice,
 } from "@/lib/communityPrice";
@@ -529,14 +527,7 @@ export async function toolVenueDrinks(
     venueId: venue.id,
     title: `${row.label} at ${venue.name}`,
     place: venue.area,
-    note: venueDrinkRowNote({
-      label: row.label,
-      day: communityStampLabel(row.price.submittedAt, now),
-      category: row.category,
-      price: row.price,
-      pintDropAt: undefined,
-      now,
-    }),
+    note: "",
     price: row.price.priceGbp,
     provenance: PEOPLE_LOGGED,
   }));

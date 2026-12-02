@@ -184,8 +184,8 @@ describe("computeVenuePriceStory", () => {
       const markup = renderToStaticMarkup(createElement(VenuePriceStory, { venue, drops: [report] }));
       expect(markup).toContain("£4.00");
       expect(markup).toContain(`£${priceGbp.toFixed(2)}`);
-      expect(markup).toContain("Logged");
-      expect(markup).toContain("15 September 2026");
+      expect(markup).not.toContain("Logged");
+      expect(markup).not.toContain("15 September 2026");
       expect(markup).toContain("Price comparison unavailable. These records do not establish a change for the same drink and serving.");
       expect(markup).not.toContain("vpsArrow");
       expect(markup).not.toContain("vpsBars");
@@ -216,6 +216,14 @@ describe("computeVenuePriceStory", () => {
     const story = computeVenuePriceStory(listedVenue(row), [pricedReport(report)], NOW);
     expect(story.deltaGbp).toBeNull();
     expect(story.pct).toBeNull();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(NOW);
+    try {
+      const markup = renderToStaticMarkup(createElement(VenuePriceStory, { venue: listedVenue(row), drops: [pricedReport(report)] }));
+      expect(markup).toContain("£4.00");
+      expect(markup).not.toMatch(/>Earlier<|>Latest<|vpsBars|vpsDelta/);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it("does not fill missing evidence from a newer tied or more expensive row", () => {
@@ -261,8 +269,8 @@ describe("computeVenuePriceStory", () => {
       expect(story.deltaGbp).toBeNull();
       expect(story.inflation).toBeNull();
       const markup = renderToStaticMarkup(createElement(VenuePriceStory, { venue, drops: [report] }));
-      expect(markup).toContain("14 October 2026");
-      expect(markup).toContain("When this price was seen is not recorded.");
+      expect(markup).not.toContain("14 October 2026");
+      expect(markup).not.toContain("When this price was seen is not recorded.");
       expect(markup).not.toContain("vs earlier price");
       expect(markup).not.toContain("A pint here was");
     },
@@ -283,7 +291,7 @@ describe("computeVenuePriceStory", () => {
     expect(computeVenuePriceStory(venue, reports, NOW).baseline?.evidence.publisher).toBeNull();
   });
 
-  it("retains an update publisher as text when its link is unsafe and its date is unknown", () => {
+  it("keeps a price without exposing its unsafe publisher link", () => {
     const venue = listedVenue();
     Object.assign(venue, { sourcedPrice: {
       provenance: "sourced", sourceLabel: "The Anchor menu", sourceUrl: "javascript:alert(1)", observedAt: "",
@@ -295,7 +303,7 @@ describe("computeVenuePriceStory", () => {
     expect(markup).not.toContain("javascript:");
   });
 
-  it("shows the Blackfriar baseline with the drink, serving and that price's publisher and read day", () => {
+  it("keeps the Blackfriar baseline evidence internally", () => {
     const rows = JSON.parse(readFileSync(
       new URL("../public/data/pint_prices_app_dataset.json", import.meta.url),
       "utf8",
@@ -361,10 +369,10 @@ describe("computeVenuePriceStory", () => {
     expect(story.deltaGbp).toBeNull();
     expect(story.pct).toBeNull();
     const markup = renderToStaticMarkup(createElement(VenuePriceStory, { venue, drops: [report] }));
-    expect(markup).toContain("Guinness");
-    expect(markup).toContain("half");
-    expect(markup).toContain("@reporter");
-    expect(markup).toContain("14 October 2026");
+    expect(markup).toContain("£3.00");
+    expect(markup).not.toContain("half");
+    expect(markup).not.toContain("@reporter");
+    expect(markup).not.toContain("14 October 2026");
     expect(markup).toContain("Price comparison unavailable");
     expect(markup).not.toContain("vs earlier price");
     expect(markup).not.toContain("No change from the earlier price");
@@ -390,9 +398,9 @@ describe("computeVenuePriceStory", () => {
     });
     const markup = renderToStaticMarkup(createElement(VenuePriceStory, { venue, drops: [] }));
     expect(markup).not.toContain("The Anchor menu");
-    expect(markup).toContain("14 October 2026");
+    expect(markup).not.toContain("14 October 2026");
     expect(markup).not.toContain("Drink not recorded");
-    expect(markup).toContain("Serving size not recorded");
+    expect(markup).not.toContain("Serving size not recorded");
     expect(markup).not.toMatch(/pravha/i);
     expect(markup).not.toContain("Pint Prices");
   });

@@ -60,7 +60,6 @@ export async function publishedMenuCards(venueId: string, query: string, categor
     const calories = evidence.caloriesKcal === null ? "Published calories not recorded." : `${evidence.caloriesKcal} kcal published for this item.`;
     const tags = evidence.dietary.length ? `Publisher labels: ${evidence.dietary.join(", ")}.` : "Dietary labels not recorded.";
     const dates = [
-      evidence.observedAt ? `Price observed ${evidence.observedAt.slice(0, 10)}.` : "Price observation date unknown.",
       evidence.caloriesProvenance ? `Calories from ${evidence.caloriesProvenance.source}, observed ${evidence.caloriesProvenance.observedAt.slice(0, 10)}.` : null,
       evidence.dietaryProvenance ? `Dietary labels from ${evidence.dietaryProvenance.source}, observed ${evidence.dietaryProvenance.observedAt.slice(0, 10)}.` : null,
     ].filter(Boolean).join(" ");

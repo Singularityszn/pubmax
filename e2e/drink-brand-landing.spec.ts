@@ -1,19 +1,11 @@
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 
-import { formatObservedDate, PINT_DATASET_OBSERVED_AT } from "@/lib/dataFreshness";
-
 import { stubSocialAuthProviders } from "./helpers/authDoubles";
 import { mobileMapShellControl } from "./helpers/mobileMapShell";
 
 const BRAND = "Guinness";
 const BRAND_SLUG = "guinness";
-// The collection day is DERIVED from data/freshness_registry.json through the
-// same export the page prints it from, never typed: a typed day turns every
-// honest re-collection of the bundled dataset into a sweep of spec edits
-// (#1504). The pub count stays a checked figure, because it is the dataset's
-// own answer for this brand and a change to it is a change worth reading.
-const COLLECTED_DAY = formatObservedDate(PINT_DATASET_OBSERVED_AT);
-const SUMMARY = `345 pubs with listed Guinness pints. Collected ${COLLECTED_DAY}.`;
+const SUMMARY = "345 pubs with listed Guinness pints.";
 const TRACKED_PROOF_DIR = "artifacts/proof/drink-brand-landing";
 type ProofScreenshotName =
   | "guinness-390-light.png"
@@ -149,7 +141,6 @@ async function assertLandingContract(page: Page): Promise<void> {
 
   const summary = page.locator(".drinkBrandDirectory__summary");
   await expect(summary).toHaveText(SUMMARY);
-  await expect(page.getByText(COLLECTED_DAY, { exact: false })).toHaveCount(1);
 
   const actions = page.locator(".screenActions");
   await expectAboveFold(page, actions, "brand actions");

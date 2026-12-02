@@ -145,7 +145,7 @@ describe("the selected upcoming night", () => {
         startsAt: STARTS_AT,
         placesLine: "5 places left",
         price: {
-          sentence: "Pint Prices listed Amstel (pint) at £5.50, read 9 November 2026.",
+          sentence: "Amstel (pint): £5.50.",
           sourceUrl: SOURCE,
         },
       },
@@ -353,7 +353,7 @@ describe("reads that cannot answer", () => {
     const result = await loadFeaturedOpenTable(SELECTION, NOW);
     expect(result).toMatchObject({
       status: "upcoming",
-      table: { price: { sentence: `Pint Prices listed Amstel (pint) as "${conditions}", read 9 November 2026.` } },
+      table: { price: { sentence: `Amstel (pint): ${conditions}.` } },
     });
   });
 });

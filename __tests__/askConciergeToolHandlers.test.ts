@@ -1612,7 +1612,7 @@ describe("venue_drinks", () => {
     expect(result.answerHint).toMatch(/category is not supported/i);
   });
 
-  it("prints one row per drink with its own tag, figure and standing", async () => {
+  it("prints one row per drink with its figure without evidence notes", async () => {
     state.venues = [venue({ id: "v1", name: "The Lamb", cheapestPrice: 5 })];
     state.prices = {
       prices: [
@@ -1623,11 +1623,7 @@ describe("venue_drinks", () => {
     };
     const result = await runAskTool("venue_drinks", { venueId: "v1" }, ctx());
     expect(result.cards.map((card) => card.price)).toEqual([5.4, 8, 5]);
-    // This lane reads no Pint Drop, so a corroborated figure states the
-    // agreement and never claims the pin.
-    expect(result.cards[0]?.note).toContain("two people agree on this figure");
-    expect(result.cards[0]?.note).not.toContain("map");
-    expect(result.cards[1]?.note).toContain("stays on this pub's page");
+    expect(result.cards.slice(0, 2).map((card) => card.note)).toEqual(["", ""]);
     expect(result.cards[2]?.provenance?.label).toBe("Pub menu. Source read 1 January 2026.");
   });
 
@@ -1849,14 +1845,15 @@ describe("venue_prices read availability", () => {
     expect(result.answerHint).not.toContain("no corroborated");
   });
 
-  it("dates a people-logged price by its London day", async () => {
+  it("keeps a community price without its logging day in prose", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: NOW });
     try {
       state.venues = [venue({ id: "v1", name: "The Lamb", cheapestPrice: 5 })];
       // 00:30 BST on 15 August is still 14 August in UTC.
       state.prices = { prices: [price({ submittedAt: Date.parse("2026-08-14T23:30:00.000Z") })], degraded: false };
       const result = await runAskTool("venue_prices", { venueId: "v1" }, ctx());
-      expect(result.cards.map((card) => card.note)).toContain("beer · people-logged 2026-08-15");
+      expect(result.cards.map((card) => card.note)).toContain("beer");
+      expect(result.cards.map((card) => card.note).join(" ")).not.toContain("2026-08-15");
     } finally {
       vi.useRealTimers();
     }

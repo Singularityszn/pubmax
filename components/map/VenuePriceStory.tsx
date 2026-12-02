@@ -131,7 +131,7 @@ export default function VenuePriceStory({ venue, drops, onPriceChanged }: VenueP
         <div className="vpsPricePair">
           {baseline ? (
             <div className="vpsPriceGroup">
-              <span className="vpsPriceLabel">Earlier</span>
+              {deltaGbp !== null ? <span className="vpsPriceLabel">Earlier</span> : null}
               <PriceBadge variant="baseline" className="vpsPriceValue vpsPriceThen">
                 {formatPrice(baseline.gbp)}
               </PriceBadge>
@@ -145,7 +145,7 @@ export default function VenuePriceStory({ venue, drops, onPriceChanged }: VenueP
           ) : null}
           {now ? (
             <div className="vpsPriceGroup">
-              <span className="vpsPriceLabel">Latest</span>
+              {deltaGbp !== null ? <span className="vpsPriceLabel">Latest</span> : null}
               <PriceBadge
                 variant={dir === "up" ? "increase" : "current"}
                 className="vpsPriceValue vpsPriceNow"

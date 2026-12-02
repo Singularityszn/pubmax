@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const width of [390, 1440]) {
-  test(`invite pint prices keep their unit and source at ${width}px`, async ({ page, request }) => {
+  test(`invite pint prices keep their unit without source text at ${width}px`, async ({ page, request }) => {
     const created = await request.post("/api/plans", { headers: { "idempotency-key": randomUUID() }, data: {
       title: "Local invite price proof", creatorName: "Local host",
       startTime: new Date(Date.now() + 3 * 3600_000).toISOString(),
@@ -35,7 +35,7 @@ for (const width of [390, 1440]) {
     await expect(page.locator(".invite__spend")).toHaveText(SPEND_LABEL);
     const stop = page.locator(".invite__stop").filter({ hasText: "Shakespeares Head" });
     await expect(stop).not.toContainText(`Listed by ${SHAKESPEARES_HEAD.source}`);
-    await expect(stop.getByRole("link", { name: "Pint Prices", exact: true })).toHaveAttribute("href", /^https:\/\//);
+    await expect(stop.getByRole("link", { name: "Pint Prices", exact: true })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }

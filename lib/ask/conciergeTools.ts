@@ -15,10 +15,7 @@
 
 import { isAreaNewsPlaceLabel } from "@/lib/areaNews";
 import { LONDON_BOROUGHS } from "@/lib/boroughs";
-import { drivesMap, paintsMap, type CommunityPrice } from "@/lib/communityPrice";
 import { NIGHT_AREAS } from "@/lib/nightAreas";
-import { isMapLensDrinkCategory } from "@/lib/drinks";
-import type { DrinkCategory } from "@/lib/drinks";
 import {
   OCCUPANCY_LEVEL_LABELS,
   OCCUPANCY_LEVELS,
@@ -300,61 +297,6 @@ export function venueDrinksAnswerLine(input: {
   return input.read === "unavailable"
     ? `${venueDrinksUnavailableLine(input.venueName)} ${counted}`
     : counted;
-}
-
-/**
- * Whether THIS figure is the one the map would paint.
- *
- * The decision is `paintsMap`'s, not a copy of it: that predicate already knows
- * the row must BE the map candidate, that the candidate must pass both trust
- * gates, and that a newer Pint Drop outranks it on the pin. The lens-category
- * gate rides on top, because "other" never paints whatever agrees with it.
- *
- * `pintDropAt` is REQUIRED and tri-state. `undefined` means the caller could
- * not read the Pint Drop lane, and a claim we cannot check is one we do not
- * make, so it answers false rather than guessing the pin.
- */
-export function venueDrinkRowReachesMap(input: {
-  category: DrinkCategory;
-  price: CommunityPrice;
-  pintDropAt: number | null | undefined;
-  now: number;
-}): boolean {
-  if (!isMapLensDrinkCategory(input.category)) return false;
-  if (input.pintDropAt === undefined) return false;
-  return paintsMap(input.price, input.pintDropAt, input.now);
-}
-
-/**
- * One drink row's note: its own tag, its own day, and what it counts toward.
- *
- * Corroboration and map reach are two questions, so the note answers them
- * separately. Only a figure we have CHECKED against the pin claims the pin; a
- * corroborated figure we cannot check says that people agree and stops there,
- * and a category the map has no lens for says plainly where it stays.
- */
-export function venueDrinkRowNote(input: {
-  label: string;
-  day: string;
-  category: DrinkCategory;
-  price: CommunityPrice;
-  pintDropAt: number | null | undefined;
-  now: number;
-}): string {
-  const corroborated = drivesMap(input.price, input.now);
-  const standing = !corroborated
-    ? "one report so far, so it stays on this pub's page"
-    : venueDrinkRowReachesMap({
-          category: input.category,
-          price: input.price,
-          pintDropAt: input.pintDropAt,
-          now: input.now,
-        })
-      ? "two people agree, so it reaches the map"
-      : isMapLensDrinkCategory(input.category)
-        ? "two people agree on this figure"
-        : "two people agree, and it stays on this pub's page";
-  return `${input.label} · logged ${input.day} · ${standing}`;
 }
 
 export const VENUE_DRINKS_NO_VENUE =
