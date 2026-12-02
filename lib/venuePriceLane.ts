@@ -40,7 +40,7 @@ import type { ZonePintIndex } from "@/lib/zones";
  */
 export const PROVISIONAL_PRICE_LINE = "Logged once, needs a second drinker";
 
-export const PRICE_PENDING_LINE = "Checking prices…";
+export const PRICE_PENDING_LINE = "Loading prices…";
 
 export const PEEK_AGING_SUFFIX = " · may have changed";
 
