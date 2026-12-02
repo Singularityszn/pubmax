@@ -37,6 +37,7 @@ type ProfileHeaderProps = {
   /** TRI-STATE: a number counts, null is a read that could not answer, and an
    *  omitted prop falls back to the drop-derived figure. */
   crawls?: number | null;
+  crawlsLabel?: string;
   memories?: number;
   followers?: number;
   following?: number;
@@ -137,6 +138,7 @@ function ProfileHeaderCard({
   pintStatsUnavailable = false,
   socialLinks,
   crawls,
+  crawlsLabel = "Crawls",
   memories,
   followers,
   following,
@@ -308,7 +310,7 @@ function ProfileHeaderCard({
         />
         {typeof posts !== "number" ? followStats : null}
         <ProfileStatTile
-          label="Crawls"
+          label={crawlsLabel}
           value={formatStatCount(crawlsPosted)}
           href={sectionLinks?.crawls ? profileHref(`#${PROFILE_CRAWLS_SECTION}`) : undefined}
           hint="Open the crawls"

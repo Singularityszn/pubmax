@@ -1220,6 +1220,12 @@ export function planStore(): PlanStore {
   return selectStore(memoryPlanStore, supabasePlanStore);
 }
 
+export function memoryAccountCrawls(userId: string): PlanDTO[] {
+  return Array.from(memoryPlans.values())
+    .filter(({ crew }) => crew.some((member) => member.userId === userId))
+    .map(({ plan }) => plan);
+}
+
 export async function replayPlanCreation(key: string, requestHash: string): Promise<PlanCreateResult | null> {
   try {
     const store = planStore();
