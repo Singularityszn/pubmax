@@ -1183,8 +1183,8 @@ export default function PrivacyPage() {
           <li>
             <strong>Rate-limit records:</strong>{" "}durable limiter rows are
             keyed to salted hashes for IP addresses. Some keys also contain an
-            account ID or handle. Each row expires at the end of its limiter window and is deleted the next time the
-            durable limiter runs. The longest current window is seven days.
+            account ID or handle. Each row expires at the end of its limiter window. A separate cleanup job deletes expired rows in bounded batches.
+            Locked rows or a backlog can delay deletion. The longest current window is seven days.
           </li>
           <li>
             <strong>Area requests:</strong>{" "}the area demand signal stays so we
