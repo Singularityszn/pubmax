@@ -170,27 +170,27 @@
 
 /* The reporter's accepted map fixes sit above the social rows, in the same
    reading column and on the same hairlines. */
-.activityFixes {
+.activityFixes,
+.activityInvitations {
   max-width: 46rem;
   margin-bottom: var(--space-6);
 }
-.activityFixesTitle {
+.activitySectionTitle {
   margin: 0 0 var(--space-1);
   color: var(--ink);
   font-size: var(--text-sm);
   font-weight: 600;
 }
-/* A fix line can run to three lines on a phone, so the View target sits
-   beside it rather than stretching one of its lines. */
-.activityFixItem {
+/* Keep the action beside the text when it wraps on a phone. */
+.activityActionItem {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
 }
-.activityFixItem .activityLink {
+.activityActionItem .activityLink {
   flex-shrink: 0;
 }
-.activityFixItem .activityTime {
+.activityActionItem .activityTime {
   white-space: nowrap;
 }

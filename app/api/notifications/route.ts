@@ -1,5 +1,5 @@
 // A handle's notifications / activity inbox (story 34 / Wave I2).
-//   GET  ?handle=<handle>            → { notifications: NotificationDTO[], unread, mapFixes, mapFixesComplete }
+//   GET  ?handle=<handle>            → { notifications, unread, mapFixes, mapFixesComplete, crewInvitations? }
 //   POST { handle, id? }             → { notifications, unread }   (marks read)
 // `unread` counts social notifications only. The client adds unread map outcomes.
 //
@@ -19,6 +19,7 @@
 import { publicApiError, publicApiErrorFromStatus } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/boundedRequest.server";
+import { readActivityCrewInvitations } from "@/lib/crewInvitationInbox.server";
 import { listMapFixOutcomes } from "@/lib/mapFixOutcomes.server";
 import { resolveMessageHandle } from "@/lib/messageAuth";
 import { notificationsStore } from "@/lib/notificationsStore";
@@ -53,11 +54,17 @@ export async function GET(request: Request): Promise<Response> {
     }
     return publicApiErrorFromStatus(ownership.error, ownership.status);
   }
-  const [inbox, mapFixes] = await Promise.all([
+  const [inbox, mapFixes, crewInvitations] = await Promise.all([
     notificationsStore().list(handle),
     ownership.callerUserId ? listMapFixOutcomes(ownership.callerUserId) : Promise.resolve({ outcomes: [], complete: false }),
+    ownership.callerUserId ? readActivityCrewInvitations(request, ownership.callerUserId).catch(() => []) : [],
   ]);
-  return jsonNoStore({ ...inbox, mapFixes: mapFixes.outcomes, mapFixesComplete: mapFixes.complete }, { status: 200 });
+  return jsonNoStore({
+    ...inbox,
+    mapFixes: mapFixes.outcomes,
+    mapFixesComplete: mapFixes.complete,
+    ...(crewInvitations.length > 0 ? { crewInvitations } : {}),
+  }, { status: 200 });
 }
 
 export async function POST(request: Request): Promise<Response> {
