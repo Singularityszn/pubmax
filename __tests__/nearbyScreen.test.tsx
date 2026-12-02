@@ -315,3 +315,28 @@ it("keeps a cold area search in place while prices load and after reopening", as
   expect(reopened.removed).toBe(false);
   expect(mapRegion()?.querySelector("a")?.textContent).toBe("£4.50");
 });
+
+it("keeps the listed central prices while a granted location waits for the full index", async () => {
+  const pending = Promise.withResolvers<{ status: "ready"; rows: SlimVenue[] }>();
+  loadIndex.mockImplementationOnce(() => pending.promise);
+  vi.stubGlobal("navigator", {
+    ...navigator,
+    permissions: { query: async () => ({ state: "granted" }) },
+    geolocation: {
+      getCurrentPosition: (success: PositionCallback) =>
+        success({ coords: { latitude: 51.5101, longitude: -0.1301 } } as GeolocationPosition),
+    },
+  });
+
+  await render();
+  await act(async () => { await Promise.resolve(); });
+
+  expect(loadIndex).toHaveBeenCalled();
+  const list = host.querySelector('[aria-label="Listed pint prices"]')!;
+  expect(list.textContent).toContain("The Crown");
+  expect(host.querySelector(".nearbyArea")?.textContent).toContain("From central London");
+
+  await act(async () => pending.resolve({ status: "ready", rows: venues }));
+  expect(host.querySelector(".nearbyArea")?.textContent).toContain("From your location");
+  expect(host.querySelector('[aria-label="Listed pint prices"]')!.textContent).toContain("The Crown");
+});
