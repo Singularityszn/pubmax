@@ -320,16 +320,18 @@ would only duplicate the live path. Same for `/api/last-train` and friends
 - Social moderation provider failures keep posts, comments, and quotes held.
   Retryable failures use bounded backoff; terminal failures require an
   authenticated requeue action.
-- Missing `OPENAI_API_KEY` returns **`200 { skipped: "openai_not_configured" }`**
-  before any queued job is claimed. An absent key is a configuration fact, not a
-  failed drain. The posts cron still inspects the backlog and emits its findings
-  on that path, so a growing pending queue is never silent. A store failure is
-  the separate **503 `UNAVAILABLE`** answer, with the cause logged.
-  Each missing-key skip logs one warning event, not an error:
-  `social_posts.moderation_unconfigured` or
-  `social_interactions.moderation_unconfigured`. The posts cron's backlog
-  findings still alert under the [alert policy](rules/lib-observability.md#an-alert-leaves-the-process-through-one-webhook-and-unset-is-silent).
-  Pending content stays held.
+- Missing `OPENAI_API_KEY` makes the posts cron claim up to 20 queued jobs
+  for human review. Successfully processed posts receive `needs_review`, never
+  automatic approval. Extra photos stay pending, and the response reports
+  `extraPhotos: null`. The cron logs one `social_posts.moderation_unconfigured`
+  warning and still inspects the backlog after the drain. Its findings still
+  alert under the [alert policy](rules/lib-observability.md#an-alert-leaves-the-process-through-one-webhook-and-unset-is-silent).
+  A store failure returns **503 `UNAVAILABLE`**, with the cause logged.
+- Missing `OPENAI_API_KEY` makes the interactions cron return
+  **`200 { skipped: "openai_not_configured" }`** before claiming any queued job.
+  It logs one `social_interactions.moderation_unconfigured` warning.
+  Comments and quotes stay held. An absent key is a configuration fact, not a
+  failed drain.
   Configure the provider key and alert destination before release. Inspect the
   backlog, then use the authenticated drain and terminal-requeue actions.
   A `200` skipped response does not prove that moderation processed content.
