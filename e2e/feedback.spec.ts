@@ -11,7 +11,7 @@ for (const viewport of [
   test(`signed-out feedback and email fallback at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto("/u/you");
-    await expect(page.getByRole("heading", { name: "Claim your @handle." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Your profile" })).toBeVisible();
     const feedback = page.getByRole("link", { name: "Send feedback", exact: true });
     await feedback.click();
 

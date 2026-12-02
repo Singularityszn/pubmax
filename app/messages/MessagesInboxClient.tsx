@@ -148,14 +148,14 @@ export default function MessagesInboxClient({
   const openCompose = () => setComposeRevision(accountRevision);
   const hasSearch = searchQuery.trim().length > 0;
   const filteredEmptyTitle = hasSearch
-    ? "No conversations match your search."
-    : filter === "unread" ? "No unread conversations to show." : "No group conversations yet.";
+    ? "No matching chats."
+    : filter === "unread" ? "No unread chats." : "No group chats.";
   const filteredEmptyLine = hasSearch
-    ? "Try another name, handle or group title."
-    : filter === "groups" ? "Get the people joining you tonight into one conversation."
+    ? "Try another name."
+    : filter === "groups" ? null
       : partial ? "Some unread counts couldn't be checked. Your conversations are in All."
         : failed ? "Couldn't check for new messages. Your conversations are in All."
-          : "You're up to date. The rest are in All.";
+          : null;
 
   return (
     <Screen
@@ -183,7 +183,7 @@ export default function MessagesInboxClient({
             <input
               type="search"
               aria-label="Search conversations"
-              placeholder="Search names or handles"
+              placeholder="Name or handle"
               value={searchQuery}
               onChange={(event) => setInboxSearch({ revision: accountRevision, query: event.target.value, filter })}
             />
@@ -219,17 +219,7 @@ export default function MessagesInboxClient({
       ) : null}
 
       {viewerSession.signedOut && (needsSignIn || !user) ? (
-        // The head's primary is the sign-in door, so the empty state carries
-        // no second copy of it. A session that has answered "nobody" is the
-        // whole answer: there is no inbox to read, so this does not wait on the
-        // read the way a signed-in list does. It used to sit behind "With you
-        // in a sec." until auth bootstrap re-keyed the read, about a second
-        // after the courtesy note above had already said the same thing.
-        // It says what this place is and how it fills, once; the head's door
-        // is the only sign-in on the page (taste plan, 18 Oct 2026).
-        <EmptyState title="Your conversations show here.">
-          One thread for each person you go out with, kept to the two of you.
-        </EmptyState>
+        <EmptyState title="Chat with friends." />
       ) : !accountDataReady ? (
         <InboxLoading />
       ) : viewerSession.unresolved ? (
@@ -246,9 +236,7 @@ export default function MessagesInboxClient({
           <EmptyState title="Couldn&rsquo;t load your conversations." action={retryButton} />
         </div>
       ) : conversations.length === 0 ? (
-        <EmptyState title="Your messages start here." mascot="empty">
-          Tap New message to find a person or start a group.
-        </EmptyState>
+        <EmptyState title="No messages yet." mascot="empty" />
       ) : (
         <>
           {failed ? (
@@ -266,13 +254,13 @@ export default function MessagesInboxClient({
             <div className="messagesFilteredEmpty" role="status">
               <MessageCircle size={24} aria-hidden="true" />
               <h2>{filteredEmptyTitle}</h2>
-              <p>{filteredEmptyLine}</p>
+              {filteredEmptyLine ? <p>{filteredEmptyLine}</p> : null}
               <button type="button" className="threadRetryBtn" onClick={() => {
                 if (hasSearch) setInboxSearch({ revision: accountRevision, query: "", filter });
                 else if (filter === "groups") openCompose();
                 else setFilter("all");
               }}>
-                {hasSearch ? "Clear search" : filter === "groups" ? "Start a group" : "Show all conversations"}
+                {hasSearch ? "Clear search" : filter === "groups" ? "Start a group" : "Show all chats"}
               </button>
             </div>
           ) : null}

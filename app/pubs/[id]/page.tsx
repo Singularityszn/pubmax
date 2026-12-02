@@ -361,8 +361,8 @@ export default async function PubPage({ params, searchParams }: PageProps) {
           ) : null}
           <RankThisPub venueId={venue.id} venueName={venue.name} returnTo={pageUrl} />
           {shortlistArea ? (
-            <Link className="pubPage__action" href={`/plan?shortlist&pub=${encodeURIComponent(venue.id)}&area=${shortlistArea.slug}`} prefetch={false}>
-              Shortlist this pub
+            <Link className="pubPage__action" href={`/plan?shortlist&pub=${encodeURIComponent(venue.id)}&area=${shortlistArea.slug}`} prefetch={false} aria-label="Shortlist this pub">
+              Shortlist
             </Link>
           ) : null}
           {contacts.phoneHref ? <a className="pubPage__action" href={contacts.phoneHref}>Call</a> : null}

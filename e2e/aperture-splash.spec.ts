@@ -150,7 +150,7 @@ test.describe("aperture splash - eligible session (navigator.webdriver overridde
     await expect(overlay).toHaveCSS("pointer-events", "none");
     await expect(
       page.getByRole("heading", {
-        name: "Plan the night. See the pint prices.",
+        name: "Find your next pub",
         exact: true,
       }),
     ).toBeVisible();

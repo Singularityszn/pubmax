@@ -64,7 +64,7 @@ export const BEEN_HERE_FIRST_RUN_PUBS: readonly BeenHereFirstRunPub[] = [
 export const BEEN_HERE_COPY = {
   kicker: "Been here",
   title: "Tap the pubs you've been to",
-  lead: "Tap the ones you know and they start your Been here list. No dates, just the pubs.",
+  lead: "No dates, just pubs.",
   /** Signed out: the taps stay on this device until an account can hold them. */
   deviceLine: "Signed-out taps stay on this device until an account signs in and opens its profile here.",
   /** Signed in: the list is a saved list, and saved lists show on a profile. */

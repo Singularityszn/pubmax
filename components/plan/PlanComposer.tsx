@@ -4060,7 +4060,7 @@ function PlanComposerForm({
   if (ownCrawl) return (
     <form id="plan-composer" className="planComposer planOwnCrawl" onSubmit={submit} noValidate>
       <header className="planOwnCrawl__heading">
-        <h1>Make your own crawl</h1>
+        <h1>Build a crawl</h1>
         {stops.length === 0 ? <Button type="button" variant="secondary" onClick={openSuggestions}>Suggest pubs</Button> : null}
       </header>
       {draftSaveNotice}
@@ -4104,7 +4104,7 @@ function PlanComposerForm({
           className="planOwnCrawl__entry"
           title={PLAN_HEADING}
           titleId="plan-entry-title"
-          primary={<button type="button" disabled={!canPersist} onClick={openOwnCrawl}>Make your own crawl</button>}
+          primary={<button type="button" disabled={!canPersist} onClick={openOwnCrawl}>Build a crawl</button>}
           secondary={<>
             <button type="button" suppressHydrationWarning popoverTarget={canPersist ? undefined : PLAN_EARLY_SUGGEST_ID} popoverTargetAction="show" onClick={openSuggestions}>Suggest pubs</button>
             {canPersist ? null : <script dangerouslySetInnerHTML={{ __html: PLAN_EARLY_RECOVERY_PROBE }} />}

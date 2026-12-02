@@ -103,7 +103,7 @@ for (const surface of ["you", "social"] as const) {
       await page.goto(surface === "you" ? "/u/you" : "/social");
       const retry = page.getByRole("button", { name: "Retry", exact: true }).first();
       await expect(retry).toBeVisible();
-      await expect(page.getByRole("heading", { name: "Claim your @handle.", exact: true })).toHaveCount(0);
+      await expect(page.getByRole("heading", { name: "Your profile", exact: true })).toHaveCount(0);
       await markDocument(page);
       await shot(page, info, "unavailable");
       const priorReads = reads;

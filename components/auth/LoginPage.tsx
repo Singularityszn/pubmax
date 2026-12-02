@@ -60,7 +60,6 @@ const DOORS: Record<
   {
     tab: string;
     title: string;
-    lead: string;
     emailLabel: string;
     emailCta: string;
     legalLead: string;
@@ -69,7 +68,6 @@ const DOORS: Record<
   signin: {
     tab: "Sign in",
     title: "Welcome back",
-    lead: "Your prices, plans and nights are on your account. Pick up where you left off.",
     emailLabel: "Sign in with your email",
     emailCta: "Email me a sign-in link",
     legalLead: "By signing in you agree to the",
@@ -77,7 +75,6 @@ const DOORS: Record<
   signup: {
     tab: "New here",
     title: "Make an account",
-    lead: "Log a pint price, plan a crawl, keep your nights. Takes a handle and a minute.",
     emailLabel: "Create your account with email",
     emailCta: "Email me a sign-up link",
     legalLead: "By creating an account you agree to the",
@@ -273,7 +270,7 @@ export function PageHead({
   secondary,
 }: {
   title: string;
-  lead: string;
+  lead?: string;
   primary?: ReactElement;
   secondary?: ReactElement;
 }): React.JSX.Element {
@@ -295,7 +292,7 @@ export function PageHead({
     <header className="loginPageHead">
       <Kicker>{BRAND_NAME}</Kicker>
       <h1 className="loginPageTitle">{title}</h1>
-      <p className="loginPageLead">{lead}</p>
+      {lead ? <p className="loginPageLead">{lead}</p> : null}
     </header>
   );
 }

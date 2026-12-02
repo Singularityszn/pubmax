@@ -25,7 +25,7 @@ test("landing page loads with its hero and a way onto the map", async ({ page })
   const response = await page.goto("/");
   expect(response?.status()).toBe(200);
   await expect(
-    page.getByRole("heading", { name: "Plan the night. See the pint prices.", exact: true }),
+    page.locator(".lpHero").getByRole("heading", { level: 1 }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Open the map", exact: true })).toHaveAttribute(
     "href",

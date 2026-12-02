@@ -251,6 +251,6 @@ test.describe("mobile bottom-tab navigation", () => {
     await page.getByRole("link", { name: "You", exact: true }).click();
 
     await expect(page).toHaveURL(/\/u\/you$/, { timeout: 30_000 });
-    await expect(page.getByRole("heading", { name: "Claim your @handle." })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Your profile" })).toBeVisible();
   });
 });

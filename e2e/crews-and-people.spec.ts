@@ -8,7 +8,7 @@ import { answerClaimedHandleReads } from "./helpers/authDoubles";
 // search and invite-link actions remain available in the control rail.
 
 const PHONE = { width: 390, height: 844 };
-const SOCIAL_TITLE = "Plans, photos and people";
+const SOCIAL_TITLE = "Social";
 
 test.describe("Signed-out Social", () => {
   test("offers no crew surface anywhere on the page", async ({ page }) => {

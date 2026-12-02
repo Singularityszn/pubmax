@@ -43,7 +43,7 @@ async function openLanding(page: Page, viewport: { width: number; height: number
   expect(response?.status()).toBe(200);
   await expect(
     page.getByRole("heading", {
-      name: "Plan the night. See the pint prices.",
+      name: "Find your next pub",
       exact: true,
     }),
   ).toBeVisible();

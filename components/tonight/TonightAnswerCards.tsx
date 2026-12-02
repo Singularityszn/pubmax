@@ -322,7 +322,7 @@ function LastTrainCard({
         <p className="tonightAnswerMeta">TfL has no last train time for this spot right now.</p>
       ) : (
         <>
-          <p className="tonightAnswerMeta">Share your location and we’ll find your nearest station’s last train.</p>
+          <p className="tonightAnswerMeta">From your nearest station.</p>
           <Button type="button" variant="secondary" className="tonightAnswerButton" onClick={onShareLocation}>
             <LocateFixed size={16} aria-hidden="true" />
             Share location

@@ -351,14 +351,6 @@ export function profileSocialDataForLaunch(
     : { socialLinks: [], counts: null, following: false, followsViewer: false };
 }
 
-/** What a handle gets you, said once and plainly. Every line is a real feature. */
-const YOU_SIGNED_OUT_PERKS: readonly string[] = [
-  "Save pubs and keep a list of ones to try.",
-  "Log prices under your own name.",
-  "Keep private memories of your nights.",
-  "Get one weekly nudge, if you want it.",
-];
-
 export function YouSignedOutSurface({
   nightMemoriesInvite,
 }: {
@@ -368,17 +360,8 @@ export function YouSignedOutSurface({
     <section className="youIdentityIntro" aria-labelledby="you-title">
       <div className="youIdentityAvatar" aria-hidden="true">PXX</div>
       <div>
-        <p className="profileSectionKicker">You</p>
-        <h1 id="you-title">Claim your @handle.</h1>
-        <p>It&rsquo;s free. With a handle you can:</p>
-        {/* What a handle gets you, in plain words. This page used to explain
-            Wanted, Step Out and Night Memories one panel at a time to someone
-            who had none of them; this list is the whole pitch now. */}
-        <ul className="youIdentityPerks">
-          {YOU_SIGNED_OUT_PERKS.map((perk) => (
-            <li key={perk}>{perk}</li>
-          ))}
-        </ul>
+        <h1 id="you-title">Your profile</h1>
+        <p>Save pubs and share plans with friends.</p>
         {nightMemoriesInvite ? (
           <p className="youMemoriesInvite" role="status">
             Memories need a handle. Claim yours to keep them.
@@ -396,7 +379,7 @@ export function YouSignedOutSurface({
           already open. */}
       <div className="youIdentityActions">
         <Link<string> href={YOU_SIGN_IN_HREF} data-primary-action="">Claim your @handle</Link>
-        <Link prefetch={false} href="/pal">Meet your Pub Pal</Link>
+        <Link prefetch={false} href="/pal">Pub Pal</Link>
       </div>
     </section>
   );

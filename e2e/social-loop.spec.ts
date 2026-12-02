@@ -49,7 +49,7 @@ test("legacy /feed opens signed-out Social, not the retired feed", async ({
   expect(response?.status()).toBe(200);
   await expect(page).toHaveURL(/\/social\/?$/);
   await expect(
-    page.getByRole("heading", { name: "Plans, photos and people" }),
+    page.getByRole("heading", { name: "Social", exact: true }),
   ).toBeVisible();
   // The open crawl card is available below the Sign in door.
   await expect(page.getByRole("heading", { name: "Find a crawl to join", exact: true })).toBeVisible();
@@ -459,7 +459,7 @@ test("mobile Social keeps the launch primary thumb-sized without page overflow",
   const response = await page.goto("/social");
   expect(response?.status()).toBe(200);
   await expect(
-    page.getByRole("heading", { name: "Plans, photos and people" }),
+    page.getByRole("heading", { name: "Social", exact: true }),
   ).toBeVisible();
   await expect(page.locator(".feedCard")).toHaveCount(0);
   await expect(page.locator(".feedFilters")).toHaveCount(0);

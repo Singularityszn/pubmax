@@ -735,7 +735,6 @@ export default function TonightClient({
       <Screen
         as="div"
         className="tonightDesktopGrid"
-        kicker="Tonight in London"
         title={tonightHeading(localityBasis)}
         titleId="tonight-title"
         primary={
