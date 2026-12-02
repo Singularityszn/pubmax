@@ -16,7 +16,6 @@ import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBan
 import { priceStandingLabel } from "@/lib/priceTier";
 import { legMinutes } from "@/lib/routeLegs";
 import {
-  routeTotals,
   walkLabel,
   walkMinutesBetween,
   type MeasuredLegMinutes,
@@ -103,6 +102,18 @@ function straightWalkMinutes(from?: PlanVenueOption, to?: PlanVenueOption): numb
   if (from?.lat === undefined || from.lng === undefined || to?.lat === undefined || to.lng === undefined) return null;
   const minutes = legMinutes(haversineKm([from.lng, from.lat], [to.lng, to.lat]));
   return minutes > 0 ? minutes : null;
+}
+
+function crawlWalkSummary(legs: readonly ({ minutes: number; straight: boolean } | null)[]): string | null {
+  if (legs.length === 0) return null;
+  let minutes = 0;
+  let straight = false;
+  for (const leg of legs) {
+    if (!leg) return null;
+    minutes += leg.minutes;
+    straight ||= leg.straight;
+  }
+  return straight ? `About ${walkLabel(minutes)} · includes straight-line estimates` : walkLabel(minutes);
 }
 
 function counted(values: readonly string[]): Map<string, number> {
@@ -296,7 +307,15 @@ export default function PlanStopList({
     const estimate = publicPriceAbsent.has(stop.venueId) ? stopZoneEstimate(stop, venue, zoneIndex) : null;
     return stampFor(stop, venue, estimate, allowPintPrices);
   });
-  const walking = ownCrawl ? routeTotals(stops, measured).walkMinutes : null;
+  const legs = stops.slice(1).map((stop, previousIndex) => {
+    const previous = stops[previousIndex]!;
+    if (!isCard(previous, previousIndex) || !isCard(stop, previousIndex + 1)) return null;
+    const minutes = walkMinutesBetween(previous, stop, measured);
+    if (minutes !== null) return { minutes, straight: false };
+    const straight = ownCrawl ? straightWalkMinutes(venueById.get(previous.venueId), venueById.get(stop.venueId)) : null;
+    return straight === null ? null : { minutes: straight, straight: true };
+  });
+  const walking = ownCrawl ? crawlWalkSummary(legs) : null;
   const cost = ownCrawl ? crawlCost(prices) : null;
 
   return (
@@ -306,7 +325,7 @@ export default function PlanStopList({
           {[
             stops.length === 1 ? "1 pub" : `${stops.length} pubs`,
             cost,
-            walking === null ? null : walkLabel(walking),
+            walking,
           ].filter(Boolean).join(" · ")}
         </p>
       ) : null}
@@ -319,16 +338,10 @@ export default function PlanStopList({
       >
         {stops.map((stop, index) => {
           const resolved = isCard(stop, index);
-          const previous = stops[index - 1];
-          const minutes = previous && isCard(previous, index - 1) && resolved
-            ? walkMinutesBetween(previous, stop, measured)
-            : null;
+          const leg = legs[index - 1];
           const venue = venueById.get(stop.venueId);
-          const straightMinutes = minutes === null && ownCrawl && previous
-            ? straightWalkMinutes(venueById.get(previous.venueId), venue) : null;
-          const walk = minutes !== null ? walkLabel(minutes)
-            : straightMinutes === null ? null : `About ${walkLabel(straightMinutes)} · straight line`;
-          const longWalk = (minutes ?? straightMinutes ?? 0) > 30;
+          const walk = leg ? walkLabel(leg.minutes) : null;
+          const longWalk = (leg?.minutes ?? 0) > 30;
           const shownStamp = prices[index];
           const meta = stop.selectedDrinkPriceEvidence
             ? categoryLabel(stop.selectedDrinkPriceEvidence.category)
@@ -349,7 +362,7 @@ export default function PlanStopList({
                 <div className="planStop__walk" aria-hidden={walk === null ? true : undefined}>
                   <span className="planStop__walkLine" aria-hidden="true" />
                   {walk ? <span className="planStop__walkLabel">
-                    {walk}
+                    {leg?.straight ? `About ${walk} · straight line` : walk}
                     {longWalk ? <strong className="planStop__walkWarning">Long walk. Check transport.</strong> : null}
                   </span> : null}
                 </div>

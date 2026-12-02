@@ -29,6 +29,23 @@ describe("PlanStopList prices", () => {
     expect(cards()[1]?.textContent).toContain("Long walk");
   });
 
+  it("includes the straight-line leg in a mixed walking total", async () => {
+    await mount({
+      ownCrawl: true,
+      stops: [
+        generated,
+        { ...picked, walkFromVenueId: generated.venueId, walkingMinutesFromPrevious: 42 },
+        { ...third, walkingMinutesFromPrevious: undefined },
+      ],
+      venues: [
+        { id: picked.venueId, name: picked.venueName, lat: 51.50, lng: 0 },
+        { id: third.venueId, name: third.venueName, lat: 51.51, lng: 0 },
+      ],
+    });
+    expect(dom.host!.textContent).toContain("About 14 min walk · straight line");
+    expect(dom.host!.querySelector('[role="status"]')?.textContent).toContain("About 56 min walk");
+  });
+
   const unpricedStopProps: Partial<PlanStopListProps> = {
     stops: [picked],
     venues: [{ id: picked.venueId, name: picked.venueName, zone: 4, hasRecordedPrice: false }],
