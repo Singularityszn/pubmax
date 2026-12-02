@@ -1,8 +1,7 @@
 /**
- * On a throttled phone /plan paints seconds before its script lands. Until
- * then the entry's Suggest pubs opens this popover natively, plan.css shows
- * the painted describe-first form for it, and the field takes words. The
- * composer adopts the choice and the words in its hydration commit.
+ * Recovery can remount the form, so the probe must block native entry whenever
+ * recovery might exist. Only the clean path keeps the painted field mounted
+ * long enough to adopt its words during hydration.
  */
 export const PLAN_EARLY_SUGGEST_ID = "plan-early-suggest";
 

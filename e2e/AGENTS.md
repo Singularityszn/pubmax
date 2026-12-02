@@ -9,7 +9,7 @@ Playwright: the server it drives, the state it clears, and how an agent takes br
 - **A hand-started server on the e2e port makes Playwright lie.** Playwright reuses any listener on its port. `playwright.config.ts` owns the server env (`webServer.env`): rate-limit allowance, Plan signing secret and `PUBMAX_TRACKED_OUTPUTS`. Free the port, or start your server with the same env and `PW_SKIP_WEBSERVER=1`.
 - **Never change production rate limits for a test.** The e2e server is a production build and keeps them. A spec that calls a limited route imports `test` from `e2e/helpers/ownClientIp.ts`, so it gets its own client address.
 - **One browser cache, one Playwright version.** A lane never installs or downloads a browser. Never add the separate `@playwright/cli` package. A tool that needs another browser uses its own `PLAYWRIGHT_BROWSERS_PATH` under the gitignored artifacts folder.
-- **A tap before hydration is dropped without a sign.** Retry the tap inside `expect(...).toPass()`, not the assertion after it. Before you decide a surface is missing, open the page and click it yourself.
+- **Hydration waits:** follow the [browser hydration rule](../docs/rules/e2e-browser-suite-and-evidence.md) for controls that require React handlers.
 - **Never guess where a pin is.** Pins paint on the canvas. Read `paintedMapTapPoints` from `components/map/canvas/paintedPinProbe.ts`.
 - **One helper per wait.** Use `e2e/helpers/mobileMapShell.ts` for the phone map shell, `e2e/helpers/mapToolbar.ts` for the toolbar, and `e2e/helpers/priceBill.ts` to attach a bill to a price.
 - **A spec that reads the map credit fixes the basemap.** Use `installDeterministicMapBasemap` from `e2e/helpers/mapNetworkFixtures.ts`.

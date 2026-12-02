@@ -93,8 +93,9 @@ export default function PlanDescribeFirst({
   onStopCountChange?: (count: PlanStopCount) => void;
   starter?: PlanEntryStarter | null;
   /**
-   * False on the server-painted form until PlanComposer hydrates. The field
-   * takes words, which the live form adopts, but no action is available.
+   * False until PlanComposer hydrates. Early words survive only when the same
+   * field stays mounted, so recovery must keep this field hidden until then.
+   * No action is available while false.
    */
   ready?: boolean;
 }) {
