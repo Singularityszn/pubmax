@@ -28,7 +28,7 @@ test.describe("Nearby price evidence on a phone", () => {
       await page.addInitScript((value) => localStorage.setItem("pubmax-theme", value), theme);
       await installDeterministicMapBasemap(page);
       // The network fixture is the independent price and provenance contract.
-      await page.route("**/data/venues_slim.json*", (route) => route.fulfill({ json: [
+      await page.route("**/data/{nearby_london_prices,venues_slim}.json*", (route) => route.fulfill({ json: [
         { id: "venue-a3iffy", name: "Hercules Pillars", lat: 51.5158, lng: -0.120874,
           borough: "Westminster", cheapestPrice: 4.5, measure: "pint",
           priceSource: "Pub menu", priceObservedAt: "2026-11-30" },
