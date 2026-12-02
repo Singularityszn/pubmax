@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
+import { expectMobileMapShellReady } from "./helpers/mobileMapShell";
 
 // Synthetic WebGL context-loss recovery. Real iOS backgrounding is not
 // lab-reachable; this proves the canvas module (a) preventDefaults the DOM
@@ -29,7 +30,7 @@ test("/map creates only its renderer's WebGL context on healthy startup", async 
     localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
     const contexts = new Set<HTMLCanvasElement>();
     const getContext = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (...args) {
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...args) {
       const context = Reflect.apply(getContext, this, args);
       if (args[0] === "webgl2" && context) contexts.add(this);
       return context;
@@ -37,6 +38,7 @@ test("/map creates only its renderer's WebGL context on healthy startup", async 
     Object.defineProperty(window, "createdWebGlCanvases", { get: () => [...contexts] });
   });
   await page.goto("/map");
+  await expectMobileMapShellReady(page);
   await expect(page.locator('.maplibreMap[data-webgl-recovery="listening"]')).toBeVisible();
   // One map needs one GPU context. A disposable capability probe adds a second
   // context and pays its GPU startup cost before the real renderer can start.
