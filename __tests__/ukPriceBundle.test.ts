@@ -108,6 +108,16 @@ describe("what a bundle row owes", () => {
       .not.toBe(ukPriceBundleCollectKey(row));
   });
 
+  it("uses one collect identity for missing and explicitly unknown servings", () => {
+    const row = { ...listed, drinkLabel: "Guest IPA" };
+    expect(ukPriceBundleCollectKey({ ...row, servingSize: "unknown" }))
+      .toBe(ukPriceBundleCollectKey(row));
+    expect(ukPriceBundleCollectKey({ ...row, servingSize: "pint" }))
+      .not.toBe(ukPriceBundleCollectKey(row));
+    expect(ukPriceBundleCollectKey({ ...row, servingSize: "unknown", priceColumn: 1 }))
+      .not.toBe(ukPriceBundleCollectKey(row));
+  });
+
   it("parses both unmeasured menu columns without merging their collect identities", () => {
     const first = { ...listed, category: "whisky", drinkLabel: "Evan Williams Black Label",
       servingSize: "unknown", priceColumn: 1, priceGbp: 5.4 };

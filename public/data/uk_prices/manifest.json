@@ -3,15 +3,15 @@
   "generatedAt": "2026-12-02T20:23:26.536Z",
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
-    "rows": 48838,
+    "rows": 48835,
     "venues": 38618,
     "byStanding": {
       "estimate": 38536,
-      "listed": 10302
+      "listed": 10299
     },
     "byLane": {
       "estimate": 38536,
-      "site-harvest": 6654,
+      "site-harvest": 6651,
       "listing-site": 2481,
       "drink-price-update": 1167
     }

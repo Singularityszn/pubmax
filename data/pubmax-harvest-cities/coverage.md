@@ -13,7 +13,7 @@ Only Listed prices count. Estimates are excluded. Drink servings use category, p
 | edinburgh | 316 | 168 | 40 | 40 | 86 | 86 | 2.15 | 2.15 |
 | birmingham | 297 | 94 | 19 | 19 | 34 | 34 | 1.79 | 1.79 |
 | leeds | 289 | 85 | 16 | 16 | 17 | 17 | 1.06 | 1.06 |
-| glasgow | 294 | 94 | 20 | 20 | 76 | 79 | 3.80 | 3.95 |
+| glasgow | 294 | 94 | 20 | 20 | 76 | 76 | 3.80 | 3.80 |
 
 Five cities use `lib/cityBounds.mjs`. Edinburgh uses latitude 55.9 to 56.0 and longitude -3.35 to -3.05. The city CLI does not include Edinburgh.
 
@@ -25,7 +25,7 @@ Five cities use `lib/cityBounds.mjs`. Edinburgh uses latitude 55.9 to 56.0 and l
 
 Every retained row keeps its source URL and collection timestamp. Its printed name, category and amount passed a contiguous source-quote check and direct review. No serving measure is inferred. The three beer rows carry `servingSize: "unknown"` and cannot establish a comparable pint. Other categories retain no serving field where the menu states none.
 
-The public bundle grows from 48,835 to 48,838 rows. Eleven retained observations refresh existing bundle keys. Three add keys for explicitly unknown beer measures. This does not prove three new drinks or new pint coverage.
+The public bundle remains at 48,835 rows. All 14 retained observations refresh existing drinks. Missing and explicitly unknown measures share one bundle key. The three new unknown-measure beer observations replace their older unmeasured rows. The ledger retains both readings. This adds no new drinks or pint coverage.
 
 The existing recorder retains the source captures and accepted rows:
 
