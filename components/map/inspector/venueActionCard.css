@@ -88,8 +88,8 @@
     background: var(--color-surface-raised);
   }
 
-  /* While the sheet's chunk is out (LazyVenueInspector), the card holds the
-     More row's height, so it does not grow when the actions land. */
+  /* While the sheet's chunk is out (LazyVenueInspector), the card reserves
+     the action row's height. */
   .mobileSharedSheetFooter .venueActionCardPendingActions {
     min-height: var(--control-height);
   }

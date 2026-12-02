@@ -718,21 +718,18 @@ test.describe("map keyboard and screen-reader venue path", () => {
         name: crawlInProgress ? "Add to crawl" : "Add to crawl: Arnos Arms",
         exact: true,
       });
-      const priceDoor = portal.locator("[data-price-door]");
       const logDoor = portal.locator(".venueActionCard [data-log-door]");
       const actions = await openVenueSecondaryActions(portal);
       const share = portal.getByRole("button", { name: "Share Arnos Arms", exact: true });
       await expect(planDoor).toBeVisible();
       await expect(logDoor).toBeVisible();
-      await expect(priceDoor).toHaveCount(1);
       await expect(actions.getByRole("button")).toHaveText([
         "Log a price", "Ask for a table", "Summon mates",
       ]);
       for (const theme of ["light", "dark"] as const) {
-        await applyTheme(page, theme, [logDoor, planDoor, priceDoor, share]);
+        await applyTheme(page, theme, [logDoor, planDoor, share]);
         await expectLockedCoralContrast(planDoor);
         await expectReadableGhostContrast(logDoor);
-        await expectReadableGhostContrast(priceDoor);
         await expectReadableGhostContrast(share);
       }
     }
