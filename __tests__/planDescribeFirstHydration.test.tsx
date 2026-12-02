@@ -45,6 +45,7 @@ import PlanStarterRoute from "@/components/plan/PlanStarterRoute";
 import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
 import { PLAN_INTAKE_STORAGE_KEY, createPlanIntakeDraft, readPlanIntakeDraft, skipRemainingPlanIntake } from "@/lib/planIntake";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
+import { writePlanningIntent } from "@/lib/planningIntent";
 import { readOnboardingAlternative, switchOnboardingPlan } from "@/lib/planOnboardingRecoveryStorage";
 
 // PlanComposer paints its form on the server and, when hydration finds a
@@ -583,6 +584,24 @@ describe("PlanComposer's hydration remount", () => {
     expect(generate).toBeDefined();
     expect(JSON.parse(String(generate![1]?.body)).query).toBe("Cheap pints in Soho");
   }
+
+  it("saves early words immediately when a held pub arrives after the probe", async () => {
+    await paintEarlyRequest();
+    expect(writePlanningIntent({
+      source: "near", cityId: "london", acceptedVenueId: "garden-shed",
+      acceptedArea: { kind: "borough", name: "Merton" }, startsAt: null,
+      displayEvidence: { kind: "directory", observedAt: null },
+    })).not.toBeNull();
+    await act(async () => {
+      root = hydrateRoot(host!, createElement(PlanComposer));
+    });
+
+    const requestField = () => host!.querySelector<HTMLInputElement>("#plan-concierge-query")!;
+    expect(requestField().value).toBe("Cheap pints in Soho");
+    expect(readPlanDraftEnvelope(window.sessionStorage)?.draft.conciergeQuery).toBe("Cheap pints in Soho");
+    await reload();
+    expect(requestField().value).toBe("Cheap pints in Soho");
+  });
 
   it.each(["describe", "manual", "wizard", "completed"] as const)(
     "retains early words when a saved %s draft arrives after the recovery probe", async (mode) => {
