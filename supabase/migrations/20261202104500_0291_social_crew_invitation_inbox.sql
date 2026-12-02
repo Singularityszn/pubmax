@@ -31,7 +31,7 @@ as $$
       and public._social_crew_member_role(crew.id, inviter.social_account_id) in ('owner', 'cohost')
       and public._social_crew_member_role(crew.id, recipient.id) is null
       and public._social_crew_relationship_between_accounts(recipient.id, crew.owner_account_id) = 'mutual'
-      and admission.data->>'joinRequestState' = 'none'
+      and admission.data is not null
     order by invitation.created_at desc, invitation.id desc
     limit 100
   ) item;

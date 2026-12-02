@@ -24,7 +24,7 @@ import {
   readMapFixSeenAt,
   type MapFixOutcomeRead,
 } from "@/lib/mapFixOutcomes";
-import type { NotificationDTO, NotificationKind } from "@/lib/notifications";
+import { ACTIVITY_REFRESH_EVENT, type NotificationDTO, type NotificationKind } from "@/lib/notifications";
 import { discardBody } from "@/lib/responseBody";
 import { normalizeHandle } from "@/lib/profiles";
 import { relativeTime } from "@/lib/relativeTime";
@@ -166,7 +166,7 @@ function CrewInvitationList({ invitations }: { invitations: CrewInvitationInboxI
       <ul className="activityList">
         {invitations.map(({ crewId, invitationId, title, hostHandle }) => (
           <li key={invitationId} className="activityItem activityActionItem">
-            <span><strong className="activityVerb">{title}</strong> · Invited by @{hostHandle}</span>
+            <span><strong className="activityVerb">{title}</strong> · Hosted by @{hostHandle}</span>
             <Link className="activityLink" href={crewInvitePath(crewId, invitationId)} prefetch={false} aria-label={`Reply to ${title}`}>
               Reply
             </Link>
@@ -330,7 +330,7 @@ export default function ActivityClient(): React.JSX.Element {
     viewerSession.signedIn,
   ]);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (background = false) => {
     if (!socialFriendsLaunchEnabled) {
       setLoading(false);
       return;
@@ -344,7 +344,7 @@ export default function ActivityClient(): React.JSX.Element {
       setLoading(false);
       return;
     }
-    setLoading(true);
+    if (!background) setLoading(true);
     setFailed(false);
     const requestRevision = accountRevision;
     const controller = new AbortController();
@@ -354,7 +354,7 @@ export default function ActivityClient(): React.JSX.Element {
       const res = await authedActionFetch(`/api/notifications?handle=${encodeURIComponent(h)}`, {
         signal: controller.signal,
       }, { requiresIdentity: true });
-      if (accountRevisionRef.current !== requestRevision) return;
+      if (controller.signal.aborted || accountRevisionRef.current !== requestRevision) return;
       if (!res.ok) {
         discardBody(res);
         setFailed(true);
@@ -381,7 +381,7 @@ export default function ActivityClient(): React.JSX.Element {
       if (controller.signal.aborted || accountRevisionRef.current !== requestRevision) return;
       setFailed(true);
     } finally {
-      if (accountRevisionRef.current === requestRevision) setLoading(false);
+      if (!controller.signal.aborted && accountRevisionRef.current === requestRevision) setLoading(false);
     }
   }, [
     accountRevision,
@@ -396,7 +396,15 @@ export default function ActivityClient(): React.JSX.Element {
   useEffect(() => {
     // Defer through a promise callback so setState (inside load) never runs
     // synchronously in the effect body (react-hooks/set-state-in-effect).
-    void Promise.resolve().then(() => load());
+    let active = true;
+    const refresh = () => void load(true);
+    window.addEventListener(ACTIVITY_REFRESH_EVENT, refresh);
+    void Promise.resolve().then(() => { if (active) void load(); });
+    return () => {
+      active = false;
+      window.removeEventListener(ACTIVITY_REFRESH_EVENT, refresh);
+      requestControllerRef.current?.abort();
+    };
   }, [load]);
 
   // Per-kind tallies drive which filters render and the rail summary; both are

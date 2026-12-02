@@ -203,7 +203,7 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
     expect(decide(host, crew, requested.request_id)).toEqual(missing);
   });
 
-  it("lets only the named invitee use a direct invitation to request a place", () => {
+  it.each(["pending", "declined"])("keeps a named invitation available with a %s join request", (requestState) => {
     const host = person(), guest = person(), stranger = person();
     const { crew } = crawl(host, "private");
     db.sql(`insert into public.follows(follower_id,followee_id)
@@ -215,9 +215,22 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
     expect(ask(stranger)).toEqual(missing);
     const asked = ask(guest);
     expect(asked).toMatchObject({ ok: true, code: "requested" });
-    expect(decide(host, crew, asked.request_id, "declined")).toMatchObject({ ok: true, code: "declined" });
+    if (requestState === "declined") {
+      expect(decide(host, crew, asked.request_id, "declined")).toMatchObject({ ok: true, code: "declined" });
+    }
     expect(rpc(`read_crawl_admission('${crew}','${guest.account}',null,'${invite.invitation_id}')`))
-      .toMatchObject({ joinRequestState: "declined" });
+      .toMatchObject({ joinRequestState: requestState });
+    expect(rpc(`read_social_crew_pending_invitations('${guest.user}')`)).toEqual([
+      { crewId: crew, invitationId: invite.invitation_id, title: "Friday in Camden", hostHandle: host.handle },
+    ]);
+    expect(rpc(`read_social_crew_pending_invitations('${guest.user}','${crew}','${invite.invitation_id}')`))
+      .toHaveLength(1);
+    expect(rpc(`accept_social_crew_invitation_atomic('${guest.account}','${crew}','${invite.invitation_id}','accepted','${randomUUID()}','${digest}')`))
+      .toMatchObject({ ok: true, code: "accepted" });
+    expect(rpc(`read_social_crew_pending_invitations('${guest.user}')`)).toEqual([]);
+    expect(queue(host, crew)).toEqual({ items: [], hasMore: false });
+    expect(rpc(`read_social_crew_snapshot('${guest.account}','${guest.profile}','${crew}')`))
+      .toMatchObject({ kind: "member" });
   });
 
   it.each(["accepted", "declined"])("lists a private invitation only for its named recipient until it is %s", (decision) => {

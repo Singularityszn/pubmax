@@ -11,6 +11,7 @@ import { authedActionFetch } from "@/lib/authedFetch";
 import { readMapFixOutcomes, readMapFixSeenAt, unseenMapFixCount } from "@/lib/mapFixOutcomes";
 import { discardBody } from "@/lib/responseBody";
 import { normalizeHandle } from "@/lib/profiles";
+import { ACTIVITY_REFRESH_EVENT } from "@/lib/notifications";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import { subscribeVisiblePolling } from "@/lib/visiblePolling";
 import { useSocialFriendsLaunch } from "@/lib/useSocialFriendsLaunch";
@@ -86,6 +87,7 @@ export default function NotificationBell(): React.JSX.Element | null {
         count: (typeof body.unread === "number" ? body.unread : 0) + unreadFixes,
         invites: Array.isArray(body.crewInvitations) ? body.crewInvitations.length : 0,
       });
+      window.dispatchEvent(new Event(ACTIVITY_REFRESH_EVENT));
     } catch {
       // Aborted / offline — leave the badge as-is; the nav never breaks on this.
     } finally {
@@ -127,6 +129,7 @@ export default function NotificationBell(): React.JSX.Element | null {
       className="siteNavBell navPendingLink"
       aria-label={label}
       title={label}
+      onClick={() => window.dispatchEvent(new Event(ACTIVITY_REFRESH_EVENT))}
       onPointerDown={() => {
         try {
           router.prefetch("/activity");
