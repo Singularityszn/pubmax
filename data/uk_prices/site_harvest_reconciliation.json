@@ -12501,6 +12501,38 @@
         "rowCount": 48835,
         "siteHarvestRows": 6651
       }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-thegateglasgow-com.json",
+      "sourceEvidenceSha256": "62aa29699b74d8efcde2f06ef02c88b7a9e1a8dfa2ea6f5aab039dadf51b2701",
+      "sourceUrl": "https://thegateglasgow.com",
+      "sourceObservedAt": "2026-12-02T20:02:21.549Z",
+      "addedRows": 14,
+      "currentLedger": {
+        "sha256": "661ccf6e817747db7be34f5965084dc15c4ec9f9a7db202a4da7f37619f59afa",
+        "rowCount": 6965,
+        "rowIdentitySetSha256": "bd68e14d26d19a00fd0c000c49a56ac6632688eb3198bab2651c742832934764"
+      },
+      "currentBundle": {
+        "rowCount": 48845,
+        "siteHarvestRows": 6661
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-thegriffinglasgow-co-uk-s-griffin-drinks-list-nov2551-pdf.json",
+      "sourceEvidenceSha256": "b9dbaf86aac912d03836c211e432d6b672e9b3907f7cf38cb4302b8cf5141089",
+      "sourceUrl": "https://thegriffinglasgow.co.uk/s/Griffin-drinks-list-Nov2551.pdf",
+      "sourceObservedAt": "2026-12-02T20:02:28.355Z",
+      "addedRows": 13,
+      "currentLedger": {
+        "sha256": "3f3fb467fc0857eed54c05a6985bb93b2419f5c61031b30451373c3aa57a9bfa",
+        "rowCount": 6978,
+        "rowIdentitySetSha256": "f8aeff2b2e2cb1aba25a48e75302b94f4d1f0699013650289ece57c32e4b6dda"
+      },
+      "currentBundle": {
+        "rowCount": 48845,
+        "siteHarvestRows": 6661
+      }
     }
   ],
   "bundleWithdrawals": [
