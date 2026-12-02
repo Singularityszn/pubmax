@@ -356,7 +356,7 @@ function report<T>(evaluation: EvaluatedRoute<T>, constraints: GroundedPlanRoute
       ...(constraints.budgetLimitPence !== null ? [{
         code: "budget_ceiling" as const,
         status: "satisfied" as const,
-        message: "The attributable, non-stale recorded one-pint-per-stop total is within the per-person ceiling.",
+        message: "The one-pint-per-stop total is within the per-person ceiling.",
       }] : []),
       ...(dated ? [{
         code: "opening_hours" as const,

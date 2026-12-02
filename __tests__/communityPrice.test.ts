@@ -321,17 +321,17 @@ describe("paintsMap", () => {
 });
 
 describe("communityReachNote", () => {
-  it("promises the default pint map only for beer", () => {
-    expect(communityReachNote("beer")).toMatch(/moves the map/i);
+  it("acknowledges a saved pint price", () => {
+    expect(communityReachNote("beer")).toBe("Your price is saved.");
   });
 
-  it("promises a drink-lens colour for map-lens categories other than beer", () => {
+  it("names the drink view for map-lens categories other than beer", () => {
     for (const category of MAP_LENS_DRINK_CATEGORIES) {
       if (category === "beer") continue;
       const note = communityReachNote(category);
       const lens = CATEGORY_META[category].label.toLocaleLowerCase("en-GB");
-      expect(note).toMatch(/colours the map/i);
-      expect(note).toContain(`${lens} lens`);
+      expect(note).toMatch(/saved/i);
+      expect(note).toContain(`${lens} view`);
       expect(note).not.toMatch(/moves the map/i);
       expect(note).not.toMatch(/pub's page/i);
     }

@@ -527,7 +527,7 @@ export function mapPriceLegend(
               ),
         shapes: MAP_SHAPES,
         marks: mapMarks(
-          "A recent pint report. It doesn't set a pin's value band. A UK base pub keeps only the dot.",
+          "A Pint Drop at this pub. It doesn't set a pin's value band. A UK base pub keeps only the dot.",
           storyColour,
         ),
         routeMarks: routeMarks(storyColour),
@@ -557,7 +557,7 @@ export function mapPriceLegend(
           priceBuckets.length === 0 ? null : countCluster(FOOD_CLUSTER_NOTE),
         shapes: MAP_SHAPES,
         marks: mapMarks(
-          "A recent pint report. It doesn't set a food pin's colour. A UK base pub keeps only the dot.",
+          "A Pint Drop at this pub. It doesn't set a food pin's colour. A UK base pub keeps only the dot.",
           storyColour,
         ),
         routeMarks: routeMarks(storyColour),
@@ -590,7 +590,7 @@ export function mapPriceLegend(
         ),
         shapes: MAP_SHAPES,
         marks: mapMarks(
-          "A recent pint report. It doesn't set the selected drink band. A UK base pub keeps only the dot.",
+          "A Pint Drop at this pub. It doesn't set the selected drink band. A UK base pub keeps only the dot.",
           storyColour,
         ),
         routeMarks: routeMarks(storyColour),
@@ -617,7 +617,7 @@ export function mapPriceLegend(
         cluster: defaultCluster(priceBuckets, clusterPrices),
         shapes: MAP_SHAPES,
         marks: mapMarks(
-          "A recent pint report. On a listed pub in the standard pint view, a second independent drinker reporting a similar price can set the pin's band. A UK base pub keeps only the dot.",
+          "A Pint Drop at this pub. A UK base pub keeps only the dot.",
           storyColour,
         ),
         routeMarks: routeMarks(storyColour),
@@ -641,7 +641,7 @@ export function mapPriceLegend(
         cluster: defaultCluster(priceBuckets, clusterPrices),
         shapes: MAP_SHAPES,
         marks: mapMarks(
-          "A recent pint report. It doesn't set a non-pub venue's band. A UK base pub keeps only the dot.",
+          "A Pint Drop at this pub. It doesn't set a non-pub venue's band. A UK base pub keeps only the dot.",
           storyColour,
         ),
         routeMarks: routeMarks(storyColour),
@@ -661,7 +661,7 @@ export function mapPriceLegend(
         cluster: null,
         shapes: MAP_SHAPES,
         marks: mapMarks(
-          "A recent pint report. A UK base pub keeps only the dot.",
+          "A Pint Drop at this pub. A UK base pub keeps only the dot.",
           storyColour,
         ),
         routeMarks: routeMarks(storyColour),
@@ -682,7 +682,7 @@ export function mapPriceLegend(
       cluster: defaultCluster(priceBuckets, clusterPrices),
       shapes: MAP_SHAPES,
       marks: mapMarks(
-        "A recent pint report. On a listed pub in the standard pint view, a second independent drinker reporting a similar price can set the pin's band. A UK base pub keeps only the dot.",
+        "A Pint Drop at this pub. A UK base pub keeps only the dot.",
         storyColour,
       ),
       routeMarks: routeMarks(storyColour),

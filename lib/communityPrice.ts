@@ -576,10 +576,10 @@ export function communityReachNote(
 ): string {
   if (category === "beer") {
     if (reach === "paint") {
-      return "It moves the map once a second drinker reports a similar price.";
+      return "Your price is saved.";
     }
     if (reach === "mark") {
-      return "It marks this pub's pin straight away. A second drinker reporting a similar price confirms the figure here.";
+      return "It marks this pub's pin straight away.";
     }
     return "It stays on this pub's page.";
   }
@@ -589,7 +589,7 @@ export function communityReachNote(
     // the map), and a pinless surface has nowhere to paint, so both stay page-only.
     if (reach === "paint") {
       const lens = CATEGORY_META[category].label.toLocaleLowerCase("en-GB");
-      return `It colours the map under the ${lens} lens once a second drinker reports a similar price.`;
+      return `Your price is saved for the ${lens} view.`;
     }
     return "It stays on this pub's page.";
   }
@@ -635,7 +635,7 @@ export function communityTrustNote(
         : "Awaiting confirmation. A second report can back it up.";
     }
     return paints
-      ? "Marked on the map as unconfirmed. It moves the map once a second drinker reports a similar price."
+      ? "Marked on the map as unconfirmed. Your price is saved."
       : "Marked on the map as unconfirmed. A second drinker reporting a similar price confirms the figure here.";
   }
   return "";
@@ -646,7 +646,7 @@ export function communityTrustNote(
  * sheet's full standing note (the map hover card). Same fact, same voice.
  */
 export const COMMUNITY_PROVISIONAL_SHORT_NOTE =
-  "One report so far. It needs a second to move the map.";
+  "A Pint Drop at this pub.";
 
 /**
  * The dated half of the restamp: "today" / "yesterday" / "3 Jul". Deliberately

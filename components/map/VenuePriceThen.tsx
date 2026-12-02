@@ -100,7 +100,7 @@ export default function VenuePriceThen({
       {nowGbp !== null ? (
         <p className="vptNote">
           {deltaGbp !== null
-            ? "A pint someone paid for then, against the price this pub has on record now."
+            ? "Compare this pub’s pint price then and now."
             : PRICE_NOT_COMPARED_LINE}
         </p>
       ) : null}

@@ -175,7 +175,7 @@ function Receipt({ receipt, headingRef }: { receipt: NightReceipt; headingRef: R
         <p className="planNightReceipt__source">No stops on record.</p>
       )}
       <p className="planNightReceipt__note">
-        A price here is one a drinker logged, saved with the plan. It is not what you paid.
+        These prices are saved with your plan.
       </p>
       <dl className="planNightReceipt__facts">
         <div className="planNightReceipt__fact">

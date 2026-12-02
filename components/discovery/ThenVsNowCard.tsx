@@ -38,7 +38,7 @@ export default function ThenVsNowCard({ item }: ThenVsNowCardProps) {
       ? `No change from the earlier ${formatPrice(item.thenGbp)} price.`
       : `${dir === "up" ? "Up" : "Down"} ${formatPrice(abs)} (${pctAbs.toFixed(
           0,
-        )}%) from the earlier ${formatPrice(item.thenGbp)} price, community-reported.`;
+        )}%) from the earlier ${formatPrice(item.thenGbp)} price.`;
 
   const DirIcon = dir === "up" ? ArrowUpRight : dir === "down" ? ArrowDownRight : Minus;
 

@@ -24,7 +24,7 @@ import { formatPrice } from "@/lib/venues";
 
 function statusLine(section: Section): string | null {
   if (section.status === "degraded") return "Prices are unavailable just now.";
-  if (section.status === "partial") return "Some logged prices may be missing from this list.";
+  if (section.status === "partial") return "Some prices may be missing from this list.";
   if (section.status === "unavailable") return "We could not load the London McDonald’s just now.";
   return null;
 }
@@ -47,7 +47,6 @@ export default function LuciaMcDonaldsSection({ section }: { section: Section })
   const current = Math.min(page, Math.max(totalPages, 1));
   const offset = (current - 1) * 24;
   const note = statusLine(section);
-  const agreed = section.rows.filter((row) => row.standing.kind === "agreed").length;
   // Only a complete read may say what is ABSENT. A partial or failed read can
   // still show the figures it found, never "none yet" or "No price yet".
   const complete = section.status === "ready";
@@ -61,12 +60,9 @@ export default function LuciaMcDonaldsSection({ section }: { section: Section })
         McDonald&rsquo;s
       </h2>
       <p className="softDrinksWater__sectionLede">
-        McDonald&rsquo;s publishes no prices for its restaurants, so these are what
-        people reported paying.{" "}
+        Coke Zero or Diet Coke prices at London McDonald&rsquo;s.{" "}
         {section.rows.length > 0
-          ? complete
-            ? `${section.rows.length} London McDonald’s on our map, ${agreed === 0 ? "none yet" : agreed} with a price two drinkers agree on.`
-            : `${section.rows.length} London McDonald’s on our map.`
+          ? `${section.rows.length} London McDonald’s on our map.`
           : null}
       </p>
       {note ? <p className="softDrinksWater__sectionNote">{note}</p> : null}

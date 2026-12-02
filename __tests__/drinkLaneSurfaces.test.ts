@@ -111,8 +111,8 @@ describe("DrinkLanePicker", () => {
     const html = renderToStaticMarkup(
       createElement(DrinkLanePicker, { lane: "cocktail", onChange: vi.fn() }),
     );
-    expect(html).toContain("confirmed cocktail prices");
-    expect(html).toContain("stay unknown");
+    expect(html).toContain("cocktail prices");
+    expect(html).toContain("stay grey");
   });
 
   it("never words a lane it could not read as a lane with no prices", () => {

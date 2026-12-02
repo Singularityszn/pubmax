@@ -125,7 +125,7 @@ export default function VenueDrinkPrices({
   return (
     <section
       className="venueDrinkPrices"
-      aria-label={`Drink prices logged at ${venueName}`}
+      aria-label={`Drink prices at ${venueName}`}
     >
       {lead ? (
         <div className="contributorPrice communityPriceRow">

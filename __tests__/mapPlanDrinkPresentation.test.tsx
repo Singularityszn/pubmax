@@ -225,7 +225,7 @@ describe("selected-drink hand-built Plan", () => {
 
   it("keeps a matching report's source, day and unknown serving without summing it", async () => {
     await render({ drinkSelection: wine, drinkPrices: new Map([[duke.id, wineQuote]]), drinkPriceStatus: "ready" });
-    expect(container.querySelector(".routeList")?.textContent).toContain("Wine £5.50, community report 25 Sept 2026. Serving size not recorded.");
+    expect(container.querySelector(".routeList")?.textContent).toContain("Wine £5.50. Serving size not recorded.");
     expect(container.querySelector(".routeMetrics")?.textContent).toContain("Not recorded");
     expect(container.querySelector(".venuePickerList")?.textContent).toContain("Serving size not recorded.");
   });

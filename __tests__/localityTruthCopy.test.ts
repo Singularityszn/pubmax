@@ -51,10 +51,10 @@ describe("locality and recency claims", () => {
       }),
     );
 
-    expect(html).toContain("Lowest listed prices in central London.");
+    expect(html).toContain("Lowest prices in central London.");
     expect(html).not.toContain(formatPintDatasetSnapshot());
     expect(html).not.toContain(formatPintDatasetAsOf());
-    expect(html).not.toContain("Lowest listed prices near you today");
+    expect(html).not.toContain("Lowest prices near you today");
   });
 
   it("keeps the baseline scope without a collection date", () => {
@@ -79,7 +79,7 @@ describe("locality and recency claims", () => {
       }),
     );
 
-    expect(html).toContain("Lowest listed prices in central London.");
+    expect(html).toContain("Lowest prices in central London.");
     expect(html).not.toContain(formatPintDatasetSnapshot());
     expect(html).not.toContain(formatPintDatasetAsOf());
   });

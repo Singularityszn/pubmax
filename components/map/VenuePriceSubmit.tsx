@@ -607,9 +607,6 @@ export default function VenuePriceSubmit({
           <p className="vpsubStampHint">
             <i className="vpsubStampDot" aria-hidden="true" />
             Its pin now shows this dot.{" "}
-            {mapReach === "paint"
-              ? "A second independent drinker reporting a similar price can set the pin’s colour."
-              : "A second independent drinker reporting a similar price can confirm the figure here."}
           </p>
         ) : null}
       </div>

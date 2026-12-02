@@ -222,11 +222,11 @@ function beerReceiptFromTrust(trust: PintTrustState): MissionReceipt {
   switch (trust) {
     case "confirmed":
     case "corroborated":
-      return { outcome: "trusted", line: "Price is trusted now." };
+      return { outcome: "trusted", line: "Price saved." };
     case "logged-once":
       return {
         outcome: "needs_check",
-        line: "Another independent check is still needed.",
+        line: "Price saved.",
       };
     case "disputed":
       // A split pub is not a pub nothing speaks for, and it is not one report
@@ -234,7 +234,7 @@ function beerReceiptFromTrust(trust: PintTrustState): MissionReceipt {
       // says which thing would settle it (captain 7 Sept 2026).
       return {
         outcome: "needs_check",
-        line: "Drinkers here report different prices. A second drinker reporting the same figure confirms it.",
+        line: "Price saved.",
       };
     default:
       // `aged-out` and `none` are both "nothing here speaks for tonight yet",
@@ -270,12 +270,12 @@ export function missionReceiptFromReadback(input: {
     if (!isMapLensDrinkCategory(price.drinkCategory)) {
       return { outcome: "logged", line: "Logged." };
     }
-    return { outcome: "trusted", line: "Price is trusted now." };
+    return { outcome: "trusted", line: "Price saved." };
   }
   if (isWithinMaxAge(price, now) && !isCorroborated(price)) {
     return {
       outcome: "needs_check",
-      line: "Another independent check is still needed.",
+      line: "Price saved.",
     };
   }
   return { outcome: "logged", line: "Logged." };

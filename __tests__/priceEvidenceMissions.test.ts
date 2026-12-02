@@ -316,7 +316,7 @@ describe("missionReceiptFromReadback", () => {
         pintTrust: "confirmed",
         now: NOW,
       }),
-    ).toEqual({ outcome: "trusted", line: "Price is trusted now." });
+    ).toEqual({ outcome: "trusted", line: "Price saved." });
   });
 
   it("says the same for a corroborated pint lane, which is the same agreement", () => {
@@ -326,7 +326,7 @@ describe("missionReceiptFromReadback", () => {
         pintTrust: "corroborated",
         now: NOW,
       }),
-    ).toEqual({ outcome: "trusted", line: "Price is trusted now." });
+    ).toEqual({ outcome: "trusted", line: "Price saved." });
   });
 
   it("asks for another independent check while the pint lane is logged once", () => {
@@ -338,7 +338,7 @@ describe("missionReceiptFromReadback", () => {
       }),
     ).toEqual({
       outcome: "needs_check",
-      line: "Another independent check is still needed.",
+      line: "Price saved.",
     });
   });
 
@@ -385,7 +385,7 @@ describe("missionReceiptFromReadback", () => {
         price: row("venue-live", "wine", { corroborations: 2 }),
         now: NOW,
       }),
-    ).toEqual({ outcome: "trusted", line: "Price is trusted now." });
+    ).toEqual({ outcome: "trusted", line: "Price saved." });
     expect(
       missionReceiptFromReadback({
         price: row("venue-live", "wine", { corroborations: 1 }),

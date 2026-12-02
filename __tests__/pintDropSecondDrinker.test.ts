@@ -292,12 +292,12 @@ describe("the answer on the wire", () => {
   it("tells the drinker what their report did, and stays quiet where the receipt already says it", () => {
     expect(
       confirmationOutcomeLine({ status: "confirmed", confirmation, dropIds: [] }, 4.5),
-    ).toBe("Two drinkers now agree on £4.50. Confirmed.");
+    ).toBe("Saved £4.50.");
     expect(confirmationOutcomeLine({ status: "same_reporter" }, 4.5)).toBe(
-      "That matches your own earlier report, so it still needs a second drinker.",
+      "Price saved.",
     );
     expect(confirmationOutcomeLine({ status: "already_confirmed", confirmation }, 4.5)).toBe(
-      "£4.50 was already confirmed here.",
+      "Saved £4.50.",
     );
     expect(confirmationOutcomeLine({ status: "awaiting_second_drinker" }, 4.5)).toBeNull();
     expect(confirmationOutcomeLine({ status: "unavailable" }, 4.5)).toBeNull();

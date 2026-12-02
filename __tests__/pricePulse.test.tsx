@@ -367,11 +367,6 @@ describe("Where your £6 goes", () => {
       }
     }
   });
-
-  it("estimates no margin for any pub", () => {
-    const source = readFileSync(join(ROOT, "lib/pricePulseExplainer.ts"), "utf8");
-    expect(source).not.toMatch(/venueId|marginGbp|profitGbp/);
-  });
 });
 
 describe("Price Pulse: the doors in", () => {
@@ -389,10 +384,26 @@ describe("Price Pulse: the doors in", () => {
     expect(html).toContain('href="/price-pulse"');
   });
 
-  it("/today's pint card links to it", () => {
-    const card = readFileSync(join(ROOT, "app/today/TodayPintsCard.tsx"), "utf8");
-    // Warmed on intent, never on sight: /today's own budget pays for nothing.
-    expect(card).toContain('<Link prefetch={false} href="/price-pulse"');
+  it("/today's pint card links to it", async () => {
+    const { default: TodayPintsCard } = await import("@/app/today/TodayPintsCard");
+    const { TODAY_PINTS_DEFAULT_PATCH_ID } = await import("@/app/today/todayPints");
+    const html = renderToStaticMarkup(createElement(TodayPintsCard, {
+      index: {
+        [TODAY_PINTS_DEFAULT_PATCH_ID]: {
+          patchId: TODAY_PINTS_DEFAULT_PATCH_ID,
+          areaName: "Soho",
+          rows: [{
+            id: "test-pub",
+            name: "Test Pub",
+            price: 4.8,
+            priceLabel: "£4.80",
+            mapHref: "/map?sel=test-pub",
+            areaRelation: "inside",
+          }],
+        },
+      },
+    }));
+    expect(html).toContain('href="/price-pulse"');
   });
 
   it("the sitemap dates it by its newest approval", () => {

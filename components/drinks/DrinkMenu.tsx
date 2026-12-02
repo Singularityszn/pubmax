@@ -134,9 +134,7 @@ export default function DrinkMenu({
         ) : null}
         <p className="drinkMenuEmptyTitle">No menu on record yet</p>
         <p className="drinkMenuEmptyBody">
-          {venueName ? `${venueName} hasn't` : "This pub hasn't"} logged any
-          drinks beyond the pint list. Prices you see are community-updated,
-          not a live feed.
+          We have no drinks beyond the pint list for {venueName || "this pub"} yet.
         </p>
       </div>
     );

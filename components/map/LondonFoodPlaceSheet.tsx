@@ -100,8 +100,7 @@ export default function LondonFoodPlaceSheet({
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
           OpenStreetMap contributors
         </a>
-        , ODbL. McDonald&rsquo;s publishes no prices for its restaurants, so every
-        figure here is one somebody paid. <DataCreditsLink />
+        , ODbL. <DataCreditsLink />
       </p>
     </div>
   );
@@ -278,10 +277,7 @@ function FoodPlacePriceLog({
         </p>
       ) : (
         <p className="vpsubNote">
-          Your price shows here straight away, dated and under your public handle,
-          and on the Lucia 🐐 list as one report until a second drinker logs a
-          similar price. It never reaches a pub&rsquo;s price, a pin or the Pint
-          Index.
+          Add a Coke Zero or Diet Coke price for this McDonald&rsquo;s.
         </p>
       )}
       {contributionGateDialog}

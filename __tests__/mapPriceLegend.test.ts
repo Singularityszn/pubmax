@@ -301,7 +301,7 @@ describe("mapPriceLegend", () => {
         tone: "grey",
       },
     ]);
-    expect(legend.hint).toContain("menu prices stay on venue cards");
+    expect(legend.hint).toMatch(/menu prices stay on venue cards/i);
     expect(legend.hint).not.toContain(priceBandLegendLabel("cheap", { city: "london" }));
     expect(legend.hint).not.toContain("trusted food prices");
     expect(legend.cluster?.note).toBe(
@@ -415,7 +415,7 @@ describe("map key inventory", () => {
       detail: "Your approximate location.",
     });
     expect(legend.marks?.[1]?.detail).toBe(
-      "A recent pint report. On a listed pub in the standard pint view, a second independent drinker reporting a similar price can set the pin's band. A UK base pub keeps only the dot.",
+      "A Pint Drop at this pub. A UK base pub keeps only the dot.",
     );
     expect(legend.routeMarks?.map((row) => row.id)).toEqual([
       "crawl-stop",
@@ -466,12 +466,12 @@ describe("map key inventory", () => {
     expect(
       drink.marks.find((row) => row.id === "provisional")?.detail,
     ).toBe(
-      "A recent pint report. It doesn't set the selected drink band. A UK base pub keeps only the dot.",
+      "A Pint Drop at this pub. It doesn't set the selected drink band. A UK base pub keeps only the dot.",
     );
     expect(
       food.marks.find((row) => row.id === "provisional")?.detail,
     ).toBe(
-      "A recent pint report. It doesn't set a food pin's colour. A UK base pub keeps only the dot.",
+      "A Pint Drop at this pub. It doesn't set a food pin's colour. A UK base pub keeps only the dot.",
     );
   });
 
@@ -507,7 +507,7 @@ describe("map key inventory", () => {
     expect(
       legend.marks.find((row) => row.id === "provisional")?.detail,
     ).toBe(
-      "A recent pint report. It doesn't set a pin's value band. A UK base pub keeps only the dot.",
+      "A Pint Drop at this pub. It doesn't set a pin's value band. A UK base pub keeps only the dot.",
     );
   });
 

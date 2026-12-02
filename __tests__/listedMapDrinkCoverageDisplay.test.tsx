@@ -22,7 +22,7 @@ it("shows one listed pub beside zero confirmed pubs without counting an unloaded
   ]))));
   const target = await mount("coffee");
   expect(target.textContent).toContain("1 loaded pub has a coffee price");
-  expect(target.textContent).toContain("0 of 2 loaded pubs have a confirmed coffee price");
+  expect(target.textContent).toContain("0 of 2 loaded pubs have a coffee price");
   expect(target.textContent).not.toContain("Latest source read");
 });
 it("reports a failed listed read without inventing zero", async () => {

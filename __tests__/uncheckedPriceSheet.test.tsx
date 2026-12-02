@@ -134,7 +134,7 @@ describe("the composer's receipt after a typed price lands", () => {
       "4.50",
       "unchecked",
     );
-    expect(confirmed).toContain("Confirmed.");
+    expect(confirmed).toContain("Saved £4.50.");
     expect(confirmed).not.toContain(UNCHECKED_RECEIPT_LINE);
   });
 });

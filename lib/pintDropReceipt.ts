@@ -110,7 +110,7 @@ export const RECEIPT_OPTIONAL_LINE =
  * expectation once, so a pin that does not change is not read as a fault.
  */
 export const UNCHECKED_RECEIPT_LINE =
-  "Not checked yet, so it counts on the map once a second drinker agrees.";
+  "Price saved.";
 
 /** The button that opens the bill picker, before one has been chosen. */
 export const RECEIPT_PHOTO_ACTION = "Photo of the bill";

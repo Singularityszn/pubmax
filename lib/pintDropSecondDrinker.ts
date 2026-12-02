@@ -17,7 +17,7 @@
 // already prints, handed through unchanged.
 
 import { formatGbp } from "@/lib/formatGbp";
-import { pintPriceSplitLine } from "@/lib/pintDropAgreement";
+import { joinPriceFigures } from "@/lib/pintDropAgreement";
 import type { PintDropConfirmation } from "@/lib/pintDropConfirmationRecord";
 import type { PintTrustState } from "@/lib/pintTrust";
 
@@ -178,15 +178,12 @@ export function confirmationOutcomeLine(
       : "this price";
   switch (outcome.status) {
     case "confirmed":
-      return `Two drinkers now agree on ${figure}. Confirmed.`;
     case "already_confirmed":
-      return `${figure} was already confirmed here.`;
+      return `Saved ${figure}.`;
     case "same_reporter":
-      return "That matches your own earlier report, so it still needs a second drinker.";
+      return "Price saved.";
     case "price_disagrees":
-      // The pub's own figures first, then the rule. A drinker who has just been
-      // asked "Which did you pay?" and answered with a third price is owed both.
-      return `${pintPriceSplitLine({ prices: outcome.prices, reporters: outcome.reporters })}. A price is confirmed when two drinkers report the same figure.`;
+      return `${joinPriceFigures(outcome.prices)}.`;
     default:
       return null;
   }

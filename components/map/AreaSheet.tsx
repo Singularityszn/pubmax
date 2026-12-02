@@ -140,7 +140,7 @@ function areaSheetEmptyNote(input: {
   drinkNoun: string;
 }): string {
   if (input.baseLed) {
-    return "Zoom in to load pubs. Prices only where people have logged them.";
+    return "Zoom in to load pubs and prices.";
   }
   if (!input.hasFocus) {
     return `Pan the map over an area to see its cheapest ${input.drinkPlural}.`;

@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { formatLedgerDate } from "@/lib/ledger";
-import { selectedDrinkPriceDescription } from "@/lib/planSelectedDrinkPriceEvidence";
 
 // LIB-D8 / PAGE-8: a date a drinker reads is a London date. The server runs in
 // UTC, so 23:30Z on a BST night is already the next London day. The host zone
@@ -21,11 +20,5 @@ afterAll(() => {
 describe("dates are read on the London calendar", () => {
   it("dates a ledger entry logged at 00:30 BST on the London day", () => {
     expect(formatLedgerDate(BST_PAST_MIDNIGHT)).toBe("4 June 2024");
-  });
-
-  it("dates a community drink report logged at 00:30 BST on the London day", () => {
-    expect(selectedDrinkPriceDescription({
-      category: "wine", pence: 550, serving: null, source: "community", reportedAt: BST_PAST_MIDNIGHT,
-    })).toBe("Wine £5.50, community report 4 Jun 2024. Serving size not recorded.");
   });
 });

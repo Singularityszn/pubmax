@@ -37,7 +37,7 @@ export default function DrinkCoverage({ category, coverage }: {
   return (
     <div className="drinkLanePickerNote" aria-label="Price coverage" role="status">
       {coverage.status === "degraded" ? <p>We could not read the {noun} prices just now.</p> : pending ? <p>Loading…</p> : <>
-        <p><strong>{coverage.count.toLocaleString("en-GB")} of {coverage.total.toLocaleString("en-GB")} loaded pubs</strong> have {category === "beer" ? "a pint price on record" : `a confirmed ${noun} price`}.</p>
+        <p><strong>{coverage.count.toLocaleString("en-GB")} of {coverage.total.toLocaleString("en-GB")} loaded pubs</strong> have {category === "alcohol-free" ? "an" : "a"} {noun} price.</p>
         {coverage.status === "partial" ? <p>Some prices are still missing from this count.</p> : null}
       </>}
       {showsListed && coverage.loadedPubIds ? <p>{listed
@@ -45,7 +45,7 @@ export default function DrinkCoverage({ category, coverage }: {
         : listingRead.status === "failed" ? "Listed menu coverage could not be read." : "Loading…"}</p> : null}
       <p>This counts the pubs loaded so far, not every pub in the city.</p>
       {coffeePilot ? <p>{coffeePilot.status === "ready"
-        ? `The Shoreditch coffee list also has ${coffeePilot.count} cafés with listed prices.`
+        ? `The Shoreditch coffee list also has ${coffeePilot.count} cafés with prices.`
         : coffeePilot.status === "failed" ? "The Shoreditch café prices could not be read."
           : "Loading…"}</p> : null}
     </div>
