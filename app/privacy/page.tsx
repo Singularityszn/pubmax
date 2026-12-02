@@ -1037,8 +1037,8 @@ export default function PrivacyPage() {
               <code>api.sandbox.push.apple.com</code> for development builds),
               or to Firebase Cloud Messaging at <code>fcm.googleapis.com</code>.
               We keep the token until Apple or Google reports it invalid, for
-              example after you delete the app. Public alert tokens carry no account,
-              so we cannot find those tokens from an account or email request.
+              example after you delete the app. A public alert token carries no account,
+              so we cannot find it from an account or email request.
             </dd>
           </div>
           <div className="legalRow">
