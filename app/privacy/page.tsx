@@ -988,20 +988,20 @@ export default function PrivacyPage() {
               duplicate alerts. Deleting your account removes its Plan device
               bindings and session records.
               Message alerts are separate and off by default. If you enable
-              them, we link your browser subscription to your account and
-              sign-in session. We store your alert and preview preferences,
+              them, we link your browser subscription or phone device token
+              to your account and sign-in session. We store your alert and preview preferences,
               muted chats, the chat open on that device and when it was last
               seen, and message IDs used to prevent duplicate alerts.
-              Your browser also keeps the device binding and pending requests
-              to detach it. Previews are off by default. You can choose to show
+              Your device also keeps the device binding and pending requests
+              to detach it. Browser previews are off by default. You can choose to show
               the sender and a short preview while PubMaxxing is open in the
-              background. Closed-app alerts show no message text. An already
-              displayed preview can remain after a message is unsent.
+              background. Phone alerts show the sender&rsquo;s name or handle on the lock screen, with no message text.
+              Closed-app browser alerts show no message text. A displayed preview can remain after a message is unsent.
               In the inbox, open Message notifications and choose Turn off
               alerts on all devices to stop message alerts for your account.
               When you sign out or switch accounts, we try to detach the device
               and close its message notifications. Failed detach requests wait
-              for another connection. A generic alert already on its way can
+              for another connection. An alert already on its way can
               still appear. Public alerts keep their browser subscription.
               We remove invalid message subscriptions when delivery reports
               them, and revoked session bindings when delivery targets are read.
@@ -1029,15 +1029,15 @@ export default function PrivacyPage() {
             <dd>
               If you allow notifications in the iPhone or Android app, your
               phone gives the app a device token, and we store that token with
-              the platform name. The token carries no account, handle or email.
+              the platform name. Public alert tokens carry no account, handle or email.
               To deliver a notification, our server sends the token with the
               notification title and text to the Apple Push Notification
               service at <code>api.push.apple.com</code> (or{" "}
               <code>api.sandbox.push.apple.com</code> for development builds),
               or to Firebase Cloud Messaging at <code>fcm.googleapis.com</code>.
               We keep the token until Apple or Google reports it invalid, for
-              example after you delete the app. Because the token carries no
-              account, we cannot find it from an account or email request.
+              example after you delete the app. A public alert token carries no account,
+              so we cannot find it from an account or email request.
             </dd>
           </div>
           <div className="legalRow">

@@ -1,4 +1,4 @@
-# Installed-web push runbook
+# Push registration and delivery runbook
 
 VAPID Web Push uses the existing `PushProvider` seam. The public registry in
 `lib/pushTokenStore.ts` remains identity-free. Native tokens and web subscriptions
@@ -46,7 +46,8 @@ Cancellation does not stop the browser's own subscription work. Regression cover
 ## Message alerts
 
 The [Messages guide](../README.md#features) owns setup and preview controls.
-Message alerts require the VAPID configuration above and migration
+Browser message alerts require VAPID. The iOS and Android apps use the existing
+APNs and FCM providers. All platforms use migration
 `supabase/migrations/20261116220000_0242_message_notifications.sql`.
 Firstmate029 reports that migration 0242 from commit
 `43d3a036208a51c0c0ae0526e8cb0690b4769003` is applied to production and verified.
@@ -64,7 +65,7 @@ Every subscribe, restore and release carries the order in which this device
 issued it. A binding write changes the stored binding only when it is newer than
 the write that made that binding. A delayed release therefore cannot remove a
 later restore, and a delayed restore cannot replace a later account's binding.
-Browser cancellation does not stop a database write that is already running, so
+Client cancellation does not stop a database write that is already running, so
 the database enforces this order. The database stores the order exactly as the
 device issued it, so binds and releases stay comparable on a fast clock. The
 order comes from the device clock and never falls. Each device keeps its highest
@@ -77,6 +78,11 @@ still be shared with existing public alerts. The
 [permission matrix](security/PERMISSION_MATRIX.md) owns account, session,
 subscription-secret and preview access rules.
 Private registration and settings writes use a three-second request limit.
+The native apps bind their tokens through the same authenticated route and
+private registry. Tokens use `ios:<APNs token>` or `android:<FCM token>`.
+Native devices keep the opt-in token and current binding in local storage across launches.
+They refresh a device that opted in without asking for permission again.
+A new native token replaces the previous binding.
 
 Stored sends schedule `lib/messageNotifications.server.ts` alongside Realtime
 signalling. Delivery failure does not fail the message send.
@@ -96,8 +102,8 @@ changing current presence. Heartbeats and clears carry `presenceVersion: 2`.
 Older installed clients without this protocol receive 400 for presence writes.
 They retain message delivery, consent and preview settings, but need a client
 update for foreground suppression. Until migration 0243 is applied and an
-activity reservation succeeds, foreground suppression is unavailable. Generic
-message alerts still deliver. These failures do not drop private messages.
+activity reservation succeeds, foreground suppression is unavailable.
+Message alerts still deliver. These failures do not drop private messages.
 
 Each complete foreground attempt has a three-second limit, including credential
 lookup, response bodies and notification tray reads. At most one native tray
@@ -118,18 +124,22 @@ cancel pending badge reads and refresh when shown again. A completed message
 read replaces a pending badge read. Aborted reads and replies from a previous
 account cannot update the badge.
 
-Transport payloads contain generic text and routing IDs. A preview-enabled
-worker asks an open client for its current authorisation, then resolves the
-preview through the permission checks above. Missing authorisation or a lookup
-that exceeds 1.5 seconds leaves the generic alert. Notifications share a tag
-per conversation so later alerts replace earlier ones without renotifying.
+Native payloads contain the sender's name or handle and chat routing IDs, but
+no message text or group title. Browser transport payloads contain generic text
+and routing IDs. A preview-enabled worker asks an open client for its current
+authorisation, then resolves the preview through the permission checks above.
+Missing authorisation or a lookup that exceeds 1.5 seconds leaves the generic
+alert. Browser notifications share a tag per conversation so later alerts
+replace earlier ones without renotifying.
 
 Sign-out and account switching attempt to detach the current message binding
 and close its notifications. Failed detach requests remain queued for later
 contact. Departure preserves the browser subscription used by public alerts.
+Native departure stops waiting for tray cleanup after three seconds, so stalled
+plugin work cannot block later binding writes or account restoration.
 A signed-in account with alerts enabled can restore its device binding without
 another permission prompt. Revoked sessions are excluded when delivery targets
-are read. Generic pushes already in flight can still appear after departure.
+are read. Alerts already in flight can still appear after departure.
 
 ## Price alerts
 

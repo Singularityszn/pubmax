@@ -77,9 +77,10 @@ const EMPTY_SUMMARY: PushDispatchSummary = {
  * returns those as results); a provider-level throw is caught and surfaced as
  * an all-error summary so callers (fire-and-forget) never see a rejection.
  */
-async function dispatch(
+export async function sendPushToTokens(
   targets: readonly PushTokenInput[],
   payload: PushPayload,
+  invalidate?: (target: PushTokenInput) => Promise<unknown>,
 ): Promise<PushDispatchSummary> {
   if (targets.length === 0) return { ...EMPTY_SUMMARY };
   const platforms: readonly PushPlatform[] = ["ios", "android", "web"];
@@ -119,10 +120,11 @@ async function dispatch(
   }));
 
   const invalid = results.filter((r) => r.status === "invalid");
-  if (invalid.length > 0) {
-    const store = pushTokenStore();
-    await Promise.allSettled(invalid.map((r) => store.invalidate(r.token)));
-  }
+  await Promise.allSettled(results.flatMap((result, index) => {
+    if (result.status !== "invalid") return [];
+    const target = targets[index]!;
+    return [invalidate ? invalidate(target) : pushTokenStore().invalidate(target.token)];
+  }));
 
   return {
     targeted: targets.length,
@@ -158,7 +160,7 @@ export async function broadcastNightSignalLive(
       count: String(highlights.length),
     },
   };
-  return dispatch(targets, payload);
+  return sendPushToTokens(targets, payload);
 }
 
 export type DailyBriefHighlight = {
@@ -177,7 +179,7 @@ export async function broadcastDailyBrief(
 ): Promise<PushDispatchSummary> {
   const registrations = await pushTokenStore().list();
   const targets = registrations.filter((registration) => registration.platform === "web");
-  return dispatch(targets, {
+  return sendPushToTokens(targets, {
     title: "Today in London",
     body: `${highlight.weatherLine} Tonight: ${highlight.topPickTitle} at ${highlight.topPickPlace}.`,
     threadId: "daily-brief",
@@ -193,7 +195,7 @@ export async function sendStepOutNudge(
   payload: StepOutNudgePayload,
 ): Promise<PushDispatchSummary> {
   if (!subscriptionToken) return { ...EMPTY_SUMMARY };
-  return dispatch([{ token: subscriptionToken, platform: "web" }], {
+  return sendPushToTokens([{ token: subscriptionToken, platform: "web" }], {
     title: payload.title,
     body: payload.body,
     threadId: STEP_OUT_NUDGE_THREAD_ID,
@@ -211,7 +213,7 @@ export async function sendCheapPintPing(
   payload: CheapPintPingPayload,
 ): Promise<PushDispatchSummary> {
   if (!subscriptionToken) return { ...EMPTY_SUMMARY };
-  return dispatch([{ token: subscriptionToken, platform: "web" }], {
+  return sendPushToTokens([{ token: subscriptionToken, platform: "web" }], {
     title: payload.title,
     body: payload.body,
     threadId: CHEAP_PINT_PING_THREAD_ID,
@@ -228,7 +230,7 @@ export async function sendPriceAlert(
   subscriptionToken: string,
   payload: { title: string; body: string; url: string },
 ): Promise<PushDispatchSummary> {
-  return dispatch([{ token: subscriptionToken, platform: "web" }], {
+  return sendPushToTokens([{ token: subscriptionToken, platform: "web" }], {
     title: payload.title,
     body: payload.body,
     threadId: "price-alert",
@@ -305,7 +307,7 @@ export async function notifyPlanUpdate(
 ): Promise<PushDispatchSummary> {
   const targets = await resolvePlanTokens(payload.planId);
   if (targets.length === 0) return { ...EMPTY_SUMMARY };
-  return dispatch(targets, {
+  return sendPushToTokens(targets, {
     title: "Plan update",
     body: "Open your Plans to see what changed.",
     threadId: "plans",
