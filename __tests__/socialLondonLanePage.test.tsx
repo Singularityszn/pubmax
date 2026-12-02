@@ -244,11 +244,11 @@ describe("/social signed out, London lane open", () => {
 });
 
 describe("Social first view", () => {
-  it("shows prices without attribution or an empty open table while London is frozen", async () => {
+  it("offers the crawl directory and shows prices without attribution while London is frozen", async () => {
     await renderSocial(false, ALTERNATIVES);
-    const table = host.querySelector("a[href='/crawls']");
+    const crawlLink = host.querySelector("a[href='/crawls']");
     const price = host.querySelector("time[datetime='2026-10-30']");
-    expect(table).toBeNull();
+    expect(crawlLink).not.toBeNull();
     expect(price).toBeNull();
     expect(host.textContent).toContain("£");
     expect(laneRequests).toEqual([]);
