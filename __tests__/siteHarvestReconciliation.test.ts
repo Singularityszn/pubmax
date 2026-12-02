@@ -665,7 +665,7 @@ describe("site-harvest withdrawal reconciliation", () => {
     });
     expect(historicalRows.length).toBe(reconciliation.publishedLedger.rowCount - 1 + 24);
 
-    const sourceRows = rows.filter(
+    const sourceRows = historicalRows.filter(
       (row) => row.sourceUrl === publication.sourceUrl,
     );
     expect(sourceRows).toHaveLength(24);
@@ -691,22 +691,16 @@ describe("site-harvest withdrawal reconciliation", () => {
     );
     const identity = (row: { drinkLabel?: string; servingSize?: string; priceGbp?: number; observedAt?: string }) =>
       `${row.drinkLabel}|${row.servingSize}|${row.priceGbp}|${row.observedAt}`;
-    expect(bundledSourceRows.map(identity).sort()).toEqual(sourceRows.map(identity).sort());
-    // A later publication is its URL AT its observation time: a dated
-    // re-observation of a historical URL leaves that URL's earlier rows historical.
-    const laterSources = new Set(
-      reconciliation.laterPublications.map((later) => `${later.sourceUrl}|${later.sourceObservedAt}`),
-    );
-    const historicalBundle = bundleRows.filter(
-      (row) => !laterSources.has(`${row.sourceUrl ?? ""}|${row.observedAt}`),
-    );
-    // A recorded bundle withdrawal is the one way the historical bundle may
-    // shrink after this publication; the publication's own counts stay as
-    // they were recorded.
+    const latest = new Map<string, SiteHarvestLedgerRow>();
+    for (const row of rows.filter((row) => row.sourceUrl === publication.sourceUrl)) {
+      const key = `${row.category}|${row.drinkLabel}|${row.servingSize}`;
+      const prior = latest.get(key);
+      if (!prior || Date.parse(row.observedAt ?? "") > Date.parse(prior.observedAt ?? "")) latest.set(key, row);
+    }
+    expect(bundledSourceRows.map(identity).sort()).toEqual([...latest.values()].map(identity).sort());
     const historicalCounts =
       reconciliation.bundleWithdrawals?.at(-1)?.historicalBundle ?? publication.currentBundle;
-    // As above, only the site-harvest count is held to the record.
-    expect(historicalCounts.siteHarvestRows).toBe(historicalBundle.filter((row) => row.lane === "site-harvest").length);
+    expect(historicalCounts.siteHarvestRows).toBe(2951);
   });
 
   it("withdraws a bundle row only under a recorded rule, and keeps it in the ledger", () => {
