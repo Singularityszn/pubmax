@@ -24,6 +24,7 @@ import type {
   SocialCrewJoinRequestQueueDTO,
   SocialCrewMemberDTO,
   SocialCrewPageDTO,
+  SocialCrewPreviewDTO,
   SocialCrewPhase,
   SocialCrewReadDTO,
   SocialCrewPublicPreviewDTO,
@@ -34,6 +35,7 @@ import {
   isSocialCrewRole,
   isSocialCrewVisibility,
   parseSocialCrewJoinRequestQueue,
+  parseCrawlAdmissionSettings,
 } from "@/lib/socialCrew";
 import type { OpenPlanPlaceKind } from "@/lib/openSocialCrew";
 import { parseStillTrueField } from "@/lib/openCrawl";
@@ -93,9 +95,9 @@ export const CREW_ROLE_LABEL: Record<SocialCrewRole, string> = {
 };
 
 export const CREW_VISIBILITY_LABEL: Record<SocialCrewVisibility, string> = {
-  private: "Invite only",
-  friends: "Your lot can ask to join",
-  open: "Anyone can ask to join",
+  private: "Unlisted",
+  friends: "Friends",
+  open: "Public",
 };
 
 /** Only a host or co-host may invite, set a role, or remove somebody. */
@@ -225,37 +227,40 @@ function parseMember(value: unknown): SocialCrewMemberDTO | null {
   };
 }
 
+function parseCrewPreview(value: Record<string, unknown>): SocialCrewPreviewDTO | null {
+  if (
+    typeof value.title !== "string" ||
+    !isPhase(value.phase) ||
+    (value.nightArea !== null && typeof value.nightArea !== "string") ||
+    typeof value.startsAt !== "string" ||
+    (value.joinRequestState !== "none" &&
+      value.joinRequestState !== "pending" &&
+      value.joinRequestState !== "declined")
+  ) {
+    return null;
+  }
+  return {
+    kind: "preview",
+    title: value.title,
+    phase: value.phase,
+    nightArea: value.nightArea as string | null,
+    startsAt: value.startsAt,
+    joinRequestState: value.joinRequestState,
+    ...(typeof value.acceptsRequests === "boolean" ? { acceptsRequests: value.acceptsRequests } : {}),
+    ...(typeof value.hostHandle === "string" ? { hostHandle: value.hostHandle } : {}),
+    ...(value.stopVenueId === null || typeof value.stopVenueId === "string"
+      ? { stopVenueId: value.stopVenueId }
+      : {}),
+    ...(value.stopVenueName === null || typeof value.stopVenueName === "string"
+      ? { stopVenueName: value.stopVenueName }
+      : {}),
+    ...(Number.isInteger(value.memberCount) ? { memberCount: Number(value.memberCount) } : {}),
+  };
+}
+
 export function parseCrewRead(value: unknown): SocialCrewReadDTO | null {
   if (!isRecord(value)) return null;
-  if (value.kind === "preview") {
-    if (
-      typeof value.title !== "string" ||
-      !isPhase(value.phase) ||
-      (value.nightArea !== null && typeof value.nightArea !== "string") ||
-      typeof value.startsAt !== "string" ||
-      (value.joinRequestState !== "none" &&
-        value.joinRequestState !== "pending" &&
-        value.joinRequestState !== "declined")
-    ) {
-      return null;
-    }
-    return {
-      kind: "preview",
-      title: value.title,
-      phase: value.phase,
-      nightArea: value.nightArea as string | null,
-      startsAt: value.startsAt,
-      joinRequestState: value.joinRequestState,
-      ...(typeof value.hostHandle === "string" ? { hostHandle: value.hostHandle } : {}),
-      ...(value.stopVenueId === null || typeof value.stopVenueId === "string"
-        ? { stopVenueId: value.stopVenueId }
-        : {}),
-      ...(value.stopVenueName === null || typeof value.stopVenueName === "string"
-        ? { stopVenueName: value.stopVenueName }
-        : {}),
-      ...(Number.isInteger(value.memberCount) ? { memberCount: Number(value.memberCount) } : {}),
-    };
-  }
+  if (value.kind === "preview") return parseCrewPreview(value);
   if (value.kind !== "member") return null;
   if (
     !isCrewId(value.crewId) ||
@@ -286,6 +291,7 @@ export function parseCrewRead(value: unknown): SocialCrewReadDTO | null {
     kind: "member",
     members,
     chat: parseCrewChat(value.chat),
+    admission: parseCrawlAdmissionSettings(value.admission) ?? undefined,
   };
 }
 
@@ -336,12 +342,13 @@ const PUBLIC_CREW_PREVIEW_KEYS = [
 export function parsePublicCrewPreview(value: unknown): SocialCrewPublicPreviewDTO | null {
   if (!isRecord(value)) return null;
   const keys = Object.keys(value);
-  const allowed = new Set<string>([...PUBLIC_CREW_PREVIEW_KEYS, "stillTrue"]);
+  const allowed = new Set<string>([...PUBLIC_CREW_PREVIEW_KEYS, "stillTrue", "acceptsRequests"]);
   const stillTrue = parseStillTrueField("stillTrue" in value ? value.stillTrue : null);
   if (
     !stillTrue.ok ||
     keys.some((key) => !allowed.has(key)) ||
     !PUBLIC_CREW_PREVIEW_KEYS.every((key) => keys.includes(key)) ||
+    ("acceptsRequests" in value && typeof value.acceptsRequests !== "boolean") ||
     value.kind !== "public" ||
     !isCrewId(value.crewId) ||
     typeof value.title !== "string" ||
@@ -381,6 +388,7 @@ export function parsePublicCrewPreview(value: unknown): SocialCrewPublicPreviewD
           sourceKind: value.spendBand.sourceKind,
         },
     ...(stillTrue.facts ? { stillTrue: stillTrue.facts } : {}),
+    ...(typeof value.acceptsRequests === "boolean" ? { acceptsRequests: value.acceptsRequests } : {}),
   };
 }
 

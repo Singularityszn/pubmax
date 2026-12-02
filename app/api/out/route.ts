@@ -6,6 +6,7 @@
 // empty market.
 
 import { publicApiError } from "@/lib/apiError";
+import { hasCrawlDiscoveryIdentity, visibleOpenCrawls } from "@/lib/crawlDiscovery.server";
 import {
   boundOutOpenPlans,
   outPlansWindow,
@@ -70,7 +71,8 @@ async function getHandler(request: Request): Promise<Response> {
       city: query.city,
       limit: OUT_OPEN_PLAN_LIMIT,
     });
-    const attached = await attachOpenPlanMeetingPoints(listed);
+    const visible = await visibleOpenCrawls(request, listed, store);
+    const attached = await attachOpenPlanMeetingPoints(visible);
     if (attached.status === "degraded") {
       openPlansStatus = "degraded";
       if (status !== "degraded") status = "degraded";
@@ -85,7 +87,10 @@ async function getHandler(request: Request): Promise<Response> {
   return Response.json(
     { ...body, status, openPlans, openPlansStatus },
     {
-      headers: { "cache-control": outCacheControl(status, body.venueMatch) },
+      headers: {
+        "cache-control": hasCrawlDiscoveryIdentity(request) ? "private, no-store" : outCacheControl(status, body.venueMatch),
+        vary: "Authorization, Cookie",
+      },
     },
   );
 }

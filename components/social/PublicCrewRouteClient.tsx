@@ -6,22 +6,23 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useViewerSession } from "@/components/auth/useViewerSession";
 import SiteNav from "@/components/nav/SiteNav";
 import PublicCrewPreview, {
-  type PublicCrewJoinState,
+  type SharedCrawlPreview,
 } from "@/components/social/PublicCrewPreview";
+import type { CrawlJoinState } from "@/components/social/CrawlJoinAction";
 import CrewDetailClient from "@/app/social/crews/[crewId]/CrewDetailClient";
 import {
   STILL_TRUE_DOOR_TTL_MS,
   stillTrueDoorKey,
   stillTrueJoinPending,
-  stillTrueSignInHref,
+  crawlJoinSignInHref,
 } from "@/lib/accountClaimReturnTo";
 import { consumeDoorTaken, markDoorTaken } from "@/lib/doorMarker";
 import { safeLocalStorage } from "@/lib/safeStorage";
-import { authedActionFetch } from "@/lib/authedFetch";
+import { authedActionFetch, authedFetch } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
-import { providerHasAnswered } from "@/lib/authProviderRevision";
 import { trackHostLoopStep } from "@/lib/hostLoopAnalytics";
 import { discardBody } from "@/lib/responseBody";
 import { parseCrewRead, parseCrewMutation, parsePublicCrewPreview, crewIdempotencyKey } from "@/lib/socialCrewsUi";
@@ -34,7 +35,41 @@ import type {
 
 import "@/components/social/crews.css";
 
-type LoadState = "idle" | "loading" | "ready" | "missing" | "error";
+type LoadState = "idle" | "loading" | "ready" | "missing" | "setup_required" | "error";
+
+async function protectedCrewResponse(response: Response): Promise<SocialCrewReadDTO | "missing" | "setup_required"> {
+  if (response.status === 404) {
+    discardBody(response);
+    return "missing";
+  }
+  if (response.status === 403) {
+    const refusal = await response.json().catch(() => null) as { code?: unknown } | null;
+    if (refusal?.code === "SOCIAL_ADULT_VERIFICATION_REQUIRED") return "setup_required";
+    throw new Error("Protected crew unavailable");
+  }
+  if (!response.ok) {
+    discardBody(response);
+    throw new Error("Protected crew unavailable");
+  }
+  const read = parseCrewRead(await response.json());
+  if (!read) throw new Error("Protected crew malformed");
+  return read;
+}
+
+function crewAccessQueries(invitationId: string | null, share: string | null) {
+  const shareQuery = share ? `?share=${share}` : "";
+  const accessQuery = invitationId ? `?invitation=${invitationId}${share ? `&share=${share}` : ""}` : shareQuery;
+  return { shareQuery, accessQuery };
+}
+
+function privateCrewReadPending(
+  unresolved: boolean,
+  signedIn: boolean,
+  scopeMatches: boolean,
+  state: LoadState,
+): boolean {
+  return unresolved || (signedIn && (!scopeMatches || state === "idle" || state === "loading"));
+}
 
 function crewAuthScope(
   crewId: string,
@@ -68,25 +103,50 @@ function RollbackPreview() {
   );
 }
 
+function MissingCrewNotice({ crewId, invitationId, signedOut }: {
+  crewId: string;
+  invitationId: string | null;
+  signedOut: boolean;
+}) {
+  const invitationSignIn = signedOut && invitationId
+    ? crawlJoinSignInHref(crewId, `invitation=${invitationId}`) : null;
+  return (
+    <Shell>
+      <section className="crews__notice" role="status">
+        <h1>{invitationSignIn ? "Sign in to see your invitation" : "This crew isn't open to you."}</h1>
+        <Link className="crews__button" href={invitationSignIn ?? "/social"}>
+          {invitationSignIn ? "Sign in" : "Back to Social"}
+        </Link>
+      </section>
+    </Shell>
+  );
+}
+
 export default function PublicCrewRouteClient({
   crewId,
   invitationId,
+  share = null,
 }: {
   crewId: string;
   invitationId: string | null;
+  share?: string | null;
 }) {
   const router = useRouter();
-  const { accountRevision, identityResolved, providerAuthState } = useAuth();
+  const { accountRevision, identityResolved } = useAuth();
+  const { signedIn, signedOut, unresolved } = useViewerSession();
   const friendsLaunchEnabled = useSocialFriendsLaunch();
   const scope = crewAuthScope(crewId, String(accountRevision), identityResolved);
+  const apiPath = `/api/social/crews/${encodeURIComponent(crewId)}`;
+  const { shareQuery, accessQuery } = crewAccessQueries(invitationId, share);
   const [publicRevision, setPublicRevision] = useState(0);
+  const [privateRevision, setPrivateRevision] = useState(0);
   const [publicState, setPublicState] = useState<LoadState>("idle");
-  const [publicPreview, setPublicPreview] = useState<SocialCrewPublicPreviewDTO | null>(null);
+  const [publicPreview, setPublicPreview] = useState<SocialCrewPublicPreviewDTO | SharedCrawlPreview | null>(null);
   const [privateState, setPrivateState] = useState<LoadState>("idle");
   const [privateRead, setPrivateRead] = useState<SocialCrewReadDTO | null>(null);
   const [privateStateScope, setPrivateStateScope] = useState<string | null>(null);
   const [privateReadScope, setPrivateReadScope] = useState<string | null>(null);
-  const [joinState, setJoinState] = useState<PublicCrewJoinState>("none");
+  const [joinState, setJoinState] = useState<CrawlJoinState>("none");
   const [joinScope, setJoinScope] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [busyScope, setBusyScope] = useState<string | null>(null);
@@ -97,7 +157,7 @@ export default function PublicCrewRouteClient({
   const askToJoinRef = useRef<() => Promise<void>>(async () => {});
   const scopeGeneration = useRef(0);
   const scopeRef = useRef(scope);
-  const joinKey = useRef<{ scope: string; key: string } | null>(null);
+  const joinKey = useRef<{ scope: string; action: "request" | "cancel"; key: string } | null>(null);
 
   // A public preview may remain visible through an auth transition, but every
   // private read and join response belongs to one exact crew/account answer.
@@ -130,14 +190,13 @@ export default function PublicCrewRouteClient({
     let active = true;
     void Promise.resolve().then(() => {
       if (!active || crewGeneration.current !== generation) return;
-      setPublicPreview(null);
       setPublicState("loading");
     });
-    fetch(`/api/social/crews/${encodeURIComponent(crewId)}/public`, {
+    authedFetch(`${apiPath}/public${shareQuery}`, {
       cache: "no-store",
       credentials: "same-origin",
       signal: controller.signal,
-    })
+    }, { requiresIdentity: signedIn })
       .then(async (response) => {
         if (response.status === 404) {
           discardBody(response);
@@ -147,7 +206,9 @@ export default function PublicCrewRouteClient({
           discardBody(response);
           throw new Error("Public crew unavailable");
         }
-        const preview = parsePublicCrewPreview(await response.json());
+        const body = await response.json();
+        const shared = share && body?.crewId === crewId ? parseCrewRead(body) : null;
+        const preview = shared?.kind === "preview" ? { ...shared, crewId } : parsePublicCrewPreview(body);
         if (!preview) throw new Error("Public crew malformed");
         return preview;
       })
@@ -177,12 +238,12 @@ export default function PublicCrewRouteClient({
       active = false;
       controller.abort();
     };
-  }, [crewId, friendsLaunchEnabled, publicRevision]);
+  }, [apiPath, crewId, friendsLaunchEnabled, signedIn, publicRevision, share, shareQuery]);
 
   useEffect(() => {
     if (!friendsLaunchEnabled) return;
     const generation = scopeGeneration.current;
-    if (providerAuthState !== "authenticated") {
+    if (!signedIn) {
       void Promise.resolve().then(() => {
         if (scopeGeneration.current !== generation || scopeRef.current !== scope) return;
         setPrivateRead(null);
@@ -197,27 +258,15 @@ export default function PublicCrewRouteClient({
       if (!active || scopeGeneration.current !== generation || scopeRef.current !== scope) {
         return;
       }
-      setPrivateState("loading");
+      setPrivateState((current) => current === "ready" ? current : "loading");
       setPrivateStateScope(scope);
     });
-    authedActionFetch(`/api/social/crews/${encodeURIComponent(crewId)}`, {
+    authedActionFetch(`${apiPath}${accessQuery}`, {
       cache: "no-store",
       credentials: "same-origin",
       signal: controller.signal,
     }, { requiresIdentity: true })
-      .then(async (response) => {
-        if (response.status === 404) {
-          discardBody(response);
-          return "missing" as const;
-        }
-        if (!response.ok) {
-          discardBody(response);
-          throw new Error("Protected crew unavailable");
-        }
-        const read = parseCrewRead(await response.json());
-        if (!read) throw new Error("Protected crew malformed");
-        return read;
-      })
+      .then(protectedCrewResponse)
       .then((result) => {
         if (
           !active ||
@@ -226,9 +275,9 @@ export default function PublicCrewRouteClient({
         ) {
           return;
         }
-        if (result === "missing") {
+        if (typeof result === "string") {
           setPrivateRead(null);
-          setPrivateState("missing");
+          setPrivateState(result);
           setPrivateStateScope(scope);
           setPrivateReadScope(null);
           return;
@@ -260,9 +309,16 @@ export default function PublicCrewRouteClient({
       active = false;
       controller.abort();
     };
-  }, [accountRevision, crewId, friendsLaunchEnabled, identityResolved, providerAuthState, scope]);
+  }, [accessQuery, accountRevision, apiPath, friendsLaunchEnabled, identityResolved, privateRevision, signedIn, scope]);
 
-  async function askToJoin(): Promise<void> {
+  useEffect(() => {
+    if (joinScope !== scope || joinState !== "pending") return;
+    const refresh = () => setPrivateRevision((revision) => revision + 1);
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [joinScope, joinState, scope]);
+
+  async function changeJoinRequest(action: "request" | "cancel"): Promise<void> {
     if (!friendsLaunchEnabled) return;
     const operationScope = scopeRef.current;
     const operationGeneration = scopeGeneration.current;
@@ -270,33 +326,36 @@ export default function PublicCrewRouteClient({
     if (
       (busy && busyScope === operationScope) ||
       !currentPreview ||
-      operationScope !== scope ||
-      scopeGeneration.current !== operationGeneration
+      (action === "request" && (currentPreview.acceptsRequests === false ||
+        (privateRead?.kind === "preview" && privateRead.acceptsRequests === false))) ||
+      operationScope !== scope
     ) {
       return;
     }
-    if (currentPreview.stillTrue && providerAuthState === "signed-out") {
-      const href = stillTrueSignInHref(crewId);
+    if (signedOut && action === "request") {
+      const href = crawlJoinSignInHref(crewId, share ? `there=1&share=${share}` : "there=1");
       if (!href) return;
       markDoorTaken(safeLocalStorage(), stillTrueDoorKey(crewId), Date.now());
       router.push(href);
       return;
     }
+    if (!signedIn) return;
     setBusy(true);
     setBusyScope(operationScope);
     setProblem("");
     setProblemScope(operationScope);
     try {
-      if (!joinKey.current || joinKey.current.scope !== operationScope) {
+      if (!joinKey.current || joinKey.current.scope !== operationScope || joinKey.current.action !== action) {
         joinKey.current = {
           scope: operationScope,
-          key: crewIdempotencyKey("crew-public-join"),
+          action,
+          key: crewIdempotencyKey(`crew-public-${action}`),
         };
       }
       const response = await authedActionFetch(
-        `/api/social/crews/${encodeURIComponent(crewId)}/join-requests`,
+        `${apiPath}/join-requests${accessQuery}`,
         {
-          method: "POST",
+          method: action === "request" ? "POST" : "DELETE",
           credentials: "same-origin",
           headers: {
             "content-type": "application/json",
@@ -313,12 +372,11 @@ export default function PublicCrewRouteClient({
       ) {
         return;
       }
-      trackHostLoopStep("request", parseCrewMutation(body), currentPreview);
-      setJoinState("pending");
+      joinKey.current = null;
+      if (action === "request") trackHostLoopStep("request", parseCrewMutation(body), currentPreview);
+      setJoinState(action === "request" ? "pending" : "none");
       setJoinScope(operationScope);
-      setPublicPreview(null);
-      setPublicState("loading");
-      setPublicRevision((revision) => revision + 1);
+      if (currentPreview.kind === "public" && currentPreview.stillTrue) setPublicRevision((revision) => revision + 1);
     } catch (error) {
       if (
         scopeRef.current !== operationScope ||
@@ -340,16 +398,16 @@ export default function PublicCrewRouteClient({
   }
 
   useEffect(() => {
-    askToJoinRef.current = askToJoin;
+    askToJoinRef.current = () => changeJoinRequest("request");
   });
 
   useEffect(() => {
-    if (providerAuthState !== "authenticated" || !friendsLaunchEnabled || invitationId) return;
+    if (!signedIn || !friendsLaunchEnabled || invitationId) return;
     const current = publicPreview?.crewId === crewId ? publicPreview : null;
-    if (!current?.stillTrue || autoJoinScope.current === scope) return;
+    if (!current || current.acceptsRequests === false || autoJoinScope.current === scope) return;
     if (privateStateScope !== scope || privateState !== "ready") return;
     if (!privateRead || privateReadScope !== scope || privateRead.kind !== "preview") return;
-    if (privateRead.joinRequestState !== "none") return;
+    if (privateRead.joinRequestState !== "none" || privateRead.acceptsRequests === false) return;
     if ((joinScope === scope ? joinState : "none") !== "none") return;
     if (typeof window === "undefined" || !stillTrueJoinPending(window.location.search)) return;
     if (!consumeDoorTaken(safeLocalStorage(), stillTrueDoorKey(crewId), Date.now(), STILL_TRUE_DOOR_TTL_MS)) return;
@@ -368,7 +426,7 @@ export default function PublicCrewRouteClient({
     privateReadScope,
     privateState,
     privateStateScope,
-    providerAuthState,
+    signedIn,
     publicPreview,
     scope,
   ]);
@@ -380,12 +438,9 @@ export default function PublicCrewRouteClient({
   const currentBusy = busyScope === scope && busy;
   const currentProblem = problemScope === scope ? problem : "";
   if (!friendsLaunchEnabled) return <RollbackPreview />;
-  const privateReadPending =
-    !providerHasAnswered(providerAuthState) ||
-    (providerAuthState === "authenticated" &&
-      (privateStateScope !== scope ||
-        currentPrivateState === "idle" ||
-        currentPrivateState === "loading"));
+  const privateReadPending = privateCrewReadPending(
+    unresolved, signedIn, privateStateScope === scope, currentPrivateState,
+  );
 
   // Preserve existing authenticated invitation behaviour even when the same
   // crew also has an account-free public preview. CrewDetailClient owns the
@@ -398,15 +453,33 @@ export default function PublicCrewRouteClient({
     return <CrewDetailClient crewId={crewId} invitationId={invitationId} />;
   }
 
-  if (!privateReadPending && currentPreview) {
+  if (currentPrivateState === "setup_required") {
+    return (
+      <Shell>
+        <section className="crews__notice" role="status">
+          <h1>{socialBoundaryCopy("age_verification_required")}</h1>
+          <Link className="crews__button" href="/social">Set up Social</Link>
+        </section>
+      </Shell>
+    );
+  }
+
+  if (
+    !privateReadPending && currentPreview &&
+    (signedOut || currentPrivateRead?.kind === "preview")
+  ) {
     return (
       <Shell>
         <PublicCrewPreview
-          preview={currentPreview}
+          preview={currentPrivateRead?.kind === "preview" && currentPrivateRead.acceptsRequests !== undefined
+            ? { ...currentPreview, acceptsRequests: currentPrivateRead.acceptsRequests }
+            : currentPreview}
           joinState={currentJoinState}
           busy={currentBusy}
+          refreshing={publicState === "loading"}
           problem={currentProblem}
-          onAskToJoin={() => void askToJoin()}
+          onAskToJoin={() => void changeJoinRequest("request")}
+          onCancel={() => void changeJoinRequest("cancel")}
         />
       </Shell>
     );
@@ -432,20 +505,10 @@ export default function PublicCrewRouteClient({
   }
 
   if (
-    publicState === "missing" &&
-    (providerAuthState !== "authenticated" ||
-      (privateStateScope === scope && currentPrivateState === "missing"))
+    (signedOut && publicState === "missing") ||
+    (signedIn && currentPrivateState === "missing")
   ) {
-    return (
-      <Shell>
-        <section className="crews__notice" role="status">
-          <h1>This crew isn&apos;t open to you.</h1>
-          <Link className="crews__button" href="/social">
-            Back to Social
-          </Link>
-        </section>
-      </Shell>
-    );
+    return <MissingCrewNotice crewId={crewId} invitationId={invitationId} signedOut={signedOut} />;
   }
 
   return (

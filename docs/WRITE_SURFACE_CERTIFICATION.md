@@ -531,7 +531,9 @@ per minute. Every success and failure is `private, no-store` JSON. Statuses are
 stable: 401 for sign-in, 403 for Social policy, 404 for unknown or protected
 denial, 409 for write conflict, 422 for invalid input, 429 for the write budget,
 and 503 for unavailable authority or storage. Store transactions re-check
-membership, current reciprocal follows, blocks, role, state, and revision.
+the operation's membership, relationship, block, role, state, and revision rules.
+The [permission matrix](security/PERMISSION_MATRIX.md#cells-added-for-the-wider-roles)
+owns crawl visibility and admission authority.
 
 With migration `0232` applied, becoming an active member closes pending invitations to that Crew.
 Unexpired invitations become accepted, and expired invitations become expired.
@@ -553,9 +555,12 @@ only Plan ID and Crew visibility. Capability is never returned or stored.
 
 #### `app/api/social/crews/[crewId]` (route 82)
 
-`PATCH` changes visibility through owner authority and an expected authority
-revision in PostgreSQL `int4` range 0 to 2147483647. Sibling `GET` returns only
-the projected Crew DTO and is not a mutating route.
+`PATCH` accepts separate payloads for visibility, admission settings, or the group chat link.
+Admission settings use exactly `acceptsRequests`, `capacity`, and `expectedAuthorityRevision`.
+The admission revision is an integer from 1 to 2147483647.
+Visibility uses an expected authority revision from 0 to 2147483647.
+Sibling `GET` returns the projected Crew DTO and is not a mutating route.
+It accepts the optional `share` and `invitation` query parameters for admission previews.
 
 #### `app/api/social/crews/[crewId]/invitations` (route 83)
 
@@ -571,6 +576,11 @@ revoke a pending invitation. Neither method reads legacy host capability.
 
 `POST` requests membership for verified actor. `DELETE` cancels that actor's
 pending request. Neither body accepts another requester.
+The optional `share` query parameter carries the current Plan invite token.
+The optional `invitation` parameter carries a pending, unexpired invitation ID for the named actor.
+These credentials permit a request, not automatic membership.
+A closed intake returns 409 with reason `requests_closed`.
+Approval at capacity returns 409 with reason `full`.
 
 #### `app/api/social/crews/[crewId]/join-requests/[requestId]` (route 86)
 

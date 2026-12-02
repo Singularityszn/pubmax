@@ -154,9 +154,13 @@ export default function TermsPage() {
           owner chooses one visibility setting: private, friends-only, or open.
           The <Link href="/privacy#crews" className="legalLink">Social Crews privacy notice</Link>{" "}
           lists the details that anyone can see while a plan is open. Close
-          the plan and it drops out of the public list. Active members
-          who remain Mutual with the owner can read the roster and Crew-bound
-          Plan. A private Crew stays with the owner and those active members.
+          the plan and it drops out of the public list. The owner, and active
+          members without a block between them and the owner, can read the full
+          roster and Crew-bound Plan. An active member does not need a mutual
+          follow with the owner. A current invite link gives a limited private
+          or friends-only Crew preview without an account. A named invitee can
+          also read a limited preview after sign-in while their invitation
+          remains pending and unexpired.
           Friends visibility gives the owner&rsquo;s current Mutuals a limited
           preview, not the roster or full Plan.
         </p>

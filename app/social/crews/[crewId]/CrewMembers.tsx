@@ -4,7 +4,11 @@ import { displayHandle } from "@/lib/handleDisplay";
 import type { SocialCrewPageDTO } from "@/lib/socialCrew";
 import { crewBoardPath } from "@/lib/socialCrewsUi";
 
-export default function CrewMembers({ crew }: { crew: SocialCrewPageDTO }) {
+export default function CrewMembers({ crew, busy, onRemove }: {
+  crew: SocialCrewPageDTO;
+  busy?: boolean;
+  onRemove?: (member: SocialCrewPageDTO["members"][number]) => void;
+}) {
   return (
     <section aria-labelledby="crew-members-title">
       <h2 id="crew-members-title" className="crews__title">
@@ -20,13 +24,19 @@ export default function CrewMembers({ crew }: { crew: SocialCrewPageDTO }) {
             >
               {displayHandle(member.handle)}
             </Link>
-            <span className="crews__memberRole">
+            <div className="crews__formActions"><span className="crews__memberRole">
               {member.role === "owner"
                 ? "Host"
                 : member.role === "cohost"
                   ? "Co-host"
                   : "In"}
             </span>
+            {onRemove && member.role !== "owner" ? (
+              <button className="crews__button" type="button" disabled={busy}
+                aria-label={`Remove ${displayHandle(member.handle)}`} onClick={() => onRemove(member)}>
+                Remove
+              </button>
+            ) : null}</div>
           </li>
         ))}
       </ul>

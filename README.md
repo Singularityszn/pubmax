@@ -612,7 +612,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   Recipients must sign in and complete account setup and the Social adult check when required. Sign-in and new-account setup return them to the same post. An unavailable post shows no content. **Back to Social** returns to the feed. Choose **Watch full screen** on a shared video for playback and sound controls.
 
-  For open crawls, a new join request notifies the host, and an acceptance notifies the guest. Each notice links to the crawl page. Delivery uses Activity and, when [email is configured](.env.example), the recipient's account email. A decline, cancellation or replay sends no notice.
+  A new crawl join request notifies the host, and an acceptance notifies the guest. Each notice links to the crawl page. Delivery uses Activity and, when [email is configured](.env.example), the recipient's account email. A decline, cancellation or replay sends no notice.
 
   Delivery is best effort and does not block the join action. Missing email settings do not prevent in-app delivery. These notices do not use push.
 
@@ -622,13 +622,17 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   <a id="one-pub-nights"></a>
 
-  For an open crawl with exactly one stop, choose **I'll be there**. Other crawls show **Ask to join**. Both send a join request. The host accepts or declines it.
+  For an open crawl with exactly one stop, choose **I'll be there**. Other crawls show **Request to join**. Both send a join request. The page shows **Pending** until the host or co-host approves or declines it. Approval gives you access to the crawl page and route.
+
+  Private crawls appear as **Unlisted**. The host can copy the current invite link from **Crawl settings**. This link opens a limited preview and lets eligible people request a place. Friends crawls also accept requests through that link. A shared link does not grant membership.
+
+  In **Crawl settings**, the host can change **Accept join requests** and the capacity, including the host. Capacity must be between 4 and 20 and cannot fall below the current active member count. Closing requests prevents new requests. Earlier requests remain available for approval, subject to capacity. Hosts and co-hosts manage requests for Public, Friends and Unlisted crawls. The host can also remove a guest from the member list.
 
   A one-pub page counts unexpired pending requests and accepted active guests once per person, excluding the host from **said yes**. **Marked here** counts active members whose place is marked Here, including the host. Unavailable counts stay hidden. With no requests or accepted guests, the page says **Nobody has said yes yet.** Zero arrivals stay hidden. After a successful join request, the page reads the public facts again.
 
   The listed pint appears only when its drink, price, publisher and source-read date are all available. The page omits the places-left line and price range for one-pub nights. Shared image previews retain the general crawl details.
 
-  If you are signed out, **I'll be there** opens sign-in and returns you to the same night, including after account setup. An automatic request requires the saved tap in the same browser on the device that started sign-in. A shared return link alone cannot send a request. If the saved tap expires or browser storage is unavailable, tap again after sign-in.
+  If you are signed out, either request button opens sign-in and returns you to the same night, including after account setup. An automatic request requires the saved tap in the same browser on the device that started sign-in. A shared return link alone cannot send a request. If the saved tap expires or browser storage is unavailable, tap again after sign-in.
 
   See the [Crew membership rules](docs/WRITE_SURFACE_CERTIFICATION.md#social-crew-authority-routes-routes-81-89) for invitation closure and returning after leaving or removal.
 

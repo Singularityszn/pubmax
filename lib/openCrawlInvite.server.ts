@@ -7,9 +7,8 @@ import "server-only";
 // asks this module for the open crew that now carries the plan and sends the
 // reader there.
 //
-// Only an OPEN crew is answered. A private crew's page is for its members, so
-// a plan that became one keeps reading as "not valid" and never says the crew
-// exists. One plan carries at most one crew (social_crews.plan_id is unique).
+// Unlisted redirects must retain the current invite token. A Crew ID alone
+// does not grant a private preview or membership.
 
 import { isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";
 
@@ -44,6 +43,21 @@ export async function openCrawlCrewIdForPlan(
   if (!dependencies && !isSupabaseConfigured()) return { ok: true, crewId: null };
   try {
     return { ok: true, crewId: await (dependencies ?? defaultDependencies).readOpenCrewId(planId) };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export async function unlistedCrawlCrewIdForPlan(planId: string): Promise<OpenCrawlForPlanResult> {
+  if (!isSupabaseConfigured()) return { ok: true, crewId: null };
+  try {
+    const { data, error } = await requireSupabaseAdmin()
+      .from("social_crews")
+      .select("id")
+      .eq("plan_id", planId)
+      .in("visibility", ["private", "friends"])
+      .maybeSingle();
+    return error ? { ok: false } : { ok: true, crewId: data?.id ?? null };
   } catch {
     return { ok: false };
   }

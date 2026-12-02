@@ -316,3 +316,85 @@ test.describe("social open dress rehearsal", () => {
     await strangerContext.close();
   });
 });
+
+// Oracle: the authorised crawl preview journey. API doubles replace server
+// boundaries. These tests execute the mounted route and its existing Social setup.
+test.describe("crawl preview journeys", () => {
+  const crewId = "50000000-0000-4000-8000-000000000081";
+  const share = "a".repeat(32);
+  const path = `/social/crews/${crewId}?share=${share}`;
+  const api = `**/api/social/crews/${crewId}`;
+  const preview = { kind: "preview", crewId, title: "Shared Thursday crawl", phase: "planning",
+    nightArea: "london", startsAt: "2026-12-10T18:30:00.000Z", acceptsRequests: true, joinRequestState: "none" };
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize(VIEWPORT);
+    await seedSession(page, E2E_AUTH_USER_ID, "crawl-preview@example.test");
+    await page.addInitScript(() => {
+      localStorage.setItem("pubmax-tour-v1-done", "1");
+      sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
+    });
+  });
+
+  test("a shared guest cancels a request, retries a failure, and can ask again", async ({ page }) => {
+    const access: SocialAccessMock = { state: "verified", handle: "night_owl" };
+    await installSocialOpenBoundary(page, E2E_AUTH_USER_ID, access, true);
+    await page.route(`${api}/public?*`, (route) => route.fulfill({ json: preview }));
+    await page.route(`${api}?*`, (route) => route.fulfill({ json: preview }));
+    const writes: Array<{ method: string; key: string | undefined }> = [];
+    let failCancel = true;
+    await page.route(`${api}/join-requests?*`, async (route) => {
+      const request = route.request();
+      expect(new URL(request.url()).searchParams.get("share")).toBe(share);
+      expect(request.headers()["authorization"]).toMatch(/^Bearer /);
+      expect(request.headers()["content-type"]).toBe("application/json");
+      expect(request.postDataJSON()).toEqual({});
+      writes.push({ method: request.method(), key: request.headers()["idempotency-key"] });
+      if (request.method() === "DELETE" && failCancel) {
+        failCancel = false;
+        await route.fulfill({ status: 503, json: { error: "Cancellation unavailable" } });
+      } else {
+        await route.fulfill({ json: { code: request.method() === "DELETE" ? "cancelled" : "requested", replayed: false } });
+      }
+    });
+    await page.goto(path);
+    await page.getByRole("button", { name: "Request to join", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: /^Pending$/ })).toBeVisible();
+    await page.getByRole("button", { name: "Cancel request" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Cancellation unavailable" })).toBeVisible();
+    await page.getByRole("button", { name: "Cancel request" }).click();
+    await expect(page.getByRole("button", { name: "Request to join", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Request to join", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: /^Pending$/ })).toBeVisible();
+    expect(writes.map((write) => write.method)).toEqual(["POST", "DELETE", "DELETE", "POST"]);
+    for (const write of writes) expect(write.key?.length).toBeGreaterThanOrEqual(16);
+    expect(writes[1].key).toBe(writes[2].key);
+    expect(new Set(writes.map((write) => write.key)).size).toBe(3);
+  });
+
+  for (const publicStatus of [200, 404]) {
+    test(`a protected adult refusal leads to Social setup and recovers with public status ${publicStatus}`, async ({ page }) => {
+      const access: SocialAccessMock = { state: "age_verification_required", handle: "night_owl", adultPrompt: true };
+      await installSocialOpenBoundary(page, E2E_AUTH_USER_ID, access, true);
+      await page.route(`${api}/public*`, (route) => route.fulfill({ status: publicStatus,
+        json: publicStatus === 200 ? preview : { code: "SOCIAL_CREW_NOT_FOUND" } }));
+      await page.route(`${api}?*`, (route) => route.fulfill(access.state === "verified"
+        ? { json: preview }
+        : { status: 403, json: { code: "SOCIAL_ADULT_VERIFICATION_REQUIRED" } }));
+      const destination = publicStatus === 404
+        ? `/social/crews/${crewId}?invitation=60000000-0000-4000-8000-000000000081`
+        : path;
+      await page.goto(destination);
+      await expect(page.getByRole("heading", { name: "Adult check needed for Social." })).toBeVisible();
+      await expect(page.getByRole("heading", { name: preview.title })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Request to join", exact: true })).toHaveCount(0);
+      await page.getByRole("link", { name: "Set up Social", exact: true }).click();
+      await expect(page).toHaveURL(/\/social$/);
+      await page.getByRole("button", { name: "I'm 18 or over", exact: true }).click();
+      await expect(page.getByRole("button", { name: "I'm 18 or over", exact: true })).toHaveCount(0);
+      await page.goBack();
+      await expect(page.getByRole("heading", { name: preview.title })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Request to join", exact: true })).toBeVisible();
+    });
+  }
+});

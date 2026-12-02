@@ -5,17 +5,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("server-only", () => ({}));
 
-// THE OLD INVITE LINK FOLLOWS THE PLAN (launch plan P0 #5). After "Open it up"
-// the plan is Crew-bound, so the plan read answers { plan: null }. A host who
-// already posted the invite link keeps it working: the page redirects to the
-// open crew's page. A plan that became a PRIVATE crew still reads as "not
-// valid", so the link never says that crew exists.
-
 const OPEN_CREW = "3f2b8c1e-6a4d-4c9b-8e7f-1a2b3c4d5e6f";
 
 const state = vi.hoisted(() => ({
   planRead: { ok: true, plan: null } as { ok: boolean; plan: null },
   crew: { ok: true, crewId: null } as { ok: true; crewId: string | null } | { ok: false },
+  unlistedCrewId: null as string | null,
   crewAsks: [] as string[],
 }));
 
@@ -28,6 +23,7 @@ vi.mock("@/lib/openCrawlInvite.server", () => ({
     state.crewAsks.push(planId);
     return state.crew;
   },
+  unlistedCrawlCrewIdForPlan: async () => ({ ok: true, crewId: state.unlistedCrewId }),
 }));
 vi.mock("@/components/plan/PlanInviteRsvp", () => ({ default: () => null }));
 vi.mock("@/components/plan/InvitePageView", () => ({ default: () => null }));
@@ -56,6 +52,7 @@ async function renderPage(): Promise<string> {
 afterEach(() => {
   state.planRead = { ok: true, plan: null };
   state.crew = { ok: true, crewId: null };
+  state.unlistedCrewId = null;
   state.crewAsks = [];
 });
 
@@ -67,9 +64,15 @@ describe("an invite whose plan was opened up", () => {
     expect(state.crewAsks).toEqual(["plan-opened", "plan-opened"]);
   });
 
-  it("still reads as not valid when the plan's crew is not open", async () => {
+  it("reads as invalid when a Plan has no Crew", async () => {
     state.crew = { ok: true, crewId: null };
     expect(await renderPage()).toContain("This invite link isn’t valid");
+    expect((await generateMetadata(params)).title).toBe("This invite link isn't valid");
+  });
+
+  it("carries the link capability to an unlisted crawl and keeps it out of the metadata", async () => {
+    state.unlistedCrewId = OPEN_CREW;
+    expect(await redirectTarget(() => PlanInvitePage(params))).toBe(`/social/crews/${OPEN_CREW}?share=${"a".repeat(32)}`);
     expect((await generateMetadata(params)).title).toBe("This invite link isn't valid");
   });
 
