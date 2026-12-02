@@ -72,7 +72,10 @@ vi.mock("@/components/map/inspector/VenueOverviewTab", () => ({
     ),
 }));
 vi.mock("@/components/map/inspector/VenuePintsTab", () => ({ default: () => null }));
-vi.mock("@/components/map/inspector/VenueMenuTab", () => ({ default: () => null }));
+vi.mock("@/components/map/inspector/VenueMenuTab", () => ({
+  default: ({ tab }: { tab: string }) => createElement("div", { hidden: tab !== "menu" },
+    createElement("input", { "aria-label": "Menu draft" })),
+}));
 vi.mock("@/components/map/inspector/VenueStoryTab", () => ({ default: () => null }));
 vi.mock("@/components/map/inspector/VenueAskTab", () => ({ default: () => null }));
 vi.mock("@/components/map/inspector/VenueActionCard", () => ({ default: () => null }));
@@ -194,6 +197,17 @@ async function readerClosesFold() {
 }
 
 describe("VenueInspector getting-home request", () => {
+  it("keeps the menu state when the reader changes tabs", async () => {
+    await renderInspector("overview", 0);
+    expect(container.querySelector('[aria-label="Menu draft"]')).toBeNull();
+    await readerSelects("menu");
+    await vi.waitFor(() => expect(container.querySelector('[aria-label="Menu draft"]')).not.toBeNull());
+    const draft = container.querySelector<HTMLInputElement>('[aria-label="Menu draft"]')!;
+    draft.value = "draft";
+    await readerSelects("overview");
+    await readerSelects("menu");
+    expect(container.querySelector<HTMLInputElement>('[aria-label="Menu draft"]')?.value).toBe("draft");
+  });
   it("lands a pub open on Lore on the Overview with the fold open", async () => {
     await renderInspector("overview", 0);
     await readerSelects("story");

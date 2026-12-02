@@ -34,6 +34,7 @@ import {
 } from "@/lib/venueReveal";
 import { useVenueReveal, type VenueRevealState } from "@/components/map/useVenueReveal";
 import { useVenueSheetOpened } from "@/components/map/useVenueSheetOpened";
+import { lazyPanel } from "@/components/map/lazyPanel";
 import { prefetchLastRide } from "@/lib/lastRideClient";
 import {
   runPriceContributionRequest,
@@ -46,8 +47,6 @@ import { useVenueShare } from "./inspector/useVenueShare";
 import VenueInspectorHeader from "./inspector/VenueInspectorHeader";
 import VenueOverviewTab from "./inspector/VenueOverviewTab";
 import VenuePhotosTab from "./inspector/VenuePhotosTab";
-import VenuePintsTab from "./inspector/VenuePintsTab";
-import VenueMenuTab from "./inspector/VenueMenuTab";
 import VenueStoryTab from "./inspector/VenueStoryTab";
 import VenueAskSection from "./inspector/VenueAskTab";
 import VenueGettingHomeSection from "./inspector/VenueGettingHomeTab";
@@ -56,6 +55,15 @@ import VenueActionCard from "./inspector/VenueActionCard";
 import "./venueSheet.css";
 import "./accessibilityFilters.css";
 import { scrollMotionBehavior } from "@/lib/scrollMotion";
+
+const VenueMenuTab = lazyPanel(
+  () => import("./inspector/VenueMenuTab"),
+  "The menu did not open. Check your signal.",
+);
+const VenuePintsTab = lazyPanel(
+  () => import("./inspector/VenuePintsTab"),
+  "Prices did not open. Check your signal.",
+);
 
 // TabKey is imported by other modules from this file — keep it re-exported here.
 export type { TabKey };
@@ -320,6 +328,10 @@ export default function VenueInspector({
     TABS,
     gettingHomeRequestId,
   );
+  const [menuOpened, setMenuOpened] = useState(tab === "menu");
+  if (tab === "menu" && !menuOpened) setMenuOpened(true);
+  const [pintsOpened, setPintsOpened] = useState(tab === "pints");
+  if (tab === "pints" && !pintsOpened) setPintsOpened(true);
   const onPhotoContentChange = useCallback((hasPhotos: boolean | null) => {
     setPhotoContent({ key: photoKey, hasPhotos });
     if (photosEmpty && hasPhotos) selectTab("photos");
@@ -552,7 +564,7 @@ export default function VenueInspector({
       <VenuePhotosTab venue={venue} tab={tab} empty={photosEmpty} onContentChange={onPhotoContentChange} />
 
       {/* Pints — the primary tab: demo note, drops list, composer / log bar. */}
-      {pubVenue ? (
+      {pubVenue && pintsOpened ? (
         <VenuePintsTab
           venue={venue}
           tab={tab}
@@ -563,12 +575,14 @@ export default function VenueInspector({
         />
       ) : null}
 
-      <VenueMenuTab
-        venue={venue}
-        tab={tab}
-        pintDrops={drops}
-        onAddDrink={pubVenue ? startPintDrop : undefined}
-      />
+      {menuOpened ? (
+        <VenueMenuTab
+          venue={venue}
+          tab={tab}
+          pintDrops={drops}
+          onAddDrink={pubVenue ? startPintDrop : undefined}
+        />
+      ) : null}
 
       {/* Story — description / heritage note + provenance-stamped claims. */}
       <VenueStoryTab
