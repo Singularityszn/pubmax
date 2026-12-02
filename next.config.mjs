@@ -279,6 +279,7 @@ const nextConfig = {
     root: projectRoot,
   },
   experimental: {
+    preloadEntriesOnStart: false,
     turbopackChunking: {
       minChunkSize: 200_000,
       maxChunkCountPerGroup: 4,
