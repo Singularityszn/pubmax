@@ -15,7 +15,8 @@ import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { registerWebPush, webPushSupport, waitForWebPushWork } from "@/lib/webPush";
 import "./messageNotificationSettings.css";
 
-type Settings = { enabled: boolean; preview: boolean; muted: boolean; registered?: boolean };
+type Settings = { enabled: boolean; preview: boolean; muted: boolean; registered?: boolean; newFollowers?: boolean };
+type Setting = "enabled" | "preview" | "muted" | "newFollowers";
 type Props = { conversationId?: string; compact?: boolean };
 
 async function readSettings(conversationId: string | undefined, signal: AbortSignal): Promise<Settings> {
@@ -65,7 +66,7 @@ export default function MessageNotificationSettings({ conversationId, compact }:
 function AccountMessageNotificationSettings({ userId, conversationId, compact }: Props & { userId: string }): React.JSX.Element {
   const [open, setOpen] = useState(false);
   const [settings, setSettings] = useState<Settings | null>(null);
-  const [saving, setSaving] = useState<"enabled" | "preview" | "muted" | null>(null);
+  const [saving, setSaving] = useState<Setting | null>(null);
   const pending = saving !== null;
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
@@ -97,7 +98,7 @@ function AccountMessageNotificationSettings({ userId, conversationId, compact }:
 
   useEffect(() => () => controllerRef.current?.abort(), []);
 
-  async function change(kind: "enabled" | "preview" | "muted", enabled?: boolean) {
+  async function change(kind: Setting, enabled?: boolean) {
     if (!settings || pending) return;
     controllerRef.current?.abort();
     const controller = new AbortController();
@@ -111,9 +112,13 @@ function AccountMessageNotificationSettings({ userId, conversationId, compact }:
         await registerMessageAlerts(native, controller.signal);
         next = { ...next, registered: true };
       }
-      await saveMessageNotificationSetting(kind === "muted"
-        ? { action: "mute", conversationId, muted: next.muted }
-        : { action: "preferences", enabled: next.enabled, preview: next.preview }, controller.signal);
+      const update = {
+        muted: { action: "mute", conversationId, muted: next.muted },
+        newFollowers: { action: "new-followers", enabled: next.newFollowers },
+        enabled: { action: "preferences", enabled: next.enabled, preview: next.preview },
+        preview: { action: "preferences", enabled: next.enabled, preview: next.preview },
+      };
+      await saveMessageNotificationSetting(update[kind], controller.signal);
       if (!controller.signal.aborted) setSettings(next);
     } catch (error) {
       if (!controller.signal.aborted && typeof error === "object" && error !== null && "name" in error && error.name === "TimeoutError") {
@@ -157,6 +162,12 @@ function AccountMessageNotificationSettings({ userId, conversationId, compact }:
         <h2>Message alerts</h2>
         {settings ? <>
           {conversationId ? <Button variant="secondary" className="pressable" aria-disabled={pending} onClick={() => void change("muted")}>{settings.muted ? "Unmute this chat" : "Mute this chat"}</Button> : <>
+            {settings.newFollowers !== undefined ? (
+              <label>
+                <input type="checkbox" checked={settings.newFollowers} aria-disabled={pending} onClick={(event) => { if (pending) event.preventDefault(); }} onChange={() => void change("newFollowers")} />
+                New followers
+              </label>
+            ) : null}
             <Button className="pressable" disabled={!native && !onThisDevice && support !== "supported"} aria-disabled={pending} onClick={() => void change("enabled")}>{saving === "enabled" ? "Saving…" : onThisDevice ? "Turn off alerts on all devices" : settings.enabled ? "Turn on alerts on this device" : "Turn on message alerts"}</Button>
             {native ? <p className="messageAlertsHint">Alerts show who sent the message. Muted chats stay quiet.</p> : <>
               <label><input type="checkbox" checked={settings.preview} aria-disabled={pending} onClick={(event) => { if (pending) event.preventDefault(); }} onChange={() => void change("preview")} /> Show the sender and a short preview while PubMaxxing is open in the background</label>

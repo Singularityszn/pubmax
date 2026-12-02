@@ -11,6 +11,9 @@ const DEFAULTS: MessageNotificationPreferences = { enabled: false, preview: fals
 type Store = {
   preferences(userId: string): Promise<MessageNotificationPreferences>;
   savePreferences(userId: string, prefs: MessageNotificationPreferences): Promise<void>;
+  newFollowers(userId: string): Promise<boolean>;
+  saveNewFollowers(userId: string, enabled: boolean): Promise<void>;
+  followerTargets(userId: string): Promise<string[]>;
   muted(userId: string, conversationId: string): Promise<boolean>;
   setMuted(userId: string, conversationId: string, muted: boolean): Promise<void>;
   saveToken(userId: string, token: string, sessionId: string, sequence: number): Promise<void>;
@@ -46,6 +49,20 @@ const durableMessageNotificationStore: Store = {
   async savePreferences(userId, prefs) {
     const { error } = await admin().from(prefsTable).upsert({ user_id: userId, ...prefs });
     if (error) throw error;
+  },
+  async newFollowers(userId) {
+    const { data, error } = await admin().from(prefsTable).select("new_followers").eq("user_id", userId).maybeSingle();
+    if (error) throw error;
+    return data?.new_followers ?? true;
+  },
+  async saveNewFollowers(userId, enabled) {
+    const { error } = await admin().from(prefsTable).upsert({ user_id: userId, new_followers: enabled });
+    if (error) throw error;
+  },
+  async followerTargets(userId) {
+    const { data, error } = await admin().rpc("new_follower_push_targets", { p_user_id: userId });
+    if (error) throw error;
+    return (data ?? []).map((row: { token: string }) => row.token);
   },
   async muted(userId, conversationId) {
     const { data, error } = await admin().from(mutesTable).select("conversation_id").eq("user_id", userId).eq("conversation_id", conversationId).maybeSingle();
@@ -130,12 +147,18 @@ const durableMessageNotificationStore: Store = {
 };
 
 const preferences = new Map<string, MessageNotificationPreferences>();
+const followerPreferences = new Map<string, boolean>();
 const tokens = new Map<string, { userId: string; token: string; sessionId: string; sequence: number; conversationId?: string | null; lastSeen?: number; activityId?: number; revision?: number; generation?: number }>();
 const mutes = new Set<string>();
 const claims = new Set<string>();
 export const memoryMessageNotificationStore: Store = {
   async preferences(userId) { return { ...(preferences.get(userId) ?? DEFAULTS) }; },
   async savePreferences(userId, prefs) { preferences.set(userId, { ...prefs }); },
+  async newFollowers(userId) { return followerPreferences.get(userId) ?? true; },
+  async saveNewFollowers(userId, enabled) { followerPreferences.set(userId, enabled); },
+  async followerTargets(userId) {
+    return (await this.preferences(userId)).enabled && await this.newFollowers(userId) ? this.tokens(userId) : [];
+  },
   async muted(userId, conversationId) { return mutes.has(`${userId}:${conversationId}`); },
   async setMuted(userId, conversationId, muted) {
     const key = `${userId}:${conversationId}`;

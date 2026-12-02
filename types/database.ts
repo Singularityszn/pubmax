@@ -1247,16 +1247,19 @@ export type Database = {
           user_id: string;
           enabled: boolean;
           preview: boolean;
+          new_followers: boolean;
         };
         Insert: {
           user_id: string;
           enabled?: boolean;
           preview?: boolean;
+          new_followers?: boolean;
         };
         Update: {
           user_id?: string;
           enabled?: boolean;
           preview?: boolean;
+          new_followers?: boolean;
         };
         Relationships: [
           {
@@ -10288,6 +10291,14 @@ export type Database = {
           p_confirmed_expires_at: string | null;
         };
         Returns: Json;
+      };
+      new_follower_push_targets: {
+        Args: {
+          p_user_id: string | null;
+        };
+        Returns: {
+          token: string;
+        }[];
       };
       night_signal_independent_corroboration: {
         Args: {

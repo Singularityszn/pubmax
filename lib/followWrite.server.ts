@@ -17,9 +17,11 @@ import "server-only";
 // the account, then `crewFriendEdges.ts` applies the pair eligibility checks.
 
 import { followStore, isSelfFollow, type FollowStore } from "@/lib/followStore";
+import { notifyNewFollower } from "@/lib/followPush.server";
 import { emitNotification } from "@/lib/notificationsStore";
 import { isProfileWithdrawnFromPublic } from "@/lib/accountPublicAccess.server";
 import { isProfileTombstoned, profileStore, type ProfileStore } from "@/lib/profileStore";
+import { fireAndForgetPush } from "@/lib/pushSender";
 import { socialMemoryBlocked } from "@/lib/socialBlockMemory";
 import { socialRelationshipBetweenProfiles } from "@/lib/socialRelationships.server";
 import { isSupabaseConfigured } from "@/lib/supabase";
@@ -60,11 +62,14 @@ export async function followOnce(
   const store = dependencies.follows ?? followStore();
   const outcome = await store.followIfNew(follower, target);
   if (outcome !== "created") return outcome;
-  await emitNotification({
+  const notified = await emitNotification({
     recipientHandle: target,
     actorHandle: follower,
     kind: "follow",
     subjectRef: follower,
   });
+  if (notified && followerProfile && targetProfile) {
+    fireAndForgetPush(() => notifyNewFollower(followerProfile, targetProfile));
+  }
   return "followed";
 }
