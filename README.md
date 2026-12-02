@@ -47,7 +47,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   After you request nearby pints on `/near`, returning Home through in-app navigation can reuse that London result. The result expires when its location fix is 60 seconds old. A reload or an area choice clears it.
 
-  The London card selects a qualifying Zone 1 pint with an archive row at build time. It favours lager, then the oldest source read, with lower price and pub name as tie-breakers. Its heading is **A pint with a history**, because the card is not the cheapest pint. Its zone chip names the nearest station. That station's fare zone approximates the pub's zone. If no Zone 1 pub qualifies, the London card stays hidden. **Earlier prices** keeps the earlier figure and comparison limits inside a disclosure.
+  The London card selects a qualifying Zone 1 pint with an archive row at build time. It favours lager, then the oldest source read, with lower price and pub name as tie-breakers. The pub name and price precede the label **A pint with a history**, because the card is not the cheapest pint. Its zone chip names the nearest station. That station's fare zone approximates the pub's zone. If no Zone 1 pub qualifies, the London card stays hidden. **Earlier prices** keeps the earlier figure and comparison limits inside a disclosure.
 
   **Cheapest pint finds, city by city** follows the hero. Each covered city shows its qualifying pint, pub and price, or explains why none qualifies. Current prices may differ. Cities without prices show **No prices yet. Log the first one.** with a price-recording link. Cities with only old prices offer **Log a newer one.** A failed hunt read omits the list.
 

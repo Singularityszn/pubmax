@@ -113,7 +113,7 @@ export function pintDropDoorHref(venueId: string, priceGbp?: number, serving?: P
 }
 
 /**
- * The line above the answer card. It may say cheapest only when the card holds
+ * The answer's scope label. It may say cheapest only when the card holds
  * the cheapest listed pint of the rail's own scope. The anchor is picked for
  * its price history, so it says that instead (#3362).
  */
