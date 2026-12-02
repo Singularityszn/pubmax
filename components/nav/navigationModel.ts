@@ -85,10 +85,10 @@ export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
 ] as const;
 
 export const PHONE_NAV_ITEMS: readonly PrimaryNavDoor[] = PRIMARY_NAV_ITEMS
-  .filter((item) => !item.desktopOnly && item.key !== "you")
+  .filter((item) => !item.desktopOnly && item.key !== "you" && item.key !== "plan")
   .map((item) => {
-    if (item.key === "map") return { ...item, href: "/nearby", label: "Nearby", match: ["/nearby", "/near", ...item.match] };
-    if (item.key === "plan") return { ...item, label: "Plans" };
+    if (item.key === "map") return { ...item, href: "/nearby", match: ["/nearby", "/near", ...item.match] };
+    if (item.key === "now") return { ...item, match: [...item.match, ...PLAN_NAV_MATCH] };
     return item;
   });
 

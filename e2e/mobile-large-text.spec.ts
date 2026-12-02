@@ -391,7 +391,7 @@ for (const platform of ["android", "ios"] as const) {
 // (captain, 16 Oct 2026: Social is a main tab). The bar keeps its shape and
 // drops its words at that size (mobileNav.css), so no word can be cut short,
 // every door keeps a 44px square and the accessible name stays on the link.
-test("320px large text: four dock tabs keep 44px targets and lose no name", async ({ page }) => {
+test("320px large text: three dock tabs keep 44px targets and lose no name", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await page.goto("/tonight");
   const dock = page.getByRole("navigation", { name: "Primary" });
@@ -399,10 +399,10 @@ test("320px large text: four dock tabs keep 44px targets and lose no name", asyn
   await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
   await expect(page.locator("html")).toHaveAttribute("data-text-scale", "large");
   const tabs = dock.locator(".mobileTab");
-  await expect(tabs).toHaveCount(4);
+  await expect(tabs).toHaveCount(3);
   expect(
     await tabs.evaluateAll((links) => links.map((link) => link.getAttribute("aria-label"))),
-  ).toEqual(["Nearby", "Tonight", "Plans", "Social"]);
+  ).toEqual(["Explore", "Tonight", "Social"]);
   await expect(dock.locator(".mobileTabLabel:visible")).toHaveCount(0);
   for (const box of await tabs.evaluateAll((links) => links.map((link) => {
     const rect = link.getBoundingClientRect();

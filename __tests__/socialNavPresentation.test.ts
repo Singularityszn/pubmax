@@ -83,7 +83,8 @@ describe("the phone dock", () => {
     const host = serverRender(MobileTabBar, enabled);
     const tabs = host.querySelectorAll('a[href="/social"]');
     expect(tabs).toHaveLength(1);
-    expect(tabs[0]?.getAttribute("aria-label")).toBe(name);
+    expect(tabs[0]?.getAttribute("aria-label")).toBe("Social");
+    expect(tabs[0]?.getAttribute("aria-description")).toBe(dot ? name : null);
     expect(tabs[0]?.querySelector(".mobileTabLabelText")?.textContent).toBe("Social");
     expect(Boolean(tabs[0]?.querySelector(".mobileTabPreviewDot"))).toBe(dot);
   });

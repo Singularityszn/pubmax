@@ -120,8 +120,9 @@ for (const viewport of [
 
     const nav = page.getByRole("navigation", { name: viewport.navigation, exact: true });
     // The live day href confirms that this navigation hydrated before the single click.
-    await expect(nav.locator('a[href="/today"]')).toBeVisible();
-    const planLabel = viewport.navigation === "Primary" ? "Plans" : "Plan";
+    if (viewport.navigation !== "Primary") await expect(nav.locator('a[href="/today"]')).toBeVisible();
+    const planLabel = viewport.navigation === "Primary" ? "Tonight" : "Plan";
+    const destination = viewport.navigation === "Primary" ? "/tonight" : "/plan";
     const plan = nav.getByRole("link", { name: planLabel, exact: true });
     await expect(plan).toBeVisible();
     const initialBox = await plan.boundingBox();
@@ -130,7 +131,7 @@ for (const viewport of [
     const routeHeld = new Promise<void>((resolve) => { releaseRoute = resolve; });
     let sawRoute!: () => void;
     const routeRequested = new Promise<void>((resolve) => { sawRoute = resolve; });
-    await page.route((url) => url.pathname === "/plan", async (route) => {
+    await page.route((url) => url.pathname === destination, async (route) => {
       if (route.request().headers().rsc !== "1") {
         await route.fallback();
         return;
@@ -152,7 +153,7 @@ for (const viewport of [
       releaseRoute();
     }
 
-    await expect(page).toHaveURL(/\/plan$/);
+    await expect(page).toHaveURL(new RegExp(destination + "$"));
     await expect(nav.getByRole("progressbar", { name: "Opening page" })).toHaveCount(0);
     await expect(plan).toHaveAccessibleName(planLabel);
     expect(await page.evaluate(() => history.length)).toBe(initialHistoryLength + 1);

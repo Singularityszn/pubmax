@@ -68,18 +68,19 @@ async function expectNoHorizontalOverflow(page: Page, width = MOBILE.width): Pro
 // crawl (decision 2). The contract is the same one, measured on the RENDERED
 // box at the four phone widths the shell is held to elsewhere, because a link
 // that exists and is 0x0 is what the old nav was.
-test.describe("Plan a crawl is one tap from the mobile home", () => {
+test.describe("Plan a crawl opens from Tonight on a phone", () => {
   for (const { width, height } of [
     { width: 320, height: 844 },
     { width: 360, height: 800 },
     { width: 390, height: 844 },
-    { width: 430, height: 932 },
+    { width: 440, height: 894 },
   ]) {
     test(`reaches Plan above the fold at ${width}x${height}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.goto("/");
 
-      const plan = page.getByRole("navigation", { name: "Primary", exact: true }).getByRole("link", { name: "Plans", exact: true });
+      await page.getByRole("navigation", { name: "Primary", exact: true }).getByRole("link", { name: "Tonight", exact: true }).click();
+      const plan = page.getByRole("link", { name: "Plan a crawl", exact: true });
       await expect(plan, `Plan door at ${width}px`).toBeVisible();
       await expect(plan).toHaveAttribute("href", "/plan");
 

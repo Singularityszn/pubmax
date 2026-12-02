@@ -65,7 +65,7 @@ test("homepage styles do not lower Create onto Tonight after client navigation",
   });
 
   await page.getByRole("navigation", { name: "Primary", exact: true })
-    .getByRole("link", { name: "Nearby", exact: true }).click();
+    .getByRole("link", { name: "Explore", exact: true }).click();
   const you = page.getByRole("link", { name: "You", exact: true });
   await expect(you).toHaveAttribute("href", `/u/${account.handle}`);
 

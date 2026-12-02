@@ -139,14 +139,14 @@ describe("landing and mobile Map navigation", () => {
       "/map",
     );
     expect(
-      server.querySelector<HTMLAnchorElement>(".mobileTabBar [aria-label='Nearby']")?.getAttribute("href"),
+      server.querySelector<HTMLAnchorElement>(".mobileTabBar [aria-label='Explore']")?.getAttribute("href"),
     ).toBe("/nearby");
 
     preferredCityState.current = "glasgow";
     await renderNavigation();
 
     expect(href(".siteNavLinks a[href^='/map']")).toBe("/map/glasgow");
-    expect(href(".mobileTabBar [aria-label='Nearby']")).toBe("/nearby");
+    expect(href(".mobileTabBar [aria-label='Explore']")).toBe("/nearby");
     expect(href(".lpFooterNav a")).toBe("/map/glasgow");
   });
 

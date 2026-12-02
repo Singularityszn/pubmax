@@ -186,7 +186,7 @@ test.describe("locked plan route map", () => {
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(planUrl);
-    const mobileNearby = page.getByRole("navigation", { name: "Primary", exact: true }).getByRole("link", { name: "Nearby", exact: true });
+    const mobileNearby = page.getByRole("navigation", { name: "Primary", exact: true }).getByRole("link", { name: "Explore", exact: true });
     await expect(mobileNearby).toHaveAttribute("href", "/nearby");
     await mobileNearby.click();
     await expect(page).toHaveURL(/\/nearby$/);

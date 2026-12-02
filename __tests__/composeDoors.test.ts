@@ -122,8 +122,8 @@ describe("Log a price lives on the map and the venue sheet", () => {
 });
 
 describe("Start a plan lives on the Plan tab", () => {
-  it("opens /plan from the Plan phone tab", () => {
-    expect(PHONE_NAV_ITEMS.find((item) => item.key === "plan")?.href).toBe("/plan");
+  it("opens Tonight from the planning tab", () => {
+    expect(PHONE_NAV_ITEMS.find((item) => item.key === "now")?.href).toBe("/tonight");
   });
 });
 

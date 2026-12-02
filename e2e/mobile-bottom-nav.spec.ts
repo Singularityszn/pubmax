@@ -116,7 +116,7 @@ test.describe("mobile bottom-tab navigation", () => {
     await installDeterministicMapBasemap(page);
     await page.goto("/tonight");
 
-    await primaryNav(page).getByRole("link", { name: "Nearby", exact: true }).click();
+    await primaryNav(page).getByRole("link", { name: "Explore", exact: true }).click();
     await expect(page).toHaveURL(/\/nearby$/);
     const search = page.getByRole("searchbox", { name: "Search pubs or areas" });
     await expect(search).toBeVisible();
@@ -145,7 +145,7 @@ test.describe("mobile bottom-tab navigation", () => {
     await expect(page.getByText("The map and Near now open on Manchester.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Create", exact: true })).toHaveCount(0);
 
-    await primaryNav(page).getByRole("link", { name: "Nearby", exact: true }).click();
+    await primaryNav(page).getByRole("link", { name: "Explore", exact: true }).click();
     await expect(page).toHaveURL(/\/nearby$/);
     await expect(page.getByRole("combobox", { name: "City" })).toHaveValue("manchester");
     await page.getByRole("link", { name: "Log a price", exact: true }).click();
@@ -156,24 +156,39 @@ test.describe("mobile bottom-tab navigation", () => {
     await expect(picker.getByRole("button", { name: /Dolphin Tavern|Enterprise/ })).toHaveCount(0);
   });
 
-  test("Tonight tab routes to /tonight after 16:00", async ({ page }) => {
-    await page.clock.setFixedTime(new Date("2026-01-15T18:00:00Z"));
-    await page.goto("/map");
+  for (const width of [390, 440]) {
+    test(`Tonight opens the crawl builder in one more tap at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.clock.setFixedTime(new Date("2026-01-15T10:00:00Z"));
+      await page.goto("/today");
+      const dock = primaryNav(page);
+      await expect(dock.getByRole("link")).toHaveText(["Explore", "Tonight", "Social"]);
+      await expect(dock.locator('[aria-current="page"]')).toHaveText("Tonight");
+      if (width === 440) {
+        await page.evaluate(() => sessionStorage.setItem("pubmaxx:plan-draft:v1", JSON.stringify({
+          title: "Dock fixture", creatorName: "", startTime: "", conciergeQuery: "", entryMode: "manual",
+          stops: [{ key: 1, venueId: "venue-a3iffy", venueName: "Hercules Pillars" }],
+        })));
+      }
+      await dock.getByRole("link", { name: "Tonight" }).click();
+      await expect(page).toHaveURL(/\/tonight$/);
+      const entry = page.getByRole("link", { name: width === 440 ? "Continue planning" : "Plan a crawl", exact: true });
+      await expect(entry).toBeInViewport();
+      await entry.click();
+      await expect(page).toHaveURL(/\/plan$/);
+      await expect(dock.locator('[aria-current="page"]')).toHaveText("Tonight");
+      if (width === 440) await expect(page.locator("#plan-title")).toHaveValue("Dock fixture");
+    });
+  }
 
-    await primaryNav(page).getByRole("link", { name: "Tonight", exact: true }).click();
-
-    await expect(page).toHaveURL(/\/tonight$/);
-    await expect(page.getByTestId("tonight-screen")).toBeVisible();
-  });
-
-  test("the dock has four tabs in order, and Out is Tonight", async ({ page }) => {
+  test("the dock has three tabs in order, and Out is Tonight", async ({ page }) => {
     await page.goto("/map");
 
     const tabs = primaryNav(page).locator(".mobileTab");
-    await expect(tabs).toHaveCount(4);
+    await expect(tabs).toHaveCount(3);
     expect(
       await tabs.evaluateAll((links) => links.map((link) => link.getAttribute("aria-label"))),
-    ).toEqual(["Nearby", "Tonight", "Plans", "Social"]);
+    ).toEqual(["Explore", "Tonight", "Social"]);
     await expect(primaryNav(page).getByRole("link", { name: "Out", exact: true })).toHaveCount(0);
     await expect(primaryNav(page).getByRole("link", { name: "Places", exact: true })).toHaveCount(0);
 

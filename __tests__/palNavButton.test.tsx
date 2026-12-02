@@ -225,14 +225,14 @@ describe("the Pal's own door", () => {
 });
 
 describe("the phone dock", () => {
-  it("keeps the Pub Pal out of the four tabs", async () => {
+  it("keeps the Pub Pal out of the three tabs", async () => {
     await render(createElement(MobileTabBar));
     const links = [...host.querySelectorAll<HTMLAnchorElement>("nav[aria-label='Primary'] a")];
-    expect(links.map((link) => link.textContent)).toEqual(["Nearby", "Tonight", "Plans", "Social"]);
-    expect(host.querySelectorAll(".mobileTab")).toHaveLength(4);
+    expect(links.map((link) => link.textContent)).toEqual(["Explore", "Tonight", "Social"]);
+    expect(host.querySelectorAll(".mobileTab")).toHaveLength(3);
     expect(host.querySelector("a[href='/pal']")).toBeNull();
     const list = host.querySelector<HTMLElement>(".mobileTabList")!;
-    expect(list.style.getPropertyValue("--tab-count")).toBe("4");
+    expect(list.style.getPropertyValue("--tab-count")).toBe("3");
   });
 
   it("slides the well to each tab's own column, and fades it on /pal", async () => {
@@ -245,7 +245,7 @@ describe("the phone dock", () => {
 
     nav.pathname = "/plan";
     await render(createElement(MobileTabBar));
-    expect(well().style.getPropertyValue("--active-index")).toBe("2");
+    expect(well().style.getPropertyValue("--active-index")).toBe("1");
     act(() => root?.unmount());
     host.remove();
 
