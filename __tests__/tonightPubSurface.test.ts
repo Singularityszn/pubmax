@@ -8,7 +8,6 @@ import {
   tonightListingsNoteLine,
   tonightListingLede,
   tonightRetryLanes,
-  tonightProvenanceCredits,
   tonightAcceptedVenueId,
   tonightRowHasListedPub,
   tonightRowLinks,
@@ -16,7 +15,6 @@ import {
 } from "@/lib/tonightOutListings";
 import { groupTonightListings } from "@/lib/tonightListGrouping";
 import type { WhatsOnRow } from "@/lib/whatsOn";
-import { checkedLabel } from "@/lib/whatsOnBadges";
 
 const NOW = Date.parse("2026-09-01T00:00:00.000Z");
 const NOW_ISO = new Date(NOW).toISOString();
@@ -125,50 +123,11 @@ describe("/tonight pub surface", () => {
     expect(merged.map((item) => item.id)).toEqual(["tm-matched"]);
   });
 
-  it("keeps provenance counts aligned with the rendered pub list", () => {
-    const outEvents = [unmatchedTheatre, matchedOut];
-    const merged = mergeTonightListingRows([], outEvents, NOW, "error", SELECTABLE);
-    const credits = tonightProvenanceCredits({
-      whatsOnRows: [],
-      renderedGroups: groupTonightListings(merged, null),
-      out: {
-        body: {
-          status: "degraded",
-          venueMatch: "ready",
-          events: filterTonightPubSurfaceRows(outEvents, NOW, SELECTABLE),
-          observedAt: {},
-        },
-        failed: false,
-        pending: false,
-      },
-      whatsOnChecked: null,
-    });
-    expect(merged).toHaveLength(1);
-    expect(credits.out).toBe(`1 listing via Ticketmaster · ${checkedLabel(NOW_ISO)}`);
-  });
-
   it("counts rendered cards when duplicate offers expand to more venues", () => {
     const secondVenue = { ...matchedOut, id: "tm-matched-2", placeName: "Soho Theatre", venueId: "venue-soho-theatre" };
     const outEvents = [matchedOut, secondVenue];
     const merged = mergeTonightListingRows([], outEvents, NOW, "error", SELECTABLE);
-    const credits = tonightProvenanceCredits({
-      whatsOnRows: [],
-      renderedGroups: groupTonightListings(merged, null),
-      out: {
-        body: {
-          status: "degraded",
-          venueMatch: "ready",
-          events: outEvents,
-          observedAt: {},
-        },
-        failed: false,
-        pending: false,
-      },
-      whatsOnChecked: null,
-    });
-
     expect(groupTonightListings(merged, null)).toHaveLength(1);
-    expect(credits.out).toBe(`1 listing via Ticketmaster · ${checkedLabel(NOW_ISO)}`);
   });
 
   it("withholds map links for venue ids the eager index does not carry", () => {

@@ -318,7 +318,7 @@ describe("Tonight's completed server document", () => {
 
     expect(html).toContain("1 sourced live music listing below.");
     expect(html).toContain("REALLY GOOD TIME");
-    expect(html).toContain("1 listing via Ticketmaster");
+    expect(html).not.toContain("1 listing via Ticketmaster");
     expect(html).not.toContain("No confirmed events");
     expect(html).not.toContain("No events listed");
     expect(html).not.toContain("Quiet night");

@@ -9,12 +9,10 @@
 
 import { describe, expect, it } from "vitest";
 
-import { groupTonightListings } from "@/lib/tonightListGrouping";
 import {
   filterTonightPubSurfaceRows,
   isTonightCheckedRow,
   tonightLedeComposition,
-  tonightProvenanceCredits,
   tonightWhatsOnObservedAt,
   type TonightOutAnswer,
 } from "@/lib/tonightOutListings";
@@ -83,22 +81,6 @@ describe("Tonight listings follow their source-age policy", () => {
       now: NOW,
     });
     expect(observedAt).toBeNull();
-    const credits = tonightProvenanceCredits({
-      whatsOnRows: [],
-      renderedGroups: groupTonightListings([], null),
-      out: {
-        body: {
-          status: "degraded",
-          venueMatch: "ready",
-          events: [],
-        },
-        failed: false,
-        pending: false,
-      },
-      whatsOnChecked: null,
-    });
-    expect(credits.whatsOn).not.toMatch(/listing/);
-    expect(credits.whatsOn).not.toMatch(/7 Oct/);
   });
 
   it("keeps the same fixtures once the pubs' pages were read this morning", () => {

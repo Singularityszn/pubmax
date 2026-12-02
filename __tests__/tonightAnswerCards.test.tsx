@@ -41,7 +41,6 @@ const LISTING: TonightAnswerListing = {
   title: "Tuesday pub quiz",
   placeName: "The Fixture Arms",
   when: "20:00",
-  sourceLabel: "The Fixture Arms",
   href: "/map?sel=venue-fixture",
   external: false,
 };
@@ -75,7 +74,7 @@ describe("Tonight's On tonight card", () => {
     const html = render(LISTING, REGULAR);
     expect(html).toContain('data-answer="listing"');
     expect(html).toContain("Tuesday pub quiz");
-    expect(html).toContain("via The Fixture Arms");
+    expect(html).not.toContain("via The Fixture Arms");
     expect(html).not.toContain('data-testid="tonight-regular-nights"');
     expect(html).not.toContain("Regular nights");
   });

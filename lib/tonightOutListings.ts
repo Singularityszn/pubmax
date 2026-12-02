@@ -22,7 +22,6 @@ import {
   WHATS_ON_KINDS,
   OPEN_FOOTBALL_SOURCE_MAX_AGE_MS,
   coveringObservedAt,
-  dedupeKey,
   dedupeRows,
   filterNotPast,
   musicLaneRows,
@@ -31,7 +30,6 @@ import {
   type WhatsOnRow,
 } from "@/lib/whatsOn";
 import { picksState, type PicksState } from "@/lib/picksState";
-import { checkedLabel } from "@/lib/whatsOnBadges";
 
 type TonightSelectableVenueIds = MapSelectableVenueIds | undefined;
 
@@ -671,134 +669,13 @@ export function tonightEmptyLead(
     return "No confirmed events listed tonight.";
   }
   if (reports.length === 0) return TONIGHT_QUIET_NIGHT_SENTENCE;
-  return `Nothing listed ${TONIGHT_WHATS_ON_CREDIT}.`;
-}
-
-export const TONIGHT_WHATS_ON_CREDIT = "via what’s-on";
-const TONIGHT_QUIET_NIGHT_LABEL = "Quiet night";
-
-export type TonightProvenanceCredits = {
-  /** Why current pub listings from what’s-on did not pass the 24-hour rule. */
-  whatsOnExclusions?: string | null;
-  /** Null when only Out contributes displayed groups. */
-  whatsOn: string | null;
-  /** The Out credit for displayed groups or a successful read with no pub matches. */
-  out: string | null;
-  /** False when What's-On could not be dated. */
-  whatsOnDated: boolean;
-  /** Show a missing-date notice without mistaking stale-only exclusions for missing evidence. */
-  whatsOnUndated: boolean;
-  /** False when Out could not be dated. */
-  outDated: boolean;
-};
-
-/**
- * Who confirmed what, and when, for the two lanes that feed this list.
- *
- * The lanes are dated SEPARATELY on purpose. What's-On and Out are read at
- * different times from different sources, so one shared stamp would date a
- * Ticketmaster row to a bundled artifact nobody asked about it. The Out line
- * covers several sources at once, so it takes the OLDEST of the sources it
- * names and stays undated when any participating row lacks source evidence.
- * See outLaneObservedAt for the shared Out credit and music-date calculation.
- */
-export function tonightProvenanceCredits(input: {
-  /** The grouped cards on screen, in render order. */
-  renderedGroups: TonightGroupedRow[];
-  out: TonightOutAnswer;
-  whatsOnRows: readonly WhatsOnRow[];
-  whatsOnChecked: string | null;
-  pubSuggestionCount?: number;
-  now?: number;
-}): TonightProvenanceCredits {
-  const renderedRows = input.renderedGroups.map((group) => group.row);
-  const lanes = tonightListingLanes(
-    renderedRows,
-    input.out.body?.events ?? [],
-  );
-  // With nothing from Out, the coverage count is What's-On's claim, empty night
-  // included: the quiet answer came from that read and is credited to it.
-  const creditsWhatsOn = lanes.whatsOnCount > 0 || lanes.outRows.length === 0;
-  const whatsOnHasMatches = input.whatsOnRows.some((row) => tonightRowHasListedPub(row));
-  const whatsOnLabel = lanes.whatsOnCount > 0
-    ? whatsOnLaneLabel(lanes.whatsOnCount)
-    : whatsOnHasMatches
-      ? "Pub-matched listings"
-      : (input.pubSuggestionCount ?? 0) > 0
-        ? "No pub-matched events"
-        : whatsOnLaneLabel(0);
-  const whatsOn = creditsWhatsOn
-    ? `${whatsOnLabel}${input.whatsOnChecked ? ` · ${input.whatsOnChecked}` : ""} · ${TONIGHT_WHATS_ON_CREDIT}`
-    : null;
-  const sourceEvidence = tonightOutSourceEvidence(input.out);
-  const emptyOutRead = lanes.outRows.length === 0 && !input.out.failed && !input.out.pending &&
-    outListingsStatus(input.out).status === "ready" && input.out.body?.venueMatch === "ready" &&
-    !sourceEvidence.hasPubMatches;
-  const out = outLaneCredit(
-    lanes.outRows.length,
-    emptyOutRead
-      ? sourceEvidence.sources
-      : outLaneObservedAt(lanes.outRows, input.out.body?.observedAt ?? {}),
-    emptyOutRead,
-  );
-  const whatsOnDated = creditsWhatsOn ? input.whatsOnChecked !== null : true;
-  const whatsOnExclusions = tonightFreshnessExclusions(
-    input.whatsOnRows, renderedRows, input.now ?? Date.now(),
-  );
-  return {
-    whatsOn,
-    whatsOnExclusions,
-    out: out.text,
-    whatsOnDated,
-    whatsOnUndated: !whatsOnDated && (lanes.whatsOnCount > 0 || !whatsOnExclusions),
-    outDated: out.dated,
-  };
-}
-
-/** Explain only rows that the source-age rule excludes from this night's pub list. */
-function tonightFreshnessExclusions(
-  rows: readonly WhatsOnRow[], renderedRows: readonly WhatsOnRow[], now: number,
-): string | null {
-  const acceptedKeys = new Set([
-    ...filterTonightPubSurfaceRows(rows, now), ...renderedRows,
-  ].map(dedupeKey));
-  const candidates = dedupeRows(filterNotPast([...rows], now).filter(
-    (row) => tonightRowHasListedPub(row),
-  )).filter((row) => !acceptedKeys.has(dedupeKey(row)));
-  const undated = candidates.filter((row) => !Number.isFinite(Date.parse(row.observedAt))).length;
-  const stale = candidates.length - undated;
-  const lines: string[] = [];
-  for (const [count, singular, plural] of [
-    [stale, "its source check is older than 24 hours", "their source checks are older than 24 hours"],
-    [undated, "its source check date is not recorded", "their source check dates are not recorded"],
-  ] as const) {
-    if (!count) continue;
-    lines.push(count === 1
-      ? `1 pub listing hidden: ${singular}.`
-      : `${count} pub listings hidden: ${plural}.`);
-  }
-  return lines.length ? lines.join(" ") : null;
-}
-
-function outLaneCredit(
-  count: number,
-  sources: ReturnType<typeof outLaneObservedAt>,
-  emptyPubResult = false,
-): { text: string | null; dated: boolean } {
-  if (count === 0 && !emptyPubResult) return { text: null, dated: true };
-  const { labels, oldest, dated } = sources;
-  const noun = count === 1 ? "listing" : "listings";
-  const via = labels.length === 0 ? "" : ` via ${joinLabels(labels)}`;
-  const stamp = dated ? ` · ${checkedLabel(oldest)}` : "";
-  const label = emptyPubResult ? "No pub-matched events" : `${count} ${noun}`;
-  return { text: `${label}${via}${stamp}`, dated };
+  return "Nothing listed tonight.";
 }
 
 /**
  * The day a set of Out rows was checked: the OLDEST of each publisher's
  * freshest check. Any row without a publisher or valid row check leaves the
  * date unknown, even when its publisher has an aggregate check date.
- * The same answer dates the Out credit line and the live-music lane.
  */
 function outLaneObservedAt(
   rows: readonly WhatsOnRow[],
@@ -903,33 +780,14 @@ export type TonightRowLinks = {
   primary: AppOrExternalLink | null;
   /** The map, when the card link went to the publisher instead. */
   mapHref: Route | null;
-  /** How this row's publisher is spelled, wherever the row names it. */
-  sourceLabel: string;
 };
 
-/**
- * Where one Tonight row leads, and what its publisher is called.
- *
- * A listing credited to a PUBLISHER (Ticketmaster, Skiddle, Common) links to
- * that publisher's own page for the event: their name and event link are a
- * licence obligation, and dropping the link because we happened to resolve a
- * venue discharges nothing. The map keeps its own way in beside the card, as a
- * sibling rather than an anchor inside an anchor, which the parser un-nests.
- * A venue's own listing is unchanged: the pub it names is the destination.
- *
- * What the credit SAYS and where it GOES come from the one owner the /out card
- * reads, so the two surfaces cannot disagree about a row: a publisher whose
- * link lands on another host is named with that host, and a link that opens a
- * front door rather than the event is no link at all, which drops the row
- * through to the map below exactly as a row carrying no link does.
- */
 export function tonightRowLinks(
   row: WhatsOnRow,
   selectable: TonightSelectableVenueIds = undefined,
 ): TonightRowLinks {
   const rawLabel = row.source?.label ?? "";
   const credit = outRowSourceCredit({ label: rawLabel, url: row.source?.url ?? "" });
-  const sourceLabel = credit.label;
   const sourceUrl = credit.href ? firstHttp(credit.href) : null;
   const venueId = canonicalOutVenueId(row.venueId);
   const mapHref: Route | null =
@@ -938,20 +796,13 @@ export function tonightRowLinks(
       : null;
   const publisherCredited = outCardSource(rawLabel) !== "venue";
   if (publisherCredited && sourceUrl) {
-    return { primary: { href: sourceUrl, external: true }, mapHref, sourceLabel };
+    return { primary: { href: sourceUrl, external: true }, mapHref };
   }
-  if (mapHref) return { primary: { href: mapHref, external: false }, mapHref: null, sourceLabel };
+  if (mapHref) return { primary: { href: mapHref, external: false }, mapHref: null };
   if (sourceUrl) {
-    return { primary: { href: sourceUrl, external: true }, mapHref: null, sourceLabel };
+    return { primary: { href: sourceUrl, external: true }, mapHref: null };
   }
-  return { primary: null, mapHref: null, sourceLabel };
-}
-
-// A night this read found nothing on is said in words, not as a bare numeral
-// over the quiet-night sentence beneath it.
-function whatsOnLaneLabel(count: number): string {
-  if (count === 0) return TONIGHT_QUIET_NIGHT_LABEL;
-  return `${count} ${count === 1 ? "listing" : "listings"}`;
+  return { primary: null, mapHref: null };
 }
 
 function canonicalIso(value: string | null): string | null {

@@ -35,7 +35,6 @@ export type TonightAnswerListing = {
   title: string;
   placeName: string;
   when: string | null;
-  sourceLabel: string;
   href: string | null;
   external: boolean;
   cached?: boolean;
@@ -276,7 +275,6 @@ function OnTonightCard({
           <p className="tonightAnswerMeta">
             {listing.placeName}
             {listing.when ? ` · ${listing.when}` : ""}
-            {` · via ${listing.sourceLabel}`}
           </p>
           <p className="tonightAnswerMeta">
             <a href="#tonight-list" className="tonightAnswerLink">
