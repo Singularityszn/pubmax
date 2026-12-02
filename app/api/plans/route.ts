@@ -1,11 +1,12 @@
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { publicApiError } from "@/lib/apiError";
-import { callerUserId } from "@/lib/authServer";
+import { callerUserId, verifyCallerAuth } from "@/lib/authServer";
 import { parseCityId, DEFAULT_CITY_ID } from "@/lib/cities";
 import { inferNightContext } from "@/lib/nightPlanning";
 import { isLimited } from "@/lib/pintDrops";
-import { cleanPlanAnchor } from "@/lib/plan";
+import { listAccountCrawls } from "@/lib/planAccountCrawls.server";
+import { cleanPlanAnchor, isPlanId } from "@/lib/plan";
 import { planStopResolver } from "@/lib/planRoute";
 import { resolvePlanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence.server";
 import { cleanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
@@ -161,6 +162,25 @@ async function createShortlist(
     jsonNoStore({ planId, created: created.created }, { status: 201 }),
     request, planId, created.memberToken,
   );
+}
+
+export async function GET(request: Request): Promise<Response> {
+  const auth = await verifyCallerAuth(request);
+  const unavailable = () => publicApiError("Could not load your crawls. Try again.", "PLAN_LIST_UNAVAILABLE", 503, { retryable: true });
+  if (auth.status === "unavailable") return unavailable();
+  if (auth.status !== "verified") return publicApiError("Sign in to see your crawls.", "UNAUTHENTICATED", 401);
+
+  const cursor = new URL(request.url).searchParams.get("before");
+  const [createdAt, id, extra] = cursor?.split(",") ?? [];
+  if (cursor !== null && (!createdAt || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|\+00:00)$/.test(createdAt)
+    || !Number.isFinite(Date.parse(createdAt)) || !isPlanId(id) || extra !== undefined)) {
+    return publicApiError("Choose a valid page of crawls.", "INVALID_REQUEST", 400);
+  }
+  try {
+    return jsonNoStore(await listAccountCrawls(auth.identity.id, createdAt && id ? { createdAt, id } : null));
+  } catch {
+    return unavailable();
+  }
 }
 
 export async function POST(request: Request): Promise<Response> {
