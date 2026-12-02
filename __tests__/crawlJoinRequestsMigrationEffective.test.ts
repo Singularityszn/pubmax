@@ -115,6 +115,45 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
     expect(rpc(`read_social_crew_snapshot('${guest.account}','${guest.profile}','${crew}')`)).toBeNull();
     expect(rpc(`read_social_crew_member_page('${guest.account}','${guest.profile}',null,null,50)`))
       .toMatchObject({ items: [] });
+    expect(admission(crew, guest, link)).toBeNull();
+  });
+
+  it.each(["private", "friends", "open"] as const)("keeps accepted %s guests able to read and leave after a peer block", (visibility) => {
+    const host = person(), first = person(), second = person(), applicant = person();
+    const { crew, plan, link } = crawl(host, visibility);
+    for (const guest of [first, second]) {
+      const asked = request(guest, crew, link);
+      expect(decide(host, crew, asked.request_id)).toMatchObject({ ok: true, code: "accepted" });
+    }
+    db.sql(asServiceRole(`select public.set_social_block('${first.profile}','${second.profile}',true)`));
+    const state = () => db.sql(`select jsonb_build_object(
+      'crew', (select to_jsonb(c) from public.social_crews c where id='${crew}'),
+      'members', (select jsonb_agg(m order by id) from public.social_crew_members m where crew_id='${crew}'),
+      'seats', (select jsonb_agg(s order by id) from public.plan_crew_members s where plan_id='${plan}'),
+      'requests', (select jsonb_agg(r order by id) from public.social_crew_join_requests r where crew_id='${crew}')
+    )`);
+    const beforeReads = state();
+    for (const guest of [first, second]) {
+      expect(admission(crew, guest)).toMatchObject({ title: "Friday in Camden" });
+      const snapshot = rpc(`read_social_crew_snapshot('${guest.account}','${guest.profile}','${crew}')`);
+      expect(snapshot).toMatchObject({ kind: "member" });
+      expect(projectSocialCrewRead(snapshot, { accountId: guest.account, profileId: guest.profile, handle: guest.handle }))
+        .toMatchObject({ kind: "member" });
+      expect(rpc(`read_social_crew_member_page('${guest.account}','${guest.profile}',null,null,50)`))
+        .toMatchObject({ items: [{ crewId: crew }] });
+      expect(rpc(`filter_open_crawl_ids('${guest.account}',array['${crew}'::uuid])`)).toEqual([]);
+    }
+    expect(state()).toBe(beforeReads);
+    expect(db.sql(`select count(*) from public.social_crew_members where crew_id='${crew}' and state='active'`)).toBe("3");
+    expect(db.sql(`select count(*) from public.plan_crew_members where plan_id='${plan}' and status='in'`)).toBe("3");
+    db.sql(asServiceRole(`select public.set_social_block('${applicant.profile}','${first.profile}',true)`));
+    expect(admission(crew, applicant, link)).toBeNull();
+    expect(request(applicant, crew, link)).toEqual(missing);
+    for (const guest of [first, second]) {
+      expect(rpc(`leave_social_crew_atomic('${guest.account}','${crew}','${randomUUID()}','${digest}')`))
+        .toMatchObject({ ok: true, code: "left" });
+    }
+    expect(db.sql(`select count(*) from public.social_crew_members where crew_id='${crew}' and state='active'`)).toBe("1");
   });
 
   it("checks who can see, request, and approve after a block or mute", () => {

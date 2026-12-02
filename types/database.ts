@@ -10486,20 +10486,6 @@ export type Database = {
           handle: string;
         }[];
       };
-      publish_social_crew_plan_atomic: {
-        Args: {
-          p_actor_account_id: string | null;
-          p_plan_id: string | null;
-          p_host_token_hash: string | null;
-          p_capacity: number | null;
-          p_meeting_venue_id: string | null;
-          p_description: string | null;
-          p_idempotency_key: string | null;
-          p_payload_digest: string | null;
-          p_visibility: string | null;
-        };
-        Returns: Json;
-      };
       purge_expired_social_crew_attendance: {
         Args: {
           p_limit?: number | null;

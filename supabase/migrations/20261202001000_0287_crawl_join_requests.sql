@@ -76,17 +76,17 @@ create function public.read_crawl_admission(
     and (
       p_actor_account_id=crew.owner_account_id
       or (p_actor_account_id is not null
-        and not public._social_crew_admission_ineligible(crew.id,p_actor_account_id)
         and not public._crawl_join_host_hidden(p_actor_account_id,crew.owner_account_id)
-        and (crew.visibility='open'
-          or (public._social_crew_plan_expiry(crew.id) is not null
-            and public._crawl_join_has_invite(crew.id,p_actor_account_id,p_share,p_invitation_id))
-          or (crew.visibility='friends' and public._social_crew_relationship_between_accounts(
-            p_actor_account_id,crew.owner_account_id)='mutual')
-          or exists(select 1 from public.social_crew_members member
+        and (exists(select 1 from public.social_crew_members member
             join public.plan_crew_members seat on seat.id=member.plan_member_id
               and seat.plan_id=plan.id and seat.social_account_id=p_actor_account_id
-            where member.crew_id=crew.id and member.social_account_id=p_actor_account_id and member.state='active')))
+            where member.crew_id=crew.id and member.social_account_id=p_actor_account_id and member.state='active')
+          or (not public._social_crew_admission_ineligible(crew.id,p_actor_account_id)
+            and (crew.visibility='open'
+              or (public._social_crew_plan_expiry(crew.id) is not null
+                and public._crawl_join_has_invite(crew.id,p_actor_account_id,p_share,p_invitation_id))
+              or (crew.visibility='friends' and public._social_crew_relationship_between_accounts(
+                p_actor_account_id,crew.owner_account_id)='mutual')))))
       or (p_actor_account_id is null and public._social_crew_plan_expiry(crew.id) is not null
         and (crew.visibility='open' or public._crawl_join_has_invite(crew.id,null,p_share,null)))
     );
