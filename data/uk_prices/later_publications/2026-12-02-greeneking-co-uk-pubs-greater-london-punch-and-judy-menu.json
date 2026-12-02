@@ -3,8 +3,8 @@
   "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/punch-and-judy/menu",
   "observedAt": "2026-12-02T20:03:24.671Z",
   "evidence": "re-read: no recorded figure is on the page now",
-  "evidenceReadAt": "2026-12-02T20:19:56.595Z",
-  "reader": "chrome-devtools-axi rendered official Greene King menus; readVenueDrinkPrices, readCapturedSectionPrices and bounded TypeSafe category checks; exact DOM fact validation",
+  "evidenceReadAt": "2026-12-02T20:24:52.544Z",
+  "reader": "chrome-devtools-axi official Greene King menu facts, existing shared readers and exact DOM validation; unchanged existing keys retained in captures",
   "rows": [
     {
       "host": "greeneking.co.uk",
