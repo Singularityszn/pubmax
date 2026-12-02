@@ -2144,8 +2144,7 @@ function PlanComposerForm({
   allowUrlPrefill,
   starter,
   areaTimeFits,
-  earlyQuery,
-  onEarlyChoiceAdopted,
+  earlyChoice,
 }: {
   recoveredDraft: ReturnType<typeof parsePlanDraft>;
   recoveredRouteDraft: StoredRouteDraft | null;
@@ -2164,10 +2163,8 @@ function PlanComposerForm({
   allowUrlPrefill: boolean;
   starter: PlanEntryStarter | null;
   areaTimeFits: PlanAreaTimeFits | null;
-  earlyQuery: string | null;
-  onEarlyChoiceAdopted: () => void;
+  earlyChoice: boolean;
 }) {
-  const earlyChoice = earlyQuery !== null;
   const router = useRouter();
   const formLifetime = useRef<AbortController | null>(null);
   useLayoutEffect(() => {
@@ -2316,7 +2313,7 @@ function PlanComposerForm({
   const [groundingProof, setGroundingProof] = useState(routeDraftFields.groundingProof);
   const [createOperationKey, setCreateOperationKey] = useState(routeDraftFields.createOperationKey);
   const [routeStatus, setRouteStatus] = useState(routeDraftFields.routeStatus);
-  const adoptFreshAsk = useCallback((query: string, openDescribe = false) => {
+  const adoptFreshAsk = useCallback((query: string) => {
     pendingDraftSave.current = true;
     routeSaveRevoked.current = true;
     setRouteStale(routeSorted);
@@ -2327,37 +2324,16 @@ function PlanComposerForm({
     setAskDraftQuery(query);
     setConciergeQuery(query);
     setExplicitNightContext({});
-    if (openDescribe) {
-      setSuggestionsOpened(true);
-      setWizardChosen(false);
-      setEntryMode("describe");
-    }
     setPlanIntake((current) => {
       const draft = createPlanIntakeDraft();
       return applyPlanStopCount(
-        current.completed && !openDescribe ? skipRemainingPlanIntake(draft) : draft,
+        current.completed ? skipRemainingPlanIntake(draft) : draft,
         null,
         matchPlanStopCount(query),
         matchPlanStopCount(query) === undefined ? undefined : "text",
       ).draft;
     });
   }, [routeSorted]);
-  const earlyChoiceAdopted = useRef(false);
-  useLayoutEffect(() => {
-    if (!canPersist || earlyQuery === null || earlyChoiceAdopted.current) return;
-    earlyChoiceAdopted.current = true;
-    // Retire older URL inputs so a reload keeps the newly typed request.
-    const url = new URL(window.location.href);
-    for (const parameter of [PLAN_QUERY_PARAM, PLAN_DESCRIBE_PARAM, PLAN_OCCASION_PARAM]) {
-      url.searchParams.delete(parameter);
-    }
-    window.history.replaceState(window.history.state, "", url);
-    appliedUrlAskRef.current = null;
-    palDraftRef.current = null;
-    // The selection and its words must reach the same paint after recovery.
-    adoptFreshAsk(earlyQuery, true);
-    onEarlyChoiceAdopted();
-  }, [canPersist, earlyQuery, adoptFreshAsk, onEarlyChoiceAdopted]);
   useLayoutEffect(() => {
     if (!canPersist || !allowUrlPrefill) return;
     const fresh = describeAskFromLocation();
@@ -2372,7 +2348,6 @@ function PlanComposerForm({
     // draft restore below is scheduled from a PASSIVE effect, so its microtask
     // is queued after this one and the URL ask still lands first.
     void Promise.resolve().then(() => {
-      if (appliedUrlAskRef.current !== ask) return;
       adoptFreshAsk(ask);
       if (opensDescribeFirstForHandoff) {
         setWizardChosen(false);
@@ -2406,7 +2381,6 @@ function PlanComposerForm({
       // The Pal's "Open in Plan" puts its ask in the address; Ask the map
       // leaves it to prefill the field. Either way the drafted pubs ride
       // with that ask, and only with it.
-      if (earlyChoiceAdopted.current) return;
       if (askOnScreen) {
         palDraftRef.current = palPlanDraftFor(raw, askOnScreen);
         return;
@@ -2418,7 +2392,6 @@ function PlanComposerForm({
       palDraftRef.current = palPlanDraftFor(raw, query);
       routeSaveRevoked.current = true;
       void Promise.resolve().then(() => {
-        if (earlyChoiceAdopted.current) return;
         adoptFreshAsk(query);
         if (hasDurableIntakeDraft && !recoveredIntake.completed) {
           setWizardChosen(false);
@@ -2717,9 +2690,7 @@ function PlanComposerForm({
   const provisionalStop = provisionalRequest && !routeSorted && stops.length === 1 && Boolean(stops[0]?.venueId);
 
   useEffect(() => {
-    // The adoption layout effect updates state before consuming the capture.
-    // Do not spend its pending save on the recovery render's older request.
-    if (!canPersist || earlyQuery !== null || (routeSaveRevoked.current && routeSorted && !routeStale)) return;
+    if (!canPersist || (routeSaveRevoked.current && routeSorted && !routeStale)) return;
     function showSaveFailure(failure: ComposerDraftSaveFailure) {
       let cancelled = false;
       void Promise.resolve().then(() => {
@@ -2831,7 +2802,7 @@ function PlanComposerForm({
       routeSaved,
       previewSaved, hasRouteDetails, certificate,
     }));
-  }, [acceptanceReleased, canPersist, conciergeQuery, createOperationKey, creatorName, earlyQuery, explicitNightContext, groundingProof, handoff, hasDurableIntakeDraft, hasRequestWork, heldVenueId, nightContext, ownCrawl, planAnchor, planIntake, preserveStoredDrafts, provisionalRequest, provisionalStop, recoveredDraft, recoveredExplicitNightContext, recoveredIntake, recoveredIntent, recoveredPreviewReference, recoveredPreviewToCopy, recoveredRequestCreator, recoveredRequestStart, recoveredRequestTitle, recoveredRouteDraft, requestAmbiguous, requestedStopCount, routeNight, routeRevision, routeSorted, routeStale, startTime, stops, successfulGeneration, title, wizardChosen]);
+  }, [acceptanceReleased, canPersist, conciergeQuery, createOperationKey, creatorName, explicitNightContext, groundingProof, handoff, hasDurableIntakeDraft, hasRequestWork, heldVenueId, nightContext, ownCrawl, planAnchor, planIntake, preserveStoredDrafts, provisionalRequest, provisionalStop, recoveredDraft, recoveredExplicitNightContext, recoveredIntake, recoveredIntent, recoveredPreviewReference, recoveredPreviewToCopy, recoveredRequestCreator, recoveredRequestStart, recoveredRequestTitle, recoveredRouteDraft, requestAmbiguous, requestedStopCount, routeNight, routeRevision, routeSorted, routeStale, startTime, stops, successfulGeneration, title, wizardChosen]);
 
   useEffect(() => {
     if (ownCrawl || showPlanEntry || hasDurableIntakeDraft) return;
@@ -2994,7 +2965,7 @@ function PlanComposerForm({
     // Defer until the URL ask prefill lands in describe-first or the concierge field.
     void Promise.resolve().then(() => {
       const handoffAsk = describeAskFromLocation().handoffAsk ?? liveHandoff;
-      if (!handoffAsk?.trim() || appliedUrlAskRef.current !== handoffAsk) return;
+      if (!handoffAsk?.trim()) return;
       submitFromEntry(
         handoffAsk.trim(),
         undefined,
@@ -4259,19 +4230,16 @@ export default function PlanComposer({ starter = null, areaTimeFits = null }: {
     () => true,
     () => false,
   );
-  const [earlyQuery, setEarlyQuery] = useState<string | null>(null);
-  const consumeEarlyChoice = useCallback(() => setEarlyQuery(null), []);
+  const [earlyChoice, setEarlyChoice] = useState(false);
   useLayoutEffect(() => {
-    const query = document.querySelector<HTMLInputElement>("#plan-describe-first-query")?.value ?? "";
     const choice = takePlanEarlyChoice(document);
     // Adopted in the hydration commit, so the first live paint keeps the reader's choice.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (choice) setEarlyQuery(query.slice(0, 500));
+    if (choice) setEarlyChoice(choice);
   }, []);
   // A departure must discard both mounted inputs and recovery candidates.
   // Ignore stored inputs and URL prefills for the rest of this composer's lifetime.
   const accountGeneration = useLiveAccountGeneration();
-  if (accountGeneration > 0 && earlyQuery !== null) setEarlyQuery(null);
   useLayoutEffect(() => {
     if (accountGeneration === 0) return;
     const url = new URL(window.location.href);
@@ -4430,8 +4398,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null }: {
       handoff={handoff}
       starter={starter}
       areaTimeFits={areaTimeFits}
-      earlyQuery={accountGeneration === 0 ? earlyQuery : null}
-      onEarlyChoiceAdopted={consumeEarlyChoice}
+      earlyChoice={accountGeneration === 0 && !remount && earlyChoice}
       canPersist={hydrated && alternative?.phase !== "deferred"}
       readOnly={alternative?.phase === "deferred"}
       allowUrlPrefill={accountGeneration === 0 && alternative?.phase !== "deferred" && !keepExisting

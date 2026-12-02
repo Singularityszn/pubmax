@@ -42,7 +42,7 @@ vi.mock("next/navigation", () => ({
 import PlanComposer from "@/components/plan/PlanComposer";
 import PlanDescribeFirst from "@/components/plan/PlanDescribeFirst";
 import PlanStarterRoute from "@/components/plan/PlanStarterRoute";
-import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
+import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, writePlanDraftEnvelope } from "@/lib/planDraft";
 import { PLAN_INTAKE_STORAGE_KEY, createPlanIntakeDraft, readPlanIntakeDraft, skipRemainingPlanIntake } from "@/lib/planIntake";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
 import { writePlanningIntent } from "@/lib/planningIntent";
@@ -173,6 +173,67 @@ describe("the early Suggest pubs recovery probe", () => {
     "blocks the early button for an address request %s", (search) => {
       window.localStorage.clear();
       window.sessionStorage.clear();
+      window.history.replaceState(null, "", `/plan${search}`);
+      paint();
+      expect(button("Suggest pubs").hasAttribute("popovertarget")).toBe(false);
+    },
+  );
+
+  // The approved recovery contract blocks native early input before hydration.
+  it.each(["describe", "manual", "wizard", "completed"] as const)(
+    "blocks early input when a saved %s draft exists before hydration", (mode) => {
+      window.history.replaceState(null, "", "/plan");
+      expect(writePlanDraftEnvelope({
+        title: "Friday plan", creatorName: "Karan", startTime: "",
+        conciergeQuery: "Quiet pints in Clapham", stops: [],
+        ...(mode === "manual" || mode === "wizard" ? { entryMode: mode } : {}),
+        ...(mode === "completed" ? { requestIntake: skipRemainingPlanIntake(createPlanIntakeDraft()) } : {}),
+      }, "manual", window.sessionStorage).v2).toBe(true);
+      paint();
+      expect(button("Suggest pubs").hasAttribute("popovertarget")).toBe(false);
+    },
+  );
+
+  it("blocks early input when a plan switch was interrupted before hydration", () => {
+    window.history.replaceState(null, "", "/plan");
+    writePlanDraftEnvelope({
+      title: "Friday plan", creatorName: "Karan", startTime: "",
+      conciergeQuery: "Quiet pints in Clapham", stops: [],
+    }, "manual", window.sessionStorage);
+    const blocked = {
+      getItem: window.localStorage.getItem.bind(window.localStorage),
+      setItem: () => { throw new Error("Interrupted switch"); },
+      removeItem: () => { throw new Error("Interrupted switch"); },
+    } as unknown as Storage;
+    expect(switchOnboardingPlan(window.sessionStorage, blocked, signedIn.accountId)).toBe(false);
+    expect(readOnboardingAlternative(window.sessionStorage, signedIn.accountId)?.phase).toBe("pending");
+    paint();
+    expect(button("Suggest pubs").hasAttribute("popovertarget")).toBe(false);
+  });
+
+  it("blocks early input when a held pub exists before hydration", () => {
+    window.history.replaceState(null, "", "/plan");
+    expect(writePlanningIntent({
+      source: "near", cityId: "london", acceptedVenueId: "garden-shed",
+      acceptedArea: { kind: "borough", name: "Merton" }, startsAt: null,
+      displayEvidence: { kind: "directory", observedAt: null },
+    })).not.toBeNull();
+    paint();
+    expect(button("Suggest pubs").hasAttribute("popovertarget")).toBe(false);
+  });
+
+  it("blocks early input when a stored map ask exists before hydration", () => {
+    window.history.replaceState(null, "", "/plan");
+    window.sessionStorage.setItem(ASK_PLAN_DRAFT_STORAGE_KEY, JSON.stringify({
+      query: "Quiet pints in Clapham", stopIds: [], stopNames: [],
+      createdAt: new Date().toISOString(), origin: "map",
+    }));
+    paint();
+    expect(button("Suggest pubs").hasAttribute("popovertarget")).toBe(false);
+  });
+
+  it.each(["?describe=Quiet+in+Clapham", "?query=Quiet+in+Clapham", "?occasion=quiet"])(
+    "blocks early input when an address request %s exists before hydration", (search) => {
       window.history.replaceState(null, "", `/plan${search}`);
       paint();
       expect(button("Suggest pubs").hasAttribute("popovertarget")).toBe(false);
@@ -556,136 +617,5 @@ describe("PlanComposer's hydration remount", () => {
 
     expect(field().value).toBe("Quiet pints in Clapham");
     expect(window.sessionStorage.getItem(ASK_PLAN_DRAFT_STORAGE_KEY)).toBeNull();
-  });
-
-  async function paintEarlyRequest() {
-    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-    vi.stubGlobal("fetch", vi.fn<typeof fetch>(async () => new Response("{}", { status: 503 })));
-    window.history.replaceState(null, "", "/plan");
-    window.localStorage.clear();
-    window.sessionStorage.clear();
-    host = document.createElement("div");
-    host.innerHTML = renderToString(createElement(PlanComposer));
-    document.body.append(host);
-    runEarlyProbe();
-    openEarlySuggestions();
-    typeInto(field(), "Cheap pints in Soho");
-  }
-
-  async function expectEarlyRequestSaved() {
-    expect(field().value).toBe("Cheap pints in Soho");
-    await act(async () => button("5").click());
-    expect(readPlanDraftEnvelope(window.sessionStorage)?.draft.conciergeQuery).toBe("Cheap pints in Soho");
-    await reload();
-    expect(field().value).toBe("Cheap pints in Soho");
-    expect(button("5").getAttribute("aria-pressed")).toBe("true");
-    await act(async () => button("Plan it").click());
-    const generate = vi.mocked(fetch).mock.calls.find(([url]) => String(url) === "/api/plans/generate");
-    expect(generate).toBeDefined();
-    expect(JSON.parse(String(generate![1]?.body)).query).toBe("Cheap pints in Soho");
-  }
-
-  it("saves early words immediately when a held pub arrives after the probe", async () => {
-    await paintEarlyRequest();
-    expect(writePlanningIntent({
-      source: "near", cityId: "london", acceptedVenueId: "garden-shed",
-      acceptedArea: { kind: "borough", name: "Merton" }, startsAt: null,
-      displayEvidence: { kind: "directory", observedAt: null },
-    })).not.toBeNull();
-    await act(async () => {
-      root = hydrateRoot(host!, createElement(PlanComposer));
-    });
-
-    const requestField = () => host!.querySelector<HTMLInputElement>("#plan-concierge-query")!;
-    expect(requestField().value).toBe("Cheap pints in Soho");
-    expect(readPlanDraftEnvelope(window.sessionStorage)?.draft.conciergeQuery).toBe("Cheap pints in Soho");
-    await reload();
-    expect(requestField().value).toBe("Cheap pints in Soho");
-  });
-
-  it.each(["describe", "manual", "wizard", "completed"] as const)(
-    "retains early words when a saved %s draft arrives after the recovery probe", async (mode) => {
-    await paintEarlyRequest();
-    expect(writePlanDraftEnvelope({
-      title: "Friday plan", creatorName: "Karan", startTime: "",
-      conciergeQuery: "Quiet pints in Clapham", stops: [],
-      ...(mode === "manual" || mode === "wizard" ? { entryMode: mode } : {}),
-      ...(mode === "completed" ? { requestIntake: skipRemainingPlanIntake(createPlanIntakeDraft()) } : {}),
-    }, "manual", window.sessionStorage).v2).toBe(true);
-    await act(async () => {
-      root = hydrateRoot(host!, createElement(PlanComposer));
-    });
-
-    await expectEarlyRequestSaved();
-  });
-
-  it("retains early words over a stored map ask arriving after the probe", async () => {
-    await paintEarlyRequest();
-    window.sessionStorage.setItem(ASK_PLAN_DRAFT_STORAGE_KEY, JSON.stringify({
-      query: "Quiet pints in Clapham", stopIds: [], stopNames: [],
-      createdAt: new Date().toISOString(), origin: "map",
-    }));
-    await act(async () => {
-      root = hydrateRoot(host!, createElement(PlanComposer));
-    });
-    await expectEarlyRequestSaved();
-  });
-
-  it.each(["?describe=Quiet+in+Clapham", "?query=Quiet+in+Clapham", "?occasion=quiet"])(
-    "retains early words over an arriving URL request %s", async (search) => {
-    await paintEarlyRequest();
-    window.history.replaceState(null, "", `/plan${search}`);
-    await act(async () => {
-      root = hydrateRoot(host!, createElement(PlanComposer));
-    });
-    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url) === "/api/plans/generate")).toBe(false);
-    await expectEarlyRequestSaved();
-  });
-
-  function interruptSwitch() {
-    writePlanDraftEnvelope({
-      title: "Friday plan", creatorName: "Karan", startTime: "",
-      conciergeQuery: "Quiet pints in Clapham", stops: [],
-    }, "manual", window.sessionStorage);
-    const blocked = {
-      getItem: window.localStorage.getItem.bind(window.localStorage),
-      setItem: () => { throw new Error("Interrupted switch"); },
-      removeItem: () => { throw new Error("Interrupted switch"); },
-    } as unknown as Storage;
-    expect(switchOnboardingPlan(window.sessionStorage, blocked, signedIn.accountId)).toBe(false);
-    expect(readOnboardingAlternative(window.sessionStorage, signedIn.accountId)?.phase).toBe("pending");
-  }
-
-  it.each(["Restore the plan before the switch", "Continue switching plans", "Open current plan"])(
-    "retains early words through %s", async (action) => {
-    signedIn.current = true;
-    await paintEarlyRequest();
-    interruptSwitch();
-    await act(async () => {
-      root = hydrateRoot(host!, createElement(PlanComposer));
-    });
-    expect(host!.textContent).toContain("Your plan switch was interrupted.");
-    await act(async () => button(action).click());
-    if (action === "Open current plan") {
-      await act(async () => button("Review saved plans").click());
-      await act(async () => button("Restore the plan before the switch").click());
-    }
-    await expectEarlyRequestSaved();
-  });
-
-  it.each([null, "account-b"])("clears an unapplied early request when account A departs for %s", async (nextAccount) => {
-    signedIn.current = true;
-    await paintEarlyRequest();
-    interruptSwitch();
-    await act(async () => {
-      root = hydrateRoot(host!, createElement(PlanComposer));
-    });
-    expect(host!.textContent).toContain("Your plan switch was interrupted.");
-    signedIn.current = nextAccount !== null;
-    signedIn.resolved = true;
-    signedIn.accountId = nextAccount ?? "account-a";
-    await act(async () => root!.render(createElement(PlanComposer)));
-    await act(async () => button("Suggest pubs").click());
-    expect(field().value).toBe("");
   });
 });
