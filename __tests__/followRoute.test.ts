@@ -118,7 +118,7 @@ describe("shared follow write target guard", () => {
 });
 
 describe("POST /api/profiles/[handle]/follow", () => {
-  it("returns mates when a signed-in recipient follows back", async () => {
+  it("makes mates when a signed-in recipient follows back", async () => {
     await memoryProfileStore.createOwned("ken", "user-ken");
     await followOnce("sam", "ken");
     asUser("user-ken");
@@ -126,7 +126,7 @@ describe("POST /api/profiles/[handle]/follow", () => {
     const response = await follow("sam", { action: "follow_back" });
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ following: true, relation: "mates" });
+    expect(await response.json()).toMatchObject({ following: true });
     expect(await followStore().listMutuals("ken")).toEqual(["sam"]);
   });
 

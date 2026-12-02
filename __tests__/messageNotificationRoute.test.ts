@@ -31,19 +31,6 @@ const request = (body: unknown, method = "POST") => new Request("https://pubmaxx
 beforeEach(() => { Object.assign(state, { userId: "owner", member: true, limited: false, ipLimited: false, allowed: true, muted: false, latestUnavailable: false, activeSession: true, membershipUnavailable: false, prefs: { enabled: false, preview: false } }); vi.clearAllMocks(); });
 
 describe("message notification ownership", () => {
-  it("defaults new follower alerts on and saves the setting only for the caller", async () => {
-    state.userId = "follower-alert-owner";
-    const read = () => GET(new Request("http://localhost/api/message-notifications"));
-    expect(await (await read()).json()).toMatchObject({ newFollowers: true });
-
-    expect((await POST(request({ action: "new-followers", enabled: false, userId: "stranger" }))).status).toBe(200);
-    expect(await (await read()).json()).toMatchObject({ newFollowers: false, enabled: false, preview: false });
-    expect((await POST(request({ action: "preferences", enabled: true, preview: true }))).status).toBe(200);
-    expect(await (await read()).json()).toMatchObject({ newFollowers: false, enabled: true, preview: true });
-    state.userId = "stranger";
-    expect(await (await read()).json()).toMatchObject({ newFollowers: true });
-  });
-
   it("limits previews before reading their body", async () => {
     state.ipLimited = true;
     const body = new Request("https://pubmaxxing.com/api/message-notifications", { method: "PUT", body: "{" });

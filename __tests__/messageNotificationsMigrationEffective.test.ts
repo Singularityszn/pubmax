@@ -22,7 +22,7 @@ beforeAll(async () => {
 afterAll(async () => { await database?.stop(); });
 
 describe("message notification privacy migration", () => {
-  it("defaults new follower alerts on for live, enabled bindings and rolls back the choice", () => {
+  it("targets live, enabled follower bindings and rolls back without changing consent", () => {
     const root = join(process.cwd(), "supabase/migrations");
     const migration = "20261202203000_0293_new_follower_push";
     const targets = () => database.sql(`set role service_role; select token from public.new_follower_push_targets('${OWNER}'); reset role;`);
@@ -37,9 +37,7 @@ describe("message notification privacy migration", () => {
       try {
         expect(targets()).toBe("current-web-binding");
         expect(database.sql("select has_function_privilege('authenticated', 'public.new_follower_push_targets(uuid)', 'EXECUTE')")).toBe("f");
-        database.sql("update public.message_notification_preferences set new_followers = false");
-        expect(targets()).toBe("");
-        database.sql("update public.message_notification_preferences set new_followers = true, enabled = false");
+        database.sql("update public.message_notification_preferences set enabled = false");
         expect(targets()).toBe("");
         database.sql("update public.message_notification_preferences set enabled = true");
         expect(targets()).toBe("current-web-binding");

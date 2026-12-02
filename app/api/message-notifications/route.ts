@@ -18,7 +18,7 @@ function validDeviceToken(value: unknown): value is string {
 function validSequence(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 }
-type NotificationAction = "preferences" | "new-followers" | "mute" | "subscribe" | "restore" | "presence" | "presence-start";
+type NotificationAction = "preferences" | "mute" | "subscribe" | "restore" | "presence" | "presence-start";
 type NotificationChange = {
   request: Request;
   userId: string;
@@ -28,7 +28,7 @@ type NotificationChange = {
 type NotificationHandler = (change: NotificationChange) => Promise<Response>;
 
 function notificationAction(value: unknown): value is NotificationAction {
-  return value === "preferences" || value === "new-followers" || value === "mute" || value === "subscribe" || value === "restore" || value === "presence" || value === "presence-start";
+  return value === "preferences" || value === "mute" || value === "subscribe" || value === "restore" || value === "presence" || value === "presence-start";
 }
 
 const conversationIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -47,10 +47,9 @@ export async function GET(request: Request): Promise<Response> {
   try {
     if (conversationId && !conversationIdPattern.test(conversationId)) return publicApiError("Conversation not found.", "NOT_FOUND", 404);
     const store = messageNotificationStore();
-    const [recipient, preferences, muted, newFollowers] = await Promise.all([
+    const [recipient, preferences, muted] = await Promise.all([
       conversationId ? conversationAccess(userId, conversationId) : null,
       store.preferences(userId), conversationId ? store.muted(userId, conversationId) : false,
-      conversationId ? undefined : store.newFollowers(userId).catch(() => undefined),
     ]);
     if (conversationId && !recipient) return publicApiError("Conversation not found.", "NOT_FOUND", 404);
     const handle = recipient?.handle;
@@ -63,7 +62,7 @@ export async function GET(request: Request): Promise<Response> {
     }
     const fingerprint = request.headers.get("x-message-push-fingerprint");
     const registered = Boolean(fingerprint && /^[a-f0-9]{64}$/.test(fingerprint) && await store.registered(userId, fingerprint));
-    return jsonNoStore({ ...preferences, muted, registered, newFollowers, ...(!settingsOnly ? { quiet } : {}) });
+    return jsonNoStore({ ...preferences, muted, registered, ...(!settingsOnly ? { quiet } : {}) });
   } catch {
     return publicApiError("Message alerts are unavailable. Try again.", "UNAVAILABLE", 503, { retryable: true });
   }
@@ -72,12 +71,6 @@ export async function GET(request: Request): Promise<Response> {
 async function saveNotificationPreferences({ userId, body, store }: NotificationChange): Promise<Response> {
   if (typeof body.enabled !== "boolean" || typeof body.preview !== "boolean") return publicApiError("Invalid request.", "INVALID_REQUEST", 400);
   await store.savePreferences(userId, { enabled: body.enabled, preview: body.preview });
-  return jsonNoStore({ ok: true });
-}
-
-async function saveNewFollowersPreference({ userId, body, store }: NotificationChange): Promise<Response> {
-  if (typeof body.enabled !== "boolean") return publicApiError("Invalid request.", "INVALID_REQUEST", 400);
-  await store.saveNewFollowers(userId, body.enabled);
   return jsonNoStore({ ok: true });
 }
 
@@ -120,7 +113,6 @@ async function updateNotificationPresence({ request, userId, body, store }: Noti
 
 const notificationHandlers: Record<NotificationAction, NotificationHandler> = {
   preferences: saveNotificationPreferences,
-  "new-followers": saveNewFollowersPreference,
   mute: muteNotificationConversation,
   subscribe: bindNotification,
   restore: bindNotification,

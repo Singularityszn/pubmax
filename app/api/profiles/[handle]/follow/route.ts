@@ -10,7 +10,6 @@ import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/boundedRequest.server";
 import { callerUserId } from "@/lib/authServer";
 import { followOnce } from "@/lib/followWrite.server";
-import { resolveFollowRelation } from "@/lib/followRelation";
 import { resolveMessageHandle } from "@/lib/messageAuth";
 import { isLimited } from "@/lib/pintDrops";
 import { socialFreezeResponse } from "@/lib/opsFreeze";
@@ -117,12 +116,8 @@ export async function POST(
       }
       following = outcome !== "self";
     }
-    const [counts, followsViewer] = await Promise.all([
-      s.counts(target),
-      followBack ? s.isFollowing(target, follower) : false,
-    ]);
-    const relation = followBack ? resolveFollowRelation({ viewerFollowing: following, followsViewer }) : undefined;
-    return jsonNoStore({ following, counts, relation }, { status: 200 });
+    const counts = await s.counts(target);
+    return jsonNoStore({ following, counts }, { status: 200 });
   } catch {
     return publicApiError("Follow storage is unavailable.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }

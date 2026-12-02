@@ -3,6 +3,7 @@ import "server-only";
 import { withdrawnHandles } from "@/lib/accountPublicAccess.server";
 import { resolveFollowRelation } from "@/lib/followRelation";
 import { followStore } from "@/lib/followStore";
+import { identityHandleStore } from "@/lib/identityHandleStore";
 import type { NotificationDTO } from "@/lib/notifications";
 import { profileStore } from "@/lib/profileStore";
 import { socialMemoryBlocked } from "@/lib/socialBlockMemory";
@@ -39,20 +40,25 @@ export async function projectFollowActivity(
   const actors = [...new Set(notifications.filter((item) => item.kind === "follow").map((item) => item.actorHandle))];
   if (actors.length === 0) return notifications;
   try {
+    const handles = new Map(await Promise.all(actors.map(async (actor) => [
+      actor, (await identityHandleStore().resolve(actor))?.currentHandle ?? actor,
+    ] as const)));
+    const currentActors = [...new Set(handles.values())];
     const [blocked, withdrawn, edges] = await Promise.all([
-      blockedActors(viewer, actors),
-      withdrawnHandles(actors),
-      followStore().edgesWith(viewer, actors),
+      blockedActors(viewer, currentActors),
+      withdrawnHandles(currentActors),
+      followStore().edgesWith(viewer, currentActors),
     ]);
     const seen = new Set<string>();
     return notifications.flatMap((item) => {
       if (item.kind !== "follow") return [item];
-      const actor = item.actorHandle;
+      const actor = handles.get(item.actorHandle)!;
       if (blocked.has(actor) || withdrawn.has(actor)) return [];
-      if (seen.has(actor) || !edges.followers.has(actor)) return [item];
+      const notification = { ...item, actorHandle: actor };
+      if (seen.has(actor) || !edges.followers.has(actor)) return [notification];
       seen.add(actor);
       return [{
-        ...item,
+        ...notification,
         followRelation: resolveFollowRelation({ viewerFollowing: edges.following.has(actor), followsViewer: true }),
       }];
     });

@@ -72,8 +72,7 @@ describe("new follower alerts", () => {
     await memoryAdultSelfAssertionStore.record(actor.userId!);
     if (gate !== "age") await memoryAdultSelfAssertionStore.record(recipient.userId!);
     if (gate === "mute") setSocialMemoryMute(recipient.id, actor.id, true);
-    await bindings.savePreferences(recipient.userId!, { enabled: true, preview: true });
-    await bindings.saveNewFollowers(recipient.userId!, gate !== "preference");
+    await bindings.savePreferences(recipient.userId!, { enabled: gate !== "preference", preview: true });
     await bindings.saveToken(recipient.userId!, webToken(gate), session, 1);
 
     await expect(followOnce(actor.handle, recipient.handle)).resolves.toBe("followed");
