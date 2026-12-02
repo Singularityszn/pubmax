@@ -200,7 +200,7 @@ describe("mapPriceLegend", () => {
     expect(noun).toBe("coffee");
     expect(legend.title).toBe("Coffee price bands");
     expect(legend.rows.at(-1)?.label).toBe("No coffee price on the map");
-    expect(legend.hint).toContain("trusted coffee prices");
+    expect(legend.hint).toContain("Pin colours follow coffee prices");
     expect(legend.hint).not.toContain("pint");
     expect(JSON.stringify(legend)).not.toContain(NO_ALCOHOL_LENS_PRICE_NOUN);
   });
@@ -234,7 +234,7 @@ describe("mapPriceLegend", () => {
       status: "partial",
       renderedState: ALL_RENDERED_STATE,
     });
-    expect(partial.hint).toContain("trusted whisky prices");
+    expect(partial.hint).toContain("Pin colours follow whisky prices");
     expect(partial.hint).toContain("part of the list");
     expect(partial.hint).not.toContain("could not");
   });
@@ -248,7 +248,7 @@ describe("mapPriceLegend", () => {
       renderedState: UNKNOWN_RENDERED_STATE,
     });
     expect(degraded.hint).toContain("could not read");
-    expect(degraded.hint).not.toContain("trusted whisky prices");
+    expect(degraded.hint).not.toContain("Pin colours follow whisky prices");
     expect(degraded.cluster?.note).toBe(
       "We could not read the whisky prices just now. A cluster shows every venue in it.",
     );

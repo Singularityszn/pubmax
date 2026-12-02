@@ -663,7 +663,7 @@ describe("the rendered Overview carries exactly one price door", () => {
     });
     for (const options of [{ priceReadStatus: "loading" as const }, { dropReadStatus: "idle" as const }]) {
       const html = renderOverview([], estimated, options);
-      expect(html).toContain("Checking prices");
+      expect(html).toContain("Loading prices…");
       expect(html).not.toContain("£6.50");
       expect(doorCount(html)).toBe(0);
     }
@@ -677,7 +677,7 @@ describe("the rendered Overview carries exactly one price door", () => {
   it("retains a drinker's figure during refresh and distinguishes failed reads from an empty pub", () => {
     const held = renderOverview(FIXTURES.corroborated(), venue(), { dropReadStatus: "idle", priceReadStatus: "loading" });
     expect(held).toContain("£4.50");
-    expect(held).not.toContain("Checking prices");
+    expect(held).not.toContain("Loading prices…");
     expect(held).not.toContain(firstDropNudgeCopy(VENUE_ID).line);
     const failed = renderOverview([], venue(), { dropReadStatus: "unavailable" });
     expect(failed).toContain("could not read");
@@ -694,7 +694,7 @@ describe("the rendered Overview carries exactly one price door", () => {
 
   it("does not wait for a pub price read on a recordless café", () => {
     const html = renderOverview([], venue({ kind: "cafe" } as Partial<Venue>), { priceReadStatus: "idle" });
-    expect(html).not.toContain("Checking prices");
+    expect(html).not.toContain("Loading prices…");
     expect(doorCount(html)).toBe(0);
   });
 
@@ -804,7 +804,7 @@ describe("price precedence in the rendered Overview", () => {
       expect(view.textContent).not.toContain(firstDropNudgeCopy(VENUE_ID).line);
       expect(view.querySelectorAll("[data-price-door]")).toHaveLength(1);
     } else {
-      expect(view.textContent).toContain("Checking prices");
+      expect(view.textContent).toContain("Loading prices…");
       expect(view.querySelector(".firstDropNudge")).toBeNull();
       expect(view.querySelectorAll("[data-price-door]")).toHaveLength(0);
     }

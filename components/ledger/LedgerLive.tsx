@@ -16,7 +16,7 @@ import VenuePriceThen from "@/components/map/VenuePriceThen";
 import { displayDrinkName } from "@/components/listing/displayCase";
 import { formatGbp } from "@/lib/formatGbp";
 import { type LedgerPintPrice } from "@/lib/ledger";
-import { pintPriceSplitLine } from "@/lib/pintDropAgreement";
+import { joinPriceFigures } from "@/lib/pintDropAgreement";
 import { venuePriceLane, venuePriceLaneIsDrinkerLog, venuePriceLaneObservedGbp, type VenueBundlePrices, type VenuePriceLane } from "@/lib/venuePriceLane";
 import type { VenueListedPint } from "@/lib/venueListedPint";
 import type { LedgerPublishedPrice } from "@/lib/ledgerPublishedPrice";
@@ -228,7 +228,7 @@ export function LedgerPriceRecord({ venue, bundle, publishedPrice }: {
   const publishedRecord = publicPint && publishedLane?.lane === "estimate" ? null
     : <LedgerPublishedPriceRecord publishedLane={publishedLane} listedPint={listedPint} venueId={venueId} />;
   const reportRecord = publicPint ? <>
-    {publicPint.split ? <p>{pintPriceSplitLine(publicPint.split)}</p> : publicPint.priceGbp !== null ? (
+    {publicPint.split ? <p>{joinPriceFigures(publicPint.split.prices)}</p> : publicPint.priceGbp !== null ? (
       <p><PriceBadge>{formatGbp(publicPint.priceGbp)}</PriceBadge>{" "}{displayDrinkName(publicPint.drink) || "Beer"} · Pint</p>
     ) : null}
     <p>

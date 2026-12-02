@@ -63,8 +63,8 @@ export type FirstDropCopy = {
 const FIRST_DROP_VARIANTS: readonly [FirstDropCopy, ...FirstDropCopy[]] = [
   { line: "No pint price logged here yet. Be the first.", cta: LOG_PRICE_DOOR_LABEL },
   { line: "Nobody has logged a pint here. Yours can mark the pin.", cta: LOG_PRICE_DOOR_LABEL },
-  { line: "No pint on record here. A dated log starts the trust path.", cta: LOG_PRICE_DOOR_LABEL },
-  { line: "Prices here: none. Log one so mates can corroborate it.", cta: LOG_PRICE_DOOR_LABEL },
+  { line: "No pint on record here. Add yours.", cta: LOG_PRICE_DOOR_LABEL },
+  { line: "Prices here: none. Add yours.", cta: LOG_PRICE_DOOR_LABEL },
 ];
 
 /**

@@ -37,7 +37,7 @@ import {
   priceStandingLabel,
 } from "@/lib/priceTier";
 import {
-  pintPriceSplitLine,
+  joinPriceFigures,
   pintPriceSplitRange,
 } from "@/lib/pintDropAgreement";
 import { PINT_TRUST_LINE, trustChipStateFor, type PintTrustState } from "@/lib/pintTrust";
@@ -1146,7 +1146,7 @@ export function peekPriceChip(
     return {
       figure: pintPriceSplitRange(lane.split),
       priceGbp: null,
-      caption: pintPriceSplitLine(lane.split),
+      caption: joinPriceFigures(lane.split.prices),
       observed: true,
       trust: "disputed",
     };

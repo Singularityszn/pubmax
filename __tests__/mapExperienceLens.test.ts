@@ -379,8 +379,8 @@ describe("drinkLensCoverageNote — three findings, never merged", () => {
   });
 
   it("marks an unstarted or in-flight read as unfinished", () => {
-    expect(drinkLensCoverageNote("whisky", "idle")).toContain("Checking");
-    expect(drinkLensCoverageNote("whisky", "loading")).toContain("Checking");
+    expect(drinkLensCoverageNote("whisky", "idle")).toBe("Loading…");
+    expect(drinkLensCoverageNote("whisky", "loading")).toBe("Loading…");
   });
 });
 
@@ -474,7 +474,8 @@ describe("drink lens sentence nouns", () => {
       const note = drinkLensCoverageNote(noun, status);
       if (note !== null) {
         expect(note).not.toContain(NO_ALCOHOL_LENS_PRICE_NOUN);
-        expect(note).toContain("coffee");
+        if (status === "idle" || status === "loading") expect(note).toBe("Loading…");
+        else expect(note).toContain("coffee");
       }
     }
   });
@@ -529,13 +530,18 @@ describe("one lens, one name", () => {
           1,
           status,
         );
-        expect(summary).toContain(NO_ALCOHOL_LENS_PRICE_NOUN);
+        if (count === 0 && (status === "idle" || status === "loading")) {
+          expect(summary).toBe("Loading… Food venues are already shown.");
+        } else {
+          expect(summary).toContain(NO_ALCOHOL_LENS_PRICE_NOUN);
+        }
       }
       expect(
         drinkLensUnknownRowLabel(NO_ALCOHOL_LENS_PRICE_NOUN, status),
       ).toContain(NO_ALCOHOL_LENS_PRICE_NOUN);
       const note = drinkLensCoverageNote(NO_ALCOHOL_LENS_PRICE_NOUN, status);
-      if (note !== null) expect(note).toContain(NO_ALCOHOL_LENS_PRICE_NOUN);
+      if (status === "idle" || status === "loading") expect(note).toBe("Loading…");
+      else if (note !== null) expect(note).toContain(NO_ALCOHOL_LENS_PRICE_NOUN);
     }
   });
 

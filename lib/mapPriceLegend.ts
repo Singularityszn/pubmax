@@ -394,12 +394,6 @@ function routeMarks(storyColour: string | null): MapKeyEntry[] {
   ];
 }
 
-/**
- * The key's hint is the map's own claim about how complete its colours are, so
- * it reports the index's three states apart: a partial read still painted real
- * figures and keeps the "trusted prices" sentence, while a failed read says so
- * rather than letting an all-unknown map read as a city with no prices in it.
- */
 function drinkHint(
   drink: string,
   status: CategoryPriceIndexStatus,
@@ -413,14 +407,14 @@ function drinkHint(
   }
   if (status === "degraded") {
     if (hasKnownBand) {
-      return `We could not refresh the ${drink} prices just now. Pin colours still show trusted prices already loaded; pubs without one stay unknown.`;
+      return `We could not refresh the ${drink} prices just now. Pin colours still show prices already loaded; pubs without one stay unknown.`;
     }
     return `We could not read the ${drink} prices just now, so no pub is coloured by one yet.`;
   }
   if (status === "partial") {
-    return `Pin colours follow trusted ${drink} prices, read from part of the list. Pubs without one stay unknown.`;
+    return `Pin colours follow ${drink} prices, read from part of the list. Pubs without one stay unknown.`;
   }
-  return `Pin colours follow trusted ${drink} prices. Pubs without one stay unknown.`;
+  return `Pin colours follow ${drink} prices. Pubs without one stay unknown.`;
 }
 
 function drinkCluster(
@@ -436,7 +430,7 @@ function drinkCluster(
     );
   }
   return countCluster(
-    `No current venue has a trusted ${drink} price. A cluster shows every venue in it.`,
+    `No ${drink} price is shown for the current venues. A cluster shows every venue in it.`,
   );
 }
 

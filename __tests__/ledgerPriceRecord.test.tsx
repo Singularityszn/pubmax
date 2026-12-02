@@ -250,7 +250,7 @@ describe("Ledger price record", () => {
   it.each([null, { priceGbp: 5, pintName: "Lager", publisher: { label: "example.com", url: "https://example.com/menu" }, observedOn: "2026-10-02" }])("does not choose a price when reports disagree, baseline: %j", async (baseline) => {
     vi.stubGlobal("fetch", vi.fn(async () => answer({ ...report, state: "disputed", priceGbp: null, split: { prices: [4.5, 4.7], reporters: 2 } })));
     await act(async () => root.render(view(baseline)));
-    expect(container.textContent).toContain("Two drinkers, two prices: £4.50 and £4.70");
+    expect(container.textContent).toContain("£4.50 and £4.70");
     expect(container.querySelectorAll(".priceBadge")).toHaveLength(baseline ? 1 : 0);
     expect(container.querySelector("[data-current-price]")?.getAttribute("data-current-price")).toBe("none");
   });

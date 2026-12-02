@@ -321,8 +321,8 @@ describe("paintsMap", () => {
 });
 
 describe("communityReachNote", () => {
-  it("acknowledges a saved pint price", () => {
-    expect(communityReachNote("beer")).toBe("Your price is saved.");
+  it("invites a pint price before submission", () => {
+    expect(communityReachNote("beer")).toBe("Add your price for the pint view.");
   });
 
   it("names the drink view for map-lens categories other than beer", () => {
@@ -330,7 +330,8 @@ describe("communityReachNote", () => {
       if (category === "beer") continue;
       const note = communityReachNote(category);
       const lens = CATEGORY_META[category].label.toLocaleLowerCase("en-GB");
-      expect(note).toMatch(/saved/i);
+      expect(note).toMatch(/^Add your price/);
+      expect(note).not.toMatch(/saved/i);
       expect(note).toContain(`${lens} view`);
       expect(note).not.toMatch(/moves the map/i);
       expect(note).not.toMatch(/pub's page/i);

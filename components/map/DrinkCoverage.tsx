@@ -37,7 +37,7 @@ export default function DrinkCoverage({ category, coverage }: {
   return (
     <div className="drinkLanePickerNote" aria-label="Price coverage" role="status">
       {coverage.status === "degraded" ? <p>We could not read the {noun} prices just now.</p> : pending ? <p>Loading…</p> : <>
-        <p><strong>{coverage.count.toLocaleString("en-GB")} of {coverage.total.toLocaleString("en-GB")} loaded pubs</strong> have {category === "alcohol-free" ? "an" : "a"} {noun} price.</p>
+        <p><strong>{coverage.count.toLocaleString("en-GB")} of {coverage.total.toLocaleString("en-GB")} loaded pubs</strong> have coloured {noun} pins.</p>
         {coverage.status === "partial" ? <p>Some prices are still missing from this count.</p> : null}
       </>}
       {showsListed && coverage.loadedPubIds ? <p>{listed

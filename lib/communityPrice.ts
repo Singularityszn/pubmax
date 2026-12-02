@@ -576,7 +576,7 @@ export function communityReachNote(
 ): string {
   if (category === "beer") {
     if (reach === "paint") {
-      return "Your price is saved.";
+      return "Add your price for the pint view.";
     }
     if (reach === "mark") {
       return "It marks this pub's pin straight away.";
@@ -589,7 +589,7 @@ export function communityReachNote(
     // the map), and a pinless surface has nowhere to paint, so both stay page-only.
     if (reach === "paint") {
       const lens = CATEGORY_META[category].label.toLocaleLowerCase("en-GB");
-      return `Your price is saved for the ${lens} view.`;
+      return `Add your price for the ${lens} view.`;
     }
     return "It stays on this pub's page.";
   }
