@@ -22,7 +22,7 @@ import { londonCalendarDate } from "@/lib/privateIdentity";
  */
 export const ADULT_SELF_ASSERTION_ACTION = "I'm 18 or over";
 
-/** Self-asserted 18+ from onboarding date of birth (London calendar day). */
+/** Self-asserted 18+ from a stored date of birth (London calendar day). */
 export function isAdultDateOfBirth(
   dateOfBirth: string,
   now: number = Date.now(),
