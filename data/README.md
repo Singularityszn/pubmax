@@ -136,6 +136,11 @@ the 2026-09-04 run had written its moved prices into the CSV by the bundle's
 `app_price_id`, onto the wrong records. Each now holds the figure its own pub
 states. The bundled JSON was not affected.
 
+The [freshness registry](freshness_registry.json) records 9 November 2026 as the
+next Pint Prices collection day. The [published rows from that pass](https://github.com/Singularityszn/pubmax/blob/eca3f781093e5485710d1b82d31cc07b21e7186c/public/data/pint_prices_app_dataset.json)
+keep the read date for each pint. The Wellington’s Neck Oil (£8.65) records a
+9 November read. Camden Hells at Fox on the Green retains its 2 October read.
+
 ## Files
 
 - `borough_pint_prices.csv`: canonical borough extract from visible borough leaderboard rows. Use this for borough-level analysis.
