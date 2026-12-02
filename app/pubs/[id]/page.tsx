@@ -355,10 +355,10 @@ export default async function PubPage({ params, searchParams }: PageProps) {
 
         <LastOrdersBellSlot venueId={venue.id} venueName={venue.name} lat={venue.latitude} lng={venue.longitude} />
 
-        <div className="pubPage__actions">
-          {isPub ? <PubPriceAction secondary>{visitLink("pubPage__action")}</PubPriceAction> : null}
+        <div className="pubPage__actions pubPage__actions--details">
+          {isPub ? <PubPriceAction secondary>{visitLink("pubPage__action pubPage__action--visit")}</PubPriceAction> : null}
           {contacts.bookingHref ? (
-            <Link className="pubPage__action" href={mapHref} prefetch={false}>Open on the map</Link>
+            <Link className="pubPage__action pubPage__action--visit" href={mapHref} prefetch={false}>Open on the map</Link>
           ) : null}
           <RankThisPub venueId={venue.id} venueName={venue.name} returnTo={pageUrl} />
           {shortlistArea ? (
