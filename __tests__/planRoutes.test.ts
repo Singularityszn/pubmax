@@ -74,6 +74,11 @@ async function createPlan(authorization?: string) {
   return { response, body };
 }
 
+async function finishPlanAlerts(): Promise<void> {
+  const effects = planEffects.after.mock.calls.splice(0);
+  for (const [task] of effects) await (typeof task === "function" ? task() : task);
+}
+
 beforeEach(() => {
   __resetPintDrops();
   __resetMemoryPlans();
@@ -604,13 +609,8 @@ describe("Plan public HTTP contract", () => {
       headers: { authorization: `Bearer ${body.memberToken}` },
       body: JSON.stringify({ expectedRouteRevision, stops }),
     }), ctx(id));
-    const flush = async () => {
-      const effects = planEffects.after.mock.calls.splice(0);
-      for (const [task] of effects) await (typeof task === "function" ? task() : task);
-    };
-
     expect((await update(1)).status).toBe(200);
-    await flush();
+    await finishPlanAlerts();
     expect((await memoryNotificationsStore.list(guest.handle)).notifications).toMatchObject([
       { kind: "plan_updated", actorHandle: host.handle, subjectRef: id },
     ]);
@@ -621,9 +621,38 @@ describe("Plan public HTTP contract", () => {
 
     expect((await update(1)).status).toBe(409);
     expect((await update(2)).status).toBe(200);
-    await flush();
+    await finishPlanAlerts();
     expect((await memoryNotificationsStore.list(guest.handle)).unread).toBe(1);
     expect(planEffects.send).toHaveBeenCalledTimes(1);
+  });
+
+  it("alerts the crew once when the host confirms the shortlist pub and time", async () => {
+    const venue = { venueId: "venue-xjf3n0", venueName: "Arnos Arms" };
+    const saved = await memoryPlanStore.create({
+      title: "Pub vote",
+      startTime: new Date(Date.now() + 60 * 60_000).toISOString(),
+      creatorName: "Host",
+      stops: [venue],
+    }, { shortlist: { options: [{ ...venue, lat: 51.6, lng: -0.1, listedPint: null, reasons: [] }], requestHash: "shortlist-alert" } });
+    if (!saved.ok) throw new Error("Could not create the shortlist");
+    const id = saved.plan.plan.id;
+    __seedMemoryOwnedProfile("plan_host", "plan-host-user");
+    const guest = __seedMemoryOwnedProfile("plan_guest", "plan-guest-user");
+    __setMemoryPlanOwnerUserId(id, "plan-host-user");
+    expect((await memoryPlanStore.join(id, guest.handle, { userId: guest.userId! })).ok).toBe(true);
+    const startTime = new Date(Date.now() + 2 * 60 * 60_000).toISOString();
+    const confirm = () => CONFIRM_SHORTLIST(new Request(`${URL}/${id}/shortlist`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${saved.memberToken}` },
+      body: JSON.stringify({ venueId: venue.venueId, startTime }),
+    }), ctx(id));
+
+    expect(await (await confirm()).json()).toMatchObject({ changed: true, shortlist: { confirmed: { startTime } } });
+    await finishPlanAlerts();
+    expect((await memoryNotificationsStore.list(guest.handle)).unread).toBe(1);
+    expect(await (await confirm()).json()).toMatchObject({ changed: false });
+    await finishPlanAlerts();
+    expect((await memoryNotificationsStore.list(guest.handle)).unread).toBe(1);
   });
 
   it("rejects unauthorized, stale, duplicate, and unknown canonical route replacements", async () => {

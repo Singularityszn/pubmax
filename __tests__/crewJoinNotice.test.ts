@@ -3,13 +3,16 @@
 // notification plus an email through the one email seam. Without email keys
 // the in-app notice still lands and nothing throws.
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { PushProvider } from "@/lib/pushProvider";
 
 vi.mock("server-only", () => ({}));
 
 const lifecycle = vi.hoisted(() => ({
-  after: vi.fn<(task: () => Promise<void>) => void>(),
-  send: vi.fn(async (tokens: readonly string[], _payload: unknown) => tokens.map((token) => ({ token, status: "sent" }))),
+  after: vi.fn<(task: Promise<unknown> | (() => Promise<unknown>)) => void>(),
+  send: vi.fn<PushProvider["send"]>(async (tokens) => tokens.map((token) => ({ token, status: "sent" }))),
+  readPending: vi.fn<typeof import("@/lib/crewInvitationInbox.server").readCrewInvitationInbox>(),
 }));
+vi.mock("@/lib/crewInvitationInbox.server", () => ({ readCrewInvitationInbox: lifecycle.readPending }));
 vi.mock("@/lib/pushProvider", async (original) => ({
   ...await original<typeof import("@/lib/pushProvider")>(),
   selectPushProvider: () => ({ send: lifecycle.send }),
@@ -23,6 +26,7 @@ vi.mock("next/server", async (importOriginal) => ({
 import {
   crewJoinAcceptedNotice,
   crewJoinRequestNotice,
+  deferCrewInvitationPush,
   deferCrewJoinNotice,
   deliverCrewJoinNotice,
   type CrewJoinNotice,
@@ -95,7 +99,13 @@ beforeEach(() => {
   __seedMemoryOwnedProfile("soho_host", "host-account");
   lifecycle.after.mockReset();
   lifecycle.send.mockClear();
+  lifecycle.readPending.mockResolvedValue([]);
 });
+
+async function finishDelivery(): Promise<unknown> {
+  const [effect] = lifecycle.after.mock.calls[0]!;
+  return typeof effect === "function" ? effect() : effect;
+}
 
 describe("request lifecycle delivery", () => {
   it("waits for the response lifecycle before building and delivering a keyless notice", async () => {
@@ -104,21 +114,25 @@ describe("request lifecycle delivery", () => {
 
     expect(build).not.toHaveBeenCalled();
     expect((await memoryNotificationsStore.list("soho_host")).unread).toBe(0);
-    await lifecycle.after.mock.calls[0]![0]();
+    await finishDelivery();
     expect((await memoryNotificationsStore.list("soho_host")).unread).toBe(1);
     expect(lifecycle.send).not.toHaveBeenCalled();
   });
 
-  it("pushes to the opted-in recipient and opens the crew", async () => {
+  it.each(["crew_join_request", "crew_join_accepted"] as const)("pushes %s to the opted-in recipient", async (kind) => {
     for (const [token, account] of [["host-web", "host-account"], ["guest-web", "guest-account"]] as const) {
       await memoryPushTokenStore.writePlanOwner(
         { token, platform: "web" }, account, 1, account, undefined, 0,
       );
     }
-    deferCrewJoinNotice(async () => requestNotice, ORIGIN);
-    await lifecycle.after.mock.calls[0]![0]();
-    expect(lifecycle.send).toHaveBeenCalledExactlyOnceWith(["host-web"], expect.objectContaining({
-      data: { kind: "crew_join_request", url: `/social/crews/${CREW}` },
+    const request = kind === "crew_join_request";
+    const notice = request ? requestNotice : {
+      ...requestNotice, kind, actorHandle: "soho_host", recipientHandle: "new_face",
+    };
+    deferCrewJoinNotice(async () => notice, ORIGIN);
+    await finishDelivery();
+    expect(lifecycle.send).toHaveBeenCalledExactlyOnceWith([request ? "host-web" : "guest-web"], expect.objectContaining({
+      data: { kind, url: `/social/crews/${CREW}` },
     }));
   });
 
@@ -130,15 +144,39 @@ describe("request lifecycle delivery", () => {
       { token: "host-web", platform: "web" }, "host-account", 1, "host-session", undefined, 0,
     );
     deferCrewJoinNotice(async () => requestNotice, ORIGIN);
-    await lifecycle.after.mock.calls[0]![0]();
+    await finishDelivery();
     expect((await memoryNotificationsStore.list("soho_host")).unread).toBe(0);
     expect(lifecycle.send).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])("pushes to the invitee only while their invitation is active (%s)", async (active) => {
+    const host = __seedMemoryOwnedProfile("soho_host", "host-account");
+    const guest = __seedMemoryOwnedProfile("new_face", "guest-account");
+    for (const account of ["host-account", "guest-account"]) {
+      await memoryPushTokenStore.writePlanOwner(
+        { token: `${account}-web`, platform: "web" }, account, 1, account, undefined, 0,
+      );
+    }
+    lifecycle.readPending.mockImplementation(async (account) => active && account === "guest-account" ? [{
+      crewId: CREW, invitationId: REQUEST, hostHandle: host.handle, title: requestNotice.crewTitle,
+    }] : []);
+
+    deferCrewInvitationPush(host.id, guest.id, CREW, REQUEST);
+    await finishDelivery();
+
+    if (active) {
+      expect(lifecycle.send).toHaveBeenCalledExactlyOnceWith(["guest-account-web"], expect.objectContaining({
+        data: { kind: "crew_invitation", url: `/social/crews/${CREW}?invitation=${REQUEST}` },
+      }));
+    } else {
+      expect(lifecycle.send).not.toHaveBeenCalled();
+    }
   });
 
   it("contains a failed notice read inside the lifecycle callback", async () => {
     deferCrewJoinNotice(async () => { throw new Error("read failed"); }, ORIGIN);
 
-    await expect(lifecycle.after.mock.calls[0]![0]()).resolves.toBeUndefined();
+    await expect(finishDelivery()).resolves.toBeUndefined();
     expect((await memoryNotificationsStore.list("soho_host")).unread).toBe(0);
   });
 });
