@@ -68,6 +68,11 @@ function useNearbyFilters() {
   };
 }
 
+function nearbyEmptyMessage(hasMapArea: boolean, query: string, maxPrice: number): string {
+  if (hasMapArea) return "No prices here yet";
+  return query.trim() || hasPintPriceCap(maxPrice) ? "No listed pints match." : "No listed pint prices here yet.";
+}
+
 export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
   const preferredCity = useSyncExternalStore(subscribePreferredCity, readPreferredCity, () => null);
   const cityId = preferredCity ?? DEFAULT_CITY_ID;
@@ -219,7 +224,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
           }}>Try again</Chip>
         </div> : null}
         {!loading && currentRead?.rows !== null && !rows.length ? <p role="status">
-          {showingMap || area ? "No prices here yet" : query.trim() || hasPintPriceCap(maxPrice) ? "No listed pints match." : "No listed pint prices here yet."}
+          {nearbyEmptyMessage(Boolean(showingMap || area), query, maxPrice)}
         </p> : null}
         <div className="nearbyLinks">
           {cityId === "london" && <Link href="/pint-index" prefetch={false}>Rankings</Link>}
