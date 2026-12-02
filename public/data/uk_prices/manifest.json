@@ -1,23 +1,23 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-02T20:23:26.536Z",
+  "generatedAt": "2026-12-02T23:22:22.066Z",
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
-    "rows": 48835,
+    "rows": 48842,
     "venues": 38618,
     "byStanding": {
       "estimate": 38536,
-      "listed": 10299
+      "listed": 10306
     },
     "byLane": {
       "estimate": 38536,
-      "site-harvest": 6651,
+      "site-harvest": 6658,
       "listing-site": 2481,
       "drink-price-update": 1167
     }
   },
   "notes": [
-    "site-harvest: 6965 row(s) read from data/uk_prices/site_harvest.jsonl",
+    "site-harvest: 6972 row(s) read from data/uk_prices/site_harvest.jsonl",
     "drink-price-update: 1170 row(s) considered",
     "listing-site: 2548 Guinndex row(s) considered",
     "estimate: 38541 UK pub(s) offered to the engine, 0 with no basis",
