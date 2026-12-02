@@ -178,15 +178,15 @@ describe("legal content pages", () => {
   });
 
   it("discloses Social interactions, private saves, governance and publication", () => {
-    expect(privacy).toMatch(/Cheers, comments, private saves, reposts and quote posts/i);
-    expect(privacy).toMatch(/saves are private/i);
-    expect(privacy).toMatch(/reports[^]*do not hide content/i);
-    expect(privacy).toMatch(/Staff can remove reported illegal content/i);
-    expect(privacy).toMatch(/in-app notifications/i);
-    expect(terms).toMatch(/comments and quote posts publish as soon as you send them/i);
-    expect(terms).toMatch(/lock comments/i);
-    expect(terms).toMatch(/Feature requests[^]*status and response history/i);
-    expect(terms).toMatch(/chronological[^]*not popularity/i);
+    expect(privacyText).toMatch(/Cheers, comments, private saves, reposts and quote posts/i);
+    expect(privacyText).toMatch(/saves are private/i);
+    expect(privacyText).toMatch(/reports[^]*do not hide content/i);
+    expect(privacyText).toMatch(/Staff can remove reported illegal content/i);
+    expect(privacyText).toMatch(/in-app notifications/i);
+    expect(termsText).toMatch(/comments and quote posts publish as soon as you send them/i);
+    expect(termsText).toMatch(/lock comments/i);
+    expect(termsText).toMatch(/Feature requests[^]*status and response history/i);
+    expect(termsText).toMatch(/chronological[^]*not popularity/i);
   });
 
   it("discloses Social Crew reads, authority records, and retention", () => {
@@ -234,13 +234,13 @@ describe("legal content pages", () => {
   });
 
   it("discloses interrupted Social upload retention without widening local drafts", () => {
-    expect(privacy).toMatch(/failed or interrupted Social photo uploads/i);
-    expect(privacy).toMatch(/can stay temporarily/i);
-    expect(privacy).toMatch(/eligible for deletion after 24 hours/i);
-    expect(privacy).toMatch(/scheduled cleanup/i);
-    expect(privacy).toMatch(/outage[s]? can delay/i);
-    expect(privacy).toMatch(/keeps drafts on this device until you post or clear them/i);
-    expect(privacy).not.toMatch(/Social Drafts?[^.]*server/i);
+    expect(privacyText).toMatch(/failed or interrupted Social photo uploads/i);
+    expect(privacyText).toMatch(/can stay temporarily/i);
+    expect(privacyText).toMatch(/eligible for deletion after 24 hours/i);
+    expect(privacyText).toMatch(/scheduled cleanup/i);
+    expect(privacyText).toMatch(/outage[s]? can delay/i);
+    expect(privacyText).toMatch(/keeps drafts on this device until you post or clear them/i);
+    expect(privacyText).not.toMatch(/Social Drafts?[^.]*server/i);
   });
 
   it("discloses the private Social media removal audit", () => {
@@ -722,7 +722,7 @@ describe("legal content pages", () => {
     expect(privacy).toMatch(/Full name, gender and sex are optional/);
     expect(privacy).not.toMatch(/must provide date of birth/i);
     expect(privacy).toMatch(/only identity shown with contributions/);
-    expect(privacy).toMatch(
+    expect(privacyText).toMatch(
       /date of birth[\s\S]*full name[\s\S]*sex[\s\S]*existing\s+account tools[\s\S]*We do not show these details on prices/i,
     );
     expect(privacy).toMatch(
@@ -739,7 +739,7 @@ describe("legal content pages", () => {
     );
     expect(terms).toMatch(/Date of birth is optional\./);
     expect(terms).not.toMatch(/date of birth is needed to finish signup/i);
-    expect(terms).toMatch(
+    expect(termsText).toMatch(
       /date of birth[\s\S]*full name[\s\S]*sex[\s\S]*existing\s+account tools[\s\S]*Only your handle is public/i,
     );
     expect(terms).toMatch(/date of birth[\s\S]*until you delete your profile/i);
