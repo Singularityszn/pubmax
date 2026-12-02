@@ -172,7 +172,7 @@ export async function releaseMessagePush(): Promise<void> {
   const work = queueMessagePushOperation(async () => {
     if (controller.signal.aborted) return;
     if (nativePlatform()) {
-      await Promise.allSettled([flushMessagePushReleases(controller.signal), clearDeliveredNativeMessagePush(controller.signal)]);
+      await Promise.allSettled([flushMessagePushReleases(controller.signal), waitForWebPushWork(clearDeliveredNativeMessagePush(controller.signal), controller.signal)]);
       return;
     }
     const registration = await waitForWebPushWork(navigator.serviceWorker?.getRegistration() ?? Promise.resolve(undefined), controller.signal);
