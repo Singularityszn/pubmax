@@ -122,7 +122,7 @@ async function youLink(page: Page) {
     .getByRole("link", { name: "Explore", exact: true })
     .last()
     .click();
-  await expect(page).toHaveURL(/\/nearby$/);
+  await expect(page).toHaveURL(/\/map#explore$/);
   return page
     .locator("header:visible")
     .getByRole("link", { name: "You", exact: true })

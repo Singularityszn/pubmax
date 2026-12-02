@@ -213,6 +213,7 @@ function MapChipRow({
         <GlassWater size={16} aria-hidden="true" />
         <span className="mobileMapDrinkChipLabel">{drinkLaneLabel}</span>
       </button>
+      <Link href="/nearby" prefetch={false} className="mobileMapDrinkChip">Nearby list</Link>
     </div>
   );
 }
@@ -411,7 +412,7 @@ export default function MobileMapShell({ cityId = DEFAULT_CITY_ID, cityLabel, li
         aria-label="Map controls"
       >
         <header className="mobileMapTopbar mobileMapTopbarLimited">
-          <Link href="/" prefetch={false} className="mobileMapBrand" aria-label="Open PUBMAXX landing page">
+          <Link href="/?home=1" prefetch={false} className="mobileMapBrand" aria-label="Open PUBMAXX landing page">
             <PubmaxxWordmark />
           </Link>
           <CitySwitcher
@@ -508,7 +509,7 @@ export default function MobileMapShell({ cityId = DEFAULT_CITY_ID, cityLabel, li
             lib/mapChromeTiers.ts. Six slots is what 320px holds at the 44px tap
             floor, so the bar cannot grow again in silence. */}
         <header className="mobileMapTopbar">
-          <Link href="/" prefetch={false} className="mobileMapBrand" aria-label="Open PUBMAXX landing page"><PubmaxxWordmark /></Link>
+          <Link href="/?home=1" prefetch={false} className="mobileMapBrand" aria-label="Open PUBMAXX landing page"><PubmaxxWordmark /></Link>
           <CitySwitcher
             cityId={cityId}
             triggerLabel={cityLabel}

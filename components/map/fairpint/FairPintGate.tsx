@@ -18,6 +18,7 @@ export default function FairPintGate(props: ComponentProps<typeof FairPintFlow>)
   const eligible = useSyncExternalStore(
     subscribeMapFirstVisitArrival,
     () =>
+      location.hash !== "#explore" &&
       !earlyFairPintClosed() &&
       !earlyFairPintDragging() &&
       !fairPintSearchSuppresses(location.search) && shouldShowMapFirstVisitArrival({ pinsRevealed: true, search: "" }),

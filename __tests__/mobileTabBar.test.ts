@@ -52,7 +52,7 @@ describe("mobile tab bar contract", () => {
     const byLabel = Object.fromEntries(tabs.map((tab) => [tab.label, tab]));
     expect(defined(byLabel.Tonight).href).toBe("/tonight");
     expect(defined(byLabel.Tonight).match).toEqual(["/today", "/tonight", "/plan", "/crawls"]);
-    expect(defined(byLabel.Explore).href).toBe("/nearby");
+    expect(defined(byLabel.Explore).href).toBe("/map#explore");
     expect(defined(byLabel.Social).href).toBe("/social");
   });
 

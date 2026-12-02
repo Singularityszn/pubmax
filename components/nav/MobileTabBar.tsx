@@ -59,7 +59,7 @@ type Tab = {
 
 /**
  * The outline each tab's page opens on (components/nav/RouteHeldFrame.tsx).
- * The Nearby destination has no held frame.
+ * The Explore destination has no held frame.
  */
 const TAB_HELD_FRAME: Partial<Record<PrimaryNavKey, RouteHeldFrameShape>> = {
   now: "segment",
@@ -173,7 +173,7 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
   );
 
   // Slow-network measurements live in docs/rules/perf-budgets-and-measured-findings.md.
-  // On /map, prefetching competes with the pins. The map-keyed Nearby
+  // On /map, prefetching competes with the pins. The Explore
   // destination also requires intent rather than an idle warm.
   const onMap = navPathMatches(pathname, ["/map"]);
   const warmOtherTabs = useCallback(() => {

@@ -45,7 +45,7 @@ const PLAN_NAV_MATCH: readonly string[] = ["/plan", "/crawls"];
 
 /**
  * The desktop and landing destinations. The phone dock shares the route
- * keys and uses a list-first Nearby destination.
+ * keys and opens Explore on the map.
  *
  * Two former tabs left primary navigation. Out IS Tonight now: /out 308s to
  * /tonight at the edge (proxy.ts), and Tonight carries the Tomorrow and Weekend
@@ -87,7 +87,7 @@ export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
 export const PHONE_NAV_ITEMS: readonly PrimaryNavDoor[] = PRIMARY_NAV_ITEMS
   .filter((item) => !item.desktopOnly && item.key !== "you" && item.key !== "plan")
   .map((item) => {
-    if (item.key === "map") return { ...item, href: "/nearby", match: ["/nearby", "/near", ...item.match] };
+    if (item.key === "map") return { ...item, href: "/map#explore", match: ["/nearby", "/near", ...item.match] };
     if (item.key === "now") return { ...item, match: [...item.match, ...PLAN_NAV_MATCH] };
     return item;
   });

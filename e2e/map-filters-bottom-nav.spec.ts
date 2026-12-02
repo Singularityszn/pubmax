@@ -41,6 +41,7 @@ test.describe("map filters sheet and bottom navigation", () => {
     await expect(map).toHaveAttribute("aria-current", "page");
     await map.click();
     await expect(sheet).toHaveCount(0);
+    await page.getByRole("link", { name: "Nearby list" }).click();
     await expect(page).toHaveURL(/\/nearby$/);
     const input = page.getByRole("searchbox", { name: "Search pubs or areas" });
     await expect(input).toBeVisible();

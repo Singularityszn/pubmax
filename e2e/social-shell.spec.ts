@@ -293,7 +293,7 @@ test("verified lanes stay chronological, wait for Nearby area, paginate explicit
   expect(page.url()).not.toContain("cursor");
 
   const beforeNearby = requests.length;
-  await page.getByRole("link", { name: "Explore", exact: true }).click();
+  await page.getByRole("link", { name: "Nearby", exact: true }).click();
   await expect(page).toHaveURL(/\/social\?feed=nearby$/);
   await expect(page.getByLabel("Nearby area")).toBeVisible();
   expect(requests).toHaveLength(beforeNearby);

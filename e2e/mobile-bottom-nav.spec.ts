@@ -112,11 +112,28 @@ test.describe("mobile bottom-tab navigation", () => {
     await expect(nav).toHaveCSS("opacity", "1");
   });
 
-  test("Nearby opens the price list before the map", async ({ page }) => {
+  for (const width of [390, 440]) {
+    test(`a fresh phone visit opens Explore on the map at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 894 });
+      await installDeterministicMapBasemap(page);
+      await page.goto("/", { waitUntil: "commit" });
+      await expect(page).toHaveURL(/\/map#explore$/);
+      const dock = primaryNav(page);
+      await expect(dock.getByRole("link")).toHaveText(["Explore", "Tonight", "Social"]);
+      await expect(dock.getByRole("link", { name: "Explore" })).toHaveAttribute("aria-current", "page");
+      await page.getByRole("link", { name: "Nearby list", exact: true }).click();
+      await expect(page.getByRole("searchbox", { name: "Search pubs or areas" })).toBeVisible();
+      await page.goBack();
+      await expect(page).toHaveURL(/\/map#explore$/);
+    });
+  }
+
+  test("the map opens the Nearby list and its optional map", async ({ page }) => {
     await installDeterministicMapBasemap(page);
     await page.goto("/tonight");
 
     await primaryNav(page).getByRole("link", { name: "Explore", exact: true }).click();
+    await page.getByRole("link", { name: "Nearby list", exact: true }).click();
     await expect(page).toHaveURL(/\/nearby$/);
     const search = page.getByRole("searchbox", { name: "Search pubs or areas" });
     await expect(search).toBeVisible();
@@ -146,6 +163,7 @@ test.describe("mobile bottom-tab navigation", () => {
     await expect(page.getByRole("button", { name: "Create", exact: true })).toHaveCount(0);
 
     await primaryNav(page).getByRole("link", { name: "Explore", exact: true }).click();
+    await page.getByRole("link", { name: "Nearby list", exact: true }).click();
     await expect(page).toHaveURL(/\/nearby$/);
     await expect(page.getByRole("combobox", { name: "City" })).toHaveValue("manchester");
     await page.getByRole("link", { name: "Log a price", exact: true }).click();

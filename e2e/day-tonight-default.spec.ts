@@ -95,7 +95,7 @@ for (const platform of ["ios", "android"] as const) {
     const tab = dock(page).getByRole("link", { name: "Tonight", exact: true });
     await expect(tab).toHaveAttribute("href", "/tonight");
     await expect(page.locator("html")).toHaveAttribute("data-native-shell", platform);
-    await expect(dock(page).getByRole("link", { name: "Explore", exact: true })).toHaveAttribute("href", "/nearby");
+    await expect(dock(page).getByRole("link", { name: "Explore", exact: true })).toHaveAttribute("href", "/map#explore");
     await tab.click();
     await expect(page).toHaveURL(/\/tonight$/);
     expect(await page.evaluate(() => localStorage.getItem("pubmax:preferredCity:v1"))).toBe("glasgow");

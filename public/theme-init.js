@@ -60,6 +60,14 @@
       typeof capacitor.isNativePlatform !== "function" ||
       capacitor.isNativePlatform() !== true
     ) {
+      // Both pages stay static. A phone opening the site gets the map document
+      // before landing hydration. Explicit home links, callbacks and fragments
+      // keep their destination. Installed apps have their own launch policy.
+      if (window.location.pathname === "/" && !window.location.search && !window.location.hash &&
+          window.matchMedia("(max-width: 640px)").matches &&
+          !window.matchMedia("(display-mode: standalone)").matches && !window.navigator.standalone) {
+        window.location.replace("/map#explore");
+      }
       return;
     }
     // Rule 1 of decideEntry: a deep link is an explicit destination and is

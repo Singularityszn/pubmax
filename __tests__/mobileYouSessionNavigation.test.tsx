@@ -174,7 +174,7 @@ describe("a tab hop on a slow network", () => {
   });
 
   it("leaves Nearby to draw its own wait", async () => {
-    await open("/nearby");
+    await open("/map#explore");
     await outlastTheGrace();
     expect(lit()).toBe("Explore");
     expect(heldFrame()).toBeNull();

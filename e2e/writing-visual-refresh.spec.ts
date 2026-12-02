@@ -73,7 +73,7 @@ for (const width of [320, 390]) {
         }));
         expect(labels.map((label) => label.text)).toEqual(["Explore", "Tonight", "Social"]);
         expect(labels.find((label) => label.text === "Tonight")?.href).toBe("/tonight");
-        expect(labels.find((label) => label.text === "Explore")?.href).toBe("/nearby");
+        expect(labels.find((label) => label.text === "Explore")?.href).toBe("/map#explore");
         for (const label of labels) {
           expect(label.name).toBeTruthy();
           expect(label.fontSize).toBeCloseTo(baselineFont * scale, 1);

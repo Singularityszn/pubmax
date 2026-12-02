@@ -133,20 +133,20 @@ function linksContaining(text: string): HTMLAnchorElement[] {
 }
 
 describe("landing and mobile Map navigation", () => {
-  it("gives the phone dock a list and keeps the landing Map link city aware", async () => {
+  it("gives the phone dock the London map and keeps the landing Map link city aware", async () => {
     const server = serverNavigation();
     expect(server.querySelector<HTMLAnchorElement>(".siteNavLinks a[href^='/map']")?.getAttribute("href")).toBe(
       "/map",
     );
     expect(
       server.querySelector<HTMLAnchorElement>(".mobileTabBar [aria-label='Explore']")?.getAttribute("href"),
-    ).toBe("/nearby");
+    ).toBe("/map#explore");
 
     preferredCityState.current = "glasgow";
     await renderNavigation();
 
     expect(href(".siteNavLinks a[href^='/map']")).toBe("/map/glasgow");
-    expect(href(".mobileTabBar [aria-label='Explore']")).toBe("/nearby");
+    expect(href(".mobileTabBar [aria-label='Explore']")).toBe("/map#explore");
     expect(href(".lpFooterNav a")).toBe("/map/glasgow");
   });
 
