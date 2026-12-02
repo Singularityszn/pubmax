@@ -28,6 +28,7 @@ import {
 
 import NowSegment from "@/components/nav/NowSegment";
 import SiteNav from "@/components/nav/SiteNav";
+import MyCrawls from "@/components/plan/MyCrawls";
 import PriceBadge from "@/components/PriceBadge";
 import { Button } from "@/components/ui/button";
 import { RowList, RowListItem } from "@/components/ui/row-list";
@@ -661,6 +662,7 @@ export default function TonightClient({
         secondary={<a href="#tonight-events">See events</a>}
       >
       <div className="tonightPrimary" data-status={listingsStatus}>
+      <MyCrawls compact />
       {/* The lede membership follows the Tonight rule in
           docs/rules/app-proxy-csp-caching-and-file-tracing.md. Chain blocks
           and cheap pints stay outside it so they cannot lead the answer. */}
