@@ -21,10 +21,10 @@ import { POST as JOIN } from "@/app/api/plans/[id]/join/route";
 import { POST as CREATE_INVITE } from "@/app/api/plans/[id]/invites/route";
 import { POST as RSVP } from "@/app/api/invite/[token]/rsvp/route";
 import { GET as GET_REACTIONS, POST as TOGGLE_REACTION } from "@/app/api/invite/[token]/reactions/route";
-import { DELETE as REMOVE_RSVP, POST as UPDATE_RSVP } from "@/app/api/plans/[id]/invite-rsvp/route";
+import { DELETE as REMOVE_RSVP, GET as GET_RSVPS, POST as UPDATE_RSVP } from "@/app/api/plans/[id]/invite-rsvp/route";
 import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { __resetMemoryPlans } from "@/lib/planStore";
-import { __resetMemoryRsvps, __resetMemoryReactions } from "@/lib/planInviteRsvpStore";
+import { __resetMemoryRsvps, __resetMemoryReactions, rsvpStore } from "@/lib/planInviteRsvpStore";
 
 const PLANS_URL = "http://localhost/api/plans";
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
@@ -71,6 +71,31 @@ async function submitRsvp(token: string, displayName: string) {
   expect(guest).toBeDefined();
   return guest!.id;
 }
+
+describe("GET /api/plans/[id]/invite-rsvp", () => {
+  it("shows the host the current RSVP tally and rejects a guest capability", async () => {
+    const host = await createPlan();
+    const id = host.plan.plan.id;
+    const token = await ownInviteToken(id, host.memberToken);
+    const going = await RSVP(new Request(`http://localhost/api/invite/${token}/rsvp`, {
+      method: "POST",
+      body: JSON.stringify({ displayName: "Priya", status: "going", submitterId: "priya" }),
+    }), tokenCtx(token));
+    const { memberToken: guestToken } = await going.json() as { memberToken: string };
+    await rsvpStore().upsert(id, "maybe-guest", "Mel", "maybe");
+    await rsvpStore().upsert(id, "declined-guest", "Lee", "declined");
+
+    const read = (memberToken: string) => GET_RSVPS(new Request(`${PLANS_URL}/${id}/invite-rsvp`, {
+      headers: { authorization: `Bearer ${memberToken}` },
+    }), ctx(id));
+    expect((await read(guestToken)).status).toBe(403);
+    const response = await read(host.memberToken);
+    expect(response.status).toBe(200);
+    const { counts, guests } = await response.json();
+    expect(counts).toEqual({ going: 1, maybe: 1 });
+    expect(guests.map(({ displayName }: { displayName: string }) => displayName).sort()).toEqual(["Mel", "Priya"]);
+  });
+});
 
 describe("DELETE /api/plans/[id]/invite-rsvp", () => {
   it("rejects oversized invite writes", async () => {
@@ -182,6 +207,17 @@ describe("DELETE /api/plans/[id]/invite-rsvp", () => {
 });
 
 describe("POST /api/invite/[token]/rsvp", () => {
+  it("marks only a new RSVP or a changed reply for host delivery", async () => {
+    const host = await createPlan();
+    const id = host.plan.plan.id;
+    const save = (status: "going" | "maybe" | "declined") => rsvpStore().upsert(id, "same-guest", "Priya", status);
+    expect(await save("going")).toMatchObject({ statusChanged: true });
+    expect(await save("going")).toMatchObject({ statusChanged: false });
+    expect(await save("maybe")).toMatchObject({ statusChanged: true });
+    expect(await save("declined")).toMatchObject({ statusChanged: true });
+    expect(await save("declined")).toMatchObject({ statusChanged: false });
+  });
+
   it("rejects a missing submitter id", async () => {
     const host = await createPlan();
     const inviteToken = await ownInviteToken(host.plan.plan.id, host.memberToken);
