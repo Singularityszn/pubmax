@@ -132,19 +132,14 @@ body:has(.lp) {
   display: grid;
   gap: var(--space-2);
   width: min(100%, 30rem);
-  padding: var(--space-5) var(--space-6);
-  border-radius: var(--radius-lg);
-  background: var(--panel-raised);
-  box-shadow: var(--shadow);
+  padding-block: var(--space-5);
+  border-block-start: 1px solid var(--color-border-soft);
 }
-
-.lpPubCard .kicker { margin-bottom: 0; }
 
 /* ── The card on a photograph (captain 6 Sep 2026) ───────────────────────── */
 /* The picture is the card's BACKDROP, not a band above it: the landing's own
    law is that the primary action sits above the fold at 390x844, so a band
-   would push it under. The card's box is therefore unchanged and only its
-   surface and its ink move.
+   would push it under.
 
    A photo card is dark in BOTH themes on purpose. The contrast promise is made
    against the PHOTOGRAPH rather than against the page, so there is one scrim,
@@ -158,6 +153,9 @@ body:has(.lp) {
 .lpPubCard--photo {
   position: relative;
   isolation: isolate;
+  padding-inline: var(--space-6);
+  border: 0;
+  border-radius: var(--radius-lg);
   background: var(--ink-deep);
 }
 
@@ -179,7 +177,6 @@ body:has(.lp) {
   color: var(--landing-photo-ink);
 }
 
-.lpPubCard--photo .kicker,
 .lpPubCard--photo .lpAnswerWalk,
 .lpPubCard--photo .lpPubPint,
 .lpPubCard--photo .lpPubSource,
@@ -585,7 +582,6 @@ a.lpPubPint { text-decoration: underline; text-underline-offset: 3px; }
   }
   .lpWordmark { font-size: var(--topbar-brand-font); }
   .lpNavActions { gap: var(--topbar-actions-gap); }
-  .lpPubCard { width: 100%; padding: var(--space-4) var(--space-5); }
   .lpWorth,
   .lpFaq { padding: 48px 0 12px; }
   .lpWorth h2,
@@ -602,7 +598,8 @@ a.lpPubPint { text-decoration: underline; text-underline-offset: 3px; }
 }
 
 @media (prefers-contrast: more) {
-  .lpNav, .lpPubCard, .lpHuntCard, .lpHuntDearest { border: 1px solid currentColor; }
+  .lpNav, .lpHuntCard, .lpHuntDearest { border: 1px solid currentColor; }
+  .lpPubCard { border-color: currentColor; }
 }
 
 /* CAP Code section 18 responsible floor (docs/CAP_COPY_AUDIT_2026-07-21.md,
@@ -616,14 +613,14 @@ a.lpPubPint { text-decoration: underline; text-underline-offset: 3px; }
    up with the card's and the rail's on a desktop. */
 @media (min-width: 960px) { .lpAnswerCard, .lpRail, .lpHero .lpHuntCard { width: min(100%, 32rem); } }
 
-.lpAnswerHead {
+.lpAnswerContext {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
   min-width: 0;
 }
-.lpAnswerHead .kicker { min-width: 0; overflow-wrap: anywhere; }
+.lpAnswerContext .lpNearLine { min-width: 0; overflow-wrap: anywhere; }
 .lpAnswerWalk { color: var(--muted); font-weight: 600; }
 
 .lpNearLine { margin: 0; color: var(--ink-soft); font-size: var(--text-sm); line-height: var(--leading-normal); }
@@ -678,7 +675,8 @@ a.lpPubPint { text-decoration: underline; text-underline-offset: 3px; }
   .lpHero .screenTitle { font-size: clamp(2.125rem, 10vw, 2.75rem); line-height: .94; }
   .lpHero .lpHuntCard { width: 100%; gap: var(--space-1); padding: var(--space-3) var(--space-4); }
   .lpHero .lpHuntFigure .priceBadge { font-size: var(--text-base); min-block-size: 2.1rem; }
-  .lpHero .lpAnswerCard { gap: var(--space-1); padding: var(--space-4); }
+  .lpHero .lpAnswerCard { gap: var(--space-1); padding-block: var(--space-4); }
+  .lpHero .lpPubCard--photo { padding-inline: var(--space-4); }
   .lpHero .lpPubName { font-size: var(--text-lg); }
   .lpHero .lpPubPrice .priceBadge { font-size: var(--text-base); min-block-size: 2.1rem; }
   .lpHero .lpPubThen { margin-top: var(--space-1); padding-top: var(--space-2); font-size: var(--text-sm); }
