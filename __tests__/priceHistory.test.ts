@@ -430,7 +430,7 @@ describe("price archaeology: the venue sheet", () => {
       currentVenue(PUB_ID, "The Moon on the Hill", { kind: "bar", anchorLabel: "Negroni", cheapestPrice: 11 } as Partial<Venue>),
       history,
     );
-    expect(view.textContent).toContain("Negroni");
+    expect(view.textContent).not.toContain("Negroni");
     expect(view.textContent).toContain("£11.00");
     expect(view.querySelector(".venuePriceThen .vptThen")?.textContent).toBe("£2.89");
   });

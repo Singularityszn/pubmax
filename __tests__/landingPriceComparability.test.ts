@@ -145,9 +145,9 @@ describe("a then line with no matched item claims no movement", () => {
     );
     // The current figure is today's, never the archive's.
     expect(html).toMatch(/priceBadge--current[^"]*"[^>]*>£4\.14</);
-    // The historical fact still prints with its month, source and day.
+    // The historical price keeps its comparison month.
     expect(html).toContain("<strong>£4.60</strong> in July 2013.");
-    expect(html).toMatch(/<a href="https:\/\/www\.beerintheevening\.com\/pubs\/x"[^>]*>beerintheevening\.com<\/a>, 14 July 2013/);
+    expect(html).not.toMatch(/<a href="https:\/\/www\.beerintheevening\.com\/pubs\/x"[^>]*>beerintheevening\.com<\/a>, 14 July 2013/);
     // And the rendered card says nothing about the pint going up or down.
     const words = html.replace(/<[^>]+>/g, " ");
     expect(words).not.toMatch(MOVEMENT);

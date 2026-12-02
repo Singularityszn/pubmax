@@ -15,10 +15,9 @@ import VenuePriceThen from "@/components/map/VenuePriceThen";
 import { displayDrinkName } from "@/components/listing/displayCase";
 import { formatGbp } from "@/lib/formatGbp";
 import { type LedgerPintPrice } from "@/lib/ledger";
-import { dropAuthorLabel } from "@/lib/handleDisplay";
 import { PINT_TRUST_LINE } from "@/lib/pintTrust";
 import { pintPriceSplitLine } from "@/lib/pintDropAgreement";
-import { uncheckedPriceLine, venuePriceLane, venuePriceLaneIsDrinkerLog, venuePriceLaneObservedGbp, type VenueBundlePrices, type VenuePriceLane } from "@/lib/venuePriceLane";
+import { venuePriceLane, venuePriceLaneIsDrinkerLog, venuePriceLaneObservedGbp, type VenueBundlePrices, type VenuePriceLane } from "@/lib/venuePriceLane";
 import type { VenueListedPint } from "@/lib/venueListedPint";
 import type { LedgerPublishedPrice } from "@/lib/ledgerPublishedPrice";
 import type { PricedVenue } from "@/lib/priceUpdates";
@@ -206,12 +205,6 @@ function ledgerReportLanes(publicPint: LedgerPintPrice | null | undefined) {
     aged: publicPint.state === "aged-out" ? report : null,
     disputed: publicPint.split ? { split: publicPint.split, observedAt: publicPint.createdAt } : null,
   };
-}
-
-/** Who logged the report, in the words its standing allows (decision 9). */
-function ledgerReportAuthor(publicPint: LedgerPintPrice): string {
-  if (publicPint.unchecked) return `${uncheckedPriceLine(publicPint.handle)},`;
-  return `Logged by ${dropAuthorLabel(publicPint.handle)}`;
 }
 
 /** Public reports arrive with the logbook, never in the shared cached document. */

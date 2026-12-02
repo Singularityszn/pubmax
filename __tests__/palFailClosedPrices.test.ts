@@ -145,7 +145,7 @@ describe("Pal fail-closed price eval", () => {
         expect(body.answer).toContain("Estimate £5.70");
       } else {
         expect(body.answer).not.toContain("£5.70");
-        expect(body.answer).toContain("no listed figure");
+        expect(body.answer).toContain("no recorded pint price");
         expect(body.cards.find((card) => card.venueId === "venue-60y3sa")?.note).not.toContain("No recorded pint.");
         expect(body.cards.find((card) => card.venueId === "venue-60y3sa")?.note).not.toContain("£5.70");
         expect(result.priceEvidence).toEqual([]);

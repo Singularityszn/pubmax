@@ -3,7 +3,6 @@ import { legacyCheapestPriceRow, legacyPintPriceObservedAt, namedLegacyPintPrice
 import { isComparablePintServing } from "@/lib/comparablePint.mjs";
 export { legacyPintPriceObservedAt, namedLegacyPintPriceSource } from "@/lib/legacyPriceEvidence.mjs";
 import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
-import { firstHttp } from "@/lib/httpUrl";
 import { londonDayKey } from "@/lib/londonHour";
 
 // The all-drinks data model (PRD E1 — "extend, do not fork"). A venue today
@@ -68,18 +67,6 @@ export function isDemoDrinkSource(source: string): boolean {
 
 export function isDemoDrinkProvenance(provenance: Pick<DrinkProvenance, "source" | "lane">): boolean {
   return provenance.lane === "demo" || isDemoDrinkSource(provenance.source);
-}
-
-/** An internal dataset marker without a publisher URL names no publisher. */
-export function isUnattributedDrinkPrice(provenance: Pick<DrinkProvenance, "source" | "sourceUrl">): boolean {
-  return provenance.source === "app-dataset" && !firstHttp(provenance.sourceUrl);
-}
-
-/** Shared source wording for the drink menu and the selected basket rows. */
-export function drinkProvenanceLabel(provenance: Pick<DrinkProvenance, "source" | "sourceUrl" | "lane">): string {
-  if (isDemoDrinkProvenance(provenance)) return "Demo";
-  if (isUnattributedDrinkPrice(provenance)) return "Publisher not recorded";
-  return provenance.source;
 }
 
 export type AlcoholType = "alcoholic" | "low-no" | "unknown";

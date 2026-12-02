@@ -233,15 +233,15 @@ describe("interrupted native onboarding", () => {
     expect(window.localStorage.getItem(NATIVE_FIRST_RUN_STEP_KEY)).toBe("location");
   });
 
-  it("shows each listed price's publisher and source-read date", async () => {
+  it("omits price attribution from the first answer and list", async () => {
     await reachLocation();
     await tap("Pick a London patch instead");
     await tap("Soho");
     await settle();
-    expect(container.querySelector("h1")?.nextElementSibling?.nextElementSibling?.textContent).toContain("Fixture publisher · read 1 Jan 2026");
+    expect(container.textContent).not.toContain("Fixture publisher · read 1 Jan 2026");
     const rows = container.querySelectorAll(".firstRunPintList li");
     expect(rows.length).toBeGreaterThan(0);
-    for (const row of rows) expect(row.textContent).toContain("Fixture publisher · read 1 Jan 2026");
+    for (const row of rows) expect(row.textContent).not.toContain("Fixture publisher · read 1 Jan 2026");
   });
 
   it("keeps the companion choice on relaunch, and Plan my night completes the journey", async () => {
@@ -371,7 +371,7 @@ describe("first-run location ask", () => {
     expect(container.querySelector("h1")?.textContent).toBe("£4.90 at The Crown.");
     expect(container.textContent).toMatch(/2 pubs within a \d+ minute walk come in at £6 or less\./);
     expect(container.textContent).toContain("The Lamb");
-    expect(container.textContent).toContain("Pub list refreshed");
+    expect(container.textContent).not.toContain("Pub list refreshed");
     // The fix is ranked in the browser and never written down.
     expect(JSON.stringify({ ...window.localStorage })).not.toMatch(/51\.513|-0\.136/);
   });

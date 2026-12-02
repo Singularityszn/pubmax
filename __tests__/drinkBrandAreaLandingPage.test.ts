@@ -35,6 +35,8 @@ vi.mock("next/navigation", async (importOriginal) => {
 });
 
 import DrinkBrandAreaLandingPage, {
+  dynamic,
+  revalidate,
   dynamicParams,
   generateMetadata,
   generateStaticParams,
@@ -71,8 +73,8 @@ describe("governed drink brand by Night Area landing page", () => {
     expect(dynamicParams).toBe(false);
     // task vercel-f2-seo-cdn: no nonce, so the document prerenders and the CDN
     // holds it for the ISR window.
-    expect(drinkBrandAreaLandingPageModule.dynamic).toBe("force-static");
-    expect(drinkBrandAreaLandingPageModule.revalidate).toBe(3600);
+    expect(dynamic).toBe("force-static");
+    expect(revalidate).toBe(3600);
     expect(await generateStaticParams()).toEqual(
       landings.map(({ areaSlug, brandSlug }) => ({ slug: areaSlug, brand: brandSlug })),
     );

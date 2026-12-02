@@ -564,7 +564,7 @@ describe("computeVenuePriceStory", () => {
     expect(story.pct).toBeNull();
   });
 
-  it("does not render TONIGHT for stale community prices, but keeps it for fresh prices", () => {
+  it("retains community price age internally without rendering its attribution", () => {
     const venue = v({ id: "v8", name: "The Sir Christopher Hatton", cheapestPrice: 4.5 });
     const staleDrop = drop({
       venueId: "v8",
@@ -596,8 +596,9 @@ describe("computeVenuePriceStory", () => {
 
     expect(staleMarkup).not.toContain("Community tonight");
     expect(staleMarkup).not.toContain('class="vpsBarLabel">Now</span>');
-    expect(staleMarkup).toContain("logged 39 days ago");
-    expect(staleMarkup).toContain("Over 30 days old, needs a fresh drinker");
-    expect(freshMarkup).toContain("Community tonight");
+    expect(staleMarkup).not.toContain("logged 39 days ago");
+    expect(staleMarkup).toContain("£4.70");
+    expect(freshMarkup).toContain("£4.70");
+    expect(freshMarkup).not.toContain("Community tonight");
   });
 });

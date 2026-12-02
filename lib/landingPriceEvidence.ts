@@ -29,7 +29,7 @@ export function landingPriceEvidence(
 }
 
 /** "9 November 2026" for a London day key, the way every read day on the home page prints. */
-export function landingReadDay(observedOn: string): string {
+function landingReadDay(observedOn: string): string {
   const ms = Date.parse(`${observedOn}T12:00:00.000Z`);
   return Number.isFinite(ms) ? formatObservedDate(new Date(ms)) : observedOn;
 }

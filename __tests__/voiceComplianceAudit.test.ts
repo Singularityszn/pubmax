@@ -215,7 +215,6 @@ describe("VOICE.md compliance audit", () => {
     const privacy = read("app/privacy/page.tsx");
     const terms = read("app/terms/page.tsx");
     const pintIndex = read("app/pint-index/page.tsx");
-    const pintFacts = read("lib/pintFacts.ts");
     const leaderboard = read("components/discovery/LeaderboardTable.tsx");
 
     expect(privacy).not.toContain("Browsing is anonymous");
@@ -257,8 +256,6 @@ describe("VOICE.md compliance audit", () => {
       expect(pintIndex).not.toContain(phrase);
     }
     expect(pintIndex).toContain("Method and sources");
-    expect(pintIndex).toContain("Prices seen:");
-    expect(pintFacts).toContain("Never a live feed.");
     expect(leaderboard).toContain("Not necessarily tonight's price.");
     expect(leaderboard).toContain("Not a live feed.");
   });

@@ -162,8 +162,8 @@ describe("food menu price evidence", () => {
     expect(doc.querySelectorAll(".drinkRow")).toHaveLength(1);
     expect(doc.querySelector(".drinkName")?.textContent).toBe("Soup (one bowl)");
     expect(doc.querySelector(".drinkPrice")?.textContent).toBe("£6.00");
-    expect(doc.querySelector(".drinkRowSide a")?.textContent).toBe("New price publisher");
-    expect(doc.querySelector(".drinkRowSide time")?.getAttribute("datetime")).toBe("2026-10-14T12:00:00.000Z");
+    expect(doc.querySelector(".drinkRowSide a")).toBeNull();
+    expect(doc.querySelector(".drinkRowSide time")).toBeNull();
     const dietaryEvidence = doc.querySelector(".drinkServing");
     if (label === "withdrawn") {
       expect(dietaryEvidence).toBeNull();
@@ -213,9 +213,8 @@ describe("food menu price evidence", () => {
     expect(doc.querySelectorAll(".drinkRow")).toHaveLength(1);
     expect(doc.querySelector(".drinkName")?.textContent).toBe("Soup (one bowl)");
     expect(doc.querySelector(".drinkPrice")?.textContent).toBe("£6.00");
-    expect(doc.querySelector(".drinkRowSide a")?.textContent).toBe("Later price");
-    expect(doc.querySelector(".drinkRowSide a")?.getAttribute("href")).toBe("https://example.com/prices");
-    expect(doc.querySelector(".drinkRowSide time")?.getAttribute("datetime")).toBe("2026-10-13T12:00:00.000Z");
+    expect(doc.querySelector(".drinkRowSide a")).toBeNull();
+    expect(doc.querySelector(".drinkRowSide time")).toBeNull();
     const dietary = doc.querySelector(".drinkServing");
     expect(dietary?.textContent).toContain("vegan");
     expect(dietary?.querySelector("a")?.textContent).toBe("Original menu");

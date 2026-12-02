@@ -100,14 +100,12 @@ describe("the price glass", () => {
     expect(figure().textContent).toBe("£5.55");
     expect(figure().classList.contains("priceBand-average")).toBe(true);
     expect(container.querySelector('.wildGlassTitle[data-active="true"]')?.textContent).toBe("London average");
-    expect(container.querySelector('[data-active="true"] .wildGlassSource')?.textContent).toBe(
-      "From prices read between 4 July 2026 and 2 October 2026.",
-    );
+    expect(container.querySelector('[data-active="true"] .wildGlassSource')).toBeNull();
     expect(chip("Average").getAttribute("aria-pressed")).toBe("true");
     expect(container.querySelector('[aria-live="polite"]')?.textContent).toContain("London average: £5.55.");
   });
 
-  it("pours another price when a chip is tapped, with who listed it and when", () => {
+  it("pours another price when tapped without attribution", () => {
     act(() => root!.render(createElement(PriceGlass, { glass: GLASS })));
     act(() => chip("Cheapest").click());
     expect(figure().textContent).toBe("£2.43");
@@ -115,9 +113,7 @@ describe("the price glass", () => {
     expect(figure().classList.contains("priceBand-average")).toBe(false);
     expect(chip("Cheapest").getAttribute("aria-pressed")).toBe("true");
     expect(chip("Average").getAttribute("aria-pressed")).toBe("false");
-    expect(container.querySelector('[data-active="true"] .wildGlassSource')?.textContent).toBe(
-      "Listed by Pint Prices, source read 2 October 2026.",
-    );
+    expect(container.querySelector('[data-active="true"] .wildGlassSource')).toBeNull();
     expect(container.querySelector('[data-active="true"] .wildGlassWhat a[href="/map?sel=venue-cbqtvi"]')?.textContent).toBe("J.J. Moon's");
     act(() => chip("Dearest").click());
     expect(figure().textContent).toBe("£9.50");

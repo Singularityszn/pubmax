@@ -190,6 +190,6 @@ describe("/near row cue leaves the trust captions where they were", () => {
     for (const column of columns) {
       expect(column.lastElementChild?.classList.contains("nmnCardView")).toBe(true);
     }
-    expect(occurrences(host.textContent ?? "", "On record · Checking publisher")).toBe(2);
+    expect(occurrences(host.textContent ?? "", "On record · Checking publisher")).toBe(0);
   });
 });

@@ -105,7 +105,7 @@ describe("price views omit evidence while preserving their answer", () => {
   });
 
   it("shares the Pint Line total without price evidence", async () => {
-    const share = vi.fn(async (_payload: ShareData) => undefined);
+    const share = vi.fn<(payload: ShareData) => Promise<void>>(async () => undefined);
     vi.stubGlobal("navigator", { share });
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     const canvas = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
@@ -155,7 +155,7 @@ describe("price views omit evidence while preserving their answer", () => {
   });
 
   it("shares the authoritative price through the venue Share action without its report date", async () => {
-    const share = vi.fn(async (_payload: ShareData) => undefined);
+    const share = vi.fn<(payload: ShareData) => Promise<void>>(async () => undefined);
     const shareDescriptor = Object.getOwnPropertyDescriptor(navigator, "share");
     Object.defineProperty(navigator, "share", { configurable: true, value: share });
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);

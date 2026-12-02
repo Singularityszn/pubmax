@@ -84,27 +84,26 @@ describe("borough price evidence", () => {
     expect(Array.from(badge.classList).filter((name) => name.startsWith("priceBand-"))).toEqual([]);
   });
 
-  it("keeps the index amount beside its selected drink, serving, publisher and complete day", async () => {
+  it("keeps the index amount, selected drink and serving without attribution", async () => {
     const document = new JSDOM(renderToStaticMarkup(await BoroughIndexPage())).window.document;
     const row = document.querySelector(".boroughRow")!;
     expect(row.textContent).toContain("£3.50");
     expect(row.textContent).toContain("The Selected Arms");
     expect(row.textContent).toContain("Selected lager · Pint");
-    expect(row.querySelector('a[target="_blank"]')?.getAttribute("href")).toBe("https://first.example/menu");
-    expect(row.querySelector("time")?.textContent).toBe("12 January 2026");
-    expect(row.querySelector("time")?.getAttribute("dateTime")).toBe("2026-01-12");
+    expect(row.querySelector('a[target="_blank"]')).toBeNull();
+    expect(row.querySelector("time")).toBeNull();
     expect(row.textContent).not.toContain("Equal-price cider");
     expect(row.textContent).not.toContain("12 February");
     expect(row.querySelector(".rowListTitleLink")?.getAttribute("href")).toBe("/borough/westminster");
   });
 
-  it("keeps each chapter price beside that amount's own evidence and its existing map and history doors", async () => {
+  it("keeps each chapter price and its existing map and history doors", async () => {
     const document = new JSDOM(renderToStaticMarkup(await BoroughPage({ params: Promise.resolve({ slug: "westminster" }) }))).window.document;
     const row = document.querySelector(".boroughPubRows > li")!;
     expect(row.textContent).toContain("£3.50");
     expect(row.textContent).toContain("Selected lager · Pint");
-    expect(row.querySelector('a[target="_blank"]')?.getAttribute("href")).toBe("https://first.example/menu");
-    expect(row.querySelector("time")?.textContent).toBe("12 January 2026");
+    expect(row.querySelector('a[target="_blank"]')).toBeNull();
+    expect(row.querySelector("time")).toBeNull();
     expect(row.textContent).not.toContain("Equal-price cider");
     const id = dataset.venues[0]!.id;
     expect(row.querySelector(".rowListTitleLink")?.getAttribute("href")).toContain(`sel=${id}`);
@@ -117,30 +116,30 @@ describe("borough price evidence", () => {
     const row = document.querySelector(".boroughRow")!;
     expect(row.textContent).toContain("£3.50");
     expect(row.textContent).toContain("Selected lager · Serving not recorded");
-    expect(row.querySelector("time")?.textContent).toBe("12 January 2026");
+    expect(row.querySelector("time")).toBeNull();
   });
 
-  // The borough evidence contract forbids guessing a day from an unstated timezone.
-  it("shows an unavailable read date for a local timestamp without a timezone", async () => {
+  it("omits attribution for a timestamp without a timezone", async () => {
     dataset.venues = groupVenuePrices([price({ scraped_at_values: "2026-10-02T00:30:00" })]);
     const document = new JSDOM(renderToStaticMarkup(await BoroughPage({ params: Promise.resolve({ slug: "westminster" }) }))).window.document;
     const row = document.querySelector(".boroughPubRows > li")!;
     expect(row.textContent).toContain("£3.50");
-    expect(row.textContent).toContain("Listed by first.example");
-    expect(row.textContent).toContain("Read date unavailable");
+    expect(row.textContent).not.toContain("Listed by first.example");
+    expect(row.textContent).not.toContain("Read date unavailable");
     expect(row.querySelector("time")).toBeNull();
   });
 
   it.each([
-    ["2026-10-02", "2 October 2026"],
-    ["2026-10-02T23:30:00Z", "3 October 2026"],
-    ["2026-10-02T00:30:00+02:00", "1 October 2026"],
-    ["2026-10-02T00:30:00-0200", "2 October 2026"],
-  ])("preserves the stated read day or London day for %s", async (scraped_at_values, expectedDay) => {
+    "2026-10-02",
+    "2026-10-02T23:30:00Z",
+    "2026-10-02T00:30:00+02:00",
+    "2026-10-02T00:30:00-0200",
+  ])("omits observation dates for %s", async (scraped_at_values) => {
     vi.setSystemTime(new Date("2026-11-01T12:00:00Z"));
     dataset.venues = groupVenuePrices([price({ scraped_at_values })]);
     const document = new JSDOM(renderToStaticMarkup(await BoroughPage({ params: Promise.resolve({ slug: "westminster" }) }))).window.document;
-    expect(document.querySelector(".boroughPubRows > li time")?.textContent).toBe(expectedDay);
+    expect(document.querySelector(".boroughPubRows > li time")).toBeNull();
+    expect(document.body.textContent).toContain("£3.50");
   });
 
   it("keeps unknown evidence visible as unknown, and gives a half no pint price", async () => {
@@ -156,8 +155,8 @@ describe("borough price evidence", () => {
     const unknown = rows[2]!;
     expect(unknown.textContent).toContain("£2.00");
     expect(unknown.textContent).toContain("Serving not recorded");
-    expect(unknown.textContent).toContain("Publisher not recorded");
-    expect(unknown.textContent).toContain("Read date unavailable");
+    expect(unknown.textContent).not.toContain("Publisher not recorded");
+    expect(unknown.textContent).not.toContain("Read date unavailable");
     expect(unknown.querySelector("time")).toBeNull();
     expect(unknown.querySelector('a[target="_blank"]')).toBeNull();
     expect(rows[1]!.textContent).toContain("No price");

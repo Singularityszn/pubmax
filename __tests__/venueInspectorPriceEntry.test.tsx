@@ -9,6 +9,7 @@ const account = vi.hoisted(() => ({
   configured: true, loading: false, identityResolved: true,
   providerAuthState: "signed-out", supabaseAuthState: "signed-out",
   user: null as { id: string } | null, handle: null as string | null,
+  getCurrentUserId: (): string | null => account.user?.id ?? null,
 }));
 const missions = vi.hoisted(() => ({ current: null as PriceEvidenceMission | null }));
 vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => account }));
@@ -28,7 +29,8 @@ vi.mock("@/components/map/inspector/VenueMenuTab", () => ({ default: () => null 
 vi.mock("@/components/map/inspector/VenueStoryTab", () => ({ default: () => null }));
 vi.mock("@/components/map/inspector/VenueAskTab", () => ({ default: () => null }));
 vi.mock("@/components/map/inspector/VenueGettingHomeTab", () => ({ default: () => null }));
-vi.mock("@/components/identity/ContributionGateDialog", () => ({
+vi.mock("@/components/identity/ContributionGateDialog", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/components/identity/ContributionGateDialog")>(),
   ContributionGateDialog: () => null,
   useContributionGate: () => ({ requestContribution: vi.fn(), contributionGateDialog: null }),
 }));
@@ -66,7 +68,7 @@ const props: Props = {
   pintDrops: {
     dropsByVenueId: new Map(), venueDropStatus: new Map(),
     setComposerOpen: noop, seedComposerPrice: noop,
-  } as Props["pintDrops"],
+  } as unknown as Props["pintDrops"],
   userLocation: null, locationRequestStatus: "idle", onRequestLocation: noop, onClearLocation: noop,
   actionSummary: (onLog) => onLog ? createElement("button", {
     "data-testid": "footer-log", onClick: onLog,

@@ -127,6 +127,7 @@ import {
   PAL_VOICE_START_TIMEOUT_MS,
 } from "@/lib/pubPalVoiceSession";
 import { PAL_VOICE_MAP_DELAY_MS } from "@/lib/palVoiceTranscript";
+import { voicePriceCardCases, type LiveSession } from "@/__tests__/helpers/voicePriceCardCases";
 import { defined } from "@/__tests__/helpers/defined";
 import { applyPalMapCommand, groundPalMapResult, readPalMapState } from "@/lib/palMapCommands";
 import { PAL_VOICE_MAX_SESSION_SECONDS } from "@/lib/palVoiceMetering";
@@ -1568,18 +1569,6 @@ describe("Pub Pal voice controls", () => {
   });
 });
 
-type LiveSession = {
-  onConnect?: () => void;
-  onStatusChange?: (event: { status: string }) => void;
-  onDisconnect?: (details?: unknown) => void;
-  onError?: (error: string) => void;
-  onMessage?: (message: { role: string; message: string; event_id?: number }) => void;
-  onAgentToolRequest?: (event: { tool_call_id: string; event_id: number; tool_name: string }) => void;
-  onAgentToolResponse?: (event: { tool_call_id: string; event_id: number; tool_name: string; is_error: boolean; is_called: boolean; full_tool_result: string }) => void;
-  onAgentResponseCorrection?: (event: { original_agent_response: string; corrected_agent_response: string }) => void;
-  onDebug?: (event: unknown) => void;
-};
-
 async function startLiveSession(grant: Record<string, unknown> = {}): Promise<LiveSession> {
   getUserMedia.mockResolvedValueOnce({ getTracks: () => [{ stop: vi.fn() }] });
   requests.authedActionFetch.mockResolvedValueOnce(Response.json({
@@ -1617,67 +1606,7 @@ function transcriptLines(): string[] {
 }
 
 describe("Pub Pal voice transcript", () => {
-  it.each([
-    { kind: "directory", note: "No recorded pint. Estimate £5.70. Not a recorded price.", priceContext: false, credit: false },
-    { kind: "citymcp", note: "Camden average pint about £5.70.", priceContext: false, credit: false },
-    { kind: "directory", note: "No recorded pint. Estimate: the middle of 291 recorded pint prices in Zone 2.", priceContext: true, credit: false },
-    { kind: "whats-on", note: "Live music tonight.", priceContext: false, credit: true },
-  ] as const)("keeps $kind prose prices separate from independent credits", async ({ kind, note, priceContext, credit }) => {
-    const canvas = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-    try {
-      const session = await startLiveSession();
-      await act(async () => {
-        session.onAgentToolRequest?.({ tool_call_id: "prose", event_id: 2, tool_name: "venue_prices" });
-        session.onAgentToolResponse?.({
-          tool_call_id: "prose", event_id: 2, tool_name: "venue_prices", is_error: false, is_called: true,
-          full_tool_result: JSON.stringify({ result: {
-            ok: true, tool: "venue_prices", answerHint: note,
-            cards: [{ key: "prose", venueId: "venue-lamb", title: "The Lamb", place: "Camden", note, price: null, priceContext,
-              provenance: { kind, label: "Evidence publisher, read 9 October 2026", url: "https://example.com/evidence" } }],
-          } }),
-        });
-      });
-      const results = container.querySelector('[aria-label="Pubs from the voice answer"]');
-      expect(results?.textContent).toContain(note);
-      expect(Boolean(results?.querySelector('a[href="https://example.com/evidence"]'))).toBe(credit);
-      expect(results?.textContent?.includes("Evidence publisher, read 9 October 2026")).toBe(credit);
-      expect(results?.querySelector('a[href="/map?sel=venue-lamb"]')).not.toBeNull();
-    } finally {
-      canvas.mockRestore();
-    }
-  });
-
-  it.each(["directory", "community-price", "published-menu", "citymcp", "whats-on"] as const)("keeps %s prices and independent credits", async (kind) => {
-    const canvas = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-    try {
-      const session = await startLiveSession();
-      await act(async () => {
-        session.onAgentToolRequest?.({ tool_call_id: "price", event_id: 2, tool_name: "search_venues" });
-        session.onAgentToolResponse?.({
-          tool_call_id: "price", event_id: 2, tool_name: "search_venues", is_error: false, is_called: true,
-          full_tool_result: JSON.stringify({ result: {
-            ok: true, tool: "search_venues", answerHint: "The Lamb: £5.20, pint.",
-            cards: [{ key: "price", venueId: "venue-lamb", title: "The Lamb", place: "Camden", note: "Lager · Pint", price: 5.2,
-              provenance: { kind, label: "Evidence publisher, read 9 October 2026", url: "https://example.com/evidence" } }],
-            data: { venues: [] },
-          } }),
-        });
-      });
-      const results = container.querySelector('[aria-label="Pubs from the voice answer"]');
-      expect(results?.textContent).toContain("The Lamb");
-      expect(results?.textContent).toContain("£5.20");
-      expect(results?.textContent).toContain("Lager · Pint");
-      if (kind === "whats-on") {
-        expect(results?.querySelector('a[href="https://example.com/evidence"]')).not.toBeNull();
-      } else {
-        expect(results?.textContent).not.toMatch(/Evidence publisher|9 October 2026/);
-        expect(results?.querySelector('a[href="https://example.com/evidence"]')).toBeNull();
-      }
-      expect(results?.querySelector('a[href="/map?sel=venue-lamb"]')).not.toBeNull();
-    } finally {
-      canvas.mockRestore();
-    }
-  });
+  voicePriceCardCases(startLiveSession, () => container);
 
   it.each(["stop", "disconnect", "error"])("forgets map picks after %s while the panel stays mounted", async (ending) => {
     const session = await startLiveSession();
@@ -2004,7 +1933,8 @@ describe("Pub Pal voice transcript", () => {
     });
     expect(container.querySelector('[aria-label="Pubs from the voice answer"] a')?.textContent).toContain("The Lamb");
     expect(readPalMapState().picks.map((pick) => pick.venueId)).toEqual(["venue-lamb"]);
-    expect(container.querySelector('[aria-label="Pubs from the voice answer"]')?.textContent).toContain("Source read 2 October 2026");
+    expect(container.querySelector('[aria-label="Pubs from the voice answer"]')?.textContent).toContain("£5.20");
+    expect(container.querySelector('[aria-label="Pubs from the voice answer"]')?.textContent).not.toContain("Source read 2 October 2026");
     await act(async () => {
       session.onMessage?.({ role: "user", message: "Thanks", event_id: 5 });
       session.onAgentToolResponse?.(result("first", 4, "Old result"));

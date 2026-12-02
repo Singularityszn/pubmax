@@ -1074,7 +1074,7 @@ export default function VenueOverviewTab({
       {/* The phone already shows a price in the footer. Keep the
           breakdown closed on arrival and open the form above it. */}
       <OverviewFold
-        key={phonePrice ? venue.id : "price"}
+        key={phonePrice ? `price:${venue.id}` : "price"}
         foldKey="price"
         present={priceFoldPresent}
         compact={phonePrice}

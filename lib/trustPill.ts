@@ -15,7 +15,6 @@
 import {
   priceStandingLabel,
   type PriceStanding,
-  type PriceStandingDecision,
 } from "@/lib/priceTier";
 
 const LONDON_DAY = new Intl.DateTimeFormat("en-GB", {
@@ -77,13 +76,3 @@ export function trustPillLabel(standing: PriceStanding, confirmedAtMs?: number |
   return word;
 }
 
-/**
- * The day a decision was confirmed, in epoch ms, or null. A decision that is
- * not `confirmed` has no confirmation day, so it answers null rather than
- * dating itself off whatever `asOf` happens to carry.
- */
-export function confirmedAtMsOf(decision: PriceStandingDecision): number | null {
-  if (decision.standing !== "confirmed" || !decision.asOf) return null;
-  const ms = Date.parse(decision.asOf);
-  return Number.isFinite(ms) ? ms : null;
-}

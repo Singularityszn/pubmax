@@ -47,7 +47,7 @@ describe("a price is dated by its own row's read", () => {
     expect(oldestPintRead([])).toBeNull();
   });
 
-  it("dates a brand page with a row last read in July as July, not 2 October", () => {
+  it("retains the oldest brand price read internally without displaying it", () => {
     const venues = Array.from({ length: 24 }, (_, index) =>
       venue(`pub-${String(index).padStart(2, "0")}`, 5 + index / 10, index === 3 ? JULY : OCTOBER),
     );
@@ -56,11 +56,12 @@ describe("a price is dated by its own row's read", () => {
     const html = renderToStaticMarkup(
       createElement(DrinkBrandLandingContent, { landing: landing!, mapSelectableVenueIds: null }),
     );
-    expect(html).toContain("Collected 3 July 2026.");
+    expect(html).toContain("£5.00");
+    expect(html).not.toContain("3 July 2026");
     expect(html).not.toContain("2 October 2026");
   });
 
-  it("dates the quiet-night cheap pints by their own reads", () => {
+  it("shows quiet-night pint figures without their read dates", () => {
     const html = renderToStaticMarkup(
       createElement(TonightCheapPints, {
         rows: [
@@ -69,7 +70,9 @@ describe("a price is dated by its own row's read", () => {
         ],
       }),
     );
-    expect(html).toContain("Records from 3 July 2026");
+    expect(html).toContain("£4.00");
+    expect(html).toContain("£4.20");
+    expect(html).not.toContain("3 July 2026");
     expect(html).not.toContain("2 October 2026");
   });
 

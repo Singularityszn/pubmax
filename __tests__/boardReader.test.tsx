@@ -181,7 +181,8 @@ describe("BoardReader", () => {
     }
     expect(attempts[0]![2].body.get("clientRequestId")).toBe(attempts[1]![2].body.get("clientRequestId"));
     expect(container.querySelector('a[href="/p/fake-menu-record"]')).not.toBeNull();
-    expect(container.textContent).toContain("Menu checked 23 Nov 2026");
+    expect(container.textContent).toContain("Menu checked");
+    expect(container.textContent).not.toContain("23 Nov 2026");
     expect(reload).toHaveBeenCalledTimes(1);
   });
 

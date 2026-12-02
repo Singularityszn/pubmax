@@ -15,7 +15,7 @@ type VenueAnchorInput = {
   anchorSourceUrl?: string;
 };
 
-export function anchorMonthLabel(iso: string | undefined): string | null {
+function anchorMonthLabel(iso: string | undefined): string | null {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;

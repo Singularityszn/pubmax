@@ -71,15 +71,6 @@ export type ListedPriceInput = {
   checkedAt?: string;
 };
 
-const SHORT_PRICE_DAY = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric", month: "short", timeZone: "Europe/London",
-});
-
-export function shortPriceDay(date: string | undefined): string | null {
-  const day = Date.parse(date ?? "");
-  return Number.isFinite(day) ? SHORT_PRICE_DAY.format(day) : null;
-}
-
 /**
  * A listed price past LISTED_MAX_AGE_DAYS. It is no pub's current price. A
  * surface prints it only through `oldListedPriceLine`, beside its publisher.

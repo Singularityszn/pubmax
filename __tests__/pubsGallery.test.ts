@@ -37,9 +37,9 @@ describe("pubs gallery secondary surface", () => {
     expect(card?.textContent).not.toContain("PRAVHA");
     expect(card?.textContent).toContain("Serving not recorded");
     const publisher = [...view.querySelectorAll("a")].find((link) => link.textContent === "Pint Prices");
-    expect(publisher?.getAttribute("href")).toBe("https://www.pint-prices.com/pub/174%20Queen%20Victoria%20St,%20Greater,%20London%20EC4V%204EG,%20UK/The%20Blackfriar");
+    expect(publisher).toBeUndefined();
     const read = bundledReadDay("app_price_000264");
-    expect(card?.querySelector(`time[dateTime="${read.iso}"]`)?.textContent).toBe(read.words);
+    expect(card?.querySelector(`time[dateTime="${read.iso}"]`)).toBeNull();
     expect(view.querySelector("a a")).toBeNull();
   });
 
@@ -56,7 +56,7 @@ describe("pubs gallery secondary surface", () => {
     expect(card?.textContent).toContain("£5.50");
     expect(card?.textContent).toContain("Drink not recorded");
     expect(card?.textContent).toContain("Serving not recorded");
-    expect(card?.textContent).toContain("Publisher not recorded. Read date unavailable.");
+    expect(card?.textContent).not.toContain("Publisher not recorded. Read date unavailable.");
     expect(card?.textContent).not.toContain("Other publisher");
     expect(card?.querySelector('.listedPriceSource a')).toBeNull();
     expect(card?.querySelector('a[href="https://chain.example/menu"]')?.textContent).toContain("Menu");

@@ -305,7 +305,7 @@ describe("a historic pub leads with the pint the app lists for it", () => {
     expect(venueListedPint({ cheapestPrice: null, cheapestPint: "", prices: [] })).toBeNull();
   });
 
-  it("prints the price, the drink, the publisher and the collected day", () => {
+  it("prints the price and drink without attribution", () => {
     const html = renderToStaticMarkup(
       createElement(HistoricPubDetail, {
         pub: PROSPECT,
@@ -314,7 +314,7 @@ describe("a historic pub leads with the pint the app lists for it", () => {
     );
     expect(html).toContain("£5.00");
     expect(html).toContain("Prospect Ale");
-    expect(html).toMatch(/Listed by <a [^>]*>Pint Prices<\/a>, collected 2 October 2026\./);
+    expect(html).not.toMatch(/Listed by <a [^>]*>Pint Prices<\/a>, collected 2 October 2026\./);
   });
 
   it("says so in words, with the way to log one, when no price is held", () => {

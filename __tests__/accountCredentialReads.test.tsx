@@ -126,7 +126,7 @@ it.each([
   await act(async () => vi.advanceTimersByTimeAsync(50));
   expect(fetchSpy).toHaveBeenCalledOnce();
   expect(new Headers(fetchSpy.mock.calls[0]?.[1]?.headers).get("authorization")).toBe("Bearer current-token");
-  expect(host.textContent).toContain("@current_mate");
+  expect(host.textContent).toContain("£5.00 for Lager");
   expect(getSession).toHaveBeenCalledTimes(2);
   expect(readProviderAccountRevision()).toBe(revision);
 });
@@ -167,6 +167,6 @@ it.each(["mates", "regular nights"])("reads %s after canonical identity resolves
   });
 
   expect(fetchSpy).toHaveBeenCalledOnce();
-  if (surface === "mates") expect(host.textContent).toContain("@current_mate");
+  if (surface === "mates") expect(host.textContent).toContain("£5.00 for Lager");
   else expect(host.querySelector('[data-own="true"]')?.textContent).toBe("The Crown");
 });

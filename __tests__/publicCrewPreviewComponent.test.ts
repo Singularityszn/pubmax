@@ -58,7 +58,8 @@ describe("public Open Crew preview", () => {
     );
 
     expect(html).toContain("Camden Arms · in Camden Town");
-    expect(html).toContain("3 places left · £4.50–£6.20 per pint, listed prices seen 3 Nov 2026");
+    expect(html).toContain("3 places left · £4.50–£6.20 per pint");
+    expect(html).not.toContain("listed prices seen 3 Nov 2026");
   });
 
   it("replaces join action with deterministic request state", () => {

@@ -87,8 +87,8 @@ type PubMaxingShellProps = {
   /** The published fare-zone medians (`loadZonePintIndex`), so every surface prints one figure per zone. */
   zonePintIndex?: ZonePintIndex | null;
   /**
-   * The bundled London pint snapshot's date line (`mapPricesReadLineFor`), built by the
-   * page on the server. Both loading screens print it; null prints nothing.
+   * The city's price caption, built by the page on the server.
+   * Both loading screens print it; null prints nothing.
    */
   pricesReadLine?: string | null;
 };

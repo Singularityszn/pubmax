@@ -11,7 +11,7 @@ import fixture from "@/__tests__/fixtures/harvest/eagle-reviewed-drinks-20261013
 afterEach(() => { document.body.innerHTML = ""; });
 
 describe("reviewed serving labels in the real Menu renderer", () => {
-  it("shows each glass and bottle with its own label, price, source date and disclosure", () => {
+  it("shows each glass and bottle with its label, price and disclosure without attribution", () => {
     const updates = parseDrinkPriceUpdates(fixture.updates.map((row) => ({
       ...row, itemId: reviewedDrinkItemId(row),
     })), Date.parse("2026-10-13T12:00:00.000Z"));
@@ -32,8 +32,8 @@ describe("reviewed serving labels in the real Menu renderer", () => {
       ])).toEqual(expected);
       expect(new Set(named.map((row) => row.querySelector(".drinkDisclosure")?.getAttribute("aria-controls"))).size).toBe(2);
       for (const row of named) {
-        expect(row.querySelector("time")?.getAttribute("datetime")).toBe("2026-10-13T10:19:25.911Z");
-        expect(row.querySelector("a")?.getAttribute("href")).toBe(fixture.updates[0]!.source.url);
+        expect(row.querySelector("time")).toBeNull();
+        expect(row.querySelector("a")).toBeNull();
       }
     }
     expect(document.querySelectorAll(".drinkLowNoChip")).toHaveLength(12);

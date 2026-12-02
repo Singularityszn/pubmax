@@ -122,7 +122,7 @@ describe("open crawl share image text", () => {
     expect(lines).toContain("Thu 12 Nov, 19:00");
     expect(lines).toContain("5 places left");
     expect(lines).toContain("£4.50–£6.20 per pint");
-    expect(lines).not.toMatch(/seen|3 Nov 2026|2026-11-03/);
+    expect(lines.join(" ")).not.toMatch(/seen|3 Nov 2026|2026-11-03/);
   });
 
   it("dates the band in page, Open Graph and Twitter descriptions", async () => {

@@ -21,8 +21,3 @@ export function menuPricesFrom(venueId: string, value: unknown): MenuPrice[] | n
   return rows;
 }
 
-export function menuCheckedDate(checkedAt: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "numeric", month: "short", year: "numeric", timeZone: "Europe/London",
-  }).format(new Date(checkedAt));
-}
