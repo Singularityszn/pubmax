@@ -626,6 +626,20 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   On phones, posts appear before crews and other supporting tools. Desktop keeps those tools beside the feed. The Posts view links to **Messages**, **Your Pub Pal**, **Plan a crawl**, and **Save a Moment**. **Post** opens a composer with visibility guidance and a character count.
 
+  <a id="social-stories"></a>
+
+  You can post a story above the Social feed.
+
+  1. Choose **Add story** to select one photo or video.
+  2. Add an optional caption and pub tag.
+  3. Choose **Post story**.
+
+  Videos use the [post-video formats and limits](#social-video-posts). Stories expire after 24 hours. A story marked **In review** stays visible only to you until approval. Photos receive an automated check. Videos require a moderator.
+
+  Open a person's story ring to watch. Tap the left or right side, or use the arrow keys, to change stories. Hold the story to pause it, or choose **Pause story**. Videos start without sound. With reduced motion enabled, choose **Play story** to start. Swipe down, press Escape, or choose **Close story** to return to Social.
+
+  Use **Story options** to hide or report another person's story. Reporting also hides it from you. On your own story, choose **Who viewed** or **Delete story**. **Reply to story** sends a private message when messaging permissions allow it. The [story access rules](docs/security/PERMISSION_MATRIX.md#social-stories) explain who can read stories and viewer lists.
+
   <a id="social-video-posts"></a>
 
   Choose **Add video** in a new post to select one MP4 or MOV clip. Clips can be up to 60 seconds and 45 MB. The clip needs H.264 video and, if it has sound, AAC audio. A video post cannot also contain photos.

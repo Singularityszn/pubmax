@@ -34,7 +34,7 @@ in the same commit.
 | `GET /api/cron/refresh-whats-on` | `30 5 * * *` and `0 15 * * *` | **06:30** and **16:00** / 05:30 and 15:00 | Refresh `whats_on_listings` through the [bounded lanes and official events](#which-keys-enable-each-job). Readers prefer eligible durable rows and fall back to eligible bundled rows | 60s |
 | `GET /api/cron/freshness-audit` | `30 6 * * *` | 07:30 / 06:30 | Read the freshness spine and report stale feeds and unresolvable feeds separately. See [failure posture](#failure-posture-never-fake-success) for alert delivery. | 30s |
 | `GET /api/cron/refresh-night-signals` | `15 5 * * *` | 06:15 / 05:15 | Exa sweep for PENDING Night Signal candidates + freshness stamp — never publishes; human review still gates the feed | 60s |
-| `GET /api/cron/moderate-social-posts` | `*/10 * * * *` | Every 10 minutes | Claim and moderate up to 20 queued Social posts; posts stay held until approval | 30s |
+| `GET /api/cron/moderate-social-posts` | `*/10 * * * *` | Every 10 minutes | Clean up Social stories, then claim and moderate up to 20 queued Social posts | 30s |
 | `GET /api/cron/moderate-social-interactions` | `*/10 * * * *` | Every 10 minutes | Claim and moderate up to 20 queued comments or quote posts; see [Social moderation outcomes](../README.md#features) | 30s |
 | `GET /api/cron/enrich-city-pubs` | `15 3 * * *` | 04:15 / 03:15 | Rotating official-page discovery for the night's primary UK city (`lib/searchProvider.server.ts` selects Exa or Tavily; `lib/tavilyPubEnrichment.server.ts` owns rotation, caps, and Bristol spillover) - structured observations to logs only; a function cannot commit repository files | 120s |
 | `GET /api/cron/reconcile-price-trust` | `*/10 * * * *` | Every 10 minutes | Retry queued price-trust events and account credits, then await the [price-alert scan and retries](WEB_PUSH.md#price-alerts). Pending work and delivery failures affect the response | 30s |
@@ -311,6 +311,12 @@ would only duplicate the live path. Same for `/api/last-train` and friends
   status, separate from stale evidence. `lib/freshnessNotify.ts` dispatches those
   findings. Both alert paths use `PUBMAX_ALERT_WEBHOOK_URL` when configured.
   An unset webhook sends nothing.
+- With Supabase configured, a normal `moderate-social-posts` request without an
+  `action` first removes up to 100 eligible stories' storage objects, then their rows.
+  Stories qualify after 24 hours, or after ten minutes if deleted or their author
+  is missing or tombstoned. This cleanup runs even during Social rollback or
+  without a moderation key. A failure logs `social_stories.cleanup_failed` and
+  does not stop post moderation. The response does not certify successful cleanup.
 - Social moderation provider failures keep posts, comments, and quotes held.
   Retryable failures use bounded backoff; terminal failures require an
   authenticated requeue action.

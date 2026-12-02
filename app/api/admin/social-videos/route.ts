@@ -16,11 +16,6 @@ function forbidden(): Response {
   return publicApiError("Moderator access required.", "FORBIDDEN", 403, { headers: NO_STORE });
 }
 
-/**
- * GET /api/admin/social-videos: the videos waiting for a person to watch
- * them, oldest first. GET ?postId=... streams one of them for the moderator,
- * whatever its state.
- */
 export async function GET(request: Request): Promise<Response> {
   if (!isModerator(request)) return forbidden();
   const params = new URL(request.url).searchParams;
@@ -53,7 +48,6 @@ export async function GET(request: Request): Promise<Response> {
   }
 }
 
-/** POST /api/admin/social-videos { postId, decision: "approved" | "rejected" }. */
 export async function POST(request: Request): Promise<Response> {
   const limiterKey = `admin-social-videos:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, 60)) {
