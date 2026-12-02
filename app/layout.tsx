@@ -89,10 +89,10 @@ const SPECULATION_RULES = {
 const displayFace = Space_Grotesk({
   subsets: ["latin"],
   variable: "--font-display",
-  display: "swap",
-  // Not preloaded: no route's largest paint is a heading on its own, so this
-  // face is fetched when the first heading asks for it, and swap paints the
-  // metric-matched fallback until it lands.
+  // Optional, like the body and data faces: a heading paints in the
+  // metric-matched fallback and never swaps on that page, so its late face
+  // cannot re-score the largest paint. The face is cached for the next load.
+  display: "optional",
   preload: false,
   // Variable weight axis (300–700). Weight is set per-rule in CSS (headings
   // 500–700 per the display-weight discipline); the variable face carries the
@@ -107,14 +107,13 @@ const displayFace = Space_Grotesk({
 const bodySans = Inter({
   subsets: ["latin"],
   variable: "--font-body",
-  display: "swap",
-  // Preloaded, unlike the display and data faces (product decision 17 Oct
-  // 2026). Body text is the largest paint on most routes, and the browser only
-  // scores it once its own face is in: /today's greeting painted at about
-  // 260 ms in the matched fallback and was scored at about 2.3 s, when an
-  // Inter requested only after hydration finally arrived. One latin file, and
-  // swap keeps the metric-matched fallback on screen until it lands.
-  preload: true,
+  // Optional and not preloaded. A preload shares a slow phone link with the
+  // render-blocking CSS and holds first paint until both land. Optional paints
+  // body text in the metric-matched fallback and never swaps on that page, so
+  // nothing shifts and the largest paint is scored at once. Inter is cached for
+  // the next load.
+  display: "optional",
+  preload: false,
 });
 
 // Vendored, not fetched. next/font/google rewrites each face's file URL into a
@@ -136,7 +135,7 @@ const dataMono = localFont({
   // numeral painted in the system monospace.
   declarations: [{ prop: "font-family", value: "JetBrains Mono" }],
   variable: "--font-data",
-  display: "swap",
+  display: "optional",
   // NOT preloaded, like the display and body faces. next/font preloads every
   // declared face from the document head, so this one cost a request and its
   // bytes on the critical path of all 35 budgeted routes while no route paints
@@ -144,8 +143,8 @@ const dataMono = localFont({
   // map draws its own glyphs. Measured on the Avrea runner, /pubs asked 69
   // requests against a ceiling of 68 and /map painted at 952 ms against 900,
   // both as medians of five samples rather than jitter. The face still loads
-  // the moment something uses it, and display: swap plus the metric-matched
-  // fallback above keep the swap from moving the page.
+  // the moment something uses it. Optional keeps the metric-matched fallback
+  // for that page, so a late face never moves it.
   preload: false,
   // The metric-matched fallback is the exact face next/font/google generated
   // for this family (app/globals.css, "JetBrains Mono Fallback"). Recomputing
