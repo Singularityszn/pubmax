@@ -86,13 +86,14 @@ const SPECULATION_RULES = {
 // All three are wired as CSS custom properties on <html> so globals.css/
 // theme.css and every component that already reads var(--serif) etc. pick
 // them up with zero per-component edits.
+// All three faces use optional display without preloads to avoid late swaps.
+// A face ready for first text paint can render on this visit. Otherwise the
+// matched fallback stays visible. Browsers may skip or cancel the download.
+// https://www.w3.org/TR/css-fonts-4/#valdef-font-face-font-display-optional
 const displayFace = Space_Grotesk({
   subsets: ["latin"],
   variable: "--font-display",
-  display: "swap",
-  // Not preloaded: no route's largest paint is a heading on its own, so this
-  // face is fetched when the first heading asks for it, and swap paints the
-  // metric-matched fallback until it lands.
+  display: "optional",
   preload: false,
   // Variable weight axis (300–700). Weight is set per-rule in CSS (headings
   // 500–700 per the display-weight discipline); the variable face carries the
@@ -100,21 +101,15 @@ const displayFace = Space_Grotesk({
   weight: "variable",
   // adjustFontFallback defaults ON: next/font emits a metric-matched
   // "Space Grotesk Fallback" @font-face (size-adjust + ascent/descent/line-gap
-  // overrides) so the fallback→webfont swap does not reflow. Kept explicit.
+  // overrides) to keep text metrics consistent. Kept explicit.
   adjustFontFallback: true,
 });
 
 const bodySans = Inter({
   subsets: ["latin"],
   variable: "--font-body",
-  display: "swap",
-  // Preloaded, unlike the display and data faces (product decision 17 Oct
-  // 2026). Body text is the largest paint on most routes, and the browser only
-  // scores it once its own face is in: /today's greeting painted at about
-  // 260 ms in the matched fallback and was scored at about 2.3 s, when an
-  // Inter requested only after hydration finally arrived. One latin file, and
-  // swap keeps the metric-matched fallback on screen until it lands.
-  preload: true,
+  display: "optional",
+  preload: false,
 });
 
 // Vendored, not fetched. next/font/google rewrites each face's file URL into a
@@ -136,21 +131,19 @@ const dataMono = localFont({
   // numeral painted in the system monospace.
   declarations: [{ prop: "font-family", value: "JetBrains Mono" }],
   variable: "--font-data",
-  display: "swap",
+  display: "optional",
   // NOT preloaded, like the display and body faces. next/font preloads every
   // declared face from the document head, so this one cost a request and its
   // bytes on the critical path of all 35 budgeted routes while no route paints
   // its largest element in it: it is the price stamp and the numerals, and the
   // map draws its own glyphs. Measured on the Avrea runner, /pubs asked 69
   // requests against a ceiling of 68 and /map painted at 952 ms against 900,
-  // both as medians of five samples rather than jitter. The face still loads
-  // the moment something uses it, and display: swap plus the metric-matched
-  // fallback above keep the swap from moving the page.
+  // both as medians of five samples rather than jitter.
   preload: false,
   // The metric-matched fallback is the exact face next/font/google generated
   // for this family (app/globals.css, "JetBrains Mono Fallback"). Recomputing
   // it from the vendored file moved size-adjust from 134.59% to 131.49%, which
-  // would shift every numeral that paints before the swap.
+  // would shift every numeral that paints in fallback.
   adjustFontFallback: false,
   fallback: ["JetBrains Mono Fallback"],
   // 400 for un-weighted var(--font-data) consumers (globals.css .font-data, the
@@ -167,8 +160,8 @@ const dataMono = localFont({
 });
 
 // These two fixed Google calls expose the primary family first, followed by
-// Next's generated metric-matched fallback, which is what keeps a swap from
-// moving the page. A face without one is refused rather than shipped.
+// Next's generated metric-matched fallback. A face without that fallback is
+// refused rather than shipped.
 //
 // No face is held on its fallback until hydration any more (product decision
 // 17 Oct 2026). The document used to pin both to their fallbacks and
