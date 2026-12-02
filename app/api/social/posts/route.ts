@@ -1,3 +1,4 @@
+import { checkSocialImage, SocialImageScreeningError } from "@/lib/socialPostModeration";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { publicApiError } from "@/lib/apiError";
 import { isLimited } from "@/lib/pintDrops";
@@ -304,7 +305,8 @@ export async function POST(request: Request): Promise<Response> {
       if (prior && prior.digest !== digest) throw new SocialPostStoreError("IDEMPOTENCY_CONFLICT", "That post request key was already used for different content.");
       replayExistingMedia = prior !== null;
       if (!prior) {
-        reserved = await reserveSocialPhotoUpload(access.actor.profileId, prepared, mediaId);
+        await checkSocialImage(prepared.bytes);
+        reserved = await reserveSocialPhotoUpload(access.actor.profileId, prepared, mediaId, true);
         uploaded = await uploadPreparedSocialPhoto(
           access.actor.profileId,
           prepared,
@@ -349,6 +351,12 @@ export async function POST(request: Request): Promise<Response> {
     if (error instanceof SocialPostVideoError) return videoError(error);
     if (error instanceof SocialPostReviewError) {
       return publicApiError("That score could not be saved. Your post is up without it.", "REVIEW_NOT_SAVED", 409, { headers: { "Cache-Control": "private, no-store" } });
+    }
+    if (error instanceof SocialImageScreeningError) {
+      const unavailable = error.code === "IMAGE_CHECK_UNAVAILABLE";
+      return publicApiError(error.message, error.code, unavailable ? 503 : 422, {
+        retryable: unavailable, headers: { "Cache-Control": "private, no-store" },
+      });
     }
     if (error instanceof SocialPhotoError) {
       const unavailable = error.code === "STORAGE_UNAVAILABLE";

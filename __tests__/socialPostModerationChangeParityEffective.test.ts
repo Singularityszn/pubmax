@@ -1,8 +1,3 @@
-// One rule, two copies: contentActuallyChanged in lib/socialPostStore.ts and
-// v_moderation_changed in edit_social_post (0074). An edit sends a post back to
-// moderation exactly when both say its content changed. Each field is changed
-// on its own, and the two answers must match.
-
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createMemorySocialPostStore, type SocialPostActor } from "@/lib/socialPostStore";
@@ -45,11 +40,11 @@ beforeAll(async () => {
 }, 600_000);
 afterAll(async () => { await session?.stop(); session = null; });
 
-async function typescriptSaysChanged(edit: Partial<SocialPostFields>): Promise<boolean> {
+async function memoryHoldsEdit(edit: Partial<SocialPostFields>): Promise<boolean> {
   const store = createMemorySocialPostStore();
   const post = await store.create(actor, BASE);
   const edited = await store.edit(post.id, actor, 0, edit, true);
-  return edited.revision !== post.revision;
+  return edited.moderationState === "pending";
 }
 
 /** One media row attaches to one post, so each case gets its own pair. */
@@ -61,7 +56,7 @@ function freshMedia(): Record<string, string> {
   return { [MEDIA_A]: ids[0]!, [MEDIA_B]: ids[1]! };
 }
 
-function sqlSaysChanged(edit: Partial<SocialPostFields>): boolean {
+function databaseHoldsEdit(edit: Partial<SocialPostFields>): boolean {
   const media = freshMedia();
   const next = { ...BASE, ...edit };
   const post = db().sql(`insert into public.social_posts(author_profile_id,author_handle,kind,visibility,body,area_slug,venue_id,hashtags,
@@ -75,13 +70,13 @@ function sqlSaysChanged(edit: Partial<SocialPostFields>): boolean {
   return db().sql(`select moderation_state from public.social_posts where id='${post}'`) === "pending";
 }
 
-describe.skipIf(skipReason !== null)("an edit goes back to moderation: TypeScript and SQL agree", () => {
+describe.skipIf(skipReason !== null)("Both post stores keep screened edits published", () => {
   it.each(Object.keys(EDITS))("%s", async (field) => {
     const edit = EDITS[field]!;
-    expect(sqlSaysChanged(edit)).toBe(await typescriptSaysChanged(edit));
+    expect(databaseHoldsEdit(edit)).toBe(await memoryHoldsEdit(edit));
   });
 
-  it("sends a body change back to moderation on both sides", async () => {
-    expect([sqlSaysChanged({ body: "Changed" }), await typescriptSaysChanged({ body: "Changed" })]).toEqual([true, true]);
+  it("keeps a body change live in both stores", async () => {
+    expect([databaseHoldsEdit({ body: "Changed" }), await memoryHoldsEdit({ body: "Changed" })]).toEqual([false, false]);
   });
 });

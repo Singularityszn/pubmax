@@ -221,13 +221,11 @@ describe("SummonMatesDialog", () => {
   });
 
   it.each([
-    ["read", "adult_check_required"],
     ["read", "onboarding_required"],
-    ["send", "adult_check_required"],
     ["send", "onboarding_required"],
-  ])("opens the %s refusal's %s gate and reloads after assertion", async (operation, gate) => {
+  ])("opens the %s refusal's %s gate and reloads after handle setup", async (operation, gate) => {
     const refusal = () => Promise.resolve(Response.json({
-      code: "SOCIAL_ADULT_VERIFICATION_REQUIRED",
+      code: "SOCIAL_ONBOARDING_REQUIRED",
       error: "Access required",
       details: { gate },
     }, { status: 403 }));
@@ -358,9 +356,9 @@ describe("SummonMatesDialog", () => {
 
   it("returns focus to the dialog when the gate had no opening control", async () => {
     state.read = () => Promise.resolve(Response.json({
-      code: "SOCIAL_ADULT_VERIFICATION_REQUIRED",
+      code: "SOCIAL_ONBOARDING_REQUIRED",
       error: "Access required",
-      details: { gate: "adult_check_required" },
+      details: { gate: "onboarding_required" },
     }, { status: 403 }));
     await act(async () => root.render(createElement(SummonMatesDialog, { venue, onClose: () => {} })));
     await until(() => document.querySelector("[data-gate]"));

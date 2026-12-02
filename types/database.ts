@@ -6823,6 +6823,7 @@ export type Database = {
           cleanup_token: string | null;
           cleanup_lease_until: string | null;
           created_at: string;
+          screened: boolean;
         };
         Insert: {
           media_id: string;
@@ -6837,6 +6838,7 @@ export type Database = {
           cleanup_token?: string | null;
           cleanup_lease_until?: string | null;
           created_at?: string;
+          screened?: boolean;
         };
         Update: {
           media_id?: string;
@@ -6851,6 +6853,7 @@ export type Database = {
           cleanup_token?: string | null;
           cleanup_lease_until?: string | null;
           created_at?: string;
+          screened?: boolean;
         };
         Relationships: [
           {
@@ -9099,6 +9102,24 @@ export type Database = {
           p_reason?: string | null;
         };
         Returns: boolean;
+      };
+      attach_screened_social_post_extra_photo: {
+        Args: {
+          p_post_id: string | null;
+          p_owner_profile_id: string | null;
+          p_media_id: string | null;
+          p_position: number | null;
+          p_sha256: string | null;
+          p_width: number | null;
+          p_height: number | null;
+          p_byte_size: number | null;
+          p_alt_text: string | null;
+        };
+        Returns: {
+          media_id: string;
+          object_key: string;
+          moderation_state: string;
+        }[];
       };
       attach_social_post_extra_photo: {
         Args: {
@@ -11496,6 +11517,13 @@ export type Database = {
           p_rsvp_id: string | null;
         };
         Returns: string;
+      };
+      remove_reported_social_content_admin: {
+        Args: {
+          p_staff_role_id: string | null;
+          p_report_id: string | null;
+        };
+        Returns: boolean;
       };
       remove_social_comment: {
         Args: {

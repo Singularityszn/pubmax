@@ -370,7 +370,7 @@ export function DiaryEntryRow({
                 placeholder="@handle"
                 autoComplete="off"
               />
-              <small>Each person is asked first. Their handle shows once they say yes.</small>
+              <small>Tags appear when you save your changes.</small>
             </label>
           </fieldset>
           <div className="diaryRow__actions">

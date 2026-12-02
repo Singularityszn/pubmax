@@ -133,7 +133,7 @@ Social ships behind one server-checked launch switch:
 **Live-state verification (captain act):**
 
 1. Confirm `PUBMAX_SOCIAL_FRIENDS_LAUNCH` is unset, empty, `1`, or `true` in Vercel **Production** environment variables.
-2. Confirm `OPENAI_API_KEY`, `SUPABASE_*`, `ADMIN_TOKEN`, and `RATE_LIMIT_SALT` are already set (avatar scan + moderation queue).
+2. Confirm `OPENAI_API_KEY`, `SUPABASE_*`, `ADMIN_TOKEN`, and `RATE_LIMIT_SALT` are already set (avatar scan and Social photo screening).
 3. Follow the [gated API deploy](DEPLOYMENT.md#gated-api-deploy) to release the environment change.
 4. Run the captain demo script below on the production host (or a staging env with the same flag and secrets).
 5. Follow the [freeze runbook](OPS_FREEZE_RUNBOOK.md) for write and public-lane availability.
@@ -195,7 +195,7 @@ Run each check on the production host after every release.
 | Plan invite share | After locking in a plan on `/plan/[id]` | "Send on WhatsApp" is the primary next action; "Copy invite link" works for the host session and never for an anonymous visitor to the same URL. |
 | Public invite RSVP | `/invite/[token]` from the host copy | Guest can RSVP with a name only; "Open these stops on the map" is present before and after the RSVP, and opens `/map?mode=build&pubs=<ordered stops>` (one stop opens `/map?sel=<id>`). |
 | Host Remove (cookie path) | Host revisits `/invite/[token]` after a guest RSVP | Remove appears for the host; after Remove the guest row is gone and stays gone on reload. Guest browsers never see Remove. |
-| Social tab | `https://pubmaxxing.com/social` | With `PUBMAX_SOCIAL_FRIENDS_LAUNCH` unset, empty, `1`, or `true`: verified adults see the feed; a signed-out visitor reads the Across London lane with the [Social action order](design/LAUNCH_SCREENS.md#social-action-order); a signed-in account that is not verified sees the correct `SOCIAL_ADULT_VERIFICATION_REQUIRED` state with `Adult verification is needed for Social.`. With `=0`: the surface is named `Social preview`, safe preview copy only, no post content, and no sign-in-required content leak. |
+| Social tab | `https://pubmaxxing.com/social` | With `PUBMAX_SOCIAL_FRIENDS_LAUNCH` unset, empty, `1`, or `true`: signed-in accounts with active handles see the feed. A signed-out visitor reads the Across London lane with the [Social action order](design/LAUNCH_SCREENS.md#social-action-order). With `=0`: the surface is named `Social preview`, safe preview copy only, no post content, and no sign-in-required content leak. |
 
 ---
 
@@ -264,7 +264,8 @@ Only the captain applies it after explicitly saying `apply 0224`.
 1. Open `/admin` and find **Reports from people** or **Flagged DMs**.
 2. Use **View reported post**, **View reported comment**, **View reported quote**, or **View reported attachment** to inspect the reported item.
 3. Use **Suspend** with a reason when an account needs suspension. A suspended account's card offers **Reinstate** with a reason.
-4. Use **Close report** or **Mark reviewed** when review is complete. These controls clear queue entries without removing the reported content.
+4. Use **Remove reported content** for reported illegal posts, comments, or quotes. Use **Remove story** for an illegal story. Record the reason.
+5. Use **Close report** or **Mark reviewed** when the content can stay public.
 
 The [permission matrix](security/PERMISSION_MATRIX.md) owns the evidence-access
 and audit limits. The historical
@@ -338,7 +339,7 @@ What happened: builder 34 walked every row of section 2 in a browser on 30 Octob
 | Public invite RSVP | PARTIAL | Proved: a fresh guest browser saw a form with one field, "Your name". "Open these stops on the map" was there before and after the RSVP. It opened `/map?mode=build&pubs=<three ids>` with the route drawn. Not proved: the one-stop invite, which the row says opens `/map?sel=<id>`; it was not walked and is owed on the production host. |
 | Host Remove (cookie path) | PASS | The host browser saw "Remove Priya". After Remove and a reload, Priya was gone. The guest browser saw no Remove button. |
 | Social tab, live default, signed out | PASS | With `PUBMAX_SOCIAL_FRIENDS_LAUNCH` unset, `/social` said "Sign in to use Social." with no posts and no compose control. |
-| Social tab, live default, verified adult and adult verification | NEEDS KEY | Both states need a signed-in Supabase account, so they need the sign-in keys. |
+| Social tab, live default, signed-in feed and handle setup | NEEDS KEY | Both states need a signed-in Supabase account, so they need the sign-in keys. |
 | Social tab, `PUBMAX_SOCIAL_FRIENDS_LAUNCH=0` | PASS | The title, the page heading, the desktop navigation and the command palette all read "Social preview". The page said "Social preview is invite-only for now. It opens more widely soon." and showed no posts. |
 
 Count: 9 checklist rows, walked as 11 results: 6 PASS, 2 PARTIAL, 0 FAIL, 3 NEEDS KEY. A PARTIAL result proves part of its acceptance row and names the part it does not prove.
@@ -628,7 +629,7 @@ Walk every row on `https://pubmaxxing.com` after the release, on a phone and on 
 | 9 | Plan invite share | Section 2 row | | | | |
 | 10 | Public invite RSVP | Section 2 row, for a three-stop invite and for a one-stop invite, which opens `/map?sel=<id>` | | | | |
 | 11 | Host Remove | Section 2 row | | | | |
-| 12 | Social tab | Section 2 row, signed out (the Across London lane), as a verified adult, and as an account that is not verified | | | | |
+| 12 | Social tab | Section 2 row, signed out (the Across London lane), with an active handle and with a new account that still needs a handle | | | | |
 | 13 | A price without a bill | A typed price with no bill saves as "not checked", shows on the venue, and does not colour the pin | | | | |
 | 14 | Ask the pub for a table | On a pub with a verified operator, the operator gets the email. On a pub without one, the dialog says the request was not sent | | | | |
 | 15 | No demo content | No Pint Drop, menu row or presence count on the map, the venue sheet or Recent prices carries the DEMO label | | | | |

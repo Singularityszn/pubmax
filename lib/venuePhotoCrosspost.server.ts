@@ -1,5 +1,7 @@
 import "server-only";
 
+import { checkSocialImage, SocialImageScreeningError } from "@/lib/socialPostModeration";
+
 // "Also share to your feed", and the honest answer to it.
 //
 // A crosspost is a SECOND write to a different product with its own gate. The
@@ -105,7 +107,8 @@ export async function crosspostVenuePhotoToFeed(
     };
     const requestDigest = socialPostRequestDigest(fields, prepared.sha256, []);
 
-    reserved = await reserveSocialPhotoUpload(access.actor.profileId, prepared, mediaId);
+    await checkSocialImage(prepared.bytes);
+    reserved = await reserveSocialPhotoUpload(access.actor.profileId, prepared, mediaId, true);
     const uploaded = await uploadPreparedSocialPhoto(
       access.actor.profileId,
       prepared,
@@ -137,6 +140,7 @@ export async function crosspostVenuePhotoToFeed(
         reserved.generation,
       ).catch(() => false);
     }
+    if (error instanceof SocialImageScreeningError && error.code === "IMAGE_REFUSED") return { state: "unavailable" };
     log("error", "venue_photo.crosspost_failed", {
       route: "POST /api/venue-photos",
       error: error instanceof Error ? error.message : String(error),

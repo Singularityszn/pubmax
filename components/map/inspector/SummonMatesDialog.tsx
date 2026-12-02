@@ -78,7 +78,7 @@ function readClock(): number {
 function accessGate(body: unknown): ContributionGateStatus | null {
   const error = body as { code?: unknown; details?: { gate?: unknown } } | null;
   if (error?.code === "SOCIAL_SIGN_IN_REQUIRED") return "sign_in_required";
-  if (error?.code !== "SOCIAL_ADULT_VERIFICATION_REQUIRED") return null;
+  if (error?.code !== "SOCIAL_ONBOARDING_REQUIRED") return null;
   return readContributionGateStatus(error.details?.gate) ?? null;
 }
 

@@ -1,7 +1,5 @@
 import "server-only";
 
-import { needsAdultSelfAssertion } from "@/lib/adultGate";
-import { adultSelfAssertionStore } from "@/lib/adultSelfAssertionStore";
 import type { ContributionDoorStatus } from "@/lib/contributionGateStatus";
 import {
   authReadCredentialFromHeader,
@@ -28,9 +26,6 @@ type SupabaseSessionVerification =
 type FriendsLaunchAccessRecord = {
   account: SocialProductAccount | null;
   profile: { id: string; handle: string } | null;
-  dateOfBirth: string | null;
-  /** Recorded one-tap assertion (migration 0103), or null. */
-  adultSelfAssertedAt?: string | null;
 };
 
 type ProvisionStoreResult =
@@ -46,7 +41,6 @@ type ProvisionStoreResult =
 
 export type SocialAccessServerDependencies = {
   friendsLaunchEnabled: boolean;
-  now: () => Date;
   verifySupabaseSession: (request?: Request) => Promise<SupabaseSessionVerification>;
   readFriendsLaunchAccess: (supabaseUserId: string) => Promise<FriendsLaunchAccessRecord>;
 };
@@ -55,13 +49,6 @@ export type SocialAccessResolution =
   | {
       available: true;
       state: Exclude<SocialAccessState, "verified">;
-      /**
-       * True only when the one tap is the way through: the account has neither
-       * a stored date of birth nor a recorded assertion. A stored date of birth
-       * that says under 18 leaves this false, so the surface never offers a
-       * button that would not be honoured.
-       */
-      adultPrompt?: boolean;
       gate?: ContributionDoorStatus;
     }
   | { available: true; state: "verified"; actor: SocialPostActor }
@@ -156,7 +143,7 @@ async function readFriendsLaunchAccess(
   const provision = await provisionSocialAccount(supabaseUserId);
   if (!provision.ok) {
     if (provision.reason === "profile_not_claimed") {
-      return { account: null, profile: null, dateOfBirth: null };
+      return { account: null, profile: null };
     }
     throw new Error("Invalid Social friends-launch account state.");
   }
@@ -206,24 +193,7 @@ async function readFriendsLaunchAccess(
     handle: profileRow.handle.trim(),
   };
 
-  const { data: identityRows, error: identityError } = await admin
-    .from("private_account_identities")
-    .select("date_of_birth")
-    .eq("user_id", supabaseUserId)
-    .limit(1);
-  if (identityError) throw new Error(identityError.message);
-  const identityRow = rowObject((identityRows ?? [])[0]);
-  const rawDob = identityRow?.date_of_birth;
-  const dateOfBirth =
-    typeof rawDob === "string" && rawDob.trim() ? rawDob.trim() : null;
-
-  // The second half of the age answer. An account claimed through the early
-  // handle path has no identity row at all, so this is the lane it comes in by.
-  const adultSelfAssertedAt = await adultSelfAssertionStore().read(
-    supabaseUserId,
-  );
-
-  return { account, profile, dateOfBirth, adultSelfAssertedAt };
+  return { account, profile };
 }
 
 function readDefaultDependencies(
@@ -233,7 +203,6 @@ function readDefaultDependencies(
     friendsLaunchEnabled: isSocialFriendsLaunchEnabled(
       env[SOCIAL_FRIENDS_LAUNCH_ENV],
     ),
-    now: () => new Date(),
     verifySupabaseSession: verifySupabaseSessionFromRequest,
     readFriendsLaunchAccess,
   };
@@ -272,16 +241,13 @@ async function resolveSocialAccessFor(
     return without({ available: true, state: "sign_in_required" });
   }
   try {
-    const { account, profile, dateOfBirth, adultSelfAssertedAt } =
+    const { account, profile } =
       await deps.readFriendsLaunchAccess(supabase.userId);
     const state = decideFriendsLaunchSocialAccess({
       friendsLaunchEnabled: deps.friendsLaunchEnabled,
       supabaseUserId: supabase.userId,
       claimedHandle: profile?.handle ?? null,
-      dateOfBirth,
-      adultSelfAssertedAt: adultSelfAssertedAt ?? null,
       ownershipState: account?.ownershipState ?? null,
-      now: deps.now(),
     });
     if (state === "verified") {
       if (!account || !profile || account.id === "" || profile.id === "" || profile.handle === "") {
@@ -296,20 +262,10 @@ async function resolveSocialAccessFor(
         authUserId: supabase.userId,
       };
     }
-    const gate: ContributionDoorStatus = !profile?.handle?.trim()
-      ? "onboarding_required"
-      : needsAdultSelfAssertion({ dateOfBirth, adultSelfAssertedAt: adultSelfAssertedAt ?? null })
-        ? "adult_check_required"
-        : "adult_check_failed";
     return without({
       available: true,
       state,
-      ...(state === "age_verification_required"
-        ? {
-            gate,
-            adultPrompt: gate === "adult_check_required",
-          }
-        : {}),
+      ...(state === "onboarding_required" ? { gate: "onboarding_required" } : {}),
     });
   } catch {
     return without(unavailableAccess());
@@ -334,7 +290,7 @@ export type VerifiedSocialActorResolution =
       status: 401 | 403 | 503;
       code:
         | "SOCIAL_SIGN_IN_REQUIRED"
-        | "SOCIAL_ADULT_VERIFICATION_REQUIRED"
+        | "SOCIAL_ONBOARDING_REQUIRED"
         | "SOCIAL_ACCOUNT_SUSPENDED"
         | "SOCIAL_ACCESS_UNAVAILABLE";
       error: string;
@@ -381,8 +337,8 @@ export async function requireVerifiedSocialActor(
   return {
     ok: false,
     status: 403,
-    code: "SOCIAL_ADULT_VERIFICATION_REQUIRED",
-    error: "Adult verification is needed for Social.",
+    code: "SOCIAL_ONBOARDING_REQUIRED",
+    error: "Choose a handle to use Social.",
     gate: access.gate,
   };
 }

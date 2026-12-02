@@ -570,14 +570,14 @@ export function createMemorySocialPostStore(options: {
         ...fields,
         ...(video ? { hasVideo: true } : {}),
         status: "visible",
-        moderationState: "pending",
+        moderationState: "approved",
         featureRequest: fields.kind === "feature_request"
           ? { status: "submitted", staffResponse: null }
           : null,
         revision: 0,
         mutationVersion: 0,
         editedAt: null,
-        moderatedAt: null,
+        moderatedAt: timestamp,
         createdAt: timestamp,
         updatedAt: timestamp,
       };
@@ -588,14 +588,6 @@ export function createMemorySocialPostStore(options: {
         videoRequests.set(requestKey, { postId: post.id, digest: requestDigest });
       }
       rows.set(post.id, post);
-      jobs.set(post.id, {
-        postId: post.id,
-        revision: 0,
-        mediaId: fields.photo?.mediaId ?? null,
-        objectKey: createOptions.media?.objectKey ?? null,
-        nextAttemptAt: 0,
-        attempts: 0,
-      });
       return socialPostDTO(post, { exactVenue: true, viewerProfileId: actor.profileId });
     },
     async edit(id, actor, expectedMutationVersion, changes, moderationSensitive, editOptions) {
@@ -620,21 +612,9 @@ export function createMemorySocialPostStore(options: {
         revision: actualContentChange ? current.revision + 1 : current.revision,
         mutationVersion: current.mutationVersion + 1,
         editedAt: actualContentChange ? timestamp : current.editedAt,
-        moderationState: actualContentChange ? "pending" : current.moderationState,
-        moderatedAt: actualContentChange ? null : current.moderatedAt,
         updatedAt: timestamp,
       };
       rows.set(id, post);
-      if (actualContentChange) {
-        jobs.set(id, {
-          postId: id,
-          revision: post.revision,
-          mediaId: post.photo?.mediaId ?? null,
-          objectKey: null,
-          nextAttemptAt: 0,
-          attempts: 0,
-        });
-      }
       return socialPostDTO(post, { exactVenue: true, viewerProfileId: actor.profileId });
     },
     async remove(id, actor, expectedMutationVersion, idempotencyKey) {
