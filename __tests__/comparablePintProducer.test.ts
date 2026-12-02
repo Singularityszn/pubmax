@@ -94,6 +94,17 @@ describe("selected serving evidence in the published price packs", () => {
     }
   });
 
+  it("paints an unpriced London pub with an explicitly measured first-party pint", () => {
+    const row = unpriced();
+    applySlimListingPrices([row], [{
+      ...listing, lane: "site-harvest", sourceUrl: "https://pub.example/menu",
+      publisher: "Pub menu", drinkLabel: "Neck Oil", servingSize: "568 ml", priceGbp: 5.65,
+    }], listingNow);
+    const pin = slimVenueToPin(row);
+    expect(comparableVenuePint(pin, null, false, listingNow)).toBe(5.65);
+    expect(pin).toMatchObject({ cheapestPint: "Neck Oil", priceSource: "Pub menu" });
+  });
+
   it("keeps the first equal-price row in the actual generated detail artifact", () => {
     // Two pint-prices listings of one pub state the same cheapest pint.
     const id = "venue-1dydno";
