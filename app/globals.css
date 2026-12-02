@@ -4738,10 +4738,10 @@ body:has(.maplibregl-canvas) .analyticsConsentPrompt {
   }
 
   .analyticsConsentPrompt p {
-    /* The smaller step on the near tie (0.72rem sat between 2xs and xs), so
-       the sentence keeps the card one 56px row at 320 wide. */
+    /* The 2xs step is 12px, so three lines must stay inside the 44px row:
+       at 1.2 they are 43.2px and the card stays 56px. */
     font-size: var(--text-2xs);
-    line-height: 1.25;
+    line-height: 1.2;
   }
 
   /* NOTHING here clamps the sentence. A clamp on the card cuts the two buttons
