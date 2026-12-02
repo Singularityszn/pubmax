@@ -1,4 +1,5 @@
 import { isPlanId } from "@/lib/planId";
+import { PLAN_HANDOFF_PARAMS } from "@/lib/mapArrivalParams";
 
 type DraftStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 type PendingPlanAction = { at: number; id: string | null; path: string };
@@ -48,6 +49,7 @@ export function preparePlanActionReturn(local: DraftStorage | null, session: Dra
   if (!id) return null;
   const path = url.pathname;
   if (!keepGuestPlanForSignIn(local, session, { id, path, at: Date.now() })) return null;
+  for (const key of PLAN_HANDOFF_PARAMS) url.searchParams.delete(key);
   url.searchParams.set(PLAN_ACTION_RETURN_PARAM, id);
   return `${path}${url.search}${url.hash}`;
 }
@@ -60,7 +62,9 @@ export function safePlanActionReturnTo(raw: string | null | undefined): string |
     if (url.pathname !== "/plan" && !(url.pathname.startsWith("/plan/") && isPlanId(url.pathname.slice(6)))) return null;
     if (url.hash && url.hash !== "#share") return null;
     const ids = url.searchParams.getAll(PLAN_ACTION_RETURN_PARAM);
-    return ids.length === 1 && isPlanId(ids[0]) ? `${url.pathname}${url.search}${url.hash}` : null;
+    if (ids.length !== 1 || !isPlanId(ids[0])) return null;
+    for (const key of PLAN_HANDOFF_PARAMS) url.searchParams.delete(key);
+    return `${url.pathname}${url.search}${url.hash}`;
   } catch { return null; }
 }
 
@@ -96,7 +100,7 @@ function ownedPlanAction(session: DraftStorage | null, userId: string) {
   try {
     const action = JSON.parse(session?.getItem(PLAN_ACTION_RETURN_KEY) ?? "null") as
       (PendingPlanAction & { userId: string }) | null;
-    return action && recent(action.at) && action.userId === userId ? action : null;
+    return action && action.userId === userId ? action : null;
   } catch { return null; }
 }
 
@@ -107,15 +111,23 @@ export function planActionDefersHandleClaim(session: DraftStorage | null, userId
 /** Only the tab that asked to save/send can spend its return ticket, once. */
 export function consumePlanActionReturn(session: DraftStorage | null, userId: string, path: string, id: string): boolean {
   const action = ownedPlanAction(session, userId);
-  if (action?.path !== path || action.id !== id || !session) return false;
+  if (!action || !recent(action.at) || action.path !== path || action.id !== id || !session) return false;
   try {
     session.setItem(PLAN_ACTION_RETURN_KEY, JSON.stringify({ ...action, id: null }));
     return true;
   } catch { return false; }
 }
 
-export function finishPlanActionShare(session: DraftStorage | null, userId: string | undefined): boolean {
-  if (!userId || !ownedPlanAction(session, userId)) return false;
+export function bindPlanActionToSavedPlan(session: DraftStorage | null, userId: string | undefined, planId: string): void {
+  const action = userId ? ownedPlanAction(session, userId) : null;
+  if (action?.path !== "/plan") return;
+  try {
+    session?.setItem(PLAN_ACTION_RETURN_KEY, JSON.stringify({ ...action, id: null, path: `/plan/${planId}` }));
+  } catch {}
+}
+
+export function finishPlanActionShare(session: DraftStorage | null, userId: string | undefined, planId: string): boolean {
+  if (!userId || ownedPlanAction(session, userId)?.path !== `/plan/${planId}`) return false;
   try {
     session?.removeItem(PLAN_ACTION_RETURN_KEY);
     if (typeof window !== "undefined") window.dispatchEvent(new Event(PLAN_ACTION_SHARE_OPENED));
