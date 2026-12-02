@@ -117,7 +117,7 @@ declare
   v_old public.social_posts;
   v_new public.social_posts;
   v_fields text[] := '{}';
-  v_moderation_changed boolean;
+  v_moderation_state text;
   v_retention_expires_at timestamptz;
 begin
   select * into v_old from public.social_posts post
@@ -135,9 +135,28 @@ begin
   if v_old.photo_media_id is distinct from p_photo_media_id then v_fields := array_append(v_fields,'photo'); end if;
   if v_old.photo_alt_text is distinct from p_photo_alt_text then v_fields := array_append(v_fields,'photoAltText'); end if;
   if cardinality(v_fields)=0 then return next v_old; return; end if;
-  v_moderation_changed := p_photo_media_id is not null
+  v_moderation_state := v_old.moderation_state;
+  if v_old.moderation_state='pending' and not exists (
+    select 1 from public.social_content_reports
+    where content_kind='post' and content_id=v_old.id
+  ) then
+    v_moderation_state := case when
+      (p_photo_media_id is null or exists (
+        select 1 from public.social_post_media where id=p_photo_media_id and moderation_state='approved'
+      ))
+      and not exists (
+        select 1 from public.social_post_extra_photos where post_id=v_old.id and moderation_state<>'approved'
+      )
+      and (not v_old.has_video or exists (
+        select 1 from public.social_post_videos where post_id=v_old.id and review_state='approved'
+      ))
+      then 'approved' else 'pending' end;
+  elsif v_old.moderation_state='approved' and p_photo_media_id is not null
     and v_old.photo_media_id is distinct from p_photo_media_id
-    and not exists (select 1 from public.social_post_media where id=p_photo_media_id and moderation_state='approved');
+    and not exists (select 1 from public.social_post_media where id=p_photo_media_id and moderation_state='approved')
+  then
+    v_moderation_state := 'pending';
+  end if;
   update public.social_posts post set
     kind=p_kind, visibility=p_visibility, body=p_body, area_slug=p_area_slug,
     venue_id=p_venue_id, hashtags=p_hashtags, comment_policy=p_comment_policy,
@@ -147,8 +166,9 @@ begin
     revision=post.revision + case when p_content_changed then 1 else 0 end,
     mutation_version=post.mutation_version + 1,
     edited_at=case when p_content_changed then now() else post.edited_at end,
-    moderation_state=case when v_moderation_changed then 'pending' else post.moderation_state end,
-    moderated_at=case when v_moderation_changed then null else post.moderated_at end,
+    moderation_state=v_moderation_state,
+    moderated_at=case when v_moderation_state is not distinct from post.moderation_state then post.moderated_at
+      when v_moderation_state='approved' then now() else null end,
     updated_at=now()
   where post.id=v_old.id returning * into v_new;
   insert into public.social_post_edit_audit(
