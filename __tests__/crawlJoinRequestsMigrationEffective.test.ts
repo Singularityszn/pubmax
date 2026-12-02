@@ -156,17 +156,47 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
     expect(db.sql(`select count(*) from public.social_crew_members where crew_id='${crew}' and state='active'`)).toBe("1");
   });
 
-  it("checks who can see, request, and approve after a block or mute", () => {
-    const host = person(), guest = person(), other = person();
+  it.each([
+    ["private", "host"], ["private", "guest"],
+    ["friends", "host"], ["friends", "guest"],
+    ["open", "host"], ["open", "guest"],
+  ] as const)("preserves %s crawl admission and leaving when the %s mutes", (visibility, muter) => {
+    const host = person(), guest = person(), applicant = person();
+    const { crew, link } = crawl(host, visibility);
+    const accepted = request(guest, crew, link);
+    expect(decide(host, crew, accepted.request_id)).toMatchObject({ ok: true, code: "accepted" });
+    for (const person of [guest, applicant]) {
+      const [from, to] = muter === "host" ? [host, person] : [person, host];
+      db.sql(`insert into public.social_mutes(muter_profile_id,muted_profile_id) values ('${from.profile}','${to.profile}')`);
+    }
+    expect(admission(crew, guest)).toMatchObject({ title: "Friday in Camden" });
+    const snapshot = rpc(`read_social_crew_snapshot('${guest.account}','${guest.profile}','${crew}')`);
+    expect(snapshot).toMatchObject({ kind: "member" });
+    expect(projectSocialCrewRead(snapshot, { accountId: guest.account, profileId: guest.profile, handle: guest.handle }))
+      .toMatchObject({ kind: "member", viewer: { role: "member" } });
+    expect(rpc(`read_social_crew_member_page('${guest.account}','${guest.profile}',null,null,50)`))
+      .toMatchObject({ items: [{ crewId: crew }] });
+    for (const person of [guest, applicant]) {
+      expect(rpc(`filter_open_crawl_ids('${person.account}',array['${crew}'::uuid])`))
+        .toEqual(visibility === "open" ? [crew] : []);
+    }
+    expect(admission(crew, applicant, link)).toMatchObject({ acceptsRequests: true });
+    const asked = request(applicant, crew, link);
+    expect(asked).toMatchObject({ ok: true, code: "requested" });
+    expect(queue(host, crew)).toEqual({ items: [{ requestId: asked.request_id, requesterHandle: applicant.handle }], hasMore: false });
+    expect(decide(host, crew, asked.request_id)).toMatchObject({ ok: true, code: "accepted" });
+    expect(rpc(`leave_social_crew_atomic('${guest.account}','${crew}','${randomUUID()}','${digest}')`))
+      .toMatchObject({ ok: true, code: "left" });
+  });
+
+  it("checks who can see, request, and approve after a block", () => {
+    const host = person(), guest = person();
     const { crew, link } = crawl(host, "open");
     const requested = request(guest, crew);
     expect(requested).toMatchObject({ ok: true, code: "requested" });
     db.sql(asServiceRole(`select public.set_social_block('${host.profile}','${guest.profile}',true)`));
-    db.sql(`insert into public.social_mutes(muter_profile_id,muted_profile_id) values ('${other.profile}','${host.profile}')`);
     expect(admission(crew, guest, link)).toBeNull();
-    expect(admission(crew, other)).toBeNull();
     expect(request(guest, crew, link)).toEqual(missing);
-    expect(request(other, crew)).toEqual(missing);
     expect(rpc(`filter_open_crawl_ids('${guest.account}',array['${crew}'::uuid])`)).toEqual([]);
     expect(queue(host, crew)).toEqual({ items: [], hasMore: false });
     expect(decide(host, crew, requested.request_id)).toEqual(missing);

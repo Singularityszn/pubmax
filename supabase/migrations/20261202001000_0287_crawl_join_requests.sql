@@ -11,15 +11,7 @@ alter table public.social_crews drop constraint social_crews_open_crawl_shape_ch
 
 create function public._crawl_join_host_hidden(p_viewer uuid,p_host uuid)
 returns boolean language sql stable security definer set search_path='' as $$
-  select public._social_crew_relationship_between_accounts(p_viewer,p_host) is not distinct from 'blocked'
-    or exists(
-    select 1 from public.private_social_accounts viewer
-    join public.private_social_accounts host on host.id=p_host
-    join public.social_mutes mute
-      on (mute.muter_profile_id=viewer.profile_id and mute.muted_profile_id=host.profile_id)
-      or (mute.muter_profile_id=host.profile_id and mute.muted_profile_id=viewer.profile_id)
-    where viewer.id=p_viewer
-  );
+  select public._social_crew_relationship_between_accounts(p_viewer,p_host) is not distinct from 'blocked';
 $$;
 
 create function public._crawl_join_has_invite(p_crew uuid,p_actor uuid,p_share text,p_invitation uuid)
