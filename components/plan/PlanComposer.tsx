@@ -20,17 +20,12 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
 import { useLiveAccountGeneration } from "@/components/auth/useLiveAccountGeneration";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
-import PlanIntake from "@/components/plan/PlanIntake";
-import PlanTimeSelect from "@/components/plan/PlanTimeSelect";
 import { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/PlanAcceptedContext";
 export { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/PlanAcceptedContext";
-import PlanRouteStaleNotice from "@/components/plan/PlanRouteStaleNotice";
 import PlanDescribeFirst, { type PlanEntryStarter } from "@/components/plan/PlanDescribeFirst";
-import PlanOwnCrawlSearch from "@/components/plan/PlanOwnCrawlSearch";
 import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import PourLine from "@/components/plan/PourLine";
-import PlanCultureOpener from "@/components/plan/PlanCultureOpener";
 import { stopZoneEstimate, usePlanPriceAbsence } from "@/components/plan/usePlanPriceAbsence";
 import dynamic from "next/dynamic";
 import { SlidersHorizontal } from "lucide-react";
@@ -87,7 +82,6 @@ import {
   resolveNightPatch,
   type NightPatch,
 } from "@/lib/nightPatches";
-import PlanTemplateRow from "@/components/plan/PlanTemplateRow";
 import { cleanDryRoundPrices, dryRoundFromSearch, type DryRoundStopPrices } from "@/lib/dryRound";
 import {
   planVenueOptions,
@@ -191,6 +185,12 @@ import {
 // them and must meet the JS ceiling in perf/route-budgets.json. Stop-list
 // styles live in app/plan/plan.css so layout is ready before its chunk arrives.
 // Tune details loads its own CSS.
+const PlanIntake = dynamic(() => import("@/components/plan/PlanIntake"));
+const PlanTimeSelect = dynamic(() => import("@/components/plan/PlanTimeSelect"));
+const PlanOwnCrawlSearch = dynamic(() => import("@/components/plan/PlanOwnCrawlSearch"));
+const PlanTemplateRow = dynamic(() => import("@/components/plan/PlanTemplateRow"));
+const PlanCultureOpener = dynamic(() => import("@/components/plan/PlanCultureOpener"));
+const PlanRouteStaleNotice = dynamic(() => import("@/components/plan/PlanRouteStaleNotice"));
 const PlanStopList = dynamic(() => import("@/components/plan/PlanStopList"), {
   ssr: false,
   loading: () => <div className="planStops__placeholder" aria-hidden="true" />,
