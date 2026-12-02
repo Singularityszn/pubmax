@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import { createElement } from "react";
 import { priceBandLegendLabel } from "@/lib/priceBand";
 import { readFileSync } from "node:fs";
@@ -53,10 +55,16 @@ describe("MapKey", () => {
   });
 
   it("keeps decorative colour and shape samples out of the accessibility tree", () => {
-    expect(html).toContain('class="mapKeyPriceSwatch');
-    expect(html).toContain('aria-hidden="true"');
-    expect(html).toContain("A recent pint report");
-    expect(html).toContain("This pub has a visible Pint Drop");
+    const host = document.createElement("div");
+    host.innerHTML = html;
+    const samples = host.querySelectorAll(".mapKeyPriceSwatch, .mapKeyMarker");
+    expect(samples.length).toBeGreaterThan(0);
+    for (const sample of samples) {
+      expect(sample.getAttribute("aria-hidden")).toBe("true");
+      const description = sample.nextElementSibling;
+      expect(description?.textContent?.trim()).toBeTruthy();
+      expect(description?.closest('[aria-hidden="true"]')).toBeNull();
+    }
   });
 
   it("uses semantic sections and expandable detail groups", () => {

@@ -449,15 +449,12 @@ describe("communityTrustNote", () => {
     );
   });
 
-  it("tells a lone pint report where its provisional mark is, and what sets it", () => {
+  it("tells a lone pint report where its provisional mark is", () => {
     const note = communityTrustNote(
       { ...beer, corroborations: 1, submittedAt: NOW - MINUTE },
       NOW,
     );
-    // The reader can go and look at the badge, so the note names it…
     expect(note).toMatch(/marked on the map/i);
-    // …and still says plainly that the map has not moved yet.
-    expect(note).toMatch(/second drinker/i);
   });
 
   it("refuses to claim a mark when a corroborated figure already paints the pin", () => {

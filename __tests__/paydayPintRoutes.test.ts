@@ -93,5 +93,5 @@ it("omits expired prices from the preview at the current time", async () => {
   const html = await response.text();
   expect(response.status).toBe(200);
   expect(html).not.toContain("£4.50");
-  expect(html).toContain("could not find a listed pint price");
+  expect(html).toContain("could not find a pint price");
 });
