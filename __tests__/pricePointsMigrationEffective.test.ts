@@ -99,6 +99,20 @@ describe.skipIf(skip !== null)("price points", () => {
     else standalone("community-only");
     expect(points()).toBe(expected);
   });
+  describe.each(["paired", "standalone"])("%s prior Pint Drop evidence", (form) => {
+    it.each([
+      ["public", "visible", "5"], ["anonymous", "visible", "5"],
+      ["friends", "visible", "10"], ["legacy", "visible", "10"],
+      ["public", "hidden", "10"], ["anonymous", "hidden", "10"],
+    ])("scores a same-price follow-up to a %s, %s drop at %s points", (visibility, status, expected) => {
+      database.sql(asServiceRole(`insert into public.pint_drops
+        (id, venue_id, handle, drink, measure, price_gbp, price_evidence, passed_down_note, era, provenance, status, visibility, created_at)
+        values (extensions.gen_random_uuid(), 'prior-drop', 'another_person', 'Beer', 'pint', 5, 'unchecked', '', '',
+          'contributor', '${status}', '${visibility}', statement_timestamp() - interval '1 day')`));
+      const id = form === "paired" ? save("prior-drop").drop.id : standalone("prior-drop");
+      expect(database.sql(asServiceRole(`select public.price_points_earned('${id}', '${profile}')`))).toBe(expected);
+    });
+  });
   it.each([0, 5])("registers a delayed Round share after a rename with %i earlier awards", (earlierAwards) => {
     const roundUser = `a0000000-0000-4000-8000-00000000028${earlierAwards}`;
     database.sql(`insert into auth.users(id) values ('${roundUser}')`);

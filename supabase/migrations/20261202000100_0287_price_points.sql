@@ -47,7 +47,7 @@ language sql stable security definer set search_path = '' as $$
       and c.id is distinct from p_observation_id and c.submitted_at <= p_at
     union all
     select round(d.price_gbp * 100)::integer, d.created_at from public.pint_drops d
-    where d.venue_id = p_venue_id and d.status = 'visible' and d.visibility = 'public'
+    where d.venue_id = p_venue_id and d.status = 'visible' and d.visibility in ('public', 'anonymous')
       and d.measure = 'pint' and d.price_gbp is not null
       and d.id is distinct from p_drop_id and d.created_at <= p_at
   ) prices order by prices.submitted_at desc limit 1
