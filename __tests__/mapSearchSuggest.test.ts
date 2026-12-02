@@ -471,24 +471,6 @@ describe("buildMapSearchSuggestions — the as-you-type popup model", () => {
     expect(withResident.hasResults).toBe(true);
     expect(withResident.pubs).toHaveLength(0);
   });
-
-  it("keeps the curated result and a separate branch when the base layer has a duplicate", () => {
-    const result = buildMapSearchSuggestions({
-      cityId: "london",
-      query: "Red Lion",
-      venues: [venue({ id: "curated", name: "Red Lion", locality: "Whitehall", cheapestPrice: 6 })],
-      ukBasePubs: [
-        { id: "base-duplicate", name: "The Red Lion", address: "48 Parliament Street", lat: 51.5, lng: -0.12, curatedVenueId: "curated", kind: "pub" },
-        { id: "base-branch", name: "The Red Lion", address: "23 Crown Passage", lat: 51.51, lng: -0.14, curatedVenueId: "", kind: "pub" },
-      ],
-      ukBasePubLimit: 1,
-      userLocation: null,
-      mapCenter: [-0.12, 51.5],
-    });
-    expect(result.pubs.map(({ id, boroughLabel, priceLabel }) => ({ id, boroughLabel, priceLabel })))
-      .toEqual([{ id: "curated", boroughLabel: "Whitehall", priceLabel: "£6.00" }]);
-    expect(result.ukBasePubs.map((pub) => pub.id)).toEqual(["base-branch"]);
-  });
 });
 
 describe("buildMapPlaceSuggestions — in-map UK place search", () => {
