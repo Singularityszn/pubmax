@@ -50,9 +50,9 @@ export function cheapestNearHeadline(
   anchor: CheapestNearAnchor,
   scope: "walkable" | "widened" | "none",
 ): string {
-  if (anchor.kind === "area") return `Cheapest listed pints in ${anchor.area}`;
-  if (scope === "widened") return `Nearest listed pints to ${anchor.name}`;
-  return `Cheapest listed pints near ${anchor.name}`;
+  if (anchor.kind === "area") return `Cheapest pints in ${anchor.area}`;
+  if (scope === "widened") return `Nearest pints to ${anchor.name}`;
+  return `Cheapest pints near ${anchor.name}`;
 }
 
 /** The line when the anchor itself could not be resolved. */
@@ -137,10 +137,10 @@ export function cheapestNearEmptyLine(
   read: "ready" | "unavailable",
 ): string {
   if (read === "unavailable") {
-    return "I couldn't read the listed prices just now, so I won't guess at the cheapest.";
+    return "I couldn't read the prices just now, so I won't guess at the cheapest.";
   }
   const place = anchor.kind === "area" ? anchor.area : anchor.name;
-  return `No listed pint prices round ${place} yet.`;
+  return `No pint prices round ${place} yet.`;
 }
 
 /**
@@ -269,7 +269,7 @@ export function tonightNowLine(input: {
  * stand in for the read that failed.
  */
 function venueDrinksUnavailableLine(venueName: string): string {
-  return `I couldn't read what people have logged at ${venueName}.`;
+  return `Some drink prices could not be read at ${venueName}.`;
 }
 
 export function venueDrinksEmptyLine(
@@ -279,7 +279,7 @@ export function venueDrinksEmptyLine(
   if (read === "unavailable") {
     return venueDrinksUnavailableLine(venueName);
   }
-  return `No drink prices logged at ${venueName} yet. Log one at the bar and it shows on that pub's page straight away.`;
+  return `No drink prices recorded at ${venueName} yet.`;
 }
 
 /** What the reader is told once the cards are counted. */

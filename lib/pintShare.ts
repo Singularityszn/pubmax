@@ -119,7 +119,7 @@ export function pintShareCardVenue(
   return id || null;
 }
 
-const PINT_SHARE_TITLE = "A listed pint on the PUBMAXX map";
+const PINT_SHARE_TITLE = "A pint on the PUBMAXX map";
 const PINT_SHARE_DESCRIPTION =
   "The price and the pub. Open it on the PUBMAXX map.";
 

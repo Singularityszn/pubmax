@@ -41,7 +41,7 @@ for (const width of [390, 1440]) {
     await expect(publishedCard).toContainText("£7.20");
     await expect(publishedCard).toContainText("Serving size not recorded.");
     await expect(publishedCard).not.toContainText("Price observed");
-    await expect(publishedCard.locator('a[href="https://www.greeneking.co.uk/pubs/greater-london/sherlock-holmes/menu"]')).toBeVisible();
+    await expect(publishedCard.locator('a[href="https://www.greeneking.co.uk/pubs/greater-london/sherlock-holmes/menu"]')).toHaveCount(0);
     const venueLink = publishedCard.locator(`a.palChatCardMain[href="/map?sel=${body.proposals[0].venueId}"]`);
     await expect(venueLink).toBeVisible();
     await venueLink.click();
@@ -57,8 +57,9 @@ for (const width of [390, 1440]) {
     await expect(row).toHaveCount(1);
     await expect(row.locator(".drinkPrice")).toHaveText("£7.20");
     await expect(row.locator(".drinkServing")).toHaveCount(0);
-    await expect(row.locator(".drinkProvChip")).toHaveAttribute("href", "https://www.greeneking.co.uk/pubs/greater-london/sherlock-holmes/menu");
-    await expect(row.locator("time")).toHaveAttribute("datetime", "2026-09-21T18:41:07.759Z");
+    await expect(row.locator(".drinkProvChip")).toHaveCount(0);
+    await expect(row.locator("time")).toHaveCount(0);
+    await expect(row).not.toContainText("2026-09-21");
   });
 }
 

@@ -1161,7 +1161,7 @@ describe("cheapest_pint_near", () => {
     ];
     const result = await runAskTool("cheapest_pint_near", { area: "Camden" }, ctx());
     expect(result.cards.map((card) => card.venueId)).toEqual(["b", "a"]);
-    expect(result.answerHint).toContain("Cheapest listed pints in Camden");
+    expect(result.answerHint).toContain("Cheapest pints in Camden");
   });
 
   it("answers bare London city-wide and refuses unknown districts", async () => {
@@ -1177,7 +1177,7 @@ describe("cheapest_pint_near", () => {
       "camden",
       "city",
     ]);
-    expect(london.answerHint).toContain("Cheapest listed pints in London");
+    expect(london.answerHint).toContain("Cheapest pints in London");
 
     const soho = await runAskTool("cheapest_pint_near", { area: "Soho" }, ctx());
     expect(soho.ok).toBe(true);
@@ -1260,7 +1260,7 @@ describe("cheapest_pint_near", () => {
       ctx(),
     );
     expect(result.ok).toBe(true);
-    expect(result.answerHint).toContain("Cheapest listed pints in Westminster");
+    expect(result.answerHint).toContain("Cheapest pints in Westminster");
     expect(result.cards.map((card) => card.venueId)).toEqual(["b", "a"]);
   });
 
@@ -1524,6 +1524,9 @@ describe("venue_drinks", () => {
     const result = await runAskTool("venue_prices", { venueId: "v1" }, ctx({ query }));
     expect(result.tool).toBe("venue_prices");
     expect(result.cards.map((card) => card.price)).toEqual([5.4, 5]);
+    expect(result.answerHint).toContain("£5.40");
+    expect(result.answerHint).toContain("£5.00");
+    expect([result.answerHint, ...result.cards.map((card) => card.note)].join(" ")).not.toMatch(/people-logged|corroborated|listed index|Source read/);
     expect(result).toMatchObject({ priceEvidence: [
       { kind: "community-category", category: "beer", priceGbp: 5.4, serving: null },
       { kind: "listed-pint", category: "beer", priceGbp: 5, serving: "pint", reportedAt: null },
@@ -1555,7 +1558,7 @@ describe("venue_drinks", () => {
     expect(result.cards.map((card) => card.price)).toEqual([8]);
     expect(result.cards[0]?.provenance?.kind).toBe("community-price");
     expect(result.data).toMatchObject({ listedPint: null, drinks: [{ category: "wine", priceGbp: 8 }] });
-    expect(result.answerHint).toBe("The Lamb: 1 people-logged wine figure. No accepted published drink prices match this category.");
+    expect(result.answerHint).toBe("The Lamb: 1 wine price. No matching menu item prices.");
     expect(result.provenance.some((source) => source.kind === "directory")).toBe(false);
   });
 
@@ -1565,7 +1568,7 @@ describe("venue_drinks", () => {
     const result = await runAskTool("venue_drinks", { venueId: "v1", drinkCategory: "wine" }, ctx());
     expect(result.cards).toEqual([]);
     expect(result.data).toMatchObject({ drinks: [], listedPint: null });
-    expect(result.answerHint).toBe("No people-logged wine prices recorded at The Lamb yet. No accepted published drink prices match this category.");
+    expect(result.answerHint).toBe("No wine prices recorded at The Lamb yet. No matching menu item prices.");
     expect(result.proposals).toMatchObject([{ kind: "open_venue", venueId: "v1" }]);
   });
 
@@ -1575,7 +1578,7 @@ describe("venue_drinks", () => {
     const result = await runAskTool("venue_drinks", { venueId: "v1", drinkCategory: "wine" }, ctx());
     expect(result.cards).toEqual([]);
     expect(result.degraded).toBe(true);
-    expect(result.answerHint).toBe("I couldn't read people-logged wine prices at The Lamb. No accepted published drink prices match this category.");
+    expect(result.answerHint).toBe("Some wine prices could not be read at The Lamb. No matching menu item prices.");
     expect(result.proposals).toMatchObject([{ kind: "open_venue", venueId: "v1" }]);
   });
 
@@ -1586,7 +1589,7 @@ describe("venue_drinks", () => {
       degraded,
     };
     const result = await runAskTool("venue_drinks", { venueId: "v1", drinkCategory: "beer" }, ctx());
-    expect(result.answerHint).toBe(`${degraded ? "I couldn't read people-logged beer prices at The Lamb. " : ""}The Lamb: 1 people-logged beer figure. Listed pint: £5.00. No accepted published drink prices match this category.`);
+    expect(result.answerHint).toBe(`${degraded ? "Some beer prices could not be read at The Lamb. " : ""}The Lamb: 2 beer prices. Pint: £5.00. No matching menu item prices.`);
     expect(result.cards.map((card) => [card.price, card.provenance?.kind])).toEqual([[5.4, "community-price"], [5, "directory"]]);
     expect(result.priceEvidence).toMatchObject([
       { kind: "community-category", category: "beer", priceGbp: 5.4, reportedAt: NOW - 86_400_000, serving: null },
@@ -1598,7 +1601,7 @@ describe("venue_drinks", () => {
     state.venues = [venue({ id: "v1", name: "The Lamb", cheapestPrice: 5 })];
     state.prices = { prices: [], degraded };
     const result = await runAskTool("venue_drinks", { venueId: "v1", drinkCategory: "beer" }, ctx());
-    expect(result.answerHint).toBe(`${degraded ? "I couldn't read people-logged beer prices at The Lamb." : "No people-logged beer prices recorded at The Lamb yet."} Listed pint: £5.00. No accepted published drink prices match this category.`);
+    expect(result.answerHint).toBe(`${degraded ? "Some beer prices could not be read at The Lamb. " : ""}The Lamb: 1 beer price. Pint: £5.00. No matching menu item prices.`);
     expect(result.cards).toMatchObject([{ price: 5, provenance: { kind: "directory" } }]);
     expect(result.data).toMatchObject({ status: degraded ? "unavailable" : "ready", drinks: [], listedPint: 5 });
   });
@@ -1646,7 +1649,7 @@ describe("venue_drinks", () => {
     state.venues = [venue({ id: "v1", name: "The Lamb", cheapestPrice: null })];
     const result = await runAskTool("venue_drinks", { venueId: "v1" }, ctx());
     expect(result.cards).toHaveLength(0);
-    expect(result.answerHint).toContain("No drink prices logged at The Lamb yet");
+    expect(result.answerHint).toContain("No drink prices recorded at The Lamb yet");
   });
 
   it("separates a failed read from an unlogged pub", async () => {
@@ -1654,7 +1657,7 @@ describe("venue_drinks", () => {
     state.prices = { prices: [], degraded: true };
     const result = await runAskTool("venue_drinks", { venueId: "v1" }, ctx());
     expect(result.degraded).toBe(true);
-    expect(result.answerHint).toContain("couldn't read what people have logged");
+    expect(result.answerHint).toContain("Some drink prices could not be read");
   });
 
   it("still names the failed read when a listed pint is on record", async () => {
@@ -1662,7 +1665,7 @@ describe("venue_drinks", () => {
     state.prices = { prices: [], degraded: true };
     const result = await runAskTool("venue_drinks", { venueId: "v1" }, ctx());
     expect(result.degraded).toBe(true);
-    expect(result.answerHint).toContain("couldn't read what people have logged");
+    expect(result.answerHint).toContain("Some drink prices could not be read");
     expect(result.cards.map((card) => card.price)).toEqual([5]);
     expect(result.cards[0]?.provenance?.label).toBe("Pub menu. Source read 1 January 2026.");
   });
@@ -1825,7 +1828,7 @@ describe("venue_prices read availability", () => {
     });
     if (degraded) {
       expect(result.degraded).toBe(true);
-      expect(result.answerHint).toContain("couldn't read");
+      expect(result.answerHint).toContain("could not be read");
       expect(result.answerHint).not.toContain("no corroborated");
       expect(result.cards[0]?.note).toContain("couldn't read");
       expect(result.cards[0]?.note).not.toContain("No recorded pint");
@@ -1840,8 +1843,8 @@ describe("venue_prices read availability", () => {
     const result = await runAskTool("venue_prices", { venueId: "priced-test-pub" }, ctx());
     expect(result.data).toMatchObject({ curatedPrice: 5, zoneEstimate: null });
     expect(result.cards[0]?.price).toBe(5);
-    expect(result.answerHint).toContain("couldn't read");
-    expect(result.answerHint).toContain("listed pint £5.00");
+    expect(result.answerHint).toContain("could not be read");
+    expect(result.answerHint).toContain("pint £5.00");
     expect(result.answerHint).not.toContain("no corroborated");
   });
 

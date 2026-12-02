@@ -129,7 +129,6 @@ export function OgPintReceipt({
             <Rule />
             {receipt.price ? <Row label="Paid" value={receipt.price} strong /> : null}
             {drinker ? <Row label="Drinker" value={drinker} /> : null}
-            {receipt.bill ? <Row label="Price" value={receipt.bill} /> : null}
           </div>
         ) : (
           <div style={{ display: "flex", fontSize: 24, color: PAPER_SOFT }}>

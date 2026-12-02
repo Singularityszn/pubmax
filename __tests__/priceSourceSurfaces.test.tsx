@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import FairPintStops from "@/components/map/fairpint/FairPintStops";
 import ListedPriceLine from "@/components/map/inspector/ListedPriceLine";
@@ -8,6 +10,11 @@ import LandingHuntCard from "@/components/landing/LandingHuntCard";
 import CoffeePilotSheet from "@/components/map/CoffeePilotSheet";
 import { TodayCoffee } from "@/components/today/TodayDaytimeSections";
 import OpenTableCard from "@/components/social/OpenTableCard";
+import PintReceiptPaper from "@/components/pintdrop/PintReceiptPaper";
+import { useVenueShare } from "@/components/map/inspector/useVenueShare";
+import { OgPintReceipt } from "@/lib/ogPintReceipt";
+import { buildPintReceipt, buildReceiptShareText, buildPersonalReceiptShareText } from "@/lib/pintReceipt";
+import type { Venue } from "@/lib/venues";
 import { summonShareText, summonText } from "@/lib/summonMates";
 import { summonPriceSentence, type SummonPriceEvidence } from "@/lib/summonPrice";
 
@@ -54,5 +61,57 @@ describe("price views omit evidence while preserving their answer", () => {
     const host = document.createElement("div");
     host.innerHTML = renderToStaticMarkup(surfaces.coffee);
     expect(host.querySelector('a[href="https://www.openstreetmap.org/copyright"]')).not.toBeNull();
+  });
+
+  it.each(["full", "stub", "image"] as const)("omits price evidence from the %s receipt", (variant) => {
+    const receipt = buildPintReceipt({
+      venueName: "The Dog", drink: "Lager", measure: "pint", priceGbp: 5.2,
+      createdAt: READ, handle: "host", priceEvidence: "receipt",
+    });
+    const host = document.createElement("div");
+    host.innerHTML = renderToStaticMarkup(variant === "image"
+      ? <OgPintReceipt receipt={receipt} top={0} left={0} />
+      : <PintReceiptPaper receipt={receipt} variant={variant} />);
+    expect(host.textContent).toContain("£5.20");
+    expect(host.textContent).toContain("Lager");
+    expect(host.querySelector("time")).toBeNull();
+    expect(host.textContent).not.toContain(receipt.loggedOn);
+    expect(host.textContent).not.toMatch(/Checked against the bill|Logged by a drinker/);
+    for (const text of [buildReceiptShareText(receipt), buildPersonalReceiptShareText(receipt)]) {
+      expect(text).toContain("Lager at The Dog, £5.20.");
+      expect(text).not.toContain(receipt.loggedOn);
+      expect(text).not.toContain(receipt.bill);
+    }
+  });
+
+  it("shares the authoritative price through the venue Share action without its report date", async () => {
+    const share = vi.fn(async () => undefined);
+    const shareDescriptor = Object.getOwnPropertyDescriptor(navigator, "share");
+    Object.defineProperty(navigator, "share", { configurable: true, value: share });
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
+    function VenueShareAction() {
+      const { shareVenue } = useVenueShare(
+        { id: "v", name: "The Dog", kind: "pub", cheapestPrice: 6.5 } as Venue,
+        { priceGbp: 4.7, atMs: Date.now() - 86_400_000 },
+      );
+      return <button onClick={shareVenue}>Share</button>;
+    }
+    try {
+      await act(async () => root.render(<VenueShareAction />));
+      await act(async () => host.querySelector("button")!.click());
+      expect(share).toHaveBeenCalledWith({
+        title: "The Dog",
+        text: "The Dog. £4.70 a pint. On the PUBMAXX map.",
+        url: new URL("/map?sel=v", window.location.origin).toString(),
+      });
+    } finally {
+      await act(async () => root.unmount());
+      host.remove();
+      if (shareDescriptor) Object.defineProperty(navigator, "share", shareDescriptor);
+      else Reflect.deleteProperty(navigator, "share");
+      vi.unstubAllGlobals();
+    }
   });
 });

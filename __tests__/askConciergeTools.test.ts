@@ -59,24 +59,24 @@ describe("cheapest_pint_near policy", () => {
         { kind: "venue", venueId: "v1", name: "The Lamb", area: "Camden" },
         "walkable",
       ),
-    ).toBe("Cheapest listed pints near The Lamb");
+    ).toBe("Cheapest pints near The Lamb");
     expect(
       cheapestNearHeadline(
         { kind: "venue", venueId: "v1", name: "The Lamb", area: "Camden" },
         "widened",
       ),
-    ).toBe("Nearest listed pints to The Lamb");
+    ).toBe("Nearest pints to The Lamb");
     expect(cheapestNearHeadline({ kind: "area", area: "Camden" }, "walkable")).toBe(
-      "Cheapest listed pints in Camden",
+      "Cheapest pints in Camden",
     );
   });
 
   it("separates an empty area from a read that failed", () => {
     const anchor = { kind: "area", area: "Camden" } as const;
-    expect(cheapestNearEmptyLine(anchor, "ready")).toContain("No listed pint prices");
+    expect(cheapestNearEmptyLine(anchor, "ready")).toContain("No pint prices");
     const failed = cheapestNearEmptyLine(anchor, "unavailable");
     expect(failed).toContain("couldn't read");
-    expect(failed).not.toContain("No listed pint prices");
+    expect(failed).not.toContain("No pint prices");
   });
 
   it("asks for an anchor rather than guessing at one", () => {
@@ -190,8 +190,8 @@ describe("tonight_now policy", () => {
 
 describe("venue_drinks policy", () => {
   it("separates an unlogged pub from a read that failed", () => {
-    expect(venueDrinksEmptyLine("The Lamb", "ready")).toContain("No drink prices logged");
-    expect(venueDrinksEmptyLine("The Lamb", "unavailable")).toContain("couldn't read");
+    expect(venueDrinksEmptyLine("The Lamb", "ready")).toContain("No drink prices recorded");
+    expect(venueDrinksEmptyLine("The Lamb", "unavailable")).toContain("could not be read");
   });
 
   it("names a failed read even when a figure is still on record", () => {
@@ -203,7 +203,7 @@ describe("venue_drinks policy", () => {
       figures: 1,
       read: "unavailable",
     });
-    expect(degraded).toContain("couldn't read what people have logged");
+    expect(degraded).toContain("Some drink prices could not be read");
     expect(degraded).toContain("1 drink figure on record");
     expect(
       venueDrinksAnswerLine({ venueName: "The Lamb", figures: 0, read: "unavailable" }),

@@ -39,7 +39,7 @@ describe("Pal eval suite (deterministic)", () => {
     const { cases, answerKey, now } = loadPalEvalSuite();
     const caseDef = defined(cases.find((entry) => entry.id === "wine-lamb-honest"));
     const body = await runAsk({ query: caseDef.query, cityId: "london", now, skipModel: true, fetchImpl: offlineFetch });
-    expect(body.answer).toContain("No people-logged wine prices recorded");
+    expect(body.answer).toContain("No wine prices recorded");
     const grade = gradePalCase(body, defined(answerKey[caseDef.id]), loadPalEvalVenueIndex(process.cwd()));
     expect(grade.checks.filter((check) => !check.pass)).toEqual([]);
   });

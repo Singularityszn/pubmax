@@ -55,13 +55,6 @@ function receiptTitle(receipt: PintReceipt): string {
   return `${receipt.drinker}'s ${item} at ${receipt.venueName}${receipt.price ? `, ${receipt.price}` : ""}`;
 }
 
-function receiptDescription(receipt: PintReceipt): string {
-  const what = formatReceiptItem(receipt);
-  const price = receipt.price ? ` for ${receipt.price}` : "";
-  const day = receipt.loggedOn ? `, logged ${receipt.loggedOn}` : "";
-  return `${what} at ${receipt.venueName}${price}${day}. A pint receipt on PUBMAXX.`;
-}
-
 export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
   const { id } = await params;
   const drop = await getPintDropById(id, await resolveViewer(searchParams));
@@ -77,7 +70,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const title = drop.menuPrices ? `Menu prices at ${drop.venueName}` : receiptTitle(receipt);
   const description = drop.menuPrices
     ? `${drop.menuPrices.length} drink prices.`
-    : [receiptDescription(receipt), drop.note].filter(Boolean).join(" ");
+    : [buildReceiptShareText(receipt), drop.note].filter(Boolean).join(" ");
 
   // opengraph-image.tsx sits beside this route, so Next auto-attaches it; we
   // still name the canonical url + card type here for a complete lockup.
@@ -143,7 +136,6 @@ function ReceiptCard({ drop, id }: { drop: PublicDrop; id: string }) {
         <div className="permalink__counter">
           {drop.menuPrices ? <article className="pintReceipt pintReceipt--full">
             <h1 className="pintReceipt__venue">{drop.venueName}</h1>
-            <p>Menu checked · {receipt.drinker}</p>
             <MenuPriceList prices={drop.menuPrices} />
             {photoUrl ? <details><summary>View menu photo</summary>
               <Image src={photoUrl} alt={`Drinks menu at ${drop.venueName}`} width={720} height={540}

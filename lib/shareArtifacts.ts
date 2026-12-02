@@ -140,7 +140,7 @@ export type VenueShareInput = {
   /**
    * People-logged pint that already earns map authority (a corroborated,
    * in-window community candidate, or a contributor figure the product
-   * already paints on the pin). Shared with its observation day. An
+   * already paints on the pin). An
    * uncorroborated sheet-only report must never arrive here: that would
    * share a figure as if it painted the map.
    */
@@ -159,7 +159,7 @@ export function buildVenueShareText(input: VenueShareInput): string {
   // People-logged wins when it carries both a figure and a day: that is the
   // honesty the share owes. Curated "Pints from" stays the fallback tone.
   if (logged && day) {
-    return `${input.name}. ${logged} a pint, logged ${day}. On the PUBMAXX map.`;
+    return `${input.name}. ${logged} a pint. On the PUBMAXX map.`;
   }
   const price = gbp(input.cheapestPintGbp);
   return price

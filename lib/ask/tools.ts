@@ -496,12 +496,12 @@ async function toolVenuePrices(
   const curatedCard = venueCard(
     recordedVenue,
     recordedPrice !== null
-      ? "Current recorded pint on the listed index."
+      ? ""
       : zoneEstimate
         ? `No recorded pint. ${zoneEstimateNote(zoneEstimate)}`
         : pricesUnavailable
           ? "I couldn't read all recorded pint prices."
-          : "No current recorded pint on the listed index.",
+          : "No recorded pint price.",
     `${venue.id}:curated`,
     ctx.now,
   );
@@ -536,15 +536,15 @@ async function toolVenuePrices(
 
   const priceAnswer =
     trusted.length > 0
-      ? `${venue.name}: ${trusted.length} corroborated people-logged figure${trusted.length === 1 ? "" : "s"} plus the listed index.`
+      ? `${venue.name}: ${[...trusted.map((price) => formatGbp(price.priceGbp)), ...(recordedPrice !== null ? [formatGbp(recordedPrice)] : [])].join(", ")}.`
       : recordedPrice !== null
-        ? `${venue.name}: listed pint ${formatGbp(recordedPrice)}${communityRead.degraded ? "." : " (no corroborated people-logged figure yet)."}`
+        ? `${venue.name}: pint ${formatGbp(recordedPrice)}.`
         : zoneEstimate
-          ? `${venue.name}: no listed pint price. Estimate ${formatGbp(zoneEstimate.priceGbp)}, the middle of ${zoneEstimate.sampleSize} recorded pint prices in ${zoneLabel(zoneEstimate.zone)}. Not a recorded price.`
+          ? `${venue.name}: no recorded pint price. Estimate ${formatGbp(zoneEstimate.priceGbp)}, the middle of ${zoneEstimate.sampleSize} recorded pint prices in ${zoneLabel(zoneEstimate.zone)}. Not a recorded price.`
           : pricesUnavailable
             ? `${venue.name}: recorded pint prices are unavailable.`
-            : `${venue.name}: no corroborated people-logged pint and no listed figure.`;
-  const answerHint = `${communityRead.degraded ? "I couldn't read people-logged pint prices. " : ""}${priceAnswer}`;
+            : `${venue.name}: no recorded pint price.`;
+  const answerHint = `${communityRead.degraded ? "Some pint prices could not be read. " : ""}${priceAnswer}`;
 
   return {
     ok: true,
