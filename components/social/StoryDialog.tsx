@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 
-export default function StoryDialog({ label, className, onClose, children }: {
+export default function StoryDialog({ label, className, onClose, returnFocus, children }: {
   label: string;
   className: string;
   onClose: () => void;
+  returnFocus?: () => HTMLElement | null;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -22,9 +23,10 @@ export default function StoryDialog({ label, className, onClose, children }: {
     return () => {
       dialog.close();
       root.style.overflow = overflow;
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+      const target = returnFocus ? returnFocus() : opener;
+      if (target instanceof HTMLElement && target.isConnected) target.focus({ preventScroll: true });
     };
-  }, []);
+  }, [returnFocus]);
 
   return <dialog ref={ref} aria-label={label} className={className}
     onCancel={(event) => { event.preventDefault(); onClose(); }}>{children}</dialog>;

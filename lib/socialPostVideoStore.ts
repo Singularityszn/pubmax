@@ -242,7 +242,7 @@ async function signedPlayback(objectKey: string): Promise<{ redirect: string } |
 
 async function readVideoUpload(actor: VideoActor, uploadId: string) {
   const { data, error } = await requireSupabaseAdmin().from("social_video_uploads")
-    .select("object_key, declared_bytes, claimed_post_id, expires_at")
+    .select("object_key, declared_bytes, claimed_post_id, expires_at, source_cleanup_due")
     .eq("id", uploadId).eq("owner_profile_id", actor.profileId).maybeSingle();
   if (error) throw error;
   if (!data) throw missingUpload();
@@ -250,7 +250,7 @@ async function readVideoUpload(actor: VideoActor, uploadId: string) {
 }
 
 async function readVideoUploadBytes(upload: Awaited<ReturnType<typeof readVideoUpload>>) {
-  if (Date.parse(upload.expires_at) <= Date.now()) throw missingUpload();
+  if (upload.source_cleanup_due || Date.parse(upload.expires_at) <= Date.now()) throw missingUpload();
   const signed = await signedPlayback(upload.object_key);
   if (!signed) throw missingUpload();
   const response = await fetch(signed.redirect, { cache: "no-store" });

@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { asBrowserRole, asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
@@ -27,6 +28,70 @@ const read = (viewer: string) => `select id from public.read_social_stories('${v
 const action = (viewer: string, kind: string) => `select public.act_on_social_story('${viewer}', '${STORY}', '${kind}');`;
 
 describe.skipIf(SKIP !== null)("Social story access on PostgreSQL", () => {
+  it("consumes story uploads once, frees capacity, and retains raw sources until expiry", async () => {
+    const uploads: string[] = [];
+    const createUpload = () => db.sql(asServiceRole(`select upload_id from public.create_social_video_upload('${AUTHOR}', 'video/mp4', 100);`));
+    const reserve = () => {
+      const id = randomUUID();
+      db.sql(asServiceRole(`insert into public.social_stories (id, author_profile_id, kind, request_digest, duration_seconds)
+        values ('${id}', '${AUTHOR}', 'video', repeat('b', 64), 15);`));
+      return id;
+    };
+    const complete = (story: string, upload: string, author = AUTHOR) => asServiceRole(
+      `select public.complete_social_story_upload('${author}', '${story}', 'pending', '${upload}');`,
+    );
+    for (let index = 0; index < 5; index++) uploads.push(createUpload());
+    expect(db.expectRefusal(asServiceRole(`select * from public.create_social_video_upload('${AUTHOR}', 'video/mp4', 100);`)))
+      .toMatch(/too many open Social video uploads/);
+    const first = reserve();
+    expect(db.sql(complete(first, uploads[0]!, FOLLOWER))).toBe("f");
+    expect(db.sql(asServiceRole(`select public.complete_social_story_upload('${AUTHOR}', '${first}', 'pending');`))).toBe("f");
+    const foreignUpload = db.sql(asServiceRole(`select upload_id from public.create_social_video_upload('${FOLLOWER}', 'video/mp4', 100);`));
+    expect(db.expectRefusal(complete(first, foreignUpload))).toMatch(/Social video upload not found/);
+    const expiry = db.sql(`select expires_at from public.social_video_uploads where id = '${uploads[0]}';`);
+    expect(db.sql(complete(first, uploads[0]!))).toBe("t");
+    expect(db.sql(complete(first, uploads[0]!))).toBe("f");
+    expect(db.sql(asServiceRole(`select id from public.read_social_stories('${AUTHOR}', '${first}');`))).toBe(first);
+    expect(db.sql(`select expires_at from public.social_video_uploads where id = '${uploads[0]}';`)).toBe(expiry);
+    uploads.push(createUpload());
+    for (const upload of uploads.slice(1)) expect(db.sql(complete(reserve(), upload))).toBe("t");
+    expect(db.sql(`select count(*) from public.social_video_uploads
+      where owner_profile_id = '${AUTHOR}' and claimed_post_id is null and source_cleanup_due and expires_at > now();`)).toBe("6");
+    const unclaimed = createUpload();
+    const contenders = [reserve(), reserve()];
+    const results = await Promise.all(contenders.map((story) => db.attempt(complete(story, unclaimed))));
+    expect(results.filter(({ ok }) => ok)).toHaveLength(1);
+    expect(results.find(({ ok }) => !ok)?.said).toMatch(/Social video upload not found/);
+    const post = randomUUID();
+    db.sql(`insert into public.social_posts (id, author_profile_id, author_handle, kind, visibility, body, comment_policy)
+      values ('${post}', '${AUTHOR}', 'alice', 'standard', 'friends', 'A clip', 'open');`);
+    const attach = (upload: string) => asServiceRole(
+      `select post_id from public.attach_social_post_video('${post}', '${AUTHOR}', '${upload}', 100, 15);`,
+    );
+    expect(db.expectRefusal(attach(uploads[0]!))).toMatch(/Social video upload not found/);
+    expect(db.expectRefusal(asServiceRole(`select id from public.create_social_short_video_post(
+      '${AUTHOR}', 'alice', 'standard', 'friends', '', null, null, '{}', 'open', false,
+      'story-consumed-upload', repeat('c',64), '${uploads[0]}', 100, 98, 15);`)))
+      .toMatch(/Social video upload not found/);
+    const ordinary = createUpload();
+    expect(db.sql(attach(ordinary))).toBe(post);
+    expect(db.sql(attach(ordinary))).toBe(post);
+    expect(db.expectRefusal(complete(reserve(), ordinary))).toMatch(/Social video upload not found/);
+    const photo = randomUUID();
+    db.sql(`insert into public.social_stories (id, author_profile_id, kind, request_digest)
+      values ('${photo}', '${AUTHOR}', 'photo', repeat('a', 64));`);
+    expect(db.sql(asServiceRole(`select public.complete_social_story_upload('${AUTHOR}', '${photo}', 'approved');`))).toBe("t");
+    db.sql(`delete from public.social_stories where author_profile_id = '${AUTHOR}';`);
+    expect(db.sql(`select count(*) from public.social_video_uploads
+      where owner_profile_id = '${AUTHOR}' and claimed_post_id is null and expires_at > now();`)).toBe("7");
+    db.sql(`update public.social_video_uploads set expires_at = now() - interval '1 second'
+      where owner_profile_id = '${AUTHOR}' and claimed_post_id is null;`);
+    expect(db.sql(asServiceRole(`select count(*) from public.social_video_uploads
+      where claimed_post_id is null and expires_at < now() and owner_profile_id = '${AUTHOR}';`))).toBe("7");
+    db.sql(`delete from public.social_posts where id = '${post}';
+      delete from public.social_video_uploads where owner_profile_id = '${AUTHOR}' or id = '${foreignUpload}';`);
+  });
+
   it("checks access at every read and write, expires media, and rolls back its schema", () => {
     expect(db.sql(asServiceRole(read(FOLLOWER)))).toBe("");
     db.sql(`insert into public.social_stories (id, author_profile_id, kind, request_digest, state)
@@ -74,7 +139,8 @@ describe.skipIf(SKIP !== null)("Social story access on PostgreSQL", () => {
 
     db.sql(`insert into public.social_stories (id, author_profile_id, kind, request_digest, duration_seconds)
       values ('${CLIP}', '${AUTHOR}', 'video', '${"b".repeat(64)}', 15);`);
-    const completeClip = (state: string) => `select public.complete_social_story_upload('${AUTHOR}', '${CLIP}', '${state}');`;
+    const upload = db.sql(asServiceRole(`select upload_id from public.create_social_video_upload('${AUTHOR}', 'video/mp4', 100);`));
+    const completeClip = (state: string) => `select public.complete_social_story_upload('${AUTHOR}', '${CLIP}', '${state}', '${upload}');`;
     expect(db.sql(asServiceRole(completeClip("approved")))).toBe("f");
     expect(db.sql(asServiceRole(completeClip("pending")))).toBe("t");
     const clipState = (viewer: string) => `select state from public.read_social_stories('${viewer}', '${CLIP}');`;

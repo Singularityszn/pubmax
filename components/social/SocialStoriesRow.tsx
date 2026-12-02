@@ -38,6 +38,9 @@ export default function SocialStoriesRow({ viewerHandle }: { viewerHandle: strin
   const [notice, setNotice] = useState("");
   const read = useRef<AbortController | null>(null);
   const seen = useRef(new Set<string>());
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const fallback = useRef<HTMLButtonElement>(null);
+  const returnFocus = useCallback(() => opener.current?.isConnected ? opener.current : fallback.current, []);
 
   const refresh = useCallback(async () => {
     read.current?.abort();
@@ -111,16 +114,17 @@ export default function SocialStoriesRow({ viewerHandle }: { viewerHandle: strin
   if (!loaded && !failed) return null;
   return (
     <section aria-label="Stories" className="socialStories">
-      {failed ? <button type="button" className="socialStories__retry" onClick={() => void refresh()}>Reload stories</button> : (
+      {failed ? <button ref={fallback} type="button" className="socialStories__retry" onClick={() => void refresh()}>Reload stories</button> : (
         <ul className="socialStories__rings">
-          <li><button type="button" className="socialStories__ring" onClick={() => setComposing(true)}>
+          <li><button ref={fallback} type="button" className="socialStories__ring" onClick={() => setComposing(true)}>
             <span className="socialStories__avatar socialStories__avatar--add"><Plus size={23} aria-hidden="true" /></span>
             <span>Add story</span>
           </button></li>
           {groups.map(({ first, startId, unread }) => {
             const name = first.owned ? "Your story" : first.authorName || first.authorHandle;
             return <li key={first.authorHandle}><button type="button" className="socialStories__ring"
-              aria-label={`${name}${unread ? ", new story" : ""}`} onClick={() => {
+              aria-label={`${name}${unread ? ", new story" : ""}`} onClick={(event) => {
+                opener.current = event.currentTarget;
                 setView({ id: startId, order: groups.flatMap(({ items }) => items.map(({ id }) => id)) });
               }}>
               <span className="socialStories__avatar" data-unread={unread} aria-hidden="true">
@@ -138,7 +142,7 @@ export default function SocialStoriesRow({ viewerHandle }: { viewerHandle: strin
         setNotice(story.state === "pending" ? "Story in review." : "Story posted.");
         setComposing(false);
       }} /> : null}
-      {active ? <StoryViewer key={active.id} story={active} segments={segments} hasPrevious={activeIndex > 0} viewerHandle={viewerHandle}
+      {active ? <StoryViewer story={active} segments={segments} hasPrevious={activeIndex > 0} viewerHandle={viewerHandle} returnFocus={returnFocus}
         muted={muted} onMute={() => setMuted(!muted)} onClose={() => setView(null)} onPrevious={() => navigate(-1)} onNext={() => navigate(1)}
         onSeen={() => void markSeen(active)} onRemove={() => {
           read.current?.abort();

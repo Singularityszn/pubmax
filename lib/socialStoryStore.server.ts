@@ -127,10 +127,11 @@ export async function createSocialStory(actor: SocialPostActor, input: StoryInpu
     const error = await uploadUploadedImageObject(key, photo.bytes, "image/jpeg", { upsert: false });
     if (error && !(await bucket.exists(key)).data) throw new Error(error);
   } else if (video) {
-    const { error } = await bucket.upload(key, video.bytes, { contentType: "video/mp4", upsert: false });
+    const { error } = await bucket.upload(key, new Blob([video.bytes], { type: "video/mp4" }), { contentType: "video/mp4", upsert: false });
     if (error && !(await bucket.exists(key)).data) throw error;
   }
-  const { error } = await db.rpc("complete_social_story_upload", { p_author: actor.profileId, p_story: id, p_state: state });
+  const completion = { p_author: actor.profileId, p_story: id, p_state: state, p_upload: uploadId };
+  const { error } = await db.rpc("complete_social_story_upload", completion);
   if (error) throw error;
   return readSocialStory(actor, id);
 }

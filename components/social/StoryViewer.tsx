@@ -13,7 +13,7 @@ import StoryPlayback from "./StoryPlayback";
 type Panel = "menu" | "viewers" | "delete" | null;
 type Viewer = { handle: string; seenAt: string };
 
-export default function StoryViewer({ story, segments, hasPrevious, viewerHandle, muted, onMute, onPrevious, onNext, onClose, onSeen, onRemove }: {
+type StoryViewerProps = {
   story: SocialStory;
   segments: SocialStory[];
   hasPrevious: boolean;
@@ -25,7 +25,18 @@ export default function StoryViewer({ story, segments, hasPrevious, viewerHandle
   onClose: () => void;
   onSeen: () => void;
   onRemove: () => void;
-}) {
+  returnFocus: () => HTMLElement | null;
+};
+
+export default function StoryViewer(props: StoryViewerProps) {
+  const { story, onClose, returnFocus } = props;
+  const name = story.owned ? "Your story" : story.authorName || `@${story.authorHandle}`;
+  return <StoryDialog label={name} className="storyViewer" onClose={onClose} returnFocus={returnFocus}>
+    <StoryViewerContent key={story.id} {...props} />
+  </StoryDialog>;
+}
+
+function StoryViewerContent({ story, segments, hasPrevious, viewerHandle, muted, onMute, onPrevious, onNext, onClose, onSeen, onRemove }: StoryViewerProps) {
   const [ready, setReady] = useState(false);
   const [mediaError, setMediaError] = useState(false);
   const [paused, setPaused] = useState(prefersReducedMotion);
@@ -39,6 +50,7 @@ export default function StoryViewer({ story, segments, hasPrevious, viewerHandle
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const progress = useRef<HTMLSpanElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
   const gesture = useRef<{ x: number; y: number; time: number } | null>(null);
   const ignoreClick = useRef(false);
   const operation = useRef<AbortController | null>(null);
@@ -47,6 +59,7 @@ export default function StoryViewer({ story, segments, hasPrevious, viewerHandle
   const onAutoplayRefused = useCallback(() => setPaused(true), []);
 
   useEffect(() => {
+    closeButton.current?.focus({ preventScroll: true });
     const update = () => setHidden(document.hidden);
     document.addEventListener("visibilitychange", update);
     return () => {
@@ -129,7 +142,6 @@ export default function StoryViewer({ story, segments, hasPrevious, viewerHandle
   const name = story.owned ? "Your story" : story.authorName || `@${story.authorHandle}`;
   const activeIndex = segments.findIndex(({ id }) => id === story.id);
   return (
-    <StoryDialog label={name} className="storyViewer" onClose={onClose}>
       <div className="storyViewer__frame" onKeyDown={(event) => {
         if (event.target instanceof HTMLInputElement || panel) return;
         if (event.key === "ArrowLeft") onPrevious();
@@ -165,7 +177,7 @@ export default function StoryViewer({ story, segments, hasPrevious, viewerHandle
             </button> : null}
             <button type="button" className="storyIcon" aria-label="Story options" aria-expanded={panel === "menu"}
               onClick={() => setPanel(panel ? null : "menu")}><Ellipsis size={21} /></button>
-            <button type="button" className="storyIcon" aria-label="Close story" onClick={onClose} data-story-initial-focus><X size={22} /></button>
+            <button ref={closeButton} type="button" className="storyIcon" aria-label="Close story" onClick={onClose} data-story-initial-focus><X size={22} /></button>
           </div>
           {panel ? <div className="storyViewer__panel">
             {panel === "menu" && (story.owned ? <>
@@ -203,6 +215,5 @@ export default function StoryViewer({ story, segments, hasPrevious, viewerHandle
           </form> : null}
         </footer>
       </div>
-    </StoryDialog>
   );
 }
