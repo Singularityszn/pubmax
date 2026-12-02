@@ -166,13 +166,30 @@ describe.skipIf(skip !== null)("price points", () => {
     save(undefined, 6);
     expect(points()).toBe("0");
   });
-  it("reverses a replaced write and a hidden Pint Drop", () => {
-    save(); const next = save(undefined, 6);
-    expect(points()).toBe("0");
+  it.each([
+    ["paired", "paired"], ["paired", "standalone"],
+    ["standalone", "paired"], ["standalone", "standalone"],
+  ])("keeps both awards for a changed price after 25 hours from %s to %s", (first, second) => {
+    const at = "statement_timestamp() - interval '25 hours'";
+    const firstId = first === "paired"
+      ? JSON.parse(database.sql(asServiceRole(log("replacement", 5, false, at)))).drop.id
+      : standalone("replacement", 5, at);
+    expect(points()).toBe("10");
+    database.sql("update pubmax_private.price_points_ledger set created_at = now() - interval '25 hours'");
+    const secondId = second === "paired" ? save("replacement", 6).drop.id : standalone("replacement", 6);
+    expect(points()).toBe("20");
+    for (const id of [firstId, secondId]) {
+      expect(database.sql(asServiceRole(`select public.price_points_earned('${id}', '${profile}')`))).toBe("10");
+      expect(database.sql(asServiceRole(`select logged from public.read_price_points('${profile}') where drop_id = '${id}'`))).toBe("10");
+    }
+  });
+  it("reverses a hidden Pint Drop without reversing another price", () => {
+    const first = save();
     const other = save("other");
     database.sql(`update public.pint_drops set status = 'hidden' where id = '${other.drop.id}'`);
-    expect(points()).toBe("0");
-    expect(next.created).toBe(true);
+    expect(points()).toBe("10");
+    expect(database.sql(asServiceRole(`select public.price_points_earned('${first.drop.id}', '${profile}')`))).toBe("10");
+    expect(database.sql(asServiceRole(`select public.price_points_earned('${other.drop.id}', '${profile}')`))).toBe("0");
   });
   it("keeps the ledger private and reads the owner's awards", () => {
     const first = save();

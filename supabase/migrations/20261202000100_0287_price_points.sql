@@ -73,8 +73,7 @@ begin
 
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('price-points:' || v_profile::text, 0));
   if tg_op = 'UPDATE' then
-    if new.hidden_at is not null or old.price_pennies <> new.price_pennies then
-      -- Equal figures can share an observation without earning another award.
+    if new.hidden_at is not null then
       for v_old_write in update pubmax_private.price_point_writes set rejected = true
         where observation_id = old.id and price_pennies = old.price_pennies and not rejected returning id
       loop
