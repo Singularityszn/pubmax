@@ -52,7 +52,6 @@ function StoryViewerContent({ story, segments, hasPrevious, viewerHandle, muted,
   const progress = useRef<HTMLSpanElement>(null);
   const photoElapsed = useRef(0);
   const nextStory = useRef(onNext);
-  nextStory.current = onNext;
   const closeButton = useRef<HTMLButtonElement>(null);
   const gesture = useRef<{ x: number; y: number; time: number } | null>(null);
   const ignoreClick = useRef(false);
@@ -60,6 +59,10 @@ function StoryViewerContent({ story, segments, hasPrevious, viewerHandle, muted,
   const replyKey = useRef<string | null>(null);
   const playing = !mediaError && !paused && !holding && !hidden && !panel && !replyFocused && !busy;
   const onAutoplayRefused = useCallback(() => setPaused(true), []);
+
+  useEffect(() => {
+    nextStory.current = onNext;
+  }, [onNext]);
 
   useEffect(() => {
     if (story.kind !== "photo" || !ready || !playing) return;
