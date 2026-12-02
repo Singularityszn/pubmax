@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { asBrowserRole, asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const migrations = join(process.cwd(), "supabase/migrations");
-const name = "20261202110000_0292_social_direct_publication";
+const name = "20261202120000_0293_social_direct_publication";
 const forward = join(migrations, name + ".sql");
 const rollback = join(migrations, "rollback", name + "_rollback.sql");
 const skipReason = postgresSkipReason();
@@ -168,11 +168,13 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
       '${media}','${key}',repeat('e',64),800,800,100,'Held photo','{}'
     );`);
     if (hold === "reported") {
-      db.sql(`update public.social_posts set moderation_state='approved' where id='${post}';`);
+      db.sql(`update public.social_posts set moderation_state='approved', moderated_at=now() where id='${post}';`);
       service(`select id from public.report_social_content('${bob}','post','${post}','other');`);
-      db.sql(`update public.social_posts set moderation_state='pending' where id='${post}';`);
+      db.sql(`update public.social_posts set moderation_state='pending', moderated_at=null where id='${post}';`);
     }
-    if (hold === "needs_review") db.sql(`update public.social_posts set moderation_state='needs_review' where id='${post}';`);
+    if (hold === "needs_review") {
+      db.sql(`update public.social_posts set moderation_state='needs_review', moderated_at=now() where id='${post}';`);
+    }
     if (hold === "primary") db.sql(`update public.social_post_media set moderation_state='${mediaState}' where id='${media}';`);
     if (hold === "gallery") {
       service(`select media_id from public.attach_social_post_extra_photo(
@@ -184,7 +186,8 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
       db.sql(`update public.social_posts set photo_media_id=null,photo_alt_text=null where id='${post}';`);
       const upload = service(`select upload_id from public.create_social_video_upload('${alice}','video/mp4',100);`);
       service(`select post_id from public.attach_social_post_video('${post}','${alice}','${upload}',100,1);`);
-      db.sql(`update public.social_post_videos set review_state='${mediaState}' where post_id='${post}';`);
+      const reviewedAt = mediaState === "held" ? "null" : "now()";
+      db.sql(`update public.social_post_videos set review_state='${mediaState}', reviewed_at=${reviewedAt} where post_id='${post}';`);
     }
     service(`select id from public.edit_social_post(
       '${post}','${alice}',0,'standard','public','Edited words',null,null,'{}','open',
