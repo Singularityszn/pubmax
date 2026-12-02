@@ -29,6 +29,7 @@ import type { MapSearchSuggestProps } from "@/components/map/MapSearchSuggest";
 const MapSearchSuggest = lazyPanel(
   () => import("@/components/map/MapSearchSuggest"),
   "Search did not open. Check your signal.",
+  null, SEARCH_CHUNK_RELOAD_KEY,
 );
 
 const CONTEXTUAL_SHEETS: readonly MapSheetKind[] = [

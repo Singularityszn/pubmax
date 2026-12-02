@@ -20,11 +20,16 @@ import { nearestLandmarks, type Landmark } from "@/lib/landmarks";
 import { curatedCrawlsForBand, placeStoryMapHref, type CuratedCrawl } from "@/lib/curatedCrawls";
 import type { CityId } from "@/lib/cities";
 import type { TabKey } from "@/lib/venueInspectorTabs";
-import VisitReportPanel from "@/components/visits/VisitReportPanel";
+import { lazyPanel } from "@/components/map/lazyPanel";
 import {
   isPubVenueKind,
   venueKindNoun,
 } from "@/lib/venueKindFilters";
+
+const VisitReportPanel = lazyPanel(
+  () => import("@/components/visits/VisitReportPanel"),
+  "Visit notes did not open. Check your signal.",
+);
 
 export default function VenueStoryTab({
   venue,

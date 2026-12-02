@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 
 import "./lazyPanel.css";
 
-// Keep a failed search import inside its panel so the map remains usable.
+// Keep a failed import inside its panel so the map remains usable.
 // A fresh lazy component clears React's rejected promise. The bundler can keep
 // the failed chunk cached, so a ChunkLoadError after an explicit retry reloads
 // the document. The initial attempt never reloads, which prevents a reload loop.
@@ -50,10 +50,12 @@ export function lazyPanel<P extends object>(
   load: Loader<P>,
   failedLabel: string,
   loading: ReactNode = null,
-  reloadKey = SEARCH_CHUNK_RELOAD_KEY,
+  reloadKey?: string,
 ): ComponentType<P> {
   const loadPanel: Loader<P> = () => load().then((panel) => {
-    try { sessionStorage.removeItem(reloadKey); } catch { /* Storage may be unavailable. */ }
+    if (reloadKey) {
+      try { sessionStorage.removeItem(reloadKey); } catch { /* Storage may be unavailable. */ }
+    }
     return panel;
   });
   let current = lazy(loadPanel);
@@ -72,9 +74,9 @@ export function lazyPanel<P extends object>(
         onFailed={(error) => {
           reload();
           if (attempt === 0 || error.name !== "ChunkLoadError") return;
-          try {
-            sessionStorage.setItem(reloadKey, location.href);
-          } catch {}
+          if (reloadKey) {
+            try { sessionStorage.setItem(reloadKey, location.href); } catch {}
+          }
           location.reload();
         }}
         fallback={

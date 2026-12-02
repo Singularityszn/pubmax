@@ -156,7 +156,9 @@ describe("Pint Drop preview URL lifetime", () => {
     io.post.mockResolvedValueOnce(new Response(JSON.stringify({ status, error: message }), { status: 409 }));
     await act(async () => { drops.setDropForm((form) => ({ ...form, price: "5.50", drink: "Pale ale" })); });
     await act(async () => { await drops.submitDrop({ preventDefault() {} } as never, "venue-1"); });
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain(message);
+    await vi.waitFor(() => {
+      expect(container.querySelector('[role="alert"]')?.textContent).toContain(message);
+    });
     await act(async () => { setProviderIdentity("supabase", "preview-account-b"); });
     expect(container.textContent).not.toContain(message);
     expect(container.textContent).not.toContain("I'm 18 or over");

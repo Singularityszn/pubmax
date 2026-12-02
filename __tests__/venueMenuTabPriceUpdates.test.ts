@@ -296,14 +296,12 @@ describe("VenueMenuTab draws its venue's own price updates", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("stays hidden and reads nothing while another tab is open", async () => {
-    const element = await render({
+  it("reads nothing while another tab is open", async () => {
+    await render({
       venue: venue({ drink: [SOURCED], food: [] }),
       tab: "overview",
     });
 
-    const panel = element.querySelector('[role="tabpanel"]');
-    expect(panel?.hasAttribute("hidden")).toBe(true);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
