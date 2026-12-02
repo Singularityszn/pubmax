@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { currentMessagePushToken, messagePushFingerprint, saveMessageNotificationSetting } from "@/lib/messageNotificationClient";
+import { registerNativeMessagePush } from "@/lib/messageNotificationLifecycle";
 import { isNativeApp } from "@/lib/nativePlatform";
 import { discardBody } from "@/lib/responseBody";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
@@ -87,11 +88,12 @@ function AccountMessageNotificationSettings({ userId, conversationId, compact }:
     setSettings(next);
     try {
       if (kind === "enabled" && next.enabled) {
-        const token = await registerWebPush(controller.signal, undefined, async (token, signal) => {
+        const token = native ? await registerNativeMessagePush(true, controller.signal) : await registerWebPush(controller.signal, undefined, async (token, signal) => {
           await saveMessageNotificationSetting({ action: "subscribe", token }, signal);
           return true;
         });
         if (!token) throw new Error("Could not enable alerts. Check notification permission and try again.");
+        if (native) await saveMessageNotificationSetting({ action: "subscribe", token }, controller.signal);
         next = { ...next, registered: true };
       }
       await saveMessageNotificationSetting(kind === "muted"
@@ -121,7 +123,11 @@ function AccountMessageNotificationSettings({ userId, conversationId, compact }:
         }
       } else if (!controller.signal.aborted) {
         setSettings(settings);
-        setError(webPushSupport() === "blocked" ? "Allow notifications in this browser’s site settings to enable alerts." : "Could not save message alerts. Try again.");
+        setError(native && kind === "enabled" && next.enabled
+          ? "Check your phone’s notification settings and try again."
+          : !native && webPushSupport() === "blocked"
+            ? "Allow notifications in this browser’s site settings to enable alerts."
+            : "Could not save message alerts. Try again.");
       }
     } finally {
       if (controllerRef.current === controller && !controller.signal.aborted) setSaving(null);
@@ -140,8 +146,8 @@ function AccountMessageNotificationSettings({ userId, conversationId, compact }:
         <h2>Message alerts</h2>
         {settings ? <>
           {conversationId ? <Button variant="secondary" className="pressable" aria-disabled={pending} onClick={() => void change("muted")}>{settings.muted ? "Unmute this chat" : "Mute this chat"}</Button> : <>
-            {native ? <p className="messageAlertsHint">{settings.enabled ? "Message alerts are on for your account. You can turn them off for all devices here. This app shows unread badges and chat mutes." : "Message alerts outside the app aren’t available yet. Unread badges and chat mutes still work."}</p> : <>
-              <Button className="pressable" disabled={!onThisDevice && support !== "supported"} aria-disabled={pending} onClick={() => void change("enabled")}>{saving === "enabled" ? "Saving…" : onThisDevice ? "Turn off alerts on all devices" : settings.enabled ? "Turn on alerts on this device" : "Turn on message alerts"}</Button>
+            <Button className="pressable" disabled={!native && !onThisDevice && support !== "supported"} aria-disabled={pending} onClick={() => void change("enabled")}>{saving === "enabled" ? "Saving…" : onThisDevice ? "Turn off alerts on all devices" : settings.enabled ? "Turn on alerts on this device" : "Turn on message alerts"}</Button>
+            {native ? <p className="messageAlertsHint">Alerts show who sent the message. Muted chats stay quiet.</p> : <>
               <label><input type="checkbox" checked={settings.preview} aria-disabled={pending} onClick={(event) => { if (pending) event.preventDefault(); }} onChange={() => void change("preview")} /> Show the sender and a short preview while PubMaxxing is open in the background</label>
               <p className="messageAlertsHint">Closed-app alerts never show message text. Muted chats stay quiet.</p>
               {settings.preview ? <p className="messageAlertsHint">A preview can stay in a notification after a message is unsent.</p> : null}

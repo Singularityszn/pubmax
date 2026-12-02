@@ -8,6 +8,8 @@ import { currentMessagePushToken, MESSAGE_PUSH_DEPARTURE, messagePushDepartureRe
 import { MESSAGE_NOTIFICATION_SETTINGS_CHANGED, MESSAGE_PUSH_RESTORED, type MessagePushRestored } from "@/lib/messageNotificationClient";
 import { messageNotificationSessionFromToken } from "@/lib/messageNotificationSession";
 import { INITIAL_THREAD_PRESENCE, transitionThreadPresence, type ThreadPresenceEvent, type ThreadPresenceEffect } from "@/lib/messageThreadPresenceState";
+import { nativePlatform } from "@/lib/nativePlatform";
+import { clearDeliveredNativeMessagePush } from "@/lib/nativePush";
 import { discardBody } from "@/lib/responseBody";
 import { waitForWebPushWork } from "@/lib/webPush";
 
@@ -77,8 +79,10 @@ export function useMessageThreadPresence(conversationId: string): void {
         }
         case "notifications": {
           if (notificationRead) return;
-          const read = navigator.serviceWorker.getRegistration().then(registration =>
-            signal.aborted || !ownsSession() ? [] : registration?.getNotifications({ tag: `message:${conversationId}` }) ?? []);
+          const read = nativePlatform()
+            ? clearDeliveredNativeMessagePush(signal, conversationId).then(() => [])
+            : navigator.serviceWorker.getRegistration().then(registration =>
+              signal.aborted || !ownsSession() ? [] : registration?.getNotifications({ tag: `message:${conversationId}` }) ?? []);
           notificationRead = read;
           const settled = () => { if (notificationRead === read) notificationRead = undefined; };
           void read.then(settled, settled);

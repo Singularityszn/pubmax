@@ -3,7 +3,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 
 import { admin, selectStore } from "@/lib/storeBackend";
-import { decodeWebPushSubscription } from "@/lib/webPushSubscription";
+import { messagePushTokenKey } from "@/lib/messagePushToken";
 
 type MessageNotificationPreferences = { enabled: boolean; preview: boolean };
 const DEFAULTS: MessageNotificationPreferences = { enabled: false, preview: false };
@@ -27,9 +27,9 @@ type Store = {
 };
 
 function endpointHash(token: string): string {
-  const subscription = decodeWebPushSubscription(token);
-  if (!subscription) throw new Error("Invalid message push subscription");
-  return createHash("sha256").update(subscription.endpoint).digest("hex");
+  const key = messagePushTokenKey(token);
+  if (!key) throw new Error("Invalid message push subscription");
+  return createHash("sha256").update(key).digest("hex");
 }
 
 const prefsTable = "message_notification_preferences";

@@ -12,6 +12,7 @@ const APP_ORIGIN = "https://pubmaxxing.com";
 const REGISTRATION_TIMEOUT_MS = 15_000;
 const PUSH_PATHS = ["/tonight", "/plan"] as const;
 const PUSH_PATH_PREFIXES = ["/plan/"] as const;
+const MESSAGE_PUSH_PATH = /^\/messages\/(?:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|c\d+)$/i;
 
 type NativePushNotification = {
   data?: Record<string, unknown>;
@@ -35,6 +36,7 @@ export function nativePushNavigationPath(
   try {
     const url = new URL(rawPath, APP_ORIGIN);
     if (url.origin !== APP_ORIGIN) return null;
+    if (rawPath === url.pathname && MESSAGE_PUSH_PATH.test(rawPath)) return rawPath;
     const allowed =
       PUSH_PATHS.some((path) => url.pathname === path) ||
       PUSH_PATH_PREFIXES.some((prefix) => url.pathname.startsWith(prefix));
@@ -65,7 +67,7 @@ async function postToken(token: string): Promise<boolean> {
  * Resolves true when Capacitor supplies a device token and the API accepts it,
  * false when skipped or registration cannot be persisted.
  */
-async function registerNativePushWithPermissionRequest(
+export async function registerNativePushWithPermissionRequest(
   requestPermission: boolean,
   saveToken?: (token: string) => Promise<boolean>,
 ): Promise<boolean> {
@@ -117,6 +119,17 @@ async function registerNativePushWithPermissionRequest(
     if (timeout) clearTimeout(timeout);
     await Promise.allSettled(listenerRemovers.map((remove) => remove()));
   }
+}
+
+export async function clearDeliveredNativeMessagePush(signal: AbortSignal, conversationId?: string): Promise<void> {
+  if (!nativePushRegistrationSupported()) return;
+  const { PushNotifications } = await import("@capacitor/push-notifications");
+  if (signal.aborted) return;
+  const { notifications } = await PushNotifications.getDeliveredNotifications();
+  const messages = notifications.filter(item => conversationId
+    ? item.tag === `message:${conversationId}` || item.data?.url === `/messages/${encodeURIComponent(conversationId)}`
+    : item.data?.kind === "message" || item.tag?.startsWith("message:"));
+  if (!signal.aborted && messages.length) await PushNotifications.removeDeliveredNotifications({ notifications: messages });
 }
 
 /** Contextual first-time opt-in. This is the only path allowed to request the
