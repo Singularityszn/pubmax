@@ -10,6 +10,7 @@ import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/boundedRequest.server";
 import { callerUserId } from "@/lib/authServer";
 import { followOnce } from "@/lib/followWrite.server";
+import { resolveFollowRelation } from "@/lib/followRelation";
 import { resolveMessageHandle } from "@/lib/messageAuth";
 import { isLimited } from "@/lib/pintDrops";
 import { socialFreezeResponse } from "@/lib/opsFreeze";
@@ -93,7 +94,9 @@ export async function POST(
     return publicApiError("Follows storage is not configured.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 
-  const unfollow = readString(body.action) === "unfollow";
+  const action = readString(body.action);
+  const unfollow = action === "unfollow";
+  const followBack = action === "follow_back";
   try {
     const s = followStore();
     // `followOnce` is the shared write (lib/followWrite.server.ts): a starter
@@ -103,6 +106,9 @@ export async function POST(
     if (unfollow) {
       following = !(await s.unfollow(follower, target));
     } else {
+      if (followBack && !await s.isFollowing(target, follower)) {
+        return publicApiError("This follow is no longer available.", "FOLLOW_NO_LONGER_AVAILABLE", 409);
+      }
       const outcome = await followOnce(follower, target);
       // A target that is gone is a REFUSAL, never the 503 below: telling
       // somebody to retry a deleted account is a door that will never open.
@@ -111,8 +117,12 @@ export async function POST(
       }
       following = outcome !== "self";
     }
-    const counts = await s.counts(target);
-    return jsonNoStore({ following, counts }, { status: 200 });
+    const [counts, followsViewer] = await Promise.all([
+      s.counts(target),
+      followBack ? s.isFollowing(target, follower) : false,
+    ]);
+    const relation = followBack ? resolveFollowRelation({ viewerFollowing: following, followsViewer }) : undefined;
+    return jsonNoStore({ following, counts, relation }, { status: 200 });
   } catch {
     return publicApiError("Follow storage is unavailable.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }

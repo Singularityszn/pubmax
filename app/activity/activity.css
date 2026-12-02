@@ -31,6 +31,23 @@
   border-bottom: 0;
 }
 
+.activityFollowItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.activityFollowItem .activityItemText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.activityFollowAction {
+  flex: 0 0 auto;
+  max-width: 50%;
+}
+
 /* What is new reads in weight, the way an inbox does: no stripe, no dot. */
 .activityItem.isUnread .activityActor,
 .activityItem.isUnread .activityVerb {

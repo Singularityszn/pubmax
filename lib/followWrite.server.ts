@@ -20,6 +20,8 @@ import { followStore, isSelfFollow, type FollowStore } from "@/lib/followStore";
 import { emitNotification } from "@/lib/notificationsStore";
 import { isProfileWithdrawnFromPublic } from "@/lib/accountPublicAccess.server";
 import { isProfileTombstoned, profileStore, type ProfileStore } from "@/lib/profileStore";
+import { socialMemoryBlocked } from "@/lib/socialBlockMemory";
+import { socialRelationshipBetweenProfiles } from "@/lib/socialRelationships.server";
 import { isSupabaseConfigured } from "@/lib/supabase";
 
 export type FollowWriteResult = "followed" | "already" | "self" | "unavailable";
@@ -41,10 +43,20 @@ export async function followOnce(
   target: string,
   dependencies: { follows?: FollowStore; profiles?: ProfileStore } = {},
 ): Promise<FollowWriteResult> {
-  const targetProfile = await (dependencies.profiles ?? profileStore()).getByHandle(target);
+  const profiles = dependencies.profiles ?? profileStore();
+  const targetProfile = await profiles.getByHandle(target);
   if (isProfileTombstoned(targetProfile) || (await isProfileWithdrawnFromPublic(targetProfile))) return "unavailable";
   if (!targetProfile && isSupabaseConfigured()) return "unavailable";
   if (isSelfFollow(follower, target)) return "self";
+  const followerProfile = await profiles.getByHandle(follower);
+  if (followerProfile && targetProfile) {
+    if (socialMemoryBlocked(followerProfile.id, targetProfile.id)) return "unavailable";
+    if (isSupabaseConfigured()) {
+      const relationship = await socialRelationshipBetweenProfiles(followerProfile.id, targetProfile.id);
+      if (relationship === "blocked") return "unavailable";
+      if (relationship === "unavailable") throw new Error("Could not check the follow relationship.");
+    }
+  }
   const store = dependencies.follows ?? followStore();
   const outcome = await store.followIfNew(follower, target);
   if (outcome !== "created") return outcome;

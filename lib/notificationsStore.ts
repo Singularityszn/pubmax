@@ -1,5 +1,7 @@
 import "server-only";
 
+import { projectFollowActivity } from "@/lib/followActivity.server";
+
 // Durable notifications / activity feed. ONE store interface, TWO implementations
 // (process-memory + Supabase public.notifications), the exact dual-backend seam
 // pattern as reactions/comments/saved-pubs: Supabase when env keys exist,
@@ -143,8 +145,11 @@ async function gatedInbox(dtos: NotificationDTO[], recipientHandle: string): Pro
   const dropIds = dtos
     .filter((n) => isDropLinkedKind(n.kind) && n.subjectRef)
     .map((n) => n.subjectRef as string);
-  const resolved = dropIds.length > 0 ? await lookupPintDropsByIds(dropIds) : new Map<string, PintDrop>();
-  return inboxFrom(filterDropLinkedNotifications(dtos, resolved, recipientHandle));
+  const [resolved, notifications] = await Promise.all([
+    dropIds.length > 0 ? lookupPintDropsByIds(dropIds) : new Map<string, PintDrop>(),
+    projectFollowActivity(recipientHandle, dtos),
+  ]);
+  return inboxFrom(filterDropLinkedNotifications(notifications, resolved, recipientHandle));
 }
 
 async function dropLinkedEmitPermitted(clean: NewNotification): Promise<boolean> {

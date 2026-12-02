@@ -26,6 +26,7 @@ vi.mock("@/lib/authServer", async (importOriginal) => {
 });
 
 import { GET, POST } from "@/app/api/notifications/route";
+import { __resetMemoryFollows, followStore } from "@/lib/followStore";
 import * as pintDrops from "@/lib/pintDrops";
 import { __resetMemoryNotifications, notificationsStore } from "@/lib/notificationsStore";
 import { __resetVenueCorrections, memoryVenueCorrectionsStore } from "@/lib/venueCorrectionsStore";
@@ -35,7 +36,9 @@ import {
   __seedMemoryLegacyProfile,
   __seedMemoryOwnedProfile,
   __tombstoneMemoryProfile,
+  memoryProfileStore,
 } from "@/lib/profileStore";
+import { clearSocialMemoryBlocks, setSocialMemoryBlock } from "@/lib/socialBlockMemory";
 
 const URL_BASE = "http://localhost/api/notifications";
 const originalSocialLaunch = process.env.PUBMAX_SOCIAL_FRIENDS_LAUNCH;
@@ -57,6 +60,8 @@ beforeEach(() => {
   authState.userId = null;
   __resetMemoryNotifications();
   __resetMemoryProfiles();
+  __resetMemoryFollows();
+  clearSocialMemoryBlocks();
   __resetVenueCorrections();
   __resetVenueSubmissions();
 });
@@ -71,6 +76,26 @@ afterEach(() => {
 });
 
 describe("GET /api/notifications", () => {
+  it("shows the current relationship on the latest follow and hides it across a block", async () => {
+    const ken = await memoryProfileStore.createOwned("ken", "user-ken");
+    const sam = await memoryProfileStore.createOwned("sam", "user-sam");
+    await followStore().follow("sam", "ken");
+    await notificationsStore().emit({ recipientHandle: "ken", actorHandle: "sam", kind: "follow" });
+    authState.userId = "user-ken";
+
+    const inbox = async () => (await get("handle=ken")).json();
+    expect(await inbox()).toMatchObject({ unread: 1, notifications: [{ followRelation: "follows_you" }] });
+
+    await followStore().follow("ken", "sam");
+    expect(await inbox()).toMatchObject({ notifications: [{ followRelation: "mates" }] });
+
+    await followStore().unfollow("sam", "ken");
+    expect((await inbox()).notifications[0]).not.toHaveProperty("followRelation");
+
+    setSocialMemoryBlock(sam.id, ken.id, true);
+    expect(await inbox()).toMatchObject({ unread: 0, notifications: [] });
+  });
+
   it("blocks Social notification reads and marks during emergency rollback", async () => {
     process.env.PUBMAX_SOCIAL_FRIENDS_LAUNCH = "0";
 
