@@ -82,11 +82,12 @@ export default function TermsPage() {
         <p className="legalBody">
           The public map can be read without an age check. Price submissions and
           posting to pub photo walls require a signed-in account, a claimed handle and an 18+ answer.
+          The <Link href="/privacy#age" className="legalLink">Age and access privacy notice</Link>{" "}
+          explains how we use age answers.
           Public pub photos can be read without an age check or account.
           Social is live by default and may return to preview during an
-          emergency rollback. Full access needs a signed-in account, a claimed
-          handle and an 18+ answer. The <Link href="/privacy#age" className="legalLink">Age and access privacy notice</Link>{" "}
-          explains how we use age answers. We do not run a separate hosted age check.
+          emergency rollback. Full Social access needs a signed-in account
+          and a claimed handle.
           Pubs decide who they serve. Nothing in the app is designed to encourage
           you to drink more. Know your limits, and know the facts at{" "}
           <a
@@ -118,7 +119,6 @@ export default function TermsPage() {
           Full name, gender and sex are optional. We collect and store date
           of birth, full name, gender and sex as private details for existing
           account tools.
-          Social adult access does not use full name, gender or sex.
           Date of birth stays until you delete your profile.
           Full name, gender and sex stay until you edit or clear them, or
           delete your profile. Deleting your profile removes these private identity fields and clears
@@ -129,11 +129,8 @@ export default function TermsPage() {
           and stable profile. PUBMAXX doesn&rsquo;t use your email or handle to join
           accounts.
           Social content returns to preview during an emergency rollback. Full
-          access also needs a claimed handle and an 18+ answer. The <Link href="/privacy#age" className="legalLink">Age and access privacy notice</Link>{" "}
-          explains how we use age answers. We do not run a
-          separate hosted age check. Your date of birth,
-          documents and verification status aren&rsquo;t public profile fields or
-          badges.
+          access needs a signed-in account and a claimed handle. Your date of
+          birth and documents stay private.
           You can hide your name on a public Social post. Other people won&rsquo;t
           see your handle, but we still know the post is yours, and the house
           rules, reports and moderation apply exactly as they do to any post.
@@ -183,12 +180,10 @@ export default function TermsPage() {
       <section className="legalSection" aria-labelledby="posts">
         <h2 id="posts" className="legalH2">What you post</h2>
         <p className="legalBody">
-          Social post text goes to OpenAI for omni moderation after we store
-          it. The post stays held from feeds and direct reads until OpenAI
-          returns a decision. If that check is unavailable or gives no usable
-          decision, the post remains held. We resize Social photos, strip their
-          embedded metadata, keep them private, and send them with the post
-          text to OpenAI for moderation. Profile pictures, primary and gallery
+          We send resized Social photos to OpenAI to check for sexual content
+          and graphic violence before publication. We refuse the upload if the
+          image is flagged or the check fails. Social videos, text, captions,
+          comments and tags publish without screening. Profile pictures, primary and gallery
           covers, private-message photos, venue photos and drink-wall photos use
           an advisory OpenAI moderation check. When OpenAI is not set up, an AI
           model performs the check. If the check refuses a profile picture,
@@ -196,12 +191,12 @@ export default function TermsPage() {
           check cannot run or gives no usable decision, the upload can proceed
           without scan approval. Readers may report a profile picture; only a
           named staff member may hide or restore it, and hiding never deletes
-          the stored file. Photo tags need the tagged person&rsquo;s approval
-          and can be withdrawn. Signed photo delivery links are short lived.
+          the stored file. The person tagged in a photo can remove the tag.
+          Staff can remove reported illegal content. Signed photo links expire.
         </p>
         <p className="legalBody">
-          Comments and quote posts also stay held until an OpenAI moderation
-          decision. Post authors choose who may comment and can lock comments
+          Comments and quote posts publish as soon as you send them. Post
+          authors choose who may comment and can lock comments
           later. Saves are private. Reposts and quotes never make their source
           visible to someone who cannot read it. Feature requests keep staff
           status and response history without becoming a vote. Social feeds

@@ -134,38 +134,15 @@ describe("legal content pages", () => {
     expect(terms).not.toMatch(/optional anonymous analytics/i);
   });
 
-  it("discloses Social ownership and the self-asserted 18+ gate", () => {
+  it("discloses Social account access and the image upload check", () => {
     for (const page of [privacyText, termsText]) {
-      expect(page).toMatch(/18\+/);
+      expect(page).toMatch(/signed-in account and\s+a claimed handle/i);
+      expect(page).toMatch(/OpenAI to check for sexual content\s+and\s+graphic violence/i);
+      expect(page).toMatch(/publish without screening/i);
     }
-    expect(privacyText).toMatch(/Supabase sign-in/);
-    expect(privacyText).toMatch(/private product account/);
+    expect(privacyText).toMatch(/private product account tied to your Supabase sign-in/);
     expect(termsText).toMatch(/private product account tied to your Supabase sign-in/);
-    expect(termsText).toMatch(/doesn’t use your email or handle to join accounts/);
-    expect(termsText).toMatch(/do not run a separate hosted age check/i);
-  });
-
-  it("describes self-asserted 18+ honestly and keeps Yoti optional", () => {
-    expect(privacyText).toContain("The date of birth you add in your profile decides when it is present.");
-    expect(privacyText).toMatch(/do not run a separate hosted age check/i);
-    expect(termsText).toMatch(/do not run a separate hosted age check/i);
-    expect(privacyText).toMatch(/does not currently send data to Yoti/i);
-    expect(privacyText).not.toMatch(/Yoti runs the adult check/i);
-    expect(privacyText).not.toMatch(/Hosted 18\+ age checking/i);
-    expect(privacyText).not.toMatch(/returns the authoritative result/i);
-    expect(termsText).not.toMatch(/until Yoti returns a current 18\+ decision/i);
-  });
-
-  it("discloses OpenAI moderation of held Social post content", () => {
-    for (const page of [privacy, terms]) {
-      expect(page).toMatch(/OpenAI/);
-      expect(page).toMatch(/Social post text/i);
-      expect(page).toMatch(/omni moderation/i);
-      expect(page).toMatch(/held[^]*decision/i);
-    }
-    expect(privacy).toMatch(/Social photos are normalised/i);
-    expect(privacy).toMatch(/short-lived signed copy[^]*OpenAI/i);
-    expect(privacy).toMatch(/moderation queue/i);
+    expect(privacyText).toMatch(/does not currently\s+send data to Yoti/i);
   });
 
   it("discloses owned-image moderation and profile-picture controls", () => {
@@ -200,14 +177,13 @@ describe("legal content pages", () => {
     expect(privacyText).not.toMatch(/no usable decision, we refuse the upload/i);
   });
 
-  it("discloses Social interactions, private saves, governance, and held derivatives", () => {
+  it("discloses Social interactions, private saves, governance and publication", () => {
     expect(privacy).toMatch(/Cheers, comments, private saves, reposts and quote posts/i);
-    expect(privacy).toMatch(/comments and quote-post text[^]*OpenAI[^]*held/i);
     expect(privacy).toMatch(/saves are private/i);
     expect(privacy).toMatch(/reports[^]*do not hide content/i);
-    expect(privacy).toMatch(/named staff member[^]*audit/i);
+    expect(privacy).toMatch(/Staff can remove reported illegal content/i);
     expect(privacy).toMatch(/in-app notifications/i);
-    expect(terms).toMatch(/comments and quote posts[^]*held[^]*moderation decision/i);
+    expect(terms).toMatch(/comments and quote posts publish as soon as you send them/i);
     expect(terms).toMatch(/lock comments/i);
     expect(terms).toMatch(/Feature requests[^]*status and response history/i);
     expect(terms).toMatch(/chronological[^]*not popularity/i);
@@ -261,9 +237,9 @@ describe("legal content pages", () => {
     expect(privacy).toMatch(/failed or interrupted Social photo uploads/i);
     expect(privacy).toMatch(/can stay temporarily/i);
     expect(privacy).toMatch(/eligible for deletion after 24 hours/i);
-    expect(privacy).toMatch(/daily scheduled cleanup/i);
+    expect(privacy).toMatch(/scheduled cleanup/i);
     expect(privacy).toMatch(/outage[s]? can delay/i);
-    expect(privacy).toMatch(/unfinished text and selected photo\s+data on this device until you post or clear the draft/i);
+    expect(privacy).toMatch(/keeps drafts on this device until you post or clear them/i);
     expect(privacy).not.toMatch(/Social Drafts?[^.]*server/i);
   });
 
@@ -747,7 +723,7 @@ describe("legal content pages", () => {
     expect(privacy).not.toMatch(/must provide date of birth/i);
     expect(privacy).toMatch(/only identity shown with contributions/);
     expect(privacy).toMatch(
-      /date of birth[\s\S]*full name[\s\S]*sex[\s\S]*existing\s+account tools[\s\S]*Social adult access does not use full name, gender or sex/i,
+      /date of birth[\s\S]*full name[\s\S]*sex[\s\S]*existing\s+account tools[\s\S]*We do not show these details on prices/i,
     );
     expect(privacy).toMatch(
       /date of birth[\s\S]*until you delete your profile/i,
@@ -764,7 +740,7 @@ describe("legal content pages", () => {
     expect(terms).toMatch(/Date of birth is optional\./);
     expect(terms).not.toMatch(/date of birth is needed to finish signup/i);
     expect(terms).toMatch(
-      /date of birth[\s\S]*full name[\s\S]*sex[\s\S]*existing\s+account tools[\s\S]*Social adult access does not use full name, gender or sex/i,
+      /date of birth[\s\S]*full name[\s\S]*sex[\s\S]*existing\s+account tools[\s\S]*Only your handle is public/i,
     );
     expect(terms).toMatch(/date of birth[\s\S]*until you delete your profile/i);
     expect(terms).toMatch(
@@ -808,7 +784,7 @@ describe("legal content pages", () => {
       expect(text).toContain("Public pub photos can be read without an age check or account.");
     }
     expect(termsText).toMatch(/Social is live by default/i);
-    expect(privacyText).toMatch(/one recorded self-assertion can answer the access question/i);
+    expect(termsText).toMatch(/Full Social access needs a signed-in account and a claimed handle/i);
     expect(termsText).toContain("Pubs decide who they serve");
     const document = new JSDOM(renderToStaticMarkup(createElement(TermsPage))).window.document;
     expect(document.querySelector('section[aria-labelledby="age"] a[href="/privacy#age"]')).not.toBeNull();

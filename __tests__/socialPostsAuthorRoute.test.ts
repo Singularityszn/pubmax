@@ -86,8 +86,6 @@ beforeAll(async () => {
   await store.create(tagger, fields({ body: "camden pint", hashtags: ["Camden"] }));
   await store.create(tagger, fields({ body: "soho pint", hashtags: ["soho"] }));
   await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
-  // Still in review: the owner sees it, nobody else does.
-  await store.create(owner, fields({ body: "pending one" }));
 });
 
 beforeEach(() => {
@@ -97,7 +95,7 @@ beforeEach(() => {
 
 describe("GET /api/social/posts?author= : the visibility matrix", () => {
   it.each([
-    ["ownerpa", "ownerpa", 5],
+    ["ownerpa", "ownerpa", 4],
     ["mutualpa", "ownerpa", 2],
     ["strangerpa", "ownerpa", 1],
     ["blockedpa", "ownerpa", 0],
@@ -123,11 +121,10 @@ describe("GET /api/social/posts?author= : the visibility matrix", () => {
     expect(await authorBodies("mutualpa")).toEqual(["friends one", "public one"]);
   });
 
-  it("shows the owner everything, private, hidden-name and in-review included", async () => {
+  it("shows the owner all of their posts, including private and hidden-name posts", async () => {
     expect(await authorBodies("ownerpa")).toEqual([
       "friends one",
       "hidden name one",
-      "pending one",
       "private one",
       "public one",
     ]);
@@ -148,7 +145,7 @@ describe("GET /api/social/posts?author= : the visibility matrix", () => {
   it("pages the same way as the feed", async () => {
     access.viewer = actor("ownerpa");
     const first = await read("author=ownerpa&limit=2");
-    expect(first.body.totalCount).toBe(5);
+    expect(first.body.totalCount).toBe(4);
     expect(first.body.posts).toHaveLength(2);
     expect(typeof first.body.nextCursor).toBe("string");
     const seen = new Set((first.body.posts ?? []).map((post) => post.id));
@@ -163,7 +160,7 @@ describe("GET /api/social/posts?author= : the visibility matrix", () => {
       }
       cursor = next.body.nextCursor;
     }
-    expect(seen.size).toBe(5);
+    expect(seen.size).toBe(4);
   });
 
   it("answers 404 for a handle nobody holds", async () => {
@@ -211,9 +208,9 @@ describe("GET /api/social/posts?author= : private profiles", () => {
 
   it("lists a private profile's posts to its authenticated owner", async () => {
     expect(await authorBodies("ownerpa")).toEqual([
-      "friends one", "hidden name one", "pending one", "private one", "public one",
+      "friends one", "hidden name one", "private one", "public one",
     ]);
-    expect((await read("author=ownerpa&limit=1")).body.totalCount).toBe(5);
+    expect((await read("author=ownerpa&limit=1")).body.totalCount).toBe(4);
   });
 
   it("lists a private profile's posts to an authenticated mutual reader", async () => {
@@ -238,7 +235,7 @@ describe("GET /api/social/posts?author= : private profiles", () => {
 });
 
 describe("author count and media readability before pagination", () => {
-  it("counts only readable content, including clips held for their owner", async () => {
+  it("counts immediately published clips before paginating", async () => {
     people.mediapa = __seedMemoryOwnedProfile("mediapa", "auth-mediapa");
     const owner = actor("mediapa");
     const store = socialPostStore();
@@ -253,17 +250,16 @@ describe("author count and media readability before pagination", () => {
       });
       clips.push(post.id);
     }
-    await videos.review(clips[0]!, "approved");
     await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
     access.viewer = actor("strangerpa");
-    const first = await read("author=mediapa&limit=1");
-    expect(first.body.totalCount).toBe(2);
-    expect(first.body.posts).toHaveLength(1);
+    const first = await read("author=mediapa&limit=2");
+    expect(first.body.totalCount).toBe(3);
+    expect(first.body.posts).toHaveLength(2);
     const next = await read(`author=mediapa&limit=1&cursor=${encodeURIComponent(first.body.nextCursor!)}`);
     expect(next.body.posts).toHaveLength(1);
     expect(next.body.nextCursor).toBeNull();
     expect([...(first.body.posts ?? []), ...(next.body.posts ?? [])].map(post => post.id).sort())
-      .toEqual([clips[0], clips[2]].sort());
+      .toEqual(clips.sort());
     access.viewer = owner;
     expect((await read("author=mediapa&limit=1")).body.totalCount).toBe(3);
     setSocialMemoryBlock(owner.profileId, actor("strangerpa").profileId, true);

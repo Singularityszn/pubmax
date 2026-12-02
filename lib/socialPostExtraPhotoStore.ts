@@ -66,8 +66,8 @@ export function createMemorySocialPostExtraPhotoStore(): SocialPostExtraPhotoSto
       const owned = [...photos.values()].find((held) => held.postId === postId);
       if (owned && owned.owner !== actor.profileId) throw new SocialExtraPhotoError("PHOTO_NOT_FOUND", "Post not found.");
       const mediaId = randomUUID();
-      photos.set(mediaId, { mediaId, postId, owner: actor.profileId, slot, altText, bytes: photo.bytes, state: "pending" });
-      return dto(mediaId, slot, altText, "pending");
+      photos.set(mediaId, { mediaId, postId, owner: actor.profileId, slot, altText, bytes: photo.bytes, state: "approved" });
+      return dto(mediaId, slot, altText, "approved");
     },
     async forPosts(postIds, viewer) {
       const found = new Map<string, SocialPostExtraPhoto[]>();
@@ -125,7 +125,7 @@ const supabaseSocialPostExtraPhotoStore: SocialPostExtraPhotoStore = {
       // here, never a row that points at nothing.
       const uploadError = await uploadUploadedImageObject(objectKey, photo.bytes, photo.contentType);
       if (uploadError) throw new SocialExtraPhotoError("PHOTO_UNAVAILABLE", "Photo storage is unavailable.");
-      const { data, error } = await admin.rpc("attach_social_post_extra_photo", {
+      const { data, error } = await admin.rpc("attach_screened_social_post_extra_photo", {
         p_post_id: postId,
         p_owner_profile_id: actor.profileId,
         p_media_id: mediaId,

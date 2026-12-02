@@ -328,7 +328,6 @@ function AccountHandleEditor({
         <h3>Claim your @handle</h3>
         <p>
           Finish the setup dialog to claim your public handle.
-          Your name and date of birth are optional.
         </p>
         {message ? <small role="status">{message}</small> : null}
       </div>

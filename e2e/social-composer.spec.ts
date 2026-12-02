@@ -142,7 +142,7 @@ test("verified composer preserves failed photo draft, records consent choices, a
   });
 
   await page.goto("/social");
-  await expect(page.getByText("Held for review")).toBeVisible();
+  await expect(page.getByText("Unpublished")).toBeVisible();
   const tagReview = page.getByRole("region", { name: "Tags to review", exact: true });
   await expect(tagReview.getByRole("img", { name: "Friends outside" })).toBeVisible();
   await expect(tagReview.getByText("Friends audience", { exact: true })).toBeVisible();
@@ -362,7 +362,7 @@ test("private visibility and comment policy survive create, owner outbox, and ed
   await dialog.getByRole("button", { name: "Post", exact: true }).click();
 
   await expect(page.getByRole("heading", { name: "Outbox" })).toBeVisible();
-  await expect(page.getByText("Moderation pending")).toBeVisible();
+  await expect(page.getByText("Unpublished")).toBeVisible();
   await expect(page.getByText("Private plan", { exact: true })).toBeVisible();
   expect(createPayloads[0]).toMatchObject({ visibility: "private", commentPolicy: "open" });
 
