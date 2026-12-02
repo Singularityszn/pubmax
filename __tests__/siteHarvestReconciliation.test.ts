@@ -263,9 +263,17 @@ describe("site-harvest withdrawal reconciliation", () => {
     const identity = (row: Pick<SiteHarvestLedgerRow, "drinkLabel" | "priceGbp" | "servingSize" | "category">) => JSON.stringify({
       drinkLabel: row.drinkLabel, priceGbp: row.priceGbp, servingSize: row.servingSize, category: row.category,
     });
-    for (const representation of [rows, bundleRows, evidence.rows]) {
+    for (const representation of [rows, evidence.rows]) {
       const sourceRows = representation.filter((row) => row.sourceUrl === sourceUrl && row.observedAt === observedAt);
       expect(sourceRows.map(identity).sort()).toEqual(expected.map(identity).sort());
+    }
+    for (const item of expected) {
+      const latest = defined(rows.filter((row) => row.sourceUrl === sourceUrl &&
+        row.category === item.category && row.drinkLabel === item.drinkLabel && row.servingSize === item.servingSize,
+      ).sort((a, b) => Date.parse(b.observedAt ?? "") - Date.parse(a.observedAt ?? ""))[0]);
+      expect(bundleRows.filter((row) => row.sourceUrl === sourceUrl &&
+        row.category === item.category && row.drinkLabel === item.drinkLabel && row.servingSize === item.servingSize,
+      )).toEqual([expect.objectContaining({ ...item, priceGbp: latest.priceGbp, observedAt: latest.observedAt })]);
     }
     expect(evidence.rows.every((row) => row.host === "georgeanddragonacton.co.uk" &&
       row.venueId === "venue-uk-n302172067" && row.renderer === "tavily",
