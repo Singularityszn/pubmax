@@ -1,7 +1,20 @@
 import { expect, it } from "vitest";
 import { namedNonBeerBundleUpdates } from "@/lib/venuePriceUpdates";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { venueMenuForInspector } from "@/lib/venueMenu";
 const coffee: UkPriceBundleRow = { venueId: "pub-1", name: "Pub", category: "coffee", priceGbp: 2.5, lane: "site-harvest", standing: "listed", sourceUrl: "https://example.com/menu", publisher: "example.com", observedAt: "2026-10-25T10:00:00Z", basis: null, sampleSize: null, drinkLabel: "Single Espresso" };
+it("shows harvested beer, wine and soft drinks in the venue sheet menu with their stated servings", () => {
+  const observations = [
+    { ...coffee, category: "beer", drinkLabel: "Neck Oil", priceGbp: 3.5, servingSize: "Half pint" },
+    { ...coffee, category: "wine", drinkLabel: "House Malbec", priceGbp: 6.5, servingSize: "175ml" },
+    { ...coffee, category: "soft-drink", drinkLabel: "Ginger Beer", priceGbp: 3.8, servingSize: "330ml" },
+  ];
+  const menu = venueMenuForInspector({ id: coffee.venueId, prices: [] },
+    namedNonBeerBundleUpdates(observations, Date.parse("2026-10-25T12:00:00Z")));
+  expect(menu).toEqual(expect.arrayContaining(observations.map((row) => expect.objectContaining({
+    category: row.category, name: row.drinkLabel, priceGbp: row.priceGbp, servingSize: row.servingSize,
+  }))));
+});
 it("carries a named coffee observation and its source date to the published menu lane", () => {
   expect(namedNonBeerBundleUpdates([coffee], Date.parse("2026-10-25T12:00:00Z"))).toEqual([{ venueKey: "pub-1", drinkName: "Single Espresso", category: "coffee", priceGbp: 2.5, source: { label: "example.com", url: "https://example.com/menu", licence: "Published menu price facts" }, observedAt: coffee.observedAt, lane: "publisher" }]);
 });
