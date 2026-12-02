@@ -81,7 +81,7 @@ describe("a build names its own data revision", () => {
       } from "./scripts/lib/slimShards.mjs";
 
       console.log(JSON.stringify({
-        publicRevision: nextConfig.env.NEXT_PUBLIC_SW_VERSION,
+        publicRevision: nextConfig("phase-production-build").env.NEXT_PUBLIC_SW_VERSION,
         shardRevision: buildShardPayload([]).revision,
         manifestRevision: buildShardManifest({ core: [], outer: new Map() }).revision,
         spatialManifestRevision: buildSpatialShardManifest(new Map()).revision,

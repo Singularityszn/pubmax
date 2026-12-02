@@ -7,7 +7,7 @@ import nextConfigModule from "@/next.config.mjs";
 
 describe("Next deployment skew configuration", () => {
   it("declares a deployment marker for local and prebuilt builds", () => {
-    expect(nextConfigModule.deploymentId).toBeTruthy();
+    expect(nextConfigModule("phase-production-server").deploymentId).toBeTruthy();
   });
 
   it("does not create a new deployment marker each time Next loads its config", () => {

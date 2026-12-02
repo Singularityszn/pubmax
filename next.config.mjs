@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { PHASE_PRODUCTION_BUILD } from "next/constants.js";
 
 import { analyticsBuildEnv } from "./lib/analyticsAttribution.mjs";
 import { LEGACY_VENUE_ROUTES, LEGACY_VENUE_SECTION_PARAM } from "./lib/legacyVenueRoutes.mjs";
@@ -88,22 +89,44 @@ const freshnessArtifacts = freshnessArtifactIncludes(freshnessRegistry);
 // here. Dynamic segment brackets are escaped by the discovery helper because
 // these keys are picomatch globs. __tests__/venueIndexTracing.test.ts pins
 // discovery, config coverage, and that no undeclared runtime-path module exists.
-const runtimeDataPackIncludes = runtimeDataPackRouteIncludes(projectRoot);
+function buildTracingIncludes() {
+  const runtimeDataPackIncludes = runtimeDataPackRouteIncludes(projectRoot);
 
-// A hand-written entry for a route that ALSO reads a discovered pack must merge
-// with it, never replace it: last-write-wins here would silently drop the packs
-// that route was found to open.
-function withRuntimeDataPacks(route, files) {
-  return [...new Set([...(runtimeDataPackIncludes[route] ?? []), ...files])];
+  // A hand-written entry for a route that ALSO reads a discovered pack must merge
+  // with it, never replace it: last-write-wins here would silently drop the packs
+  // that route was found to open.
+  function withRuntimeDataPacks(route, files) {
+    return [...new Set([...(runtimeDataPackIncludes[route] ?? []), ...files])];
+  }
+
+  // /feed also opens the sourced-price overlay at request time. That file is a
+  // separate dynamic path derived from the freshness registry; merge it with the
+  // packs discovered above. __tests__/feedTracing.test.ts pins both.
+  const feedDataFiles = withRuntimeDataPacks(
+    "/feed",
+    freshnessArtifactIncludeById(freshnessRegistry, "drink_price_updates"),
+  );
+
+  return {
+    ...runtimeDataPackIncludes,
+    "/api/diary": withRuntimeDataPacks("/api/diary", ["./public/data/pint_index/*.json", "./public/fonts/SpaceGrotesk*.ttf"]),
+    // Every root-layout document executes the canonical pre-paint script.
+    "/*": ["./public/theme-init.js"],
+    // Both freshness readers need every registered artifact (see above).
+    "/api/freshness": withRuntimeDataPacks("/api/freshness", freshnessArtifacts),
+    "/api/cron/freshness-audit": withRuntimeDataPacks(
+      "/api/cron/freshness-audit",
+      freshnessArtifacts,
+    ),
+    // The dynamic feed opens its overlay + venue packs per request (see above).
+    "/feed": feedDataFiles,
+    // Empty London Social reads public menu observations and their named pubs.
+    "/social": withRuntimeDataPacks("/social", ["./public/data/pint_prices_app_dataset.json"]),
+    // No "/sitemap.xml" key: that route is PRERENDERED at build, and Next skips
+    // every include glob for a statically prerendered route (its packs are read
+    // from the repository at build time, so there is nothing to ship).
+  };
 }
-
-// /feed also opens the sourced-price overlay at request time. That file is a
-// separate dynamic path derived from the freshness registry; merge it with the
-// packs discovered above. __tests__/feedTracing.test.ts pins both.
-const feedDataFiles = withRuntimeDataPacks(
-  "/feed",
-  freshnessArtifactIncludeById(freshnessRegistry, "drink_price_updates"),
-);
 
 // Per-deploy build id for the offline service worker (issue #32). Next loads
 // this config in more than one build process. A clock-derived value therefore
@@ -251,25 +274,6 @@ const nextConfig = {
     // both widths and both formats and served as a plain <picture>
     // (components/landing/LandingPhoto.tsx says why).
     formats: ["image/avif", "image/webp"],
-  },
-  outputFileTracingIncludes: {
-    ...runtimeDataPackIncludes,
-    "/api/diary": withRuntimeDataPacks("/api/diary", ["./public/data/pint_index/*.json", "./public/fonts/SpaceGrotesk*.ttf"]),
-    // Every root-layout document executes the canonical pre-paint script.
-    "/*": ["./public/theme-init.js"],
-    // Both freshness readers need every registered artifact (see above).
-    "/api/freshness": withRuntimeDataPacks("/api/freshness", freshnessArtifacts),
-    "/api/cron/freshness-audit": withRuntimeDataPacks(
-      "/api/cron/freshness-audit",
-      freshnessArtifacts,
-    ),
-    // The dynamic feed opens its overlay + venue packs per request (see above).
-    "/feed": feedDataFiles,
-    // Empty London Social reads public menu observations and their named pubs.
-    "/social": withRuntimeDataPacks("/social", ["./public/data/pint_prices_app_dataset.json"]),
-    // No "/sitemap.xml" key: that route is PRERENDERED at build, and Next skips
-    // every include glob for a statically prerendered route (its packs are read
-    // from the repository at build time, so there is nothing to ship).
   },
   turbopack: {
     root: projectRoot,
@@ -551,4 +555,9 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+export default function configure(phase) {
+  return {
+    ...nextConfig,
+    ...(phase === PHASE_PRODUCTION_BUILD ? { outputFileTracingIncludes: buildTracingIncludes() } : {}),
+  };
+}

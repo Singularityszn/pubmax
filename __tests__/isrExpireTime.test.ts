@@ -31,7 +31,7 @@ function isrRevalidateSeconds(): Map<string, number> {
 }
 
 const header = (revalidate: number) =>
-  getCacheControlHeader({ revalidate, expire: nextConfigModule.expireTime });
+  getCacheControlHeader({ revalidate, expire: nextConfigModule("phase-production-server").expireTime });
 
 describe("the ISR stale window", () => {
   it("gives Today and Tonight 5 fresh minutes and up to 60 stale ones, not a year", () => {

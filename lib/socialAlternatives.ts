@@ -114,10 +114,10 @@ function projectSocialAlternatives(
     const sourceUrl = firstHttp(update.sourceUrl);
     if (!venue || seen.has(venue.id) || !isPublicRankablePub(venue)
       || isVerifiedClosedCuratedVenue(venue.id) || isVerifiedClosedPub(venue.id)
-      || !boroughNameForPoint(venue.latitude, venue.longitude, boundaries as BoroughBoundaryCollection)
       || !serving || measureFromServingSize(serving) !== "pint" || !isComparablePintServing({ cheapestPint: update.drinkName })
       || !publisher || !sourceUrl || !update.drinkName.trim()
-      || !Number.isFinite(update.priceGbp) || update.priceGbp <= 0 || !isValidObservedAt(update.observedAt, now)) continue;
+      || !Number.isFinite(update.priceGbp) || update.priceGbp <= 0 || !isValidObservedAt(update.observedAt, now)
+      || !boroughNameForPoint(venue.latitude, venue.longitude, boundaries as BoroughBoundaryCollection)) continue;
     const day = /^(\d{4}-\d{2}-\d{2})(?:T|$)/.exec(update.observedAt)?.[1];
     if (!day || new Date(`${day}T12:00:00Z`).toISOString().slice(0, 10) !== day) continue;
     seen.add(venue.id);

@@ -85,7 +85,7 @@ describe("clean-main CI release commands", () => {
       ["1", "1", false],
     ] as const) {
       const output = execFileSync(process.execPath, ["--input-type=module", "-e",
-        'import config from "./next.config.mjs"; console.log(JSON.stringify(config.typescript.ignoreBuildErrors));',
+        'import config from "./next.config.mjs"; console.log(JSON.stringify(config("phase-production-build").typescript.ignoreBuildErrors));',
       ], {
         cwd: process.cwd(),
         encoding: "utf8",
