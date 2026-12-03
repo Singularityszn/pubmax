@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { PHONE_NAV_ITEMS } from "../components/nav/navigationModel";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 /**
  * Captain's audit J37, section 5.5: the core loop must work KEYBOARD-ONLY, and
@@ -217,6 +218,7 @@ test.describe("keyboard: the core loop is operable with no pointer", () => {
     page,
   }) => {
     await page.setViewportSize(DESKTOP);
+    await signInForPlanner(page);
     await page.goto("/plan");
     await page.waitForTimeout(2_000);
 
@@ -335,6 +337,7 @@ test.describe("reduced motion: no meaning is carried by movement alone", () => {
     test(`${route} says everything it means while still`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await seedReturningVisitor(page);
+      if (route === "/plan") await signInForPlanner(page);
       await page.setViewportSize(PHONE);
       await page.goto(route);
       await page.waitForTimeout(2_000);

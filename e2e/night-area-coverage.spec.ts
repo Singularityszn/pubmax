@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 import { openPlanSuggestions } from "./helpers/planDescribeFirst";
+import { signInForPlanner } from "./helpers/authDoubles";
 /**
  * A fresh /plan starts with a choice between manual planning and suggestions.
  * These tests open suggestions, then use the wizard's "Describe instead" skip
@@ -21,6 +22,7 @@ test("mobile planner announces concierge progress while it finds a route", async
     window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
   });
+  await signInForPlanner(page);
   let releaseGenerate: () => void = () => {};
   const generatePaused = new Promise<void>((resolve) => {
     releaseGenerate = resolve;
@@ -64,6 +66,7 @@ test("mobile planner keeps the inferred Night Area context editable", async ({ p
     window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
   });
+  await signInForPlanner(page);
   await page.route("**/api/plans/generate", async (route) => {
     await route.fulfill({
       status: 200,

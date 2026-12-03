@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { writeFile } from "node:fs/promises";
-import { installAuthDoubles } from "./helpers/authDoubles";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 test("published navigation links resolve through safe GET requests", async ({ page, request }, info) => {
   test.setTimeout(180_000);
@@ -95,7 +95,7 @@ for (const width of [1280, 390]) {
 
   test(`a failed import preserves the private list for a retry at ${width}px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 844 });
-    const auth = await installAuthDoubles(page);
+    await signInForPlanner(page);
     const submitted: unknown[] = [];
     await page.route("**/api/pub-list-import", async (route) => {
       if (route.request().method() === "GET") {
@@ -117,17 +117,7 @@ for (const width of [1280, 390]) {
     });
     await page.goto("/plan");
     const door = page.getByRole("button", { name: "Import pub list", exact: true });
-    await expect(async () => {
-      await door.click();
-      await expect(page.getByRole("dialog", { name: "Import a pub list" })).toBeVisible({ timeout: 1000 });
-    }).toPass({ timeout: 20_000 });
     const dialog = page.getByRole("dialog", { name: "Import a pub list" });
-    // Matching a pasted list is public. Only saving a night draft asks for an account.
-    await expect(dialog.getByLabel("Paste your pub list")).toBeVisible();
-    expect(submitted).toEqual([]);
-    await page.keyboard.press("Escape");
-    await auth.signedInAs("A");
-    await page.reload();
     await expect(async () => {
       await door.click();
       await expect(dialog.getByLabel("Paste your pub list")).toBeVisible({ timeout: 1000 });

@@ -3,6 +3,7 @@ import { writeFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 import { londonDateTimeInputFromIso } from "@/lib/planIntake";
+import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
 
 declare global {
   interface Window {
@@ -14,6 +15,12 @@ test.afterEach(async ({ page }, testInfo) => {
   if (process.env.PW_SHORTLIST_EVIDENCE && testInfo.status !== testInfo.expectedStatus) {
     await page.screenshot({ path: join(process.env.PW_SHORTLIST_EVIDENCE, `${testInfo.project.name}-${testInfo.line}-failure.png`), fullPage: true });
   }
+});
+
+let host: Awaited<ReturnType<typeof seedRealPlanHost>> | undefined;
+test.afterEach(async () => {
+  await host?.cleanup();
+  host = undefined;
 });
 
 test("organiser and guest agree on one pub using the same invite link", async ({ page, browser }, testInfo) => {
@@ -40,6 +47,9 @@ test("organiser and guest agree on one pub using the same invite link", async ({
     });
   }
   await observeBeacons(page);
+  // The shortlist form opens for an account with a handle.
+  host = await seedRealPlanHost(page);
+  await completeRealPlanHostOnboarding(page);
   await page.goto("/pubs");
   await page.getByRole("link", { name: "Shortlist pubs" }).click();
   await expect(page.getByRole("heading", { name: "Shortlist pubs" })).toBeVisible();

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { openPlanSuggestions } from "./helpers/planDescribeFirst";
+import { signInForPlanner } from "./helpers/authDoubles";
 // The route strip needs a real WebGL2 context, so this spec belongs to the
 // chromium-gl project. With the generator stubbed, the strip must show the
 // real MapLibre canvas for the three listed pubs, in both themes, and the
@@ -20,6 +21,7 @@ for (const theme of ["light", "dark"] as const) {
       window.localStorage.setItem("pubmax-tour-v1-done", "1");
       window.localStorage.setItem("pubmax-theme", value);
     }, theme);
+    await signInForPlanner(page);
     await page.route("**/api/plans/generate", (route) =>
       route.fulfill({
         status: 200,
@@ -74,6 +76,7 @@ test("a Clapham swap keeps the route map, known prices and the alternative after
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
     window.localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
   });
+  await signInForPlanner(page);
   const venues = [
     ["venue-yhodj6", "The Alexandra", 575],
     ["venue-11e0hkh", "The Belle Vue", 550],

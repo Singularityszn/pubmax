@@ -57,11 +57,14 @@ export async function samplePagePerformance({
   url,
   samples,
   usefulSelector,
+  preparePage,
 }: {
   context: BrowserContext;
   url: string;
   samples: number;
   usefulSelector?: string;
+  /** Runs on each fresh page before it navigates. */
+  preparePage?: (page: Page) => Promise<unknown>;
 }) {
   if (!Number.isInteger(samples) || samples < 1) {
     throw new Error("samples must be a positive integer");
@@ -114,6 +117,7 @@ export async function samplePagePerformance({
         } as PerformanceObserverInit);
       });
 
+      await preparePage?.(page);
       // Start before navigation. Useful-state timing ends when target selector
       // becomes visible, independent of later network-idle or load completion.
       const navigationStarted = Date.now();

@@ -13,6 +13,7 @@ import {
   markDocument,
 } from "./helpers/nativePushJourney";
 import { pinLondonEvening } from "./helpers/planFirstPint";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 const VIEWPORT = { width: 390, height: 844 };
 
@@ -123,6 +124,8 @@ test("native first run with analytics decided hands one useful Plan to the conte
   // This case owns push eligibility. An unanswered analytics choice correctly
   // spends the one-prompt budget and is covered by the consent journeys.
   await page.addInitScript((key) => localStorage.setItem(key, "denied"), ANALYTICS_CONSENT_STORAGE_KEY);
+  // "Plan my night" lands on the planner, which opens for an account with a handle.
+  await signInForPlanner(page);
   // Establish the app origin on an ordinary deep link before clearing state.
   // addInitScript runs for every document, so cleanup there would erase the
   // first-run marker on the second boot.

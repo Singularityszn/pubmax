@@ -18,6 +18,12 @@ test.afterEach(async ({ page }, testInfo) => {
   }
 });
 
+let host: Awaited<ReturnType<typeof seedRealPlanHost>> | undefined;
+test.afterEach(async () => {
+  await host?.cleanup();
+  host = undefined;
+});
+
 // The independent contracts are the three-pub limit, one vote per browser,
 // organiser-only confirmation, seven-day invite, and current price evidence.
 function disposableDb() {
@@ -48,6 +54,9 @@ test("pub entry limits selection to three and explains separate budgets at each 
   await page.emulateMedia({ reducedMotion: "reduce" });
   const response = await page.request.get("/api/plans/shortlist?area=piccadilly-soho&mood=balanced");
   const { options } = await response.json();
+  // The shortlist form opens for an account with a handle.
+  host = await seedRealPlanHost(page);
+  await completeRealPlanHostOnboarding(page);
   await page.goto(`/pubs/${options[0].venueId}`);
   await page.getByRole("link", { name: "Shortlist this pub" }).click();
   await expect(page.getByRole("heading", { name: "Shortlist pubs" })).toBeVisible();
