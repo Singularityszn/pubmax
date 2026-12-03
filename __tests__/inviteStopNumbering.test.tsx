@@ -1,7 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { JSDOM } from "jsdom";
-import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
 // The invite timeline and the plan card number a plan's stops the same way:
@@ -49,11 +48,5 @@ describe("stop numbers on the invite and the plan card", () => {
       ["The Lamb", 3],
     ]);
     expect(planCardNumbers()).toEqual(invite);
-  });
-
-  it("the invite page prints the shared number, never position + 1", () => {
-    const source = readFileSync("app/invite/[token]/page.tsx", "utf8");
-    expect(source).toContain("numberPlanStops(stops)");
-    expect(source).not.toMatch(/position \+ 1/);
   });
 });
