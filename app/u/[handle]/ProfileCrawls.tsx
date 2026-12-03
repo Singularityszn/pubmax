@@ -14,7 +14,7 @@ import { authedFetch } from "@/lib/authedFetch";
 import { formatPlanStartLabel } from "@/lib/planPresentation";
 import { discardBody } from "@/lib/responseBody";
 
-export function useProfileSavedPlans(ownerKey: string | null, retry: number) {
+function useProfileSavedPlans(ownerKey: string | null, retry: number) {
   const [position, setPosition] = useState<{ ownerKey: string; offset: number } | null>(null);
   const [read, setRead] = useState<{ ownerKey: string; offset: number; page: SavedPlanPage | null } | null>(null);
   const offset = position && position.ownerKey === ownerKey ? position.offset : 0;
@@ -53,6 +53,34 @@ export function useProfileSavedPlans(ownerKey: string | null, retry: number) {
       if (ownerKey !== null) setPosition({ ownerKey, offset });
     },
   };
+}
+
+export function ownCrawlsRead({ viewerHandle, routeHandle, followKey, readKey, failed, count }: {
+  viewerHandle: string;
+  routeHandle: string;
+  followKey: string;
+  readKey: string | null;
+  failed: boolean;
+  count: number | null;
+}) {
+  const current = viewerHandle !== "" && viewerHandle === routeHandle && readKey === followKey;
+  return { current, unavailable: current && failed, count: current ? count : null };
+}
+
+export function useProfileCrawlCount({ viewer, youRoute, ownStoryCount, publicStoryCount, retry }: {
+  viewer: { ready: boolean; signedIn: boolean; ownsProfile: boolean; handle: string; key: string };
+  youRoute: boolean;
+  ownStoryCount: number | null;
+  publicStoryCount: number | null;
+  retry: number;
+}) {
+  const ownerReadable = viewer.ready && viewer.signedIn && (viewer.ownsProfile || (youRoute && !viewer.handle));
+  const savedPlans = useProfileSavedPlans(ownerReadable ? viewer.key : null, retry);
+  const ownStoryTotal = youRoute ? 0 : ownStoryCount;
+  const count = !ownerReadable
+    ? publicStoryCount
+    : savedPlans.total !== null && ownStoryTotal !== null ? savedPlans.total + ownStoryTotal : null;
+  return { savedPlans, count };
 }
 
 type CrawlStoryPage = {

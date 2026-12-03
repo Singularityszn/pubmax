@@ -88,7 +88,7 @@ import {
 import { currentMode, modeEnablesLegacy } from "@/lib/viewMode";
 
 import UnclaimedProfile from "../UnclaimedProfile";
-import { ProfileCrawls, useProfileSavedPlans } from "./ProfileCrawls";
+import { ProfileCrawls, ownCrawlsRead, useProfileCrawlCount } from "./ProfileCrawls";
 
 import "./profile.css";
 
@@ -610,8 +610,10 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
   const publicCrawlsKey = `${routeHandle}:${crawlLimit}`;
   const ownCrawlsKey = `${followKey}:${unlistedLimit}`;
   const publicCrawlsUnavailable = failedPublicCrawls === publicCrawlsKey;
-  const ownCrawlsReadIsCurrent = viewerHandle !== "" && viewerHandle === routeHandle && ownCrawlsReadKey === followKey;
-  const ownCrawlsUnavailable = ownCrawlsReadIsCurrent && failedOwnCrawls === ownCrawlsKey;
+  const ownCrawls = ownCrawlsRead({
+    viewerHandle, routeHandle, followKey,
+    readKey: ownCrawlsReadKey, failed: failedOwnCrawls === ownCrawlsKey, count: ownStoryCount,
+  });
   const [nightMemoriesInvite, setNightMemoriesInvite] = useState(false);
 
   useEffect(() => {
@@ -976,13 +978,16 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
   const stats = profileStats(drops as ProfileDrop[]);
   const isOwnProfile = viewerHandle !== "" && viewerHandle === routeHandle;
   const identityReadyForSurface = identityResolved && !viewerSession.unresolved;
-  const canReadSavedPlans = identityReadyForSurface && Boolean(user)
-    && (isOwnProfile || (isYouRoute && !viewerHandle));
-  const savedPlans = useProfileSavedPlans(canReadSavedPlans ? followKey : null, profileReadAttempt);
-  const ownStoryTotal = isYouRoute ? 0 : ownCrawlsReadIsCurrent ? ownStoryCount : null;
-  const profileCrawlCount = canReadSavedPlans
-    ? savedPlans.total !== null && ownStoryTotal !== null ? savedPlans.total + ownStoryTotal : null
-    : storyCount;
+  const { savedPlans, count: profileCrawlCount } = useProfileCrawlCount({
+    viewer: {
+      ready: identityReadyForSurface, signedIn: Boolean(user), ownsProfile: isOwnProfile,
+      handle: viewerHandle, key: followKey,
+    },
+    youRoute: isYouRoute,
+    ownStoryCount: ownCrawls.count,
+    publicStoryCount: storyCount,
+    retry: profileReadAttempt,
+  });
   const points = usePassportRead<PointsBreakdown>(
     "points", routeHandle, isOwnProfile && identityReadyForSurface,
   );
@@ -1040,7 +1045,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
     crawls: profileCrawlCount,
     // Story posts are what this author PUBLISHED, so the owner's own number
     // counts their unlisted crawls too. Everybody else sees the public one.
-    storyPosts: ownCrawlsUnavailable ? null : (ownCrawlsReadIsCurrent ? ownStoryCount : null) ?? storyCount,
+    storyPosts: ownCrawls.unavailable ? null : ownCrawls.count ?? storyCount,
     badgeEvents: buildProfileBadgeEventOptions({
       isOwnPassport: passportIsOwn,
       legacyMode,
@@ -1434,8 +1439,8 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
   function hasCrawlsSection() {
     return !youSignedOut && (
       savedPlans.unavailable || (savedPlans.total ?? 0) > 0 || savedPlans.offset > 0
-      || publicCrawlsUnavailable || ownCrawlsUnavailable || authoredCrawls.length > 0
-      || (ownCrawlsReadIsCurrent && ownUnlistedCrawls.length > 0)
+      || publicCrawlsUnavailable || ownCrawls.unavailable || authoredCrawls.length > 0
+      || (ownCrawls.current && ownUnlistedCrawls.length > 0)
     );
   }
 
@@ -1474,8 +1479,8 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
         rows: authoredCrawls, total: storyCount, hasMore: crawlsHaveMore, unavailable: publicCrawlsUnavailable,
         widen: crawlLimit < AUTHOR_CRAWL_LIST_MAX_LIMIT ? () => setWidenedCrawlPage(routeHandle) : null,
       }}
-      unlisted={ownCrawlsReadIsCurrent ? {
-        rows: ownUnlistedCrawls, total: ownUnlistedTotal, hasMore: unlistedHaveMore, unavailable: ownCrawlsUnavailable,
+      unlisted={ownCrawls.current ? {
+        rows: ownUnlistedCrawls, total: ownUnlistedTotal, hasMore: unlistedHaveMore, unavailable: ownCrawls.unavailable,
         widen: unlistedLimit < AUTHOR_CRAWL_LIST_MAX_LIMIT ? () => setWidenedUnlistedPage(routeHandle) : null,
       } : null}
       retry={() => setProfileReadAttempt((attempt) => attempt + 1)}
