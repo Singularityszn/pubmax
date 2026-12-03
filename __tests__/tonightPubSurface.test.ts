@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  filterTonightPubSurfaceRows,
   mergeTonightListingRows,
   TONIGHT_VENUE_INDEX_FAILED_LINE,
   tonightListingsStatus,
