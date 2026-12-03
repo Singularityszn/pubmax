@@ -109,7 +109,8 @@ const alertLine = (page: Page) => editorLines(page).and(page.locator("[role='ale
 
 async function openEditor(page: Page, suggest = true): Promise<void> {
   // The member view remounts when the account resolves, so open the editor after it.
-  await expect(page.getByRole("button", { name: /Account options/ }).first()).toBeVisible();
+  // A phone hides the account button once the You face loads, so wait for it in the DOM.
+  await expect(page.getByRole("button", { name: /Account options/, includeHidden: true }).first()).toBeAttached();
   const fullPlan = page.getByRole("dialog", { name: "Night mode" })
     .getByRole("button", { name: "View full plan", exact: true });
   const edit = page.getByRole("button", { name: "Edit route" });
