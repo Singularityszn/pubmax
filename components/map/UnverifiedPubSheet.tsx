@@ -326,7 +326,10 @@ function useBaseSheetEvidence(pubId: string) {
 
 function menuInView(menu: { id: string; drinks: Drink[] } | null, id: string, lens: MapExperienceLens, category: DrinkCategory | null) {
   if (menu?.id !== id || lens === "food") return [];
-  if (lens === "no-alcohol") return menu.drinks.filter((drink) => drink.alcoholType === "low-no");
+  if (lens === "no-alcohol") {
+    return menu.drinks.filter((drink) =>
+      drink.category === "soft-drink" || drink.category === "alcohol-free" || drink.alcoholType === "low-no");
+  }
   return category ? menu.drinks.filter((drink) => drink.category === category) : menu.drinks;
 }
 

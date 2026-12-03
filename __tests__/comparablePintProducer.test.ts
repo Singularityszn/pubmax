@@ -94,6 +94,19 @@ describe("selected serving evidence in the published price packs", () => {
     }
   });
 
+  it("paints the freshest reading when two lanes price one pub", () => {
+    const older = { ...listing, priceGbp: 5.5, observedAt: "2026-07-01T12:00:00.000Z" };
+    const newer = {
+      ...listing, lane: "site-harvest" as const, sourceUrl: "https://pub.example/menu",
+      publisher: "Pub menu", priceGbp: 6.2, observedAt: "2026-11-07T12:00:00.000Z",
+    };
+    for (const rows of [[older, newer], [newer, older]]) {
+      const row = unpriced();
+      applySlimListingPrices([row], rows, listingNow);
+      expect(row).toMatchObject({ cheapestPrice: 6.2, priceSource: "Pub menu", priceObservedAt: "2026-11-07" });
+    }
+  });
+
   it("paints an unpriced London pub with an explicitly measured first-party pint", () => {
     const row = unpriced();
     applySlimListingPrices([row], [{

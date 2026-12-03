@@ -25,7 +25,7 @@ export async function readHarvestOverlayPrices(venueId: string) {
     rows.push(...(owner?.rows ?? []), ...(reviewed?.rows.filter((row) => row.lane === "drink-price-update") ?? []));
   }
   const listedPrice = (isBase ? currentBaseListedPint(rows) : null)
-    ?? bundlePricesForCategory(rows, BUNDLE_DEFAULT_CATEGORY).listed;
+    ?? bundlePricesForCategory(direct.rows, BUNDLE_DEFAULT_CATEGORY).listed;
   const updates = isBase ? namedBundleMenuUpdates(rows).map((update) => ({ ...update, venueKey: venueId })) : [];
   const drinkMenu = applyDrinkPriceUpdatesToMenu(venueId, [], updates);
   return {
