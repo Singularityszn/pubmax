@@ -55,24 +55,20 @@ Noto ("no tofu") is Google's open-source family built for near-universal Unicode
 
 **Choosing the CJK font.** In the main app (GL JS 6.19.0), `localIdeographFontFamily` applies to the default stack. For a custom `text-font` stack, use the existing stack if it already resolves to the intended CJK font, or configure a matching `font-faces` entry as shown below. In the public map widget (GL JS 6.20.0), if a custom stack lacks a CJK glyph, GL JS tries the configured `localIdeographFontFamily` before falling back to `sans-serif`. [MapLibre fallback fix](https://github.com/maplibre/maplibre-gl-js/pull/9086).
 
-To select a specific CJK font file, keep the layer’s `text-font` stack and declare the file in `font-faces` (GL JS 6.7.0 and later) under an existing name. Choose a name that comes before any other name with a loadable face that covers the base codepoint. Under that name, put the CJK face before other faces that cover the same codepoint. Limit its `unicode-range` to the CJK codepoints you want it to supply.
+To select a specific CJK font file, keep the layer’s `text-font` stack and declare the file in `font-faces` (GL JS 6.7.0 and later) under an existing name. Choose a name that comes before any other name with a loadable face that covers the base codepoint. Insert the CJK face into that name’s existing array before other faces that cover the same codepoint. Keep all existing faces and all other font names. Limit its `unicode-range` to the CJK codepoints you want it to supply.
 
 The same setup works for local and served glyphs. Latin text keeps its existing font selection. Any PBF requests still use the original full [`{fontstack}`](#setting-the-glyphs-url).
 
-This example assumes the layer already uses `Noto Sans Regular`.
+This is the face to insert into the existing `Noto Sans Regular` array. It supplies kana, Han ideographs and Hangul syllables.
 
 ```json
-"font-faces": {
-  "Noto Sans Regular": [
-    {
-      "url": "https://example.com/fonts/NotoSansCJKsc-Regular.otf",
-      "unicode-range": ["U+3000-30FF", "U+3400-4DBF", "U+4E00-9FFF", "U+AC00-D7AF", "U+FF00-FFEF"]
-    }
-  ]
+{
+  "url": "https://example.com/fonts/NotoSansCJKsc-Regular.otf",
+  "unicode-range": ["U+3041-3096", "U+30A1-30FA", "U+3400-4DBF", "U+4E00-9FFF", "U+AC00-D7A3"]
 }
 ```
 
-At runtime, `map.setFontFaces()` takes the same object with the same keys, the quoted `'unicode-range'` included.
+At runtime, pass the complete merged face map to `map.setFontFaces()`. Include every font name and its face array. The setter replaces the current map.
 
 Use this map option for the default stack in GL JS 6.19.0 and for default or custom stacks in GL JS 6.20.0 and later:
 
