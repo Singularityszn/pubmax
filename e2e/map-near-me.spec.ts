@@ -294,7 +294,7 @@ test("the Filters feature count reads the Near me results, not the city", async 
   await nearMe.click();
   const nearMeSheet = page.locator('.mobileSheetPortal[data-sheet-kind="near-me"]');
   await expect(nearMeSheet.locator(".nmnList > li .nmnCard").first()).toBeVisible({ timeout: 20_000 });
-  await expect(nearMe).toHaveAccessibleName(/^Nearby \d+$/);
+  await expect(nearMe).toHaveAttribute("aria-label", /^Nearby \d+$/);
   const nearbyCount = Number((await nearMe.getAttribute("aria-label"))?.match(/\d+/)?.[0]);
   await page.keyboard.press("Escape");
   await expect(nearMeSheet).toHaveCount(0);

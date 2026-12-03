@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { openPlanFromMobileMap } from "./helpers/mobileMapShell";
+
 test("mobile planner maps and hides its route from the bottom sheet", async ({ page }) => {
   // Full mobile route lifecycle: map the line, close to the map, reopen, hide.
   // It legitimately crosses hydration + route recomputation on headless CI, and
@@ -19,8 +21,7 @@ test("mobile planner maps and hides its route from the bottom sheet", async ({ p
 
   await expect(page.locator(".mapCanvasWrap")).toBeVisible({ timeout: 20_000 });
 
-  await expect(page.getByRole("button", { name: "Plan a pub crawl" })).toBeVisible();
-  await page.getByRole("button", { name: "Plan a pub crawl" }).click();
+  await openPlanFromMobileMap(page);
   const planner = page.locator(".mapDrawer.left");
   await expect(planner).toHaveClass(/open/);
   await expect(planner).toHaveClass(/sheet-half/);

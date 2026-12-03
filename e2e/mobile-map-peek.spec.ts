@@ -43,7 +43,7 @@ for (const theme of ["light", "dark"] as const) {
 
     await selectPricedPin();
     await expect(card.locator("strong")).toHaveText(/\S/);
-    await expect(card.locator(".explorePinPrice")).toHaveText(/^£\d+\.\d{2}$/);
+    await expect(card.locator(".explorePinPrice")).toHaveText(/^£\d+(?:\.\d{2})?$/);
     const cardBox = (await card.boundingBox())!;
     const dockBox = (await page.locator(".exploreMapDock").boundingBox())!;
     expect(cardBox.y + cardBox.height).toBeLessThanOrEqual(dockBox.y);

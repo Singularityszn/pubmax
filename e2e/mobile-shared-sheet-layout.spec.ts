@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 
 import { stubSocialAuthProviders } from "./helpers/authDoubles";
-import { expectMobileMapShellReady, mobileMapShellControl } from "./helpers/mobileMapShell";
+import { expectMobileMapShellReady, mobileMapShellControl, openPlanFromMobileMap } from "./helpers/mobileMapShell";
 import { openVenueSecondaryActions } from "./helpers/venueActions";
 
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
@@ -237,7 +237,7 @@ test("mobile planner and contextual portal sheets retain the canonical bottom an
   expect(response?.status()).toBe(200);
   await expectMobileMapShellReady(page, 20_000);
 
-  await page.getByRole("button", { name: "Plan a pub crawl" }).click();
+  await openPlanFromMobileMap(page);
   const planner = page.locator('.mobileSheetPortal[data-sheet-kind="planner"]');
   await expect(planner).toBeVisible();
   await expectSheetInsideViewport(page, planner.locator(".mobileSharedSheet"));
