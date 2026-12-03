@@ -588,7 +588,8 @@ grant execute on function public.remove_reported_social_content_admin(uuid,uuid)
 update public.social_posts
 set moderation_state = 'approved', moderated_at = now()
 where status = 'visible'
-  and (moderation_state = 'pending' or (moderation_state = 'needs_review' and photo_media_id is null));
+  and (moderation_state = 'pending'
+    or (moderation_state = 'needs_review' and (photo_media_id is null or btrim(body) <> '')));
 
 update public.social_post_media media
 set moderation_state = 'approved', updated_at = now()

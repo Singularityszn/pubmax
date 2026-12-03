@@ -471,6 +471,7 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
   it.each([
     ["reported", "pending"],
     ["needs_review", "needs_review"],
+    ["photo-only", "needs_review"],
     ["primary", "pending"],
     ["primary", "needs_review"],
     ["primary", "approved"],
@@ -480,22 +481,23 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     ["video", "held"],
     ["video", "rejected"],
     ["video", "approved"],
-  ])("releases unflagged legacy %s holds in %s and keeps flagged photos held", (hold, mediaState) => {
+  ])("releases legacy %s holds in %s, publishing text while flagged photos stay held", (hold, mediaState) => {
     db.applyFile(rollback);
     const media = db.sql(`select gen_random_uuid();`);
     const key = service(`select object_key from public.reserve_social_post_media_upload(
       '${alice}','${media}',repeat('e',64),800,800,100
     );`);
     const post = service(`select id from public.create_social_post(
-      '${alice}','pubalice','standard','public','Held post',null,null,'{}','open',
+      '${alice}','pubalice','standard','public','${hold === "photo-only" ? "" : "Held post"}',null,null,'{}','open',
       '${media}','${key}',repeat('e',64),800,800,100,'Held photo','{}'
     );`);
+    const flaggedPost = hold === "needs_review" || hold === "photo-only";
     if (hold === "reported") {
       db.sql(`update public.social_posts set moderation_state='approved', moderated_at=now() where id='${post}';`);
       service(`select id from public.report_social_content('${bob}','post','${post}','other');`);
       db.sql(`update public.social_posts set moderation_state='pending', moderated_at=null where id='${post}';`);
     }
-    if (hold === "needs_review") {
+    if (flaggedPost) {
       db.sql(`update public.social_posts set moderation_state='needs_review', moderated_at=now() where id='${post}';
         update public.social_post_media set moderation_state='needs_review' where id='${media}';`);
     }
@@ -515,9 +517,10 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     }
     db.applyFile(forward);
     const flagged = mediaState === "needs_review";
-    expect(state(post)).toBe(hold === "needs_review" ? "needs_review" : "approved");
-    expect(service(`select id from public.read_social_post('${post}','${bob}');`)).toBe(hold === "needs_review" ? "" : post);
-    if (hold === "needs_review" || hold === "primary") {
+    const stillHeld = hold === "photo-only";
+    expect(state(post)).toBe(stillHeld ? "needs_review" : "approved");
+    expect(service(`select body from public.read_social_post('${post}','${bob}');`)).toBe(stillHeld ? "" : "Held post");
+    if (flaggedPost || hold === "primary") {
       expect(db.sql(`select moderation_state from public.social_post_media where id='${media}';`))
         .toBe(flagged ? "needs_review" : "approved");
       expect(service(`select object_key from public.read_social_post_media('${bob}','${media}');`)).toBe(flagged ? "" : key);
