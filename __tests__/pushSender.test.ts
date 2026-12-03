@@ -300,6 +300,7 @@ it("sends Plan updates only to opted-in current members", async () => {
   const payload = { planId: id, reason: "proposal_accepted" as const, title: "Plan", body: "Updated" };
   expect((await notifyPlanUpdate(payload)).targeted).toBe(2);
   expect(sendMock.mock.calls[0]?.[0]).toEqual(["fake-host-device", "fake-guest-device"]);
+  expect(sendMock.mock.calls[0]?.[1]).toMatchObject({ title: "Plan update", body: "Open your Plans to see what changed." });
   const guestSeat = guest.plan.crew.find(member => member.name === "Guest");
   if (!guestSeat) throw new Error("Guest seat missing");
   removeMemoryPlanInviteRsvpMember(id, guestSeat.id);

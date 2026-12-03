@@ -38,7 +38,7 @@ async function sendPlanEditNotice(planId: string): Promise<void> {
   if (await alertPushLimited(`plan-edit-push:${planId}`, PLAN_EDIT_PUSH_LIMIT, PLAN_EDIT_PUSH_WINDOW_MS)) return;
 
   await notifyPlanUpdate(
-    { planId, reason: "start_changed", title, body },
+    { planId, reason: "start_changed", title, body, useCallerCopy: true },
     async (userIds) => {
       const allowed = await Promise.all([...new Set(userIds)].map(async (userId) => {
         if (userId === host.userId) return null;
