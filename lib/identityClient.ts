@@ -21,6 +21,7 @@ import { safeLeagueInviteReturnTo } from "@/lib/leagueInvite";
 import { normalizeHandle } from "@/lib/profiles";
 import { clearClaimedRoundAnonymousHandle } from "@/lib/roundRequest";
 import { safeSocialPostPermalink } from "@/lib/socialPostPermalink";
+import { safePlanInviteRsvpReturnTo } from "@/lib/planInviteRsvpReturn";
 
 import {
   IDENTITY_HANDLE_CHANGED_EVENT,
@@ -180,7 +181,8 @@ export async function handleClaimRouteAfterSignIn(
       ?? safeStillTrueReturnTo(destination)
       ?? safeSocialPostPermalink(destination)
       ?? safePalChatReturnTo(destination)
-      ?? safePlanComposerReturnTo(destination);
+      ?? safePlanComposerReturnTo(destination)
+      ?? safePlanInviteRsvpReturnTo(destination);
   } catch {
     return null;
   }

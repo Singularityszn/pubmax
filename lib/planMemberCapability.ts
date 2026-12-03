@@ -9,6 +9,11 @@ export function planMemberCapability(request: Request, bodyToken: unknown): stri
   const authorization = request.headers.get("authorization");
   const bearer = authorization?.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
   if (bearer && bearer !== PLAN_HTTP_ONLY_SESSION) return bearer;
+  return planMemberCapabilityBesideAccount(request, bodyToken);
+}
+
+/** For a route whose Authorization header carries the account: the member cookie or the body only. */
+export function planMemberCapabilityBesideAccount(request: Request, bodyToken: unknown): string | undefined {
   const planId = new URL(request.url).pathname.match(/^\/api\/plans\/([0-9a-f-]{36})(?:\/|$)/i)?.[1];
   if (planId) {
     const cookieToken = planMemberCookieCapability(request, planId);
