@@ -986,8 +986,8 @@ export default function PrivacyPage() {
               reject delayed requests. Plan decision IDs are kept to prevent duplicate alerts.
               Crew alerts for join requests and invitations use the same device you allowed for Plan
               alerts. Plan start-change alerts and Crew alerts show the sender&rsquo;s name on your lock
-              screen. To stop a repeated start-change alert, we keep a hash of the last start-change
-              alert we tried for each Plan, not the alert text. Deleting your account removes its Plan device bindings and session records.
+              screen. To stop a repeated start-change alert, we keep a hash of the start pub and
+              time from the last start-change alert we tried for each Plan. Deleting your account removes its Plan device bindings and session records.
               Message and new-follower alerts share one opt-in and are off by default.
               Follower alerts open Activity for Follow back. If you enable
               alerts, we link your browser subscription or phone device token

@@ -2,6 +2,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 
+import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { messageNotificationSenderAllowed } from "@/lib/messageNotifications.server";
 import { isLimited } from "@/lib/pintDrops";
 import { planHostUserIdResult } from "@/lib/planCrewIdentity";
@@ -33,7 +34,9 @@ async function sendPlanEditNotice(planId: string): Promise<void> {
   const hostProfile = host.userId ? await profiles.getByUserId(host.userId) : null;
   const title = hostProfile && !isProfileTombstoned(hostProfile) ? alertPersonName(hostProfile) : "Plan update";
   const body = `Start moved to ${start.venueName}, ${time}`;
-  const contentHash = createHash("sha256").update(`${title}\n${body}`).digest("hex");
+  const contentHash = createHash("sha256")
+    .update(`${canonicalBundledVenueId(start.venueId)}\n${state.plan.plan.startTime}`)
+    .digest("hex");
   if (!await pushTokenStore().claimPlanStartAlert(planId, contentHash)) return;
   if (await alertPushLimited(`plan-edit-push:${planId}`, PLAN_EDIT_PUSH_LIMIT, PLAN_EDIT_PUSH_WINDOW_MS)) return;
 

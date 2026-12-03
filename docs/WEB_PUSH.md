@@ -253,8 +253,9 @@ confirms the start pub and time, the same path alerts the other members.
 Crew invitations and join requests use the same opt-in for web pushes to the
 invitee or host. These host-edit and Crew pushes
 use the message block and mute rule. A host edit sends at once and names the
-host, the start pub and the start time. A Plan skips a push that repeats the
-last one it tried to send, and sends at most five in an hour. A Crew push names the
+host, the start pub and the start time. A Plan skips a push whose start pub ID
+and start time repeat the last one it tried to send, so two pubs with the same
+name still alert. A Plan sends at most five in an hour. A Crew push names the
 person who acted. It goes only to a recipient who passes the Social check
 that Activity uses, so an account under 18 gets none. Each Crew sends at most one push to a person in five minutes.
 A Plan push opens Plans and a Crew push opens the Crew. Public push
