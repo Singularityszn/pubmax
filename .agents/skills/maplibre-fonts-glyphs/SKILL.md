@@ -55,11 +55,11 @@ Noto ("no tofu") is Google's open-source family built for near-universal Unicode
 
 **Choosing the CJK font.** In the main app (GL JS 6.19.0) and the public map widget (GL JS 6.13.0), `localIdeographFontFamily` applies to the default stack. For a custom `text-font` stack, use the existing stack if it already resolves to the intended CJK font, or configure a matching `font-faces` entry as shown below. In GL JS 6.20.0 and later, if a custom stack lacks a CJK glyph, GL JS tries the configured `localIdeographFontFamily` before falling back to `sans-serif`. [MapLibre fallback fix](https://github.com/maplibre/maplibre-gl-js/pull/9086).
 
-To select a specific CJK font file, keep the layer’s `text-font` stack and declare the file in `font-faces` (GL JS 6.7.0 and later) under a name already in `text-font`. A stack name can exist without a `font-faces` declaration. Choose a name that comes before any other name with a loadable face that covers the base codepoint. Create the style’s `font-faces` map if it is absent. If the name has no face array, start one with the CJK face. If the array exists, insert the CJK face before other faces that cover the same codepoint. Keep all existing faces and all other font names. Limit its `unicode-range` to the CJK codepoints you want it to supply.
+To select a specific CJK font file, keep the layer’s `text-font` stack and declare the file in `font-faces` (GL JS 6.7.0 and later) under a name already in `text-font`. A stack name can exist without a `font-faces` declaration. Choose a name that comes before any other name with a loadable face that covers the base codepoint. Create the style’s `font-faces` map if it is absent. If the name has no declaration, start an array with the CJK face. If it has a single URL or face object, wrap that declaration in an array first. Insert the CJK face before any existing faces that cover the same codepoint. Keep all existing faces and all other font names. Limit its `unicode-range` to the CJK codepoints you want it to supply.
 
 Keep the existing faces and stack so local Latin text keeps its font selection and PBF requests still use the original full [`{fontstack}`](#setting-the-glyphs-url). In the widget’s GL JS 6.13.0, keep the all-local setup for styles that already use no served glyphs. For a style that serves glyphs, keep its existing Latin PBF glyphs. If you control the glyph endpoint’s PBF responses, you can prevent a range request from caching a server glyph ahead of the new face. Omit only the CJK codepoints assigned to that new face from the responses for the stack. Use this option only if missing CJK glyphs are acceptable when the face fails to load. A successful PBF response that omits a requested codepoint can leave that glyph blank. The shipped widget uses the external glyph endpoint from OpenFreeMap’s Positron style, so the cache limitation still applies.
 
-For a stack that uses `Noto Sans Regular`, use this face to start its array or insert it into the existing array as described above. It supplies kana, Han ideographs and Hangul syllables.
+For a stack that uses `Noto Sans Regular`, add this face using the merge steps above. Preserve any single URL, face object or array entries already declared for that name. It supplies kana, Han ideographs and Hangul syllables.
 
 ```json
 {
@@ -68,7 +68,7 @@ For a stack that uses `Noto Sans Regular`, use this face to start its array or i
 }
 ```
 
-At runtime, pass the complete merged face map to `map.setFontFaces()`. Include every font name and its face array. The setter replaces the current map.
+At runtime, pass the complete merged face map to `map.setFontFaces()`. Apply the same merge steps to the target name and retain the declarations for all other names. The setter replaces the current map.
 
 Use this map option for the default stack in both shipped versions and for default or custom stacks in GL JS 6.20.0 and later:
 
