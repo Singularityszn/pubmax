@@ -183,6 +183,14 @@ it("recovers the messages badge on focus after a stalled shared read expires", a
 });
 
 describe("mounted Activity invitation inbox", () => {
+  it("takes signed-in people without a handle to their profile", async () => {
+    state.auth.handle = "";
+    await mount(ActivityClient);
+    const action = host.querySelector<HTMLAnchorElement>(".emptyStateAction a");
+    expect(action?.textContent).toBe("Choose a handle");
+    expect(action?.getAttribute("href")).toBe("/u/you");
+  });
+
   const invitation = {
     crewId: "10000000-0000-4000-8000-000000000001",
     invitationId: "10000000-0000-4000-8000-000000000002",
