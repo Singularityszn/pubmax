@@ -8,7 +8,6 @@ import { useViewerSession } from "@/components/auth/useViewerSession";
 import InviteMapLink from "@/components/plan/InviteMapLink";
 import { discardBody } from "@/lib/responseBody";
 import { trackEvent } from "@/lib/analytics";
-import { getAnonId } from "@/lib/anonId";
 import { AuthActionSessionError, authedActionFetch } from "@/lib/authedFetch";
 import { displayHandle } from "@/lib/handleDisplay";
 import { planAccountGate, planHandleClaimHref, planSignInHref } from "@/lib/planAccountGate";
@@ -314,13 +313,14 @@ export default function PlanInviteRsvp({
     void restorePlanCapability(planId).catch(() => undefined);
   }, [memberToken, planId]);
 
-  // SSR ships empty `mine` (no device id). Hydrate once with this device's anon id.
   useEffect(() => {
     let cancelled = false;
+    setReactions((current) => ({ ...current, mine: [] }));
+    if (!accountReady) return;
     void (async () => {
       try {
-        const res = await fetch(
-          `/api/invite/${encodeURIComponent(token)}/reactions?submitterId=${encodeURIComponent(getAnonId())}`,
+        const res = await accountRequest(
+          `/api/invite/${encodeURIComponent(token)}/reactions`,
           { cache: "no-store" },
         );
         if (!res.ok || cancelled) {
@@ -336,7 +336,7 @@ export default function PlanInviteRsvp({
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [accountReady, token, user?.id]);
 
   const removeGuest = useCallback(
     async (rsvpId: string) => {
@@ -499,14 +499,20 @@ export default function PlanInviteRsvp({
   const toggleReaction = useCallback(
     async (reaction: ReactionKey) => {
       if (pendingReaction) return;
+      if (account === "sign-in" || account === "claim") {
+        const back = `/invite/${encodeURIComponent(token)}`;
+        window.location.assign(account === "sign-in" ? planSignInHref(back) : planHandleClaimHref(back));
+        return;
+      }
+      if (!accountReady) return;
       setPendingReaction(reaction);
       setReactionError(null);
 
       try {
-        const res = await fetch(`/api/invite/${encodeURIComponent(token)}/reactions`, {
+        const res = await accountRequest(`/api/invite/${encodeURIComponent(token)}/reactions`, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ reaction, submitterId: getAnonId() }),
+          body: JSON.stringify({ reaction }),
         });
         if (!res.ok) {
           discardBody(res);
@@ -524,7 +530,7 @@ export default function PlanInviteRsvp({
         setPendingReaction(null);
       }
     },
-    [pendingReaction, token],
+    [account, accountReady, pendingReaction, token],
   );
 
   return (
