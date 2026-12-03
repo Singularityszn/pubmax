@@ -145,9 +145,8 @@ export async function resolveCanonicalIdentity(
 }
 
 /**
- * Post-callback routing. Creating the account comes first and choosing a
- * handle is the step after, and /u/you is the only surface carrying the claim
- * form, so a freshly established session with no claimed handle routes there.
+ * Post-callback routing normally sends a new session without a claimed handle
+ * to /u/you. `lib/planSignIn.ts` owns the Plan action deferral exception.
  * Only a destination accepted by the return-path validators survives the claim.
  * The one-pub destination checks the device's tap
  * before it joins.
