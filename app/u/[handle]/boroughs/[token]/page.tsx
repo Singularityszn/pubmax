@@ -8,6 +8,7 @@ import SiteNav from "@/components/nav/SiteNav";
 import { boroughBingoCountLine, boroughBingoShareTitle } from "@/lib/boroughBingo";
 import { readBoroughBingoCard } from "@/lib/boroughBingoShare.server";
 
+import "../../profile.css";
 import "@/components/profile/boroughBingo.css";
 
 // A shared borough bingo mark. The link exists only because the owner tapped

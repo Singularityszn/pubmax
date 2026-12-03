@@ -10,6 +10,7 @@ import { priceBandClass, priceBandLabel } from "@/lib/priceBand";
 import { topTenTitle } from "@/lib/profilePassport";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 
+import "../../profile.css";
 import "@/components/profile/passportBook.css";
 
 // A shared top ten. The link exists only because the owner tapped "Share your
