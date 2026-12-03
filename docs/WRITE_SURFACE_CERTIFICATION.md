@@ -586,6 +586,7 @@ pending request. Neither body accepts another requester.
 The optional `share` query parameter carries the current Plan invite token.
 The optional `invitation` parameter carries a pending, unexpired invitation ID for the named actor.
 These credentials permit a request, not automatic membership.
+With either parameter, an account linked to a reserved Going seat takes that place without a request.
 A closed intake returns 409 with reason `requests_closed`.
 Approval at capacity returns 409 with reason `full`.
 
@@ -597,8 +598,9 @@ whether actor is current owner or cohost.
 #### `app/api/social/crews/[crewId]/members/[memberId]` (route 87)
 
 `PATCH` changes cohost or member role, or transfers ownership. `DELETE` removes
-one non-owner. Path uses scoped Crew member ID, never account ID or Plan member
-ID.
+one non-owner. Path uses scoped Crew member ID, never account ID. The one
+exception is a reserved Going seat: `DELETE` takes its Plan member ID, ends the
+seat and frees its place.
 
 #### `app/api/social/crews/[crewId]/leave` (route 88)
 
@@ -1931,6 +1933,8 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
 - **Write:** one RPC each (`claim_plan_membership`,
   `recover_plan_account_membership_atomic`), so a partial claim can never leave
   a Plan attached to two accounts and a recovery can never mint a second seat.
+  Claiming a reserved Going seat on an open crawl also makes the account an
+  active crawl member, even when requests are closed.
   A membership held by a different account is an honest 409. The missing-function
   fallbacks preserve keyless and development parity after identity verification
   when the current Plan schema is present; a genuine write failure remains a
@@ -2129,7 +2133,11 @@ An oversized body answers 413. Unavailable account checks or catalogues answer a
   crew write receipts, the same key as `create_social_crew_atomic`.
 - **Effect:** the same as `POST app/api/social/crews` with visibility open, plus
   the three facts, in one transaction: the plan becomes social-owned, every seat
-  token rotates and open plan invites are revoked.
+  token rotates and open plan invites are revoked. A seat whose guest replied
+  Going keeps its token and holds a reserved place
+  (`supabase/migrations/20261203085000_0294_open_crawl_invite_seats.sql`).
+  Reserved places count toward capacity. When they and the host exceed it, the
+  route answers 409 with reason `too_many_going`.
 
 ### `app/api/admin/bill-checks` - the bill check's moderation queue
 
