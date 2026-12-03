@@ -36,6 +36,7 @@ import PreparedBriefStamp from "@/components/seo/PreparedBriefStamp";
 import type { WhatsOnTonight } from "@/components/map/useWhatsOnTonight";
 import { usePublicTonightListings } from "@/components/out/usePublicTonightListings";
 import EditorialRail from "@/components/out/EditorialRail";
+import { FootballDataCredit } from "@/components/out/FootballDataCredit";
 import { SourceCredit } from "@/components/out/SourceCredit";
 import DealsTonightLane from "@/components/discovery/DealsTonightLane";
 import MusicTonightLane from "@/components/discovery/MusicTonightLane";
@@ -836,6 +837,7 @@ export default function TonightClient({
                     <div className="tonightRowLink">{RowInner}</div>
                   )}
                   <SourceCredit source={row.source} />
+                  <FootballDataCredit rowId={row.id} />
                   {mapHref ? (
                     <Link<string> prefetch={false}
                       className="tonightRowMapLink pressable"
