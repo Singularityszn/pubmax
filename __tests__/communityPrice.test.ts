@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -349,5 +350,31 @@ describe("communityReachNote", () => {
       expect(communityReachNote(category, "mark")).not.toMatch(/colours the map/i);
       expect(communityReachNote(category, "mark")).toMatch(/pub's page/i);
     }
+  });
+});
+
+describe("generated submitted prices", () => {
+  it("keeps whole-pence prices unchanged across keypad formats", () => {
+    fc.assert(fc.property(
+      fc.integer({ min: COMMUNITY_PRICE_MIN_GBP * 100, max: COMMUNITY_PRICE_MAX_GBP * 100 }),
+      fc.constantFrom("number", "decimal", "comma", "currency"),
+      (pence, format) => {
+        const decimal = (pence / 100).toFixed(2);
+        const priceGbp = format === "number" ? pence / 100
+          : format === "comma" ? decimal.replace(".", ",")
+          : format === "currency" ? ` £${decimal} ` : decimal;
+        expect(validateCommunityPrice({ venueId: "venue-16pnwmm", drinkCategory: "beer", priceGbp }))
+          .toEqual({ ok: true, value: { venueId: "venue-16pnwmm", drinkCategory: "beer", priceGbp: pence / 100 } });
+      },
+    ), { seed: 20261203, numRuns: 1000 });
+  });
+
+  it("rejects nonnumeric JSON prices without coercing them into money", () => {
+    fc.assert(fc.property(
+      fc.oneof(fc.constant(null), fc.boolean(), fc.array(fc.jsonValue()), fc.dictionary(fc.string(), fc.jsonValue())),
+      (priceGbp) => {
+        expect(validateCommunityPrice({ venueId: "venue-16pnwmm", drinkCategory: "beer", priceGbp }).ok).toBe(false);
+      },
+    ), { seed: 20261203, numRuns: 1000 });
   });
 });
