@@ -676,10 +676,15 @@ describe("Plan public HTTP contract", () => {
       expect(response.status).toBe(200);
       await finishPlanAlerts();
       expect(planEffects.send).not.toHaveBeenCalled();
+      const restored = await memoryPlanStore.update(id, body.memberToken, {
+        expectedRouteRevision: 3,
+        stops: [{ venueId: "venue-1f5ygjb", venueName: "Restored pub", position: 0 }],
+      });
+      expect(restored.ok).toBe(true);
       deferPlanEditNotice(id);
       await finishPlanAlerts();
       expect(planEffects.send).toHaveBeenCalledOnce();
-      expect(planEffects.send.mock.calls[0]![1].body).toBe("Start moved to The Elephant Inn, 6:30 pm");
+      expect(planEffects.send.mock.calls[0]![1].body).toBe("Start moved to Restored pub, 6:30 pm");
     } finally {
       targetSpy.mockRestore();
     }

@@ -54,9 +54,11 @@ async function sendPlanEditNotice(planId: string): Promise<void> {
     async () => {
       const current = await planStateResult(planId);
       const currentStart = current.ok && current.plan?.stops[0];
-      return Boolean(currentStart && current.ok && current.plan &&
+      const matches = Boolean(currentStart && current.ok && current.plan &&
         canonicalBundledVenueId(currentStart.venueId) === canonicalBundledVenueId(start.venueId) &&
         current.plan.plan.startTime === state.plan!.plan.startTime);
+      if (!matches) await pushTokenStore().releasePlanStartAlert(planId, contentHash);
+      return matches;
     },
   );
 }

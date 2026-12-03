@@ -63,6 +63,7 @@ export type PushTokenStore = {
   accountTargets(userIds: readonly string[]): Promise<PushTokenInput[]>;
   claimPlanUpdate(eventId: string): Promise<boolean>;
   claimPlanStartAlert(planId: string, contentHash: string, venueId: string, startTime: string): Promise<boolean>;
+  releasePlanStartAlert(planId: string, contentHash: string): Promise<void>;
   /** Public broadcast targets for lib/pushSender.ts.
    *  Registration scopes are documented in docs/WEB_PUSH.md. */
   list(): Promise<PushTokenDTO[]>;
@@ -90,6 +91,10 @@ const supabasePushTokenStore: PushTokenStore = {
     const { data, error } = await admin().rpc("claim_plan_start_alert", { p_plan_id: planId, p_content_hash: contentHash, p_venue_id: venueId, p_start_time: startTime });
     if (error) throw error;
     return data === true;
+  },
+  async releasePlanStartAlert(planId, contentHash) {
+    const { error } = await admin().from("plan_start_alerts").delete().eq("plan_id", planId).eq("content_hash", contentHash);
+    if (error) throw error;
   },
   async writePlanOwner(input, userId, sequence, sessionId, expectedUserId, generation, expectedSessionId, actorUserId, actorSessionId) {
     const { data, error } = await admin().rpc("plan_push_write_owner", { p_token_hash: createHash("sha256").update(input.token).digest("hex"), p_token: input.token, p_platform: input.platform, p_user_id: userId, p_session_id: sessionId ?? null, p_expected_user_id: expectedUserId ?? null, p_sequence: sequence, p_generation: generation ?? null, p_expected_session_id: expectedSessionId ?? null, p_actor_user_id: actorUserId ?? null, p_actor_session_id: actorSessionId ?? null });
@@ -206,6 +211,9 @@ export const memoryPushTokenStore: PushTokenStore = {
     if (memoryPlanStartAlerts.get(planId) === contentHash) return false;
     memoryPlanStartAlerts.set(planId, contentHash);
     return true;
+  },
+  async releasePlanStartAlert(planId, contentHash) {
+    if (memoryPlanStartAlerts.get(planId) === contentHash) memoryPlanStartAlerts.delete(planId);
   },
   async writePlanOwner(input, userId, sequence, sessionId, expectedUserId, generation, expectedSessionId, actorUserId, actorSessionId) {
     const current = memoryPlanOwners.get(input.token);
