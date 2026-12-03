@@ -4,13 +4,13 @@ import { useEffect, useState } from "react";
 
 import type { DraftStop } from "@/components/plan/PlanComposer";
 import PlanManualStops from "@/components/plan/PlanManualStops";
-import PlanRouteMiniMap from "@/components/plan/PlanRouteMiniMap";
 import { CITIES, DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
-import { buildCrawlMapHref } from "@/lib/crawlUrl";
 import type { EditableStop } from "@/lib/planRouteEditor";
-import { measuredLegMinutes, type MeasuredLegMinutes } from "@/lib/planRouteView";
+import type { MeasuredLegMinutes } from "@/lib/planRouteView";
 import { planVenueOptions, type PlanVenueOption } from "@/lib/planVenueOptions";
 import { discardBody } from "@/lib/responseBody";
+
+const NO_MEASURED_LEGS: MeasuredLegMinutes = new Map();
 
 export default function PlanSavedStopEditor({ stops, cityId = DEFAULT_CITY_ID, allowPintPrices, disabled, onChange }: {
   stops: EditableStop[];
@@ -26,7 +26,6 @@ export default function PlanSavedStopEditor({ stops, cityId = DEFAULT_CITY_ID, a
   });
   const [attempt, setAttempt] = useState(0);
   const [index, setIndex] = useState<{ pubs: PlanVenueOption[]; status: "reading" | "read" | "failed" }>({ pubs: [], status: "reading" });
-  const [measured, setMeasured] = useState<MeasuredLegMinutes>(() => new Map());
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
@@ -47,16 +46,9 @@ export default function PlanSavedStopEditor({ stops, cityId = DEFAULT_CITY_ID, a
     return () => controller.abort();
   }, [attempt, cityId]);
 
-  const venues = new Map(index.pubs.map((pub) => [pub.id, pub]));
-  const route = stops.map(({ venueId, venueName }, position) => {
-    const pub = venues.get(venueId);
-    const location = pub?.lat !== undefined && pub.lng !== undefined ? { lat: pub.lat, lng: pub.lng, area: pub.borough ?? "" } : undefined;
-    return { venueId, venueName, position, location };
-  });
-
   return (
     <fieldset className="planOwnCrawl planOwnCrawl__controls" disabled={disabled}>
-      <PlanManualStops stops={draftStops} venues={index.pubs} measured={measured} indexStatus={index.status}
+      <PlanManualStops stops={draftStops} venues={index.pubs} measured={NO_MEASURED_LEGS} indexStatus={index.status}
         prices={{ allowPintPrices }} onRetry={() => {
           setIndex({ pubs: [], status: "reading" });
           setAttempt(attempt + 1);
@@ -66,10 +58,6 @@ export default function PlanSavedStopEditor({ stops, cityId = DEFAULT_CITY_ID, a
             venueId, venueName, selectedDrinkPriceEvidence, position,
           })), status);
         }} />
-      {route.length > 1 ? (
-        <PlanRouteMiniMap stops={route} mapHref={buildCrawlMapHref(route.map(({ venueId }) => venueId))}
-          variant="strip" onLegs={(ids, legs) => setMeasured((current) => new Map([...current, ...measuredLegMinutes(ids, legs)]))} />
-      ) : null}
     </fieldset>
   );
 }

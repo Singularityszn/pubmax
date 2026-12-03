@@ -716,7 +716,7 @@ function PlanSummaryMember({ planId, state, scope }: { planId: string; state: Pl
     return (
       <div className="planSummary__editor" aria-labelledby="plan-route-editor-title" aria-busy={saving || loadingPreview}>
         <h3 id="plan-route-editor-title">Route preview</h3>
-        <p>{anchoredPlan ? "Review the new route. Stop 1 stays put." : null} {isHost ? "Nothing changes for the crew until you save." : "The route stays unchanged until the host accepts your proposal."}</p>
+        <p>{anchoredPlan ? "Review the new route. Stop 1 stays put." : canEditByHand && !showSuggestions ? null : "Swap a stop to try a different pub."} {isHost ? "Nothing changes for the crew until you save." : "The route stays unchanged until the host accepts your proposal."}</p>
         {canEditByHand && !showSuggestions ? (
           <PlanSavedStopEditor stops={draftStops} disabled={saving || loadingPreview}
             cityId={state.context?.nightArea ? tryGetNightArea(state.context.nightArea)?.cityId : undefined}

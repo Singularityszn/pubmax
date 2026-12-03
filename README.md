@@ -394,7 +394,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   To change a suggested route, choose **Edit stops**. You can then add, remove, reorder or swap pubs as in your own crawl. A route built around a pub you chose does not offer **Edit stops**.
 
-  On a saved crawl, the host chooses **Edit route** to add, remove, reorder or swap pubs. **Suggest swaps** offers alternatives when the crawl came from a description. Choose **Save route changes** to update the crawl for the crew. A crawl built around a chosen first pub offers suggested swaps only.
+  On a saved crawl, the host chooses **Edit route** to add, remove, reorder or swap pubs. **Suggest swaps** offers alternatives when the crawl came from a description. Choose **Save route changes** to update the crawl for the crew. A crawl built around a chosen first pub offers a fresh route that keeps Stop 1.
 
   With native popover support, a clean visit to `/plan` lets you open suggestions and type before the page script is ready. Your description remains when the page becomes interactive. Planning actions wait for the script. Address parameters, saved planning state or unavailable browser storage make suggestions wait until the page is ready.
 
