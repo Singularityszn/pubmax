@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { OG } from "@/lib/ogBrand";
@@ -335,6 +335,11 @@ describe("store screenshots", () => {
 
 describe("the Play feature graphic, the one store asset that carries words", () => {
   const FEATURE = join(DIR, "png", "play", "feature-graphic-1024x500.png");
+  const generator = readFileSync(
+    join(process.cwd(), "scripts", "gen-store-assets.mjs"),
+    "utf8",
+  );
+
   it("is the exact canvas Play measures on upload", () => {
     // A listing without one cannot be published at all, and Play rejects
     // anything but this size outright.
@@ -345,5 +350,28 @@ describe("the Play feature graphic, the one store asset that carries words", () 
     // IHDR byte 25 is the colour type: 2 is truecolour, 6 is truecolour+alpha.
     const header = readFileSync(FEATURE).subarray(0, 33);
     expect(header.readUInt8(25)).toBe(2);
+  });
+
+  it("is not drawn by the renderer that cannot be told which font it used", () => {
+    // librsvg resolves font-family through the machine's own font stack, and on
+    // the machine this was authored on a master asking for Space Grotesk, for
+    // Bungee and for a family that does not exist all rendered the IDENTICAL
+    // fallback face with nothing saying so. The banner therefore goes through
+    // the OG cards' renderer, which is handed the font FILE.
+    expect(generator).toContain("ImageResponse");
+    expect(generator).toContain("SpaceGrotesk-Bold.ttf");
+    expect(generator).toContain("SpaceGrotesk-Medium.ttf");
+    // And there is no SVG master for it to drift from.
+    expect(existsSync(join(DIR, "play-feature-graphic.svg"))).toBe(false);
+  });
+
+  it("draws the same mark every other master draws", () => {
+    // Read from the one geometry master rather than restated, so the banner
+    // cannot end up carrying a mark the icon has moved on from.
+    expect(generator).toContain("MARK_POLYGONS.thick");
+    expect(generator).toContain("MARK_POLYGONS.thinA");
+    expect(generator).toContain("MARK_POLYGONS.thinB");
+    expect(generator).toContain("BRAND_COLORS.inkDeep");
+    expect(generator).toContain("BRAND_COLORS.coral");
   });
 });
