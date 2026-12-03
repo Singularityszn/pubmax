@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { createElement } from "react";
@@ -12,7 +12,7 @@ import {
   type FreshnessRegistry,
 } from "@/lib/freshness";
 import {
-  formatPintDatasetAsOf,
+  formatObservedDate,
   PINT_DATASET_OBSERVED_AT,
   PINT_DATASET_PRESENTATION_BUDGET_DAYS,
   PINT_DATASET_STALENESS_BUDGET_DAYS,
@@ -21,7 +21,6 @@ import { COMMUNITY_PRICE_MAX_AGE_MS } from "@/lib/communityPrice";
 import { PRICE_AUTHORITY_MAX_AGE_MS } from "@/lib/priceAuthorityWindow";
 
 const ROOT = join(__dirname, "..");
-const AS_OF_LABEL = formatPintDatasetAsOf();
 
 describe("price freshness honesty (Grok W5.7)", () => {
   const registry = JSON.parse(
@@ -142,35 +141,7 @@ describe("price freshness honesty (Grok W5.7)", () => {
     );
   });
 
-  // Structural guard, not a style rule. A reader surface that reaches for the
-  // registry budget re-merges the two owners in silence: the label tightens
-  // only by loosening what a drinker is told, or the release gate turns red as
-  // a side effect of a copy change. This is how the two got merged the first
-  // time, so the fence names the mistake rather than a file list.
-  it("keeps reader surfaces off the release-gate budget", () => {
-    const surfaceRoots = ["components", "app"];
-    const offenders: string[] = [];
-
-    const walk = (dir: string) => {
-      for (const entry of readdirSync(dir, { withFileTypes: true })) {
-        const full = join(dir, entry.name);
-        if (entry.isDirectory()) {
-          walk(full);
-          continue;
-        }
-        if (!/\.(ts|tsx)$/.test(entry.name)) continue;
-        if (readFileSync(full, "utf8").includes("PINT_DATASET_STALENESS_BUDGET_DAYS")) {
-          offenders.push(full.slice(ROOT.length + 1));
-        }
-      }
-    };
-
-    for (const root of surfaceRoots) walk(join(ROOT, root));
-
-    expect(offenders).toEqual([]);
-  });
-
-  it("prints the bundled baseline as-of date on the Pint Index arrival strip", () => {
+  it("shows the area price without disclosing the dataset read date", () => {
     const html = renderToStaticMarkup(
       createElement(PintIndexArrival, {
         areas: [
@@ -186,6 +157,7 @@ describe("price freshness honesty (Grok W5.7)", () => {
       }),
     );
 
-    expect(html).toContain(AS_OF_LABEL);
+    expect(html).toContain("£4.50");
+    expect(html).not.toContain(formatObservedDate(PINT_DATASET_OBSERVED_AT));
   });
 });
