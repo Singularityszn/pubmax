@@ -220,3 +220,58 @@ test("signed-in organiser recovers lost and rejected cached capability", async (
     expect(hydrationErrors.map((error) => error.message)).toEqual([]);
   } finally { await account.cleanup(); }
 });
+
+test("a signed-in invite guest keeps the Plan session and the host can remove them", async ({ page, browser }) => {
+  host = await seedRealPlanHost(page);
+  await completeRealPlanHostOnboarding(page);
+  const venues = ((await (await page.request.get("/data/venues_slim.json")).json()) as {
+    rows: Array<{ id: string; name: string }>;
+  }).rows.slice(0, 3);
+  const created = await page.request.post("/api/plans", {
+    headers: { "idempotency-key": crypto.randomUUID() },
+    data: {
+      title: "Invite session test",
+      startTime: new Date(Date.now() + 86400000).toISOString(),
+      creatorName: "Host",
+      stops: venues.map((venue) => ({ venueId: venue.id, venueName: venue.name })),
+    },
+  });
+  expect(created.ok()).toBe(true);
+  const planId = (await created.json()).plan.plan.id as string;
+  const state = await (await page.request.get(`/api/plans/${planId}`)).json();
+  const token = state.inviteToken as string;
+  expect(token).toBeTruthy();
+  await page.goto(`/plan/${planId}`);
+
+  const guestContext = await browser.newContext();
+  const guestPage = await guestContext.newPage();
+  const guest = await seedRealPlanHost(guestPage);
+  try {
+    await completeRealPlanHostOnboarding(guestPage);
+    const accountName = await guestPage.getByRole("button", { name: /^Account options for / }).getAttribute("aria-label");
+    const handle = accountName?.match(/@([a-z0-9_]+)/i)?.[1];
+    expect(handle).toBeTruthy();
+    await guestPage.goto(`/invite/${token}`);
+    await guestPage.getByRole("button", { name: "Cheers" }).click();
+    await expect(guestPage.getByRole("button", { name: "Cheers" })).toHaveAttribute("aria-pressed", "true");
+    await guestPage.getByRole("button", { name: "Going", exact: true }).click();
+    await guestPage.getByRole("button", { name: "RSVP", exact: true }).click();
+    await expect(guestPage.locator(".inviteRsvp__guest", { hasText: `@${handle}` })).toBeVisible();
+    await guestPage.reload();
+    const session = await guestPage.evaluate(async (id) => (await fetch(`/api/plans/${id}/session`)).json(), planId);
+    expect(session).toMatchObject({ active: true, role: "guest" });
+    await guestPage.getByRole("link", { name: "Open the plan", exact: true }).click();
+    await expect(guestPage.locator("#crew").getByText(`@${handle}`, { exact: true })).toBeVisible();
+    await guestPage.goto(`/invite/${token}`);
+    await guestPage.getByRole("link", { name: "Open these stops on the map" }).click();
+    await expect(guestPage).toHaveURL(/\/map\?/);
+    await page.goto(`/invite/${token}`);
+    await page.getByRole("button", { name: `Remove @${handle}` }).click();
+    await expect(page.locator(".inviteRsvp__guest", { hasText: `@${handle}` })).toHaveCount(0);
+    const removed = await guestPage.evaluate(async (id) => (await fetch(`/api/plans/${id}/session`)).json(), planId);
+    expect(removed.active).toBe(false);
+  } finally {
+    await guest.cleanup();
+    await guestContext.close();
+  }
+});

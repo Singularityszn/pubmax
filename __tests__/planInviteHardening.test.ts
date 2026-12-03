@@ -29,7 +29,7 @@ import { POST as JOIN } from "@/app/api/plans/[id]/join/route";
 import { POST as CREATE_INVITE } from "@/app/api/plans/[id]/invites/route";
 import { POST as ROTATE } from "@/app/api/plans/[id]/invite-rotate/route";
 import { POST as RSVP } from "@/app/api/invite/[token]/rsvp/route";
-import { POST as REACT } from "@/app/api/invite/[token]/reactions/route";
+import { GET as READ_REACTIONS, POST as REACT } from "@/app/api/invite/[token]/reactions/route";
 import { DELETE as REMOVE_RSVP, POST as UPDATE_RSVP } from "@/app/api/plans/[id]/invite-rsvp/route";
 import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { __resetMemoryPlans, planMemberIdentity, planStore } from "@/lib/planStore";
@@ -39,7 +39,7 @@ import { GUEST_LIST_DISPLAY_CAP, RSVP_PLAN_CEILING } from "@/lib/planInvite";
 import { rsvpStore } from "@/lib/planInviteRsvpStore";
 import { inviteRsvpSubmitterHash } from "@/lib/planInviteRsvpAccount.server";
 import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
-import { accountWithHandle } from "./helpers/inviteRsvpAccount";
+import { accountWithHandle, signedInAs } from "./helpers/inviteRsvpAccount";
 
 const PLANS_URL = "http://localhost/api/plans";
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
@@ -573,4 +573,26 @@ describe("public invite writes with generated bodies", () => {
       expect.objectContaining({ displayName: "Guest", status: "going" }),
     ]);
   });
+});
+
+
+it("requires an account with a handle for reaction writes and personal reads", async () => {
+  const host = await createPlan();
+  const token = await ownInviteToken(host.plan.plan.id, host.memberToken);
+  const url = `http://localhost/api/invite/${token}/reactions`;
+  const post = (headers: Record<string, string>, submitterId: string) => REACT(new Request(url, {
+    method: "POST", headers, body: JSON.stringify({ reaction: "cheers", submitterId }),
+  }), tokenCtx(token));
+  const get = (headers: Record<string, string>) => READ_REACTIONS(new Request(url, { headers }), tokenCtx(token));
+  expect((await post({}, "device")).status).toBe(401);
+  expect((await get({})).status).toBe(401);
+  expect((await post(signedInAs("no-handle"), "device")).status).toBe(403);
+  expect((await get(signedInAs("no-handle"))).status).toBe(403);
+  const alice = await accountWithHandle("reaction_alice");
+  const bob = await accountWithHandle("reaction_bob");
+  expect((await post(alice, "first-device")).status).toBe(200);
+  expect((await (await get(alice)).json()).summary.mine).toContain("cheers");
+  expect((await (await get(bob)).json()).summary.mine).not.toContain("cheers");
+  expect((await post(alice, "second-device")).status).toBe(200);
+  expect((await (await get(alice)).json()).summary.mine).not.toContain("cheers");
 });
