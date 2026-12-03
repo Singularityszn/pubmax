@@ -102,6 +102,7 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | --- | --- | --- | --- | --- |
 | Public venue evidence (`/api/venue/[id]`, visible drops and prices) | allowed | allowed | allowed | n/a |
 | Read A's Plan (`GET /api/plans/[id]`, getin, recap) | preview only | preview only | preview only with a bare account bearer | host or guest member token: member state |
+| List the account's crawls (`GET /api/plans`) | denied (401) | B's hosted and joined non-terminal Plans only | A's hosted and joined non-terminal Plans only | n/a: a member token lists nothing |
 | Read A's Plan at the table (`plans`, `plan_stops`, `plan_crew_members`) | denied | no rows | own rows | seat bound to an account: rows while the seat is live |
 | The seat token column (`plan_crew_members.token_hash`) | denied | denied | denied | denied |
 | Edit A's Plan (`PATCH` stops, invite rotate, presence) | denied | denied | denied with a bare bearer | saving the route, deciding a proposal, rotating the link, removing an RSVP and completing the night: host token only (403 for a guest); vote, propose, add a need and check in: host or guest member token |
