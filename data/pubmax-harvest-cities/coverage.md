@@ -4,7 +4,7 @@ Observed on 2 December 2026. This batch retains 21 reviewed source observations:
 
 ## Coverage before and after
 
-Only Listed prices count. Estimates are excluded. Bundle drink-serving keys use category, printed name, serving and price column. These counts describe bundle keys, not distinct displayed drinks or complete physical menus.
+Only Listed prices count. Estimates are excluded. The [bundle reference](../../public/data/uk_prices/README.md#the-rules-that-keep-it-honest) defines drink-serving keys. These counts describe bundle keys, not distinct displayed drinks or complete physical menus.
 
 | City | OSM pubs | Stated websites | Priced venues before | Priced venues after | Bundle drink-serving keys before | Bundle drink-serving keys after | Bundle keys per priced venue before | Bundle keys per priced venue after |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -26,13 +26,13 @@ Five cities use `lib/cityBounds.mjs`. Edinburgh uses latitude 55.9 to 56.0 and l
 
 Every retained row keeps its source URL and collection timestamp. Its printed name, category and amount passed a contiguous source-quote check and direct review. No serving measure is inferred. The three beer rows carry `servingSize: "unknown"` and cannot establish a comparable pint. Other categories retain no serving field where the menu states none.
 
-The public bundle has 48,842 rows. All 21 retained observations describe existing drinks. Missing and explicitly unknown measures share one bundle key. The three new unknown-measure beer observations replace their older unmeasured rows. The ledger retains both readings. The seven Griffin aliases add seven bundle keys, but no distinct displayed drinks. Glasgow still has 76 distinct displayed drink servings. This adds no new drinks or pint coverage.
+The [generated manifest](../../public/data/uk_prices/manifest.json) records the bundle totals. All 21 retained observations describe existing drinks. The three new unknown-measure beer observations replace their older unmeasured rows. The ledger retains both readings. The seven Griffin aliases add seven bundle keys, but no distinct displayed drinks. Glasgow still has 76 distinct displayed drink servings. This adds no new drinks or pint coverage.
 
 The existing recorder retains the source captures and accepted rows:
 
 - [The Gate official menu](https://thegateglasgow.com) retains 14 observations. [Recorded evidence](../../data/uk_prices/later_publications/2026-12-02-thegateglasgow-com.json).
 
-The seven reviewed gins from [The Griffin official drinks list](https://thegriffinglasgow.co.uk/s/Griffin-drinks-list-Nov2551.pdf) already have observations with ABV values in their names. Both name variants remain in the source history and bundle. The pub page shows each reviewed pair once, using the existing ABV-labelled entry only when the source, price, serving and price column agree. Different explicit strengths remain separate. The [new recorded evidence](../../data/uk_prices/later_publications/2026-12-02-thegriffinglasgow-co-uk-s-griffin-drinks-list-nov2551-pdf.json) and the original observations remain intact.
+The seven reviewed gins from [The Griffin official drinks list](https://thegriffinglasgow.co.uk/s/Griffin-drinks-list-Nov2551.pdf) already have observations with ABV values in their names. The [bundle reference](../../public/data/uk_prices/README.md#the-rules-that-keep-it-honest) owns the display-consolidation rule. The [new recorded evidence](../../data/uk_prices/later_publications/2026-12-02-thegriffinglasgow-co-uk-s-griffin-drinks-list-nov2551-pdf.json) and the original observations remain intact.
 
 ## Collection and exclusions
 
