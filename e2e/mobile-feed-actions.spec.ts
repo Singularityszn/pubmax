@@ -4,17 +4,17 @@ import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDouble
 
 const id = "60000000-0000-4000-8000-000000000081";
 const socialRoutes = [
-  { path: "/social?feed=nearby&area=camden", heading: "Plans, photos and people" },
-  { path: `/social?post=${id}`, heading: "Shared post" },
-  { path: "/activity", heading: "Activity" },
-  { path: "/messages", heading: "Messages" },
-  { path: `/messages/${id}`, heading: "Messages" },
-  { path: "/social/leaderboard", heading: "You and your mates" },
-  { path: "/social/leagues", heading: "Your leagues" },
-  { path: `/social/leagues/${id}`, heading: "League" },
-  { path: "/social/leagues/join/ABCDEFGH", heading: "Join a league" },
-  { path: "/u/night_owl/people/following", heading: "Following" },
-  { path: `/social/crews/${id}`, heading: "This crew isn't open to you." },
+  { path: "/social?feed=nearby&area=camden", name: "Plans, photos and people" },
+  { path: `/social?post=${id}`, name: "Shared post" },
+  { path: "/activity", name: "Activity" },
+  { path: "/messages", name: "Messages" },
+  { path: `/messages/${id}`, name: "Conversation", role: "region" as const },
+  { path: "/social/leaderboard", name: "You and your mates" },
+  { path: "/social/leagues", name: "Your leagues" },
+  { path: `/social/leagues/${id}`, name: "League" },
+  { path: "/social/leagues/join/ABCDEFGH", name: "Join a league" },
+  { path: "/u/night_owl/people/following", name: "Following" },
+  { path: `/social/crews/${id}`, name: "This crew isn't open to you." },
 ];
 
 test.use({ viewport: { width: 390, height: 844 } });
@@ -31,7 +31,7 @@ for (const { path } of socialRoutes) {
   });
 }
 
-for (const { path, heading } of socialRoutes) {
+for (const { path, name, role = "heading" } of socialRoutes) {
   test(`claimed account can open ${path}`, async ({ page }) => {
     await installAuthDoubles(page);
     await seedSignedIn(page, "A");
@@ -40,7 +40,7 @@ for (const { path, heading } of socialRoutes) {
     );
     await page.route("**/api/social/crews/**", (route) => route.fulfill({ status: 404 }));
     await page.goto(path);
-    await expect(page.getByRole("main").getByRole("heading", { name: heading, exact: true })).toBeVisible();
+    await expect(page.getByRole("main").getByRole(role, { name, exact: true })).toBeVisible();
   });
 }
 
