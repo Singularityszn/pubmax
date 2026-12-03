@@ -125,8 +125,11 @@ describe("invite return navigation", () => {
     expect(crawlJoinSignInHref(crew)).toBe(
       `/login?mode=signin&from=${encodeURIComponent(target)}`,
     );
+    // The bare crew page is the handle door's own return target.
+    expect(accountClaimReturnToFromUrl(
+      `https://pubmaxxing.com/u/you?returnTo=${encodeURIComponent(`/social/crews/${crew}`)}`,
+    )).toBe(`/social/crews/${crew}`);
     for (const unsafe of [
-      `/social/crews/${crew}`,
       `/social/crews/${crew}?there=1&next=/map`,
       `/social/crews/${crew}?there=0`,
       "/social/crews/not-a-crew?there=1",
