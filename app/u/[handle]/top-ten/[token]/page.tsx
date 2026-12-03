@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import Kicker from "@/components/ui/kicker";
+import ShareCardUnavailable from "@/components/profile/ShareCardUnavailable";
 import SiteNav from "@/components/nav/SiteNav";
 import { readTopTenCard } from "@/lib/passportTopTenCard.server";
 import { priceBandClass, priceBandLabel } from "@/lib/priceBand";
@@ -34,8 +34,7 @@ const readCard = cache((handle: string, token: string) => readTopTenCard(handle,
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { handle, token } = await params;
   const card = await readCard(handle, token);
-  if (!card) notFound();
-  const title = topTenTitle(card.handle);
+  const title = card ? topTenTitle(card.handle) : "Top ten";
   return {
     title,
     robots: { index: false, follow: false },
@@ -47,7 +46,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function TopTenPage({ params }: PageProps) {
   const { handle, token } = await params;
   const card = await readCard(handle, token);
-  if (!card) notFound();
+  if (!card) return <ShareCardUnavailable />;
 
   return (
     <div className="lp profilePage">

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import PintReceiptPaper from "@/components/pintdrop/PintReceiptPaper";
 import Kicker from "@/components/ui/kicker";
+import ShareCardUnavailable from "@/components/profile/ShareCardUnavailable";
 import SiteNav from "@/components/nav/SiteNav";
 import { BEEN_CARD_COPY, beenCardCountedLine, beenCardTitle } from "@/lib/beenCard";
 import { readBeenCard } from "@/lib/beenCardShare.server";
@@ -35,8 +35,7 @@ const readCard = cache((handle: string, token: string) => readBeenCard(handle, d
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { handle, token } = await params;
   const card = await readCard(handle, token);
-  if (!card) notFound();
-  const title = beenCardTitle(card.handle, card.pubs);
+  const title = card ? beenCardTitle(card.handle, card.pubs) : BEEN_CARD_COPY.kicker;
   return {
     title,
     robots: { index: false, follow: false },
@@ -48,7 +47,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function BeenCardSharePage({ params }: PageProps) {
   const { handle, token } = await params;
   const card = await readCard(handle, token);
-  if (!card) notFound();
+  if (!card) return <ShareCardUnavailable />;
 
   return (
     <div className="lp profilePage">
