@@ -106,6 +106,19 @@ describe("map Tonight pub eligibility", () => {
     expect(container.querySelector('[data-kind="music"]')).toBeNull();
   });
 
+  it("credits a pub-matched Ticketmaster gig outside the card's tap target", () => {
+    const gig = listing("gig", {
+      kind: "music", title: "Late gig",
+      source: { label: "Ticketmaster", url: "https://www.ticketmaster.co.uk/late-gig/event/1" },
+    });
+    render([gig], 0, true);
+    const card = container.querySelector(".tonightLaneCard");
+    const credit = card?.querySelector<HTMLAnchorElement>("a.outSourceCredit");
+    expect(credit?.textContent).toBe("via Ticketmaster");
+    expect(credit?.href).toBe("https://www.ticketmaster.co.uk/late-gig/event/1");
+    expect(card?.querySelector(".tonightLaneCardTap a")).toBeNull();
+  });
+
   describe.each(["map", "sheet"] as const)("%s category recovery", (variant) => {
     it.each([0, 7])("keeps retry uncertainty with %i overlay pins", (pins) => {
       const retry = () => render([], pins, true, { variant, status: "idle", initialKind: "music" });

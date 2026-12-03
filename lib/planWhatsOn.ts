@@ -15,6 +15,7 @@ import {
   type WhatsOnConfidence,
   type WhatsOnKind,
   type WhatsOnRow,
+  type WhatsOnSource,
 } from "@/lib/whatsOn";
 import { formatGbp } from "@/lib/formatGbp";
 import { laneTimeLabel, WHATS_ON_KIND_META } from "@/lib/whatsOnBadges";
@@ -26,6 +27,8 @@ export type StopEventChip = {
   label: string;
   timeLabel: string | null;
   confidence: WhatsOnConfidence;
+  rowId: string;
+  source: WhatsOnSource;
 };
 
 /**
@@ -71,6 +74,8 @@ function toChip(row: WhatsOnRow): StopEventChip {
     label: chipLabel(row, timeLabel),
     timeLabel,
     confidence: row.confidence,
+    rowId: row.id,
+    source: row.source,
   };
 }
 

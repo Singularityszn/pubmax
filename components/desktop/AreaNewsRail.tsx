@@ -6,7 +6,7 @@
 // about us, and a successful EMPTY read renders nothing, because an empty rail
 // is chrome over the pins (the area page's AreaNewsBlock keeps the honest
 // empty line, where a reader asked for the news).
-// Every item is a dated, source-linked fact; no filler, no em dashes.
+// Every item is a source-linked fact; no filler, no em dashes.
 
 import { useEffect, useState } from "react";
 
@@ -24,16 +24,6 @@ type AreaNewsEntry = {
 };
 
 type AreaNewsResponse = { status?: "ready" | "stale" | "unavailable"; entries?: AreaNewsEntry[] };
-
-function shortDate(iso: string): string | null {
-  const t = Date.parse(iso);
-  if (!Number.isFinite(t)) return null;
-  return new Date(t).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    timeZone: "Europe/London",
-  });
-}
 
 export default function AreaNewsRail({ area }: { area: string | null }) {
   const [entries, setEntries] = useState<AreaNewsEntry[]>([]);
@@ -96,19 +86,15 @@ export default function AreaNewsRail({ area }: { area: string | null }) {
     <section className="areaNewsRail" aria-label="New round here">
       <h2 className="areaNewsRailTitle">New round here</h2>
       <ul className="areaNewsRailList">
-        {entries.map((entry) => {
-          const date = shortDate(entry.observedAt);
-          return (
-            <li key={entry.id} className="areaNewsRailItem">
-              <p className="areaNewsRailItemTitle">
-                <a href={entry.sourceUrl} target="_blank" rel="noreferrer noopener">
-                  {entry.title}
-                </a>
-              </p>
-              {date ? <p className="areaNewsRailItemMeta">{date}</p> : null}
-            </li>
-          );
-        })}
+        {entries.map((entry) => (
+          <li key={entry.id} className="areaNewsRailItem">
+            <p className="areaNewsRailItemTitle">
+              <a href={entry.sourceUrl} target="_blank" rel="noreferrer noopener">
+                {entry.title}
+              </a>
+            </p>
+          </li>
+        ))}
       </ul>
     </section>
   );

@@ -472,6 +472,16 @@
 .tonightLaneCard[data-kind="deal"] { border-left-color: var(--hairline-strong); }
 .tonightLaneCard[data-kind="music"] { border-left-color: var(--river); }
 
+.tonightLaneCard .outSourceCredit {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: 0;
+  font-size: var(--text-2xs);
+  color: var(--muted);
+  overflow-wrap: break-word;
+}
+
 .tonightLaneCardTap {
   display: block;
   width: 100%;

@@ -92,11 +92,6 @@
   border-style: dashed;
 }
 
-.areaNewsDate {
-  font-size: var(--text-xs);
-  color: var(--muted);
-}
-
 .areaNewsTitle {
   margin: 0 0 2px;
   font-size: var(--text-base);

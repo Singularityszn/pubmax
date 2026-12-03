@@ -20,9 +20,8 @@ import { sportFixtureSource } from "@/lib/sport/fixtureSource";
  * The chain blocks, under the lede.
  *
  * A chain's supply is real and a reader may want it, so it is shown. It is
- * shown under the chain's own name, with the day that chain's page was read
- * beside it, because "Deals tonight" over a Wetherspoon row told a reader the
- * city was offering something when one company was.
+ * shown under the chain's own name, because "Deals tonight" over a Wetherspoon
+ * row told a reader the city was offering something when one company was.
  *
  * ONE CARD PER OFFER, not per pub. The same grouping the main list takes
  * (`groupTonightListings`) collapses one syndicated offer across 96 pubs into

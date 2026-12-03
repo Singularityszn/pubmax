@@ -52,6 +52,7 @@ import {
 } from "@/lib/nightPatches";
 import { PLAN_INTAKE_STORAGE_KEY, parsePlanIntakeDraft } from "@/lib/planIntake";
 import { weatherBriefAt, type WeatherBrief } from "@/lib/todayBrief";
+import { STALE_WEATHER_LINE } from "@/lib/conditionsFormat";
 import type { PubOfTheDayCard } from "@/lib/pubOfTheDay";
 import {
   applyTodayPersonalization,
@@ -111,7 +112,7 @@ function WeatherCard({ weather }: { weather: WeatherBrief | null }) {
       </h2>
       {weather.stale ? (
         <p className="todayStale" role="status">
-          {weather.checkedLabel}. Conditions may have changed.
+          {STALE_WEATHER_LINE}
         </p>
       ) : null}
       <p className="todayCardLine">

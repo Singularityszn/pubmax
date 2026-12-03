@@ -74,8 +74,8 @@ import { readLastCrew, subscribeLastCrew } from "@/lib/lastCrew";
 import { getNightArea, NIGHT_AREAS, type NightArea } from "@/lib/nightAreas";
 import { nightAreaOptionLabel, nightAreaPickerSplits, nightAreaSelectorGroups } from "@/lib/nightAreaPicker";
 import { focusForArea, nightAreaFocusFromQuery, nightAreaHasFocus, planAreaName } from "@/lib/nightAreaFocus";
-import { nightAreaCoverageMeta, nightAreaCoverageSummary } from "@/lib/nightPresentation";
-export { nightAreaCoverageMeta, nightAreaCoverageSummary } from "@/lib/nightPresentation";
+import { nightAreaCoverageSummary } from "@/lib/nightPresentation";
+export { nightAreaCoverageSummary } from "@/lib/nightPresentation";
 import { nearestNightPatch } from "@/lib/nearestNightPatch";
 import { venueAreaClaim } from "@/lib/venueTruth";
 import {
@@ -3854,7 +3854,6 @@ function PlanComposerForm({
                     <div>
                       <strong>{area.name}</strong>
                       <small>{summary.detail}</small>
-                      <small className="planComposer__coverageMetaLine">{nightAreaCoverageMeta(area)}</small>
                     </div>
                     <div className="planComposer__coverageActions">
                       <span>{summary.label}</span>
@@ -3875,7 +3874,6 @@ function PlanComposerForm({
                     <div>
                       <strong>{area.name}</strong>
                       <small>{summary.detail}</small>
-                      <small className="planComposer__coverageMetaLine">{nightAreaCoverageMeta(area)}</small>
                     </div>
                     <div className="planComposer__coverageActions">
                       <span>{summary.label}</span>

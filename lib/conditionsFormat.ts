@@ -15,3 +15,6 @@ export function shortDrinkVerdict(drinkLine: string): string | null {
 
 /** What the strip and the chip say when the area has no weather reading. */
 export const NO_WEATHER_READING_LINE = "No weather reading for this area just now.";
+
+/** What the strip, the chip and Today say over a reading past its expiry. */
+export const STALE_WEATHER_LINE = "Conditions may have changed.";

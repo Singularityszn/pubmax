@@ -377,6 +377,17 @@
   cursor: default;
 }
 .planRoute__event svg { color: var(--color-text-muted); flex-shrink: 0; }
+.planRoute__body .outSourceCredit,
+.planRoute__eventCredit {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  width: fit-content;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-2xs);
+  font-weight: 650;
+}
 .planRoute__signal {
   --fit-accent: var(--muted);
   display: flex;
@@ -1376,7 +1387,6 @@
 .planComposer__coverageGroups li > div { min-width: 0; display: grid; gap: 2px; }
 .planComposer__coverageGroups li strong { color: var(--ink); font-size: var(--text-sm); }
 .planComposer__coverageGroups li small { color: var(--muted); line-height: 1.35; }
-.planComposer__coverageGroups li .planComposer__coverageMetaLine { color: var(--ink-soft); font-size: var(--text-2xs); }
 .planComposer__coverageActions { justify-items: end; align-content: start; gap: 2px !important; }
 .planComposer__coverageActions > span { color: var(--muted); font-size: var(--text-2xs); font-weight: 800; text-align: right; }
 .planComposer__coverageGroups li[data-tone="ready"] .planComposer__coverageActions > span { color: var(--color-positive); }

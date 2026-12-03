@@ -52,7 +52,5 @@ it("does not publish unsupported review dates on the public Social coverage boar
   const { default: NightAreaCoverage } = await import("@/components/night/NightAreaCoverage");
   const markup = renderToStaticMarkup(createElement(NightAreaCoverage));
 
-  expect(markup).not.toContain("Last checked 13 Jul 2026");
-  expect(markup).toContain("Not checked yet.");
-  expect(markup).not.toContain("review expired 1 Jun 2026");
+  expect(markup).not.toMatch(/Last checked|Not checked yet|review expired|review through/);
 });

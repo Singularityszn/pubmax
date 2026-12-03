@@ -13,7 +13,6 @@ import { planningConfidenceLabel } from "@/lib/planIntelligence";
 import { areaCoverageLabel } from "@/lib/areaButton";
 import { getNightArea } from "@/lib/nightAreas";
 import { nightAreaOptionLabel, nightAreaPickerSplits, nightAreaSelectorGroups } from "@/lib/nightAreaPicker";
-import { provenanceLabel } from "@/lib/tonight";
 
 describe("VOICE.md compliance audit", () => {
   it("labels rendered area coverage with available actions", () => {
@@ -33,15 +32,6 @@ describe("VOICE.md compliance audit", () => {
 });
 
 describe("reader-facing evidence and coverage", () => {
-  it.each([null, undefined, "", "not-a-date", "2026-10-02T12:00:00Z"])(
-    "uses reader-facing freshness labels for %s",
-    (date) => {
-      const label = provenanceLabel(date);
-      expect(label).toBe(date === "2026-10-02T12:00:00Z" ? "Checked 2 Oct" : "No date on this yet");
-      expect(label).not.toContain("Freshness unknown");
-    },
-  );
-
   it("names area coverage in pub words, not evidence stages or score bands", () => {
     const now = new Date("2026-07-13T12:00:00.000Z");
     for (const [coverageStatus, label] of [

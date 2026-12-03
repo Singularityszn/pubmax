@@ -99,6 +99,12 @@ describe("stopEventChips", () => {
     expect(chips.get("venue-1")?.timeLabel).toBeNull();
   });
 
+  it("keeps a Ticketmaster gig's publisher on the chip so the stop can credit it", () => {
+    const source = { label: "Ticketmaster", url: "https://www.ticketmaster.co.uk/late-gig/event/1" };
+    const chips = stopEventChips([row({ id: "gig-row", kind: "music", source })], ["venue-1"], planStart, NOW);
+    expect(chips.get("venue-1")).toMatchObject({ rowId: "gig-row", source });
+  });
+
   it("picks the hero kind (quiz over sport) when a venue has several rows", () => {
     const chips = stopEventChips(
       [
