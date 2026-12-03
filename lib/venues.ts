@@ -1097,8 +1097,8 @@ export function uncheckedPriceDrop<D extends SummaryDrop>(
 // mark. What it still is, is a VISIBLE PUBLIC DROP: the sheet's own drop list
 // prints it, and a price area that says "No price yet" above that list
 // is telling the reader two things about one pub (captain's cut, 5 Sept 2026:
-// that regression may never return). The sheet keeps the figure with an aging
-// treatment (lib/venuePriceLane.ts, the `aged` lane).
+// that regression may never return). The sheet keeps the figure
+// (lib/venuePriceLane.ts, the `aged` lane).
 //
 // An AGED-OUT CONFIRMATION lands here too. A confirmation is never deleted for
 // being old; it simply stops answering (confirmationIsLive), and both drops of

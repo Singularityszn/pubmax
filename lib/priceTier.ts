@@ -32,8 +32,7 @@ export const CONFIRMED_MAX_AGE_DAYS = 30;
 /**
  * A published menu price ages too (captain, 22 Nov 2026: 180 days). Past this
  * age a listed price is no longer current: it stops being listed, falls
- * through to whatever weaker standing the pub can support, and wherever its
- * figure still prints it wears the aging mark. It is longer than the
+ * through to whatever weaker standing the pub can support. It is longer than the
  * confirmation's month because a chain menu is republished on its own slow
  * cadence, not on a drinker's visit.
  */
