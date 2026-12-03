@@ -100,8 +100,8 @@ describe("the bottom card's honest states", () => {
     expect(render(ANSWER)).not.toContain("data-covered");
   });
 
-  it("labels a non-pub anchor's figure on the line and speaks its provenance", () => {
-    const anchor = { label: "Set lunch", observedLabel: "Sep", sourceLabel: "example.com", sourceUrl: "https://example.com/menu" };
+  it("labels a non-pub anchor's figure on the line without its provenance", () => {
+    const anchor = { label: "Set lunch", sourceUrl: "https://example.com/menu" };
     const html = render({
       status: "answer",
       answer: {

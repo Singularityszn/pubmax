@@ -2,7 +2,7 @@
 // and map side by side"). From 1024px Explore shows the pubs in the current
 // map view in a column on the left, and the map on the right, and the two move
 // together. This module is the pure half: which venues the column lists, how
-// each row is priced and dated, and in which order.
+// each row is priced, and in which order.
 //
 // It reads no data of its own. Membership is the map's own projection of the
 // venues on screen (`projectedItemIdsInViewport`, the same one List view
@@ -12,7 +12,7 @@
 
 import type { VenueSignal } from "@/components/map/canvas/types";
 import { BEERS, favoritePintPriceEvidence, type Beer } from "@/lib/beers";
-import { comparablePint, pintObservationTime } from "@/lib/comparablePint.mjs";
+import { comparablePint } from "@/lib/comparablePint.mjs";
 import { comparableLensPrice, comparableVenuePint } from "@/lib/comparableVenuePint";
 import { measureFromServingSize } from "@/lib/drinkMeasure";
 import { haversineKm } from "@/lib/haversine";
@@ -26,13 +26,11 @@ import type {
   LondonRestaurantListModel,
   UkBasePubListModel,
 } from "@/lib/mapVenueList";
-import { nearPriceTrustLabel } from "@/lib/nearPriceTrust";
 import { dropLaneInputsFor, type PintTrustState } from "@/lib/pintTrust";
 import { peekPriceChip } from "@/lib/pubMap";
-import { formatTrustDate, formatTrustDay } from "@/lib/trustPill";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import { isPubVenueKind, venueKindLabel } from "@/lib/venueKindFilters";
-import { anchorSourceLabel, compactVenueAnchor, type CompactVenueAnchor } from "@/lib/venueAnchorPresentation";
+import { compactVenueAnchor, type CompactVenueAnchor } from "@/lib/venueAnchorPresentation";
 import {
   venueBundlePrices,
   venuePriceLane,
@@ -64,11 +62,8 @@ export type MapSplitListPrice = {
   bandGbp: number | null;
   /** An observed non-anchor figure uses the price badge. Anchors and estimates stay plain. */
   observed: boolean;
-  /** The trust wording, from the sheet's own reading. */
+  /** The line under the row: the drink a figure is for, why there is no figure, or empty. */
   caption: string;
-  drinkLabel?: string;
-  /** The day the figure was read or logged, when the caption does not already say it. */
-  day: string | null;
   /** The drop lane's trust state, carried the way the peek chip carries it. */
   trust: PintTrustState | null;
   /**
@@ -107,7 +102,6 @@ const NO_PRICE: MapSplitListPrice = {
   bandGbp: null,
   observed: false,
   caption: MAP_SPLIT_LIST_NO_PRICE,
-  day: null,
   trust: null,
   rankGbp: null,
 };
@@ -120,73 +114,22 @@ const RANKED_LANES: ReadonlySet<VenuePriceLane["lane"]> = new Set([
   "baseline",
 ]);
 
-/** A trust-caption date, or null when unreadable. Format rules live in `lib/trustPill.ts`. */
-export function mapSplitListDay(value: string | number | null | undefined): string | null {
-  if (value === null || value === undefined || value === "") return null;
-  const ms =
-    typeof value === "number"
-      ? value
-      : Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00.000Z` : value);
-  return Number.isFinite(ms) ? formatTrustDay(ms) : null;
-}
-
-/** The instant the lane's own figure was read or logged, from the lane's own fields. */
-function laneObservedAt(
-  lane: VenuePriceLane,
-  signal: VenueSignal | undefined,
-  venue: Venue,
-): string | number | null {
-  switch (lane.lane) {
-    case "contributor":
-      return signal?.latestContributorAt ?? null;
-    case "sourced":
-      return lane.sourcedPrice.observedAt ?? null;
-    case "listed":
-      return lane.listed.observedAt;
-    case "provisional":
-    case "aged":
-    case "disputed":
-      return lane.observedAt;
-    case "anchor":
-      return venue.anchorObservedAt ?? null;
-    // The baseline caption already carries its own collected day when it can
-    // claim one, and an estimate is a model, not a reading.
-    case "baseline":
-    case "estimate":
-      return null;
-  }
-}
-
 function anchorPresentation(venue: Venue, label: string): CompactVenueAnchor {
-  const observedAt = pintObservationTime(venue.anchorObservedAt);
-  return {
-    ...(compactVenueAnchor(venue) ?? {
-      label,
-      sourceLabel: anchorSourceLabel(venue.anchorSourceUrl) || "Publisher not recorded",
-      sourceUrl: venue.anchorSourceUrl ?? "",
-    }),
-    observedLabel: observedAt !== null
-      ? `read ${formatTrustDate(observedAt)}`
-      : venue.anchorObservedAt ? "Read date unavailable" : "Read date not recorded",
-  };
+  return compactVenueAnchor(venue) ?? { label, sourceUrl: venue.anchorSourceUrl ?? "" };
 }
 
 function mapSplitListFavoritePintPrice(venue: Venue, beer: Beer): MapSplitListPrice {
   const price = favoritePintPriceEvidence(venue, beer.id);
   if (!price) return { ...NO_PRICE, caption: `${beer.label} price unavailable` };
-  const publisher = price.publisher?.label;
-  const day = mapSplitListDay(price.observedAt);
   return {
     ...NO_PRICE,
     figure: formatPrice(price.priceGbp),
     bandGbp: price.priceGbp,
     observed: true,
-    caption: `${beer.label} · ${publisher ?? "Publisher not recorded"}`,
-    drinkLabel: beer.label,
-    day: day ?? "Read date not recorded",
+    caption: beer.label,
     rankGbp: comparablePint({
       cheapestPrice: price.priceGbp,
-      priceSource: publisher,
+      priceSource: price.publisher?.label,
       priceObservedAt: price.observedAt,
     }),
   };
@@ -198,10 +141,6 @@ function mapSplitListFavoritePintPrice(venue: Venue, beer: Beer): MapSplitListPr
  * The presentation contract is in
  * docs/rules/components-sheets-chrome-and-navigation.md, under
  * "FROM 1024PX THE LIST SITS BESIDE THE MAP, AND THE TWO MOVE TOGETHER".
- *
- * A slim pin can have a recorded publisher before its price rows load.
- * Use nearPriceTrustLabel for that baseline so the sheet's fallback caption
- * does not incorrectly report that the publisher is missing.
  */
 export function mapSplitListPrice(
   venue: Venue,
@@ -231,8 +170,6 @@ export function mapSplitListPrice(
       bandGbp: lensPrice.category === "beer" ? lensPrice.priceGbp : null,
       observed: true,
       caption: lensPrice.categoryLabel,
-      drinkLabel: lensPrice.categoryLabel,
-      day: mapSplitListDay(lensPrice.observedAt ?? lensPrice.submittedAt ?? null),
       trust: null,
       rankGbp: comparableLensPrice(lensPrice, venue),
     };
@@ -254,21 +191,12 @@ export function mapSplitListPrice(
   const chip = peekPriceChip(lane, bundle, signal?.pintTrust ?? null);
   if (!lane || !chip) return NO_PRICE;
 
-  const slimBaseline =
-    lane.lane === "baseline" && lane.publisher === null && venue.prices.length === 0;
   return {
     ...(lane.lane === "anchor" ? { anchor: anchorPresentation(venue, lane.anchorLabel) } : {}),
     figure: chip.figure,
     bandGbp: chip.priceGbp,
     observed: chip.observed,
-    caption: slimBaseline
-      ? nearPriceTrustLabel(
-          venue.priceSource ? "named" : "unrecorded",
-          venue.priceSource ?? null,
-          venue.priceObservedAt ?? null,
-        )
-      : chip.caption,
-    day: slimBaseline ? null : mapSplitListDay(laneObservedAt(lane, signal, venue)),
+    caption: "",
     trust: chip.trust,
     rankGbp: !RANKED_LANES.has(lane.lane) ? null : lane.lane === "listed"
       ? comparablePint({

@@ -398,15 +398,15 @@ describe("landing price evidence", () => {
   afterEach(() => { vi.useRealTimers(); });
 
   it.each([
-    { timestamp: "2026-07-03T23:10:47+00:00", day: "2026-07-04", printed: "4 July 2026" },
-    { timestamp: "2026-07-03T23:10:47Z", day: "2026-07-04", printed: "4 July 2026" },
-    { timestamp: "2026-07-04T00:10:47+02:00", day: "2026-07-03", printed: "3 July 2026" },
-    { timestamp: "2026-01-03T23:10:47+00:00", day: "2026-01-03", printed: "3 January 2026" },
-    { timestamp: "2026-07-03", day: "2026-07-03", printed: "3 July 2026" },
-    { timestamp: "not-a-date", day: null, printed: null },
-    { timestamp: undefined, day: null, printed: null },
-  ])("uses the London read day for $timestamp in rows and nearby fallbacks", async ({ timestamp, day, printed }) => {
-    const { landingPriceEvidence, landingPriceEvidenceLine } = await import("@/lib/landingPriceEvidence");
+    { timestamp: "2026-07-03T23:10:47+00:00", day: "2026-07-04" },
+    { timestamp: "2026-07-03T23:10:47Z", day: "2026-07-04" },
+    { timestamp: "2026-07-04T00:10:47+02:00", day: "2026-07-03" },
+    { timestamp: "2026-01-03T23:10:47+00:00", day: "2026-01-03" },
+    { timestamp: "2026-07-03", day: "2026-07-03" },
+    { timestamp: "not-a-date", day: null },
+    { timestamp: undefined, day: null },
+  ])("uses the London read day for $timestamp in rows and nearby fallbacks", async ({ timestamp, day }) => {
+    const { landingPriceEvidence } = await import("@/lib/landingPriceEvidence");
     const rowEvidence = landingPriceEvidence(4, [{
       price_gbp: 4,
       pub_url: "https://www.pint-prices.com/pub/one",
@@ -418,19 +418,16 @@ describe("landing price evidence", () => {
     });
     for (const evidence of [rowEvidence, fallbackEvidence]) {
       expect(evidence).toEqual({ source: "Pint Prices", observedOn: day });
-      expect(landingPriceEvidenceLine(evidence)).toBe(
-        printed ? `Pint Prices · source read ${printed.replaceAll(" ", "\u00a0")}` : "Pint Prices · read date unknown",
-      );
     }
   });
 
   it("only names the publisher and date of the row carrying the displayed price", async () => {
-    const { landingPriceEvidence, landingPriceEvidenceLine } = await import("@/lib/landingPriceEvidence");
+    const { landingPriceEvidence } = await import("@/lib/landingPriceEvidence");
     const rows = [
       { price_gbp: 5, pub_url: "https://www.pint-prices.com/pub/one", scraped_at_values: "2026-01-05" },
       { price_gbp: 4, pub_url: "https://www.pint-prices.com/pub/two", scraped_at_values: "2026-02-06" },
     ];
     expect(landingPriceEvidence(4, rows)).toEqual({ source: "Pint Prices", observedOn: "2026-02-06" });
-    expect(landingPriceEvidenceLine(landingPriceEvidence(3, rows))).toBe("Source unknown · read date unknown");
+    expect(landingPriceEvidence(3, rows)).toEqual({ source: null, observedOn: null });
   });
 });

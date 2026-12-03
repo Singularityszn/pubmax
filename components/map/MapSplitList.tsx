@@ -165,7 +165,7 @@ function RowPrice({ row }: { row: MapSplitListRow }) {
 
 function rowTrustLine(row: MapSplitListRow): string {
   if (!row.price) return row.unpricedLabel ?? "";
-  return row.price.drinkLabel ?? (row.price.figure ? "" : row.price.caption);
+  return row.price.caption;
 }
 
 /**

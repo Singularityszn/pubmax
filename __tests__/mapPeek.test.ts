@@ -215,7 +215,7 @@ describe("buildMapPeek", () => {
       });
       const spoken = mapPeekSummary(peek);
       expect(spoken.match(/Large lamb doner/g)).toHaveLength(1);
-      expect(spoken).toMatch(/^Cheapest in this view: Large lamb doner · £8\.50 \(.+ · maroush\.example\) at Maroush$/);
+      expect(spoken).toBe("Cheapest in this view: Large lamb doner · £8.50 at Maroush");
     });
 
     it("under the no-alcohol lens, never pinning a community figure to an anchor's label", () => {

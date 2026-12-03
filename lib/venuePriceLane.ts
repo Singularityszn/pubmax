@@ -295,8 +295,7 @@ export function venuePriceLane(
   }
   // AND A MODELLED FIGURE IS LAST, below every price somebody observed. It is
   // still a lane rather than nothing, because a pub we can say something honest
-  // about is better than a blank, and `priceStandingFigure` is what stops the
-  // "est." coming off it on the way to the screen.
+  // about is better than a blank.
   if (bundle.estimate) return { lane: "estimate", estimate: bundle.estimate };
   return null;
 }
@@ -383,8 +382,7 @@ export function venueSourcedPrice(venue: Venue): PricedVenue["sourcedPrice"] {
  *
  * `estimate` answers null on purpose: nobody observed a modelled figure, and
  * `priceStandingFigure` (lib/priceTier.ts) is the ONE place it may become a
- * string, so a caller that wants it has to go through the module that keeps the
- * "est." on it.
+ * string.
  */
 /**
  * THE READER'S WORD FOR THE PRICE WE HOLD, never ours.

@@ -45,16 +45,6 @@ export type LandingArchiveThen = {
  */
 export type LandingArchiveIndex = Record<string, LandingArchiveThen>;
 
-/**
- * The movement a then line may print beside `priceGbp`, or null. A near-you
- * answer can print a figure from another read, and a movement decided against
- * one figure says nothing about a different one.
- */
-export function archiveMovementLine(then: LandingArchiveThen, priceGbp: number): string | null {
-  const movement = then.movement;
-  return movement && Math.abs(movement.nowGbp - priceGbp) < 0.005 ? movement.line : null;
-}
-
 /** A ranked candidate retained with the answer's evidence. */
 export type LandingRailRow = {
   id: string;

@@ -1,7 +1,7 @@
 // London pint prices move by fare zone, not pub by pub, so a pub with no
 // recorded price reads its zone's published median as an estimate. It is never
-// a recorded price: `priceStandingFigure` keeps the "est." on it and
-// `standingCarriesAuthority` keeps it out of every ranking and cheapest list.
+// a recorded price: `standingCarriesAuthority` keeps it out of every ranking
+// and cheapest list.
 // Only the published index (one with `computedAt`) estimates: a roll-up of the
 // map cells a client happened to load would move as the reader pans.
 

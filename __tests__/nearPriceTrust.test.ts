@@ -1,9 +1,8 @@
-import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { PINT_DATASET_OBSERVED_AT } from "@/lib/dataFreshness";
 import {
   NEAR_PRICE_TRUST_CAPTION,
-  nearPriceTrustLabel,
   resolveNearPriceTrust,
   type NearPriceTrustVenue,
 } from "@/lib/nearPriceTrust";
@@ -99,31 +98,6 @@ describe("near price trust", () => {
     );
 
     expect(result).toBeNull();
-  });
-
-  it.each([
-    ["loading", null, "On record · Checking publisher"],
-    ["named", "Pint Prices", "On record · Pint Prices"],
-    ["unrecorded", null, "On record · Publisher not recorded"],
-    ["degraded", null, "On record · Publisher could not be checked"],
-  ] as const)("formats the %s display state", (state, publisher, expected) => {
-    expect(nearPriceTrustLabel(state, publisher)).toBe(expected);
-  });
-
-  it("dates a named or unrecorded price by its own row's read, and never a loading or failed one", () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(Date.UTC(2026, 10, 22, 12));
-    onTestFinished(() => {
-      vi.useRealTimers();
-    });
-    const JULY = "2026-07-03T23:10:47.000Z";
-    expect(nearPriceTrustLabel("named", "Pint Prices", JULY)).toBe("On record · Pint Prices · read 4 Jul");
-    expect(nearPriceTrustLabel("unrecorded", null, JULY)).toBe(
-      "On record · Publisher not recorded · read 4 Jul",
-    );
-    expect(nearPriceTrustLabel("named", "Pint Prices", null)).toBe("On record · Pint Prices");
-    expect(nearPriceTrustLabel("loading", null, JULY)).toBe("On record · Checking publisher");
-    expect(nearPriceTrustLabel("degraded", null, JULY)).toBe("On record · Publisher could not be checked");
   });
 
   it("dates the pub list, never a price, with the dataset stamp", () => {

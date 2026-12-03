@@ -562,8 +562,6 @@ describe("buildMapVenueListModel — selection wiring + labels", () => {
       priceLabel: "£18.00",
       anchor: {
         label: "House cocktail",
-        observedLabel: "Jul 2025",
-        sourceLabel: "bar.example",
         sourceUrl: "https://www.bar.example/menu",
       },
     });

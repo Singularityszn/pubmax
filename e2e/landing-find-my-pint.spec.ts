@@ -195,8 +195,7 @@ test.describe("landing hierarchy", () => {
     await expect(card.locator(".priceBadge").first()).toContainText(/£\d+\.\d\d/);
     await expect(card.locator(".lpPubSource")).toHaveCount(0);
     await expect(card.locator(".lpStanding")).toHaveCount(0);
-    await expect(card.locator(".lpPubThen")).toContainText(/£\d+\.\d\d in \w+ \d{4}\./);
-    await expect(card.locator(".lpPubThenSource a")).toHaveCount(0);
+    await expect(card.getByText("Earlier prices", { exact: true })).toHaveCount(0);
 
     const mapLink = page.locator(".lpHero .screenSecondary a").first();
     await expect(mapLink).toHaveText(LANDING_MAP_NAME);

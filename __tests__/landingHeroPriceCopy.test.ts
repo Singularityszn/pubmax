@@ -10,12 +10,8 @@ import LandingHero from "@/components/landing/LandingHero";
 import type { LandingArchiveIndex, LandingArchiveThen } from "@/lib/landingHero";
 import type { LandingPubCardData } from "@/lib/landingPubCard";
 
-// The one real pub above the fold prints facts with their sources beside
-// them and nothing that reads as a claim it cannot back: no price band, no
-// "live" wording, a grey pill that names the gap, and a "then" line a reader
-// can check by following the link. The then line is read off the archive
-// index the document ships, so the anchor and a near-you answer print it the
-// same way.
+// The one real pub above the fold prints its price and nothing that reads as
+// a claim it cannot back: no source, no read date and no earlier price.
 
 const card: LandingPubCardData = {
   id: "venue-test",
@@ -82,29 +78,17 @@ describe("landing answer card copy", () => {
     expect(cheap).toMatch(/priceBand-cheap[^"]*"[^>]*>£4\.20</);
   });
 
-  it("prints the archive month without attribution or invented movement", () => {
-    expect(html).toContain('<details class="lpEarlierPrices"><summary>Earlier prices</summary>');
-    expect(html).not.toMatch(/<details[^>]*\bopen[=>\s]/);
-    expect(html).toMatch(
-      /<strong>£3\.60<\/strong> in July 2013\. We can&#x27;t tell it was the same pint, so we don&#x27;t call it a change\./,
-    );
-    expect(html).not.toMatch(/\b(?:Up|Down) £\d|\bSame price\b/);
-    expect(html).not.toMatch(/<a href="https:\/\/www\.beerintheevening\.com\/pubs\/x"[^>]*>beerintheevening\.com<\/a>, 14 July 2013/);
-  });
-
-  it("prints a decided movement only beside the figure it was decided for", () => {
+  it("shows no earlier price even when the archive holds one for the pub", () => {
     const decided: LandingArchiveIndex = {
       "venue-test": { ...then, movement: { nowGbp: 6.5, line: "Up £2.90 in 13 years." } },
     };
-    expect(render({}, decided)).toMatch(/<strong>£3\.60<\/strong> in July 2013\. Up £2\.90 in 13 years\./);
-    const other = render({ priceGbp: 4.2 }, decided);
-    expect(other).not.toContain("Up £2.90");
-    expect(other).toContain("<strong>£3.60</strong> in July 2013.");
-  });
-
-  it("prints no then line when the archive index holds none for the pub", () => {
-    const bare = render({}, {});
-    expect(bare).not.toContain("lpPubThen");
+    for (const markup of [html, render({}, decided)]) {
+      expect(markup).not.toContain("Earlier prices");
+      expect(markup).not.toContain("£3.60");
+      expect(markup).not.toContain("July 2013");
+      expect(markup).not.toContain("Up £2.90");
+      expect(markup).not.toContain("the same pint");
+    }
   });
 
   it("claims nothing it cannot back", () => {

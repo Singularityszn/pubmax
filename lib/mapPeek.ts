@@ -174,8 +174,6 @@ export function mapPeekSummary(model: MapPeekModel): string {
   const { answer } = model;
   const walk =
     answer.walkMinutes === null ? "" : `, ${answer.walkMinutes} minute walk`;
-  const price = answer.anchor
-    ? `${answer.anchor.label} · ${answer.priceLabel} (${answer.anchor.observedLabel} · ${answer.anchor.sourceLabel})`
-    : answer.priceLabel;
+  const price = answer.anchor ? `${answer.anchor.label} · ${answer.priceLabel}` : answer.priceLabel;
   return `Cheapest in this view: ${price} at ${answer.name}${walk}`;
 }

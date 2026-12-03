@@ -345,8 +345,6 @@ describe("buildMapSearchSuggestions — the as-you-type popup model", () => {
       priceLabel: "£25.00",
       anchor: {
         label: "Signature cocktail",
-        observedLabel: "Jul 2025",
-        sourceLabel: "example.com",
         sourceUrl: "https://www.example.com/cocktails",
       },
     });
@@ -356,8 +354,6 @@ describe("buildMapSearchSuggestions — the as-you-type popup model", () => {
       priceLabel: "£15.00",
       anchor: {
         label: "Large lamb doner",
-        observedLabel: "Jun 2025",
-        sourceLabel: "menu.example.org",
         sourceUrl: "https://menu.example.org/doner",
       },
     });

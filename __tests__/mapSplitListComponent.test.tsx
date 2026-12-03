@@ -189,7 +189,7 @@ describe("the list beside the map, at desktop width", () => {
     expect(ordinary.querySelector(".price-plaque")?.textContent).toBe("£5.40");
   });
 
-  it("lists the venues in view, cheapest first, with the sheet's price, its words and its day", () => {
+  it("lists the venues in view, cheapest first, with the sheet's price alone", () => {
     render();
     const list = host.querySelector(`#${MAP_SPLIT_LIST_ID}`);
     expect(list?.getAttribute("aria-label")).toBe("London pubs in this view");
@@ -200,9 +200,7 @@ describe("the list beside the map, at desktop width", () => {
 
     const first = rows()[0]!;
     expect(first.querySelector(".price-plaque")?.textContent).toBe("£4.20");
-    expect(first.querySelector(".mapSplitListRowTrust")?.textContent).toBe(
-      "",
-    );
+    expect(first.querySelector(".mapSplitListRowTrust")?.textContent).toBe("");
     expect(first.querySelector(".mapSplitListRowFacts")?.textContent).toBe("Westminster");
     expect(button("Cheapest").getAttribute("aria-pressed")).toBe("true");
     const follow = host.querySelector<HTMLInputElement>(".mapSplitListFollow input");
