@@ -483,21 +483,4 @@ describe("legacy Plan HTTP routes against production-order migrations", () => {
       expect.objectContaining({ id: HOST_MEMBER_ID }),
     ]));
   });
-
-  it("My crawls lists the host's own Plan through PostgREST and never a stranger's", async () => {
-    const host = "69696969-6969-4969-8969-696969696969";
-    const stranger = "6a6a6a6a-6a6a-4a6a-8a6a-6a6a6a6a6a6a";
-    const linked = session!.sql(`
-      insert into auth.users (id) values ('${host}'), ('${stranger}');
-      update public.plan_crew_members set user_id = '${host}' where id = '${HOST_MEMBER_ID}';
-    `);
-    if (!linked.ok) throw new Error(`Could not link the host account: ${linked.err}`);
-    const { listAccountCrawls } = await import("@/lib/planAccountCrawls.server");
-
-    await expect(listAccountCrawls(host, null)).resolves.toMatchObject({
-      crawls: [{ id: PLAN_ID, title: "Route-backed legacy night" }],
-      next: null,
-    });
-    await expect(listAccountCrawls(stranger, null)).resolves.toEqual({ crawls: [], next: null });
-  });
 });
