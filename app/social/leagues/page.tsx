@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import SocialAccountGate from "@/components/social/SocialAccountGate";
 
 import LeaguesClient from "./LeaguesClient";
 
@@ -10,5 +11,5 @@ export const metadata: Metadata = {
 };
 
 export default function LeaguesPage(): React.JSX.Element {
-  return <LeaguesClient />;
+  return <SocialAccountGate returnTo="/social/leagues"><LeaguesClient /></SocialAccountGate>;
 }

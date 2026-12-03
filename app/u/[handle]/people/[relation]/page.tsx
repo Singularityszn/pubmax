@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import SiteNav from "@/components/nav/SiteNav";
+import SocialAccountGate from "@/components/social/SocialAccountGate";
 import { normalizeHandle } from "@/lib/profiles";
 
 import PeopleListClient, { type PeopleRelation } from "./PeopleListClient";
@@ -40,14 +41,16 @@ export default async function ProfilePeoplePage({
   if (!clean || !isRelation(relation)) notFound();
 
   return (
-    <div className="lp profilePage">
-      <SiteNav active="profile" />
-      <main className="container profileMain profilePeopleMain" id="main-content">
-        <Link className="profileBackLink" href={`/u/${encodeURIComponent(clean)}`}>
-          Back to the profile
-        </Link>
-        <PeopleListClient handle={clean} relation={relation} />
-      </main>
-    </div>
+    <SocialAccountGate returnTo={`/u/${encodeURIComponent(clean)}/people/${relation}`}>
+      <div className="lp profilePage">
+        <SiteNav active="profile" />
+        <main className="container profileMain profilePeopleMain" id="main-content">
+          <Link className="profileBackLink" href={`/u/${encodeURIComponent(clean)}`}>
+            Back to the profile
+          </Link>
+          <PeopleListClient handle={clean} relation={relation} />
+        </main>
+      </div>
+    </SocialAccountGate>
   );
 }

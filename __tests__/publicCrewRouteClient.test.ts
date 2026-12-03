@@ -133,6 +133,7 @@ vi.mock("@/components/auth/AuthProvider", () => ({
     // Clerk-backed Social identity has no Supabase session. The component
     // must use the provider-neutral revision seam for both providers.
     identityResolved: state.identityResolved,
+    handle: state.providerUserId ? "crew_member" : null,
     providerAuthState: state.providerAuthState,
     accountRevision: state.accountRevision,
     session:

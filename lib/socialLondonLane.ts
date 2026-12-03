@@ -1,27 +1,10 @@
-// THE LONDON LANE: what a signed-out visitor reads on /social.
-//
-// Captain decision 7, 1 November 2026, which closes decision D2 of the
-// 30 October launch review: a stranger may READ public London posts. Posting,
-// cheers, comments, saves, follows and messages still need an account.
-//
-// This leaf is pure and imports no store, so the page's client bundle can read
-// the words and the wire shape with no server module behind them. Each rule
-// has one owner elsewhere:
-//
-//   - WHICH posts are in the lane: `keepLondonLane` in lib/socialPostStore.ts,
-//     for both backends and for the photo door.
-//   - WHETHER the lane is open: `socialLondonLaneOpen` in
-//     lib/socialLondonLane.server.ts, over the launch switch and the freeze.
-//   - WHICH photo tags ride a post: the consent store, read for nobody.
-//
-// What lives here is the area half of "London", the wire shape, the allow-list
-// projection onto it and the shared feed notices.
+// Types and fixtures for the former signed-out London feed.
 
 import { LONDON_NIGHT_AREA_SLUGS } from "@/lib/nightAreaSlugs";
 import type { SocialPostDTO } from "@/lib/socialPosts";
 
 /** The `lane` value `GET /api/social/posts` reads for the signed-out lane. */
-export const SOCIAL_LONDON_LANE = "london";
+const SOCIAL_LONDON_LANE = "london";
 
 /** Retired first-visit marker. The lane no longer reads or writes it. */
 export const SOCIAL_LONDON_LANE_SEEN_KEY = "pubmax:social-seen";
@@ -71,37 +54,6 @@ export type SocialLondonLanePage = {
   posts: SocialLondonLanePost[];
   nextCursor: string | null;
 };
-
-/**
- * Copy a post the store already let into the lane onto the stranger's shape.
- * It is not a filter: a post that is not public here means the store broke its
- * own rule, so it throws, and the route answers a 503 rather than labelling a
- * private post "Public".
- */
-export function londonLanePost(post: SocialPostDTO): SocialLondonLanePost {
-  if (post.visibility !== "public") {
-    throw new Error("A London lane post must be public.");
-  }
-  return {
-    id: post.id,
-    kind: post.kind,
-    visibility: "public",
-    body: post.body,
-    area: post.area,
-    hashtags: [...post.hashtags],
-    photo: post.photo
-      ? {
-          mediaId: post.photo.mediaId,
-          altText: post.photo.altText,
-          tags: (post.photo.tags ?? []).map((tag) => ({ handle: tag.handle })),
-        }
-      : null,
-    nameHidden: post.nameHidden,
-    author: { handle: post.author.handle },
-    createdAt: post.createdAt,
-    editedAt: post.editedAt,
-  };
-}
 
 /** Where the page asks for one page of the lane. */
 export function socialLondonLaneHref(cursor?: string | null): string {

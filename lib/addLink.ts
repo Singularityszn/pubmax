@@ -17,12 +17,10 @@ import { profilePath } from "@/lib/appLink";
 import type { FollowRelation } from "@/lib/followRelation";
 import { arrivalDestination, type ArrivalIntent } from "@/lib/arrivalWelcome";
 import { displayHandle } from "@/lib/handleDisplay";
-import { safePalChatReturnTo, safePintDropDoorReturnTo, safeStillTrueReturnTo } from "@/lib/accountClaimReturnTo";
+import { safePalChatReturnTo, safePintDropDoorReturnTo, safeSocialReturnTo } from "@/lib/accountClaimReturnTo";
 import { consumeDoorTaken, markDoorTaken, peekDoorTaken, type DoorMarkerStorage } from "@/lib/doorMarker";
-import { safeLeagueInviteReturnTo } from "@/lib/leagues";
 import { safeInviteReturnTo } from "@/lib/inviteReturnTo";
 import { normalizeHandle } from "@/lib/profiles";
-import { safeSocialPostPermalink } from "@/lib/socialPostPermalink";
 
 /**
  * The one search parameter the add page reads. `?auto=1` says the person is
@@ -87,9 +85,7 @@ export function addLinkAwareDestination(
 ): string {
   const claimReturnTo = safeInviteReturnTo(from)
     ?? safePintDropDoorReturnTo(from)
-    ?? safeLeagueInviteReturnTo(from)
-    ?? safeStillTrueReturnTo(from)
-    ?? safeSocialPostPermalink(from ?? "")
+    ?? safeSocialReturnTo(from)
     ?? safePalChatReturnTo(from);
   const claimNext = claimReturnTo
     ? `${accountPath}?returnTo=${encodeURIComponent(claimReturnTo)}`
