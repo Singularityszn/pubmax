@@ -41,7 +41,7 @@ it.each([
   const prefetch = vi.fn();
   const seen = new Set<string>();
 
-  warmNavRoute({ prefetch }, href as Route, seen);
+  warmNavRoute<string>({ prefetch }, href as Route, seen);
 
   expect(prefetch).not.toHaveBeenCalled();
   expect(schedule).not.toHaveBeenCalled();

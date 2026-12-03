@@ -23,7 +23,7 @@ function PricedCity({ name, pint }: { name: string; pint: HuntPint }) {
         <HuntPrice pint={pint} />
       </span>
       <span className="lpHuntCityPub">
-        <Link prefetch={false} href={pint.mapHref}>
+        <Link<string> prefetch={false} href={pint.mapHref}>
           {pint.pubName}
         </Link>
       </span>
@@ -54,11 +54,11 @@ export default function LandingHuntCities({ hunt }: { hunt: CheapestHunt | null 
                 <span className="lpHuntCityName">{row.cityName}</span>
                 <span className="lpHuntCityEmpty" data-price-age="old">
                   {HUNT_CITY_OLD_LINE}{" "}
-                  <Link prefetch={false} href={row.oldPrice.mapHref}>
+                  <Link<string> prefetch={false} href={row.oldPrice.mapHref}>
                     {row.oldPrice.pubName}
                   </Link>
                   : Old price {formatPrice(row.oldPrice.priceGbp)}. {" "}
-                  <Link prefetch={false} href={row.logHref}>
+                  <Link<string> prefetch={false} href={row.logHref}>
                     {HUNT_CITY_OLD_ACTION}
                   </Link>
                 </span>
@@ -68,7 +68,7 @@ export default function LandingHuntCities({ hunt }: { hunt: CheapestHunt | null 
                 <span className="lpHuntCityName">{row.cityName}</span>
                 <span className="lpHuntCityEmpty">
                   {row.unnamedPricesHeld ? HUNT_CITY_UNNAMED_LINE : HUNT_CITY_EMPTY_LINE}{" "}
-                  <Link prefetch={false} href={row.logHref}>
+                  <Link<string> prefetch={false} href={row.logHref}>
                     {row.unnamedPricesHeld ? HUNT_CITY_UNNAMED_ACTION : HUNT_CITY_EMPTY_ACTION}
                   </Link>
                 </span>

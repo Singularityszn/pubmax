@@ -122,7 +122,7 @@ test.describe("mobile Activity", () => {
     const primaryNav = page.getByRole("navigation", { name: "Primary" });
     await expect(primaryNav).toBeVisible();
     await expectTappable(primaryNav.getByRole("link", { name: "Explore", exact: true }), "bottom Nearby tab");
-    await expectTappable(primaryNav.getByRole("link", { name: "Tonight", exact: true }), "bottom Tonight tab");
+    await expectTappable(primaryNav.getByRole("link", { name: "Vibes", exact: true }), "bottom Vibes tab");
     await expectTappable(siteNav.getByRole("link", { name: /^Pub Pal/ }), "header Pal button");
     await expectTappable(primaryNav.getByRole("link", { name: "Social", exact: true }), "bottom Social tab");
 

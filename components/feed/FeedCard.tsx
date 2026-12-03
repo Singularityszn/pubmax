@@ -367,7 +367,7 @@ export default function FeedCard({
                     bold line, ahead of the timestamp — the price stamp stays
                     prominent but stops being the only thing that reads at a
                     glance. */}
-                <Link
+                <Link<string>
                   className="feedSpillVenueLink"
                   href={item.venueMapUrl}
                   prefetch={samplePrefetch}
@@ -399,7 +399,7 @@ export default function FeedCard({
             {/* Cheers lives ONCE per card, as the first chip of the reaction
                 row below — a second standalone button here duplicated it. */}
             {!isOptimistic ? (
-              <Link
+              <Link<string>
                 className="feedSpillBarTab"
                 href={barTabPath(item.venueId)}
                 prefetch={samplePrefetch}
@@ -427,7 +427,7 @@ export default function FeedCard({
               {/* Pub identity is the card's anchor (taste fix: it used to only
                   surface in a buried line under the receipt, well below the
                   price). It sits right under the handle, one tap from the map. */}
-              <Link
+              <Link<string>
                 className="feedVenueLink feedVenueLinkHead"
                 href={item.venueMapUrl}
                 prefetch={samplePrefetch}
@@ -650,11 +650,11 @@ function PubOverflowActions({
 }) {
   return (
     <nav className="feedCardActions feedCardActionsExpanded" aria-label="Pub actions">
-      <Link className="feedCardAction" href={mapUrl || venueMapUrl(venueId)} onPointerEnter={onPrefetch}>
+      <Link<string> className="feedCardAction" href={mapUrl || venueMapUrl(venueId)} onPointerEnter={onPrefetch}>
         Map
       </Link>
       {venueId ? (
-        <Link
+        <Link<string>
           className="feedCardAction"
           href={`${venueMapUrl(venueId)}&log=1` as Route}
           onPointerEnter={onPrefetch}
@@ -662,7 +662,7 @@ function PubOverflowActions({
           Drop
         </Link>
       ) : null}
-      <Link
+      <Link<string>
         className="feedCardAction"
         href={venueId ? barTabPath(venueId) : mapUrl || "/map"}
       >

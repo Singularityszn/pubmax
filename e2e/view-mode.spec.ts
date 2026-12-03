@@ -15,7 +15,7 @@ test("legacy view-mode state cannot replace the current mobile navigation", asyn
   await page.goto("/feed");
 
   const nav = page.getByRole("navigation", { name: "Primary" });
-  for (const label of ["Explore", "Tonight", "Social"]) {
+  for (const label of ["Explore", "Vibes", "Social"]) {
     await expect(nav.getByRole("link", { name: label, exact: true })).toBeVisible();
   }
   // The bar holds destinations only: five tabs and nothing else (captain,

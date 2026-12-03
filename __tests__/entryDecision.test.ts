@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-// Contract tests for native Home, native onboarding, PWA Tonight and explicit
+// Contract tests for Explore launch, native onboarding and explicit
 // destinations. Session revisits retain the existing Home behavior.
 import {
   consumeDeepLinkBootEntry,
@@ -10,7 +10,6 @@ import {
   isAppShell,
   markSessionEntryConsumed,
   ONBOARDING_PATH,
-  SHELL_START_PATH,
   type EntryContext,
 } from "@/lib/entryDecision";
 
@@ -35,27 +34,37 @@ const WEB_ROOT: EntryContext = {
 };
 
 describe("decideEntry", () => {
-  it("keeps the PWA and onboarding completion surface at /tonight", () => {
-    expect(SHELL_START_PATH).toBe("/tonight");
-  });
-
   it("web default: a browser visit at the root keeps the landing page", () => {
     expect(decideEntry(WEB_ROOT)).toEqual({ kind: "stay", reason: "web-default" });
   });
 
-  it("native shell cold start at the root keeps the homepage", () => {
+  it("returning native shell cold start at the root opens Explore", () => {
     expect(decideEntry({ ...WEB_ROOT, isNativeShell: true })).toEqual({
-      kind: "stay",
-      reason: "native-home",
+      kind: "route",
+      href: "/map#explore",
+      reason: "shell-cold-start",
     });
   });
 
-  it("installed-PWA standalone launch at the root lands on /tonight", () => {
+  it("installed-PWA standalone launch at the root opens Explore", () => {
     expect(decideEntry({ ...WEB_ROOT, isStandaloneDisplay: true })).toEqual({
       kind: "route",
-      href: SHELL_START_PATH,
+      href: "/map#explore",
       reason: "shell-cold-start",
     });
+  });
+
+  it.each([true, false])("opens the preferred city on a shell launch (native=%s)", (isNativeShell) => {
+    expect(decideEntry({
+      ...WEB_ROOT, isNativeShell, isStandaloneDisplay: !isNativeShell, preferredCity: "glasgow",
+    })).toEqual({ kind: "route", href: "/map/glasgow#explore", reason: "shell-cold-start" });
+  });
+
+  it.each(["/?home=1", "/?src=poster#details"])("preserves an explicit root destination %s", (path) => {
+    expect(decideEntry({ ...WEB_ROOT, path, isNativeShell: true, isNativeFirstRun: true }))
+      .toEqual({ kind: "stay", reason: "deep-link" });
+    expect(decideEntry({ ...WEB_ROOT, path, isStandaloneDisplay: true }))
+      .toEqual({ kind: "stay", reason: "deep-link" });
   });
 
   it("in-app home tap: a second arrival at the root stays on the landing (native shell)", () => {
@@ -72,10 +81,11 @@ describe("decideEntry", () => {
     ).toEqual({ kind: "stay", reason: "session-revisit" });
   });
 
-  it("keeps the native homepage even when standalone display is also detected", () => {
+  it("opens Explore when both shell signals are present", () => {
     expect(decideEntry({ ...WEB_ROOT, isNativeShell: true, isStandaloneDisplay: true })).toEqual({
-      kind: "stay",
-      reason: "native-home",
+      kind: "route",
+      href: "/map#explore",
+      reason: "shell-cold-start",
     });
   });
 
@@ -102,7 +112,7 @@ describe("decideEntry", () => {
   it("first-run is native-only: a spurious flag never sends a PWA to onboarding", () => {
     expect(
       decideEntry({ ...WEB_ROOT, isStandaloneDisplay: true, isNativeFirstRun: true }),
-    ).toEqual({ kind: "route", href: SHELL_START_PATH, reason: "shell-cold-start" });
+    ).toEqual({ kind: "route", href: "/map#explore", reason: "shell-cold-start" });
   });
 
   it("deep links bypass untouched in the native shell", () => {
@@ -170,15 +180,14 @@ describe("session-entry flag (owner amendment 2026-07-21)", () => {
     expect(hasConsumedSessionEntry(storage)).toBe(true);
   });
 
-  it("keeps the homepage on a native cold start and a later home tap", () => {
+  it("opens Explore on native cold start and keeps a later Home tap", () => {
     const storage = makeMemoryStorage();
-    // A returning native launch keeps the homepage before any session stamp.
     const cold = decideEntry({
       ...WEB_ROOT,
       isNativeShell: true,
       sessionEntryConsumed: hasConsumedSessionEntry(storage),
     });
-    expect(cold).toEqual({ kind: "stay", reason: "native-home" });
+    expect(cold).toEqual({ kind: "route", href: "/map#explore", reason: "shell-cold-start" });
     // The component stamps the flag after deciding.
     markSessionEntryConsumed(storage);
     // In-app home tap: flag set → stays on the landing page.
@@ -203,21 +212,14 @@ describe("session-entry flag (owner amendment 2026-07-21)", () => {
         isNativeShell: true,
         sessionEntryConsumed: hasConsumedSessionEntry(null),
       }),
-    ).toEqual({ kind: "stay", reason: "native-home" });
+    ).toEqual({ kind: "route", href: "/map#explore", reason: "shell-cold-start" });
   });
 });
 
-// ---------------------------------------------------------------------------
-// Deep-link boot stamp (2026-07-22): the installed PWA cold-starts on the
-// manifest start_url (/tonight), never mounting AppEntryRoute at "/". Without
-// this stamp the first in-app wordmark tap to "/" read as a cold start and
-// bounced back to /tonight (owner report).
-// ---------------------------------------------------------------------------
 describe("consumeDeepLinkBootEntry", () => {
   it("a non-root boot consumes the session entry, so the home tap stays", () => {
     const storage = makeMemoryStorage();
-    // Installed PWA boots on the manifest start_url — a deep-link entry.
-    expect(consumeDeepLinkBootEntry(SHELL_START_PATH, storage)).toBe(true);
+    expect(consumeDeepLinkBootEntry("/map", storage)).toBe(true);
     expect(hasConsumedSessionEntry(storage)).toBe(true);
     // First wordmark tap to "/" now reads as a session revisit, not a cold
     // start — the landing page is reached.
@@ -234,18 +236,17 @@ describe("consumeDeepLinkBootEntry", () => {
     const storage = makeMemoryStorage();
     expect(consumeDeepLinkBootEntry("/", storage)).toBe(false);
     expect(hasConsumedSessionEntry(storage)).toBe(false);
-    // A returning Capacitor launch keeps the homepage without a stamp.
     expect(
       decideEntry({
         ...WEB_ROOT,
         isNativeShell: true,
         sessionEntryConsumed: hasConsumedSessionEntry(storage),
       }),
-    ).toEqual({ kind: "stay", reason: "native-home" });
+    ).toEqual({ kind: "route", href: "/map#explore", reason: "shell-cold-start" });
   });
 
   it("no storage: stamping is a silent no-op and boots keep the old behavior", () => {
-    expect(consumeDeepLinkBootEntry(SHELL_START_PATH, null)).toBe(true);
+    expect(consumeDeepLinkBootEntry("/map", null)).toBe(true);
     expect(hasConsumedSessionEntry(null)).toBe(false);
   });
 });

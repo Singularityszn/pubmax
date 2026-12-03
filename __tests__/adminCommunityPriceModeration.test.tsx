@@ -30,7 +30,7 @@ vi.mock("@/app/admin/VenuePhotoModeration", () => ({
 }));
 
 import AdminClient from "@/app/admin/AdminClient";
-import venueDataset from "../public/data/pint_prices_app_dataset.json";
+import { PINT_DATASET as venueDataset } from "./helpers/bundledData";
 
 type CommunityPriceRow = {
   id: string;

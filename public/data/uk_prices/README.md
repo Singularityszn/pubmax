@@ -149,7 +149,9 @@ Regression coverage lives in
 
 **One row per pub, category, printed drink name, serving, price column and lane.**
 Names and servings are trimmed and case-normalised for the collect key.
-Different explicit servings and an unknown serving stay distinct.
+Different explicit servings, an absent serving and `"unknown"` stay distinct.
+A beer row with no serving field may set the pint figure, and a `"unknown"`
+row may not, so a `"unknown"` reading never replaces a row with no serving field.
 Unmeasured amounts with different `priceColumn` values also stay distinct.
 For each key, the newest observation wins. Equal timestamps keep the lowest price.
 `ukPriceBundleCollectKey` and `bundleRowSupersedes` in `lib/ukPriceBundle.ts`

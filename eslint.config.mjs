@@ -78,6 +78,32 @@ const PRICE_SOURCE_HREF_SYNTAX = [
   },
 ];
 
+// A typed-route call given a Route value names its type argument, so tsc
+// skips inferring it against every route. The inference cost about 2 s a call
+// and ran the full typecheck out of memory. A literal href keeps inference.
+const TYPED_ROUTE_SYNTAX = [
+  {
+    selector:
+      "JSXOpeningElement[name.name='Link']:not([typeArguments]) > JSXAttribute[name.name='href'] > JSXExpressionContainer > :not(Literal, TemplateLiteral, ObjectExpression)",
+    message: "Write <Link<string> href={route}>: the href is already a Route.",
+  },
+  {
+    selector:
+      "CallExpression:not([typeArguments])[callee.property.name=/^(push|replace|prefetch)$/][callee.object.name=/[Rr]outer$/] > .arguments:first-child:not(Literal, TemplateLiteral)",
+    message: "Write router.push<string>(route): the href is already a Route.",
+  },
+  {
+    selector:
+      "CallExpression:not([typeArguments])[callee.name=/^(redirect|permanentRedirect)$/] > .arguments:first-child:not(Literal, TemplateLiteral)",
+    message: "Write redirect<string>(route): the href is already a Route.",
+  },
+  {
+    selector:
+      "CallExpression:not([typeArguments])[callee.name=/^warm(Nav|Map)Route$/] > .arguments:nth-child(2):not(Literal, TemplateLiteral)",
+    message: "Write warmNavRoute<string>(router, route): the href is already a Route.",
+  },
+];
+
 const eslintConfig = [
   {
     ignores: [
@@ -166,13 +192,13 @@ const eslintConfig = [
       "proxy.ts",
     ],
     rules: {
-      "no-restricted-syntax": ["error", ...RETIRED_FLAG_SYNTAX],
+      "no-restricted-syntax": ["error", ...RETIRED_FLAG_SYNTAX, ...TYPED_ROUTE_SYNTAX],
     },
   },
   {
     files: ["app/**/*.{jsx,tsx}", "components/**/*.{jsx,tsx}"],
     rules: {
-      "no-restricted-syntax": ["error", ...RETIRED_FLAG_SYNTAX, ...PRICE_SOURCE_HREF_SYNTAX],
+      "no-restricted-syntax": ["error", ...RETIRED_FLAG_SYNTAX, ...TYPED_ROUTE_SYNTAX, ...PRICE_SOURCE_HREF_SYNTAX],
     },
   },
   {
@@ -184,6 +210,7 @@ const eslintConfig = [
       "no-restricted-syntax": [
         "error",
         ...RETIRED_FLAG_SYNTAX,
+        ...TYPED_ROUTE_SYNTAX,
         {
           selector:
             "CallExpression:matches([callee.name='join'], [callee.property.name='join'])[arguments.0.callee.property.name='cwd'] > .arguments:not(:first-child):not(Literal)",

@@ -10,14 +10,11 @@
 // And with no metadata of its own it inherited the root layout's default
 // title, so a dead link and the landing page were the same browser tab.
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { metadata } from "@/app/not-found";
-
-const SOURCE = readFileSync(join(process.cwd(), "app/not-found.tsx"), "utf8");
+import NotFound, { metadata } from "@/app/not-found";
 
 describe("the 404 document", () => {
   it("names itself, rather than answering to the homepage's title", () => {
@@ -28,15 +25,8 @@ describe("the 404 document", () => {
     expect(metadata.robots).toEqual({ index: false, follow: true });
   });
 
-  it("prefetches neither of its two doors", () => {
-    // The rule itself lives in __tests__/linkPrefetchFence.test.ts, which reads
-    // every Link in the tree. This is the count: two doors, two guards.
-    expect(SOURCE.match(/prefetch=\{false\}/g)).toHaveLength(2);
-    expect(SOURCE.match(/<Link\b/g)).toHaveLength(2);
-  });
-
   it("still offers the two ways out", () => {
-    expect(SOURCE).toContain('href="/map"');
-    expect(SOURCE).toContain('href="/tonight"');
+    const hrefs = [...renderToStaticMarkup(createElement(NotFound)).matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]);
+    expect(hrefs).toEqual(["/map", "/tonight"]);
   });
 });

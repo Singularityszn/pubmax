@@ -28,7 +28,7 @@ import "./nearPlayful.css";
 function AnswerRow({ answer }: { answer: NearDrinkAnswer }) {
   return (
     <li className="nmnAnythingRow">
-      <Link prefetch={false} className="nmnAnythingPub" href={venueMapUrl(answer.id)}>
+      <Link<string> prefetch={false} className="nmnAnythingPub" href={venueMapUrl(answer.id)}>
         {answer.name}
       </Link>
       {/* The figure stays in ink: colour on a price is its pint band, and a
@@ -117,6 +117,7 @@ export default function NearCheapestAnything({
         )}
         {chip === "guinness" ? (
           <p className="nmnAnythingMore">
+            {/* eslint-disable-next-line no-restricted-syntax -- a literal dynamic route needs RouteType inference */}
             <Link prefetch={false} href={NEAR_GUINNESS_HREF}>Every listed Guinness</Link>
           </p>
         ) : null}

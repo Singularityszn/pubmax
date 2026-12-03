@@ -22,7 +22,7 @@ export default function InviteMapLink({ venueIds }: { venueIds: string[] }) {
       : venueMapUrl(ids[0]!);
 
   return (
-    <Link
+    <Link<string>
       className="invite__mapLink"
       data-pressable
       href={href}

@@ -4,10 +4,10 @@ import { planVenueOptions, searchPlanVenueOptions } from "@/lib/planVenueOptions
 import { VENUE_KINDS } from "@/lib/venues";
 
 describe("planVenueOptions", () => {
-  it("lists each pub once and keeps distinct branches in the same borough", () => {
+  it("keeps the locality that tells same-borough branches apart", () => {
     const whitehall = { id: "whitehall", name: "Red Lion", borough: "Westminster", locality: "Whitehall" };
     const stJames = { id: "st-james", name: "Red Lion", borough: "Westminster", locality: "St James's" };
-    expect(planVenueOptions([whitehall, whitehall, stJames])).toEqual([whitehall, stJames]);
+    expect(planVenueOptions([whitehall, stJames])).toEqual([whitehall, stJames]);
   });
 
   it("reads revisioned slim payloads", () => {

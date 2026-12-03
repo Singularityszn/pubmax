@@ -590,7 +590,6 @@ self.addEventListener("fetch", (event) => {
   // a failure surfaces to the app's existing empty/error states — never a
   // stale price or a train that already left.
   if (sameOrigin && url.pathname.startsWith("/api/")) return;
-  if (sameOrigin && url.pathname === "/data/uk_base/manifest.json" && request.cache === "no-store") return;
 
   // Navigations: network-first with an offline ladder.
   if (request.mode === "navigate") {

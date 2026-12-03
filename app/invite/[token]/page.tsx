@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Route } from "next";
 import Link from "next/link";
 import SiteNav from "@/components/nav/SiteNav";
 import { redirect } from "next/navigation";
@@ -58,12 +58,13 @@ type PageProps = {
 async function followCrawl(planId: string, token?: string): Promise<"unavailable" | "none"> {
   const crew = await openCrawlCrewIdForPlan(planId);
   if (!crew.ok) return "unavailable";
-  if (crew.crewId && isCrewId(crew.crewId)) redirect(crewPath(crew.crewId));
+  if (crew.crewId && isCrewId(crew.crewId)) redirect<string>(crewPath(crew.crewId));
   if (!token) return "none";
   const unlisted = await unlistedCrawlCrewIdForPlan(planId);
   if (!unlisted.ok) return "unavailable";
   if (unlisted.crewId && isCrewId(unlisted.crewId)) {
-    redirect(`${crewPath(unlisted.crewId)}?share=${encodeURIComponent(token.toLowerCase())}`);
+    const sharePath: string = `${crewPath(unlisted.crewId)}?share=${encodeURIComponent(token.toLowerCase())}`;
+    redirect<string>(sharePath as Route);
   }
   return "none";
 }

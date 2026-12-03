@@ -340,16 +340,6 @@ describe("service worker map cache", () => {
     expect(fakeSelf.skipWaiting).not.toHaveBeenCalled();
   });
 
-  it("leaves UK ownership manifest refreshes to the network", () => {
-    const { listeners, fakeCaches } = workerHarness({});
-    const event = dispatchFetch(
-      listeners.get("fetch")!,
-      new Request("https://pubmaxxing.com/data/uk_base/manifest.json?v=test", { cache: "no-store" }),
-    );
-    expect(event.response).toBeNull();
-    expect(fakeCaches.open).not.toHaveBeenCalled();
-  });
-
   it("does not serve a cached manifest requested for another deployment revision", async () => {
     const manifest = {
       ok: true,

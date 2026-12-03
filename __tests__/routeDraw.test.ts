@@ -29,6 +29,23 @@ describe("the route draws itself", () => {
     expect(quarter[quarter.length - 1]?.[1]).toBeCloseTo(51.005, 5);
   });
 
+  it("cuts a mixed route across its segments in travel order", () => {
+    const mixed: GeoJSON.FeatureCollection = {
+      type: "FeatureCollection",
+      features: [LINE.features[0]!, {
+        type: "Feature",
+        properties: { source: "straight" },
+        geometry: { type: "LineString", coordinates: [[0, 51.02], [0, 51.04]] },
+      }],
+    };
+    const threeQuarters = partialRouteLine(mixed, 0.75);
+    expect(threeQuarters.features[0]).toBe(mixed.features[0]);
+    expect(threeQuarters.features[1]?.properties).toEqual({ source: "straight" });
+    const cut = (threeQuarters.features[1]?.geometry as GeoJSON.LineString).coordinates;
+    expect(cut[cut.length - 1]?.[1]).toBeCloseTo(51.03, 5);
+    expect(partialRouteLine(mixed, 0.25).features).toHaveLength(1);
+  });
+
   it("leaves a collection with no line alone", () => {
     const empty: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
     expect(partialRouteLine(empty, 0.5)).toBe(empty);

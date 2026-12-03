@@ -9,7 +9,7 @@ import { securityProxy } from "@/proxy";
 // @ts-expect-error -- no declaration file for the JS config module.
 import nextConfigModule from "@/next.config.mjs";
 
-const nextConfig = nextConfigModule as NextConfig;
+const nextConfig = nextConfigModule("phase-production-server") as NextConfig;
 
 describe("PostHog EU reverse proxy", () => {
   // The boundary is what matters, not the absence of the feature. This read

@@ -1,15 +1,19 @@
 // @vitest-environment jsdom
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import RouteList from "@/components/map/route/RouteList";
 import { slimVenueToPin } from "@/lib/slimPins";
 import type { Venue } from "@/lib/venues";
 
 const hosts: HTMLElement[] = [];
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+});
 afterEach(() => {
   for (const host of hosts.splice(0)) host.remove();
+  vi.unstubAllGlobals();
 });
 
 function venue(overrides: Partial<Venue>): Venue {
@@ -38,17 +42,17 @@ async function stopLine(stop: Venue, latestContributorPrice: number | null): Pro
   return text;
 }
 
-it("prints the baseline price beside the baseline drink when no drop has earned the map", async () => {
-  expect(await stopLine(venue({}), null)).toBe("£6.00 · Lager");
+it("prints only the baseline price when no drop has earned the map", async () => {
+  expect(await stopLine(venue({}), null)).toBe("£6.00");
 });
 
 it("prints a drop priced above the baseline without the baseline drink", async () => {
   expect(await stopLine(venue({ latestContributorPrice: 7.5 }), 7.5)).toBe("£7.50");
 });
 
-it("prints the cheapest drop beside the drink it names", async () => {
+it("prints only the cheapest drop price even when it names a drink", async () => {
   expect(await stopLine(venue({ cheapestPrice: 4.5, cheapestPint: "Guinness", latestContributorPrice: 4.5 }), 4.5))
-    .toBe("£4.50 · Guinness");
+    .toBe("£4.50");
 });
 
 it("prints a cheapest drop that names no drink as the price alone", async () => {

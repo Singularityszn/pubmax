@@ -32,18 +32,18 @@ for (const width of [390, 1440]) {
         await page.setViewportSize({ width, height: 844 });
         await storeThemeChoice(page, theme);
         await page.emulateMedia({ forcedColors });
-        await installThread(page, fixture());
+        const rows = fixture();
+        await installThread(page, rows);
         await page.route("**/api/messages/c1", async (route) => {
-          if (!route.request().headers()["content-type"]?.startsWith("multipart/form-data")) {
-            await route.fallback();
-            return;
-          }
-          await route.fulfill({ json: { message: {
-            ...fixture()[0], id: "focus-photo", senderHandle: ME, body: "", createdAt: new Date().toISOString(),
-            attachment: { kind: "photo", url: "/api/messages/c1/focus-photo", width: 600, height: 600 },
-          } } });
+          if (!route.request().headers()["content-type"]?.startsWith("multipart/form-data")) return route.fallback();
+          const message = {
+            ...rows[0], id: "focus-photo", senderHandle: ME, body: "", createdAt: new Date().toISOString(),
+            attachment: { kind: "photo", url: "/api/messages/c1/photo/focus-photo", width: 600, height: 600 },
+          };
+          rows.push(message);
+          await route.fulfill({ json: { message } });
         });
-        await page.route("**/api/messages/c1/focus-photo?**", (route) =>
+        await page.route("**/api/messages/c1/photo/focus-photo?**", (route) =>
           route.fulfill({ path: "e2e/fixtures/bill.jpg", contentType: "image/jpeg" }),
         );
         await page.goto("/messages/c1");

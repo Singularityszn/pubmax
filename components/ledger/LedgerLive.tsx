@@ -178,7 +178,7 @@ function LedgerPublishedPriceRecord({ publishedLane, listedPint, venueId }: {
     <p>{priceStandingNote("estimate")}</p>
     <p>
       Modelled from {publishedLane.estimate.sampleSize} published {publishedLane.estimate.sampleSize === 1 ? "price" : "prices"} ({publishedLane.estimate.basis.replaceAll("_", " ")}).{" "}
-      <Link className="ledgerMapLink" href={HOW_WE_ESTIMATE_HREF}>{HOW_WE_ESTIMATE_LABEL}</Link>
+      <Link<string> className="ledgerMapLink" href={HOW_WE_ESTIMATE_HREF}>{HOW_WE_ESTIMATE_LABEL}</Link>
     </p>
   </> : null;
 }

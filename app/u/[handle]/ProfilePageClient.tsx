@@ -395,7 +395,7 @@ export function YouSignedOutSurface({
           (`.siteNavBar .authUser:not(.authUserNav)`). This is the door /social and /messages
           already open. */}
       <div className="youIdentityActions">
-        <Link href={YOU_SIGN_IN_HREF} data-primary-action="">Claim your @handle</Link>
+        <Link<string> href={YOU_SIGN_IN_HREF} data-primary-action="">Claim your @handle</Link>
         <Link prefetch={false} href="/pal">Meet your Pub Pal</Link>
       </div>
     </section>
@@ -801,7 +801,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
     if (viewerHandle && viewerHandle !== YOU_SENTINEL) {
       const returnTo = accountClaimReturnToFromUrl(window.location.href);
       if (returnTo) {
-        router.replace(returnTo);
+        router.replace<string>(returnTo);
         return;
       }
       const hash = window.location.hash;

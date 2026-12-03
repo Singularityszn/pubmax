@@ -11,7 +11,7 @@
  *
  * This module detects those duplicate pairs and collapses them into one venue
  * identity BEFORE grouping, so every consumer (borough, map, search, ledger,
- * detail) heals at once. Verified address corrections also run before grouping.
+ * detail) heals at once. Verified location corrections also run before grouping.
  * Their former IDs remain resolvable through the alias map.
  * It is a PURE library imported by:
  *   - scripts/canonicalize_venue_dataset.mjs (rewrites the bundled dataset)
@@ -627,14 +627,14 @@ const VERIFIED_LOCATIONS = {
 };
 
 /**
- * Canonicalize a raw price-row dataset, including verified address corrections.
+ * Canonicalize a raw price-row dataset, including verified location corrections.
  *
  * @param {Array<object>} rows  raw pint_prices rows
  * @param {{maxMergeMeters?: number, fuzzyMergeMeters?: number, samePubMatch?: (a: object, b: object) => boolean}} [options]
  * @returns {{
  *   rows: Array<object>,                 // rows after identity corrections and duplicate merges
- *   aliases: Record<string,string>,      // formerVenueId -> canonicalVenueId, including address corrections
- *   clusters: Array<object>,             // duplicate merge report, excluding address-only corrections
+ *   aliases: Record<string,string>,      // formerVenueId -> canonicalVenueId, including location corrections
+ *   clusters: Array<object>,             // duplicate merge report, excluding location-only corrections
  *   stats: object,
  * }}
  */

@@ -4056,21 +4056,15 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 .routeStopDirections {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  margin: 2px 0 0 41px;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  border: 1px solid color-mix(in srgb, var(--line) 70%, var(--river) 30%);
-  color: var(--river);
+  gap: var(--space-1);
+  min-block-size: var(--control-height);
+  margin-inline-start: 41px;
+  color: var(--ink);
   font-size: var(--text-xs);
   font-weight: 700;
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
   width: fit-content;
-}
-@media (hover: hover) and (pointer: fine) {
-  .routeStopDirections:hover {
-    background: color-mix(in srgb, var(--river) 10%, transparent);
-  }
 }
 
 /* Keyboard route-building path: filtered venue list with Add/Remove controls. */

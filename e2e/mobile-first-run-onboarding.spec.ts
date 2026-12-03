@@ -60,7 +60,7 @@ async function expectPushAskOnNextRoute(page: Page): Promise<void> {
   await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { name: "Plan a pub crawl" })).toBeHidden();
   await markDocument(page);
-  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Tonight" }).click();
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Vibes" }).click();
   await expect(page).toHaveURL(/\/tonight$/);
   expect(await isMarkedDocument(page)).toBe(true);
   await expect(ask).toBeVisible();
@@ -161,9 +161,9 @@ test("native first run with analytics decided hands one useful Plan to the conte
   )).toBe("1");
   await expectPushAskOnNextRoute(page);
 
-  // A completed native first run returns to Home on the next normal launch.
+  // A completed native first run opens Explore on the next launch.
   await relaunchNativeShell(page);
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/map#explore$/);
   await expect(page.getByRole("dialog", { name: NATIVE_PUSH_PROMPT_COPY.title })).toHaveCount(0);
 });
 
@@ -226,8 +226,9 @@ test("Skip releases onboarding budget for the next Plan but never prompts on reb
   )).toBeNull();
 
   await page.goto("/map?plan=1");
-  await expect(page.getByRole("heading", { name: "Plan a pub crawl" })).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("button", { name: "Make a plan" }).click();
+  const planner = page.getByRole("dialog", { name: "Plan a pub crawl", exact: true });
+  await planner.getByRole("combobox", { name: "Area", exact: true }).selectOption({ label: "Clapham" });
+  await planner.getByRole("button", { name: "Make a plan" }).click();
   // The plan has to land before Escape: closing the planner mid-generation
   // drops the qualifying action, so no ask is armed for the next route.
   await expect.poll(() => page.evaluate(
@@ -236,6 +237,6 @@ test("Skip releases onboarding budget for the next Plan but never prompts on reb
   await expectPushAskOnNextRoute(page);
 
   await relaunchNativeShell(page);
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/map#explore$/);
   await expect(page.getByRole("dialog", { name: NATIVE_PUSH_PROMPT_COPY.title })).toHaveCount(0);
 });

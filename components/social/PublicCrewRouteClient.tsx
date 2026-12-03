@@ -114,7 +114,7 @@ function MissingCrewNotice({ crewId, invitationId, signedOut }: {
     <Shell>
       <section className="crews__notice" role="status">
         <h1>{invitationSignIn ? "Sign in to see your invitation" : "This crew isn't open to you."}</h1>
-        <Link className="crews__button" href={invitationSignIn ?? "/social"}>
+        <Link<string> className="crews__button" href={invitationSignIn ?? "/social"}>
           {invitationSignIn ? "Sign in" : "Back to Social"}
         </Link>
       </section>
@@ -336,7 +336,7 @@ export default function PublicCrewRouteClient({
       const href = crawlJoinSignInHref(crewId, share ? `there=1&share=${share}` : "there=1");
       if (!href) return;
       markDoorTaken(safeLocalStorage(), stillTrueDoorKey(crewId), Date.now());
-      router.push(href);
+      router.push<string>(href);
       return;
     }
     if (!signedIn) return;

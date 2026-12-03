@@ -261,7 +261,7 @@ export default function SocialTagInbox() {
                       {item.venueName && item.venueId ? (
                         <>
                           Says you were with them at{" "}
-                          <Link href={venueMapUrl(item.venueId)} prefetch={false}>
+                          <Link<string> href={venueMapUrl(item.venueId)} prefetch={false}>
                             {item.venueName}
                           </Link>
                           .

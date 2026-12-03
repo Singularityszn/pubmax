@@ -9,9 +9,11 @@ import { parseFoodPriceUpdates } from "@/lib/foodPriceUpdates";
 import type { VenuePrice } from "@/lib/venues";
 import { venueMenuForInspector, venueMenuLookupKeys } from "@/lib/venueMenu";
 import { venueFoodMenuForInspector } from "@/lib/venueFoodMenu";
-import rawDrinkPriceUpdates from "../public/data/drink_price_updates/latest.json";
-import rawFoodPriceUpdates from "../public/data/food_price_updates/latest.json";
 import { defined } from "@/__tests__/helpers/defined";
+import { readBundledJson } from "./helpers/bundledData";
+
+const rawDrinkPriceUpdates = readBundledJson("public/data/drink_price_updates/latest.json");
+const rawFoodPriceUpdates = readBundledJson("public/data/food_price_updates/latest.json");
 
 // The overlays are no longer statically bundled with the menu seams (they are
 // scoped to one pub by lib/priceUpdates.server.ts and GET /api/venue/[id]); tests parse the same files

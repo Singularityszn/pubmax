@@ -131,7 +131,7 @@ function PanelRows({ rows, scope }: { rows: Row[]; scope: Scope }) {
         <li key={row.venueId}>
           <span className="pubRanking__place" aria-hidden="true">{index + 1}</span>
           <span className="pubRanking__what">
-            <Link prefetch={false} href={`/pubs/${encodeURIComponent(row.venueId)}` as Route} className="pubRanking__name">
+            <Link<string> prefetch={false} href={`/pubs/${encodeURIComponent(row.venueId)}` as Route} className="pubRanking__name">
               {row.venueName ?? "A pub you ranked"}
             </Link>
             {row.note ? <span className="pubRanking__note">{row.note}</span> : null}

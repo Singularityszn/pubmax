@@ -375,10 +375,8 @@ html[data-text-scale="large"] .socialPage .screenHead {
 }
 
 .socialOpenTable {
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--line-soft);
 }
 
 .socialOpenTable p:not(.kicker) {
@@ -389,9 +387,6 @@ html[data-text-scale="large"] .socialPage .screenHead {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-sm);
-  background: transparent;
   color: var(--color-text);
   font-weight: 700;
   text-decoration: underline;

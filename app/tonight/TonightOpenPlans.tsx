@@ -45,7 +45,7 @@ function TonightOpenPlanCard({ plan }: { plan: OutOpenPlan }) {
         {when ? ` · ${when}` : ""}
       </p>
       {meet ? <p className="tonightAnswerMeta">{`Meet at ${meet}`}</p> : null}
-      <Link prefetch={false} className="tonightPlanCardAsk" href={crewPath(plan.crewId) as Route}>
+      <Link<string> prefetch={false} className="tonightPlanCardAsk" href={crewPath(plan.crewId) as Route}>
         {TONIGHT_OPEN_PLAN_ASK_LABEL}
         <ArrowRight size={14} aria-hidden="true" />
       </Link>

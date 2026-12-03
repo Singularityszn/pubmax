@@ -6,6 +6,8 @@ import { usePathname, useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition, type CSSProperties } from "react";
 import { warmNavRoute } from "@/lib/mapWarmup";
+import { cityAwareMapPath } from "@/lib/cityMapHref";
+import { readPreferredCity, subscribePreferredCity } from "@/lib/cityPreference";
 import {
   PHONE_NAV_ITEMS,
   navPathMatches,
@@ -139,6 +141,8 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
     serverStrictModalFocusTrap,
   );
   const socialLabel = useSocialSurfaceName();
+  const preferredCity = useSyncExternalStore(subscribePreferredCity, readPreferredCity, () => null);
+  const exploreHref = `${cityAwareMapPath(preferredCity)}#explore` as NextRoute;
   const tabs = useMemo(
     () => buildTabs(socialLabel),
     [socialLabel],
@@ -167,7 +171,7 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
   const activeColumn = litIndex === -1 ? 0 : litIndex;
   const warmTab = useCallback(
     (href: NextRoute) => {
-      warmNavRoute(router, href, warmedTabs);
+      warmNavRoute<string>(router, href, warmedTabs);
     },
     [router],
   );
@@ -225,27 +229,28 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
           const active = index === activeIndex;
           const lit = index === litIndex;
           const { Icon } = tab;
+          const href = tab.key === "map" ? exploreHref : tab.href;
           return (
             <li key={tab.key} className="mobileTabItem">
-              <Link
-                href={tab.href}
+              <Link<string>
+                href={href}
                 // Automatic prefetch competes with the current page. Warm on intent.
                 prefetch={false}
                 className={"mobileTab pressable navPendingLink" + (lit ? " isActive" : "")}
                 aria-label={tab.ariaLabel}
                 aria-description={tab.preview ? socialLabel : undefined}
                 aria-current={active ? "page" : undefined}
-                onPointerDown={() => warmTab(tab.href)}
+                onPointerDown={() => warmTab(href)}
                 onNavigate={(event) => {
                   setSheetNavigationKey(null);
                   if (requestMobileSheetDismiss(() => {
                     setSheetNavigationKey(tab.key);
-                    startSheetNavigation(() => router.push(tab.href));
+                    startSheetNavigation(() => router.push<string>(href));
                   })) event.preventDefault();
                 }}
-                onMouseEnter={() => warmTab(tab.href)}
-                onFocus={() => warmTab(tab.href)}
-                onTouchStart={() => warmTab(tab.href)}
+                onMouseEnter={() => warmTab(href)}
+                onFocus={() => warmTab(href)}
+                onTouchStart={() => warmTab(href)}
               >
                 <span className="mobileTabIcon" aria-hidden="true">
                   <Icon

@@ -1,6 +1,6 @@
 import { PINT_DATASET_OBSERVED_AT } from "@/lib/dataFreshness";
 import { latestPriceRowRead, priceRowReadDay } from "@/lib/priceReadDay.mjs";
-import dataset from "@/public/data/pint_prices_app_dataset.json";
+import { PINT_DATASET as dataset } from "./bundledData";
 
 /**
  * A moment on the collection day after every bundled read. The registry stamp

@@ -179,6 +179,15 @@ describe("the London base pubs the join reads", () => {
     expect(aliases["venue-7c6oel"]).toBe("venue-1dohqsq");
   });
 
+  it("lists curated pubs only under ids the London index ships", () => {
+    const pack = JSON.parse(readFileSync(join(ROOT, "public/data/heritage_listings.json"), "utf8"));
+    const slim = JSON.parse(readFileSync(join(ROOT, "public/data/venues_slim.json"), "utf8"));
+    const shipped = new Set((slim.rows as { id: string }[]).map((row) => row.id));
+    const curated = Object.keys(pack.listings).filter((id) => !id.startsWith("venue-uk-"));
+    expect(curated.length).toBeGreaterThan(200);
+    expect(curated.filter((id) => !shipped.has(id))).toEqual([]);
+  });
+
   it("is a few thousand pubs in the committed snapshot", () => {
     const seed = JSON.parse(readFileSync(join(ROOT, "data/osm/uk/uk_osm_pubs.json"), "utf8"));
     const venues = londonBaseVenues(seed.pubs);
