@@ -59,8 +59,7 @@ function line(breakdown: Awaited<ReturnType<typeof readPointsBreakdown>>, key: s
 
 describe("readPointsBreakdown", () => {
   it.each([
-    ["displayName", "displayName"], ["avatarObjectKey", "profilePicture"],
-    ["coverObjectKey", "coverPicture"], ["homeCity", "homeCity"],
+    ["displayName", "displayName"], ["homeCity", "homeCity"],
     ["bio", "bio"], ["favouriteDrink", "favouriteDrink"],
     ["interests", "interests"], ["workplace", "workplace"],
   ] as const)("counts %s once from current profile state", async (field, key) => {
@@ -86,9 +85,22 @@ describe("readPointsBreakdown", () => {
     expect(line(breakdown, "bio")?.points).toBe(0);
   });
 
-  it("counts a legacy avatar URL as one picture", async () => {
-    const owner = { ...OWNER, avatarUrl: "https://example.com/avatar.jpg", avatarObjectKey: "owned" };
-    expect(line(await readPointsBreakdown(owner, deps("u-owner")), "profilePicture")?.points).toBe(1);
+  it.each([
+    ["avatar", "profilePicture"], ["cover", "coverPicture"],
+  ] as const)("counts a %s picture only once moderation approves it", async (slot, key) => {
+    const records = deps("u-owner");
+    const picture = (moderationState: string) => ({
+      ...OWNER, [`${slot}ObjectKey`]: "owned", [`${slot}Generation`]: "g1", [`${slot}ModerationState`]: moderationState,
+    }) as ProfileRecord;
+    expect(line(await readPointsBreakdown(picture("approved"), records), key)).toMatchObject({ count: 1, points: 1 });
+    for (const state of ["pending", "needs_review", "hidden"]) {
+      expect(line(await readPointsBreakdown(picture(state), records), key)).toMatchObject({ count: 0, points: 0 });
+    }
+  });
+
+  it("does not count a legacy avatar URL as a picture", async () => {
+    const owner = { ...OWNER, avatarUrl: "https://example.com/avatar.jpg" };
+    expect(line(await readPointsBreakdown(owner, deps("u-owner")), "profilePicture")?.points).toBe(0);
   });
 
   it("awards points for each memory, pub rating, hosted Plan and joined Plan", async () => {

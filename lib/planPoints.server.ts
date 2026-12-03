@@ -38,7 +38,7 @@ export async function readPlanActivityDates(userId: string): Promise<PlanActivit
     pages((start) => client.from("plans").select("id,created_at")
       .eq("owner_user_id", userId).in("status", RAN).order("id", { ascending: true }).range(start, start + PAGE - 1)),
     pages((start) => client.from("plan_crew_members").select("plan_id,joined_at,plans!inner(status)")
-      .eq("user_id", userId).in("plans.status", RAN).order("id", { ascending: true }).range(start, start + PAGE - 1)),
+      .eq("user_id", userId).is("membership_revoked_at", null).in("plans.status", RAN).order("id", { ascending: true }).range(start, start + PAGE - 1)),
   ]);
   const hostedIds = new Set(hosted.map((row) => row.id));
   const joined = new Map<string, string>();

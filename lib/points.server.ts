@@ -34,7 +34,7 @@ import {
   type PassportResult,
 } from "@/lib/profilePassport.server";
 import { normalizeHandle } from "@/lib/profiles";
-import type { ProfileRecord } from "@/lib/profileStore";
+import { publicOwnedImageUrl, type ProfileRecord } from "@/lib/profileStore";
 import { ratingsStore } from "@/lib/ratingsStore";
 import { loadVenueAliasResolver } from "@/lib/venueAliases";
 import { venueCorrectionsStore } from "@/lib/venueCorrectionsStore";
@@ -122,8 +122,8 @@ function profilePoints(owner: PointsOwner, userId: string, handle: string) {
     account: Number(Boolean(userId)),
     handle: Number(Boolean(handle)),
     displayName: Number(Boolean(owner.displayName?.trim())),
-    profilePicture: Number(Boolean(owner.avatarObjectKey?.trim() || owner.avatarUrl?.trim())),
-    coverPicture: Number(Boolean(owner.coverObjectKey?.trim())),
+    profilePicture: Number(Boolean(publicOwnedImageUrl(owner as ProfileRecord, "avatar"))),
+    coverPicture: Number(Boolean(publicOwnedImageUrl(owner as ProfileRecord, "cover"))),
     homeCity: Number(Boolean(owner.homeCity?.trim())),
     bio: Number(Boolean(owner.bio?.trim())),
     favouriteDrink: Number(Boolean(owner.favouriteDrink?.trim())),
