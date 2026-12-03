@@ -1,5 +1,6 @@
 "use client";
 
+import { PROFILE_CRAWLS_SECTION } from "@/lib/authorCrawlList";
 import type { Route } from "next";
 import { MapPin } from "lucide-react";
 import Link from "next/link";
@@ -70,7 +71,7 @@ function ProfileStatTile({
   return (
     <div className="profileStat" role="listitem">
       {href && !sampled ? (
-        <Link className="profileStatLink" data-pressable href={href} aria-label={`${label}: ${value}. ${hint}.`}>
+        <Link<string> className="profileStatLink" data-pressable href={href} aria-label={`${label}: ${value}. ${hint}.`}>
           {content}
         </Link>
       ) : <div className="profileStatLink" aria-label={`${label}: ${value}.`}>{content}</div>}
@@ -309,8 +310,8 @@ function ProfileHeaderCard({
         <ProfileStatTile
           label="Crawls"
           value={formatStatCount(crawlsPosted)}
-          href={sectionLinks?.crawls ? profileHref("#crawl-stories") : undefined}
-          hint="Open the published crawls"
+          href={sectionLinks?.crawls ? profileHref(`#${PROFILE_CRAWLS_SECTION}`) : undefined}
+          hint="Open the crawls"
         />
         <ProfileStatTile
           label="Memories"

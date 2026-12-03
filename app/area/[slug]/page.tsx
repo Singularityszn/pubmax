@@ -85,6 +85,7 @@ export default async function AreaPage({ params }: PageProps) {
     // the last good copy; a redirect would be cached for the whole ISR window.
     if ((await loadAreaLandings()).length === 0) throw new Error("venue dataset unavailable");
     const canonical = await loadAreaLanding(area.slug);
+    // eslint-disable-next-line no-restricted-syntax -- a literal dynamic route needs RouteType inference
     permanentRedirect(canonical ? areaLandingRoute(area.slug) : mapAreaHref(area));
   }
 
@@ -110,7 +111,7 @@ export default async function AreaPage({ params }: PageProps) {
             {landing.totalPricedVenues} pubs with listed pint prices.
           </p>
         </>}
-        primary={<Link prefetch={false} href={mapAreaHref(area)}>Open {landing.areaName} on the map</Link>}
+        primary={<Link<string> prefetch={false} href={mapAreaHref(area)}>Open {landing.areaName} on the map</Link>}
       >
         <section className="drinkBrandDirectory__prices" aria-labelledby="area-price-heading">
           <div className="drinkBrandDirectory__sectionHead">

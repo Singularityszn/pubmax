@@ -108,7 +108,8 @@ never carried into a dataset that claims to say what a pint costs.
 site-harvest rows. It rejects labels that start with a decimal point followed
 by a digit, a legacy price-splitting signature.
 `CATEGORY_QUARANTINE` holds additional reviewed exclusions for category contradictions,
-missing full-pint evidence and truncated prices, matched by source URL, printed
+missing full-pint evidence, truncated prices, superseded menu quotes and prices the
+menu states only as an add-on to another drink, matched by source URL, printed
 item, category and price. An entry with `observedAt` also requires that exact
 timestamp and `servingSize`, including an absent serving field.
 This restriction lets a later observation or a different serving publish.
@@ -149,7 +150,9 @@ Regression coverage lives in
 
 **One row per pub, category, printed drink name, serving, price column and lane.**
 Names and servings are trimmed and case-normalised for the collect key.
-Different explicit servings and an unknown serving stay distinct.
+Different explicit servings, an absent serving and `"unknown"` stay distinct.
+A beer row with no serving field may set the pint figure, and a `"unknown"`
+row may not, so a `"unknown"` reading never replaces a row with no serving field.
 Unmeasured amounts with different `priceColumn` values also stay distinct.
 For each key, the newest observation wins. Equal timestamps keep the lowest price.
 `ukPriceBundleCollectKey` and `bundleRowSupersedes` in `lib/ukPriceBundle.ts`

@@ -31,6 +31,7 @@ import {
   broadcastDailyBrief,
   maybeBroadcastNightSignalLive,
   notifyPlanUpdate,
+  notifyHostRsvpPush,
   __resetNightSignalBroadcasts,
 } from "@/lib/pushSender";
 import {
@@ -308,4 +309,29 @@ it("sends Plan updates only to opted-in current members", async () => {
   sendMock.mockResolvedValueOnce([{ token: "fake-host-device", status: "invalid", reason: "BadDeviceToken" }]);
   expect((await notifyPlanUpdate(payload)).pruned).toBe(1);
   expect((await notifyPlanUpdate(payload)).targeted).toBe(0);
+});
+
+describe("notifyHostRsvpPush", () => {
+  it("sends one web push per window, to the host's opted-in devices only", async () => {
+    const web = (name: string) => encodeWebPushSubscription({
+      endpoint: `https://updates.push.services.mozilla.com/wpush/v2/${name}`,
+      expirationTime: null,
+      keys: { p256dh: "A".repeat(87), auth: "B".repeat(22) },
+    })!;
+    for (const [token, platform, userId] of [
+      [web("host"), "web", "host"],
+      [web("guest"), "web", "guest"],
+      ["native-host", "ios", "host"],
+    ] as const) {
+      await memoryPushTokenStore.writePlanOwner({ token, platform }, userId, 1, undefined, undefined, 0);
+    }
+    await memoryPushTokenStore.save({ token: web("public"), platform: "web" });
+
+    const notify = () => notifyHostRsvpPush("host", "plan:one", "/plan/one");
+    expect(await notify()).toMatchObject({ targeted: 1, sent: 1 });
+    expect(await notify()).toMatchObject({ targeted: 0 });
+    expect(sendMock).toHaveBeenCalledExactlyOnceWith([web("host")], expect.objectContaining({
+      data: { kind: "host_rsvp", url: "/plan/one" },
+    }));
+  });
 });

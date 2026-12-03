@@ -53,7 +53,7 @@ export default function TodayQuietPintCard({ module }: Props) {
         {module.rows.map((row) => (
           <li key={row.id} className="quietPintRow">
             <div className="quietPintTop">
-              <Link className="quietPintLink quietPintName pressable" href={row.mapHref}>
+              <Link<string> className="quietPintLink quietPintName pressable" href={row.mapHref}>
                 {row.name}
               </Link>
               {typeof row.priceGbp === "number" ? (

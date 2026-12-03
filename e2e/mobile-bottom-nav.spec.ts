@@ -120,7 +120,7 @@ test.describe("mobile bottom-tab navigation", () => {
       await page.goto("/", { waitUntil: "commit" });
       await expect(page).toHaveURL(/\/map#explore$/);
       const dock = primaryNav(page);
-      await expect(dock.getByRole("link")).toHaveText(["Explore", "Tonight", "Social"]);
+      await expect(dock.getByRole("link")).toHaveText(["Explore", "Vibes", "Social"]);
       await expect(dock.getByRole("link", { name: "Explore" })).toHaveAttribute("aria-current", "page");
       await page.getByRole("link", { name: "Nearby list", exact: true }).click();
       await expect(page.getByRole("searchbox", { name: "Search pubs or areas" })).toBeVisible();
@@ -164,6 +164,7 @@ test.describe("mobile bottom-tab navigation", () => {
     await expect(page.getByRole("button", { name: "Create", exact: true })).toHaveCount(0);
 
     await primaryNav(page).getByRole("link", { name: "Explore", exact: true }).click();
+    await expect(page).toHaveURL(/\/map\/manchester#explore$/);
     await page.getByRole("link", { name: "Nearby list", exact: true }).click();
     await expect(page).toHaveURL(/\/nearby$/);
     await expect(page.getByRole("combobox", { name: "City" })).toHaveValue("manchester");
@@ -176,14 +177,14 @@ test.describe("mobile bottom-tab navigation", () => {
   });
 
   for (const width of [390, 440]) {
-    test(`Tonight opens the crawl builder in one more tap at ${width}px`, async ({ page }) => {
+    test(`Vibes opens the crawl builder in one more tap at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       await page.clock.setFixedTime(new Date("2026-01-15T10:00:00Z"));
       await signInForPlanner(page);
       await page.goto("/today");
       const dock = primaryNav(page);
-      await expect(dock.getByRole("link")).toHaveText(["Explore", "Tonight", "Social"]);
-      await expect(dock.locator('[aria-current="page"]')).toHaveText("Tonight");
+      await expect(dock.getByRole("link")).toHaveText(["Explore", "Vibes", "Social"]);
+      await expect(dock.locator('[aria-current="page"]')).toHaveText("Vibes");
       if (width === 440) {
         // The draft in progress is the signed-in account's own.
         await page.evaluate((owner) => localStorage.setItem("pubmax_account_owner", owner), ACCOUNTS.A.id);
@@ -192,13 +193,18 @@ test.describe("mobile bottom-tab navigation", () => {
           stops: [{ key: 1, venueId: "venue-a3iffy", venueName: "Hercules Pillars" }],
         })));
       }
-      await dock.getByRole("link", { name: "Tonight" }).click();
+      await dock.getByRole("link", { name: "Vibes" }).click();
       await expect(page).toHaveURL(/\/tonight$/);
       const entry = page.getByRole("link", { name: width === 440 ? "Continue planning" : "Plan a crawl", exact: true });
       await expect(entry).toBeInViewport();
+      const events = page.getByRole("link", { name: "See events", exact: true });
+      await expect(events).toBeInViewport();
+      await events.click();
+      await expect(page).toHaveURL(/\/tonight#tonight-events$/);
+      await expect(page.locator("#tonight-events")).toBeFocused();
       await entry.click();
       await expect(page).toHaveURL(/\/plan$/);
-      await expect(dock.locator('[aria-current="page"]')).toHaveText("Tonight");
+      await expect(dock.locator('[aria-current="page"]')).toHaveText("Vibes");
       if (width === 440) await expect(page.locator("#plan-title")).toHaveValue("Dock fixture");
     });
   }
@@ -210,7 +216,7 @@ test.describe("mobile bottom-tab navigation", () => {
     await expect(tabs).toHaveCount(3);
     expect(
       await tabs.evaluateAll((links) => links.map((link) => link.getAttribute("aria-label"))),
-    ).toEqual(["Explore", "Tonight", "Social"]);
+    ).toEqual(["Explore", "Vibes", "Social"]);
     await expect(primaryNav(page).getByRole("link", { name: "Out", exact: true })).toHaveCount(0);
     await expect(primaryNav(page).getByRole("link", { name: "Places", exact: true })).toHaveCount(0);
 
@@ -219,7 +225,7 @@ test.describe("mobile bottom-tab navigation", () => {
     await expect(page).toHaveURL(/\/tonight$/);
     await expect(page.getByTestId("tonight-screen")).toBeVisible();
     await expect(
-      primaryNav(page).getByRole("link", { name: "Tonight", exact: true }),
+      primaryNav(page).getByRole("link", { name: "Vibes", exact: true }),
     ).toHaveAttribute("aria-current", "page");
   });
 

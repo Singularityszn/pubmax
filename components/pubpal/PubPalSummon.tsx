@@ -62,7 +62,7 @@ function SignInPalChip({ pathname }: { pathname: string }) {
   const href = `/login?${new URLSearchParams({ mode: "signin", from: pathname }).toString()}` as Route;
   return (
     <div className="palSummon palSummonSignIn">
-      <Link href={href} prefetch={false} onClick={() => trackEvent("pub_pal_summoned", { surface: "map" })}>
+      <Link<string> href={href} prefetch={false} onClick={() => trackEvent("pub_pal_summoned", { surface: "map" })}>
         <strong>Sign in to talk to your Pal</strong>
       </Link>
       <IconButton variant="ghost" aria-label="Close" onClick={close}><X size={16} aria-hidden="true" /></IconButton>

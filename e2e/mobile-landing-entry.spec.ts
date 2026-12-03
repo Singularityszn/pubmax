@@ -79,7 +79,7 @@ test.describe("Plan a crawl opens from Tonight on a phone", () => {
       await page.setViewportSize({ width, height });
       await page.goto("/?home=1");
 
-      await page.getByRole("navigation", { name: "Primary", exact: true }).getByRole("link", { name: "Tonight", exact: true }).click();
+      await page.getByRole("navigation", { name: "Primary", exact: true }).getByRole("link", { name: "Vibes", exact: true }).click();
       const plan = page.getByRole("link", { name: "Plan a crawl", exact: true });
       await expect(plan, `Plan door at ${width}px`).toBeVisible();
       await expect(plan).toHaveAttribute("href", "/plan");

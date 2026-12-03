@@ -240,6 +240,7 @@ export function NearGuinnessLine({ answer }: { answer: NearGuinnessAnswer | null
   if (!answer) return null;
   return (
     <p className="nmnGuinness">
+      {/* eslint-disable-next-line no-restricted-syntax -- a literal dynamic route needs RouteType inference */}
       <Link prefetch={false} href={NEAR_GUINNESS_HREF}>
         {nearGuinnessLine(answer)}
       </Link>
@@ -500,7 +501,7 @@ export default function NearMeNow({
               );
               params.set("patch", next.id);
               const query = params.toString();
-              router.replace(samePathWithQuery(pathname, query), { scroll: false });
+              router.replace<string>(samePathWithQuery(pathname, query), { scroll: false });
             } catch {
               // URL sync is best-effort — never block the answer.
             }
@@ -721,7 +722,7 @@ export default function NearMeNow({
         }
       }
       if (onSelectVenue) onSelectVenue(id);
-      else router.push(venueMapUrl(id));
+      else router.push<string>(venueMapUrl(id));
     },
     [answerContext, cards, onSelectVenue, router, showPriceTrust],
   );
@@ -751,7 +752,7 @@ export default function NearMeNow({
       }
       setAcceptanceError("");
       trackEvent("venue_accepted", result.telemetry);
-      router.push(result.href);
+      router.push<string>(result.href);
     },
     [patch, borough, cityId, priceTrust, router],
   );

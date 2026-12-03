@@ -65,16 +65,12 @@ export function boroughBingoSharePath(handle: string, token: string): string {
   return `/u/${encodeURIComponent(normalizeHandle(handle))}/boroughs/${encodeURIComponent(token)}`;
 }
 
-/** The card a share link draws, or null for a token that is not ours or an account that left. */
+/** The card a share link draws, or null for a token that is not ours or an account that left. A failed read throws. */
 export async function readBoroughBingoCard(rawHandle: string, token: unknown): Promise<VerifiedBoroughBingo | null> {
   const verified = verifyBoroughBingoShare(token, rawHandle);
   if (!verified) return null;
-  try {
-    if ((await withdrawnHandles([verified.handle])).has(verified.handle)) return null;
-    const profile = await profileStore().getByHandle(verified.handle);
-    if (!profile || profile.tombstonedAt) return null;
-  } catch {
-    return null;
-  }
+  if ((await withdrawnHandles([verified.handle])).has(verified.handle)) return null;
+  const profile = await profileStore().getByHandle(verified.handle);
+  if (!profile || profile.tombstonedAt) return null;
   return verified;
 }

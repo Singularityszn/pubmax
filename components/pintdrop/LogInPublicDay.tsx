@@ -121,7 +121,7 @@ export default function LogInPublicDay({ day, className }: { day: string; classN
 
       <div className="logInPublicAction">
         <Button asChild variant="secondary">
-          <Link prefetch={false} href={LOG_IN_PUBLIC_HREF}>Log a pint</Link>
+          <Link<string> prefetch={false} href={LOG_IN_PUBLIC_HREF}>Log a pint</Link>
         </Button>
       </div>
     </section>

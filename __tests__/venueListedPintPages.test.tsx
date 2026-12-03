@@ -34,6 +34,14 @@ import { bundledReadDay } from "@/__tests__/helpers/pintDatasetClock";
 import { omitClosedCuratedVenues, isVerifiedClosedPub } from "@/lib/verifiedClosedPubs";
 
 describe("pint receipts on venue pages", () => {
+  it("renders the Blackfriar's dated historical price in the initial pub page", async () => {
+    const page = await PubPage({ params: Promise.resolve({ id: "venue-eltcmh" }) });
+    const root = document.createElement("div");
+    root.innerHTML = renderToStaticMarkup(page);
+    expect(root.querySelector("#ledger")?.textContent).toContain("£3.60 in July 2013");
+    expect(root.querySelector(".pubPage__answer")?.textContent).not.toContain("£3.60");
+  });
+
   it("shows a famous venue's sourced story on its pub page", async () => {
     const read = await lookupVenueDetail("venue-1kpe609");
     if (read.status !== "found") throw new Error("The French House record is unavailable");
@@ -255,24 +263,24 @@ describe("pint receipts on venue pages", () => {
   it.each([
     { venueId: "bar-american-bar-savoy", venueName: "American Bar at The Savoy", price: null },
     { venueId: "venue-16pnwmm", venueName: "Prospect of Whitby", price: "£5.00" },
-  ])("keeps pint receipts on the invite and prices out of metadata: $venueName", async ({ venueId, venueName, price }) => {
+  ])("shows the meeting pub and any grounded pint price in invite metadata: $venueName", async ({ venueId, venueName, price }) => {
     plan.stops = [{ venueId, venueName, position: 0 }];
     const props = { params: Promise.resolve({ token: "pint-receipt" }) };
     const root = document.createElement("div");
     root.innerHTML = renderToStaticMarkup(await InvitePage(props));
     const metadata = await inviteMetadata(props);
     expect(root.textContent).toContain(venueName);
-    expect(JSON.stringify(metadata)).not.toContain("£");
-    expect(JSON.stringify(metadata)).not.toContain(venueName);
+    expect(metadata.openGraph?.title).toBe(venueName);
     expect(JSON.stringify(metadata)).not.toContain(venueId);
-    expect(metadata.description).toContain("Join the crew to see the route");
+    expect(JSON.stringify(metadata)).not.toContain("Pint Prices");
     if (price) {
       expect(root.textContent).toContain(`${price} per pint`);
+      expect(metadata.openGraph?.description).toContain(`${price} per pint`);
       expect(root.textContent).not.toContain(`Listed by Pint Prices, source read ${bundledReadDay("app_price_002417").words}.`);
     } else {
       expect(root.textContent).not.toContain("£25.00");
       expect(root.textContent).not.toContain("per pint");
-      expect(metadata.description).not.toContain("per pint");
+      expect(metadata.openGraph?.description).not.toContain("£");
     }
   });
 });

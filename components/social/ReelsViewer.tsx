@@ -132,13 +132,13 @@ export default function ReelsViewer({
             <ReelPlayback video={post.video} active={post.id === activePostId} muted={muted} />
             <div className="reels__caption">
               {post.author.handle ? (
-                <Link prefetch={false} href={profilePath(post.author.handle)} className="reels__handle">@{post.author.handle}</Link>
+                <Link<string> prefetch={false} href={profilePath(post.author.handle)} className="reels__handle">@{post.author.handle}</Link>
               ) : (
                 <span className="reels__handle">{HIDDEN_NAME_AUTHOR_LABEL}</span>
               )}
               {post.venueProjected && post.venueId ? (
                 <p className="reels__place">
-                  <Link prefetch={false} href={`/pubs/${encodeURIComponent(post.venueId)}` as Route}>{post.venueName ?? "Open venue"}</Link>
+                  <Link<string> prefetch={false} href={`/pubs/${encodeURIComponent(post.venueId)}` as Route}>{post.venueName ?? "Open venue"}</Link>
                   {post.review ? <ReviewStars rating={post.review.rating} size={14} /> : null}
                 </p>
               ) : null}

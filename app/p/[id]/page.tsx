@@ -183,7 +183,7 @@ function ReceiptCard({ drop, id }: { drop: PublicDrop; id: string }) {
 
         <div className="permalink__actions">
           <CrawlStoryCopyButton className="permalink__primary" />
-          <Link className="permalink__ghost" href={drop.venueMapUrl}>
+          <Link<string> className="permalink__ghost" href={drop.venueMapUrl}>
             Open the pub on the map
           </Link>
           <Link className="permalink__ghost" href={`/pubs/${encodeURIComponent(drop.venueId)}#ledger`}>

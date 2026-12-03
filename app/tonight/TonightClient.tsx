@@ -452,8 +452,7 @@ export default function TonightClient({
       const result = acceptTonightVenue({
         venueId,
         area: remembered,
-        // Tonight answers "tonight"; like Near, no explicit future date is chosen.
-        startsAt: null,
+        startsAt: evidence.startsAt ?? null,
         observedAt: evidence.observedAt,
         evidenceKind: evidence.kind,
         fallbackCityId: "london",
@@ -464,7 +463,7 @@ export default function TonightClient({
       }
       setAcceptanceError(null);
       trackEvent("venue_accepted", result.telemetry);
-      router.push(result.href);
+      router.push<string>(result.href);
     },
     [remembered, router],
   );
@@ -654,6 +653,7 @@ export default function TonightClient({
     );
     return (row: WhatsOnRow): TonightRowEvidence => ({
       observedAt: row.observedAt,
+      startsAt: row.kind === "deal" ? undefined : row.startsAt,
       kind: fromOut.has(row) ? "out-listing" : "whats-on",
     });
   }, [primaryListingRows, outEvents]);
@@ -739,17 +739,13 @@ export default function TonightClient({
         title={tonightHeading(localityBasis)}
         titleId="tonight-title"
         primary={
-          <Link prefetch={false} href="/map" className="tonightFootLink">
-            Open the map
-          </Link>
-        }
-        secondary={
           // The mobile client transition can leave Tonight mounted after a tap.
           // eslint-disable-next-line @next/next/no-html-link-for-pages -- open the builder as a document
           <a href="/plan">
             {hasPlanDraft ? "Continue planning" : "Plan a crawl"}
           </a>
         }
+        secondary={<a href="#tonight-events">See events</a>}
       >
       <div className="tonightPrimary" data-status={listingsStatus}>
       {/* The lede membership follows the Tonight rule in
@@ -772,6 +768,7 @@ export default function TonightClient({
         photos={pubPhotos}
       />
       {listingLede ? <p className="screenLede">{listingLede}</p> : null}
+      <div id="tonight-events" tabIndex={-1}>
       <TonightListingsNotice
         state={listingsState}
         note={listingsNote}
@@ -915,7 +912,7 @@ export default function TonightClient({
                         {RowInner}
                       </a>
                     ) : (
-                      <Link prefetch={false}
+                      <Link<string> prefetch={false}
                         className="tonightRowLink pressable"
                         href={link.href}
                         onClick={() => trackEvent("tonight_result_opened", { kind: row.kind, localityBasis })}
@@ -927,7 +924,7 @@ export default function TonightClient({
                     <div className="tonightRowLink">{RowInner}</div>
                   )}
                   {mapHref ? (
-                    <Link prefetch={false}
+                    <Link<string> prefetch={false}
                       className="tonightRowMapLink pressable"
                       href={mapHref}
                       onClick={() => trackEvent("tonight_result_opened", { kind: row.kind, localityBasis })}
@@ -989,7 +986,7 @@ export default function TonightClient({
                                     ) : null}
                                   </a>
                                 ) : (
-                                  <Link prefetch={false} className="tonightRowMoreLink pressable" href={altLink.href}>
+                                  <Link<string> prefetch={false} className="tonightRowMoreLink pressable" href={altLink.href}>
                                     {altPlace}
                                     {altWalk ? (
                                       <span className="tonightRowMoreWalk">{altWalk}</span>
@@ -1043,6 +1040,7 @@ export default function TonightClient({
         </>
       ) : null}
 
+      </div>
       </div>
       {/* The pubs' own words for tonight sit under the confirmed listings, in
           their own dated block, and never lead: they are not a listing we

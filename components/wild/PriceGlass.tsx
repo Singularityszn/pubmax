@@ -226,7 +226,7 @@ function TextLine({ parts, className }: { parts: PriceGlassText[]; className: st
     <p className={className}>
       {parts.map((part, index) =>
         part.href ? (
-          <Link key={index} prefetch={false} href={part.href}>
+          <Link<string> key={index} prefetch={false} href={part.href}>
             {part.text}
           </Link>
         ) : part.url ? (

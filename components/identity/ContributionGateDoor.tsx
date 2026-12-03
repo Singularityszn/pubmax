@@ -61,6 +61,7 @@ export default function ContributionGateDoor({
       <div className="contributionGateDoor" role="status">
         <EmptyState
           title={`Choose a handle to ${subject}.`}
+          // eslint-disable-next-line no-restricted-syntax -- a literal dynamic route needs RouteType inference
           action={<Link href={HANDLE_CLAIM_NEXT}>Choose a handle</Link>}
         />
       </div>

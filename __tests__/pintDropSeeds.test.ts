@@ -9,7 +9,7 @@ import {
 } from "@/lib/pintDropSeeds";
 import { listAllVisiblePintDrops, listVisiblePintDrops } from "@/lib/pintDrops";
 import { groupVenuePrices, type VenuePrice } from "@/lib/venues";
-import dataset from "../public/data/pint_prices_app_dataset.json";
+import { PINT_DATASET as dataset } from "./helpers/bundledData";
 import { defined } from "@/__tests__/helpers/defined";
 
 const venues = groupVenuePrices(dataset as VenuePrice[]);

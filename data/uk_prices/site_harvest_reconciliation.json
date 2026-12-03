@@ -12501,6 +12501,86 @@
         "rowCount": 48835,
         "siteHarvestRows": 6651
       }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-thegateglasgow-com.json",
+      "sourceEvidenceSha256": "f65a9279ce3d1671a1e2174005c0b5db692cb47503b53149dee241feb80da8a1",
+      "sourceUrl": "https://thegateglasgow.com",
+      "sourceObservedAt": "2026-12-02T20:02:21.549Z",
+      "addedRows": 11,
+      "currentLedger": {
+        "sha256": "9ff99df3fc1f70d31ded914a81d7680d48fddc431622f7396c341788351e9586",
+        "rowCount": 6962,
+        "rowIdentitySetSha256": "c4a852f3ab4a43d3c49f56c052d2efb2c2f1fffb274d2a5a6a497e3538b11863"
+      },
+      "currentBundle": {
+        "rowCount": 48835,
+        "siteHarvestRows": 6651
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-therebelinn-com-drinks.json",
+      "sourceEvidenceSha256": "f8b39f71c21e628d6e8ce688198c2d7aa3c93c984c732fd8ad3ab20827b48ff0",
+      "sourceUrl": "https://www.therebelinn.com/drinks",
+      "sourceObservedAt": "2026-12-02T20:03:24.944Z",
+      "addedRows": 74,
+      "currentLedger": {
+        "sha256": "b04d86a1f273e7b0e3b516f10d2203b06c26229c239b26b7cd981dde55c1bd94",
+        "rowCount": 7036,
+        "rowIdentitySetSha256": "cacc69ee2f0e392a8f3f72db5602b3cdc271a58bddfc5031a7b4508eeab35a05"
+      },
+      "currentBundle": {
+        "rowCount": 49160,
+        "siteHarvestRows": 6976
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-thealbionpub-com-uploads-drink-pdf.json",
+      "sourceEvidenceSha256": "0ce5c72df73f87cc7e8363dba00ae64e91f3c4ee3a363b219435820ac89dd8b9",
+      "sourceUrl": "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206",
+      "sourceObservedAt": "2026-12-02T20:05:37.035Z",
+      "addedRows": 130,
+      "currentLedger": {
+        "sha256": "3a98b61608b790b39052c7cdc6640f268dc1cc3170b00782125f6b22cfd0b9a8",
+        "rowCount": 7166,
+        "rowIdentitySetSha256": "6612761286d6bd330be4d1e0e735dee034c1f73e13864a9ec59a76ca69557a9b"
+      },
+      "currentBundle": {
+        "rowCount": 49160,
+        "siteHarvestRows": 6976
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-sydneyarmschelsea-com-menu.json",
+      "sourceEvidenceSha256": "2f79b32cbe605de5a69e180646aec6628a09864b50608b5e30d323f1ad5ff950",
+      "sourceUrl": "https://www.sydneyarmschelsea.com/menu/",
+      "sourceObservedAt": "2026-12-02T20:05:31.759Z",
+      "addedRows": 29,
+      "currentLedger": {
+        "sha256": "ecb3f4e1fe7db5b393858387c782aab1cbb3c35fb35d92dc3a9c2824cee7d215",
+        "rowCount": 7195,
+        "rowIdentitySetSha256": "9dc038f1f4e68c5a8b965ad2cf4b0e225efbec5e8a9f5bb58d699e3a419dced9"
+      },
+      "currentBundle": {
+        "rowCount": 49160,
+        "siteHarvestRows": 6976
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-georgeanddragonacton-co-uk-drinks-menu.json",
+      "sourceEvidenceSha256": "aa9bafb9d97376d6e29f7f89f9fd9174eb82f0084c8b31c89344d995faaa297e",
+      "sourceUrl": "https://georgeanddragonacton.co.uk/drinks-menu",
+      "sourceObservedAt": "2026-12-02T20:05:57.468Z",
+      "addedRows": 92,
+      "currentLedger": {
+        "sha256": "47b2a06537e4e2e9f90243e1800e5a854864c1f9fae8f7e5def8179d9b1156bd",
+        "rowCount": 7287,
+        "rowIdentitySetSha256": "24c1b0fa630e301553fe000804dc6fa6318302da5553c315363d7927078e1035"
+      },
+      "currentBundle": {
+        "rowCount": 49160,
+        "siteHarvestRows": 6976
+      }
     }
   ],
   "bundleWithdrawals": [
@@ -14035,6 +14115,174 @@
       "currentBundle": {
         "rowCount": 48567,
         "siteHarvestRows": 6383
+      }
+    },
+    {
+      "decidedOn": "2026-12-02",
+      "rule": "isCategoryQuarantined (lib/ukPriceBundle.ts)",
+      "reason": "conditional-menu-price",
+      "note": "The menu states MIX YOUR SPIRITS WITH for these four £1.90 add-ons. The capture and ledger retain the observations, but they do not establish standalone soft-drink prices.",
+      "afterLaterPublications": 216,
+      "rows": [
+        {
+          "sha256": "c8b1723b5de86eb2acd311b6b02f5444be3aa49ff75076c981a60727b708e4e6",
+          "host": "thealbionpub.com",
+          "venueId": "venue-uk-n9205363977",
+          "category": "soft-drink",
+          "drinkLabel": "DRAFT COKE MIXER",
+          "priceGbp": 1.9,
+          "sourceUrl": "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206",
+          "observedAt": "2026-12-02T20:05:37.035Z"
+        },
+        {
+          "sha256": "be845c238a304113f0af89cc278207e86a135e338802d6b470f8931cf5636232",
+          "host": "thealbionpub.com",
+          "venueId": "venue-uk-n9205363977",
+          "category": "soft-drink",
+          "drinkLabel": "COKE ZERO MIXER",
+          "priceGbp": 1.9,
+          "sourceUrl": "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206",
+          "observedAt": "2026-12-02T20:05:37.035Z"
+        },
+        {
+          "sha256": "b448354fdcfb3e7c96f4b965845bada5417fca6a2b72e6bcd32e6a0c402b5577",
+          "host": "thealbionpub.com",
+          "venueId": "venue-uk-n9205363977",
+          "category": "soft-drink",
+          "drinkLabel": "LEMONADE MIXER",
+          "priceGbp": 1.9,
+          "sourceUrl": "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206",
+          "observedAt": "2026-12-02T20:05:37.035Z"
+        },
+        {
+          "sha256": "cfc3dd14114869741e9681a00f221309ff17c8e268a4daf9d72815c55593cfb1",
+          "host": "thealbionpub.com",
+          "venueId": "venue-uk-n9205363977",
+          "category": "soft-drink",
+          "drinkLabel": "SODA WATER MIXER",
+          "priceGbp": 1.9,
+          "sourceUrl": "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206",
+          "observedAt": "2026-12-02T20:05:37.035Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 7066,
+        "siteHarvestRows": 2951
+      },
+      "currentBundle": {
+        "rowCount": 49156,
+        "siteHarvestRows": 6972
+      }
+    },
+    {
+      "decidedOn": "2026-12-03",
+      "rule": "isCategoryQuarantined (lib/ukPriceBundle.ts)",
+      "reason": "insufficient-pint-evidence",
+      "note": "The December menus print no pint at these figures. At the Rebel Inn, £3.75 is the price of the shots and the Buckfast. At the Albion, £6 is the price of a bottled beer. The original rows stay in the ledger.",
+      "afterLaterPublications": 216,
+      "rows": [
+        {
+          "sha256": "f6d150774bb08c58066f833556189e603af6701050596f200c4f9af32ab7a6f1",
+          "host": "therebelinn.com",
+          "venueId": "venue-uk-n1657901115",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 3.75,
+          "sourceUrl": "https://www.therebelinn.com/drinks",
+          "observedAt": "2026-09-21T18:23:05.326Z"
+        },
+        {
+          "sha256": "86cc9f3469250707d78230b00ab7b6440ac96223f6934cb2455faafbbdf7fe67",
+          "host": "thealbionpub.com",
+          "venueId": "venue-uk-n9205363977",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 6,
+          "sourceUrl": "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206",
+          "observedAt": "2026-09-21T18:35:11.734Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 7064,
+        "siteHarvestRows": 2949
+      },
+      "currentBundle": {
+        "rowCount": 49154,
+        "siteHarvestRows": 6970
+      }
+    },
+    {
+      "decidedOn": "2026-12-03",
+      "rule": "isCategoryQuarantined (lib/ukPriceBundle.ts)",
+      "reason": "category-contradicts-the-page",
+      "note": "The December menus contradict these September readings. The Rebel Inn lists Buckfast under Shots & Bombs, not wine. The Albion lists no wine, and its cheapest gin is Gordons at £4. The original rows stay in the ledger.",
+      "afterLaterPublications": 216,
+      "rows": [
+        {
+          "sha256": "87dddd31ed470bf9901e24661a3deab5ce55e47f3ee0e822ef9cdb93cdf5c0fb",
+          "host": "therebelinn.com",
+          "venueId": "venue-uk-n1657901115",
+          "category": "wine",
+          "drinkLabel": "Buckfast Buckfast Tonic Wine",
+          "priceGbp": 3.75,
+          "sourceUrl": "https://www.therebelinn.com/drinks",
+          "observedAt": "2026-09-21T18:23:05.326Z"
+        },
+        {
+          "sha256": "47c01588cc77e4ffaccb746ea8b7d49c406af5d97885f28250edc849ebee517a",
+          "host": "thealbionpub.com",
+          "venueId": "venue-uk-n9205363977",
+          "category": "wine",
+          "drinkLabel": null,
+          "priceGbp": 6,
+          "sourceUrl": "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206",
+          "observedAt": "2026-09-21T18:35:11.734Z"
+        },
+        {
+          "sha256": "06a9ee3587af5afa639cdbf886d647fc5f0098c29107da7d249481b5c73fdd4f",
+          "host": "thealbionpub.com",
+          "venueId": "venue-uk-n9205363977",
+          "category": "gin",
+          "drinkLabel": null,
+          "priceGbp": 3.5,
+          "sourceUrl": "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206",
+          "observedAt": "2026-09-21T18:35:11.734Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 7061,
+        "siteHarvestRows": 2946
+      },
+      "currentBundle": {
+        "rowCount": 49151,
+        "siteHarvestRows": 6967
+      }
+    },
+    {
+      "decidedOn": "2026-12-03",
+      "rule": "isCategoryQuarantined (lib/ukPriceBundle.ts)",
+      "reason": "conditional-menu-price",
+      "note": "The Albion menu states MIX YOUR SPIRITS WITH for its £1.90 soft drinks. The September reading does not establish a standalone soft-drink price. The original row stays in the ledger.",
+      "afterLaterPublications": 216,
+      "rows": [
+        {
+          "sha256": "8cb56cb7dd8515703781bd878ea744752429bce18eae9a39b07fb8a1ea396bba",
+          "host": "thealbionpub.com",
+          "venueId": "venue-uk-n9205363977",
+          "category": "soft-drink",
+          "drinkLabel": null,
+          "priceGbp": 1.9,
+          "sourceUrl": "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206",
+          "observedAt": "2026-09-21T18:35:11.734Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 7060,
+        "siteHarvestRows": 2945
+      },
+      "currentBundle": {
+        "rowCount": 49150,
+        "siteHarvestRows": 6966
       }
     }
   ]

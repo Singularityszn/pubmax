@@ -68,14 +68,14 @@ export default function DrinkBrandAreaLandingContent({
 
         </p>
       </>}
-      primary={<Link href={arrival.href}>{arrival.label}</Link>}
+      primary={<Link<string> href={arrival.href}>{arrival.label}</Link>}
     >
         {landing.areaEstimate ? (
           <p className="drinkBrandDirectory__estimate">
             No listed price at a pub here? Expect about{" "}
             <strong>{priceStandingFigure(priceStandingFor({ estimate: landing.areaEstimate }))}</strong>
             , the middle of the {landing.areaEstimate.sampleSize} listed prices.{" "}
-            <Link href={HOW_WE_ESTIMATE_HREF}>{HOW_WE_ESTIMATE_LABEL}</Link>
+            <Link<string> href={HOW_WE_ESTIMATE_HREF}>{HOW_WE_ESTIMATE_LABEL}</Link>
           </p>
         ) : null}
         <LandingPhoto

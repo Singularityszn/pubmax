@@ -1,3 +1,4 @@
+import { isPlanTerminal } from "@/lib/planTerminal";
 import { readPlanShortlist } from "@/lib/planShortlistStore";
 import "@/components/plan/planShortlist.css";
 import type { Metadata } from "next";
@@ -280,6 +281,7 @@ export default async function PlanPage({ params }: Props) {
                 title={safeTitle}
                 text={shareText}
                 initialVibeSlug={topVibeSlug}
+                showSavedLink={!isPlanTerminal(state.plan.status)}
               />
               <LastCrewInvite planId={id} planTitle={safeTitle} />
             </section>

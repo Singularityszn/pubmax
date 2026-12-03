@@ -86,7 +86,7 @@ export default function LuciaMcDonaldsSection({ section }: { section: Section })
             return (
               <li className="softDrinksWater__row" key={row.venueId} data-standing={row.standing.kind}>
                 <div>
-                  <Link className="softDrinksWater__venue" href={logHref} prefetch={false}>
+                  <Link<string> className="softDrinksWater__venue" href={logHref} prefetch={false}>
                     {row.name}
                   </Link>
                   <span className="softDrinksWater__borough">
@@ -96,7 +96,7 @@ export default function LuciaMcDonaldsSection({ section }: { section: Section })
                   {row.standing.kind === "agreed" ? null : (
                     <p className="softDrinksWater__door">
                       {complete && row.standing.kind === "none" ? "No price yet, " : null}
-                      <Link href={logHref} prefetch={false} onClick={logClick}>
+                      <Link<string> href={logHref} prefetch={false} onClick={logClick}>
                         {complete && row.standing.kind === "none" ? "add one" : "Add a price"}
                       </Link>
                     </p>

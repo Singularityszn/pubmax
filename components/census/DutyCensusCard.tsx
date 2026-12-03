@@ -55,7 +55,7 @@ export default function DutyCensusCard({
 
         <p className="dutyCensusLinks">
           {logHref ? (
-            <Link prefetch={false} href={logHref} className="dutyCensusLink">
+            <Link<string> prefetch={false} href={logHref} className="dutyCensusLink">
               Log a price
             </Link>
           ) : null}

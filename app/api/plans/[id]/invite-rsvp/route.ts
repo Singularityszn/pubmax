@@ -19,6 +19,7 @@ import { resolveClassicInvitePlan } from "@/lib/planInviteResolve";
 import { attachPlanMemberSession, planMemberCapability, planMemberCapabilityBesideAccount } from "@/lib/planMemberCapability";
 import { planMemberIdentity, planMemberIdentityResult, planStateResult } from "@/lib/planStore";
 import { PlanCrewFullError, PlanInviteMembershipMismatchError, RsvpCapExceededError, UnknownPlanError, rsvpStore } from "@/lib/planInviteRsvpStore";
+import { deferPlanRsvpNotice } from "@/lib/hostRsvpNotice.server";
 import { readString } from "@/lib/textClean";
 
 type Context = { params: Promise<{ id: string }> };
@@ -86,13 +87,14 @@ export async function POST(request: Request, context: Context): Promise<Response
   }
 
   try {
-    const { summary, isUpdate, membership } = await rsvpStore().upsert(
+    const { summary, isUpdate, statusChanged, membership } = await rsvpStore().upsert(
       planId,
       submitterHash,
       displayName,
       status,
       { memberToken: memberToken!, identity },
     );
+    if (statusChanged) deferPlanRsvpNotice(planId, status);
     const response = jsonNoStore({ summary, isUpdate, ...(membership ?? {}) }, { status: 200 });
     return membership
       ? attachPlanMemberSession(response, request, planId, membership.memberToken)

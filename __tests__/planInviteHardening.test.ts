@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const isLimitedMock = vi.hoisted(() => vi.fn(async () => false));
@@ -28,6 +29,7 @@ import { POST as JOIN } from "@/app/api/plans/[id]/join/route";
 import { POST as CREATE_INVITE } from "@/app/api/plans/[id]/invites/route";
 import { POST as ROTATE } from "@/app/api/plans/[id]/invite-rotate/route";
 import { POST as RSVP } from "@/app/api/invite/[token]/rsvp/route";
+import { POST as REACT } from "@/app/api/invite/[token]/reactions/route";
 import { DELETE as REMOVE_RSVP, POST as UPDATE_RSVP } from "@/app/api/plans/[id]/invite-rsvp/route";
 import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { __resetMemoryPlans, planMemberIdentity, planStore } from "@/lib/planStore";
@@ -527,4 +529,48 @@ describe("guest-list display truncation", () => {
     expect(summary.counts.maybe).toBe(total);
     expect(summary.counts.going + summary.counts.maybe - summary.guests.length).toBe(total - GUEST_LIST_DISPLAY_CAP);
   }, 20_000);
+});
+
+describe("public invite writes with generated bodies", () => {
+  const nonObject = fc.oneof(
+    fc.constant(null), fc.boolean(), fc.integer(), fc.string(), fc.array(fc.jsonValue(), { maxLength: 5 }),
+  );
+  const writes = { rsvp: RSVP, reactions: REACT };
+
+  it.each(Object.keys(writes) as Array<keyof typeof writes>)(
+    "rejects non-object JSON on the invite %s route with the public error envelope",
+    async (path) => {
+      const host = await createPlan();
+      const inviteToken = await ownInviteToken(host.plan.plan.id, host.memberToken);
+      await fc.assert(fc.asyncProperty(nonObject, async (body) => {
+        const response = await writes[path](new Request(`http://localhost/api/invite/${inviteToken}/${path}`, {
+          method: "POST",
+          body: JSON.stringify(body),
+        }), tokenCtx(inviteToken));
+        expect(response.status).toBe(400);
+        expect(await response.json()).toMatchObject({ code: "MALFORMED_REQUEST", retryable: false });
+      }), { seed: 20261203, numRuns: 100, examples: [[null], [[]]] });
+    },
+  );
+
+  it("rejects generated RSVP statuses without adding guests, then saves a valid RSVP", async () => {
+    const host = await createPlan();
+    const planId = host.plan.plan.id;
+    const inviteToken = await ownInviteToken(planId, host.memberToken);
+    const reply = (status: unknown) => RSVP(new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
+      method: "POST",
+      body: JSON.stringify({ displayName: "Guest", submitterId: "generated-status-device", status }),
+    }), tokenCtx(inviteToken));
+
+    await fc.assert(fc.asyncProperty(fc.jsonValue(), async (status) => {
+      fc.pre(status !== "going" && status !== "maybe" && status !== "declined");
+      expect((await reply(status)).status).toBe(400);
+    }), { seed: 20261203, numRuns: 100 });
+    expect((await rsvpStore().summarize(planId)).guests).toEqual([]);
+
+    expect((await reply("going")).status).toBe(200);
+    expect((await rsvpStore().summarize(planId)).guests).toEqual([
+      expect.objectContaining({ displayName: "Guest", status: "going" }),
+    ]);
+  });
 });

@@ -272,7 +272,7 @@ export default function VenueStoryTab({
                   <h4 className="placeStoryTitle">{band.title}</h4>
                   <p className="placeStoryCopy">{band.copy}</p>
                   <div className="placeStoryActions">
-                    <Link
+                    <Link<string>
                       className="placeStoryWalk"
                       href={placeStoryMapHref(
                         band.id,

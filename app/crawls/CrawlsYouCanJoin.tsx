@@ -131,7 +131,7 @@ export default function CrawlsYouCanJoin() {
                 <p className="openCrawlsMeta">
                   {`Meet at ${crawl.meetingVenueName}. ${openCrawlPlacesLine(left)}.`}
                 </p>
-                <Link
+                <Link<string>
                   prefetch={false}
                   className="openCrawlsJoin"
                   href={crewPath(crawl.crewId)}

@@ -14,7 +14,7 @@ vi.mock("@/lib/messageNotifications.server", async (importOriginal) => ({ ...awa
 vi.mock("@/lib/pintDrops", () => ({ isLimited: async (key: string) => key.startsWith("message-notification-preview-ip:") ? state.ipLimited : state.limited }));
 vi.mock("@/lib/messageNotificationStore", async importOriginal => {
   const actual = await importOriginal<typeof import("@/lib/messageNotificationStore")>();
-  return { ...actual, messageNotificationStore: () => ({ preferences: async () => state.prefs, muted: async () => state.muted, savePreferences, setMuted, presence: async (...args: Parameters<typeof actual.memoryMessageNotificationStore.presence>) => {
+  return { ...actual, messageNotificationStore: () => ({ ...actual.memoryMessageNotificationStore, preferences: async () => state.prefs, muted: async () => state.muted, savePreferences, setMuted, presence: async (...args: Parameters<typeof actual.memoryMessageNotificationStore.presence>) => {
     presence(...args);
     return actual.memoryMessageNotificationStore.presence(...args);
   }, startPresence: actual.memoryMessageNotificationStore.startPresence, release, saveToken, sessionActive: async () => state.activeSession }) };

@@ -49,9 +49,11 @@ for (const theme of ["light", "dark"] as const) {
         await expect(page).toHaveURL(/\/tonight$/);
         await expect.poll(() => page.evaluate(() => window.sessionStorage.getItem("pubmax:prompt-budget:v1"))).toBeNull();
         await page.goto("/map?plan=1");
-        await expect(page.getByRole("heading", { name: "Plan a pub crawl" })).toBeVisible();
+        const planner = page.getByRole("dialog", { name: "Plan a pub crawl", exact: true });
+        await expect(planner).toBeVisible();
         await expect(ask).toHaveCount(0);
-        await page.getByRole("button", { name: "Make a plan", exact: true }).click();
+        await planner.getByRole("combobox", { name: "Area", exact: true }).selectOption({ label: "Clapham" });
+        await planner.getByRole("button", { name: "Make a plan", exact: true }).click();
         await expect.poll(() => page.evaluate(() => window.localStorage.getItem("pubmax:nativePush:actionSeq:v1"))).toBe("1");
         await page.keyboard.press("Escape");
         await expect(page.getByRole("button", { name: "Edit active 3-stop plan" })).toBeVisible();
@@ -67,20 +69,17 @@ for (const theme of ["light", "dark"] as const) {
         await expect(ask).toHaveCount(0);
         await expect.poll(() => page.evaluate(() => window.localStorage.getItem("pubmax:nativePush:actionSeq:v1"))).toBe("1");
       }
-      await expect(ask).toHaveCount(0);
-      const tabs = page.getByRole("navigation", { name: "Primary" });
-      await tabs.getByRole("link", { name: "Plan", exact: true }).click();
-      await expect(page).toHaveURL(/\/plan$/);
       // The phone composer owns the screen foot, just as the map does.
       await expect(ask).toHaveCount(0);
+      const tabs = page.getByRole("navigation", { name: "Primary" });
       await tabs.getByRole("link", { name: "Explore", exact: true }).click();
-      await expect(page).toHaveURL(/\/map$/);
-      // London's first visit is the Fair Pint card.
-      await expect(page.getByRole("complementary", { name: "Your fair pint" })).toBeVisible({ timeout: 30_000 });
+      await expect(page).toHaveURL(/\/map#explore$/);
+      await expect(page.getByRole("region", { name: "Interactive pub map of London" })).toBeVisible();
+      await expect(page.getByRole("complementary", { name: "Your fair pint" })).toHaveCount(0);
       await expect(ask).toHaveCount(0);
 
       await markDocument(page);
-      await tabs.getByRole("link", { name: "Tonight", exact: true }).click();
+      await tabs.getByRole("link", { name: "Vibes", exact: true }).click();
       await expect(page).toHaveURL(/\/tonight$/);
       expect(await isMarkedDocument(page)).toBe(true);
       await expectStreamedPageSettled(page);
@@ -110,10 +109,10 @@ for (const theme of ["light", "dark"] as const) {
       await test.info().attach("Tonight push ask", { path: phoneShot, contentType: "image/png" });
 
       // A new document must not revive the stored useful-action sequence. A
-      // completed native first run returns to Home on the next normal launch.
+      // completed native first run opens Explore on the next launch.
       await page.evaluate(() => window.sessionStorage.clear());
       await page.goto("/");
-      await expect(page).toHaveURL(/\/$/);
+      await expect(page).toHaveURL(/\/map#explore$/);
       await expectStreamedPageSettled(page);
       expect(await isMarkedDocument(page)).toBe(false);
       await expect(ask).toHaveCount(0);

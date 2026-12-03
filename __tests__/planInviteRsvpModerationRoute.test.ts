@@ -4,6 +4,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // HttpOnly member cookie can authorize after a hard /invite/[token] open.
 
 vi.mock("server-only", () => ({}));
+const pushSend = vi.hoisted(() => vi.fn<import("@/lib/pushProvider").PushProvider["send"]>(async (tokens) =>
+  tokens.map((token) => ({ token, status: "sent" as const })),
+));
+vi.mock("@/lib/pushProvider", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/pushProvider")>()),
+  selectPushProvider: () => ({ send: pushSend }),
+}));
+const scheduled = vi.hoisted(() => [] as Array<Promise<unknown>>);
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: (task: Promise<unknown>) => scheduled.push(task),
+}));
 
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
@@ -27,8 +39,10 @@ import { POST as CREATE_INVITE } from "@/app/api/plans/[id]/invites/route";
 import { POST as RSVP } from "@/app/api/invite/[token]/rsvp/route";
 import { GET as GET_REACTIONS, POST as TOGGLE_REACTION } from "@/app/api/invite/[token]/reactions/route";
 import { DELETE as REMOVE_RSVP, POST as UPDATE_RSVP } from "@/app/api/plans/[id]/invite-rsvp/route";
+import { memoryPushTokenStore, __resetMemoryPushTokens } from "@/lib/pushTokenStore";
+import { encodeWebPushSubscription } from "@/lib/webPushSubscription";
 import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
-import { __resetMemoryPlans } from "@/lib/planStore";
+import { __resetMemoryPlans, __setMemoryPlanOwnerUserId } from "@/lib/planStore";
 import { __resetMemoryRsvps, __resetMemoryReactions, rsvpStore } from "@/lib/planInviteRsvpStore";
 import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
 import { accountWithHandle, AUTH_UNAVAILABLE_HEADERS, signedInAs } from "./helpers/inviteRsvpAccount";
@@ -39,6 +53,9 @@ const tokenCtx = (token: string) => ({ params: Promise.resolve({ token }) });
 const route = [{ venueId: "venue-1f5ygjb" }, { venueId: "venue-xjf3n0" }, { venueId: "venue-3h52h" }];
 
 beforeEach(() => {
+  scheduled.length = 0;
+  pushSend.mockClear();
+  __resetMemoryPushTokens();
   __resetMemoryPlans();
   __resetMemoryRsvps();
   __resetMemoryReactions();
@@ -192,6 +209,76 @@ describe("DELETE /api/plans/[id]/invite-rsvp", () => {
 });
 
 describe("POST /api/invite/[token]/rsvp", () => {
+  it("pushes the host only when a reply becomes Going", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const host = await createPlan();
+      const id = host.plan.plan.id;
+      expect(__setMemoryPlanOwnerUserId(id, "user-host-rsvp")).toBe(true);
+      const token = await ownInviteToken(id, host.memberToken);
+      const subscription = (name: string) => encodeWebPushSubscription({
+        endpoint: `https://updates.push.services.mozilla.com/wpush/v2/${name}`,
+        expirationTime: null,
+        keys: { p256dh: "A".repeat(87), auth: "B".repeat(22) },
+      })!;
+      const hostPush = subscription("host");
+      await memoryPushTokenStore.writePlanOwner(
+        { token: hostPush, platform: "web" }, "user-host-rsvp", 1, undefined, undefined, 0,
+      );
+      await memoryPushTokenStore.writePlanOwner(
+        { token: subscription("other"), platform: "web" }, "other-account", 1, undefined, undefined, 0,
+      );
+      const priya = await accountWithHandle("priya");
+      const reply = async (status: string) => {
+        const response = await RSVP(new Request(`http://localhost/api/invite/${token}/rsvp`, {
+          method: "POST",
+          headers: priya,
+          body: JSON.stringify({ status }),
+        }), tokenCtx(token));
+        expect(response.status).toBe(200);
+        return response;
+      };
+      const pushes = async () => {
+        await Promise.all(scheduled);
+        return pushSend.mock.calls.length;
+      };
+      const afterPushWindow = () => vi.setSystemTime(Date.now() + 3 * 60_000 + 1);
+
+      await reply("maybe");
+      await reply("declined");
+      expect(await pushes()).toBe(0);
+
+      const going = await reply("going");
+      expect(await pushes()).toBe(1);
+      const cookie = going.headers.get("set-cookie")?.split(";")[0];
+      expect(cookie).toBeTruthy();
+
+      afterPushWindow();
+      for (const status of ["going", "maybe"]) {
+        const updated = await UPDATE_RSVP(new Request(`${PLANS_URL}/${id}/invite-rsvp`, {
+          method: "POST",
+          headers: { cookie: cookie!, ...priya },
+          body: JSON.stringify({ inviteToken: token, status }),
+        }), ctx(id));
+        expect(updated.status).toBe(200);
+      }
+      expect(await pushes()).toBe(1);
+
+      await reply("going");
+      expect(await pushes()).toBe(2);
+      afterPushWindow();
+      await reply("declined");
+      await reply("declined");
+      expect(await pushes()).toBe(2);
+      for (const [targets, payload] of pushSend.mock.calls) {
+        expect(targets).toEqual([hostPush]);
+        expect(payload).toMatchObject({ data: { kind: "host_rsvp", url: `/plan/${id}` } });
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("404s an unknown invite token", async () => {
     const response = await RSVP(
       new Request("http://localhost/api/invite/0123456789abcdef0123456789abcdef/rsvp", {

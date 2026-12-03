@@ -26,7 +26,7 @@ import { curatedCrawls } from "@/lib/curatedCrawls";
 import { DEVICE_IDENTITY_LOCAL_KEYS } from "@/lib/deviceAccountIdentity";
 import { BUILT_IN_LIST_TYPES, eligibleBuiltInListTypes } from "@/lib/savedListPolicy";
 import { groupVenuePrices, type VenuePrice } from "@/lib/venues";
-import dataset from "../public/data/pint_prices_app_dataset.json";
+import { PINT_DATASET as dataset } from "./helpers/bundledData";
 import historicPubs from "../public/data/historic_pubs.json";
 
 function memoryStorage(): Storage {

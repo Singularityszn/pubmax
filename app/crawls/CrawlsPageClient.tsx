@@ -215,7 +215,7 @@ export default function CrawlsPageClient({ pack, encodedStory, featuredPhoto = n
           titleId="crawlsHeading"
           lede="Pub stories mapped into walks, each with its stops, prices and the walk between them. Pick one, or start your own on the map."
           primary={
-            <Link
+            <Link<string>
               prefetch={false}
               href={starterCrawl ? curatedCrawlMapHref(starterCrawl) : "/map"}
             >
@@ -245,7 +245,7 @@ export default function CrawlsPageClient({ pack, encodedStory, featuredPhoto = n
                   const n = pack.crawlIds.length;
                   return (
                     <li key={pack.id}>
-                      <Link
+                      <Link<string>
                         href={browseHref}
                         className={isBrowsing ? "routePackChip isActive" : "routePackChip"}
                         aria-current={isBrowsing ? "true" : undefined}
@@ -395,7 +395,7 @@ function FeaturedCrawlCard({
         ) : null}
         <h2 className="curatedName">
           {routePath ? (
-            <Link prefetch={false} href={routePath}>
+            <Link<string> prefetch={false} href={routePath}>
               {crawl.name}
             </Link>
           ) : (
@@ -413,7 +413,7 @@ function FeaturedCrawlCard({
           ) : null}
         </p>
         <CrawlPriceEvidence range={priceRange} status={priceStatus} />
-        <Link
+        <Link<string>
           prefetch={false}
           href={curatedCrawlMapHref(crawl)}
           className="curatedPlanBtn"
@@ -445,7 +445,7 @@ function CompactCrawlRow({
 
   return (
     <li className="crawlCompactRow" id={crawl.id}>
-      <Link
+      <Link<string>
         prefetch={false}
         href={curatedCrawlMapHref(crawl)}
         className="crawlCompactLink"
@@ -499,7 +499,7 @@ function CrawlPoster({
         titleId="crawlPosterHeading"
         lede={story.caption || undefined}
         primary={
-          <Link prefetch={false} href={crawlMapHref(story)}>
+          <Link<string> prefetch={false} href={crawlMapHref(story)}>
             Start this crawl
           </Link>
         }

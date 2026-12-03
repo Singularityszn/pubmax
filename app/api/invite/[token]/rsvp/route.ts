@@ -5,7 +5,7 @@
 
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
-import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
+import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/boundedRequest.server";
 import { socialFreezeResponse } from "@/lib/opsFreeze";
 import { isLimited } from "@/lib/pintDrops";
 import { isRsvpStatus } from "@/lib/planInvite";
@@ -16,6 +16,7 @@ import { attachPlanMemberSession } from "@/lib/planMemberCapability";
 import { planCrewCommittedReceipt, type PlanCrewCommittedReceipt } from "@/lib/planCrewCommitted.server";
 import { planStateResult } from "@/lib/planStore";
 import { clientIp, hashActor, hashIp } from "@/lib/supabase";
+import { deferPlanRsvpNotice } from "@/lib/hostRsvpNotice.server";
 
 const RSVP_LIMIT = 8;
 const RSVP_WINDOW_MS = 60_000;
@@ -31,7 +32,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
 
   let body: Record<string, unknown>;
   try {
-    body = (await boundedJson(request)) as Record<string, unknown>;
+    body = requireJsonObject(await boundedJson(request));
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError) return publicApiError("Request body is too large.", "PAYLOAD_TOO_LARGE", 413);
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
@@ -58,12 +59,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   }
 
   try {
-    const { summary, isUpdate, membership } = await rsvpStore().upsert(
+    const { summary, isUpdate, statusChanged, membership } = await rsvpStore().upsert(
       resolved.planId,
       submitterHash,
       displayName,
       status,
     );
+    if (statusChanged) deferPlanRsvpNotice(resolved.planId, status);
     // A Going RSVP seats the guest in the crew, so the seat that crosses the
     // crew-night threshold carries the same receipt the join does. A plan
     // read that fails costs the beacon, never the RSVP.

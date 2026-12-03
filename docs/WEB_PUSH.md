@@ -3,7 +3,7 @@
 VAPID Web Push uses the existing `PushProvider` seam. The public registry in
 `lib/pushTokenStore.ts` remains identity-free. Native tokens and web subscriptions
 can share it, but the manual daily brief targets only web registrations.
-Private messages use a separate account-bound registry described under
+Private messages and [follower alerts](#follower-alerts) share the account-bound registry described under
 [Message alerts](#message-alerts). [Price alerts](#price-alerts) also keep their
 own account-bound subscriptions. Plan alerts use separate, device-bound consent.
 
@@ -141,6 +141,29 @@ A signed-in account with alerts enabled can restore its device binding without
 another permission prompt. Revoked sessions are excluded when delivery targets
 are read. Alerts already in flight can still appear after departure.
 
+## Follower alerts
+
+The [feature guide](../README.md#features) owns Follow back and alert controls.
+Follower delivery uses the message registry's existing consent and session binding.
+It additionally requires migration
+`supabase/migrations/20261202203000_0293_new_follower_push.sql`.
+Application and deployment require the captain's separate instructions.
+Its rollback removes the targeting function without changing preferences or bindings.
+The [permission matrix](security/PERMISSION_MATRIX.md) owns access to that function.
+
+`lib/followWrite.server.ts` schedules `lib/followPush.server.ts` only after a new
+follow creates an Activity notification. A failed push does not fail the follow.
+Both accounts must pass the adult and public-availability checks.
+The follow must still exist, with no block or recipient mute of the follower.
+Delivery excludes revoked sessions and selects at most 20 recipient bindings.
+Only valid browser subscriptions reach the web provider.
+
+Delivery attempts are limited to one per actor-recipient pair per 24 hours and
+ten per actor per hour. A failed limit check prevents delivery.
+These limits apply before subscription lookup, so an attempt can consume its
+allowance without a deliverable subscription. Invalid subscriptions are removed.
+The payload uses generic text and routes to `/activity` without a private preview.
+
 ## Price alerts
 
 The [feature guide](../README.md#features) owns setup, supported clients,
@@ -232,6 +255,10 @@ A session keeps the generation from its start, so a stale tab cannot restore its
 owner even if it issues a later request. Failed detach blocks the account transition until retry.
 A decision is claimed once before delivery. Migration 0278 is required and has
 a rollback. Applying it and deploying require separate captain instructions.
+A guest reply that becomes Going also alerts the host on web Plan alert devices
+only. The [permission matrix](security/PERMISSION_MATRIX.md) owns that rule.
+Migration 0294 adds the reply status check and the host target read, and has
+a rollback. Without it, the reply saves and the host gets no alert.
 
 
 ## Step Out weekly nudge

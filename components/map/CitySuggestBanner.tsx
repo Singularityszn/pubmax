@@ -160,7 +160,7 @@ export default function CitySuggestBanner({
         <p className="citySuggestBannerCopy">
           Looks like you&apos;re in {city.displayName}. Switch map?
         </p>
-        <Link
+        <Link<string>
           href={href}
           prefetch={false}
           className="citySuggestBannerSwitch"
@@ -187,7 +187,7 @@ export default function CitySuggestBanner({
         <p className="citySuggestBannerCopy">
           Looks like you&apos;re near {suggestedPlace.name}. Open the pub map?
         </p>
-        <Link href={href} prefetch={false} className="citySuggestBannerSwitch">
+        <Link<string> href={href} prefetch={false} className="citySuggestBannerSwitch">
           Open
         </Link>
         <button

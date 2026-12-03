@@ -63,7 +63,7 @@ for (const width of [320, 390]) {
         // The dock is the five tabs and nothing else.
         const dock = page.getByRole("navigation", { name: "Primary" });
         await expect(dock).toBeVisible({ timeout: 60_000 });
-        await expect(dock.getByRole("link")).toHaveText(["Explore", "Tonight", "Social"]);
+        await expect(dock.getByRole("link")).toHaveText(["Explore", "Vibes", "Social"]);
         await expect(dock.locator('a[href="/pal"]')).toHaveCount(0);
 
         const bar = page.getByRole("navigation", { name: "Site navigation" });

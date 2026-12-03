@@ -206,7 +206,7 @@ export default function NearDeskNow({
             typeof window !== "undefined" ? window.location.search : "",
             next.id,
           );
-          router.replace(samePathWithQuery(pathname, query), { scroll: false });
+          router.replace<string>(samePathWithQuery(pathname, query), { scroll: false });
         } catch {
           // URL sync is best-effort.
         }

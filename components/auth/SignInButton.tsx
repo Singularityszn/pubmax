@@ -566,7 +566,7 @@ export default function SignInButton({
         data-auth-resolved={clientHydrated ? "true" : "false"}
       >
         <div className="authCompact">
-          <Link
+          <Link<string>
             prefetch={false}
             href={signInHref}
             className="authCompactTrigger"
@@ -630,7 +630,7 @@ export default function SignInButton({
                     cancelAuthAttempt={cancelAuthAttempt}
                   />
                 ) : null}
-                <Link
+                <Link<string>
                   prefetch={false}
                   href={signInHref}
                   className="authMagicLinkCancel"

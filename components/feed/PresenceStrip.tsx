@@ -96,7 +96,7 @@ export default function PresenceStrip({ spillingNow = 0 }: { spillingNow?: numbe
               />
               <span className="presenceHandle">{displayHandle(p.handle)}</span>
               <span className="presenceAt">at</span>
-              <Link href={p.venueMapUrl} className="presenceVenue">
+              <Link<string> href={p.venueMapUrl} className="presenceVenue">
                 {p.venueName}
               </Link>
               {ago ? <span className="presenceAgo">· {ago}</span> : null}

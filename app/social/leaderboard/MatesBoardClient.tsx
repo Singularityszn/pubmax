@@ -138,7 +138,7 @@ export default function MatesBoardClient({ crewId }: { crewId?: string } = {}): 
         titleId="mates-board-title"
         lede={copy.lede}
         secondary={crewId ? (
-          <Link prefetch={false} href={crewPath(crewId)}>Back to crew</Link>
+          <Link<string> prefetch={false} href={crewPath(crewId)}>Back to crew</Link>
         ) : (
           <>
             <Link prefetch={false} href="/social">Back to Social</Link>

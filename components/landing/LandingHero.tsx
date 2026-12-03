@@ -138,7 +138,7 @@ export default function LandingHero({
   const recent = useSyncExternalStore(subscribeRecentLondonPints, readRecentLondonPints, () => null);
   const nearby = recent && nearAnswer(recent, archive);
   const primary = (
-    <Link
+    <Link<string>
       prefetch={false}
       href={LANDING_PRIMARY_HREF}
       onClick={() => trackLandingCta("plan")}
@@ -160,7 +160,7 @@ export default function LandingHero({
             Open the map
           </Link>
           {LANDING_QUIET_DOORS.map((door) => (
-            <Link
+            <Link<string>
               key={door.href}
               prefetch={false}
               href={door.href}
@@ -202,7 +202,7 @@ function AnswerCard({ answer }: { answer: Answer }) {
         />
       ) : null}
       <h2 className="lpPubName" id="lp-answer-name">
-        <Link prefetch={false} href={venueMapUrl(answer.id)}>
+        <Link<string> prefetch={false} href={venueMapUrl(answer.id)}>
           {answer.name}
         </Link>
       </h2>
@@ -212,7 +212,7 @@ function AnswerCard({ answer }: { answer: Answer }) {
           {formatPrice(answer.priceGbp)}
         </PriceBadge>
         {answer.drinkHref ? (
-          <Link prefetch={false} href={answer.drinkHref} className="lpPubPint">
+          <Link<string> prefetch={false} href={answer.drinkHref} className="lpPubPint">
             {answer.pintName}
           </Link>
         ) : (

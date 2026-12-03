@@ -9,13 +9,16 @@ import { Chip } from "@/components/ui/chip";
 import Screen from "@/components/ui/screen";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
-import SignInButton from "@/components/auth/SignInButton";
+import ProfileMessageButton from "@/components/messages/ProfileMessageButton";
 import SiteNav from "@/components/nav/SiteNav";
+import { Button } from "@/components/ui/button";
 import SampleSkeleton from "@/components/ui/sample-skeleton";
 import { useIsSample } from "@/components/ui/sample-skeleton-context";
 import NextBadgeChips from "@/components/profile/NextBadgeChips";
 import { profilePath } from "@/lib/appLink";
+import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
+import { followActionLabel } from "@/lib/followRelation";
 import {
   markMapFixesSeen,
   mapFixOutcomeHref,
@@ -144,7 +147,7 @@ function MapFixList({ outcomes, complete, seenBefore, userId }: MapFixRead & { u
                 <span className="activityTime"> · {relativeTime(outcome.decidedAt)}</span>
               </span>
               {href ? (
-                <Link href={href} className="activityLink">
+                <Link<string> href={href} className="activityLink">
                   View
                 </Link>
               ) : null}
@@ -167,13 +170,49 @@ function CrewInvitationList({ invitations }: { invitations: CrewInvitationInboxI
         {invitations.map(({ crewId, invitationId, title, hostHandle }) => (
           <li key={invitationId} className="activityItem activityActionItem">
             <span><strong className="activityVerb">{title}</strong> · Hosted by @{hostHandle}</span>
-            <Link className="activityLink" href={crewInvitePath(crewId, invitationId)} prefetch={false} aria-label={`Reply to ${title}`}>
+            <Link<string> className="activityLink" href={crewInvitePath(crewId, invitationId)} prefetch={false} aria-label={`Reply to ${title}`}>
               Reply
             </Link>
           </li>
         ))}
       </ul>
     </section>
+  );
+}
+
+function FollowBackAction({ actor, refresh }: { actor: string; refresh: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function followBack() {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await authedActionFetch(`/api/profiles/${encodeURIComponent(actor)}/follow`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "follow_back" }),
+      }, { requiresIdentity: true });
+      if (response.ok || response.status === 404 || response.status === 409) {
+        discardBody(response);
+        await refresh();
+      } else {
+        setError(errorMessageFrom(await response.json().catch(() => null), "Could not follow back. Try again."));
+      }
+    } catch {
+      setError(offlineOrMessage("Could not follow back. Try again."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="activityFollowAction">
+      <Button type="button" disabled={busy} onClick={() => void followBack()}>
+        {busy ? "Following…" : followActionLabel("follows_you")}
+      </Button>
+      {error ? <p className="profileMessageError" role="status">{error}</p> : null}
+    </div>
   );
 }
 
@@ -190,6 +229,7 @@ function ActivityGridBody({
   kindFilter,
   onKindFilter,
   lead,
+  followActions,
 }: {
   lead?: React.ReactNode;
   total: number;
@@ -198,6 +238,7 @@ function ActivityGridBody({
   visibleItems: readonly NotificationDTO[];
   kindFilter: NotificationKind | "all";
   onKindFilter: (kind: NotificationKind | "all") => void;
+  followActions?: { viewer: string; refresh: () => Promise<void> };
 }): React.JSX.Element {
   // Sample rows never ask the server for their sample pages.
   const prefetch = useIsSample() ? false : undefined;
@@ -237,22 +278,27 @@ function ActivityGridBody({
       <ul className="activityList">
         {visibleItems.map((n) => {
           const href = subjectHref(n);
+          const relation = followActions ? n.followRelation : undefined;
+          const followBack = relation === "follows_you" && followActions;
+          const mates = relation === "mates" && followActions;
           return (
-            <li key={n.id} className={n.read ? "activityItem" : "activityItem isUnread"}>
-              <Link
-                href={`/u/${encodeURIComponent(n.actorHandle)}`}
-                prefetch={prefetch}
-                className="activityActor"
-              >
-                @{n.actorHandle}
-              </Link>{" "}
-              <span className="activityVerb">{verb(n.kind)}</span>
-              {n.subjectLabel ? (
-                <span className="activitySubject">: {n.subjectLabel}</span>
+            <li key={n.id} className={`activityItem${n.read ? "" : " isUnread"}${followBack || mates ? " activityFollowItem" : ""}`}>
+              <span className="activityItemText">
+                <Link<string> href={profilePath(n.actorHandle)} prefetch={prefetch} className="activityActor">
+                  @{n.actorHandle}
+                </Link>{" "}
+                <span className="activityVerb">{mates ? "and you are mates" : verb(n.kind)}</span>
+                {n.subjectLabel ? <span className="activitySubject">: {n.subjectLabel}</span> : null}
+                <span className="activityTime">{followBack || mates ? null : " · "}{relativeTime(n.createdAt)}</span>
+              </span>
+              {followBack ? <FollowBackAction actor={n.actorHandle} refresh={followBack.refresh} /> : null}
+              {mates ? (
+                <div className="activityFollowAction">
+                  <ProfileMessageButton targetHandle={n.actorHandle} viewerHandle={mates.viewer} />
+                </div>
               ) : null}
-              <span className="activityTime"> · {relativeTime(n.createdAt)}</span>
-              {href ? (
-                <Link href={href} prefetch={prefetch} className="activityLink">
+              {href && !followBack && !mates ? (
+                <Link<string> href={href} prefetch={prefetch} className="activityLink">
                   View
                 </Link>
               ) : null}
@@ -469,9 +515,10 @@ export default function ActivityClient(): React.JSX.Element {
             </div>
           </SampleSkeleton>
         ) : !visibleHandle.trim() ? (
-          <EmptyState title="This corner is yours. Claim it." action={<SignInButton primaryAction />}>
-            Sign in and choose a handle to see follows, cheers, comments and
-            crawl saves here.
+          <EmptyState title="This corner is yours. Claim it." action={viewerSession.signedIn
+            ? undefined
+            : <Link href="/login?mode=signin&from=%2Factivity">Sign in</Link>}>
+            {viewerSession.signedIn ? "Claim your handle in the setup dialog" : "Sign in and choose a handle"} to see follows, cheers, comments and crawl saves here.
           </EmptyState>
         ) : failed ? (
           <div role="alert">
@@ -497,6 +544,7 @@ export default function ActivityClient(): React.JSX.Element {
         ) : (
           <div className="activityGrid">
             <ActivityGridBody
+              key={accountRevision}
               lead={mapFixList}
               total={accountItems.length}
               kindCounts={kindCounts}
@@ -504,6 +552,12 @@ export default function ActivityClient(): React.JSX.Element {
               visibleItems={visibleItems}
               kindFilter={kindFilter}
               onKindFilter={setKindFilter}
+              followActions={{
+                viewer: visibleHandle,
+                refresh: async () => {
+                  if (accountRevisionRef.current === accountRevision) await load(true);
+                },
+              }}
             />
           </div>
         )}

@@ -509,7 +509,7 @@ function PalOnboardingScreen({
         <button type="button" onClick={() => step <= firstStep ? setMode("meeting") : setStep((current) => current - 1)}><ArrowLeft size={16} /> Back</button>
         <span>{step + 1 - firstStep} of {stepCount}</span>
         {askInWriting
-          ? <Link href={PAL_WRITTEN_ASK_HREF} prefetch={false}>Ask in writing</Link>
+          ? <Link<string> href={PAL_WRITTEN_ASK_HREF} prefetch={false}>Ask in writing</Link>
           : <Link href="/map">Skip Pal</Link>}
       </div>
       <div className="palProgress" aria-hidden="true"><span style={{ width: `${((step + 1 - firstStep) / stepCount) * 100}%` }} /></div>
