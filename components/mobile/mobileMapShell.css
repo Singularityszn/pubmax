@@ -1405,7 +1405,6 @@ html:has(.appShell) {
   .mobileTflGroups li:first-child { border-top: 0; }
   .mobileTflGroups p { margin: 0; color: var(--color-text-soft); }
   .mobileTflGroups span { color: var(--color-text-muted); font-size: var(--text-xs); }
-  .mobileTflGroups .mobileTflSource { justify-self: start; color: var(--color-text-muted); font-size: var(--text-xs); }
   .mobileSheetEmpty, .mobileSheetSkeleton { min-height: 180px; display: grid; place-items: center; align-content: center; gap: 8px; text-align: center; }
   .mobileSheetEmpty p { margin: 0; color: var(--color-text-soft); }
 

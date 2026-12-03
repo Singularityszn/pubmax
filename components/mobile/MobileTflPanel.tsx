@@ -3,7 +3,6 @@
 import { useMemo } from "react";
 import { AlertTriangle, CalendarClock, Info, TrainFront } from "lucide-react";
 
-import PublisherCredit from "@/components/areanews/PublisherCredit";
 import type { MobileTflStatus, Signal } from "./useMobileTflStatus";
 
 const GROUPS = ["Alerts", "Transport", "Events", "Other"] as const;
@@ -33,7 +32,7 @@ export default function MobileTflPanel({ status }: { status: MobileTflStatus }) 
   return (
     <div className="mobileTflGroups">
       {disrupted.length ? <section><h3><TrainFront size={16} />Transport</h3><ul>{disrupted.map((line) => <li key={`${line.line}-${line.status}`}><strong>{line.line}</strong><span>{line.status}</span>{line.disruption ? <p>{line.disruption}</p> : null}</li>)}</ul></section> : null}
-      {grouped.map((group) => <section key={group.label}><h3>{group.label === "Events" ? <CalendarClock size={16} /> : <AlertTriangle size={16} />}{group.label}</h3><ul>{group.rows.map((signal, index) => <li key={`${signal.headline}-${index}`}><strong>{signal.headline}</strong>{signal.detail ? <p>{signal.detail}</p> : null}<span>{[signal.timeWindow, signal.areas?.join(", ")].filter(Boolean).join(" · ")}</span><PublisherCredit className="mobileTflSource" sourceUrl={signal.sourceUrl} /></li>)}</ul></section>)}
+      {grouped.map((group) => <section key={group.label}><h3>{group.label === "Events" ? <CalendarClock size={16} /> : <AlertTriangle size={16} />}{group.label}</h3><ul>{group.rows.map((signal, index) => <li key={`${signal.headline}-${index}`}><strong>{signal.headline}</strong>{signal.detail ? <p>{signal.detail}</p> : null}<span>{[signal.timeWindow, signal.areas?.join(", ")].filter(Boolean).join(" · ")}</span></li>)}</ul></section>)}
     </div>
   );
 }

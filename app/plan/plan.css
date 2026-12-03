@@ -377,16 +377,6 @@
   cursor: default;
 }
 .planRoute__event svg { color: var(--color-text-muted); flex-shrink: 0; }
-.planRoute__body .outSourceCredit {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  width: fit-content;
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-2xs);
-  font-weight: 650;
-}
 .planRoute__signal {
   --fit-accent: var(--muted);
   display: flex;

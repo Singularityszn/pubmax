@@ -167,14 +167,10 @@ function StopEventBadge({ event }: { event: StopEventChip | undefined }) {
   if (!event) return null;
   const Icon = KIND_ICON[event.kind];
   return (
-    <>
-      <span className="planRoute__event" data-kind={event.kind} title={CONFIDENCE_LABEL[event.confidence]}>
-        <Icon size={14} aria-hidden="true" />
-        {event.label}
-      </span>
-      <SourceCredit source={event.source} />
-      <FootballDataCredit rowId={event.rowId} />
-    </>
+    <span className="planRoute__event" data-kind={event.kind} title={CONFIDENCE_LABEL[event.confidence]}>
+      <Icon size={14} aria-hidden="true" />
+      {event.label}
+    </span>
   );
 }
 
