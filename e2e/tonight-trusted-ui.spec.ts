@@ -287,11 +287,13 @@ test.describe("Discover secondary lanes still self-fetch", () => {
     await mockWhatsOn(page);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.addInitScript(() => window.localStorage.setItem("pubmax-tour-v1-done", "1"));
+    // Discover needs a claimed account.
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
     const response = await page.goto("/discover");
     expect(response?.status()).toBe(200);
-    await page.waitForTimeout(800);
     // On Discover the lanes have no host rows, so they self-fetch by kind.
-    expect(urls.some((u) => u.includes("kind=deal"))).toBe(true);
+    await expect.poll(() => urls.some((u) => u.includes("kind=deal"))).toBe(true);
   });
 });
 

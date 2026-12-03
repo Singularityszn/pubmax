@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { expectHydrated, expectStreamedPageSettled } from "./helpers/streamedPage";
 
 test.use({ isMobile: true, hasTouch: true });
@@ -10,6 +11,9 @@ test("mobile discover redirects to its selected Social tab and opens the planner
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
   });
+  // Discover needs a claimed account.
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
 
   const response = await page.goto("/discover", { waitUntil: "domcontentloaded" });
   expect(response?.status()).toBe(200);

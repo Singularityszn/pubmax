@@ -102,7 +102,7 @@ const ROUTE_READY: Record<string, string> = {
   "/": "main",
   // Vibes paints an account gate in a <main> of its own before the account resolves.
   "/tonight": '[data-testid="tonight-screen"]',
-  "/today": "main",
+  "/today": '[data-testid="today-screen"]',
   "/plan": "main.planPage",
   // `.palExperience` rather than `.palMeeting`: clearSampleResidue puts every
   // sample back on the meeting screen, and a gate naming one screen would spend
@@ -113,6 +113,9 @@ const ROUTE_READY: Record<string, string> = {
 };
 
 const ROUTE_READY_TIMEOUT_MS = 180_000;
+
+/** Vibes needs a claimed account, so its two pages are measured signed in. */
+const ACCOUNT_ROUTES: ReadonlySet<string> = new Set(["/tonight", "/today"]);
 
 /**
  * The venue the sel-variant opens.
@@ -182,7 +185,7 @@ async function sampleRoute(
 ): Promise<RouteVitalsSample> {
   if (temperature === "cold") {
     await coolBrowser(page);
-    if (routePath === "/tonight") {
+    if (ACCOUNT_ROUTES.has(routePath)) {
       await signInClaimedAccount(page);
       // Signing in loads a page, so empty the cache it filled.
       const session = await page.context().newCDPSession(page);
@@ -190,7 +193,7 @@ async function sampleRoute(
       await session.detach();
     }
   } else {
-    if (routePath === "/tonight") await signInClaimedAccount(page);
+    if (ACCOUNT_ROUTES.has(routePath)) await signInClaimedAccount(page);
     // Warm means the browser has already had this route once. The priming load
     // is not measured; it is what fills the cache the measured load reads.
     await clearSampleResidue(page, routePath);

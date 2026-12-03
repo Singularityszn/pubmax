@@ -30,11 +30,11 @@ function callbackUrl(access: string, refresh: string, attemptId?: string): strin
     refresh_token: refresh,
     token_type: "bearer",
   });
-  return `/today?${query}#${fragment}`;
+  return `/about?${query}#${fragment}`;
 }
 
 async function expectScrubbed(page: Page): Promise<void> {
-  await expect(page).toHaveURL(/\/today$/);
+  await expect(page).toHaveURL(/\/about$/);
   expect(page.url()).not.toContain("access_token");
   expect(page.url()).not.toContain("refresh_token");
   expect(page.url()).not.toContain("_authCallback");
@@ -45,7 +45,7 @@ test.setTimeout(90_000);
 test("unowned callback names account A before replacing account B; Cancel keeps B", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const stub = await installAuthDoubles(page);
-  await page.goto("/today");
+  await page.goto("/about");
   await stub.signedInAs("B");
   await page.goto(callbackUrl(accessJwt(ACCOUNTS.A), ACCOUNTS.A.refreshToken));
 
@@ -70,7 +70,7 @@ test("unowned callback names account A before replacing account B; Cancel keeps 
 test("unowned callback installs verified account A only after Continue", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const stub = await installAuthDoubles(page);
-  await page.goto("/today");
+  await page.goto("/about");
   await stub.signedInAs("B");
   await page.goto(callbackUrl(accessJwt(ACCOUNTS.A), ACCOUNTS.A.refreshToken));
 
@@ -89,7 +89,7 @@ test("unowned callback installs verified account A only after Continue", async (
 test("unowned callback for an unverified email asks without naming the address", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const stub = await installAuthDoubles(page);
-  await page.goto("/today");
+  await page.goto("/about");
   await stub.signedInAs("B");
   // Whoever crafts the link can set an unverified email to anything, such as
   // the address of the person they send it to.
@@ -130,7 +130,7 @@ test("unowned callback for an unverified email asks without naming the address",
 
 test("mismatched access and refresh identities reject without replacing B", async ({ page }) => {
   const stub = await installAuthDoubles(page);
-  await page.goto("/today");
+  await page.goto("/about");
   await stub.signedInAs("B");
   await page.goto(callbackUrl(accessJwt(ACCOUNTS.A), ACCOUNTS.B.refreshToken));
 
@@ -143,7 +143,7 @@ test("mismatched access and refresh identities reject without replacing B", asyn
 
 test("locally owned callback installs A automatically", async ({ page }) => {
   await installAuthDoubles(page);
-  await page.goto("/today");
+  await page.goto("/about");
   const attemptId = "a".repeat(32);
   await page.evaluate((id) => {
     const expiresAt = Date.now() + 60_000;
@@ -175,7 +175,7 @@ test("owned callback in a signed-out tab is greeted and counted once; a reload i
     await route.fulfill({ status: 204, headers: { "cache-control": "no-store" } });
   });
   const greeting = page.getByText(`Welcome back, @${ACCOUNTS.A.handle}.`);
-  await page.goto("/today");
+  await page.goto("/about");
   const attemptId = "b".repeat(32);
   await page.evaluate((id) => {
     const expiresAt = Date.now() + 60_000;
@@ -222,7 +222,7 @@ async function providerError(route: Route, status: number, code: string, message
 for (const read of [1, 2]) {
   test(`revoked callback identity read ${read} preserves stored B`, async ({ page }) => {
     const stub = await installAuthDoubles(page);
-    await page.goto("/today");
+    await page.goto("/about");
     await stub.signedInAs("B");
     let reads = 0;
     await page.route("**/auth/v1/user", async (route) => {
@@ -244,7 +244,7 @@ for (const read of [1, 2]) {
 for (const failure of ["503", "network", "unknown"] as const) {
   test(`${failure} identity lookup rejects mismatched callback without replacing B`, async ({ page }) => {
     const stub = await installAuthDoubles(page);
-    await page.goto("/today");
+    await page.goto("/about");
     await stub.signedInAs("B");
     await page.route("**/auth/v1/user", async (route) => {
       if (route.request().method() === "OPTIONS" || route.request().headers().authorization !== `Bearer ${accessJwt(ACCOUNTS.A)}`) {
@@ -303,7 +303,7 @@ for (const { refreshAccount, clock } of (["A", "B"] as const).flatMap((refreshAc
     const providerNow = Date.now();
     await page.clock.setFixedTime(new Date(providerNow - (clock === "behind" ? 120_000 : 0)));
     const stub = await installAuthDoubles(page);
-    await page.goto("/today");
+    await page.goto("/about");
     await stub.signedInAs("B");
     const parts = accessJwt(ACCOUNTS.A).split(".");
     const claims = JSON.parse(Buffer.from(parts[1], "base64url").toString());

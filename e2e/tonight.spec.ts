@@ -316,11 +316,11 @@ test("a claimed account opens Vibes", async ({ page }) => {
   await expect(page.getByText(/sign in to use/i)).toHaveCount(0);
 });
 
-test("mobile keeps Tonight as a root tab that opens /tonight", async ({
-  page,
-}) => {
+test("mobile keeps Tonight as a root tab that opens /tonight", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-10-26T20:00:00Z"));
   await page.setViewportSize({ width: 390, height: 844 });
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
   await page.goto("/discover");
 
   const primaryNav = page.getByRole("navigation", { name: "Primary" });

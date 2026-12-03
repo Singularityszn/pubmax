@@ -38,7 +38,7 @@ for (const width of [390, 1440]) {
         localStorage.setItem("pubmax-theme", value);
         localStorage.setItem("pubmax-tour-v1-done", "1");
       }, theme);
-      for (const path of ["/today", "/pint-index", "/crawls"]) {
+      for (const path of ["/pint-index", "/crawls"]) {
         expect((await page.goto(path))?.status()).toBe(200);
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         await expect(page.locator("html")).toHaveAttribute("data-theme", theme);

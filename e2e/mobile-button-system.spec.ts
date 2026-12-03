@@ -87,7 +87,7 @@ for (const width of [390, 1440]) {
 
 /** Vibes needs a claimed account. Every other route keeps the stranger. */
 async function signInForVibes(page: Page, route: string): Promise<void> {
-  if (route !== "/tonight") return;
+  if (route !== "/tonight" && route !== "/today") return;
   await installAuthDoubles(page);
   await seedSignedIn(page, "A");
 }
@@ -186,6 +186,7 @@ for (const surface of RIGHT_CELL_SURFACES) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await setTheme(page, "light");
+    await signInForVibes(page, surface.route);
     await page.goto(surface.route);
     await expect(page.locator(".createFab")).toHaveCount(0);
 
@@ -228,6 +229,7 @@ for (const route of BUTTON_SYSTEM_ROUTES) {
     await page.goto(route);
     await expect(page.locator("main, .appShell").first()).toBeVisible();
     if (route === "/tonight") await expect(page.getByTestId("tonight-screen")).toBeVisible();
+    if (route === "/today") await expect(page.getByTestId("today-screen")).toBeVisible();
 
     const findings = await page.evaluate(() => {
       const describe = (element: Element) => {
@@ -566,6 +568,7 @@ for (const surface of FAMILY_SURFACES) {
         window.localStorage.removeItem("pubmax:map-first-visit-arrival:v1");
       });
     }
+    await signInForVibes(page, surface.route);
     await page.goto(surface.route);
     const controls = page.locator(surface.selector);
     // The map's controls arrive with the map chunk (see the drawer case above).
@@ -642,6 +645,7 @@ for (const width of [390, 1440] as const) {
     await page.setViewportSize({ width, height: width > 640 ? 900 : 844 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await setTheme(page, "light");
+    await signInForVibes(page, "/today");
     await page.goto("/today");
     const action = page.locator(".todayGetThere > .todayTextButton");
     await expect(action).toBeVisible();

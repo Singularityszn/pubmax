@@ -18,7 +18,7 @@ for (const width of [390, 1440]) {
       const entryLinks = groups.join(", ");
       await page.setViewportSize({ width, height: 900 });
       await page.clock.setFixedTime(new Date("2026-10-27T12:00:00Z"));
-      if (route === "/tonight") {
+      if (route === "/tonight" || route === "/today") {
         // Vibes needs a claimed account. The doubles also answer the provider read.
         await installAuthDoubles(page);
         await seedSignedIn(page, "A");

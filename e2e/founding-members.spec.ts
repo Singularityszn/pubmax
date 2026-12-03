@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { answerClaimedHandleReads } from "./helpers/authDoubles";
+import { addSessionHint, answerClaimedHandleReads } from "./helpers/authDoubles";
 import { runnerShotDir } from "./helpers/runnerShotDir";
 
 // Founding members: a mark, a wall, and one door.
@@ -33,6 +33,7 @@ type SessionOptions = {
 };
 
 async function installSession(page: Page, options: SessionOptions): Promise<void> {
+  await addSessionHint(page, String(test.info().project.use.baseURL));
   await page.addInitScript(
     ({ authStorageKey, userId, handle, arrival }) => {
       window.localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");

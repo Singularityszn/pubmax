@@ -11,7 +11,6 @@ type DocumentCase = { pathname: string; load: () => Promise<unknown>; maxAge: nu
 const PUBLIC_DOCUMENTS: DocumentCase[] = [
   { pathname: "/", load: () => import("@/app/page"), maxAge: 3600 },
   { pathname: "/map", load: () => import("@/app/map/page"), maxAge: 3600 },
-  { pathname: "/today", load: () => import("@/app/today/page"), maxAge: 300 },
   { pathname: "/near", load: () => import("@/app/near/page"), maxAge: 3600 },
   { pathname: "/nearby", load: () => import("@/app/nearby/page"), maxAge: 3600 },
   { pathname: "/plan", load: () => import("@/app/plan/page"), maxAge: 3600 },
@@ -33,6 +32,7 @@ const PRIVATE_DOCUMENTS: Array<Omit<DocumentCase, "maxAge">> = [
   { pathname: "/onboarding", load: () => import("@/app/onboarding/page") },
   { pathname: "/social", load: () => import("@/app/social/page") },
   { pathname: "/tonight", load: () => import("@/app/tonight/page") },
+  { pathname: "/today", load: () => import("@/app/today/page") },
   { pathname: "/p/drop-1", load: () => import("@/app/p/[id]/page") },
 ];
 

@@ -427,15 +427,21 @@ export async function gotoUnstoredProfile(page: Page, path: string): Promise<voi
   expect(response?.status(), "the keyless server stores no profile for this handle").toBe(404);
 }
 
+/**
+ * A signed-in browser carries the durable session cookie on its next document.
+ * The keyless server cannot verify it, so the account gate defers to the
+ * browser. Opaque, so a spec reading the real cookie still waits for it.
+ */
+export async function addSessionHint(page: Page, url: string): Promise<void> {
+  await page.context().addCookies([
+    { name: RESUME_COOKIE, value: SESSION_HINT, domain: new URL(url).hostname, path: "/" },
+  ]);
+}
+
 /** Seed the browser as if the account key had signed in before the first load. */
 export async function seedSignedIn(page: Page, key: AccountKey): Promise<void> {
   await page.goto("/today");
-  // A signed-in browser carries the durable session cookie on its next
-  // document. The keyless server cannot verify it, so the account gate defers
-  // to the browser. Opaque, so a spec reading the real cookie still waits for it.
-  await page.context().addCookies([
-    { name: RESUME_COOKIE, value: SESSION_HINT, domain: new URL(page.url()).hostname, path: "/" },
-  ]);
+  await addSessionHint(page, page.url());
   await page.evaluate(
     ({ whichKey, value }) => window.localStorage.setItem(whichKey, value),
     { whichKey: WHICH_ACCOUNT_KEY, value: key },
