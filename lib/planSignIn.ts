@@ -4,7 +4,7 @@ type GuestPlan = { local: Record<string, string>; session: Record<string, string
 export const PLAN_SIGN_IN_KEY = "pubmax:plan-sign-in:v1";
 export const PUB_IMPORT_REVIEW_KEY = "pubmax:pub-import-review:v1";
 const LOCAL_KEYS = ["pubmaxx:plan-route-draft:v1", "pubmax:plan-route-draft:v2", "pubmax:plan-intake:v1"];
-const SESSION_KEYS = ["pubmaxx:plan-draft:v1", "pubmax:plan-draft:v2", PUB_IMPORT_REVIEW_KEY];
+const SESSION_KEYS = ["pubmaxx:plan-draft:v1", "pubmax:plan-draft:v2", PUB_IMPORT_REVIEW_KEY, "pubmax:ask-plan-draft:v1"];
 const MAX_AGE = 30 * 60_000;
 
 export function openPlanSignIn(href: string): void {

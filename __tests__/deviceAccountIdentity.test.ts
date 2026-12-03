@@ -77,7 +77,11 @@ describe("device account identity", () => {
 
   it("keeps only an explicitly handed-off guest Plan through first sign-in, as the composer last wrote it", () => {
     const local = fakeStorage({ "pubmax:plan-route-draft:v2": "guest route", pubmax_handle: "stale" });
-    const session = fakeStorage({ "pubmax:plan-draft:v2": "guest request", "pubmax:plan-draft:v1": "legacy request" });
+    const session = fakeStorage({
+      "pubmax:plan-draft:v2": "guest request",
+      "pubmax:plan-draft:v1": "legacy request",
+      "pubmax:ask-plan-draft:v1": '{"query":"soho"}',
+    });
     expect(keepGuestPlanForSignIn(local, session)).toBe(true);
     // The Plan page mounts again before sign-in resolves and saves its draft.
     session.setItem("pubmax:plan-draft:v2", "guest request, saved again");
@@ -86,6 +90,7 @@ describe("device account identity", () => {
     expect(local.getItem("pubmax:plan-route-draft:v2")).toBe("guest route");
     expect(session.getItem("pubmax:plan-draft:v2")).toBe("guest request, saved again");
     expect(session.getItem("pubmax:plan-draft:v1")).toBeNull();
+    expect(session.getItem("pubmax:ask-plan-draft:v1")).toBe('{"query":"soho"}');
     expect(local.getItem("pubmax_handle")).toBeNull();
     expect(session.getItem("pubmax:plan-sign-in:v1")).toBeNull();
   });

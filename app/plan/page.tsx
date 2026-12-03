@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import PubListImport from "@/components/plan/PubListImport";
+import PlanAccountGate from "@/components/plan/PlanAccountGate";
 import PlanComposer from "@/components/plan/PlanComposer";
 import PlanPubComparison from "@/components/plan/PlanPubComparison";
 import PlanShortlistEntry from "@/components/plan/PlanShortlistEntry";
@@ -89,13 +90,13 @@ export const metadata: Metadata = {
 export default async function NewPlanPage() {
   const [starter, areaTimeFits] = await Promise.all([prerenderedPlanStarter(), loadPlanAreaTimeFits()]);
   const routePlanner = (
-    <>
+    <PlanAccountGate>
       <PlanComposer
         starter={starter ? { ask: starter.ask, route: <PlanStarterRoute starter={starter} /> } : null}
         areaTimeFits={areaTimeFits}
       />
       <PubListImport />
-    </>
+    </PlanAccountGate>
   );
   return (
     <main id="main" className="planPage planPage--composer">

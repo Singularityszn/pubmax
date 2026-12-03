@@ -45,6 +45,29 @@ export function safePlanReturnTo(raw: string | null | undefined): Route | null {
   }
 }
 
+const PLAN_COMPOSER_RETURN_MAX = 1000;
+
+/** The planner itself, with the handoff it was opened with (?query=, ?occasion= and the rest). */
+export function safePlanComposerReturnTo(raw: string | null | undefined): Route | null {
+  if (typeof raw !== "string") return null;
+  const candidate = raw.trim();
+  if (
+    candidate.length > PLAN_COMPOSER_RETURN_MAX ||
+    !candidate.startsWith("/plan") ||
+    candidate.includes("\\") ||
+    candidate.includes("#")
+  ) {
+    return null;
+  }
+  try {
+    const url = new URL(candidate, RETURN_ORIGIN);
+    if (url.origin !== RETURN_ORIGIN || url.pathname !== "/plan" || url.hash) return null;
+    return `/plan${url.search}` as Route;
+  } catch {
+    return null;
+  }
+}
+
 const PINT_DROP_DOOR_KEYS = new Set(["sel", "log", "price", PINT_DROP_SIGN_IN_RETURN_PARAM]);
 
 /**
@@ -75,6 +98,7 @@ function accountClaimReturnTo(raw: string | null | undefined): Route | null {
   return safeInviteReturnTo(raw)
     ?? safeLeagueInviteReturnTo(raw)
     ?? safePlanReturnTo(raw)
+    ?? safePlanComposerReturnTo(raw)
     ?? safeTableRequestReturnTo(raw)
     ?? safePintDropDoorReturnTo(raw)
     ?? safeStillTrueReturnTo(raw)

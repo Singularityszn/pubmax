@@ -1,0 +1,89 @@
+"use client";
+
+import Link from "next/link";
+import { useSyncExternalStore, type ReactNode } from "react";
+
+import { useAuth } from "@/components/auth/authContext";
+import { useViewerSession } from "@/components/auth/useViewerSession";
+import EmptyState from "@/components/ui/empty-state";
+import { deviceAccountOwner, subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
+import { readDeviceHandle } from "@/lib/identityClaimClient";
+import { planAccountGate, planHandleClaimHref, planSignInHref } from "@/lib/planAccountGate";
+import { keepGuestPlanForSignIn } from "@/lib/planSignIn";
+import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
+
+const NO_DEVICE_IDENTITY = "";
+
+function readDeviceIdentity(): string {
+  return JSON.stringify([deviceAccountOwner(safeLocalStorage()), readDeviceHandle()]);
+}
+
+function noDeviceIdentity(): string {
+  return NO_DEVICE_IDENTITY;
+}
+
+/** Read only once the session has answered, which happens in the browser. */
+function plannerPath(): string {
+  return `${window.location.pathname}${window.location.search}`;
+}
+
+/** The planner opens for an account with a handle. Everyone else gets the one step before it. */
+export default function PlanAccountGate({ children }: { children: ReactNode }) {
+  const { user, handle, identityResolved, identityUnavailable, retryIdentity } = useAuth();
+  const session = useViewerSession();
+  const deviceIdentity = useSyncExternalStore(subscribeDeviceIdentity, readDeviceIdentity, noDeviceIdentity);
+  const [deviceOwner, deviceHandle] = deviceIdentity
+    ? (JSON.parse(deviceIdentity) as [string | null, string])
+    : [null, ""];
+  const state = planAccountGate({
+    signedIn: session.signedIn,
+    signedOut: session.signedOut,
+    identityResolved,
+    identityUnavailable,
+    handle,
+    userId: user?.id ?? null,
+    deviceOwner,
+    deviceHandle,
+  });
+
+  if (state === "planner") return <>{children}</>;
+  if (state === "pending") return <div className="planAccountGate" aria-busy="true" />;
+  return (
+    <div className="planAccountGate" role="status">
+      {state === "sign-in" ? (
+        <EmptyState
+          pageHeading
+          title="Sign in to plan a crawl"
+          action={
+            <Link
+              href={planSignInHref(plannerPath())}
+              onClick={() => keepGuestPlanForSignIn(safeLocalStorage(), safeSessionStorage())}
+            >
+              Sign in
+            </Link>
+          }
+        >
+          Your crew gets the plan from your handle.
+        </EmptyState>
+      ) : state === "claim" ? (
+        <EmptyState
+          pageHeading
+          title="Choose a handle to plan a crawl"
+          action={
+            <Link href={planHandleClaimHref(plannerPath())}>Choose a handle</Link>
+          }
+        />
+      ) : (
+        <EmptyState
+          pageHeading
+          title="We couldn't check your account."
+          action={
+            <button type="button" onClick={retryIdentity}>
+              Try again
+            </button>
+          }
+        />
+      )}
+    </div>
+  );
+}
