@@ -23,7 +23,6 @@ import {
   mapRequestNeedsDocumentTwin,
 } from "@/lib/mapDocumentTwin";
 import { isStaticAssetPath } from "@/lib/staticAssetPrefixes.mjs";
-import { servesMissingShareCard } from "@/lib/shareCardPresence.server";
 
 assertE2ELoginSafe();
 
@@ -173,10 +172,6 @@ function servesUnknownMapCity(pathname: string): boolean {
   }
   const cityId = parseCityId(decoded);
   return !cityId || !getCity(cityId).enabled;
-}
-
-function servesNotFound(pathname: string, missingShareCard: boolean): boolean {
-  return missingShareCard || servesUnknownMapCity(pathname) || endsWithEncodedSeparator(pathname);
 }
 
 // Preview and development deploys must never be indexed. VERCEL_ENV is the
@@ -368,7 +363,7 @@ function isDeploymentCallback(pathname: string): boolean {
   return pathname.startsWith("/api/cron/") || pathname.startsWith("/api/pub-pal/tools/");
 }
 
-export function securityProxy(request: NextRequest, missingShareCard = false) {
+export function securityProxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   if (servesImageOptimiser(pathname)) {
     // An API image's own cache lifetime is its takedown or privacy window. The
@@ -529,13 +524,12 @@ export function securityProxy(request: NextRequest, missingShareCard = false) {
   // arrival, national browse, a curated share card) is rewritten to the twin
   // that renders it per request. The address bar keeps /map, and the twin is
   // the same page: only which requests pay for a render changes.
-  // An unknown city's map, and a share card that does not stand, are
-  // rewritten to the not-found route the same way.
+  // An unknown city's map is rewritten to the not-found route the same way.
   const rewritePath =
     pathname === MAP_DOCUMENT_PATH &&
     mapRequestNeedsDocumentTwin(request.nextUrl.searchParams)
       ? MAP_DOCUMENT_TWIN_PATH
-      : servesNotFound(pathname, missingShareCard)
+      : servesUnknownMapCity(pathname) || endsWithEncodedSeparator(pathname)
         ? NOT_FOUND_REWRITE_PATH
         : null;
   const rewriteUrl = rewritePath
@@ -602,12 +596,6 @@ export function securityProxy(request: NextRequest, missingShareCard = false) {
   return applyNonProductionRobotsTag(response);
 }
 
-// A share card page streams before it can call notFound(), so the proxy asks
-// whether the card stands (lib/shareCardPresence.server.ts).
-export async function documentProxy(request: NextRequest) {
-  return securityProxy(request, await servesMissingShareCard(request.nextUrl.pathname));
-}
-
 // THE SHIPPED ENTRY POINT. Clerk's quickstart says to create proxy.ts with
 // `export default clerkMiddleware()`; this file already existed, so Clerk is
 // COMPOSED with it via clerkMiddleware's handler form. Clerk establishes auth
@@ -640,7 +628,7 @@ export async function documentProxy(request: NextRequest) {
 // Requiring both keys means the worst half-configured case is browser-side
 // Clerk with no server session, and the site itself stays up.
 const clerkSecurityProxy = isClerkMiddlewareConfigured()
-  ? clerkMiddleware(async (_auth, request) => documentProxy(request))
+  ? clerkMiddleware(async (_auth, request) => securityProxy(request))
   : null;
 
 export const proxy = clerkSecurityProxy
@@ -650,7 +638,7 @@ export const proxy = clerkSecurityProxy
       servesImageOptimiser(request.nextUrl.pathname)
         ? securityProxy(request)
         : clerkSecurityProxy(request, event)
-  : documentProxy;
+  : securityProxy;
 
 export const config = {
   matcher: [

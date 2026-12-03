@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 
 import Kicker from "@/components/ui/kicker";
 import SiteNav from "@/components/nav/SiteNav";
@@ -28,10 +29,13 @@ function decode(value: string): string {
   }
 }
 
+const readCard = cache((handle: string, token: string) => readTopTenCard(handle, decode(token)));
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { handle, token } = await params;
-  const card = await readTopTenCard(handle, decode(token));
-  const title = card ? topTenTitle(card.handle) : "Top ten";
+  const card = await readCard(handle, token);
+  if (!card) notFound();
+  const title = topTenTitle(card.handle);
   return {
     title,
     robots: { index: false, follow: false },
@@ -42,7 +46,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function TopTenPage({ params }: PageProps) {
   const { handle, token } = await params;
-  const card = await readTopTenCard(handle, decode(token));
+  const card = await readCard(handle, token);
   if (!card) notFound();
 
   return (

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 
 import PintReceiptPaper from "@/components/pintdrop/PintReceiptPaper";
 import Kicker from "@/components/ui/kicker";
@@ -29,10 +30,13 @@ function decode(value: string): string {
   }
 }
 
+const readCard = cache((handle: string, token: string) => readBeenCard(handle, decode(token)));
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { handle, token } = await params;
-  const card = await readBeenCard(handle, decode(token));
-  const title = card ? beenCardTitle(card.handle, card.pubs) : BEEN_CARD_COPY.kicker;
+  const card = await readCard(handle, token);
+  if (!card) notFound();
+  const title = beenCardTitle(card.handle, card.pubs);
   return {
     title,
     robots: { index: false, follow: false },
@@ -43,7 +47,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function BeenCardSharePage({ params }: PageProps) {
   const { handle, token } = await params;
-  const card = await readBeenCard(handle, decode(token));
+  const card = await readCard(handle, token);
   if (!card) notFound();
 
   return (

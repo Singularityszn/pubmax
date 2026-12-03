@@ -6,7 +6,7 @@ import "server-only";
 // the band travels as a word and a colour, the place as the only number.
 
 import { withdrawnHandles } from "@/lib/accountPublicAccess.server";
-import { verifyTopTenShare, type VerifiedTopTen } from "@/lib/passportTopTenShare.server";
+import { verifyTopTenShare } from "@/lib/passportTopTenShare.server";
 import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
 import { priceBand, priceBandAreaForVenue, type PriceBand } from "@/lib/priceBand";
 import { normalizeHandle } from "@/lib/profiles";
@@ -17,25 +17,18 @@ import { resolveStoredVenue } from "@/lib/venueIndex";
 type TopTenCardRow = { place: number; venueId: string; venueName: string; band: PriceBand | null };
 export type TopTenCard = { handle: string; rows: TopTenCardRow[] };
 
-/** The signed ten, or null for a token that is not ours or an account that left. */
-export async function topTenCardStands(rawHandle: string, token: unknown): Promise<VerifiedTopTen | null> {
+/** The card for a share token, or null for a token that is not ours or an account that left. */
+export async function readTopTenCard(rawHandle: string, token: unknown): Promise<TopTenCard | null> {
   const handle = normalizeHandle(rawHandle);
   const verified = verifyTopTenShare(token, handle);
   if (!verified) return null;
   try {
     if ((await withdrawnHandles([handle])).has(handle)) return null;
     const profile = await profileStore().getByHandle(handle);
-    return profile && !profile.tombstonedAt ? verified : null;
+    if (!profile || profile.tombstonedAt) return null;
   } catch {
     return null;
   }
-}
-
-/** The card for a share token, or null when it does not stand. */
-export async function readTopTenCard(rawHandle: string, token: unknown): Promise<TopTenCard | null> {
-  const verified = await topTenCardStands(rawHandle, token);
-  if (!verified) return null;
-  const { handle } = verified;
   const priced = await loadPintPriceLandingVenues().catch(() => []);
   const cheapest = new Map(priced.map((venue) => [venue.id, venue.cheapestPrice ?? null]));
   const rows = await Promise.all(

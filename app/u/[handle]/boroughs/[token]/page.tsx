@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 
 import Kicker from "@/components/ui/kicker";
 import SiteNav from "@/components/nav/SiteNav";
@@ -26,10 +27,13 @@ function decode(value: string): string {
   }
 }
 
+const readCard = cache((handle: string, token: string) => readBoroughBingoCard(handle, decode(token)));
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { handle, token } = await params;
-  const card = await readBoroughBingoCard(handle, decode(token));
-  const title = card ? `@${card.handle}, ${boroughBingoCountLine(card.mark)}` : "Borough bingo";
+  const card = await readCard(handle, token);
+  if (!card) notFound();
+  const title = `@${card.handle}, ${boroughBingoCountLine(card.mark)}`;
   return {
     title,
     robots: { index: false, follow: false },
@@ -40,7 +44,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function BoroughBingoSharePage({ params }: PageProps) {
   const { handle, token } = await params;
-  const card = await readBoroughBingoCard(handle, decode(token));
+  const card = await readCard(handle, token);
   if (!card) notFound();
 
   return (
