@@ -58,7 +58,7 @@ describe("invite share image privacy", () => {
   it("shows the meeting pub, London date and time, price range and Going count", async () => {
     const output = await imageText();
     for (const secret of ["Secret celebration", "Private Host", "Private Guest", "Secret Tap", "secret-id-one", "secret-id-two", "Private price publisher"]) expect(output).not.toContain(secret);
-    for (const visible of ["Hidden Arms", "18 Jul", "20:00", "£5.00–£11.50 per person", "2 Going"]) expect(output).toContain(visible);
+    for (const visible of ["Hidden Arms", "18 Jul", "20:00", "£5.00–£6.50 per pint", "2 Going"]) expect(output).toContain(visible);
   });
 
   it("withholds unknown prices and attendance", async () => {
@@ -88,12 +88,11 @@ describe("invite link metadata privacy", () => {
     const metadata = await generateMetadata({ params: Promise.resolve({ token: "valid-token" }) });
     const preview = {
       title: "Hidden Arms",
-      description: "Sat 18 Jul, 20:00 · £5.00–£11.50 per person (1–2 pints) · 2 Going",
+      description: "Sat 18 Jul, 20:00 · £5.00–£6.50 per pint · 2 Going",
     };
     expect(metadata).toEqual({
       ...preview,
       robots: { index: false, follow: true, googleBot: { index: false, follow: true } },
-      referrer: "no-referrer",
       openGraph: { ...preview, type: "website", url: "/invite/valid-token" },
       twitter: { ...preview, card: "summary_large_image" },
     });

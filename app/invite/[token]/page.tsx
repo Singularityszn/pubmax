@@ -18,17 +18,14 @@ import type { PlanDTO } from "@/lib/plan";
 import { numberPlanStops } from "@/lib/planStopNumbers";
 import { planStateResult, resolvePlanIdByInviteToken } from "@/lib/planStore";
 import type { ReactionSummary } from "@/lib/reactions";
-import {
-  formatPlanInviteSpendBand,
-  planInviteSpendBandFromListedPrices,
-  type PlanInviteSpendBand,
-} from "@/lib/shareArtifacts";
+import { formatPlanInviteSpendBand } from "@/lib/shareArtifacts";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { planAlcoholOptionalInviteLine } from "@/lib/planAlcoholOptional";
 import { openCrawlCrewIdForPlan, unlistedCrawlCrewIdForPlan } from "@/lib/openCrawlInvite.server";
 import { crewPath, isCrewId } from "@/lib/socialCrewsUi";
 import {
   buildPlanInviteLinkPreview,
+  inviteSpendBand,
   loadInviteStops,
   readInviteRsvpSummary,
 } from "@/lib/planInvitePreview.server";
@@ -104,10 +101,6 @@ async function loadInitialSummaries(
   }
 }
 
-function inviteSpendBand(stops: Awaited<ReturnType<typeof loadInviteStops>>): PlanInviteSpendBand | null {
-  return planInviteSpendBandFromListedPrices(stops.map((stop) => stop.listedPint?.priceGbp));
-}
-
 // A bearer invite identifies one crew's night, so every branch stays noindex.
 const INVITE_ROBOTS = {
   index: false,
@@ -157,7 +150,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title,
     description,
     robots: INVITE_ROBOTS,
-    referrer: "no-referrer",
     openGraph: {
       title,
       description,
