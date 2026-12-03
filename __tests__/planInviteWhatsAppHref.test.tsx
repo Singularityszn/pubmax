@@ -146,6 +146,7 @@ describe("Send on WhatsApp carries the absolute invite page URL", () => {
       : addLinkAwareDestination(door as "signin" | "signup", from, "/u/you");
     vi.mocked(openExternalTab).mockReturnValueOnce(true);
     viewer.user = { id: "host" };
+    window.history.replaceState({}, "", `${login.pathname}${login.search}`);
     bindDeviceAccountOwner(viewer.user.id, localStorage, sessionStorage);
     window.history.replaceState({}, "", returnTo);
     await renderShare();
@@ -235,6 +236,48 @@ describe("the open Plan sign-in dialog follows the viewer session", () => {
   });
 });
 
+describe("a Plan sign-in the guest walks away from", () => {
+  it("leaves a later header sign-in to claim a handle after the guest leaves /login for the map", async () => {
+    viewer.user = null;
+    viewer.socialProviders = { google: true, apple: false, microsoft: false };
+    window.history.replaceState({}, "", "/plan");
+    await act(async () => root.render(createElement(SignInFixture)));
+    await act(async () => container.querySelector<HTMLButtonElement>("button")!.click());
+    await act(async () => [...container.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === "More sign-in options")!.click());
+    const login = new URL(viewer.push.mock.lastCall?.[0] ?? "/", location.origin);
+    expect(login.pathname).toBe("/login");
+
+    await act(async () => root.unmount());
+    root = createRoot(container);
+    window.history.replaceState({}, "", `${login.pathname}${login.search}`);
+    window.history.replaceState({}, "", "/");
+
+    viewer.user = { id: "host" };
+    bindDeviceAccountOwner("host", localStorage, sessionStorage);
+    expect(planActionDefersHandleClaim(sessionStorage, "host")).toBe(false);
+    await expect(handleClaimRouteAfterSignIn(
+      { access_token: "token", user: { id: "host" } } as never,
+      "/",
+      localStorage,
+      vi.fn(async () => Response.json({ handle: null })),
+    )).resolves.toBe("/u/you");
+  });
+
+  it("leaves a later header sign-in to claim a handle after the guest goes back to the Plan from /login", async () => {
+    viewer.user = null;
+    window.history.replaceState({}, "", "/plan");
+    await act(async () => root.render(createElement(SignInFixture)));
+    await act(async () => container.querySelector<HTMLButtonElement>("button")!.click());
+    expect(new URL(viewer.push.mock.lastCall?.[0] ?? "/", location.origin).pathname).toBe("/login");
+
+    act(() => { window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })); });
+
+    viewer.user = { id: "host" };
+    bindDeviceAccountOwner("host", localStorage, sessionStorage);
+    expect(planActionDefersHandleClaim(sessionStorage, "host")).toBe(false);
+  });
+});
+
 // window.open as the HTML spec has it: a "noopener" feature opens the tab and
 // returns null. The mock above answers a window whatever it is given, which is
 // how every WhatsApp invite told its host "Could not open WhatsApp" and sent no
@@ -249,7 +292,9 @@ describe("the account's first invite releases handle deferral", () => {
   it("settles after a later saved Plan sends first", async () => {
     const planA = "0b8e2f1c-5d4a-4e3b-8c2d-9a1b2c3d4e5f";
     const returned = new URL(preparePlanActionReturn(localStorage, sessionStorage, new URL(`https://pubmaxxing.com/plan/${planA}#share`))!, location.origin);
+    window.history.replaceState({}, "", `${returned.pathname}${returned.search}${returned.hash}`);
     bindDeviceAccountOwner("host", localStorage, sessionStorage);
+    window.history.replaceState({}, "", `/plan/${PLAN}#share`);
     expect(consumePlanActionReturn(sessionStorage, "host", `/plan/${planA}`, returned.searchParams.get(PLAN_ACTION_RETURN_PARAM)!)).toBe(true);
     expect(planActionDefersHandleClaim(sessionStorage, "host")).toBe(true);
     viewer.state = "authenticated";

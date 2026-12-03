@@ -83,6 +83,10 @@ describe("device account identity", () => {
     expect(session.getItem(key)).toBeNull();
   });
 
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("keeps only an explicitly handed-off guest Plan through first sign-in, as the composer last wrote it", () => {
     const local = fakeStorage({ "pubmax:plan-route-draft:v2": "guest route", pubmax_handle: "stale" });
     const session = fakeStorage({
@@ -110,6 +114,7 @@ describe("device account identity", () => {
     const result = preparePlanActionReturn(local, session, original);
     const returned = new URL(result!, original.origin);
     const id = returned.searchParams.get(PLAN_ACTION_RETURN_PARAM)!;
+    vi.stubGlobal("location", returned);
     bindDeviceAccountOwner("new-account", local, session);
 
     expect(consumePlanActionReturn(fakeStorage(), "new-account", "/plan", id)).toBe(false);
@@ -124,6 +129,7 @@ describe("device account identity", () => {
     const local = fakeStorage();
     const session = fakeStorage();
     const returned = new URL(preparePlanActionReturn(local, session, new URL("https://pubmaxxing.com/plan"))!, "https://pubmaxxing.com");
+    vi.stubGlobal("location", returned);
     bindDeviceAccountOwner("new-account", local, session);
     expect(planActionDefersHandleClaim(session, "new-account")).toBe(true);
     expect(planActionDefersHandleClaim(session, "other-account")).toBe(false);
@@ -146,6 +152,7 @@ describe("device account identity", () => {
     expect(returned.hash).toBe("#share");
     const id = returned.searchParams.get(PLAN_ACTION_RETURN_PARAM)!;
     expect(safePlanActionReturnTo(`/plan?${input}&src=lane&${PLAN_ACTION_RETURN_PARAM}=${id}#share`)).toBe(`${returned.pathname}${returned.search}${returned.hash}`);
+    vi.stubGlobal("location", returned);
     bindDeviceAccountOwner("new-account", local, session);
     expect(local.getItem("pubmax:plan-route-draft:v2")).toBe("ordered guest route");
     expect(consumePlanActionReturn(session, "new-account", "/plan", id)).toBe(true);
@@ -157,6 +164,7 @@ describe("device account identity", () => {
       const local = fakeStorage();
       const session = fakeStorage();
       const returned = new URL(preparePlanActionReturn(local, session, new URL(path, "https://pubmaxxing.com"))!, "https://pubmaxxing.com");
+      vi.stubGlobal("location", returned);
       bindDeviceAccountOwner("new-account", local, session);
       vi.advanceTimersByTime(31 * 60_000);
       expect(consumePlanActionReturn(session, "new-account", path, returned.searchParams.get(PLAN_ACTION_RETURN_PARAM)!)).toBe(false);
@@ -166,6 +174,22 @@ describe("device account identity", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it.each([
+    ["the Plan page", (next: string) => next, true],
+    ["the login page it opened", (next: string) => `/login?from=${encodeURIComponent(next)}`, true],
+    ["the map", () => "/", false],
+    ["another Plan page", () => "/plan/6a7d6f2e-0c1a-4c4b-9c3d-1f2a3b4c5d6e", false],
+    ["a login page for another return", () => `/login?from=${encodeURIComponent("/plan?resumePlanAction=0b8e2f1c-5d4a-4e3b-8c2d-9a1b2c3d4e5f")}`, false],
+  ] as const)("decides handle deferral for a sign-in that finishes on %s", (_place, landing, defers) => {
+    const local = fakeStorage({ "pubmax:plan-route-draft:v2": "guest route" });
+    const session = fakeStorage();
+    const next = preparePlanActionReturn(local, session, new URL("https://pubmaxxing.com/plan"))!;
+    vi.stubGlobal("location", new URL(landing(next), "https://pubmaxxing.com"));
+    bindDeviceAccountOwner("new-account", local, session);
+    expect(local.getItem("pubmax:plan-route-draft:v2")).toBe("guest route");
+    expect(planActionDefersHandleClaim(session, "new-account")).toBe(defers);
   });
 
   it.each(["expired", "sign-out", "account-change"])("does not recover the guest handoff after %s", (reason) => {
