@@ -22,7 +22,7 @@ describe("mobile tab bar contract", () => {
 
   it("renders three tabs in the loop order", () => {
     const tabs = buildTabs();
-    expect(tabs.map((tab) => tab.label)).toEqual(["Explore", "Tonight", "Social"]);
+    expect(tabs.map((tab) => tab.label)).toEqual(["Explore", "Vibes", "Social"]);
     expect(tabs.map((tab) => tab.key)).toEqual(["map", "now", "social"]);
   });
 
@@ -50,26 +50,26 @@ describe("mobile tab bar contract", () => {
   it("routes every tab to its owned destination", () => {
     const tabs = buildTabs();
     const byLabel = Object.fromEntries(tabs.map((tab) => [tab.label, tab]));
-    expect(defined(byLabel.Tonight).href).toBe("/tonight");
-    expect(defined(byLabel.Tonight).match).toEqual(["/today", "/tonight", "/plan", "/crawls"]);
+    expect(defined(byLabel.Vibes).href).toBe("/tonight");
+    expect(defined(byLabel.Vibes).match).toEqual(["/today", "/tonight", "/plan", "/crawls"]);
     expect(defined(byLabel.Explore).href).toBe("/map#explore");
     expect(defined(byLabel.Social).href).toBe("/social");
   });
 
   it("marks each door on its own routes, and the folded doors light nothing", () => {
-    expect(activeLabel("/today")).toBe("Tonight");
-    expect(activeLabel("/today/highlights")).toBe("Tonight");
-    expect(activeLabel("/tonight")).toBe("Tonight");
-    expect(activeLabel("/plan")).toBe("Tonight");
-    expect(activeLabel("/plan/abc123")).toBe("Tonight");
+    expect(activeLabel("/today")).toBe("Vibes");
+    expect(activeLabel("/today/highlights")).toBe("Vibes");
+    expect(activeLabel("/tonight")).toBe("Vibes");
+    expect(activeLabel("/plan")).toBe("Vibes");
+    expect(activeLabel("/plan/abc123")).toBe("Vibes");
     // /out never renders (it 308s to /tonight) and /places is a setting.
     expect(activeLabel("/out")).toBeUndefined();
     expect(activeLabel("/places")).toBeUndefined();
     expect(activeLabel("/choose-city")).toBeUndefined();
     expect(activeLabel("/social")).toBe("Social");
     expect(activeLabel("/feed")).toBe("Social");
-    expect(activeLabel("/crawls/soho")).toBe("Tonight");
-    expect(activeLabel("/crawls")).toBe("Tonight");
+    expect(activeLabel("/crawls/soho")).toBe("Vibes");
+    expect(activeLabel("/crawls")).toBe("Vibes");
     expect(activeLabel("/moment")).toBeUndefined();
     expect(activeLabel("/nearby")).toBe("Explore");
     expect(activeLabel("/near")).toBe("Explore");

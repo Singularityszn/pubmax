@@ -60,7 +60,7 @@ async function expectPushAskOnNextRoute(page: Page): Promise<void> {
   await page.keyboard.press("Escape");
   await expect(page.getByRole("heading", { name: "Plan a pub crawl" })).toBeHidden();
   await markDocument(page);
-  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Tonight" }).click();
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Vibes" }).click();
   await expect(page).toHaveURL(/\/tonight$/);
   expect(await isMarkedDocument(page)).toBe(true);
   await expect(ask).toBeVisible();

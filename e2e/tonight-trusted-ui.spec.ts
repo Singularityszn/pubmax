@@ -27,7 +27,7 @@ const ROWS = [
 
 type WhatsOnBody = { sourceFreshnessKind?: string; sourceObservedAt?: string | null };
 
-async function mockWhatsOn(page: Page, body: WhatsOnBody = {}) {
+async function mockWhatsOn(page: Page, body: WhatsOnBody = {}, rows = ROWS) {
   await page.route("**/api/out?**", (route) =>
     route.fulfill({
       status: 200,
@@ -47,7 +47,7 @@ async function mockWhatsOn(page: Page, body: WhatsOnBody = {}) {
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
-        rows: ROWS,
+        rows,
         servedAt: new Date().toISOString(),
         sourceObservedAt: body.sourceObservedAt ?? "2026-07-20T12:00:00.000Z",
         sourceFreshnessKind: body.sourceFreshnessKind ?? "provider-observed",
@@ -157,6 +157,37 @@ test.describe("Tonight trusted UI", () => {
     });
     expect(stored?.source).toBe("tonight");
     expect(stored?.acceptedVenueId).toBe("venue-xjf3n0");
+    expect(stored?.startsAt).toBeNull();
+  });
+
+  test("keeps a timed event's pub and London start in Plan", async ({ page }) => {
+    const now = new Date();
+    const startsAt = new Date(now.getTime() + 60 * 60_000);
+    const londonStart = new Intl.DateTimeFormat("sv-SE", {
+      timeZone: "Europe/London",
+      dateStyle: "short",
+      timeStyle: "short",
+    }).format(startsAt).replace(" ", "T");
+    await page.clock.setFixedTime(now);
+    await mockWhatsOn(page, {}, [{
+      id: "plan-event",
+      venueId: "venue-xjf3n0",
+      placeName: "Arnos Arms",
+      kind: "music",
+      startsAt: startsAt.toISOString(),
+      title: "Live jazz",
+      source: { label: "Pub listing", url: "https://example.com/jazz" },
+      observedAt: TEST_ROW_OBSERVED_AT,
+      confidence: "confirmed",
+    }]);
+    await openTonight(page);
+
+    await page.getByRole("button", { name: "Keep Arnos Arms for tonight" }).click();
+    await expect(page).toHaveURL(/\/map\?[^#]*accept=1[^#]*src=tonight/);
+    await page.getByRole("button", { name: "Add to crawl: Arnos Arms" }).click();
+    await expect(page).toHaveURL(/\/plan$/);
+    await expect(page.locator(".planStop__name").first()).toHaveText("Arnos Arms");
+    await expect(page.locator("#plan-time")).toHaveValue(londonStart);
   });
 
   test("storage denial stays on Tonight and emits no acceptance events", async ({ page }) => {
