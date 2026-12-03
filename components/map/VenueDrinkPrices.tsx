@@ -37,9 +37,7 @@ import "./venueDrinkPrices.css";
  * inviting a contribution.
  *
  * Deliberately UNGATED, like the row it replaces: this is what people reported,
- * so an uncorroborated or aged-out figure still shows here in full. What it
- * never does is imply the map moved with it - `communityTrustNote` says where
- * each figure actually stands.
+ * so an uncorroborated or aged-out figure still shows here in full.
  */
 export default function VenueDrinkPrices({
   venueId,

@@ -9,7 +9,7 @@
 }
 
 .guinndexNote a {
-  color: var(--ink);
+  color: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
 }

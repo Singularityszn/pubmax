@@ -383,7 +383,7 @@ describe("guinndexQuote", () => {
   it("quotes a Guinndex price with its recorded day and its pub's page", () => {
     const quote = guinndexQuote(page, "2026-04-12");
     expect(quote).toEqual({ recordedOn: "12 April 2026", href: page });
-    expect(guinndexQuoteLine(quote!)).toBe("Guinndex recorded this price on 12 April 2026. It may have changed since.");
+    expect(guinndexQuoteLine(quote!)).toBe("Guinndex · recorded 12 April 2026 · may have changed");
     expect(
       venuePriceLaneGuinndexQuote({
         lane: "listed",

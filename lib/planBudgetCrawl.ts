@@ -72,9 +72,10 @@ export type PlanBudgetLedgerSourceStop = {
 export function planBudgetLedgerStops<T extends PlanBudgetLedgerSourceStop>(
   stops: readonly T[],
   venues: ReadonlyMap<string, PlanVenueOption>,
+  zoneEstimateShown: (stop: T) => boolean,
 ): PlanBudgetLedgerStop[] {
   return stops.map((stop) => {
-    const listed = planStopListedPintFallback(stop, venues.get(stop.venueId));
+    const listed = planStopListedPintFallback(stop, venues.get(stop.venueId), zoneEstimateShown(stop));
     return {
       venueId: stop.venueId,
       venueName: stop.venueName,

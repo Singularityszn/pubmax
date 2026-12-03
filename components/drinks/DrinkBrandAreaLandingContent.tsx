@@ -14,6 +14,10 @@ import {
   type MapSelectableVenueIds,
   type PricedLandingRow,
 } from "@/lib/pricedLanding";
+import {
+  priceStandingFigure,
+  priceStandingFor,
+} from "@/lib/priceTier";
 import { formatPrice } from "@/lib/venues";
 
 // The map opens on a PUB, never on `?q=<area name>`: `q` is a free-text venue
@@ -64,6 +68,12 @@ export default function DrinkBrandAreaLandingContent({
       </>}
       primary={<Link href={arrival.href}>{arrival.label}</Link>}
     >
+        {landing.areaEstimate ? (
+          <p className="drinkBrandDirectory__estimate">
+            Area pint price:{" "}
+            <strong>{priceStandingFigure(priceStandingFor({ estimate: landing.areaEstimate }))}</strong>
+          </p>
+        ) : null}
         <LandingPhoto
           resolved={landingPhotoFor({ areaSlug: landing.areaSlug })}
           variant="band"

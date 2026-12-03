@@ -23,6 +23,7 @@ import { venuePriceLane, venuePriceLaneIsDrinkerLog, venuePriceLaneObservedGbp, 
 import type { VenueListedPint } from "@/lib/venueListedPint";
 import type { LedgerPublishedPrice } from "@/lib/ledgerPublishedPrice";
 import type { PricedVenue } from "@/lib/priceUpdates";
+import { priceStandingFor, priceStandingFigure } from "@/lib/priceTier";
 import ShareWithFamilyButton from "@/components/ledger/ShareWithFamilyButton";
 import type { VenueClaim } from "@/lib/curation";
 import type { FamilyTableEntry, LedgerEntry, RedactedFamilyEntry } from "@/lib/ledger";
@@ -170,6 +171,8 @@ function LedgerPublishedPriceRecord({ publishedLane, listedPint, venueId }: {
       {listedPint?.pintName ? displayDrinkName(listedPint.pintName) : "Cheapest pint"}
     </p>
     <GuinndexNote quote={venuePriceLaneGuinndexQuote(publishedLane)} />
+  </> : publishedLane?.lane === "estimate" ? <>
+    <p>{priceStandingFigure(priceStandingFor({ estimate: publishedLane.estimate }))}</p>
   </> : null;
 }
 
@@ -208,19 +211,23 @@ export function LedgerPriceRecord({ venue, bundle, publishedPrice }: {
   const { listedPint, pintVenue } = publishedPrice;
   const { state, reload } = useLedgerLive();
   const publicPint = state.status === "ready" ? state.log.pintPrice : null;
+  // A cached document cannot establish complete public-price absence.
+  const readableBundle = state.status === "ready" && state.log.publicPricePresence === "absent" ? bundle : { ...bundle, estimate: null };
   const reportLanes = ledgerReportLanes(publicPint);
   const priceLane = venuePriceLane(
     pintVenue,
     reportLanes.contributor,
     venue.sourcedPrice,
-    { ...bundle, estimate: null },
+    readableBundle,
     reportLanes.provisional,
     reportLanes.aged,
     reportLanes.disputed,
   );
-  const publishedLane = publishedPrice.publishedLane?.lane === "estimate" ? null : publishedPrice.publishedLane;
+  const publishedLane = publishedPrice.publishedLane?.lane === "estimate" && !readableBundle.estimate
+    ? null : publishedPrice.publishedLane;
   const currentPriceGbp = priceLane ? venuePriceLaneObservedGbp(priceLane) : undefined;
-  const publishedRecord = <LedgerPublishedPriceRecord publishedLane={publishedLane} listedPint={listedPint} venueId={venueId} />;
+  const publishedRecord = publicPint && publishedLane?.lane === "estimate" ? null
+    : <LedgerPublishedPriceRecord publishedLane={publishedLane} listedPint={listedPint} venueId={venueId} />;
   const reportRecord = publicPint ? <>
     {publicPint.split ? <p>{joinPriceFigures(publicPint.split.prices)}</p> : publicPint.priceGbp !== null ? (
       <p><PriceBadge>{formatGbp(publicPint.priceGbp)}</PriceBadge>{" "}{displayDrinkName(publicPint.drink) || "Beer"} · Pint</p>

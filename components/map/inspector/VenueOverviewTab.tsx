@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { PlusCircle } from "lucide-react";
 
 import PriceBadge from "@/components/PriceBadge";
+import TrustPill from "@/components/ui/trust-pill";
 import GuinndexNote from "@/components/ui/guinndex-note";
 import {
   LOG_PRICE_DOOR_LABEL,
@@ -614,6 +615,18 @@ function VenuePriceSummary({
         {pintShare ? <SharePintButton share={pintShare} className="venuePintShare" /> : null}
         {door}
         <GuinndexNote quote={venuePriceLaneGuinndexQuote(lane)} />
+      </div>
+    );
+  }
+
+  if (lane?.lane === "estimate") {
+    return (
+      <div className="contributorPrice">
+        <TrustPill
+          decision={priceStanding}
+          area={bandArea}
+        />
+        {door}
       </div>
     );
   }

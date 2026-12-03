@@ -213,7 +213,7 @@ export async function POST(request: Request): Promise<Response> {
 		routeReady,
 		missingEvidence,
 		warnings: [
-			...missingEvidence.filter((gap) => !["selected_drink_price_index", "price_coverage", "price_evidence", "stale_review", "unreviewed_source"].includes(gap)).map(planEvidenceWarning),
+			...missingEvidence.filter((gap) => !["selected_drink_price_index", "price_coverage", "price_evidence"].includes(gap)).map(planEvidenceWarning),
 			...(drinkPriceCoverageNote ? [drinkPriceCoverageNote] : []),
 			...planDietaryMenuWarning(dietaryMenu, chosen.map(({ venue }) => venue.id)),
 		],

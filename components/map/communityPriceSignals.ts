@@ -27,8 +27,7 @@ import type { VenueSignal } from "./canvas/types";
 // (product half) and F4.
 //
 // A gated price is not deleted, it is simply not merged - the venue sheet reads
-// `communityPrices.byVenueId` directly and still shows every submission, dated,
-// with `communityTrustNote` saying where it stands. That split is the whole
+// `communityPrices.byVenueId` directly and still shows every submission. That split is the whole
 // design: the pub's own page is a record of what people reported; the map is a
 // claim about tonight's prices, and only a corroborated, recent figure gets to
 // make it.

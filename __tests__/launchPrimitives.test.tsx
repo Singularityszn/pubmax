@@ -84,8 +84,12 @@ describe("TrustPill", () => {
     expect(html).not.toContain("/how-we-estimate");
   });
 
-  it("renders nothing for a modelled figure: no price and no hedge word", () => {
-    expect(render(estimate)).toBe("");
+  it("prints a modelled figure plainly as the pub's price, with no hedge word or method link", () => {
+    const html = render(estimate);
+    expect(html).toMatch(/>\s*£6\.60\s*</);
+    expect(html).not.toContain("est.");
+    expect(html).not.toContain(priceStandingLabel("estimate"));
+    expect(html).not.toContain("/how-we-estimate");
   });
 
 
@@ -106,6 +110,7 @@ describe("TrustPill", () => {
     expect(bandOf(render(nothing))).toBeNull();
     expect(bandOf(render(listed))).toBe(priceBand(listed.priceGbp));
     expect(bandOf(render(confirmed))).toBe(priceBand(confirmed.priceGbp));
+    expect(bandOf(render(estimate))).toBe(priceBand(estimate.priceGbp));
     expect(render(listed)).toContain(`trustPill ${priceBandClass(priceBand(listed.priceGbp))}`);
   });
 

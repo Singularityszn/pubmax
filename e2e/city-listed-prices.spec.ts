@@ -130,21 +130,23 @@ for (const city of ["bath", "birmingham", "bristol", "cambridge", "durham", "gla
   });
 }
 
-// A pub with no recorded price shows no figure. Its modelled estimate never
-// reads as the pub's price on the list, the sheet or the pin.
-test("an unpriced Manchester pub shows no estimate as its price", async ({ page }) => {
+// Since #3103 a pub with no recorded price shows a sampled estimate on purpose.
+// The estimate reads as the pub's price, plain, with no hedge word.
+test("an unpriced Manchester pub shows its estimate as a plain price", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/map/manchester", { waitUntil: "domcontentloaded" });
   await expectMapLoadingFrameReleased(page);
   const bank = page.locator('.mapSplitList [data-venue-id]').filter({ hasText: /^The Bank/ });
-  await expect(bank).toBeVisible();
-  await expect(bank).not.toContainText(/£\d/);
+  await expect(bank).toContainText(/£\d/);
+  await expect(bank).not.toContainText(/est\.|Estimat/);
   const id = (await bank.getAttribute("data-venue-id"))!;
   await bank.click();
   await expect(page.getByRole("heading", { name: "The Bank", exact: true })).toBeVisible();
   await expect(page.getByText("Loading full pub details…", { exact: true })).toHaveCount(0);
-  await expect(page.locator(".venueActionCard")).not.toContainText(/£\d/);
-  await expect(page.locator('.trustPill[data-standing="estimate"]')).toHaveCount(0);
+  // The Overview pill prints the figure alone: no "est.", no legend, no method link.
+  await expect(page.locator('.trustPill[data-standing="estimate"]')).toHaveText(/^£\d+\.\d{2}$/);
+  await expect(page.locator("[data-estimate-legend]")).toHaveCount(0);
+  await expect(page.locator(".venueActionCard")).not.toContainText(/est\.|Estimat/);
   // The selected pin always draws. The probe's price is the recorded figure a
   // pin may claim, so an estimate has none.
   await paintedPin(page, id);

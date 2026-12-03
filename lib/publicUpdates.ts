@@ -10,9 +10,9 @@ export const PUBLIC_UPDATES = [
   {
     id: "2026-11-19-price-sources-signed-out",
     date: "2026-11-19",
-    title: "Prices for everyone",
+    title: "Who listed each price, for everyone",
     changes: [
-      "Prices are available with or without an account.",
+      "Listed prices name who listed them and the day we read the source, with or without an account.",
     ],
   },
   {
@@ -38,7 +38,7 @@ export const PUBLIC_UPDATES = [
     date: "2026-11-14",
     title: "Steadier map prices and phone controls",
     changes: [
-      "Map pins show a price when one is available.",
+      "Map pins show a price after a pub's own price reads settle, if no recorded price is available.",
       "About links have larger tap targets on phones.",
       "Pub Pal is the main way in on the home page. Prices stay open without an account.",
     ],
@@ -62,7 +62,7 @@ export const PUBLIC_UPDATES = [
     date: "2026-11-12",
     title: "More ways to record and share a pub night",
     changes: [
-      "Open up to 20 saved pub pages offline. Their prices stay available offline.",
+      "Open up to 20 saved pub pages offline. Their listed prices keep their source dates.",
       "Mark pubs you have visited and see your London postcode progress on the map.",
       "See mates' recent Pint Drops on Social, then add a star rating to your own.",
       "Find mates by QR code or shared connections and compare visited pubs.",
@@ -80,19 +80,19 @@ export const PUBLIC_UPDATES = [
   {
     id: "2026-11-10-guinness-prices-and-zone-estimates",
     date: "2026-11-10",
-    title: "Guinness prices across the UK and London",
+    title: "Guinness prices across the UK, and London zone estimates",
     changes: [
-      "Pub sheets and map pins show Guinness prices for pubs across the UK.",
-      "More London pubs show a pint price.",
+      "Pub sheets and map pins show Guinness prices listed by Guinndex, for pubs across the UK.",
+      "A London pub with no listed pint can show an estimate. It's the middle listed price for pubs in the same fare zone.",
       "Beer-by-area pages are back, and they say what to expect at a pub that lists no price.",
     ],
   },
   {
     id: "2026-11-09-fresh-listings-quicker-map",
     date: "2026-11-09",
-    title: "More prices, a quicker map and order compare",
+    title: "Fresher listed prices, a quicker map and order compare",
     changes: [
-      "55 pint prices changed.",
+      "We read the Pint Prices listings again on 9 November. 55 prices changed.",
       "Priced pins show up sooner when the map opens on a phone.",
       "Plan compares the same order at two or three London pubs. Add a meeting point to check the walk to each pub.",
     ],
@@ -177,8 +177,9 @@ export const PUBLIC_UPDATES = [
     changes: [
       "The map can filter pubs by features we have a source for.",
       "Pub pages show listed coffee and alcohol-free prices from the menu.",
+      "Ledger estimates no longer sit level with prices drinkers reported.",
       "Tonight says why some pub listings are hidden.",
-      "Pub price records are easier to read.",
+      "Price source dates and Ledger warnings are easier to read.",
       "The header theme switch is back, and it keeps the look you picked.",
       "Day or Tonight opens by the time in London.",
       "After you sign in, you land back on PUBMAXX.",
@@ -190,7 +191,7 @@ export const PUBLIC_UPDATES = [
     date: "2026-10-22",
     title: "Updated London menu details",
     changes: [
-      "Updated menu details for London bars and food stops.",
+      "Updated sourced menu details for London bars and food stops.",
       "Removed listings we could not check from current recommendations.",
     ],
   },
@@ -199,7 +200,7 @@ export const PUBLIC_UPDATES = [
     date: "2026-10-19",
     title: "More London menu prices, steadier pub pages",
     changes: [
-      "Added more drink prices at London pubs.",
+      "Added more drink prices from London pubs' own published menus.",
       "The getting-home section on a pub page stays in place while extra price details load.",
     ],
   },

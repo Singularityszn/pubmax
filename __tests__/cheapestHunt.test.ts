@@ -282,7 +282,7 @@ describe("the headline bar: a winner names its drink", () => {
   it("never calls a city with only April prices empty, and shows its old price instead", () => {
     const today = Date.UTC(2026, 10, 23, 12);
     const rows = [
-      row({ venueId: "venue-dur-13qgu6k", name: "The Bishops' Mill", priceGbp: 4.02, publisher: "Guinndex", sourceUrl: "https://guinndex.co.uk/pub/the-bishops-mill-durham", observedAt: "2026-04-12" }),
+      row({ venueId: "venue-dur-13qgu6k", name: "The Bishops' Mill", priceGbp: 4.02, publisher: "Guinndex", observedAt: "2026-04-12" }),
       row({ venueId: "venue-dur-18i38pg", name: "Market Tavern", priceGbp: 5.85, publisher: "Guinndex", observedAt: "2026-04-11" }),
     ];
     expect(bundleHuntPints(byVenue(rows), placeOf, today)).toEqual([]);
@@ -291,13 +291,7 @@ describe("the headline bar: a winner names its drink", () => {
     expect(hunt.cities.find((city) => city.cityId === "durham")).toMatchObject({
       pint: null,
       unnamedPricesHeld: false,
-      oldPrice: {
-        pubName: "The Bishops' Mill",
-        priceGbp: 4.02,
-        venueId: "venue-dur-13qgu6k",
-        publisher: { label: "Guinndex", url: "https://guinndex.co.uk/pub/the-bishops-mill-durham" },
-        observedOn: "2026-04-12",
-      },
+      oldPrice: { pubName: "The Bishops' Mill", priceGbp: 4.02, venueId: "venue-dur-13qgu6k" },
     });
     expect(hunt.cities.find((city) => city.cityId === "bath")).toMatchObject({ pint: null, oldPrice: null });
   });

@@ -161,8 +161,8 @@ for (const viewport of VIEWPORTS) {
     // the same split and is read on its own after this one.
     const priceArea = inspector.locator('[data-pint-trust="disputed"]:not(.venueActionCard *)');
     await expect(priceArea).toBeVisible({ timeout: 30_000 });
-    // The words the captain asked for, and the line that may never stand here.
-    await expect(priceArea).toContainText("Two drinkers, two prices: £4.50 and £4.70");
+    // Both prices as one range, and the line that may never stand here.
+    await expect(priceArea.locator(".priceBadge").first()).toHaveText("£4.50-£4.70");
     await expect(priceArea).not.toContainText("Logged once");
     await expect(priceArea).toContainText("Which did you pay?");
     if (viewport.width > 640) {

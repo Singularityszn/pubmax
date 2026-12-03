@@ -361,8 +361,14 @@ async function assertLandingContract(
   }
   await expect(fromPrice).toHaveText(`From ${CHECKED_VICTORIA_GUINNESS_FIXTURE.firstRow.priceLabel}`);
 
-  // The page prints listed prices only. An area estimate is never a price here.
-  await expect(page.locator(".drinkBrandDirectory__estimate")).toHaveCount(0);
+  // A pub here with no listed price reads the area price: the middle of the
+  // listed prices, every one of them on the page, printed plainly.
+  const middle = Math.floor(prices.length / 2);
+  const areaMedian = prices.length % 2 ? prices[middle]! : (prices[middle - 1]! + prices[middle]!) / 2;
+  const estimate = page.locator(".drinkBrandDirectory__estimate");
+  await expect(estimate).toBeVisible();
+  await expect(estimate).toHaveText(`Area pint price: £${areaMedian.toFixed(2)}`);
+  await expectHorizontallyInsideViewport(page, estimate, `${viewportName}px ${theme} area estimate`);
 
   const firstRow = rows.first();
   const firstVenue = firstRow.locator(".drinkBrandDirectory__venue");

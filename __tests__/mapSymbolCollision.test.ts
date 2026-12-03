@@ -325,10 +325,10 @@ describe("unnamed base pubs (street zoom only)", () => {
     }
   });
 
-  it("labels an unnamed pub with its generic name, never an estimate", () => {
+  it("labels an unnamed pub with its estimate or generic name", () => {
     const field = layout("uk-base-unnamed-point")["text-field"];
     expect(evaluateLabel(field, { name: "Pub" }, 16)).toBe("Pub");
-    expect(evaluateLabel(field, { name: "Pub", estimateLabel: "£6.50" }, 16)).toBe("Pub");
+    expect(evaluateLabel(field, { name: "Pub", estimateLabel: "£6.50" }, 16)).toBe("£6.50");
     expect(layout("uk-base-unnamed-point")["icon-image"]).toBe("base:pub");
     expect(layout("uk-base-unnamed-point")["icon-allow-overlap"]).toBe(false);
     expect(layout("uk-base-unnamed-point")["text-optional"]).toBe(true);
@@ -910,12 +910,12 @@ describe("priced-pin price tag (collides, and yields before the pin does)", () =
     expect(selected["text-optional"]).toBe(true);
   });
 
-  it("never prints an estimate on a base pin, and prints a Spoons tag only from its zoom", () => {
+  it("shows an estimate only when its label is available and the zoom permits it", () => {
     const field = layout("uk-base-point")["text-field"];
     const estimate = { estimateLabel: "£6.50" };
     expect(evaluateLabel(field, {}, PIN_PRICE_LABEL_MIN_ZOOM)).toBe("");
-    expect(evaluateLabel(field, estimate, PIN_PRICE_LABEL_MIN_ZOOM)).toBe("");
-    expect(evaluateLabel(field, { spoonsLabel: "4 pints" }, PIN_PRICE_LABEL_MIN_ZOOM - 1)).toBe("");
+    expect(evaluateLabel(field, estimate, PIN_PRICE_LABEL_MIN_ZOOM - 1)).toBe("");
+    expect(evaluateLabel(field, estimate, PIN_PRICE_LABEL_MIN_ZOOM)).toBe("£6.50");
     expect(evaluateLabel(field, { ...estimate, spoonsLabel: "4 pints" }, PIN_PRICE_LABEL_MIN_ZOOM)).toBe("4 pints");
   });
 

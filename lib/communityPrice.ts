@@ -376,8 +376,7 @@ export function bestCorroboratedRow<T extends CommunityPriceAgreementRow>(
 /**
  * THE gate. A community price drives the map - pin colour, list rows, cheapest
  * buckets - only when it is both corroborated and inside the age window. The
- * pub's own sheet deliberately does NOT consult this: it shows every submission,
- * dated, and explains its standing with `communityTrustNote` below.
+ * pub's own sheet deliberately does NOT consult this: it shows every submission.
  */
 export function drivesMap(
   price: Pick<CommunityPrice, "corroborations" | "submittedAt">,
@@ -597,53 +596,7 @@ export function communityReachNote(
 }
 
 /**
- * The sheet's honest one-liner about a price that is showing but not driving
- * the map, or "" when it needs no explanation. Sentence case per the
- * caps-are-stamps rule (DESIGN.md) - this is prose, not a stamp. Per-category
- * for the same honesty reason as `communityReachNote`: a wine or cocktail row
- * must not imply a map move that no amount of confirmation can deliver.
- *
- * `reach` is the surface's answer to "what can this pub's pin actually do with
- * a community price?". Curated map pins use the default. A base pin passes
- * "mark", so the note may name the mark it really draws but never the pin
- * colour it can never draw; a surface with no pin passes "page".
- */
-export function communityTrustNote(
-  price: Pick<
-    CommunityPrice,
-    "corroborations" | "submittedAt" | "drinkCategory" | "mapCandidate"
-  >,
-  now: number = Date.now(),
-  reach: CommunityPriceMapReach = "paint",
-): string {
-  const beer = price.drinkCategory === "beer";
-  const paints = beer && reach === "paint";
-  const marks = beer && reach !== "page";
-  if (!isWithinMaxAge(price, now)) {
-    // Only a pin that paints has a price on record to hand the map back to.
-    return paints
-      ? "Over 30 days old, so the map is back on the price on record."
-      : "Over 30 days old. This records that night, not tonight's price.";
-  }
-  if (!isCorroborated(price)) {
-    // A pint report that has earned the provisional mark says where that mark
-    // is, because the reader can go and look at it. One that has NOT - because
-    // a corroborated figure is already painting the pin - must not claim it.
-    if (!marks || !marksMapProvisionally(price, now)) {
-      return paints
-        ? "Awaiting confirmation. The map stays on the confirmed price until a second drinker reports a similar one."
-        : "Awaiting confirmation. A second report can back it up.";
-    }
-    return paints
-      ? "Marked on the map as unconfirmed. Your price is saved."
-      : "Marked on the map as unconfirmed. A second drinker reporting a similar price confirms the figure here.";
-  }
-  return "";
-}
-
-/**
- * The provisional mark in one short line, for surfaces with no room for the
- * sheet's full standing note (the map hover card). Same fact, same voice.
+ * The provisional mark in one short line, for the map hover card.
  */
 export const COMMUNITY_PROVISIONAL_SHORT_NOTE =
   "A Pint Drop at this pub.";

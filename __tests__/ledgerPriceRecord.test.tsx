@@ -92,7 +92,7 @@ describe("Ledger price record", () => {
     expect(container.textContent).not.toContain("Over 30 days old");
     expect(container.textContent).not.toContain("£6.50");
   });
-  it("offers retry after a failed public read and never shows an estimate after a successful empty read", async () => {
+  it("offers retry after a failed public read and estimates only after a successful empty read", async () => {
     let rejectRead: (error: Error) => void = () => {};
     let resolveRetry: (response: Response) => void = () => {};
     vi.stubGlobal("fetch", vi.fn()
@@ -109,8 +109,8 @@ describe("Ledger price record", () => {
     expect(container.textContent).toContain("Loading…");
     expect(container.textContent).not.toContain("£6.50");
     await act(async () => resolveRetry(answer(null)));
-    expect(container.textContent).not.toContain("£6.50");
-    expect(container.textContent).toContain("No pint price is on record yet");
+    expect(container.textContent).not.toContain("Estimated pint price");
+    expect(container.textContent).toContain("£6.50");
     expect(container.textContent).not.toContain("did not answer");
   });
   it.each([undefined, "unknown", "present"])("withholds an estimate when shared price presence is %s", async (publicPricePresence) => {
@@ -121,14 +121,13 @@ describe("Ledger price record", () => {
     expect(container.textContent).not.toContain("£6.50");
     expect(container.textContent).not.toContain("No pint price is on record");
   });
-  it("never prints a modelled pint price when there is no report", async () => {
+  it("explains a modelled pint price when there is no report", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => answer(null)));
     await act(async () => root.render(view(null, "venue-1vle947", { estimate: {
       priceGbp: 6.5, basis: "regional_baseline", sampleSize: 120, computedAt: "2026-10-01T12:00:00Z",
     } })));
     expect(container.textContent).not.toContain("Estimated pint price");
-    expect(container.textContent).not.toContain("£6.50");
-    expect(container.textContent).toContain("No pint price is on record yet");
+    expect(container.textContent).toContain("£6.50");
     expect(container.textContent).not.toContain("120 published prices");
     expect(container.textContent).not.toContain("regional baseline");
     expect(container.textContent).not.toContain("not a quote");

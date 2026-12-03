@@ -35,6 +35,7 @@ import {
 import { peekPriceChip } from "@/lib/pubMap";
 import {
   AGED_PRICE_LINE,
+  PRICE_PENDING_LINE,
   PROVISIONAL_PRICE_LINE,
   venuePriceLane,
   venueBundlePrices,
@@ -405,6 +406,7 @@ function peekChipFor(drops: SummaryDrop[], base: Venue = venue()) {
         ? { priceGbp: aged.priceGbp as number, observedAt: Date.parse(aged.createdAt) }
         : null,
     ),
+    bundle,
     pintTrustFor(drops, NOW).state,
   );
 }
@@ -512,6 +514,7 @@ describe("the phone peek chip over a lone Pint Drop", () => {
           priceGbp: provisional.priceGbp as number,
           observedAt: provisional.createdAt,
         }),
+        bundle: {},
         pintTrust: "logged-once",
         detailLoading: false,
         priceReadStatus: "ready",
@@ -522,7 +525,7 @@ describe("the phone peek chip over a lone Pint Drop", () => {
       expect(html).not.toContain(PROVISIONAL_PRICE_LINE);
       expect(html).not.toContain("No price yet");
       expect(html).not.toContain("Be the first");
-      expect(html).not.toContain("Checking prices");
+      expect(html).not.toContain(PRICE_PENDING_LINE);
       expect(html).not.toContain("could not read");
     },
   );

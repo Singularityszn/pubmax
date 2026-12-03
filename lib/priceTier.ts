@@ -2,8 +2,7 @@
 // that claim looks.
 //
 // Listed and modelled prices retain their standing and evidence internally.
-// `priceStandingFigure` formats an observed figure for display. A modelled
-// figure is never displayed as a pub's price.
+// `priceStandingFigure` formats both for display.
 //
 // A `confirmed` input comes from the community confirmation path. A public
 // publisher URL and its read timestamp do not supply community confirmation.
@@ -285,12 +284,11 @@ export function priceStandingLabel(standing: PriceStanding): string {
 }
 
 /**
- * THE ONE place a standing's figure becomes a string, so no surface can print a
- * modelled price as the pub's price. An estimate and `none` have no figure, and
- * say so by answering null rather than an empty string a caller might render.
+ * THE ONE place a standing's figure becomes a string. `none` has no figure, and
+ * says so by answering null rather than an empty string a caller might render.
  */
 export function priceStandingFigure(decision: PriceStandingDecision): string | null {
-  if (decision.priceGbp === null || decision.standing === "estimate") return null;
+  if (decision.priceGbp === null) return null;
   return formatGbp(decision.priceGbp);
 }
 

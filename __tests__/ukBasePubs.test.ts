@@ -86,7 +86,8 @@ describe("parseUkBaseShard", () => {
     });
     const target = defined(pub);
     expect(target.estimate).toMatchObject({ basis, priceGbp: 6, sampleSize: 3 });
-    const feature = defined(ukBasePubsToGeoJSON([target]).features[0]);
+    const feature = defined(ukBasePubsToGeoJSON([target], null, null, new Map([[target.id, "absent"]])).features[0]);
+    expect(feature.properties?.estimateLabel).toBe("£6.00");
     expect(ukBasePubFromFeature(feature)?.estimate).toEqual(target.estimate);
   });
   it("retains a sampled estimate on a streamed pub", () => {
@@ -101,7 +102,7 @@ describe("parseUkBaseShard", () => {
     });
   });
 
-  it("never labels a pin with its estimate, and keeps the estimate on the record", () => {
+  it("shows an estimate only after public price absence is known", () => {
     const [pub] = parseUkBaseShard({
       estimateBases: ["nearby", "locality", "regional_baseline"],
       estimateComputedAt: "2026-11-13T03:24:34.629Z",
@@ -109,6 +110,14 @@ describe("parseUkBaseShard", () => {
       estimates: [[550, 0, 3, 2]],
     });
     const target = defined(pub);
+    const feature = (presence: "absent" | "present" | "unknown") =>
+      defined(ukBasePubsToGeoJSON([target], null, null, new Map([[target.id, presence]])).features[0]);
+    expect(feature("absent").properties?.estimateLabel).toBe("£5.50");
+    expect(feature("present").properties?.estimateLabel).toBeUndefined();
+    expect(feature("unknown").properties?.estimateLabel).toBeUndefined();
+    for (const state of ["absent", "present", "unknown"] as const) {
+      expect(ukBasePubFromFeature(feature(state))?.estimate).toEqual(target.estimate);
+    }
     const initial = defined(ukBasePubsToGeoJSON([target]).features[0]);
     expect(initial.properties?.estimateLabel).toBeUndefined();
     expect(ukBasePubFromFeature(initial)?.estimate).toEqual(target.estimate);

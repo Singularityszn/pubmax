@@ -6,6 +6,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import type { DraftStop } from "@/components/plan/PlanComposer";
 import { useStopGestures } from "@/components/plan/useStopGestures";
+import { stopZoneEstimate, type StopZoneEstimate } from "@/components/plan/usePlanPriceAbsence";
 import { categoryLabel } from "@/lib/drinks";
 import { formatPence } from "@/lib/formatGbp";
 import { haversineKm } from "@/lib/haversine";
@@ -21,6 +22,7 @@ import {
 } from "@/lib/planRouteView";
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
 import { venueMapUrl } from "@/lib/venueMapUrl";
+import type { ZonePintIndex } from "@/lib/zones";
 
 type StopPrice = {
   text: string;
@@ -32,13 +34,15 @@ type StopPrice = {
 function stampFor(
   stop: DraftStop,
   venue: PlanVenueOption | undefined,
+  estimate: StopZoneEstimate,
   allowPintPrices: boolean,
 ): StopPrice | null {
   const drink = stop.selectedDrinkPriceEvidence;
   if (drink) return { text: formatPence(drink.pence), bandClass: "", pence: drink.pence, pint: false };
   const pence = stop.estimatedPintPricePence;
   if (typeof pence !== "number" || pence <= 0) {
-    const listed = allowPintPrices ? planStopListedPintFallback(stop, venue) : null;
+    if (estimate) return { ...estimate.stamp, pence: estimate.pence, pint: true };
+    const listed = allowPintPrices ? planStopListedPintFallback(stop, venue, false) : null;
     return listed ? {
       text: formatPence(listed.pence),
       bandClass: priceBandClass(priceBand(listed.pence / 100, priceBandAreaForVenue(stop.venueId))),
@@ -184,11 +188,14 @@ function StopFinder({
 
 export type PlanStopListProps = {
   stops: readonly DraftStop[];
+  publicPriceAbsent: ReadonlySet<string>;
   areaName: string | null;
   heldVenueId: string | null;
   ownCrawl?: boolean;
   measured: MeasuredLegMinutes;
   venues: readonly PlanVenueOption[];
+  /** The fare-zone medians, or null when the plan is not priced in pints. */
+  zoneIndex?: ZonePintIndex | null;
   allowPintPrices: boolean;
   canAdd: boolean;
   /** Counts up each time a new route arrives, so the cards cross-fade to it. */
@@ -213,11 +220,13 @@ export type PlanStopListProps = {
  */
 export default function PlanStopList({
   stops,
+  publicPriceAbsent,
   areaName,
   heldVenueId,
   ownCrawl = false,
   measured,
   venues,
+  zoneIndex = null,
   allowPintPrices,
   canAdd,
   refreshKey,
@@ -290,7 +299,9 @@ export default function PlanStopList({
   const lowest = firstLocked ? 1 : 0;
   const showSwipeRemove = removable && !ownCrawl;
   const prices = stops.map((stop) => {
-    return stampFor(stop, venueById.get(stop.venueId), allowPintPrices);
+    const venue = venueById.get(stop.venueId);
+    const estimate = publicPriceAbsent.has(stop.venueId) ? stopZoneEstimate(stop, venue, zoneIndex) : null;
+    return stampFor(stop, venue, estimate, allowPintPrices);
   });
   const legs = stops.slice(1).map((stop, previousIndex) => {
     const previous = stops[previousIndex]!;

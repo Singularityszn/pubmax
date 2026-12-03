@@ -750,8 +750,6 @@ a.lpPubPint { text-decoration: underline; text-underline-offset: 3px; }
    as app/today/today.css `.todayProvenanceLink`). */
 .lpHuntWhere a,
 .lpHuntCityPub a,
-.lpHuntSource a,
-.lpHuntCitySource a,
 .lpHuntCityEmpty a {
   display: inline-flex;
   align-items: center;
@@ -762,14 +760,6 @@ a.lpPubPint { text-decoration: underline; text-underline-offset: 3px; }
   vertical-align: middle;
   color: inherit;
   text-underline-offset: 3px;
-}
-
-.lpHuntSource,
-.lpHuntCitySource {
-  margin: 0;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
 }
 
 /* Britain's cheapest pint, city by city: rows, not cards, with a hairline
@@ -802,7 +792,6 @@ a.lpPubPint { text-decoration: underline; text-underline-offset: 3px; }
 }
 .lpHuntCityPrice .priceBadge { font-size: var(--text-sm); }
 .lpHuntCityPub { min-width: 0; overflow-wrap: anywhere; }
-.lpHuntCitySource { grid-column: 2 / -1; font-size: var(--text-xs); }
 .lpHuntCityEmpty {
   grid-column: 2 / -1;
   color: var(--ink-soft);
@@ -816,21 +805,11 @@ a.lpPubPint { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 640px) {
   .lpHuntCityRow { grid-template-columns: auto minmax(0, 1fr); }
   .lpHuntCityName { grid-column: 1 / -1; }
-  .lpHuntCitySource,
   .lpHuntCityEmpty { grid-column: 1 / -1; }
   .lpHuntDearest { width: 100%; padding: var(--space-3) var(--space-4); }
 }
 
 /* ── Today and tonight: two answers, one sentence each ──────────────────── */
-
-/* When the prices behind the hero's average were read, in the body face: the
-   line is a sentence, and the data face is for figures alone
-   (docs/DESIGN_SYSTEM.md "Monospace is for figures"). */
-.lpWorth > .lpPriceReads {
-  margin: 0;
-  color: var(--muted);
-  font: 550 var(--text-xs)/1.4 var(--font-body);
-}
 
 .lpAnswers {
   width: min(var(--lp-max), calc(100% - 2 * var(--page-gutter)));
