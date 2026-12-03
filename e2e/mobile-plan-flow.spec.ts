@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
-import { openPlanSuggestions } from "./helpers/planDescribeFirst";
+import { openPlanSuggestions, sortDescribeFirst } from "./helpers/planDescribeFirst";
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
@@ -180,3 +180,18 @@ test("mobile Plan flow stays tappable and usable at 390px", async ({ page }) => 
   await expectTouchHeight(page.getByRole("button", { name: "On the way", exact: true }));
   await expectNoHorizontalOverflow(page);
 });
+
+for (const viewport of [MOBILE_VIEWPORT, { width: 1440, height: 900 }]) {
+  test(`budget Plan shows each stop once and keeps save in reach at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/plan");
+    await sortDescribeFirst(page, "Camden 3 pubs budget £20");
+    await expect(page.locator("#plan-concierge-status")).toContainText("stops we can stand behind");
+    const stops = page.locator(".planStop__surface");
+    await expect(stops).toHaveCount(3);
+    await expect(page.locator(".planBudgetLedger")).toBeVisible();
+    const firstName = await stops.first().locator("a").first().innerText();
+    await expect(page.locator(".planBudgetLedger").getByText(firstName)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Lock it in" })).toBeInViewport({ ratio: 0.99 });
+  });
+}
