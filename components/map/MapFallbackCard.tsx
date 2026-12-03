@@ -80,7 +80,7 @@ export default function MapFallbackCard({
         <ul className="mapFallbackVenues" aria-label="Pubs you can still browse">
           {venues.map((venue) => {
             const price = comparableVenuePint(venue, null, false);
-            const evidence = mapVenueListPriceEvidence(venue, undefined, null, null);
+            const evidence = mapVenueListPriceEvidence(venue, null, null, null);
             return (
             <li key={venue.id}>
               <button
