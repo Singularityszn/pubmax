@@ -2170,8 +2170,7 @@ function PlanComposerForm({
     formLifetime.current = lifetime;
     return () => lifetime.abort();
   }, []);
-  const { user, session, identityResolved } = useAuth();
-  const accessToken = user?.id === session?.user.id ? session?.access_token : undefined;
+  const { user, identityResolved } = useAuth();
   const viewerHandle = useViewerHandle();
   const areaGroups = nightAreaSelectorGroups();
   const readyAreas = areaGroups[0]?.areas ?? [];
@@ -3527,11 +3526,7 @@ function PlanComposerForm({
       const response = await fetch("/api/plans", {
         signal,
         method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "idempotency-key": operationKey,
-          ...(accessToken ? { authorization: `Bearer ${accessToken}` } : {}),
-        },
+        headers: { "content-type": "application/json", "idempotency-key": operationKey },
         body: JSON.stringify(createPayload),
       });
       assertComposerOwnership(ownsAcceptance(requestOwner.current));
