@@ -5,7 +5,7 @@ import {
   captureAccountAuth,
   type AccountBoundRequest,
 } from "@/lib/accountBoundFetch";
-import { safePalChatReturnTo, safePintDropDoorReturnTo, safeStillTrueReturnTo } from "@/lib/accountClaimReturnTo";
+import { safePalChatReturnTo, safePintDropDoorReturnTo, safePlanComposerReturnTo, safeStillTrueReturnTo } from "@/lib/accountClaimReturnTo";
 import { HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
 import {
   deviceAccountOwner,
@@ -179,7 +179,8 @@ export async function handleClaimRouteAfterSignIn(
       ?? safeLeagueInviteReturnTo(destination)
       ?? safeStillTrueReturnTo(destination)
       ?? safeSocialPostPermalink(destination)
-      ?? safePalChatReturnTo(destination);
+      ?? safePalChatReturnTo(destination)
+      ?? safePlanComposerReturnTo(destination);
   } catch {
     return null;
   }
