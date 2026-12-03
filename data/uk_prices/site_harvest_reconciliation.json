@@ -13045,6 +13045,134 @@
         "rowCount": 52087,
         "siteHarvestRows": 9903
       }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thevinederby-co-uk-drinks.json",
+      "sourceEvidenceSha256": "efc6548f2fc9753333552b8fbae0ab8c9e7086b8110c11ed93cc113efc0a08d8",
+      "sourceUrl": "https://www.thevinederby.co.uk/drinks",
+      "sourceObservedAt": "2026-12-03T01:45:50.964Z",
+      "addedRows": 73,
+      "currentLedger": {
+        "sha256": "36da1b8a95a15797f9e208993f704c40ca025ced1e4cc8a9c8d29402f65b477a",
+        "rowCount": 10297,
+        "rowIdentitySetSha256": "b6e4aea22c7af4f3baf89d9168452290e1bc0caad1da89dc667221e7b827f49e"
+      },
+      "currentBundle": {
+        "rowCount": 52160,
+        "siteHarvestRows": 9976
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thethistleberry-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "8ff50ef1cd8e36d9539735400aace1bc494e913de908565e4f99839ad42271e6",
+      "sourceUrl": "https://www.thethistleberry.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:46:00.349Z",
+      "addedRows": 125,
+      "currentLedger": {
+        "sha256": "e2337ea7914bfbcbf9d62170374467323a278b7a4eb517a4f33c5e14489a0e02",
+        "rowCount": 10422,
+        "rowIdentitySetSha256": "afac7d551df71c6094977f75efbba847a720d1c8097005f0b02ee9cdcf40629a"
+      },
+      "currentBundle": {
+        "rowCount": 52285,
+        "siteHarvestRows": 10101
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thetweseldown-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "e7868a89be4e372f9ab300df9625207678008427e8b63a5ff4933fe407df10a5",
+      "sourceUrl": "https://www.thetweseldown.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:46:09.102Z",
+      "addedRows": 139,
+      "currentLedger": {
+        "sha256": "520f76f93e7e9ef4fda3c7ab72d6566cdd9a2c1b96b5bfa5c3ff2eb0d66ffcc2",
+        "rowCount": 10561,
+        "rowIdentitySetSha256": "96cc50a548c60e4a1540e84aad2ceb156797c241766f8fdbb7dd408f2879aa74"
+      },
+      "currentBundle": {
+        "rowCount": 52424,
+        "siteHarvestRows": 10240
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-welcomeinnperth-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "e009cd4a2e365a1d934d6d0098e3ec5b21f4624340001b17e06b0f897e38d9fd",
+      "sourceUrl": "https://www.welcomeinnperth.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:46:17.819Z",
+      "addedRows": 127,
+      "currentLedger": {
+        "sha256": "955f795f30ebd98dcb0d3bc880575ccb137afa0357205f308bcea3a3a1e9e19c",
+        "rowCount": 10688,
+        "rowIdentitySetSha256": "624f4aafac88acac3d867e642778360ef5744cd5d5f6861a8633ac732e82ff68"
+      },
+      "currentBundle": {
+        "rowCount": 52551,
+        "siteHarvestRows": 10367
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thewhitakersarms-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "2bb6f45728b1004a76a0fd84187f8fe559e6eb4e58d55d1f4fde30d0bb398e6a",
+      "sourceUrl": "https://www.thewhitakersarms.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:46:26.646Z",
+      "addedRows": 125,
+      "currentLedger": {
+        "sha256": "6091c9cbf8897b70903f41bf7c169e3c9e95018a59c47dbbe36c6caf0d7900ce",
+        "rowCount": 10813,
+        "rowIdentitySetSha256": "f1816059886647ca97487d92998bdf240f3e406dbeb5b700c3ff98ccf0985d43"
+      },
+      "currentBundle": {
+        "rowCount": 52676,
+        "siteHarvestRows": 10492
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-whitebullgreateccleston-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "010a1abd718de6f21ec0a12c8cc2793b47f85b2a61ae461311884d3c95d609ca",
+      "sourceUrl": "https://www.whitebullgreateccleston.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:46:35.734Z",
+      "addedRows": 85,
+      "currentLedger": {
+        "sha256": "5b5a300e0a1cfdcecd95ce85aebedb037c9b5cc37b7feda1d41a0eefb86d0064",
+        "rowCount": 10898,
+        "rowIdentitySetSha256": "7ef57e5abb7bfc2414b35ecc49931244e7a1b6b0abf553fad9df245d9772f1f8"
+      },
+      "currentBundle": {
+        "rowCount": 52761,
+        "siteHarvestRows": 10577
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thewindmillkeyworth-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "fe01eaba7578fc5ee32ab376711d02aff2340cae9833692e15a1c36edcecf5dd",
+      "sourceUrl": "https://www.thewindmillkeyworth.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:46:44.503Z",
+      "addedRows": 139,
+      "currentLedger": {
+        "sha256": "ac30ddc1ef641bd0f37468afde181f99d68b11cb33a305c6ebff9ad39590343c",
+        "rowCount": 11037,
+        "rowIdentitySetSha256": "4e5b773b57fc1b3b22fcb725361d01b9e3b14ac61e9378aa05a6f57ad8d6b17f"
+      },
+      "currentBundle": {
+        "rowCount": 52900,
+        "siteHarvestRows": 10716
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thewheatsheafbexhill-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "d392107e780abc4189cf3b2a3b903408b00ee5057d0a09e1b83a8153bc76cc48",
+      "sourceUrl": "https://www.thewheatsheafbexhill.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:46:53.323Z",
+      "addedRows": 125,
+      "currentLedger": {
+        "sha256": "00ac50654c349d3b9e3dfe92828dc26d6a97552f23268ff4264945f31457921f",
+        "rowCount": 11162,
+        "rowIdentitySetSha256": "218629f8421493bb0406866c8dc6be01fcac90b92165c79581396c47bb041343"
+      },
+      "currentBundle": {
+        "rowCount": 53025,
+        "siteHarvestRows": 10841
+      }
     }
   ],
   "bundleWithdrawals": [
