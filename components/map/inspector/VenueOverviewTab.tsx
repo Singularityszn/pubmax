@@ -440,8 +440,10 @@ function UnpricedPubBlock({
   hasDeals,
   door,
   oldListed,
+  replacesEstimate,
 }: {
   venue: Venue;
+  replacesEstimate: boolean;
   dropReadStatus?: VenueDropReadStatus;
   hasDeals: boolean | null;
   door: ReactNode;
@@ -458,7 +460,7 @@ function UnpricedPubBlock({
     );
   }
   if (firstDropNudgeMayClaimAbsence(dropReadStatus) && hasDeals === false) {
-    return <FirstDropNudge venueId={venue.id}>{door}</FirstDropNudge>;
+    return <FirstDropNudge venueId={venue.id} replacesEstimate={replacesEstimate}>{door}</FirstDropNudge>;
   }
   return (
     <div className="firstDropNudge" role="note">
@@ -484,8 +486,11 @@ function VenuePriceSummary({
   onConfirmPrice,
   hideLogDoor,
   priceRevealMotionClass = "",
+  replacesEstimate,
 }: {
   venue: Venue;
+  /** `canReplaceEstimate` for this venue, the same input the map merge uses. */
+  replacesEstimate: boolean;
   /** The decided lane, taken once by the tab and never re-decided here, so the
    *  block above and this row cannot answer from two readings of one pub. */
   lane: VenuePriceLane | null;
@@ -648,7 +653,7 @@ function VenuePriceSummary({
   }
 
   return isPubVenue(venue) ? (
-    <UnpricedPubBlock venue={venue} dropReadStatus={dropReadStatus} hasDeals={hasDeals} door={door} oldListed={oldListed} />
+    <UnpricedPubBlock venue={venue} dropReadStatus={dropReadStatus} hasDeals={hasDeals} door={door} oldListed={oldListed} replacesEstimate={replacesEstimate} />
   ) : null;
 }
 
@@ -1147,6 +1152,7 @@ export default function VenueOverviewTab({
             onLogTonightPrice={logTonightPrice}
             onConfirmPrice={onConfirmPrice}
             hideLogDoor={phonePrice}
+            replacesEstimate={replacesEstimate}
             priceRevealMotionClass={
               drinkPriceRows?.length ? "" : priceRevealMotionClass
             }

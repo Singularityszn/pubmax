@@ -5,9 +5,9 @@ import { Check, Camera, Tag } from "lucide-react";
 
 import {
   communityReachNote,
+  accountPintPaints,
   marksMapProvisionally,
   paintsMap,
-  pinShowsEstimate,
   COMMUNITY_PRICE_MAX_GBP,
   DEFAULT_SUBMIT_CATEGORY,
   submitCategoryLabel,
@@ -163,6 +163,9 @@ function submittedReachNote(
     ? communityReachNote(category, mapReach)
     : NON_PINT_PRICE_REACH_LINE;
 }
+
+const submitPaintsMap = (rows: readonly CommunityPrice[] | undefined, replaceEstimate: boolean, mapReach: CommunityPriceMapReach,
+  category: DrinkCategory, measure: DrinkMeasure): boolean => mapReach === "paint" && category === "beer" && measureIsPint(measure) && accountPintPaints(rows, replaceEstimate);
 
 /**
  * What a NON-PINT log reads back (review finding F-2).
@@ -335,7 +338,7 @@ export default function VenuePriceSubmit({
   // optimistic submit writes into this same layer, so it appears the instant
   // the button is tapped - the restamp is not a second, local copy of the fact.
   const stamped = priceForCategory(byVenueId.get(venueId), category);
-  const estimateOnPin = pinShowsEstimate(byVenueId.get(venueId), replaceEstimate);
+  const noteClaimsMap = submitPaintsMap(byVenueId.get(venueId), replaceEstimate, mapReach, category, submittedMeasure);
 
   // The venue's price on record leads the chips - one tap on the likeliest
   // answer beats typing, and a correction is usually a few pence away from it.
@@ -439,7 +442,7 @@ export default function VenuePriceSubmit({
   const stampPaints =
     !!stamped && mapReach === "paint" && paintsMap(stamped, latestPintDropAt, undefined, replaceEstimate);
   const markedProvisionally =
-    !stampPaints && mapReach !== "page" && stamped ? marksMapProvisionally(stamped) : false;
+    !stampPaints && mapReach !== "page" && stamped ? marksMapProvisionally(stamped, undefined, () => replaceEstimate) : false;
   const stampStanding = !stamped
     ? ""
     : stampPaints
@@ -866,8 +869,8 @@ export default function VenuePriceSubmit({
 
       {stampBlock() ?? (
         <p className="vpsubNote">
-          {estimateOnPin && category === "beer" && measureIsPint(submittedMeasure)
-            ? "Your price can replace the estimate on the map. "
+          {noteClaimsMap
+            ? "Your price goes on the map. "
             : <>Your price shows on this pub&rsquo;s page. {reachNote} </>}
           Up to £{COMMUNITY_PRICE_MAX_GBP} a drink. It counts under your public
           handle on the contributor record.

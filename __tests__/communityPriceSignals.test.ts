@@ -454,6 +454,15 @@ describe("provisionalCommunityPriceVenueIds", () => {
     expect([...pending([["v1", revived]])]).toEqual(["v1"]);
   });
 
+  it("does not mark a pub whose lone account pint paints the pin, and marks one with a listed price", () => {
+    const account = { ...price("v1", 4.2, NOW - MINUTE, "beer", 1), accountVerified: true as const };
+    const mark = (venue: { id: string; cheapestPrice: number | null; hasRecordedPrice?: boolean; priceSource?: string }) =>
+      provisionalCommunityPriceVenueIds(new Map([["v1", account]]), NOW, new Map(), [venue]);
+    expect(mark({ id: "v1", cheapestPrice: null, hasRecordedPrice: false }).size).toBe(0);
+    expect([...mark({ id: "v1", cheapestPrice: 5.1, priceSource: "Listed menu" })]).toEqual(["v1"]);
+    expect([...mark({ id: "v1", cheapestPrice: null })]).toEqual(["v1"]);
+  });
+
   it("returns one stable identity for 'nothing pending', so renders don't churn", () => {
     expect(pending([])).toBe(pending([["v1", price("v1", 4.2, NOW, "beer", 2)]]));
   });

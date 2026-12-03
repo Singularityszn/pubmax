@@ -1951,55 +1951,6 @@ export default function PubMap({
       ),
     [communityPrices.byVenueId, experiencePolicyNow],
   );
-  // The OTHER half of the same loop: the pubs whose first report is in but not
-  // yet confirmed. Ungated on purpose - a first submitter has to see the map
-  // change under their thumb, or there is no reason to log a second price
-  // (captain decision 2026-07-26). It rides BESIDE the merge above, never
-  // through it: this set paints a badge, and the price a pin claims still comes
-  // only from the gated signals.
-  //
-  // Its REACH is whatever the community-price layer has loaded, and that layer
-  // fetches per venue as sheets open (useCommunityPrices.loadVenue). So the
-  // badge is guaranteed for the pub you just logged - the moment this exists to
-  // deliver - and fills in for others as you open them, rather than pretending
-  // to a city-wide pending feed the API does not serve.
-  //
-  // Combined through a membership KEY rather than straight into a Set, because
-  // this set's identity is load-bearing: it reaches the base layer's `publish`,
-  // where a new Set tears the viewport stream down and re-`setData`s every base
-  // pin. `freshestByVenueId` is rebuilt on every `loadVenue` - that is, on every
-  // curated sheet open - so allocating per render would restream the whole base
-  // layer each time anyone tapped a pin.
-  const provisionalVenueIdKeyValue = useMemo(() => {
-    const local = provisionalCommunityPriceVenueIds(
-      communityPrices.freshestByVenueId,
-    );
-    const combined = new Set(local);
-    for (const venueId of communityPrices.provisionalBaseVenueIds) {
-      // A locally loaded or optimistic row is newer than the viewport read.
-      // Its absence from `local` means it is confirmed or aged out, so it
-      // actively overrides a stale provisional id from the batch response.
-      if (!communityPrices.freshestByVenueId.has(venueId)) {
-        combined.add(venueId);
-      }
-    }
-    // The Pint Drop lane feeds the same mark: a lone in-window drop no longer
-    // paints a band or prints a figure (corroboratedPriceDrop gate), so its
-    // first submitter sees the map change HERE instead — visibility without
-    // authority, the same deal community submissions get.
-    for (const venueId of provisionalPintDropVenueIds(dropsByVenueId)) {
-      combined.add(venueId);
-    }
-    return provisionalVenueIdKey(combined);
-  }, [
-    communityPrices.freshestByVenueId,
-    communityPrices.provisionalBaseVenueIds,
-    dropsByVenueId,
-  ]);
-  const provisionalVenueIds = useMemo(
-    () => provisionalVenueIdsFromKey(provisionalVenueIdKeyValue),
-    [provisionalVenueIdKeyValue],
-  );
   // Live map pins (issue #37): refetch the drops layer on a new-drop signal (or
   // a 30s poll when realtime is unavailable). Self-contained, signal-only.
   useLiveDrops(pintDrops.refreshAllDrops);
@@ -2776,6 +2727,55 @@ export default function PubMap({
     [zonePintIndex, pubVenues],
   );
   const venueSignals = useMemo(() => mergeCommunityPriceSignals(dropSignals, communityPrices.freshestByVenueId, undefined, venues, zoneIndex), [dropSignals, communityPrices.freshestByVenueId, venues, zoneIndex]);
+  // The OTHER half of the same loop: the pubs whose first report is in but not
+  // yet confirmed. Ungated on purpose - a first submitter has to see the map
+  // change under their thumb, or there is no reason to log a second price
+  // (captain decision 2026-07-26). It rides BESIDE the merge above, never
+  // through it: this set paints a badge, and the price a pin claims still comes
+  // only from the gated signals.
+  //
+  // Its REACH is whatever the community-price layer has loaded, and that layer
+  // fetches per venue as sheets open (useCommunityPrices.loadVenue). So the
+  // badge is guaranteed for the pub you just logged - the moment this exists to
+  // deliver - and fills in for others as you open them, rather than pretending
+  // to a city-wide pending feed the API does not serve.
+  //
+  // Combined through a membership KEY rather than straight into a Set, because
+  // this set's identity is load-bearing: it reaches the base layer's `publish`,
+  // where a new Set tears the viewport stream down and re-`setData`s every base
+  // pin. `freshestByVenueId` is rebuilt on every `loadVenue` - that is, on every
+  // curated sheet open - so allocating per render would restream the whole base
+  // layer each time anyone tapped a pin.
+  const provisionalVenueIdKeyValue = useMemo(() => {
+    const local = provisionalCommunityPriceVenueIds(
+      communityPrices.freshestByVenueId, undefined, dropSignals, venues, zoneIndex,
+    );
+    const combined = new Set(local);
+    for (const venueId of communityPrices.provisionalBaseVenueIds) {
+      // A locally loaded or optimistic row is newer than the viewport read.
+      // Its absence from `local` means it paints, or it aged out, so it
+      // actively overrides a stale provisional id from the batch response.
+      if (!communityPrices.freshestByVenueId.has(venueId)) {
+        combined.add(venueId);
+      }
+    }
+    // The Pint Drop lane feeds the same mark: a lone in-window drop no longer
+    // paints a band or prints a figure (corroboratedPriceDrop gate), so its
+    // first submitter sees the map change HERE instead — visibility without
+    // authority, the same deal community submissions get.
+    for (const venueId of provisionalPintDropVenueIds(dropsByVenueId)) {
+      combined.add(venueId);
+    }
+    return provisionalVenueIdKey(combined);
+  }, [
+    communityPrices.freshestByVenueId,
+    communityPrices.provisionalBaseVenueIds,
+    dropsByVenueId, dropSignals, venues, zoneIndex,
+  ]);
+  const provisionalVenueIds = useMemo(
+    () => provisionalVenueIdsFromKey(provisionalVenueIdKeyValue),
+    [provisionalVenueIdKeyValue],
+  );
   // A search field under the reader's finger owns the screen. This tracks
   // whether it still holds the caret; lib/mapSearchCamera owns the rule.
   const [mapSearchFieldFocused, setMapSearchFieldFocused] = useState(false);

@@ -452,15 +452,15 @@ export function mapPintOf(
   return isAccountPint(price, now) && replacesEstimate() ? price : null;
 }
 
-/** True while the venue may take a lone report and no community pint paints its pin yet. */
-export function pinShowsEstimate(
+/** True when a fresh account pint would paint the pin: no corroborated in-window figure holds it. */
+export function accountPintPaints(
   rows: readonly CommunityPrice[] | undefined,
   replacesEstimate: boolean,
   now: number = Date.now(),
 ): boolean {
   if (!replacesEstimate) return false;
   const pint = freshestPintPrice(rows);
-  return !pint || mapPintOf(pint, () => true, now) === null;
+  return !pint || !drivesMap(mapCandidateOf(pint), now);
 }
 
 /**
@@ -561,18 +561,22 @@ export function priceBucket(price: number | null, area?: PriceBandArea): number 
  *   - the category's map candidate is NOT already driving the map. A pub whose
  *     confirmed £4.20 is on the pin is not provisional just because someone has
  *     since logged a lone disagreeing figure - the map is stamped, and the
- *     sheet is where that disagreement is read.
+ *     sheet is where that disagreement is read;
+ *   - the report is not an account pint at a venue that takes one, because
+ *     `mapPintOf` paints that report as the pin's price.
  */
 export function marksMapProvisionally(
   price: Pick<
     CommunityPrice,
-    "drinkCategory" | "corroborations" | "submittedAt" | "mapCandidate"
+    "drinkCategory" | "corroborations" | "submittedAt" | "mapCandidate" | "accountVerified"
   >,
   now: number = Date.now(),
+  replacesEstimate: () => boolean = () => false,
 ): boolean {
   if (price.drinkCategory !== "beer") return false;
   if (!isWithinMaxAge(price, now)) return false;
-  return !mapCandidateDrivesMap(price, now);
+  if (mapCandidateDrivesMap(price, now)) return false;
+  return !(isAccountPint(price, now) && replacesEstimate());
 }
 
 /**

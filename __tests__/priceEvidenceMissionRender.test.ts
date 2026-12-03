@@ -202,8 +202,9 @@ describe("price evidence mission render", () => {
     expect(html).toContain("Not now");
   });
 
-  it("promises to replace the estimate only while no community pint paints the pin", () => {
-    const estimateNote = "Your price can replace the estimate on the map.";
+  it("promises the map only while no corroborated community pint holds the pin", () => {
+    const estimateNote = "Your price goes on the map.";
+    const secondNote = "It moves the map once a second drinker reports a similar price.";
     const pint = (row: Partial<CommunityPrice>): CommunityPrice => ({
       venueId: "venue-estimate",
       drinkCategory: "beer",
@@ -212,7 +213,7 @@ describe("price evidence mission render", () => {
       source: "community",
       ...row,
     });
-    const render = (rows: CommunityPrice[]) =>
+    const render = (rows: CommunityPrice[], replaceEstimate = true, mapReach: "paint" | "mark" = "paint") =>
       renderToStaticMarkup(
         createElement(VenuePriceSubmit, {
           venueId: "venue-estimate",
@@ -221,14 +222,19 @@ describe("price evidence mission render", () => {
             ...communityPrices,
             byVenueId: new Map([["venue-estimate", rows]]),
           } as CommunityPricesState,
-          replaceEstimate: true,
+          replaceEstimate,
+          mapReach,
           laneCategory: "beer",
         }),
       );
 
     expect(render([])).toContain(estimateNote);
-    expect(render([pint({ corroborations: 2 })])).not.toContain(estimateNote);
-    expect(render([pint({ corroborations: 1, accountVerified: true })])).not.toContain(estimateNote);
+    expect(render([pint({ corroborations: 1, accountVerified: true })])).toContain(estimateNote);
+    expect(render([pint({ corroborations: 1, accountVerified: true })])).not.toContain(secondNote);
     expect(render([pint({ corroborations: 1 })])).toContain(estimateNote);
+    expect(render([pint({ corroborations: 2 })])).toContain(secondNote);
+    expect(render([pint({ corroborations: 2 })])).not.toContain(estimateNote);
+    expect(render([], false)).toContain(secondNote);
+    expect(render([], true, "mark")).not.toContain(estimateNote);
   });
 });
