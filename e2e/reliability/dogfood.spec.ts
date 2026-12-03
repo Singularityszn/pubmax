@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, type APIResponse, type Page, type Response } from "@playwright/test";
+import { expect, type APIResponse, type Page, type Route } from "@playwright/test";
 import { test } from "../helpers/ownClientIp";
 import { seedRealPlanHost, completeRealPlanHostOnboarding } from "../helpers/realPlanAuth";
 import { sortDescribeFirst } from "../helpers/planDescribeFirst";
@@ -9,7 +9,9 @@ import { installDeterministicMapBasemap } from "../helpers/mapNetworkFixtures";
 
 const uuid = expect.stringMatching(/^[a-f0-9-]{36}$/);
 
-async function contract(response: APIResponse | Response, status: number, shape: unknown) {
+type ContractResponse = Pick<APIResponse, "json" | "status" | "url" | "headers">;
+
+async function contract(response: ContractResponse, status: number, shape: unknown) {
   const body = await response.json();
   expect(response.status(), `${response.url()}: ${JSON.stringify(body)}`).toBe(status);
   expect(response.headers()["content-type"]).toContain("application/json");
@@ -19,9 +21,42 @@ async function contract(response: APIResponse | Response, status: number, shape:
 
 async function action(page: Page, path: string, method: string, perform: () => Promise<unknown>) {
   const result = page.waitForResponse(response => new URL(response.url()).pathname === path
-    && response.request().method() === method);
+    && response.request().method() === method).then(async response => {
+      const body = await response.json();
+      return { json: async () => body, status: () => response.status(), url: () => response.url(), headers: () => response.headers() };
+    });
   await perform();
   return result;
+}
+
+async function capturedAction(page: Page, path: string, ownClientIp: string, perform: () => Promise<unknown>) {
+  const target = new URL(path, page.url()).href;
+  let complete!: (response: APIResponse) => void;
+  let refuse!: (error: unknown) => void;
+  const captured = new Promise<APIResponse>((resolve, reject) => { complete = resolve; refuse = reject; });
+  let mutations = 0;
+  const capture = async (route: Route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    mutations += 1;
+    try {
+      const upstream = await route.fetch({
+        headers: { ...route.request().headers(), "x-real-ip": ownClientIp },
+        maxRedirects: 0, maxRetries: 0,
+      });
+      const body = await upstream.body();
+      await route.fulfill({ response: upstream, body });
+      complete(upstream);
+    } catch (error) {
+      refuse(error);
+      await route.abort();
+    }
+  };
+  await page.route(target, capture);
+  try {
+    const [response] = await Promise.all([captured, perform()]);
+    expect(mutations).toBe(1);
+    return response;
+  } finally { await page.unroute(target, capture); }
 }
 
 test("a host and guest complete the dogfood night with real local persistence", async ({ page, browser, ownClientIp }, info) => {
@@ -71,9 +106,12 @@ test("a host and guest complete the dogfood night with real local persistence", 
       await setFirstPintIn(page, 120);
       await page.getByRole("button", { name: "Regenerate route" }).click();
       await expect(page.getByText("Route refreshed. Review the preview")).toBeVisible();
+      await page.getByText("Route refreshed. Review the preview").focus();
+      await expect(page.getByRole("button", { name: "Lock it in" })).toBeEnabled();
       const saved = await action(page, "/api/plans", "POST", () => page.getByRole("button", { name: "Lock it in" }).click());
       const body = await contract(saved, 201, { plan: { plan: { id: uuid } }, role: "host", created: true });
       await expect(page).toHaveURL(new RegExp(`/plan/${body.plan.plan.id}`));
+      await page.screenshot({ path: info.outputPath("saved-plan.png") });
       return body.plan.plan.id as string;
     });
 
@@ -102,14 +140,14 @@ test("a host and guest complete the dogfood night with real local persistence", 
         await visitor.reload();
         await expect(visitor.locator(".inviteRsvp__guest", { hasText: "Smoke visitor" })).toBeVisible();
         await page.reload();
-        await expect(page.locator(".inviteRsvp__guest", { hasText: "Smoke visitor" })).toBeVisible();
+        await expect(page.getByRole("region", { name: /Who.s in/ }).getByText("Smoke visitor", { exact: true })).toBeVisible();
       } finally { await anonymous.close(); }
     });
 
     await test.step("The host opens the saved crawl", async () => {
       await page.getByRole("button", { name: "Open it up", exact: true }).click();
       await page.getByLabel("One line about the night").fill("Three pubs and a catch-up.");
-      await contract(await action(page, `/api/plans/${planId}/open-crew`, "POST", () =>
+      await contract(await capturedAction(page, `/api/plans/${planId}/open-crew`, ownClientIp, () =>
         page.getByRole("button", { name: "Open it up", exact: true }).click()), 201, { crewId: uuid });
       await expect(page).toHaveURL(/\/social\/crews\/[a-f0-9-]{36}/);
       await guest.goto(`/invite/${invite}`);
@@ -124,7 +162,7 @@ test("a host and guest complete the dogfood night with real local persistence", 
         notifications: expect.any(Array), unread: expect.any(Number),
       });
       await expect(page.getByText(`@${guestHandle}`, { exact: false }).first()).toBeVisible();
-      await contract(await action(page, `/api/profiles/${guestHandle}/follow`, "POST", () =>
+      await contract(await capturedAction(page, `/api/profiles/${guestHandle}/follow`, ownClientIp, () =>
         page.getByRole("button", { name: /Follow back/ }).first().click()), 200, { following: true });
       await guest.reload();
       await expect(guest.locator(".followBtn")).toHaveText("Mates");

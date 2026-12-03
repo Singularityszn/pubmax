@@ -190,6 +190,8 @@ async function runDisposableProject(shortlistProject) {
         !status.ANON_KEY || !status.SERVICE_ROLE_KEY) throw new Error("Disposable Supabase status is incomplete.");
     url.hostname = "127.0.0.1";
     const env = isolatedPlaywrightEnv();
+    // CI's required Typecheck job checks the same commit independently.
+    if (reliabilityOnly && env.CI === "1") env.PUBMAX_CI_SKIP_BUILD_TYPECHECK = "1";
     Object.assign(env, {
       NODE_OPTIONS: mode === "plan" || shortlistOnly ? "--max-old-space-size=4096" : (process.env.NODE_OPTIONS ?? "--max-old-space-size=6144"),
       ANTHROPIC_API_KEY: "", ELEVENLABS_API_KEY: "", AI_GATEWAY_API_KEY: "", VERCEL_OIDC_TOKEN: "",
