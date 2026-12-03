@@ -188,7 +188,7 @@ export function mapSplitListPrice(
     dropLanes.aged,
     dropLanes.disputed,
   );
-  const chip = peekPriceChip(lane, bundle, signal?.pintTrust ?? null);
+  const chip = peekPriceChip(lane, signal?.pintTrust ?? null);
   if (!lane || !chip) return NO_PRICE;
 
   return {

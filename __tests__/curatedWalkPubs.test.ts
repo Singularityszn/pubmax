@@ -67,7 +67,7 @@ describe("pubs on a curated walk", () => {
     expect(curatedWalkPubs(walk, [restaurant]).total).toBe(0);
   });
 
-  it("prints a recorded price, marks an estimate and never invents a figure", () => {
+  it("prints a recorded price and never prints an estimate or invents a figure", () => {
     const zoneIndex = {
       rows: [{ zone: 1 as const, medianGbp: 6.4, pricedCount: 50, enough: true }],
       ranked: [], dearest: null, cheapest: null, taxGbp: null, computedAt: "2026-11-10T00:00:00Z",
@@ -77,7 +77,7 @@ describe("pubs on a curated walk", () => {
     const unknown = pub({ id: "unknown", longitude: -0.1298 });
     const rows = curatedWalkPubs(walk, [priced, estimated, unknown], null, zoneIndex).byStop.get("start")!.rows;
     expect(rows.map((row) => [row.id, row.priceLabel])).toEqual([
-      ["priced", "£5.40"], ["estimated", "£6.40"], ["unknown", "Price TBD"],
+      ["priced", "£5.40"], ["estimated", "Price TBD"], ["unknown", "Price TBD"],
     ]);
   });
 

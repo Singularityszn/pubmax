@@ -15,7 +15,8 @@ import {
 } from "@/lib/mapExperienceLens";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { compactVenueAnchor, type CompactVenueAnchor } from "@/lib/venueAnchorPresentation";
-import { comparableLensPrice, comparableVenuePint } from "@/lib/comparableVenuePint";
+import { comparableLensPrice } from "@/lib/comparableVenuePint";
+import { measureNamedInDrinkText } from "@/lib/drinkMeasureText.mjs";
 import { priceStandingFor } from "@/lib/priceTier";
 import { venueBundlePrices, venuePriceLane, venuePriceLaneObservedGbp, venueSourcedPrice } from "@/lib/venuePriceLane";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
@@ -176,6 +177,16 @@ export function mapVenueListLensPrice(
   };
 }
 
+export function mapVenueListPintAnchor(venue: Venue, venueSignals: MapVenueListVenueSignals | null): CompactVenueAnchor | null {
+  const lane = mapVenuePintLane(venue, venueSignals, null);
+  return lane && (lane.lane === "contributor" || lane.lane === "listed" || lane.lane === "sourced") ? null : compactVenueAnchor(venue);
+}
+
+function mapVenuePintLane(venue: Venue, signals: MapVenueListVenueSignals | null, zoneIndex: ZonePintIndex | null) {
+  const input = measureNamedInDrinkText(venue.anchorLabel) !== null ? { ...venue, anchorLabel: undefined } : venue;
+  return venuePriceLane(input, signals?.get(venue.id)?.latestContributorPrice, venueSourcedPrice(venue), venueBundlePrices(venue, zoneIndex));
+}
+
 /** The pint-default figure a row prints: the pin's own figure, then the pub's lane, then its zone estimate. */
 export function mapVenueListPintFigure(
   venue: Venue,
@@ -184,10 +195,11 @@ export function mapVenueListPintFigure(
   maxPrice: number = NO_PINT_PRICE_CAP,
 ): number | null {
   const price = mapVenueListPintPrice(venue, venueSignals);
-  if (price !== null || hasPintPriceCap(maxPrice) || !isPubVenueKind(venue.kind)) return price;
-  // A pub with no recorded price reads its zone estimate as its price.
   const signal = venueSignals?.get(venue.id);
-  const lane = venuePriceLane(venue, signal?.latestContributorPrice, venueSourcedPrice(venue), venueBundlePrices(venue, zoneIndex));
+  const lane = mapVenuePintLane(venue, venueSignals, zoneIndex);
+  if (lane && (lane.lane === "listed" || lane.lane === "sourced" || lane.lane === "contributor")) return venuePriceLaneObservedGbp(lane);
+  if (!isPubVenueKind(venue.kind)) return price;
+  if (price !== null || hasPintPriceCap(maxPrice)) return price;
   if (lane && lane.lane !== "estimate") return venuePriceLaneObservedGbp(lane);
   if (signal?.pintTrust && signal.pintTrust !== "none") return null;
   return lane?.lane === "estimate" ? priceStandingFor({ estimate: lane.estimate }).priceGbp : null;
@@ -205,13 +217,14 @@ function mapVenueListPintPriceLabel(
 }
 
 /**
- * The figure List view may rank on. The pint default needs comparable evidence.
- * An active drink lens keeps its own rules, with the same pint check for beer.
+ * The figure List view may rank on. An active drink lens keeps its own rules.
  */
-function mapVenueListSortPrice(
+export function mapVenueListSortPrice(
   venue: Venue,
   lensPrices: ReadonlyMap<string, MapLensPrice> | null,
   venueSignals: MapVenueListVenueSignals | null = null,
+  zoneIndex: ZonePintIndex | null = null,
+  maxPrice: number = NO_PINT_PRICE_CAP,
 ): number | null {
   if (lensPrices !== null) {
     const lensPrice = lensPrices.get(venue.id);
@@ -220,7 +233,10 @@ function mapVenueListSortPrice(
       ? price
       : null;
   }
-  return comparableVenuePint(venue, venueSignals?.get(venue.id), false);
+  const lane = mapVenuePintLane(venue, venueSignals, zoneIndex);
+  return (lane?.lane === "listed" || lane?.lane === "sourced" || lane?.lane === "contributor" || measureNamedInDrinkText(venue.anchorLabel) === null)
+    ? mapVenueListPintFigure(venue, venueSignals, zoneIndex, maxPrice)
+    : null;
 }
 
 /**
@@ -264,9 +280,11 @@ export function buildMapVenueListModel(
           const item = venueById.get(row.id);
           if (!item) return row;
           // A pub's figure wears its band; an anchor is not a pint and wears none.
-          const pint = hasPintPriceSemantics(item) ? mapVenueListPintPrice(item, venueSignals) : null;
+          const pint = hasPintPriceSemantics(item) && mapVenueListPintPrice(item, venueSignals) !== null
+            ? mapVenueListPintFigure(item, venueSignals, zoneIndex, maxPrice) : null;
           return {
             ...row,
+            anchor: mapVenueListPintAnchor(item, venueSignals),
             priceLabel: mapVenueListPintPriceLabel(item, venueSignals, zoneIndex, maxPrice),
             priceBand: priceBand(pint, priceBandAreaForVenue(item.id)),
           };
@@ -291,6 +309,8 @@ export function buildMapVenueListModel(
           venues,
           lensPrices,
           venueSignals,
+          zoneIndex,
+          maxPrice,
         )
       : labelledRows;
   const limitedRows = rows.slice(0, Math.max(0, Math.floor(limit)));
@@ -324,16 +344,18 @@ function sortMapVenueListRowsCheapest(
   venues: Venue[],
   lensPrices: ReadonlyMap<string, MapLensPrice> | null,
   venueSignals: MapVenueListVenueSignals | null,
+  zoneIndex: ZonePintIndex | null,
+  maxPrice: number,
 ): LogNearbyCandidate[] {
   const venueById = new Map(venues.map((venue) => [venue.id, venue]));
   return [...rows].sort((left, right) => {
     const leftVenue = venueById.get(left.id);
     const rightVenue = venueById.get(right.id);
     const leftPrice = leftVenue
-      ? mapVenueListSortPrice(leftVenue, lensPrices, venueSignals)
+      ? mapVenueListSortPrice(leftVenue, lensPrices, venueSignals, zoneIndex, maxPrice)
       : null;
     const rightPrice = rightVenue
-      ? mapVenueListSortPrice(rightVenue, lensPrices, venueSignals)
+      ? mapVenueListSortPrice(rightVenue, lensPrices, venueSignals, zoneIndex, maxPrice)
       : null;
     if (leftPrice !== null && rightPrice !== null) {
       return compareCheapest(left, leftPrice, right, rightPrice);
@@ -385,10 +407,12 @@ export function mapVenueListCheapest(
   venues: readonly Venue[],
   lensPrices: ReadonlyMap<string, MapLensPrice> | null = null,
   venueSignals: MapVenueListVenueSignals | null = null,
+  zoneIndex: ZonePintIndex | null = null,
+  maxPrice: number = NO_PINT_PRICE_CAP,
 ): { venue: Venue; priceGbp: number } | null {
   let best: { venue: Venue; priceGbp: number } | null = null;
   for (const venue of venues) {
-    const priceGbp = mapVenueListSortPrice(venue, lensPrices, venueSignals);
+    const priceGbp = mapVenueListSortPrice(venue, lensPrices, venueSignals, zoneIndex, maxPrice);
     if (priceGbp === null) continue;
     if (best === null || compareCheapest(venue, priceGbp, best.venue, best.priceGbp) < 0) {
       best = { venue, priceGbp };

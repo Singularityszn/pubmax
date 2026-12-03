@@ -18,6 +18,7 @@ export default function TrustPill({
   className?: string;
 }) {
   const { standing } = decision;
+  if (standing === "estimate") return null;
   const figure = priceStandingFigure(decision);
   const band = figure ? priceBand(decision.priceGbp, area) : null;
   const classes = ["trustPill", priceBandClass(band), className].filter(Boolean).join(" ");

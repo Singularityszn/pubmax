@@ -5452,7 +5452,6 @@ export default function PubMap({
               venueId={selectedVenue.id}
               isPub={selectedVenueIsPub}
               lane={peekLane}
-              bundle={peekBundle}
               pintTrust={peekDropSignal?.pintTrust ?? null}
               detailLoading={selectedDetailStatus === "loading"}
               priceReadStatus={communityPrices.venuePriceStatus.get(selectedVenue.id) ?? "idle"}

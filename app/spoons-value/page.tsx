@@ -143,7 +143,7 @@ export default async function SpoonsValuePage() {
               </a>
               {`. ${SPOONS_VALUE_NOT_AFFILIATED_LINE}`}
             </p>
-            <p>{`${pinned} of them open on our map.`}</p>
+            <p>{`${pinned} of these pubs open on our map.`}</p>
           </section>
         </Screen>
       </main>

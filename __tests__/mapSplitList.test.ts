@@ -200,7 +200,7 @@ describe("a row's price is the venue sheet's own reading", () => {
       cheapestPrice: 5.2,
       prices: [listedRow(5.2, "2026-10-12T10:00:00.000Z")] as Venue["prices"],
     });
-    const chip = peekPriceChip(venuePriceLane(pub, null, null), {});
+    const chip = peekPriceChip(venuePriceLane(pub, null, null));
     const price = mapSplitListPrice(pub, undefined);
     expect(price.figure).toBe(chip?.figure);
     expect(price.caption).toBe("");

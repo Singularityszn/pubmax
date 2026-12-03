@@ -41,8 +41,6 @@ import { spoonsValuePinFor, type SpoonsValuePinLane } from "@/lib/spoonsValue";
 import { discardBody } from "@/lib/responseBody";
 import { offlineCache } from "@/lib/offlineCache";
 import { isVerifiedClosedPub, omitVerifiedClosedPubs } from "@/lib/verifiedClosedPubs";
-import { priceStandingFor, priceStandingFigure } from "@/lib/priceTier";
-import type { PublicPricePresence } from "@/lib/publicPricePresence";
 
 export const UK_BASE_MANIFEST_PATH = "/data/uk_base/manifest.json";
 export const UK_BASE_SHARD_VERSION = 1;
@@ -574,9 +572,8 @@ export function createUkBaseLoader(options?: {
 }
 
 /**
- * Base pubs → GeoJSON for the `uk-base` source. Estimates can label a point
- * after public-price absence is known. They never supply a price bucket,
- * so the price-colour system cannot treat them as recorded prices.
+ * Base pubs → GeoJSON for the `uk-base` source. An estimate never labels a
+ * point or supplies a price bucket.
  *
  * The whole record rides in the feature so a tap can open the sheet straight
  * from what MapLibre hands back, with no second lookup.
@@ -591,15 +588,12 @@ export function ukBasePubsToGeoJSON(
   // a pin outside the ranking is untouched and nothing here can reach a price
   // surface: `spoonsBucket` is a value band, never a price bucket.
   spoonsValue: SpoonsValuePinLane | null = null,
-  presence: ReadonlyMap<string, PublicPricePresence> | null = null,
 ): GeoJSON.FeatureCollection {
   return {
     type: "FeatureCollection",
     features: pubs.map((pub) => {
       const spoons = spoonsValue ? spoonsValuePinFor(spoonsValue, pub.id) : null;
       const estimate = pub.estimate;
-      const estimateLabel = estimate && !spoonsValue && !provisionalVenueIds?.has(pub.id) && presence?.get(pub.id) === "absent"
-        ? priceStandingFigure(priceStandingFor({ estimate })) : null;
       return {
         type: "Feature" as const,
         properties: {
@@ -616,7 +610,6 @@ export function ukBasePubsToGeoJSON(
           // and the layers read it to hold that pin back to street zoom.
           ...(pub.unnamed ? { unnamed: true } : {}),
           ...(estimate ? { estimatePrice: estimate.priceGbp, estimateBasis: estimate.basis, estimateSample: estimate.sampleSize, estimateDetail: estimate.detail, estimateComputedAt: estimate.computedAt } : {}),
-          ...(estimateLabel ? { estimateLabel } : {}),
           ...(spoons && spoons.label
             ? { spoonsBucket: spoons.bucket, spoonsLabel: spoons.label }
             : {}),

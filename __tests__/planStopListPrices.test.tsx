@@ -1,12 +1,10 @@
 /** @vitest-environment jsdom */
 
-import { act, createElement } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import type { DraftStop } from "@/components/plan/PlanComposer";
 import {
-  cards, dom, generated, mount, picked, planStopListHooks, PlanStopList, third,
-  type PlanStopListProps,
+  cards, dom, generated, mount, picked, planStopListHooks, third,
 } from "@/__tests__/helpers/planStopListHarness";
 import { priceStandingLabel } from "@/lib/priceTier";
 
@@ -46,157 +44,14 @@ describe("PlanStopList prices", () => {
     expect(dom.host!.querySelector('[role="status"]')?.textContent).toContain("About 56 min walk");
   });
 
-  const unpricedStopProps: Partial<PlanStopListProps> = {
-    stops: [picked],
-    venues: [{ id: picked.venueId, name: picked.venueName, zone: 4, hasRecordedPrice: false }],
-    zoneIndex: {
-      rows: [{ zone: 4, medianGbp: 4.95, pricedCount: 66, enough: true }],
-      ranked: [], dearest: null, cheapest: null, taxGbp: null, computedAt: "2026-11-10T00:00:00Z",
-    },
-  };
-
-  it.each(["present", "unknown"])("withholds a zone estimate when public-price presence is %s", async (presence) => {
-    vi.mocked(fetch).mockImplementation(async () => Response.json({ presence: { [picked.venueId]: presence } }));
-    await mount(unpricedStopProps);
-    expect(dom.host!.textContent).not.toContain("£4.95");
-  });
-
-  it.each(["unknown", "present"])("withholds a saved estimate when public-price presence is %s", async (presence) => {
-    vi.mocked(fetch).mockImplementation(async () => Response.json({ presence: { [picked.venueId]: presence } }));
-    await mount({ ...unpricedStopProps, stops: [{ ...picked, priceKind: "estimated", estimatedPintPricePence: 600 }] });
-    expect(dom.host!.textContent).not.toContain("£6.00");
-    expect(dom.host!.textContent).not.toContain("Estimated price");
-  });
-
-  it("shows a saved estimate only after a complete absence read", async () => {
-    let resolve!: (value: Response) => void;
-    vi.mocked(fetch).mockImplementation(() => new Promise<Response>((done) => { resolve = done; }));
-    await mount({ ...unpricedStopProps, stops: [{ ...picked, priceKind: "estimated", estimatedPintPricePence: 600 }] });
-    expect(dom.host!.textContent).not.toContain("£6.00");
-    await act(async () => resolve(Response.json({ presence: { [picked.venueId]: "absent" } })));
-    expect(dom.host!.textContent).toContain("£6.00");
-  });
-
-  it("waits for the selected stop's shared presence read", async () => {
-    let resolve!: (value: Response) => void;
-    vi.mocked(fetch).mockImplementation(() => new Promise<Response>((done) => { resolve = done; }));
-    await mount(unpricedStopProps);
-    expect(dom.host!.textContent).not.toContain("£4.95");
-    await act(async () => resolve(Response.json({ presence: { [picked.venueId]: "absent" } })));
-    expect(dom.host!.textContent).toContain("£4.95");
-  });
-
-  it.each(["rejected", "non-ok", "degraded", "malformed", "malformed-row"])("withholds an estimate after a %s public price read", async (failure) => {
-    vi.mocked(fetch).mockImplementation(async () => {
-      if (failure === "rejected") throw new Error("offline");
-      return {
-        ok: failure !== "non-ok",
-        json: async () => failure === "malformed" ? {} : {
-          presence: { [picked.venueId]: failure === "malformed-row" ? {} : "absent" }, degraded: failure === "degraded",
-        },
-      } as Response;
-    });
-    await mount(unpricedStopProps);
-    expect(dom.host!.textContent).not.toContain("£4.95");
-  });
-
-  it("closes an unread error body from the shared read", async () => {
-    let cancelled = false;
-    const failed = new Response(new ReadableStream({
-      cancel() { cancelled = true; },
-    }), { status: 503 });
-    vi.mocked(fetch).mockImplementation(async () => failed);
-
-    await mount(unpricedStopProps);
-
-    expect(dom.host!.textContent).not.toContain("£4.95");
-    expect(cancelled).toBe(true);
-    expect(failed.bodyUsed).toBe(true);
-  });
-
-  it("checks public prices again when a stop returns to the plan", async () => {
-    const props = await mount(unpricedStopProps);
-    expect(dom.host!.textContent).toContain("£4.95");
-    await act(async () => dom.root!.render(createElement(PlanStopList, { ...props, stops: [] })));
-    vi.mocked(fetch).mockImplementation(async () => ({
-      ok: true, json: async () => ({ presence: { [picked.venueId]: "present" } }),
-    } as Response));
-    await act(async () => dom.root!.render(createElement(PlanStopList, props)));
-    expect(dom.host!.textContent).not.toContain("£4.95");
-  });
-
-  it.each([true, false])("replaces cached absence on refresh when a public price exists: %s", async (hasPrice) => {
-    const props = await mount(unpricedStopProps);
-    expect(dom.host!.textContent).toContain("£4.95");
-    const answers: Array<(value: Response) => void> = [];
-    vi.mocked(fetch).mockImplementation(() => new Promise<Response>((done) => { answers.push(done); }));
-
-    await act(async () => dom.root!.render(createElement(PlanStopList, { ...props, refreshKey: 1 })));
-    expect(dom.host!.textContent).not.toContain("£4.95");
-
-    await act(async () => {
-      for (const answer of answers) answer(Response.json({
-        presence: { [picked.venueId]: hasPrice ? "present" : "absent" },
-      }));
-    });
-    expect(dom.host!.textContent?.includes("£4.95")).toBe(!hasPrice);
-  });
-
-  it("ignores a previous refresh's absence when its response arrives late", async () => {
-    const answers: Array<(value: Response) => void> = [];
-    vi.mocked(fetch).mockImplementation(() => new Promise<Response>((done) => { answers.push(done); }));
-    const props = await mount(unpricedStopProps);
-    vi.mocked(fetch).mockImplementation(async () => Response.json({ presence: { [picked.venueId]: "present" } }));
-
-    await act(async () => dom.root!.render(createElement(PlanStopList, { ...props, refreshKey: 1 })));
-    expect(dom.host!.textContent).not.toContain("£4.95");
-
-    await act(async () => {
-      for (const answer of answers) answer(Response.json({ presence: { [picked.venueId]: "absent" } }));
-    });
-    expect(dom.host!.textContent).not.toContain("£4.95");
-  });
-
-  it("keeps the current estimate when a removed stop's read completes", async () => {
-    const answers: Array<(value: Response) => void> = [];
-    vi.mocked(fetch).mockImplementation(() => new Promise<Response>((done) => { answers.push(done); }));
-    const props = await mount(unpricedStopProps);
-    vi.mocked(fetch).mockImplementation(async () => ({
-      ok: true, json: async () => ({ presence: { "another-pub": "absent" } }),
-    } as Response));
-    await act(async () => dom.root!.render(createElement(PlanStopList, {
-      ...props,
-      stops: [{ ...picked, venueId: "another-pub" }],
-      venues: [{ id: "another-pub", name: "Another Pub", zone: 4, hasRecordedPrice: false }],
-    })));
-    expect(dom.host!.textContent).toContain("£4.95");
-    await act(async () => {
-      for (const answer of answers) answer({ ok: true, json: async () => ({ presence: { [picked.venueId]: "absent" } }) } as Response);
-    });
-    expect(dom.host!.textContent).toContain("£4.95");
-  });
-
-  it("withholds a pint estimate when a wine price establishes public-price presence", async () => {
-    vi.mocked(fetch).mockResolvedValue({
-      ok: true,
-      json: async () => ({ presence: { [picked.venueId]: "present" } }),
-    } as Response);
-    await mount(unpricedStopProps);
-    expect(dom.host!.textContent).not.toContain("£4.95");
-  });
-
-  it.each([true, undefined])("withholds a chosen stop estimate when recorded-price availability is %s", async (hasRecordedPrice) => {
+  it("never shows a saved estimate as a stop's price", async () => {
     await mount({
-      stops: [picked],
-      venues: [{ id: picked.venueId, name: picked.venueName, zone: 4, hasRecordedPrice }],
-      zoneIndex: {
-        rows: [{ zone: 4, medianGbp: 4.95, pricedCount: 66, enough: true }],
-        ranked: [], dearest: null, cheapest: null, taxGbp: null,
-        computedAt: "2026-11-10T00:00:00Z",
-      },
+      stops: [{ ...picked, priceKind: "estimated", estimatedPintPricePence: 600 }],
+      venues: [{ id: picked.venueId, name: picked.venueName, zone: 4, hasRecordedPrice: false }],
     });
-    expect(dom.host!.textContent).not.toContain("£4.95");
-    expect(dom.host!.textContent).not.toContain("Zone 4 estimate");
+    expect(cards()[0]!.querySelector(".planStop__price")).toBeNull();
+    expect(dom.host!.textContent).not.toContain("£6.00");
+    expect(cards()[0]!.querySelector("small")?.textContent).toBe(priceStandingLabel("none"));
   });
 
   it("says so when a stop has no pint price and no estimate", async () => {
@@ -240,19 +95,6 @@ describe("PlanStopList prices", () => {
     expect(card.textContent).not.toContain(priceStandingLabel("none"));
   });
 
-  it("estimates a manually chosen stop after confirmed price absence", async () => {
-    await mount({
-      stops: [picked],
-      venues: [{ id: picked.venueId, name: picked.venueName, zone: 4, hasRecordedPrice: false }],
-      zoneIndex: {
-        rows: [{ zone: 4, medianGbp: 4.95, pricedCount: 66, enough: true }],
-        ranked: [], dearest: null, cheapest: null, taxGbp: null, computedAt: "2026-11-10T00:00:00Z",
-      },
-    });
-    expect(dom.host!.textContent).toContain("£4.95");
-    expect(dom.host!.textContent).not.toContain(priceStandingLabel("none"));
-  });
-
   it("prints the route's area only on stops the generator placed there", async () => {
     await mount();
     const meta = cards().map((card) => card.querySelector(".planStop__meta")?.textContent ?? null);
@@ -275,7 +117,7 @@ describe("PlanStopList prices", () => {
     expect(card.textContent).not.toMatch(/Pint Prices|2 October 2026/);
   });
 
-  it("distinguishes an estimate from a listed amount with unknown serving size", async () => {
+  it("shows a listed amount with unknown serving size and never an estimate", async () => {
     const evidence = {
       venueId: generated.venueId, pence: 620, serving: null,
       source: { label: "Pub menu", url: null, observedAt: null },
@@ -286,8 +128,7 @@ describe("PlanStopList prices", () => {
     ] });
     expect(cards()[0]!.querySelector(".planStop__price")?.textContent).toBe("£6.20");
     expect(cards()[0]!.querySelector(".planStop__price")?.className).toBe("planStop__price");
-    expect(cards()[1]!.querySelector(".planStop__price")?.className).toBe("planStop__price");
-    expect(cards()[1]!.querySelector(".planStop__price")?.textContent).toMatch(/^£/);
+    expect(cards()[1]!.querySelector(".planStop__price")).toBeNull();
   });
 
   it("keeps the amount in neutral ink when the same price belongs to another pub", async () => {

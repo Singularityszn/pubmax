@@ -21,6 +21,7 @@ import { truncateStopName } from "@/lib/routeStopLabel";
 import { legDistances, straightLegs, type WalkLegDistance } from "@/lib/walkRoute";
 import type { VenueWhatsOnSummary } from "@/lib/whatsOnBadges";
 import { pintTrustPinStanding } from "@/lib/pintTrust";
+import { venueBundlePrices, venuePriceLane, venuePriceLaneObservedGbp, venueSourcedPrice } from "@/lib/venuePriceLane";
 import {
   priceStandingFigure,
   type PriceStanding,
@@ -125,8 +126,10 @@ function pinPriceStack(
   beerPrice: number | null,
 ): { price: number | null; sourcedPrice: number | null } {
   if (favoritePint) return { price: beerPrice, sourcedPrice: beerPrice };
-  const bandPrice =
-    signals?.latestContributorPrice ?? venue.cheapestPrice ?? null;
+  const lane = venuePriceLane(venue, signals?.latestContributorPrice, venueSourcedPrice(venue), venueBundlePrices(venue));
+  const selected = lane && (lane.lane === "listed" || lane.lane === "sourced" || lane.lane === "contributor")
+    ? venuePriceLaneObservedGbp(lane) : null;
+  const bandPrice = selected ?? signals?.latestContributorPrice ?? venue.cheapestPrice ?? null;
   return {
     price: bandPrice ?? signals?.latestDemoPrice ?? null,
     sourcedPrice: hasPintPriceSemantics(venue) ? bandPrice : null,
