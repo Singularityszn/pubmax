@@ -3,7 +3,7 @@ import { lastOf } from "@/lib/tuple";
 import { isWithinMaxAge } from "@/lib/communityPrice";
 import type { Provenance } from "@/lib/curation";
 import type { OptimisticSpillState } from "@/lib/feed";
-import { AGED_PRICE_LINE, heldPriceWord, venueSourcedPrice } from "@/lib/venuePriceLane";
+import { heldPriceWord, venueSourcedPrice } from "@/lib/venuePriceLane";
 import { heldPriceEvidence } from "@/lib/heldPriceEvidence";
 import { formatFreshness, hasPintPriceSemantics, type Venue } from "@/lib/venues";
 import { selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
@@ -309,7 +309,7 @@ function communityPriceStamp(drop: VenuePriceStoryDrop, now: number): VenuePrice
       ? "Reported price"
       : submittedAt === null
       ? "Community report · log date unknown"
-      : isFresh ? "Community tonight" : [freshness, AGED_PRICE_LINE].join(" · "),
+      : isFresh ? "Community tonight" : freshness,
     evidence: {
       drink: drop.drink?.trim() || null,
       serving: reportedServing(drop),

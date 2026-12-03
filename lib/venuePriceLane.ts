@@ -10,7 +10,6 @@
 // nudge cannot stand over a recorded price or an unfinished read.
 
 import type { PintPriceSplit } from "@/lib/pintDropAgreement";
-import { PRICE_AUTHORITY_MAX_AGE_DAYS } from "@/lib/priceAuthorityWindow";
 import type { AnswerPublisher } from "@/lib/landingHero";
 import { heldPriceEvidence, type HeldPrice } from "@/lib/heldPriceEvidence";
 import type { PricedVenue } from "@/lib/priceUpdates";
@@ -31,15 +30,6 @@ import { withZoneEstimate } from "@/lib/zonePriceEstimate";
 import type { ZonePintIndex } from "@/lib/zones";
 
 export const PRICE_PENDING_LINE = "Loading prices…";
-
-/**
- * The ONE line an AGED report prints. Captain's cut 5 Sept 2026: a drop past
- * the authority window is still a visible public drop, printed dated in the
- * sheet's own list, so the price area may not say "No price yet" above it. It
- * says what the figure is worth instead, and the day beside it says how old.
- * The window is read from its owner rather than typed.
- */
-export const AGED_PRICE_LINE = `Over ${PRICE_AUTHORITY_MAX_AGE_DAYS} days old, needs a fresh drinker`;
 
 /** The price claim the overview area prints, in precedence order. */
 export type VenuePriceLaneName =
@@ -254,8 +244,8 @@ export function venuePriceLane(
   // a report past the window is no longer about tonight and the baseline at
   // least claims to be a price on record. Above, because a drinker did pay it
   // one night and a modelled figure was paid by nobody. It is a lane rather
-  // than nothing for the reason in AGED_PRICE_LINE: the drop is still printed,
-  // dated, in the list below, so "No price yet" here would be untrue.
+  // than nothing because the drop is still a visible public drop, so
+  // "No price yet" here would be untrue.
   if (aged && typeof aged.priceGbp === "number" && Number.isFinite(aged.priceGbp)) {
     return {
       lane: "aged",
@@ -348,28 +338,6 @@ export function venueSourcedPrice(venue: Venue): PricedVenue["sourcedPrice"] {
   return (venue as PricedVenue).sourcedPrice ?? null;
 }
 
-/**
- * The figure a lane prints, for a compact surface that shows one number.
- *
- * `estimate` answers null on purpose: nobody observed a modelled figure, and
- * `priceStandingFigure` (lib/priceTier.ts) is the ONE place it may become a
- * string.
- */
-/**
- * THE READER'S WORD FOR THE PRICE WE HOLD, never ours.
- *
- * Captain 6 Sep 2026, reading the venue sheet head: under the price it said
- * "baseline on record". That is an internal word. It means the LISTED price we
- * hold for this pub, and the rest of the product already has a word for that,
- * on the landing answer card and now on the cheap pint board: "Listed", with
- * the day its source was read.
- *
- * The word is `trustPillLabel`, the ONE place a standing becomes a word, over
- * the standing the lane already decided. A baseline row nobody published cannot
- * claim a listing and says what it really is instead, which is the same fork
- * the Overview's own note has always drawn.
- */
-
 function heldListedDay(lane: HeldPrice, now: number): string | null {
   if (lane.standing === "listed" && lane.publisher && lane.observedOn) return lane.observedOn;
   return lane.listedIndex && priceAgeFor("published", lane.listedIndex.observedOn, now) === "fresh"
@@ -382,6 +350,13 @@ export function heldPriceWord(lane: HeldPrice, now: number = Date.now()): string
   return heldListedDay(lane, now) ? trustPillLabel("listed") : "Price on record";
 }
 
+/**
+ * The figure a lane prints, for a compact surface that shows one number.
+ *
+ * `estimate` answers null on purpose: nobody observed a modelled figure, and
+ * `priceStandingFigure` (lib/priceTier.ts) is the ONE place it may become a
+ * string.
+ */
 export function venuePriceLaneObservedGbp(lane: VenuePriceLane): number | null {
   switch (lane.lane) {
     case "anchor":

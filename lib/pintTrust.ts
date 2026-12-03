@@ -25,10 +25,9 @@
 //                 Captain 7 Sept 2026, over Grok's reading of the 08:37 deploy:
 //                 Hatton held £4.50 and £4.70 and every surface said "Logged
 //                 once, needs a second drinker". The second drinker had already
-//                 arrived and disagreed, so the product says that instead:
-//                 "Two drinkers, two prices: £4.50 and £4.70". Paints the same
-//                 provisional MARK as one report, and no figure, because two
-//                 figures have no one band.
+//                 arrived and disagreed, so the product prints both figures
+//                 ("£4.50-£4.70"). Paints the same provisional MARK as one
+//                 report, and no band, because two figures have no one band.
 //   logged-once   one in-window public report with receipt or legacy evidence
 //                 (provisionalPriceDrop). Paints the pin's provisional MARK
 //                 and nothing else.

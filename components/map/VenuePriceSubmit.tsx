@@ -154,9 +154,9 @@ function submittedMeasureFor(
 /**
  * THE REACH SENTENCE FOLLOWS THE MEASURE.
  *
- * `communityReachNote` says a second drinker moves the map, and for a half that
- * is not true at any count: nothing but a pint sets a pint price. Promising the
- * map here would be the D04 defect worded rather than stored.
+ * `communityReachNote` describes where a pint price reaches, and for a half no
+ * map reach is true at any count: nothing but a pint sets a pint price.
+ * Promising the map here would be the D04 defect worded rather than stored.
  */
 function submittedReachNote(
   category: DrinkCategory,
