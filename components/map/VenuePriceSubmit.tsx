@@ -7,6 +7,7 @@ import {
   communityReachNote,
   marksMapProvisionally,
   paintsMap,
+  pinShowsEstimate,
   COMMUNITY_PRICE_MAX_GBP,
   DEFAULT_SUBMIT_CATEGORY,
   submitCategoryLabel,
@@ -334,6 +335,7 @@ export default function VenuePriceSubmit({
   // optimistic submit writes into this same layer, so it appears the instant
   // the button is tapped - the restamp is not a second, local copy of the fact.
   const stamped = priceForCategory(byVenueId.get(venueId), category);
+  const estimateOnPin = pinShowsEstimate(byVenueId.get(venueId), replaceEstimate);
 
   // The venue's price on record leads the chips - one tap on the likeliest
   // answer beats typing, and a correction is usually a few pence away from it.
@@ -864,7 +866,7 @@ export default function VenuePriceSubmit({
 
       {stampBlock() ?? (
         <p className="vpsubNote">
-          {replaceEstimate && category === "beer" && measureIsPint(submittedMeasure)
+          {estimateOnPin && category === "beer" && measureIsPint(submittedMeasure)
             ? "Your price can replace the estimate on the map. "
             : <>Your price shows on this pub&rsquo;s page. {reachNote} </>}
           Up to £{COMMUNITY_PRICE_MAX_GBP} a drink. It counts under your public

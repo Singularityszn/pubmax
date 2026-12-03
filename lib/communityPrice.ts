@@ -452,6 +452,17 @@ export function mapPintOf(
   return isAccountPint(price, now) && replacesEstimate() ? price : null;
 }
 
+/** True while the venue may take a lone report and no community pint paints its pin yet. */
+export function pinShowsEstimate(
+  rows: readonly CommunityPrice[] | undefined,
+  replacesEstimate: boolean,
+  now: number = Date.now(),
+): boolean {
+  if (!replacesEstimate) return false;
+  const pint = freshestPintPrice(rows);
+  return !pint || mapPintOf(pint, () => true, now) === null;
+}
+
 /**
  * The gate applied to the figure the MAP would paint for this category - the
  * best-corroborated in-window candidate when the store attached one, else the

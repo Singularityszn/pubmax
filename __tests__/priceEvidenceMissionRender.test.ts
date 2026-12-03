@@ -6,7 +6,11 @@ import VenuePriceSubmit from "@/components/map/VenuePriceSubmit";
 import VenuePriceEntryPanel from "@/components/map/inspector/VenuePriceEntryPanel";
 import PriceEvidenceMissionSlot from "@/components/nearme/PriceEvidenceMissionSlot";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
-import { SUBMITTABLE_DRINK_CATEGORIES, submitCategoryLabel } from "@/lib/communityPrice";
+import {
+  SUBMITTABLE_DRINK_CATEGORIES,
+  submitCategoryLabel,
+  type CommunityPrice,
+} from "@/lib/communityPrice";
 import type { PriceEvidenceMission } from "@/lib/priceEvidenceMissions";
 
 vi.mock("@/components/auth/AuthProvider", () => ({
@@ -196,5 +200,35 @@ describe("price evidence mission render", () => {
     expect(html).toContain("venuePriceSubmit");
     expect(html).toContain("Log it");
     expect(html).toContain("Not now");
+  });
+
+  it("promises to replace the estimate only while no community pint paints the pin", () => {
+    const estimateNote = "Your price can replace the estimate on the map.";
+    const pint = (row: Partial<CommunityPrice>): CommunityPrice => ({
+      venueId: "venue-estimate",
+      drinkCategory: "beer",
+      priceGbp: 4.2,
+      submittedAt: Date.now() - 60_000,
+      source: "community",
+      ...row,
+    });
+    const render = (rows: CommunityPrice[]) =>
+      renderToStaticMarkup(
+        createElement(VenuePriceSubmit, {
+          venueId: "venue-estimate",
+          venueName: "The Crown",
+          communityPrices: {
+            ...communityPrices,
+            byVenueId: new Map([["venue-estimate", rows]]),
+          } as CommunityPricesState,
+          replaceEstimate: true,
+          laneCategory: "beer",
+        }),
+      );
+
+    expect(render([])).toContain(estimateNote);
+    expect(render([pint({ corroborations: 2 })])).not.toContain(estimateNote);
+    expect(render([pint({ corroborations: 1, accountVerified: true })])).not.toContain(estimateNote);
+    expect(render([pint({ corroborations: 1 })])).toContain(estimateNote);
   });
 });
