@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import { HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
 
 /** What the planner page shows: the planner itself, or the one step before it. */
@@ -39,10 +40,10 @@ export function planAccountGate(input: PlanAccountGateInput): PlanAccountGateSta
   return "pending";
 }
 
-export function planSignInHref(plannerPath: string): string {
-  return `/login?from=${encodeURIComponent(plannerPath)}`;
+export function planSignInHref(plannerPath: string): Route {
+  return `/login?from=${encodeURIComponent(plannerPath)}` as Route;
 }
 
-export function planHandleClaimHref(plannerPath: string): string {
-  return `${HANDLE_CLAIM_NEXT}?returnTo=${encodeURIComponent(plannerPath)}`;
+export function planHandleClaimHref(plannerPath: string): Route {
+  return `${HANDLE_CLAIM_NEXT}?returnTo=${encodeURIComponent(plannerPath)}` as Route;
 }
