@@ -18,8 +18,8 @@ import { venueMapUrl } from "@/lib/venueMapUrl";
 import { discardBody } from "@/lib/responseBody";
 import { isValidWhatsOnRow, type WhatsOnKind, type WhatsOnRow } from "@/lib/whatsOn";
 import { stopEventChips, type StopEventChip } from "@/lib/planWhatsOn";
-import { sportFixtureSource } from "@/lib/sport/fixtureSource";
 import { SourceCredit } from "@/components/out/SourceCredit";
+import { FootballDataCredit } from "@/components/out/FootballDataCredit";
 import { cleanSelectedDrinkPriceEvidence, selectedDrinkPriceDescription, type SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 
 type RouteStop = { venueId: string; venueName: string; position: number; selectedDrinkPriceEvidence?: SelectedDrinkPriceEvidence };
@@ -166,7 +166,6 @@ export default function PlanRoute({
 function StopEventBadge({ event }: { event: StopEventChip | undefined }) {
   if (!event) return null;
   const Icon = KIND_ICON[event.kind];
-  const fixtureSource = sportFixtureSource(event.rowId);
   return (
     <>
       <span className="planRoute__event" data-kind={event.kind} title={CONFIDENCE_LABEL[event.confidence]}>
@@ -174,11 +173,7 @@ function StopEventBadge({ event }: { event: StopEventChip | undefined }) {
         {event.label}
       </span>
       <SourceCredit source={event.source} />
-      {fixtureSource?.label === "football-data.org" ? (
-        <a className="planRoute__eventCredit" href={fixtureSource.url} target="_blank" rel="noreferrer noopener">
-          Football data provided by the Football-Data.org API
-        </a>
-      ) : null}
+      <FootballDataCredit rowId={event.rowId} />
     </>
   );
 }

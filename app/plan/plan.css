@@ -377,8 +377,7 @@
   cursor: default;
 }
 .planRoute__event svg { color: var(--color-text-muted); flex-shrink: 0; }
-.planRoute__body .outSourceCredit,
-.planRoute__eventCredit {
+.planRoute__body .outSourceCredit {
   display: inline-flex;
   align-items: center;
   min-height: 44px;

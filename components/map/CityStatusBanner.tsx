@@ -424,6 +424,7 @@ export default function CityStatusBanner({ cityId, viewedArea = null, allowCityw
               <h4 className="cityStatusSignalGroupLabel">{group.label}</h4>
               <ul className="cityStatusSignalList">
                 {group.signals.map((s, i) => {
+                  const href = firstHttp(s.sourceUrl);
                   return (
                     <li className="cityStatusSignalRow" key={`${group.kind}-${i}`}>
                       <span className="cityStatusSignalRowIcon" aria-hidden="true">
@@ -433,7 +434,15 @@ export default function CityStatusBanner({ cityId, viewedArea = null, allowCityw
                         )}
                       </span>
                       <div className="cityStatusSignalRowBody">
-                        <p className="cityStatusSignalRowHeadline">{s.headline}</p>
+                        <p className="cityStatusSignalRowHeadline">
+                          {href ? (
+                            <a href={href} target="_blank" rel="noreferrer noopener">
+                              {s.headline}
+                            </a>
+                          ) : (
+                            s.headline
+                          )}
+                        </p>
                         {s.timeWindow || (s.areas && s.areas.length > 0) ? (
                           <p className="cityStatusSignalRowMeta">
                             {[s.timeWindow, s.areas?.join(", ")].filter(Boolean).join(" · ")}
