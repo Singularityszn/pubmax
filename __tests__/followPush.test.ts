@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { memoryAdultSelfAssertionStore } from "@/lib/adultSelfAssertionStore";
+import { notifyNewFollower } from "@/lib/followPush.server";
 import { __resetMemoryFollows, followStore } from "@/lib/followStore";
 import { followOnce } from "@/lib/followWrite.server";
 import { memoryMessageNotificationStore as bindings } from "@/lib/messageNotificationStore";
 import { notificationsStore } from "@/lib/notificationsStore";
 import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
-import { clearSocialMemoryBlocks, setSocialMemoryMute } from "@/lib/socialBlockMemory";
+import { clearSocialMemoryBlocks, setSocialMemoryBlock, setSocialMemoryMute } from "@/lib/socialBlockMemory";
 import { encodeWebPushSubscription } from "@/lib/webPushSubscription";
 
 const { after, send } = vi.hoisted(() => ({ after: vi.fn(), send: vi.fn() }));
@@ -46,8 +46,6 @@ describe("new follower alerts", () => {
     const actor = await memoryProfileStore.createOwned("follower", "actor-follow-test");
     const recipient = await memoryProfileStore.createOwned("recipient", "recipient-follow-test");
     const web = webToken("recipient");
-    await memoryAdultSelfAssertionStore.record(actor.userId!);
-    await memoryAdultSelfAssertionStore.record(recipient.userId!);
     await bindings.savePreferences(recipient.userId!, { enabled: true, preview: false });
     await bindings.saveToken(recipient.userId!, web, session, 1);
     await bindings.saveToken(actor.userId!, webToken("actor"), session, 1);
@@ -66,7 +64,20 @@ describe("new follower alerts", () => {
     expect((await notificationsStore().list(recipient.handle)).notifications[0]).toMatchObject({ kind: "follow" });
   });
 
-  it.each((["preference", "mute", "age"] as const).flatMap((gate) => [
+  it("sends no alert after a block between the follower and the recipient", async () => {
+    const actor = await memoryProfileStore.createOwned("follower-blocked", "actor-blocked");
+    const recipient = await memoryProfileStore.createOwned("recipient-blocked", "recipient-blocked");
+    await bindings.savePreferences(recipient.userId!, { enabled: true, preview: true });
+    await bindings.saveToken(recipient.userId!, webToken("blocked"), session, 1);
+    await followStore().followIfNew(actor.handle, recipient.handle);
+    setSocialMemoryBlock(recipient.id, actor.id, true);
+
+    await notifyNewFollower(actor, recipient);
+
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it.each((["preference", "mute"] as const).flatMap((gate) => [
     { gate, allowed: false },
     { gate, allowed: true },
   ]))("checks $gate delivery with allowed=$allowed", async ({ gate, allowed }) => {
@@ -74,8 +85,6 @@ describe("new follower alerts", () => {
     const actor = await memoryProfileStore.createOwned(`follower-${fixture}`, `actor-${fixture}`);
     const recipient = await memoryProfileStore.createOwned(`recipient-${fixture}`, `recipient-${fixture}`);
     const web = webToken(fixture);
-    await memoryAdultSelfAssertionStore.record(actor.userId!);
-    if (allowed || gate !== "age") await memoryAdultSelfAssertionStore.record(recipient.userId!);
     if (!allowed && gate === "mute") setSocialMemoryMute(recipient.id, actor.id, true);
     await bindings.savePreferences(recipient.userId!, { enabled: allowed || gate !== "preference", preview: true });
     await bindings.saveToken(recipient.userId!, web, session, 1);
