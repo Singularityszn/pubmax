@@ -22,9 +22,16 @@ function noDeviceIdentity(): string {
   return NO_DEVICE_IDENTITY;
 }
 
-/** Read only once the session has answered, which happens in the browser. */
-function plannerPath(): string {
+function subscribeNever(): () => void {
+  return () => {};
+}
+
+function readPlannerPath(): string {
   return `${window.location.pathname}${window.location.search}`;
+}
+
+function serverPlannerPath(): string {
+  return "/plan";
 }
 
 /** The planner opens for an account with a handle. Everyone else gets the one step before it. */
@@ -32,6 +39,7 @@ export default function PlanAccountGate({ children }: { children: ReactNode }) {
   const { user, handle, identityResolved, identityUnavailable, retryIdentity } = useAuth();
   const session = useViewerSession();
   const deviceIdentity = useSyncExternalStore(subscribeDeviceIdentity, readDeviceIdentity, noDeviceIdentity);
+  const plannerPath = useSyncExternalStore(subscribeNever, readPlannerPath, serverPlannerPath);
   const [deviceOwner, deviceHandle] = deviceIdentity
     ? (JSON.parse(deviceIdentity) as [string | null, string])
     : [null, ""];
@@ -60,7 +68,7 @@ export default function PlanAccountGate({ children }: { children: ReactNode }) {
           title="Sign in to plan a crawl"
           action={
             <Link
-              href={planSignInHref(plannerPath())}
+              href={planSignInHref(plannerPath)}
               onClick={() => keepGuestPlanForSignIn(safeLocalStorage(), safeSessionStorage())}
             >
               Sign in
@@ -74,7 +82,7 @@ export default function PlanAccountGate({ children }: { children: ReactNode }) {
           pageHeading
           title="Choose a handle to plan a crawl"
           action={
-            <Link href={planHandleClaimHref(plannerPath())}>Choose a handle</Link>
+            <Link href={planHandleClaimHref(plannerPath)}>Choose a handle</Link>
           }
         />
       ) : (
