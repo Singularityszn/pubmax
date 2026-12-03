@@ -13973,6 +13973,22 @@
         "rowCount": 55077,
         "siteHarvestRows": 12893
       }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-jollysailorsbrancaster-co-uk-media-eyomlole-536771-rum-menu-single-pages-pdf.json",
+      "sourceEvidenceSha256": "c983c48cbeaaa08389a06147e7b53015a10db411105c77bd7fc6b577a452e7cf",
+      "sourceUrl": "https://www.jollysailorsbrancaster.co.uk/media/eyomlole/536771-rum-menu-single-pages.pdf",
+      "sourceObservedAt": "2026-12-03T02:09:21.730Z",
+      "addedRows": 45,
+      "currentLedger": {
+        "sha256": "de3b3a5f819b6fe94d3a6ecd34a74752759f725a908d4a7a1b2d7b4d9414f654",
+        "rowCount": 13259,
+        "rowIdentitySetSha256": "306283228bbb93132b93281a774c9bc85e245e0c6684204ba80affa39d03ae46"
+      },
+      "currentBundle": {
+        "rowCount": 55122,
+        "siteHarvestRows": 12938
+      }
     }
   ],
   "bundleWithdrawals": [
