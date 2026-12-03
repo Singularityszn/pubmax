@@ -204,12 +204,14 @@ export function liveAccountDeparted(
  */
 export function bindDeviceAccountOwner(
   userId: string,
-  local: WritableStorage | null,
+  local: SweepableStorage | null,
   session: SweepableStorage | null = null,
 ): boolean {
   if (!userId) return false;
-  if (readKey(local, DEVICE_ACCOUNT_OWNER_KEY) === userId) return false;
-  const guestPlan = readKey(local, DEVICE_ACCOUNT_OWNER_KEY) === null ? takeGuestPlanForSignIn(local, session) : null;
+  const previousOwner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);
+  if (previousOwner === userId) return false;
+  const guestPlan = previousOwner === null ? takeGuestPlanForSignIn(local, session) : null;
+  if (previousOwner !== null) removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX]);
   clearDeviceAccountArtifacts(local, session);
   writeKey(local, DEVICE_ACCOUNT_OWNER_KEY, userId);
   restoreGuestPlanAfterSignIn(guestPlan, local, session, userId);

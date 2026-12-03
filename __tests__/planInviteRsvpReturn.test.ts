@@ -131,4 +131,17 @@ describe("finishing the tapped reply after sign-in", () => {
     bindDeviceAccountOwner("user-a", local, storage());
     expect(takePendingPlanInviteRsvp("?rsvp=going", TOKEN, local, NOW)).toBe("going");
   });
+
+  it("clears all pending replies on an account switch but keeps them on a refresh", () => {
+    const local = storage({ [DEVICE_ACCOUNT_OWNER_KEY]: "user-a", unrelated: "keep" });
+    markPlanInviteRsvpDoorTaken(local, TOKEN, "going", NOW);
+    markPlanInviteRsvpDoorTaken(local, OTHER_TOKEN, "maybe", NOW);
+    expect(bindDeviceAccountOwner("user-a", local, storage())).toBe(false);
+    expect(takePendingPlanInviteRsvp("?rsvp=going", TOKEN, local, NOW)).toBe("going");
+    markPlanInviteRsvpDoorTaken(local, TOKEN, "going", NOW);
+    expect(bindDeviceAccountOwner("user-b", local, storage())).toBe(true);
+    expect(takePendingPlanInviteRsvp("?rsvp=going", TOKEN, local, NOW)).toBeNull();
+    expect(takePendingPlanInviteRsvp("?rsvp=maybe", OTHER_TOKEN, local, NOW)).toBeNull();
+    expect(local.getItem("unrelated")).toBe("keep");
+  });
 });
