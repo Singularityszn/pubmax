@@ -260,6 +260,11 @@ describe("a swap on a cheap plan", () => {
     const cheaperWine = swapDraftStop(wineAlt, new Set(), cheap);
     expect(cheaperWine.venueId).toBe("rose");
     expect(swapPriceNote(wineAlt, cheaperWine)).toBe(", £1.00 less a drink");
+
+    const winePintless = { ...generated(wire("queens", null, null), [wire("oak", null, 500)]), selectedDrinkPriceEvidence: drink("wine", 900) };
+    expect(heldSwapLine(winePintless, new Set(), cheap)?.line)
+      .toBe("No cheaper pub fits nearby. OAK has no price to compare yet. Swap again to take it.");
+    expect(swapPriceNote(winePintless, swapDraftStop(winePintless))).toBe("");
   });
 
   it("keeps the area line on a pub swapped in from the generator's own list", () => {
