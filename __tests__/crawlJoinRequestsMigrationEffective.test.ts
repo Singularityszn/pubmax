@@ -175,7 +175,8 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
     expect(rsvp(plan, "Absent Guest", "going", absentSeat)).toMatchObject({ outcome: "saved" });
     const cookieHash = (seat: string) => db.sql(`select token_hash from public.plan_crew_members where id='${seat}'`);
     const guestCookie = cookieHash(guestSeat), absentCookie = cookieHash(absentSeat), leftCookie = cookieHash(leftSeat);
-    const seatFor = (hash: string) => rpc(`open_crawl_seat_for_token('${plan}','${hash}')`);
+    const seatFor = (hash: string) => db.sql(`select id from public.plan_crew_members
+      where plan_id='${plan}' and token_hash='${hash}' and membership_revoked_at is null`) || null;
     const crew = rpc(openPlan(host, plan, 4)).crew_id;
     expect(settings(host, crew, false, 4)).toMatchObject({ ok: true });
     const snapshot = (viewer: Person) => rpc(`read_social_crew_snapshot('${viewer.account}','${viewer.profile}','${crew}')`);
@@ -184,12 +185,10 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
     );
     expect(snapshot(guest)).toMatchObject({ kind: "preview" });
 
-    expect(cookieHash(guestSeat)).not.toBe(guestCookie);
     expect(seatFor(leftCookie)).toBeNull();
     expect(seatFor(hostTokenHash)).toBeNull();
     expect(seatFor(guestCookie)).toBe(guestSeat);
     expect(rpc(`claim_plan_membership('${plan}','${seatFor(guestCookie)}','${guest.user}')`)).toBe("claimed");
-    expect(seatFor(guestCookie)).toBeNull();
     expect(snapshot(guest)).toMatchObject({ kind: "member" });
     expect(snapshot(host)).toMatchObject({ occupiedPlaces: 3, inviteGuests: [{ id: absentSeat }] });
     expect(db.sql(`select plan_member_id from public.social_crew_members

@@ -369,12 +369,12 @@ describe("guest Plan account claim", () => {
     database.configured = true;
     database.tables = {
       plans: [{ id: planId, social_owner_account_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd" }],
+      plan_crew_members: [
+        { id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", plan_id: planId, token_hash: hashPlanMemberToken("host-token") },
+        { id: guestSeat, plan_id: planId, token_hash: hashPlanMemberToken("guest-token") },
+      ],
     };
-    database.rpc.mockImplementation(async (name: string, args: Record<string, unknown>) => ({
-      data: name === "claim_plan_membership" ? "claimed"
-        : args.p_plan_id === planId && args.p_token_hash === hashPlanMemberToken("guest-token") ? guestSeat : null,
-      error: null,
-    }));
+    database.rpc.mockResolvedValue({ data: "claimed", error: null });
     auth.status = "verified";
 
     const response = await claim(planId, `pubmax_plan_member_${planId}=guest-token`);
@@ -387,7 +387,7 @@ describe("guest Plan account claim", () => {
 
     database.rpc.mockClear();
     expect((await claim(planId, `pubmax_plan_member_${planId}=stranger-token`)).status).toBe(403);
-    expect(database.rpc).not.toHaveBeenCalledWith("claim_plan_membership", expect.anything());
+    expect(database.rpc).not.toHaveBeenCalled();
   });
 
   it("logs a durable claim failure before returning the retryable outcome", async () => {

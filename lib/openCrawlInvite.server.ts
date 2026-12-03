@@ -65,9 +65,9 @@ export async function unlistedCrawlCrewIdForPlan(planId: string): Promise<OpenCr
 }
 
 /**
- * The reserved crawl seat a pre-open Plan capability proves. Opening the crawl
- * rotates every seat token, so the live seat token never matches here.
- * claim_plan_membership decides whether that seat may take its place.
+ * The live Plan seat a member capability holds, read past the Crew-bound
+ * boundary that planMemberIdentityResult keeps. claim_plan_membership decides
+ * whether that seat may take a reserved crawl place.
  */
 export async function crawlPlanSeatId(
   planId: string,
@@ -75,11 +75,14 @@ export async function crawlPlanSeatId(
 ): Promise<{ ok: true; memberId: string | null } | { ok: false }> {
   if (!isSupabaseConfigured()) return { ok: true, memberId: null };
   try {
-    const { data, error } = await requireSupabaseAdmin().rpc("open_crawl_seat_for_token", {
-      p_plan_id: planId,
-      p_token_hash: hashPlanMemberToken(token.trim()),
-    });
-    return error ? { ok: false } : { ok: true, memberId: typeof data === "string" ? data : null };
+    const { data, error } = await requireSupabaseAdmin()
+      .from("plan_crew_members")
+      .select("id")
+      .eq("plan_id", planId)
+      .eq("token_hash", hashPlanMemberToken(token.trim()))
+      .is("membership_revoked_at", null)
+      .maybeSingle();
+    return error ? { ok: false } : { ok: true, memberId: data ? String(data.id) : null };
   } catch {
     return { ok: false };
   }

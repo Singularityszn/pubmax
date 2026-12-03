@@ -12,8 +12,6 @@ alter function pubmax_private.list_open_plan_crawls(timestamptz,timestamptz,inte
 drop function public.list_open_social_crews(timestamptz,timestamptz,text,integer);
 alter function pubmax_private.list_open_social_crews(timestamptz,timestamptz,text,integer) set schema public;
 
-drop function public.open_crawl_seat_for_token(uuid,text);
-drop table pubmax_private.open_crawl_seat_tokens;
 drop function public.open_social_crew_with_plan_atomic(uuid,uuid,text,integer,text,text,text,text);
 alter function pubmax_private.open_social_crew_with_plan_atomic(uuid,uuid,text,integer,text,text,text,text) set schema public;
 drop function public.request_social_crew_join_with_invite_atomic(uuid,uuid,text,text,text,text,uuid);
