@@ -39,6 +39,12 @@ export default function CrewMembers({ crew, busy, onRemove }: {
             ) : null}</div>
           </li>
         ))}
+        {crew.inviteGuests?.map((guest) => (
+          <li key={guest.id} className="crews__member">
+            <span className="crews__memberHandle">{guest.name}</span>
+            <span className="crews__memberRole">In</span>
+          </li>
+        ))}
       </ul>
       <Link<string> className="crewPage__planLink" prefetch={false} href={crewBoardPath(crew.crewId)}>
         Crew leaderboard

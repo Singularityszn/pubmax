@@ -11,6 +11,7 @@ import { projectSocialCrewRead } from "@/lib/socialCrewProjection.server";
 const skipReason = postgresSkipReason();
 const migration = "20261202001000_0289_crawl_join_requests";
 const invitationInboxMigration = "20261202104500_0292_social_crew_invitation_inbox";
+const inviteSeatsMigration = "20261203085000_0294_open_crawl_invite_seats";
 const migrations = join(process.cwd(), "supabase/migrations");
 const digest = "a".repeat(64);
 const hostTokenHash = "b".repeat(64);
@@ -74,8 +75,8 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
   }, 300_000);
   afterAll(async () => { await db?.stop(); });
 
-  it("keeps a Going guest and their place when the host opens a saved Plan", () => {
-    const host = person();
+  it.each([false, true])("keeps a Going guest and their place when the host opens a saved Plan (linked account: %s)", (linked) => {
+    const host = person(), visitor = person();
     const plan = randomUUID(), hostSeat = randomUUID(), guestSeat = randomUUID();
     const link = randomUUID().replaceAll("-", "");
     expect(rpc(`create_plan_idempotent_atomic(
@@ -87,6 +88,13 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
       '${plan}',repeat('c',64),'Example Guest','going','${guestSeat}',null,
       'Example Guest',repeat('d',64),repeat('e',64),repeat('f',64),now(),200)`))
       .toMatchObject({ outcome: "saved", member_id: guestSeat });
+    if (linked) {
+      db.sql(`update public.plan_crew_members set user_id='${visitor.user}' where id='${guestSeat}'`);
+    }
+    expect(rpc(`upsert_plan_invite_rsvp_membership_atomic(
+      '${plan}',repeat('9',64),'Maybe Guest','maybe','${randomUUID()}',null,
+      'Maybe Guest',repeat('8',64),repeat('7',64),repeat('6',64),now(),200)`))
+      .toMatchObject({ outcome: "saved", member_id: null });
     expect(db.sql(`select count(*) from public.plan_crew_members where plan_id='${plan}' and status='in'`)).toBe("2");
 
     const publish = `open_social_crew_with_plan_atomic(
@@ -99,6 +107,50 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
     expect(admission(crew, undefined, link)).toMatchObject({ capacity: 6, shareToken: null });
 
     expect(rpc(`read_social_crew_share_card('${crew}')`)).toMatchObject({ capacity: 6, memberCount: 2 });
+    const snapshot = (viewer: Person) => projectSocialCrewRead(
+      rpc(`read_social_crew_snapshot('${viewer.account}','${viewer.profile}','${crew}')`),
+      { accountId: viewer.account, profileId: viewer.profile, handle: viewer.handle },
+    );
+    const hostView = snapshot(host);
+    expect(hostView).toMatchObject({
+      kind: "member",
+      occupiedPlaces: 2,
+      inviteGuests: linked ? [] : [{ id: guestSeat, name: "Example Guest" }],
+    });
+    expect(hostView?.kind === "member" && hostView.members.map((member) => member.handle).sort())
+      .toEqual(linked ? [host.handle, visitor.handle].sort() : [host.handle]);
+    if (linked) {
+      expect(snapshot(visitor)).toMatchObject({ kind: "member", viewer: { role: "member" } });
+      expect(request(visitor, crew, link)).toMatchObject({ ok: false, code: "already_member" });
+      return;
+    }
+
+    const preview = snapshot(visitor);
+    expect(preview).toMatchObject({ kind: "preview", memberCount: 2 });
+    expect(preview).not.toHaveProperty("inviteGuests");
+    expect(rpc("list_open_plan_crawls(now(),now()+interval '2 days',50)"))
+      .toContainEqual(expect.objectContaining({ crewId: crew, memberCount: 2 }));
+    expect(settings(host, crew, true, 4)).toMatchObject({ ok: true });
+    for (const applicant of [visitor, person()]) {
+      const asked = request(applicant, crew, link);
+      expect(decide(host, crew, asked.request_id)).toMatchObject({ ok: true, code: "accepted" });
+      const memberView = snapshot(applicant);
+      expect(memberView).toMatchObject({ kind: "member" });
+      expect(memberView).not.toHaveProperty("inviteGuests");
+    }
+    const overflow = request(person(), crew, link);
+    expect(decide(host, crew, overflow.request_id)).toMatchObject({ ok: false, code: "full" });
+    expect(rpc(`read_social_crew_share_card('${crew}')`)).toMatchObject({ capacity: 4, memberCount: 4 });
+    expect(rpc(publish)).toMatchObject({ ok: true, code: "replayed" });
+    expect(rpc(`read_social_crew_share_card('${crew}')`)).toMatchObject({ capacity: 4, memberCount: 4 });
+
+    db.applyFile(join(migrations, "rollback", `${inviteSeatsMigration}_rollback.sql`));
+    try {
+      expect(rpc(`read_social_crew_share_card('${crew}')`)).toMatchObject({ capacity: 4, memberCount: 3 });
+      expect(admission(crew, host)).toMatchObject({ shareToken: link });
+    } finally {
+      db.applyFile(join(migrations, `${inviteSeatsMigration}.sql`));
+    }
   });
 
   it.each(["private", "friends"] as const)("admits a %s link holder into their readable and listed Crew", (visibility) => {

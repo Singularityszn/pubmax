@@ -16,7 +16,7 @@ export default function CrewPlanSection({ crew }: { crew: SocialCrewPageDTO }) {
   const stops = crew.plan.stops.slice().sort((left, right) => left.position - right.position);
   const openCrawl = crew.openCrawl ?? null;
   const placesLeft = openCrawl
-    ? openCrawlPlacesLeft({ capacity: openCrawl.capacity, memberCount: crew.members.length })
+    ? openCrawlPlacesLeft({ capacity: openCrawl.capacity, memberCount: crew.occupiedPlaces ?? crew.members.length })
     : null;
   if (!stops.length && !openCrawl) return null;
   return (
