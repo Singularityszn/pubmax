@@ -84,6 +84,8 @@ test("an active Plan starts a Round with its ordered stops", async ({ page }) =>
 
   const route = page.getByRole("region", { name: "The route" });
   await expect(route).toBeVisible();
+  await expect(page.locator(".planRoute__stopsTrack .planSummary__stops > li")).toHaveCount(stops.length);
+  await expect(page.locator(".planCollab")).toBeVisible();
   const collabRailOverlap = await page.evaluate(() => {
     const railRects = Array.from(document.querySelectorAll<HTMLElement>(".planRoute__stopsTrack .planSummary__stops > li"))
       .flatMap((row) => {
