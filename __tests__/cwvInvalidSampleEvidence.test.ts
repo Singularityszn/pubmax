@@ -85,6 +85,7 @@ async function runSweep() {
     locator: () => ({ ...locator, first: () => locator }),
     getByLabel: () => locator,
     getByRole: () => locator,
+    context: () => ({ newCDPSession: () => Promise.resolve({ send: noop, detach: noop }) }),
   } as unknown as Page;
   await defined(boundary.sweep, "registered CWV sweep")({ page }, { outputDir });
 }
