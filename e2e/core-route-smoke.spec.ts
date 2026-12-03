@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 type CoreRoute = {
   name: string;
@@ -6,6 +7,8 @@ type CoreRoute = {
   ready: string;
   status?: number;
   allowMapTeardownErrors?: boolean;
+  /** The route opens for an account with a handle. */
+  signedIn?: boolean;
 };
 
 // One cheap contract for the shipped app spine. Feature-specific specs own the
@@ -15,7 +18,7 @@ const CORE_ROUTES: CoreRoute[] = [
   { name: "Today", path: "/today", ready: '[data-testid="today-screen"] h1' },
   { name: "Tonight", path: "/tonight", ready: '[data-testid="tonight-screen"] h1' },
   { name: "Explore map", path: "/map", ready: ".mapCanvasWrap", allowMapTeardownErrors: true },
-  { name: "Plan", path: "/plan", ready: "main.planPage h1" },
+  { name: "Plan", path: "/plan", ready: 'main.planPage h1:has-text("Plan a pub crawl")', signedIn: true },
   { name: "Moment", path: "/moment", ready: 'form[aria-label="Private Moment composer"]' },
   { name: "Social", path: "/social", ready: "h1.screenTitle" },
   { name: "You", path: "/u/you", ready: "#you-title" },
@@ -39,6 +42,7 @@ test.beforeEach(async ({ page }) => {
 for (const route of CORE_ROUTES) {
   test(`${route.name} route renders its stable scaffold`, async ({ page }) => {
     const errors = watchPageErrors(page);
+    if (route.signedIn) await signInForPlanner(page);
     const response = await page.goto(route.path);
 
     expect(response?.status(), `${route.path} status`).toBe(route.status ?? 200);

@@ -13,6 +13,7 @@ import {
   LANDING_NEAR_NAME as LANDING_PRIMARY_NAME,
   NEAR_FIRST_RUN_CHIP_NAME,
 } from "./helpers/landingHero";
+import { installAuthDoubles } from "./helpers/authDoubles";
 
 // The first-run journey on the web (lib/onboardingFlow.ts). A browser reaches
 // it only from the chip /near offers a first-time visitor, under the answer the
@@ -95,6 +96,14 @@ function heroPrimary(page: Page): Locator {
  * Arrive the way a first-time visitor does: a fresh browser taps the landing
  * hero's primary, is answered on /near, and takes the chip offered there.
  */
+// The planner opens for an account with a handle. A first-run reader signs in
+// on its door and comes back to the same address with their choices.
+async function signInOnThePlanner(page: Page, auth: Awaited<ReturnType<typeof installAuthDoubles>>): Promise<void> {
+  await expect(page.getByRole("heading", { level: 1, name: "Sign in to plan a crawl" })).toBeVisible();
+  await auth.signedInAs("A");
+  await page.reload();
+}
+
 async function openJourneyFromTheApp(page: Page): Promise<void> {
   await page.goto("/");
   const primary = heroPrimary(page);
@@ -241,6 +250,7 @@ for (const size of SIZES) {
           return setItem.call(this, key, value);
         };
       }, { handoffKey: HANDOFF_KEY, refusalKey: REFUSAL_KEY, refuse: handoffCase.refuse });
+      const auth = await installAuthDoubles(page, { analyticsConsent: "pending" });
       await openJourneyFromTheApp(page);
 
       const prior = JSON.stringify({ nightArea: "clapham", patch: null, budget: "five", at: Date.now() });
@@ -265,6 +275,7 @@ for (const size of SIZES) {
       const arrival = new URL(page.url());
       expect(arrival.searchParams.get("query")).toBe(SOHO_AT_SIX);
       expect(arrival.searchParams.get("from")).toBe("onboarding");
+      await signInOnThePlanner(page, auth);
       const query = page.getByRole("textbox", { name: "Where, how many, what budget" });
       await expect(query).toHaveValue(SOHO_AT_SIX);
       await expect(query).toBeEditable();
@@ -298,6 +309,7 @@ test.describe("with location allowed", () => {
 
   canonicalPriceTest("carries a located Soho area and per-pint cap into an explicitly requested walk", async ({ page }) => {
     test.setTimeout(120_000);
+    const auth = await installAuthDoubles(page, { analyticsConsent: "pending" });
     await openJourneyFromTheApp(page);
     await page.getByRole("button", { name: "Use London" }).click();
     await page.getByRole("button", { name: "£6 or less" }).click();
@@ -309,6 +321,7 @@ test.describe("with location allowed", () => {
     const arrival = new URL(page.url());
     expect(arrival.searchParams.get("query")).toBe("Pubs in Piccadilly & Soho, maximum £6 per pint");
     expect(arrival.searchParams.get("from")).toBe("onboarding");
+    await signInOnThePlanner(page, auth);
     const query = page.getByRole("textbox", { name: "Where, how many, what budget" });
     await expect(query).toHaveValue(arrival.searchParams.get("query")!);
     await expect(query).toBeEditable();

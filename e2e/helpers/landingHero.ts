@@ -1,4 +1,4 @@
-// Plan is public until the reader saves or sends it.
+// Plan opens for an account with a handle. A stranger gets its sign-in door.
 // Public prices remain available through the quiet /near door.
 // That price door answers from a London patch when location is refused.
 // First-run price setup stays on /near as a chip, after the answer.

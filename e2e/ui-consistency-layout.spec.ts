@@ -8,7 +8,7 @@ import {
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { answerClaimedHandleReads } from "./helpers/authDoubles";
+import { answerClaimedHandleReads, signInForPlanner } from "./helpers/authDoubles";
 import { expectLayoutSettled } from "./helpers/layoutSettled";
 import { expectStreamedPageSettled } from "./helpers/streamedPage";
 
@@ -1047,6 +1047,7 @@ test("capture UI consistency evidence", async ({ browser }) => {
     ]) {
       const context = await browser.newContext();
       const page = await context.newPage();
+      if (spec.surface === "plan") await signInForPlanner(page);
       surfaces.push(
         await captureSurface(
           page,

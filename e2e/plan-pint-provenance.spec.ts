@@ -3,6 +3,7 @@ import { expect, test } from "./helpers/ownClientIp";
 import { mkdir, writeFile } from "node:fs/promises";
 import { sortDescribeFirst } from "./helpers/planDescribeFirst";
 import { formatPence } from "../lib/formatGbp";
+import { ACCOUNTS, signInForPlanner } from "./helpers/authDoubles";
 
 // Oracle: a quote belongs to its venue and amount. A saved quote must retain
 // its publisher, serving and read date. Incomplete data must remain unknown.
@@ -45,6 +46,8 @@ test.beforeEach(async ({ page }) => {
     return url.hostname === "127.0.0.1" || url.hostname === "localhost"
       ? route.fallback() : route.abort();
   });
+  // Registered after the catch-all, so the account doubles answer first.
+  await signInForPlanner(page);
 });
 test.afterEach(async ({ page }, info) => {
   const name = info.title.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
@@ -56,15 +59,17 @@ test.afterEach(async ({ page }, info) => {
 
 async function restore(page: Page, stops: unknown[]) {
   await page.goto("/plan");
-  await page.evaluate(({ stops, context }) => {
+  await page.evaluate(({ stops, context, owner }) => {
     localStorage.clear();
     sessionStorage.clear();
+    // The restored draft is the signed-in account's own.
+    localStorage.setItem("pubmax_account_owner", owner);
     localStorage.setItem("pubmax-theme", "light");
     localStorage.setItem("pubmax-tour-v1-done", "1");
     localStorage.setItem("pubmaxx:plan-route-draft:v1", JSON.stringify({
       stops, nightContext: context, routeRevision: null, routeStale: false,
     }));
-  }, { stops, context });
+  }, { stops, context, owner: ACCOUNTS.A.id });
   await page.reload();
   await expect(page.locator(".planStop__name")).toHaveCount(stops.length);
 }

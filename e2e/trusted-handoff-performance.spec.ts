@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { samplePagePerformance } from "./gateEvidence";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 // §11 performance sampling for the trusted-handoff journey surfaces, built on the
 // L01 perf helper (fresh page per sample, buffered LCP/CLS observers, useful-
@@ -16,8 +17,9 @@ import { samplePagePerformance } from "./gateEvidence";
 const SAMPLES = Math.max(1, Math.trunc(Number(process.env.PUBMAX_PERF_SAMPLES ?? 3)) || 3);
 
 const SURFACES = [
-  { path: "/near", label: "Near acceptance" },
-  { path: "/plan", label: "Plan composer" },
+  { path: "/near", label: "Near acceptance", planner: false },
+  // The composer opens for an account with a handle.
+  { path: "/plan", label: "Plan composer", planner: true },
 ] as const;
 
 function median(nums: number[]): number {
@@ -33,6 +35,7 @@ for (const surface of SURFACES) {
       url: surface.path,
       samples: SAMPLES,
       usefulSelector: "main",
+      preparePage: surface.planner ? (page) => signInForPlanner(page) : undefined,
     });
     expect(samples).toHaveLength(SAMPLES);
 

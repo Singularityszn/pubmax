@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { chooseDescribeFirstStopCount } from "./helpers/planDescribeFirst";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 // QA journeys, 6 Oct 2026, F09. "Plan it" on an empty box did nothing visible,
 // and "Lock it in" sat disabled with its required "Your name" field a screen
@@ -9,6 +10,7 @@ import { chooseDescribeFirstStopCount } from "./helpers/planDescribeFirst";
 const HOST_ACTION_BUDGET_MS = 20_000;
 
 async function openHydratedPlan(page: Page): Promise<void> {
+  await signInForPlanner(page);
   await page.goto("/plan");
   await chooseDescribeFirstStopCount(page, 4, HOST_ACTION_BUDGET_MS);
 }
@@ -32,6 +34,11 @@ for (const viewport of [
     await expect(page.getByText("Route ready. Review the preview")).toBeVisible({
       timeout: HOST_ACTION_BUDGET_MS,
     });
+
+    // The account seeds the host name once. Clear it so the form needs a name.
+    const name = page.getByLabel("Your name");
+    await expect(name).not.toHaveValue("");
+    await name.fill("");
 
     // The button stays tappable while the form still needs a name, and the line
     // under it names the field.

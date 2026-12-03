@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { expectStreamedPageSettled } from "./helpers/streamedPage";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 for (const width of [320, 390, 768, 1440]) {
   for (const path of ["/today", "/tonight", "/plan", "/pal", "/pal/chat"]) {
@@ -12,6 +13,7 @@ for (const width of [320, 390, 768, 1440]) {
         localStorage.setItem("pubmax-tour-v1-done", "1");
         localStorage.setItem("pubmax_onboarding_dismissed", "1");
       });
+      if (path === "/plan") await signInForPlanner(page);
       const cdp = await page.context().newCDPSession(page);
       await cdp.send("Emulation.setSafeAreaInsetsOverride", {
         insets: { top: 0, right: 0, bottom: 0, left: 0 },

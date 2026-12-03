@@ -12,6 +12,7 @@ import { expectMobileMapShellReady, openMobileMapLayers } from "@/e2e/helpers/mo
 import { pinLondonEvening } from "@/e2e/helpers/planFirstPint";
 import { installNativeShell } from "@/e2e/helpers/nativeShell";
 import { expectStreamedPageSettled } from "@/e2e/helpers/streamedPage";
+import { signInForPlanner } from "@/e2e/helpers/authDoubles";
 
 for (const theme of ["light", "dark"] as const) {
   for (const finish of ["Plan my night", "Skip"] as const) {
@@ -22,6 +23,8 @@ for (const theme of ["light", "dark"] as const) {
       await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
       await installNativeShell(page);
       await installSuccessfulPlanRoute(page);
+      // Both finishes reach the planner, which opens for an account with a handle.
+      await signInForPlanner(page);
       await page.addInitScript((initialTheme) => {
         window.localStorage.setItem("pubmax-theme", initialTheme);
       }, theme);
