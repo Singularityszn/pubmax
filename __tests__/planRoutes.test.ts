@@ -70,7 +70,7 @@ describe("Plan public HTTP contract", () => {
   it("lists a saved Plan only for the account that hosted it", async () => {
     const { response, body } = await createPlan("Bearer fixture-owner");
     expect(response.status).toBe(201);
-    await createPlan("Bearer fixture-visitor");
+    const otherPlan = (await createPlan("Bearer fixture-visitor")).body.plan.plan;
 
     const owner = await LIST(new Request(URL, { headers: { authorization: "Bearer fixture-owner" } }));
     expect(owner.headers.get("cache-control")).toContain("no-store");
@@ -82,9 +82,10 @@ describe("Plan public HTTP contract", () => {
     const visitor = await LIST(new Request(`${URL}?owner=fixture-owner`, {
       headers: { authorization: "Bearer fixture-visitor" },
     }));
-    expect(await visitor.json()).toMatchObject({ plans: [expect.objectContaining({
-      id: expect.not.stringMatching(body.plan.plan.id),
-    })], total: 1 });
+    expect(await visitor.json()).toEqual({
+      plans: [{ id: otherPlan.id, title: otherPlan.title, startTime: otherPlan.startTime }],
+      total: 1,
+    });
     expect((await LIST(new Request(`${URL}?owner=fixture-owner`))).status).toBe(401);
   });
 

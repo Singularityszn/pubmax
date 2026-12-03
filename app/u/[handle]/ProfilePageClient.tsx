@@ -48,7 +48,6 @@ import { isLimitedProfileProjection } from "@/lib/profileVisibility";
 import {
   AUTHOR_CRAWL_LIST_DEFAULT_LIMIT,
   AUTHOR_CRAWL_LIST_MAX_LIMIT,
-  ownUnlistedCrawlsLabel,
 } from "@/lib/authorCrawlList";
 import { syncDeviceHandle } from "@/lib/identityClient";
 import { isPubmaxxHandleImpersonationBlock } from "@/lib/pubmaxxIdentity";
@@ -89,6 +88,7 @@ import {
 import { currentMode, modeEnablesLegacy } from "@/lib/viewMode";
 
 import UnclaimedProfile from "../UnclaimedProfile";
+import { ProfileCrawls, useProfileSavedPlans } from "./ProfileCrawls";
 
 import "./profile.css";
 
@@ -587,10 +587,8 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
   // The owner's own published total — public PLUS unlisted — for the passport's
   // story-posts stat. Only the verified owner is answered, so it stays null for
   // everybody else and the public number stands in.
+  const [ownCrawlsReadKey, setOwnCrawlsReadKey] = useState<string | null>(null);
   const [ownStoryCount, setOwnStoryCount] = useState<number | null>(null);
-  // The unlisted crawls behind the difference between that tally and the public
-  // Crawls figure. They are ROWS, not a second number: an owner who is told they
-  // have two more than the page lists needs a way to reach those two.
   const [ownUnlistedCrawls, setOwnUnlistedCrawls] = useState<
     Array<{ slug: string; title: string; stops: number | null }>
   >([]);
@@ -612,7 +610,8 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
   const publicCrawlsKey = `${routeHandle}:${crawlLimit}`;
   const ownCrawlsKey = `${followKey}:${unlistedLimit}`;
   const publicCrawlsUnavailable = failedPublicCrawls === publicCrawlsKey;
-  const ownCrawlsUnavailable = viewerHandle === routeHandle && failedOwnCrawls === ownCrawlsKey;
+  const ownCrawlsReadIsCurrent = viewerHandle !== "" && viewerHandle === routeHandle && ownCrawlsReadKey === followKey;
+  const ownCrawlsUnavailable = ownCrawlsReadIsCurrent && failedOwnCrawls === ownCrawlsKey;
   const [nightMemoriesInvite, setNightMemoriesInvite] = useState(false);
 
   useEffect(() => {
@@ -756,6 +755,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
     const controller = new AbortController();
     async function loadOwnStoryCount() {
       if (!viewerOwnsThisProfile || routeHandle === YOU_SENTINEL) {
+        setOwnCrawlsReadKey(null);
         setFailedOwnCrawls(null);
         setOwnStoryCount(null);
         setOwnUnlistedCrawls([]);
@@ -778,6 +778,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
           }
         | null : null;
       if (controller.signal.aborted) return;
+      setOwnCrawlsReadKey(followKey);
       const own = body?.ownCount;
       setFailedOwnCrawls(body?.status === "unavailable" || typeof own !== "number" || !Array.isArray(body?.unlisted) || typeof body.unlistedTotal !== "number" ? ownCrawlsKey : null);
       setOwnStoryCount(typeof own === "number" && Number.isFinite(own) ? own : null);
@@ -792,7 +793,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
     }
     void loadOwnStoryCount();
     return () => controller.abort();
-  }, [routeHandle, unlistedLimit, viewerHandle, ownCrawlsKey, profileReadAttempt]);
+  }, [routeHandle, unlistedLimit, viewerHandle, ownCrawlsKey, followKey, profileReadAttempt]);
 
   // Preserve the hash, such as #night-memories from the landing CTA, so the
   // destination can honour it.
@@ -975,6 +976,13 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
   const stats = profileStats(drops as ProfileDrop[]);
   const isOwnProfile = viewerHandle !== "" && viewerHandle === routeHandle;
   const identityReadyForSurface = identityResolved && !viewerSession.unresolved;
+  const canReadSavedPlans = identityReadyForSurface && Boolean(user)
+    && (isOwnProfile || (isYouRoute && !viewerHandle));
+  const savedPlans = useProfileSavedPlans(canReadSavedPlans ? followKey : null, profileReadAttempt);
+  const ownStoryTotal = isYouRoute ? 0 : ownCrawlsReadIsCurrent ? ownStoryCount : null;
+  const profileCrawlCount = canReadSavedPlans
+    ? savedPlans.total !== null && ownStoryTotal !== null ? savedPlans.total + ownStoryTotal : null
+    : storyCount;
   const points = usePassportRead<PointsBreakdown>(
     "points", routeHandle, isOwnProfile && identityReadyForSurface,
   );
@@ -1033,7 +1041,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
     crawls: storyCount,
     // Story posts are what this author PUBLISHED, so the owner's own number
     // counts their unlisted crawls too. Everybody else sees the public one.
-    storyPosts: ownCrawlsUnavailable ? null : ownStoryCount ?? storyCount,
+    storyPosts: ownCrawlsUnavailable ? null : (ownCrawlsReadIsCurrent ? ownStoryCount : null) ?? storyCount,
     badgeEvents: buildProfileBadgeEventOptions({
       isOwnPassport: passportIsOwn,
       legacyMode,
@@ -1320,8 +1328,9 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
           profile={profile}
           stats={stats}
           pintStatsUnavailable
+          sectionLinks={{ timeline: false, crawls: hasCrawlsSection(), memories: false }}
           socialLinks={visibleSocialData.socialLinks}
-          crawls={storyCount}
+          crawls={profileCrawlCount}
           memories={stats.memoriesPosted}
           drops={drops}
           followers={visibleSocialData.counts?.followers}
@@ -1336,6 +1345,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
             setPintsReadAttempt((attempt) => attempt + 1);
           }}
         />
+        {crawlsSection()}
       </div>
     );
   }
@@ -1423,7 +1433,11 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
   }
 
   function hasCrawlsSection() {
-    return !youSignedOut && (publicCrawlsUnavailable || ownCrawlsUnavailable || authoredCrawls.length > 0 || ownUnlistedCrawls.length > 0);
+    return !youSignedOut && (
+      savedPlans.unavailable || (savedPlans.total ?? 0) > 0 || savedPlans.offset > 0
+      || publicCrawlsUnavailable || ownCrawlsUnavailable || authoredCrawls.length > 0
+      || (ownCrawlsReadIsCurrent && ownUnlistedCrawls.length > 0)
+    );
   }
 
   function timelineSection() {
@@ -1453,101 +1467,20 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
     );
   }
 
-  // The destination behind the Crawls tile. It prints only when this handle has
-  // published one, so an empty section never sits under a zero - or when the
-  // owner has an unlisted crawl, which lives nowhere else at all.
   function crawlsSection() {
-    return hasCrawlsSection() ? (
-        <section
-          id="crawl-stories"
-          className="profileDropsSection"
-          aria-labelledby="crawlStoriesHeading"
-        >
-          <h2 id="crawlStoriesHeading" className="profileSectionHeading">
-            Crawls
-          </h2>
-          {publicCrawlsUnavailable ? readFailure("public crawls") : null}
-          {ownCrawlsUnavailable ? readFailure("your unlisted crawls") : null}
-          <ul className="profileCrawlList">
-            {authoredCrawls.map((crawl) => (
-              <li key={crawl.slug} className="profileCrawlRow">
-                <Link href={`/crawls/${encodeURIComponent(crawl.slug)}`}>
-                  {crawl.title}
-                </Link>
-                {typeof crawl.stops === "number" ? (
-                  <span className="profileCrawlStops">
-                    {crawl.stops} {crawl.stops === 1 ? "stop" : "stops"}
-                  </span>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-          {/* The tile counts every public crawl, so a page that
-              shows fewer has to SAY so rather than reading as the
-              whole set. One step widens the page to the ceiling;
-              past that the remainder is named plainly. */}
-          {crawlsHaveMore ? (
-            crawlLimit < AUTHOR_CRAWL_LIST_MAX_LIMIT ? (
-              <button
-                type="button"
-                className="profileCrawlMore"
-                onClick={() => setWidenedCrawlPage(routeHandle)}
-              >
-                Show more crawls
-              </button>
-            ) : typeof storyCount === "number" ? (
-              <p className="profileEmpty">
-                And {storyCount - authoredCrawls.length} more.
-              </p>
-            ) : null
-          ) : null}
-          {/* The owner's own unlisted crawls, and the ONE line that
-              says why their published tally is larger than the
-              public figure above it. A count with no way through
-              would be a dead end wearing a number, so the line
-              opens the rows it counts. Nobody but the verified
-              owner is ever answered with them. */}
-          {ownUnlistedCrawls.length > 0 ? (
-            <details className="profileCrawlUnlisted">
-              <summary>{ownUnlistedCrawlsLabel(ownUnlistedTotal)}</summary>
-              <ul className="profileCrawlList">
-                {ownUnlistedCrawls.map((crawl) => (
-                  <li key={crawl.slug} className="profileCrawlRow">
-                    <Link href={`/crawls/${encodeURIComponent(crawl.slug)}`}>
-                      {crawl.title}
-                    </Link>
-                    {typeof crawl.stops === "number" ? (
-                      <span className="profileCrawlStops">
-                        {crawl.stops} {crawl.stops === 1 ? "stop" : "stops"}
-                      </span>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-              {/* The line above names every unlisted crawl, so a
-                  page holding fewer has to open the rest rather
-                  than leaving the difference unreachable. One step
-                  widens to the ceiling, then the remainder is named
-                  the way the public lane names its own. */}
-              {unlistedHaveMore ? (
-                unlistedLimit < AUTHOR_CRAWL_LIST_MAX_LIMIT ? (
-                  <button
-                    type="button"
-                    className="profileCrawlMore"
-                    onClick={() => setWidenedUnlistedPage(routeHandle)}
-                  >
-                    Show more unlisted crawls
-                  </button>
-                ) : typeof ownUnlistedTotal === "number" ? (
-                  <p className="profileEmpty">
-                    And {ownUnlistedTotal - ownUnlistedCrawls.length} more.
-                  </p>
-                ) : null
-              ) : null}
-            </details>
-          ) : null}
-        </section>
-      ) : null;
+    if (!hasCrawlsSection()) return null;
+    return <ProfileCrawls
+      saved={savedPlans}
+      authored={{
+        rows: authoredCrawls, total: storyCount, hasMore: crawlsHaveMore, unavailable: publicCrawlsUnavailable,
+        widen: crawlLimit < AUTHOR_CRAWL_LIST_MAX_LIMIT ? () => setWidenedCrawlPage(routeHandle) : null,
+      }}
+      unlisted={ownCrawlsReadIsCurrent ? {
+        rows: ownUnlistedCrawls, total: ownUnlistedTotal, hasMore: unlistedHaveMore, unavailable: ownCrawlsUnavailable,
+        widen: unlistedLimit < AUTHOR_CRAWL_LIST_MAX_LIMIT ? () => setWidenedUnlistedPage(routeHandle) : null,
+      } : null}
+      retry={() => setProfileReadAttempt((attempt) => attempt + 1)}
+    />;
   }
 
   const showProfilePosts = profilePostsVisible(socialFriendsLaunchEnabled, youSignedOut, routeHandle);
@@ -1708,7 +1641,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
                 stats={stats}
                 sectionLinks={{ timeline: hasTimelineSection(), crawls: hasCrawlsSection(), memories: Boolean(user) && (isOwnProfile || isYouRoute) }}
                 socialLinks={visibleSocialData.socialLinks}
-                crawls={storyCount}
+                crawls={profileCrawlCount}
                 memories={stats.memoriesPosted}
                 drops={drops}
                 followers={visibleSocialData.counts?.followers}

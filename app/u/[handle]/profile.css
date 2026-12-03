@@ -235,7 +235,7 @@
   .profilePage .youProfileTabs a:hover { background: var(--panel); color: var(--ink); }
 }
 .profilePage .youProfileTabs a:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
-.profilePage :is(#timeline, #posts, #passport, #wanted, #saved-pubs, #account-settings) {
+.profilePage :is(#timeline, #posts, #crawl-stories, #passport, #wanted, #saved-pubs, #account-settings) {
   scroll-margin-block-start: 24px;
 }
 .profilePage .profileMomentsEmpty {

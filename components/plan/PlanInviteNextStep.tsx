@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+
+import { MY_CRAWLS_PATH } from "@/lib/authorCrawlList";
 import { offlineOrMessage } from "@/lib/apiErrorMessage";
 
 // Inevitable post-plan next step: Send on WhatsApp first, Copy invite second.
@@ -49,6 +52,7 @@ type PlanInviteNextStepProps = {
   title: string;
   text: string;
   initialVibeSlug: string | null;
+  showSavedLink?: boolean;
 };
 
 // A crew-join link leaves the site, so it carries a host: the canonical one
@@ -70,6 +74,7 @@ export default function PlanInviteNextStep({
   title,
   text,
   initialVibeSlug,
+  showSavedLink,
 }: PlanInviteNextStepProps) {
   const requireAccount = usePlanActionAccount();
   const { signedIn } = useViewerSession();
@@ -98,7 +103,7 @@ export default function PlanInviteNextStep({
     () => readPlanCapabilitySnapshot(planId),
     () => "|0|",
   );
-  const { token: memberToken } = parsePlanCapabilitySnapshot(capabilitySnapshot);
+  const { token: memberToken, role } = parsePlanCapabilitySnapshot(capabilitySnapshot);
 
   useEffect(() => {
     if (memberToken) return;
@@ -173,6 +178,11 @@ export default function PlanInviteNextStep({
 
   return (
     <div className="planInviteNext" id="share">
+      {showSavedLink && signedIn && role === "host" ? (
+        <Link className="planInviteNext__more" href={MY_CRAWLS_PATH} prefetch={false}>
+          Plan saved. My crawls
+        </Link>
+      ) : null}
       {inviteToken ? (
         <a
           className="planInviteNext__whatsapp"
