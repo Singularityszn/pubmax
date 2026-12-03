@@ -354,10 +354,10 @@ export default function PlanSummary({
     );
   }
 
-  return <PlanSummaryMember key={`${planId}:${memberMount?.mountKey ?? ""}`} planId={planId} state={state} scope={memberScope} />;
+  return <PlanSummaryMember key={`${planId}:${memberMount?.mountKey ?? ""}`} planId={planId} state={state} scope={memberScope} onAdoptCanonical={setState} />;
 }
 
-function PlanSummaryMember({ planId, state, scope }: { planId: string; state: PlanState; scope: string }) {
+function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId: string; state: PlanState; scope: string; onAdoptCanonical: (state: PlanState) => void }) {
   const { user, accountRevision } = useAuth();
   const requireAccount = usePlanActionAccount();
   const ownerKey = `${user?.id ?? "guest"}:${accountRevision}`;
@@ -505,6 +505,7 @@ function PlanSummaryMember({ planId, state, scope }: { planId: string; state: Pl
 
   function adoptCanonical(canonical: PlanState): void {
     const savedStops = orderedRouteStops(cleanStops(canonical.stops));
+    onAdoptCanonical(canonical);
     setSavedRevision(routeRevisionFromPlanState(canonical) ?? routeRevision);
     setCanonicalStops(savedStops);
     setLocalStops(savedStops);

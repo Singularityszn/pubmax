@@ -197,6 +197,30 @@ describe("member selected drink prices", () => {
 });
 
 describe("the route preview ask", () => {
+  it("uses the saved stop count when suggesting swaps after a route edit", async () => {
+    const initial = memberState(["The George", "The Swan", "The Crown"], 1);
+    const saved = { ...memberState(["The George", "The Crown"], 2), context: { nightArea: "soho", stopCount: 2 } };
+    const generate = vi.fn().mockResolvedValue(jsonResponse({ stops: [], alternatives: [] }));
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes("/api/plans/generate")) return generate(input, init);
+      return Promise.resolve(jsonResponse(init?.method === "PATCH" ? saved : initial));
+    }));
+    await mountWithMemberRead(initial);
+    await act(async () => editControl().click());
+    await vi.waitFor(() => expect(container.querySelector('button[aria-label="Remove The Swan"]')).not.toBeNull());
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Remove The Swan"]')!.click());
+    const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route changes");
+    expect(save).toBeDefined();
+    await act(async () => save!.click());
+    expect(renderedStops()).toEqual(["The George", "The Crown"]);
+    await act(async () => editControl().click());
+    const suggest = [...container.querySelectorAll("button")].find((button) => button.textContent === "Suggest swaps");
+    expect(suggest).toBeDefined();
+    await act(async () => suggest!.click());
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(generate.mock.calls[0]![1].body)).toMatchObject({ context: { stopCount: 2 } });
+  });
+
   it("lets the host change a saved crawl without generating a new route", async () => {
     const state = memberState(["The George", "The Swan", "The Crown"], 1);
     const fetchMock = vi.fn<typeof fetch>(async () => jsonResponse(state));
