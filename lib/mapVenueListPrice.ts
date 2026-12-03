@@ -1,7 +1,6 @@
 import { formatGbp } from "@/lib/formatGbp";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
-import { mapVenueListPintFigure, type MapVenueListVenueSignals } from "@/lib/mapVenueList";
-import { compactVenueAnchor } from "@/lib/venueAnchorPresentation";
+import { mapVenueListPintAnchor, mapVenueListPintFigure, type MapVenueListVenueSignals } from "@/lib/mapVenueList";
 import type { Venue } from "@/lib/venues";
 import type { ZonePintIndex } from "@/lib/zones";
 
@@ -24,6 +23,6 @@ export function mapVenueListPriceEvidence(
   }
   const priceGbp = mapVenueListPintFigure(venue, venueSignals, zoneIndex, maxPrice);
   if (priceGbp === null) return null;
-  const anchorLabel = compactVenueAnchor(venue)?.label;
+  const anchorLabel = mapVenueListPintAnchor(venue, venueSignals)?.label;
   return { priceGbp, priceLabel: anchorLabel ? `${anchorLabel} · ${formatGbp(priceGbp)}` : formatGbp(priceGbp) };
 }
