@@ -392,7 +392,7 @@
 .inviteRsvp__statusButton[aria-pressed="true"] {
   background: var(--state-selected-surface);
   border-color: var(--state-selected-border);
-  color: var(--ink-deep);
+  color: var(--state-selected-ink);
 }
 
 .inviteRsvp__submit {
