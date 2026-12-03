@@ -19,8 +19,8 @@ checks row identity, current-price isolation and the committed data boundary.
 
 The venue sheet's `components/map/VenuePriceThen.tsx` reads history through
 `lib/priceHistoryLoader.ts`. The pub page's `app/pubs/[id]/PriceRecordSection.tsx`
-reads one venue's rows on the server through `lib/priceHistory.server.ts`. The [landing guide](../../../README.md#features)
-owns the current homepage contents.
+reads one venue's rows on the server through `lib/priceHistory.server.ts`.
+The [landing guide](../../../README.md#features) owns the current homepage contents.
 
 ## Schema
 
