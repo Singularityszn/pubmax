@@ -23,7 +23,7 @@ import {
 
 // The £20 crawl (launch plan section 3): the chip feeds the ONE budget path the
 // generator already has, the route's listed pints fit the total at one pint a
-// stop, the result shows a running total with each price's day, and a budget
+// stop, the result says whether that total fits, and a budget
 // nothing fits names the cheapest route found and its total.
 
 const NOW = Date.parse("2026-10-26T12:00:00.000Z");
@@ -162,21 +162,16 @@ describe("the refusal says so with the cheapest route and its total", () => {
   });
 });
 
-describe("the running total", () => {
+describe("the ledger total", () => {
   const stops = [
     { venueId: "crown", venueName: "The Crown", pricePence: 480, priceKind: "listed" as const, pintPriceEvidence: pintQuote("crown", 480, "2026-10-02") },
     { venueId: "ship", venueName: "The Ship", pricePence: 510, priceKind: "listed" as const, pintPriceEvidence: pintQuote("ship", 510, null) },
     { venueId: "lamb", venueName: "The Lamb", pricePence: 600, priceKind: "listed" as const, pintPriceEvidence: pintQuote("lamb", 600, "2026-09-14") },
   ];
 
-  it("adds one listed pint a stop, with each price's day", () => {
+  it("adds one listed pint a stop", () => {
     const ledger = planBudgetLedger(stops, 2000);
-    expect(ledger.rows.map((row) => [row.price, row.pintPriceEvidence?.source.observedAt, row.runningTotal])).toEqual([
-      ["£4.80", "2026-10-02", "£4.80"],
-      ["£5.10", null, "£9.90"],
-      ["£6.00", "2026-09-14", "£15.90"],
-    ]);
-    expect(ledger).toMatchObject({ totalPence: 1590, fits: true });
+    expect(ledger).toMatchObject({ totalPence: 1590, fits: true, allPintServingsKnown: true });
     expect(ledger.summary).toBe("£15.90 for one pint at each stop, inside your £20.00.");
   });
 
@@ -191,7 +186,6 @@ describe("the running total", () => {
       stops[0]!,
       { ...stops[1]!, pintPriceEvidence: pintQuote("crown", 510, "2026-10-02") },
     ], 2000);
-    expect(ledger.rows[1]).toMatchObject({ price: "£5.10", pintPriceEvidence: null, runningTotal: "£9.90" });
     expect(ledger).toMatchObject({ totalPence: 990, fits: true, allPintServingsKnown: false });
     expect(ledger.summary).toBe("£9.90 in listed prices, inside your £20.00.");
   });
@@ -201,15 +195,13 @@ describe("the running total", () => {
       [stops[0]!, { venueId: "guess", venueName: "The Guess", pricePence: 400, priceKind: "estimated" }, stops[2]!],
       2000,
     );
-    expect(ledger.rows[1]).toMatchObject({ price: null, runningTotal: null });
-    expect(ledger.rows[2]?.runningTotal).toBeNull();
     expect(ledger).toMatchObject({ totalPence: null, fits: null });
     expect(ledger.summary).toBe("No total yet: a stop has no listed pint price, so we cannot say it fits £20.00.");
   });
 });
 
 describe("the surfaces render", () => {
-  it("the ledger prints each price and its running total", () => {
+  it("the ledger reports the budget without repeating stops", () => {
     const html = renderToStaticMarkup(
       <PlanBudgetLedger
         limitPence={2000}
@@ -220,10 +212,9 @@ describe("the surfaces render", () => {
       />,
     );
     expect(html).toContain("Your £20.00 crawl, one pint a stop");
-    expect(html).toContain("1. The Crown");
-    expect(html).toContain("£4.80");
+    expect(html).not.toContain("The Crown");
+    expect(html).not.toContain("£4.80");
     expect(html).not.toMatch(/Pub menu|2 October 2026/);
-    expect(html).toContain("Running total £9.90");
     expect(html).toContain("£9.90 for one pint at each stop, inside your £20.00.");
   });
 
@@ -269,17 +260,12 @@ describe("the venue-listed fallback", () => {
     expect(planStopListedPintFallback({ venueId: "rochester" }, { id: "rochester", name: "The Rochester Castle" }, false)).toBeNull();
   });
 
-  it("lands a hand-picked pub's listed pint in the running total with its day", () => {
+  it("lands a hand-picked pub's listed pint in the total", () => {
     const rows = planBudgetLedgerStops([
       { venueId: "crown", venueName: "The Crown", estimatedPintPricePence: 480, priceKind: "listed" as const, pintPriceEvidence: pintQuote("crown", 480, "2026-10-02") },
       { venueId: "rochester", venueName: "The Rochester Castle" },
     ], new Map([[venue.id, venue]]), () => false);
     const ledger = planBudgetLedger(rows, 2000);
-    expect(ledger.rows[1]).toMatchObject({
-      price: "£2.43",
-      runningTotal: "£7.23",
-      pintPriceEvidence: { serving: "pint", source: { label: "Pint Prices" } },
-    });
     expect(ledger).toMatchObject({ totalPence: 723, allPintServingsKnown: true });
   });
 });

@@ -9,7 +9,6 @@ import { Chip } from "@/components/ui/chip";
 import Screen from "@/components/ui/screen";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
-import SignInButton from "@/components/auth/SignInButton";
 import ProfileMessageButton from "@/components/messages/ProfileMessageButton";
 import SiteNav from "@/components/nav/SiteNav";
 import { Button } from "@/components/ui/button";
@@ -516,9 +515,10 @@ export default function ActivityClient(): React.JSX.Element {
             </div>
           </SampleSkeleton>
         ) : !visibleHandle.trim() ? (
-          <EmptyState title="This corner is yours. Claim it." action={<SignInButton primaryAction />}>
-            Sign in and choose a handle to see follows, cheers, comments and
-            crawl saves here.
+          <EmptyState title="This corner is yours. Claim it." action={viewerSession.signedIn
+            ? undefined
+            : <Link href="/login?mode=signin&from=%2Factivity">Sign in</Link>}>
+            {viewerSession.signedIn ? "Claim your handle in the setup dialog" : "Sign in and choose a handle"} to see follows, cheers, comments and crawl saves here.
           </EmptyState>
         ) : failed ? (
           <div role="alert">
