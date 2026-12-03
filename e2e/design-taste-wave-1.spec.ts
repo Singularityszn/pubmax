@@ -139,6 +139,9 @@ test.describe("desktop taste wave 1", () => {
       }, `priceBand-${band}`);
       await expect(price).toHaveCSS("color", bandInk);
 
+      // Tonight opens only for a claimed account.
+      await installAuthDoubles(page);
+      await seedSignedIn(page, "A");
       await page.goto("/tonight");
       const musicKind = page.locator('.tonightRowKind[data-kind="music"]').first();
       await expectSentenceCase(musicKind);
