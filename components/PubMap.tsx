@@ -5421,7 +5421,8 @@ export default function PubMap({
     });
     const peekLane = venuePriceLane(
       selectedVenue,
-      peekDropSignal?.latestContributorPrice,
+      // The MERGED figure, so the cell prints the price the pin paints.
+      venueSignals.get(selectedVenue.id)?.latestContributorPrice,
       venueSourcedPrice(selectedVenue),
       peekBundle,
       peekDropLanes.provisional,

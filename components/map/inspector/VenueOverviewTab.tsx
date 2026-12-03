@@ -113,7 +113,7 @@ import {
 } from "@/lib/mapExperienceLens";
 import { drinkLaneNoun, venueDrinkPriceView } from "@/lib/drinkLanes";
 import { type DrinkCategory } from "@/lib/drinks";
-import { overviewDisplayablePintGbp } from "@/lib/overviewDisplayablePint";
+import { mapPaintedPint, overviewDisplayablePintGbp } from "@/lib/overviewDisplayablePint";
 import { confirmPintActionName } from "@/lib/pintDropSecondDrinker";
 import type { ZonePintIndex } from "@/lib/zones";
 import { zoneEstimateBasisNote } from "@/lib/zonePriceEstimate";
@@ -487,8 +487,11 @@ function VenuePriceSummary({
   hideLogDoor,
   priceRevealMotionClass = "",
   replacesEstimate,
+  contributorAt,
 }: {
   venue: Venue;
+  /** When the contributor lane's figure was observed, from `mapPaintedPint`. */
+  contributorAt?: number | null;
   /** `canReplaceEstimate` for this venue, the same input the map merge uses. */
   replacesEstimate: boolean;
   /** The decided lane, taken once by the tab and never re-decided here, so the
@@ -564,7 +567,7 @@ function VenuePriceSummary({
         <PriceBadge
           variant="current"
           band={priceBand(lane.contributorPrice, bandArea)}
-          aging={priceAgeFor("drinker", venue.latestContributorAt) === "aging"}
+          aging={priceAgeFor("drinker", contributorAt ?? venue.latestContributorAt) === "aging"}
         >
           {formatPrice(lane.contributorPrice)}
         </PriceBadge>
@@ -1008,13 +1011,17 @@ export default function VenueOverviewTab({
       : drinkLaneNoun(leadLane);
 
   const replacesEstimate = canReplaceEstimate(venue, latestContributorPrice, zoneIndex);
-  const overviewPintGbp = overviewDisplayablePintGbp({
-    cheapestPrice: venue.cheapestPrice,
+  const paintedPint = {
     latestContributorPrice,
     latestPintDropAt,
     communityRows: communityRows,
     replacesEstimate,
+  };
+  const overviewPintGbp = overviewDisplayablePintGbp({
+    cheapestPrice: venue.cheapestPrice,
+    ...paintedPint,
   });
+  const lanePint = mapPaintedPint(paintedPint);
 
   // Sourced attribution from mergePriceUpdates (optional field on the runtime
   // venue object). Absent when community is fresher or no refresh exists.
@@ -1025,7 +1032,7 @@ export default function VenueOverviewTab({
   // behind and the two blocks below cannot read one pub two ways.
   const priceLane = venuePriceLane(
     venue,
-    latestContributorPrice,
+    lanePint?.priceGbp,
     sourcedPrice,
     venueBundlePrices(venue, zoneIndex),
     provisionalPrice,
@@ -1153,6 +1160,7 @@ export default function VenueOverviewTab({
             onConfirmPrice={onConfirmPrice}
             hideLogDoor={phonePrice}
             replacesEstimate={replacesEstimate}
+            contributorAt={lanePint?.observedAt}
             priceRevealMotionClass={
               drinkPriceRows?.length ? "" : priceRevealMotionClass
             }
