@@ -59,8 +59,8 @@ afterEach(() => {
 describe("an invite whose plan was opened up", () => {
   it("redirects the page and its link preview to the open crawl page", async () => {
     state.crew = { ok: true, crewId: OPEN_CREW };
-    expect(await redirectTarget(() => PlanInvitePage(params))).toBe(`/social/crews/${OPEN_CREW}`);
-    expect(await redirectTarget(() => generateMetadata(params))).toBe(`/social/crews/${OPEN_CREW}`);
+    expect(await redirectTarget(() => PlanInvitePage(params))).toBe(`/social/crews/${OPEN_CREW}?plan=plan-opened`);
+    expect(await redirectTarget(() => generateMetadata(params))).toBe(`/social/crews/${OPEN_CREW}?plan=plan-opened`);
     expect(state.crewAsks).toEqual(["plan-opened", "plan-opened"]);
   });
 
@@ -74,7 +74,7 @@ describe("an invite whose plan was opened up", () => {
 
   it("carries the link capability to an unlisted crawl and keeps it out of the metadata", async () => {
     state.unlistedCrewId = OPEN_CREW;
-    expect(await redirectTarget(() => PlanInvitePage(params))).toBe(`/social/crews/${OPEN_CREW}?share=${"a".repeat(32)}`);
+    expect(await redirectTarget(() => PlanInvitePage(params))).toBe(`/social/crews/${OPEN_CREW}?share=${"a".repeat(32)}&plan=plan-opened`);
     expect((await generateMetadata(params)).title).toBe("This invite link isn't valid");
   });
 

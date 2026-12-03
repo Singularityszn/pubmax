@@ -58,16 +58,21 @@ type PageProps = {
 /**
  * Open crawls redirect without a token. Unlisted crawls redirect only when the
  * caller supplies the validated invite token, which the destination checks again.
+ * The Plan ID lets a Going guest's browser claim its seat under the Plan's
+ * cookie path.
  */
 async function followCrawl(planId: string, token?: string): Promise<"unavailable" | "none"> {
   const crew = await openCrawlCrewIdForPlan(planId);
   if (!crew.ok) return "unavailable";
-  if (crew.crewId && isCrewId(crew.crewId)) redirect<string>(crewPath(crew.crewId));
+  if (crew.crewId && isCrewId(crew.crewId)) {
+    const crawlPath: string = `${crewPath(crew.crewId)}?plan=${planId}`;
+    redirect<string>(crawlPath as Route);
+  }
   if (!token) return "none";
   const unlisted = await unlistedCrawlCrewIdForPlan(planId);
   if (!unlisted.ok) return "unavailable";
   if (unlisted.crewId && isCrewId(unlisted.crewId)) {
-    const sharePath: string = `${crewPath(unlisted.crewId)}?share=${encodeURIComponent(token.toLowerCase())}`;
+    const sharePath: string = `${crewPath(unlisted.crewId)}?share=${encodeURIComponent(token.toLowerCase())}&plan=${planId}`;
     redirect<string>(sharePath as Route);
   }
   return "none";

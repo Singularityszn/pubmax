@@ -7,7 +7,7 @@ import { crewBoardPath } from "@/lib/socialCrewsUi";
 export default function CrewMembers({ crew, busy, onRemove }: {
   crew: SocialCrewPageDTO;
   busy?: boolean;
-  onRemove?: (member: SocialCrewPageDTO["members"][number]) => void;
+  onRemove?: (member: { memberId: string; label: string }) => void;
 }) {
   return (
     <section aria-labelledby="crew-members-title">
@@ -33,7 +33,20 @@ export default function CrewMembers({ crew, busy, onRemove }: {
             </span>
             {onRemove && member.role !== "owner" ? (
               <button className="crews__button" type="button" disabled={busy}
-                aria-label={`Remove ${displayHandle(member.handle)}`} onClick={() => onRemove(member)}>
+                aria-label={`Remove ${displayHandle(member.handle)}`}
+                onClick={() => onRemove({ memberId: member.memberId, label: displayHandle(member.handle) })}>
+                Remove
+              </button>
+            ) : null}</div>
+          </li>
+        ))}
+        {crew.inviteGuests?.map((guest) => (
+          <li key={guest.id} className="crews__member">
+            <span className="crews__memberHandle">{guest.name}</span>
+            <div className="crews__formActions"><span className="crews__memberRole">In</span>
+            {onRemove ? (
+              <button className="crews__button" type="button" disabled={busy}
+                aria-label={`Remove ${guest.name}`} onClick={() => onRemove({ memberId: guest.id, label: guest.name })}>
                 Remove
               </button>
             ) : null}</div>

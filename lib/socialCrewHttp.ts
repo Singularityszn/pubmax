@@ -183,7 +183,8 @@ export function socialCrewErrorResponse(error: unknown): Response {
     if (error.code === "NOT_FOUND") return socialCrewNotFoundResponse();
     if (error.code === "CONFLICT") {
       const message = error.reason === "requests_closed" ? "Requests are closed."
-        : error.reason === "full" ? "This crawl is full." : "Social Crew changed before this request.";
+        : error.reason === "full" ? "This crawl is full."
+          : error.reason === "too_many_going" ? error.message : "Social Crew changed before this request.";
       return publicApiError(message, "SOCIAL_CREW_CONFLICT", 409, {
         headers: { "Cache-Control": "private, no-store" },
         ...(error.reason ? { details: { reason: error.reason } } : {}),

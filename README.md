@@ -649,9 +649,11 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   For an open crawl with exactly one stop, choose **I'll be there**. Other crawls show **Request to join**. Both send a join request. The page shows **Pending** until the host or co-host approves or declines it. Approval gives you access to the crawl page and route.
 
+  If you replied **Going** on the host's invite before the host chose **Open it up**, the crawl keeps your place. Open the old invite link in the same browser and sign in to take it without a request. Until you take it, the host sees the name you gave among the members, other members see only your first name, and the host can remove you to free the place.
+
   Private crawls appear as **Unlisted**. The host can copy the current invite link from **Crawl settings**. This link opens a limited preview and lets eligible people request a place. Friends crawls also accept requests through that link. A shared link does not grant membership.
 
-  In **Crawl settings**, the host can change **Accept join requests** and the capacity, including the host. Capacity must be between 4 and 20 and cannot fall below the current active member count. Closing requests prevents new requests. Earlier requests remain available for approval, subject to capacity. Hosts and co-hosts manage requests for Public, Friends and Unlisted crawls. The host can also remove a guest from the member list.
+  In **Crawl settings**, the host can change **Accept join requests** and the capacity, including the host. Capacity must be between 4 and 20 and cannot fall below the current active members plus the guests who replied **Going** and still hold a place. Closing requests prevents new requests. Earlier requests remain available for approval, subject to capacity. Hosts and co-hosts manage requests for Public, Friends and Unlisted crawls. The host can also remove a guest from the member list.
 
   A one-pub page counts unexpired pending requests and accepted active guests once per person, excluding the host from **said yes**. **Marked here** counts active members whose place is marked Here, including the host. Unavailable counts stay hidden. With no requests or accepted guests, the page says **Nobody has said yes yet.** Zero arrivals stay hidden. After a successful join request, the page reads the public facts again.
 
