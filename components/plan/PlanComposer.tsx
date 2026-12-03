@@ -152,7 +152,7 @@ import { recordPlanHighIntentAction } from "@/lib/nativePushPrompt";
 import { clearPersistentPlanMutationKey, preparePlanMutationKey, rememberPlanMutationKey, type StoredMutationKey } from "@/lib/planMutationKey";
 import { writeDeviceNightContext } from "@/lib/nightProfileClient";
 import { errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
-import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
+import { safeLocalStorage, safeSessionStorage, safeStorageGet } from "@/lib/safeStorage";
 import {
   buildPlanGenerationIntakeBody,
   clearPlanIntakeDraft,
@@ -4285,7 +4285,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null }: {
     && new URLSearchParams(window.location.search).get("from") === "onboarding"
     && Boolean(describeAskFromLocation().ask);
   const incomingRequest = onboarding || (hydrated && accountGeneration === 0
-    && Boolean(palPlanDraftFor(safeSessionStorage()?.getItem(ASK_PLAN_DRAFT_STORAGE_KEY) ?? null,
+    && Boolean(palPlanDraftFor(safeStorageGet(safeSessionStorage(), ASK_PLAN_DRAFT_STORAGE_KEY),
       describeAskFromLocation().handoffAsk)));
   const alternative = hydrated && accountGeneration === 0 && identityResolved
     ? readOnboardingAlternative(safeSessionStorage(), user?.id ?? null) : null;
