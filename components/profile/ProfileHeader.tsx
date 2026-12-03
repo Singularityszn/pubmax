@@ -311,7 +311,7 @@ function ProfileHeaderCard({
           label="Crawls"
           value={formatStatCount(crawlsPosted)}
           href={sectionLinks?.crawls ? profileHref(`#${PROFILE_CRAWLS_SECTION}`) : undefined}
-          hint="Open the published crawls"
+          hint="Open the crawls"
         />
         <ProfileStatTile
           label="Memories"

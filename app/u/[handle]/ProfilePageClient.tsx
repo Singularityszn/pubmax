@@ -1031,14 +1031,13 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
       : [];
 
   // Pint Passport geography covers the complete visible author history. The
-  // other drop statistics use the bounded timeline and the crawl-story count from
-  // /api/crawls?author= (storyCount above). A durable crawl story IS the posted
-  // crawl AND the story post — both passport inputs draw from the one authored-
-  // story number per buildPassport's semantics. On the anonymous /u/you
-  // first-run route, the passport reads as own and shows the "start yours" CTA.
+  // other drop statistics use the bounded timeline. Crawls is the header's
+  // number: the owner's saved Plans plus their stories, a visitor's public
+  // stories. On the anonymous /u/you first-run route, the passport reads as
+  // own and shows the "start yours" CTA.
   const passport = buildPassport(drops as ProfileDrop[], {
     areas: passportAreas,
-    crawls: storyCount,
+    crawls: profileCrawlCount,
     // Story posts are what this author PUBLISHED, so the owner's own number
     // counts their unlisted crawls too. Everybody else sees the public one.
     storyPosts: ownCrawlsUnavailable ? null : (ownCrawlsReadIsCurrent ? ownStoryCount : null) ?? storyCount,
