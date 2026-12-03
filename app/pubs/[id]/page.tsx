@@ -155,7 +155,7 @@ function DrinkPricesSection({ prices }: {
             <li key={index}>
               <div>
                 <span>{row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category)}</span>
-                <p>{row.servingSize ?? "Serving size not recorded"}</p>
+                {row.servingSize && row.servingSize !== "unknown" ? <p>{row.servingSize}</p> : null}
                 <GuinndexNote quote={guinndexQuote(row.sourceUrl, row.observedAt)} />
               </div>
               <PriceBadge>{formatPrice(row.priceGbp)}</PriceBadge>
