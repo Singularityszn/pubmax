@@ -5,11 +5,18 @@ import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const accounts = vi.hoisted(() => ({
-  withdrawn: vi.fn(async (handles: readonly string[]): Promise<ReadonlySet<string>> => new Set(handles)),
-  resolve: vi.fn(async () => null),
-  getByHandle: vi.fn(async () => null),
-}));
+const accounts = vi.hoisted(() => {
+  const store = { down: false };
+  const reach = () => {
+    if (store.down) throw new Error("fake store down");
+  };
+  return {
+    store,
+    withdrawn: vi.fn(async (handles: readonly string[]): Promise<ReadonlySet<string>> => (reach(), new Set(handles))),
+    resolve: vi.fn(async () => (reach(), null)),
+    getByHandle: vi.fn(async () => (reach(), null)),
+  };
+});
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
@@ -58,6 +65,7 @@ function expectNoAccountRead() {
 }
 
 afterEach(() => {
+  accounts.store.down = false;
   vi.unstubAllEnvs();
   vi.clearAllMocks();
 });
@@ -86,7 +94,7 @@ describe("the proxy on a share card link", () => {
   });
 });
 
-describe("a signed share card whose account has left", () => {
+describe("the page for a signed share card", () => {
   it.each(CARDS)("the $kind page says so in a visible body and stays out of search", async ({ token, Page, metadata }) => {
     const props: Params = { params: Promise.resolve({ handle: "fake", token: token() }) };
 
@@ -97,5 +105,13 @@ describe("a signed share card whose account has left", () => {
     const main = body.querySelector("main");
     expect(main?.querySelector("h1")?.textContent?.trim()).toBeTruthy();
     expect(main?.querySelector('a[href="/map"]')?.textContent?.trim()).toBeTruthy();
+  });
+
+  it.each(CARDS)("the $kind page fails on a store error instead of saying the card left", async ({ token, Page, metadata }) => {
+    const props: Params = { params: Promise.resolve({ handle: "fake", token: token() }) };
+    accounts.store.down = true;
+
+    await expect(metadata(props)).rejects.toThrow("fake store down");
+    await expect(Page(props)).rejects.toThrow("fake store down");
   });
 });
