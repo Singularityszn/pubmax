@@ -75,7 +75,7 @@ export default function VenuePlacesDetails({ venue, links = false, websiteLink =
         </div>
         <small className="venuePlacesDetailsCredit">Google Places</small>
       </div>)}
-      {options.map(({ field, name, labels, observedAt }) => <div key={field}>
+      {options.map(({ field, name, labels }) => <div key={field}>
         <div className="accessibilityChips" aria-label={name}>
           {labels.map((label) => <span className="accessibilityChip" key={label}>{label}</span>)}
         </div>
