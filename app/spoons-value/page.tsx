@@ -8,10 +8,8 @@ import JsonLd from "@/components/seo/JsonLd";
 import EmptyState from "@/components/ui/empty-state";
 import Screen from "@/components/ui/screen";
 import {
-  SPOONS_VALUE_FIGURE_LABEL,
   SPOONS_VALUE_MAP_HREF,
   SPOONS_VALUE_NOT_AFFILIATED_LINE,
-  SPOONS_VALUE_NOT_OUR_FIGURE_LINE,
   SPOONS_VALUE_PAGE_TITLE,
   SPOONS_VALUE_ROUTE,
   spoonsValueCreditLine,
@@ -31,8 +29,7 @@ const SITE_URL = "https://pubmaxxing.com";
 
 // A PUBLIC READING SURFACE, gated exactly as a price surface is: that is, not
 // at all. lib/adultGate.ts governs CONTRIBUTING (a price, a photo, a Social
-// post), and this page takes nothing from anybody. It reports each published
-// round cost on its source date, without claiming a complete current menu.
+// post), and this page takes nothing from anybody.
 export const metadata: Metadata = {
   title: SPOONS_VALUE_PAGE_TITLE,
   description:
@@ -138,25 +135,15 @@ export default async function SpoonsValuePage() {
 
           <SpoonsValueHistogram rows={rows} />
 
-          <section className="spoonsCredit" aria-label="Where these figures come from">
-            <h2 className="spoonsCreditTitle">Where these figures come from</h2>
+          <section className="spoonsCredit" aria-label="Credit">
+            <h2 className="spoonsCreditTitle">Credit</h2>
             <p>
-              {`${SPOONS_VALUE_NOT_OUR_FIGURE_LINE} `}
               <a href={pack.provenance.sourceUrl} rel="noopener noreferrer" target="_blank">
                 {spoonsValueCreditLine(pack.provenance)}
               </a>
-              {`, published ${pack.provenance.publishedAt}. ${SPOONS_VALUE_NOT_AFFILIATED_LINE}`}
+              {`. ${SPOONS_VALUE_NOT_AFFILIATED_LINE}`}
             </p>
-            <p>
-              {`We re-costed every round and re-added every ${SPOONS_VALUE_FIGURE_LABEL.toLowerCase()} figure before publishing it, and all ${pack.count} held. `}
-              {`${pinned} of them open on our map.`}
-            </p>
-            <p>
-              Wetherspoon publishes no drink prices on its website, so we hold none of
-              our own for these pubs. That&rsquo;s why we credit this ranking rather
-              than measure it here, and why nothing on it touches a pint price, a pin colour
-              or the Pint Index.
-            </p>
+            <p>{`${pinned} of them open on our map.`}</p>
           </section>
         </Screen>
       </main>

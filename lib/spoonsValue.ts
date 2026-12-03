@@ -435,9 +435,6 @@ export const BEST_VALUE_ROUND_LABEL = "Best value round";
 /** The lens's own name, on the control and in a sentence. */
 export const SPOONS_VALUE_LENS_LABEL = "Spoons value";
 
-/** What the figure IS, wherever a column or a row needs a head. */
-export const SPOONS_VALUE_FIGURE_LABEL = "Units for £10";
-
 export const SPOONS_VALUE_PAGE_TITLE = "What a tenner buys in a Wetherspoon";
 
 /**
@@ -469,9 +466,6 @@ export function spoonsValueLede(
 export function spoonsValueCreditLine(credit: SpoonsValueCredit): string {
   return `Ranking method after ${credit.publisher} by ${credit.author}`;
 }
-
-export const SPOONS_VALUE_NOT_OUR_FIGURE_LINE =
-  "These figures are read off Wetherspoon menus by SpoonMe, not logged here.";
 
 export const SPOONS_VALUE_NOT_AFFILIATED_LINE =
   "Neither we nor SpoonMe are connected to J D Wetherspoon plc.";
