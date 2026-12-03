@@ -1,7 +1,15 @@
 -- Going replies keep a named Plan seat when the host opens the crawl.
 -- A seat holder who signs in takes that seat without a request to the host.
 -- The host can remove a reserved seat to free its place.
+-- Opening still rotates every Plan seat token. The pre-open token hash of a
+-- reserved seat is kept privately and proves only that seat's claim.
 begin;
+
+create table pubmax_private.open_crawl_seat_tokens (
+  seat_id uuid primary key references public.plan_crew_members(id) on delete cascade,
+  token_hash text not null
+);
+revoke all on table pubmax_private.open_crawl_seat_tokens from public,anon,authenticated,service_role;
 
 create function pubmax_private.open_crawl_invite_seats(p_crew uuid)
 returns table (id uuid, name text, user_id uuid, joined_at timestamptz)
@@ -77,9 +85,12 @@ create function public.open_social_crew_with_plan_atomic(
   p_idempotency_key text,p_payload_digest text
 ) returns jsonb language plpgsql security definer set search_path=''
 as $$
-declare v_response jsonb; v_going integer;
+declare v_response jsonb; v_going integer; v_seats jsonb;
 begin
   begin
+    perform 1 from public.plans where id=p_plan_id for update;
+    select jsonb_agg(jsonb_build_object('id',id,'token_hash',token_hash)) into v_seats
+    from public.plan_crew_members where plan_id=p_plan_id;
     v_response:=pubmax_private.open_social_crew_with_plan_atomic(
       p_actor_account_id,p_plan_id,p_host_token_hash,p_capacity,p_meeting_venue_id,p_description,
       p_idempotency_key,p_payload_digest
@@ -87,12 +98,26 @@ begin
     if coalesce((v_response->>'ok')::boolean,false) and v_response->>'code' is distinct from 'replayed' then
       v_going:=pubmax_private.crawl_occupied_places((v_response->>'crew_id')::uuid);
       if v_going>p_capacity then raise exception using errcode='PM409'; end if;
+      insert into pubmax_private.open_crawl_seat_tokens(seat_id,token_hash)
+      select reserved.id,seat.token_hash
+      from pubmax_private.open_crawl_invite_seats((v_response->>'crew_id')::uuid) reserved
+      join jsonb_to_recordset(v_seats) as seat(id uuid,token_hash text) on seat.id=reserved.id;
     end if;
   exception when sqlstate 'PM409' then
     return jsonb_build_object('ok',false,'code','too_many_going','going',v_going);
   end;
   return v_response;
 end;
+$$;
+
+create function public.open_crawl_seat_for_token(p_plan_id uuid,p_token_hash text)
+returns uuid language sql stable security definer set search_path=''
+as $$
+  select reserved.id
+  from public.social_crews crew
+  cross join lateral pubmax_private.open_crawl_invite_seats(crew.id) reserved
+  join pubmax_private.open_crawl_seat_tokens token on token.seat_id=reserved.id
+  where crew.plan_id=p_plan_id and token.token_hash=p_token_hash;
 $$;
 
 alter function public.request_social_crew_join_with_invite_atomic(uuid,uuid,text,text,text,text,uuid)
@@ -290,6 +315,7 @@ revoke all on function pubmax_private.open_crawl_invite_seats(uuid),
   from public,anon,authenticated,service_role;
 
 revoke all on function
+  public.open_crawl_seat_for_token(uuid,text),
   public.open_social_crew_with_plan_atomic(uuid,uuid,text,integer,text,text,text,text),
   public.request_social_crew_join_with_invite_atomic(uuid,uuid,text,text,text,text,uuid),
   public.claim_plan_membership(uuid,uuid,uuid),
@@ -299,6 +325,7 @@ revoke all on function
   public.list_open_social_crews(timestamptz,timestamptz,text,integer)
   from public,anon,authenticated;
 grant execute on function
+  public.open_crawl_seat_for_token(uuid,text),
   public.open_social_crew_with_plan_atomic(uuid,uuid,text,integer,text,text,text,text),
   public.request_social_crew_join_with_invite_atomic(uuid,uuid,text,text,text,text,uuid),
   public.claim_plan_membership(uuid,uuid,uuid),

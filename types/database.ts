@@ -10334,6 +10334,13 @@ export type Database = {
         };
         Returns: boolean;
       };
+      open_crawl_seat_for_token: {
+        Args: {
+          p_plan_id: string | null;
+          p_token_hash: string | null;
+        };
+        Returns: string;
+      };
       open_plan_stop_matches_city: {
         Args: {
           p_venue_id: string | null;
