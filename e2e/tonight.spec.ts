@@ -1183,21 +1183,28 @@ for (const width of [390, 600]) {
         expect(clipped).toEqual([]);
       } else {
         const belt = area.locator(".pintBelt[data-ready]");
-        await expect(belt).toBeVisible();
-        await expect(belt.locator(".pintBeltMat .price-plaque").first()).toBeVisible();
-        const link = belt.locator("a.pintBeltMat").first();
-        await expect(link.locator(".pintBeltMatName")).not.toBeEmpty();
-        await expectInternalPriceAttribution(belt);
-        await link.click({ trial: true });
-        await area.screenshot({ path: testInfo.outputPath(`pint-evidence-${width}-${theme}-200-percent.png`) });
-        const clipped = await link.evaluate((element) => {
-          const frame = element.closest(".pintBeltFrame")!.getBoundingClientRect();
-          return Array.from(element.children).filter((child) => {
-            const box = child.getBoundingClientRect();
-            return box.left < frame.left - 1 || box.right > frame.right + 1 || box.top < frame.top - 1 || box.bottom > frame.bottom + 1;
-          }).map((child) => child.className);
+        await expect(belt).toHaveCount(1);
+        await expect(belt).toBeHidden();
+        const list = area.locator(".tonightCheapPintsBeltList");
+        const row = list.locator("li").first();
+        const title = row.locator(".rowListTitle");
+        await expect(list).toBeVisible();
+        await expect(title).not.toBeEmpty();
+        await expect(row.locator(".price-plaque")).toBeVisible();
+        await expect(row.locator(".rowListMeta")).not.toBeEmpty();
+        await expectInternalPriceAttribution(list);
+        await title.click({ trial: true });
+        const clipped = await row.evaluate((element) => {
+          const outer = element.getBoundingClientRect();
+          return Array.from(element.querySelectorAll(".rowListTitle, .rowListMeta, .price-plaque"))
+            .filter((child) => {
+              const box = child.getBoundingClientRect();
+              return box.left < outer.left - 1 || box.right > outer.right + 1
+                || box.top < outer.top - 1 || box.bottom > outer.bottom + 1
+                || child.scrollWidth > child.clientWidth + 1;
+            }).map((child) => child.className);
         });
-        expect(clipped, "the belt frame keeps the venue, price and area readable at 200% text").toEqual([]);
+        expect(clipped, "the list keeps the venue, price and area readable at 200% text").toEqual([]);
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
       await area.screenshot({ path: testInfo.outputPath(`pint-evidence-${width}-${theme}-200-percent.png`) });
