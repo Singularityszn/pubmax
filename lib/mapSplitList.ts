@@ -12,7 +12,6 @@
 // here decides a price, a standing or a trust state.
 
 import type { VenueSignal } from "@/components/map/canvas/types";
-import { peekPriceAging } from "@/components/map/VenuePeekPintPrice";
 import { BEERS, favoritePintPriceEvidence, type Beer } from "@/lib/beers";
 import { comparablePint, pintObservationTime } from "@/lib/comparablePint.mjs";
 import { comparableLensPrice, comparableVenuePint } from "@/lib/comparableVenuePint";
@@ -37,6 +36,7 @@ import type { UkBasePub } from "@/lib/ukBasePubs";
 import { isPubVenueKind, venueKindLabel } from "@/lib/venueKindFilters";
 import { anchorSourceLabel, compactVenueAnchor, type CompactVenueAnchor } from "@/lib/venueAnchorPresentation";
 import {
+  peekPriceAging,
   venueBundlePrices,
   venuePriceLane,
   venueSourcedPrice,

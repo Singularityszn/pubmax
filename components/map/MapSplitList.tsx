@@ -15,7 +15,6 @@ import type * as maplibregl from "maplibre-gl";
 import PriceBadge from "@/components/PriceBadge";
 import CompactVenuePrice from "@/components/map/CompactVenuePrice";
 import type { VenueSignal } from "@/components/map/canvas/types";
-import { PEEK_AGING_SUFFIX } from "@/components/map/VenuePeekPintPrice";
 import { Button } from "@/components/ui/button";
 import {
   drinkLensCoverageNote,
@@ -43,6 +42,7 @@ import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBan
 import type { UkBasePub, UkBaseStreamStatus } from "@/lib/ukBasePubs";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { FOCUS_TRAP_EXEMPT_ATTRIBUTE } from "@/lib/useFocusTrap";
+import { PEEK_AGING_SUFFIX } from "@/lib/venuePriceLane";
 import type { Venue } from "@/lib/venues";
 import type { ZonePintIndex } from "@/lib/zones";
 

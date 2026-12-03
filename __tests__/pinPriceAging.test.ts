@@ -3,8 +3,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import VenuePeekPintPrice, { PEEK_AGING_SUFFIX, peekPriceAging } from "@/components/map/VenuePeekPintPrice";
-import type { VenuePriceLane } from "@/lib/venuePriceLane";
+import VenuePeekPintPrice from "@/components/map/VenuePeekPintPrice";
+import { PEEK_AGING_SUFFIX, peekPriceAging, type VenuePriceLane } from "@/lib/venuePriceLane";
 
 import { pricePillFilter } from "@/components/map/canvas/filters";
 import { pinPriceAging, pubsToGeoJSON } from "@/components/map/canvas/geojson";

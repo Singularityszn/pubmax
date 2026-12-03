@@ -1,4 +1,3 @@
-import { PEEK_AGING_SUFFIX } from "@/components/map/VenuePeekPintPrice";
 import { comparableVenuePint, selectedComparableVenuePint, type PintCapSignals } from "@/lib/comparableVenuePint";
 import type { CuratedWalk } from "@/lib/curatedWalk";
 import { curatedWalkReach } from "@/lib/curatedWalkReach";
@@ -7,7 +6,7 @@ import { buildMapVenueListModel, type MapVenueListModel } from "@/lib/mapVenueLi
 import { mapVenueListPriceEvidence } from "@/lib/mapVenueListPrice";
 import { nearPriceTrustLabel } from "@/lib/nearPriceTrust";
 import { priceAgeFor } from "@/lib/priceTier";
-import { venueBundlePrices, venuePriceLane, venueSourcedPrice } from "@/lib/venuePriceLane";
+import { PEEK_AGING_SUFFIX, venueBundlePrices, venuePriceLane, venueSourcedPrice } from "@/lib/venuePriceLane";
 import { isPubVenue } from "@/lib/venueKindFilters";
 import type { Venue } from "@/lib/venues";
 import type { ZonePintIndex } from "@/lib/zones";

@@ -5,25 +5,16 @@ import { DROP_READ_UNAVAILABLE_LINE, firstDropNudgeMayClaimAbsence } from "@/lib
 import type { VenuePriceReadStatus } from "@/lib/mapExperienceLens";
 import type { PintTrustState } from "@/lib/pintTrust";
 import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBand";
-import { priceAgeFor } from "@/lib/priceTier";
 import { peekPriceChip } from "@/lib/pubMap";
 import type { VenueDropReadStatus } from "@/lib/venueDropRead";
 import {
+  PEEK_AGING_SUFFIX,
   PRICE_PENDING_LINE,
+  peekPriceAging,
   venuePriceFallbackPending,
   type VenueBundlePrices,
   type VenuePriceLane,
 } from "@/lib/venuePriceLane";
-
-export const PEEK_AGING_SUFFIX = " · may have changed";
-
-export function peekPriceAging(lane: VenuePriceLane | null): boolean {
-  if (lane?.lane === "aged") return true;
-  if (lane?.lane === "listed") return priceAgeFor("published", lane.listed.observedAt) === "aging";
-  if (lane?.lane === "baseline") return priceAgeFor("published", lane.observedOn) === "aging";
-  if (lane?.lane === "sourced") return priceAgeFor("published", lane.sourcedPrice.observedAt) === "aging";
-  return false;
-}
 
 function PeekPriceFigure({ venueId, lane, price, compact }: {
   venueId: string;
