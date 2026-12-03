@@ -479,7 +479,7 @@ export default function PlanInviteRsvp({
         // person who never replied, so it comes back to the invite as it was.
         const tapped = isPublicRsvpStatus(status) ? status : null;
         const back = planInviteRsvpReturnPath(token, tapped) ?? window.location.pathname;
-        if (tapped) markPlanInviteRsvpDoorTaken(safeLocalStorage(), token, Date.now());
+        if (tapped) markPlanInviteRsvpDoorTaken(safeLocalStorage(), token, tapped, Date.now());
         window.location.assign(account === "sign-in" ? planSignInHref(back) : planHandleClaimHref(back));
         return;
       }

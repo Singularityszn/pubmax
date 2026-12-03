@@ -221,7 +221,7 @@ test("signed-in organiser recovers lost and rejected cached capability", async (
   } finally { await account.cleanup(); }
 });
 
-test("a signed-in invite guest keeps the Plan session and the host can remove them", async ({ page, browser }) => {
+test("a signed-in invite guest keeps the Plan session and the host can remove them", async ({ page, browser }, testInfo) => {
   host = await seedRealPlanHost(page);
   await completeRealPlanHostOnboarding(page);
   const venues = ((await (await page.request.get("/data/venues_slim.json")).json()) as {
@@ -243,7 +243,7 @@ test("a signed-in invite guest keeps the Plan session and the host can remove th
   expect(token).toBeTruthy();
   await page.goto(`/plan/${planId}`);
 
-  const guestContext = await browser.newContext();
+  const guestContext = await browser.newContext({ ...testInfo.project.use });
   const guestPage = await guestContext.newPage();
   const guest = await seedRealPlanHost(guestPage);
   try {
