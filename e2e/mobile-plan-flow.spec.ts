@@ -1,4 +1,5 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { type Locator, type Page } from "@playwright/test";
+import { expect, test } from "./helpers/ownClientIp";
 
 import { describeFirstQuery, openPlanSuggestions, sortDescribeFirst } from "./helpers/planDescribeFirst";
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
