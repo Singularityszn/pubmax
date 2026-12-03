@@ -74,6 +74,33 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
   }, 300_000);
   afterAll(async () => { await db?.stop(); });
 
+  it("keeps a Going guest and their place when the host opens a saved Plan", () => {
+    const host = person();
+    const plan = randomUUID(), hostSeat = randomUUID(), guestSeat = randomUUID();
+    const link = randomUUID().replaceAll("-", "");
+    expect(rpc(`create_plan_idempotent_atomic(
+      '${plan}','Friday in Camden',now()+interval '1 day',
+      '[{"venueId":"pub","venueName":"Camden Arms"}]','${hostSeat}','Host','${hostTokenHash}',
+      now(),'${plan.replaceAll("-", "").repeat(2)}','${digest}')`)).toBe("created");
+    db.sql(`update public.plans set invite_token='${link}',owner_user_id='${host.user}' where id='${plan}'`);
+    expect(rpc(`upsert_plan_invite_rsvp_membership_atomic(
+      '${plan}',repeat('c',64),'Example Guest','going','${guestSeat}',null,
+      'Example Guest',repeat('d',64),repeat('e',64),repeat('f',64),now(),200)`))
+      .toMatchObject({ outcome: "saved", member_id: guestSeat });
+    expect(db.sql(`select count(*) from public.plan_crew_members where plan_id='${plan}' and status='in'`)).toBe("2");
+
+    const publish = `open_social_crew_with_plan_atomic(
+      '${host.account}','${plan}','${hostTokenHash}',6,'pub','Friday night','${randomUUID()}','${digest}')`;
+    const opened = rpc(publish);
+    expect(opened).toMatchObject({ ok: true, code: "created" });
+    const crew = opened.crew_id;
+    expect(rpc(publish)).toMatchObject({ ok: true, code: "replayed", crew_id: crew });
+    expect(admission(crew, host)).toMatchObject({ shareToken: link });
+    expect(admission(crew, undefined, link)).toMatchObject({ capacity: 6, shareToken: null });
+
+    expect(rpc(`read_social_crew_share_card('${crew}')`)).toMatchObject({ capacity: 6, memberCount: 2 });
+  });
+
   it.each(["private", "friends"] as const)("admits a %s link holder into their readable and listed Crew", (visibility) => {
     const host = person(), guest = person();
     const { crew, plan, link } = crawl(host, visibility);
