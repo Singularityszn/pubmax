@@ -153,4 +153,3 @@ export function shouldShowMapFirstVisitArrival(params: {
   if (searchSuppressesMapFirstVisitArrival(params.search)) return false;
   return true;
 }
-
