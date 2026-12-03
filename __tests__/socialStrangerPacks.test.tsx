@@ -92,23 +92,6 @@ const initialState = {
   area: null,
 };
 
-const publicPack = {
-  slug: "camden",
-  title: "Drinkers of Camden",
-  description: "Accounts whose profile says Camden.",
-  kind: "borough" as const,
-  borough: "Camden",
-  members: [{ handle: "alice" }],
-  memberCount: 3,
-};
-
-function packResponse(): Response {
-  return new Response(
-    JSON.stringify({ packs: [publicPack], viewerFollowing: null }),
-    { status: 200, headers: { "content-type": "application/json" } },
-  );
-}
-
 function jsonResponse(value: unknown): Response {
   return new Response(JSON.stringify(value), {
     status: 200,
@@ -134,7 +117,6 @@ beforeEach(() => {
   transport.authedActionFetch.mockReset();
   transport.authedActionFetch.mockImplementation(async (input: RequestInfo | URL) => {
     const href = String(input);
-    if (href === "/api/starter-packs") return packResponse();
     if (href === "/api/social/access") {
       return jsonResponse({
         state: "verified",
@@ -174,25 +156,6 @@ async function renderSocial(state: SocialRenderState = initialState): Promise<vo
 }
 
 describe("Social viewer surfaces", () => {
-  it("renders public pack cards beside one sign-in action without follow controls", async () => {
-    await renderSocial();
-
-    // One column: the boundary's one line, then the packs under it.
-    expect(host.querySelector(".socialDoorSlot")?.textContent).toContain(
-      "Sign in to use Social.",
-    );
-    expect(host.querySelector(".socialDoor .starterPacks")).not.toBeNull();
-    expect(host.querySelectorAll('a[href*="/login"]')).toHaveLength(1);
-    expect(host.querySelectorAll(".starterPacks__card")).toHaveLength(1);
-    expect(host.querySelectorAll(".starterPacks__follow")).toHaveLength(0);
-    expect(host.querySelectorAll(".starterPacks__card button")).toHaveLength(0);
-    expect(host.querySelectorAll("[data-viewer-card]")).toHaveLength(0);
-    expect(transport.authedActionFetch).toHaveBeenCalledWith(
-      "/api/starter-packs",
-      expect.objectContaining({ cache: "no-store" }),
-    );
-  });
-
   it("shows viewer cards only for a verified viewer on Posts", async () => {
     authState.user = { id: "account-a" };
     viewerSession.current = {

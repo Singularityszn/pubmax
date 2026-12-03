@@ -118,7 +118,7 @@ import TodayClient from "@/app/today/TodayClient";
 import TonightClient from "@/app/tonight/TonightClient";
 import PlanDescribeFirst from "@/components/plan/PlanDescribeFirst";
 import { PalMeetingScreen } from "@/components/pal/PalExperience";
-import SocialPageClient from "@/app/social/SocialPageClient";
+import SocialAccountGate from "@/components/social/SocialAccountGate";
 import { DEFAULT_PAL_DRAFT } from "@/lib/pubPal";
 
 // docs/design/LAUNCH_SCREENS.md: every launch route carries ONE primary action,
@@ -182,12 +182,7 @@ const LAUNCH_SURFACES: ReadonlyArray<[string, () => string]> = [
     "/social",
     () =>
       renderToStaticMarkup(
-        createElement(SocialPageClient, {
-          initialState: { valid: true, tab: "posts", feed: "following", area: null },
-          rivalry: [],
-          heritageCrawls: [],
-          friendsLaunchEnabled: true,
-        }),
+        createElement(SocialAccountGate, { returnTo: "/social", server: "signed_out" }),
       ),
   ],
 ];

@@ -25,6 +25,7 @@ vi.mock("@/components/map/useWhatsOnTonight", () => ({ useWhatsOnTonight: vi.fn(
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("@/components/nav/NowSegment", () => ({ default: () => null }));
+vi.mock("@/lib/socialAccountState.server", () => ({ readSocialAccountState: async () => "ready" }));
 vi.mock("@/lib/venuePriceIndex", () => ({ getPricedVenues: async () => [] }));
 vi.mock("@/lib/historic", () => ({ loadHistoricPubs: async () => [] }));
 vi.mock("@/lib/mapEagerVenueIndex.server", () => ({
@@ -179,7 +180,7 @@ describe("Tonight's server photo composition", () => {
     vi.mocked(loadTodayOutAnswer).mockResolvedValue(answer);
     vi.mocked(loadTodayWhatsOnAnswer).mockResolvedValue(whatsOn);
 
-    const page = await TonightPage();
+    const page = (await TonightPage()).props.children;
     const { areaPhotos, londonPhoto, pubPhotos } = page.props.photos;
 
     expect(areaPhotos["canary-wharf"]).toMatchObject({
@@ -362,7 +363,7 @@ describe("Tonight's serialized Out answer", () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
     try {
-      const page = await TonightPage();
+      const page = (await TonightPage()).props.children;
       const initial = page.props.initialListings;
 
       expect(Buffer.byteLength(JSON.stringify(largeAnswer))).toBeGreaterThan(40_000);

@@ -15,9 +15,9 @@ Rules the table obeys:
 - The [homepage Pal action](../../README.md#features) requires sign-in.
   Social, Messages and Activity use one short gate with a primary action.
   It asks the reader to sign in or choose a handle, then restores the route
-  they opened. Explore remains available from the gate. Pubs and pints,
-  the public crawl directory, public profiles and invite previews stay open
-  to signed-out readers.
+  they opened. Explore remains available from the gate. The public crawl
+  directory, public profiles and invite previews stay open to signed-out
+  readers.
 - The primary is a verb. It is the thing a first-time visitor does inside 60
   seconds (the release metric).
 - Kickers are sentence case and name the surface or the city. The brand word

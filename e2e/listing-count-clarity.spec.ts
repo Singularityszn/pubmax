@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { expectMobileMapShellReady, mobileMapShellControl } from "./helpers/mobileMapShell";
 import { ICON_SIZE } from "../lib/iconScale";
 
@@ -162,6 +163,9 @@ test("Tonight's later listings distinguish listings shown from their accepted ve
       observedAt: {}, providers: [],
     },
   }));
+  // Vibes needs a claimed account.
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
   // /out folded into /tonight: the listings live behind its Tomorrow switch.
   await page.goto("/tonight");
   const later = page.getByTestId("tonight-later");
@@ -181,6 +185,8 @@ test("Tonight's later listings make no match-count claim when venue matching is 
       observedAt: {}, providers: [],
     },
   }));
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
   await page.goto("/tonight");
   const later = page.getByTestId("tonight-later");
   await later.getByRole("button", { name: "Tomorrow", exact: true }).click();

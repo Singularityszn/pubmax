@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { LANDING_PRIMARY_NAME } from "./helpers/landingHero";
 import { describeFirstQuery } from "./helpers/planDescribeFirst";
 import { installNativeShell } from "./helpers/nativeShell";
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
 const CONSENT_KEY = "pubmaxx:analytics-consent:v1";
 const VIEWPORT = { width: 390, height: 844 };
@@ -379,6 +380,9 @@ for (const height of PHONE_HEIGHTS) {
 
   test(`the consent card leaves the tab bar tappable @390x${height}`, async ({ page }) => {
     test.setTimeout(60_000);
+    // Vibes needs a claimed account. The analytics choice stays undecided.
+    await installAuthDoubles(page, { analyticsConsent: "pending" });
+    await seedSignedIn(page, "A");
     await prepareUndecidedConsent(page, { width: 390, height });
     await page.goto("/tonight", { waitUntil: "domcontentloaded" });
 

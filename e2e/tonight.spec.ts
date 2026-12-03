@@ -25,10 +25,14 @@ async function expectNoEventsWithPubSuggestions(page: Page) {
   await expect(page.getByText(/having a quiet one tonight/i)).toHaveCount(0);
 }
 
-test.beforeEach(async ({ page }) => {
+// Vibes needs a claimed account. A test tagged @signed-out stays a stranger.
+test.beforeEach(async ({ page }, testInfo) => {
   await page.addInitScript(() => {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
   });
+  if (testInfo.tags.includes("@signed-out")) return;
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
 });
 
 test("the /tonight screen mounts with an honest header and provenance", async ({
@@ -276,7 +280,7 @@ test("a failed listings request can be retried", async ({ page }) => {
 // First-run chrome leads with the loop (find, plan, go), never with Moment. A
 // stranger on the phone home screen meets this dock first. Explore opens
 // without sign-in. Vibes and Social ask a stranger to sign in and claim a handle.
-test("the first-run dock leads with the loop and only Vibes and Social ask a stranger to sign in", async ({
+test("the first-run dock leads with the loop and only Vibes and Social ask a stranger to sign in", { tag: "@signed-out" }, async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -302,12 +306,11 @@ test("the first-run dock leads with the loop and only Vibes and Social ask a str
   await expect(page.getByRole("heading", { name: "Sign in to use Vibes", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Sign in", exact: true }))
     .toHaveAttribute("href", "/login?mode=signin&from=%2Ftonight");
+  await expect(page.locator("#main").getByRole("link", { name: "Explore", exact: true })).toHaveAttribute("href", "/map");
   await expect(page.getByTestId("tonight-screen")).toHaveCount(0);
 });
 
 test("a claimed account opens Vibes", async ({ page }) => {
-  await installAuthDoubles(page);
-  await seedSignedIn(page, "A");
   await page.goto("/tonight");
   await expect(page.getByTestId("tonight-screen")).toBeVisible();
   await expect(page.getByText(/sign in to use/i)).toHaveCount(0);

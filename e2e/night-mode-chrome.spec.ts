@@ -33,6 +33,9 @@ for (const width of [390, 1440]) {
     const plan = { plan: { id, title: "Tonight", startTime, createdAt: startTime, routeRevision: 1, status: "active" }, stops: [{ venueId: "venue-1jbkio1", venueName: "The Landor", position: 1 }], context: { nightArea: "clapham" }, crew: [], actions: [] };
     const food = getLateFoodForArea("clapham", [], { now: Date.parse("2026-07-16T23:00:00.000Z") })[0]!;
     await prepare(page, { width, height: 900 });
+    // Vibes needs a claimed account. The consent card stays up, as prepare set it.
+    await installAuthDoubles(page, { analyticsConsent: "pending" });
+    await seedSignedIn(page, "A");
     await page.addInitScript(({ id, startTime }) => {
       localStorage.setItem("pubmax_active_plan", JSON.stringify({ version: 1, id, startTime, stopIndex: 0, role: "host" }));
       sessionStorage.setItem(`pubmaxx:night-mode-ending-ready:${id}`, "1");

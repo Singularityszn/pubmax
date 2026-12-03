@@ -1,6 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { TONIGHT_SOURCE_EXPLANATION } from "./helpers/tonightSourceCopy";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+
+test.beforeEach(async ({ page }) => {
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
+});
+
 for (const width of [1280, 390]) {
   test(`Tonight hides unmatched events and source explanations at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 800 });

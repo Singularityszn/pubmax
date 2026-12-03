@@ -18,6 +18,7 @@ const navigation = vi.hoisted(() => ({ push: vi.fn() }));
 
 const state = vi.hoisted(() => ({
   identityResolved: true,
+  identityUnavailable: false,
   provider: "clerk" as "clerk" | "supabase" | "signed-out",
   providerUserId: "clerk-actor-a" as string | null,
   providerAuthState: "authenticated" as
@@ -133,6 +134,7 @@ vi.mock("@/components/auth/AuthProvider", () => ({
     // Clerk-backed Social identity has no Supabase session. The component
     // must use the provider-neutral revision seam for both providers.
     identityResolved: state.identityResolved,
+    identityUnavailable: state.identityUnavailable,
     handle: state.providerUserId ? "crew_member" : null,
     providerAuthState: state.providerAuthState,
     accountRevision: state.accountRevision,
@@ -208,6 +210,7 @@ async function settle(): Promise<void> {
 
 beforeEach(() => {
   state.identityResolved = true;
+  state.identityUnavailable = false;
   state.provider = "clerk";
   state.providerUserId = "clerk-actor-a";
   state.providerAuthState = "authenticated";
@@ -586,6 +589,19 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
 
     expect(container.textContent).toContain("Sign in to use Social");
     expect(container.textContent).not.toContain("Could not load this crew.");
+  });
+
+  it("shows the public crew when the signed-in reader's identity read fails", async () => {
+    state.identityResolved = false;
+    state.identityUnavailable = true;
+    await act(async () => {
+      root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null }));
+    });
+    await settle();
+
+    expect(container.querySelector(".crews__skeletons")).toBeNull();
+    expect(container.textContent).toContain("Request to join");
+    expect(state.actionCalls).not.toContain(`GET /api/social/crews/${CREW_A}`);
   });
 
   it("keeps an unavailable reader neutral", async () => {
