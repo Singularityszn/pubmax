@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
-import { act, type ComponentProps } from "react";
+import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ session: null, loading: false }) }));
 vi.mock("@/components/map/VenuePriceThen", () => ({
-  default: ({ currentPriceGbp }: { currentPriceGbp?: number | null }) => <span data-current-price={currentPriceGbp ?? "none"} />,
+  VenuePriceHistory: ({ currentPriceGbp }: { currentPriceGbp?: number | null }) => <span data-current-price={currentPriceGbp ?? "none"} />,
 }));
 import { LedgerLiveProvider, LedgerPriceRecord } from "@/components/ledger/LedgerLive";
 import { ledgerPublishedPrice } from "@/lib/ledgerPublishedPrice";
@@ -17,7 +17,7 @@ import type { VenuePrice } from "@/lib/venues";
 import { venuePriceLane, venuePriceLaneObservedGbp, type VenueBundlePrices } from "@/lib/venuePriceLane";
 import { defined } from "@/__tests__/helpers/defined";
 
-type LedgerPriceVenue = ComponentProps<typeof LedgerPriceRecord>["venue"];
+type LedgerPriceVenue = Parameters<typeof ledgerPublishedPrice>[0];
 
 const seedRow = defined((JSON.parse(readFileSync("public/data/pint_prices_app_dataset.json", "utf8")) as VenuePrice[])[0]);
 
@@ -36,7 +36,17 @@ function priceVenue(listedPint: VenueListedPint | null, venueId: string): Ledger
 }
 function view(listedPint: VenueListedPint | null = null, venueId = "venue-1vle947", bundle: VenueBundlePrices = {}, sourcedPrice: LedgerPriceVenue["sourcedPrice"] = null) {
   const venue = { ...priceVenue(listedPint, venueId), sourcedPrice };
-  return <LedgerLiveProvider venueId={venueId}><LedgerPriceRecord venue={venue} bundle={bundle} publishedPrice={ledgerPublishedPrice(venue, bundle)} /></LedgerLiveProvider>;
+  return (
+    <LedgerLiveProvider venueId={venueId}>
+      <LedgerPriceRecord
+        venueId={venueId}
+        sourcedPrice={sourcedPrice}
+        bundle={bundle}
+        publishedPrice={ledgerPublishedPrice(venue, bundle)}
+        history={[]}
+      />
+    </LedgerLiveProvider>
+  );
 }
 async function render() { await act(async () => root.render(view())); }
 function answer(pintPrice: LedgerPintPrice | null) {

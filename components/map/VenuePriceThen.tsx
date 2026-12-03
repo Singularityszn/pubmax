@@ -56,19 +56,26 @@ function useVenueHistory(venueId: string): PriceHistoryObservation[] | null {
   return loaded && loaded.venueId === venueId ? loaded.rows : null;
 }
 
-export default function VenuePriceThen({
-  venueId,
-  currentPriceGbp,
-  currentItem = null,
-}: {
+type VenuePriceProps = {
   venueId: string;
   /** Whatever the sheet is already showing as this pub's price today, or null. */
   currentPriceGbp: number | null | undefined;
   /** What today's figure is a price FOR, where its source states all of it. */
   currentItem?: PriceComparisonItem | null;
-}) {
-  const history = useVenueHistory(venueId);
-  const arc = history ? venuePriceArc(history, currentPriceGbp, undefined, currentItem) : null;
+};
+
+export default function VenuePriceThen(props: VenuePriceProps) {
+  const history = useVenueHistory(props.venueId);
+  return history ? <VenuePriceHistory {...props} history={history} /> : null;
+}
+
+export function VenuePriceHistory({
+  venueId,
+  currentPriceGbp,
+  currentItem = null,
+  history,
+}: VenuePriceProps & { history: PriceHistoryObservation[] }) {
+  const arc = venuePriceArc(history, currentPriceGbp, undefined, currentItem);
   if (!arc) return null;
 
   const { then, nowGbp, deltaGbp, years } = arc;
