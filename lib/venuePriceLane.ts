@@ -10,7 +10,6 @@
 // nudge cannot stand over a recorded price or an unfinished read.
 
 import type { PintPriceSplit } from "@/lib/pintDropAgreement";
-import { priceDateWord } from "@/lib/priceDateWord";
 import { PRICE_AUTHORITY_MAX_AGE_DAYS } from "@/lib/priceAuthorityWindow";
 import type { AnswerPublisher } from "@/lib/landingHero";
 import { heldPriceEvidence, type HeldPrice } from "@/lib/heldPriceEvidence";
@@ -23,22 +22,13 @@ import {
   type OldListedPrice,
   type PriceStanding,
 } from "@/lib/priceTier";
-import { formatTrustDay, trustPillLabel } from "@/lib/trustPill";
-import { dropAuthorLabel } from "@/lib/handleDisplay";
+import { trustPillLabel } from "@/lib/trustPill";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 import type { Venue } from "@/lib/venues";
 import type { VenuePriceReadStatus } from "@/lib/mapExperienceLens";
 import type { VenueDropReadStatus } from "@/lib/venueDropRead";
 import { withZoneEstimate } from "@/lib/zonePriceEstimate";
 import type { ZonePintIndex } from "@/lib/zones";
-
-/**
- * The ONE line a provisional price prints. Captain decision 2026-09-04 (issue
- * #1426): a pub with one drinker's report is not a pub with no price, and this
- * says exactly what it still lacks. Written down once, because a second wording
- * of it would be a second policy.
- */
-export const PROVISIONAL_PRICE_LINE = "Logged once, needs a second drinker";
 
 export const PRICE_PENDING_LINE = "Loading prices…";
 
@@ -60,25 +50,6 @@ export function peekPriceAging(lane: VenuePriceLane | null): boolean {
  * The window is read from its owner rather than typed.
  */
 export const AGED_PRICE_LINE = `Over ${PRICE_AUTHORITY_MAX_AGE_DAYS} days old, needs a fresh drinker`;
-
-/**
- * The line an unchecked report prints beside its figure. lib/pintDropReceipt.ts
- * defines unchecked evidence. The line says what the price is still
- * waiting for and what that buys, in the words the rest of this lane uses.
- * Copy may claim the map only through the second drinker, never through the
- * drinker who typed it.
- */
-export const UNCHECKED_PRICE_LINE = "Counts on the map once a second drinker agrees";
-
-/**
- * Who logged an unchecked price, in the captain's own words for it: "Logged by
- * @handle, not checked". A withheld name (an anonymous drop, a retired author,
- * or none at all) reads as the label every public surface already prints for
- * one, never as a made-up handle.
- */
-export function uncheckedPriceLine(handle: string | null | undefined): string {
-  return `Logged by ${dropAuthorLabel(handle)}, not checked`;
-}
 
 /** The price claim the overview area prints, in precedence order. */
 export type VenuePriceLaneName =
@@ -407,15 +378,7 @@ export function venueSourcedPrice(venue: Venue): PricedVenue["sourcedPrice"] {
  * the standing the lane already decided. A baseline row nobody published cannot
  * claim a listing and says what it really is instead, which is the same fork
  * the Overview's own note has always drawn.
- *
- * The day is the day THIS ROW was last read at its source, in the format the
- * landing card prints it, because a price we hold is only as good as the day we
- * read it. It is never the dataset's collection day: a re-collection re-reads
- * only the rows its source still states, and a row it did not read keeps the
- * day it was read. A row that has aged past the listed window stops claiming a
- * listing on its own, without anything being rewritten.
  */
-export const BASELINE_NO_PUBLISHER_CAPTION = "Price on record, publisher not recorded";
 
 function heldListedDay(lane: HeldPrice, now: number): string | null {
   if (lane.standing === "listed" && lane.publisher && lane.observedOn) return lane.observedOn;
@@ -427,18 +390,6 @@ function heldListedDay(lane: HeldPrice, now: number): string | null {
 /** The one word a held price wears on every surface: "Listed", or "Price on record". */
 export function heldPriceWord(lane: HeldPrice, now: number = Date.now()): string {
   return heldListedDay(lane, now) ? trustPillLabel("listed") : "Price on record";
-}
-
-export function baselineTrustCaption(lane: HeldPrice, now: number = Date.now()): string {
-  const listedDay = heldListedDay(lane, now);
-  if (listedDay) {
-    return `${heldPriceWord(lane, now)} · ${priceDateWord("read")} ${formatTrustDay(Date.parse(`${listedDay}T12:00:00.000Z`))}`;
-  }
-  // A recorded publisher or stamp whose listing cannot claim the window is
-  // stale evidence, not absent evidence: the note beside the caption names
-  // it, and the age line dates it.
-  if (lane.publisher || lane.listedIndex) return heldPriceWord(lane, now);
-  return BASELINE_NO_PUBLISHER_CAPTION;
 }
 
 export function venuePriceLaneObservedGbp(lane: VenuePriceLane): number | null {
