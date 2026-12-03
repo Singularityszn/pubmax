@@ -1,4 +1,5 @@
--- Existing Going replies reserve their Plan seat when the host opens the crawl.
+-- Going replies keep a named Plan seat when the host opens the crawl.
+-- A signed-in seat holder takes that seat without a request to the host.
 begin;
 
 create function pubmax_private.open_crawl_invite_seats(p_crew uuid)
@@ -61,44 +62,54 @@ create function public.open_social_crew_with_plan_atomic(
   p_idempotency_key text,p_payload_digest text
 ) returns jsonb language plpgsql security definer set search_path=''
 as $$
-declare v_response jsonb; v_crew uuid; v_guest uuid; v_guests uuid[];
+declare v_response jsonb; v_going integer;
 begin
-  v_response:=pubmax_private.open_social_crew_with_plan_atomic(
-    p_actor_account_id,p_plan_id,p_host_token_hash,p_capacity,p_meeting_venue_id,p_description,
-    p_idempotency_key,p_payload_digest
-  );
-  if coalesce((v_response->>'ok')::boolean,false) is not true or v_response->>'code'='replayed' then
-    return v_response;
-  end if;
-  v_crew:=(v_response->>'crew_id')::uuid;
-  -- The host can close admission, but an already confirmed seat stays occupied.
-  update public.social_crews
-  set capacity=greatest(p_capacity,pubmax_private.crawl_occupied_places(v_crew))
-  where id=v_crew;
-
-  select array(
-    select account.id
-    from pubmax_private.open_crawl_invite_seats(v_crew) seat
-    join public.private_social_accounts account on account.supabase_user_id=seat.user_id
-    join public.profiles profile
-      on profile.id=account.profile_id and profile.user_id=seat.user_id and profile.tombstoned_at is null
-    where account.ownership_state='active' and account.id<>p_actor_account_id
-    order by account.id
-  ) into v_guests;
-  if cardinality(v_guests)>0 then
-    perform 1 from auth.users auth_user
-      join public.private_social_accounts account on account.supabase_user_id=auth_user.id
-      where account.id=any(v_guests)
-      order by auth_user.id for key share of auth_user;
-    perform public._lock_social_participant_accounts(v_guests || p_actor_account_id);
-    foreach v_guest in array v_guests loop
-      if not public._social_crew_admission_ineligible(v_crew,v_guest)
-        and not public._crawl_join_host_hidden(v_guest,p_actor_account_id) then
-        perform public._activate_social_crew_member(v_crew,v_guest);
-      end if;
-    end loop;
-  end if;
+  begin
+    v_response:=pubmax_private.open_social_crew_with_plan_atomic(
+      p_actor_account_id,p_plan_id,p_host_token_hash,p_capacity,p_meeting_venue_id,p_description,
+      p_idempotency_key,p_payload_digest
+    );
+    if coalesce((v_response->>'ok')::boolean,false) and v_response->>'code' is distinct from 'replayed' then
+      v_going:=pubmax_private.crawl_occupied_places((v_response->>'crew_id')::uuid);
+      if v_going>p_capacity then raise exception using errcode='PM409'; end if;
+    end if;
+  exception when sqlstate 'PM409' then
+    return jsonb_build_object('ok',false,'code','too_many_going','going',v_going);
+  end;
   return v_response;
+end;
+$$;
+
+alter function public.request_social_crew_join_with_invite_atomic(uuid,uuid,text,text,text,text,uuid)
+  set schema pubmax_private;
+
+create function public.request_social_crew_join_with_invite_atomic(
+  p_actor_account_id uuid,p_crew_id uuid,p_action text,p_idempotency_key text,p_payload_digest text,
+  p_share text,p_invitation_id uuid
+) returns jsonb language plpgsql security definer set search_path=''
+as $$
+declare v_replay jsonb; v_owner uuid; v_member uuid;
+begin
+  v_replay:=public._social_crew_begin_write(p_actor_account_id,'join-request',p_idempotency_key,p_payload_digest);
+  if v_replay is not null then return v_replay; end if;
+  select owner_account_id into v_owner from public.social_crews where id=p_crew_id for update;
+  if p_action is distinct from 'pending'
+    or not exists(
+      select 1 from pubmax_private.open_crawl_invite_seats(p_crew_id) seat
+      join public.private_social_accounts account on account.supabase_user_id=seat.user_id
+      where account.id=p_actor_account_id)
+    or public._social_crew_admission_refused(p_crew_id,p_actor_account_id)
+    or public._crawl_join_host_hidden(p_actor_account_id,v_owner)
+    or coalesce(public._social_crew_plan_expiry(p_crew_id)<=now(),true) then
+    return pubmax_private.request_social_crew_join_with_invite_atomic(
+      p_actor_account_id,p_crew_id,p_action,p_idempotency_key,p_payload_digest,p_share,p_invitation_id);
+  end if;
+  v_member:=public._activate_social_crew_member(p_crew_id,p_actor_account_id);
+  if v_member is null then
+    return public._social_crew_fail_write(p_actor_account_id,'join-request',p_idempotency_key,p_payload_digest,'full');
+  end if;
+  return public._social_crew_finish_write(p_actor_account_id,'join-request',p_idempotency_key,p_payload_digest,
+    jsonb_build_object('ok',true,'code','accepted','member_id',v_member));
 end;
 $$;
 
@@ -107,7 +118,7 @@ create or replace function public.update_crawl_admission_atomic(
   p_expected_authority_revision integer,p_idempotency_key text,p_payload_digest text
 ) returns jsonb language plpgsql security definer set search_path=''
 as $$
-declare v_replay jsonb; v_revision integer; v_response jsonb;
+declare v_replay jsonb; v_revision integer; v_going integer; v_response jsonb;
 begin
   v_replay:=public._social_crew_begin_write(p_actor_account_id,'admission-settings',p_idempotency_key,p_payload_digest);
   if v_replay is not null then return v_replay; end if;
@@ -118,9 +129,13 @@ begin
   if p_accepts_requests is null or p_capacity is null or p_capacity not between 4 and 20 then
     return public._social_crew_fail_write(p_actor_account_id,'admission-settings',p_idempotency_key,p_payload_digest,'invalid');
   end if;
-  if v_revision is distinct from p_expected_authority_revision
-    or p_capacity < pubmax_private.crawl_occupied_places(p_crew_id) then
+  if v_revision is distinct from p_expected_authority_revision then
     return public._social_crew_fail_write(p_actor_account_id,'admission-settings',p_idempotency_key,p_payload_digest,'conflict');
+  end if;
+  v_going:=pubmax_private.crawl_occupied_places(p_crew_id);
+  if p_capacity<v_going then
+    return public._social_crew_finish_write(p_actor_account_id,'admission-settings',p_idempotency_key,p_payload_digest,
+      jsonb_build_object('ok',false,'code','too_many_going','going',v_going));
   end if;
   update public.social_crews
   set accepts_join_requests=p_accepts_requests,capacity=p_capacity,
@@ -143,10 +158,12 @@ as $$
   select case
     when snapshot->>'kind'='member' then snapshot || jsonb_build_object(
       'occupiedPlaces',pubmax_private.crawl_occupied_places(p_crew_id),
-      'inviteGuests',case when snapshot->>'ownerRelationship'='self' then (
-        select coalesce(jsonb_agg(jsonb_build_object('id',id,'name',name) order by joined_at,id),'[]'::jsonb)
+      'inviteGuests',(
+        select coalesce(jsonb_agg(jsonb_build_object('id',id,'name',case
+          when snapshot->>'ownerRelationship'='self' then name else split_part(btrim(name),' ',1) end
+        ) order by joined_at,id),'[]'::jsonb)
         from pubmax_private.open_crawl_invite_seats(p_crew_id)
-      ) else '[]'::jsonb end
+      )
     )
     when snapshot->'preview' ? 'memberCount' then jsonb_set(snapshot,'{preview,memberCount}',
       to_jsonb(pubmax_private.crawl_occupied_places(p_crew_id)))
@@ -190,12 +207,14 @@ revoke all on function pubmax_private.open_crawl_invite_seats(uuid),
 
 revoke all on function
   public.open_social_crew_with_plan_atomic(uuid,uuid,text,integer,text,text,text,text),
+  public.request_social_crew_join_with_invite_atomic(uuid,uuid,text,text,text,text,uuid),
   public.read_social_crew_snapshot(uuid,uuid,uuid),public.read_social_crew_share_card(uuid),
   public.list_open_plan_crawls(timestamptz,timestamptz,integer),
   public.list_open_social_crews(timestamptz,timestamptz,text,integer)
   from public,anon,authenticated;
 grant execute on function
   public.open_social_crew_with_plan_atomic(uuid,uuid,text,integer,text,text,text,text),
+  public.request_social_crew_join_with_invite_atomic(uuid,uuid,text,text,text,text,uuid),
   public.read_social_crew_snapshot(uuid,uuid,uuid),public.read_social_crew_share_card(uuid),
   public.list_open_plan_crawls(timestamptz,timestamptz,integer),
   public.list_open_social_crews(timestamptz,timestamptz,text,integer)

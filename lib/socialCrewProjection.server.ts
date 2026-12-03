@@ -615,7 +615,7 @@ export function projectSocialCrewRead(
       && occupiedPlaces >= projected.members.length) {
       projected.occupiedPlaces = occupiedPlaces;
     }
-    if (projected.viewer.role === "owner" && Array.isArray(inviteGuests)) {
+    if (Array.isArray(inviteGuests)) {
       projected.inviteGuests = inviteGuests.flatMap((guest) =>
         isRecord(guest) && validUuid(guest.id) && typeof guest.name === "string" && guest.name.trim()
           ? [{ id: guest.id, name: guest.name }]

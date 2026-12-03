@@ -1,4 +1,4 @@
--- Reservations stop counting once this rolls back. Existing signed-in Crew memberships remain.
+-- Reservations stop counting once this rolls back. Seats already taken stay Crew memberships.
 begin;
 
 drop function public._activate_social_crew_member(uuid,uuid);
@@ -14,6 +14,8 @@ alter function pubmax_private.list_open_social_crews(timestamptz,timestamptz,tex
 
 drop function public.open_social_crew_with_plan_atomic(uuid,uuid,text,integer,text,text,text,text);
 alter function pubmax_private.open_social_crew_with_plan_atomic(uuid,uuid,text,integer,text,text,text,text) set schema public;
+drop function public.request_social_crew_join_with_invite_atomic(uuid,uuid,text,text,text,text,uuid);
+alter function pubmax_private.request_social_crew_join_with_invite_atomic(uuid,uuid,text,text,text,text,uuid) set schema public;
 
 create or replace function public.update_crawl_admission_atomic(
   p_actor_account_id uuid,p_crew_id uuid,p_accepts_requests boolean,p_capacity integer,

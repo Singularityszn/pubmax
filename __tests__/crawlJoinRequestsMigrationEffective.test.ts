@@ -75,30 +75,37 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
   }, 300_000);
   afterAll(async () => { await db?.stop(); });
 
-  it.each([false, true])("keeps a Going guest and their place when the host opens a saved Plan (linked account: %s)", (linked) => {
-    const host = person(), visitor = person();
-    const plan = randomUUID(), hostSeat = randomUUID(), guestSeat = randomUUID();
+  function savedPlan(host: Person) {
+    const plan = randomUUID(), hostSeat = randomUUID();
     const link = randomUUID().replaceAll("-", "");
     expect(rpc(`create_plan_idempotent_atomic(
       '${plan}','Friday in Camden',now()+interval '1 day',
       '[{"venueId":"pub","venueName":"Camden Arms"}]','${hostSeat}','Host','${hostTokenHash}',
       now(),'${plan.replaceAll("-", "").repeat(2)}','${digest}')`)).toBe("created");
     db.sql(`update public.plans set invite_token='${link}',owner_user_id='${host.user}' where id='${plan}'`);
-    expect(rpc(`upsert_plan_invite_rsvp_membership_atomic(
-      '${plan}',repeat('c',64),'Example Guest','going','${guestSeat}',null,
-      'Example Guest',repeat('d',64),repeat('e',64),repeat('f',64),now(),200)`))
-      .toMatchObject({ outcome: "saved", member_id: guestSeat });
+    return { plan, link };
+  }
+  function rsvp(plan: string, name: string, status: "going" | "maybe", seat = randomUUID()) {
+    const guest = randomUUID().replaceAll("-", "");
+    return rpc(`upsert_plan_invite_rsvp_membership_atomic(
+      '${plan}','${guest}${guest}','${name}','${status}','${seat}',null,
+      '${name}','${guest}d${guest.slice(1)}','${guest}e${guest.slice(1)}','${guest}f${guest.slice(1)}',now(),200)`);
+  }
+  const openPlan = (host: Person, plan: string, capacity: number) => `open_social_crew_with_plan_atomic(
+    '${host.account}','${plan}','${hostTokenHash}',${capacity},'pub','Friday night','${randomUUID()}','${digest}')`;
+
+  it.each([false, true])("keeps a Going guest and their place when the host opens a saved Plan (linked account: %s)", (linked) => {
+    const host = person(), visitor = person();
+    const { plan, link } = savedPlan(host);
+    const guestSeat = randomUUID();
+    expect(rsvp(plan, "Example Guest", "going", guestSeat)).toMatchObject({ outcome: "saved", member_id: guestSeat });
     if (linked) {
       db.sql(`update public.plan_crew_members set user_id='${visitor.user}' where id='${guestSeat}'`);
     }
-    expect(rpc(`upsert_plan_invite_rsvp_membership_atomic(
-      '${plan}',repeat('9',64),'Maybe Guest','maybe','${randomUUID()}',null,
-      'Maybe Guest',repeat('8',64),repeat('7',64),repeat('6',64),now(),200)`))
-      .toMatchObject({ outcome: "saved", member_id: null });
+    expect(rsvp(plan, "Maybe Guest", "maybe")).toMatchObject({ outcome: "saved", member_id: null });
     expect(db.sql(`select count(*) from public.plan_crew_members where plan_id='${plan}' and status='in'`)).toBe("2");
 
-    const publish = `open_social_crew_with_plan_atomic(
-      '${host.account}','${plan}','${hostTokenHash}',6,'pub','Friday night','${randomUUID()}','${digest}')`;
+    const publish = openPlan(host, plan, 6);
     const opened = rpc(publish);
     expect(opened).toMatchObject({ ok: true, code: "created" });
     const crew = opened.crew_id;
@@ -111,32 +118,37 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
       rpc(`read_social_crew_snapshot('${viewer.account}','${viewer.profile}','${crew}')`),
       { accountId: viewer.account, profileId: viewer.profile, handle: viewer.handle },
     );
-    const hostView = snapshot(host);
-    expect(hostView).toMatchObject({
-      kind: "member",
-      occupiedPlaces: 2,
-      inviteGuests: linked ? [] : [{ id: guestSeat, name: "Example Guest" }],
+    const handles = (viewer: Person) => {
+      const view = snapshot(viewer);
+      return view?.kind === "member" ? view.members.map((member) => member.handle).sort() : null;
+    };
+    expect(snapshot(host)).toMatchObject({
+      kind: "member", occupiedPlaces: 2, inviteGuests: [{ id: guestSeat, name: "Example Guest" }],
     });
-    expect(hostView?.kind === "member" && hostView.members.map((member) => member.handle).sort())
-      .toEqual(linked ? [host.handle, visitor.handle].sort() : [host.handle]);
-    if (linked) {
-      expect(snapshot(visitor)).toMatchObject({ kind: "member", viewer: { role: "member" } });
-      expect(request(visitor, crew, link)).toMatchObject({ ok: false, code: "already_member" });
-      return;
-    }
+    expect(handles(host)).toEqual([host.handle]);
 
     const preview = snapshot(visitor);
     expect(preview).toMatchObject({ kind: "preview", memberCount: 2 });
     expect(preview).not.toHaveProperty("inviteGuests");
     expect(rpc("list_open_plan_crawls(now(),now()+interval '2 days',50)"))
       .toContainEqual(expect.objectContaining({ crewId: crew, memberCount: 2 }));
+
+    if (linked) {
+      expect(settings(host, crew, false, 4)).toMatchObject({ ok: true });
+      expect(request(visitor, crew)).toMatchObject({ ok: true, code: "accepted" });
+      expect(snapshot(visitor)).toMatchObject({ kind: "member", viewer: { role: "member" } });
+      expect(snapshot(host)).toMatchObject({ occupiedPlaces: 2, inviteGuests: [] });
+      expect(handles(host)).toEqual([host.handle, visitor.handle].sort());
+      expect(request(visitor, crew, link)).toMatchObject({ ok: false, code: "already_member" });
+      return;
+    }
+
     expect(settings(host, crew, true, 4)).toMatchObject({ ok: true });
     for (const applicant of [visitor, person()]) {
       const asked = request(applicant, crew, link);
+      expect(asked).toMatchObject({ ok: true, code: "requested" });
       expect(decide(host, crew, asked.request_id)).toMatchObject({ ok: true, code: "accepted" });
-      const memberView = snapshot(applicant);
-      expect(memberView).toMatchObject({ kind: "member" });
-      expect(memberView).not.toHaveProperty("inviteGuests");
+      expect(snapshot(applicant)).toMatchObject({ kind: "member", inviteGuests: [{ id: guestSeat, name: "Example" }] });
     }
     const overflow = request(person(), crew, link);
     expect(decide(host, crew, overflow.request_id)).toMatchObject({ ok: false, code: "full" });
@@ -151,6 +163,20 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
     } finally {
       db.applyFile(join(migrations, `${inviteSeatsMigration}.sql`));
     }
+  });
+
+  it("refuses places below the people already going", () => {
+    const host = person();
+    const { plan } = savedPlan(host);
+    for (const name of ["Ada", "Bea", "Cal", "Dee"]) {
+      expect(rsvp(plan, name, "going")).toMatchObject({ outcome: "saved" });
+    }
+    expect(rpc(openPlan(host, plan, 4))).toEqual({ ok: false, code: "too_many_going", going: 5 });
+    expect(db.sql(`select count(*) from public.social_crews where plan_id='${plan}'`)).toBe("0");
+    const opened = rpc(openPlan(host, plan, 5));
+    expect(opened).toMatchObject({ ok: true, code: "created" });
+    expect(rpc(`read_social_crew_share_card('${opened.crew_id}')`)).toMatchObject({ capacity: 5, memberCount: 5 });
+    expect(settings(host, opened.crew_id, true, 4)).toEqual({ ok: false, code: "too_many_going", going: 5 });
   });
 
   it.each(["private", "friends"] as const)("admits a %s link holder into their readable and listed Crew", (visibility) => {
