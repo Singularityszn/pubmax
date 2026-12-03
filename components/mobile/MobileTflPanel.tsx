@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { AlertTriangle, CalendarClock, Info, TrainFront } from "lucide-react";
 
+import { firstHttp } from "@/lib/httpUrl";
 import type { MobileTflStatus, Signal } from "./useMobileTflStatus";
 
 const GROUPS = ["Alerts", "Transport", "Events", "Other"] as const;
@@ -14,6 +15,11 @@ function groupFor(signal: Signal): (typeof GROUPS)[number] {
   if (["transport", "transit", "tube", "tfl"].includes(kind)) return "Transport";
   if (["event", "events", "gig", "gigs"].includes(kind)) return "Events";
   return "Other";
+}
+
+function SignalHeadline({ signal }: { signal: Signal }) {
+  const href = firstHttp(signal.sourceUrl);
+  return href ? <a href={href} target="_blank" rel="noreferrer noopener">{signal.headline}</a> : <>{signal.headline}</>;
 }
 
 export default function MobileTflPanel({ status }: { status: MobileTflStatus }) {
@@ -32,7 +38,7 @@ export default function MobileTflPanel({ status }: { status: MobileTflStatus }) 
   return (
     <div className="mobileTflGroups">
       {disrupted.length ? <section><h3><TrainFront size={16} />Transport</h3><ul>{disrupted.map((line) => <li key={`${line.line}-${line.status}`}><strong>{line.line}</strong><span>{line.status}</span>{line.disruption ? <p>{line.disruption}</p> : null}</li>)}</ul></section> : null}
-      {grouped.map((group) => <section key={group.label}><h3>{group.label === "Events" ? <CalendarClock size={16} /> : <AlertTriangle size={16} />}{group.label}</h3><ul>{group.rows.map((signal, index) => <li key={`${signal.headline}-${index}`}><strong>{signal.headline}</strong>{signal.detail ? <p>{signal.detail}</p> : null}<span>{[signal.timeWindow, signal.areas?.join(", ")].filter(Boolean).join(" · ")}</span></li>)}</ul></section>)}
+      {grouped.map((group) => <section key={group.label}><h3>{group.label === "Events" ? <CalendarClock size={16} /> : <AlertTriangle size={16} />}{group.label}</h3><ul>{group.rows.map((signal, index) => <li key={`${signal.headline}-${index}`}><strong><SignalHeadline signal={signal} /></strong>{signal.detail ? <p>{signal.detail}</p> : null}<span>{[signal.timeWindow, signal.areas?.join(", ")].filter(Boolean).join(" · ")}</span></li>)}</ul></section>)}
     </div>
   );
 }

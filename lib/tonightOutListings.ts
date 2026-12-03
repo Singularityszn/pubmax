@@ -567,7 +567,7 @@ export function tonightEmptyLead(
   secondaryChainListingCount = 0,
 ): string {
   if (musicListingCount > 0) {
-    return `${musicListingCount} sourced live music listing${musicListingCount === 1 ? "" : "s"} below.`;
+    return `${musicListingCount} live music listing${musicListingCount === 1 ? "" : "s"} below.`;
   }
   if (secondaryChainListingCount > 0) return "Chain listings are available below.";
   const reports = tonightLaneReports(whatsOn, out);

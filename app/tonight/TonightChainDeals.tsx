@@ -14,7 +14,7 @@ import {
 } from "@/lib/tonightChainLanes";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 import { laneTimeLabel } from "@/lib/whatsOnBadges";
-import { sportFixtureSource } from "@/lib/sport/fixtureSource";
+import { FootballDataCredit } from "@/components/out/FootballDataCredit";
 
 /**
  * The chain blocks, under the lede.
@@ -100,7 +100,6 @@ function ChainRow({
   selectableVenueIds?: ReadonlySet<string> | null;
 }) {
   const row: WhatsOnRow = group.row;
-  const fixtureSource = sportFixtureSource(row.id);
   const when = laneTimeLabel(row);
   const alsoAt = row.kind === "sport" && row.confidence === "derived" ? null : dealDigestNote(group.venueCount);
   const mapHref: Route | null =
@@ -114,7 +113,8 @@ function ChainRow({
         <span>{row.placeName}</span>
         {when ? <span className="tonightChainRowWhen">{when}</span> : null}
       </p>
-      {row.kind === "sport" && row.confidence === "derived" ? <p>Shows live sport. Check with the pub that this match is on. {fixtureSource?.label === "football-data.org" ? <a href={fixtureSource.url}>Football data provided by the Football-Data.org API</a> : null}</p> : null}
+      {row.kind === "sport" && row.confidence === "derived" ? <p>Shows live sport. Check with the pub that this match is on.</p> : null}
+      <FootballDataCredit rowId={row.id} />
       {alsoAt ? <p className="tonightChainRowAlso">{alsoAt}</p> : null}
       {mapHref ? (
         <Link<string> prefetch={false} className="tonightChainRowMap pressable" href={mapHref}>

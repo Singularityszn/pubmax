@@ -48,13 +48,17 @@ describe("MobileTflPanel signals", () => {
     ],
   };
 
-  it("shows each signal without a source, publisher or updated time", () => {
+  it("links a sourced headline to its publisher, with no source label or updated time", () => {
     const html = renderToStaticMarkup(
       createElement(MobileTflPanel, { status: { payload, failed: false, issueCount: 3, urgentCount: 0 } }),
     );
-    expect(html).toContain("The Strokes Concert at The O2 Arena");
-    expect(html).toContain("A row with no source");
-    expect(html).not.toContain("<a ");
-    expect(html).not.toMatch(/Source:|timeout\.com|CityMCP|Updated/);
+    expect(html).toContain(
+      '<a href="https://www.timeout.com/london/news/the-strokes-o2" target="_blank" rel="noreferrer noopener">The Strokes Concert at The O2 Arena</a>',
+    );
+    expect(html).toContain("<strong>A row with no source</strong>");
+    expect(html).toContain("<strong>A row with a script source</strong>");
+    expect(html).not.toContain("javascript:");
+    expect(html.match(/<a /g)).toHaveLength(1);
+    expect(html).not.toMatch(/Source:|CityMCP|Updated/);
   });
 });

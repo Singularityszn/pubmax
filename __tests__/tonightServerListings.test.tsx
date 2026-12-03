@@ -315,7 +315,7 @@ describe("Tonight's completed server document", () => {
       mapSelectableVenueIds: ["venue-quiz"],
     }));
 
-    expect(html).toContain("1 sourced live music listing below.");
+    expect(html).toContain("1 live music listing below.");
     expect(html).toContain("REALLY GOOD TIME");
     expect(html).not.toContain("1 listing via Ticketmaster");
     expect(html).not.toContain("No confirmed events");

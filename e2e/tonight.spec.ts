@@ -427,7 +427,7 @@ test("scopes the empty answer to events when the whole feed is Ticketmaster", as
     "empty",
   );
   await expect(page.getByTestId("tonight-hyped-row").first()).toBeVisible();
-  await expect(page.locator(".tonightStatus")).toContainText("1 sourced live music listing below.");
+  await expect(page.locator(".tonightStatus")).toContainText("1 live music listing below.");
   await expect(page.locator("body")).not.toContainText(TONIGHT_SOURCE_EXPLANATION);
   await expect(page.locator(".tonightList")).toHaveCount(0);
   const music = page.locator('[aria-labelledby="music-tonight-title"]');

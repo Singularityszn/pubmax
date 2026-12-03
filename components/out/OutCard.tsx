@@ -99,7 +99,7 @@ export function OutCardBody({ row, onOpen, titleLevel = 2 }: OutCardBodyProps) {
           {content}
         </Link>
       )}
-      {row.kind !== "deal" ? <SourceCredit source={row.source} /> : null}
+      <SourceCredit source={row.source} />
     </>
   );
 }
