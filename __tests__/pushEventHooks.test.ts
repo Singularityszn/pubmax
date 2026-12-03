@@ -30,7 +30,7 @@ beforeEach(() => {
       await apply({ stops: [{ venueId: "new" }], expectedRouteRevision: 1 });
       current = "new";
     }
-    return { ok: true, proposal: { id: "fake-proposal" } };
+    return { ok: true, proposal: { id: "fake-proposal", stops: [{ venueId: "new" }] } };
   });
 });
 
@@ -50,15 +50,24 @@ describe("Plan proposal updates", () => {
   });
 
   it("notifies when the atomic decision changes the first stop without calling apply", async () => {
-    state.mockResolvedValueOnce({ ok: true, plan: { stops: [{ venueId: "old" }] } })
-      .mockResolvedValueOnce({ ok: true, plan: { stops: [{ venueId: "new" }] } });
-    decide.mockResolvedValueOnce({ ok: true, proposal: { id: "fake-proposal" } });
+    state.mockResolvedValueOnce({ ok: true, plan: { stops: [{ venueId: "old" }] } });
+    decide.mockResolvedValueOnce({ ok: true, proposal: { id: "fake-proposal", stops: [{ venueId: "new" }] } });
     const response = await POST(new Request(`http://localhost/api/plans/${planId}/proposals/fake-proposal/decision`, {
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ decision: "accepted", memberToken: "fake-member-token" }),
     }), { params: Promise.resolve({ id: planId, proposalId: "fake-proposal" }) });
     expect(response.status).toBe(200);
     expect(notice).toHaveBeenCalledOnce();
     expect(notice).toHaveBeenCalledWith(planId);
+  });
+
+  it("does not decide a proposal when the Plan cannot be read", async () => {
+    state.mockResolvedValueOnce({ ok: false });
+    const response = await POST(new Request(`http://localhost/api/plans/${planId}/proposals/fake-proposal/decision`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ decision: "accepted", memberToken: "fake-member-token" }),
+    }), { params: Promise.resolve({ id: planId, proposalId: "fake-proposal" }) });
+    expect(response.status).toBe(503);
+    expect(decide).not.toHaveBeenCalled();
+    expect(notice).not.toHaveBeenCalled();
   });
 });
 
