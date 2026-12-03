@@ -412,14 +412,9 @@ Do all of 8.2 by Sunday 15 November. The one exception is the last migrations, w
 Migration 0225 has a separate approval condition in its [header](../supabase/migrations/20261108090000_0225_open_crawl_share_card.sql).
 Without that approval, do not apply it or proceed with a release that requires it.
 
-Migration [0236](../supabase/migrations/20261111060000_0236_social_moderation_remainder.sql)
-is expand-only, so it follows the apply-first steps below: apply 0236, then
-release the code that claims interaction jobs with a lease token. The code served
-before it keeps its tokenless claim and completion, and neither door can finish a
-job the other door holds. Apply the later contract migration only after that code
-is live. That migration drops the tokenless claim and completion, adds the lease-pair CHECK,
-and narrows the comment and quote CHECKs. See the 0236 header for the deferred
-permission change.
+Migration [0293](../supabase/migrations/20261202120000_0293_social_direct_publication.sql)
+depends on migration [0236](../supabase/migrations/20261111060000_0236_social_moderation_remainder.sql).
+If 0236 is not applied, apply 0236 first. Then apply 0293. Apply a migration only on the captain's word.
 
 The [gated API deploy](DEPLOYMENT.md#gated-api-deploy) owns the required migration check before Monday's release.
 
