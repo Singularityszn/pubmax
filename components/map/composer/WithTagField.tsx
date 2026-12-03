@@ -12,7 +12,7 @@ type Props = {
   onChange: (value: string) => void;
   /** An anonymous drop takes no tags, so the search is not offered. */
   tagsAllowed: boolean;
-  /** What the tags sit on, for the line that says what shows until consent. */
+  /** The subject named in the tag-publication guidance. */
   subject?: "drop" | "diary";
 };
 

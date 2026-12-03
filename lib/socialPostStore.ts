@@ -440,9 +440,9 @@ const LONDON_LANE_CURSOR_SCOPE = "signed-out:london";
 /**
  * THE LONDON LANE'S RULE, in one place for both backends and the photo door.
  *
- *   1. The Across-town rule read for nobody (`feedAllows`): visible, approved
- *      by moderation, public. A hidden or removed post, one still in review,
- *      and every friends-only or private post stay out.
+ *   1. The Across-town rule read for nobody (`feedAllows`): visible, public,
+ *      and in the approved state. Hidden, removed, unpublished, friends-only
+ *      and private posts stay out.
  *   2. London: an area tag from London's patches (`isLondonLaneArea`).
  *   3. The author's ACCOUNT is public (`lib/accountVisibility.ts`). An account
  *      the store cannot find answers absent and stays out: an account that

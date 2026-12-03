@@ -122,8 +122,8 @@ a public rating.
   rollback. The [video upload contract](../WRITE_SURFACE_CERTIFICATION.md#appapisocialvideosuploads---social-video-upload-intents-route-96)
   lists the additional migration for short-video publication. Migrations need
   the captain's separate approval.
-- The video lane adds a moderation queue someone has to watch. Until they do,
-  a video stays with its author, which is the safe failure.
+- The [Social publication rules](../rules/lib-images-uploads-and-photo-walls.md#social-image-checks)
+  own video publication and photo-check failures.
 - Signed playback URLs live for two minutes. A copied URL outlives a block or
   an audience change by at most that long; photos keep their stricter
   same-origin byte path.
