@@ -24,7 +24,6 @@ vi.mock("@/lib/useSocialFriendsLaunch", () => ({ useSocialFriendsLaunch: () => t
 import OutTonightBoard from "@/components/profile/OutTonightBoard";
 import OutTonightCrewLine from "@/components/profile/OutTonightCrewLine";
 import OutTonightToggle from "@/components/profile/OutTonightToggle";
-import WeAreOutClient from "@/app/we-are-out/WeAreOutClient";
 import { publishAuthActionState } from "@/lib/authedFetch";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -82,54 +81,5 @@ describe("private check-in client reads", () => {
   it("shows a mate's current mark on their profile", async () => {
     await act(async () => root.render(createElement(OutTonightCrewLine, { ownerHandle: "alice", viewerHandle: "ben" })));
     expect(container.textContent).toContain("Piccadilly & Soho");
-  });
-});
-
-
-describe.each(["toggle", "composer"] as const)("%s age continuation", (surface) => {
-  it.each(["adult_check_required", "adult_check_failed"])("uses the server age answer %s", async (status) => {
-    let asserted = false;
-    const writes: unknown[] = [];
-    const request = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      if (String(input) === "/api/identity/adult-assertion") {
-        asserted = true;
-        return Response.json({ ok: true });
-      }
-      if (init?.method !== "POST") return Response.json({ mine: null, checkIns: [] });
-      writes.push(JSON.parse(String(init.body)));
-      return asserted
-        ? Response.json({ checkIn: { areaSlug: "piccadilly-soho" } }, { status: 201 })
-        : Response.json({ code: "ADULT_REQUIRED", status }, { status: 403 });
-    });
-    vi.stubGlobal("fetch", request);
-    await act(async () => root.render(surface === "toggle"
-      ? createElement(OutTonightToggle, { handle: "alice" })
-      : createElement(WeAreOutClient)));
-    await act(async () => {
-      const area = container.querySelector("select")!;
-      area.value = "piccadilly-soho";
-      area.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    await act(async () => {
-      container.querySelector<HTMLButtonElement>(surface === "toggle" ? ".beaconButton" : ".weAreOutSubmit")!.click();
-    });
-    const dialog = document.querySelector('[role="dialog"]');
-    expect(dialog).not.toBeNull();
-    const confirm = Array.from(dialog!.querySelectorAll("button")).find((button) => button.textContent?.includes("18"));
-    if (status === "adult_check_failed") {
-      expect(confirm).toBeUndefined();
-      expect(writes).toHaveLength(1);
-      expect(asserted).toBe(false);
-      return;
-    }
-    expect(confirm).toBeDefined();
-    await act(async () => { confirm!.click(); });
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
-    expect(container.querySelector(surface === "toggle" ? ".beaconOnLine" : ".weAreOutDone")).not.toBeNull();
-    const expected = surface === "toggle"
-      ? { handle: "alice", areaSlug: "piccadilly-soho" }
-      : { handle: "alice", areaSlug: "piccadilly-soho", note: "", visibility: "friends" };
-    expect(writes).toEqual([expected, expected]);
-    expect(asserted).toBe(true);
   });
 });

@@ -22,7 +22,7 @@ test("the Pal asks what kind of night it is, and the answer opens that plan", as
     adultAttestedAt: now, ...DEFAULT_PAL_DRAFT, name: "Ripley", muted: false, hidden: false,
     proposalPreferences: {}, masteryPoints: 0, createdAt: now, updatedAt: now,
   };
-  await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal: serverPal, adultOnFile: true } }));
+  await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal: serverPal } }));
   await page.route("**/api/pub-pal/memories", (route) => route.fulfill({ json: { memories: [] } }));
   await page.addInitScript(({ ownerId, appearance, personality, voice }) => {
     const stamp = "2026-10-04T12:00:00.000Z";
@@ -86,7 +86,7 @@ test("once tonight's plan is saved, the Pal hands out the crew link", async ({ p
     adultAttestedAt: now, ...DEFAULT_PAL_DRAFT, name: "Ripley", muted: false, hidden: false,
     proposalPreferences: {}, masteryPoints: 0, createdAt: now, updatedAt: now,
   };
-  await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal: serverPal, adultOnFile: true } }));
+  await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal: serverPal } }));
   await page.route("**/api/pub-pal/memories", (route) => route.fulfill({ json: { memories: [] } }));
   // The member's own plan read hands back the crew token, as it does for a host.
   await page.route(`**/api/plans/${planId}`, (route) => route.fulfill({ json: { inviteToken, stops: [] } }));

@@ -77,8 +77,6 @@ for (const scenario of [
     expect(surface.bar?.image, "the Continue bar paints no band").toBe("none");
     expect(surface.bar?.color, "the Continue bar paints no band").toBe("rgba(0, 0, 0, 0)");
 
-    await page.getByRole("checkbox", { name: /18 or over/ }).check();
-    await page.getByRole("button", { name: /Continue/ }).click();
     await page.getByRole("button", { name: /^Black Cat/ }).click();
     await expect(page.getByRole("button", { name: /^Black Cat/ })).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("button", { name: /^Fox/ }).click();

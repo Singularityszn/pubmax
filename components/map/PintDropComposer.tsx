@@ -341,7 +341,7 @@ function AccountPintDropComposer({
           </button>
         ) : null}
         {dropMsg ? (
-          <PintDropMessage msg={dropMsg} onAgeAsserted={state.ageAsserted} />
+          <PintDropMessage msg={dropMsg} />
         ) : null}
       </div>
 

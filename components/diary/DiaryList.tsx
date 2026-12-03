@@ -61,8 +61,6 @@ export default function DiaryList(): React.JSX.Element | null {
   const viewerSession = useViewerSession();
   const userId = viewerSession.signedIn ? user?.id ?? null : null;
   const [read, setRead] = useState<DiaryRead | null>(null);
-  // Bumped when the one tap is recorded, so the diary is read again.
-  const [reads, setReads] = useState(0);
 
   useEffect(() => {
     if (!userId) return;
@@ -99,7 +97,7 @@ export default function DiaryList(): React.JSX.Element | null {
       }
     })();
     return () => controller.abort();
-  }, [userId, reads]);
+  }, [userId]);
 
   if (!userId) return null;
   const current = read && read.userId === userId ? read : null;
@@ -124,7 +122,6 @@ export default function DiaryList(): React.JSX.Element | null {
         <ContributionGateDoor
           status={current.door}
           subject="keep a diary"
-          onAsserted={() => setReads((count) => count + 1)}
         />
       ) : current.status !== "ready" ? (
         <p className="diaryPanel__empty" role="status">

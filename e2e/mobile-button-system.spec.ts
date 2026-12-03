@@ -27,7 +27,7 @@ for (const width of [390, 1440]) {
         await page.goto(route);
         if (route === "/pal") {
           await page.getByRole("button", { name: /Meet your Pub Pal/i }).click();
-          await expect(page.getByRole("heading", { name: "Before you start" })).toBeVisible();
+          await expect(page.getByRole("heading", { name: "Choose your Pub Pal" })).toBeVisible();
         }
         if (route === "/u/you") {
           await expect(page.getByRole("button", { name: "Create private Memory", exact: true })).toBeAttached();
@@ -133,10 +133,10 @@ for (const viewport of DEVICES) {
       // therefore not a wait for hydration: retry the tap itself until the
       // first onboarding step opens (same idiom as e2e/plan-invite.spec.ts).
       const meetPal = page.getByRole("button", { name: /Meet your Pub Pal/i });
-      const eligibility = page.getByRole("heading", { name: "Before you start" });
+      const firstStep = page.getByRole("heading", { name: "Choose your Pub Pal" });
       await expect(async () => {
         await meetPal.click();
-        await expect(eligibility).toBeVisible({ timeout: 1_000 });
+        await expect(firstStep).toBeVisible({ timeout: 1_000 });
       }).toPass({ timeout: 20_000 });
 
       const palGeometry = await page.evaluate(() => {

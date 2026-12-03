@@ -828,7 +828,7 @@ describe("runPalElevenLabsChatTurn", () => {
     const ownerId = "11111111-1111-4111-8111-111111111111";
     const strangerId = "22222222-2222-4222-8222-222222222222";
     for (const [id, value] of [[ownerId, "Cask ale, no lager"], [strangerId, "Stranger's rooftop bars"]] as const) {
-      expect((await createPubPalResult(id, { ...DEFAULT_PAL_DRAFT, adultConfirmed: true, name: "Morrow" })).ok).toBe(true);
+      expect((await createPubPalResult(id, { ...DEFAULT_PAL_DRAFT, name: "Morrow" })).ok).toBe(true);
       expect((await confirmPalMemoryResult(id, { kind: "drink_preference", value })).ok).toBe(true);
     }
 

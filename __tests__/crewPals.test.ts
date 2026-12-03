@@ -27,7 +27,7 @@ import {
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 
 async function palFor(ownerId: string, name: string, controls: { crewVisible?: boolean; hidden?: boolean } = {}) {
-  const created = await createPubPalResult(ownerId, { ...DEFAULT_PAL_DRAFT, adultConfirmed: true, name, hidden: controls.hidden === true });
+  const created = await createPubPalResult(ownerId, { ...DEFAULT_PAL_DRAFT, name, hidden: controls.hidden === true });
   if (!created.ok) throw new Error("pal");
   if (controls.crewVisible) await updatePubPalResult(ownerId, { crewVisible: true });
 }

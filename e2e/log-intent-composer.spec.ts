@@ -2,7 +2,6 @@ import { randomBytes } from "node:crypto";
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { ADULT_SELF_ASSERTION_ACTION } from "@/lib/adultGate";
 import { MAGIC_LINK_SENT_MESSAGE } from "@/lib/passwordlessAuth";
 
 import { LANDING_MAP_NAME } from "./helpers/landingHero";
@@ -161,11 +160,6 @@ async function quietFirstRun(page: Page): Promise<void> {
   await installDeterministicMapBasemap(page);
 }
 
-/** The client request key a multipart Pint Drop POST carried. */
-function clientRequestIdOf(body: string | null): string | undefined {
-  return /name="clientRequestId"\r\n\r\n([^\r\n]+)/.exec(body ?? "")?.[1];
-}
-
 /** Which tab of the login page the new drinker uses: the default, or the one a stranger reads as theirs. */
 type LoginDoor = "Sign in" | "New here";
 
@@ -272,24 +266,14 @@ async function newDrinkerLogsFirstPint(page: Page, door: LoginDoor): Promise<str
 
   const dropPost = () => returned.waitForResponse((response) => response.request().method() === "POST"
     && new URL(response.url()).pathname === "/api/pint-drops");
-  // A handle claimed without a date of birth has not yet said it is an adult.
-  // Log it answers the adult refusal, the pub's sheet asks for the recorded
-  // adult tap, and that tap finishes the same drop: no price is typed twice.
-  const [refused] = await Promise.all([
+  // A handle claimed without a date of birth logs its first price at once:
+  // no age question stands between Log it and the saved drop.
+  const [posted] = await Promise.all([
     dropPost(),
     tap(returnedComposer.getByRole("button", { name: "Log it" }), "Log it"),
   ]);
-  expect(refused.status(), "a new account owes the adult tap first").toBe(409);
-  const sheet = returned.getByRole("dialog", { name: venueName!, exact: true });
-  const [posted] = await Promise.all([
-    dropPost(),
-    tap(sheet.getByRole("button", { name: ADULT_SELF_ASSERTION_ACTION }), ADULT_SELF_ASSERTION_ACTION),
-  ]);
-  expect(posted.status(), "the adult tap writes the drop").toBe(201);
-  const refusedKey = clientRequestIdOf(refused.request().postData());
-  expect(refusedKey, "Log it sends a client request key").toBeTruthy();
-  expect(clientRequestIdOf(posted.request().postData()), "the same request finishes").toBe(refusedKey);
-  await expect(sheet.getByRole("button", { name: ADULT_SELF_ASSERTION_ACTION })).toBeHidden();
+  expect(posted.status(), "Log it writes the drop with no age answer").toBe(201);
+  await expect(returned.getByRole("button", { name: /18 or over/ })).toHaveCount(0);
 
   const feed = await returned.request.get("/api/pint-drops");
   expect(feed.ok()).toBe(true);

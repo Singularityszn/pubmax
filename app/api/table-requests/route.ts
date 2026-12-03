@@ -73,9 +73,7 @@ function gateRefusal(refusal: Refusal): Response {
       ? "UNAUTHENTICATED"
       : body.status === "onboarding_required"
         ? "HANDLE_REQUIRED"
-        : body.status === "adult_check_required" || body.status === "adult_check_failed"
-          ? "ADULT_REQUIRED"
-          : undefined);
+        : undefined);
   const options = {
     retryable: httpStatus >= 500,
     ...(body.status ? { compatibilityFields: { status: body.status } } : {}),

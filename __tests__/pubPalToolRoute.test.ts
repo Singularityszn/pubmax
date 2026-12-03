@@ -343,7 +343,7 @@ describe("somewhere new over POST /api/pub-pal/tools/search_venues", () => {
   it("reads no history with the taste read off, says so, and leaves nothing out", async () => {
     const before = await search("conv_routenew03");
     await beenTo(before.cards[0]!.venueId, before.cards[0]!.title, "diary");
-    expect((await createPubPalResult(OWNER, { ...DEFAULT_PAL_DRAFT, adultConfirmed: true, name: "Moss" })).ok).toBe(true);
+    expect((await createPubPalResult(OWNER, { ...DEFAULT_PAL_DRAFT, name: "Moss" })).ok).toBe(true);
     expect((await updatePubPalResult(OWNER, { proposalPreferences: { taste: false } })).ok).toBe(true);
     const listForOwner = vi.spyOn(diaryStore(), "listForOwner");
 

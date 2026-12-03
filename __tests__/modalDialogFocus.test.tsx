@@ -68,7 +68,7 @@ function GateHarness() {
     createElement("button", { type: "button", onClick: () => setOpen(true) }, "Log a price"),
     open
       ? createElement(ContributionGateDialog, {
-          mode: "adult_check_required",
+          mode: "onboarding_required",
           error: null,
           onClose: () => setOpen(false),
         })

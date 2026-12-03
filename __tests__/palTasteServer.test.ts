@@ -79,7 +79,7 @@ describe("readPalTaste", () => {
     expect(await readPalVisitedVenues("owner-new")).toEqual({ kind: "read", venueIds: new Set(["venue-crown"]) });
     expect(await readPalVisitedVenues("owner-empty")).toEqual({ kind: "read", venueIds: new Set() });
 
-    expect((await pubPalStore.createPubPalResult("owner-new", { ...DEFAULT_PAL_DRAFT, adultConfirmed: true, name: "Moss" })).ok).toBe(true);
+    expect((await pubPalStore.createPubPalResult("owner-new", { ...DEFAULT_PAL_DRAFT, name: "Moss" })).ok).toBe(true);
     expect((await pubPalStore.updatePubPalResult("owner-new", { proposalPreferences: { taste: false } })).ok).toBe(true);
     const listForOwner = vi.spyOn(diaryStore(), "listForOwner");
     expect(await readPalVisitedVenues("owner-new")).toEqual({ kind: "off" });
@@ -120,7 +120,7 @@ describe("readPalTaste", () => {
 
   it("reads nothing for an owner who turned the taste read off, even past a cached read", async () => {
     await logVisit("owner-off", "2026-10-02", 5);
-    expect((await pubPalStore.createPubPalResult("owner-off", { ...DEFAULT_PAL_DRAFT, adultConfirmed: true, name: "Moss" })).ok).toBe(true);
+    expect((await pubPalStore.createPubPalResult("owner-off", { ...DEFAULT_PAL_DRAFT, name: "Moss" })).ok).toBe(true);
     expect(await readPalTaste("owner-off", 1_000)).toMatchObject({ visits: 1 });
 
     expect((await pubPalStore.updatePubPalResult("owner-off", { proposalPreferences: { taste: false } })).ok).toBe(true);

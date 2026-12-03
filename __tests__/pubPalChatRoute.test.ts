@@ -889,13 +889,20 @@ describe("POST /api/pub-pal/chat", () => {
     expect(runPalElevenLabsChatTurn).not.toHaveBeenCalled();
   });
 
-  // Chat needs no 18+ answer. A stored date of birth under 18 still keeps
-  // the account out of Pal, here on the server, not only behind a door.
-  it("refuses a signed-in account whose stored date of birth is under 18", async () => {
+  // Pal asks no age question: a stored under-18 date of birth reaches the chat turn.
+  it("answers a signed-in account whose stored date of birth is under 18", async () => {
     authState.userId = "11111111-1111-4111-8111-111111111111";
     const fourteen = new Date();
     fourteen.setUTCFullYear(fourteen.getUTCFullYear() - 14);
     identityState.dateOfBirth = fourteen.toISOString().slice(0, 10);
+    vi.mocked(runPalElevenLabsChatTurn).mockResolvedValue({
+      ok: true,
+      message: "Two listed pints.",
+      cards: [],
+      proposals: [],
+      conversationId: "conv_chatroute01",
+      toolsUsed: ["cheapest_pint_near"],
+    });
     const response = await POST(
       new Request("http://localhost/api/pub-pal/chat", {
         method: "POST",
@@ -903,13 +910,8 @@ describe("POST /api/pub-pal/chat", () => {
         body: JSON.stringify({ query: "Cheapest pint in Clapham?" }),
       }),
     );
-    expect(response.status).toBe(403);
-    expect(await response.json()).toMatchObject({ code: "PUB_PAL_UNDER_18" });
-    expect(runPalElevenLabsChatTurn).not.toHaveBeenCalled();
-
-    const opening = await GET(new Request("http://localhost/api/pub-pal/chat"));
-    expect(opening.status).toBe(403);
-    expect(await opening.json()).toMatchObject({ code: "PUB_PAL_UNDER_18" });
+    expect(response.status).toBe(200);
+    expect(runPalElevenLabsChatTurn).toHaveBeenCalledOnce();
   });
 
   it("returns the curated fallback when the provider turn fails", async () => {

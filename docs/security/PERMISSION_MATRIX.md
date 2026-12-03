@@ -134,7 +134,7 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | A's upload object (`storage.objects` and the bucket paths) | invisible | invisible | invisible; only a server-minted signed URL serves it | n/a |
 | Read latest logged drink (`GET /api/pint-drops?ownLatestDrink=1`) | 401 | own drink only | own drink only | n/a |
 | Read timed deals (`GET /api/deal-prices?venueId=…`) | visible, unexpired deals only | same | same | n/a |
-| Submit or correct a timed deal (`POST /api/deal-prices`) | 401 | verified adult contributor, own actor only | verified adult contributor, own actor only | a Plan token is 401 |
+| Submit or correct a timed deal (`POST /api/deal-prices`) | 401 | verified contributor, own actor only | verified contributor, own actor only | a Plan token is 401 |
 | Report a timed deal (`POST /api/deal-prices`, `action: report`) | allowed | same | same | no account authority required |
 | Review timed deals (`GET /api/admin/deal-prices`) | 403 | 403 | 403, including the contributor | `ADMIN_TOKEN` only |
 | Hide, restore or keep a timed deal (`POST /api/admin/deal-prices`) | 403 | 403 | 403, including the contributor | `ADMIN_TOKEN` and current revision required. Stale and missing rows both return 409 without a change. |

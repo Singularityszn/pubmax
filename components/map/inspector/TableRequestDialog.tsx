@@ -406,10 +406,6 @@ export default function TableRequestDialog({
           mode={gate}
           error={null}
           onClose={() => setGate(null)}
-          onAsserted={() => {
-            setGate(null);
-            void send();
-          }}
         />
       ) : null}
     </div>

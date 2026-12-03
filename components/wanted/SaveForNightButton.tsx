@@ -130,7 +130,6 @@ export default function SaveForNightButton({
         <ContributionGateDoor
           status={door}
           subject="keep a list of pubs to try"
-          onAsserted={tap}
         />
       ) : null}
     </div>

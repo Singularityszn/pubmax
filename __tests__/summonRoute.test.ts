@@ -255,12 +255,12 @@ describe("GET /api/summon", () => {
   });
 
   it.each(["GET", "POST"])("preserves access recovery details during %s", async (method) => {
-    for (const gate of ["onboarding_required", "adult_check_required", "adult_check_failed"]) {
+    for (const gate of ["onboarding_required"]) {
       routeState.access = {
         ok: false,
         status: 403,
-        code: "SOCIAL_ADULT_VERIFICATION_REQUIRED",
-        error: "Adult verification is needed for Social.",
+        code: "SOCIAL_ONBOARDING_REQUIRED",
+        error: "Choose a handle to use Social.",
         gate,
       };
       const response = method === "GET"
@@ -268,7 +268,7 @@ describe("GET /api/summon", () => {
         : await summon({ venueId: PUB, time: "20:00", mates: ["summon_ann_12"] });
       expect(response.status).toBe(403);
       expect(await response.json()).toMatchObject({
-        code: "SOCIAL_ADULT_VERIFICATION_REQUIRED",
+        code: "SOCIAL_ONBOARDING_REQUIRED",
         details: { gate },
       });
     }

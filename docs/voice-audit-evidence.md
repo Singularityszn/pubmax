@@ -76,7 +76,6 @@ Absolute copy is kept only when a named code or data invariant enforces it. Othe
 | “Didn’t ask for this? Ignore this email. You won’t be added.” | Confirmation email | Subscription remains pending until the confirmation token route succeeds. Ignoring the email performs no activation. |
 | “updates for tonight” push title | Push notification | `lib/pushSender.ts` derives the plural title from `highlights.length`; the body contains the corresponding published highlight items. |
 | Moment photos remain private before save; saved Moments attach to account | Moment and feed prompts | Media stays in local draft state until submission; signed-in save writes the Moment under the current account. |
-| Pal adult confirmation saves time, never date of birth | Pal setup | Pal setup persists the 18+ confirmation timestamp and has no date-of-birth field in that record. |
 | Pal memories can be inspected, corrected, and deleted; fixed controls cannot be disabled | Pal setup | Memory management exposes those operations for approved memories; safety and factuality controls are fixed configuration rather than user toggles. |
 | Weather fallback says no fresh read | Today | The fallback branch runs only when the weather request returns no fresh reading. |
 | “No change from the earlier price” | Then-and-now cards and venue price story | Discover uses the equality branch. The venue story follows the [venue price story rules](../README.md#features). |

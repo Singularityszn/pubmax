@@ -50,7 +50,7 @@ function Probe({ nav = false }: { nav?: boolean }) {
   const auth = useAuth();
   const handle = useViewerHandle();
   const { signedIn } = useViewerSession();
-  // Like useAdultTap, a live-store reader re-renders at the moment of a departure.
+  // A live-store reader re-renders at the moment of a departure.
   useSyncExternalStore(subscribeProviderIdentityRevision, readProviderAccountRevision, readProviderAccountRevision);
   useLayoutEffect(() => {
     const anchor = host.querySelector<HTMLAnchorElement>('a[aria-label="You"]');
