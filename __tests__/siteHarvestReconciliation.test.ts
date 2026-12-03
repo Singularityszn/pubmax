@@ -778,4 +778,17 @@ describe("site-harvest withdrawal reconciliation", () => {
       previous = withdrawal;
     }
   });
+
+  it("publishes a re-read drink once, not beside its older described label", () => {
+    const bundleRows = JSON.parse(readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8")) as UkPriceBundleRow[];
+    const byServing = Map.groupBy(bundleRows.filter((row) => row.lane === "site-harvest" && row.drinkLabel),
+      (row) => `${row.venueId}|${row.sourceUrl}|${row.servingSize ?? ""}|${row.priceColumn ?? ""}`);
+    const twins = [...byServing.values()].flatMap((rows) => rows.flatMap((older) => rows.filter((newer) => {
+      const name = newer.drinkLabel!.toLowerCase();
+      const label = older.drinkLabel!.toLowerCase();
+      return newer.observedAt > older.observedAt && label.startsWith(`${name} `) &&
+        label.slice(name.length).trim().split(/\s+/).length >= 3;
+    }).map((newer) => `${older.venueId}: ${older.drinkLabel} | ${newer.drinkLabel}`)));
+    expect(twins).toEqual([]);
+  });
 });
