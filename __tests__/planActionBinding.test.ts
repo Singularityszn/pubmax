@@ -10,7 +10,7 @@ vi.mock("@/lib/contributionIdentity.server", () => ({ resolveContributionIdentit
 
 import { POST } from "@/app/api/plans/[id]/actions/route";
 import { __resetMemoryPlans, __setMemoryPlanOwnerUserId, memoryPlanStore } from "@/lib/planStore";
-import { countPlanActivity } from "@/lib/planPoints.server";
+import { readPlanActivityDates } from "@/lib/planPoints.server";
 import { planVisitedRevealPositions } from "@/lib/planPresentation";
 import { planBeaconLocation } from "@/lib/planBeacon";
 
@@ -30,15 +30,26 @@ async function night() {
   return { id, host: created.memberToken, guest: guest.memberToken, submit };
 }
 
-it("counts a hosted Plan separately from joined Plans", async () => {
-  const created = await memoryPlanStore.create({ title: "Tonight", startTime: new Date().toISOString(), creatorName: "Host", stops });
-  if (!created.ok) throw new Error("Cannot create Plan");
-  const id = created.plan.plan.id;
-  expect(__setMemoryPlanOwnerUserId(id, "host-user")).toBe(true);
-  expect((await memoryPlanStore.join(id, "Guest", { userId: "guest-user" })).ok).toBe(true);
-  expect(await countPlanActivity("host-user")).toEqual({ hosted: 1, joined: 0 });
-  expect(await countPlanActivity("guest-user")).toEqual({ hosted: 0, joined: 1 });
-  expect(await countPlanActivity("other-user")).toEqual({ hosted: 0, joined: 0 });
+it("dates a hosted Plan apart from joined Plans, and only once the Plan gets going", async () => {
+  async function plan(status: "active" | "abandoned" | null) {
+    const created = await memoryPlanStore.create({ title: "Tonight", startTime: new Date().toISOString(), creatorName: "Host", stops });
+    if (!created.ok) throw new Error("Cannot create Plan");
+    const id = created.plan.plan.id;
+    expect(__setMemoryPlanOwnerUserId(id, "host-user")).toBe(true);
+    expect((await memoryPlanStore.join(id, "Guest", { userId: "guest-user" })).ok).toBe(true);
+    if (status) {
+      expect((await memoryPlanStore.update(id, created.memberToken, { status: "ready" })).ok).toBe(true);
+      expect((await memoryPlanStore.update(id, created.memberToken, { status })).ok).toBe(true);
+    }
+  }
+  await plan(null);
+  await plan("abandoned");
+  expect(await readPlanActivityDates("host-user")).toEqual({ hosted: [], joined: [] });
+  await plan("active");
+  const host = await readPlanActivityDates("host-user");
+  const guest = await readPlanActivityDates("guest-user");
+  expect([host.hosted.length, host.joined.length, guest.hosted.length, guest.joined.length]).toEqual([1, 0, 0, 1]);
+  expect(await readPlanActivityDates("other-user")).toEqual({ hosted: [], joined: [] });
 });
 
 it.each(["arrived", "skipped"] as const)("refuses a queued %s for a pub replaced before delivery without changing state", async (type) => {

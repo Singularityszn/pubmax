@@ -29,15 +29,19 @@ function fields(overrides: Record<string, unknown> = {}) {
 }
 
 describe("Social post store visibility and feeds", () => {
-  it("counts an author's memories once and removes deleted posts", async () => {
+  it("dates an author's memories only once moderation approves them", async () => {
     const store = createMemorySocialPostStore();
     const post = await store.create(alice, fields());
     await store.create(alice, fields({ kind: "feature_request" }));
-    await store.create(bob, fields());
-    expect(await store.countMemories(alice.profileId)).toBe(1);
-    expect(await store.countMemories(bob.profileId)).toBe(1);
+    const flagged = await store.create(bob, fields({ body: "Flag me" }));
+    expect(await store.approvedMemoryDates(alice.profileId)).toEqual([]);
+    await store.processModerationQueue({
+      moderate: async ({ postId }) => ({ decision: postId === flagged.id ? "needs_review" : "approved" }),
+    });
+    expect(await store.approvedMemoryDates(alice.profileId)).toEqual([post.createdAt]);
+    expect(await store.approvedMemoryDates(bob.profileId)).toEqual([]);
     expect(await store.remove(post.id, alice, 0, "remove-memory-1234")).toBe(true);
-    expect(await store.countMemories(alice.profileId)).toBe(0);
+    expect(await store.approvedMemoryDates(alice.profileId)).toEqual([]);
   });
 
   it("preserves legacy dual media on edits but refuses a new photo beside a video", async () => {

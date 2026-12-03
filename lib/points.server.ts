@@ -14,12 +14,13 @@ import {
   type ChallengeSet,
 } from "@/lib/challenges";
 import { getCity } from "@/lib/cities";
-import { countPlanActivity } from "@/lib/planPoints.server";
+import { readPlanActivityDates, type PlanActivityDates } from "@/lib/planPoints.server";
 import { socialPostStore } from "@/lib/socialPostStore";
 import { pintDropsStore } from "@/lib/pintDropsStore";
 import { readPriceAwards, type PriceAward } from "@/lib/pricePoints.server";
 import {
   buildPointsBreakdown,
+  cappedDailyCount,
   finishedDistricts,
   finishedLetterAreas,
   londonDistricts,
@@ -56,15 +57,16 @@ export type PointsDeps = Pick<
   fixedPubs(ownerUserId: string): Promise<number>;
   drinkReviews(ownerHandle: string): Promise<number>;
   pubReviews(ownerHandle: string): Promise<number>;
-  memories(profileId: string): Promise<number>;
-  planActivity(userId: string): Promise<{ hosted: number; joined: number }>;
+  /** When each approved memory was posted. */
+  memories(profileId: string): Promise<string[]>;
+  planActivity(userId: string): Promise<PlanActivityDates>;
   /** The pubs we list in each London postcode district. */
   londonDistricts(): Promise<ReadonlyMap<string, readonly string[]>>;
   /** Every challenge's targets, from the pubs we list in London. */
   challenges(): Promise<ChallengeSet>;
 };
 
-type PointsOwner = Pick<ProfileRecord, "handle" | "userId"> & Partial<Pick<ProfileRecord, "id">>;
+type PointsOwner = Pick<ProfileRecord, "handle"> & Partial<ProfileRecord>;
 
 async function settle<T>(read: () => Promise<T>, fallback: T): Promise<{ value: T; failed: boolean }> {
   try {
@@ -115,18 +117,18 @@ export async function readPointsStandingWithVisits(
   return { status: breakdown.status, total: breakdown.total, level: breakdown.level, visited };
 }
 
-function profilePoints(userId: string, profile: ProfileRecord | null) {
+function profilePoints(owner: PointsOwner, userId: string, handle: string) {
   return {
     account: Number(Boolean(userId)),
-    handle: Number(Boolean(profile && normalizeHandle(profile.handle))),
-    displayName: Number(Boolean(profile?.displayName?.trim())),
-    profilePicture: Number(Boolean(profile?.avatarObjectKey?.trim() || profile?.avatarUrl?.trim())),
-    coverPicture: Number(Boolean(profile?.coverObjectKey?.trim())),
-    homeCity: Number(Boolean(profile?.homeCity?.trim())),
-    bio: Number(Boolean(profile?.bio?.trim())),
-    favouriteDrink: Number(Boolean(profile?.favouriteDrink?.trim())),
-    interests: Number(Boolean(profile?.interests?.trim())),
-    workplace: Number(Boolean(profile?.workplace?.trim())),
+    handle: Number(Boolean(handle)),
+    displayName: Number(Boolean(owner.displayName?.trim())),
+    profilePicture: Number(Boolean(owner.avatarObjectKey?.trim() || owner.avatarUrl?.trim())),
+    coverPicture: Number(Boolean(owner.coverObjectKey?.trim())),
+    homeCity: Number(Boolean(owner.homeCity?.trim())),
+    bio: Number(Boolean(owner.bio?.trim())),
+    favouriteDrink: Number(Boolean(owner.favouriteDrink?.trim())),
+    interests: Number(Boolean(owner.interests?.trim())),
+    workplace: Number(Boolean(owner.workplace?.trim())),
   };
 }
 
@@ -138,7 +140,8 @@ async function readPointsRecords(
   const userId = owner.userId?.trim() || "";
   const readDrops = handle ? settle(() => deps.drops(handle), [] as PointsDrop[]) : none([] as PointsDrop[]);
   const readAwards = owner.id && deps.priceAwards ? deps.priceAwards.bind(null, owner.id) : null;
-  const [drops, added, fixed, reviews, districts, challengeSet, canonical, awards, profile, pubReviews, memories, planActivity] = await Promise.all([
+  const noPlans: PlanActivityDates = { hosted: [], joined: [] };
+  const [drops, added, fixed, reviews, districts, challengeSet, canonical, awards, pubReviews, memories, planActivity] = await Promise.all([
     readDrops,
     userId ? settle(() => deps.addedPubs(userId), 0) : none(0),
     userId ? settle(() => deps.fixedPubs(userId), 0) : none(0),
@@ -147,10 +150,9 @@ async function readPointsRecords(
     settle(() => deps.challenges(), new Map() as ChallengeSet),
     settle(() => deps.venueAliases(), (venueId: string) => venueId),
     readAwards ? readDrops.then(() => settle(readAwards, null)) : none(null),
-    userId ? settle(() => deps.profiles.getByUserId(userId), null) : none(null),
     handle ? settle(() => deps.pubReviews(handle), 0) : none(0),
-    owner.id ? settle(() => deps.memories(owner.id!), 0) : none(0),
-    userId ? settle(() => deps.planActivity(userId), { hosted: 0, joined: 0 }) : none({ hosted: 0, joined: 0 }),
+    owner.id ? settle(() => deps.memories(owner.id!), [] as string[]) : none([] as string[]),
+    userId ? settle(() => deps.planActivity(userId), noPlans) : none(noPlans),
   ]);
 
   // Client location claims cannot establish presence, including previously stored check-ins.
@@ -158,7 +160,7 @@ async function readPointsRecords(
   const visited = new Set(canonical.failed ? [] : proof.map((row) => canonical.value(row.venueId)).filter(Boolean));
   const finished = finishedDistricts(districts.value, visited);
   const priced = drops.value.filter((drop) => drop.priced);
-  const degraded = [drops, added, fixed, reviews, districts, challengeSet, canonical, awards, profile, pubReviews, memories, planActivity].some((read) => read.failed);
+  const degraded = [drops, added, fixed, reviews, districts, challengeSet, canonical, awards, pubReviews, memories, planActivity].some((read) => read.failed);
   const completeHistory = [drops, canonical].every((read) => !read.failed);
   const logged = firstLoggedDates(proof, canonical.value);
   const challenges = challengeProgress(challengeSet.value, visited, completeHistory ? logged : () => null);
@@ -173,11 +175,11 @@ async function readPointsRecords(
 
   const breakdown = buildPointsBreakdown(
     {
-      ...profilePoints(userId, profile.value),
-      memory: memories.value,
+      ...profilePoints(owner, userId, handle),
+      memory: cappedDailyCount(memories.value),
       pubReview: pubReviews.value,
-      planHosted: planActivity.value.hosted,
-      planJoined: planActivity.value.joined,
+      planHosted: cappedDailyCount(planActivity.value.hosted),
+      planJoined: cappedDailyCount(planActivity.value.joined),
       been: visited.size,
       priceLogged: priced.length,
       drinkReview: reviews.value,
@@ -303,8 +305,8 @@ function defaultPointsDeps(): PointsDeps {
     fixedPubs: (ownerUserId) => venueCorrectionsStore().countResolvedForOwner(ownerUserId),
     drinkReviews: (ownerHandle) => ratingsStore().countDrinkReviews(ownerHandle),
     pubReviews: (ownerHandle) => ratingsStore().countPubReviews(ownerHandle),
-    memories: (profileId) => socialPostStore().countMemories(profileId),
-    planActivity: countPlanActivity,
+    memories: (profileId) => socialPostStore().approvedMemoryDates(profileId),
+    planActivity: readPlanActivityDates,
     londonDistricts: readLondonDistrictPubs,
     challenges: readChallengeSet,
   };

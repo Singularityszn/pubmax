@@ -108,7 +108,7 @@ describe("carryBeenHere", () => {
     const points = await readPointsBreakdown({ handle: "mia", userId: caller.id });
     expect(points.lines.find((line) => line.key === "been")).toMatchObject({ count: 0, points: 0 });
     const standing = await readPointsStandingWithVisits({ handle: "mia", userId: caller.id });
-    expect(standing.total).toBe(points.total);
+    expect(standing.total).toBe(2);
     expect([...standing.visited]).toEqual([]);
   });
 

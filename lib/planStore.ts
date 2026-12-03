@@ -636,7 +636,6 @@ function publicCompletion(completion: StoredCompletion): PlanCompletionDTO {
     completedAt: completion.completedAt,
   };
 }
-export const memoryPlanPoints = () => [...memoryPlans.values()].map(({ ownerUserId, crew }) => ({ ownerUserId, userIds: crew.map((member) => member.userId) }));
 /** Mirrors the DB column default (encode(gen_random_bytes(16), 'hex')) for the memory store. */
 function mintInviteToken(): string {
   return randomBytes(16).toString("hex");

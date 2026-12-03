@@ -142,7 +142,8 @@ type Cursor = {
 };
 
 export type SocialPostStore = {
-  countMemories(profileId: string): Promise<number>;
+  /** When each of the author's approved, visible memories was posted. */
+  approvedMemoryDates(profileId: string): Promise<string[]>;
   create(actor: SocialPostActor, fields: SocialPostFields, options?: SocialPostCreateOptions): Promise<SocialPostDTO>;
   edit(
     id: string,
@@ -546,8 +547,10 @@ export function createMemorySocialPostStore(options: {
   const relationships = options.relationships ?? defaultRelationships;
 
   return {
-    async countMemories(profileId) {
-      return [...rows.values()].filter((post) => post.authorProfileId === profileId && post.kind === "standard" && post.status === "visible").length;
+    async approvedMemoryDates(profileId) {
+      return [...rows.values()]
+        .filter((post) => post.authorProfileId === profileId && post.kind === "standard" && post.status === "visible" && post.moderationState === "approved")
+        .map((post) => post.createdAt);
     },
     async create(actor, fields, createOptions = {}) {
       refuseHiddenNameTags(fields, createOptions.tagHandles);
@@ -944,14 +947,20 @@ async function taggedDiscoverPage(
 }
 
 export const supabaseSocialPostStore: SocialPostStore = {
-  async countMemories(profileId) {
+  async approvedMemoryDates(profileId) {
     return durableOrMemory(async () => {
-      const { count, error } = await requireSupabaseAdmin().from("social_posts")
-        .select("id", { count: "exact", head: true })
-        .eq("author_profile_id", profileId).eq("kind", "standard").eq("status", "visible");
-      if (error || count === null) throw error ?? new Error("Memory count unavailable");
-      return count;
-    }, () => memorySocialPostStore.countMemories(profileId), false);
+      const dates: string[] = [];
+      for (let start = 0; ; start += 500) {
+        const { data, error } = await requireSupabaseAdmin().from("social_posts")
+          .select("created_at")
+          .eq("author_profile_id", profileId).eq("kind", "standard").eq("status", "visible").eq("moderation_state", "approved")
+          .order("created_at", { ascending: false }).order("id", { ascending: false })
+          .range(start, start + 499);
+        if (error || !data) throw error ?? new Error("Memory dates unavailable");
+        dates.push(...data.map((row) => row.created_at));
+        if (data.length < 500) return dates;
+      }
+    }, () => memorySocialPostStore.approvedMemoryDates(profileId), false);
   },
   async create(actor, fields, createOptions = {}) {
     if (createOptions.video) {
