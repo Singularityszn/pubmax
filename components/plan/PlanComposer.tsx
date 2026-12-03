@@ -32,7 +32,7 @@ import dynamic from "next/dynamic";
 import { SlidersHorizontal } from "lucide-react";
 import { buildCrawlMapHref } from "@/lib/crawlUrl";
 import { readProviderAccountSignal, readProviderAnsweredAccountSignal } from "@/lib/authProviderRevision";
-import { authedFetch, compositeActionSignal } from "@/lib/authedFetch";
+import { authedActionFetch, compositeActionSignal } from "@/lib/authedFetch";
 import { haptic } from "@/lib/nativeHaptics";
 import { PLAN_FIELD_LABEL, PLAN_HEADING, PLAN_RESUBMIT_LABEL } from "@/lib/planCopy";
 import { planTimeWindowsOff, type PlanAreaTimeFits } from "@/lib/planAreaHours";
@@ -3576,7 +3576,7 @@ function PlanComposerForm({
       const attempt = await prepareCreateOperation(createPayload, signal);
       if (!attempt) return;
       const operationKey = attempt.key;
-      const response = await authedFetch("/api/plans", {
+      const response = await authedActionFetch("/api/plans", {
         signal,
         method: "POST",
         headers: { "content-type": "application/json", "idempotency-key": operationKey },
