@@ -1,6 +1,9 @@
 import { NextRequest, type NextFetchEvent } from "next/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { beenCardSharePath, mintBeenCardShare } from "@/lib/beenCardShare.server";
+import { boroughBingoSharePath, mintBoroughBingoShare } from "@/lib/boroughBingoShare.server";
+import { mintTopTenShare, topTenSharePath } from "@/lib/passportTopTenShare.server";
 import { servesMissingShareCard, type ShareCardPresenceDeps } from "@/lib/shareCardPresence.server";
 import { proxy } from "@/proxy";
 
@@ -11,20 +14,24 @@ function deps(card: unknown): ShareCardPresenceDeps {
   return { been: stands, boroughs: stands, "top-ten": stands };
 }
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 describe("a share card the proxy checks", () => {
   it.each(KINDS)("a %s card that does not stand is missing", async (kind) => {
     const missing = deps(null);
-    expect(await servesMissingShareCard(`/u/fake/${kind}/fake`, missing)).toBe(true);
+    expect(await servesMissingShareCard(`/u/fake/${kind}/fake`, () => missing)).toBe(true);
     expect(missing[kind]).toHaveBeenCalledWith("fake", "fake");
   });
 
   it.each(KINDS)("a %s card that stands is served", async (kind) => {
-    expect(await servesMissingShareCard(`/u/fake/${kind}/fake`, deps({ handle: "fake" }))).toBe(false);
+    expect(await servesMissingShareCard(`/u/fake/${kind}/fake`, () => deps({ handle: "fake" }))).toBe(false);
   });
 
   it("decodes the handle and the token as the page does", async () => {
     const stands = deps(null);
-    await servesMissingShareCard("/u/fake/been/a%2Eb", stands);
+    await servesMissingShareCard("/u/fake/been/a%2Eb", () => stands);
     expect(stands.been).toHaveBeenCalledWith("fake", "a.b");
   });
 
@@ -32,10 +39,26 @@ describe("a share card the proxy checks", () => {
     "%s is no share card and reads nothing",
     async (path) => {
       const untouched = deps(null);
-      expect(await servesMissingShareCard(path, untouched)).toBe(false);
+      expect(await servesMissingShareCard(path, () => untouched)).toBe(false);
       expect(untouched.been).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("a share card the proxy checks without a durable store", () => {
+  it.each([
+    ["been", () => beenCardSharePath("fake", mintBeenCardShare("fake", 12, null))],
+    ["boroughs", () => boroughBingoSharePath("fake", mintBoroughBingoShare("fake", 11))],
+    ["top-ten", () => topTenSharePath("fake", mintTopTenShare("fake", ["a"]))],
+  ])("serves a %s card signed with the configured key", async (_kind, path) => {
+    expect(await servesMissingShareCard(path())).toBe(false);
+  });
+
+  it.each(KINDS)("leaves a %s card to the page when the key is the process's own", async (kind) => {
+    vi.stubEnv("PLAN_IDEMPOTENCY_SECRET", "");
+    vi.stubEnv("RATE_LIMIT_SALT", "");
+    expect(await servesMissingShareCard(`/u/fake/${kind}/fake`)).toBe(false);
+  });
 });
 
 describe("the proxy on a missing share card", () => {
