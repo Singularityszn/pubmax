@@ -342,6 +342,9 @@ test.describe("the stop cards under a thumb", () => {
     await page.getByRole("button", { name: "Save crawl", exact: true }).tap();
     const response = await created;
     expect(response.status()).toBe(201);
+    expect(response.request().postDataJSON().context).toMatchObject({
+      nightArea: "clapham", groupSize: 4, budget: "value", stopCount: order.length,
+    });
     const { plan } = await response.json() as { plan: { stops: Array<{ venueName: string }> } };
     expect(plan.stops.map(({ venueName }) => venueName)).toEqual(order);
   });

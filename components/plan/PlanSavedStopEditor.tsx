@@ -12,14 +12,18 @@ import { measuredLegMinutes, type MeasuredLegMinutes } from "@/lib/planRouteView
 import { planVenueOptions, type PlanVenueOption } from "@/lib/planVenueOptions";
 import { discardBody } from "@/lib/responseBody";
 
-export default function PlanSavedStopEditor({ initialStops, cityId = DEFAULT_CITY_ID, allowPintPrices, disabled, onChange }: {
-  initialStops: EditableStop[];
+export default function PlanSavedStopEditor({ stops, cityId = DEFAULT_CITY_ID, allowPintPrices, disabled, onChange }: {
+  stops: EditableStop[];
   cityId?: CityId;
   allowPintPrices: boolean;
   disabled: boolean;
   onChange: (stops: EditableStop[], status: string) => void;
 }) {
-  const [stops, setStops] = useState<DraftStop[]>(() => initialStops.map(({ position, alternatives, ...stop }) => ({ ...stop, key: position, alternatives: alternatives ?? [] })));
+  const [keys] = useState(() => new Map<string, number>());
+  const draftStops: DraftStop[] = stops.map(({ venueId, venueName, selectedDrinkPriceEvidence, alternatives }) => {
+    if (!keys.has(venueId)) keys.set(venueId, keys.size + 1);
+    return { key: keys.get(venueId) ?? 0, venueId, venueName, selectedDrinkPriceEvidence, alternatives: alternatives ?? [] };
+  });
   const [attempt, setAttempt] = useState(0);
   const [index, setIndex] = useState<{ pubs: PlanVenueOption[]; status: "reading" | "read" | "failed" }>({ pubs: [], status: "reading" });
   const [measured, setMeasured] = useState<MeasuredLegMinutes>(() => new Map());
@@ -52,13 +56,12 @@ export default function PlanSavedStopEditor({ initialStops, cityId = DEFAULT_CIT
 
   return (
     <fieldset className="planOwnCrawl planOwnCrawl__controls" disabled={disabled}>
-      <PlanManualStops stops={stops} venues={index.pubs} measured={measured} indexStatus={index.status}
+      <PlanManualStops stops={draftStops} venues={index.pubs} measured={measured} indexStatus={index.status}
         prices={{ allowPintPrices }} onRetry={() => {
           setIndex({ pubs: [], status: "reading" });
           setAttempt(attempt + 1);
         }}
         onChange={(next, status) => {
-          setStops(next);
           onChange(next.map(({ venueId, venueName, selectedDrinkPriceEvidence }, position) => ({
             venueId, venueName, selectedDrinkPriceEvidence, position,
           })), status);

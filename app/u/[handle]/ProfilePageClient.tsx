@@ -1631,7 +1631,6 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
                 sectionLinks={{ timeline: hasTimelineSection(), crawls: hasCrawlsSection(), memories: Boolean(user) && (isOwnProfile || isYouRoute) }}
                 socialLinks={visibleSocialData.socialLinks}
                 crawls={profileCrawlCount}
-                crawlsLabel={showProfileSections ? "Crawl stories" : undefined}
                 memories={stats.memoriesPosted}
                 drops={drops}
                 followers={visibleSocialData.counts?.followers}

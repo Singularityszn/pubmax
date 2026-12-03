@@ -3557,7 +3557,7 @@ function PlanComposerForm({
         stops: completeStops,
         groundingProof,
         planAnchor,
-        context: nightContext,
+        context: ownCrawl && nightContext ? { ...nightContext, stopCount: normalizePlanStopCount(completeStops.length) } : nightContext,
       });
       const attempt = await prepareCreateOperation(createPayload, signal);
       if (!attempt) return;
@@ -4038,9 +4038,6 @@ function PlanComposerForm({
     pendingDraftSave.current = true;
     setGroundingProof(null);
     setCreateOperationKey(null);
-    setNightContext(null);
-    setExplicitNightContext({});
-    setRouteNight(null);
     setRouteSorted(false);
     setRouteStale(false);
     setCultureOpener(null);
@@ -4072,7 +4069,7 @@ function PlanComposerForm({
             setVenueIndexStatus("reading");
             setVenueIndexRead((read) => read + 1);
           }}
-          prices={{ zoneIndex: displayZoneIndex, publicPriceAbsent, allowPintPrices: true }}
+          prices={{ zoneIndex: displayZoneIndex, publicPriceAbsent, allowPintPrices: !nightContext || planUsesPintPrices(nightContext) }}
         />
       </fieldset>
       <p className="planComposer__srOnly" role="status">{routeStatus}</p>

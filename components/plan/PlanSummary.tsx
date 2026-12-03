@@ -713,7 +713,7 @@ function PlanSummaryMember({ planId, state, scope }: { planId: string; state: Pl
         <h3 id="plan-route-editor-title">Route preview</h3>
         <p>{anchoredPlan ? "Review the new route. Stop 1 stays put." : null} {isHost ? "Nothing changes for the crew until you save." : "The route stays unchanged until the host accepts your proposal."}</p>
         {canEditByHand && !showSuggestions ? (
-          <PlanSavedStopEditor initialStops={draftStops} disabled={saving || loadingPreview}
+          <PlanSavedStopEditor stops={draftStops} disabled={saving || loadingPreview}
             cityId={state.context?.nightArea ? tryGetNightArea(state.context.nightArea)?.cityId : undefined}
             allowPintPrices={!state.context || planUsesPintPrices(state.context)}
             onChange={updateManualStops} />
