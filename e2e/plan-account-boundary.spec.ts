@@ -107,7 +107,7 @@ test(`${departure} clears the mounted recovered Plan and host before B starts cl
   await page.goto('/plan');
   await signedIn(page, 'A');
   await expect(page.locator('.planStop')).toHaveCount(3);
-  await expect(page.locator('#plan-name')).toHaveValue('A private remembered host');
+  await expect(page.getByText(`Shown on the invite as @${ACCOUNTS.A.handle}`, { exact: true })).toBeVisible();
   await page.locator('#plan-title').fill('A private title');
   await page.getByRole('button', { name: 'Tune details', exact: true }).click();
   await page.locator('#plan-concierge-query').fill('A private recovered request');
@@ -146,10 +146,10 @@ test(`${departure} clears the mounted recovered Plan and host before B starts cl
   expect(storage).not.toContain('step-free');
   await shot(page, `${departure}-plan-b`);
   await generate(page);
-  await expect(page.locator('#plan-name')).toHaveValue(ACCOUNTS.B.handle);
+  await expect(page.getByText(`Shown on the invite as @${ACCOUNTS.B.handle}`, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Lock it in', exact: true }).click();
   await expect(page).toHaveURL(/\/plan\/[a-f0-9-]+#share/, { timeout: 30_000 });
-  expect(await page.evaluate(() => localStorage.getItem('pubmax:plan-host-name:v1'))).toBe(ACCOUNTS.B.handle);
+  expect(await page.evaluate(() => localStorage.getItem('pubmax:plan-host-name:v1'))).toBeNull();
   await shot(page, `${departure}-b-published-own-name`);
 });
 }
@@ -288,7 +288,7 @@ test(`a guest draft survives the first sign-in from the Plan sign-in door throug
   await page.reload();
   await signedIn(page, 'A');
   await expect(page.locator('.planStop')).toHaveCount(3);
-  await expect(page.locator('#plan-name')).toHaveValue('A private remembered host');
+  await expect(page.getByText(`Shown on the invite as @${ACCOUNTS.A.handle}`, { exact: true })).toBeVisible();
   expect(creations).toBe(0);
   await shot(page, `${door}-guest-plan-back-after-sign-in`);
 });
@@ -307,7 +307,7 @@ for (const stage of ['generation', 'creation', 'metadata'] as const) {
       await page.getByRole('button', { name: 'Plan it', exact: true }).click();
     } else {
       await generate(page);
-      await page.locator('#plan-name').fill('A delayed host');
+      await expect(page.getByText(`Shown on the invite as @${ACCOUNTS.A.handle}`, { exact: true })).toBeVisible();
       await page.getByRole('button', { name: 'Lock it in', exact: true }).click();
     }
     try {
