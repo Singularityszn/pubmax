@@ -402,7 +402,7 @@ test("320px large text: three dock tabs keep 44px targets and lose no name", asy
   await expect(tabs).toHaveCount(3);
   expect(
     await tabs.evaluateAll((links) => links.map((link) => link.getAttribute("aria-label"))),
-  ).toEqual(["Explore", "Tonight", "Social"]);
+  ).toEqual(["Explore", "Vibes", "Social"]);
   await expect(dock.locator(".mobileTabLabel:visible")).toHaveCount(0);
   for (const box of await tabs.evaluateAll((links) => links.map((link) => {
     const rect = link.getBoundingClientRect();

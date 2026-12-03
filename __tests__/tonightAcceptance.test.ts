@@ -109,6 +109,21 @@ describe("acceptTonightVenue", () => {
     });
   });
 
+  it.each([
+    ["2026-07-24T20:00:00.000Z", "2026-07-24T20:00:00.000Z"],
+    ["2026-07-24T17:00:00.000Z", null],
+    ["2026-07-25", null],
+    ["2027-02-30T21:00:00.000Z", null],
+    ["2026-07-24T21:00:00+01:00", "2026-07-24T20:00:00.000Z"],
+    ["2026-07-24T21:00:00", null],
+  ])("carries only a future, exact listing start (%s)", (startsAt, expected) => {
+    const result = acceptTonightVenue({ ...baseInput, startsAt }, { storage, now: NOW });
+
+    expect(result.accepted).toBe(true);
+    expect(storedIntent(storage)?.startsAt).toBe(expected);
+    expect(result.telemetry?.hasDate).toBe(expected !== null);
+  });
+
   it("records a canonical borough as the accepted area", () => {
     const result = acceptTonightVenue(
       { ...baseInput, area: { kind: "borough", name: defined(CANONICAL_BOROUGH) } },

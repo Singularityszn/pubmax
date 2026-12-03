@@ -17,6 +17,7 @@ import {
  *  recorded as a what's-on observation. */
 export type TonightRowEvidence = {
   observedAt: string;
+  startsAt?: string;
   kind: TonightEvidenceKind;
 };
 

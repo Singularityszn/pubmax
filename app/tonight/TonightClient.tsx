@@ -452,8 +452,7 @@ export default function TonightClient({
       const result = acceptTonightVenue({
         venueId,
         area: remembered,
-        // Tonight answers "tonight"; like Near, no explicit future date is chosen.
-        startsAt: null,
+        startsAt: evidence.startsAt ?? null,
         observedAt: evidence.observedAt,
         evidenceKind: evidence.kind,
         fallbackCityId: "london",
@@ -654,6 +653,7 @@ export default function TonightClient({
     );
     return (row: WhatsOnRow): TonightRowEvidence => ({
       observedAt: row.observedAt,
+      startsAt: row.kind === "deal" ? undefined : row.startsAt,
       kind: fromOut.has(row) ? "out-listing" : "whats-on",
     });
   }, [primaryListingRows, outEvents]);
@@ -739,17 +739,13 @@ export default function TonightClient({
         title={tonightHeading(localityBasis)}
         titleId="tonight-title"
         primary={
-          <Link prefetch={false} href="/map" className="tonightFootLink">
-            Open the map
-          </Link>
-        }
-        secondary={
           // The mobile client transition can leave Tonight mounted after a tap.
           // eslint-disable-next-line @next/next/no-html-link-for-pages -- open the builder as a document
           <a href="/plan">
             {hasPlanDraft ? "Continue planning" : "Plan a crawl"}
           </a>
         }
+        secondary={<a href="#tonight-events">See events</a>}
       >
       <div className="tonightPrimary" data-status={listingsStatus}>
       {/* The lede membership follows the Tonight rule in
@@ -772,6 +768,7 @@ export default function TonightClient({
         photos={pubPhotos}
       />
       {listingLede ? <p className="screenLede">{listingLede}</p> : null}
+      <div id="tonight-events" tabIndex={-1}>
       <TonightListingsNotice
         state={listingsState}
         note={listingsNote}
@@ -1043,6 +1040,7 @@ export default function TonightClient({
         </>
       ) : null}
 
+      </div>
       </div>
       {/* The pubs' own words for tonight sit under the confirmed listings, in
           their own dated block, and never lead: they are not a listing we

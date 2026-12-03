@@ -14,8 +14,8 @@ import {
 import { socialSurfaceName } from "@/lib/socialLaunch";
 
 describe("PUBMAXX primary navigation", () => {
-  it("keeps Explore, Tonight and Social in the phone dock", () => {
-    expect(PHONE_NAV_ITEMS.map(({ label }) => label)).toEqual(["Explore", "Tonight", "Social"]);
+  it("keeps Explore, Vibes and Social in the phone dock", () => {
+    expect(PHONE_NAV_ITEMS.map(({ label }) => label)).toEqual(["Explore", "Vibes", "Social"]);
     expect(PRIMARY_NAV_ITEMS.filter((item) => item.desktopOnly).map(({ key }) => key)).toEqual(["spoons"]);
   });
 

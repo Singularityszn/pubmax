@@ -77,7 +77,7 @@ for (const width of [320, 412, 430]) {
     });
     expect(fits).toBe(true);
     await expectDockOwnsBottom(page);
-    await page.locator('.mobileTabBar a[aria-label="Tonight"]').click();
+    await page.locator('.mobileTabBar a[aria-label="Vibes"]').click();
     await expect(page).toHaveURL(/\/tonight$/);
   });
 }

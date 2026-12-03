@@ -160,7 +160,7 @@ test.describe("places tab @320", () => {
     await page.goto("/places");
     const tabs = primaryNav(page).getByRole("link");
     await expect(tabs).toHaveCount(3);
-    for (const name of ["Explore", "Tonight", "Social"]) {
+    for (const name of ["Explore", "Vibes", "Social"]) {
       await expect(primaryNav(page).getByRole("link", { name, exact: true })).toHaveCount(1);
     }
     // The Pub Pal's door left the dock for the top bar (captain, 1 Nov 2026).

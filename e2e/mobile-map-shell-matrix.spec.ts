@@ -156,7 +156,7 @@ for (const viewport of VIEWPORTS) {
       await expect(chromeRows).toHaveCount(2);
       const navLinks = page.getByRole("navigation", { name: "Primary" }).getByRole("link");
       await expect(navLinks).toHaveCount(3);
-      await expect(navLinks).toHaveText(["Explore", "Tonight", "Social"]);
+      await expect(navLinks).toHaveText(["Explore", "Vibes", "Social"]);
       await expect(navLinks.filter({ hasText: "Explore" })).toHaveAttribute("aria-current", "page");
 
       const utilityCorner = page.locator(".mobileMapUtilityCorner");
@@ -395,7 +395,7 @@ for (const [width, height] of [[320, 568], [390, 844], [440, 894]]) {
       await option.click({ trial: true });
     }
     const tabs = page.locator(".mobileTabList a");
-    await expect(tabs).toHaveText(["Explore", "Tonight", "Social"]);
+    await expect(tabs).toHaveText(["Explore", "Vibes", "Social"]);
     for (const tab of await tabs.all()) await tab.click({ trial: true });
     await saveShot(page, `pint-drop-picker-${width}`);
     const alpha = await sheet.locator(".mobileSharedSheet").evaluate((panel) => {
