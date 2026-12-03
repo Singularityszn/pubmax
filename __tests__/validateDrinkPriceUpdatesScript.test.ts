@@ -130,7 +130,7 @@ function buildBaseScratch(): string {
     join(scratchLib, "whatsOnRowShape.mjs"),
   );
   cpSync(join(ROOT, "lib", "httpUrl.mjs"), join(scratchLib, "httpUrl.mjs"));
-  for (const file of ["slimListingPrices.mjs", "comparablePint.mjs", "drinkMeasureText.mjs", "nonDrinkMenuItem.mjs", "priceReadDay.mjs", "legacyPriceEvidence.mjs"]) {
+  for (const file of ["slimListingPrices.mjs", "comparablePint.mjs", "drinkMeasureText.mjs", "nonDrinkMenuItem.mjs", "priceReadDay.mjs", "legacyPriceEvidence.mjs", "ukBaseListedPrice.mjs"]) {
     cpSync(join(ROOT, "lib", file), join(scratchLib, file));
   }
   cpSync(join(ROOT, "lib", "legacyOsmVenueKind.mjs"), join(scratchLib, "legacyOsmVenueKind.mjs"));

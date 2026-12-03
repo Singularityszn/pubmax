@@ -1,7 +1,7 @@
 import { alcoholTypeForDrink, isDrinkCategory } from "@/lib/drinks";
 import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 import { isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
-import { isValidDrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
+import { isValidDrinkPriceUpdate, reviewedDrinkItemId } from "@/lib/drinkPriceUpdates";
 // The observed price-update rows about ONE venue, as they ride on venue detail.
 //
 // The price-update packs and UK price bundle are national. The Drinks tab
@@ -62,6 +62,11 @@ export function namedBundleMenuUpdates(rows: readonly UkPriceBundleRow[], now = 
       }
     }
     const update: DrinkPriceUpdate = { venueKey: row.venueId, drinkName: row.drinkLabel, category: row.category, priceGbp: row.priceGbp, source: { label: row.publisher, url: row.sourceUrl, licence: "Published menu price facts" }, observedAt: row.observedAt, lane: "publisher", ...(row.servingSize ? { servingSize: row.servingSize } : {}) };
-    return isValidDrinkPriceUpdate(update, now) ? [update] : [];
+    // A glass and a bottle of one drink need their own rating ref. Coffee and
+    // alcohol-free rows keep the legacy refs their ratings already use.
+    const menuUpdate = update.servingSize && row.category !== "coffee" && row.category !== "alcohol-free"
+      ? { ...update, itemId: reviewedDrinkItemId(update) }
+      : update;
+    return isValidDrinkPriceUpdate(menuUpdate, now) ? [menuUpdate] : [];
   });
 }

@@ -20,8 +20,8 @@ export async function readHarvestOverlayPrices(venueId: string) {
     : direct;
   const listedPrice = (isBase ? currentBaseListedPint(rows) : null)
     ?? bundlePricesForCategory(direct, BUNDLE_DEFAULT_CATEGORY).listed;
-  const updates = isBase ? namedBundleMenuUpdates(rows).map((update) => ({ ...update, venueKey: venueId })) : [];
-  const drinkMenu = applyDrinkPriceUpdatesToMenu(venueId, [], updates);
+  const updates = isBase ? namedBundleMenuUpdates(rows) : [];
+  const drinkMenu = applyDrinkPriceUpdatesToMenu(venueId, [], updates, updates.map((update) => update.venueKey));
   return {
     listedPriceStatus: lookup?.status === "unavailable" ? "unavailable" as const : bundle.status,
     ...(listedPrice ? { listedPrice } : {}),

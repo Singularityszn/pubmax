@@ -279,20 +279,18 @@ describe("UK base layer (unpriced, visually subordinate, never clustered)", () =
     expect(UK_BASE_ICON_OPACITY).toBeLessThan(1);
   });
 
-  it("carries no price-driven paint at all", () => {
+  it("paints a pint sprite only for a listed pint or a Spoons band, never for an estimate", () => {
     const paint = (layers.get("uk-base-point")?.paint ?? {}) as Record<string, unknown>;
     expect(JSON.stringify(paint)).not.toContain("bucket");
-    // The glyph is the layer's own unpriced silhouette unless the Spoons value
-    // lens has stamped a band on this pub. That band is a UNITS-per-tenner
-    // reading (lib/spoonsValue.ts), never a price bucket: the expression reads
-    // `spoonsBucket` and no price field at all, and its fallback is the plain
-    // base glyph, which is every pub on this layer while the lens is off.
-    const icon = layout("uk-base-point")["icon-image"] as unknown[];
-    expect(icon[0]).toBe("case");
-    expect(icon[1]).toEqual(["has", "spoonsBucket"]);
-    expect(icon[3]).toBe("base:pub");
-    expect(JSON.stringify(icon)).not.toContain('"bucket"');
-    expect(JSON.stringify(icon)).not.toContain("price");
+    // lib/ukBasePubs.ts stamps `listedPriceBucket` only for a current sourced
+    // pint, and `spoonsBucket` only while the Spoons value lens is on. A
+    // modelled estimate and a curated pin's `bucket` never pick the sprite.
+    const icon = layout("uk-base-point")["icon-image"];
+    expect(evaluateLabel(icon, {}, 15)).toBe("base:pub");
+    expect(evaluateLabel(icon, { estimatePrice: 4.5, estimateLabel: "£4.50" }, 15)).toBe("base:pub");
+    expect(evaluateLabel(icon, { bucket: 0 }, 15)).toBe("base:pub");
+    expect(evaluateLabel(icon, { listedPriceBucket: 2 }, 15)).toBe("drink:pint-2");
+    expect(evaluateLabel(icon, { spoonsBucket: 1 }, 15)).toBe("drink:pint-1");
   });
 });
 
