@@ -2135,7 +2135,7 @@ An oversized body answers 413. Unavailable account checks or catalogues answer a
   the three facts, in one transaction: the plan becomes social-owned, every seat
   token rotates and open plan invites are revoked. A seat whose guest replied
   Going keeps its token and holds a reserved place
-  (`supabase/migrations/20261203085000_0294_open_crawl_invite_seats.sql`).
+  (`supabase/migrations/20261203085000_0295_open_crawl_invite_seats.sql`).
   Reserved places count toward capacity. When they and the host exceed it, the
   route answers 409 with reason `too_many_going`.
 
