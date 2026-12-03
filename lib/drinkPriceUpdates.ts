@@ -253,10 +253,16 @@ export function applyDrinkPriceUpdatesToMenu(
     };
   });
 
+  // Two reads of one serving at one price are one row, attributed to the newer read.
+  const appended = new Map<string, DrinkPriceUpdate>();
   for (const update of scoped) {
     const key = rowKey(venueKey, update.drinkName, update.category, update.servingSize);
-    if (!used.has(key)) merged.push(drinkFromPriceUpdate(update));
+    if (used.has(key)) continue;
+    const twinKey = `${key}|${update.priceGbp}`;
+    const held = appended.get(twinKey);
+    if (!held || Date.parse(update.observedAt) > Date.parse(held.observedAt)) appended.set(twinKey, update);
   }
+  merged.push(...[...appended.values()].map(drinkFromPriceUpdate));
   return merged;
 }
 
