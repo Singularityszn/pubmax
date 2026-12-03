@@ -26,6 +26,6 @@ it("renders a saved classic invite without revealing stops after the meeting pub
   if (!invite.ok || !invite.inviteToken) throw new Error("Invite token unavailable");
   const response = await Image({ params: Promise.resolve({ token: invite.inviteToken }) });
   const output = (await response.text()).replace(/<[^>]*>/g, "").replace(/\s+/g, " ");
-  for (const secret of ["Private title", "Private organiser", "private-id-a", "private-id-b", "Secret Tap", "£"]) expect(output).not.toContain(secret);
-  for (const visible of ["Hidden Arms", "18 Jul", "20:00", "0 Going"]) expect(output).toContain(visible);
+  for (const secret of ["Private title", "Private organiser", "private-id-a", "private-id-b", "Secret Tap", "£", "Going"]) expect(output).not.toContain(secret);
+  for (const visible of ["Hidden Arms", "18 Jul", "20:00"]) expect(output).toContain(visible);
 });

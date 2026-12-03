@@ -55,21 +55,20 @@ beforeEach(() => {
 });
 
 describe("invite share image privacy", () => {
-  it("shows the meeting pub, London date and time, price range and Going count", async () => {
+  it("shows the meeting pub, London date and time and price range, but no attendance a chat app would freeze", async () => {
     const output = await imageText();
     for (const secret of ["Secret celebration", "Private Host", "Private Guest", "Secret Tap", "secret-id-one", "secret-id-two", "Private price publisher"]) expect(output).not.toContain(secret);
-    for (const visible of ["Hidden Arms", "18 Jul", "20:00", "£5.00–£6.50 per pint", "2 Going"]) expect(output).toContain(visible);
+    for (const visible of ["Hidden Arms", "18 Jul", "20:00", "£5.00–£6.50 per pint"]) expect(output).toContain(visible);
+    expect(output).not.toContain("Going");
   });
 
-  it("withholds unknown prices and attendance", async () => {
+  it("withholds unknown prices", async () => {
     store.state.mockResolvedValue({ ok: true, plan: { ...plan, context: null, plan: { ...plan.plan, startTime: "invalid" } } });
     reads.venue.mockResolvedValueOnce({ status: "absent" });
-    reads.rsvps.mockRejectedValue(new Error("unavailable"));
     const output = await imageText();
     expect(output).toContain("Hidden Arms");
     expect(output).toContain("Time to be confirmed");
     expect(output).not.toContain("£");
-    expect(output).not.toContain("Going");
   });
 
   it.each(["invalid token", "store error", "unsupported plan"])('shows the generic poster for %s', async (reason) => {
@@ -88,7 +87,7 @@ describe("invite link metadata privacy", () => {
     const metadata = await generateMetadata({ params: Promise.resolve({ token: "valid-token" }) });
     const preview = {
       title: "Hidden Arms",
-      description: "Sat 18 Jul, 20:00 · £5.00–£6.50 per pint · 2 Going",
+      description: "Sat 18 Jul, 20:00 · £5.00–£6.50 per pint",
     };
     expect(metadata).toEqual({
       ...preview,
@@ -103,11 +102,10 @@ describe("invite link metadata privacy", () => {
 
   it("uses safe metadata labels when the area and start time are unavailable", async () => {
     store.state.mockResolvedValue({ ok: true, plan: { ...plan, context: null, stops: [], plan: { ...plan.plan, startTime: "invalid" } } });
-    reads.rsvps.mockResolvedValue({ counts: { going: 0, maybe: 0 }, guests: [] });
     const metadata = await generateMetadata({ params: Promise.resolve({ token: "valid-token" }) });
     const preview = {
       title: "You’re invited",
-      description: "Time to be confirmed · 0 Going",
+      description: "Time to be confirmed",
     };
     expect(metadata).toMatchObject({
       ...preview,

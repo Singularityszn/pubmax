@@ -4,7 +4,6 @@ import { cache } from "react";
 
 import { PLAN_STOP_MAX, type PlanState, type PlanStopDTO } from "@/lib/plan";
 import { formatPlanStartLabel } from "@/lib/planPresentation";
-import { rsvpStore } from "@/lib/planInviteRsvpStore";
 import {
   formatPlanInviteSpendBand,
   planInviteSpendBandFromListedPrices,
@@ -40,26 +39,17 @@ export const loadInviteStops = cache(async (stops: PlanStopDTO[]): Promise<Invit
   });
 });
 
-export const readInviteRsvpSummary = cache(async (planId: string) => (
-  rsvpStore().summarize(planId).catch(() => null)
-));
-
 export function inviteSpendBand(stops: readonly InviteStop[]): PlanInviteSpendBand | null {
   return planInviteSpendBandFromListedPrices(stops.map((stop) => stop.listedPint?.priceGbp));
 }
 
 // Only call after the current classic invite token resolves. The bare Plan
-// remains redacted. The link preview names only the meeting pub and aggregates.
+// remains redacted. The link preview names only the meeting pub and the price band.
 export async function buildPlanInviteLinkPreview(state: PlanState) {
-  const [stops, rsvp] = await Promise.all([
-    loadInviteStops(state.stops),
-    readInviteRsvpSummary(state.plan.id),
-  ]);
+  const stops = await loadInviteStops(state.stops);
   const title = stops[0]?.venueName || "You’re invited";
   const start = formatPlanStartLabel(state.plan.startTime);
   const band = inviteSpendBand(stops);
-  const price = band ? formatPlanInviteSpendBand(band) : null;
-  const going = rsvp ? `${rsvp.counts.going} Going` : null;
-  const details = [price, going].filter(Boolean).join(" · ");
+  const details = band ? formatPlanInviteSpendBand(band) : null;
   return { title, start, details, description: [start, details].filter(Boolean).join(" · ") };
 }

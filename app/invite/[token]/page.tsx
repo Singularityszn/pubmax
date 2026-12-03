@@ -13,7 +13,7 @@ import { readPlanShortlist } from "@/lib/planShortlistStore";
 import PlanInviteCalendar from "@/components/plan/PlanInviteCalendar";
 import PlanInviteRsvp from "@/components/plan/PlanInviteRsvp";
 import type { PlanInviteRsvpSummary } from "@/lib/planInvite";
-import { reactionStore } from "@/lib/planInviteRsvpStore";
+import { reactionStore, rsvpStore } from "@/lib/planInviteRsvpStore";
 import type { PlanDTO } from "@/lib/plan";
 import { numberPlanStops } from "@/lib/planStopNumbers";
 import { planStateResult, resolvePlanIdByInviteToken } from "@/lib/planStore";
@@ -27,7 +27,6 @@ import {
   buildPlanInviteLinkPreview,
   inviteSpendBand,
   loadInviteStops,
-  readInviteRsvpSummary,
 } from "@/lib/planInvitePreview.server";
 import { formatPlanStartLabel } from "@/lib/planPresentation";
 import { isPlanTerminal } from "@/lib/planTerminal";
@@ -89,13 +88,13 @@ async function loadInitialSummaries(
 ): Promise<{ rsvp: PlanInviteRsvpSummary; reactions: ReactionSummary }> {
   try {
     const [rsvp, reactions] = await Promise.all([
-      readInviteRsvpSummary(planId),
+      rsvpStore().summarize(planId),
       // Empty submitter hash: this is the server-rendered aggregate read, not
       // one guest's device — "mine" stays empty until the client island fetches
       // with the real device id.
       reactionStore().summarize(planId, ""),
     ]);
-    return { rsvp: rsvp ?? EMPTY_SUMMARIES.rsvp, reactions };
+    return { rsvp, reactions };
   } catch {
     return EMPTY_SUMMARIES;
   }
