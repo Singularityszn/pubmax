@@ -411,8 +411,6 @@ export function createUkBaseLoader(options?: {
   closedOsmRefs?: ReadonlySet<string>;
 }): UkBaseLoader {
   let manifestPromise: Promise<ShardManifest | null> | null = null;
-  let manifestLoadedOnline = false;
-  let shardUrls = new Set<string>();
   // Insertion-ordered LRU: re-reading a shard moves it to the back.
   const resident = new Map<string, UkBasePub[]>();
   // In-flight fetches, so a burst of moveends cannot stack duplicate requests.
@@ -426,16 +424,14 @@ export function createUkBaseLoader(options?: {
       const requestPath = MAP_DATA_REVISION === "local"
         ? UK_BASE_MANIFEST_PATH
         : `${UK_BASE_MANIFEST_PATH}?v=${encodeURIComponent(MAP_DATA_REVISION)}`;
-      const response = await fetch(requestPath, { priority: "low", cache: "no-store" });
+      const response = await fetch(requestPath, { priority: "low" });
       if (!response.ok) {
         discardBody(response);
         throw new Error(`HTTP ${response.status}`);
       }
       const payload: unknown = await response.json();
       const parsed = parseUkBaseManifest(payload);
-      if (!parsed) throw new Error("Invalid UK base manifest");
-      manifestLoadedOnline = true;
-      void offlineCache.set(MANIFEST_OFFLINE_KEY, payload);
+      if (parsed) void offlineCache.set(MANIFEST_OFFLINE_KEY, payload);
       return parsed;
     } catch {
       return parseUkBaseManifest(
@@ -446,14 +442,12 @@ export function createUkBaseLoader(options?: {
 
   function manifest(): Promise<ShardManifest | null> {
     if (!manifestPromise) {
+      // A null resolution (offline first crossing, no IndexedDB mirror yet) is
+      // NOT memoized: the next call refetches, matching how shard-body
+      // failures already retry, so a transient failure never kills the layer
+      // for the whole map session.
       manifestPromise = fetchManifest().then((parsed) => {
-        if (!manifestLoadedOnline) manifestPromise = null;
-        if (parsed) {
-          shardUrls = new Set(parsed.shards.map((shard) => shard.url));
-          for (const url of resident.keys()) {
-            if (!shardUrls.has(url)) resident.delete(url);
-          }
-        }
+        if (!parsed) manifestPromise = null;
         return parsed;
       });
     }
@@ -461,7 +455,6 @@ export function createUkBaseLoader(options?: {
   }
 
   function touch(url: string, pubs: UkBasePub[]): void {
-    if (!shardUrls.has(url)) return;
     resident.delete(url);
     resident.set(url, pubs);
   }
@@ -560,22 +553,21 @@ export function createUkBaseLoader(options?: {
       hint: { lat: number; lng: number } | null = null,
     ): Promise<UkBasePub | null> {
       if (!isUkBaseId(id)) return null;
-      const location = findResident(id) ?? hint;
+      const residentHit = findResident(id);
+      if (residentHit) return residentHit;
       if (
-        !location ||
-        !Number.isFinite(location.lat) ||
-        !Number.isFinite(location.lng) ||
-        Math.abs(location.lat) > 90 ||
-        Math.abs(location.lng) > 180
+        !hint ||
+        !Number.isFinite(hint.lat) ||
+        !Number.isFinite(hint.lng) ||
+        Math.abs(hint.lat) > 90 ||
+        Math.abs(hint.lng) > 180
       ) {
         return null;
       }
       const loaded = await manifest();
       if (!loaded) return null;
-      const residentHit = findResident(id);
-      if (residentHit) return residentHit;
       const entry = loaded.shards.find((shard) =>
-        bboxContainsPoint(shard.bbox, location.lat, location.lng),
+        bboxContainsPoint(shard.bbox, hint.lat, hint.lng),
       );
       if (!entry) return null;
       await loadShard(entry);

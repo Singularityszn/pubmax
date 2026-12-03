@@ -33,9 +33,9 @@
  *       A /map query that changes the document itself (MAP_DOCUMENT_QUERY_KEYS)
  *       is shelved under its exact query, never under the shared /map shell,
  *       and never answers from the shelf early.
- *   /api/* GETs and no-store /data/uk_base/manifest.json reads
- *       → untouched (network-only); the app renders honest empty/error
- *         states, or the manifest's IndexedDB mirror, when these fail.
+ *   /api/* GETs
+ *       → untouched (network-only); the app already renders honest
+ *         empty/error states when these fail.
  */
 
 const WORKER_URL = new URL(self.location.href);
@@ -586,10 +586,10 @@ self.addEventListener("fetch", (event) => {
 
   const sameOrigin = url.origin === self.location.origin;
 
-  // API GETs and fresh UK base manifest reads: network-only, so a failure surfaces
-  // to the app's empty/error states, never a stale price, owner or last train.
+  // API GETs (last-train, pint-drops, …): network-only. Not intercepted, so
+  // a failure surfaces to the app's existing empty/error states — never a
+  // stale price or a train that already left.
   if (sameOrigin && url.pathname.startsWith("/api/")) return;
-  if (sameOrigin && url.pathname === "/data/uk_base/manifest.json" && request.cache === "no-store") return;
 
   // Navigations: network-first with an offline ladder.
   if (request.mode === "navigate") {

@@ -25,7 +25,6 @@ import { buildUkBaseOverview } from "../scripts/lib/ukBaseOverview.mjs";
 import { zoomIntoUkBaseOverview } from "@/components/map/canvas/ukBaseOverviewLayers";
 import type { Map as MapLibreMap, MapGeoJSONFeature } from "maplibre-gl";
 import { defined } from "@/__tests__/helpers/defined";
-import { offlineCache } from "@/lib/offlineCache";
 
 // A synthetic three-cell grid. The cells are disjoint so "which cells does this
 // viewport need" is exact, and one of them is deliberately far away so an
@@ -388,34 +387,30 @@ describe("createUkBaseLoader", () => {
     expect(both.map((p) => p.name).sort()).toEqual(["The Anchor", "The Bell", "The Crown"]);
   });
 
-  const fresh = { ...MANIFEST, urlPrefix: "/data/uk_base/packs/1111111111111111/" };
-  const freshShard = { version: 1, cell: "a", pubs: [
-    ["n1", "The Anchor", "1 Dock Road", 51.42, -0.18, "venue-new-owner"], ["w2", "The Bell", "", 51.44, -0.12, ""],
-  ] };
-  const anchorBounds = { west: -0.19, south: 51.42, east: -0.17, north: 51.44 };
-
-  it("loads fresh ownership instead of the returning browser's cached manifest", async () => {
-    const wireFetch = globalThis.fetch;
-    globalThis.fetch = (async (input, init) => {
-      if (String(input) === UK_BASE_MANIFEST_PATH) return Response.json(init?.cache === "no-store" ? fresh : MANIFEST);
-      if (String(input) === `${fresh.urlPrefix}a.json`) return Response.json(freshShard);
-      return wireFetch(input, init);
-    }) as typeof fetch;
-    const { pubs } = await createUkBaseLoader().pubsForBounds(anchorBounds);
-    expect(pubs.find((pub) => pub.id === "venue-uk-n1")?.curatedVenueId).toBe("venue-new-owner");
-    expect(ukBasePubsForDrawableVenues(pubs, new Set(["venue-new-owner"])).map((pub) => pub.name)).toEqual(["The Bell"]);
-  });
-
-  it.each(["viewport", "restore", "restore without hint"])("replaces offline ownership on the next online %s read", async (read) => {
-    vi.spyOn(offlineCache, "get").mockResolvedValue(MANIFEST);
-    installFetch(new Set([UK_BASE_MANIFEST_PATH]));
-    const loader = createUkBaseLoader();
-    expect((await loader.pubsForBounds(anchorBounds)).pubs).toHaveLength(2);
-    expect(loader.find("venue-uk-n1")?.curatedVenueId).toBe("venue-owner");
-    installFetch(new Set(), { [UK_BASE_MANIFEST_PATH]: fresh, [`${fresh.urlPrefix}a.json`]: freshShard });
-    if (read === "viewport") await loader.pubsForBounds(anchorBounds);
-    else await loader.restorePub("venue-uk-n1", read === "restore" ? { lat: 51.42, lng: -0.18 } : null);
-    expect(loader.find("venue-uk-n1")?.curatedVenueId).toBe("venue-new-owner");
+  it("reads this deploy's manifest, not the one a returning browser cached last deploy", async () => {
+    const fresh = { ...MANIFEST, urlPrefix: "/data/uk_base/packs/1111111111111111/" };
+    const freshShard = { version: 1, cell: "a", pubs: [
+      ["n1", "The Anchor", "1 Dock Road", 51.42, -0.18, "venue-new-owner"], ["w2", "The Bell", "", 51.44, -0.12, ""],
+    ] };
+    vi.stubEnv("NEXT_PUBLIC_SW_VERSION", "deploy-2");
+    vi.resetModules();
+    try {
+      const fresher = await import("@/lib/ukBasePubs");
+      installFetch(new Set(), {
+        ...BODIES,
+        [`${UK_BASE_MANIFEST_PATH}?v=deploy-1`]: MANIFEST,
+        [`${UK_BASE_MANIFEST_PATH}?v=deploy-2`]: fresh,
+        [`${fresh.urlPrefix}a.json`]: freshShard,
+      });
+      const { pubs } = await fresher.createUkBaseLoader()
+        .pubsForBounds({ west: -0.19, south: 51.42, east: -0.17, north: 51.44 });
+      expect(pubs.find((pub) => pub.id === "venue-uk-n1")?.curatedVenueId).toBe("venue-new-owner");
+      expect(fresher.ukBasePubsForDrawableVenues(pubs, new Set(["venue-new-owner"])).map((pub) => pub.name))
+        .toEqual(["The Bell"]);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
   });
 
   it("degrades to no pins (and retries next time) when a cell fails", async () => {
