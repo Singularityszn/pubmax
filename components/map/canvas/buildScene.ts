@@ -957,7 +957,7 @@ export function buildRoute(ctx: SceneCtx) {
   // --- Crawl route: a high-contrast walking line that follows real roads,
   // drawn the way a maps app draws directions: thick, solid, on its own edge,
   // and wider as the reader leans in.
-  // Three layers off the one `route-line` source, whose single LineString
+  // Three layers use the `route-line` source. Each LineString
   // feature carries a `source` property from lib/walkRoute or lib/curatedWalk
   // ("ors" | "curated" | "straight"):
   //   1. casing — an opposite-luminance edge so the line stays legible over both

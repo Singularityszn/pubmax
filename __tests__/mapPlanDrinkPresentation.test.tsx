@@ -70,6 +70,19 @@ function button(text: string): HTMLButtonElement {
   return match;
 }
 
+it("shows the mapped walk's distance and time when the planner reopens", async () => {
+  const routeProps = {
+    route: [duke, dove],
+    routeMapped: true,
+    walkingLegs: [{ fromIndex: 0, toIndex: 1, distanceKm: 1.2, source: "ors" as const }],
+  };
+  await render(routeProps);
+  expect(container.querySelector(".routePaceTotal")?.textContent).toBe("15 min walk total · 1.2 km, walking route");
+  expect(container.querySelector(".routeLeg")?.textContent).toContain("15 min walk · 1.2 km, walking route");
+  expect(container.querySelector(".routeMapPrompt")?.textContent).toContain("1.2 km");
+  expect(container.querySelector(".routeMetrics")?.textContent).toContain("1.2 km");
+});
+
 describe("planner city catalogue", () => {
   it.each(["london", "manchester"] as const)("keeps completion actions open when the %s catalogue arrives late", async (cityId) => {
     const crawl: CuratedCrawl = {

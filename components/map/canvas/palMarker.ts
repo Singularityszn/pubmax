@@ -503,7 +503,9 @@ export function createPalMapMarker(map: maplibregl.Map, options: { pal: (PalMark
     },
     walk: (route) => {
       const road = route.road === true;
-      if (walk && walk.key === route.key && (walk.road || !road)) return;
+      if (walk && walk.key === route.key && (!road || (walk.road
+        && walk.plan.path.length === route.path.length
+        && walk.plan.path.every((point, index) => point[0] === route.path[index]![0] && point[1] === route.path[index]![1])))) return;
       const plan = palWalkPlan(route.path, route.stops);
       if (!plan) return;
       perchedAt = null;
