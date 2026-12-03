@@ -17,8 +17,6 @@ import { displayDrinkName } from "@/components/listing/displayCase";
 import { formatGbp } from "@/lib/formatGbp";
 import { type LedgerPintPrice } from "@/lib/ledger";
 import { joinPriceFigures } from "@/lib/pintDropAgreement";
-import { venuePriceLaneGuinndexQuote } from "@/lib/guinndexQuote";
-import GuinndexNote from "@/components/ui/guinndex-note";
 import { venuePriceLane, venuePriceLaneIsDrinkerLog, venuePriceLaneObservedGbp, type VenueBundlePrices, type VenuePriceLane } from "@/lib/venuePriceLane";
 import type { VenueListedPint } from "@/lib/venueListedPint";
 import type { LedgerPublishedPrice } from "@/lib/ledgerPublishedPrice";
@@ -164,13 +162,11 @@ function LedgerPublishedPriceRecord({ publishedLane, listedPint, venueId }: {
       {publication.priceGbp !== null ? <PintPriceBadge priceGbp={publication.priceGbp} venueId={venueId} /> : null}{" "}
       Cheapest pint
     </p>
-    <GuinndexNote quote={venuePriceLaneGuinndexQuote(publishedLane)} />
   </> : publishedLane?.lane === "baseline" ? <>
     <p>
       <PintPriceBadge priceGbp={publishedLane.cheapestPrice} venueId={venueId} />{" "}
       {listedPint?.pintName ? displayDrinkName(listedPint.pintName) : "Cheapest pint"}
     </p>
-    <GuinndexNote quote={venuePriceLaneGuinndexQuote(publishedLane)} />
   </> : publishedLane?.lane === "estimate" ? <>
     <p>{priceStandingFigure(priceStandingFor({ estimate: publishedLane.estimate }))}</p>
   </> : null;

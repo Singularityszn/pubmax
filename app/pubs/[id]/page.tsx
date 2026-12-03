@@ -331,7 +331,6 @@ export default async function PubPage({ params, searchParams }: PageProps) {
                     <span>Cheapest pint</span>
                     {listedPint.pintName ? <strong>{pintDisplayName(listedPint.pintName)}</strong> : null}
                   </p>
-                  <GuinndexNote quote={guinndexQuote(listedPint.publisher?.url, listedPint.observedOn)} />
                 </div>
               ) : null}
               {band || listed || venue.address ? (
