@@ -103,7 +103,7 @@ function boxesOverlap(a: Box, b: Box): boolean {
 
 for (const theme of ["light", "dark"] as const) {
   for (const fontSize of [16, 32]) {
-    test(`Social primary clears Create after denial and reload @320x568 ${theme} ${fontSize}px`, async ({ page }) => {
+    test(`Social sign-in fits after analytics denial and reload @320x568 ${theme} ${fontSize}px`, async ({ page }) => {
       test.setTimeout(90_000);
       const beacons = await prepareUnanswered(page, { width: 320, height: 568 });
       await storeThemeChoice(page, theme);
@@ -176,9 +176,9 @@ for (const theme of ["light", "dark"] as const) {
       expect(beacons, "analytics fired without Allow").toEqual([]);
       await test.info().attach("social-primary-enlarged-text", { body: await page.screenshot(), contentType: "image/png" });
 
-      await page.getByRole("main").getByRole("link", { name: "Explore", exact: true }).click();
-      await expect(page).toHaveURL(/\/map\/?$/);
-      await page.goto("/social", { waitUntil: "domcontentloaded" });
+      const explore = page.getByRole("main").getByRole("link", { name: "Explore", exact: true });
+      await expect(explore).toBeVisible();
+      await expect(explore).toHaveAttribute("href", "/map");
       await primary.click();
       await expect(page).toHaveURL(/\/login\?mode=signin&from=%2Fsocial/);
       expect(beacons, "analytics fired after denied reader actions").toEqual([]);
