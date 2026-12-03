@@ -186,16 +186,16 @@ async function pushCrewAlert(crewId: string, userId: string, payload: PushPayloa
 }
 
 async function pushCrewJoinNotice(notice: CrewJoinNotice): Promise<void> {
+  if (notice.kind !== "crew_join_request") return;
   const profiles = profileStore();
   const [actor, recipient] = await Promise.all([
     profiles.getByHandle(notice.actorHandle),
     profiles.getByHandle(notice.recipientHandle),
   ]);
   if (!actor || !recipient?.userId || !await messageNotificationSenderAllowed(actor, recipient)) return;
-  const request = notice.kind === "crew_join_request";
   await pushCrewAlert(notice.crewId, recipient.userId, {
-    title: request ? "Join request" : "You're in",
-    body: `${alertPersonName(actor)} ${request ? "asked to join your crawl." : "let you into their crawl."}`,
+    title: "Join request",
+    body: `${alertPersonName(actor)} asked to join your crawl.`,
     threadId: `crew:${notice.crewId}`,
     data: { kind: notice.kind, url: crewPath(notice.crewId) },
   });

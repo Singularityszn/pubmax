@@ -121,21 +121,23 @@ describe("request lifecycle delivery", () => {
     expect(lifecycle.send).not.toHaveBeenCalled();
   });
 
-  it.each(["crew_join_request", "crew_join_accepted"] as const)("pushes %s to the opted-in recipient", async (kind) => {
+  it("pushes a join request to the opted-in host but not an approval to the guest", async () => {
     for (const [token, account] of [["host-web", "host-account"], ["guest-web", "guest-account"]] as const) {
       await memoryPushTokenStore.writePlanOwner(
         { token, platform: "web" }, account, 1, account, undefined, 0,
       );
     }
-    const request = kind === "crew_join_request";
-    const notice = request ? requestNotice : {
-      ...requestNotice, kind, actorHandle: "soho_host", recipientHandle: "new_face",
-    };
-    deferCrewJoinNotice(async () => notice, ORIGIN);
+    deferCrewJoinNotice(async () => requestNotice, ORIGIN);
     await finishDelivery();
-    expect(lifecycle.send).toHaveBeenCalledExactlyOnceWith([request ? "host-web" : "guest-web"], expect.objectContaining({
-      body: request ? "@new_face asked to join your crawl." : "@soho_host let you into their crawl.",
-      data: { kind, url: `/social/crews/${CREW}` },
+    lifecycle.after.mockClear();
+    deferCrewJoinNotice(async () => ({
+      ...requestNotice, kind: "crew_join_accepted", actorHandle: "soho_host", recipientHandle: "new_face",
+    }), ORIGIN);
+    await finishDelivery();
+    expect((await memoryNotificationsStore.list("new_face")).unread).toBe(1);
+    expect(lifecycle.send).toHaveBeenCalledExactlyOnceWith(["host-web"], expect.objectContaining({
+      body: "@new_face asked to join your crawl.",
+      data: { kind: "crew_join_request", url: `/social/crews/${CREW}` },
     }));
   });
 

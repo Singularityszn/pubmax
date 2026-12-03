@@ -250,8 +250,8 @@ Plan alerts are off until a signed-in person enables them for this device. A
 proposal decision targets only active account-linked members with an enabled
 device and an active sign-in session. When the host changes the first stop or
 confirms the start pub and time, the same path alerts the other members.
-Crew invitations, join requests, and approvals use the same opt-in for web
-pushes to the invitee, host, or approved guest. These host-edit and Crew pushes
+Crew invitations and join requests use the same opt-in for web pushes to the
+invitee or host. These host-edit and Crew pushes
 use the message block and mute rule. A host edit sends at once and names the
 host, the start pub and the start time. A Plan skips a push that repeats the
 last one it sent and sends at most five in an hour. A Crew push names the

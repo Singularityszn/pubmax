@@ -9223,13 +9223,6 @@ export type Database = {
         };
         Returns: boolean;
       };
-      claim_plan_start_alert: {
-        Args: {
-          p_plan_id: string | null;
-          p_content_hash: string | null;
-        };
-        Returns: boolean;
-      };
       claim_plan_membership: {
         Args: {
           p_plan_id: string | null;
@@ -9237,6 +9230,13 @@ export type Database = {
           p_user_id: string | null;
         };
         Returns: string;
+      };
+      claim_plan_start_alert: {
+        Args: {
+          p_plan_id: string | null;
+          p_content_hash: string | null;
+        };
+        Returns: boolean;
       };
       claim_price_alert_event: {
         Args: {
