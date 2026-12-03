@@ -18,7 +18,7 @@
 // "use client" component — import lib/planInvite.ts / lib/reactions.ts
 // instead for the browser-safe constants and DTO shapes.
 
-import { admin, isForeignKeyViolation, isUniqueViolation, selectStore } from "@/lib/storeBackend";
+import { admin, isForeignKeyViolation, isMissingDatabaseFunction, isUniqueViolation, selectStore } from "@/lib/storeBackend";
 import { cleanCrewName } from "@/lib/crew";
 import { GUEST_LIST_DISPLAY_CAP, isPublicRsvpStatus, RSVP_PLAN_CEILING, type PlanInviteGuest, type PlanInviteRsvpSummary, type RsvpStatus } from "@/lib/planInvite";
 import {
@@ -107,6 +107,7 @@ type ExistingPlanInviteMembership = {
 type PlanInviteRsvpUpsertResult = {
   summary: PlanInviteRsvpSummary;
   isUpdate: boolean;
+  statusChanged: boolean;
   membership: PlanInviteMembershipCapability | null;
 };
 
@@ -154,23 +155,25 @@ export const supabaseRsvpStore: PlanInviteRsvpStore = {
     const membershipKey = `invite-rsvp:${submitterHash}`;
     const memberToken = planIdempotencyDigest(`plan-join-token:${planId}`, membershipKey);
     const memberId = planIdempotentUuid(`plan-join-member:${planId}`, membershipKey);
-    const { data, error } = await admin().rpc(
-      "upsert_plan_invite_rsvp_membership_atomic",
-      {
-        p_plan_id: planId,
-        p_submitter_hash: submitterHash,
-        p_display_name: displayName,
-        p_status: status,
-        p_member_id: memberId,
-        p_existing_member_id: existingMembership?.identity.memberId ?? null,
-        p_member_name: cleanCrewName(displayName),
-        p_member_token_hash: hashPlanMemberToken(memberToken),
-        p_member_join_key_hash: planIdempotencyDigest(`plan-join-key:${planId}`, membershipKey),
-        p_member_request_hash: planRequestDigest({ inviteRsvpSubmitterHash: submitterHash }),
-        p_joined_at: new Date().toISOString(),
-        p_rsvp_ceiling: RSVP_PLAN_CEILING,
-      },
-    );
+    const input = {
+      p_plan_id: planId,
+      p_submitter_hash: submitterHash,
+      p_display_name: displayName,
+      p_status: status,
+      p_member_id: memberId,
+      p_existing_member_id: existingMembership?.identity.memberId ?? null,
+      p_member_name: cleanCrewName(displayName),
+      p_member_token_hash: hashPlanMemberToken(memberToken),
+      p_member_join_key_hash: planIdempotencyDigest(`plan-join-key:${planId}`, membershipKey),
+      p_member_request_hash: planRequestDigest({ inviteRsvpSubmitterHash: submitterHash }),
+      p_joined_at: new Date().toISOString(),
+      p_rsvp_ceiling: RSVP_PLAN_CEILING,
+    };
+    const client = admin();
+    let { data, error } = await client.rpc("save_plan_invite_rsvp_reply", input);
+    if (isMissingDatabaseFunction(error)) {
+      ({ data, error } = await client.rpc("upsert_plan_invite_rsvp_membership_atomic", input));
+    }
     if (error) {
       if (isForeignKeyViolation(error)) throw new UnknownPlanError(planId);
       throw new Error(error.message);
@@ -191,6 +194,7 @@ export const supabaseRsvpStore: PlanInviteRsvpStore = {
     return {
       summary,
       isUpdate: result.is_update === true,
+      statusChanged: result.status_changed === true,
       membership: status === "going"
         ? existingMembership
           ? {
@@ -241,6 +245,7 @@ const memoryRsvpStore: PlanInviteRsvpStore = {
   async upsert(planId, submitterHash, displayName, status, existingMembership) {
     if (existingMembership?.identity.role === "host") throw new PlanHostCannotRsvpError(planId);
     const byPlan = memoryRsvps.get(planId) ?? new Map();
+    memoryRsvps.set(planId, byPlan);
     const existing = byPlan.get(submitterHash);
     if (existingMembership && (!existing || existing.memberId !== existingMembership.identity.memberId)) {
       throw new PlanInviteMembershipMismatchError(planId);
@@ -260,20 +265,21 @@ const memoryRsvpStore: PlanInviteRsvpStore = {
         throw new Error("Refused to remove the host membership from an RSVP");
       }
     }
+    const previous = byPlan.get(submitterHash);
     byPlan.set(submitterHash, {
-      id: existing?.id ?? crypto.randomUUID(),
+      id: previous?.id ?? crypto.randomUUID(),
       displayName,
       status,
-      createdAt: existing?.createdAt ?? new Date().toISOString(),
+      createdAt: previous?.createdAt ?? new Date().toISOString(),
       memberId: status === "going"
         ? existingMembership?.identity.memberId ?? (joinedMembership?.ok ? joinedMembership.memberId : undefined)
         : undefined,
     });
-    memoryRsvps.set(planId, byPlan);
     const summary = await memoryRsvpStore.summarize(planId);
     return {
       summary,
-      isUpdate: Boolean(existing),
+      isUpdate: Boolean(previous),
+      statusChanged: previous?.status !== status,
       membership: status === "going"
         ? existingMembership
           ? {
