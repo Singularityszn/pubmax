@@ -72,9 +72,10 @@
   --night-pill-h: 46px;
   --night-pill-bottom: var(--float-stack-base);
 
-  /* Member: the phone map's planning pill. */
-  --plan-activation-h: 48px;
-  --plan-activation-bottom: calc(var(--float-stack-base) + 10px);
+  /* Member: the phone map's bottom controls. The map stage replaces this
+     berth with the Explore dock's measured top edge, Near me column included
+     (components/mobile/exploreMapDock.css). */
+  --float-stack-top-plan: calc(var(--float-stack-base) + 58px);
 
   /* Member: the map-edge corner column. Its box spans most of the viewport, but
      what sits in this band is the Near me FAB parked at the column's own
@@ -107,20 +108,9 @@
 
   /* Each member's top edge, which is the only thing a control above it needs. */
   --float-stack-top-pal: calc(var(--pal-summon-bottom) + var(--pal-summon-h));
-  --float-stack-top-plan: calc(
-    var(--plan-activation-bottom) + var(--plan-activation-h)
-  );
   --float-stack-top-map-corner: calc(
     var(--map-corner-bottom) + var(--map-corner-locate-size)
   );
-}
-
-:root:has(.mobileMapChrome[data-plan-active="true"]) {
-  /* Both active labels need their line boxes, the 3px label gap, 12px
-     padding and 2px border. The card and every stack berth read this height. */
-  --plan-activation-h: max(48px, calc(
-    (var(--text-sm) + var(--text-2xs)) * 1.05 * var(--native-text-layout-scale, 1) + 17px
-  ));
 }
 
 body {

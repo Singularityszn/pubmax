@@ -8,6 +8,7 @@
     --explore-dock-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + var(--analytics-consent-reserve, 0px) + 4px);
     --explore-dock-top: calc(var(--explore-dock-bottom) + var(--explore-dock-height, 120px));
     --mobile-map-credit-bottom: calc(var(--explore-dock-top) + var(--explore-pin-height, 0px) + 4px);
+    --float-stack-top-plan: calc(var(--explore-dock-top) + 10px + var(--explore-edge-height, var(--map-corner-locate-size)));
   }
 
   :is(body, body:has(.analyticsConsentPrompt)) .appShell .mapStage:has(.exploreMapDock) .maplibregl-ctrl-bottom-right {

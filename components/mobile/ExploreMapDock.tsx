@@ -54,6 +54,7 @@ export default function ExploreMapDock({
 }) {
   const dock = useRef<HTMLElement>(null);
   const card = useRef<HTMLDivElement>(null);
+  const edge = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const node = dock.current;
     const stage = node?.closest<HTMLElement>(".mapStage");
@@ -61,22 +62,25 @@ export default function ExploreMapDock({
     const measure = () => {
       stage.style.setProperty("--explore-dock-height", `${Math.ceil(node.getBoundingClientRect().height)}px`);
       stage.style.setProperty("--explore-pin-height", `${Math.ceil(card.current?.getBoundingClientRect().height ?? 0)}px`);
+      stage.style.setProperty("--explore-edge-height", `${Math.ceil(edge.current?.getBoundingClientRect().height ?? 0)}px`);
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     if (card.current) observer.observe(card.current);
+    if (edge.current) observer.observe(edge.current);
     return () => {
       observer.disconnect();
       stage.style.removeProperty("--explore-dock-height");
       stage.style.removeProperty("--explore-pin-height");
+      stage.style.removeProperty("--explore-edge-height");
     };
-  }, [pin?.name]);
+  }, [pin?.name, searchOpen]);
 
   return (
     <>
       {!searchOpen ? (
-        <div className="exploreMapEdge">
+        <div className="exploreMapEdge" ref={edge}>
           {pin ? (
             <div className="explorePinCard" ref={card}>
               <button type="button" className="explorePinOpen" onClick={pin.open}>
