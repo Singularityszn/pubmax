@@ -258,6 +258,7 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
     "lib/regularNightReportMedia.server.ts",
     "lib/roundPriceBudget.ts",
     "lib/roundsStore.ts",
+    "lib/savedPlans.server.ts",
     "lib/savedPubsStore.ts",
     "lib/serverEnv.ts",
     "lib/socialConnectionStore.ts",

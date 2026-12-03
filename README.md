@@ -420,7 +420,9 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   If an invite link is invalid or expired, choose **Start your own plan** to open `/plan`.
 
-  Classic Plan invite link previews show only the broad area, first-pint time, stop count and **Join the crew to see the route**. The preview image and page metadata omit pub names and identifiers, the organiser's name, the custom Plan title and all prices. Opening the invite still shows its route, listed total and RSVP controls.
+  Classic Plan invite link previews show the meeting pub, the date and first-pint time, and the invite's listed price band per pint. The preview image and page metadata omit the other stops, the organiser's name, the custom Plan title and RSVP counts. Opening the invite shows the full route, price band and RSVP controls.
+
+  After you save a classic Plan while signed in, **Plan saved. My crawls** opens your profile's Crawls section. Your own profile lists saved Plans that are not completed or abandoned beside your crawl stories, and they count toward **Crawls**.
 
   On a classic Plan invite, **Can you make it?** appears before the stops on phones and beside them on wider screens.
 
