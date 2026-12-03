@@ -12594,8 +12594,8 @@
         "rowIdentitySetSha256": "077beb036b97582679c05e56c13423062cc288144e13433dc9a5ffef4cf43ddc"
       },
       "currentBundle": {
-        "rowCount": 50818,
-        "siteHarvestRows": 8634
+        "rowCount": 50815,
+        "siteHarvestRows": 8631
       }
     },
     {
@@ -12610,8 +12610,8 @@
         "rowIdentitySetSha256": "c405503b826b210a963f65ff7b9585090820ddefc2c9bc22d0e2d97968a25be4"
       },
       "currentBundle": {
-        "rowCount": 50818,
-        "siteHarvestRows": 8634
+        "rowCount": 50815,
+        "siteHarvestRows": 8631
       }
     },
     {
@@ -12626,8 +12626,8 @@
         "rowIdentitySetSha256": "1083806f2f155542d9c4651da92fd4619d3b1362faacb225ef6f35c695b239a8"
       },
       "currentBundle": {
-        "rowCount": 50818,
-        "siteHarvestRows": 8634
+        "rowCount": 50815,
+        "siteHarvestRows": 8631
       }
     },
     {
@@ -12642,8 +12642,8 @@
         "rowIdentitySetSha256": "92eb30aec17c2028e49b5b8c28b2b586ec99588a02ba09eb728361e67be1f032"
       },
       "currentBundle": {
-        "rowCount": 50818,
-        "siteHarvestRows": 8634
+        "rowCount": 50815,
+        "siteHarvestRows": 8631
       }
     },
     {
@@ -12658,24 +12658,24 @@
         "rowIdentitySetSha256": "104c4c287788f2d627f4ecad04f2b76c9ec17266d3a9767712ae777813d58d94"
       },
       "currentBundle": {
-        "rowCount": 50818,
-        "siteHarvestRows": 8634
+        "rowCount": 50815,
+        "siteHarvestRows": 8631
       }
     },
     {
       "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-greeneking-co-uk-pubs-greater-london-salisbury-menu.json",
-      "sourceEvidenceSha256": "0de13dca7a10205ed87a7de8d0d3e9095c3cd0089857581423c471e7b74a367a",
+      "sourceEvidenceSha256": "ef845e03cd10df660d67f2f4172fecf9bf52e1c7d0cc59214e35ad314bdeaaa7",
       "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/salisbury/menu",
       "sourceObservedAt": "2026-12-02T20:03:56.390Z",
-      "addedRows": 68,
+      "addedRows": 65,
       "currentLedger": {
-        "sha256": "ba3461a235b764372ca35de612d66ee6c0b6dfab3b2267477b57930db79ba269",
-        "rowCount": 7688,
-        "rowIdentitySetSha256": "ef3e784c4c386e24f56ffb79059820f742dd1517160af97b27e28e34e2a12a85"
+        "sha256": "02ee742770d6dcbaba697e99b7061bd5f3979379105e16caed9e4f3d029be47e",
+        "rowCount": 7685,
+        "rowIdentitySetSha256": "d79eec8656cdadea23564415156bae2f1eef2b8f3399241ec07b657871c7b42d"
       },
       "currentBundle": {
-        "rowCount": 50818,
-        "siteHarvestRows": 8634
+        "rowCount": 50815,
+        "siteHarvestRows": 8631
       }
     },
     {
@@ -12685,13 +12685,13 @@
       "sourceObservedAt": "2026-12-02T20:03:58.320Z",
       "addedRows": 59,
       "currentLedger": {
-        "sha256": "42ee8161eeaa2fb0440e6758bf52889a67968f3c4f0018669efb175f2d464458",
-        "rowCount": 7747,
-        "rowIdentitySetSha256": "16eda2a282bd308cab2c28b11ff3deb6046aecb1e9e7940d1afb471de0f934da"
+        "sha256": "d696454a7209ef1dceb97bacab1af32df2499d5150709d6843a14b84501bfc01",
+        "rowCount": 7744,
+        "rowIdentitySetSha256": "7b7f60f12eb81f23ee20f21acbd6250ac5803b72be65113055cf852f01589bbc"
       },
       "currentBundle": {
-        "rowCount": 50818,
-        "siteHarvestRows": 8634
+        "rowCount": 50815,
+        "siteHarvestRows": 8631
       }
     },
     {
@@ -12701,13 +12701,13 @@
       "sourceObservedAt": "2026-12-02T20:14:59.125Z",
       "addedRows": 59,
       "currentLedger": {
-        "sha256": "10458997b3e9e8fd030c2ac09bd8d9e1d4b2358bd2f1a50e9d3ec0d3e545bf50",
-        "rowCount": 7806,
-        "rowIdentitySetSha256": "6d2c229624765e1194d01fec91330253614158e40dbe299024167ea723dc5f75"
+        "sha256": "7f59c1ed9258176d36a93663ceb403d4fccd3d3b138e359fed27484e3b1236ca",
+        "rowCount": 7803,
+        "rowIdentitySetSha256": "d41e41e465278a351dd4f71a1897dd3f8dbce9c32f894b06adf091a97419da26"
       },
       "currentBundle": {
-        "rowCount": 50818,
-        "siteHarvestRows": 8634
+        "rowCount": 50815,
+        "siteHarvestRows": 8631
       }
     },
     {
@@ -12717,13 +12717,13 @@
       "sourceObservedAt": "2026-12-02T20:04:04.287Z",
       "addedRows": 65,
       "currentLedger": {
-        "sha256": "25b872b3cf397b37e5bab49e930465268115cc4ebb8e285b945da3897ce28797",
-        "rowCount": 7871,
-        "rowIdentitySetSha256": "4bb375421bce75327d1a95b6c0d4db026025609e97d64cf805c84fd666ba7dad"
+        "sha256": "4137ded9d95e66aa51a355834b8ca1f1c75a5ab7a8f548000af961635ef1c201",
+        "rowCount": 7868,
+        "rowIdentitySetSha256": "b592c69a33661e3ebf46b1d1966019c64cdf3ea3b3ddd4efc8c29b8c2d6da1ef"
       },
       "currentBundle": {
-        "rowCount": 50818,
-        "siteHarvestRows": 8634
+        "rowCount": 50815,
+        "siteHarvestRows": 8631
       }
     },
     {
@@ -12733,13 +12733,13 @@
       "sourceObservedAt": "2026-12-02T20:04:07.686Z",
       "addedRows": 68,
       "currentLedger": {
-        "sha256": "0ce316e9ecf58c24155ef2162000a71c743ebf3011c6f51ea8d2b963450445ad",
-        "rowCount": 7939,
-        "rowIdentitySetSha256": "2e545a5b9d4dbac37b1cb402bc2afe0d90351bf307e140462d2fead69172477d"
+        "sha256": "7e0ab6d52e5a61ac57f5aff1887b1881d90b716dc28db74c7f7e2f21cb3eece5",
+        "rowCount": 7936,
+        "rowIdentitySetSha256": "d6937e46ccf7c9af8da70b63fef48845a493b8ef2274ade525bec0f5c6976a39"
       },
       "currentBundle": {
-        "rowCount": 50818,
-        "siteHarvestRows": 8634
+        "rowCount": 50815,
+        "siteHarvestRows": 8631
       }
     },
     {
@@ -12749,13 +12749,13 @@
       "sourceObservedAt": "2026-12-02T20:04:13.440Z",
       "addedRows": 65,
       "currentLedger": {
-        "sha256": "a5d0ae8753c1ae004224ffdd4aef0d1d46fa3616ab90b19665ad3ba372ab3dc5",
-        "rowCount": 8004,
-        "rowIdentitySetSha256": "b4fd386d56119b6e1525a95839f855af8b654bb03348a6e3e0dd87dab293ac3a"
+        "sha256": "b4bd1022026a3c0ba82ae9925f6c9d59c59cbc0df7fed1b5e7a1ad75ead35d0c",
+        "rowCount": 8001,
+        "rowIdentitySetSha256": "579b2c016c35423fce0e27e97f432fedb1e15dcbbfae2a0c4f09b1319de34089"
       },
       "currentBundle": {
-        "rowCount": 50818,
-        "siteHarvestRows": 8634
+        "rowCount": 50815,
+        "siteHarvestRows": 8631
       }
     },
     {
@@ -12765,13 +12765,13 @@
       "sourceObservedAt": "2026-12-02T20:15:43.631Z",
       "addedRows": 59,
       "currentLedger": {
-        "sha256": "32a61e36b03a2ae3feb43de41059fa4c17dd9dd8988cb6a9a76ac320d3a5907b",
-        "rowCount": 8063,
-        "rowIdentitySetSha256": "fe4b858d1f09ccd64175813d8fbdf2c5c93ab41c5fe810943cd0e17a36fd98f5"
+        "sha256": "aba0a3bfd64ae279e915881edd8634d8f751b9b811aae987b35b11e2a7fbd5cd",
+        "rowCount": 8060,
+        "rowIdentitySetSha256": "18594c1c385d52a7a24fd6dee6cd38a63fc3cd38d18ca3bfc72fa7c9b264e43c"
       },
       "currentBundle": {
-        "rowCount": 50818,
-        "siteHarvestRows": 8634
+        "rowCount": 50815,
+        "siteHarvestRows": 8631
       }
     },
     {
@@ -12781,13 +12781,13 @@
       "sourceObservedAt": "2026-12-02T20:15:45.268Z",
       "addedRows": 71,
       "currentLedger": {
-        "sha256": "816f03178277339428fc3004c33f0e0f5aa842c01181cb33b4d5c62e95c1821f",
-        "rowCount": 8134,
-        "rowIdentitySetSha256": "29f91fdb4a100a0bee2a45a1ac1638120d4fb15d93f4a92b858f8366892c0d58"
+        "sha256": "7f51fd7444c7344f09a53a22f1383659d2406e4eb2408ed69bda7826ace070d6",
+        "rowCount": 8131,
+        "rowIdentitySetSha256": "3d498a684082fb0b17b75dc2fe1c7a8e4817523d20cd256320dc2cf5faacc0e6"
       },
       "currentBundle": {
-        "rowCount": 50818,
-        "siteHarvestRows": 8634
+        "rowCount": 50815,
+        "siteHarvestRows": 8631
       }
     },
     {
@@ -12797,13 +12797,13 @@
       "sourceObservedAt": "2026-12-02T20:04:21.749Z",
       "addedRows": 69,
       "currentLedger": {
-        "sha256": "e783e3201971aeab2ae6a9e79e2aaac5b65901927ff7d5c8ec1d5d17addabae7",
-        "rowCount": 8203,
-        "rowIdentitySetSha256": "20648134e8f8151ebeac19495b632e3bb3216f095c5560bd8411ef0f9d403a23"
+        "sha256": "c76dcb9a4c73b5837b18b6666e7bb8e045b93b16b0f77a4af08c3b6aa33b5f27",
+        "rowCount": 8200,
+        "rowIdentitySetSha256": "f5b962307c1f1854f36a518aa129b6924b1e8dfaa3f722c523b7172afbce1e0d"
       },
       "currentBundle": {
-        "rowCount": 50818,
-        "siteHarvestRows": 8634
+        "rowCount": 50815,
+        "siteHarvestRows": 8631
       }
     },
     {
@@ -12813,13 +12813,13 @@
       "sourceObservedAt": "2026-12-02T20:15:48.891Z",
       "addedRows": 67,
       "currentLedger": {
-        "sha256": "90aebe31fbc0a92fbfc3c5cbb3263b8f2e32f8d766d2295851618bd8c7dbcc57",
-        "rowCount": 8270,
-        "rowIdentitySetSha256": "7a0669b324cf3a196449fb87e75eaaef14b5dbadac46281016c8a273b3cc7705"
+        "sha256": "c2736fc59af71a8991668315594c9e91ae2df2b2adb2b4b7cef801beccbe52cc",
+        "rowCount": 8267,
+        "rowIdentitySetSha256": "acda652ccf23576b57b31cffdd5a8fcd72c9d47f5dcdfdb52ea67102849ced6e"
       },
       "currentBundle": {
-        "rowCount": 50818,
-        "siteHarvestRows": 8634
+        "rowCount": 50815,
+        "siteHarvestRows": 8631
       }
     },
     {
@@ -12829,13 +12829,13 @@
       "sourceObservedAt": "2026-12-02T20:04:34.426Z",
       "addedRows": 65,
       "currentLedger": {
-        "sha256": "e44567b1174fb500cc1e2d1ebd0fd8dfa6db060d29a1811635e1f524dcdfc04b",
-        "rowCount": 8335,
-        "rowIdentitySetSha256": "35d3fdb32a5f7a9caf6ae46ef8e4e296ea0aacef4175ab2f88c833a38b2969a7"
+        "sha256": "7811e0a519523645a21edd8388bd11334658e9ddc6983111bd2f061ae648fafc",
+        "rowCount": 8332,
+        "rowIdentitySetSha256": "632babb80033c31393b72d8207b0a9b0d9a7bde509e390f6e3168e234a49773a"
       },
       "currentBundle": {
-        "rowCount": 50818,
-        "siteHarvestRows": 8634
+        "rowCount": 50815,
+        "siteHarvestRows": 8631
       }
     },
     {
@@ -12845,13 +12845,13 @@
       "sourceObservedAt": "2026-12-02T20:17:59.795Z",
       "addedRows": 69,
       "currentLedger": {
-        "sha256": "b28fba9b5b5562b03db462677a8eee58e313130cdfa4c46eebf44df301d3770a",
-        "rowCount": 8404,
-        "rowIdentitySetSha256": "2fb90624bf8e295d85784b91305836c8dcb9371184c46e2aee12db4b87f26660"
+        "sha256": "d0a3ded6753eccffe1e48f3b213026542e19f41cc14e5f0c4ccb28ca99232992",
+        "rowCount": 8401,
+        "rowIdentitySetSha256": "5af961fcc0e42c47d3241268ff62f180fddf1cc827f9eb49698119f18ce1e534"
       },
       "currentBundle": {
-        "rowCount": 50818,
-        "siteHarvestRows": 8634
+        "rowCount": 50815,
+        "siteHarvestRows": 8631
       }
     },
     {
@@ -12861,13 +12861,13 @@
       "sourceObservedAt": "2026-12-02T20:04:44.643Z",
       "addedRows": 56,
       "currentLedger": {
-        "sha256": "745a956b1d5acd3ad67c92f635a1434fbb4f6dbeb292049d1f0340c6390b1771",
-        "rowCount": 8460,
-        "rowIdentitySetSha256": "de430eb6005698afd4bd1037c71e2a7406dd35fed228783fb90b745884238f37"
+        "sha256": "44b87ccb59fb178cd55b255422b0aa9a20470f0a2e8a948fb03b57038e250b71",
+        "rowCount": 8457,
+        "rowIdentitySetSha256": "0297e23e366e99ef63ff09b11601bdbe5636b291953ee65821742e7f57e56c13"
       },
       "currentBundle": {
-        "rowCount": 50818,
-        "siteHarvestRows": 8634
+        "rowCount": 50815,
+        "siteHarvestRows": 8631
       }
     },
     {
@@ -12877,13 +12877,13 @@
       "sourceObservedAt": "2026-12-02T20:18:03.659Z",
       "addedRows": 68,
       "currentLedger": {
-        "sha256": "bc76ee2f70d91c37e23605a21fc402eb34a2b9eb4abac5e743226ebfcd2477c9",
-        "rowCount": 8528,
-        "rowIdentitySetSha256": "7235052c818713557f74853072097411594c3bca2b7edad9ccb88e47a185a591"
+        "sha256": "8a8f0e8d035f054ec79cb194256a72e1ac62585d8211d3ce9fe6ee56386a3f20",
+        "rowCount": 8525,
+        "rowIdentitySetSha256": "da68b5aafb33ec12c7577d53ca7c090d44a6ca8a4ebd0f5f74418921673c95cd"
       },
       "currentBundle": {
-        "rowCount": 50818,
-        "siteHarvestRows": 8634
+        "rowCount": 50815,
+        "siteHarvestRows": 8631
       }
     },
     {
@@ -12893,13 +12893,13 @@
       "sourceObservedAt": "2026-12-02T20:05:03.005Z",
       "addedRows": 67,
       "currentLedger": {
-        "sha256": "65f334a245d7b37dbb3b1593c0ed2e1f50a385db3bab48fe4a2630f7dc15fc97",
-        "rowCount": 8595,
-        "rowIdentitySetSha256": "58a1b8e86a5ffc0ec1a462b4264ef0bd5a0901baec85ad6bb9e75283eb627f8f"
+        "sha256": "961085c7559c882918073b7868f932cd67795ae167d8614957136614f3b3f92f",
+        "rowCount": 8592,
+        "rowIdentitySetSha256": "42369b2d72b1fef8c31ad3fa2278ec7b948e850d60480495a1a6698681636c16"
       },
       "currentBundle": {
-        "rowCount": 50818,
-        "siteHarvestRows": 8634
+        "rowCount": 50815,
+        "siteHarvestRows": 8631
       }
     },
     {
@@ -12909,13 +12909,13 @@
       "sourceObservedAt": "2026-12-02T20:05:07.255Z",
       "addedRows": 66,
       "currentLedger": {
-        "sha256": "c4bd098d039a63b90bc79f168d65f8555ba200e055c04ba024a7da8db98d099a",
-        "rowCount": 8661,
-        "rowIdentitySetSha256": "ea938ed964bc44ec7a9b6bed1337d5af2ac03a8ad0068f872219d809067192fa"
+        "sha256": "ede00678df5d45b33746930a01cca3ddfb07a0f57380871092ff5eda61f188a4",
+        "rowCount": 8658,
+        "rowIdentitySetSha256": "bd4288b903e8426e7758357935f2f8085e5cf2b941a13f89ffd3249a82da0085"
       },
       "currentBundle": {
-        "rowCount": 50818,
-        "siteHarvestRows": 8634
+        "rowCount": 50815,
+        "siteHarvestRows": 8631
       }
     },
     {
@@ -12925,13 +12925,13 @@
       "sourceObservedAt": "2026-12-02T20:05:10.512Z",
       "addedRows": 70,
       "currentLedger": {
-        "sha256": "b5f4071e4336ca4b8cf930f5d2ea7bf1fa208d9cb9ef6855b1b22b2521c0979b",
-        "rowCount": 8731,
-        "rowIdentitySetSha256": "94e198fa071f88596830486f4aeaa41ef6685a05b8fad568ee567632058afbb4"
+        "sha256": "7edc59babcd15a1e37c264621730295aea3eca5ec81cbab1a50f7f63f18e1708",
+        "rowCount": 8728,
+        "rowIdentitySetSha256": "30127fc482d5c4479557093f28456d515f389aff7a574783746670bad6cc0a4a"
       },
       "currentBundle": {
-        "rowCount": 50818,
-        "siteHarvestRows": 8634
+        "rowCount": 50815,
+        "siteHarvestRows": 8631
       }
     },
     {
@@ -12941,13 +12941,13 @@
       "sourceObservedAt": "2026-12-02T20:18:05.783Z",
       "addedRows": 55,
       "currentLedger": {
-        "sha256": "4a542c9b6a76a915a8f0840dcb7a63dc7fe4a852e0ee340666dd25cad89cf919",
-        "rowCount": 8786,
-        "rowIdentitySetSha256": "d13f1d78ae4456369de8e703bf7fb155b3d213c51cc076a1d441103e9335e8b0"
+        "sha256": "49fc8db2693234407d0f108cee0367ca30c12c6007bb21edbb81ddc5bb274632",
+        "rowCount": 8783,
+        "rowIdentitySetSha256": "9ad35ab3ee1722f7aad85d066d04d9582c168f46762f4b60a5b5b25373a139ae"
       },
       "currentBundle": {
-        "rowCount": 50818,
-        "siteHarvestRows": 8634
+        "rowCount": 50815,
+        "siteHarvestRows": 8631
       }
     },
     {
@@ -12957,13 +12957,13 @@
       "sourceObservedAt": "2026-12-02T20:05:13.835Z",
       "addedRows": 46,
       "currentLedger": {
-        "sha256": "c03001a3fe5961882a90552a4c20eed4e2e60657b8487ee4d7703bfdefe5ed9a",
-        "rowCount": 8832,
-        "rowIdentitySetSha256": "2398ee68e5fff916a1aca31bd5e4e0f61021c30b591413f3fa2c9f4a824068e8"
+        "sha256": "df4ccd5d4aa32cd58eeb25583a0a585753ccf7338637e4ea0200f944bb64767b",
+        "rowCount": 8829,
+        "rowIdentitySetSha256": "df1ab43519ee68ba03efeb5acd0c6ba3eb034a829909cbcf18d385df434879dd"
       },
       "currentBundle": {
-        "rowCount": 50818,
-        "siteHarvestRows": 8634
+        "rowCount": 50815,
+        "siteHarvestRows": 8631
       }
     },
     {
@@ -12973,13 +12973,13 @@
       "sourceObservedAt": "2026-12-02T20:05:15.928Z",
       "addedRows": 67,
       "currentLedger": {
-        "sha256": "d507f94536b3c44b83e79b3536f89fe6014e78542efba0cc593b39e53681aec8",
-        "rowCount": 8899,
-        "rowIdentitySetSha256": "af208be95289a1b188b6cd2fbbb52a16b65e53361f06d53c402edc178f3207ac"
+        "sha256": "a872587e06ff82c141b2e3b0498d72fb745595cf8208dd9f8593918d97797e93",
+        "rowCount": 8896,
+        "rowIdentitySetSha256": "28d59ed8f0ce4385a05bd71bb93df8082401b82d9287688b7f55ce49c2030e58"
       },
       "currentBundle": {
-        "rowCount": 50818,
-        "siteHarvestRows": 8634
+        "rowCount": 50815,
+        "siteHarvestRows": 8631
       }
     },
     {
@@ -12989,13 +12989,13 @@
       "sourceObservedAt": "2026-12-02T20:08:45.949Z",
       "addedRows": 56,
       "currentLedger": {
-        "sha256": "878676f76a6e5d6c18d85c36aa84e68491a9cfbf1d025625482937eaaee80be7",
-        "rowCount": 8955,
-        "rowIdentitySetSha256": "62a4a53d986a39e9a865c9011867230c7733adac2ba7a287233f0d6c5c7116d4"
+        "sha256": "dbbd86d4ff4d10d4dde6e4161b9b6cd444ffb3ba9fd799f32ba72b54d4c8c2aa",
+        "rowCount": 8952,
+        "rowIdentitySetSha256": "45d7966ca645642a644a3a87db38704a4fac36a20a05a61d2b84eb7ec1373750"
       },
       "currentBundle": {
-        "rowCount": 50818,
-        "siteHarvestRows": 8634
+        "rowCount": 50815,
+        "siteHarvestRows": 8631
       }
     }
   ],
