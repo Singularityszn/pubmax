@@ -1005,6 +1005,18 @@ function recoveredComposerAnchor(
     ? provisionalAnchor : acceptedAnchor;
 }
 
+// A hand-edited crawl has no proof to tie its route to the request, so a later
+// request save wins. The same pubs still belong to the night that was asked for.
+function recoveredHandEditedContext(
+  entryMode: string | undefined,
+  route: ReturnType<typeof readComposerRouteDraft>["route"],
+  previewStops: StoredPlanDraft["stops"] | undefined,
+) {
+  const handEdited = entryMode === "manual" ? route : null;
+  return handEdited && !handEdited.groundingProof && !handEdited.createOperationKey
+    && composerStopIdentity(handEdited.stops) === composerStopIdentity(previewStops ?? []) ? handEdited.nightContext : null;
+}
+
 function projectComposerRecovery(
   records: Omit<Parameters<typeof recoverPlanDrafts>[0], "route">,
   routeRecovery: ReturnType<typeof readComposerRouteDraft>,
@@ -1027,11 +1039,7 @@ function projectComposerRecovery(
   const useSessionCandidateDate = sessionCandidatesChanged || (resolved.sessionWins && routeRecovery.ambiguous);
   const needsPreview = (resolved.sessionWins || resolved.acceptanceUnavailable)
     && routeRecovery.route;
-  // A hand-edited crawl has no proof to tie its route to the request, so a later
-  // request save wins. The same pubs still belong to the night that was asked for.
-  const handEdited = resolved.recoveredDraft?.entryMode === "manual" ? routeRecovery.route : null;
-  const handEditedContext = handEdited && !handEdited.groundingProof && !handEdited.createOperationKey
-    && composerStopIdentity(handEdited.stops) === composerStopIdentity(previewStops ?? []) ? handEdited.nightContext : null;
+  const handEditedContext = recoveredHandEditedContext(resolved.recoveredDraft?.entryMode, routeRecovery.route, previewStops);
   const route = resolved.requestOnly ? { ...routeRecovery, route: null, envelope: null }
     : needsPreview && previewStops?.length ? {
       ...routeRecovery,

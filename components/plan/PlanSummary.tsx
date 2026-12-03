@@ -214,6 +214,10 @@ type RouteGenerationAuthority = {
   operationKey: string;
 };
 
+function pendingRouteAuthority(pending: PendingRoute | null): RouteGenerationAuthority | null {
+  return pending?.groundingProof && pending.operationKey ? { groundingProof: pending.groundingProof, operationKey: pending.operationKey } : null;
+}
+
 function routeGenerationAuthority(value: unknown): RouteGenerationAuthority | null {
   if (!value || typeof value !== "object") return null;
   const row = value as { groundingProof?: unknown; operationKey?: unknown };
@@ -462,9 +466,7 @@ function PlanSummaryMember({ planId, state, scope }: { planId: string; state: Pl
   const announce = (text: string) => setNotice({ tone: "status", text });
   const refuse = (text: string) => setNotice({ tone: "error", text });
   const draftStops = pending?.stops ?? localStops;
-  const pendingAuthority = pending?.groundingProof && pending.operationKey
-    ? { groundingProof: pending.groundingProof, operationKey: pending.operationKey }
-    : null;
+  const pendingAuthority = pendingRouteAuthority(pending);
   const routeAuthority = pendingAuthority ?? localAuthority;
   const anchoredPlan = Boolean(state.plan.anchorVenueId && state.plan.anchorSource);
   const isHost = Boolean(memberToken && role === "host");
