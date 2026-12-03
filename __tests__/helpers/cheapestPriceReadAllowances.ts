@@ -285,7 +285,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   ],
   "components/map/route/RouteList.tsx": [
     {"owner": "RouteList", "count": 1, "reason": "Displays prices for selected route stops."},
-    {"owner": "stopPriceLine", "count": 1, "reason": "Formats the selected stop price."},
   ],
   "components/map/route/VenuePicker.tsx": [
     {"owner": "VenuePicker", "count": 1, "reason": "Preserves user-selected general venue browsing."},

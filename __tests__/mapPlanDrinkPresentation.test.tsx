@@ -313,7 +313,7 @@ describe("selected-drink hand-built Plan", () => {
     expect(container.querySelectorAll(".routeList li")).toHaveLength(2);
     await render({ drinkSelection: { drinkCategory: "", drinkSubtype: "", drinkBrand: "" }, route: [duke, dove] });
     expect(container.querySelector('[role="radio"][aria-checked="true"]')?.textContent).toBe("Pint");
-    expect(container.querySelector(".routeList")?.textContent).toContain("£6.15 · AMSTEL");
+    expect(Array.from(container.querySelectorAll(".routeList button p"), (line) => line.textContent)).toEqual(["£6.15", "£6.15"]);
     expect(container.querySelector(".routeMetrics")?.textContent).toContain("£12.30");
   });
 
