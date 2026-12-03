@@ -175,6 +175,43 @@ describe("Pint Drop tags", () => {
     expect((await store.summaries([DROP])).get(DROP)).toBeUndefined();
   });
 
+  it("reads blocks for a crowded drop at most eight at a time and still hides an unreadable pair", async () => {
+    const mate = (index: number) => ({
+      profileId: `5555${String(index).padStart(4, "0")}-5555-4555-8555-555555555555`,
+      handle: `mate${index}`,
+    });
+    const crowd = Array.from({ length: 20 }, (_, index) => mate(index));
+    const unreadable = mate(14);
+    let inFlight = 0;
+    let peak = 0;
+    let readFails = false;
+    const base = deps();
+    const store = createPintDropWithTagsStore({
+      ...base,
+      claimedProfile: async (handle) => {
+        const actor = crowd.find((person) => person.handle === handle);
+        return actor ? { id: actor.profileId, handle: actor.handle } : null;
+      },
+      currentHandles: async (ids) =>
+        new Map(crowd.filter((person) => ids.includes(person.profileId)).map((person) => [person.profileId, person.handle])),
+      blocked: async (first, second) => {
+        inFlight += 1;
+        peak = Math.max(peak, inFlight);
+        await Promise.resolve();
+        inFlight -= 1;
+        return readFails && (first === unreadable.profileId || second === unreadable.profileId);
+      },
+    });
+    await store.propose(ALICE, DROP, crowd.map((person) => person.handle));
+    readFails = true;
+    peak = 0;
+    const summary = (await store.summaries([DROP])).get(DROP);
+    expect(peak).toBeGreaterThan(0);
+    expect(peak).toBeLessThanOrEqual(8);
+    expect(summary?.approved).toHaveLength(19);
+    expect(summary?.approved).not.toContain(unreadable.handle);
+  });
+
   it("answers summaries only for drops a stranger may read, plus the author's own", async () => {
     const store = createPintDropWithTagsStore(deps());
     await store.propose(ALICE, DROP, ["sam"]);

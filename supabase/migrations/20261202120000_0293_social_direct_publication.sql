@@ -587,19 +587,20 @@ grant execute on function public.remove_reported_social_content_admin(uuid,uuid)
 
 update public.social_posts
 set moderation_state = 'approved', moderated_at = now()
-where status = 'visible' and moderation_state in ('pending', 'needs_review');
+where status = 'visible'
+  and (moderation_state = 'pending' or (moderation_state = 'needs_review' and photo_media_id is null));
 
 update public.social_post_media media
 set moderation_state = 'approved', updated_at = now()
 from public.social_posts post
-where post.photo_media_id = media.id and post.status = 'visible'
-  and media.moderation_state in ('pending', 'needs_review');
+where post.photo_media_id = media.id and post.status = 'visible' and post.moderation_state = 'approved'
+  and media.moderation_state = 'pending';
 
 update public.social_post_extra_photos photo
 set moderation_state = 'approved', lease_token = null, lease_until = null
 from public.social_posts post
 where photo.post_id = post.id and post.status = 'visible'
-  and photo.moderation_state in ('pending', 'needs_review');
+  and photo.moderation_state = 'pending';
 
 update public.social_post_videos video
 set review_state = 'approved', reviewed_at = now()
@@ -624,7 +625,7 @@ where (quote.status = 'visible' and quote.moderation_state in ('pending', 'needs
 
 update public.social_stories
 set state = 'approved'
-where state = 'pending';
+where state = 'pending' and kind = 'video';
 
 update public.social_post_tag_proposals proposal
 set state = 'approved', decided_at = now(),

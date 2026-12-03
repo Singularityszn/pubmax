@@ -190,12 +190,8 @@ export type PintDropWithTagsStore = {
    * handle the owner typed, which tells them nothing they did not write.
    */
   diaryTagList(ownerUserId: string, entryIds: readonly string[]): Promise<Map<string, DiaryWithTag[]>>;
-  /**
-   * Change who is tagged on a diary entry after it was saved. A new handle is
-   * added exactly as at creation (rules 2 to 4); a removed tag is the
-   * tagger's own cancel. A pair the owner cancelled may be asked again; a
-   * declined one may not.
-   */
+  /** Change a saved diary entry's tags. A new handle is added as at creation
+   *  (rules 2 to 4). A removed tag is the tagger's cancel and may be added again. */
   editDiaryTags(
     actor: WithTagActor,
     entryId: string,
@@ -207,6 +203,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export const MAX_SUMMARY_DROPS = 60;
 /** A diary is read whole by its owner, so its cap is higher than one pub's drops. */
 const MAX_DIARY_SUMMARY_ENTRIES = 500;
+const BLOCK_READ_BATCH = 8;
 
 function isWithTagId(value: unknown): value is string {
   return typeof value === "string" && UUID_RE.test(value);
@@ -313,16 +310,16 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
     return actorHandle;
   }
 
-  async function blockedAmong(
-    pairs: ReadonlyArray<readonly [string, string]>,
-  ): Promise<(first: string, second: string) => boolean> {
+  async function blockedAmong(pairs: ReadonlyArray<readonly [string, string]>) {
     const pairKey = (first: string, second: string) => (first < second ? `${first} ${second}` : `${second} ${first}`);
-    const distinct = new Map<string, readonly [string, string]>();
-    for (const [first, second] of pairs) distinct.set(pairKey(first, second), [first, second]);
-    const entries = [...distinct.entries()];
-    const answers = await Promise.all(entries.map(([, [first, second]]) => deps.blocked(first, second)));
-    const blocked = new Set(entries.filter((_, index) => answers[index]).map(([key]) => key));
-    return (first, second) => blocked.has(pairKey(first, second));
+    const distinct = [...new Map(pairs.map(([first, second]) => [pairKey(first, second), [first, second] as const])).values()];
+    const blocked = new Set<string>();
+    for (let start = 0; start < distinct.length; start += BLOCK_READ_BATCH) {
+      const batch = distinct.slice(start, start + BLOCK_READ_BATCH);
+      const answers = await Promise.all(batch.map(([first, second]) => deps.blocked(first, second)));
+      batch.forEach(([first, second], index) => answers[index] && blocked.add(pairKey(first, second)));
+    }
+    return (first: string, second: string) => blocked.has(pairKey(first, second));
   }
 
   // Fold rows into one summary per subject. An approved tag prints the
@@ -337,16 +334,11 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
     const approvedIds = rows.filter((row) => row.state === "approved").map((row) => row.targetProfileId);
     const current = await deps.currentHandles([...new Set(approvedIds)]);
     const hidden = await deps.hiddenHandles([...current.values()]);
-    const pairs: Array<readonly [string, string]> = [];
-    for (const row of rows) {
-      if (!keyOf(row)) continue;
-      pairs.push([row.taggerProfileId, row.targetProfileId]);
+    const isBlocked = await blockedAmong(rows.filter(keyOf).flatMap((row) => {
       const reader = readerOf(row);
-      if (row.state === "approved" && reader && reader !== row.targetProfileId) {
-        pairs.push([reader, row.targetProfileId]);
-      }
-    }
-    const isBlocked = await blockedAmong(pairs);
+      const readerPair = row.state === "approved" && reader && reader !== row.targetProfileId ? [[reader, row.targetProfileId] as const] : [];
+      return [[row.taggerProfileId, row.targetProfileId] as const, ...readerPair];
+    }));
     for (const row of rows) {
       const key = keyOf(row);
       if (!key || isBlocked(row.taggerProfileId, row.targetProfileId)) continue;
@@ -355,8 +347,7 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
         summary.pending += 1;
       } else {
         const handle = normalizeHandle(current.get(row.targetProfileId) ?? "");
-        const reader = readerOf(row);
-        const readerBlocked = reader && reader !== row.targetProfileId ? isBlocked(reader, row.targetProfileId) : false;
+        const readerBlocked = isBlocked(readerOf(row) ?? row.targetProfileId, row.targetProfileId);
         if (handle && !hidden.has(handle) && !readerBlocked) summary.approved.push(handle);
       }
       if (summary.pending > 0 || summary.approved.length > 0) out.set(key, summary);
@@ -525,17 +516,12 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
       const approvedIds = rows.filter((row) => row.state === "approved").map((row) => row.targetProfileId);
       const current = await deps.currentHandles([...new Set(approvedIds)]);
       const hidden = await deps.hiddenHandles([...current.values()]);
-      const isBlocked = await blockedAmong(
-        rows.filter((row) => row.diaryEntryId).map((row) => [row.taggerProfileId, row.targetProfileId] as const),
-      );
+      const isBlocked = await blockedAmong(rows.map((row) => [row.taggerProfileId, row.targetProfileId] as const));
       for (const row of rows) {
         if (!row.diaryEntryId) continue;
         // The same block rule as the summary: across a block, no name.
         if (isBlocked(row.taggerProfileId, row.targetProfileId)) continue;
-        const handle =
-          row.state === "approved"
-            ? normalizeHandle(current.get(row.targetProfileId) ?? "")
-            : normalizeHandle(row.targetHandle);
+        const handle = normalizeHandle(row.state === "approved" ? current.get(row.targetProfileId) ?? "" : row.targetHandle);
         if (!handle || (row.state === "approved" && hidden.has(handle))) continue;
         const list = out.get(row.diaryEntryId) ?? [];
         list.push({ id: row.id, handle, state: row.state === "approved" ? "approved" : "proposed" });

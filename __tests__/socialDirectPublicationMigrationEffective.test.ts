@@ -433,7 +433,7 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     db.applyFile(forward);
   });
 
-  it("releases pending stories and completes new stories without creating another hold", () => {
+  it("releases pending video stories, keeps flagged photo stories held and completes new stories without another hold", () => {
     db.applyFile(rollback);
     db.sql(`insert into public.private_social_accounts(id,profile_id,clerk_user_id)
       values ('${alice}','${alice}','legacy-author'),('${bob}','${bob}','legacy-reader');
@@ -447,7 +447,7 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     );
     db.applyFile(forward);
     for (const { id, kind, initial } of stories) {
-      const expected = initial === "pending" ? "approved" : initial;
+      const expected = initial === "pending" && kind === "video" ? "approved" : initial;
       expect(db.sql(`select state from public.social_stories where id='${id}';`)).toBe(expected);
       expect(service(`select id from public.read_social_stories('${bob}','${id}');`)).toBe(expected === "approved" ? id : "");
       if (initial !== "uploading") continue;
@@ -480,7 +480,7 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     ["video", "held"],
     ["video", "rejected"],
     ["video", "approved"],
-  ])("releases legacy %s holds in %s before and after editing", (hold, mediaState) => {
+  ])("releases unflagged legacy %s holds in %s and keeps flagged photos held", (hold, mediaState) => {
     db.applyFile(rollback);
     const media = db.sql(`select gen_random_uuid();`);
     const key = service(`select object_key from public.reserve_social_post_media_upload(
@@ -496,7 +496,8 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
       db.sql(`update public.social_posts set moderation_state='pending', moderated_at=null where id='${post}';`);
     }
     if (hold === "needs_review") {
-      db.sql(`update public.social_posts set moderation_state='needs_review', moderated_at=now() where id='${post}';`);
+      db.sql(`update public.social_posts set moderation_state='needs_review', moderated_at=now() where id='${post}';
+        update public.social_post_media set moderation_state='needs_review' where id='${media}';`);
     }
     if (hold === "primary") db.sql(`update public.social_post_media set moderation_state='${mediaState}' where id='${media}';`);
     if (hold === "gallery") {
@@ -513,13 +514,17 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
       db.sql(`update public.social_post_videos set review_state='${mediaState}', reviewed_at=${reviewedAt} where post_id='${post}';`);
     }
     db.applyFile(forward);
-    expect(state(post)).toBe("approved");
-    expect(service(`select id from public.read_social_post('${post}','${bob}');`)).toBe(post);
-    if (hold === "primary") {
-      expect(service(`select object_key from public.read_social_post_media('${bob}','${media}');`)).toBe(key);
+    const flagged = mediaState === "needs_review";
+    expect(state(post)).toBe(hold === "needs_review" ? "needs_review" : "approved");
+    expect(service(`select id from public.read_social_post('${post}','${bob}');`)).toBe(hold === "needs_review" ? "" : post);
+    if (hold === "needs_review" || hold === "primary") {
+      expect(db.sql(`select moderation_state from public.social_post_media where id='${media}';`))
+        .toBe(flagged ? "needs_review" : "approved");
+      expect(service(`select object_key from public.read_social_post_media('${bob}','${media}');`)).toBe(flagged ? "" : key);
     }
     if (hold === "gallery") {
-      expect(service(`select moderation_state from public.read_social_post_extra_photos(array['${post}']::uuid[],'${bob}');`)).toBe("approved");
+      expect(service(`select moderation_state from public.read_social_post_extra_photos(array['${post}']::uuid[],'${bob}');`))
+        .toBe(flagged ? "" : "approved");
     }
     if (hold === "video") {
       expect(service(`select review_state from public.read_social_post_videos(array['${post}']::uuid[],'${bob}');`))
@@ -531,5 +536,8 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     );`);
     expect(state(post)).toBe("approved");
     expect(service(`select id from public.read_social_post('${post}','${bob}');`)).toBe(post);
+    if (hold === "primary") {
+      expect(service(`select object_key from public.read_social_post_media('${bob}','${media}');`)).toBe(flagged ? "" : key);
+    }
   });
 });
