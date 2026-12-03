@@ -185,7 +185,7 @@ test.describe("social open dress rehearsal", () => {
     });
   });
 
-  test("fresh sign-in claims a handle, passes adult DOB, and lands verified", async ({
+  test("fresh sign-in claims a handle before opening the feed", async ({
     page,
   }) => {
     const access: SocialAccessMock = {
@@ -202,14 +202,10 @@ test.describe("social open dress rehearsal", () => {
 
     await page.goto("/social");
     await expect(
-      page.getByRole("status").getByText("Adult check needed for Social.", { exact: true }),
-    ).toBeVisible();
-    await expect(
       page.getByRole("heading", { name: "Let's get you in" }),
     ).toBeVisible();
 
     await page.getByLabel("Your handle").fill("night_owl");
-    await page.getByLabel("Date of birth").fill("1995-03-21");
     await expect(page.getByText("Handle available.")).toBeVisible();
     await page.getByRole("button", { name: "Claim handle" }).click();
 

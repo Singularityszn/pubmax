@@ -115,9 +115,8 @@ export function safeSocialReturnTo(raw: string | null | undefined): Route | null
 /**
  * The one-pub night's return. Same shape as the Pint Drop door (#2802): the
  * page the person was on, plus the one flag that they already tapped.
- * Callers: accountClaimReturnTo, addLinkAwareDestination, handleClaimRouteAfterSignIn.
  */
-export function safeStillTrueReturnTo(raw: string | null | undefined): Route | null {
+function safeStillTrueReturnTo(raw: string | null | undefined): Route | null {
   if (typeof raw !== "string") return null;
   const candidate = raw.trim();
   if (
