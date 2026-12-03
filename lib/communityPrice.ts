@@ -106,6 +106,8 @@ export type CommunityPrice = {
   accountVerified?: true;
   /** Set only on the client's optimistic entry until the server answers for it. */
   pending?: true;
+  /** On a pending entry: the confirmed row it covers, which the map keeps reading. */
+  confirmed?: CommunityPrice;
   /**
    * How many INDEPENDENT submitters agree with this figure, counting the one
    * who logged it - so a lone report is 1. Derived on the read path from the
@@ -500,6 +502,14 @@ export function freshestPintPrice(
   return freshestCommunityPrice(rows?.filter((row) => row.drinkCategory === "beer"));
 }
 
+/** The beer row the map reads: a pending entry stands aside for the confirmed row it covers. */
+export function confirmedPintPrice(
+  rows: readonly CommunityPrice[] | undefined,
+): CommunityPrice | null {
+  const pint = freshestPintPrice(rows);
+  return pint?.pending ? (pint.confirmed ?? null) : pint;
+}
+
 /**
  * The freshest pint per venue, as one map - what the map's pins carry.
  *
@@ -515,7 +525,7 @@ export function freshestPintByVenue(
 ): Map<string, CommunityPrice> {
   const freshest = new Map<string, CommunityPrice>();
   for (const [venueId, rows] of byVenueId) {
-    const top = freshestPintPrice(rows);
+    const top = confirmedPintPrice(rows);
     if (top) freshest.set(venueId, top);
   }
   if (previous && previous.size === freshest.size) {

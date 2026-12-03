@@ -1029,6 +1029,7 @@ export function useCommunityPrices(loadBeerAfterPaint = false): CommunityPricesS
             upsertPrice(previous ?? [], {
               ...optimistic,
               mapCandidate: category?.mapCandidate,
+              confirmed: category?.pending ? category.confirmed : category,
             }),
           );
           return next;

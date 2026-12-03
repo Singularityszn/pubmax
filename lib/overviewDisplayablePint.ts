@@ -11,7 +11,7 @@
 // matches the figure on the pin.
 
 import {
-  freshestPintPrice,
+  confirmedPintPrice,
   mapPintOf,
   type CommunityPrice,
 } from "@/lib/communityPrice";
@@ -37,7 +37,7 @@ export function overviewDisplayablePintGbp({
       ? latestContributorPrice
       : null;
 
-  const beer = freshestPintPrice(communityRows ?? undefined);
+  const beer = confirmedPintPrice(communityRows ?? undefined);
   const candidate = beer ? mapPintOf(beer, () => replacesEstimate, now) : null;
   if (candidate) {
     const dropAt = latestPintDropAt;

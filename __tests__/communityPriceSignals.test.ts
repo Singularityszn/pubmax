@@ -474,6 +474,25 @@ describe("provisionalCommunityPriceVenueIds", () => {
     }
   });
 
+  it("keeps the confirmed pin figure and mark while a submit covers it", () => {
+    const unpriced = [{ id: "v1", cheapestPrice: null, hasRecordedPrice: false }];
+    const listed = [{ id: "v1", cheapestPrice: 5.1, priceSource: "Listed menu" }];
+    const input = signals([["v1", { hasPintDrops: false, latestContributorPrice: null }]]);
+    const confirmed = { ...price("v1", 5, NOW - 2 * MINUTE, "beer", 1), accountVerified: true as const };
+    const covering = {
+      ...price("v1", 4.6, NOW - MINUTE, "beer", 1),
+      pending: true as const,
+      confirmed,
+    };
+    const before = freshestPintByVenue(new Map([["v1", [confirmed]]]));
+    const during = freshestPintByVenue(new Map([["v1", [covering]]]), before);
+    expect(during).toBe(before);
+    expect(mergeCommunityPriceSignals(input, during, NOW, unpriced).get("v1")?.latestContributorPrice).toBe(5);
+    expect([...provisionalCommunityPriceVenueIds(during, NOW, input, listed)]).toEqual(["v1"]);
+    const firstReport = { ...covering, confirmed: undefined };
+    expect(freshestPintByVenue(new Map([["v1", [firstReport]]])).has("v1")).toBe(false);
+  });
+
   it("returns one stable identity for 'nothing pending', so renders don't churn", () => {
     expect(pending([])).toBe(pending([["v1", price("v1", 4.2, NOW, "beer", 2)]]));
   });
