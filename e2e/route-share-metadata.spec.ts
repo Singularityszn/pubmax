@@ -70,3 +70,15 @@ for (const width of [390, 1440]) {
     await expect(page.locator("h1")).toHaveCSS("position", "absolute");
   });
 }
+
+test("missing shared profile cards render a useful 404 without JavaScript", async ({ request }) => {
+  for (const kind of ["been", "boroughs", "top-ten"]) {
+    const response = await request.get(`/u/fake/${kind}/fake`);
+    expect(response.status(), kind).toBe(404);
+    const { JSDOM } = await import("jsdom");
+    const document = new JSDOM(await response.text()).window.document;
+    const main = document.querySelector("main");
+    expect(main?.querySelector("h1")?.textContent?.trim(), kind).toBeTruthy();
+    expect(main?.querySelector('a[href="/map"]')?.textContent?.trim(), kind).toBeTruthy();
+  }
+});
