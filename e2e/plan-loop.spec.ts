@@ -1,11 +1,11 @@
-import { expect, test } from "@playwright/test";
-
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { answerInviteRsvpAsAccount } from "./helpers/inviteRsvpDouble";
+import { expect, test } from "./helpers/ownClientIp";
 import { sortDescribeFirst } from "./helpers/planDescribeFirst";
 import { pinLondonEvening, setFirstPintIn } from "./helpers/planFirstPint";
 
 
-test("concierge picks become a public Plan that a mate joins with only a name", async ({
+test("concierge picks become a public Plan that a mate answers as their account", async ({
   browser,
   page,
 }, testInfo) => {
@@ -85,6 +85,13 @@ test("concierge picks become a public Plan that a mate joins with only a name", 
   });
   const matePage = await mate.newPage();
   await matePage.setViewportSize({ width: 390, height: 844 });
+  // A reply is the mate's account. The keyless server cannot verify it, so the
+  // RSVP write is answered in the page (e2e/helpers/inviteRsvpDouble.ts). The
+  // seat that reply takes on the real Plan is proven in
+  // __tests__/planInviteHardening.test.ts.
+  await installAuthDoubles(matePage);
+  await seedSignedIn(matePage, "B");
+  await answerInviteRsvpAsAccount(matePage);
   // Open the public invite path from the host's actual share message.
   // Keep it on the isolated server rather than the canonical production host.
   const shareHref = await page.getByRole("link", { name: "Send on WhatsApp" }).getAttribute("href");
@@ -100,7 +107,7 @@ test("concierge picks become a public Plan that a mate joins with only a name", 
   // Give it a beat to make sure it truly never opens, not just that it isn't
   // open at this exact instant.
   const nightMode = matePage.getByRole("dialog", { name: "Night mode" });
-  await expect(matePage.getByRole("textbox", { name: "Your name", exact: true })).toBeVisible();
+  await expect(matePage.getByText("Replying as @karansznx", { exact: true })).toBeVisible();
   await expect(matePage.getByRole("link", { name: "Open the plan", exact: true })).toHaveCount(0);
   await matePage.waitForTimeout(500);
   await expect(nightMode).toBeHidden();
@@ -109,29 +116,13 @@ test("concierge picks become a public Plan that a mate joins with only a name", 
       matePage.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
     )
     .toBeLessThanOrEqual(1);
-  await matePage.getByRole("textbox", { name: "Your name", exact: true }).fill("Luna");
   await expect(nightMode).toBeHidden();
   await matePage.getByRole("button", { name: "Going", exact: true }).click();
   await matePage.getByRole("button", { name: "RSVP", exact: true }).click();
-  const guestRow = matePage.locator(".inviteRsvp__guest", { hasText: "Luna" });
-  await expect(guestRow).toBeVisible();
+  const guestRow = matePage.locator(".inviteRsvp__guest", { hasText: "@karansznx" });
   await expect(guestRow.locator(".inviteRsvp__guestStatus")).toHaveText("Going");
   await expect(matePage.getByRole("link", { name: "Open the plan", exact: true })).toBeVisible();
-  await matePage.screenshot({ path: testInfo.outputPath("shared-invite-before-reload-390.png"), fullPage: true });
-  await matePage.reload();
-  await expect(guestRow).toBeVisible();
-  await matePage.screenshot({ path: testInfo.outputPath("shared-invite-after-reload-390.png"), fullPage: true });
-  await expect(matePage.getByRole("link", { name: "Open the plan", exact: true })).toBeVisible();
-  await matePage.getByRole("link", { name: "Open the plan", exact: true }).click();
-  await expect(matePage).toHaveURL(publicUrl.replace(/#.*$/, ""));
-  // Once accepted, the mate is on the night same as the host - the RSVP wrote
-  // "guest" capability, so Night Mode is now allowed to reach them too.
-  if (await nightMode.isVisible().catch(() => false)) {
-    await nightMode.getByRole("button", { name: "View full plan" }).click();
-    await expect(nightMode).toBeHidden();
-  }
-  await expect(matePage.locator("#crew").getByText("Luna", { exact: true })).toBeVisible();
-  await matePage.screenshot({ path: testInfo.outputPath("guest-return-to-plan-390.png"), fullPage: true });
+  await matePage.screenshot({ path: testInfo.outputPath("shared-invite-replied-390.png"), fullPage: true });
   await mate.close();
 });
 
