@@ -1,7 +1,14 @@
 import "server-only";
 
 import { log } from "@/lib/log";
-import { legCacheKey, stopPairs, straightLegCoordinates, type LngLat, type WalkLeg } from "@/lib/walkRoute";
+import {
+  legCacheKey,
+  stopPairs,
+  straightLegCoordinates,
+  WALK_ROUTE_MAX_STOPS,
+  type LngLat,
+  type WalkLeg,
+} from "@/lib/walkRoute";
 import { reserveOrsBudget } from "@/lib/walkRouteBudget";
 import { orsApiKey, requestWalkLeg } from "@/lib/walkRouteProvider";
 import { walkRouteStore } from "@/lib/walkRouteStore";
@@ -42,6 +49,8 @@ export async function resolveWalkLegs(stops: LngLat[], signal: AbortSignal): Pro
   const store = walkRouteStore();
   const apiKey = orsApiKey();
   return Promise.all(pairs.map(async ({ fromIndex, toIndex, from, to }): Promise<WalkLeg> => {
+    const straight: WalkLeg = { fromIndex, toIndex, coordinates: straightLegCoordinates(from, to), source: "straight" };
+    if (toIndex >= WALK_ROUTE_MAX_STOPS) return straight;
     const key = legCacheKey(from, to);
     const cached = await store.getLeg(key);
     if (cached) return { fromIndex, toIndex, coordinates: cached, source: "ors" };
@@ -50,6 +59,6 @@ export async function resolveWalkLegs(stops: LngLat[], signal: AbortSignal): Pro
       await store.putLeg(key, coordinates);
       return { fromIndex, toIndex, coordinates, source: "ors" };
     }
-    return { fromIndex, toIndex, coordinates: straightLegCoordinates(from, to), source: "straight" };
+    return straight;
   }));
 }

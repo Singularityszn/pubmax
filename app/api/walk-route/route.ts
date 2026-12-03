@@ -8,7 +8,6 @@ import {
   legsToLineString,
   parseStops,
   routeSource,
-  WALK_ROUTE_MAX_STOPS,
   WALK_ROUTE_RATE_LIMIT,
   WALK_ROUTE_RATE_WINDOW_MS,
   WALK_ROUTE_SERVER_DEADLINE_MS,
@@ -26,7 +25,7 @@ export async function GET(request: Request): Promise<Response> {
     return publicApiError("Too many requests.", "RATE_LIMITED", 429, { retryable: true });
   }
   const url = new URL(request.url);
-  const stops = parseStops(url.searchParams.get("stops")).slice(0, WALK_ROUTE_MAX_STOPS);
+  const stops = parseStops(url.searchParams.get("stops"));
   const legs = await resolveWalkLegs(stops, signal);
   return jsonNoStore({
     line: legsToLineString(legs),

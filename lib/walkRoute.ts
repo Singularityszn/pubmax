@@ -35,8 +35,8 @@ export const WALK_ROUTE_CLIENT_TIMEOUT_MS = 8_000;
 export const WALK_ROUTE_SERVER_DEADLINE_MS = WALK_ROUTE_CLIENT_TIMEOUT_MS - 2_000;
 
 // A crawl is 4-7 stops; cap the routable set so a crafted query can't fan out
-// into an unbounded burst of ORS calls. Extra stops are dropped, not rejected
-// (fail-soft): the returned line still covers the first WALK_ROUTE_MAX_STOPS.
+// into an unbounded burst of ORS calls. Legs past the first WALK_ROUTE_MAX_STOPS
+// draw straight with no cache or provider call, so the line still covers every stop.
 export const WALK_ROUTE_MAX_STOPS = 12;
 
 // Round coordinates to ~1m (5dp is ~1.1m at the equator) for a stable cache key.

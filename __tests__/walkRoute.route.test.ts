@@ -271,6 +271,21 @@ describe("GET /api/walk-route", () => {
     expect(defined(legs[0]).distanceKm).toBeGreaterThan(0);
   });
 
+  it("covers every stop past the routing cap with straight legs and no provider call", async () => {
+    orsApiKey.mockReturnValue("ork_secret");
+    requestWalkLeg.mockImplementation(async (from: LngLat, to: LngLat) => routed([from, to]));
+    const stops = Array.from({ length: 14 }, (_, i): LngLat => [-0.1 + i * 0.001, 51.51]);
+    const { line, legs, source } = await body(await get(stops));
+    expect(legs.map((leg) => [leg.toIndex, leg.source])).toEqual([
+      ...Array.from({ length: 11 }, (_, i) => [i + 1, "ors"]),
+      [12, "straight"],
+      [13, "straight"],
+    ]);
+    expect(requestWalkLeg).toHaveBeenCalledTimes(11);
+    expect(source).toBe("straight");
+    expect(line.features.at(-1)?.geometry).toEqual({ type: "LineString", coordinates: [stops[12], stops[13]] });
+  });
+
   it("rate-limits a client past its per-window budget with a flat 429", async () => {
     // The limiter allows WALK_ROUTE_RATE_LIMIT requests, then trips on the next.
     for (let i = 0; i < WALK_ROUTE_RATE_LIMIT; i += 1) {
