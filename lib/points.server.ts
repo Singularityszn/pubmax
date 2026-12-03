@@ -14,6 +14,8 @@ import {
   type ChallengeSet,
 } from "@/lib/challenges";
 import { getCity } from "@/lib/cities";
+import { countPlanActivity } from "@/lib/planPoints.server";
+import { socialPostStore } from "@/lib/socialPostStore";
 import { pintDropsStore } from "@/lib/pintDropsStore";
 import { readPriceAwards, type PriceAward } from "@/lib/pricePoints.server";
 import {
@@ -53,6 +55,9 @@ export type PointsDeps = Pick<
   /** Fixes the owner sent that a person resolved. */
   fixedPubs(ownerUserId: string): Promise<number>;
   drinkReviews(ownerHandle: string): Promise<number>;
+  pubReviews(ownerHandle: string): Promise<number>;
+  memories(profileId: string): Promise<number>;
+  planActivity(userId: string): Promise<{ hosted: number; joined: number }>;
   /** The pubs we list in each London postcode district. */
   londonDistricts(): Promise<ReadonlyMap<string, readonly string[]>>;
   /** Every challenge's targets, from the pubs we list in London. */
@@ -133,7 +138,7 @@ async function readPointsRecords(
   const userId = owner.userId?.trim() || "";
   const readDrops = handle ? settle(() => deps.drops(handle), [] as PointsDrop[]) : none([] as PointsDrop[]);
   const readAwards = owner.id && deps.priceAwards ? deps.priceAwards.bind(null, owner.id) : null;
-  const [drops, added, fixed, reviews, districts, challengeSet, canonical, awards, profile] = await Promise.all([
+  const [drops, added, fixed, reviews, districts, challengeSet, canonical, awards, profile, pubReviews, memories, planActivity] = await Promise.all([
     readDrops,
     userId ? settle(() => deps.addedPubs(userId), 0) : none(0),
     userId ? settle(() => deps.fixedPubs(userId), 0) : none(0),
@@ -143,6 +148,9 @@ async function readPointsRecords(
     settle(() => deps.venueAliases(), (venueId: string) => venueId),
     readAwards ? readDrops.then(() => settle(readAwards, null)) : none(null),
     userId ? settle(() => deps.profiles.getByUserId(userId), null) : none(null),
+    handle ? settle(() => deps.pubReviews(handle), 0) : none(0),
+    owner.id ? settle(() => deps.memories(owner.id!), 0) : none(0),
+    userId ? settle(() => deps.planActivity(userId), { hosted: 0, joined: 0 }) : none({ hosted: 0, joined: 0 }),
   ]);
 
   // Client location claims cannot establish presence, including previously stored check-ins.
@@ -150,7 +158,7 @@ async function readPointsRecords(
   const visited = new Set(canonical.failed ? [] : proof.map((row) => canonical.value(row.venueId)).filter(Boolean));
   const finished = finishedDistricts(districts.value, visited);
   const priced = drops.value.filter((drop) => drop.priced);
-  const degraded = [drops, added, fixed, reviews, districts, challengeSet, canonical, awards, profile].some((read) => read.failed);
+  const degraded = [drops, added, fixed, reviews, districts, challengeSet, canonical, awards, profile, pubReviews, memories, planActivity].some((read) => read.failed);
   const completeHistory = [drops, canonical].every((read) => !read.failed);
   const logged = firstLoggedDates(proof, canonical.value);
   const challenges = challengeProgress(challengeSet.value, visited, completeHistory ? logged : () => null);
@@ -166,6 +174,10 @@ async function readPointsRecords(
   const breakdown = buildPointsBreakdown(
     {
       ...profilePoints(userId, profile.value),
+      memory: memories.value,
+      pubReview: pubReviews.value,
+      planHosted: planActivity.value.hosted,
+      planJoined: planActivity.value.joined,
       been: visited.size,
       priceLogged: priced.length,
       drinkReview: reviews.value,
@@ -290,6 +302,9 @@ function defaultPointsDeps(): PointsDeps {
     addedPubs: (ownerUserId) => venueSubmissionStore().countAcceptedForOwner(ownerUserId),
     fixedPubs: (ownerUserId) => venueCorrectionsStore().countResolvedForOwner(ownerUserId),
     drinkReviews: (ownerHandle) => ratingsStore().countDrinkReviews(ownerHandle),
+    pubReviews: (ownerHandle) => ratingsStore().countPubReviews(ownerHandle),
+    memories: (profileId) => socialPostStore().countMemories(profileId),
+    planActivity: countPlanActivity,
     londonDistricts: readLondonDistrictPubs,
     challenges: readChallengeSet,
   };

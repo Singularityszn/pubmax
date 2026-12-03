@@ -9,7 +9,8 @@ vi.mock("@/lib/pintDrops", () => ({ isLimited: async () => false }));
 vi.mock("@/lib/contributionIdentity.server", () => ({ resolveContributionIdentity: async () => ({ ok: false }) }));
 
 import { POST } from "@/app/api/plans/[id]/actions/route";
-import { __resetMemoryPlans, memoryPlanStore } from "@/lib/planStore";
+import { __resetMemoryPlans, __setMemoryPlanOwnerUserId, memoryPlanStore } from "@/lib/planStore";
+import { countPlanActivity } from "@/lib/planPoints.server";
 import { planVisitedRevealPositions } from "@/lib/planPresentation";
 import { planBeaconLocation } from "@/lib/planBeacon";
 
@@ -28,6 +29,17 @@ async function night() {
   }), { params: Promise.resolve({ id }) });
   return { id, host: created.memberToken, guest: guest.memberToken, submit };
 }
+
+it("counts a hosted Plan separately from joined Plans", async () => {
+  const created = await memoryPlanStore.create({ title: "Tonight", startTime: new Date().toISOString(), creatorName: "Host", stops });
+  if (!created.ok) throw new Error("Cannot create Plan");
+  const id = created.plan.plan.id;
+  expect(__setMemoryPlanOwnerUserId(id, "host-user")).toBe(true);
+  expect((await memoryPlanStore.join(id, "Guest", { userId: "guest-user" })).ok).toBe(true);
+  expect(await countPlanActivity("host-user")).toEqual({ hosted: 1, joined: 0 });
+  expect(await countPlanActivity("guest-user")).toEqual({ hosted: 0, joined: 1 });
+  expect(await countPlanActivity("other-user")).toEqual({ hosted: 0, joined: 0 });
+});
 
 it.each(["arrived", "skipped"] as const)("refuses a queued %s for a pub replaced before delivery without changing state", async (type) => {
   const n = await night();

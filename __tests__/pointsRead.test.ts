@@ -38,6 +38,9 @@ function deps(caller: string | null, overrides: Partial<PointsDeps> = {}): Point
     addedPubs: async () => 1,
     fixedPubs: async () => 2,
     drinkReviews: async () => 2,
+    pubReviews: async () => 0,
+    memories: async () => 0,
+    planActivity: async () => ({ hosted: 0, joined: 0 }),
     londonDistricts: async () =>
       new Map([
         ["WC1", ["lamb", "mitre", "anchor"]],
@@ -100,6 +103,28 @@ describe("readPointsBreakdown", () => {
     const records = deps("u-owner");
     records.profiles.getByUserId = async () => ({ ...OWNER, avatarUrl: "https://example.com/avatar.jpg", avatarObjectKey: "owned" });
     expect(line(await readPointsBreakdown(OWNER, records), "profilePicture")?.points).toBe(1);
+  });
+
+  it("awards points for each memory, pub rating, hosted Plan and joined Plan", async () => {
+    const records = deps("u-owner", {
+      memories: async () => 2,
+      pubReviews: async () => 3,
+      planActivity: async () => ({ hosted: 2, joined: 4 }),
+    });
+    const breakdown = await readPointsBreakdown(OWNER, records);
+    expect(line(breakdown, "memory")).toMatchObject({ count: 2, points: 2 });
+    expect(line(breakdown, "pubReview")).toMatchObject({ count: 3, points: 3 });
+    expect(line(breakdown, "planHosted")).toMatchObject({ count: 2, points: 2 });
+    expect(line(breakdown, "planJoined")).toMatchObject({ count: 4, points: 4 });
+    expect(line(breakdown, "priceLogged")?.points).toBe(10);
+    expect(line(breakdown, "drinkReview")?.points).toBe(10);
+  });
+
+  it.each(["memories", "pubReviews", "planActivity"] as const)("marks points degraded when %s cannot be read", async (failedRead) => {
+    const records = deps("u-owner");
+    records[failedRead] = async () => { throw new Error("unavailable"); };
+    const breakdown = await readPointsBreakdown(OWNER, records);
+    expect(breakdown.status).toBe("degraded");
   });
 
   it("adds ledger awards once and preserves points from drops logged before the ledger", async () => {

@@ -23,6 +23,10 @@ const POINTS_EACH = {
   favouriteDrink: 1,
   interests: 1,
   workplace: 1,
+  memory: 1,
+  pubReview: 1,
+  planHosted: 1,
+  planJoined: 1,
   /** A distinct pub backed by the owner's Pint Drop. */
   been: 5,
   /** A Pint Drop with a price. */
@@ -48,6 +52,7 @@ export type PointsLineKey = keyof typeof POINTS_EACH;
 const LINE_ORDER: readonly PointsLineKey[] = [
   "account", "handle", "displayName", "profilePicture", "coverPicture",
   "homeCity", "bio", "favouriteDrink", "interests", "workplace",
+  "memory", "pubReview", "planHosted", "planJoined",
   "been",
   "priceLogged",
   "drinkReview",
@@ -223,6 +228,10 @@ export const POINTS_COPY = {
     favouriteDrink: "Favourite drink",
     interests: "Interests",
     workplace: "Workplace",
+    memory: "Memories posted",
+    pubReview: "Pubs rated",
+    planHosted: "Plans hosted",
+    planJoined: "Plans joined",
     been: "Pubs with a proven visit",
     priceLogged: "Prices you logged",
     drinkReview: "Drink reviews you logged",
@@ -237,6 +246,7 @@ export const POINTS_COPY = {
   howTitle: "How points work",
   how: [
     "1 each for your account, handle and each profile field. Profile points reflect what is currently on your profile.",
+    "1 for each memory, pub rating, hosted Plan and joined Plan.",
     "5 once per pub backed by your Pint Drop. A Been or nearby check-in on its own earns no points.",
     "5 for an accepted pint price. Add 5 for a price that updates an old or missing price, and 5 for a bill photo.",
     "A checked price can earn 10 more. Price points are capped at 50 a day, with one scoring update per pub every 24 hours.",

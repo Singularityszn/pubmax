@@ -29,6 +29,17 @@ function fields(overrides: Record<string, unknown> = {}) {
 }
 
 describe("Social post store visibility and feeds", () => {
+  it("counts an author's memories once and removes deleted posts", async () => {
+    const store = createMemorySocialPostStore();
+    const post = await store.create(alice, fields());
+    await store.create(alice, fields({ kind: "feature_request" }));
+    await store.create(bob, fields());
+    expect(await store.countMemories(alice.profileId)).toBe(1);
+    expect(await store.countMemories(bob.profileId)).toBe(1);
+    expect(await store.remove(post.id, alice, 0, "remove-memory-1234")).toBe(true);
+    expect(await store.countMemories(alice.profileId)).toBe(0);
+  });
+
   it("preserves legacy dual media on edits but refuses a new photo beside a video", async () => {
     const post = await createMemorySocialPostStore().create(alice, fields());
     const photo = { mediaId: "legacy-photo", altText: "A pub" };
