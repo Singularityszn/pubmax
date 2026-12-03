@@ -106,6 +106,7 @@ test("the Social gate has one action and a way back to Explore", async ({ page }
   expect(Math.round(box!.width)).toBeGreaterThanOrEqual(44);
   await signIn.focus();
   await expect(signIn).toBeFocused();
+  await expect(page.getByRole("link", { name: "Sign in", exact: true })).toHaveCount(1);
   const fits = await main.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   expect(fits).toBe(true);
   await main.getByRole("link", { name: "Explore" }).click();

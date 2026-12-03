@@ -40,7 +40,7 @@ export default function SocialAccountGate({
 
   return (
     <>
-      <SiteNav active="social" />
+      <SiteNav active="social" showSignIn={!signedOut} />
       <Screen as="main" id="main" title={title} lede={lede} primary={primary} secondary={explore} />
     </>
   );
