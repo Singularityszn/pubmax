@@ -34,7 +34,7 @@ import "./pint-index.css";
 const SITE_URL = "https://pubmaxxing.com";
 const PAGE_TITLE = "London pint prices by borough and fare zone";
 const PAGE_DESCRIPTION =
-  "Compare London’s pint prices by fare zone and borough.";
+  "Compare London pint prices by borough and fare zone.";
 
 // LIVE IS NOT THE SAME AS INDEXED (captain decision D10). This route always
 // serves a validated snapshot, including its valid empty state. The borough, About
@@ -51,7 +51,7 @@ async function sharedDutyPair(key: string | string[]) {
   return areas.flatMap((area) => area.pairs).find((pair) => dutyCardKey(pair) === key);
 }
 
-export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
+export async function generateMetadata({ searchParams }: PageProps = {}): Promise<Metadata> {
   const duty = (await searchParams)?.duty;
   if (duty !== undefined) {
     const pair = await sharedDutyPair(duty);
@@ -106,7 +106,7 @@ function datasetJsonLd(snapshot: PintIndexSnapshot, boroughCount: number, pubCou
     isAccessibleForFree: true,
     dateModified: snapshot.generatedAt,
     temporalCoverage: `${snapshot.observationWindow.start}/${snapshot.observationWindow.end}`,
-    measurementTechnique: "Pint prices assigned to London boroughs from map boundaries.",
+    measurementTechnique: "Confirmed Pint Drops, official pub or brewery sources, and licensed open datasets with price dates, assigned to London boroughs from map boundaries.",
     variableMeasured: "Pint price in GBP, grouped by London borough",
     distribution: [{
       "@type": "DataDownload",
@@ -116,7 +116,7 @@ function datasetJsonLd(snapshot: PintIndexSnapshot, boroughCount: number, pubCou
   };
 }
 
-export default async function PintIndexPage({ searchParams }: PageProps) {
+export default async function PintIndexPage({ searchParams }: PageProps = {}) {
   const duty = (await searchParams)?.duty;
   if (duty !== undefined) {
     const pair = await sharedDutyPair(duty);
@@ -244,9 +244,6 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
         {national.length > 0 ? (
           <section className="pintIndexSection" aria-labelledby="nationalHeading">
             <h2 id="nationalHeading" className="listingSectionTitle">Against the national figures</h2>
-            <p className="listingSectionDek">
-              Compare London prices with national figures for the same drink and period.
-            </p>
             <NationalPintBenchmarks rows={national} headingId="nationalHeading" />
           </section>
         ) : null}
@@ -254,20 +251,14 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
         <section className="pintIndexSection" aria-labelledby="editionsHeading">
           <h2 id="editionsHeading" className="listingSectionTitle">Dated editions</h2>
           <p className="listingSectionDek">
-            This page moves as prices land, which is no use to anyone quoting it.
-            So every closed month also gets its own page, frozen the day it goes
-            up. {pintIndexMonthLabel(openMonth)} closes on{" "}
-            {formatPintIndexDate(pintIndexMonthCloseDay(openMonth))} and gets
-            one next. Eligible prices dated before then can enter it.
+            {pintIndexMonthLabel(openMonth)} closes on {formatPintIndexDate(pintIndexMonthCloseDay(openMonth))}.
           </p>
           <PintIndexEditions editions={editions} />
         </section>
 
         <section className="pintIndexSection" aria-labelledby="methodHeading">
-          <h2 id="methodHeading" className="listingSectionTitle">How prices are grouped</h2>
-          <div className="pintIndexProse">
-            <p><strong>Boroughs.</strong> We place coordinates inside versioned Greater London boundary shapes. A point outside every shape gets no borough. We never assign it to an arbitrary nearby one.</p>
-          </div>
+          <h2 id="methodHeading" className="listingSectionTitle">How the rankings work</h2>
+          <p className="listingSectionDek">Each pub belongs to the London borough that contains its location.</p>
         </section>
 
         <p className="pintIndexFootnote">

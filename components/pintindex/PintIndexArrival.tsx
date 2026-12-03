@@ -100,9 +100,7 @@ export default function PintIndexArrival({ areas, surface }: PintIndexArrivalPro
           </li>
         ))}
       </ul>
-      <p className="pintArrivalSource">
-        <Link href="/borough" className="pintArrivalMore">Somewhere else in mind? Every borough is here</Link>
-      </p>
+      <Link href="/borough" className="pintArrivalMore">See all boroughs</Link>
     </section>
   );
 }
