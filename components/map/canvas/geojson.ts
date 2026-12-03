@@ -375,8 +375,7 @@ export function pubsToGeoJSON(
           drops:
             !lensActive && Boolean(signals?.hasPintDrops),
           // Someone logged a pint price here and no second drinker has
-          // confirmed it. The mark itself adds no figure. At a pub with only an
-          // estimate, the price stack above can already hold that report.
+          // confirmed it. The mark itself adds no figure.
           provisional:
             !lensActive &&
             Boolean(provisionalVenueIds?.has(venue.id)),

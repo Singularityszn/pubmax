@@ -104,6 +104,8 @@ export type CommunityPrice = {
   source: "community";
   /** Set by the server only when this observation belongs to an account. */
   accountVerified?: true;
+  /** Set only on the client's optimistic entry until the server answers for it. */
+  pending?: true;
   /**
    * How many INDEPENDENT submitters agree with this figure, counting the one
    * who logged it - so a lone report is 1. Derived on the read path from the
@@ -563,17 +565,19 @@ export function priceBucket(price: number | null, area?: PriceBandArea): number 
  *     since logged a lone disagreeing figure - the map is stamped, and the
  *     sheet is where that disagreement is read;
  *   - the report is not an account pint at a venue that takes one, because
- *     `mapPintOf` paints that report as the pin's price.
+ *     `mapPintOf` paints that report as the pin's price;
+ *   - the server has answered for it. Until then its account and count are
+ *     unknown, so it can neither paint nor mark.
  */
 export function marksMapProvisionally(
   price: Pick<
     CommunityPrice,
-    "drinkCategory" | "corroborations" | "submittedAt" | "mapCandidate" | "accountVerified"
+    "drinkCategory" | "corroborations" | "submittedAt" | "mapCandidate" | "accountVerified" | "pending"
   >,
   now: number = Date.now(),
   replacesEstimate: () => boolean = () => false,
 ): boolean {
-  if (price.drinkCategory !== "beer") return false;
+  if (price.drinkCategory !== "beer" || price.pending) return false;
   if (!isWithinMaxAge(price, now)) return false;
   if (mapCandidateDrivesMap(price, now)) return false;
   return !(isAccountPint(price, now) && replacesEstimate());

@@ -1015,6 +1015,7 @@ export function useCommunityPrices(loadBeerAfterPaint = false): CommunityPricesS
         submittedAt,
         source: "community",
         corroborations: 1,
+        pending: true,
       };
       if (writesCommunityPrice) {
         setByVenueId((current) => {

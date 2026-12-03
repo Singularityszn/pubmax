@@ -463,6 +463,17 @@ describe("provisionalCommunityPriceVenueIds", () => {
     expect([...mark({ id: "v1", cheapestPrice: null })]).toEqual(["v1"]);
   });
 
+  it("neither marks nor paints a pending submit until the server answers for it", () => {
+    const unpriced = [{ id: "v1", cheapestPrice: null, hasRecordedPrice: false }];
+    const listed = [{ id: "v1", cheapestPrice: 5.1, priceSource: "Listed menu" }];
+    const optimistic = { ...price("v1", 4.2, NOW - MINUTE, "beer", 1), pending: true as const };
+    const input = signals([["v1", { hasPintDrops: false, latestContributorPrice: null }]]);
+    for (const venues of [unpriced, listed]) {
+      expect(provisionalCommunityPriceVenueIds(new Map([["v1", optimistic]]), NOW, input, venues).size).toBe(0);
+      expect(mergeCommunityPriceSignals(input, new Map([["v1", optimistic]]), NOW, venues)).toBe(input);
+    }
+  });
+
   it("returns one stable identity for 'nothing pending', so renders don't churn", () => {
     expect(pending([])).toBe(pending([["v1", price("v1", 4.2, NOW, "beer", 2)]]));
   });
