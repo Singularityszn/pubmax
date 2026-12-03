@@ -69,6 +69,15 @@ describe("the account gate's first paint", () => {
     expect(html).toContain('href="/login?mode=signin&amp;from=%2Ftonight"');
   });
 
+  it("returns a signed-out visitor to the daytime Vibes page after sign-in", () => {
+    const html = renderToStaticMarkup(
+      createElement(SocialAccountGate, { surface: "today", returnTo: "/today", server: "signed_out" }),
+    );
+
+    expect(html).toContain("Sign in to use Vibes");
+    expect(html).toContain('href="/login?mode=signin&amp;from=%2Ftoday"');
+  });
+
   it("paints the server's handle gate before the browser answers", () => {
     expect(firstPaint("needs_handle")).toContain("Create your handle");
   });

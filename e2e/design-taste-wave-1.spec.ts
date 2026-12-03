@@ -101,6 +101,9 @@ test.describe("desktop taste wave 1", () => {
       await setTheme(page, theme);
       await page.setViewportSize({ width: 1440, height: 900 });
       await mockTonightMusic(page);
+      // Vibes opens only for a claimed account.
+      await installAuthDoubles(page);
+      await seedSignedIn(page, "A");
       await page.goto("/today");
 
       // The small eyebrow over every /today card went in the taste pass (18 Oct
@@ -136,9 +139,6 @@ test.describe("desktop taste wave 1", () => {
       }, `priceBand-${band}`);
       await expect(price).toHaveCSS("color", bandInk);
 
-      // Tonight opens only for a claimed account.
-      await installAuthDoubles(page);
-      await seedSignedIn(page, "A");
       await page.goto("/tonight");
       const musicKind = page.locator('.tonightRowKind[data-kind="music"]').first();
       await expectSentenceCase(musicKind);
@@ -172,6 +172,9 @@ test.describe("desktop taste wave 1", () => {
       );
       expect(boundaryStyle).not.toContain("dashed");
 
+      // Discover opens only for a claimed account.
+      await installAuthDoubles(page);
+      await seedSignedIn(page, "A");
       await page.goto("/social?tab=discover");
       await expect(page.getByRole("heading", { name: "Historic London" })).toBeVisible();
       const actions = page.locator(".socialDiscoverBody .editorialLink").filter({ visible: true });

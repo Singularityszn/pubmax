@@ -203,6 +203,9 @@ test("mobile consent never covers the landing CTA, before or after dismiss", asy
 
 test("mobile consent never covers Today last-train while visible", async ({ page }) => {
   test.setTimeout(60_000);
+  // Vibes needs a claimed account. The analytics choice stays undecided.
+  await installAuthDoubles(page, { analyticsConsent: "pending" });
+  await seedSignedIn(page, "A");
   await prepareUndecidedConsent(page);
   await page.goto("/today", { waitUntil: "domcontentloaded" });
 

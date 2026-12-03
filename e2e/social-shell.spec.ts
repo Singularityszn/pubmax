@@ -3,6 +3,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page, type Route } from "@playwright/test";
 
+import { addSessionHint } from "@/e2e/helpers/authDoubles";
 import { runnerShotDir } from "@/e2e/helpers/runnerShotDir";
 
 const SOCIAL_TITLE = "Social";
@@ -48,7 +49,8 @@ const longFeaturePost = {
 const E2E_AUTH_STORAGE_KEY = "sb-pubmaxx-e2e-auth-token";
 const E2E_AUTH_USER_ID = "00000000-0000-4000-8000-000000000010";
 
-async function seedSocialSession(page: Page): Promise<void> {
+async function seedSocialSession(page: Page, baseURL: string | undefined): Promise<void> {
+  await addSessionHint(page, String(baseURL));
   await page.addInitScript(({ authStorageKey, userId }) => {
     window.localStorage.setItem(
       authStorageKey,
@@ -126,8 +128,8 @@ async function fulfil<T extends { id: string; createdAt: string }>(
   });
 }
 
-test.beforeEach(async ({ page }) => {
-  await seedSocialSession(page);
+test.beforeEach(async ({ page, baseURL }) => {
+  await seedSocialSession(page, baseURL);
   await mockCanonicalIdentity(page);
   await page.addInitScript(() => {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
@@ -368,9 +370,7 @@ test("stale lane responses cannot replace the active Across town lane", async ({
   await expect(page.getByText("Stale following")).toHaveCount(0);
 });
 
-test("public discovery embeds one body and passes keyboard and axe checks", async ({
-  page,
-}) => {
+test("Discover embeds one body and passes keyboard and axe checks", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
   let accessReads = 0;
@@ -713,7 +713,7 @@ test("Social shell fits target viewports in light and dark themes", async ({
         window.localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
         window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
       }, theme);
-      await seedSocialSession(page);
+      await seedSocialSession(page, baseURL);
       await mockCanonicalIdentity(page);
       await mockAccess(page, "verified");
       await mockActivity(page, [

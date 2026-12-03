@@ -113,7 +113,7 @@ for (const { width, planWidth, pageWidth } of [
   ]) {
     test(`${path} keeps its main content balanced without horizontal overflow at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 1000 });
-      if (path === "/tonight") {
+      if (path === "/tonight" || path === "/today") {
         // Vibes needs a claimed account to draw its page.
         await installAuthDoubles(page);
         await seedSignedIn(page, "A");

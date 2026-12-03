@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
-// Tonight opens only for a claimed account.
+// Vibes (Day and Tonight) opens only for a claimed account.
 test.beforeEach(async ({ page }) => {
   await installAuthDoubles(page);
   await seedSignedIn(page, "A");

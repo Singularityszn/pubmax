@@ -247,6 +247,12 @@ test.describe("Tonight picks states", () => {
 });
 
 test.describe("Today carries no picks", () => {
+  // Vibes needs a claimed account.
+  test.beforeEach(async ({ page }) => {
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
+  });
+
   // Launch review, 30 Oct 2026 (design V1): tonight's picks live on /tonight
   // alone, so the day page names no picks state and hands the night to Tonight.
   test("the day page has no picks section and one way to tonight", async ({ page }) => {

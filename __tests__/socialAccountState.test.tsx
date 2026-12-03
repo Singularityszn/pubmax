@@ -30,6 +30,7 @@ vi.mock("@/lib/socialAlternatives.server", () => ({ loadSocialAlternatives: load
 import SocialAccountGate from "@/components/social/SocialAccountGate";
 import SocialPage from "@/app/social/page";
 import SocialPageClient from "@/app/social/SocialPageClient";
+import TodayPage from "@/app/today/page";
 import TonightPage from "@/app/tonight/page";
 import { readSocialAccountState } from "@/lib/socialAccountState.server";
 
@@ -112,6 +113,18 @@ describe("the account-only pages", () => {
     expect(page.props.server).toBe("needs_handle");
     expect(page.props.children).toBeUndefined();
     expect(loads.whatsOn).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["signed out", "", "signed_out"],
+    ["without a handle", "claimed-cookie", "needs_handle"],
+  ])("sends a visitor %s the daytime Vibes gate without reading the day's prices", async (_, cookie, state) => {
+    if (cookie) request.cookie = signedInCookie();
+    const page = gate(await TodayPage());
+
+    expect(page.props.server).toBe(state);
+    expect(page.props.children).toBeUndefined();
+    expect(loads.pricedVenues).not.toHaveBeenCalled();
   });
 
   it.each([{}, { tab: "discover" }])("sends a signed-out visitor the Social gate for %j without loading it", async (search) => {

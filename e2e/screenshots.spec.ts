@@ -417,6 +417,9 @@ test.describe("screenshot baseline", () => {
       test("today title diversity", async ({ page }) => {
         test.skip(isDesktop || viewportName !== "390", "390px mobile evidence only");
         await setTheme(page, theme);
+        // Vibes needs a claimed account.
+        await installAuthDoubles(page);
+        await seedSignedIn(page, "A");
         const response = await page.goto("/today");
         expect(response?.status()).toBe(200);
         await page.getByTestId("today-screen").waitFor({ state: "visible", timeout: 15_000 });
