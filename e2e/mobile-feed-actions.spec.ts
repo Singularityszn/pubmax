@@ -83,6 +83,7 @@ test("a signed-in reader claims a handle and returns to the same Social lane", a
   await claim.getByRole("button", { name: "Claim handle" }).click();
   await expect(page).toHaveURL(new RegExp("/social\\?feed=nearby&area=camden$"));
   await expect(page.getByRole("heading", { name: "Social", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Post", exact: true })).toBeEnabled();
   const reloaded = await page.reload();
   expect(await reloaded?.text()).toContain("Find a crawl to join");
   await expect(page.getByRole("heading", { name: "Social", exact: true })).toBeVisible();
