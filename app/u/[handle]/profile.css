@@ -1066,6 +1066,12 @@
   background: var(--panel);
 }
 
+.profilePage .profileCrawlRow a {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .profilePage .profileCrawlStops {
   color: var(--muted);
   font-size: var(--text-xs);
