@@ -12581,6 +12581,22 @@
         "rowCount": 49160,
         "siteHarvestRows": 6976
       }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-pemburytavern-co-uk-wp-content-uploads-sites-2-2025-09-pt-a4-menu-0825-01-pdf.json",
+      "sourceEvidenceSha256": "7899635af19440af6cd294eec00b72fe0a71c70418eee5c2b11276a0fc76d40f",
+      "sourceUrl": "https://pemburytavern.co.uk/wp-content/uploads/sites/2/2025/09/pt-a4-menu-0825-01.pdf",
+      "sourceObservedAt": "2026-12-02T23:49:20.809Z",
+      "addedRows": 46,
+      "currentLedger": {
+        "sha256": "9553fe08dceb558ec0bae6df4952c33244d5694342eae148585d8760bd18c3aa",
+        "rowCount": 7333,
+        "rowIdentitySetSha256": "748117bc5d607018559ecd4478adcc1643380867b76cf04c59a51035a2729117"
+      },
+      "currentBundle": {
+        "rowCount": 49196,
+        "siteHarvestRows": 7012
+      }
     }
   ],
   "bundleWithdrawals": [
