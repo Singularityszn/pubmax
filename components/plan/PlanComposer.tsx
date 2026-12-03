@@ -17,7 +17,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 import { useAuth } from "@/components/auth/AuthProvider";
-import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
+import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
 import { useLiveAccountGeneration } from "@/components/auth/useLiveAccountGeneration";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/PlanAcceptedContext";
@@ -2513,7 +2513,7 @@ function PlanComposerForm({
     setMeasured((current) => new Map([...current, ...measuredLegMinutes(venueIds, legs)]));
   }, []);
   const [error, setError] = useState("");
-  const { requireAccount, dialog: signInDialog } = usePlanActionSignIn("save", setError);
+  const requireAccount = usePlanActionAccount(setError);
   const [routeCheckNoticeText, setRouteCheckNoticeText] = useState(
     recoveredRouteDraft?.stops.length || recoveredDraft?.stops.length
       ? "Opening and travel checks are unavailable for this restored draft." : "",
@@ -3546,7 +3546,8 @@ function PlanComposerForm({
     return attempt;
   }
 
-  async function lockPlan() {
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     const lifetimeSignal = formLifetime.current?.signal;
     if (!lifetimeSignal) return;
     const signal = compositeActionSignal([lifetimeSignal, readProviderAccountSignal()]);
@@ -3660,16 +3661,6 @@ function PlanComposerForm({
       endActivity();
     }
   }
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    void lockPlan();
-  }
-
-  const saveSignIn = <>
-    {signInDialog}
-    <ResumePlanAction ready={canPersist && !readOnly && identityResolved} onReturn={lockPlan} />
-  </>;
 
   const routeStaleNotice = routeStale && stops.length && (!provisionalStop || !heldVenueId) ? (
     <PlanRouteStaleNotice
@@ -4066,7 +4057,6 @@ function PlanComposerForm({
 
   if (ownCrawl) return (
     <form id="plan-composer" className="planComposer planOwnCrawl" onSubmit={submit} noValidate>
-      {saveSignIn}
       <header className="planOwnCrawl__heading">
         <h1>Build a crawl</h1>
         {stops.length === 0 ? <Button type="button" variant="secondary" onClick={openSuggestions}>Suggest pubs</Button> : null}
@@ -4105,7 +4095,6 @@ function PlanComposerForm({
 
   return (
     <form id={showPlanEntry ? undefined : "plan-composer"} className="planComposer" data-plan-entry={showPlanEntry ? "" : undefined} data-result={resultMode ? "true" : undefined} onSubmit={submit} noValidate>
-      {saveSignIn}
       {/* The painted describe-first form stays below the entry, hidden, so
           Suggest pubs can open it before hydration (planEarlyChoice.ts). */}
       {showPlanEntry ? <>

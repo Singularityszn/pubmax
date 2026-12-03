@@ -1,9 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useAuth } from "@/components/auth/authContext";
-import { finishPlanActionShare } from "@/lib/planSignIn";
-import { safeSessionStorage } from "@/lib/safeStorage";
 
 import { planInviteShareUrl } from "@/lib/planCrewInviteUrl";
 import type { CrawlAdmissionSettings as Settings } from "@/lib/socialCrew";
@@ -13,7 +10,6 @@ export default function CrawlAdmissionSettings({ settings, busy, onSave }: {
   busy: boolean;
   onSave: (values: Omit<Settings, "shareToken">) => void;
 }) {
-  const { user } = useAuth();
   const [copyStatus, setCopyStatus] = useState("");
 
   async function copyLink() {
@@ -21,7 +17,6 @@ export default function CrawlAdmissionSettings({ settings, busy, onSave }: {
     if (!url) return;
     try {
       await navigator.clipboard.writeText(url);
-      finishPlanActionShare(safeSessionStorage(), user?.id);
       setCopyStatus("Link copied");
     } catch {
       setCopyStatus("Could not copy the link.");
