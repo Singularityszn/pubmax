@@ -19,6 +19,7 @@ import { TONIGHT_CHEAP_PINTS_LIMIT } from "@/lib/tonightCheapPints";
 import { getPricedVenues } from "@/lib/venuePriceIndex";
 import { loadTonightOperatorFacts } from "@/lib/tonightOperatorFacts.server";
 import { tonightNightAreas } from "@/lib/tonightNightAreas.server";
+import SocialAccountGate from "@/components/social/SocialAccountGate";
 import TonightClient from "./TonightClient";
 import { initialTonightOutAnswer } from "./initialOutAnswer";
 
@@ -167,22 +168,24 @@ export default async function TonightPage() {
   });
 
   return (
-    <TonightClient
-      nightAreas={tonightNightAreas()}
-      initialListings={{
-        whatsOn,
-        out: initialTonightOutAnswer(out, now.getTime()),
-        renderedAt: now.getTime(),
-      }}
-      quietPint={quietPint}
-      softPlansWindow={softPlansWindow}
-      mapSelectableVenueIds={
-        mapSelectableVenueIds ? [...mapSelectableVenueIds] : null
-      }
-      hypedPubs={hypedPubs}
-      operatorFacts={operatorFacts}
-      photos={tonightPhotos(hypedPubs.map((row) => row.venueId))}
-      cheapPints={cheapPints}
-    />
+    <SocialAccountGate surface="tonight" returnTo="/tonight">
+      <TonightClient
+        nightAreas={tonightNightAreas()}
+        initialListings={{
+          whatsOn,
+          out: initialTonightOutAnswer(out, now.getTime()),
+          renderedAt: now.getTime(),
+        }}
+        quietPint={quietPint}
+        softPlansWindow={softPlansWindow}
+        mapSelectableVenueIds={
+          mapSelectableVenueIds ? [...mapSelectableVenueIds] : null
+        }
+        hypedPubs={hypedPubs}
+        operatorFacts={operatorFacts}
+        photos={tonightPhotos(hypedPubs.map((row) => row.venueId))}
+        cheapPints={cheapPints}
+      />
+    </SocialAccountGate>
   );
 }

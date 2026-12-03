@@ -542,22 +542,26 @@ export default function PublicCrewRouteClient({
     return <CrewDetailClient crewId={crewId} invitationId={invitationId} />;
   }
 
+  if (canReadPrivate ? currentPrivateState !== "missing" : publicState !== "missing") {
+    return (
+      <Shell>
+        <section className="crews__notice" role="alert">
+          <h1>Could not load this crew.</h1>
+          <button
+            type="button"
+            className="crews__button"
+            onClick={() => window.location.reload()}
+          >
+            Try again
+          </button>
+        </section>
+      </Shell>
+    );
+  }
+
   return (
     <SocialAccountGate returnTo={`/social/crews/${crewId}${accessQuery}`}>
-      {currentPrivateState === "missing" ? <MissingCrewNotice /> : (
-        <Shell>
-          <section className="crews__notice" role="alert">
-            <h1>Could not load this crew.</h1>
-            <button
-              type="button"
-              className="crews__button"
-              onClick={() => window.location.reload()}
-            >
-              Try again
-            </button>
-          </section>
-        </Shell>
-      )}
+      <MissingCrewNotice />
     </SocialAccountGate>
   );
 }

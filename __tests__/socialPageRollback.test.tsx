@@ -1,4 +1,4 @@
-import { createElement } from "react";
+import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,9 +7,38 @@ const reads = vi.hoisted(() => ({
   heritage: vi.fn(async () => [{ id: "crawl-1" }]),
 }));
 
+const viewer = vi.hoisted(() => ({
+  signedIn: false,
+  signedOut: true,
+  handle: null as string | null,
+}));
+
 vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
 }));
+
+vi.mock("next/link", () => ({
+  default: ({ href, children }: { href: string; children?: ReactNode }) => createElement("a", { href }, children),
+}));
+
+vi.mock("@/components/auth/useViewerSession", () => ({
+  useViewerSession: () => ({
+    signedIn: viewer.signedIn,
+    signedOut: viewer.signedOut,
+    unresolved: false,
+  }),
+}));
+
+vi.mock("@/components/auth/AuthProvider", () => ({
+  useAuth: () => ({
+    handle: viewer.handle,
+    identityResolved: true,
+    identityUnavailable: false,
+    retryIdentity: () => undefined,
+  }),
+}));
+
+vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 
 vi.mock("@/lib/cityRivalry", () => ({
   buildCityRivalrySnapshot: reads.rivalry,
@@ -17,6 +46,10 @@ vi.mock("@/lib/cityRivalry", () => ({
 
 vi.mock("@/lib/heritageCrawls", () => ({
   loadHeritageCrawls: reads.heritage,
+}));
+
+vi.mock("@/lib/socialAlternatives.server", () => ({
+  loadSocialAlternatives: async () => undefined,
 }));
 
 vi.mock("@/app/social/SocialPageClient", () => ({
@@ -29,6 +62,9 @@ import SocialPage from "@/app/social/page";
 beforeEach(() => {
   vi.unstubAllEnvs();
   vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "0");
+  Object.assign(viewer, { signedIn: false, signedOut: true, handle: null });
+  reads.rivalry.mockClear();
+  reads.heritage.mockClear();
 });
 
 async function renderPage(search: Record<string, string> = {}): Promise<string> {
@@ -37,12 +73,42 @@ async function renderPage(search: Record<string, string> = {}): Promise<string> 
 }
 
 describe("Social server rollback boundary", () => {
-  it("loads public discovery data during a Social rollback", async () => {
+  it("does not load discover data when rollback is active", async () => {
     const html = await renderPage({ tab: "discover" });
 
-    expect(reads.rivalry).toHaveBeenCalled();
-    expect(reads.heritage).toHaveBeenCalled();
-    expect(html).toContain("London");
+    expect(reads.rivalry).not.toHaveBeenCalled();
+    expect(reads.heritage).not.toHaveBeenCalled();
+    expect(html).toContain("{&quot;rivalry&quot;:[],&quot;heritageCrawls&quot;:[]}");
+  });
+});
+
+describe("Social discover access", () => {
+  beforeEach(() => {
+    vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "1");
+  });
+
+  it("asks a signed-out visitor to sign in and return to Pubs and pints", async () => {
+    const html = await renderPage({ tab: "discover" });
+
+    expect(html).toContain("Sign in to use Social");
+    expect(html).toContain('href="/login?mode=signin&amp;from=%2Fsocial%3Ftab%3Ddiscover"');
+    expect(html).not.toContain("crawl-1");
+  });
+
+  it("asks a signed-in account without a handle to create one first", async () => {
+    Object.assign(viewer, { signedIn: true, signedOut: false, handle: null });
+    const html = await renderPage({ tab: "discover" });
+
+    expect(html).toContain("Create your handle");
+    expect(html).toContain('href="/u/you?returnTo=%2Fsocial%3Ftab%3Ddiscover"');
+    expect(html).not.toContain("crawl-1");
+  });
+
+  it("shows Pubs and pints to a claimed account", async () => {
+    Object.assign(viewer, { signedIn: true, signedOut: false, handle: "pintfan" });
+    const html = await renderPage({ tab: "discover" });
+
+    expect(html).not.toContain("Sign in to use Social");
     expect(html).toContain("crawl-1");
   });
 });
