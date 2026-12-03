@@ -360,6 +360,9 @@ const CATEGORY_QUARANTINE: ReadonlyArray<
   { sourceUrl: "https://www.theguardhousewoolwich.co.uk/food-and-drink/", observedAt: "2026-10-17T12:29:05.127Z", category: "soft-drink", priceGbp: 4.2, drinkLabel: "Raspberry & Rose Fever-Tree Raspberry & Rose Lemonade" },
   { sourceUrl: "https://www.theguardhousewoolwich.co.uk/food-and-drink/", observedAt: "2026-10-17T12:29:05.127Z", category: "soft-drink", priceGbp: 4.2, drinkLabel: "Sicilian lemon Fever-Tree Sicilian Lemonade" },
   { sourceUrl: "https://www.theguardhousewoolwich.co.uk/food-and-drink/", observedAt: "2026-10-17T12:29:05.127Z", category: "soft-drink", priceGbp: 4.7, drinkLabel: "TRIP Elderflower Mint Magnesium, Lion's Mane, Lemon Balm 22kcal" },
+  // The 2026-12-02 read of the same menu no longer lists these drinks.
+  { sourceUrl: "https://www.greeneking.co.uk/pubs/greater-london/rutland-arms/menu", observedAt: "2026-11-30T23:54:21.272Z", category: "wine", priceGbp: 47.5, servingSize: "bottle", drinkLabel: "La Ruchette Doree Cotes du Rhone" },
+  { sourceUrl: "https://www.greeneking.co.uk/pubs/greater-london/lamb-and-flag/menu", observedAt: "2026-12-01T00:00:24.369Z", category: "wine", priceGbp: 31, servingSize: "bottle", drinkLabel: "Picpoul de Pinet, Mirou, France" },
 ];
 
 /**
