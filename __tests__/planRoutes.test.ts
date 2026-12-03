@@ -648,6 +648,37 @@ describe("Plan public HTTP contract", () => {
     expect(sentBodies().slice(2)).toEqual(later.slice(0, 3).map((name) => `Start moved to ${name}, 6:30 pm`));
   });
 
+  it("alerts a start move between two pubs that share a name", async () => {
+    const { body } = await createPlan();
+    const id = body.plan.plan.id;
+    __seedMemoryOwnedProfile("plan_host", "plan-host-user");
+    const guest = __seedMemoryOwnedProfile("plan_guest", "plan-guest-user");
+    __setMemoryPlanOwnerUserId(id, "plan-host-user");
+    expect((await memoryPlanStore.join(id, guest.handle, { userId: guest.userId! })).ok).toBe(true);
+    await memoryPushTokenStore.writePlanOwner(
+      { token: guest.handle, platform: "web" }, guest.userId!, 1, guest.handle, undefined, 0,
+    );
+
+    let revision = 1;
+    const moveStartTo = async (venueId: string) => {
+      const response = await PATCH(new Request(`${URL}/${id}`, {
+        method: "PATCH",
+        headers: { authorization: `Bearer ${body.memberToken}` },
+        body: JSON.stringify({ expectedRouteRevision: revision, stops: [venueId, "venue-xjf3n0", "venue-3h52h"].map((stop) => ({ venueId: stop })) }),
+      }), ctx(id));
+      expect(response.status).toBe(200);
+      revision += 1;
+      await finishPlanAlerts();
+    };
+
+    await moveStartTo("venue-1g0tt6c");
+    await moveStartTo("venue-sd46gn");
+    expect(planEffects.send.mock.calls.map(([, payload]) => payload.body)).toEqual([
+      "Start moved to The Red Lion, 6:30 pm",
+      "Start moved to The Red Lion, 6:30 pm",
+    ]);
+  });
+
   it.each([
     ["signed out", null],
     ["without a handle", "plan-host-user"],
