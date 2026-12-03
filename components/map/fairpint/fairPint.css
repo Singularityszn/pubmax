@@ -15,7 +15,7 @@
   overscroll-behavior: contain;
 }
 @media (max-width: 640px) {
-  body:has(> .mobileSheetPortal:not([data-sheet-exiting])) .fairPintCard:not(.fairPintResult) {
+  body:has(> .mobileSheetPortal:not([data-sheet-exiting]), .explorePinCard) .fairPintCard:not(.fairPintResult) {
     visibility: hidden;
   }
 }
