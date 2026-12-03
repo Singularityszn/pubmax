@@ -26,20 +26,28 @@ These have no upstream. They describe this repo's own conventions and point at t
 ### maplibre/maplibre-agent-skills
 
 - Repo: https://github.com/maplibre/maplibre-agent-skills
-- Commit: `22b834814a2758e8b488df0109d51d6f425a700f` (`main`)
-- Refreshed 30 Nov 2026.
+- Commit: `ccc4226a617bb851814e24ff748beeeacac32902` (`main`)
+- Refreshed 29 Oct 2026.
 
-The local font guidance covers GL JS 6.19.0 in the main app and 6.20.0 in the public map widget. The tile-source skill keeps the Leaflet interoperability example.
+Refreshed: `maplibre-source-wiring`, `maplibre-terrain-rendering`, `maplibre-tile-sources`, `maplibre-v6-migration`.
+
+Added, because refreshed skills point at them and this app styles MapLibre maps: `maplibre-cartography`, `maplibre-fonts-glyphs`, `maplibre-sprites-icons`.
+
+Local CJK font guidance covers GL JS 6.19.0 in the main app and 6.13.0 in the public map widget.
 
 Left upstream: `maplibre-pmtiles-patterns` (this app does not host PMTiles), `maplibre-mapbox-migration`, `maplibre-running-evals`, and `maplibre-skill-authoring`. Vendored copies do not link to other uninstalled MapLibre skills. PMTiles setup stays on the Protomaps docs already cited in `maplibre-tile-sources`.
 
 ### Cap-go/capgo-skills
 
 - Repo: https://github.com/Cap-go/capgo-skills
-- Commit: `e82217b8fa76e11a2b2fdb49c6a221df8359cb54` (`main`)
-- Refreshed 30 Nov 2026.
+- Commit: `e90bb5639130e34387f00bf0a95c6d47e4a2ebb8` (`main`)
+- Refreshed 29 Oct 2026.
+
+Refreshed: `debugging-capacitor`.
 
 `debugging-capacitor` keeps three local guards the upstream file does not: debug-only WebView and cleartext flags, ATS exceptions never committed, and no `rm -rf node_modules` in a shared worktree unless someone asks.
+
+`capacitor-best-practices`, `capacitor-deep-linking` and `capacitor-apple-review-preflight` come from the same commit.
 
 `capacitor-best-practices` keeps a local [Stay on Capacitor 8](capacitor-best-practices/SKILL.md#stay-on-capacitor-8) section, so core, CLI, iOS, and Android install on this repo's Capacitor 8 pin (`@8`), not `@latest` or `@next`. The 29 Oct refresh replaced the upstream file, and the section was added back to it. Do not leave that major unless someone asks.
 

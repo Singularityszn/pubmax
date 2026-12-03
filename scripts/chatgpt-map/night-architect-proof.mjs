@@ -64,7 +64,7 @@ try {
   const checks = [];
   for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000 }]) {
     const page = await browser.newPage({ viewport });
-    const moduleUrl = "https://unpkg.com/maplibre-gl@6.20.0/dist/maplibre-gl.mjs";
+    const moduleUrl = "https://unpkg.com/maplibre-gl@6.13.0/dist/maplibre-gl.mjs";
     const actualModule = `${moduleUrl}?night-proof=1`;
     await page.route((url) => url.href === moduleUrl, (route) => route.fulfill({
       contentType: "text/javascript", headers: { "access-control-allow-origin": "*" },
