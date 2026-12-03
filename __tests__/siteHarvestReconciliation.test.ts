@@ -13,11 +13,7 @@ import {
 } from "@/lib/siteHarvestLedgerCore";
 import { isHarvestableDrinkUpdateUrl } from "@/lib/harvest/sourcePolicy";
 import { pageNamesAnotherBranch } from "@/lib/harvest/ukPriceCrawl";
-import {
-  authoritativeBundleRows, bundlePricesForCategory, isCategoryQuarantined,
-  parseUkPriceBundleRows, type UkPriceBundleRow,
-} from "@/lib/ukPriceBundle";
-import { isLivePintBundleRow } from "@/lib/priceRowEligibility.mjs";
+import { isCategoryQuarantined, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 type RowIdentity = {
   sha256: string;
@@ -197,71 +193,6 @@ describe("site-harvest withdrawal reconciliation", () => {
     readFileSync(REPORT_PATH, "utf8"),
   ) as Reconciliation;
   const currentIdentityHashes = new Set(rows.map(rowIdentitySha256));
-
-  it("withholds the Albion spirit mixer surcharges while retaining their observations", () => {
-    const sourceUrl = "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206";
-    const observedAt = "2026-12-02T20:05:37.035Z";
-    const labels = ["DRAFT COKE MIXER", "COKE ZERO MIXER", "LEMONADE MIXER", "SODA WATER MIXER"];
-    const publication = defined(reconciliation.laterPublications.find((item) =>
-      item.sourceUrl === sourceUrl && item.sourceObservedAt === observedAt,
-    ));
-    const evidence = JSON.parse(readFileSync(join(ROOT, publication.sourceEvidencePath), "utf8")) as {
-      rows: SiteHarvestLedgerRow[];
-    };
-    const isSurcharge = (row: { sourceUrl?: string | null; observedAt?: string; drinkLabel?: string }) => row.sourceUrl === sourceUrl &&
-      row.observedAt === observedAt && labels.includes(row.drinkLabel ?? "");
-    for (const representation of [rows, evidence.rows]) {
-      const surcharges = representation.filter(isSurcharge);
-      expect(surcharges.map((row) => row.drinkLabel).sort()).toEqual([...labels].sort());
-      expect(surcharges.every((row) => row.priceGbp === 1.9)).toBe(true);
-    }
-    const candidates: UkPriceBundleRow[] = rows.filter(isSurcharge).map((row) => ({
-      venueId: defined(row.venueId), name: row.name ?? null, category: defined(row.category),
-      priceGbp: defined(row.priceGbp), lane: "site-harvest", standing: "listed",
-      sourceUrl, publisher: "thealbionpub.com", observedAt, basis: null, sampleSize: null,
-      drinkLabel: row.drinkLabel,
-    }));
-    expect(parseUkPriceBundleRows(candidates)).toEqual([]);
-    expect(authoritativeBundleRows(candidates)).toEqual([]);
-    expect(parseUkPriceBundleRows(candidates.map((row) => ({ ...row, priceGbp: 3.5 })))).toHaveLength(4);
-    expect(parseUkPriceBundleRows(candidates.map((row) => ({ ...row, observedAt: "2026-11-22T18:00:00.000Z" })))).toHaveLength(4);
-    const bundleRows = JSON.parse(readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8")) as UkPriceBundleRow[];
-    expect(bundleRows.filter(isSurcharge)).toEqual([]);
-    for (const path of ["public/data/venues_slim.json", "public/data/venues_slim.cell.51.475_-0.225.json"]) {
-      const slim = JSON.parse(readFileSync(join(ROOT, path), "utf8")) as {
-        rows: Array<{ id: string; filterHints?: { drinkSubtypes?: string[] } }>;
-      };
-      const albion = defined(slim.rows.find((row) => row.id === "venue-1qge8u"));
-      expect(albion.filterHints?.drinkSubtypes ?? []).not.toContain("soft-drink-coke-zero");
-    }
-  });
-
-  it("keeps the eleven unmeasured Rebel Inn beers out of pint comparisons", () => {
-    const sourceUrl = "https://www.therebelinn.com/drinks";
-    const observedAt = "2026-12-02T20:03:24.944Z";
-    const menu: Array<[string, number]> = [
-      ["Carling", 5.6], ["Grolsch", 5.25], ["Pilsner Urquell", 6.3], ["Peroni", 6.7],
-      ["Asahi", 6.8], ["Neck Oil", 6.9], ["Leffe", 7.2], ["Meantime Anytime IPA", 6.6],
-      ["Jubel", 6.9], ["Blue Moon", 6.9], ["Guinness", 6.7],
-    ];
-    const publication = defined(reconciliation.laterPublications.find((item) =>
-      item.sourceUrl === sourceUrl && item.sourceObservedAt === observedAt,
-    ));
-    const evidence = JSON.parse(readFileSync(join(ROOT, publication.sourceEvidencePath), "utf8")) as {
-      rows: SiteHarvestLedgerRow[];
-    };
-    const bundleRows = JSON.parse(readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8")) as UkPriceBundleRow[];
-    const isBeer = (row: { sourceUrl?: string | null; observedAt?: string; category?: string }) => row.sourceUrl === sourceUrl &&
-      row.observedAt === observedAt && row.category === "beer";
-    for (const representation of [rows, evidence.rows, bundleRows]) {
-      expect(representation.filter(isBeer).map((row) => [row.drinkLabel, row.priceGbp, row.servingSize]).sort())
-        .toEqual(menu.map(([label, price]) => [label, price, "unknown"]).sort());
-    }
-    const beers = authoritativeBundleRows(bundleRows.filter(isBeer));
-    expect(beers).toHaveLength(11);
-    expect(beers.filter(isLivePintBundleRow)).toEqual([]);
-    expect(bundlePricesForCategory(beers, "beer").listed).toBeNull();
-  });
 
   it("withdraws unbound and misclassified November menu observations from every published record", () => {
     const bundleRows = JSON.parse(

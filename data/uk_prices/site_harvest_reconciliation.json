@@ -14173,6 +14173,117 @@
         "rowCount": 49156,
         "siteHarvestRows": 6972
       }
+    },
+    {
+      "decidedOn": "2026-12-03",
+      "rule": "isCategoryQuarantined (lib/ukPriceBundle.ts)",
+      "reason": "insufficient-pint-evidence",
+      "note": "The December menus print no pint at these figures. At the Rebel Inn, £3.75 is the price of the shots and the Buckfast. At the Albion, £6 is the price of a bottled beer. The original rows stay in the ledger.",
+      "afterLaterPublications": 216,
+      "rows": [
+        {
+          "sha256": "f6d150774bb08c58066f833556189e603af6701050596f200c4f9af32ab7a6f1",
+          "host": "therebelinn.com",
+          "venueId": "venue-uk-n1657901115",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 3.75,
+          "sourceUrl": "https://www.therebelinn.com/drinks",
+          "observedAt": "2026-09-21T18:23:05.326Z"
+        },
+        {
+          "sha256": "86cc9f3469250707d78230b00ab7b6440ac96223f6934cb2455faafbbdf7fe67",
+          "host": "thealbionpub.com",
+          "venueId": "venue-uk-n9205363977",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 6,
+          "sourceUrl": "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206",
+          "observedAt": "2026-09-21T18:35:11.734Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 7064,
+        "siteHarvestRows": 2949
+      },
+      "currentBundle": {
+        "rowCount": 49154,
+        "siteHarvestRows": 6970
+      }
+    },
+    {
+      "decidedOn": "2026-12-03",
+      "rule": "isCategoryQuarantined (lib/ukPriceBundle.ts)",
+      "reason": "category-contradicts-the-page",
+      "note": "The December menus contradict these September readings. The Rebel Inn lists Buckfast under Shots & Bombs, not wine. The Albion lists no wine, and its cheapest gin is Gordons at £4. The original rows stay in the ledger.",
+      "afterLaterPublications": 216,
+      "rows": [
+        {
+          "sha256": "87dddd31ed470bf9901e24661a3deab5ce55e47f3ee0e822ef9cdb93cdf5c0fb",
+          "host": "therebelinn.com",
+          "venueId": "venue-uk-n1657901115",
+          "category": "wine",
+          "drinkLabel": "Buckfast Buckfast Tonic Wine",
+          "priceGbp": 3.75,
+          "sourceUrl": "https://www.therebelinn.com/drinks",
+          "observedAt": "2026-09-21T18:23:05.326Z"
+        },
+        {
+          "sha256": "47c01588cc77e4ffaccb746ea8b7d49c406af5d97885f28250edc849ebee517a",
+          "host": "thealbionpub.com",
+          "venueId": "venue-uk-n9205363977",
+          "category": "wine",
+          "drinkLabel": null,
+          "priceGbp": 6,
+          "sourceUrl": "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206",
+          "observedAt": "2026-09-21T18:35:11.734Z"
+        },
+        {
+          "sha256": "06a9ee3587af5afa639cdbf886d647fc5f0098c29107da7d249481b5c73fdd4f",
+          "host": "thealbionpub.com",
+          "venueId": "venue-uk-n9205363977",
+          "category": "gin",
+          "drinkLabel": null,
+          "priceGbp": 3.5,
+          "sourceUrl": "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206",
+          "observedAt": "2026-09-21T18:35:11.734Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 7061,
+        "siteHarvestRows": 2946
+      },
+      "currentBundle": {
+        "rowCount": 49151,
+        "siteHarvestRows": 6967
+      }
+    },
+    {
+      "decidedOn": "2026-12-03",
+      "rule": "isCategoryQuarantined (lib/ukPriceBundle.ts)",
+      "reason": "conditional-menu-price",
+      "note": "The Albion menu states MIX YOUR SPIRITS WITH for its £1.90 soft drinks. The September reading does not establish a standalone soft-drink price. The original row stays in the ledger.",
+      "afterLaterPublications": 216,
+      "rows": [
+        {
+          "sha256": "8cb56cb7dd8515703781bd878ea744752429bce18eae9a39b07fb8a1ea396bba",
+          "host": "thealbionpub.com",
+          "venueId": "venue-uk-n9205363977",
+          "category": "soft-drink",
+          "drinkLabel": null,
+          "priceGbp": 1.9,
+          "sourceUrl": "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206",
+          "observedAt": "2026-09-21T18:35:11.734Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 7060,
+        "siteHarvestRows": 2945
+      },
+      "currentBundle": {
+        "rowCount": 49150,
+        "siteHarvestRows": 6966
+      }
     }
   ]
 }
