@@ -11,7 +11,7 @@ export async function listAccountCrawls(userId: string, before: Pick<AccountCraw
   let rows: AccountCrawl[];
   if (isSupabaseConfigured()) {
     let query = requireSupabaseAdmin().from("plans")
-      .select("id,title,start_time,created_at,plan_crew_members!inner(id)")
+      .select("id,title,start_time,created_at,plan_crew_members!plan_crew_members_plan_id_fkey!inner(id)")
       .is("social_owner_account_id", null)
       .eq("plan_crew_members.user_id", userId)
       .is("plan_crew_members.membership_revoked_at", null)
