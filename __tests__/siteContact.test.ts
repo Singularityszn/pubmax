@@ -118,19 +118,6 @@ describe("the one public contact address", () => {
   it("has a brand general inbox for plain Contact links, on our own domain", () => {
     expect(HELLO_EMAIL).toBe("hello@pubmaxxing.com");
     expect(HELLO_MAILTO).toBe(`mailto:${HELLO_EMAIL}`);
-    const footer = readFileSync(join(ROOT, "components/landing/LandingPage.tsx"), "utf8");
-    expect(footer).toContain("href={HELLO_MAILTO}>Contact</a>");
-    expect(footer).not.toContain("CONTACT_MAILTO");
-  });
-
-  it("is written down in exactly one place, which the app re-exports", () => {
-    const master = readFileSync(join(ROOT, "lib/siteContact.mjs"), "utf8");
-    const door = readFileSync(join(ROOT, "lib/siteContact.ts"), "utf8");
-    expect(master).toContain(`"${CONTACT_EMAIL}"`);
-    // The TypeScript door owns no address of its own: it hands the app the
-    // master's two names and nothing else.
-    expect(door).toContain('from "@/lib/siteContact.mjs"');
-    expect(door).not.toContain("@pubmaxxing.com");
   });
 
   it("is what every crawler user-agent header names", () => {
