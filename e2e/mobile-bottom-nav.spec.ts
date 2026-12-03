@@ -99,7 +99,7 @@ test.describe("mobile bottom-tab navigation", () => {
     await expect(nav).toHaveCSS("opacity", "1");
     await expect(nav.locator(".mobileTabList")).toHaveCSS("pointer-events", "auto");
 
-    await page.getByRole("button", { name: "Close planner" }).click();
+    await page.getByRole("dialog", { name: "Plan a pub crawl" }).getByRole("button", { name: "Close and return to the map" }).click();
     await expect(page.locator(".appShell")).not.toHaveClass(/planning-open/);
     await expect(nav).toHaveCSS("opacity", "1");
   });
