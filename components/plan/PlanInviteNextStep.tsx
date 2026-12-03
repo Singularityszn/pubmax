@@ -19,9 +19,8 @@ import { offlineOrMessage } from "@/lib/apiErrorMessage";
 // control below used to leave this href pointing at the retired token.
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
+import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
 import { useViewerSession } from "@/components/auth/useViewerSession";
-import { useAuth } from "@/components/auth/authContext";
 
 import PlanHostInviteLink, {
   INVITE_TOKEN_MISSING_LINE,
@@ -32,8 +31,6 @@ import { PlanInviteShareBar } from "@/components/plan/PlanVibe";
 import { trackEvent } from "@/lib/analytics";
 import { openExternalTab } from "@/lib/openExternalTab";
 import { planInviteSharePath } from "@/lib/planCrewInviteUrl";
-import { finishPlanActionShare } from "@/lib/planSignIn";
-import { safeSessionStorage } from "@/lib/safeStorage";
 import {
   clearPlanInviteToken,
   ensurePlanInviteToken,
@@ -79,13 +76,11 @@ export default function PlanInviteNextStep({
   initialVibeSlug,
   showSavedLink,
 }: PlanInviteNextStepProps) {
+  const requireAccount = usePlanActionAccount();
   const { signedIn } = useViewerSession();
-  const { user } = useAuth();
-  const userId = user?.id;
   const [slug, setSlug] = useState(initialVibeSlug);
   const [moreOpen, setMoreOpen] = useState(false);
   const [shareError, setShareError] = useState("");
-  const { requireAccount, dialog: signInDialog } = usePlanActionSignIn("send", setShareError);
   const [sessionCheckedPlanId, setSessionCheckedPlanId] = useState<string | null>(null);
   const inviteEvent = planInviteTokenEvent(planId);
   const { state: inviteState, token: inviteToken } = parsePlanInviteTokenSnapshot(
@@ -146,15 +141,13 @@ export default function PlanInviteNextStep({
   // The one link: the public invite page. Bare /plan/{id} cannot join.
   const relativeUrl = planInviteSharePath(inviteToken) ?? `/plan/${planId}`;
 
-  const openWhatsApp = useCallback((afterSignIn = false) => {
+  const openWhatsApp = useCallback(() => {
     if (!requireAccount()) return;
     if (!inviteToken) return;
     setShareError("");
     const absolute = toAbsoluteUrl(relativeUrl);
     try {
-      const href = whatsappShareHref(text, absolute);
-      // OAuth returned without a user gesture. A new window would be blocked.
-      const opened = afterSignIn ? openExternalTab(href, "_self") : openExternalTab(href);
+      const opened = openExternalTab(whatsappShareHref(text, absolute));
       if (!opened) {
         setShareError(
           offlineOrMessage("Could not open WhatsApp. Try again.")
@@ -162,13 +155,12 @@ export default function PlanInviteNextStep({
         return;
       }
       trackEvent("plan_invite_sent", { channel: "whatsapp" });
-      finishPlanActionShare(safeSessionStorage(), userId);
     } catch {
       setShareError(
         offlineOrMessage("Could not open WhatsApp. Try again.")
       );
     }
-  }, [inviteToken, relativeUrl, text, requireAccount, userId]);
+  }, [inviteToken, relativeUrl, text, requireAccount]);
 
   // A reader with no crew session is not the host: the WhatsApp slot, the
   // link tools and the "more" controls are theirs alone. One notice, printed
@@ -192,7 +184,6 @@ export default function PlanInviteNextStep({
         </Link>
       ) : null}
       {signInDialog}
-      <ResumePlanAction ready={Boolean(memberToken && inviteToken)} onReturn={() => openWhatsApp(true)} />
       {inviteToken ? (
         <a
           className="planInviteNext__whatsapp"

@@ -2,9 +2,6 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
-import { useAuth } from "@/components/auth/authContext";
-import { finishPlanActionShare } from "@/lib/planSignIn";
-import { safeSessionStorage } from "@/lib/safeStorage";
 
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import ShareBar from "@/components/share/ShareBar";
@@ -185,7 +182,6 @@ export function PlanInviteShareBar({ title, text, inviteToken }: {
   inviteToken: string | null;
 }) {
   const requireAccount = usePlanActionAccount();
-  const { user } = useAuth();
   // Without an invite token, omit the bar rather than share a bare plan UUID
   // that can no longer join after invite-only enforcement.
   const url = planInviteSharePath(inviteToken);
@@ -194,5 +190,5 @@ export function PlanInviteShareBar({ title, text, inviteToken }: {
     if (requireAccount()) return;
     event.preventDefault();
     event.stopPropagation();
-  }}><ShareBar url={url} title={title} text={text} onShare={() => finishPlanActionShare(safeSessionStorage(), user?.id)} /></div>;
+  }}><ShareBar url={url} title={title} text={text} /></div>;
 }
