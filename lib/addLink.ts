@@ -17,7 +17,7 @@ import { profilePath } from "@/lib/appLink";
 import type { FollowRelation } from "@/lib/followRelation";
 import { arrivalDestination, type ArrivalIntent } from "@/lib/arrivalWelcome";
 import { displayHandle } from "@/lib/handleDisplay";
-import { safePalChatReturnTo, safePintDropDoorReturnTo, safeStillTrueReturnTo } from "@/lib/accountClaimReturnTo";
+import { safePalChatReturnTo, safePintDropDoorReturnTo, safePlanComposerReturnTo, safeStillTrueReturnTo } from "@/lib/accountClaimReturnTo";
 import { consumeDoorTaken, markDoorTaken, peekDoorTaken, type DoorMarkerStorage } from "@/lib/doorMarker";
 import { safeLeagueInviteReturnTo } from "@/lib/leagues";
 import { safeInviteReturnTo } from "@/lib/inviteReturnTo";
@@ -90,7 +90,8 @@ export function addLinkAwareDestination(
     ?? safeLeagueInviteReturnTo(from)
     ?? safeStillTrueReturnTo(from)
     ?? safeSocialPostPermalink(from ?? "")
-    ?? safePalChatReturnTo(from);
+    ?? safePalChatReturnTo(from)
+    ?? safePlanComposerReturnTo(from);
   const claimNext = claimReturnTo
     ? `${accountPath}?returnTo=${encodeURIComponent(claimReturnTo)}`
     : accountPath;
