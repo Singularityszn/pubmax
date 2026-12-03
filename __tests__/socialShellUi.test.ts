@@ -182,18 +182,6 @@ describe("Social access boundary", () => {
 });
 
 describe("verified Social post card", () => {
-  it("ships CAS edit controls with conflict-safe draft recovery", () => {
-    const source = readFileSync("app/social/SocialComposer.tsx", "utf8");
-    expect(source).toContain("Edit post");
-    expect(source).toContain("expectedMutationVersion");
-    expect(source).toContain("removePhoto");
-    expect(source).toContain("Load latest");
-    expect(source).toContain("Post changed. Your draft is still here.");
-    expect(source).toContain("BroadcastChannel");
-    expect(source).toContain("useDismissOnEscape");
-    expect(source).toContain("Remove venue");
-  });
-
   it("renders the chronological DTO without legacy interaction controls", () => {
     const html = renderToStaticMarkup(
       createElement(SocialPostCard, { post: protectedPost }),

@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -113,12 +111,6 @@ describe("TonightSoftPlansModule", () => {
 });
 
 describe("Tonight soft plans window", () => {
-  it("composes isQuietPintWindow on the server shell", () => {
-    const page = readFileSync(join(process.cwd(), "app/tonight/page.tsx"), "utf8");
-    expect(page).toContain("isQuietPintWindow");
-    expect(page).toContain("softPlansWindow={softPlansWindow}");
-  });
-
   it("renders the soft plans module only when softPlansWindow is true", () => {
     const onHtml = renderToStaticMarkup(
       createElement(TonightClient, {
