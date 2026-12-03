@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   freshestCommunityPrice,
@@ -800,7 +800,7 @@ export function useCommunityPrices(loadBeerAfterPaint = false): CommunityPricesS
               upsertPrice(loadedRows.current.get(row.venueId) ?? [], row),
             );
           }
-          setByVenueId((current) => {
+          startTransition(() => setByVenueId((current) => {
             if (result.prices.length === 0) return current;
             const next = new Map(current);
             for (const row of result.prices) {
@@ -810,7 +810,7 @@ export function useCommunityPrices(loadBeerAfterPaint = false): CommunityPricesS
               );
             }
             return next;
-          });
+          }));
           if (result.status === "degraded") {
             drinkCategoryIndexesLoaded.current.delete(category);
           }
