@@ -519,11 +519,24 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     const flagged = mediaState === "needs_review";
     const stillHeld = hold === "photo-only";
     expect(state(post)).toBe(stillHeld ? "needs_review" : "approved");
-    expect(service(`select body from public.read_social_post('${post}','${bob}');`)).toBe(stillHeld ? "" : "Held post");
+    if (stillHeld) {
+      expect(service(`select id from public.read_social_post('${post}','${bob}');`)).toBe("");
+    } else {
+      expect(service(`select body from public.read_social_post('${post}','${bob}');`)).toBe("Held post");
+    }
     if (flaggedPost || hold === "primary") {
       expect(db.sql(`select moderation_state from public.social_post_media where id='${media}';`))
         .toBe(flagged ? "needs_review" : "approved");
       expect(service(`select object_key from public.read_social_post_media('${bob}','${media}');`)).toBe(flagged ? "" : key);
+    }
+    if (!stillHeld && (flaggedPost || hold === "primary")) {
+      const shownPhoto = flagged ? "" : `${media}|Held photo`;
+      expect(service(`select concat_ws('|',photo_media_id,photo_alt_text) from public.read_social_post('${post}','${bob}');`))
+        .toBe(shownPhoto);
+      expect(service(`select concat_ws('|',feed.photo_media_id,feed.photo_alt_text)
+        from public.social_posts post, public.read_social_post_feed(
+          '${bob}','discover',null,post.created_at + interval '1 microsecond','${post}',51
+        ) feed where post.id='${post}' and feed.id=post.id;`)).toBe(shownPhoto);
     }
     if (hold === "gallery") {
       expect(service(`select moderation_state from public.read_social_post_extra_photos(array['${post}']::uuid[],'${bob}');`))

@@ -1034,10 +1034,14 @@ export const supabaseSocialPostStore: SocialPostStore = {
       if (relationship === "blocked") return { posts: [], nextCursor: null, ...(!cursor ? { totalCount: 0 } : {}) };
       let query = requireSupabaseAdmin()
         .from("social_posts")
-        .select("*,readable_video:social_post_videos(post_id)", !cursor ? { count: "exact" } : {})
+        .select(
+          "*,readable_photo:social_post_media(id),readable_video:social_post_videos(post_id)",
+          !cursor ? { count: "exact" } : {},
+        )
         .eq("author_profile_id", author.profileId)
         .eq("status", "visible")
-        .or("body.neq.,photo_media_id.not.is.null,readable_video.not.is.null");
+        .or("body.neq.,readable_photo.not.is.null,readable_video.not.is.null");
+      query = query.or("moderation_state.eq.approved", { referencedTable: "readable_photo" });
       query = query.or(`review_state.eq.approved,author_profile_id.eq.${viewer.profileId}`, { referencedTable: "readable_video" });
       if (relationship !== "self") {
         query = query
@@ -1056,7 +1060,9 @@ export const supabaseSocialPostStore: SocialPostStore = {
         .limit(limit + 1);
       if (error) throw error;
       if (!cursor && count === null) throw new Error("Author post count is unavailable.");
-      const posts: SocialPost[] = (data ?? []).map(socialPostFromRow);
+      const posts: SocialPost[] = (data ?? []).map((row) => socialPostFromRow(
+        row.readable_photo ? row : { ...row, photo_media_id: null, photo_alt_text: null },
+      ));
       const pageRows = posts.slice(0, limit);
       const last = pageRows.at(-1);
       return {
