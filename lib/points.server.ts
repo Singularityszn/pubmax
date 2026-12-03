@@ -110,6 +110,21 @@ export async function readPointsStandingWithVisits(
   return { status: breakdown.status, total: breakdown.total, level: breakdown.level, visited };
 }
 
+function profilePoints(userId: string, profile: ProfileRecord | null) {
+  return {
+    account: Number(Boolean(userId)),
+    handle: Number(Boolean(profile && normalizeHandle(profile.handle))),
+    displayName: Number(Boolean(profile?.displayName?.trim())),
+    profilePicture: Number(Boolean(profile?.avatarObjectKey?.trim() || profile?.avatarUrl?.trim())),
+    coverPicture: Number(Boolean(profile?.coverObjectKey?.trim())),
+    homeCity: Number(Boolean(profile?.homeCity?.trim())),
+    bio: Number(Boolean(profile?.bio?.trim())),
+    favouriteDrink: Number(Boolean(profile?.favouriteDrink?.trim())),
+    interests: Number(Boolean(profile?.interests?.trim())),
+    workplace: Number(Boolean(profile?.workplace?.trim())),
+  };
+}
+
 async function readPointsRecords(
   owner: PointsOwner,
   deps: PointsDeps,
@@ -118,7 +133,7 @@ async function readPointsRecords(
   const userId = owner.userId?.trim() || "";
   const readDrops = handle ? settle(() => deps.drops(handle), [] as PointsDrop[]) : none([] as PointsDrop[]);
   const readAwards = owner.id && deps.priceAwards ? deps.priceAwards.bind(null, owner.id) : null;
-  const [drops, added, fixed, reviews, districts, challengeSet, canonical, awards] = await Promise.all([
+  const [drops, added, fixed, reviews, districts, challengeSet, canonical, awards, profile] = await Promise.all([
     readDrops,
     userId ? settle(() => deps.addedPubs(userId), 0) : none(0),
     userId ? settle(() => deps.fixedPubs(userId), 0) : none(0),
@@ -127,6 +142,7 @@ async function readPointsRecords(
     settle(() => deps.challenges(), new Map() as ChallengeSet),
     settle(() => deps.venueAliases(), (venueId: string) => venueId),
     readAwards ? readDrops.then(() => settle(readAwards, null)) : none(null),
+    userId ? settle(() => deps.profiles.getByUserId(userId), null) : none(null),
   ]);
 
   // Client location claims cannot establish presence, including previously stored check-ins.
@@ -134,7 +150,7 @@ async function readPointsRecords(
   const visited = new Set(canonical.failed ? [] : proof.map((row) => canonical.value(row.venueId)).filter(Boolean));
   const finished = finishedDistricts(districts.value, visited);
   const priced = drops.value.filter((drop) => drop.priced);
-  const degraded = [drops, added, fixed, reviews, districts, challengeSet, canonical, awards].some((read) => read.failed);
+  const degraded = [drops, added, fixed, reviews, districts, challengeSet, canonical, awards, profile].some((read) => read.failed);
   const completeHistory = [drops, canonical].every((read) => !read.failed);
   const logged = firstLoggedDates(proof, canonical.value);
   const challenges = challengeProgress(challengeSet.value, visited, completeHistory ? logged : () => null);
@@ -149,6 +165,7 @@ async function readPointsRecords(
 
   const breakdown = buildPointsBreakdown(
     {
+      ...profilePoints(userId, profile.value),
       been: visited.size,
       priceLogged: priced.length,
       drinkReview: reviews.value,

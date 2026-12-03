@@ -13,6 +13,16 @@ import type { Badge } from "@/lib/profiles";
 export const PRICE_POINTS_EACH = { priceLogged: 5, priceChecked: 10 } as const;
 
 const POINTS_EACH = {
+  account: 1,
+  handle: 1,
+  displayName: 1,
+  profilePicture: 1,
+  coverPicture: 1,
+  homeCity: 1,
+  bio: 1,
+  favouriteDrink: 1,
+  interests: 1,
+  workplace: 1,
   /** A distinct pub backed by the owner's Pint Drop. */
   been: 5,
   /** A Pint Drop with a price. */
@@ -36,6 +46,8 @@ const POINTS_EACH = {
 export type PointsLineKey = keyof typeof POINTS_EACH;
 
 const LINE_ORDER: readonly PointsLineKey[] = [
+  "account", "handle", "displayName", "profilePicture", "coverPicture",
+  "homeCity", "bio", "favouriteDrink", "interests", "workplace",
   "been",
   "priceLogged",
   "drinkReview",
@@ -201,6 +213,16 @@ export function finishedLetterAreas(
 export const POINTS_COPY = {
   kicker: "Points",
   lines: {
+    account: "Account",
+    handle: "Handle",
+    displayName: "Name",
+    profilePicture: "Profile picture",
+    coverPicture: "Cover picture",
+    homeCity: "Home city",
+    bio: "Bio",
+    favouriteDrink: "Favourite drink",
+    interests: "Interests",
+    workplace: "Workplace",
     been: "Pubs with a proven visit",
     priceLogged: "Prices you logged",
     drinkReview: "Drink reviews you logged",
@@ -214,6 +236,7 @@ export const POINTS_COPY = {
   } satisfies Record<PointsLineKey, string>,
   howTitle: "How points work",
   how: [
+    "1 each for your account, handle and each profile field. Profile points reflect what is currently on your profile.",
     "5 once per pub backed by your Pint Drop. A Been or nearby check-in on its own earns no points.",
     "5 for an accepted pint price. Add 5 for a price that updates an old or missing price, and 5 for a bill photo.",
     "A checked price can earn 10 more. Price points are capped at 50 a day, with one scoring update per pub every 24 hours.",
