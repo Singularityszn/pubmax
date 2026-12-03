@@ -77,6 +77,12 @@ describe.skipIf(postgresSkipReason() !== null)("host RSVP delivery storage", () 
         expect(db().sql(`select has_function_privilege('${role}', 'public.${signature}', 'EXECUTE')`)).toBe("f");
       }
     }
+    const accountTargets = "20261203150000_0295_account_push_targets.sql";
+    db().applyFile(join(migrations, accountTargets));
+    expect(db().sql("select to_regprocedure('public.plan_push_account_web_targets(uuid)') is null")).toBe("t");
+    expect(db().sql(`select string_agg(token || ':' || platform, ',' order by token)
+      from public.account_push_targets(array['${host}', '${revoked}']::uuid[])`)).toBe("host-ios:ios,host-web:web");
+    db().applyFile(join(migrations, "rollback", accountTargets.replace(".sql", "_rollback.sql")));
     db().applyFile(join(migrations, "rollback", migration.replace(".sql", "_rollback.sql")));
     expect(db().sql(`select count(*) from pg_proc
       where proname in ('save_plan_invite_rsvp_reply', 'plan_push_account_web_targets')`)).toBe("0");

@@ -267,13 +267,13 @@ A decision is claimed once before delivery. Migration 0278 is required and has
 a rollback. Applying it and deploying require separate captain instructions.
 A guest reply that becomes Going also alerts the host on web Plan alert devices
 only. The [permission matrix](security/PERMISSION_MATRIX.md) owns that rule.
-Migration 0294 adds the reply status check and the host target read, and has
-a rollback. Without it, the reply saves and the host gets no alert.
+Migration 0294 adds the reply status check and has a rollback. Without it,
+the reply saves and the host gets no alert.
 A proposal decision is claimed once before delivery. Migration 0282 stores the
-device binding. Migration 0294 adds the account targets for host-edit filters
-and Crew pushes, and the last host-edit push of each Plan. Both migrations have
-rollbacks. Applying a migration and deploying require separate captain
-instructions.
+device binding. Migration 0295 adds the account targets for host RSVP, host-edit
+and Crew pushes, and the last host-edit push of each Plan. It replaces the host
+target read from 0294. Both migrations have rollbacks. Applying a migration and
+deploying require separate captain instructions.
 
 
 ## Step Out weekly nudge

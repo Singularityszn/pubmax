@@ -285,10 +285,10 @@ describe("Plan push ownership migration", () => {
     }
   });
 
-  it("targets only active account sessions for 0294 and rolls back", () => {
+  it("targets only active account sessions for 0295 and rolls back", () => {
     const users = ["a0000000-0000-4000-8000-000000000011", "a0000000-0000-4000-8000-000000000012", "a0000000-0000-4000-8000-000000000013"];
     const sessions = ["d0000000-0000-4000-8000-000000000011", "d0000000-0000-4000-8000-000000000012", "d0000000-0000-4000-8000-000000000013"];
-    const migration = "20261202213000_0294_account_push_targets.sql";
+    const migration = "20261203150000_0295_account_push_targets.sql";
     database.sql("create table if not exists public.plan_crew_members (plan_id uuid, user_id uuid, membership_revoked_at timestamptz)");
     database.sql("create table if not exists public.plans (id uuid primary key)");
     database.applyFile(join(process.cwd(), "supabase/migrations/20261201170000_0282_plan_push_ownership.sql"));
@@ -324,6 +324,8 @@ describe("Plan push ownership migration", () => {
     }
     expect(database.sql("select to_regprocedure('public.account_push_targets(uuid[])') is null")).toBe("t");
     expect(database.sql("select to_regclass('public.plan_start_alerts') is null")).toBe("t");
+    expect(database.sql("select has_function_privilege('authenticated', 'public.plan_push_account_web_targets(uuid)', 'EXECUTE')")).toBe("f");
+    database.sql("drop function public.plan_push_account_web_targets(uuid)");
   });
 
   it("keeps the later detach when an older bind arrives and denies browser access", () => {

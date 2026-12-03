@@ -13,6 +13,8 @@ $$;
 revoke all on function public.account_push_targets(uuid[]) from public, anon, authenticated;
 grant execute on function public.account_push_targets(uuid[]) to service_role;
 
+drop function if exists public.plan_push_account_web_targets(uuid);
+
 create table public.plan_start_alerts (
   plan_id uuid primary key references public.plans(id) on delete cascade,
   content_hash text not null
