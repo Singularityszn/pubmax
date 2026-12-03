@@ -9,13 +9,11 @@ import "./trustPill.css";
 
 export default function TrustPill({
   decision,
-  /** One line naming the basis and its sample. Estimates only; see estimateBasisNote. */
   /** Where the figure is read, for the band's thresholds. Absent means the dataset. */
   area,
   className,
 }: {
   decision: PriceStandingDecision;
-  basisNote?: string | null;
   area?: PriceBandArea;
   className?: string;
 }) {

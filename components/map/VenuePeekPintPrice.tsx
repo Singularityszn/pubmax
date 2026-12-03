@@ -6,6 +6,7 @@ import type { PintTrustState } from "@/lib/pintTrust";
 import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBand";
 import { priceAgeFor } from "@/lib/priceTier";
 import { peekPriceChip } from "@/lib/pubMap";
+import { formatPrice } from "@/lib/venues";
 import type { VenueDropReadStatus } from "@/lib/venueDropRead";
 import {
   PRICE_PENDING_LINE,
@@ -25,7 +26,7 @@ export function peekPriceAging(lane: VenuePriceLane | null): boolean {
 function PeekPriceFigure({ venueId, lane, price, compact }: {
   venueId: string;
   lane: VenuePriceLane | null;
-  price: NonNullable<ReturnType<typeof peekPriceChip>>;
+  price: Pick<NonNullable<ReturnType<typeof peekPriceChip>>, "figure" | "priceGbp" | "observed" | "trust">;
   compact: boolean;
 }) {
   const band = priceBand(price.priceGbp, priceBandAreaForVenue(venueId));
@@ -62,7 +63,7 @@ export default function VenuePeekPintPrice({
   priceReadStatus,
   dropReadStatus,
   onLog,
-  hasOldPrice = false,
+  oldPriceGbp = null,
   compact = false,
 }: {
   venueId: string;
@@ -76,10 +77,11 @@ export default function VenuePeekPintPrice({
   /** Opens the composer from "No price yet". Absent when the card's coral is
    *  already "Log what you paid" (lib/venuePlanDoor.ts), so the cell only says. */
   onLog?: () => void;
-  hasOldPrice?: boolean;
+  /** The pub's expired listed figure (`venueOldListedPrice`), shown when no lane holds a price. */
+  oldPriceGbp?: number | null;
   compact?: boolean;
 }) {
-  const deals = useDealPrices(venueId, isPub && lane === null && !detailLoading);
+  const deals = useDealPrices(venueId, isPub && lane === null && oldPriceGbp === null && !detailLoading);
   const hasDeals = deals.deals.length > 0;
   const pricePending = isPub && venuePriceFallbackPending(
     lane,
@@ -88,7 +90,8 @@ export default function VenuePeekPintPrice({
   );
   if (pricePending) return <span role="status">{PRICE_PENDING_LINE}</span>;
 
-  const price = peekPriceChip(lane, bundle, pintTrust);
+  const chip = peekPriceChip(lane, bundle, pintTrust);
+  const price = chip ?? (oldPriceGbp !== null ? { figure: formatPrice(oldPriceGbp), priceGbp: oldPriceGbp, observed: true, trust: null } : null);
   if (isPub && !price?.observed && !firstDropNudgeMayClaimAbsence(dropReadStatus)) {
     return <span role="status"><small>{DROP_READ_UNAVAILABLE_LINE}</small></span>;
   }
@@ -97,20 +100,20 @@ export default function VenuePeekPintPrice({
   if (deals.status !== "ready") {
     return <span role="status"><small>{deals.status === "loading" ? "Loading…" : "Deal information is unavailable right now."}</small></span>;
   }
-  const headline = hasOldPrice ? "No current price." : hasDeals ? "No regular price yet." : "No price yet.";
+  const headline = hasDeals ? "No regular price yet." : "No price yet.";
   if (compact) return <span><strong>{headline}</strong></span>;
   if (!onLog) {
     return (
       <span>
         <strong>{headline}</strong>
-        <small data-price-age={hasOldPrice ? "old" : undefined}>{hasOldPrice ? "Log a current price" : hasDeals ? "Log a regular price" : "Be the first to log one"}</small>
+        <small>{hasDeals ? "Log a regular price" : "Be the first to log one"}</small>
       </span>
     );
   }
   return (
     <button type="button" className="mobileVenuePeekDrop" onClick={onLog}>
       <strong>{headline}</strong>
-      <small data-price-age={hasOldPrice ? "old" : undefined}>{hasOldPrice ? "Log a current price →" : hasDeals ? "Log a regular price →" : "Be the first →"}</small>
+      <small>{hasDeals ? "Log a regular price →" : "Be the first →"}</small>
     </button>
   );
 }

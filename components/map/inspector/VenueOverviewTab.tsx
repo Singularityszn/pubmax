@@ -424,19 +424,21 @@ function UnpricedPubBlock({
   hasDeals,
   door,
   oldListed,
+  bandArea,
 }: {
   venue: Venue;
   dropReadStatus?: VenueDropReadStatus;
   hasDeals: boolean | null;
   door: ReactNode;
   oldListed: OldListedPrice | null;
+  bandArea: PriceBandArea;
 }) {
-  // A pub whose only price expired has a price on record, so it is never
-  // invited to be the first.
   if (oldListed) {
     return (
-      <div className="firstDropNudge" role="note">
-        <p className="firstDropNudgeLine">No current price here.</p>
+      <div className="contributorPrice">
+        <PriceBadge band={priceBand(oldListed.priceGbp, bandArea)}>
+          {formatPrice(oldListed.priceGbp)}
+        </PriceBadge>
         {door}
       </div>
     );
@@ -622,7 +624,7 @@ function VenuePriceSummary({
   }
 
   return isPubVenue(venue) ? (
-    <UnpricedPubBlock venue={venue} dropReadStatus={dropReadStatus} hasDeals={hasDeals} door={door} oldListed={oldListed} />
+    <UnpricedPubBlock venue={venue} dropReadStatus={dropReadStatus} hasDeals={hasDeals} door={door} oldListed={oldListed} bandArea={bandArea} />
   ) : null;
 }
 

@@ -228,11 +228,11 @@ describe("price summaries omit publishers and dates", () => {
     }
   });
 
-  it.each([true, false])("distinguishes an expired listing from a first price with compact=%s", async (compact) => {
-    await render({ lane: null, detailLoading: false, hasOldPrice: true, compact });
-    expect(host.textContent).toContain("No current price.");
-    expect(host.textContent).not.toContain("Be the first");
-    expect(host.querySelector("a, time")).toBeNull();
+  it.each([true, false])("shows an expired listing as the pub's price with compact=%s", async (compact) => {
+    await render({ lane: null, detailLoading: false, oldPriceGbp: 4.5, compact });
+    expect(host.textContent).toBe("£4.50");
+    expect(host.querySelector(".priceBadge")).not.toBeNull();
+    expect(host.querySelector("a, time, button")).toBeNull();
   });
 
   it.each([true, false])("omits a baseline publisher with compact=%s", async (compact) => {

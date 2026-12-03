@@ -1,4 +1,3 @@
-import { formatPrice } from "@/lib/venues";
 import Link from "next/link";
 
 import {
@@ -47,7 +46,9 @@ export default function LandingHuntCities({ hunt }: { hunt: CheapestHunt | null 
             ) : row.oldPrice ? (
               <>
                 <span className="lpHuntCityName">{row.cityName}</span>
-                <span className="lpHuntCityPrice">{formatPrice(row.oldPrice.priceGbp)}</span>
+                <span className="lpHuntCityPrice">
+                  <HuntPrice pint={row.oldPrice} />
+                </span>
                 <span className="lpHuntCityPub">
                   <Link prefetch={false} href={row.oldPrice.mapHref}>{row.oldPrice.pubName}</Link>
                 </span>

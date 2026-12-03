@@ -180,7 +180,7 @@ export type HuntPlaceSources = {
 };
 
 /** An expired listed price, worded by `oldListedPriceLine`, never a city's cheapest. */
-export type HuntOldPrice = { pubName: string; mapHref: Route; publisher: string; line: string; priceGbp: number };
+export type HuntOldPrice = { pubName: string; mapHref: Route; publisher: string; line: string; priceGbp: number; venueId: string };
 
 /** One row of the city-by-city list: the cheapest pint, or the honest empty line. */
 type HuntCityRow = {
@@ -478,6 +478,7 @@ export function citiesWithOldPints(
       publisher: pint.publisher.label,
       line: oldListedPriceLine({ priceGbp: pint.priceGbp, observedAt: pint.observedOn }, now),
       priceGbp: pint.priceGbp,
+      venueId: pint.venueId,
     });
   }
   return cities;

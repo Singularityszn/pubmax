@@ -435,7 +435,7 @@ function renderSheet(
       detailLoading: false,
       priceReadStatus: "ready",
       dropReadStatus: "ready",
-      hasOldPrice: Boolean(venueOldListedPrice(pub, venueBundlePrices(pub))),
+      oldPriceGbp: venueOldListedPrice(pub, venueBundlePrices(pub))?.priceGbp ?? null,
     }),
     planDoor: createElement(VenuePeekPlanDoor, {
       door: phoneVenuePlanDoor({

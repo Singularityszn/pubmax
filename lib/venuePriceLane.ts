@@ -234,9 +234,9 @@ export function venuePriceLane(
   if (latestContributorPrice !== null && latestContributorPrice !== undefined) {
     return { lane: "contributor", contributorPrice: latestContributorPrice };
   }
-  // AN EXPIRED LISTING IS NO LANE (lib/priceTier.ts `listedPriceExpired`). Its
-  // figure is never the pub's current price; `venueOldListedPrice` hands it to
-  // the surfaces that can print its month beside it.
+  // AN EXPIRED LISTING IS NO LANE (lib/priceTier.ts `listedPriceExpired`). It
+  // never reaches a band bucket or a pin; `venueOldListedPrice` hands its figure
+  // to the venue sheet and peek when no lane holds a price.
   const sourced = currentListing(sourcedPrice, now);
   if (sourced) return { lane: "sourced", sourcedPrice: sourced, cheapestPrice };
   // A LISTED BUNDLE ROW OUTRANKS THE BASELINE, because it carries the page it
@@ -318,9 +318,8 @@ function currentBaseline(
 }
 
 /**
- * The listed figure that expired out of this pub's lanes, or null. Only a
- * surface that prints its month (`oldListedPriceLine`) may show it, and only
- * when the lane holds no current observed price.
+ * The listed figure that expired out of this pub's lanes, or null. The venue
+ * sheet and peek show it as the pub's price when the lane holds no price.
  */
 export function venueOldListedPrice(
   venue: Partial<Pick<Venue, "cheapestPrice" | "anchorLabel" | "prices" | "priceSource" | "priceObservedAt" | "oldListedPrice">>,

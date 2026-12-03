@@ -4,7 +4,7 @@ import { collectRows } from "../scripts/build_uk_price_bundle.mjs";
 import { CITIES } from "../scripts/fetch_city_osm_pubs.mjs";
 import { buildUkEstimateModel } from "../scripts/lib/ukEstimateModel.mjs";
 import { indexUkBeerEstimates } from "../scripts/lib/ukEstimateProjection.mjs";
-import { isSampledPintEstimate, sampledPintEstimateNote } from "../lib/sampledPintEstimate";
+import { isSampledPintEstimate } from "../lib/sampledPintEstimate";
 
 describe("UK estimate model", () => {
   it("offers sampled estimates to every eligible curated-city pub, including pubs absent from the UK snapshot", async () => {
@@ -68,15 +68,11 @@ describe("UK estimate model", () => {
     const model = buildUkEstimateModel([...samples, samples[0], { ...samples[0], id: "invalid", priceGbp: 99 }]);
     expect(model({ id: "a", lat: 49.9, lng: -6.3 })).toBeNull();
   });
-  it.each([
-    ["nearest_region:M", "Estimate from 3 pubs in the nearest sampled postcode area, M."],
-    ["uk_median:UK", "UK average from 3 pubs."],
-  ])("carries %s through the bundle projection and sheet explanation", (basis, note) => {
+  it.each(["nearest_region:M", "uk_median:UK"])("carries %s through the bundle projection", (basis) => {
     const input = { venueId: "remote", category: "beer", standing: "estimate", priceGbp: 6, basis, sampleSize: 3, observedAt: "2026-11-21T00:00:00Z" };
     const projected = indexUkBeerEstimates([input]).get("remote");
     expect(projected).toMatchObject({ priceGbp: 6, sampleSize: 3, computedAt: input.observedAt });
     const estimate = { ...input, computedAt: input.observedAt };
     expect(isSampledPintEstimate(estimate)).toBe(true);
-    expect(sampledPintEstimateNote(estimate)).toBe(note);
   });
 });

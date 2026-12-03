@@ -49,8 +49,8 @@ describe("TrustPill", () => {
     vi.useRealTimers();
   });
   const at = (ms: number) => new Date(ms).toISOString();
-  const render = (decision: Parameters<typeof TrustPill>[0]["decision"], basisNote?: string) =>
-    renderToStaticMarkup(createElement(TrustPill, { decision, basisNote }));
+  const render = (decision: Parameters<typeof TrustPill>[0]["decision"]) =>
+    renderToStaticMarkup(createElement(TrustPill, { decision }));
 
   const confirmed = priceStandingFor({ confirmed: { priceGbp: 5.4, observedAt: at(day) } }, day);
   const listed = priceStandingFor(
@@ -94,11 +94,6 @@ describe("TrustPill", () => {
     expect(html).not.toContain(HOW_WE_ESTIMATE_LABEL);
   });
 
-  it("names the sample behind an estimate when it is given one", () => {
-    expect(render(estimate, "Modelled from 120 published prices (prices nearby).")).not.toContain(
-      "Modelled from 120 published prices",
-    );
-  });
 
   it("dates only a confirmed price, because the other three have no confirmation day", () => {
     for (const decision of [listed, estimate, nothing]) {

@@ -4,7 +4,6 @@ import { applyPlacesEnrichment } from "@/lib/venuePlacesEnrichment";
 
 import { useEffect, useMemo, useState } from "react";
 import { useBasePricePresence } from "@/components/map/pubmap/useBasePricePresence";
-import { sampledPintEstimateNote } from "@/lib/sampledPintEstimate";
 import { priceBand, priceBandAreaForVenue, priceBandNote } from "@/lib/priceBand";
 import { ExternalLink, MapPin, Sparkles, Share2 } from "lucide-react";
 import Link from "next/link";
@@ -368,14 +367,17 @@ export default function UnverifiedPubSheet({
   // OSM states a pub or a bar, and the sheet says which. Calling a bar a pub is
   // a claim a reader can check on the pavement outside.
   const placeNoun = pub.kind === "bar" ? "bar" : "pub";
+  const tag = sheetTag(Boolean(communityPrice), Boolean(listedPrice), readStatus, Boolean(estimate));
 
   return (
     <div className="unverifiedPub">
       <div className="unverifiedPubHead">
-        <span className="unverifiedPubTag" aria-busy={readStatus === "loading" || readStatus === "idle"}>
-          <Sparkles size={14} aria-hidden="true" />
-          {sheetTag(Boolean(communityPrice), Boolean(listedPrice), readStatus, Boolean(estimate))}
-        </span>
+        {tag ? (
+          <span className="unverifiedPubTag" aria-busy={readStatus === "loading" || readStatus === "idle"}>
+            <Sparkles size={14} aria-hidden="true" />
+            {tag}
+          </span>
+        ) : null}
         <UnverifiedPubName pub={pub} />
         {detailVenue.address ? (
           <p className="unverifiedPubAddress">
@@ -431,7 +433,7 @@ export default function UnverifiedPubSheet({
         <BaseListedPint listed={listedPrice} placeNoun={placeNoun} area={baseBandArea} />
       ) : estimate ? (
         <div className="contributorPrice">
-          <TrustPill decision={priceStandingFor({ estimate })} area={baseBandArea} basisNote={sampledPintEstimateNote(estimate)} />
+          <TrustPill decision={priceStandingFor({ estimate })} area={baseBandArea} />
         </div>
       ) : (
         <NoPriceLead

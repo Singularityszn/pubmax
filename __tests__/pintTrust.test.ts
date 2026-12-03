@@ -671,11 +671,11 @@ describe("an aging price on record looks aging", () => {
     expect(html).not.toContain('data-price-age="aging"');
   });
 
-  it("withholds expired prices from the current price display", () => {
+  it("shows an expired price on record as the pub's price, with no staleness wording", () => {
     const html = renderOverview([], onRecord(daysAgo(200)));
-    expect(html).not.toContain("priceBadge");
-    expect(html).toContain("No current price here.");
-    expect(html).not.toContain("Old price £4.50");
+    expect(html).toMatch(/class="[^"]*priceBadge[^"]*"[^>]*>£4\.50</);
+    expect(html).not.toContain("No current price");
+    expect(html).not.toContain("Old price");
   });
 
   it("never lets a price with no read date look fresh", () => {
