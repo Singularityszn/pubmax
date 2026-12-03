@@ -59,8 +59,8 @@ export default function DrinkBrandLandingContent({
 
           </span>
         }
-        primary={<Link prefetch={false} href={mapHref}>Open the map</Link>}
-        secondary={<Link href={contribution.href}>{contribution.label}</Link>}
+        primary={<Link<string> prefetch={false} href={mapHref}>Open the map</Link>}
+        secondary={<Link<string> href={contribution.href}>{contribution.label}</Link>}
       >
         <p className="drinkBrandDirectory__summary">
           {landing.totalPricedVenues} pubs with listed {landing.brandLabel} pints.
@@ -89,7 +89,7 @@ export default function DrinkBrandLandingContent({
             <ul>
               {areaPages.map((page) => (
                 <li key={page.href}>
-                  <Link href={page.href}>{page.label}</Link>
+                  <Link<string> href={page.href}>{page.label}</Link>
                 </li>
               ))}
             </ul>

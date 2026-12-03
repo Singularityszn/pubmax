@@ -64,7 +64,7 @@ export function RowListItem({
       {lead ? <span className="rowListLead">{lead}</span> : null}
       <div className="rowListBody">
         {href ? (
-          <Link prefetch={prefetch} href={href} className="rowListTitle rowListTitleLink">
+          <Link<string> prefetch={prefetch} href={href} className="rowListTitle rowListTitleLink">
             {title}
           </Link>
         ) : (

@@ -196,7 +196,7 @@ export function LastOrdersBellCard({
         {nearby && nearbyHref ? (
           <p className="lastOrdersBell__nearby">
             Open later nearby:{" "}
-            <Link prefetch={false} href={nearbyHref} className="lastOrdersBell__link">
+            <Link<string> prefetch={false} href={nearbyHref} className="lastOrdersBell__link">
               {nearby.name}
             </Link>
             {nearby.closesAt ? (

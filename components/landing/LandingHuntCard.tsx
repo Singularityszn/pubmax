@@ -42,7 +42,7 @@ export default function LandingHuntCard({ pint }: { pint: HuntPint | null }) {
         <HuntPrice pint={pint} />
         <span className="lpHuntWhere">
           a pint at{" "}
-          <Link prefetch={false} href={pint.mapHref}>
+          <Link<string> prefetch={false} href={pint.mapHref}>
             {pint.pubName}
           </Link>
           , {pint.placeName}

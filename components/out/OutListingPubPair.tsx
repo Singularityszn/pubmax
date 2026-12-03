@@ -36,7 +36,7 @@ export function OutListingPubPair({ row }: OutListingPubPairProps) {
         <span className="outListingPubPairLabel">{OUT_LISTING_VENUE_BADGE_LABEL}</span>
       </div>
       <p className="outListingPubPairName">{pair.placeName}</p>
-      <Link
+      <Link<string>
         className="outListingPubPairLink pressable"
         prefetch={false}
         href={pair.mapHref}

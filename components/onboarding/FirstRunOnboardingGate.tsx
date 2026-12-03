@@ -61,7 +61,7 @@ export default function FirstRunOnboardingGate({
     }
 
     if (!decision.current.allowed) {
-      router.replace(decision.current.fallback);
+      router.replace<string>(decision.current.fallback);
       return;
     }
 

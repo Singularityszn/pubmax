@@ -47,6 +47,7 @@ export default function YouAvatarLink({
   return (
     <Link
       className={className ? `youAvatarLink ${className}` : "youAvatarLink"}
+      // eslint-disable-next-line no-restricted-syntax -- a literal dynamic route needs RouteType inference
       href={viewer ? profilePath(viewer) : "/u/you"}
       aria-label="You"
       prefetch={false}

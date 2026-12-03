@@ -15,7 +15,7 @@ export default function DataCreditsLink({
   children?: string;
 }) {
   return (
-    <Link prefetch={false} href={DATA_CREDITS_PATH} className={className}>
+    <Link<string> prefetch={false} href={DATA_CREDITS_PATH} className={className}>
       {children}
     </Link>
   );

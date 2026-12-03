@@ -256,7 +256,7 @@ export default function TonightPintBelt({ rows }: { rows: readonly TonightCheapP
           </svg>
         ) : null}
         {rows.map((row, index) => (
-          <Link
+          <Link<string>
             key={row.venueId}
             ref={(node) => {
               matRefs.current[index] = node;

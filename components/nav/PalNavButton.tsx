@@ -124,7 +124,7 @@ function PalIconDoor({
       variant={variant}
       className={"palIconDoor " + className + (active ? " isActive" : "") + (cheering ? " isCheering" : "")}
     >
-      <Link
+      <Link<string>
         href={PAL_NAV_HREF}
         prefetch={false}
         className="navPendingLink"
@@ -154,7 +154,7 @@ export function PalSiteNavButton({ pathname }: { pathname: string }) {
   const { pal, cheering } = usePalForNav();
   const active = palNavActive(pathname);
   return (
-    <Link
+    <Link<string>
       href={PAL_NAV_HREF}
       prefetch={false}
       className={"siteNavPal navPendingLink" + (active ? " isActive" : "") + (cheering ? " isCheering" : "")}

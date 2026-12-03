@@ -48,7 +48,7 @@ export default function ProfileMessageButton({
     const back = `/u/${encodeURIComponent(targetHandle)}`;
     const href = `/login?mode=signin&from=${encodeURIComponent(back)}` as Route;
     return (
-      <Link className="profileMessageSignIn" href={href}>
+      <Link<string> className="profileMessageSignIn" href={href}>
         Sign in to message
       </Link>
     );

@@ -149,7 +149,7 @@ function CityList({ preferredCity }: { preferredCity: CityId | null }) {
           : PLACES_LEDE
       }
       primary={
-        <Link prefetch={false} href={placesCityHref("london")}>
+        <Link<string> prefetch={false} href={placesCityHref("london")}>
           {PLACES_LIST_PRIMARY_LABEL}
         </Link>
       }
@@ -165,7 +165,7 @@ function CityList({ preferredCity }: { preferredCity: CityId | null }) {
         </h2>
         <p className="placesSectionLine">
           {PLACES_UK_LINE}{" "}
-          <Link prefetch={false} href={PLACES_LIST_SECONDARY_HREF} className="placesUkLink">
+          <Link<string> prefetch={false} href={PLACES_LIST_SECONDARY_HREF} className="placesUkLink">
             {PLACES_LIST_SECONDARY_LABEL}
           </Link>
         </p>
@@ -201,7 +201,7 @@ function CityList({ preferredCity }: { preferredCity: CityId | null }) {
                   key={`${town.kind}-${town.name}-${town.href}`}
                   className="placesCityItem"
                 >
-                  <Link
+                  <Link<string>
                     prefetch={false}
                     href={town.href}
                     className="placesCityLink"
@@ -285,7 +285,7 @@ function CityPanel({
   return (
     <>
       <p className="placesBack listingSection">
-        <Link prefetch={false} href={PLACES_PATH} className="placesBackLink">
+        <Link<string> prefetch={false} href={PLACES_PATH} className="placesBackLink">
           <ArrowLeft size={16} aria-hidden="true" />
           {PLACES_BACK_LABEL}
         </Link>
@@ -298,7 +298,7 @@ function CityPanel({
         lede={row.tagline}
         primary={
           actions.primary ? (
-            <Link prefetch={false} href={actions.primary.href}>
+            <Link<string> prefetch={false} href={actions.primary.href}>
               {actions.primary.label}
             </Link>
           ) : (
@@ -312,7 +312,7 @@ function CityPanel({
           )
         }
         secondary={
-          <Link prefetch={false} href={actions.secondary.href}>
+          <Link<string> prefetch={false} href={actions.secondary.href}>
             {actions.secondary.label}
           </Link>
         }

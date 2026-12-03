@@ -171,7 +171,7 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
   const activeColumn = litIndex === -1 ? 0 : litIndex;
   const warmTab = useCallback(
     (href: NextRoute) => {
-      warmNavRoute(router, href, warmedTabs);
+      warmNavRoute<string>(router, href, warmedTabs);
     },
     [router],
   );
@@ -232,7 +232,7 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
           const href = tab.key === "map" ? exploreHref : tab.href;
           return (
             <li key={tab.key} className="mobileTabItem">
-              <Link
+              <Link<string>
                 href={href}
                 // Automatic prefetch competes with the current page. Warm on intent.
                 prefetch={false}
@@ -245,7 +245,7 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
                   setSheetNavigationKey(null);
                   if (requestMobileSheetDismiss(() => {
                     setSheetNavigationKey(tab.key);
-                    startSheetNavigation(() => router.push(href));
+                    startSheetNavigation(() => router.push<string>(href));
                   })) event.preventDefault();
                 }}
                 onMouseEnter={() => warmTab(href)}

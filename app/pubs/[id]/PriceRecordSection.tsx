@@ -19,7 +19,7 @@ export default function PriceRecordSection({ venue, bundle, publishedPrice }: {
   return (
     <section id="ledger" className="pubPage__section">
       {bundle ? <LedgerPriceRecord venue={venue} bundle={bundle} publishedPrice={publishedPrice} /> : <><h2>Price record</h2><p role="status">The price record did not answer just now.</p></>}
-      <Link className="pubPage__more" href={venuePriceContributionUrl(id)}>Log a price</Link>
+      <Link<string> className="pubPage__more" href={venuePriceContributionUrl(id)}>Log a price</Link>
       <details className="ledgerSecondaryActions">
         <summary>More actions</summary>
         <div className="ledgerHeadActions">

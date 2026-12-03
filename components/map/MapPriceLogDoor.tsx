@@ -38,7 +38,7 @@ export default function MapPriceLogDoor() {
     ) as Route;
   return (
     <Button asChild variant="secondary" className="w-full uiButton--start">
-      <Link
+      <Link<string>
         prefetch={false}
         replace
         href={SERVER_HREF}
@@ -47,7 +47,7 @@ export default function MapPriceLogDoor() {
         onContextMenu={(event) => { event.currentTarget.href = liveHref(); }}
         onNavigate={(event) => {
           event.preventDefault();
-          router.replace(liveHref());
+          router.replace<string>(liveHref());
         }}
       >
         <PlusCircle size={16} aria-hidden="true" />

@@ -463,7 +463,7 @@ export default function TonightClient({
       }
       setAcceptanceError(null);
       trackEvent("venue_accepted", result.telemetry);
-      router.push(result.href);
+      router.push<string>(result.href);
     },
     [remembered, router],
   );
@@ -912,7 +912,7 @@ export default function TonightClient({
                         {RowInner}
                       </a>
                     ) : (
-                      <Link prefetch={false}
+                      <Link<string> prefetch={false}
                         className="tonightRowLink pressable"
                         href={link.href}
                         onClick={() => trackEvent("tonight_result_opened", { kind: row.kind, localityBasis })}
@@ -924,7 +924,7 @@ export default function TonightClient({
                     <div className="tonightRowLink">{RowInner}</div>
                   )}
                   {mapHref ? (
-                    <Link prefetch={false}
+                    <Link<string> prefetch={false}
                       className="tonightRowMapLink pressable"
                       href={mapHref}
                       onClick={() => trackEvent("tonight_result_opened", { kind: row.kind, localityBasis })}
@@ -986,7 +986,7 @@ export default function TonightClient({
                                     ) : null}
                                   </a>
                                 ) : (
-                                  <Link prefetch={false} className="tonightRowMoreLink pressable" href={altLink.href}>
+                                  <Link<string> prefetch={false} className="tonightRowMoreLink pressable" href={altLink.href}>
                                     {altPlace}
                                     {altWalk ? (
                                       <span className="tonightRowMoreWalk">{altWalk}</span>

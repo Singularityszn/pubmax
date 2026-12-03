@@ -136,7 +136,7 @@ export default function SpoonsValueTable({
                   <th scope="row" className="spoonsTablePub">
                     <span className="spoonsTablePubLines">
                       {href ? (
-                        <Link href={href} prefetch={false}>
+                        <Link<string> href={href} prefetch={false}>
                           {row.name}
                         </Link>
                       ) : (

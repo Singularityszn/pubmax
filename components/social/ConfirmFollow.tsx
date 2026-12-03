@@ -369,7 +369,7 @@ export default function ConfirmFollow({
         <ul className="confirmFollowNext">
           {addLinkNextSteps(target).map((step, index) => (
             <li key={step.href}>
-              <Link
+              <Link<string>
                 className={index === 0 ? "confirmFollowPrimary" : "confirmFollowSecondary"}
                 href={step.href}
               >
@@ -396,7 +396,7 @@ export default function ConfirmFollow({
       <section className="confirmFollow" aria-label={`Add ${displayHandle(target)}`}>
         {card}
         <p className="confirmFollowBody">{ADD_LINK_COPY.accountNeeded}</p>
-        <Link
+        <Link<string>
           className="confirmFollowPrimary"
           href={doors.createHref}
           onClick={() => {
@@ -409,7 +409,7 @@ export default function ConfirmFollow({
         >
           {addLinkCreateCta(target, name)}
         </Link>
-        <Link
+        <Link<string>
           className="confirmFollowSecondary"
           href={doors.signInHref}
           onClick={() => {
@@ -436,7 +436,7 @@ export default function ConfirmFollow({
         {card}
         <p className="confirmFollowBody">{ADD_LINK_COPY.handleNeeded}</p>
         {errorLine}
-        <Link
+        <Link<string>
           className="confirmFollowPrimary"
           href={claimHref}
           onClick={takeDoor}

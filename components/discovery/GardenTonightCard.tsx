@@ -240,7 +240,7 @@ export default function GardenTonightCard() {
                   </span>
                 </div>
                 {href ? (
-                  <Link
+                  <Link<string>
                     className="gardenTonightPubLink pressable"
                     href={href}
                     prefetch={false}

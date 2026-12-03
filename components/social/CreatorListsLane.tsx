@@ -176,7 +176,7 @@ export function CreatorListsContent({
                   <span>{creatorName}</span>
                 </Link>
                 <h3>
-                  <Link
+                  <Link<string>
                     href={list.listUrl}
                     onClick={() => trackEvent("creator_list_viewed")}
                   >
@@ -192,15 +192,15 @@ export function CreatorListsContent({
                   ))}
                 </ul>
                 <div className="creatorListActions">
-                  <Link href={list.listUrl}>View list</Link>
-                  <Link
+                  <Link<string> href={list.listUrl}>View list</Link>
+                  <Link<string>
                     prefetch={false}
                     href={list.mapUrl}
                     onClick={() => trackEvent("creator_list_map_opened")}
                   >
                     Open map
                   </Link>
-                  <Link
+                  <Link<string>
                     prefetch={false}
                     href={list.planUrl}
                     onClick={() => trackEvent("creator_list_plan_started")}

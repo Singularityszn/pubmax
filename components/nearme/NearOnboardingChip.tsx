@@ -42,7 +42,7 @@ export default function NearOnboardingChip() {
   if (seen || isNativeApp()) return null;
   return (
     <p className="nmnFirstRunChip">
-      <Link prefetch={false} href={WEB_ONBOARDING_START_HREF} className="nmnFirstRunLink">
+      <Link<string> prefetch={false} href={WEB_ONBOARDING_START_HREF} className="nmnFirstRunLink">
         {NEAR_ONBOARDING_CHIP_LABEL}
       </Link>
     </p>

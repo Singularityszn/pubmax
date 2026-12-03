@@ -40,7 +40,7 @@ export default function CrewMembers({ crew, busy, onRemove }: {
           </li>
         ))}
       </ul>
-      <Link className="crewPage__planLink" prefetch={false} href={crewBoardPath(crew.crewId)}>
+      <Link<string> className="crewPage__planLink" prefetch={false} href={crewBoardPath(crew.crewId)}>
         Crew leaderboard
       </Link>
       <ReportPerson

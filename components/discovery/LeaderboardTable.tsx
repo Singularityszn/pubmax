@@ -54,7 +54,7 @@ export default function LeaderboardTable({
                 <span className="srOnly">Rank {entry.rank}</span>
               </td>
               <th scope="row" className="leaderboardName">
-                <Link prefetch={false}
+                <Link<string> prefetch={false}
                   href={entry.mapHref as Route}
                   className="leaderboardPub"
                   onPointerEnter={() => prefetchVenue(entry.venue.id)}

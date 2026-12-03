@@ -122,7 +122,7 @@ function NearPageBody({ guinnessPrices, drinkLanes, rouletteFacts = [] }: NearPa
       );
       params.set(NEAR_MODE_QUERY, next);
       const query = params.toString();
-      router.replace(samePathWithQuery(pathname, query), { scroll: false });
+      router.replace<string>(samePathWithQuery(pathname, query), { scroll: false });
     } catch {
       // URL sync is best-effort — the remembered mode still stands.
     }

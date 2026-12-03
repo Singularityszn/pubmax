@@ -148,7 +148,7 @@ function MapFixList({ outcomes, complete, seenBefore, userId }: MapFixRead & { u
                 <span className="activityTime"> · {relativeTime(outcome.decidedAt)}</span>
               </span>
               {href ? (
-                <Link href={href} className="activityLink">
+                <Link<string> href={href} className="activityLink">
                   View
                 </Link>
               ) : null}
@@ -171,7 +171,7 @@ function CrewInvitationList({ invitations }: { invitations: CrewInvitationInboxI
         {invitations.map(({ crewId, invitationId, title, hostHandle }) => (
           <li key={invitationId} className="activityItem activityActionItem">
             <span><strong className="activityVerb">{title}</strong> · Hosted by @{hostHandle}</span>
-            <Link className="activityLink" href={crewInvitePath(crewId, invitationId)} prefetch={false} aria-label={`Reply to ${title}`}>
+            <Link<string> className="activityLink" href={crewInvitePath(crewId, invitationId)} prefetch={false} aria-label={`Reply to ${title}`}>
               Reply
             </Link>
           </li>
@@ -285,7 +285,7 @@ function ActivityGridBody({
           return (
             <li key={n.id} className={`activityItem${n.read ? "" : " isUnread"}${followBack || mates ? " activityFollowItem" : ""}`}>
               <span className="activityItemText">
-                <Link href={profilePath(n.actorHandle)} prefetch={prefetch} className="activityActor">
+                <Link<string> href={profilePath(n.actorHandle)} prefetch={prefetch} className="activityActor">
                   @{n.actorHandle}
                 </Link>{" "}
                 <span className="activityVerb">{mates ? "and you are mates" : verb(n.kind)}</span>
@@ -299,7 +299,7 @@ function ActivityGridBody({
                 </div>
               ) : null}
               {href && !followBack && !mates ? (
-                <Link href={href} prefetch={prefetch} className="activityLink">
+                <Link<string> href={href} prefetch={prefetch} className="activityLink">
                   View
                 </Link>
               ) : null}

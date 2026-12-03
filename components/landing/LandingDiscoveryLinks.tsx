@@ -16,7 +16,7 @@ export default function LandingDiscoveryLinks({ drinks }: { drinks: readonly Lan
           <p>Listed pint prices by drink</p>
           <ul className="lpDiscoveryLinks" role="list">
             {drinks.map(({ href, label }) => (
-              <li key={href}><Link prefetch={false} className="lpDiscoveryLink" href={href}>{label}</Link></li>
+              <li key={href}><Link<string> prefetch={false} className="lpDiscoveryLink" href={href}>{label}</Link></li>
             ))}
           </ul>
         </>

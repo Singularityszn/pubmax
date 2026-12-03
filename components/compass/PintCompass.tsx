@@ -182,7 +182,7 @@ function AnswerNotes({
       {answer && answer.targets.length === 0 ? (
         <p className="pcNote" role="status">
           No listed pint price within a {answer.minutes} min walk.{" "}
-          <Link href={mapHrefForCity(DEFAULT_CITY_ID)} prefetch={false} className="pcTextLink">
+          <Link<string> href={mapHrefForCity(DEFAULT_CITY_ID)} prefetch={false} className="pcTextLink">
             Open the map
           </Link>
         </p>
@@ -275,7 +275,7 @@ function TargetCard({
           <ChevronRight size={16} aria-hidden="true" />
         </Button>
       </div>
-      <Link href={venueMapUrl(target.id)} prefetch={false} className="pcTextLink">
+      <Link<string> href={venueMapUrl(target.id)} prefetch={false} className="pcTextLink">
         Open on the map
       </Link>
     </article>

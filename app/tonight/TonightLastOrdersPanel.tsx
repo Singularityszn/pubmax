@@ -287,7 +287,7 @@ export default function TonightLastOrdersPanel({
       )}
 
       {rows && rows.length > 0 ? (
-        <Link
+        <Link<string>
           prefetch={false}
           href={`/map?${LAST_ORDERS_MAP_PARAM}=1` as Route}
           className="lastOrdersMapLink"
