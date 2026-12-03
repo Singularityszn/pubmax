@@ -107,28 +107,24 @@ export function stopsParam(coords: readonly LngLat[]): string {
   return coords.map(([lng, lat]) => `${lng},${lat}`).join(";");
 }
 
-/**
- * Pull the drawable line out of the walk-route FeatureCollection. The endpoint
- * returns one LineString feature (or an empty collection); this reads the first
- * LineString's coordinates back into LngLat[], defensively skipping anything
- * malformed. Returns [] when there is no usable line.
- */
+/** Read each route segment in travel order for bounds and route previews. */
 export function lineCoordsFromFeatureCollection(value: unknown): LngLat[] {
   if (!value || typeof value !== "object") return [];
   const features = (value as { features?: unknown }).features;
   if (!Array.isArray(features)) return [];
+  const coords: LngLat[] = [];
   for (const feature of features) {
     const geometry = (feature as { geometry?: unknown })?.geometry;
     if (!geometry || typeof geometry !== "object") continue;
     const geom = geometry as { type?: unknown; coordinates?: unknown };
     if (geom.type !== "LineString" || !Array.isArray(geom.coordinates)) continue;
-    const coords: LngLat[] = [];
+    const segment: LngLat[] = [];
     for (const pair of geom.coordinates) {
       if (!Array.isArray(pair) || pair.length < 2) continue;
       const [lng, lat] = pair;
-      if (typeof lng === "number" && typeof lat === "number") coords.push([lng, lat]);
+      if (typeof lng === "number" && typeof lat === "number") segment.push([lng, lat]);
     }
-    if (coords.length >= 2) return coords;
+    if (segment.length >= 2) coords.push(...segment);
   }
-  return [];
+  return coords;
 }

@@ -8,6 +8,8 @@ import {
   buildRouteLegs,
   type RoutePace,
 } from "@/lib/routeLegs";
+import { upgradeRouteSummary } from "@/lib/planRouteTotalsClient";
+import type { WalkLegDistance } from "@/lib/walkRoute";
 import type { CrawlJourneyLegSummary } from "@/components/map/useCrawlJourneys";
 import { styleLabels, type CrawlMode } from "@/components/map/ControlRail";
 import SaveCrawlStory from "@/components/crawl/SaveCrawlStory";
@@ -61,6 +63,7 @@ type RoutePanelProps = {
   crawlId?: string;
   curatedCrawls: readonly CuratedCrawl[];
   routeMapped: boolean;
+  walkingLegs?: readonly WalkLegDistance[];
   /**
    * Print the stops straight under the head, ahead of the metrics and the
    * actions. The phone planner sets this while a crawl is being BUILT, so the
@@ -109,6 +112,7 @@ export default function RoutePanel({
   crawlId,
   curatedCrawls,
   routeMapped,
+  walkingLegs,
   stopsFirst = false,
   originDistanceKm,
   onMapRoute,
@@ -136,11 +140,12 @@ export default function RoutePanel({
   const routeHeritageCount = route.filter((venue) => venue.hasStory).length;
   const routeWriterCount = route.filter((venue) => venue.curation.writerPick).length;
 
-  // Walking (or running) legs between stops (story 25) — pure math from
-  // lib/routeLegs, honestly labelled "straight-line" throughout.
   const [pace, setPace] = useState<RoutePace>("walk");
   const paceLabel = pace === "run" ? "Running" : "Walking";
-  const legSummary = useMemo(() => buildRouteLegs(route, pace), [route, pace]);
+  const legSummary = useMemo(() => {
+    const straight = buildRouteLegs(route, pace);
+    return walkingLegs ? upgradeRouteSummary(straight, walkingLegs) : straight;
+  }, [route, pace, walkingLegs]);
 
   // "On the way" POI threading (story 26): garden/market/historic/viewpoint
   // POIs within ~250m of a leg. Loaded independently of the map canvas — a
@@ -235,7 +240,6 @@ export default function RoutePanel({
 
       <RouteMetrics
         summaryTotal={drinkPresentation || pricedStopCount === 0 ? null : summary.total}
-        summaryDistance={summary.distance}
         legSummary={legSummary}
         pace={pace}
         journeyTotalMinutes={journeyTotalMinutes}

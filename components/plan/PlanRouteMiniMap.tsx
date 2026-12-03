@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
-import type { WalkLegDistance } from "@/lib/walkRoute";
+import type { WalkLegDistance, WalkRouteResponse } from "@/lib/walkRoute";
 
 import {
   lineCoordsFromFeatureCollection,
@@ -88,7 +88,7 @@ async function fetchStopCoords(
   };
 }
 
-type DrawnRoute = { line: LngLat[]; source: RouteSource };
+type DrawnRoute = { line: LngLat[]; source: RouteSource; segments?: WalkRouteResponse["line"] };
 
 /** Use the venue index for swaps and the existing geometry for reorders. */
 function locallyResolvedRoute(
@@ -202,7 +202,7 @@ export default function PlanRouteMiniMap({
           discardBody(res);
           return;
         }
-        const body = (await res.json()) as { line?: unknown; source?: unknown; legs?: unknown };
+        const body = (await res.json()) as Partial<WalkRouteResponse>;
         if (Array.isArray(body.legs) && !controller.signal.aborted) {
           onLegsRef.current?.(resolved.venueIds, body.legs as WalkLegDistance[]);
         }
@@ -211,6 +211,7 @@ export default function PlanRouteMiniMap({
         setDrawn({
           line: routed,
           source: body.source === "ors" ? "ors" : "straight",
+          segments: body.line,
         });
         setDrawnKey(stopsKey);
       } catch {
@@ -250,6 +251,8 @@ export default function PlanRouteMiniMap({
     );
   }
 
+  const mixed = activeDrawn.source === "straight"
+    && activeDrawn.segments?.features.some((feature) => feature.properties?.source === "ors");
   const count = activeResolved.coords.length;
   const title = activeResolved.areaDescription
     ? `Route map: ${count} stops ${activeResolved.areaDescription}`
@@ -267,7 +270,7 @@ export default function PlanRouteMiniMap({
         {title}
       </p>{" "}
       {activeDrawn.source === "straight" ? (
-        <p id={accuracyId} className="planRouteMiniMap__accuracy">Dashed lines show stop order only.</p>
+        <p id={accuracyId} className="planRouteMiniMap__accuracy">{mixed ? "Dashed legs are straight-line estimates." : "Dashed lines show stop order only."}</p>
       ) : null}
       {" "}
       <p id={descId} className="planRouteMiniMap__srOnly">
@@ -276,7 +279,7 @@ export default function PlanRouteMiniMap({
       <PlanCrawlRouteMapCanvas
         drawKey={drawKey}
         stopCoords={activeResolved.coords}
-        routeLine={geo.routeLine}
+        routeLine={activeDrawn.segments ?? geo.routeLine}
         routeStops={geo.routeStops}
         lineCoords={activeDrawn.line}
         attributionSlotRef={attributionSlotRef}
