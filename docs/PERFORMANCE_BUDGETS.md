@@ -16,10 +16,6 @@ CI refuses a change that goes past it.
 
 ## What each metric means
 
-The production build checks [initial JavaScript and local response budgets](../perf/build-budgets.json) for Plan, invites, Social, the pub page and Activity. It also checks the response time for Plan generation. The check starts the built app on loopback with keyless fixtures.
-
-The build check counts gzip bytes for unique JavaScript chunks the document references. The pub page also has a decoded HTML limit. The check measures the median time to the first body byte across five requests after one warm-up.
-
 | Metric | What it is | Why this one |
 | --- | --- | --- |
 | `serverRenderMs` | `responseStart - requestStart` on the document's own navigation entry | Over loopback there is no network in that figure, so it is the part of a production TTFB the code owns. |
