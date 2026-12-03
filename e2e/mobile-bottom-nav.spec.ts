@@ -163,6 +163,7 @@ test.describe("mobile bottom-tab navigation", () => {
     await expect(page.getByRole("button", { name: "Create", exact: true })).toHaveCount(0);
 
     await primaryNav(page).getByRole("link", { name: "Explore", exact: true }).click();
+    await expect(page).toHaveURL(/\/map\/manchester#explore$/);
     await page.getByRole("link", { name: "Nearby list", exact: true }).click();
     await expect(page).toHaveURL(/\/nearby$/);
     await expect(page.getByRole("combobox", { name: "City" })).toHaveValue("manchester");
