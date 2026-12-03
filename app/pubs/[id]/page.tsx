@@ -154,8 +154,7 @@ function DrinkPricesSection({ prices }: {
             <li key={index}>
               <div>
                 <span>{row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category)}</span>
-                <p>{row.servingSize ?? "Serving size not recorded"}</p>
-
+                {row.servingSize && row.servingSize !== "unknown" ? <p>{row.servingSize}</p> : null}
               </div>
               {row.standing === "listed" && listedPriceExpired(row.observedAt) ? (
                 <p className="pubPage__note" data-price-age="old">Old price {formatPrice(row.priceGbp)}.</p>
