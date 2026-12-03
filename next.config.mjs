@@ -275,8 +275,6 @@ const nextConfig = {
     root: projectRoot,
   },
   experimental: {
-    // Preloading every route blocks the first request on unrelated page bundles.
-    preloadEntriesOnStart: false,
     turbopackChunking: {
       minChunkSize: 200_000,
       maxChunkCountPerGroup: 4,
