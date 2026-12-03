@@ -89,11 +89,13 @@ export default function FairPintFlow({
   mobile,
   readerPosition = null,
   venueDataReady = false,
+  holdViewportRead = false,
   standDown = false,
 }: {
   priceReader: typeof fairPence;
   readerPosition?: MapReaderPosition | null;
   venueDataReady?: boolean;
+  holdViewportRead?: boolean;
   standDown?: boolean;
   mobile: boolean;
   cityId: CityId;
@@ -187,7 +189,7 @@ export default function FairPintFlow({
     // The bootstrap handoff is consumed once for this mounted flow.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [start, early]);
-  usePriceRead(loader, "count", countKey, attempt, setData);
+  usePriceRead(loader, "count", holdViewportRead ? null : countKey, attempt, setData);
   usePriceRead(loader, "margin", marginKey, attempt, setData);
   usePriceRead(loader, "circle", circleKey, attempt, setData);
   usePriceRead(loader, "draw", drawKey, attempt, setData);

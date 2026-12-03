@@ -897,10 +897,8 @@ export function createSlimShardLoader(
     // Keep first visit on the compatibility path. The spatial manifest and
     // cell requests are useful after pins appear, but they must not tax the
     // first pin-ready measurement.
-    if (
-      options.deferSpatial &&
-      manifestPath === "/data/venues_slim.manifest.json"
-    ) {
+    const deferLondonCells = options.deferSpatial && manifestPath === "/data/venues_slim.manifest.json";
+    if (deferLondonCells) {
       const guessedUrl = guessedCoreShardUrl(slimVenuesPath);
       const guessed = await loadShard(guessedUrl, true);
       // A guess refused for its REVISION falls through to the manifest, which
@@ -917,11 +915,18 @@ export function createSlimShardLoader(
         ? { rows: [], status: "unavailable" }
         : loadWholeIndexResult();
     }
+    const openingCore = deferLondonCells ? coreEntry(m) : undefined;
+    const openingCoreResult = openingCore ? await loadShard(openingCore.url, false, true) : undefined;
+    if (openingCore && openingCoreResult?.status === "ready" && openingCoreResult.rows.length > 0) {
+      return { ...openingCoreResult, rows: deliverRows([openingCore], [openingCoreResult]) };
+    }
     const needed = shardsForBounds(m, bounds, 0, true).filter(
       (s) => !loadedUrls.has(s.url),
     );
     if (needed.length === 0) return { rows: [], status: "ready" };
-    const results = await Promise.all(needed.map((s) => loadShard(s.url)));
+    const results = await Promise.all(needed.map((s) =>
+      s === openingCore && openingCoreResult ? openingCoreResult : loadShard(s.url),
+    ));
     return {
       rows: deliverRows(needed, results),
       status: results.every((result) => result.status === "ready") ? "ready" : "unavailable",

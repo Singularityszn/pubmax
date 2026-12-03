@@ -49,6 +49,7 @@ export const HELD_MAP_SECONDARY_STREAMS = [
   "uk-base-layer",
   "ambient-poi-overlay",
   "london-restaurant-pack",
+  "fair-pint-viewport-count",
 ] as const;
 
 export type MapSecondaryStreamSignals = {

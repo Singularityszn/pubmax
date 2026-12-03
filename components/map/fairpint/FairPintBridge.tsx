@@ -13,6 +13,7 @@ export type Bridge = {
   position?: MapReaderPosition | null;
   /** The map's own pub list read has answered in full. */
   venueDataReady?: boolean;
+  holdViewportRead?: boolean;
   /** The map shows a recovery notice, which owns the surface while it is up. */
   standDown?: boolean;
   onCommit: (pounds: number) => void;
@@ -37,8 +38,8 @@ export function FairPintMapBridge(props: Bridge) {
   const { west, south, east, north } = props.bounds;
   const [lng, lat] = props.center;
   useEffect(() => {
-    publish({ bounds: { west, south, east, north }, center: [lng, lat], position: props.position ?? null, venueDataReady: props.venueDataReady, standDown: props.standDown, ...actions });
-  }, [publish, actions, west, south, east, north, lng, lat, props.position, props.venueDataReady, props.standDown]);
+    publish({ bounds: { west, south, east, north }, center: [lng, lat], position: props.position ?? null, venueDataReady: props.venueDataReady, holdViewportRead: props.holdViewportRead, standDown: props.standDown, ...actions });
+  }, [publish, actions, west, south, east, north, lng, lat, props.position, props.venueDataReady, props.holdViewportRead, props.standDown]);
   useEffect(() => () => publish(null), [publish]);
   return null;
 }

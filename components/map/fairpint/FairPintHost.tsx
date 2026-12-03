@@ -105,6 +105,7 @@ export function FairPintHost({ children, cityId, priceReader }: { children: Reac
           cityId={cityId}
           readerPosition={bridge?.position ?? null}
           venueDataReady={bridge?.venueDataReady ?? false}
+          holdViewportRead={bridge?.holdViewportRead ?? true}
           standDown={bridge?.standDown ?? false}
           mobile={mobile}
           bounds={bounds}
