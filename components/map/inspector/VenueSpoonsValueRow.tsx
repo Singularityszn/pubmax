@@ -14,6 +14,7 @@ import {
   spoonsValueBand,
   spoonsValueBandClass,
   spoonsValueBandLabel,
+  SPOONS_VALUE_CREDIT_LEAD,
   spoonsValueCreditLine,
   type SpoonsValueHeld,
 } from "@/lib/spoonsValue";
@@ -102,6 +103,7 @@ export default function VenueSpoonsValueRow({
       </p>
 
       <p className="venueSpoonsValueCredit">
+        {SPOONS_VALUE_CREDIT_LEAD}
         <a href={held.credit.sourceUrl} rel="noopener noreferrer" target="_blank">
           {spoonsValueCreditLine(held.credit)}
         </a>

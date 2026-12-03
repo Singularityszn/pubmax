@@ -42,6 +42,23 @@ describe("landing community Pint Drops", () => {
   });
 
   it.each([
+    { provenance: "sourced", price: 4.5, chip: null },
+    { provenance: "contributor", price: 4.5, chip: null },
+    { provenance: "demo", price: 4.5, chip: "Demo" },
+    { provenance: "anecdote", price: null, chip: "Anecdote" },
+  ])("marks a $provenance drop priced $price with chip $chip", async ({ provenance, price, chip }) => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
+      drops: [{
+        id: "drop-chip", handle: "riverdrinker", priceGbp: price,
+        passedDownNote: "A pint by the Thames.", provenance,
+        venueId: "venue-test", createdAt: "2026-11-20T12:00:00Z",
+      }],
+    }))));
+    await act(async () => root.render(createElement(PintDropStrip)));
+    expect(container.querySelector(".provChip")?.textContent ?? null).toBe(chip);
+  });
+
+  it.each([
     { evidence: "unchecked", measure: "pint", price: 3, band: null },
     { evidence: "receipt", measure: "pint", price: 3, band: "cheap" },
     { evidence: undefined, measure: "pint", price: 3, band: "cheap" },

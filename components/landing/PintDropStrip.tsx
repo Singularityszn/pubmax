@@ -170,9 +170,11 @@ function DropCardBody({ drop: d, isNew, sample = false }: { drop: PublicDrop; is
             Pint Drop
           </span>
         )}
-        <span className={`provChip provChip-${d.provenance}`}>
-          {PROVENANCE_LABEL[d.provenance]}
-        </span>
+        {d.provenance === "demo" || d.priceGbp === null ? (
+          <span className={`provChip provChip-${d.provenance}`}>
+            {PROVENANCE_LABEL[d.provenance]}
+          </span>
+        ) : null}
       </div>
     </>
   );

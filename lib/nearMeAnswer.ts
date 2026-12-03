@@ -538,19 +538,6 @@ export function cheapestGuinnessNearby(
   return best;
 }
 
-const LISTED_MONTH = new Intl.DateTimeFormat("en-GB", {
-  month: "long",
-  year: "numeric",
-  timeZone: "Europe/London",
-});
-
-/** "September 2026" for a `YYYY-MM-DD` read day, or null when it does not parse. */
-export function nearGuinnessListedMonth(observedOn: string | null): string | null {
-  if (!observedOn || !/^\d{4}-\d{2}-\d{2}/.test(observedOn)) return null;
-  const date = new Date(`${observedOn.slice(0, 10)}T12:00:00Z`);
-  return Number.isNaN(date.getTime()) ? null : LISTED_MONTH.format(date);
-}
-
 export function nearGuinnessLine(answer: NearGuinnessAnswer): string {
   return `Cheapest Guinness within ${NEAR_GUINNESS_WALK_MINUTES} minutes: ${answer.name}, ${formatGbp(answer.priceGbp)}`;
 }

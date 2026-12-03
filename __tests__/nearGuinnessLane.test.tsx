@@ -10,7 +10,6 @@ import {
   NEAR_GUINNESS_HREF,
   NEAR_GUINNESS_WALK_MINUTES,
   nearGuinnessLine,
-  nearGuinnessListedMonth,
   type NearGuinnessPrice,
   type PricedPoint,
 } from "@/lib/nearMeAnswer";
@@ -103,7 +102,6 @@ describe("nearGuinnessLine", () => {
   });
 
   it("does not show a missing listing date", () => {
-    expect(nearGuinnessListedMonth(null)).toBeNull();
     expect(
       nearGuinnessLine({ id: "a", name: "The Harp", priceGbp: 5.2, observedOn: null, walkMinutes: 6 }),
     ).toBe("Cheapest Guinness within 15 minutes: The Harp, £5.20");
