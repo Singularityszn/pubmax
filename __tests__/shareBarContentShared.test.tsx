@@ -260,7 +260,7 @@ describe("other saved Plan invite handoffs", () => {
   it.each([true, false])("settles the crawl settings invite only when copying succeeds: %s", async (success) => {
     if (!success) vi.mocked(navigator.clipboard.writeText).mockRejectedValueOnce(new Error("Unavailable"));
     await act(async () => root.render(createElement(CrawlAdmissionSettings, {
-      planId, busy: false, onSave: () => undefined,
+      busy: false, onSave: () => undefined,
       settings: { acceptsRequests: true, capacity: 6, shareToken: "0123456789abcdef0123456789abcdef" },
     })));
     await act(async () => [...container.querySelectorAll<HTMLButtonElement>("button")]

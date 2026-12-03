@@ -17,6 +17,7 @@ export const PUB_IMPORT_REVIEW_KEY = "pubmax:pub-import-review:v1";
 const LOCAL_KEYS = ["pubmaxx:plan-route-draft:v1", "pubmax:plan-route-draft:v2", "pubmax:plan-intake:v1"];
 const SESSION_KEYS = ["pubmaxx:plan-draft:v1", "pubmax:plan-draft:v2", PUB_IMPORT_REVIEW_KEY, "pubmax:ask-plan-draft:v1"];
 const MAX_AGE = 30 * 60_000;
+const DEFERRAL_MAX_AGE = 24 * 60 * 60_000;
 
 export function openPlanSignIn(href: string): void {
   window.location.assign(href);
@@ -68,8 +69,16 @@ export function safePlanActionReturnTo(raw: string | null | undefined): string |
   } catch { return null; }
 }
 
-function recent(at: number): boolean {
-  return Number.isFinite(at) && at <= Date.now() && Date.now() - at <= MAX_AGE;
+function recent(at: number, maxAge = MAX_AGE): boolean {
+  return Number.isFinite(at) && at <= Date.now() && Date.now() - at <= maxAge;
+}
+
+/** The guest came back without signing in, so a later sign-in elsewhere is not this Save or Send. */
+export function abandonPlanActionSignIn(session: DraftStorage | null): void {
+  try {
+    const marker = JSON.parse(session?.getItem(PLAN_SIGN_IN_KEY) ?? "null");
+    if (marker?.action) session?.setItem(PLAN_SIGN_IN_KEY, JSON.stringify({ at: marker.at }));
+  } catch {}
 }
 
 /**
@@ -100,7 +109,7 @@ function ownedPlanAction(session: DraftStorage | null, userId: string) {
   try {
     const action = JSON.parse(session?.getItem(PLAN_ACTION_RETURN_KEY) ?? "null") as
       (PendingPlanAction & { userId: string }) | null;
-    return action && action.userId === userId ? action : null;
+    return action && action.userId === userId && recent(action.at, DEFERRAL_MAX_AGE) ? action : null;
   } catch { return null; }
 }
 
