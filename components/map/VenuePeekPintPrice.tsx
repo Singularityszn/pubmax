@@ -9,7 +9,6 @@ import { formatPrice } from "@/lib/venues";
 import type { VenueDropReadStatus } from "@/lib/venueDropRead";
 import {
   PRICE_PENDING_LINE,
-  peekPriceAging,
   venuePriceFallbackPending,
   type VenueBundlePrices,
   type VenuePriceLane,
