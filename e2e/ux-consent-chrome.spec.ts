@@ -293,7 +293,8 @@ test("mobile consent never covers a control keyboard focus lands on in /social",
   const prompt = page.getByLabel("Anonymous analytics choice");
   await expect(prompt).toBeVisible({ timeout: 30_000 });
   const main = page.getByRole("main");
-  await expect(main.getByRole("heading", { name: "Checking your account…" })).toBeVisible();
+  await expect(main.getByRole("heading", { name: "Sign in to use Social" })).toBeVisible();
+  await expect(main.getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
   const explore = main.getByRole("link", { name: "Explore", exact: true });
   for (let press = 0; press < 60 && !(await explore.evaluate((el) => el === document.activeElement)); press += 1) {
     await page.keyboard.press("Tab");
