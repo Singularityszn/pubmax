@@ -35,7 +35,7 @@ import registry from "@/data/freshness_registry.json";
 import { validateCommunityPrice } from "@/lib/communityPrice";
 import { parseDrinkPriceUpdates } from "@/lib/drinkPriceUpdates";
 import { parseFoodPriceUpdates } from "@/lib/foodPriceUpdates";
-import { buildLandingAnchorRail, buildLandingArchiveIndex, buildLandingPubCard } from "@/lib/landingPubCard";
+import { buildLandingAnchorRail, buildLandingPubCard } from "@/lib/landingPubCard";
 import { LONDON_BOROUGH_CLASSIFIER_VERSION } from "@/lib/londonBoroughPoint.mjs";
 import { buildLeagueTable, validatePintIndexSnapshot, type PintIndexSnapshot } from "@/lib/pintIndex";
 import {
@@ -469,12 +469,10 @@ describe("price archaeology: the landing pick", () => {
   it("never stands an archived figure in for a missing price today", () => {
     const venues = todayVenues();
     expect(buildLandingPubCard(venues.slice(2), todayHistory, { now: NOW, stations: STATIONS })).toBeNull();
-    const archive = buildLandingArchiveIndex(venues, todayHistory, NOW);
-    expect(Object.keys(archive).sort()).toEqual(["venue-cheap", "venue-dear"]);
-    const rail = buildLandingAnchorRail(venues, archive, STATIONS);
-    expect(rail.map((row) => [row.id, row.priceGbp, row.hasThen])).toEqual([
-      ["venue-cheap", 3.2, true],
-      ["venue-dear", 6.5, true],
+    const rail = buildLandingAnchorRail(venues, STATIONS);
+    expect(rail.map((row) => [row.id, row.priceGbp])).toEqual([
+      ["venue-cheap", 3.2],
+      ["venue-dear", 6.5],
     ]);
   });
 });

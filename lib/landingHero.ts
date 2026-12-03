@@ -18,33 +18,6 @@ import { pintDropServingSearch, type PintDropServing } from "@/lib/pintDropServi
 export const HERO_RAIL_SIZE = 3;
 export const LANDING_HERO_ZONE = 1;
 
-/** One dated archive price, as the document ships it beside the answer. */
-export type LandingArchiveThen = {
-  priceGbp: number;
-  /** `YYYY-MM-DD` as the archive states it. */
-  observedOn: string;
-  /** "July 2013", the granularity the card prints the claim at. */
-  observedMonth: string;
-  /** "14 July 2013", for the source line. */
-  observedDay: string;
-  /** Whole years from the then row to the build, the same count the card prints. */
-  years: number;
-  source: { label: string; url: string };
-  /**
-   * The movement lib/priceHistory.ts allowed against ONE listed figure, decided
-   * at build, or null when the two figures cannot be shown to be the same pint.
-   */
-  movement: { nowGbp: number; line: string } | null;
-};
-
-/**
- * The archive, keyed by venue id, for every priced pub that carries a dated
- * row. Built at prerender and shipped inline so the browser can print a then
- * line under a near-you answer without importing the history lane, which
- * `__tests__/priceHistory.test.ts` fences to three modules.
- */
-export type LandingArchiveIndex = Record<string, LandingArchiveThen>;
-
 /** A ranked candidate retained with the answer's evidence. */
 export type LandingRailRow = {
   id: string;
@@ -55,8 +28,6 @@ export type LandingRailRow = {
   evidence?: LandingPriceEvidence;
   /** Walking minutes from the reader, present only under a location fix. */
   walkMinutes?: number;
-  /** Whether the archive holds a dated row for this pub. */
-  hasThen: boolean;
 };
 
 /** Where the answer came from. */

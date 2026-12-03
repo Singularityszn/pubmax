@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
 import LandingHero from "@/components/landing/LandingHero";
-import { buildLandingArchiveIndex, buildLandingPubCard } from "@/lib/landingPubCard";
+import { buildLandingPubCard } from "@/lib/landingPubCard";
 import type { Venue } from "@/lib/venues";
 
 // Two true dated prices are not a trend unless they are the same thing bought.
@@ -127,7 +127,6 @@ describe("a then line with no matched item claims no movement", () => {
     const venues = [venue()];
     const raw = history(drink);
     const card = buildLandingPubCard(venues, raw, { now: NOW, stations: STATIONS });
-    const archive = buildLandingArchiveIndex(venues, raw, NOW);
 
     // Both facts survive: today's listed figure and the dated, sourced archive row.
     expect(card).not.toBeNull();
@@ -141,13 +140,13 @@ describe("a then line with no matched item claims no movement", () => {
     expect(strings(card).filter((text) => MOVEMENT.test(text))).toEqual([]);
 
     const html = renderToStaticMarkup(
-      createElement(LandingHero, { card, archive, rail: [] }),
+      createElement(LandingHero, { card, rail: [] }),
     );
     // The current figure is today's, never the archive's.
     expect(html).toMatch(/priceBadge--current[^"]*"[^>]*>£4\.14</);
-    // The historical price keeps its comparison month.
-    expect(html).toContain("<strong>£4.60</strong> in July 2013.");
-    expect(html).not.toMatch(/<a href="https:\/\/www\.beerintheevening\.com\/pubs\/x"[^>]*>beerintheevening\.com<\/a>, 14 July 2013/);
+    // The page prints no earlier price and no archive source.
+    expect(html).not.toContain("£4.60");
+    expect(html).not.toContain("beerintheevening.com");
     // And the rendered card says nothing about the pint going up or down.
     const words = html.replace(/<[^>]+>/g, " ");
     expect(words).not.toMatch(MOVEMENT);

@@ -19,7 +19,6 @@ import {
   LANDING_PRIMARY_LABEL,
   LANDING_QUIET_DOORS,
   type LandingAnswerScope,
-  type LandingArchiveIndex,
   type LandingRailRow,
 } from "@/lib/landingHero";
 
@@ -82,7 +81,7 @@ function anchorAnswer(card: LandingPubCardData, rail: LandingRailRow[]): Answer 
   };
 }
 
-function nearAnswer({ ranked, savingLine }: RecentLondonPints, archive: LandingArchiveIndex): Answer | null {
+function nearAnswer({ ranked, savingLine }: RecentLondonPints): Answer | null {
   const [first, ...rest] = ranked.cards;
   if (!first || ranked.scope === "none") return null;
   return {
@@ -107,7 +106,6 @@ function nearAnswer({ ranked, savingLine }: RecentLondonPints, archive: LandingA
         priceGbp,
         evidence: landingPriceEvidence(priceGbp, undefined, card),
         walkMinutes: card.walkMinutes,
-        hasThen: card.id in archive,
       };
     }),
   };
@@ -115,16 +113,14 @@ function nearAnswer({ ranked, savingLine }: RecentLondonPints, archive: LandingA
 
 export default function LandingHero({
   card,
-  archive,
   rail,
 }: {
   /** The one real pub, or null when the data cannot back one. */
   card: LandingPubCardData | null;
-  archive: LandingArchiveIndex;
   rail: LandingRailRow[];
 }) {
   const recent = useSyncExternalStore(subscribeRecentLondonPints, readRecentLondonPints, () => null);
-  const nearby = recent && nearAnswer(recent, archive);
+  const nearby = recent && nearAnswer(recent);
   const primary = (
     <Link
       prefetch={false}

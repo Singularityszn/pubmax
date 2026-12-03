@@ -3,10 +3,9 @@ import "server-only";
 import stationTable from "@/data/tfl_station_zones.json";
 import history from "@/public/data/price_history/london.json";
 
-import type { LandingArchiveIndex, LandingRailRow } from "@/lib/landingHero";
+import type { LandingRailRow } from "@/lib/landingHero";
 import {
   buildLandingAnchorRail,
-  buildLandingArchiveIndex,
   buildLandingPubCard,
   type LandingPubCardData,
 } from "@/lib/landingPubCard";
@@ -22,7 +21,6 @@ import { getPricedVenues } from "@/lib/venuePriceIndex";
 
 export type LandingHeroData = {
   card: LandingPubCardData | null;
-  archive: LandingArchiveIndex;
   rail: LandingRailRow[];
   /**
    * The city's two mean pint prices, from the same read as the card.
@@ -61,21 +59,20 @@ export function loadLandingHeroData(): Promise<LandingHeroData> {
       // The card and its rail are Zone 1 pubs (lib/landingPubCard.ts).
       const stations = stationTable.stations;
       const card = buildLandingPubCard(venues, history, { stations });
-      const archive = buildLandingArchiveIndex(venues, history);
-      const rail = card ? buildLandingAnchorRail(venues, archive, stations) : [];
+      const rail = card ? buildLandingAnchorRail(venues, stations) : [];
       // The average names its base (lib/pricedPubCount.ts): pubs in our London
       // pub list with a listed cheapest pint, the same cohort /about reads.
       const cohort = listedPriceCohort(venues);
       const averages = pintPriceAverages(listedPriceCohortPrices(cohort));
       const priceReadLine = averages ? landingPriceReadLine(cohort) : null;
       const collagePrices = buildLondonCollageAreaPrices(venues);
-      return { card, archive, rail, averages, priceReadLine, collagePrices };
+      return { card, rail, averages, priceReadLine, collagePrices };
     })
     .catch(() => {
       // A failed read renders no card rather than an invented one, and the
       // next build gets a fresh attempt.
       cached = null;
-      return { card: null, archive: {}, rail: [], averages: null, priceReadLine: null, collagePrices: {} };
+      return { card: null, rail: [], averages: null, priceReadLine: null, collagePrices: {} };
     });
   return cached;
 }

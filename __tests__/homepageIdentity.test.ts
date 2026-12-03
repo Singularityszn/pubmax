@@ -29,7 +29,7 @@ vi.mock("@/components/nav/SiteNav", () => ({
 }));
 vi.mock("@/lib/landingPubCard.server", () => ({
   loadLandingHeroData: async () => ({
-    card: null, archive: {}, rail: [], averages: null,
+    card: null, rail: [], averages: null,
     priceReadLine: null, collagePrices: {},
   }),
 }));

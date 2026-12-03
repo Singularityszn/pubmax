@@ -7,7 +7,6 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 
 import LandingHero from "@/components/landing/LandingHero";
-import type { LandingArchiveIndex, LandingArchiveThen } from "@/lib/landingHero";
 import type { LandingPubCardData } from "@/lib/landingPubCard";
 
 // The one real pub above the fold prints its price and nothing that reads as
@@ -34,22 +33,9 @@ const card: LandingPubCardData = {
   mapHref: "/map?sel=venue-test",
 };
 
-const then: LandingArchiveThen = {
-  priceGbp: 3.6,
-  observedOn: "2013-07-14",
-  observedMonth: "July 2013",
-  observedDay: "14 July 2013",
-  years: 13,
-  source: { label: "beerintheevening.com", url: "https://www.beerintheevening.com/pubs/x" },
-  // The archive row states no item, so the build decided no movement.
-  movement: null,
-};
-
-const archive: LandingArchiveIndex = { "venue-test": then };
-
-function render(overrides: Partial<LandingPubCardData> = {}, index: LandingArchiveIndex = archive): string {
+function render(overrides: Partial<LandingPubCardData> = {}): string {
   return renderToStaticMarkup(
-    createElement(LandingHero, { card: { ...card, ...overrides }, archive: index, rail: [] }),
+    createElement(LandingHero, { card: { ...card, ...overrides }, rail: [] }),
   );
 }
 
@@ -78,17 +64,12 @@ describe("landing answer card copy", () => {
     expect(cheap).toMatch(/priceBand-cheap[^"]*"[^>]*>£4\.20</);
   });
 
-  it("shows no earlier price even when the archive holds one for the pub", () => {
-    const decided: LandingArchiveIndex = {
-      "venue-test": { ...then, movement: { nowGbp: 6.5, line: "Up £2.90 in 13 years." } },
-    };
-    for (const markup of [html, render({}, decided)]) {
-      expect(markup).not.toContain("Earlier prices");
-      expect(markup).not.toContain("£3.60");
-      expect(markup).not.toContain("July 2013");
-      expect(markup).not.toContain("Up £2.90");
-      expect(markup).not.toContain("the same pint");
-    }
+  it("shows no earlier price even when the card carries one", () => {
+    expect(html).not.toContain("Earlier prices");
+    expect(html).not.toContain("£3.60");
+    expect(html).not.toContain("July 2013");
+    expect(html).not.toContain("Up £2.90");
+    expect(html).not.toContain("the same pint");
   });
 
   it("claims nothing it cannot back", () => {

@@ -10,7 +10,7 @@ import {
   railHeading,
 } from "@/lib/landingHero";
 import { mapLogIntentPrice } from "@/lib/mapLogIntent";
-import { buildLandingAnchorRail, buildLandingArchiveIndex } from "@/lib/landingPubCard";
+import { buildLandingAnchorRail } from "@/lib/landingPubCard";
 import type { Venue } from "@/lib/venues";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -280,31 +280,6 @@ describe("landing hero policy", () => {
   });
 });
 
-describe("landing archive index", () => {
-  it("holds one dated row per priced pub with its printed labels, oldest row first", () => {
-    const index = buildLandingArchiveIndex(
-      [venue("venue-a", "A", 6.5), venue("venue-b", "B", null), venue("venue-c", "C", 5)],
-      history([
-        { venueId: "venue-a", priceGbp: 3.75, observedOn: "2015-08-05" },
-        { venueId: "venue-a", priceGbp: 3.6, observedOn: "2013-07-14" },
-        { venueId: "venue-b", priceGbp: 3, observedOn: "2014-01-01" },
-      ]),
-      NOW,
-    );
-    expect(Object.keys(index)).toEqual(["venue-a"]);
-    expect(index["venue-a"]).toEqual({
-      priceGbp: 3.6,
-      observedOn: "2013-07-14",
-      observedMonth: "July 2013",
-      observedDay: "14 July 2013",
-      years: 13,
-      source: { label: "beerintheevening.com", url: "https://www.beerintheevening.com/pubs/x" },
-      // The row states no item, so the build decides no movement for it.
-      movement: null,
-    });
-  });
-});
-
 describe("landing anchor rail", () => {
   it("lists the anchor too when it is among the cheapest, so the rail never contradicts the card", () => {
     // #3362: a card at £3.10 beside "Cheapest listed in Zone 1" starting at
@@ -315,7 +290,7 @@ describe("landing anchor rail", () => {
       venue("venue-2", "The Liberty Bounds", 3.3),
       venue("venue-3", "The Sir John Hawkshaw", 3.49),
     ];
-    const rail = buildLandingAnchorRail(venues, {}, STATIONS);
+    const rail = buildLandingAnchorRail(venues, STATIONS);
     expect(rail.map((row) => [row.id, row.priceGbp])).toEqual([
       ["venue-anchor", 3.1],
       ["venue-1", 3.2],
@@ -334,12 +309,12 @@ describe("landing anchor rail", () => {
       venue("venue-unpriced", "No price", null),
       venue("venue-bar", "A bar", 2, { kind: "bar" } as Partial<Venue>),
     ];
-    const rail = buildLandingAnchorRail(venues, { "venue-3": {} as never }, STATIONS);
+    const rail = buildLandingAnchorRail(venues, STATIONS);
     expect(rail).toHaveLength(HERO_RAIL_SIZE);
-    expect(rail.map((row) => [row.name, row.priceGbp, row.hasThen])).toEqual([
-      ["The Crosse Keys", 2.99, false],
-      ["The Liberty Bounds", 2.99, false],
-      ["The Sir John Hawkshaw", 3.49, true],
+    expect(rail.map((row) => [row.name, row.priceGbp])).toEqual([
+      ["The Crosse Keys", 2.99],
+      ["The Liberty Bounds", 2.99],
+      ["The Sir John Hawkshaw", 3.49],
     ]);
     expect(rail.every((row) => row.area === "City of London" && row.walkMinutes === undefined)).toBe(true);
     expect(rail.every((row) => row.primaryBorough === "City of London")).toBe(true);
@@ -354,7 +329,7 @@ describe("landing anchor rail", () => {
       venue("venue-sibling", "A Camden Pub", 4.5, { primaryBorough: "Camden", locality: "Bloomsbury" }),
     ];
 
-    const rail = buildLandingAnchorRail(venues, {}, STATIONS);
+    const rail = buildLandingAnchorRail(venues, STATIONS);
 
     expect(rail.map((row) => [row.id, row.area, row.primaryBorough])).toEqual([
       ["venue-sibling", "Bloomsbury", "Camden"],
@@ -376,7 +351,7 @@ describe("landing anchor rail", () => {
       venue("venue-camden", "Camden Next Door", 4.2, { primaryBorough: "Camden", ...near(chancery) }),
       venue("venue-sutton", "Sutton Cheap", 2.43, { primaryBorough: "Sutton", ...near(sutton) }),
     ];
-    const rail = buildLandingAnchorRail(venues, {}, stations);
+    const rail = buildLandingAnchorRail(venues, stations);
     expect(rail.map((row) => [row.id, row.area])).toEqual([
       ["venue-anchor", "Camden"],
       ["venue-camden", "Camden"],
@@ -385,11 +360,11 @@ describe("landing anchor rail", () => {
   });
 
   it("answers an empty rail rather than padding it", () => {
-    expect(buildLandingAnchorRail([venue("venue-far", "Far", 5, { latitude: 51.3596, longitude: -0.1913 })], {}, STATIONS)).toEqual([]);
+    expect(buildLandingAnchorRail([venue("venue-far", "Far", 5, { latitude: 51.3596, longitude: -0.1913 })], STATIONS)).toEqual([]);
   });
 
   it("returns no rail when the station table is empty", () => {
-    expect(buildLandingAnchorRail([venue("venue-next", "Next Pub", 5)], {}, [])).toEqual([]);
+    expect(buildLandingAnchorRail([venue("venue-next", "Next Pub", 5)], [])).toEqual([]);
   });
 });
 

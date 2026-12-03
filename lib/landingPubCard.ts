@@ -40,12 +40,9 @@ import {
   answerEvidenceFor,
   HERO_RAIL_SIZE,
   LANDING_HERO_ZONE,
-  type LandingArchiveIndex,
   type LandingRailRow,
 } from "@/lib/landingHero";
 import {
-  formatObservedDay,
-  formatObservedMonth,
   groupPriceHistoryByVenue,
   parsePriceHistory,
   venuePriceArc,
@@ -215,47 +212,12 @@ function observedUtcDay(observedOn: string | null): number {
   return Number.isFinite(at) ? at : Number.POSITIVE_INFINITY;
 }
 
-// ── The hero (issue #1357): the archive index and the anchor rail ────────────
-// Built at prerender beside the card, from the same two reads. The archive
-// index is the whole "then" lane the browser may ever print: one dated row per
-// priced pub, keyed by venue id, so a near-you answer can carry its then line
-// without the browser importing the history lane.
-
-export function buildLandingArchiveIndex(
-  venues: readonly Venue[],
-  rawHistory: unknown,
-  now: number = Date.now(),
-): LandingArchiveIndex {
-  const history = groupPriceHistoryByVenue(parsePriceHistory(rawHistory, now));
-  const index: LandingArchiveIndex = {};
-  for (const venue of venues) {
-    if (typeof venue.cheapestPrice !== "number" || venue.cheapestPrice <= 0) continue;
-    const arc = venuePriceArc(history.get(venue.id) ?? [], venue.cheapestPrice, now);
-    if (!arc) continue;
-    index[venue.id] = {
-      priceGbp: arc.then.priceGbp,
-      observedOn: arc.then.observedOn,
-      observedMonth: formatObservedMonth(arc.then.observedOn),
-      observedDay: formatObservedDay(arc.then.observedOn),
-      years: arc.years,
-      source: { label: arc.then.source.label, url: arc.then.source.url },
-      // Decided here, with the policy, against this venue's own listed figure.
-      movement:
-        arc.nowGbp !== null && arc.deltaGbp !== null
-          ? { nowGbp: arc.nowGbp, line: priceMovementLine(arc.deltaGbp, arc.years) }
-          : null,
-    };
-  }
-  return index;
-}
-
 /**
  * Zone 1 candidates remain independent of the anchor's history requirement.
  * The anchor stays eligible when it is among the cheapest qualifying pubs.
  */
 export function buildLandingAnchorRail(
   venues: readonly Venue[],
-  archive: LandingArchiveIndex,
   stations: readonly StationZone[],
 ): LandingRailRow[] {
   return venues
@@ -276,7 +238,6 @@ export function buildLandingAnchorRail(
         primaryBorough: venue.primaryBorough,
         priceGbp,
         evidence: landingPriceEvidence(priceGbp, venue.prices, venue),
-        hasThen: venue.id in archive,
       };
     });
 }
