@@ -8,7 +8,7 @@
 // (lib/doorMarker.ts).
 
 import type { Route } from "next";
-import { consumeDoorTaken, markDoorTaken, type DoorMarkerStorage } from "@/lib/doorMarker";
+import { consumeDoorTaken, type DoorMarkerStorage } from "@/lib/doorMarker";
 import { isPublicRsvpStatus, RSVP_STATUSES } from "@/lib/planInvite";
 import { CLASSIC_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
 
@@ -74,8 +74,14 @@ function doorKey(token: string): string | null {
 }
 
 /** Record that this device tapped a reply for this invite and left to sign in. */
-export function markPlanInviteRsvpDoorTaken(storage: DoorMarkerStorage | null, token: string, now: number): void {
-  markDoorTaken(storage, doorKey(token), now);
+export function markPlanInviteRsvpDoorTaken(storage: DoorMarkerStorage | null, token: string, status: PublicRsvpStatus, now: number): void {
+  const key = doorKey(token);
+  if (!storage || !key) return;
+  try {
+    storage.setItem(key, JSON.stringify({ at: now, status }));
+  } catch {
+    return;
+  }
 }
 
 /** The search string without the reply flag, for an address that has handled it. */
@@ -103,5 +109,13 @@ export function takePendingPlanInviteRsvp(
 ): PublicRsvpStatus | null {
   const status = rsvpParam(search);
   if (!status) return null;
-  return consumeDoorTaken(storage, doorKey(token), now, PLAN_INVITE_RSVP_DOOR_TTL_MS) ? status : null;
+  const key = doorKey(token);
+  if (!storage || !key) return null;
+  try {
+    const marker = JSON.parse(storage.getItem(key) ?? "null") as { status?: unknown } | null;
+    if (marker?.status !== status) return null;
+  } catch {
+    return null;
+  }
+  return consumeDoorTaken(storage, key, now, PLAN_INVITE_RSVP_DOOR_TTL_MS) ? status : null;
 }
