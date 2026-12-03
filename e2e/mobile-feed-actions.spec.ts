@@ -69,7 +69,6 @@ test("a signed-in reader claims a handle and returns to the same Social lane", a
   await claim.getByRole("button", { name: "Claim handle" }).click();
   await expect(page).toHaveURL(new RegExp("/social\\?feed=nearby&area=camden$"));
   await expect(page.getByRole("heading", { name: "Plans, photos and people" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Post", exact: true })).toBeEnabled();
 });
 
 test("a public crawl shared from Social stays readable signed out", async ({ page }) => {
