@@ -255,6 +255,10 @@ A session keeps the generation from its start, so a stale tab cannot restore its
 owner even if it issues a later request. Failed detach blocks the account transition until retry.
 A decision is claimed once before delivery. Migration 0278 is required and has
 a rollback. Applying it and deploying require separate captain instructions.
+A guest reply that becomes Going also alerts the host on web Plan alert devices
+only. The [permission matrix](security/PERMISSION_MATRIX.md) owns that rule.
+Migration 0293 adds the host target read and has a rollback. Without it, the
+reply saves and the host gets no alert.
 
 
 ## Step Out weekly nudge
