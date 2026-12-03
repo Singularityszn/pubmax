@@ -20,6 +20,7 @@ import {
   stillTrueDoorKey,
   stillTrueJoinPending,
   crawlJoinSignInHref,
+  socialHandleClaimHref,
 } from "@/lib/accountClaimReturnTo";
 import { consumeDoorTaken, markDoorTaken } from "@/lib/doorMarker";
 import { safeLocalStorage } from "@/lib/safeStorage";
@@ -430,6 +431,14 @@ export default function PublicCrewRouteClient({
     }
   }
 
+  function askToJoin(): void {
+    if (signedIn && identityResolved && !handle) {
+      router.push<string>(socialHandleClaimHref(`/social/crews/${crewId}${accessQuery}`));
+      return;
+    }
+    void changeJoinRequest("request");
+  }
+
   useEffect(() => {
     askToJoinRef.current = () => changeJoinRequest("request");
   });
@@ -525,7 +534,7 @@ export default function PublicCrewRouteClient({
           busy={currentBusy}
           refreshing={publicState === "loading"}
           problem={currentProblem}
-          onAskToJoin={() => void changeJoinRequest("request")}
+          onAskToJoin={askToJoin}
           onCancel={() => void changeJoinRequest("cancel")}
         />
       </Shell>
