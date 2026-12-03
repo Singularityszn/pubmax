@@ -6,6 +6,7 @@ import "./cityStatusBanner.css";
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, CloudRain, Info, Sun, TrainFront, X } from "lucide-react";
 
+import PublisherCredit from "@/components/areanews/PublisherCredit";
 import { loadSurfaceJson, SURFACE_JUST_READ_MS } from "@/lib/surfaceDataCache";
 import { firstHttp } from "@/lib/httpUrl";
 import { useStaggeredRead } from "@/lib/useStaggeredRead";
@@ -423,35 +424,25 @@ export default function CityStatusBanner({ cityId, viewedArea = null, allowCityw
             <div className="cityStatusSignalGroup" key={group.kind}>
               <h4 className="cityStatusSignalGroupLabel">{group.label}</h4>
               <ul className="cityStatusSignalList">
-                {group.signals.map((s, i) => {
-                  const href = firstHttp(s.sourceUrl);
-                  return (
-                    <li className="cityStatusSignalRow" key={`${group.kind}-${i}`}>
-                      <span className="cityStatusSignalRowIcon" aria-hidden="true">
-                        {iconFor(
-                          group.kind === "transport" ? "tube" : "signal",
-                          String(s.severity ?? "info").toLowerCase(),
-                        )}
-                      </span>
-                      <div className="cityStatusSignalRowBody">
-                        <p className="cityStatusSignalRowHeadline">
-                          {href ? (
-                            <a href={href} target="_blank" rel="noreferrer noopener">
-                              {s.headline}
-                            </a>
-                          ) : (
-                            s.headline
-                          )}
+                {group.signals.map((s, i) => (
+                  <li className="cityStatusSignalRow" key={`${group.kind}-${i}`}>
+                    <span className="cityStatusSignalRowIcon" aria-hidden="true">
+                      {iconFor(
+                        group.kind === "transport" ? "tube" : "signal",
+                        String(s.severity ?? "info").toLowerCase(),
+                      )}
+                    </span>
+                    <div className="cityStatusSignalRowBody">
+                      <p className="cityStatusSignalRowHeadline">{s.headline}</p>
+                      {s.timeWindow || (s.areas && s.areas.length > 0) ? (
+                        <p className="cityStatusSignalRowMeta">
+                          {[s.timeWindow, s.areas?.join(", ")].filter(Boolean).join(" · ")}
                         </p>
-                        {s.timeWindow || (s.areas && s.areas.length > 0) ? (
-                          <p className="cityStatusSignalRowMeta">
-                            {[s.timeWindow, s.areas?.join(", ")].filter(Boolean).join(" · ")}
-                          </p>
-                        ) : null}
-                      </div>
-                    </li>
-                  );
-                })}
+                      ) : null}
+                      <PublisherCredit className="cityStatusSignalRowSource" sourceUrl={s.sourceUrl} />
+                    </div>
+                  </li>
+                ))}
               </ul>
             </div>
           ))}

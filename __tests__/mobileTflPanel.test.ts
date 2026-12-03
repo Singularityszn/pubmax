@@ -48,12 +48,13 @@ describe("MobileTflPanel signals", () => {
     ],
   };
 
-  it("links a sourced headline to its publisher, with no source label or updated time", () => {
+  it("credits a sourced signal's publisher as a link, with no source label or updated time", () => {
     const html = renderToStaticMarkup(
       createElement(MobileTflPanel, { status: { payload, failed: false, issueCount: 3, urgentCount: 0 } }),
     );
-    expect(html).toContain(
-      '<a href="https://www.timeout.com/london/news/the-strokes-o2" target="_blank" rel="noreferrer noopener">The Strokes Concert at The O2 Arena</a>',
+    expect(html).toContain("<strong>The Strokes Concert at The O2 Arena</strong>");
+    expect(html).toMatch(
+      /<a class="publisherCredit mobileTflSource" href="https:\/\/www\.timeout\.com\/london\/news\/the-strokes-o2" target="_blank" rel="noreferrer noopener">timeout\.com<\/a>/,
     );
     expect(html).toContain("<strong>A row with no source</strong>");
     expect(html).toContain("<strong>A row with a script source</strong>");

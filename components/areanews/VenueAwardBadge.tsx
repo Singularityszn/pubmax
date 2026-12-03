@@ -11,6 +11,7 @@ import { Award } from "lucide-react";
 import { useStaggeredRead } from "@/lib/useStaggeredRead";
 
 import type { AreaNewsEntry } from "@/lib/areaNews";
+import PublisherCredit from "./PublisherCredit";
 import "./venueAwardBadge.css";
 
 export default function VenueAwardBadge({
@@ -45,6 +46,9 @@ export default function VenueAwardBadge({
       <Award className="venueAwardIcon" size={16} aria-hidden="true" />
       <span className="venueAwardText">
         <span className="venueAwardTitle">{award.title}</span>
+        <span className="venueAwardSource">
+          <PublisherCredit sourceUrl={award.sourceUrl} name={award.sourceName} />
+        </span>
       </span>
     </div>
   );
