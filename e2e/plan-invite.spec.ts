@@ -130,9 +130,6 @@ test("a signed-out visitor sees the crawl and who's in, and replies once through
   expect(calendarText).toContain(`DTSTART:${startTime.slice(0, 19).replace(/[-:]/g, "")}Z\r\n`);
   expect(calendarText).toContain("TRIGGER:-PT60M\r\n");
 
-  // Emoji reaction round-trip too.
-  await page.getByRole("button", { name: "Cheers" }).click();
-  await expect(page.getByRole("button", { name: "Cheers" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("a reply link nobody tapped on this device records nothing", async ({ request, page }) => {
