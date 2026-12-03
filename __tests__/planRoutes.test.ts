@@ -620,6 +620,31 @@ describe("Plan public HTTP contract", () => {
     expect(planEffects.send).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ["signed out", null],
+    ["without a handle", "plan-host-user"],
+  ] as const)("alerts a guest without a handle when a host %s moves the start pub", async (_host, hostUserId) => {
+    const { body } = await createPlan();
+    const id = body.plan.plan.id;
+    if (hostUserId) __setMemoryPlanOwnerUserId(id, hostUserId);
+    expect((await memoryPlanStore.join(id, "Sam", { userId: "plan-guest-user" })).ok).toBe(true);
+    for (const account of [hostUserId, "plan-guest-user"]) {
+      if (!account) continue;
+      await memoryPushTokenStore.writePlanOwner(
+        { token: `${account}-web`, platform: "web" }, account, 1, `${account}-session`, undefined, 0,
+      );
+    }
+
+    const response = await PATCH(new Request(`${URL}/${id}`, {
+      method: "PATCH",
+      headers: { authorization: `Bearer ${body.memberToken}` },
+      body: JSON.stringify({ expectedRouteRevision: 1, stops: ["venue-1f5ygjb", "venue-xjf3n0", "venue-3h52h"].map((venueId) => ({ venueId })) }),
+    }), ctx(id));
+    expect(response.status).toBe(200);
+    await finishPlanAlerts();
+    expect(planEffects.send.mock.calls.map(([tokens]) => tokens)).toEqual([["plan-guest-user-web"]]);
+  });
+
   it("alerts the crew once when the host confirms the shortlist pub and time", async () => {
     const venue = { venueId: "venue-xjf3n0", venueName: "Arnos Arms" };
     const saved = await memoryPlanStore.create({

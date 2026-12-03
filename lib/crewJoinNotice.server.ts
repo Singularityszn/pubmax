@@ -23,7 +23,7 @@ import { profileStore } from "@/lib/profileStore";
 import { fireAndForgetPush, notifyAccountOnWeb, type PushDispatchSummary } from "@/lib/pushSender";
 import type { PushPayload } from "@/lib/pushProvider";
 import type { SocialCrewPublicPreviewSource, SocialCrewReadDTO } from "@/lib/socialCrew";
-import { getSupabaseAdmin } from "@/lib/supabase";
+import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
 import { escapeHtml } from "@/lib/escapeHtml";
 import { crewInvitePath, crewPath } from "@/lib/socialCrewsUi";
 
@@ -50,11 +50,22 @@ export type CrewJoinNoticeOutcome = { inApp: boolean; email: "sent" | "not_sent"
 
 type ReadCrew = () => Promise<SocialCrewReadDTO>;
 
-async function accountAddress(userId: string): Promise<string | null> {
+/** The address on the account that owns a handle, or null. Keyless answers null. */
+async function accountAddressForHandle(handle: string): Promise<string | null> {
+  if (!handle || !isSupabaseConfigured()) return null;
   const admin = getSupabaseAdmin();
   if (!admin) return null;
-  const { data, error } = await admin.auth.admin.getUserById(userId);
-  return error ? null : data.user?.email?.trim() || null;
+  const { data: profile, error } = await admin
+    .from("profiles")
+    .select("user_id")
+    .eq("handle", handle)
+    .is("tombstoned_at", null)
+    .maybeSingle();
+  const userId = (profile as { user_id?: unknown } | null)?.user_id;
+  if (error || typeof userId !== "string" || !userId) return null;
+  const { data, error: authError } = await admin.auth.admin.getUserById(userId);
+  if (authError) return null;
+  return data.user?.email?.trim() || null;
 }
 
 /** The email for one notice: plain text plus the same lines as inline-styled HTML. */
@@ -173,6 +184,22 @@ async function pushCrewAlert(crewId: string, userId: string, payload: PushPayloa
   return notifyAccountOnWeb(userId, payload);
 }
 
+async function pushCrewJoinNotice(notice: CrewJoinNotice): Promise<void> {
+  const profiles = profileStore();
+  const [actor, recipient] = await Promise.all([
+    profiles.getByHandle(notice.actorHandle),
+    profiles.getByHandle(notice.recipientHandle),
+  ]);
+  if (!isPlanAlertAccount(actor) || !isPlanAlertAccount(recipient) || !await planAlertAllowed(actor, recipient)) return;
+  const request = notice.kind === "crew_join_request";
+  await pushCrewAlert(notice.crewId, recipient.userId, {
+    title: request ? "Join request" : "You're in",
+    body: request ? "Someone asked to join your crawl." : "The host let you into their crawl.",
+    threadId: `crew:${notice.crewId}`,
+    data: { kind: notice.kind, url: crewPath(notice.crewId) },
+  });
+}
+
 /**
  * Deliver a notice after the response. The join write has already succeeded,
  * so the person never waits on a read, an inbox write or an email.
@@ -182,27 +209,15 @@ export function deferCrewJoinNotice(build: () => Promise<CrewJoinNotice | null>,
     try {
       const notice = await build();
       if (!notice) return;
-      const profiles = profileStore();
-      const [actor, recipient] = await Promise.all([
-        profiles.getByHandle(notice.actorHandle),
-        profiles.getByHandle(notice.recipientHandle),
+      await Promise.all([
+        deliverCrewJoinNotice(notice, {
+          emit: (input) => notificationsStore().emit(input),
+          recipientAddress: (handle) => accountAddressForHandle(handle).catch(() => null),
+          emailProvider: selectEmailProvider,
+          origin,
+        }),
+        pushCrewJoinNotice(notice).catch(() => log("warn", "crew_join_notice.push_failed", { kind: notice.kind })),
       ]);
-      if (!isPlanAlertAccount(actor) || !isPlanAlertAccount(recipient) || !await planAlertAllowed(actor, recipient)) return;
-
-      const request = notice.kind === "crew_join_request";
-      const emailAndActivity = deliverCrewJoinNotice(notice, {
-        emit: (input) => notificationsStore().emit(input),
-        recipientAddress: () => accountAddress(recipient.userId),
-        emailProvider: selectEmailProvider,
-        origin,
-      });
-      const push = pushCrewAlert(notice.crewId, recipient.userId, {
-        title: request ? "Join request" : "You're in",
-        body: request ? "Someone asked to join your crawl." : "The host let you into their crawl.",
-        threadId: `crew:${notice.crewId}`,
-        data: { kind: notice.kind, url: crewPath(notice.crewId) },
-      }).catch(() => log("warn", "crew_join_notice.push_failed", { kind: notice.kind }));
-      await Promise.all([emailAndActivity, push]);
     } catch (error) {
       log("warn", "crew_join_notice.failed", {
         error: error instanceof Error ? error.message : String(error),

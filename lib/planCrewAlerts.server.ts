@@ -1,7 +1,7 @@
 import "server-only";
 
 import { isLimited } from "@/lib/pintDrops";
-import { planHostUserId } from "@/lib/planCrewIdentity";
+import { planHostUserIdResult } from "@/lib/planCrewIdentity";
 import { isProfileTombstoned, profileStore, type ProfileRecord } from "@/lib/profileStore";
 import { fireAndForgetPush, notifyPlanUpdate } from "@/lib/pushSender";
 import { socialMemoryBlocked, socialMemoryMutes } from "@/lib/socialBlockMemory";
@@ -44,18 +44,20 @@ export async function alertPushLimited(key: string): Promise<boolean> {
 
 export function deferPlanEditNotice(planId: string): void {
   fireAndForgetPush(async () => {
-    const hostId = await planHostUserId(planId);
-    if (!hostId) return;
+    const host = await planHostUserIdResult(planId);
+    if (!host.ok || await alertPushLimited(`plan-edit-push:${planId}`)) return;
     const profiles = profileStore();
-    const host = await profiles.getByUserId(hostId);
-    if (!isPlanAlertAccount(host) || await alertPushLimited(`plan-edit-push:${planId}`)) return;
+    const hostProfile = host.userId ? await profiles.getByUserId(host.userId) : null;
 
     await notifyPlanUpdate(
       { planId, reason: "start_changed", title: "Plan updated", body: "The start changed." },
       async (userIds) => {
         const allowed = await Promise.all([...new Set(userIds)].map(async (userId) => {
+          if (userId === host.userId) return null;
           const recipient = await profiles.getByUserId(userId);
-          return isPlanAlertAccount(recipient) && await planAlertAllowed(host, recipient) ? userId : null;
+          if (!hostProfile || !recipient) return userId;
+          return isPlanAlertAccount(hostProfile) && isPlanAlertAccount(recipient)
+            && await planAlertAllowed(hostProfile, recipient) ? userId : null;
         }));
         return allowed.filter((userId): userId is string => userId !== null);
       },

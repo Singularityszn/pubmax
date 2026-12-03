@@ -138,7 +138,7 @@ describe("request lifecycle delivery", () => {
     }));
   });
 
-  it.each(["blocks", "is muted by"] as const)("suppresses both channels if the actor %s the recipient", async (relation) => {
+  it.each(["blocks", "is muted by"] as const)("keeps Activity but suppresses the push if the actor %s the recipient", async (relation) => {
     const actor = __seedMemoryOwnedProfile("new_face", "guest-account");
     const recipient = __seedMemoryOwnedProfile("soho_host", "host-account");
     if (relation === "blocks") setSocialMemoryBlock(actor.id, recipient.id, true);
@@ -148,7 +148,7 @@ describe("request lifecycle delivery", () => {
     );
     deferCrewJoinNotice(async () => requestNotice, ORIGIN);
     await finishDelivery();
-    expect((await memoryNotificationsStore.list("soho_host")).unread).toBe(0);
+    expect((await memoryNotificationsStore.list("soho_host")).unread).toBe(1);
     expect(lifecycle.send).not.toHaveBeenCalled();
   });
 
