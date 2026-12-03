@@ -30,7 +30,7 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { billFixtureFile } from "./helpers/billFixture";
 import { assertCrewChatEdits, CREW_CHAT_LINK } from "./helpers/crewChatPermissionCases";
@@ -506,8 +506,7 @@ beforeAll(async () => {
       ('${CAROL_PROFILE}', '${CAROL}', 'carolpm'),
       ('${DAVE_PROFILE}', '${DAVE}', 'davepm');
 
-    -- Every account is an adult on file, so a price lane's onboarding gate and
-    -- the Social 18+ gate are never what refuses a cell below.
+    -- Price and contribution checks use the accounts' adult dates of birth.
     insert into public.private_account_identities (user_id, date_of_birth) values
       ('${ALICE}', '1990-01-01'),
       ('${BOB}', '1991-02-02'),
@@ -3697,20 +3696,46 @@ describe("Open crawl: Open it up (0208)", () => {
     expect(unopened()).toBe("true");
   });
 
-  it("the host with her account opens it, and the crew carries the plan and its three facts", async () => {
-    const response = await defined(handlers.openCrew)(
-      crewRequest(`/api/plans/${OPEN_PLAN_ID}/open-crew`, { bearer: BEARER_ALICE, body: goodBody }),
-      context({ id: OPEN_PLAN_ID }),
-    );
-    expect(response.status, await response.clone().text()).toBe(201);
-    expect(
-      truth(
-        `select visibility || ':' || capacity || ':' || meeting_venue_id from public.social_crews where plan_id = '${OPEN_PLAN_ID}'`,
-      ),
-    ).toBe("open:6:venue-xjf3n0");
-    expect(
-      truth(`select social_owner_account_id = '${ALICE_ACCOUNT}' from public.plans where id = '${OPEN_PLAN_ID}'`),
-    ).toBe("true");
+  describe("without an age answer", () => {
+    beforeEach(() => {
+      if (skipReason) return;
+      truth(`delete from public.private_account_identities where user_id = '${ALICE}'`);
+    });
+
+    afterEach(() => {
+      if (skipReason) return;
+      truth(`insert into public.private_account_identities (user_id, date_of_birth) values ('${ALICE}', '1990-01-01')`);
+    });
+
+    it("lets the signed-in host open the Plan with its capacity and meeting pub", async () => {
+      const response = await defined(handlers.openCrew)(
+        crewRequest(`/api/plans/${OPEN_PLAN_ID}/open-crew`, { bearer: BEARER_ALICE, body: goodBody }),
+        context({ id: OPEN_PLAN_ID }),
+      );
+      expect(response.status, await response.clone().text()).toBe(201);
+      expect(
+        truth(
+          `select visibility || ':' || capacity || ':' || meeting_venue_id from public.social_crews where plan_id = '${OPEN_PLAN_ID}'`,
+        ),
+      ).toBe("open:6:venue-xjf3n0");
+      expect(
+        truth(`select social_owner_account_id = '${ALICE_ACCOUNT}' from public.plans where id = '${OPEN_PLAN_ID}'`),
+      ).toBe("true");
+    });
+
+    it("lets a signed-in account with a handle publish a text post", async () => {
+      const { POST } = await import("@/app/api/social/posts/route");
+      const body = "See you at the first pub.";
+      const response = await POST(request("/api/social/posts", {
+        bearer: BEARER_ALICE,
+        key: "permission-matrix-post-without-age",
+        body: { kind: "standard", visibility: "public", body, commentPolicy: "open", hashtags: [] },
+      }));
+      expect(response.status, await response.clone().text()).toBe(201);
+      await expect(response.json()).resolves.toMatchObject({
+        post: { body, author: { handle: "alicepm" }, moderationState: "approved" },
+      });
+    });
   });
 
   it("at the table: no browser role reads or writes the open crawl facts", () => {
