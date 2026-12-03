@@ -94,28 +94,37 @@ const defaultReadDeps: BeenCardReadDeps = {
   drop: (id) => getPintDropById(id, undefined, true),
 };
 
+/** The signed card under the owner's live handle, or null for a token that is not ours or an account that left. */
+export async function beenCardStands(
+  rawHandle: string,
+  token: unknown,
+  deps: Pick<BeenCardReadDeps, "accountHandle"> = defaultReadDeps,
+): Promise<VerifiedBeenCard | null> {
+  const verified = verifyBeenCardShare(token, rawHandle);
+  if (!verified) return null;
+  try {
+    const handle = await deps.accountHandle(verified.handle);
+    return handle ? { ...verified, handle } : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * The card a share link draws, or null for a token that is not ours or an
- * account that left. The pint is read again: a drop that is no longer the
- * owner's public priced pint leaves the card and the count stays.
+ * The card a share link draws, or null when it does not stand. The pint is
+ * read again: a drop that is no longer the owner's public priced pint leaves
+ * the card and the count stays.
  */
 export async function readBeenCard(
   rawHandle: string,
   token: unknown,
   deps: BeenCardReadDeps = defaultReadDeps,
 ): Promise<BeenCard | null> {
-  const verified = verifyBeenCardShare(token, rawHandle);
-  if (!verified) return null;
-  let handle: string | null;
-  try {
-    handle = await deps.accountHandle(verified.handle);
-  } catch {
-    return null;
-  }
-  if (!handle) return null;
-  const card = { ...verified, handle };
-  if (!verified.dropId) return { ...card, receipt: null };
-  const drop = await deps.drop(verified.dropId).catch(() => null);
+  const card = await beenCardStands(rawHandle, token, deps);
+  if (!card) return null;
+  const { handle } = card;
+  if (!card.dropId) return { ...card, receipt: null };
+  const drop = await deps.drop(card.dropId).catch(() => null);
   const owner = drop?.visibility === "public"
     ? await deps.accountHandle(drop.handle).catch(() => null)
     : null;
