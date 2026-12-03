@@ -26,6 +26,11 @@ vi.mock("@/lib/pintDrops", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/pintDrops")>();
   return { ...actual, isLimited: async () => false };
 });
+vi.mock("@/lib/authServer", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/authServer")>();
+  const { testAccountVerification } = await import("./helpers/inviteRsvpAccount");
+  return { ...actual, verifyCallerAuth: testAccountVerification };
+});
 
 import { POST as CREATE } from "@/app/api/plans/route";
 import { GET, PATCH } from "@/app/api/plans/[id]/route";
@@ -42,6 +47,8 @@ import { POST as PUBLIC_RSVP } from "@/app/api/invite/[token]/rsvp/route";
 import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { __resetMemoryRsvps } from "@/lib/planInviteRsvpStore";
 import { __resetMemoryPlans, memoryPlanStore, planMemberIdentity } from "@/lib/planStore";
+import { __resetMemoryProfiles } from "@/lib/profileStore";
+import { accountWithHandle } from "./helpers/inviteRsvpAccount";
 
 const URL = "http://localhost/api/plans";
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
@@ -53,6 +60,7 @@ beforeEach(() => {
   __resetMemoryPlans();
   __resetPlanCollaboration();
   __resetMemoryRsvps();
+  __resetMemoryProfiles();
 });
 
 async function hostWithClassicLink() {
@@ -190,7 +198,8 @@ describe("one guest capability through the host's classic link", () => {
 
     const lateRsvp = await PUBLIC_RSVP(new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
       method: "POST",
-      body: JSON.stringify({ displayName: "Late", status: "going", submitterId: "late-device" }),
+      headers: await accountWithHandle("late_guest"),
+      body: JSON.stringify({ status: "going" }),
     }), tokenCtx(inviteToken));
     expect(lateRsvp.status).toBe(404);
 
@@ -236,7 +245,8 @@ describe("one guest capability through the host's classic link", () => {
     const { planId, inviteToken } = await hostWithClassicLink();
     const rsvp = await PUBLIC_RSVP(new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
       method: "POST",
-      body: JSON.stringify({ displayName: "Sam", status: "going", submitterId: "sam-device" }),
+      headers: await accountWithHandle("sam_guest"),
+      body: JSON.stringify({ status: "going" }),
     }), tokenCtx(inviteToken));
     expect(rsvp.status).toBe(200);
     expect(rsvp.headers.get("set-cookie")).toContain(`Path=/api/plans/${planId}`);
@@ -260,7 +270,8 @@ describe("one guest capability through the host's classic link", () => {
 
     const later = await PUBLIC_RSVP(new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
       method: "POST",
-      body: JSON.stringify({ displayName: "Jo", status: "going", submitterId: "jo-device" }),
+      headers: await accountWithHandle("jo_guest"),
+      body: JSON.stringify({ status: "going" }),
     }), tokenCtx(inviteToken));
     expect((await later.json() as { crewCommitted?: unknown }).crewCommitted).toBeUndefined();
   });
