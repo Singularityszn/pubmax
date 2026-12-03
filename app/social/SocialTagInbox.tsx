@@ -18,10 +18,8 @@ import {
   type SocialViewerPhase,
 } from "@/components/social/SocialViewerState";
 
-// Two kinds of tag land here, and both are proposals the person tagged
-// decides. "photo" is a Social post photo tag. "with" is a Pint Drop's "With"
-// handle tag (lib/pintDropWithTags.ts): until it is approved the drop says
-// "with 1 person", and a decline or a withdrawal takes it off the drop. A
+// Tags follow the publication and removal contract in
+// docs/WRITE_SURFACE_CERTIFICATION.md. "photo" is a Social post photo tag. A
 // "with" tag can also sit on a diary entry (0207), which only its owner reads.
 
 type PhotoProposal = {
@@ -275,7 +273,7 @@ export default function SocialTagInbox() {
                     <strong>@{item.authorHandle}</strong>
                     {item.mediaId && item.photoAltText ? (
                       <figure>
-                        {/* eslint-disable-next-line @next/next/no-img-element -- private consent-review delivery route. */}
+                        {/* eslint-disable-next-line @next/next/no-img-element -- private tag-photo delivery route. */}
                         <img
                           src={`/api/social/media/${item.mediaId}`}
                           alt={item.photoAltText}

@@ -412,7 +412,6 @@ export function DiaryEntryRow({
               With {entry.withNames}
             </p>
           ) : null}
-          {/* Handles only after consent; a proposal is a count. */}
           <PintDropWithLine summary={parseWithSummary(entry.withTags)} className="diaryRow__usual" />
           <div className="diaryRow__actions">
             <button

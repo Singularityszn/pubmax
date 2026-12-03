@@ -192,7 +192,7 @@ export type PintDropWithTagsStore = {
   diaryTagList(ownerUserId: string, entryIds: readonly string[]): Promise<Map<string, DiaryWithTag[]>>;
   /**
    * Change who is tagged on a diary entry after it was saved. A new handle is
-   * proposed exactly as at creation (rules 2 to 4); a removed tag is the
+   * added exactly as at creation (rules 2 to 4); a removed tag is the
    * tagger's own cancel. A pair the owner cancelled may be asked again; a
    * declined one may not.
    */
