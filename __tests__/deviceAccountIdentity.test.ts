@@ -20,7 +20,7 @@ import { LOCAL_PAL_KEY } from "@/lib/localPal";
 import { OPTIMISTIC_SPILL_STORAGE_KEY } from "@/lib/optimisticSpillPost";
 import { NIGHT_PROFILE_DEVICE_KEY } from "@/lib/nightProfileDeviceProvenance";
 import { readLegRouteOnMap, showLegRouteOnMap } from "@/lib/legRouteOnMap";
-import { bindPlanActionToSavedPlan, consumePlanActionReturn, finishPlanActionShare, keepGuestPlanForSignIn, planActionDefersHandleClaim, PLAN_ACTION_RETURN_PARAM, PLAN_SIGN_IN_KEY, preparePlanActionReturn, safePlanActionReturnTo } from "@/lib/planSignIn";
+import { consumePlanActionReturn, finishPlanActionShare, keepGuestPlanForSignIn, planActionDefersHandleClaim, PLAN_ACTION_RETURN_PARAM, PLAN_SIGN_IN_KEY, preparePlanActionReturn, safePlanActionReturnTo } from "@/lib/planSignIn";
 
 function fakeStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
@@ -128,16 +128,13 @@ describe("device account identity", () => {
     expect(planActionDefersHandleClaim(session, "new-account")).toBe(true);
     expect(planActionDefersHandleClaim(session, "other-account")).toBe(false);
     expect(consumePlanActionReturn(session, "new-account", "/plan", returned.searchParams.get(PLAN_ACTION_RETURN_PARAM)!)).toBe(true);
-    const planId = "6a7d6f2e-0c1a-4c4b-9c3d-1f2a3b4c5d6e";
-    bindPlanActionToSavedPlan(session, "other-account", planId);
-    expect(finishPlanActionShare(session, "new-account", planId)).toBe(false);
-    bindPlanActionToSavedPlan(session, "new-account", planId);
     expect(planActionDefersHandleClaim(session, "new-account")).toBe(true);
-    expect(finishPlanActionShare(session, "other-account", planId)).toBe(false);
-    expect(finishPlanActionShare(session, "new-account", "another-plan")).toBe(false);
+    expect(finishPlanActionShare(session, "other-account")).toBe(false);
+    expect(finishPlanActionShare(session, undefined)).toBe(false);
     expect(planActionDefersHandleClaim(session, "new-account")).toBe(true);
-    expect(finishPlanActionShare(session, "new-account", planId)).toBe(true);
+    expect(finishPlanActionShare(session, "new-account")).toBe(true);
     expect(planActionDefersHandleClaim(session, "new-account")).toBe(false);
+    expect(finishPlanActionShare(session, "new-account")).toBe(false);
   });
 
   it.each(["occasion=quiet", "query=Three+pubs+in+Soho", "describe=Quiet+in+Clapham+for+4%2C+not+pricey"])("keeps the restored route ahead of %s on sign-in returns", (input) => {
@@ -164,9 +161,7 @@ describe("device account identity", () => {
       vi.advanceTimersByTime(31 * 60_000);
       expect(consumePlanActionReturn(session, "new-account", path, returned.searchParams.get(PLAN_ACTION_RETURN_PARAM)!)).toBe(false);
       expect(planActionDefersHandleClaim(session, "new-account")).toBe(true);
-      const planId = "6a7d6f2e-0c1a-4c4b-9c3d-1f2a3b4c5d6e";
-      if (path === "/plan") bindPlanActionToSavedPlan(session, "new-account", planId);
-      expect(finishPlanActionShare(session, "new-account", planId)).toBe(true);
+      expect(finishPlanActionShare(session, "new-account")).toBe(true);
       expect(planActionDefersHandleClaim(session, "new-account")).toBe(false);
     } finally {
       vi.useRealTimers();

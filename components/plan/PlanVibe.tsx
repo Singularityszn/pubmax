@@ -173,9 +173,10 @@ export default function PlanVibe({ planId, initialTally }: { planId: string; ini
  * The invite ShareBar. One link (launch review 3.5): it shares the same public
  * invite page Send on WhatsApp and Copy invite link carry, so every guest meets
  * one door and one capability. The invite page draws its own share card, so
- * the plan page's ?vibe= stamp no longer rides this link.
+ * the plan page's ?vibe= stamp no longer rides this link. `planId` and
+ * `initialVibeSlug` stay in the props so callers do not have to move.
  */
-export function PlanInviteShareBar({ planId, title, text, inviteToken }: {
+export function PlanInviteShareBar({ title, text, inviteToken }: {
   planId: string;
   title: string;
   text: string;
@@ -193,8 +194,5 @@ export function PlanInviteShareBar({ planId, title, text, inviteToken }: {
     if (requireAccount()) return;
     event.preventDefault();
     event.stopPropagation();
-  }}><ShareBar url={url} title={title} text={text} onShare={(channel) => {
-    trackEvent("plan_invite_sent", { channel });
-    finishPlanActionShare(safeSessionStorage(), user?.id, planId);
-  }} /></div>;
+  }}><ShareBar url={url} title={title} text={text} onShare={() => finishPlanActionShare(safeSessionStorage(), user?.id)} /></div>;
 }
