@@ -218,7 +218,7 @@ no side effect, as above.
 | Report an attendance mark (`POST .../attendance/report`) | denied | denied | own current unexpired mark while still active | denied | own current unexpired mark | denied | own current mark only, if one exists |
 | `social_crew_attendance`, `social_crew_attendance_reports` at the table | denied | denied | denied | denied | denied | denied | denied, including direct service-role access |
 | Attendance RPCs called directly by a browser role | denied | denied | denied | denied | denied | denied | denied |
-| Private see-again (`GET .../see-again`) | 401 | 404, same as unknown Crew | neutral, no outcome | 404 | own choices and same-context mutual only, with active adult accounts and current host attendance | 404 | 404, no host reader |
+| Private see-again (`GET .../see-again`) | 401 | 404, same as unknown Crew | neutral, no outcome | 404 | own choices and same-context mutual only, with active accounts and current host attendance | 404 | 404, no host reader |
 | Private friendship choice (`POST .../see-again`) | 401 | neutral acknowledgement, no write | same neutral acknowledgement | same | explicit friendship consent, guarded window and pair transaction | same neutral acknowledgement | same neutral acknowledgement, no host choice |
 | See-again tables (`social_crew_see_again_pairs`, `social_crew_see_again_choices`) | denied | denied | denied | denied | denied | denied | denied, including direct service-role access |
 | See-again RPCs called directly | denied | denied | denied | denied | denied | denied | denied. Only the service role calls the guarded read/write, own export and bounded expiry functions. No moderator choice reader exists. |

@@ -266,7 +266,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   `/pal` asks what kind of night you want and takes the answer there: four vibe chips and a chat box under them. A chip or a typed ask opens the chat with it sent. Setup is optional and sits beside it as **Meet your Pub Pal**.
   You can type in the chat signed out. Pal asks you to sign in when you send, and your question comes back with you.
-  The chat needs no 18+ answer. Pal asks it at your first table request or summon.
+  The chat needs no 18+ answer. Pal asks it at your first table request.
   Creating a Pal requires sign-in and confirmation that you are 18 or over.
   If your stored date of birth says you are under 18, you cannot use the chat, create a Pal or start voice.
   An adult confirmation cannot override that date.

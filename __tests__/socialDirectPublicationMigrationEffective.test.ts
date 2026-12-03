@@ -468,6 +468,42 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     }
   });
 
+  it("keeps owner checks on new video attachments, story uploads and story reviews", () => {
+    const [owner, other] = ["pubclipowner", "pubclipother"].map((handle) =>
+      db.sql(`insert into public.profiles(id, handle) values (gen_random_uuid(), '${handle}') returning id;`));
+    const [ownerPost, otherPost] = [[owner, "pubclipowner"], [other, "pubclipother"]].map(([author, handle]) =>
+      db.sql(`insert into public.social_posts(author_profile_id,author_handle,kind,visibility,body,comment_policy,moderated_at)
+        values ('${author}','${handle}','standard','friends','Reel','open',now()) returning id;`));
+    const upload = (who: string) =>
+      service(`select upload_id from public.create_social_video_upload('${who}','video/mp4',100);`);
+    const attach = (post: string, who: string, id: string) =>
+      asServiceRole(`select review_state from public.attach_social_post_video('${post}','${who}','${id}',100,1);`);
+    const ownerUpload = upload(owner!);
+    expect(db.expectRefusal(attach(otherPost!, owner!, ownerUpload))).toMatch(/post not found/);
+    expect(db.expectRefusal(attach(ownerPost!, other!, ownerUpload))).toMatch(/post not found/);
+    expect(db.expectRefusal(attach(otherPost!, other!, ownerUpload))).toMatch(/upload not found/);
+    expect(db.sql(attach(ownerPost!, owner!, ownerUpload))).toBe("approved");
+    expect(db.expectRefusal(attach(otherPost!, other!, ownerUpload))).toMatch(/upload not found/);
+
+    const story = service(`insert into public.social_stories(author_profile_id,kind,request_digest,duration_seconds)
+      values ('${owner}','video',repeat('a',64),1) returning id;`);
+    const complete = (who: string, id: string) =>
+      asServiceRole(`select public.complete_social_story_upload('${who}','${story}','approved','${id}');`);
+    const otherUpload = upload(other!);
+    expect(db.sql(complete(other!, otherUpload))).toBe("f");
+    expect(db.expectRefusal(complete(owner!, otherUpload))).toMatch(/upload not found/);
+    expect(db.sql(`select state from public.social_stories where id='${story}';`)).toBe("uploading");
+    expect(db.sql(complete(owner!, upload(owner!)))).toBe("t");
+
+    const review = (revision: number) => service(`select public.review_social_story('${story}','rejected',${revision});`);
+    expect(review(0)).toBe("f");
+    db.sql(`insert into public.social_story_activity(story_id,viewer_profile_id,reported_at)
+      values ('${story}','${other}',now());`);
+    expect(review(1)).toBe("f");
+    expect(review(0)).toBe("t");
+    expect(db.sql(`select state from public.social_stories where id='${story}';`)).toBe("rejected");
+  });
+
   it.each([
     ["reported", "pending"],
     ["needs_review", "needs_review"],

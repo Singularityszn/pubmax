@@ -609,7 +609,7 @@ export default function PrivacyPage() {
           without who recorded them or why.
         </p>
         <p className="legalBody">
-          Private see-again lets active adults who the host marked as attending
+          Private see-again lets active members who the host marked as attending
           choose to reconnect as friends after the same night. Both people must
           still hold an accepted place. A choice does not follow anyone or change
           who can message you. Only a mutual choice appears to those two people,

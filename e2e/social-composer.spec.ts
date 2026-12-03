@@ -329,7 +329,7 @@ test("private visibility and comment policy survive create, owner outbox, and ed
     venueName: null,
     venueProjected: false,
     photo: null,
-    moderationState: "pending",
+    moderationState: "approved",
     revision: 0,
   };
   const createPayloads: Array<Record<string, unknown>> = [];
@@ -355,9 +355,10 @@ test("private visibility and comment policy survive create, owner outbox, and ed
   await dialog.getByLabel("Visibility").selectOption("private");
   await dialog.getByRole("button", { name: "Post", exact: true }).click();
 
-  await expect(page.getByRole("heading", { name: "Outbox" })).toBeVisible();
-  await expect(page.getByText("Unpublished")).toBeVisible();
-  await expect(page.getByText("Private plan", { exact: true })).toBeVisible();
+  const outbox = page.getByRole("region", { name: "Outbox" });
+  await expect(outbox.getByText("Private", { exact: true })).toBeVisible();
+  await expect(outbox.getByText("Unpublished")).toHaveCount(0);
+  await expect(outbox.getByText("Private plan", { exact: true })).toBeVisible();
   expect(createPayloads[0]).toMatchObject({ visibility: "private", commentPolicy: "open" });
 
   await page.getByRole("button", { name: "Edit private post" }).click();

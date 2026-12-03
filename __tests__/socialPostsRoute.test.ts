@@ -183,12 +183,12 @@ function request(path: string, method = "GET", body?: unknown): Request {
   });
 }
 
-function photoCreateRequest(post: unknown, key: string): Request {
+function photoCreateRequest(post: unknown, key: string, method = "POST"): Request {
   const form = new FormData();
   form.set("post", JSON.stringify(post));
   form.set("photo", new File([Buffer.from([0xff, 0xd8, 0xff])], "night.jpg", { type: "image/jpeg" }));
   return new Request("http://localhost/api/social/posts", {
-    method: "POST", headers: { "Idempotency-Key": key }, body: form,
+    method, headers: { "Idempotency-Key": key }, body: form,
   });
 }
 
@@ -643,19 +643,9 @@ describe("/api/social/posts/[postId]", () => {
 
   it("maps rejected edit tags and removes the unused upload", async () => {
     state.editError = new Error("invalid Social tags");
-    const form = new FormData();
-    form.set("post", JSON.stringify({
-      expectedMutationVersion: 4,
-      body: "Changed",
-      photoAltText: "A pub sign",
-      tagHandles: ["blocked"],
-    }));
-    form.set("photo", new File([Buffer.from([0xff, 0xd8, 0xff])], "night.jpg", { type: "image/jpeg" }));
-
-    const response = await PATCH(new Request(`http://localhost/api/social/posts/${postId}`, {
-      method: "PATCH",
-      body: form,
-    }), context);
+    const response = await PATCH(photoCreateRequest({
+      expectedMutationVersion: 4, body: "Changed", photoAltText: "A pub sign", tagHandles: ["blocked"],
+    }, "edit-photo-key", "PATCH"), context);
 
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toEqual({
@@ -664,6 +654,17 @@ describe("/api/social/posts/[postId]", () => {
       retryable: false,
     });
     expect(state.removedObjects).toHaveLength(1);
+  });
+
+  it("refuses a flagged replacement photo before reserving or editing", async () => {
+    state.imageRefused = true;
+    const response = await PATCH(photoCreateRequest({
+      expectedMutationVersion: 4, body: "Changed", photoAltText: "A pub sign",
+    }, "edit-photo-key", "PATCH"), context);
+    expect(response.status).toBe(422);
+    await expect(response.json()).resolves.toMatchObject({ code: "IMAGE_REFUSED", error: "Choose a different image.", retryable: false });
+    expect(state.calls).toEqual([]);
+    expect(state.lastUploadedMediaId).toBeNull();
   });
 
   it("removes recoverably without a DELETE route or client status", async () => {

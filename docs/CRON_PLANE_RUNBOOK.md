@@ -308,7 +308,9 @@ would only duplicate the live path. Same for `/api/last-train` and friends
   An unset webhook sends nothing.
 - The Social media cleanup cron removes up to 100 expired stories and their media.
   This also runs during Social rollback. When Social is open, the same cron
-  sweeps video uploads and detached or orphaned photos. A failed cleanup returns 503.
+  sweeps video uploads and detached or orphaned photos. A failed story purge logs
+  `social_stories.cleanup_failed` and returns 200 with `stories: null`. A failed
+  photo or video-upload sweep returns 503 `UNAVAILABLE`.
   Social checks photos during upload. The cron makes no moderation calls.
 - City enrichment provider failure on a **non-Bristol primary night** →
   **`502 PROVIDER_UNAVAILABLE`** with a `[city-enrichment][ALERT]` log; any
