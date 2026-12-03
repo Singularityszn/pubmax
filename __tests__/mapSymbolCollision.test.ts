@@ -145,9 +145,9 @@ function buildScenePiecesWithTokens(tokenOverrides: Partial<Record<keyof Tokens,
   return buildScenePieces("venue-abc", tokenOverrides).layers;
 }
 
-function evaluateLabel(expression: unknown, properties: Record<string, unknown>, zoom: number) {
+function evaluateLabel(expression: unknown, properties: Record<string, unknown>, zoom: number, type = "string") {
   const compiled = createExpression(expression as never, {
-    type: "string",
+    type,
     "property-type": "data-constant",
     expression: { interpolated: false, parameters: ["zoom", "feature"] },
   } as never);
@@ -295,22 +295,12 @@ describe("UK base layer (unpriced, visually subordinate, never clustered)", () =
 
   it("places a sourced price before an estimate, and an estimate before an unpriced pub", () => {
     // MapLibre places lower symbol-sort-key values first, so they win collision.
-    const compiled = createExpression(layout("uk-base-point")["symbol-sort-key"] as never, {
-      type: "number",
-      "property-type": "data-driven",
-      expression: { interpolated: false, parameters: ["zoom", "feature"] },
-    } as never);
-    if (compiled.result !== "success") throw new Error("Sort key did not compile");
-    const sortKey = compiled.value;
     const rank = (properties: Record<string, unknown>) =>
-      sortKey.evaluate({ zoom: 15 } as never, { type: 1, properties } as never) as number;
-    const listed = rank({ listedPriceBucket: 2, listedPriceLabel: "£5.00" });
-    const spoons = rank({ spoonsBucket: 1, spoonsLabel: "1.2u/£" });
+      evaluateLabel(layout("uk-base-point")["symbol-sort-key"], properties, 15, "number") as number;
     const estimate = rank({ estimatePrice: 5.7, estimateLabel: "est. £5.70" });
-    const unpriced = rank({});
-    expect(listed).toBeLessThan(estimate);
-    expect(spoons).toBeLessThan(estimate);
-    expect(estimate).toBeLessThan(unpriced);
+    expect(rank({ listedPriceBucket: 2, listedPriceLabel: "£5.00" })).toBeLessThan(estimate);
+    expect(rank({ spoonsBucket: 1, spoonsLabel: "1.2u/£" })).toBeLessThan(estimate);
+    expect(estimate).toBeLessThan(rank({}));
   });
 });
 
@@ -956,19 +946,11 @@ describe("pinSortKeyExpr (placement priority when pins compete)", () => {
   });
 
   it("ranks story pins ahead of priced pins ahead of the rest", () => {
-    const compiled = createExpression(pinSortKeyExpr("") as never, {
-      type: "number",
-      "property-type": "data-driven",
-      expression: { interpolated: false, parameters: ["zoom", "feature"] },
-    } as never);
-    if (compiled.result !== "success") throw new Error("Sort key did not compile");
     const order = (properties: Record<string, unknown>) =>
-      compiled.value.evaluate({ zoom: 15 } as never, { type: 1, properties } as never) as number;
-    const story = order({ story: true, bucket: 3 });
+      evaluateLabel(pinSortKeyExpr(""), properties, 15, "number") as number;
     const priced = order({ story: false, bucket: 1 });
-    const rest = order({ story: false, bucket: 3 });
-    expect(story).toBeLessThan(priced);
-    expect(priced).toBeLessThan(rest);
+    expect(order({ story: true, bucket: 3 })).toBeLessThan(priced);
+    expect(priced).toBeLessThan(order({ story: false, bucket: 3 }));
   });
 });
 

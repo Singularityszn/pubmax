@@ -203,12 +203,7 @@ const UK_BASE_SPOONS_LABEL_EXPR: maplibregl.ExpressionSpecification = [
 
 /** A sourced price wins placement over an estimate, and an estimate over a bare pub. */
 const UK_BASE_SORT_KEY_EXPR: maplibregl.ExpressionSpecification = [
-  "case",
-  ["any", ["has", "spoonsBucket"], ["has", "listedPriceBucket"]],
-  0,
-  ["has", "estimateLabel"],
-  1,
-  2,
+  "case", ["any", ["has", "spoonsBucket"], ["has", "listedPriceBucket"]], 0, ["has", "estimateLabel"], 1, 2,
 ];
 
 // Supercluster grouping radius in screen pixels: two diameters of the widest
