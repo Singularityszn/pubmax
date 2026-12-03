@@ -40,10 +40,7 @@ describe("phone map status-bar band", () => {
     expect(scrim).toMatch(/pointer-events:\s*none;/);
   });
 
-  it("rides the chrome that both phone map variants mount", () => {
-    const chrome = phoneRule(".mobileMapChrome");
-    expect(chrome).toMatch(/position:\s*fixed;/);
-    const shell = readFileSync(join(process.cwd(), "components/mobile/MobileMapShell.tsx"), "utf8");
-    expect(shell.match(/className="mobileMapChrome"/g)?.length).toBe(2);
+  it("rides the fixed phone map chrome", () => {
+    expect(phoneRule(".mobileMapChrome")).toMatch(/position:\s*fixed;/);
   });
 });

@@ -84,7 +84,7 @@ for (const viewport of VIEWPORTS) {
     await expectMapLoadingFrameReleased(page);
     const locate = await mobileMapShellControl(page, "nearMe");
     await expect(page.locator(".maplibregl-canvas")).toBeVisible();
-    await expect(page.locator(".mapArrivalCard, .fairPintCard, .mobileMapTopbar")).toHaveCount(0);
+    await expect(page.locator(".mapArrivalCard, .fairPintCard")).toHaveCount(0);
     await expect(page.locator(".exploreMapDock .cityPubsOnlyNote")).toBeVisible();
     expect(locationRequests).toBe(0);
 

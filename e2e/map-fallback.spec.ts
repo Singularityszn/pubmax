@@ -132,8 +132,6 @@ test("no-WebGL List offers the pub directory instead of endless loading", async 
   await expect(page.locator(".mapFallback")).toBeVisible({ timeout: 20_000 });
   await expect(page.locator(".mapFallbackVenue").first()).toBeVisible({ timeout: 15_000 });
   await expect(page.locator(".exploreMapDock")).toBeVisible();
-  await expect(page.locator(".exploreMapDock")).not.toContainText("Counting them up…");
-  await expect(page.locator(".exploreMapDock")).not.toContainText("Cheapest in this view");
   await page.screenshot({ path: testInfo.outputPath("fallback-settled.png") });
   const layers = await openMobileMapLayers(page);
   await layers.getByRole("button", { name: "List view of venues on the map" }).click();

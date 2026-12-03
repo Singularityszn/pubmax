@@ -4,7 +4,7 @@
 
 @media (max-width: 640px) {
   @supports selector(:popover-open) {
-    body:not(:has(.mobileMapTopbar, .exploreMapDock)) .mapOpeningSearch[data-ready] .mapOpeningSearchTrigger,
+    body:not(:has(.exploreMapDock)) .mapOpeningSearch[data-ready] .mapOpeningSearchTrigger,
     .mapOpeningSearch[data-ready] .mapOpeningSearchTrigger:active {
       position: fixed;
       z-index: 25;

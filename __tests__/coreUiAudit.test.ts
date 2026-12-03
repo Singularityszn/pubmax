@@ -161,23 +161,8 @@ describe("core UI audit fixes", () => {
   });
 
   it("leaves the map's own tools up during first-session arrival", () => {
-    // This used to assert the opposite: the arrival card hid the chip row, the
-    // plan pill, the map-edge column and the camera controls, and the map under
-    // it was `inert`. The painted-pin probe then found zero tappable marks
-    // ANYWHERE on the canvas, 3 fresh contexts of 3 (docs/proof/
-    // astra-live-walk/report.md B1). The ask is a strip under the top bar now
-    // and it takes nothing down with it.
-    expect(mobileMapCss).not.toMatch(
-      /body:has\(\.mapArrivalCard\) \.mobileMapChipRow/,
-    );
-    // The one exception is the Pub Pal's door on the column (captain, 1 Nov
-    // 2026): it is a door to another page, not a map tool, and it stands down
-    // while the ask is up, as it does beside the Pub Pal pill, so the ask
-    // stays docked low at 320x568 (e2e/mobile-map-first-visit.spec.ts).
-    // Near me and the column itself stay up.
-    expect(mobileMapCss).not.toMatch(
-      /body:has\(\.mapArrivalCard\) \.mobileMapUtilityCorner(?!\s*>\s*\.mobileMapPalDoor\b)/,
-    );
+    // The arrival card once hid the map's tools and held the map `inert`, so
+    // the painted-pin probe found zero tappable marks anywhere on the canvas.
     expect(mobileMapCss).not.toMatch(/body:has\(\.mapArrivalCard\)[^{]*\.mobileMapLocateFab/);
   });
 

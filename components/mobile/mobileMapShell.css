@@ -10,8 +10,6 @@ html:has(.appShell) {
 
 @media (min-width: 641px) {
   .mobileMapChrome,
-  .mobileMapUtilityCorner,
-  .mobilePlanActivation,
   .mobileSheetPortal { display: none; }
 }
 
@@ -239,10 +237,6 @@ html:has(.appShell) {
     );
   }
 
-  body:has(.mobilePlanActivation):has(.palVoiceBar) .appShell .mapStage {
-    --mobile-map-credit-bottom: calc(var(--float-stack-top-pal) + 10px);
-  }
-
   /* The first-visit ask is a compact pill above the map-edge column now, not a
      panel at the foot of the screen, so nothing in the bottom band steps
      around it and nothing stands down for it. It used to hide the chip row, the plan pill, the
@@ -327,96 +321,6 @@ html:has(.appShell) {
     pointer-events: none;
   }
 
-
-  .mobileMapTopbar {
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-    min-height: var(--mobile-map-bar-h);
-    display: grid;
-    /* Five slots: wordmark, area, search, filters, more. The wordmark is
-       content-sized so it can never be cut mid-word, and the place name takes
-       what is left. Measured at 390x844x3, a sixth 44px control left "King's
-       Cross" 54px of a 72px name — a map that names where you are and then
-       cuts the name is worse than one that never claimed it. The 360px rule
-       below is what three controls plus a whole name cost on the narrowest
-       phone. */
-    grid-template-columns: auto minmax(0, 1fr) repeat(3, var(--control-height));
-    align-items: center;
-    gap: 2px;
-    /* Vertical padding 3px (was 4px): 44px control row + 3+3 padding + 1+1
-       border box-sizes to exactly 52px (--mobile-map-bar-h / --topbar-h), so
-       the rendered height matches the standard + landing bars instead of
-       overshooting to 54px. Radius adopts the shared --topbar-radius (--radius-lg)
-       so all four bars share one corner too. */
-    padding: 3px 5px 3px 12px;
-    /* PASSIVE CHROME IS NEUTRAL. This bar used to copy SiteNav's brass-mix
-       border and river-tinted gradient, so on one phone map screen the bottom
-       tab bar drew a neutral --hairline edge and the top bar drew a coral-brown
-       one with a blue wash behind it. app/theme.css states the rule in a
-       comment on the sibling bars ("Accent is reserved for hover/active; passive
-       chrome stays neutral") and that rule never reached this selector, because
-       it targets .siteNavBarFloating / .mapToolbar and the phone map bar is
-       neither. --hairline is the DOM divider in BOTH themes, so one declaration
-       answers light and dark. Geometry (padding, radius, 52px height) is
-       unchanged; only the surface. */
-    border: 1px solid var(--hairline);
-    border-radius: var(--topbar-radius, var(--radius-lg));
-    background: color-mix(in srgb, var(--panel-raised) 90%, transparent);
-    /* Tight topbar shadow (landing mobile / SiteNav frame), not the desktop
-       glass drop — that one carries a purple cast this map bar must not wear. */
-    box-shadow: var(--topbar-shadow, var(--map-overlay-shadow-tight, 0 6px 16px rgba(0, 0, 0, 0.12)));
-    backdrop-filter: blur(14px) saturate(1.06);
-    -webkit-backdrop-filter: blur(14px) saturate(1.06);
-    pointer-events: auto;
-  }
-
-  .mobileMapTopbar.mobileMapTopbarLimited {
-    /* The base-pub arrival still renders brand, area, and Search. Keep its
-       three children in explicit tracks so the implicit column cannot push
-       Search outside the viewport while the first-visit card owns the map. */
-    grid-template-columns: minmax(64px, 1fr) minmax(0, 1fr) var(--control-height);
-  }
-
-  /* The wordmark is a real link home, so it gets a real hit target: the text is
-     14px tall, the tappable box is the full 44px bar row. */
-  .mobileMapBrand { display: inline-flex; align-items: center; min-width: 0; min-height: var(--control-height); color: var(--color-text); font-size: var(--text-2xs); white-space: nowrap; text-decoration: none; }
-
-  /* 320px is the narrowest phone this app is measured on, and three controls
-     plus a readable place name is what it holds. The wordmark yields its
-     column there: a truncated place name would leave the map claiming a name
-     nobody can read, and the reader is already inside the app. */
-  @media (max-width: 360px) {
-    .mobileMapTopbar { grid-template-columns: minmax(0, 1fr) repeat(3, var(--control-height)); }
-    .mobileMapTopbar.mobileMapTopbarLimited { grid-template-columns: minmax(0, 1fr) var(--control-height); }
-    .mobileMapBrand { display: none; }
-  }
-  /* Large text needs the same city-name space as the narrow phone layout. */
-  html[data-text-scale="large"] .mobileMapTopbar {
-    grid-template-columns: minmax(0, 1fr) repeat(3, var(--control-height));
-  }
-  html[data-text-scale="large"] .mobileMapTopbarLimited {
-    grid-template-columns: minmax(0, 1fr) var(--control-height);
-  }
-  html[data-text-scale="large"] .mobileMapBrand { display: none; }
-  .mobileMapBrand .pubmaxxWordmark { max-width: 100%; font-size: inherit; }
-  .citySwitcher--mobile { width: 100%; min-width: 0; }
-  .citySwitcher--mobile .citySwitcherTrigger { display: flex; width: 100%; min-width: 0; max-width: 100%; border: 0; background: transparent; color: var(--color-text-soft); padding-inline: 6px; }
-  .citySwitcher--mobile .citySwitcherTrigger:focus-visible,
-  .citySwitcher--mobile.isOpen .citySwitcherTrigger { border: 0; background: var(--state-active-surface); color: var(--color-text); }
-
-  @media (hover: hover) and (pointer: fine) {
-    .citySwitcher--mobile .citySwitcherTrigger:hover {
-      border: 0;
-      background: var(--state-active-surface);
-      color: var(--color-text);
-    }
-  }
-  .citySwitcher--mobile .citySwitcherLabelFull { display: inline; min-width: 0; max-width: 100%; font-size: var(--text-xs); }
-  .citySwitcher--mobile .citySwitcherLabelShort { display: none; }
-  .mobileMapTopbar > button { border: 0; background: transparent; }
-  .mobileMapPalButton { color: var(--color-text-muted); }
-
   .mobileMapSearchRow {
     pointer-events: auto;
     min-width: 0;
@@ -424,118 +328,6 @@ html:has(.appShell) {
     border-radius: var(--radius-lg);
     background: var(--color-surface-raised);
     box-shadow: var(--shadow-sm);
-  }
-
-  /* #395 R1 — active-search chip. A restored session (or a typed query) filters
-     the map to one pin with no visible cause; this dismissible chip makes that
-     filter honest and one-tap clearable. Quiet neutral idiom so it doesn't add
-     to the accent budget; the whole chip is the clear target (44px). */
-  .mobileMapQueryRow {
-    display: flex;
-    pointer-events: auto;
-  }
-  .mobileMapQueryChip {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    max-width: 100%;
-    min-height: 44px;
-    padding: 6px 14px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--control-radius);
-    background: var(--color-surface-raised);
-    color: var(--color-text);
-    box-shadow: var(--map-overlay-shadow-tight);
-    font: inherit;
-    font-size: var(--text-sm);
-    font-weight: 700;
-    transition: transform 0.12s ease, border-color 0.12s ease;
-  }
-  .mobileMapQueryChip:active { transform: scale(.98); --shared-press-scale: 1; }
-  .mobileMapQueryChipText {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .mobileMapQueryChipDismiss {
-    display: inline-flex;
-    color: var(--color-text-soft);
-  }
-
-  /* ONE docked lane under the one bar, holding the drink chip, so the phone
-     chrome stays a bar plus a single 44px row. What's On is a lens in the
-     Filters sheet now (.mobileMapTonightLens), not a second chip here. It stops
-     short of the published map-edge lane, and keeps the 44px tap floor. */
-  .mobileMapChipRow {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-    pointer-events: auto;
-    /* Chrome already insets by --mobile-map-stack-right; reserve the rest of
-       the corner lane so TfL cannot steal the chips' right-edge taps. */
-    padding-right: calc(
-      var(--mobile-map-corner-lane) - var(--mobile-map-stack-right)
-    );
-  }
-
-  /* The drink label names the prices on the pins. This chip keeps its width
-     while Tonight's entry lives in the Filters sheet. */
-  .mobileMapDrinkChip {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    flex: 0 0 auto;
-    min-width: 0;
-    min-height: 44px;
-    padding: 6px 14px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--control-radius);
-    background: var(--color-surface-raised);
-    color: var(--color-text);
-    box-shadow: var(--map-overlay-shadow-tight);
-    font: inherit;
-    font-size: var(--text-sm);
-    font-weight: 700;
-    transition: transform 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
-  }
-  .mobileMapDrinkChip:active { transform: scale(.98); --shared-press-scale: 1; }
-  .mobileMapDrinkChip.isActive {
-    border-color: var(--state-selected-border);
-    background: var(--state-selected-surface);
-  }
-  .mobileMapDrinkChipLabel {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .mobileMapDrinkChip > svg { flex-shrink: 0; }
-  @media (max-width: 360px) {
-    .mobileMapDrinkChip {
-      padding-inline: var(--space-1);
-      gap: var(--space-1);
-    }
-  }
-  /* The refinement count on the Filters control. The button's accessible name
-     already names the active refinements, so this is a decorative mark. */
-  .mobileMapFiltersButton { position: relative; }
-  .mobileMapTopbarBadge {
-    position: absolute;
-    top: 1px;
-    right: 1px;
-    min-width: 1.05rem;
-    height: 1.05rem;
-    display: grid;
-    place-items: center;
-    border-radius: var(--radius-pill);
-    border: 1px solid var(--line);
-    background: var(--panel-raised);
-    color: var(--ink);
-    font-family: var(--font-data);
-    font-size: var(--text-2xs);
   }
 
   /* What's On, as a lens at the head of the Filters sheet. A full-width row
@@ -579,28 +371,6 @@ html:has(.appShell) {
   .mobileMapCredits p { margin: 0; }
   .mobileMapCredits a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
-  /* The map edge owns the control the bar cannot hold: Near me at the thumb.
-     TfL joins it at the top only while a line is badly disrupted, so the
-     column packs to the foot and TfL alone pushes itself to the head. Both
-     keep clear of the chrome, the plan pill, and the right map edge, in the
-     one published corner lane. */
-  .mobileMapUtilityCorner {
-    position: fixed;
-    right: var(--mobile-map-corner-inset);
-    top: calc(var(--mobile-map-chrome-h) + 12px);
-    /* Stack member: mobileNav.css publishes this berth, the Near me FAB's
-       height and the Pal door above it, so the first-visit ask can park clear
-       of the column. */
-    bottom: var(--map-corner-bottom);
-    z-index: var(--z-map-toolbar);
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    align-items: flex-end;
-    gap: 10px;
-    pointer-events: none;
-  }
-
   /* Near me leads on place, not on weight or the accent: coral belongs to the
      one primary alone (design judgement 2026-08-01, finding 2.1). It wears the same quiet surface as the bar and the drink
      chip: the raised panel, a hairline edge and the tight map shadow. */
@@ -622,79 +392,11 @@ html:has(.appShell) {
     pointer-events: auto;
     cursor: pointer;
   }
-  /* The first-visit analytics disclosure docks under the map-edge column, so
-     the column keeps one gap above the card's lane
-     (components/nav/mobileNav.css) rather than putting a 52px FAB on top of a
-     consent choice. */
-  body:has(.analyticsConsentPrompt) .mobileMapUtilityCorner {
-    bottom: var(--map-corner-bottom-consent);
-  }
-  /* When the Pub Pal pill is on screen it parks above the plan pill; lift the
-     map-edge column so Near me never paints underneath it. */
-  body:has(.palSummon, .palVoiceBar) .mobileMapUtilityCorner {
-    bottom: calc(var(--float-stack-top-pal) + var(--float-stack-gap));
-  }
 
   .mobileMapLocateFab[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); }
   .mobileMapLocateFab:disabled { cursor: wait; opacity: .72; }
   .mobileMapLocateFab:active { transform: scale(.97); --shared-press-scale: 1; }
   .mobileMapLocateFab:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-  .mobileMapUtilityCorner > button {
-    position: relative;
-    min-width: var(--mobile-map-corner-btn);
-    min-height: 44px;
-    pointer-events: auto;
-    box-shadow: var(--map-overlay-shadow-tight);
-  }
-  /* The status suffix ("?") rides inside the pill rather than spilling
-     past its edge: the icon size is a floor here, not a fixed width. The
-     auto margin holds TfL at the head of the column while Near me stays at
-     the thumb. */
-  .mobileMapUtilityCorner > .mobileMapTflButton {
-    width: auto;
-    margin-bottom: auto;
-    padding-inline: 7px;
-  }
-  /* The Pub Pal's door (PalNavButton.tsx), one gap above Near me, where the
-     floating create button used to stand (captain, 1 Nov 2026). It wears the
-     edge's quiet surface, a 44px circle centred over the 52px Near me, and
-     mobileNav.css adds it to the column's published top edge
-     (--map-corner-pal-door-h). Beside the Pub Pal pill, which is already a
-     door to the Pal, it stands down. */
-  .mobileMapUtilityCorner > .mobileMapPalDoor {
-    align-self: flex-end;
-    margin-right: calc((var(--map-corner-locate-size) - var(--control-height)) / 2);
-    border-color: var(--hairline);
-    pointer-events: auto;
-    box-shadow: var(--map-overlay-shadow-tight);
-  }
-  body:has(.palSummon, .palVoiceBar) .mobileMapUtilityCorner > .mobileMapPalDoor {
-    display: none;
-  }
-  /* The first-visit ask parks one gap above the column and is the one banner
-     on screen until the reader answers it. The door stands down with it, so
-     the ask stays docked low (e2e/mobile-map-first-visit.spec.ts, 320x568),
-     and comes back with the answer. mobileNav.css drops its height too. */
-  body:has(.mapArrivalCard) .mobileMapUtilityCorner > .mobileMapPalDoor {
-    display: none;
-  }
-  .mobileMapCornerSuffix { font-size: var(--text-2xs); font-weight: 700; margin-left: 2px; }
-  .mobileMapCornerBadge {
-    position: absolute;
-    top: -4px;
-    right: -4px;
-    min-width: 1.15rem;
-    min-height: 1.15rem;
-    padding: 2px 3px;
-    display: grid;
-    place-items: center;
-    border-radius: var(--radius-pill);
-    border: 1px solid var(--line);
-    background: var(--panel-raised);
-    color: var(--ink);
-    font-family: var(--font-data);
-    font-size: var(--text-2xs);
-  }
 
   /* Near me could not place the reader, and the phone now says so. The chip
      alone reads "Try near me": no reason, no way on. This card names the reason
@@ -765,47 +467,6 @@ html:has(.appShell) {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
-
-  .mobilePlanActivation {
-    position: fixed;
-    left: var(--mobile-map-stack-left);
-    right: var(--mobile-map-stack-right);
-    z-index: var(--z-map-toolbar);
-    min-width: 0;
-    max-width: none;
-    /* Stack member: mobileNav.css publishes this height and berth. */
-    min-height: var(--plan-activation-h);
-    bottom: var(--plan-activation-bottom);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    padding: 6px 18px;
-    /* Accent diet (#395 R3): demoted to the quiet neutral chip idiom (border +
-       surface + ink, same as Tonight/Filters) so "Near me" is the single loud
-       action on the map. The bottom-nav Moment button keeps its own accent —
-       that belongs to the nav's system, not this pill. */
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-pill);
-    background: var(--color-surface-raised);
-    color: var(--color-text);
-    box-shadow: var(--map-overlay-shadow-tight);
-    font: inherit;
-    transform: none;
-  }
-  .mobilePlanActivation:active { transform: scale(.98); --shared-press-scale: 1; }
-  .mobilePlanActivation > span { display: grid; text-align: left; line-height: 1.05; }
-  .mobilePlanActivation strong { font-size: var(--text-sm); font-weight: 800; white-space: nowrap; }
-  .mobilePlanActivation small { margin-top: 3px; font-size: var(--text-2xs); font-weight: 700; opacity: .78; }
-  .mobilePlanActivation.isActive { background: var(--color-surface-raised); color: var(--state-selected-ink); }
-  .mobilePlanActivation:disabled { cursor: wait; opacity: .72; }
-
-  /* ONE ELEMENT AT THE FOOT. Site audit 13 Sep 2026 (D3): the analytics card
-     used to ride above this pill, and with the top chrome and the dock the map
-     was 38 percent chrome. The card now takes the pill's slot on the dock once
-     the reader has taken a first action, and the pill steps down until Allow
-     or No thanks is tapped. */
-  body:has(.analyticsConsentPrompt) .mobilePlanActivation { display: none; }
 
   /* Stop above the primary tab bar so bottom-nav taps are never swallowed by
      the scrim or sheet body (QA H02). --z-tabbar still lifts the bar when a
@@ -1286,11 +947,6 @@ html:has(.appShell) {
 }
 
 @media (max-width: 640px) and (prefers-reduced-transparency: reduce) {
-  .mobileMapTopbar, .mobilePlanActivation.isActive {
-    background: var(--panel-raised);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
   .mobileSharedSheet.mapDrawer {
     background: var(--sheet-material-solid);
     /* Prefix first, standard last: the opt-out only reaches the browser if the
@@ -1301,7 +957,7 @@ html:has(.appShell) {
 }
 
 @media (max-width: 640px) and (prefers-contrast: more) {
-  .mobileMapTopbar, .mobileMapLocateFab, .mobileMapNearMeAlert, .mobileSharedSheet.mapDrawer { border-width: 2px; }
+  .mobileMapLocateFab, .mobileMapNearMeAlert, .mobileSharedSheet.mapDrawer { border-width: 2px; }
   .mobileSharedSheet.mapDrawer {
     background: var(--sheet-material-solid);
     /* Prefix first, standard last: the opt-out only reaches the browser if the
@@ -1312,7 +968,7 @@ html:has(.appShell) {
 }
 
 @media (max-width: 640px) and (prefers-reduced-motion: reduce) {
-  .mobilePlanActivation:active, .mobileMapLocateFab:active { transform: none; }
+  .mobileMapLocateFab:active { transform: none; }
 }
 
 /* An exit is presentation only. Logical Close already released the live page. */

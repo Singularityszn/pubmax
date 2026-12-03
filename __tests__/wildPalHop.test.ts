@@ -93,14 +93,6 @@ describe("the route", () => {
     }
   });
 
-  it("takes the winner the map's own card named, so the robin and the card agree", () => {
-    const stops = [stop("a", 4.5, 50, 200), stop("b", 4.5, 300, 600), stop("c", 6, 200, 400)];
-    const route = palHopRoute(stops, pinsFor(stops), { winnerId: "b" })!;
-    expect(route.winner.stop.id).toBe("b");
-    // A pub at the winner's own price is never a stop.
-    expect(route.legs.map((leg) => leg.stop.id)).toEqual(["c", "b"]);
-  });
-
   it("breaks a tie on the name, hops straight to a lone priced pub, and has no route without one", () => {
     const tie = [stop("b", 4.5), stop("a", 4.5, 300, 600)];
     expect(palHopRoute(tie, pinsFor(tie))!.winner.stop.id).toBe("a");
@@ -207,12 +199,10 @@ describe("what the robin says", () => {
     expect(nearestPricedArea([], { lng: 0, lat: 0 })).toBeNull();
   });
 
-  it("omits price evidence for both listed and people-logged figures", () => {
-    for (const peopleLogged of [false, true]) {
-      expect(palHopAnswer({ ...stop("c", 3.8), peopleLogged }, null)).toEqual({
-        kicker: "Cheapest pint on screen", drink: "A pint", pub: "Pub c",
-      });
-    }
+  it("omits price evidence from the answer", () => {
+    expect(palHopAnswer(stop("c", 3.8), null)).toEqual({
+      kicker: "Cheapest pint on screen", drink: "A pint", pub: "Pub c",
+    });
   });
 
   it("reads the slim pack around what the camera shows, wider for a tilted camera", () => {
