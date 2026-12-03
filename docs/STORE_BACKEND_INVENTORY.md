@@ -198,6 +198,7 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
     "lib/dealPriceStore.ts",
     "lib/dutyCensusStore.server.ts",
     "lib/emailProvider.ts",
+    "lib/followActivity.server.ts",
     "lib/followStore.ts",
     "lib/followWrite.server.ts",
     "lib/freshnessStoreOverlay.ts",
