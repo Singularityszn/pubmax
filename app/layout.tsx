@@ -40,7 +40,7 @@ import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV } from "@/lib/s
 import { SocialFriendsLaunchProvider } from "@/lib/useSocialFriendsLaunch";
 import OptionalClerkProvider from "@/components/auth/OptionalClerkProvider";
 import { BROWSER_BAR_THEME_COLORS } from "@/lib/browserBarColor";
-import { readThemeInitSource } from "@/lib/themeInit.server";
+import { readThemeInitSource, themeEntryCityIds } from "@/lib/themeInit.server";
 
 const themeInitSource = readThemeInitSource();
 
@@ -346,6 +346,7 @@ export default async function RootLayout({
             documents (proxy.ts) retain their inline-script CSP allowance. */}
         <script
           nonce={nonce}
+          data-entry-cities={themeEntryCityIds}
           dangerouslySetInnerHTML={{ __html: themeInitSource }}
         />
         {/* IDEAS B5 — Speculation Rules: declaratively prerender the LIKELY next
@@ -439,10 +440,7 @@ export default async function RootLayout({
                       signals: daily return-rate pulse and the A2HS install funnel. */}
                   <DailyActivityPulse />
                   <A2HSTracking />
-                  {/* Deep-link boot stamp: a boot on any non-root path consumes the
-                      session's entry decision, so the installed PWA (which cold-starts
-                      on the manifest start_url /tonight) can reach the landing page on
-                      a wordmark tap instead of bouncing back to /tonight. */}
+                  {/* Keep Home reachable after a direct launch into another route. */}
                   <EntryBootStamp />
                   <ThemeAttribute />
                 </PlanMapNavigationProvider>

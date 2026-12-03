@@ -1,3 +1,5 @@
+import { themeEntryCityIds } from "@/lib/themeInit.server";
+
 // This document bypasses the React layout and its speculative asset fetches.
 // The shared pre-paint script owns the decision and falls back to the root
 // when the bridge or storage is unavailable.
@@ -18,7 +20,7 @@ export function GET(): Response {
 <meta name="color-scheme" content="dark">
 <title>PUBMAXX</title>
 <meta http-equiv="refresh" content="2;url=/">
-<script src="/theme-init.js?v=entry-home-v2"></script>
+<script src="/theme-init.js?v=entry-explore-v1" data-entry-cities="${themeEntryCityIds}"></script>
 </head><body></body></html>`, {
     headers: {
       "Content-Type": "text/html; charset=utf-8",

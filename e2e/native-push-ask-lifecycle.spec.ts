@@ -107,10 +107,10 @@ for (const theme of ["light", "dark"] as const) {
       await test.info().attach("Tonight push ask", { path: phoneShot, contentType: "image/png" });
 
       // A new document must not revive the stored useful-action sequence. A
-      // completed native first run returns to Home on the next normal launch.
+      // completed native first run opens Explore on the next launch.
       await page.evaluate(() => window.sessionStorage.clear());
       await page.goto("/");
-      await expect(page).toHaveURL(/\/$/);
+      await expect(page).toHaveURL(/\/map#explore$/);
       await expectStreamedPageSettled(page);
       expect(await isMarkedDocument(page)).toBe(false);
       await expect(ask).toHaveCount(0);

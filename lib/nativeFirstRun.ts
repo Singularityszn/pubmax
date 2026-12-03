@@ -1,5 +1,5 @@
 // Native first launches open onboarding. Interrupted journeys resume until
-// the reader taps Skip or Plan my night. Completed journeys open Tonight.
+// the reader taps Skip or Plan my night. Returning launches open Explore.
 // An existing city choice bypasses onboarding unless a journey is unfinished.
 //
 // Storage mirrors the lib/firstRunTour.ts idiom: localStorage-backed,
