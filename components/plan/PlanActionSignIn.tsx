@@ -33,7 +33,6 @@ export function usePlanActionSignIn(action: "save" | "send", onBlocked: (message
     if (signedOut && !open) abandonPlanActionSignIn(safeSessionStorage());
   }, [open, signedOut]);
   useEffect(() => {
-    if (!open) return;
     const onPageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
       abandonPlanActionSignIn(safeSessionStorage());
@@ -41,7 +40,7 @@ export function usePlanActionSignIn(action: "save" | "send", onBlocked: (message
     };
     window.addEventListener("pageshow", onPageShow);
     return () => window.removeEventListener("pageshow", onPageShow);
-  }, [open, resetProvider]);
+  }, [resetProvider]);
 
   const signInReturn = useCallback(() => {
     const url = new URL(location.href);

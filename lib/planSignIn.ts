@@ -81,6 +81,16 @@ export function abandonPlanActionSignIn(session: DraftStorage | null): void {
   } catch {}
 }
 
+function signInFinishesAction(action: PendingPlanAction | undefined): PendingPlanAction | undefined {
+  const here = globalThis.location;
+  if (!action || !here) return undefined;
+  if (here.pathname === action.path) return action;
+  if (here.pathname !== "/login") return undefined;
+  const from = safePlanActionReturnTo(new URLSearchParams(here.search).get("from"));
+  if (!from) return undefined;
+  return new URL(from, "https://pubmax.invalid").searchParams.get(PLAN_ACTION_RETURN_PARAM) === action.id ? action : undefined;
+}
+
 /**
  * Reads the guest Plan as it stands at sign-in, not as it stood at the tap.
  * A mounted composer may have saved it since, and it must get its own bytes back.
@@ -91,7 +101,7 @@ export function takeGuestPlanForSignIn(local: DraftStorage | null, session: Draf
     session?.removeItem(PLAN_SIGN_IN_KEY);
     const marker = raw ? JSON.parse(raw) : null;
     if (!marker || !recent(marker.at)) return null;
-    return { local: copy(local, LOCAL_KEYS), session: copy(session, SESSION_KEYS), action: marker.action };
+    return { local: copy(local, LOCAL_KEYS), session: copy(session, SESSION_KEYS), action: signInFinishesAction(marker.action) };
   } catch { return null; }
 }
 

@@ -232,6 +232,7 @@ describe("the question on /pal", () => {
       viewer.userId = "host";
       crew.outcome = outcome;
       preparePlanActionReturn(localStorage, sessionStorage, new URL(`https://pubmaxxing.com/plan/${PLAN_ID}`));
+      window.history.replaceState({}, "", `/plan/${PLAN_ID}`);
       restoreGuestPlanAfterSignIn(takeGuestPlanForSignIn(localStorage, sessionStorage), localStorage, sessionStorage, "host");
       writePalNightAnswer(window.localStorage, "big", LONDON_LATE);
       tonightsPlan();
