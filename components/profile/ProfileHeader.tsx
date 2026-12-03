@@ -1,5 +1,6 @@
 "use client";
 
+import { PROFILE_CRAWLS_SECTION } from "@/lib/authorCrawlList";
 import type { Route } from "next";
 import { MapPin } from "lucide-react";
 import Link from "next/link";
@@ -309,8 +310,8 @@ function ProfileHeaderCard({
         <ProfileStatTile
           label="Crawls"
           value={formatStatCount(crawlsPosted)}
-          href={sectionLinks?.crawls ? profileHref("#crawl-stories") : undefined}
-          hint="Open the published crawls"
+          href={sectionLinks?.crawls ? profileHref(`#${PROFILE_CRAWLS_SECTION}`) : undefined}
+          hint="Open the crawls"
         />
         <ProfileStatTile
           label="Memories"

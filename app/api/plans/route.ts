@@ -24,11 +24,25 @@ import { PLAN_IDEMPOTENCY_ERROR, planMutationIdempotencyKey } from "@/lib/planMu
 import { cleanShortlistTitle, DEFAULT_PLAN_SHORTLIST_TITLE, PLAN_SHORTLIST_MAX } from "@/lib/planShortlist";
 import { shortlistCandidates, shortlistFilters } from "@/lib/planShortlistCandidates.server";
 import { shortlistWriteGate } from "@/lib/planShortlistHttp.server";
+import { listOwnSavedPlans } from "@/lib/savedPlans.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { planAcceptedEventTokens, planDraftSavedEventToken, planLoopEventTokens } from "@/lib/verifiedAnalytics.server";
 
 assertServerEnv();
+
+export async function GET(request: Request): Promise<Response> {
+  const userId = await callerUserId(request);
+  if (!userId) return publicApiError("Sign in to see your saved plans.", "UNAUTHENTICATED", 401);
+
+  const offset = Number(new URL(request.url).searchParams.get("offset"));
+  if (!Number.isSafeInteger(offset) || offset < 0 || offset > 1_000_000) {
+    return publicApiError("That page is unavailable.", "INVALID_REQUEST", 400);
+  }
+  const page = await listOwnSavedPlans(userId, offset);
+  if (!page) return publicApiError("Saved plans are unavailable.", "STORE_UNAVAILABLE", 503, { retryable: true });
+  return jsonNoStore(page, { headers: { "cache-control": "private, no-store" } });
+}
 
 function createEventTokens(input: {
   anchor: ReturnType<typeof cleanPlanAnchor>;

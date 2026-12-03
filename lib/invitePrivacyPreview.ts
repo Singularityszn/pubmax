@@ -1,4 +1,4 @@
-// Pure builder shared by the pre-acceptance Plan view and invite link previews.
+// Pure builder for the pre-acceptance Plan view.
 
 import type { PlanState } from "@/lib/plan";
 import { NIGHT_AREAS } from "@/lib/nightAreas";
@@ -46,8 +46,6 @@ function buildAccessibilitySummary(requirements: readonly string[]): string | nu
  *
  * The returned object carries NO venueId or venueName values; the caller
  * must not expose `state.stops` to the uninvited viewer.
- * Link previews use only areaName, startLabel and stopCount. The hostName
- * field is for the pre-acceptance Plan view and must not reach link previews.
  */
 export function buildInvitePrivacyPreview(
   state: PlanState,
