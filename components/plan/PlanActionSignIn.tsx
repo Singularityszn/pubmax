@@ -10,7 +10,7 @@ import SocialSignInButtons from "@/components/auth/SocialSignInButtons";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
 import { trackEvent } from "@/lib/analytics";
 import { NO_SOCIAL_AUTH_PROVIDERS } from "@/lib/authProviderAvailability";
-import { PLAN_ACTION_RETURN_PARAM, consumePlanActionReturn, openPlanSignIn, planActionDefersHandleClaim, preparePlanActionReturn } from "@/lib/planSignIn";
+import { PLAN_ACTION_RETURN_PARAM, abandonPlanActionSignIn, consumePlanActionReturn, openPlanSignIn, planActionDefersHandleClaim, preparePlanActionReturn } from "@/lib/planSignIn";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
 const PlanTuneSheet = dynamic(() => import("@/components/plan/PlanTuneSheet"), { ssr: false });
@@ -30,9 +30,14 @@ export function usePlanActionSignIn(action: "save" | "send", onBlocked: (message
     setBusy(false);
   }, []);
   useEffect(() => {
+    if (signedOut && !open) abandonPlanActionSignIn(safeSessionStorage());
+  }, [open, signedOut]);
+  useEffect(() => {
     if (!open) return;
     const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) resetProvider();
+      if (!event.persisted) return;
+      abandonPlanActionSignIn(safeSessionStorage());
+      resetProvider();
     };
     window.addEventListener("pageshow", onPageShow);
     return () => window.removeEventListener("pageshow", onPageShow);
@@ -75,9 +80,12 @@ export function usePlanActionSignIn(action: "save" | "send", onBlocked: (message
       const result = await (provider === "apple" ? signInWithApple : signInWithGoogle)(next);
       navigating = result.navigating === true;
       if (operation.current !== attempt || navigating) return;
+      if (result.error) abandonPlanActionSignIn(safeSessionStorage());
       setError(result.error ?? "");
     } catch {
-      if (operation.current === attempt) setError("Could not start sign-in. Try again.");
+      if (operation.current !== attempt) return;
+      abandonPlanActionSignIn(safeSessionStorage());
+      setError("Could not start sign-in. Try again.");
     } finally {
       if (operation.current === attempt && !navigating) resetProvider();
     }
