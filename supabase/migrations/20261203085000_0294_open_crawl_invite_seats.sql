@@ -35,20 +35,34 @@ alter function public._activate_social_crew_member(uuid,uuid) set schema pubmax_
 create function public._activate_social_crew_member(p_crew uuid,p_account uuid)
 returns uuid language plpgsql security definer set search_path=''
 as $$
-declare v_capacity integer;
+declare v_capacity integer; v_seat uuid; v_member uuid;
 begin
   select coalesce(capacity,20) into v_capacity from public.social_crews where id=p_crew for update;
-  if pubmax_private.crawl_occupied_places(p_crew)>=v_capacity
-    and not exists (
+  select seat.id into v_seat
+  from public.plan_crew_members seat
+  where seat.membership_revoked_at is null and seat.id=(
+    select reserved.id from pubmax_private.open_crawl_invite_seats(p_crew) reserved
+    join public.private_social_accounts account
+      on account.supabase_user_id=reserved.user_id and account.ownership_state='active'
+    where account.id=p_account)
+  for update;
+  if v_seat is null then
+    if pubmax_private.crawl_occupied_places(p_crew)>=v_capacity and not exists (
       select 1 from public.social_crew_members
       where crew_id=p_crew and social_account_id=p_account and state='active'
-    )
-    and not exists (
-      select 1 from pubmax_private.open_crawl_invite_seats(p_crew) seat
-      join public.private_social_accounts account on account.supabase_user_id=seat.user_id
-      where account.id=p_account
     ) then
-    return null;
+      return null;
+    end if;
+  elsif not exists (
+    select 1 from public.social_crew_members where crew_id=p_crew and social_account_id=p_account
+  ) then
+    update public.plan_crew_members
+    set social_account_id=p_account,status='in',can_collaborate=true,updated_at=now()
+    where id=v_seat;
+    insert into public.social_crew_members(crew_id,social_account_id,plan_member_id,role,state)
+    values(p_crew,p_account,v_seat,'member','active') returning id into v_member;
+    update public.social_crews set authority_revision=authority_revision+1,updated_at=now() where id=p_crew;
+    return v_member;
   end if;
   return pubmax_private._activate_social_crew_member(p_crew,p_account);
 end;
