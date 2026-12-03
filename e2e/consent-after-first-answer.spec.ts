@@ -176,8 +176,8 @@ for (const theme of ["light", "dark"] as const) {
       expect(beacons, "analytics fired without Allow").toEqual([]);
       await test.info().attach("social-primary-enlarged-text", { body: await page.screenshot(), contentType: "image/png" });
 
-      await openTable.click();
-      await expect(page).toHaveURL(/\/crawls\/?$/);
+      await page.getByRole("main").getByRole("link", { name: "Explore", exact: true }).click();
+      await expect(page).toHaveURL(/\/map\/?$/);
       await page.goto("/social", { waitUntil: "domcontentloaded" });
       await primary.click();
       await expect(page).toHaveURL(/\/login\?mode=signin&from=%2Fsocial/);
