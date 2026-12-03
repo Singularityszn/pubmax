@@ -122,6 +122,27 @@ describe("the add link survives account creation", () => {
   });
 
   it.each([
+    "/invite/0123456789abcdef0123456789abcdef",
+    "/invite/0123456789abcdef0123456789abcdef?rsvp=going",
+    "/invite/0123456789abcdef0123456789abcdef?rsvp=maybe",
+  ])("keeps a crawl invite reply through both login doors and the handle claim: %s", (door) => {
+    expect(loginDestination("signin", door)).toBe(door);
+    const destination = loginDestination("signup", door);
+    expect(destination).toBe(`/u/you?returnTo=${encodeURIComponent(door)}`);
+    expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${destination}`)).toBe(door);
+  });
+
+  it.each([
+    "/invite/0123456789abcdef0123456789abcdef?rsvp=declined",
+    "/invite/0123456789abcdef0123456789abcdef?rsvp=going&next=/login",
+    "/invite/0123456789abcdef0123456789abcdef#rsvp",
+    "/invite/not-a-token?rsvp=going",
+  ])("does not keep another invite address through sign-up: %s", (door) => {
+    expect(loginDestination("signup", door)).toBe("/u/you");
+    expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com/u/you?returnTo=${encodeURIComponent(door)}`)).toBeNull();
+  });
+
+  it.each([
     "//evil.test/plan",
     "https://evil.test/plan",
     "/plan#compare-pubs",

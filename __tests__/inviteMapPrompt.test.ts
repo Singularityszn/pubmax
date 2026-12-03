@@ -214,9 +214,7 @@ describe("invite RSVP member capability", () => {
       await submitInviteRsvpAtMembershipBoundary({
         planId: "plan-session-down",
         inviteToken: "classic-token",
-        displayName: "Priya",
         status: "going",
-        submitterId: "device-priya",
         currentToken: "",
         currentRole: null,
       }, restore, request);
@@ -242,15 +240,18 @@ describe("invite RSVP member capability", () => {
     const result = await postInviteRsvp({
       planId: "plan-stale-guest",
       inviteToken: "classic-token",
-      displayName: "Priya",
       status: "going",
-      submitterId: "device-priya",
       capability: { token: "stale-guest-token", role: "guest" },
     }, request);
 
     expect(request.mock.calls.map(([url]) => url)).toEqual([
       "/api/plans/plan-stale-guest/invite-rsvp",
       "/api/invite/classic-token/rsvp",
+    ]);
+    // The account answers for the reply: no typed name and no device id go with it.
+    expect(request.mock.calls.map(([, init]) => JSON.parse(String((init as RequestInit).body)))).toEqual([
+      { status: "going", inviteToken: "classic-token", memberToken: "stale-guest-token" },
+      { status: "going" },
     ]);
     expect(result.capability).toBeNull();
     expect(readPlanCapabilitySnapshot("plan-stale-guest")).toBe("|0|");
