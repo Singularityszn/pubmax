@@ -179,7 +179,7 @@ export default function PlanInviteNextStep({
   return (
     <div className="planInviteNext" id="share">
       {showSavedLink && signedIn && role === "host" ? (
-        <Link className="planInviteNext__more" href={MY_CRAWLS_PATH} prefetch={false}>
+        <Link<string> className="planInviteNext__more" href={MY_CRAWLS_PATH} prefetch={false}>
           Plan saved. My crawls
         </Link>
       ) : null}

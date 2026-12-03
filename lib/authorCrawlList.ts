@@ -6,10 +6,11 @@
 // server-only crawl-story store in behind it (the same rule lib/handleNormalize
 // and lib/formatGbp follow).
 
+import type { Route } from "next";
 import type { PlanDTO } from "@/lib/plan";
 
 export const PROFILE_CRAWLS_SECTION = "crawl-stories";
-export const MY_CRAWLS_PATH = `/u/you#${PROFILE_CRAWLS_SECTION}` as const;
+export const MY_CRAWLS_PATH = `/u/you#${PROFILE_CRAWLS_SECTION}` as Route;
 
 type SavedPlanSummary = Pick<PlanDTO, "id" | "title" | "startTime">;
 export type SavedPlanPage = { plans: SavedPlanSummary[]; total: number };
