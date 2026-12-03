@@ -53,7 +53,9 @@ Noto ("no tofu") is Google's open-source family built for near-universal Unicode
 
 **CJK (Chinese, Japanese, Korean) renders locally by default.** GL JS's `localIdeographFontFamily` map option defaults to `'sans-serif'`, so CJK characters are generated on-device (TinySDF). This exists because CJK text has poor locality across Unicode ranges: a single tile can otherwise trigger dozens of large glyph requests.[2] To use served CJK glyphs for eligible single codepoints, set `localIdeographFontFamily: false` and configure a style `glyphs` URL that serves them. A matching `font-faces` entry still supplies the glyph first. Without a `glyphs` URL, GL JS renders locally. For multi-codepoint grapheme clusters, such as an ideograph followed by a variation selector, use a local font that supports the sequence, put a sequence-capable `font-faces` entry first among the entries for the base codepoint, or use a dedicated `text-font` name for that face.
 
-**Choosing the CJK font.** In GL JS 6.20.0 and later, if a layer’s custom `text-font` stack lacks a CJK glyph, GL JS tries the configured `localIdeographFontFamily` before falling back to `sans-serif`. [MapLibre fallback fix](https://github.com/maplibre/maplibre-gl-js/pull/9086). To select a specific font file, declare the file in `font-faces` (GL JS 6.7.0 and later) under each `text-font` name the layers use, with a `unicode-range` that limits it to CJK so Latin text keeps its font. The first loadable face that matches the base codepoint takes precedence over the local fallback:
+**Choosing the CJK font.** In the main app (GL JS 6.19.0), `localIdeographFontFamily` applies to the default stack. For a custom `text-font` stack, include the intended CJK font as a web or system font, or configure a matching `font-faces` entry. In the public map widget (GL JS 6.20.0), if a custom stack lacks a CJK glyph, GL JS tries the configured `localIdeographFontFamily` before falling back to `sans-serif`. [MapLibre fallback fix](https://github.com/maplibre/maplibre-gl-js/pull/9086).
+
+To select a specific font file, declare it in `font-faces` (GL JS 6.7.0 and later) under a name in the layer’s `text-font` stack. Limit its `unicode-range` to CJK so Latin text keeps its font. The first loadable face that matches the base codepoint takes precedence over the local fallback:
 
 ```json
 "font-faces": {
@@ -68,7 +70,7 @@ Noto ("no tofu") is Google's open-source family built for near-universal Unicode
 
 At runtime, `map.setFontFaces()` takes the same object with the same keys, the quoted `'unicode-range'` included.
 
-Use this map option to name an on-device fallback for CJK glyphs:
+Use this map option for the default stack in GL JS 6.19.0 and for default or custom stacks in GL JS 6.20.0 and later:
 
 ```javascript
 const map = new maplibregl.Map({
