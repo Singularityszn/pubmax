@@ -14,17 +14,14 @@ import {
 import type { OutResponse } from "@/lib/out/types";
 import { canonicalOutVenueId } from "@/lib/out/venueId";
 import type { MapSelectableVenueIds } from "@/lib/pricedLanding";
-import type { TonightGroupedRow } from "@/lib/tonightListGrouping";
 import { tonightChainLaneOf, withoutTonightChainRows } from "@/lib/tonightChainLanes";
 import { tonightPrimaryRows } from "@/lib/tonightPrimary";
 import {
   WHATS_ON_KINDS,
   OPEN_FOOTBALL_SOURCE_MAX_AGE_MS,
-  coveringObservedAt,
   dedupeRows,
   filterNotPast,
   type WhatsOnKind,
-  type WhatsOnKindObservedAt,
   type WhatsOnRow,
 } from "@/lib/whatsOn";
 import { picksState, type PicksState } from "@/lib/picksState";
@@ -316,77 +313,6 @@ export function tonightListingLanes(
 }
 
 /**
- * The day the What's-On rows ON SCREEN were observed, or null.
- *
- * THE STAMP IS THE LIVE READ'S OR THERE IS NO STAMP. Captain 6 Sep 2026: the
- * phone printed "Quiet night · Checked 22 Aug · via what's-on" while
- * `/api/whats-on?window=tonight` answered `kindObservedAt.event` of that same
- * morning and the desktop, at the same minute, read "Checked 6 Sept". The line
- * was dated from `sourceObservedAt`, which is the freshest of the BUNDLED
- * artifacts' own `generatedAt` and the rows', so a night carrying no rows was
- * dated by a snapshot file on disk rather than by anything anybody checked.
- *
- * This asks `kindObservedAt` instead - the per-kind map the live read returns
- * and nothing else writes. The source-date contract lives in
- * docs/rules/lib-venues-areas-listings-and-nights.md under "Checked" stamps.
- *
- * A QUIET NIGHT WAS CHECKED, AND THE CHIP NOW SAYS WHEN. With no What's-On row
- * on screen the first cut answered null, so the phone printed "Quiet night · No
- * date on this yet · via what's-on" over a read that had just served 96
- * Wetherspoon deals and 24 Ticketmaster events and dated every one of them
- * (Grok, 7 September 2026). Nothing about that night was undated: the rows the
- * read returned were refused from the lede, which is a decision of ours and not
- * an absence of evidence.
- *
- * So an EMPTY surface takes the read's own date, under two conditions that
- * keep the 6 September ruling above intact. (1) NOTHING MAY BE ON SCREEN: a
- * page carrying Out rows and no What's-On row still claims no What's-On day,
- * because that lane really did contribute nothing to what a reader is looking
- * at. (2) THE READ MUST BE ABOUT TONIGHT: evidence older than
- * `TONIGHT_READ_MAX_AGE_MS` cannot say what is on tonight, which is
- * exactly what "Checked 22 Aug" claimed on 6 September, so it goes undated
- * instead. A read that dated nothing answers null either way, because then
- * nobody looked at all.
- */
-export function tonightWhatsOnObservedAt(input: {
-  /** The grouped cards on screen, in render order. */
-  renderedGroups: TonightGroupedRow[];
-  /** Everything the Out read returned, merged or not. */
-  outEvents: WhatsOnRow[];
-  /** The live read's own per-kind observation map. */
-  kindObservedAt: WhatsOnKindObservedAt;
-  /** Injectable clock, so the quiet night's own date is testable. */
-  now?: number;
-}): string | null {
-  const rows = input.renderedGroups.map((group) => group.row);
-  const { outRows } = tonightListingLanes(rows, input.outEvents);
-  const fromOut = new Set<WhatsOnRow>(outRows);
-  const kinds = new Set<WhatsOnKind>();
-  for (const row of rows) {
-    if (fromOut.has(row)) continue;
-    kinds.add(row.kind);
-  }
-  if (kinds.size > 0) return coveringObservedAt(input.kindObservedAt, [...kinds]);
-  if (input.renderedGroups.length > 0) return null;
-  return tonightQuietReadObservedAt(input.kindObservedAt, input.now ?? Date.now());
-}
-
-/** The day an empty surface may claim it was checked, or null. */
-function tonightQuietReadObservedAt(
-  kindObservedAt: WhatsOnKindObservedAt,
-  now: number = Date.now(),
-): string | null {
-  const observed = coveringObservedAt(
-    kindObservedAt,
-    WHATS_ON_KINDS.filter((kind) => Boolean(kindObservedAt[kind])),
-  );
-  if (!observed) return null;
-  const ms = Date.parse(observed);
-  if (!Number.isFinite(ms)) return null;
-  return now - ms <= TONIGHT_READ_MAX_AGE_MS ? observed : null;
-}
-
-/**
  * Ready when either lane answered with cards, or What's-On answered with some.
  * Idle while either read is still in flight and nothing is ready to show.
  * Error when a finished read failed or degraded and nothing is ready.
@@ -481,7 +407,6 @@ export function tonightPicksState(input: {
   listingsStatus: TonightListingsStatus;
   note: string | null;
   retryLanes: { whatsOn: boolean; out: boolean };
-  checkedAt: string | null;
 }): PicksState {
   return picksState({
     visibleCount: input.visibleCount,
@@ -489,7 +414,6 @@ export function tonightPicksState(input: {
     unreadable: input.listingsStatus === "error" || input.note !== null,
     reason: input.note,
     retryable: input.retryLanes.whatsOn || input.retryLanes.out,
-    checkedAt: input.checkedAt,
   });
 }
 

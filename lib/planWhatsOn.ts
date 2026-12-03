@@ -25,10 +25,7 @@ export type StopEventChip = {
   /** e.g. "Quiz night · 8:00 pm", "Screens live sport", "Deal on · 9:00 pm · £4.00" */
   label: string;
   timeLabel: string | null;
-  sourceLabel: string;
-  sourceUrl: string;
   confidence: WhatsOnConfidence;
-  observedAt: string;
 };
 
 /**
@@ -73,10 +70,7 @@ function toChip(row: WhatsOnRow): StopEventChip {
     kind: row.kind,
     label: chipLabel(row, timeLabel),
     timeLabel,
-    sourceLabel: row.source.label,
-    sourceUrl: row.source.url,
     confidence: row.confidence,
-    observedAt: row.observedAt,
   };
 }
 

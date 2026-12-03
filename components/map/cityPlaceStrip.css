@@ -33,11 +33,6 @@
   color: var(--color-text-muted);
 }
 
-.cityPlaceStripSource {
-  font-size: var(--text-2xs);
-  color: var(--ink-soft);
-}
-
 .cityPlaceStripChips {
   display: flex;
   flex-wrap: wrap;
@@ -87,11 +82,4 @@
   .cityPlaceStripChip a:hover {
     text-decoration: underline;
   }
-}
-
-.cityPlaceStripSrc {
-  display: inline-flex;
-  align-items: center;
-  color: var(--ink-soft);
-  margin-left: 2px;
 }

@@ -41,7 +41,7 @@ export const TONIGHT_LISTINGS_LABEL = "Pub listings tonight";
 export type TonightChipModel = {
   label: typeof TONIGHT_LISTINGS_LABEL;
   count: number;
-  /** Screen-reader detail, e.g. "Pub listings tonight: 3 via What's-on" or "... near you". */
+  /** Screen-reader detail, e.g. "Pub listings tonight: 3 in London" or "... near you". */
   ariaLabel: string;
 };
 
@@ -180,6 +180,6 @@ export function buildTonightChip(
   return {
     label: TONIGHT_LISTINGS_LABEL,
     count,
-    ariaLabel: `${TONIGHT_LISTINGS_LABEL}: ${count} via What's-on${areaSuffix}`,
+    ariaLabel: `${TONIGHT_LISTINGS_LABEL}: ${count}${areaSuffix}`,
   };
 }

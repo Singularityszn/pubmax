@@ -35,12 +35,12 @@ function render(venue: Parameters<typeof VenueSiteDetails>[0]["venue"]) {
   return { container, unmount: () => act(() => root.unmount()) };
 }
 
-it("credits the dog policy and hours to the pub's own page and the day it was read", () => {
+it("shows the dog policy and hours without a source or read date", () => {
   const { container, unmount } = render(applyVenueSiteFacts(pin, facts));
   expect(container.querySelector(".amenity")?.textContent).toBe("Dogs welcome");
   expect(container.querySelector(".amenity")?.getAttribute("title")).toBe("Dog Friendly");
-  expect([...container.querySelectorAll(".venuePlacesDetailsCredit")].map((credit) => credit.textContent))
-    .toEqual(["Pub website · Read 5 Oct 2026", "Pub website · Read 5 Oct 2026"]);
+  expect(container.querySelector(".venuePlacesDetailsCredit")).toBeNull();
+  expect(container.textContent).not.toMatch(/Pub website|Read 5 Oct/);
   expect(container.querySelector("a")).toBeNull();
   const days = [...container.querySelectorAll("dl > div")].map((row) => `${row.querySelector("dt")?.textContent}: ${row.querySelector("dd")?.textContent}`);
   expect(days).toEqual([

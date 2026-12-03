@@ -56,7 +56,7 @@ export default function RouteMetrics({
         </div>
       ) : null}
       {typeof journeyTotalMinutes === "number" ? (
-        <div title="Live TfL travel time between stops if you leave now, via CityMCP London.">
+        <div title="Live TfL travel time between stops if you leave now.">
           <span>{Math.round(journeyTotalMinutes)} min</span>
           <small>TfL between stops</small>
         </div>

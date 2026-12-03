@@ -105,10 +105,10 @@ describe("NearbyBusDepartures", () => {
     ).toContain(">Due<");
   });
 
-  it("names the age of a check that is getting on", () => {
+  it("prints no checked time on a check that is getting on", () => {
     const html = render("2026-07-28T22:41:10.000Z");
 
-    expect(html).toContain("Checked about a minute ago");
+    expect(html).not.toContain("Checked");
     expect(html).not.toMatch(/out of date/i);
   });
 
@@ -116,7 +116,7 @@ describe("NearbyBusDepartures", () => {
     const html = render("2026-07-28T22:43:30.000Z");
 
     expect(html).toContain("These times are out of date");
-    expect(html).toContain("Checked about 3 minutes ago");
+    expect(html).not.toContain("Checked");
     expect(html).toContain(">23:43<");
     expect(html).not.toMatch(/\d+ min</);
     expect(html).not.toContain(">Due<");

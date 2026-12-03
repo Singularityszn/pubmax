@@ -22,7 +22,6 @@ import { useEffect, useRef, useState } from "react";
 import { useStaggeredRead } from "@/lib/useStaggeredRead";
 import { useFsaHygieneMatched } from "@/lib/fsaHygieneMatched";
 import {
-  ExternalLink,
   Info,
   Star,
   TrainFront,
@@ -234,7 +233,6 @@ export default function CityPlaceStrip({
   // the strip's own CityMCP hygiene line steps aside.
   const hygiene = fsaMatched ? null : formatHygiene(enrichment.hygiene);
   const transitLines = formatTransitStops(enrichment.transit);
-  const transitSource = enrichment.transit?.source;
   const hygieneSourceHref = firstHttp(hygiene?.sourceLabel) || undefined;
 
   const hasAny =
@@ -247,13 +245,10 @@ export default function CityPlaceStrip({
   return (
     <section
       className="cityPlaceStrip"
-      aria-label="Around now: CityMCP London context"
+      aria-label="Around now"
     >
       <div className="cityPlaceStripHead">
         <span className="cityPlaceStripEyebrow">Around now</span>
-        <span className="cityPlaceStripSource" title="Sourced from CityMCP London">
-          CityMCP
-        </span>
       </div>
       <div className="cityPlaceStripChips">
         {typeof rating === "number" ? (
@@ -296,20 +291,7 @@ export default function CityPlaceStrip({
         {transitLines.length > 0 ? (
           <span className="cityPlaceStripChip" data-kind="transit">
             <TrainFront size={14} aria-hidden="true" />
-            <span title={transitSource ? `Source: ${transitSource}` : undefined}>
-              {transitLines.join("  ·  ")}
-            </span>
-            {transitSource && firstHttp(transitSource) ? (
-              <a
-                className="cityPlaceStripSrc"
-                href={firstHttp(transitSource) || undefined}
-                target="_blank"
-                rel="noreferrer noopener"
-                aria-label="Transit source"
-              >
-                <ExternalLink size={14} aria-hidden="true" />
-              </a>
-            ) : null}
+            <span>{transitLines.join("  ·  ")}</span>
           </span>
         ) : null}
       </div>

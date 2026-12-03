@@ -283,19 +283,3 @@ export function listingUrgency(row: WhatsOnRow, now: Date = new Date()): Listing
   if (!clock) return null;
   return { tier: "later", label: clock };
 }
-
-export function checkedLabel(iso?: string | null): string {
-  if (!iso) return "No date on this yet";
-  const ms = Date.parse(iso);
-  if (!Number.isFinite(ms)) return "No date on this yet";
-  try {
-    const formatted = new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Europe/London",
-      day: "numeric",
-      month: "short",
-    }).format(new Date(ms));
-    return `Checked ${formatted.replace(/,/g, "")}`;
-  } catch {
-    return "No date on this yet";
-  }
-}

@@ -114,11 +114,8 @@ function WeatherCard({ weather }: { weather: WeatherBrief | null }) {
           {weather.checkedLabel}. Conditions may have changed.
         </p>
       ) : null}
-      {/* The facts and their source in one line. The day is printed ONCE: a
-          stale card already says it above, so its line keeps the credit. */}
       <p className="todayCardLine">
         {weather.factsLine ? `${weather.factsLine} ` : null}
-        {weather.stale ? null : `${weather.checkedLabel}, `}
         via{" "}
         <a
           className="todayProvenanceLink"

@@ -168,14 +168,6 @@ function StopEventBadge({ event }: { event: StopEventChip | undefined }) {
     <span className="planRoute__event" data-kind={event.kind} title={CONFIDENCE_LABEL[event.confidence]}>
       <Icon size={14} aria-hidden="true" />
       {event.label}
-      <a
-        className="planRoute__eventSource"
-        href={event.sourceUrl}
-        target="_blank"
-        rel="noreferrer noopener"
-      >
-        source
-      </a>
     </span>
   );
 }

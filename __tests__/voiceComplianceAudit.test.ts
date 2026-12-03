@@ -14,7 +14,6 @@ import { areaCoverageLabel } from "@/lib/areaButton";
 import { getNightArea } from "@/lib/nightAreas";
 import { nightAreaOptionLabel, nightAreaPickerSplits, nightAreaSelectorGroups } from "@/lib/nightAreaPicker";
 import { provenanceLabel } from "@/lib/tonight";
-import { checkedLabel } from "@/lib/whatsOnBadges";
 
 describe("VOICE.md compliance audit", () => {
   it("labels rendered area coverage with available actions", () => {
@@ -37,10 +36,9 @@ describe("reader-facing evidence and coverage", () => {
   it.each([null, undefined, "", "not-a-date", "2026-10-02T12:00:00Z"])(
     "uses reader-facing freshness labels for %s",
     (date) => {
-      for (const label of [provenanceLabel(date), checkedLabel(date)]) {
-        expect(label).toBe(date === "2026-10-02T12:00:00Z" ? "Checked 2 Oct" : "No date on this yet");
-        expect(label).not.toContain("Freshness unknown");
-      }
+      const label = provenanceLabel(date);
+      expect(label).toBe(date === "2026-10-02T12:00:00Z" ? "Checked 2 Oct" : "No date on this yet");
+      expect(label).not.toContain("Freshness unknown");
     },
   );
 

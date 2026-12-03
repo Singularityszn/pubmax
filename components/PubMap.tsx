@@ -1080,7 +1080,7 @@ function MobileMapTonightLens({
       <CalendarClock size={16} aria-hidden="true" />
       <span className="mobileMapTonightLensText">
         <strong>{tonightLens.label}</strong>
-        <small>{tonightLens.count} via What&apos;s-on{nearReader ? " near you" : " in London"}</small>
+        <small>{tonightLens.count}{nearReader ? " near you" : " in London"}</small>
       </span>
       <ChevronRight size={16} aria-hidden="true" className="mobileMapTonightLensChevron" />
     </button>

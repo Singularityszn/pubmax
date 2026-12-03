@@ -6,9 +6,6 @@ import { OCCUPANCY_FRESH_WINDOW_MS, OCCUPANCY_LEVEL_LABELS, occupancyAgeLabel } 
 import { isTonightPubActivity, PUB_ACTIVITY_WINDOW_HOURS, type TonightPubActivity } from "@/lib/tonightPubActivity";
 
 const windowMinutes = OCCUPANCY_FRESH_WINDOW_MS / 60_000;
-const checkTime = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", day: "numeric", month: "short",
-});
 
 function PublicActivity({ venueId }: { venueId: string }) {
   const [activity, setActivity] = useState<TonightPubActivity | "failed" | null>(null);
@@ -41,7 +38,6 @@ function PublicActivity({ venueId }: { venueId: string }) {
       {members === null ? "Open crew count unavailable." :
         `${members} membership${members === 1 ? "" : "s"} on open crews starting here in the next ${PUB_ACTIVITY_WINDOW_HOURS} hours.`}
     </p>
-    <p className="tonightAnswerMeta">Activity checked <time dateTime={new Date(activity.checkedAt).toISOString()}>{checkTime.format(activity.checkedAt)}</time> London time.</p>
   </>;
 }
 

@@ -127,7 +127,6 @@ import {
   tonightPicksState,
   tonightRetryLanes,
   tonightRowLinks,
-  tonightWhatsOnObservedAt,
 } from "@/lib/tonightOutListings";
 import type { LoadWhatsOnResult } from "@/lib/whatsOnStore";
 import type { TonightOutAnswer } from "@/lib/tonightOutListings";
@@ -374,7 +373,7 @@ export default function TonightClient({
   const tonightNear = resolveTonightNear(origin, remembered);
   const { whatsOn: liveWhatsOn, out: liveOut } = usePublicTonightListings(tonightNear?.near);
   const initialAnswer = useInitialListings(initialListings, liveWhatsOn, liveOut);
-  const { rows, status: paintLaneStatus, kindObservedAt } = initialAnswer.whatsOn;
+  const { rows, status: paintLaneStatus } = initialAnswer.whatsOn;
   const { whatsOnStatus: status, cachedWhatsOn, cachedOut, checking, renderedAt, pagePreparedAt, clearInitial } = initialAnswer;
   const listingsAt = useTonightListingsClock(rows, initialAnswer.out.body?.events, renderedAt);
   const { retry } = liveWhatsOn;
@@ -507,13 +506,6 @@ export default function TonightClient({
   const listingCount = primaryListingRows.length + secondaryMusic.length;
   const listingsUnavailable = tonightLiveReadUnavailable(liveWhatsOn.status, liveOut, listingCount) ||
     tonightLiveReadUnavailable(status, outAnswer, listingCount);
-  const creditedGroups = useMemo(() => {
-    const music = new Set(secondaryMusic);
-    const primary = new Set(grouped.map((group) => group.row));
-    return [...grouped, ...groupedSecondaryAll.filter(
-      (group) => music.has(group.row) && !primary.has(group.row),
-    )];
-  }, [grouped, groupedSecondaryAll, secondaryMusic]);
   const facets = useMemo(() => laneKindFacets(groupedAll.map((g) => g.row)), [groupedAll]);
   const displayedFacets = useMemo(() => laneKindFacets(grouped.map((g) => g.row)), [grouped]);
   const ready = listingsStatus === "ready";
@@ -551,19 +543,6 @@ export default function TonightClient({
     }),
     [remembered, occasion],
   );
-  // The day the What's-On rows on screen were observed, off the live read's own
-  // per-kind map. A missing kind date leaves the check undated. An empty
-  // surface may use the live read's date, as tonightWhatsOnObservedAt defines.
-  const whatsOnObservedAt = useMemo(
-    () =>
-      tonightWhatsOnObservedAt({
-        renderedGroups: creditedGroups,
-        outEvents: outBody?.events ?? [],
-        kindObservedAt,
-        now: renderedAt,
-      }),
-    [creditedGroups, outBody, kindObservedAt, renderedAt],
-  );
   const pubSuggestionCount = hypedPubCount(hypedPubs);
   // A lane that could not answer is named beside the cards, not only in place
   // of them: a degraded Out answer still carrying Ticketmaster rows makes the
@@ -572,9 +551,7 @@ export default function TonightClient({
   const noteOffersRetry = tonightNoteOffersRetry(status, outAnswer, selectableVenueIds);
   // ONE state for the whole section (lib/picksState.ts). `idle` is a read in
   // flight; anything else that could not answer is unreadable. The note is the
-  // reason, and `checkedAt` is the day the rows on screen were OBSERVED, off
-  // the live read's own per-kind map, so a held answer is dated by its own
-  // evidence rather than by the instant we re-asked or by a bundled file.
+  // reason.
   const listingsState = useMemo(
     () =>
       tonightPicksState({
@@ -584,7 +561,6 @@ export default function TonightClient({
         listingsStatus,
         note: listingsNote,
         retryLanes,
-        checkedAt: whatsOnObservedAt,
       }),
     [
       primaryListingRows.length,
@@ -593,7 +569,6 @@ export default function TonightClient({
       listingsStatus,
       listingsNote,
       retryLanes,
-      whatsOnObservedAt,
     ],
   );
   // Which read a row came from decides how keeping it is recorded, so the Out

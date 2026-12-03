@@ -199,7 +199,7 @@ for (const theme of ["light", "dark"] as const) {
     await expect(choose).toHaveAttribute("aria-label", /Map area: Near me/i);
     await page.locator(".cityStatusBannerLink").click();
     await expect(page.locator(".cityStatusSignalRowHeadline")).toHaveText("Bermondsey fire");
-    await expect(page.locator(".cityStatusSignalRowSource a")).toHaveAttribute("href", "https://example.com/bermondsey-fire");
+    await expect(page.locator(".cityStatusSignalSheet")).not.toContainText("example.com");
     await page.keyboard.press("Escape");
     await choose.click();
     await page.getByRole("button", { name: "This area", exact: true }).click();

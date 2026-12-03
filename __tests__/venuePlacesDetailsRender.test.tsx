@@ -27,9 +27,9 @@ it("credits copied address, phone, website and old hours with the day Google Pla
   const root = createRoot(container);
   act(() => root.render(createElement(VenuePlacesDetails, { venue, links: true, websiteLink: true })));
   expect(venue.openingHours).toBeUndefined();
-  expect(container.querySelector(".venuePlacesDetailsCredit")?.textContent).toBe("Address, phone and website: Google Places · Checked 5 Jan 2025");
+  expect(container.querySelector(".venuePlacesDetailsCredit")?.textContent).toBe("Address, phone and website: Google Places");
   expect([...container.querySelectorAll("a")].map((link) => link.getAttribute("href"))).toEqual(["tel:02079460123", "https://pub.example/"]);
-  expect(container.querySelector("details small")?.textContent).toBe("Google Places · Checked 5 Jan 2025");
+  expect(container.querySelector("details small")?.textContent).toBe("Google Places");
   expect(container.querySelector("dd")?.textContent).toBe("Closed");
   act(() => root.unmount());
 });

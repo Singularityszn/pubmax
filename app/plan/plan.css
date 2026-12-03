@@ -377,24 +377,6 @@
   cursor: default;
 }
 .planRoute__event svg { color: var(--color-text-muted); flex-shrink: 0; }
-.planRoute__eventSource {
-  margin-left: 2px;
-  padding-left: 6px;
-  border-left: 1px solid var(--line);
-  color: var(--muted);
-  font-weight: 650;
-  font-size: var(--text-2xs);
-  text-decoration: none;
-  text-underline-offset: 2px;
-}
-.planRoute__eventSource:focus-visible { color: var(--ink); text-decoration: underline; }
-
-@media (hover: hover) and (pointer: fine) {
-  .planRoute__eventSource:hover {
-    color: var(--ink);
-    text-decoration: underline;
-  }
-}
 .planRoute__signal {
   --fit-accent: var(--muted);
   display: flex;
