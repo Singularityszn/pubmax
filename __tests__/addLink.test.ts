@@ -111,6 +111,30 @@ describe("the add link survives account creation", () => {
   });
 
   it.each([
+    "/plan",
+    "/plan?occasion=birthday",
+    `/plan?query=${encodeURIComponent("quiet pubs near Soho")}`,
+  ])("keeps the planner through both login doors and the handle claim: %s", (door) => {
+    expect(loginDestination("signin", door)).toBe(door);
+    const destination = loginDestination("signup", door);
+    expect(destination).toBe(`/u/you?returnTo=${encodeURIComponent(door)}`);
+    expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${destination}`)).toBe(door);
+  });
+
+  it.each([
+    "//evil.test/plan",
+    "https://evil.test/plan",
+    "/plan#compare-pubs",
+    "/plans",
+    "/plan/extra",
+    "/plan/../login",
+    "/plan\\evil",
+  ])("does not treat another address as the planner: %s", (door) => {
+    expect(loginDestination("signup", door)).toBe("/u/you");
+    expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com/u/you?returnTo=${encodeURIComponent(door)}`)).toBeNull();
+  });
+
+  it.each([
     "//evil.test/pal/chat",
     "https://evil.test/pal/chat",
     "/pal/chat?returnTo=https://evil.test",
