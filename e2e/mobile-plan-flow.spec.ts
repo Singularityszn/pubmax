@@ -44,6 +44,7 @@ test("mobile Plan flow stays tappable and usable at 390px", async ({ page }) => 
   await expectNoHorizontalOverflow(page);
 
   const templateChips = page.locator(".planComposer__template");
+  await expect(templateChips.first()).toBeVisible();
   const templateCount = await templateChips.count();
   expect(templateCount).toBeGreaterThan(0);
   for (let index = 0; index < templateCount; index += 1) {
