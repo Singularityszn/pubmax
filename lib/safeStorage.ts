@@ -33,3 +33,21 @@ export function safeSessionStorage(): Storage | null {
     return null;
   }
 }
+
+/** One read that a store which throws on `getItem` answers with null. */
+export function safeStorageGet(storage: Pick<Storage, "getItem"> | null, key: string): string | null {
+  try {
+    return storage?.getItem(key) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** One removal that a store which throws on `removeItem` skips. */
+export function safeStorageRemove(storage: Pick<Storage, "removeItem"> | null, key: string): void {
+  try {
+    storage?.removeItem(key);
+  } catch {
+    // A blocked store keeps nothing to remove.
+  }
+}
