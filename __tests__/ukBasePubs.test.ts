@@ -388,25 +388,20 @@ describe("createUkBaseLoader", () => {
     expect(both.map((p) => p.name).sort()).toEqual(["The Anchor", "The Bell", "The Crown"]);
   });
 
+  const fresh = { ...MANIFEST, urlPrefix: "/data/uk_base/packs/1111111111111111/" };
+  const freshShard = { version: 1, cell: "a", pubs: [
+    ["n1", "The Anchor", "1 Dock Road", 51.42, -0.18, "venue-new-owner"], ["w2", "The Bell", "", 51.44, -0.12, ""],
+  ] };
+  const anchorBounds = { west: -0.19, south: 51.42, east: -0.17, north: 51.44 };
+
   it("loads fresh ownership instead of the returning browser's cached manifest", async () => {
-    const fresh = { ...MANIFEST, urlPrefix: "/data/uk_base/packs/1111111111111111/" };
-    const freshShard = {
-      ...(BODIES["/data/uk_base/a.json"] as object),
-      pubs: [
-        ["n1", "The Anchor", "1 Dock Road", 51.42, -0.18, "venue-new-owner"],
-        ["w2", "The Bell", "", 51.44, -0.12, ""],
-      ],
-    };
     const wireFetch = globalThis.fetch;
     globalThis.fetch = (async (input, init) => {
-      if (String(input) === UK_BASE_MANIFEST_PATH) {
-        return Response.json(init?.cache === "no-store" ? fresh : MANIFEST);
-      }
+      if (String(input) === UK_BASE_MANIFEST_PATH) return Response.json(init?.cache === "no-store" ? fresh : MANIFEST);
       if (String(input) === `${fresh.urlPrefix}a.json`) return Response.json(freshShard);
       return wireFetch(input, init);
     }) as typeof fetch;
-    const loader = createUkBaseLoader();
-    const { pubs } = await loader.pubsForBounds({ west: -0.19, south: 51.42, east: -0.17, north: 51.44 });
+    const { pubs } = await createUkBaseLoader().pubsForBounds(anchorBounds);
     expect(pubs.find((pub) => pub.id === "venue-uk-n1")?.curatedVenueId).toBe("venue-new-owner");
     expect(ukBasePubsForDrawableVenues(pubs, new Set(["venue-new-owner"])).map((pub) => pub.name)).toEqual(["The Bell"]);
   });
@@ -415,20 +410,10 @@ describe("createUkBaseLoader", () => {
     vi.spyOn(offlineCache, "get").mockResolvedValue(MANIFEST);
     installFetch(new Set([UK_BASE_MANIFEST_PATH]));
     const loader = createUkBaseLoader();
-    const bounds = { west: -0.19, south: 51.42, east: -0.17, north: 51.44 };
-    expect((await loader.pubsForBounds(bounds)).pubs).toHaveLength(2);
+    expect((await loader.pubsForBounds(anchorBounds)).pubs).toHaveLength(2);
     expect(loader.find("venue-uk-n1")?.curatedVenueId).toBe("venue-owner");
-    const fresh = { ...MANIFEST, urlPrefix: "/data/uk_base/packs/1111111111111111/" };
-    installFetch(new Set(), {
-      [UK_BASE_MANIFEST_PATH]: fresh,
-      [`${fresh.urlPrefix}a.json`]: {
-        version: 1, cell: "a", pubs: [
-          ["n1", "The Anchor", "1 Dock Road", 51.42, -0.18, "venue-new-owner"],
-          ["w2", "The Bell", "", 51.44, -0.12, ""],
-        ],
-      },
-    });
-    if (read === "viewport") await loader.pubsForBounds(bounds);
+    installFetch(new Set(), { [UK_BASE_MANIFEST_PATH]: fresh, [`${fresh.urlPrefix}a.json`]: freshShard });
+    if (read === "viewport") await loader.pubsForBounds(anchorBounds);
     else await loader.restorePub("venue-uk-n1", read === "restore" ? { lat: 51.42, lng: -0.18 } : null);
     expect(loader.find("venue-uk-n1")?.curatedVenueId).toBe("venue-new-owner");
   });

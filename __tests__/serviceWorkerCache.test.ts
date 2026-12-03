@@ -340,16 +340,6 @@ describe("service worker map cache", () => {
     expect(fakeSelf.skipWaiting).not.toHaveBeenCalled();
   });
 
-  it("leaves UK ownership manifest refreshes to the network", () => {
-    const { listeners, fakeCaches } = workerHarness({});
-    const event = dispatchFetch(
-      listeners.get("fetch")!,
-      new Request("https://pubmaxxing.com/data/uk_base/manifest.json?v=test", { cache: "no-store" }),
-    );
-    expect(event.response).toBeNull();
-    expect(fakeCaches.open).not.toHaveBeenCalled();
-  });
-
   it("does not serve a cached manifest requested for another deployment revision", async () => {
     const manifest = {
       ok: true,
@@ -1242,16 +1232,16 @@ describe("service worker map cache", () => {
   });
 
   it.each([
-    "https://pubmaxxing.com/vendor/maplibre/maplibre-gl-worker.mjs",
-    "https://pubmaxxing.com/map-icons/dark.png",
-    "https://pubmaxxing.com/landing/map-opening/london-dark.webp",
-    "https://pubmaxxing.com/landing/hero-thames-1600.avif?v=1",
-  ])("leaves the unversioned asset %s to the network", (url) => {
-    const { listeners } = workerHarness({ response: fakeResponse("cors") });
-
-    const event = dispatchFetch(listeners.get("fetch")!, new Request(url));
-
+    ["https://pubmaxxing.com/vendor/maplibre/maplibre-gl-worker.mjs", "default"],
+    ["https://pubmaxxing.com/map-icons/dark.png", "default"],
+    ["https://pubmaxxing.com/landing/map-opening/london-dark.webp", "default"],
+    ["https://pubmaxxing.com/landing/hero-thames-1600.avif?v=1", "default"],
+    ["https://pubmaxxing.com/data/uk_base/manifest.json?v=test", "no-store"],
+  ] as const)("leaves %s (%s) to the network", (url, cache) => {
+    const { listeners, fakeCaches } = workerHarness({ response: fakeResponse("cors") });
+    const event = dispatchFetch(listeners.get("fetch")!, new Request(url, { cache }));
     expect(event.response).toBeNull();
+    expect(fakeCaches.open).not.toHaveBeenCalled();
   });
 
   it("intercepts cross-origin OpenFreeMap reads", () => {
