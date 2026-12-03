@@ -121,6 +121,25 @@ test.describe("the document's opening prices", () => {
     expect(html).toContain("pubmax:first-pins-seen:v1");
   });
 
+  test("draws priced pubs when only the mounted canvas can create a WebGL context", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await installDeterministicMapBasemap(page);
+    await page.addInitScript(() => {
+      const getContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...args: unknown[]) {
+        if (type === "webgl2" && !this.isConnected) return null;
+        return Reflect.apply(getContext, this, [type, ...args]);
+      };
+    });
+    await page.goto("/map");
+    await expect.poll(() => page.evaluate(() => {
+      const map = window as Window & {
+        __pubmaxPaintedMapTapPoints?: () => { priceGbp?: number }[];
+      };
+      return map.__pubmaxPaintedMapTapPoints?.().some((point) => point.priceGbp !== undefined);
+    })).toBe(true);
+  });
+
   test("show from the first paint on a phone and hand over to the engine's discs in place", async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 390, height: 844 });

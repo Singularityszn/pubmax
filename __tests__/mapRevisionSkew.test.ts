@@ -100,16 +100,17 @@ describe("a map whose packs disagree with the baked revision", () => {
     ["the next deploy's packs (old HTML or worker, new packs)", "next"],
     ["packs a build never restamped", "local"],
   ] as const) {
-    it(`paints first pins from ${name} and reports the skew`, async () => {
+    it(`paints the core before the other visible cells for ${name}`, async () => {
       const { createSlimShardLoader, drain } = await productionLoader();
       serve({ bodies: londonPacks({ manifest: served, core: served, cell: served }) });
 
       // The first-visit lane: core guessed before the manifest answers.
       const loader = createSlimShardLoader("london", { deferSpatial: true });
-      const opening = await loader.initialResult(OPENING);
+      const opening = await loader.initialResult({ ...OPENING, east: OUTER.east });
 
       expect(opening.status).toBe("ready");
       expect(opening.rows.map((venue) => venue.id)).toEqual(["core-1"]);
+      expect(loader.coverageComplete(OUTER)).toBe(false);
       // Its shards are read under the pack's own revision key (`local` is
       // never a cache key, as for the baked revision).
       const key = served === "local" ? "" : `?v=${served}`;
