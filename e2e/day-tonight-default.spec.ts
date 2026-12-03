@@ -83,19 +83,20 @@ for (const instant of ["2026-01-15T03:59:59Z", "2026-07-16T02:59:59Z"]) {
 }
 
 for (const platform of ["ios", "android"] as const) {
-  test(`a returning ${platform} launch keeps Home and the chosen city before opening Tonight`, async ({ page }) => {
+  test(`a returning ${platform} launch opens Explore in the chosen city`, async ({ page }) => {
     await installNativeShell(page, platform);
     await page.addInitScript(() => {
       localStorage.setItem("pubmax:nativeFirstRun:done:v2", "1");
+      localStorage.setItem("pubmax-tour-v2-done", "1");
       localStorage.setItem("pubmax:preferredCity:v1", "glasgow");
     });
     await page.clock.setFixedTime(new Date("2026-07-15T08:00:00Z"));
     await page.goto("/app-entry");
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/map\/glasgow#explore$/);
     const tab = dock(page).getByRole("link", { name: "Vibes", exact: true });
     await expect(tab).toHaveAttribute("href", "/tonight");
     await expect(page.locator("html")).toHaveAttribute("data-native-shell", platform);
-    await expect(dock(page).getByRole("link", { name: "Explore", exact: true })).toHaveAttribute("href", "/map#explore");
+    await expect(dock(page).getByRole("link", { name: "Explore", exact: true })).toHaveAttribute("aria-current", "page");
     await tab.click();
     await expect(page).toHaveURL(/\/tonight$/);
     expect(await page.evaluate(() => localStorage.getItem("pubmax:preferredCity:v1"))).toBe("glasgow");
