@@ -629,7 +629,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   A new crawl join request notifies the host, and an acceptance notifies the guest. Each notice links to the crawl page. Delivery uses Activity and, when [email is configured](.env.example), the recipient's account email. A decline, cancellation or replay sends no notice.
 
-  Delivery is best effort and does not block the join action. Missing email settings do not prevent in-app delivery. These notices do not use push.
+  Delivery is best effort and does not block the join action. Missing email settings do not prevent in-app delivery. With **Plan alerts** on in a web browser, a join request also reaches the host as a push, and a named crawl invitation reaches its recipient. An acceptance sends no push. The [push runbook](docs/WEB_PUSH.md#plan-alerts) explains the limits.
 
   With [migration 0292](supabase/migrations/20261202104500_0292_social_crew_invitation_inbox.sql) applied, named crawl invitations appear under **Crawl invitations** in `/activity` when you have verified Social access. Choose **Reply**, then **Join the crew** or **Decline invitation**. Declining returns you to Activity. The host can also send you the invitation link. That link works only for its named recipient.
 
