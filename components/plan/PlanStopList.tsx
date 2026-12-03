@@ -408,7 +408,7 @@ export default function PlanStopList({
                       </div>
                       <div className="planStop__aside">
                         {shownStamp ? (
-                          <strong className={`planStop__price ${shownStamp.bandClass}`.trim()}>{ownCrawl ? formatPence(shownStamp.pence) : shownStamp.text}</strong>
+                          <strong className={`planStop__price ${shownStamp.bandClass}`.trim()}>{shownStamp.text}</strong>
                         ) : <small className="planStop__unpriced">{priceStandingLabel("none")}</small>}
                         {ownCrawl ? <>
                           {onManualSwap ? (

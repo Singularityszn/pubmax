@@ -17,24 +17,14 @@ type CrawlRead = { page: CrawlPage; cursor: string | null; attempt: number; fail
 const emptyPage: CrawlPage = { crawls: [], next: null };
 const dateLabel = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Europe/London" });
 
-export default function MyCrawls({ compact = false }: { compact?: boolean }) {
+export default function MyCrawls() {
   const { user, accountRevision } = useAuth();
-  return user ? <MyCrawlsPanel key={`${user.id}:${accountRevision}`} compact={compact} /> : null;
-}
-
-function MyCrawlsPanel({ compact }: { compact: boolean }) {
-  const [opened, setOpened] = useState(false);
-  return compact ? (
-    <details className={styles.panel} onToggle={(event) => setOpened(event.currentTarget.open)}>
-      <summary>My crawls</summary>
-      {opened ? <MyCrawlsList /> : null}
-    </details>
-  ) : (
-    <section id="my-crawls" aria-labelledby="my-crawls-heading" className={styles.panel}>
+  return user ? (
+    <section key={`${user.id}:${accountRevision}`} id="my-crawls" aria-labelledby="my-crawls-heading" className={styles.panel}>
       <h2 id="my-crawls-heading">My crawls</h2>
       <MyCrawlsList />
     </section>
-  );
+  ) : null;
 }
 
 function MyCrawlsList() {
