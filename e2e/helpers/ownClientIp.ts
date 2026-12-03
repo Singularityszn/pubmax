@@ -16,14 +16,14 @@ export const test = base.extend<{ ownClientIp: string }>({
     const origin = new URL(baseURL!).origin;
     await page.route(
       (url) => url.origin === origin && url.pathname.startsWith("/api/"),
-      (route) => route.fallback({ headers: { ...route.request().headers(), "x-real-ip": ownClientIp, "x-forwarded-for": ownClientIp } }),
+      (route) => route.fallback({ headers: { ...route.request().headers(), "x-real-ip": ownClientIp } }),
     );
     await provide(page);
   },
   request: async ({ playwright, baseURL, ownClientIp }, provide) => {
     const request = await playwright.request.newContext({
       baseURL,
-      extraHTTPHeaders: { "x-real-ip": ownClientIp, "x-forwarded-for": ownClientIp },
+      extraHTTPHeaders: { "x-real-ip": ownClientIp },
     });
     await provide(request);
     await request.dispose();
