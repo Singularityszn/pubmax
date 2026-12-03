@@ -188,7 +188,7 @@ describe("mounted Activity invitation inbox", () => {
     await mount(ActivityClient);
     const action = host.querySelector<HTMLAnchorElement>(".emptyStateAction a");
     expect(action?.textContent).toBe("Choose a handle");
-    expect(action?.getAttribute("href")).toBe("/u/you");
+    expect(action?.getAttribute("href")).toBe("/u/you#account-settings");
   });
 
   const invitation = {
