@@ -75,7 +75,7 @@ const LINE_ORDER: readonly PointsLineKey[] = [
 ];
 
 /** Memories, hosted Plans and joined Plans each earn on at most this many records a London day. */
-export const ACTIVITY_DAILY_CAP = 5;
+const ACTIVITY_DAILY_CAP = 5;
 
 /** How many of these record dates earn, at most ACTIVITY_DAILY_CAP on one London day. */
 export function cappedDailyCount(dates: readonly string[]): number {
