@@ -24,8 +24,8 @@ import { trackEvent } from "@/lib/analytics";
 import { TONIGHT_LISTINGS_LABEL } from "@/lib/mapChromeTiers";
 import { filterTonightPubSurfaceRows } from "@/lib/tonightOutListings";
 import { dedupeRows, type WhatsOnKind, type WhatsOnRow } from "@/lib/whatsOn";
+import { sportFixtureSource } from "@/lib/sport/fixtureSource";
 import { SourceCredit } from "@/components/out/SourceCredit";
-import { FootballDataCredit } from "@/components/out/FootballDataCredit";
 import { WhatsOnUrgencyBadge } from "@/components/map/WhatsOnUrgencyBadge";
 import {
   dealEndsCaption,
@@ -418,7 +418,6 @@ function TonightLaneOpen({
                 </div>
               )}
               {sourceRow ? <SourceCredit source={sourceRow.source} /> : null}
-              <FootballDataCredit rowId={card.id} />
               <Link
                 href="/plan?src=tonight-lane"
                 className="tonightLanePlan pressable"

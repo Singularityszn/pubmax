@@ -10,7 +10,6 @@
 
 import { useEffect, useState } from "react";
 
-import PublisherCredit from "@/components/areanews/PublisherCredit";
 
 import "./areaNewsRail.css";
 
@@ -90,9 +89,10 @@ export default function AreaNewsRail({ area }: { area: string | null }) {
       <ul className="areaNewsRailList">
         {entries.map((entry) => (
           <li key={entry.id} className="areaNewsRailItem">
-            <p className="areaNewsRailItemTitle">{entry.title}</p>
-            <p className="areaNewsRailItemMeta">
-              <PublisherCredit sourceUrl={entry.sourceUrl} name={entry.sourceName} />
+            <p className="areaNewsRailItemTitle">
+              <a href={entry.sourceUrl} target="_blank" rel="noreferrer noopener">
+                {entry.title}
+              </a>
             </p>
           </li>
         ))}
