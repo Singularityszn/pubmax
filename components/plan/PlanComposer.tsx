@@ -3926,7 +3926,7 @@ function PlanComposerForm({
               if (slot) updatePlanStartTime(slot);
             }}
           >
-            Start tonight: {tonightLabel}
+            Tonight, {tonightLabel}
           </button>
         ) : null}
       </div>
