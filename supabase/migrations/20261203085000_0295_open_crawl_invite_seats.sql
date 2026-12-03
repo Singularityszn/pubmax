@@ -1,8 +1,8 @@
 -- Going replies keep a named Plan seat when the host opens the crawl.
 -- A seat holder who signs in takes that seat without a request to the host.
 -- The host can remove a reserved seat to free its place.
--- Opening keeps each reserved seat's token, so the guest's Going reply still
--- proves that seat. Every other Plan seat token is still rotated.
+-- Opening keeps every Plan seat token, the host's included, so each existing
+-- Plan session still proves its seat.
 begin;
 
 create function pubmax_private.open_crawl_invite_seats(p_crew uuid)
@@ -93,9 +93,8 @@ begin
       v_going:=pubmax_private.crawl_occupied_places((v_response->>'crew_id')::uuid);
       if v_going>p_capacity then raise exception using errcode='PM409'; end if;
       update public.plan_crew_members member set token_hash=seat.token_hash
-      from pubmax_private.open_crawl_invite_seats((v_response->>'crew_id')::uuid) reserved
-      join jsonb_to_recordset(v_seats) as seat(id uuid,token_hash text) on seat.id=reserved.id
-      where member.id=reserved.id;
+      from jsonb_to_recordset(v_seats) as seat(id uuid,token_hash text)
+      where member.id=seat.id;
     end if;
   exception when sqlstate 'PM409' then
     return jsonb_build_object('ok',false,'code','too_many_going','going',v_going);
