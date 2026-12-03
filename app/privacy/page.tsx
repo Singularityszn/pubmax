@@ -982,11 +982,12 @@ export default function PrivacyPage() {
               we link your device push token to your account and sign-in session.
               Your device stores the binding and session ordering records.
               Turning alerts off or leaving the account detaches the device.
-              We retain a hash
-              of its token, account and session IDs, and ordering numbers to
-              reject delayed requests. Plan decision IDs are kept to prevent
-              duplicate alerts. Deleting your account removes its Plan device
-              bindings and session records.
+              We retain a hash of its token, account and session IDs, and ordering numbers to
+              reject delayed requests. Plan decision IDs are kept to prevent duplicate alerts.
+              Crew alerts for join requests and invitations use the same device you allowed for Plan
+              alerts. They show the name of the person who acted on your lock screen. To stop a repeated
+              start-change alert, we keep a hash of the last start-change alert sent for each Plan, not
+              the alert text. Deleting your account removes its Plan device bindings and session records.
               Message and new-follower alerts share one opt-in and are off by default.
               Follower alerts open Activity for Follow back. If you enable
               alerts, we link your browser subscription or phone device token
