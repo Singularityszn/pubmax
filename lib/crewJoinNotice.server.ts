@@ -20,9 +20,10 @@ import type { NewNotification } from "@/lib/notifications";
 import { notificationsStore } from "@/lib/notificationsStore";
 import { messageNotificationSenderAllowed } from "@/lib/messageNotifications.server";
 import { alertPersonName, alertPushLimited } from "@/lib/planCrewAlerts.server";
-import { profileStore } from "@/lib/profileStore";
+import { profileStore, type ProfileRecord } from "@/lib/profileStore";
 import { fireAndForgetPush, notifyAccountOnWeb, type PushDispatchSummary } from "@/lib/pushSender";
 import type { PushPayload } from "@/lib/pushProvider";
+import { socialAccountVerified } from "@/lib/socialAccessServer";
 import type { SocialCrewPublicPreviewSource, SocialCrewReadDTO } from "@/lib/socialCrew";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
 import { escapeHtml } from "@/lib/escapeHtml";
@@ -180,6 +181,14 @@ export async function crewJoinAcceptedNotice(
   };
 }
 
+async function crewPushRecipient(
+  actor: ProfileRecord | null,
+  recipient: ProfileRecord | null,
+): Promise<string | null> {
+  if (!actor || !recipient?.userId || !await messageNotificationSenderAllowed(actor, recipient)) return null;
+  return await socialAccountVerified(recipient.userId) ? recipient.userId : null;
+}
+
 async function pushCrewAlert(crewId: string, userId: string, payload: PushPayload): Promise<PushDispatchSummary | null> {
   if (await alertPushLimited(`crew-push:${crewId}:${userId}`)) return null;
   return notifyAccountOnWeb(userId, payload);
@@ -192,8 +201,9 @@ async function pushCrewJoinNotice(notice: CrewJoinNotice): Promise<void> {
     profiles.getByHandle(notice.actorHandle),
     profiles.getByHandle(notice.recipientHandle),
   ]);
-  if (!actor || !recipient?.userId || !await messageNotificationSenderAllowed(actor, recipient)) return;
-  await pushCrewAlert(notice.crewId, recipient.userId, {
+  const recipientUserId = await crewPushRecipient(actor, recipient);
+  if (!actor || !recipientUserId) return;
+  await pushCrewAlert(notice.crewId, recipientUserId, {
     title: "Join request",
     body: `${alertPersonName(actor)} asked to join your crawl.`,
     threadId: `crew:${notice.crewId}`,
@@ -239,11 +249,12 @@ export function deferCrewInvitationPush(
       profiles.getById(actorProfileId),
       profiles.getById(recipientProfileId),
     ]);
-    if (!actor || !recipient?.userId || !await messageNotificationSenderAllowed(actor, recipient)) return;
-    const pending = await readCrewInvitationInbox(recipient.userId, { crewId, invitationId });
+    const recipientUserId = await crewPushRecipient(actor, recipient);
+    if (!actor || !recipientUserId) return;
+    const pending = await readCrewInvitationInbox(recipientUserId, { crewId, invitationId });
     if (!pending?.some((invite) => invite.crewId === crewId && invite.invitationId === invitationId)) return;
 
-    await pushCrewAlert(crewId, recipient.userId, {
+    await pushCrewAlert(crewId, recipientUserId, {
       title: "You're invited",
       body: `${alertPersonName(actor)} invited you to a crawl.`,
       threadId: `crew-invite:${invitationId}`,

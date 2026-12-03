@@ -255,7 +255,8 @@ invitee or host. These host-edit and Crew pushes
 use the message block and mute rule. A host edit sends at once and names the
 host, the start pub and the start time. A Plan skips a push that repeats the
 last one it sent and sends at most five in an hour. A Crew push names the
-person who acted. Each Crew sends at most one push to a person in five minutes.
+person who acted. It goes only to a recipient who passes the Social check
+that Activity uses, so an account under 18 gets none. Each Crew sends at most one push to a person in five minutes.
 A Plan push opens Plans and a Crew push opens the Crew. Public push
 registrations do not receive these alerts.
 A device sends an ordered detach before sign-out or account switch.

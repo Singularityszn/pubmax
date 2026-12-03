@@ -11,8 +11,10 @@ const lifecycle = vi.hoisted(() => ({
   after: vi.fn<(task: Promise<unknown> | (() => Promise<unknown>)) => void>(),
   send: vi.fn<PushProvider["send"]>(async (tokens) => tokens.map((token) => ({ token, status: "sent" }))),
   readPending: vi.fn<typeof import("@/lib/crewInvitationInbox.server").readCrewInvitationInbox>(),
+  socialVerified: vi.fn<typeof import("@/lib/socialAccessServer").socialAccountVerified>(),
 }));
 vi.mock("@/lib/crewInvitationInbox.server", () => ({ readCrewInvitationInbox: lifecycle.readPending }));
+vi.mock("@/lib/socialAccessServer", () => ({ socialAccountVerified: lifecycle.socialVerified }));
 vi.mock("@/lib/pushProvider", async (original) => ({
   ...await original<typeof import("@/lib/pushProvider")>(),
   selectPushProvider: () => ({ send: lifecycle.send }),
@@ -102,6 +104,8 @@ beforeEach(() => {
   lifecycle.after.mockReset();
   lifecycle.send.mockClear();
   lifecycle.readPending.mockResolvedValue([]);
+  lifecycle.socialVerified.mockReset();
+  lifecycle.socialVerified.mockResolvedValue(true);
 });
 
 async function finishDelivery(): Promise<unknown> {
@@ -191,6 +195,29 @@ describe("request lifecycle delivery", () => {
     } else {
       expect(lifecycle.send).not.toHaveBeenCalled();
     }
+  });
+
+  it.each(["join request", "invitation"] as const)("sends no %s push to a recipient who fails the Social check", async (kind) => {
+    const host = __seedMemoryOwnedProfile("soho_host", "host-account");
+    const guest = __seedMemoryOwnedProfile("new_face", "guest-account");
+    for (const account of ["host-account", "guest-account"]) {
+      await memoryPushTokenStore.writePlanOwner(
+        { token: `${account}-web`, platform: "web" }, account, 1, account, undefined, 0,
+      );
+    }
+    lifecycle.readPending.mockResolvedValue([{
+      crewId: CREW, invitationId: REQUEST, hostHandle: host.handle, title: requestNotice.crewTitle,
+    }]);
+    const recipient = kind === "join request" ? "host-account" : "guest-account";
+    lifecycle.socialVerified.mockImplementation(async (userId) => userId !== recipient);
+
+    if (kind === "join request") deferCrewJoinNotice(async () => requestNotice, ORIGIN);
+    else deferCrewInvitationPush(host.id, guest.id, CREW, REQUEST);
+    await finishDelivery();
+
+    expect(lifecycle.socialVerified).toHaveBeenCalledWith(recipient);
+    expect(lifecycle.send).not.toHaveBeenCalled();
+    if (kind === "join request") expect((await memoryNotificationsStore.list("soho_host")).unread).toBe(1);
   });
 
   it("contains a failed notice read inside the lifecycle callback", async () => {
