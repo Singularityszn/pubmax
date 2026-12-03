@@ -47,10 +47,10 @@ async function withReviews(posts: SocialPostDTO[]): Promise<SocialPostDTO[]> {
 
 /**
  * A photo's tags are the ones the tagged person approved for the post's current
- * audience, read for this viewer, or for nobody (null) on the signed-out lane.
+ * audience, read for this viewer.
  * ONE step for every read, so the consent rule has one owner.
  */
-export async function withApprovedTags(posts: SocialPostDTO[], viewer: SocialPostActor | null): Promise<SocialPostDTO[]> {
+async function withApprovedTags(posts: SocialPostDTO[], viewer: SocialPostActor): Promise<SocialPostDTO[]> {
   const photoPostIds = posts.filter((post) => post.photo).map((post) => post.id);
   if (photoPostIds.length === 0) return posts;
   const tags = await socialPostConsentStore.approvedTags(viewer, photoPostIds);

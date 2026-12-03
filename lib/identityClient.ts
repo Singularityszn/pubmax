@@ -5,7 +5,7 @@ import {
   captureAccountAuth,
   type AccountBoundRequest,
 } from "@/lib/accountBoundFetch";
-import { safePalChatReturnTo, safePintDropDoorReturnTo, safeStillTrueReturnTo } from "@/lib/accountClaimReturnTo";
+import { safePalChatReturnTo, safePintDropDoorReturnTo, safeSocialReturnTo } from "@/lib/accountClaimReturnTo";
 import { HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
 import {
   deviceAccountOwner,
@@ -17,10 +17,8 @@ import {
   readCurrentIdentity,
 } from "@/lib/currentIdentityRead";
 import { discardBody } from "@/lib/responseBody";
-import { safeLeagueInviteReturnTo } from "@/lib/leagueInvite";
 import { normalizeHandle } from "@/lib/profiles";
 import { clearClaimedRoundAnonymousHandle } from "@/lib/roundRequest";
-import { safeSocialPostPermalink } from "@/lib/socialPostPermalink";
 
 import {
   IDENTITY_HANDLE_CHANGED_EVENT,
@@ -176,9 +174,7 @@ export async function handleClaimRouteAfterSignIn(
     if (landed.pathname === HANDLE_CLAIM_NEXT) return null;
     const destination = `${landed.pathname}${landed.search}`;
     returnTo = safePintDropDoorReturnTo(destination)
-      ?? safeLeagueInviteReturnTo(destination)
-      ?? safeStillTrueReturnTo(destination)
-      ?? safeSocialPostPermalink(destination)
+      ?? safeSocialReturnTo(destination)
       ?? safePalChatReturnTo(destination);
   } catch {
     return null;

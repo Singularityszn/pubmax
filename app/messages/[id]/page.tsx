@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import MessageThread from "@/components/messages/MessageThread";
 import SiteNav from "@/components/nav/SiteNav";
 import MessageAuthWarmup from "@/components/messages/MessageAuthWarmup";
+import SocialAccountGate from "@/components/social/SocialAccountGate";
 
 import MessagesInboxClient from "../MessagesInboxClient";
 
@@ -32,19 +33,21 @@ export default async function MessageThreadPage({
 }): Promise<React.JSX.Element> {
   const { id } = await params;
   return (
-    <div className="lp messagesPage">
-      <MessageAuthWarmup />
-      <SiteNav />
-      <main id="main" className="container messagesMain messagesMainThread">
-        <div className="messagesSplit">
-          <aside className="messagesInboxPane" aria-label="Inbox">
-            <MessagesInboxClient activeConversationId={id} />
-          </aside>
-          <section className="messagesThreadPane" aria-label="Conversation">
-            <MessageThread conversationId={id} />
-          </section>
-        </div>
-      </main>
-    </div>
+    <SocialAccountGate returnTo={`/messages/${encodeURIComponent(id)}`}>
+      <div className="lp messagesPage">
+        <MessageAuthWarmup />
+        <SiteNav />
+        <main id="main" className="container messagesMain messagesMainThread">
+          <div className="messagesSplit">
+            <aside className="messagesInboxPane" aria-label="Inbox">
+              <MessagesInboxClient activeConversationId={id} />
+            </aside>
+            <section className="messagesThreadPane" aria-label="Conversation">
+              <MessageThread conversationId={id} />
+            </section>
+          </div>
+        </main>
+      </div>
+    </SocialAccountGate>
   );
 }
