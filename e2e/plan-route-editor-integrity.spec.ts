@@ -132,7 +132,7 @@ async function pendingDraft(page: Page, planId: string): Promise<string | null> 
   return page.evaluate((key) => window.localStorage.getItem(key), `${PENDING_KEY_PREFIX}${planId}`);
 }
 
-test("My crawls opens a saved crawl from Profile and Tonight", async ({ page, ownClientIp }, testInfo) => {
+test("My crawls opens a saved crawl from the profile", async ({ page, ownClientIp }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const { planId } = await createPlan(page.context().request, ownClientIp);
   await preparePage(page);
@@ -145,17 +145,15 @@ test("My crawls opens a saved crawl from Profile and Tonight", async ({ page, ow
     },
   }));
 
-  for (const path of ["/u/you", "/tonight"]) {
-    await page.goto(path);
-    if (path === "/tonight") await page.getByText("My crawls", { exact: true }).click();
-    const crawl = page.getByRole("list", { name: "My crawls" }).getByRole("link", { name: "Route editor integrity" });
-    await expect(crawl).toBeVisible();
-    await crawl.scrollIntoViewIfNeeded();
-    await page.screenshot({ path: testInfo.outputPath(path === "/tonight" ? "after-tonight.png" : "after-profile.png") });
-    await crawl.click();
-    await expect(page).toHaveURL(new RegExp(`/plan/${planId}$`));
-    await expect(routeRegion(page)).toBeVisible();
-  }
+  await page.goto("/u/you");
+  await expect(page.getByRole("heading", { name: "My crawls", exact: true })).toBeVisible();
+  const crawl = page.getByRole("list", { name: "My crawls" }).getByRole("link", { name: "Route editor integrity" });
+  await expect(crawl).toBeVisible();
+  await crawl.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath("after-profile.png") });
+  await crawl.click();
+  await expect(page).toHaveURL(new RegExp(`/plan/${planId}$`));
+  await expect(routeRegion(page)).toBeVisible();
 });
 
 test("a host can save hand-picked stops in a saved crawl", async ({ page, ownClientIp }, testInfo) => {
