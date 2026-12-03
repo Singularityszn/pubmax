@@ -33,14 +33,12 @@ import { POST as JOIN } from "@/app/api/plans/[id]/join/route";
 import { POST as CREATE_INVITE } from "@/app/api/plans/[id]/invites/route";
 import { POST as RSVP } from "@/app/api/invite/[token]/rsvp/route";
 import { GET as GET_REACTIONS, POST as TOGGLE_REACTION } from "@/app/api/invite/[token]/reactions/route";
-import { DELETE as REMOVE_RSVP, GET as GET_RSVPS, POST as UPDATE_RSVP } from "@/app/api/plans/[id]/invite-rsvp/route";
+import { DELETE as REMOVE_RSVP, POST as UPDATE_RSVP } from "@/app/api/plans/[id]/invite-rsvp/route";
 import { memoryPushTokenStore, __resetMemoryPushTokens } from "@/lib/pushTokenStore";
 import { encodeWebPushSubscription } from "@/lib/webPushSubscription";
 import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { __resetMemoryPlans, __setMemoryPlanOwnerUserId } from "@/lib/planStore";
-import { __seedMemoryOwnedProfile, __resetMemoryProfiles } from "@/lib/profileStore";
-import { __resetMemoryNotifications, memoryNotificationsStore } from "@/lib/notificationsStore";
-import { __resetMemoryRsvps, __resetMemoryReactions, rsvpStore } from "@/lib/planInviteRsvpStore";
+import { __resetMemoryRsvps, __resetMemoryReactions } from "@/lib/planInviteRsvpStore";
 
 const PLANS_URL = "http://localhost/api/plans";
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
@@ -51,8 +49,6 @@ beforeEach(() => {
   scheduled.length = 0;
   pushSend.mockClear();
   __resetMemoryPushTokens();
-  __resetMemoryProfiles();
-  __resetMemoryNotifications();
   __resetMemoryPlans();
   __resetMemoryRsvps();
   __resetMemoryReactions();
@@ -92,31 +88,6 @@ async function submitRsvp(token: string, displayName: string) {
   expect(guest).toBeDefined();
   return guest!.id;
 }
-
-describe("GET /api/plans/[id]/invite-rsvp", () => {
-  it("shows the host the current RSVP tally and rejects a guest capability", async () => {
-    const host = await createPlan();
-    const id = host.plan.plan.id;
-    const token = await ownInviteToken(id, host.memberToken);
-    const going = await RSVP(new Request(`http://localhost/api/invite/${token}/rsvp`, {
-      method: "POST",
-      body: JSON.stringify({ displayName: "Priya", status: "going", submitterId: "priya" }),
-    }), tokenCtx(token));
-    const { memberToken: guestToken } = await going.json() as { memberToken: string };
-    await rsvpStore().upsert(id, "maybe-guest", "Mel", "maybe");
-    await rsvpStore().upsert(id, "declined-guest", "Lee", "declined");
-
-    const read = (memberToken: string) => GET_RSVPS(new Request(`${PLANS_URL}/${id}/invite-rsvp`, {
-      headers: { authorization: `Bearer ${memberToken}` },
-    }), ctx(id));
-    expect((await read(guestToken)).status).toBe(403);
-    const response = await read(host.memberToken);
-    expect(response.status).toBe(200);
-    const { counts, guests } = await response.json();
-    expect(counts).toEqual({ going: 1, maybe: 1 });
-    expect(guests.map(({ displayName }: { displayName: string }) => displayName).sort()).toEqual(["Mel", "Priya"]);
-  });
-});
 
 describe("DELETE /api/plans/[id]/invite-rsvp", () => {
   it("rejects oversized invite writes", async () => {
@@ -228,85 +199,82 @@ describe("DELETE /api/plans/[id]/invite-rsvp", () => {
 });
 
 describe("POST /api/invite/[token]/rsvp", () => {
-  it("alerts the host only for changed Going replies through either route", async () => {
-    const host = await createPlan();
-    const id = host.plan.plan.id;
-    __seedMemoryOwnedProfile("host-rsvp", "user-host-rsvp");
-    expect(__setMemoryPlanOwnerUserId(id, "user-host-rsvp")).toBe(true);
-    const token = await ownInviteToken(id, host.memberToken);
-    const body = (status: string) => JSON.stringify({
-      status, submitterId: "same-guest", displayName: "Priya", inviteToken: token,
-    });
-    const reply = (status: string) => RSVP(new Request(`http://localhost/api/invite/${token}/rsvp`, {
-      method: "POST", body: body(status),
-    }), tokenCtx(token));
-    expect((await reply("maybe")).status).toBe(200);
-    expect((await reply("declined")).status).toBe(200);
-    const going = await reply("going");
-    expect(going.status).toBe(200);
-    const { memberToken } = await going.json() as { memberToken: string };
-    for (const status of ["going", "maybe"]) {
-      const updated = await UPDATE_RSVP(new Request(`${PLANS_URL}/${id}/invite-rsvp`, {
-        method: "POST", headers: { authorization: `Bearer ${memberToken}` }, body: body(status),
+  it("pushes the host only when a reply becomes Going", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const host = await createPlan();
+      const id = host.plan.plan.id;
+      expect(__setMemoryPlanOwnerUserId(id, "user-host-rsvp")).toBe(true);
+      const token = await ownInviteToken(id, host.memberToken);
+      const subscription = (name: string) => encodeWebPushSubscription({
+        endpoint: `https://updates.push.services.mozilla.com/wpush/v2/${name}`,
+        expirationTime: null,
+        keys: { p256dh: "A".repeat(87), auth: "B".repeat(22) },
+      })!;
+      const hostPush = subscription("host");
+      await memoryPushTokenStore.writePlanOwner(
+        { token: hostPush, platform: "web" }, "user-host-rsvp", 1, undefined, undefined, 0,
+      );
+      await memoryPushTokenStore.writePlanOwner(
+        { token: subscription("other"), platform: "web" }, "other-account", 1, undefined, undefined, 0,
+      );
+      const body = (status: string) => JSON.stringify({
+        status, submitterId: "same-guest", displayName: "Priya", inviteToken: token,
+      });
+      const reply = async (status: string) => {
+        expect((await RSVP(new Request(`http://localhost/api/invite/${token}/rsvp`, {
+          method: "POST", body: body(status),
+        }), tokenCtx(token))).status).toBe(200);
+      };
+      const pushes = async () => {
+        await Promise.all(scheduled);
+        return pushSend.mock.calls.length;
+      };
+      const afterPushWindow = () => vi.setSystemTime(Date.now() + 3 * 60_000 + 1);
+
+      await reply("maybe");
+      await reply("declined");
+      expect(await pushes()).toBe(0);
+
+      const going = await RSVP(new Request(`http://localhost/api/invite/${token}/rsvp`, {
+        method: "POST", body: body("going"),
+      }), tokenCtx(token));
+      expect(going.status).toBe(200);
+      const { memberToken } = await going.json() as { memberToken: string };
+      expect(await pushes()).toBe(1);
+
+      afterPushWindow();
+      for (const status of ["going", "maybe"]) {
+        const updated = await UPDATE_RSVP(new Request(`${PLANS_URL}/${id}/invite-rsvp`, {
+          method: "POST", headers: { authorization: `Bearer ${memberToken}` }, body: body(status),
+        }), ctx(id));
+        expect(updated.status).toBe(200);
+      }
+      expect(await pushes()).toBe(1);
+
+      await reply("going");
+      expect(await pushes()).toBe(2);
+      afterPushWindow();
+      await reply("declined");
+      await reply("declined");
+      expect(await pushes()).toBe(2);
+      for (const [targets, payload] of pushSend.mock.calls) {
+        expect(targets).toEqual([hostPush]);
+        expect(payload).toMatchObject({ data: { kind: "host_rsvp", url: `/plan/${id}` } });
+      }
+
+      const hostRead = await GET_PLAN(new Request(`${PLANS_URL}/${id}`, {
+        headers: { authorization: `Bearer ${host.memberToken}` },
       }), ctx(id));
-      expect(updated.status).toBe(200);
+      expect(hostRead.status).toBe(200);
+      expect((await hostRead.json()).crew.map((member: { name: string }) => member.name)).toEqual(["Host"]);
+      const revokedRead = await GET_PLAN(new Request(`${PLANS_URL}/${id}`, {
+        headers: { authorization: `Bearer ${memberToken}` },
+      }), ctx(id));
+      expect(await revokedRead.json()).not.toHaveProperty("crew");
+    } finally {
+      vi.useRealTimers();
     }
-    expect((await reply("declined")).status).toBe(200);
-    expect((await reply("declined")).status).toBe(200);
-    await Promise.all(scheduled);
-
-    const hostRead = await GET_PLAN(new Request(`${PLANS_URL}/${id}`, {
-      headers: { authorization: `Bearer ${host.memberToken}` },
-    }), ctx(id));
-    expect(hostRead.status).toBe(200);
-    expect((await hostRead.json()).crew.map((member: { name: string }) => member.name)).toEqual(["Host"]);
-    const revokedRead = await GET_PLAN(new Request(`${PLANS_URL}/${id}`, {
-      headers: { authorization: `Bearer ${memberToken}` },
-    }), ctx(id));
-    expect(await revokedRead.json()).not.toHaveProperty("crew");
-
-    const inbox = await memoryNotificationsStore.list("host-rsvp");
-    expect(inbox.notifications.map((row) => row.kind)).toEqual(["rsvp_going"]);
-    for (const notice of inbox.notifications) {
-      expect(notice).toMatchObject({ actorHandle: "", subjectRef: `plan:${id}`, subjectLabel: "Priya" });
-    }
-    expect((await memoryNotificationsStore.list("someone-else")).notifications).toEqual([]);
-  });
-
-  it("pushes a changed Going reply to a host without a public profile", async () => {
-    const host = await createPlan();
-    const id = host.plan.plan.id;
-    expect(__setMemoryPlanOwnerUserId(id, "profile-free-host")).toBe(true);
-    const token = await ownInviteToken(id, host.memberToken);
-    const subscription = (name: string) => encodeWebPushSubscription({
-      endpoint: `https://updates.push.services.mozilla.com/wpush/v2/${name}`,
-      expirationTime: null,
-      keys: { p256dh: "A".repeat(87), auth: "B".repeat(22) },
-    })!;
-    const hostPush = subscription("host");
-    await memoryPushTokenStore.writePlanOwner(
-      { token: hostPush, platform: "web" }, "profile-free-host", 1, undefined, undefined, 0,
-    );
-    await memoryPushTokenStore.writePlanOwner(
-      { token: subscription("other"), platform: "web" }, "other-account", 1, undefined, undefined, 0,
-    );
-    const reply = (status: string) => RSVP(new Request(`http://localhost/api/invite/${token}/rsvp`, {
-      method: "POST",
-      body: JSON.stringify({ status, submitterId: "profile-free-guest", displayName: "Priya" }),
-    }), tokenCtx(token));
-    for (const status of ["maybe", "declined"]) {
-      expect((await reply(status)).status).toBe(200);
-    }
-    await Promise.all(scheduled);
-    expect(pushSend).not.toHaveBeenCalled();
-    for (const status of ["going", "going"]) {
-      expect((await reply(status)).status).toBe(200);
-    }
-    await Promise.all(scheduled);
-    expect(pushSend).toHaveBeenCalledExactlyOnceWith([hostPush], expect.objectContaining({
-      data: { kind: "host_rsvp", url: `/plan/${id}` },
-    }));
-    expect((await memoryNotificationsStore.list("other-account")).notifications).toEqual([]);
   });
 
   it("rejects a missing submitter id", async () => {

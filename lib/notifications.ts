@@ -18,7 +18,6 @@ export const NOTIFICATION_KINDS = [
   "crawl_save",
   "crew_join_request",
   "crew_join_accepted",
-  "rsvp_going",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -29,7 +28,8 @@ export function isNotificationKind(value: unknown): value is NotificationKind {
 
 // The DTO a recipient's inbox renders. `subjectRef` is an opaque pointer
 // the read side turns into a link.
-// `subjectLabel` names the subject, or the guest when a Plan RSVP has no actor handle.
+// `subjectLabel` is a short human hint (a pub name, a crawl title) resolved at
+// emit time so the read side never needs a second lookup.
 export type NotificationDTO = {
   id: string;
   actorHandle: string;
@@ -56,18 +56,18 @@ const MAX_SUBJECT_LABEL = 120;
 
 /**
  * Normalise an untrusted notification. Returns null when it can't be delivered:
- * an unknown kind, a missing recipient, or a self-directed event. Account-free
- * Plan RSVPs carry a guest name in place of an actor handle.
+ * a missing/blank recipient or actor handle, an unknown kind, or a self-directed
+ * event (you don't get notified about your own action). A self-notification is
+ * dropped here so no write path needs to special-case it.
  */
 export function cleanNotification(input: NewNotification): NewNotification | null {
   const recipientHandle = normalizeHandle(input.recipientHandle);
   const actorHandle = normalizeHandle(input.actorHandle);
-  if (!recipientHandle || recipientHandle === actorHandle || !isNotificationKind(input.kind)) return null;
+  if (!recipientHandle || !actorHandle) return null;
+  if (recipientHandle === actorHandle) return null; // never notify yourself
+  if (!isNotificationKind(input.kind)) return null;
   const subjectRef = cleanText(input.subjectRef, MAX_SUBJECT_REF);
   const subjectLabel = cleanText(input.subjectLabel, MAX_SUBJECT_LABEL);
-  if (!actorHandle && !(input.kind === "rsvp_going" && subjectRef.startsWith("plan:") && subjectLabel)) {
-    return null;
-  }
   return {
     recipientHandle,
     actorHandle,

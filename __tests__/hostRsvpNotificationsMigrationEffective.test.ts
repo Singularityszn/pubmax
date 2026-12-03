@@ -44,10 +44,7 @@ describe.skipIf(postgresSkipReason() !== null)("host RSVP delivery storage", () 
 
   afterAll(async () => { await session?.stop(); });
 
-  it("gates RSVP events on a new reply and selects only the named account's active web registrations", () => {
-    const emit = () => db().sql(`insert into public.notifications (recipient_handle, actor_handle, kind, subject_ref, subject_label)
-      values ('host', '', 'rsvp_going', 'plan:${plan}', 'Guest')`);
-    expect(emit).toThrow(/notifications_kind_chk/);
+  it("reports a changed reply and selects only the named account's active web registrations", () => {
     db().applyFile(join(migrations, migration));
     const reply = (status: string) => JSON.parse(db().sql(`select public.save_plan_invite_rsvp_reply(
       '${plan}', repeat('a',64), 'Guest', '${status}', '${guest}', null, 'Guest',
@@ -80,10 +77,9 @@ describe.skipIf(postgresSkipReason() !== null)("host RSVP delivery storage", () 
         expect(db().sql(`select has_function_privilege('${role}', 'public.${signature}', 'EXECUTE')`)).toBe("f");
       }
     }
-    expect(emit).not.toThrow();
     db().applyFile(join(migrations, "rollback", migration.replace(".sql", "_rollback.sql")));
-    expect(emit).toThrow(/notifications_kind_chk/);
-    expect(db().sql("select count(*) from public.notifications where kind like 'rsvp_%'")).toBe("0");
+    expect(db().sql(`select count(*) from pg_proc
+      where proname in ('save_plan_invite_rsvp_reply', 'plan_push_account_web_targets')`)).toBe("0");
     expect(db().sql(`select status from public.plan_invite_rsvps where plan_id = '${plan}'`)).toBe("declined");
     expect(() => db().applyFile(join(migrations, "rollback", "20260830170000_0124_plan_invite_canonical_membership_rollback.sql")))
       .toThrow(/requires explicit reconciliation of revoked Plan memberships/);

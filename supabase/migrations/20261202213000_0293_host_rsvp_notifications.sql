@@ -1,12 +1,5 @@
 begin;
 
-alter table public.notifications
-  drop constraint notifications_kind_chk,
-  add constraint notifications_kind_chk check (kind in (
-    'follow', 'reaction', 'comment', 'crawl_save', 'crew_join_request', 'crew_join_accepted',
-    'rsvp_going'
-  ));
-
 create function public.save_plan_invite_rsvp_reply(
   p_plan_id uuid, p_submitter_hash text, p_display_name text, p_status text,
   p_member_id uuid, p_existing_member_id uuid, p_member_name text,
