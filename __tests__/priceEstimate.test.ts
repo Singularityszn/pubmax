@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -156,5 +157,28 @@ describe("the shipped basis", () => {
     for (const region of estimateBaselines()?.regions ?? []) {
       expect(region.provenance.trim().length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("generated borough estimates", () => {
+  it("uses only the matching borough and keeps its sample and plausible-price limits", () => {
+    fc.assert(fc.property(
+      fc.integer({ min: 0, max: 10 }), fc.integer({ min: -100, max: 2000 }),
+      fc.boolean(),
+      (sampleSize, pence, reverse) => {
+        const regions: EstimateBaselines["regions"] = [
+          { kind: "london_borough", code: "target", label: "Target", medianGbp: pence / 100, sampleSize, provenance: "test" },
+          { kind: "london_borough", code: "other", label: "Other", medianGbp: 6, sampleSize: 100, provenance: "test" },
+        ];
+        const estimate = estimateForPub({ londonBoroughCode: "target" }, {
+          ...baselines, chains: [], regions: reverse ? [...regions].reverse() : regions,
+        });
+        if (sampleSize < MIN_ESTIMATE_SAMPLE || pence < 200 || pence > 1200) {
+          expect(estimate).toBeNull();
+        } else {
+          expect(estimate).toMatchObject({ basisKey: "target", priceGbp: pence / 100, sampleSize });
+        }
+      },
+    ), { seed: 20261203, numRuns: 1000 });
   });
 });

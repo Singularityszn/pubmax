@@ -58,7 +58,7 @@ export default function SpoonsValueLensControl({
         >
           {SPOONS_VALUE_LENS_LABEL}
         </button>
-        <Link className="spoonsValueLensLink" href={SPOONS_VALUE_ROUTE}>
+        <Link<string> className="spoonsValueLensLink" href={SPOONS_VALUE_ROUTE}>
           See the ranking
         </Link>
       </div>

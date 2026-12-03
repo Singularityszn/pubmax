@@ -41,6 +41,14 @@
   min-width: 0;
 }
 
+.rowList--spacious .rowListItem {
+  padding: var(--space-4) 0;
+}
+
+.rowList--spacious .rowListBody {
+  gap: var(--space-1);
+}
+
 .rowListTitle {
   color: var(--ink);
   font-weight: 600;

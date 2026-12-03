@@ -550,7 +550,7 @@ function PintDropModerationSection({
               </div>
               <div className="admin-venue">
                 <span className="admin-venue-name">{venueNames.get(drop.venueId) ?? drop.venueId}</span>
-                <Link className="admin-venue-link" href={venueMapUrl(drop.venueId)}>
+                <Link<string> className="admin-venue-link" href={venueMapUrl(drop.venueId)}>
                   View on map
                 </Link>
               </div>
@@ -1804,7 +1804,7 @@ export default function AdminClient() {
                   </div>
                   <div className="admin-venue">
                     <span className="admin-venue-name">{venueNames.get(row.venueId) ?? row.venueId}</span>
-                    <Link className="admin-venue-link" href={venueMapUrl(row.venueId)}>
+                    <Link<string> className="admin-venue-link" href={venueMapUrl(row.venueId)}>
                       View on map
                     </Link>
                   </div>
@@ -1867,7 +1867,7 @@ export default function AdminClient() {
                   </div>
                   <div className="admin-venue">
                     <span className="admin-venue-name">{venueNames.get(row.venueId) ?? row.venueId}</span>
-                    <Link className="admin-venue-link" href={venueMapUrl(row.venueId)}>
+                    <Link<string> className="admin-venue-link" href={venueMapUrl(row.venueId)}>
                       View on map
                     </Link>
                   </div>
@@ -1975,7 +1975,7 @@ export default function AdminClient() {
                   </div>
                   <div className="admin-venue">
                     <span className="admin-venue-name">{venueNames.get(v.venueId) ?? v.venueId}</span>
-                    <Link className="admin-venue-link" href={venueMapUrl(v.venueId)}>
+                    <Link<string> className="admin-venue-link" href={venueMapUrl(v.venueId)}>
                       View on map
                     </Link>
                   </div>
@@ -2032,7 +2032,7 @@ export default function AdminClient() {
                   </div>
                   <div className="admin-venue">
                     <span className="admin-venue-name">{venueNames.get(v.venueId) ?? v.venueId}</span>
-                    <Link className="admin-venue-link" href={venueMapUrl(v.venueId)}>
+                    <Link<string> className="admin-venue-link" href={venueMapUrl(v.venueId)}>
                       View on map
                     </Link>
                   </div>

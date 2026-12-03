@@ -1,4 +1,3 @@
-import PlanShortlistHost from "@/components/plan/PlanShortlistHost";
 import { readPlanShortlist } from "@/lib/planShortlistStore";
 import "@/components/plan/planShortlist.css";
 import type { Metadata } from "next";
@@ -8,19 +7,11 @@ import { notFound } from "next/navigation";
 import PlacePhoto from "@/components/listing/PlacePhoto";
 import { areaRoutePlacePhoto, type PlacePhoto as PlacePhotoData } from "@/components/listing/placePhotoRules";
 import ActivePlanMarker from "@/components/plan/ActivePlanMarker";
-import NightCrawlMode from "@/components/plan/NightCrawlMode";
 import PlanInviteOpened from "@/components/plan/PlanInviteOpened";
-import PlanCard from "@/components/plan/PlanCard";
-import PlanCrew from "@/components/plan/PlanCrew";
-import PlanNightReceipt from "@/components/plan/PlanNightReceipt";
-import PlanInviteNextStep from "@/components/plan/PlanInviteNextStep";
 import PlanReadUnavailable from "@/components/plan/PlanReadUnavailable";
-import CompletedPlanUsualLot from "@/components/plan/CompletedPlanUsualLot";
 import LastCrewInvite from "@/components/plan/LastCrewInvite";
 import SiteNav from "@/components/nav/SiteNav";
-import PlanSummary from "@/components/plan/PlanSummary";
 import Screen from "@/components/ui/screen";
-import PlanVibe from "@/components/plan/PlanVibe";
 import type { PlanState } from "@/lib/plan";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { buildPlanPrivacyPreview, type PlanPrivacyPreviewDTO } from "@/lib/planPrivacy";
@@ -30,6 +21,17 @@ import { buildPlanInviteShareText } from "@/lib/shareArtifacts";
 import { loadGroupedVenues } from "@/lib/venueDataset";
 import { shareVibeSlug, VIBE_SLUGS } from "@/lib/vibeChips";
 import type { VibeTally } from "@/lib/vibeTally";
+import {
+  CompletedPlanUsualLot,
+  NightCrawlMode,
+  PlanCard,
+  PlanCrew,
+  PlanInviteNextStep,
+  PlanNightReceipt,
+  PlanShortlistHost,
+  PlanSummary,
+  PlanVibe,
+} from "./PlanDetailTools";
 
 import "../plan.css";
 import "./planDetail.css";

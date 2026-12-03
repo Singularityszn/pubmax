@@ -66,7 +66,7 @@ export default function PricedLandingRows({
               </span>
 
               {action ? (
-                <Link
+                <Link<string>
                   className="drinkBrandDirectory__contribution"
                   href={action.href}
                 >

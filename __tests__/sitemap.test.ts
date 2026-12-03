@@ -649,7 +649,7 @@ describe("sitemap() is generated at build, not per request", () => {
         "--input-type=module",
         "-e",
         "const m = await import(process.argv[1]);" +
-          "console.log(JSON.stringify(m.default.outputFileTracingIncludes ?? null));",
+          "console.log(JSON.stringify(m.default('phase-production-build').outputFileTracingIncludes ?? null));",
         join(root, "next.config.mjs"),
       ],
       { cwd: root, encoding: "utf8" },

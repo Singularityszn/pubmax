@@ -13,8 +13,7 @@ Rules the table obeys:
 
 - Each page paints at most one primary action.
 - The [homepage Pal action](../../README.md#features) requires sign-in.
-  Other public routes show value before sign-in, except Messages and the
-  Social posts tab while `PUBMAX_SOCIAL_FRIENDS_LAUNCH=1`. On Messages the
+  Other public routes show value before sign-in, except Messages. On Messages the
   body a signed-out reader meets IS the sign-in boundary, so there is no value
   left to paint and the door is the first kept action; the boundary under it
   then prints its line alone rather than repeating the same link. On the
@@ -23,9 +22,10 @@ Rules the table obeys:
   account. The head keeps "Sign in" for signed-out visitors, including when
   the lane is empty or paused. With the Friends launch enabled, the Posts
   body shows a featured upcoming open crawl when available, then the latest
-  dated pint prices. Without a featured crawl, the crawl invitation disappears
-  only after a successful read confirms no joinable crawl this week.
-  Pending or failed reads keep the invitation. Failed reads show an unavailable
+  pint prices. These public sections render before hydration while the session
+  is unresolved. Without a featured crawl, the invitation keeps its `/crawls`
+  link during pending, successful and failed reads. A confirmed empty list says
+  no joinable crawls are available this week. Failed reads show an unavailable
   notice. A preview rollback response hides both the invitation and any
   prefetched featured table. These display rules also apply to resolved
   accounts and while Social is frozen. A confirmed-empty feed is
@@ -75,7 +75,7 @@ Rules the table obeys:
 | `/today` | Today in London | What's on across London today. | Find my pint | Open the map |
 | `/tonight` | Tonight in London | What's on across London tonight. (or: What's on near you tonight.) | Open the map | Find my pint |
 | `/social` | Social | Pubs and pints (Discover tab), otherwise Plans, photos and people | Post (a verified account), or the [signed-out action order](#social-action-order) | Find your lot |
-| `/plan` | Plan | Plan a pub crawl | Plan it (submit the ask) | Step by step |
+| `/plan` | See the [crawl planner guide](../../README.md#features) | See the same guide | See the same guide | See the same guide |
 | `/plan/[id]` | Your plan | (the plan's own name) | Send to the crew | Open the map |
 | `/pal` | Your Pub Pal | Plan your night with Pub Pal | Meet your Pub Pal | Back to the map |
 | `/pal/chat` | Your Pub Pal | (the Pal's name) | the composer's own submit (Ask), beside the field; the head paints none | Back to your Pub Pal |
@@ -95,7 +95,7 @@ Rules the table obeys:
 | `/rounds` | Rounds | Who bought the last round. | the start form's own submit (Start a round), no head primary | Open a round code |
 | `/add-a-pub` | Add a pub | Know a pub we're missing? | the form's own send (Send it for a check), no head primary; an account is asked for at the send | Back to the map (after a send) |
 | `/messages` | (none) | Messages | New message (signed in); Sign in (signed out) | (none) |
-| `/activity` | Your people | Activity | Open the map when a handle is available. Without a handle, the head paints none. A displayed sign-in form owns its email primary. | Find your lot |
+| `/activity` | Your people | Activity | Open the map when a handle is available. Without a handle, the head paints none. A signed-out empty state links to Sign in. A signed-in one asks for the setup dialog and has no action. | Find your lot |
 | `/moment` | Moment | Save a Moment. | Save this Moment | Back |
 | `/about` | About | (the founder line) | Open the map | Contact |
 | `/founders` | Founding members | The first hundred. | Open the map | Find your lot |

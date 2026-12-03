@@ -33,6 +33,7 @@ const renderer = vi.hoisted(() => {
     emit(event: string) { this.events.get(event)?.forEach((callback) => callback()); }
     panTo(point: NearbyOrigin) { this.point = point; this.emit("dragend"); this.emit("moveend"); }
     getCenter() { return { wrap: () => this.point }; }
+    getContainer() { return this.container; }
     jumpTo({ center }: { center: [number, number] }) { this.point = { lng: center[0], lat: center[1] }; }
     fitBounds() {}
     project() { return { x: 100, y: 100 }; }
@@ -119,6 +120,21 @@ function mapRegion() {
 async function render(initial = true) {
   await act(async () => root.render(<Nearby initialRows={initial ? nearbyPints(venues, { lat: 51.51, lng: -0.13 }) : []} />));
 }
+
+it("offers the London pint rankings only while browsing London", async () => {
+  await render();
+  const city = host.querySelector<HTMLSelectElement>('select[aria-label="City"]')!;
+  const rankingsLink = () => host.querySelector('main a[href="/pint-index"]');
+
+  expect(rankingsLink()).not.toBeNull();
+  for (const id of ["manchester", "llandudno", "london"]) {
+    await act(async () => {
+      city.value = id;
+      city.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(Boolean(rankingsLink())).toBe(id === "london");
+  }
+});
 
 it.each(["selected", "restored"])("widens a %s price cap before rendering the list and map", async (mode) => {
   const fullIndex: SlimVenue[] = [

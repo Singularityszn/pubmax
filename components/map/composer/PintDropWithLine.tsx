@@ -30,7 +30,7 @@ export default function PintDropWithLine({ summary, className = "pintDropWithLin
     if (at < 0) return;
     if (at > 0) pieces.push(rest.slice(0, at));
     pieces.push(
-      <Link key={handle} href={profilePath(handle)} prefetch={false}>
+      <Link<string> key={handle} href={profilePath(handle)} prefetch={false}>
         {token}
       </Link>,
     );

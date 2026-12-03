@@ -51,7 +51,7 @@ function ChallengeRow({ challenge, monthly }: { challenge: ChallengeProgress; mo
             {challenge.left.map((target) => (
               <li key={target.venueId ?? target.label}>
                 {target.venueId ? (
-                  <Link prefetch={false} href={venueMapUrl(target.venueId)}>
+                  <Link<string> prefetch={false} href={venueMapUrl(target.venueId)}>
                     {target.label}
                   </Link>
                 ) : (

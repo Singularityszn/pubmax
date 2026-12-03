@@ -6,6 +6,7 @@ import Link from "next/link";
 import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
 import EmptyState from "@/components/ui/empty-state";
 import ShareBar from "@/components/share/ShareBar";
+import VerifiedContributorMark from "@/components/profile/VerifiedContributorMark";
 import type { BarTabTile } from "@/lib/feed";
 import { useLedgerLive } from "@/components/ledger/LedgerLive";
 import { buildBarTabShareText } from "@/lib/shareArtifacts";
@@ -25,7 +26,7 @@ export default function BarTabSection({ venueId, venueName }: { venueId: string;
       <ShareBar url={shareUrl} title={`The Bar Tab at ${venueName}`} text={buildBarTabShareText({ venueName })} />
       {state.status === "loading" ? <p role="status">Reading the Bar Tab…</p> : !tab ? <p role="status">The Bar Tab did not answer just now. <button type="button" className="ledgerMapLink" onClick={reload}>Try again</button></p> : tab.tileCount === 0 ? (
         <EmptyState className="barTabEmpty" title="No pints on the tab yet."
-          action={<Link prefetch={false} href={`${venueMapUrl(venueId)}&log=1` as Route}>Drop a pint here</Link>}>
+          action={<Link<string> prefetch={false} href={`${venueMapUrl(venueId)}&log=1` as Route}>Drop a pint here</Link>}>
           Be the first to drop one here. Snap your pint, log the price, pass down a story.
         </EmptyState>
       ) : (
@@ -48,7 +49,7 @@ function Tile({ tile, venueName, venueId }: { tile: BarTabTile; venueName: strin
     ) : null;
   const date = new Date(tile.createdAt);
   const dateLabel = Number.isNaN(date.getTime()) ? "Date unknown" : new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(date);
-  const author = <span className="barTabTileSource">{tile.handle}{!price && !tile.menuPriceCount ? <> · <time dateTime={tile.createdAt}>{dateLabel}</time></> : null}</span>;
+  const author = <span className="barTabTileSource">{tile.handle}{tile.verifiedContributor ? <VerifiedContributorMark /> : null}{!price && !tile.menuPriceCount ? <> · <time dateTime={tile.createdAt}>{dateLabel}</time></> : null}</span>;
 
   if (tile.menuPriceCount) {
     return <Link className="barTabTile barTabTile--receipt" href={`/p/${tile.id}`}>

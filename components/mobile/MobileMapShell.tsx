@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useLayoutEffect, useRef } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import { Ellipsis, GlassWater, LocateFixed, LocateOff, Route, Search, SlidersHorizontal, TrainFront, X } from "lucide-react";
 
 import PubmaxxWordmark from "@/components/brand/PubmaxxWordmark";
@@ -29,6 +29,7 @@ import type { MapSearchSuggestProps } from "@/components/map/MapSearchSuggest";
 const MapSearchSuggest = lazyPanel(
   () => import("@/components/map/MapSearchSuggest"),
   "Search did not open. Check your signal.",
+  null, SEARCH_CHUNK_RELOAD_KEY,
 );
 
 const CONTEXTUAL_SHEETS: readonly MapSheetKind[] = [
@@ -271,7 +272,7 @@ function contextualSheetPresentation(kind: MapSheetKind | null, chooseAreaOpenin
   };
 }
 
-export default function MobileMapShell({ cityId = DEFAULT_CITY_ID, cityLabel, limitedCoverage, overlay, onOverlayChange, backLabel, onBack, onHome, activeQuery, onClearQuery, onNearMe, nearMeStatus, nearMeError, onDismissNearMeError, nearbyCount, tflCount, tflUrgentCount = 0, tflStatus, peek = null, onPeekOpenVenue, onPeekOpenList, priceLabel, drinkFiltersActive, drinkLaneLabel, drinkLaneSelected, experienceFilterLabel, priceCapActive, zoneActive, savedOnlyActive = false, openNowActive, lastOrdersActive, beerGardenActive, outdoorSeatingActive, planOpen, planActive, planStopCount, fixedWalk, builtStopCount = 0, planInteractive, venueListOpen, bandNoticeOpen, onPlan, searchProps, searchContent, filtersContent, drinkContent, tflContent, tonightContent, layersContent, palContent, momentContent, nearMeContent, areaContent, chooseAreaContent, chooseAreaOpening = false, sheetsEnabled = true }: {
+export default function MobileMapShell({ cityId = DEFAULT_CITY_ID, cityLabel, limitedCoverage, overlay, onOverlayChange, backLabel, onBack, onHome, activeQuery, onClearQuery, onNearMe, nearMeStatus, nearMeError, onDismissNearMeError, nearbyCount, tflCount, tflUrgentCount = 0, tflStatus, peek = null, onPeekOpenVenue, onPeekOpenList, priceLabel, drinkFiltersActive, drinkLaneLabel, drinkLaneSelected, experienceFilterLabel, priceCapActive, zoneActive, savedOnlyActive = false, openNowActive, lastOrdersActive, beerGardenActive, outdoorSeatingActive, planOpen, planActive, planStopCount, walkRouteNote, fixedWalk, builtStopCount = 0, planInteractive, venueListOpen, bandNoticeOpen, onPlan, searchProps, searchContent, filtersContent, drinkContent, tflContent, tonightContent, layersContent, palContent, momentContent, nearMeContent, areaContent, chooseAreaContent, chooseAreaOpening = false, sheetsEnabled = true }: {
   cityId?: CityId;
   cityLabel: string;
   /** Base-pub-only arrival: omit city-guide controls that cannot answer here. */
@@ -323,6 +324,7 @@ export default function MobileMapShell({ cityId = DEFAULT_CITY_ID, cityLabel, li
   planOpen: boolean;
   planActive: boolean;
   planStopCount: number;
+  walkRouteNote?: string;
   fixedWalk?: boolean;
   /** Stops picked by hand on this map while no route is mapped yet. */
   builtStopCount?: number;
@@ -369,6 +371,7 @@ export default function MobileMapShell({ cityId = DEFAULT_CITY_ID, cityLabel, li
    */
   sheetsEnabled?: boolean;
 }) {
+  const walkRouteNoteId = useId();
   const chromeRef = useRef<HTMLDivElement>(null);
   const restoredSearch = useRef(false);
   const wild = useWildMode();
@@ -462,6 +465,7 @@ export default function MobileMapShell({ cityId = DEFAULT_CITY_ID, cityLabel, li
   });
   const tflOnMap = tflEdgeForCity(cityId, tflStatus, tflCount, tflUrgentCount);
   const planPill = planActivationPill({ planActive, planStopCount, builtStopCount, fixedWalk });
+  const routeNote = builtStopCount === 0 ? walkRouteNote : undefined;
   const sheetKind = contextualSheetKind(overlay, sheetsEnabled, cityId);
   // The plan door and the bottom card it rides in stand down for everything
   // that takes the foot of the map: a sheet, the planner, List view, a story.
@@ -471,13 +475,14 @@ export default function MobileMapShell({ cityId = DEFAULT_CITY_ID, cityLabel, li
       type="button"
       className={`mobilePlanActivation${planPill.active ? " isActive" : ""}`}
       aria-label={planPill.label}
+      aria-describedby={routeNote && planPill.small ? walkRouteNoteId : undefined}
       disabled={!planInteractive}
       onClick={onPlan}
     >
       <Route size={20} aria-hidden="true" />
       <span>
         <strong>{planPill.strong}</strong>
-        {planPill.small ? <small>{planPill.small}</small> : null}
+        {planPill.small ? <small id={routeNote ? walkRouteNoteId : undefined}>{routeNote ?? planPill.small}</small> : null}
       </span>
     </button>
   );

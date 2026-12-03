@@ -156,7 +156,7 @@ describe("lazyPanel", () => {
       let online = false;
       const error = Object.assign(new Error("Search chunk unavailable"), { name: "ChunkLoadError" });
       const load = () => online ? Promise.resolve({ default: Ready }) : Promise.reject(error);
-      const Panel = lazyPanel<{ word: string }>(load, "Panel did not open.");
+      const Panel = lazyPanel<{ word: string }>(load, "Panel did not open.", null, SEARCH_CHUNK_RELOAD_KEY);
       const el = mount(createElement(Panel, { word: "first" }));
       await act(async () => {});
       expect(el.querySelector(".lazyPanelFailed")).not.toBeNull();
@@ -172,7 +172,7 @@ describe("lazyPanel", () => {
 
       act(() => root!.unmount());
       host!.remove();
-      const ReloadedPanel = lazyPanel<{ word: string }>(load, "Panel did not open.");
+      const ReloadedPanel = lazyPanel<{ word: string }>(load, "Panel did not open.", null, SEARCH_CHUNK_RELOAD_KEY);
       const reloaded = mount(createElement(ReloadedPanel, { word: "recovered" }));
       await act(async () => {});
       expect(reloaded.querySelector(".lazyPanelFailed")).not.toBeNull();
@@ -196,4 +196,20 @@ describe("lazyPanel", () => {
       }
     },
   );
+
+  it("does not request Search when another panel needs a reload", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const reload = vi.fn();
+    vi.stubGlobal("location", { href: "https://pubmaxxing.com/map?sel=venue-1", reload });
+    sessionStorage.removeItem(SEARCH_CHUNK_RELOAD_KEY);
+    const error = Object.assign(new Error("Menu chunk unavailable"), { name: "ChunkLoadError" });
+    const Panel = lazyPanel<{ word: string }>(() => Promise.reject(error), "The menu did not open.");
+    const el = mount(createElement(Panel, { word: "menu" }));
+    await act(async () => {});
+    await act(async () => {
+      el.querySelector<HTMLButtonElement>(".lazyPanelFailed button")!.click();
+    });
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(sessionStorage.getItem(SEARCH_CHUNK_RELOAD_KEY)).toBeNull();
+  });
 });

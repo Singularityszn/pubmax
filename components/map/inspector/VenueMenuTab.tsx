@@ -15,9 +15,8 @@ import type { TabKey } from "@/lib/venueInspectorTabs";
 import type { PintDrop } from "@/lib/pintDropShared";
 import { pintDropDrinksForMenu } from "@/lib/pintDropDrinks";
 
-// Every venue tab is mounted on every sheet open. The basket's quote check
-// carries Zod, the panel chunk's largest library, so its code waits for the
-// Menu tab instead of riding the chunk a tap waits for.
+// Keep the basket's quote-check code in its own chunk so menu content can
+// render before the basket loads.
 const MenuBasket = lazyPanel(
   () => import("@/components/food/MenuBasket"),
   "The basket did not open. Check your signal.",
@@ -100,14 +99,7 @@ export default function VenueMenuTab({
   }, [menuView.mode, tab]);
 
   return (
-    <div
-      ref={panelRef}
-      role="tabpanel"
-      id="venuePanel-menu"
-      aria-labelledby="venueTab-menu"
-      className="venueTabPanel"
-      hidden={tab !== "menu"}
-    >
+    <div ref={panelRef}>
       {menuView.mode === "hub" ? (
         <>
           {/* Booking lives on Overview only (finding 2.16). */}

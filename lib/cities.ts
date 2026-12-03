@@ -233,6 +233,10 @@ export function listEnabledCities(): CityConfig[] {
     .filter((city): city is CityConfig => Boolean(city?.enabled));
 }
 
+export function listEnabledCityIds(): CityId[] {
+  return listEnabledCities().map(({ id }) => id);
+}
+
 export function pointInCityBounds(
   lat: number,
   lng: number,

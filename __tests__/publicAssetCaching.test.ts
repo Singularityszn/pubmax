@@ -32,7 +32,7 @@ function configHeaders(): HeaderRule[] {
       "--input-type=module",
       "-e",
       "const m = await import(process.argv[1]);" +
-        "console.log(JSON.stringify(await m.default.headers()));",
+        "console.log(JSON.stringify(await m.default('phase-production-server').headers()));",
       join(REPO_ROOT, "next.config.mjs"),
     ],
     { cwd: REPO_ROOT, encoding: "utf8", maxBuffer: 8 * 1024 * 1024 },

@@ -5,8 +5,9 @@ import { slimVenueToPin } from "@/lib/slimPins";
 import { loadVenueAliasResolver } from "@/lib/venueAliases";
 import { groupVenuePrices, initialFilters, type VenuePrice } from "@/lib/venues";
 import type { SlimVenue } from "@/lib/venuesSlim";
-import dataset from "@/public/data/pint_prices_app_dataset.json";
-import slimDataset from "@/public/data/venues_slim.json";
+import { PINT_DATASET as dataset, readBundledJson } from "./helpers/bundledData";
+
+const slimDataset = readBundledJson<{ rows: unknown[] }>("public/data/venues_slim.json");
 
 describe("published Moon on the Square identity", () => {
   const canonicalId = "venue-86sj0g";

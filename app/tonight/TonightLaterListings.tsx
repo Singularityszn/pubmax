@@ -237,7 +237,7 @@ export function OutListingsRead({ day }: { day: OutDayWindow }) {
             {lead.honestEmpty.way ? (
               <>
                 {" "}
-                <Link prefetch={false} href={lead.honestEmpty.way.href}>
+                <Link<string> prefetch={false} href={lead.honestEmpty.way.href}>
                   {lead.honestEmpty.way.label}
                 </Link>
               </>

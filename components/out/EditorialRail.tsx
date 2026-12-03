@@ -67,7 +67,7 @@ export function EditorialRailView({
                   {OUT_RETRY_LABEL}
                 </button>
               ) : (
-                <Link prefetch={false} href={OUT_MAP_WAY.href}>
+                <Link<string> prefetch={false} href={OUT_MAP_WAY.href}>
                   {OUT_MAP_WAY.label}
                 </Link>
               )

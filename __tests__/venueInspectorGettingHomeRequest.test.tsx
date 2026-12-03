@@ -14,6 +14,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const photoReads = vi.hoisted(() => ({ read: vi.fn(), write: vi.fn() }));
+const panelFailure = vi.hoisted(() => ({ tab: null as string | null }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/map" }));
 vi.mock("@/lib/authedFetch", () => ({
   authedFetch: (...args: unknown[]) => photoReads.read(...args),
@@ -71,8 +72,20 @@ vi.mock("@/components/map/inspector/VenueOverviewTab", () => ({
       gettingHome,
     ),
 }));
-vi.mock("@/components/map/inspector/VenuePintsTab", () => ({ default: () => null }));
-vi.mock("@/components/map/inspector/VenueMenuTab", () => ({ default: () => null }));
+vi.mock("@/components/map/inspector/VenuePintsTab", () => ({
+  default: ({ tab }: { tab: string }) => {
+    if (panelFailure.tab === "pints") throw new Error("Prices unavailable");
+    return createElement("div", { hidden: tab !== "pints" },
+      createElement("input", { "aria-label": "Prices draft" }));
+  },
+}));
+vi.mock("@/components/map/inspector/VenueMenuTab", () => ({
+  default: ({ tab }: { tab: string }) => {
+    if (panelFailure.tab === "menu") throw new Error("Menu unavailable");
+    return createElement("div", { hidden: tab !== "menu" },
+      createElement("input", { "aria-label": "Menu draft" }));
+  },
+}));
 vi.mock("@/components/map/inspector/VenueStoryTab", () => ({ default: () => null }));
 vi.mock("@/components/map/inspector/VenueAskTab", () => ({ default: () => null }));
 vi.mock("@/components/map/inspector/VenueActionCard", () => ({ default: () => null }));
@@ -127,6 +140,7 @@ beforeEach(() => {
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean })
     .IS_REACT_ACT_ENVIRONMENT = true;
   Element.prototype.scrollIntoView = vi.fn();
+  panelFailure.tab = null;
   photoReads.read.mockReset().mockImplementation(async () => Response.json({ photos: [], status: "degraded", nextCursor: null }));
   photoReads.write.mockReset();
   container = document.createElement("div");
@@ -194,6 +208,54 @@ async function readerClosesFold() {
 }
 
 describe("VenueInspector getting-home request", () => {
+  it.each(["menu", "pints"] as const)("hides a failed %s panel outside its tab and allows retry", async (tab) => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    panelFailure.tab = tab;
+    await renderInspector("overview", 0);
+    await readerSelects(tab);
+    await act(async () => { await vi.dynamicImportSettled(); });
+    const alert = container.querySelector('[role="alert"]');
+    expect(alert).not.toBeNull();
+    expect(alert!.closest("[hidden]")).toBeNull();
+
+    for (const other of ["overview", "story", tab === "menu" ? "pints" : "menu"]) {
+      await readerSelects(other);
+      expect(alert!.closest("[hidden]")).not.toBeNull();
+    }
+    await readerSelects(tab);
+    expect(container.querySelector('[role="alert"]')).toBe(alert);
+    expect(alert!.closest("[hidden]")).toBeNull();
+
+    panelFailure.tab = null;
+    await act(async () => {
+      alert!.querySelector<HTMLButtonElement>("button")!.click();
+      await vi.dynamicImportSettled();
+    });
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    const label = tab === "menu" ? "Menu draft" : "Prices draft";
+    const draft = container.querySelector<HTMLInputElement>(`[aria-label="${label}"]`)!;
+    expect(draft).not.toBeNull();
+    expect(draft.closest("[hidden]")).toBeNull();
+    draft.value = "saved draft";
+    await readerSelects("overview");
+    expect(draft.closest("[hidden]")).not.toBeNull();
+    await readerSelects(tab);
+    expect(container.querySelector(`[aria-label="${label}"]`)).toBe(draft);
+    expect(draft.value).toBe("saved draft");
+    expect(draft.closest("[hidden]")).toBeNull();
+  });
+
+  it("keeps the menu state when the reader changes tabs", async () => {
+    await renderInspector("overview", 0);
+    expect(container.querySelector('[aria-label="Menu draft"]')).toBeNull();
+    await readerSelects("menu");
+    await vi.waitFor(() => expect(container.querySelector('[aria-label="Menu draft"]')).not.toBeNull());
+    const draft = container.querySelector<HTMLInputElement>('[aria-label="Menu draft"]')!;
+    draft.value = "draft";
+    await readerSelects("overview");
+    await readerSelects("menu");
+    expect(container.querySelector<HTMLInputElement>('[aria-label="Menu draft"]')?.value).toBe("draft");
+  });
   it("lands a pub open on Lore on the Overview with the fold open", async () => {
     await renderInspector("overview", 0);
     await readerSelects("story");

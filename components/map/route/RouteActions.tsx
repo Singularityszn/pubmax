@@ -2,7 +2,7 @@
 
 import { ArrowUpDown, CalendarPlus, Route, TrainFront } from "lucide-react";
 
-import { formatRouteTotal, type RouteLegsSummary, type RoutePace } from "@/lib/routeLegs";
+import { formatRouteTotal, routeTotalBasisLabel, type RouteLegsSummary, type RoutePace } from "@/lib/routeLegs";
 import { type CrawlMode } from "@/components/map/ControlRail";
 import type { Venue } from "@/lib/venues";
 import RoundStarter from "@/components/round/RoundStarter";
@@ -99,8 +99,7 @@ export default function RouteActions({
             <strong>{routeMapped ? `Mapped on ${cityDisplayName}` : "Map this plan?"}</strong>
             <span>
               {legSummary.totalKm.toFixed(1)} km, {legSummary.totalMinutes} min{" "}
-              {pace === "run" ? "run" : "walk"},
-              straight-line.
+              {pace === "run" ? "run" : "walk"}, {routeTotalBasisLabel(legSummary)}.
             </span>
             {typeof originDistanceKm === "number" ? (
               <small>From you: {originDistanceKm.toFixed(1)} km to the first stop.</small>

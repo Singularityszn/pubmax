@@ -118,7 +118,7 @@ function CoverageRow({ area, now }: { area: NightArea; now: Date }) {
         <p>{state.detail}</p>
         <p>{nightAreaCoverageMeta(area, now)}</p>
       </div>
-      <Link
+      <Link<string>
         prefetch={false}
         className={`nightAreaCoverage__action${routeReady ? " nightAreaCoverage__action--ready" : ""}`}
         href={state.href}

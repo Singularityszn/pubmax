@@ -58,6 +58,7 @@ export type PushTokenStore = {
   save(input: PushTokenInput): Promise<PushTokenDTO>;
   writePlanOwner(input: PushTokenInput, userId: string | null, sequence: number, sessionId?: string, expectedUserId?: string, generation?: number, expectedSessionId?: string, actorUserId?: string, actorSessionId?: string): Promise<{ applied: boolean; generation: number | null }>;
   planTargets(planId: string, userIds: string[]): Promise<PushTokenInput[]>;
+  planWebTargetsForAccount(userId: string): Promise<PushTokenInput[]>;
   claimPlanUpdate(eventId: string): Promise<boolean>;
   /** Public broadcast targets for lib/pushSender.ts.
    *  Registration scopes are documented in docs/WEB_PUSH.md. */
@@ -93,6 +94,11 @@ const supabasePushTokenStore: PushTokenStore = {
     const { data, error } = await admin().rpc("plan_push_targets", { p_plan_id: planId });
     if (error) throw error;
     return (data ?? []).map((row: PushTokenInput) => ({ token: row.token, platform: row.platform }));
+  },
+  async planWebTargetsForAccount(userId) {
+    const { data, error } = await admin().rpc("plan_push_account_web_targets", { p_user_id: userId });
+    if (error) throw error;
+    return (data ?? []).map(({ token }: { token: string }) => ({ token, platform: "web" as const }));
   },
   async save(input) {
     const now = new Date().toISOString();
@@ -196,6 +202,10 @@ export const memoryPushTokenStore: PushTokenStore = {
       }
     }
     return { applied: true, generation: nextGeneration };
+  },
+  async planWebTargetsForAccount(userId) {
+    const targets = await this.planTargets("", [userId]);
+    return targets.filter(({ platform }) => platform === "web");
   },
   async planTargets(_planId, userIds) {
     return [...memoryPlanOwners.values()].filter(row => row.userId !== null && userIds.includes(row.userId)).map(row => row.input);

@@ -395,7 +395,7 @@ export function YouSignedOutSurface({
           (`.siteNavBar .authUser:not(.authUserNav)`). This is the door /social and /messages
           already open. */}
       <div className="youIdentityActions">
-        <Link href={YOU_SIGN_IN_HREF} data-primary-action="">Claim your @handle</Link>
+        <Link<string> href={YOU_SIGN_IN_HREF} data-primary-action="">Claim your @handle</Link>
         <Link prefetch={false} href="/pal">Meet your Pub Pal</Link>
       </div>
     </section>
@@ -616,7 +616,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
   const [nightMemoriesInvite, setNightMemoriesInvite] = useState(false);
 
   useEffect(() => {
-    if (!geographyIdentityReady) return;
+    if (!geographyIdentityReady || isYouRoute) return;
     const controller = new AbortController();
     const requestRevision = accountRevision;
 
@@ -674,14 +674,14 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
 
     void load();
     return () => controller.abort();
-  }, [accountRevision, geographyIdentityReady, geographyReadKey, geographyUserId, routeHandle, pintsReadAttempt]);
+  }, [accountRevision, geographyIdentityReady, geographyReadKey, geographyUserId, isYouRoute, routeHandle, pintsReadAttempt]);
 
   // A carry of the first-run Been here taps moves this account's lists, so the
   // saved read below asks again when it lands (lib/beenHere.ts).
   const beenHereMoves = useSyncExternalStore(subscribeBeenHere, beenHereRevision, () => 0);
 
   useEffect(() => {
-    if (sessionLoading) return;
+    if (sessionLoading || isYouRoute) return;
     const controller = new AbortController();
     async function loadSaved() {
       const durable = routeHandle
@@ -694,10 +694,10 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
     }
     void loadSaved();
     return () => controller.abort();
-  }, [accountRevision, routeHandle, sessionLoading, beenHereMoves, profileReadAttempt]);
+  }, [accountRevision, isYouRoute, routeHandle, sessionLoading, beenHereMoves, profileReadAttempt]);
 
   useEffect(() => {
-    if (!socialFriendsLaunchEnabled || sessionLoading) return;
+    if (!socialFriendsLaunchEnabled || sessionLoading || isYouRoute) return;
     const controller = new AbortController();
     async function loadFollowedLists() {
       const lists = routeHandle
@@ -709,7 +709,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
     }
     void loadFollowedLists();
     return () => controller.abort();
-  }, [accountRevision, routeHandle, sessionLoading, socialFriendsLaunchEnabled, profileReadAttempt]);
+  }, [accountRevision, isYouRoute, routeHandle, sessionLoading, socialFriendsLaunchEnabled, profileReadAttempt]);
 
   useEffect(() => {
     // /u/you is the sentinel (not a real handle) — it has no stories to count, and
@@ -801,7 +801,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
     if (viewerHandle && viewerHandle !== YOU_SENTINEL) {
       const returnTo = accountClaimReturnToFromUrl(window.location.href);
       if (returnTo) {
-        router.replace(returnTo);
+        router.replace<string>(returnTo);
         return;
       }
       const hash = window.location.hash;
@@ -837,7 +837,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
   // Fetch the durable profile row + follow counts + whether the viewer follows
   // this handle.
   useEffect(() => {
-    if (!routeHandle) return;
+    if (!routeHandle || isYouRoute) return;
     const controller = new AbortController();
     const requestRevision = accountRevision;
     async function loadProfile() {
@@ -1120,22 +1120,18 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
     return () => window.cancelAnimationFrame(frame);
   }, [isOwnProfile, editRequested]);
 
-  // A stored row changed under an OPEN editor: a photo went up, a cover moved,
-  // one came down. The header repaints from the reply without a refetch and the
-  // editor stays exactly where it is.
-  //
-  // THE DEFECT THIS SPLIT FIXES: this and `handleSaved` were one callback, so
-  // every image write also ran `setEditing(false)`. Choosing a profile photo on
-  // a phone threw the owner out to the read-only profile, and somebody there to
-  // change five things had to re-open the editor after the first.
+  // Apply image changes and keep the editor open.
   function handleProfileChanged(next: PublicProfile) {
-    setStored(next);
+    setStored((current) => current?.id === next.id && current.verifiedContributor && next.visibility === "public"
+      ? { ...next, verifiedContributor: true }
+      : next);
   }
 
   // The FORM was saved, which is the end of an editing session: apply the row,
   // return to view mode, and say so.
   function handleSaved(saved: PublicProfile) {
-    setStored(saved);
+    handleProfileChanged(saved);
+    if (saved.visibility !== stored?.visibility) setProfileReadAttempt((attempt) => attempt + 1);
     setEditing(false);
     setSavedNotice(true);
   }
@@ -1719,6 +1715,8 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
                 following={visibleSocialData.counts?.following}
                 posts={showProfilePosts && projection === "full" ? postCount : undefined}
                 actions={headerActions}
+                verifiedContributor={stored?.handle === routeHandle && stored.visibility === "public" && stored.verifiedContributor}
+                showContributorShare={isOwnProfile && identityReadyForSurface}
               />
               <PassportCover handle={routeHandle} />
             </div>

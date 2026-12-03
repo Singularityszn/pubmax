@@ -28,6 +28,7 @@ import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
 import { normalizeHandle } from "@/lib/profiles";
 import { storedVenueName } from "@/lib/storedVenueRef";
 import { resolveStoredVenue, venueMapUrl } from "@/lib/venueIndex";
+import { hasPublicPriceContributorBadge } from "@/lib/verifiedContributor.server";
 
 // Standalone Pint Drop permalink lookup (PRD §8). ONE public read: turn a drop
 // id into a leak-proof, share-ready DTO for /p/[id] and its OG card. Server-only
@@ -87,6 +88,7 @@ export type PublicDrop = {
   venuePhotoUrl: string | null;
   /** Approved owned avatar serve path for linked handles only. */
   avatarUrl?: string;
+  verifiedContributor?: true;
 };
 
 // Shape of the public columns we select from Supabase. Loose on purpose — every
@@ -95,6 +97,7 @@ type VisibleRow = {
   id: string;
   venue_id: string;
   handle: string;
+  authority_key?: unknown;
   drink: string | null;
   rating?: unknown;
   measure?: unknown;
@@ -223,6 +226,7 @@ async function enrich(
    *  is a separate argument rather than a field, because it decides the name
    *  the reader is given and may never travel to the reader itself. */
   authorRetiredAt?: string,
+  authorityKey?: string,
 ): Promise<PublicDrop | null> {
   if (!permittedOnPermalink(fields, viewer)) return null;
   const venue = await resolveStoredVenue(fields.venueId);
@@ -238,9 +242,12 @@ async function enrich(
   const withheld =
     fields.visibility === "anonymous" || contributorHasRetired(authorRetiredAt);
   const handle = withheld ? ANON_HANDLE_LABEL : fields.handle;
-  const avatarUrls = withheld
-    ? new Map<string, string>()
-    : await resolveAvatarUrlsForHandles([fields.handle]);
+  const [avatarUrls, verifiedContributor] = await Promise.all([
+    withheld ? new Map<string, string>() : resolveAvatarUrlsForHandles([fields.handle]),
+    !withheld && authorityKey
+      ? hasPublicPriceContributorBadge({ ...fields, authorityKey })
+      : false,
+  ]);
   const avatarUrl = withheld ? undefined : avatarUrls.get(normalizeHandle(fields.handle));
   return {
     ...fields,
@@ -248,6 +255,7 @@ async function enrich(
     venueName: venue ? storedVenueName(venue) : "A London pub",
     venueMapUrl: venueMapUrl(fields.venueId),
     ...(avatarUrl ? { avatarUrl } : {}),
+    ...(verifiedContributor ? { verifiedContributor: true } : {}),
   };
 }
 
@@ -370,6 +378,7 @@ export async function filterPubliclyReadableDropIds(
 export async function getPintDropById(
   id: string,
   viewer?: ViewerContext,
+  includeContributorBadge = false,
 ): Promise<PublicDrop | null> {
   const dropId = typeof id === "string" ? id.trim() : "";
   if (!dropId) return null;
@@ -387,9 +396,10 @@ export async function getPintDropById(
             .eq("status", "visible")
             .maybeSingle();
         let columns = PUBLIC_COLUMNS.split(",");
+        if (includeContributorBadge) columns.push("authority_key");
         let { data, error } = await read(columns.join(","));
         while (error) {
-          const missing = OPTIONAL_PUBLIC_COLUMNS.find(
+          const missing = [...OPTIONAL_PUBLIC_COLUMNS, "authority_key"].find(
             (column) => columns.includes(column) && isMissingPublicColumnError(error, column),
           );
           if (!missing) break;
@@ -423,7 +433,7 @@ export async function getPintDropById(
             venuePhotoUrl,
           }, viewer, authorRetiredAtFromRow(
             (row as { author_retired_at?: unknown }).author_retired_at,
-          ));
+          ), typeof row.authority_key === "string" ? row.authority_key : undefined);
         }
         // No row (unknown/hidden) or a query error → fall through to memory so a
         // demo-seeded drop id still resolves; if it isn't there either, null.
@@ -457,7 +467,7 @@ export async function getPintDropById(
       // The in-memory store has no Storage, so no photos.
       pintPhotoUrl: null,
       venuePhotoUrl: null,
-    }, viewer, hit.authorRetiredAt);
+    }, viewer, hit.authorRetiredAt, includeContributorBadge ? hit.authorityKey : undefined);
   } catch {
     return null;
   }

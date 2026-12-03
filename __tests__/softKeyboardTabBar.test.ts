@@ -151,7 +151,7 @@ describe("what the tab bar renders for each answer", () => {
     expect(navTag(markup)).not.toContain("aria-hidden");
     expect(navTag(markup)).not.toMatch(/\binert\b/);
     expect(navTag(markup)).toContain("data-focus-trap-exempt");
-    expect(markup).toContain("Tonight");
+    expect(markup).toContain("Vibes");
   });
 
   it("hides the bar - and takes it out of the tab order - while the keyboard is up", async () => {
@@ -163,7 +163,7 @@ describe("what the tab bar renders for each answer", () => {
     expect(navTag(markup)).toMatch(/\binert\b/);
     // It is hidden, not unmounted: the tabs come straight back on blur with no
     // re-render of the destination list.
-    expect(markup).toContain("Tonight");
+    expect(markup).toContain("Vibes");
   });
 
   it("keeps the bar inert after a strict modal outlives the keyboard", async () => {

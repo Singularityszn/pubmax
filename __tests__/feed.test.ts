@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   applyFeedFilter,
+  buildBarTab,
   cursorOf,
   FEED_FILTERS,
   filterFeedItemsToPermittedIds,
@@ -54,6 +55,16 @@ function item(overrides: Partial<FeedItem> = {}): FeedItem {
 }
 
 describe("normalizePintDrop", () => {
+  it("preserves the server's contributor badge without inferring one", () => {
+    expect(normalizePintDrop(dto({ verifiedContributor: true })).verifiedContributor).toBe(true);
+    expect(normalizePintDrop(dto()).verifiedContributor).toBeUndefined();
+    const tab = buildBarTab([
+      normalizePintDrop(dto({ verifiedContributor: true })),
+      normalizePintDrop(dto({ id: "unmarked" })),
+    ]);
+    expect(tab.tiles[0]?.verifiedContributor).toBe(true);
+    expect(tab.tiles[1]?.verifiedContributor).toBeUndefined();
+  });
   it("maps every documented field onto the normalized shape", () => {
     const feedItem = normalizePintDrop(dto());
     expect(feedItem.type).toBe("pint_drop");

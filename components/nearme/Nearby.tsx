@@ -68,6 +68,11 @@ function useNearbyFilters() {
   };
 }
 
+function nearbyEmptyMessage(hasMapArea: boolean, query: string, maxPrice: number): string {
+  if (hasMapArea) return "No prices here yet";
+  return query.trim() || hasPintPriceCap(maxPrice) ? "No listed pints match." : "No listed pint prices here yet.";
+}
+
 export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
   const preferredCity = useSyncExternalStore(subscribePreferredCity, readPreferredCity, () => null);
   const cityId = preferredCity ?? DEFAULT_CITY_ID;
@@ -179,26 +184,27 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
         <SearchField value={query} onChange={(value) => setFilter("query", value)} maxLength={120} label="Search pubs or areas" placeholder="Search pubs or areas" />
         <div className="nearbyControls">
           <Chip aria-pressed={Boolean(origin && !area)} disabled={locating} onClick={() => void locate()}><MapPin size={ICON_SIZE.meta} aria-hidden="true" />Near me</Chip>
-          <Chip aria-pressed="true" disabled>Pints</Chip>
           <select className="uiChip" aria-label="Price" value={maxPrice} onChange={(event) => setFilter("price", event.target.value)}>
             {pintPriceCapsFor(maxPrice).map((cap) => <option key={cap.maxPrice} value={cap.maxPrice}>{cap.label}</option>)}
           </select>
         </div>
         <div className="nearbySectionHead">
-          <h2>{query.trim() ? "Search results" : "Cheapest nearby"}</h2>
+          <div>
+            <h2>{query.trim() ? "Search results" : "Cheapest nearby"}</h2>
+            <p className="nearbyArea" role="status">
+              {locationError ? `Location unavailable. ${areaLabel}.` : locating ? "Finding your location…" : areaLabel}
+            </p>
+          </div>
           <Chip ref={mapButton} aria-pressed={showingMap} onClick={() => {
             setMapOpen(!showingMap);
             setMapError(false);
           }}><MapIcon size={16} aria-hidden="true" />{showingMap ? "View list" : "View map"}</Chip>
         </div>
-        <p className="nearbyArea" role="status">
-          {locationError ? `Location unavailable. ${areaLabel}.` : locating ? "Finding your location…" : areaLabel}
-        </p>
         {mapError ? <p role="status">Map unavailable.</p> : null}
         {showingMap ? (
           <NearbyPriceMap rows={rows} center={mapCenter} onUnavailable={onMapUnavailable} onSearch={onMapSearch} />
         ) : (
-          <RowList label="Listed pint prices" className="nearbyRows">
+          <RowList label="Listed pint prices" variant="spacious">
             {rows.map((row) => <RowListItem
               key={row.id}
               href={venueMapUrl(row.id)}
@@ -219,11 +225,11 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
           }}>Try again</Chip>
         </div> : null}
         {!loading && currentRead?.rows !== null && !rows.length ? <p role="status">
-          {showingMap || area ? "No prices here yet" : query.trim() || hasPintPriceCap(maxPrice) ? "No listed pints match." : "No listed pint prices here yet."}
+          {nearbyEmptyMessage(Boolean(showingMap || area), query, maxPrice)}
         </p> : null}
         <div className="nearbyLinks">
-          <Link href="/pint-index" prefetch={false}>Rankings</Link>
-          <Link href={cityAwareMapPath(cityId, "log=1")} prefetch={false}>Log a price</Link>
+          {cityId === "london" && <Link href="/pint-index" prefetch={false}>Rankings</Link>}
+          <Link<string> href={cityAwareMapPath(cityId, "log=1")} prefetch={false}>Log a price</Link>
         </div>
       </main>
     </>

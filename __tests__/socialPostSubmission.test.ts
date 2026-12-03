@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -103,4 +104,15 @@ describe("Social post submission boundary", () => {
       tagHandles: [],
     });
   });
+});
+
+it("rejects generated nontext Social bodies at the shared submission boundary", () => {
+  fc.assert(fc.property(
+    fc.oneof(fc.boolean(), fc.integer(), fc.array(fc.jsonValue()), fc.dictionary(fc.string(), fc.jsonValue())),
+    (body) => {
+      expect(parseSocialCreateSubmission({
+        kind: "standard", visibility: "friends", body, commentPolicy: "friends",
+      }, false).ok).toBe(false);
+    },
+  ), { seed: 20261203, numRuns: 1000 });
 });

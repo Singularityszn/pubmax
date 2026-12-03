@@ -75,6 +75,7 @@ export function beenCardSharePath(handle: string, token: string): string {
 }
 
 export type BeenCard = VerifiedBeenCard & {
+  verifiedContributor?: true;
   /** The cheapest pint as its receipt, or null when that drop no longer stands. */
   receipt: PintReceipt | null;
 };
@@ -90,13 +91,14 @@ const defaultReadDeps: BeenCardReadDeps = {
     return resolved?.status === "live" ? resolved.currentHandle : null;
   },
   // No viewer: the drop is read as a stranger would read it.
-  drop: (id) => getPintDropById(id),
+  drop: (id) => getPintDropById(id, undefined, true),
 };
 
 /**
  * The card a share link draws, or null for a token that is not ours or an
- * account that left. The pint is read again: a drop that is no longer the
- * owner's public priced pint leaves the card and the count stays.
+ * account that left. A failed account read throws. The pint is read again: a
+ * drop that is no longer the owner's public priced pint leaves the card and
+ * the count stays.
  */
 export async function readBeenCard(
   rawHandle: string,
@@ -105,12 +107,7 @@ export async function readBeenCard(
 ): Promise<BeenCard | null> {
   const verified = verifyBeenCardShare(token, rawHandle);
   if (!verified) return null;
-  let handle: string | null;
-  try {
-    handle = await deps.accountHandle(verified.handle);
-  } catch {
-    return null;
-  }
+  const handle = await deps.accountHandle(verified.handle);
   if (!handle) return null;
   const card = { ...verified, handle };
   if (!verified.dropId) return { ...card, receipt: null };
@@ -120,5 +117,5 @@ export async function readBeenCard(
     : null;
   const ownedDrop = drop && owner === handle ? { ...drop, handle } : null;
   const receipt = ownedDrop && beenCardDropQualifies(ownedDrop, handle) ? buildPintReceipt(ownedDrop) : null;
-  return { ...card, receipt };
+  return { ...card, receipt, ...(receipt && ownedDrop?.verifiedContributor ? { verifiedContributor: true as const } : {}) };
 }

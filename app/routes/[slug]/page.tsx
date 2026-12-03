@@ -115,7 +115,7 @@ export default async function NamedRoutePage({ params }: PageProps) {
         title={crawl.name}
         lede={plainDashes(crawl.blurb)}
         primary={
-          <Link prefetch={false} href={route.mapHref} aria-label={`Plan the ${crawl.name} crawl on the map`}>
+          <Link<string> prefetch={false} href={route.mapHref} aria-label={`Plan the ${crawl.name} crawl on the map`}>
             Plan this crawl
           </Link>
         }

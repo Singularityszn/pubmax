@@ -663,8 +663,12 @@
 
 .planOwnCrawl__entry {
   grid-column: 1 / -1;
-  padding-block: var(--space-6);
+  padding-block: var(--space-6) 0;
   padding-inline: 0;
+}
+
+.planComposer[data-plan-entry]:not(:has(> .planComposer__earlyChoice:popover-open)) {
+  padding-block-end: var(--space-2);
 }
 
 /* Before hydration, Suggest pubs opens this popover natively and the painted
@@ -1845,7 +1849,7 @@ html[data-theme="dark"] .planCrew__join button { color: #090d0b; }
   }
   /* Keep the focused control clear of the lock bar. Large text always
      needs this space, even before focus enters the form. */
-  .planComposer:has(:focus):not(:has(.planComposer__lock :focus)) .planComposer__lock,
+  .planComposer:has(:focus-visible:not([tabindex="-1"])):not(:has(.planComposer__lock :focus)) .planComposer__lock,
   html[data-text-scale="large"] .planComposer__lock {
     position: static;
     border-top: 0;
@@ -2389,6 +2393,20 @@ html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planCo
    composer's width to keep its left edge. */
 .planPage--composer:has(.planComposer[data-result="true"]) .pubImportDoor {
   max-width: 920px;
+}
+
+@media (min-width: 641px) {
+  .planComposer[data-result="true"] > .planComposer__lock {
+    position: sticky;
+    bottom: var(--chrome-bottom-edge);
+    z-index: var(--z-nav);
+    padding: var(--space-2);
+    background: var(--paper);
+  }
+  .planComposer[data-result="true"]:has(:focus-visible:not([tabindex="-1"])):not(:has(.planComposer__lock :focus)) > .planComposer__lock,
+  html[data-text-scale="large"] .planComposer[data-result="true"] > .planComposer__lock {
+    position: static;
+  }
 }
 
 /* Wide screens: the route reads left to right. The route column on the left,

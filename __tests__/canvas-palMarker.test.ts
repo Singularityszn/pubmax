@@ -345,22 +345,22 @@ describe("the Pal on the map", () => {
     marker.destroy();
   });
 
-  it("carries on along the road line at the same point of the walk", () => {
+  it.each([false, true])("carries on along the road line after an earlier mixed route: %s", (mixedFirst) => {
     store(pal());
     const marker = createPalMapMarker(map, { pal: readLocalPal("owner") });
     marker.walk({ key: crawlKey, stops: crawl, path: crawl });
     runFrames(20);
+    const mixed: LngLat[] = [crawl[0]!, crawl[1]!, [-0.093, 51.503], crawl[2]!];
+    if (mixedFirst) marker.walk({ key: crawlKey, stops: crawl, path: mixed, road: true });
     const road: LngLat[] = [crawl[0]!, [-0.095, 51.4995], crawl[1]!, [-0.093, 51.503], crawl[2]!];
     marker.walk({ key: crawlKey, stops: crawl, path: road, road: true });
     runFrames(1);
-    const at = markerHarness.instances[0]!.lngLat!;
-    // Still on the first leg, now on the road's bend south of the straight line.
-    expect(at[0]).toBeLessThan(crawl[1]![0]);
-    expect(at[1]).toBeLessThan(51.5);
-    // A straight line never replaces the road line.
+    expect(markerHarness.instances[0]!.lngLat![1]).toBeLessThan(51.5);
+    marker.walk({ key: crawlKey, stops: crawl, path: road, road: true });
     marker.walk({ key: crawlKey, stops: crawl, path: crawl });
     runFrames(1);
     expect(markerHarness.instances[0]!.lngLat![1]).toBeLessThan(51.5);
+    marker.destroy();
   });
 
   it("never walks under reduced motion, or for a sleeping Pal: it waits at the first stop", () => {

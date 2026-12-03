@@ -2,7 +2,8 @@ import { providerOwnsSession, readProviderAccountSignal } from "@/lib/authProvid
 import { waitForWebPushWork } from "@/lib/webPush";
 import { authedActionFetch, compositeActionSignal } from "@/lib/authedFetch";
 import { discardBody } from "@/lib/responseBody";
-import { currentMessagePushToken, queueMessagePushOperation, messagePushDepartureRevision, flushMessagePushReleases, nextMessagePushSequence, recordMessagePushBinding } from "@/lib/messageNotificationLifecycle";
+import { currentMessagePushToken, queueMessagePushOperation, messagePushDepartureRevision, flushMessagePushReleases, nextMessagePushSequence, recordMessagePushBinding, registerNativeMessagePush } from "@/lib/messageNotificationLifecycle";
+import { nativePlatform } from "@/lib/nativePlatform";
 export { currentMessagePushToken, messagePushFingerprint } from "@/lib/messageNotificationLifecycle";
 
 export const MESSAGE_PUSH_RESTORED = "pubmax:message-push-restored";
@@ -52,6 +53,11 @@ export function restoreMessagePushAccount(signal: AbortSignal, userId: string): 
   return queueMessagePushOperation(async () => {
     if (!ownsSession() || revision !== messagePushDepartureRevision()) return;
     const scope = compositeActionSignal([signal, AbortSignal.timeout(3_000)]);
+    if (nativePlatform()) {
+      const token = await registerNativeMessagePush(false, scope);
+      if (token && ownsSession() && revision === messagePushDepartureRevision()) await writeSetting({ action: "restore", token }, AbortSignal.timeout(3_000), { userId, signal });
+      return;
+    }
     try {
       const registration = await waitForWebPushWork(navigator.serviceWorker.getRegistration(), scope);
       for (const notification of await waitForWebPushWork(registration?.getNotifications() ?? Promise.resolve([]), scope)) {

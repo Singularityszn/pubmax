@@ -1182,7 +1182,7 @@ export function AuthProvider({
         : null;
     }).catch(() => null).then((destination) => {
       if (ownsAccount()) {
-        router.push(safeAuthNext(destination ?? returnUrl, window.location.origin) as Route);
+        router.push<string>(safeAuthNext(destination ?? returnUrl, window.location.origin) as Route);
       }
     }).catch(() => {});
   }, [router]);

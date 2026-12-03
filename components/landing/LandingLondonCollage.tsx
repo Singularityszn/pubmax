@@ -79,7 +79,7 @@ function CollageTile({
       data-collage-id={photo.id}
       style={{ "--collage-cell": photo.cell } as CSSProperties}
     >
-      <Link prefetch={false} href={londonPhotoMapHref(photo)} className="lpCollageTile__link"
+      <Link<string> prefetch={false} href={londonPhotoMapHref(photo)} className="lpCollageTile__link"
         aria-labelledby={`london-photo-${photo.id}`}>
       <figure className="lpCollageTile__figure">
         <div

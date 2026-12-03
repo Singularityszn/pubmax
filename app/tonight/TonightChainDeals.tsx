@@ -122,7 +122,7 @@ function ChainRow({
       {row.kind === "sport" && row.confidence === "derived" ? <p>Shows live sport. Check with the pub that this match is on. {fixtureSource ? <a href={fixtureSource.url}>Fixture: {fixtureSource.label}</a> : null}</p> : null}
       {alsoAt ? <p className="tonightChainRowAlso">{alsoAt}</p> : null}
       {mapHref ? (
-        <Link prefetch={false} className="tonightChainRowMap pressable" href={mapHref}>
+        <Link<string> prefetch={false} className="tonightChainRowMap pressable" href={mapHref}>
           Open on map
           <ArrowRight size={14} aria-hidden="true" />
         </Link>

@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error -- no declaration file for the JS config module.
 import nextConfigModule from "@/next.config.mjs";
 
-const nextConfig = nextConfigModule as NextConfig;
+const nextConfig = nextConfigModule("phase-production-server") as NextConfig;
 
 const ROOT = process.cwd();
 const ACTIVE_MANIFEST = JSON.parse(

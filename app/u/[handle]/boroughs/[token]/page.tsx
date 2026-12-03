@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { cache } from "react";
 
 import Kicker from "@/components/ui/kicker";
+import ShareCardUnavailable from "@/components/profile/ShareCardUnavailable";
 import SiteNav from "@/components/nav/SiteNav";
 import { boroughBingoCountLine, boroughBingoShareTitle } from "@/lib/boroughBingo";
 import { readBoroughBingoCard } from "@/lib/boroughBingoShare.server";
 
+import "../../profile.css";
 import "@/components/profile/boroughBingo.css";
 
 // A shared borough bingo mark. The link exists only because the owner tapped
@@ -26,9 +28,11 @@ function decode(value: string): string {
   }
 }
 
+const readCard = cache((handle: string, token: string) => readBoroughBingoCard(handle, decode(token)));
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { handle, token } = await params;
-  const card = await readBoroughBingoCard(handle, decode(token));
+  const card = await readCard(handle, token);
   const title = card ? `@${card.handle}, ${boroughBingoCountLine(card.mark)}` : "Borough bingo";
   return {
     title,
@@ -40,8 +44,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function BoroughBingoSharePage({ params }: PageProps) {
   const { handle, token } = await params;
-  const card = await readBoroughBingoCard(handle, decode(token));
-  if (!card) notFound();
+  const card = await readCard(handle, token);
+  if (!card) return <ShareCardUnavailable />;
 
   return (
     <div className="lp profilePage">

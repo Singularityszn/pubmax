@@ -282,11 +282,11 @@ export default function HistoricPageClient({
               {totalPages > 1 ? (
                 <nav className="historicPagination" aria-label="Historic pub pages">
                   {page > 1 ? (
-                    <Link href={historicIndexHref(filters, page - 1)}>Previous</Link>
+                    <Link<string> href={historicIndexHref(filters, page - 1)}>Previous</Link>
                   ) : <span />}
                   <span>Page {page} of {totalPages}</span>
                   {page < totalPages ? (
-                    <Link href={historicIndexHref(filters, page + 1)}>Next</Link>
+                    <Link<string> href={historicIndexHref(filters, page + 1)}>Next</Link>
                   ) : <span />}
                 </nav>
               ) : null}

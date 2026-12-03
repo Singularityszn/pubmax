@@ -93,7 +93,7 @@ export default async function Image({ params }: ImageProps) {
             }}
           />
         ) : null}
-        {receipt ? <OgPintReceipt receipt={receipt} top={-30} left={640} /> : null}
+        {receipt ? <OgPintReceipt receipt={receipt} verifiedContributor={card?.verifiedContributor} top={-30} left={640} /> : null}
       </div>
     ),
     { ...size, fonts: loadOgFonts(), headers: { "Cache-Control": "private, no-store" } },

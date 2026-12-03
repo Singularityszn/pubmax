@@ -121,7 +121,7 @@ type Reconciliation = {
     decidedOn: string;
     rule: string;
     reason: "source-page-names-another-branch" | "insufficient-pint-evidence" | "truncated-menu-price"
-      | "category-contradicts-the-page" | "superseded-menu-quote";
+      | "category-contradicts-the-page" | "superseded-menu-quote" | "conditional-menu-price";
     note: string;
     /** How many later publications were recorded when this was decided. */
     afterLaterPublications: number;
@@ -657,7 +657,7 @@ describe("site-harvest withdrawal reconciliation", () => {
     });
     expect(historicalRows.length).toBe(reconciliation.publishedLedger.rowCount - 1 + 24);
 
-    const sourceRows = rows.filter(
+    const sourceRows = historicalRows.filter(
       (row) => row.sourceUrl === publication.sourceUrl,
     );
     expect(sourceRows).toHaveLength(24);
@@ -683,7 +683,8 @@ describe("site-harvest withdrawal reconciliation", () => {
     );
     const identity = (row: { drinkLabel?: string; servingSize?: string; priceGbp?: number; observedAt?: string }) =>
       `${row.drinkLabel}|${row.servingSize}|${row.priceGbp}|${row.observedAt}`;
-    expect(bundledSourceRows.map(identity).sort()).toEqual(sourceRows.map(identity).sort());
+    const currentSourceRows = rows.filter((row) => row.sourceUrl === publication.sourceUrl);
+    expect(bundledSourceRows.map(identity).sort()).toEqual(currentSourceRows.map(identity).sort());
     // A later publication is its URL AT its observation time: a dated
     // re-observation of a historical URL leaves that URL's earlier rows historical.
     const laterSources = new Set(
@@ -729,7 +730,7 @@ describe("site-harvest withdrawal reconciliation", () => {
         if (withdrawal.reason === "source-page-names-another-branch") {
           expect(pageNamesAnotherBranch(identity.sourceUrl ?? "", { name: ledgerRow.name ?? null })).toBe(true);
         } else {
-          expect(["insufficient-pint-evidence", "truncated-menu-price", "category-contradicts-the-page", "superseded-menu-quote"]).toContain(
+          expect(["insufficient-pint-evidence", "truncated-menu-price", "category-contradicts-the-page", "superseded-menu-quote", "conditional-menu-price"]).toContain(
             withdrawal.reason,
           );
           expect(isCategoryQuarantined({
@@ -777,5 +778,24 @@ describe("site-harvest withdrawal reconciliation", () => {
       historical = withdrawal.historicalBundle;
       previous = withdrawal;
     }
+  });
+
+  it("publishes a re-read drink once, not beside its older described label", () => {
+    const bundleRows = JSON.parse(readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8")) as UkPriceBundleRow[];
+    const greeneKingRereads = new Set(reconciliation.laterPublications
+      .filter((later) => later.sourceObservedAt.startsWith("2026-12-02") && hostOf(later.sourceUrl) === "greeneking.co.uk")
+      .map((later) => later.sourceUrl));
+    expect(greeneKingRereads.size).toBe(26);
+    expect(bundleRows.filter((row) => row.lane === "site-harvest" && greeneKingRereads.has(row.sourceUrl ?? "") &&
+      row.observedAt.startsWith("2026-09-21")).map((row) => `${row.venueId}: ${row.drinkLabel ?? ""}`)).toEqual([]);
+    const byServing = Map.groupBy(bundleRows.filter((row) => row.lane === "site-harvest" && row.drinkLabel),
+      (row) => `${row.venueId}|${row.sourceUrl}|${row.servingSize ?? ""}|${row.priceColumn ?? ""}`);
+    const twins = [...byServing.values()].flatMap((rows) => rows.flatMap((older) => rows.filter((newer) => {
+      const name = newer.drinkLabel!.toLowerCase();
+      const label = older.drinkLabel!.toLowerCase();
+      return newer.observedAt > older.observedAt && label.startsWith(`${name} `) &&
+        label.slice(name.length).trim().split(/\s+/).length >= 3;
+    }).map((newer) => `${older.venueId}: ${older.drinkLabel} | ${newer.drinkLabel}`)));
+    expect(twins).toEqual([]);
   });
 });

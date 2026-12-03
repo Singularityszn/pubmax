@@ -11,7 +11,7 @@ import { expectStreamedPageSettled } from "./helpers/streamedPage";
 // was a 5 September build whose synced config loaded a preview deployment
 // from before #1575. So the root cause was a stale rig, not a shell defect,
 // and this spec is the fence that keeps it that way. It drives the ways the
-// shell opens Home, then explicitly visits /tonight. The worker case checks
+// shell opens Explore, then explicitly visits /tonight. The worker case checks
 // an explicit Tonight visit with a stale shell copy in its cache. Both visits
 // must match a plain fetch of the same URL.
 
@@ -153,7 +153,7 @@ test("the loading skeleton draws the nav where the loaded /tonight draws it", as
   }
 });
 
-test("a shell cold start opens Home and an explicit Tonight visit matches the web", async ({
+test("a shell cold start opens Explore and an explicit Tonight visit matches the web", async ({
   page,
   request,
 }) => {
@@ -166,10 +166,7 @@ test("a shell cold start opens Home and an explicit Tonight visit matches the we
 
   await bootAsShell(page);
   await page.goto("/app-entry");
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expectStreamedPageSettled(page);
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/map#explore$/);
   await page.goto("/tonight");
   await page.waitForURL(/\/tonight$/, { timeout: 30_000 });
   expect(await orderInDom(page)).toEqual(plain);

@@ -48,7 +48,7 @@ for (const width of WIDTHS) {
 
       const nav = primaryNav(page);
       await expect(nav.getByRole("link", { name: "Out", exact: true })).toHaveCount(0);
-      await expect(nav.getByRole("link", { name: "Tonight", exact: true })).toHaveAttribute(
+      await expect(nav.getByRole("link", { name: "Vibes", exact: true })).toHaveAttribute(
         "aria-current",
         "page",
       );
@@ -56,7 +56,7 @@ for (const width of WIDTHS) {
         await nav
           .locator(".mobileTab")
           .evaluateAll((links) => links.map((link) => link.getAttribute("aria-label"))),
-      ).toEqual(["Explore", "Tonight", "Social"]);
+      ).toEqual(["Explore", "Vibes", "Social"]);
     });
   });
 }

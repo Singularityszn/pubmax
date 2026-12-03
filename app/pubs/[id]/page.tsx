@@ -154,8 +154,7 @@ function DrinkPricesSection({ prices }: {
             <li key={index}>
               <div>
                 <span>{row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category)}</span>
-                <p>{row.servingSize ?? "Serving size not recorded"}</p>
-
+                {row.servingSize && row.servingSize !== "unknown" ? <p>{row.servingSize}</p> : null}
               </div>
               {row.standing === "listed" && listedPriceExpired(row.observedAt) ? (
                 <p className="pubPage__note" data-price-age="old">Old price {formatPrice(row.priceGbp)}.</p>
@@ -184,7 +183,7 @@ function BasePubPage({ pub, prices }: {
           title={pub.name}
           titleId="pub-title"
           answer={pub.address ? <p>{pub.address}</p> : undefined}
-          primary={<Link href={mapHref} prefetch={false}>Open on the map</Link>}
+          primary={<Link<string> href={mapHref} prefetch={false}>Open on the map</Link>}
         />
         <DrinkPricesSection prices={prices} />
         <p className="pubPage__note">
@@ -300,7 +299,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
       Book a table
     </a>
   ) : (
-    <Link className={className} href={mapHref} prefetch={false}>Open on the map</Link>
+    <Link<string> className={className} href={mapHref} prefetch={false}>Open on the map</Link>
   );
 
   return (
@@ -355,10 +354,10 @@ export default async function PubPage({ params, searchParams }: PageProps) {
 
         <LastOrdersBellSlot venueId={venue.id} venueName={venue.name} lat={venue.latitude} lng={venue.longitude} />
 
-        <div className="pubPage__actions">
-          {isPub ? <PubPriceAction secondary>{visitLink("pubPage__action")}</PubPriceAction> : null}
+        <div className="pubPage__actions pubPage__actions--details">
+          {isPub ? <PubPriceAction secondary>{visitLink("pubPage__action pubPage__action--visit")}</PubPriceAction> : null}
           {contacts.bookingHref ? (
-            <Link className="pubPage__action" href={mapHref} prefetch={false}>Open on the map</Link>
+            <Link<string> className="pubPage__action pubPage__action--visit" href={mapHref} prefetch={false}>Open on the map</Link>
           ) : null}
           <RankThisPub venueId={venue.id} venueName={venue.name} returnTo={pageUrl} />
           {shortlistArea ? (
@@ -396,7 +395,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
               ))}
             </ul>
             {pints.length > SHOWN_PINTS ? (
-              <Link className="pubPage__more" href={venueMapUrl(venue.id)} prefetch={false}>
+              <Link<string> className="pubPage__more" href={venueMapUrl(venue.id)} prefetch={false}>
                 {pints.length - SHOWN_PINTS} more on the map
               </Link>
             ) : null}

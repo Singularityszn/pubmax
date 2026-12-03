@@ -242,7 +242,7 @@ jobs:
       - name: Typecheck (TypeScript 6)
         if: steps.scope.outputs.scope != 'docs'
         env:
-          NODE_OPTIONS: "--max-old-space-size=6144"
+          NODE_OPTIONS: "--max-old-space-size=8192"
         run: node node_modules/typescript/bin/tsc --noEmit
 
   # The production build starts beside lint (captain, 2 Nov 2026): it reads

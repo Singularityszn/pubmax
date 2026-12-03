@@ -1,6 +1,9 @@
 # Identity, accounts and sessions
 
-Moved from [`lib/AGENTS.md`](../../lib/AGENTS.md). Authoritative policy detail lives here; the area index stays short.
+Moved from [`lib/AGENTS.md`](../../lib/AGENTS.md). Implementation contracts live here; the area index stays short.
+
+The [product vision](../factory/vision.md#meeting-someone-new-is-always-a-choice) owns target access policy.
+The age gates below describe the existing implementation.
 
 <a id="the-password-ask-is-separate-from-password-creation"></a>
 
@@ -82,7 +85,7 @@ A crawl story stop price is a price submission. When any stop carries a price, `
 
 <a id="clerk-is-optional-and-two-key-gated"></a>
 
-- **Clerk is optional and two-key gated.** `isClerkMiddlewareConfigured` in `lib/clerkIdentity.ts` requires BOTH keys (documented empty in `.env.example`) before `proxy.ts` runs `clerkMiddleware`: a missing secret must leave the plain security proxy so the site never 500s. An `/api` caller never enters `clerkMiddleware`. `servesApiCaller` sends it straight to `securityProxy`, because nothing under `app/api` reads Clerk auth and a handshake must not answer ahead of that function. Documents, `/__clerk` and every other matched path still do. Clerk sits beside Supabase in `SignInButton` / `ClerkAccountControls`; a Clerk session is not a PUBMAXX User ID. Firefox proof shots live in docs/proof/clerk-auth/ (git history). Pins: `__tests__/clerkProxyCsp.test.ts`, and `__tests__/apiRouteProxyCoverage.test.ts`, which drives every route under `app/api` through the matcher and the Clerk bypass.
+- **Clerk is optional and two-key gated.** `isClerkMiddlewareConfigured` in `lib/clerkIdentity.ts` requires BOTH keys (documented empty in `.env.example`) before `proxy.ts` runs `clerkMiddleware`: a missing secret must leave the unwrapped `documentProxy` so the site never 500s. An `/api` caller never enters `clerkMiddleware`. `servesApiCaller` sends it straight to `securityProxy`, because nothing under `app/api` reads Clerk auth and a handshake must not answer ahead of that function. Documents, `/__clerk` and every other matched path still do. Clerk sits beside Supabase in `SignInButton` / `ClerkAccountControls`; a Clerk session is not a PUBMAXX User ID. Firefox proof shots live in docs/proof/clerk-auth/ (git history). Pins: `__tests__/clerkProxyCsp.test.ts`, and `__tests__/apiRouteProxyCoverage.test.ts`, which drives every route under `app/api` through the matcher and the Clerk bypass.
 
 <a id="a-linked-social-is-the-owner-s-own-public-handle-and-oauth-is-the-narrower-quest"></a>
 

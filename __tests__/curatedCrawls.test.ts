@@ -5,7 +5,7 @@ import { curatedWalkKm } from "@/lib/curatedWalk";
 import { landmarks } from "@/lib/landmarks";
 import { ALT_CRAWL_STYLES, seedCrawlState } from "@/lib/crawlUrl";
 import { groupVenuePrices, type CrawlStyle, type VenuePrice } from "@/lib/venues";
-import dataset from "../public/data/pint_prices_app_dataset.json";
+import { PINT_DATASET as dataset } from "./helpers/bundledData";
 import { haversineKm } from "@/lib/haversine";
 
 // Recompute venue ids from the dataset exactly as the app does, so a re-export

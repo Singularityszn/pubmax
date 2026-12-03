@@ -207,6 +207,7 @@ export default function CreatePasswordPrompt(): React.JSX.Element | null {
           </button>
           <Link
             prefetch={false}
+            // eslint-disable-next-line no-restricted-syntax -- a literal dynamic route needs RouteType inference
             href={PASSWORD_PROMPT_DESTINATION}
             className="nativePushPrompt__enable pressable"
             onClick={() => {

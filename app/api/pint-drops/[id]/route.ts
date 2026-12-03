@@ -22,7 +22,7 @@ export async function GET(
     request,
     new URL(request.url).searchParams.get("viewer"),
   );
-  const drop = await getPintDropById(id, viewer);
+  const drop = await getPintDropById(id, viewer, true);
   if (!drop) {
     return publicApiError("Pint drop not found.", "NOT_FOUND", 404);
   }

@@ -7,11 +7,12 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import ReadLedgerButton from "@/components/ledger/ReadLedgerButton";
+import VerifiedContributorMark from "@/components/profile/VerifiedContributorMark";
 import VisitReportPanel from "@/components/visits/VisitReportPanel";
 import VenuePhotoWall from "@/components/venue/VenuePhotoWall";
 import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
 
-import VenuePriceThen from "@/components/map/VenuePriceThen";
+import { VenuePriceHistory } from "@/components/map/VenuePriceThen";
 import { displayDrinkName } from "@/components/listing/displayCase";
 import { formatGbp } from "@/lib/formatGbp";
 import { type LedgerPintPrice } from "@/lib/ledger";
@@ -25,6 +26,7 @@ import { HOW_WE_ESTIMATE_HREF, HOW_WE_ESTIMATE_LABEL, priceStandingFor, priceSta
 import ShareWithFamilyButton from "@/components/ledger/ShareWithFamilyButton";
 import type { VenueClaim } from "@/lib/curation";
 import type { FamilyTableEntry, LedgerEntry, RedactedFamilyEntry } from "@/lib/ledger";
+import type { PriceHistoryObservation } from "@/lib/priceHistory";
 
 // Contributions load separately from the venue document so each read can
 // apply current visibility and the viewer's bearer token. The cache contract
@@ -143,10 +145,6 @@ export function LedgerReadAloud({ intro }: { intro: string[] }) {
   return <ReadLedgerButton text={text} />;
 }
 
-type LedgerPriceVenue = Pick<PricedVenue,
-  "id" | "cheapestPrice" | "cheapestPint" | "prices" | "sourcedPrice"
->;
-
 function LedgerPublishedPriceRecord({ publishedLane, listedPint, venueId }: {
   publishedLane: VenuePriceLane | null;
   listedPint: VenueListedPint | null;
@@ -177,7 +175,7 @@ function LedgerPublishedPriceRecord({ publishedLane, listedPint, venueId }: {
     <p>{priceStandingNote("estimate")}</p>
     <p>
       Modelled from {publishedLane.estimate.sampleSize} published {publishedLane.estimate.sampleSize === 1 ? "price" : "prices"} ({publishedLane.estimate.basis.replaceAll("_", " ")}).{" "}
-      <Link className="ledgerMapLink" href={HOW_WE_ESTIMATE_HREF}>{HOW_WE_ESTIMATE_LABEL}</Link>
+      <Link<string> className="ledgerMapLink" href={HOW_WE_ESTIMATE_HREF}>{HOW_WE_ESTIMATE_LABEL}</Link>
     </p>
   </> : null;
 }
@@ -208,12 +206,13 @@ function ledgerReportLanes(publicPint: LedgerPintPrice | null | undefined) {
 }
 
 /** Public reports arrive with the logbook, never in the shared cached document. */
-export function LedgerPriceRecord({ venue, bundle, publishedPrice }: {
-  venue: LedgerPriceVenue;
+export function LedgerPriceRecord({ venueId, sourcedPrice, bundle, publishedPrice, history }: {
+  venueId: string;
+  sourcedPrice: PricedVenue["sourcedPrice"];
   bundle: VenueBundlePrices;
   publishedPrice: LedgerPublishedPrice;
+  history: PriceHistoryObservation[];
 }) {
-  const venueId = venue.id;
   const { listedPint, pintVenue } = publishedPrice;
   const { state, reload } = useLedgerLive();
   const publicPint = state.status === "ready" ? state.log.pintPrice : null;
@@ -223,7 +222,7 @@ export function LedgerPriceRecord({ venue, bundle, publishedPrice }: {
   const priceLane = venuePriceLane(
     pintVenue,
     reportLanes.contributor,
-    venue.sourcedPrice,
+    sourcedPrice,
     readableBundle,
     reportLanes.provisional,
     reportLanes.aged,
@@ -255,7 +254,7 @@ export function LedgerPriceRecord({ venue, bundle, publishedPrice }: {
           The price record did not answer just now.{" "}
           <button type="button" className="ledgerMapLink" onClick={reload}>Try again</button>
         </p> : !priceLane ? <p role="status">Checking the price record.</p> : null}
-      <VenuePriceThen venueId={venueId} currentPriceGbp={currentPriceGbp} />
+      <VenuePriceHistory venueId={venueId} currentPriceGbp={currentPriceGbp} history={history} />
     </section>
   );
 }
@@ -376,6 +375,7 @@ function LedgerLogSections({
                     <span className={`ledgerProvenance ledgerProvenance--${entry.provenance}`}>
                       {entry.provenance === "demo" ? "Demo" : entry.handle}
                     </span>
+                    {entry.verifiedContributor ? <VerifiedContributorMark /> : null}
                   </div>
                   <p className="ledgerEntryNote">{entry.note}</p>
                   {entry.priceLabel ? (

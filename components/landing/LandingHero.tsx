@@ -7,7 +7,6 @@ import { useSyncExternalStore } from "react";
 
 import PriceBadge from "@/components/PriceBadge";
 import { landingPriceEvidence } from "@/lib/landingPriceEvidence";
-import Kicker from "@/components/ui/kicker";
 import Screen from "@/components/ui/screen";
 import { trackEvent } from "@/lib/analytics";
 
@@ -139,7 +138,7 @@ export default function LandingHero({
   const recent = useSyncExternalStore(subscribeRecentLondonPints, readRecentLondonPints, () => null);
   const nearby = recent && nearAnswer(recent, archive);
   const primary = (
-    <Link
+    <Link<string>
       prefetch={false}
       href={LANDING_PRIMARY_HREF}
       onClick={() => trackLandingCta("plan")}
@@ -161,7 +160,7 @@ export default function LandingHero({
             Open the map
           </Link>
           {LANDING_QUIET_DOORS.map((door) => (
-            <Link
+            <Link<string>
               key={door.href}
               prefetch={false}
               href={door.href}
@@ -184,7 +183,7 @@ export default function LandingHero({
 function AnswerCard({ answer }: { answer: Answer }) {
   const resolved = landingPhotoFor({ venueId: answer.id });
   const photo = resolved?.scope === "pub" ? resolved : null;
-  const kicker = answerKicker(answer.scope);
+  const contextLabel = answerKicker(answer.scope);
   const walk = answer.walkMinutes != null ? `${answer.walkMinutes} min walk` : null;
   return (
     <article
@@ -202,15 +201,8 @@ function AnswerCard({ answer }: { answer: Answer }) {
           preloadMedia={ANSWER_PHOTO_PRELOAD_MEDIA}
         />
       ) : null}
-      <div className="lpAnswerHead">
-        <Kicker>
-          {kicker}
-          {walk ? <span className="lpAnswerWalk"> · {walk}</span> : null}
-        </Kicker>
-        {answer.station ? <LandingZoneChip station={answer.station} /> : null}
-      </div>
       <h2 className="lpPubName" id="lp-answer-name">
-        <Link prefetch={false} href={venueMapUrl(answer.id)}>
+        <Link<string> prefetch={false} href={venueMapUrl(answer.id)}>
           {answer.name}
         </Link>
       </h2>
@@ -220,13 +212,20 @@ function AnswerCard({ answer }: { answer: Answer }) {
           {formatPrice(answer.priceGbp)}
         </PriceBadge>
         {answer.drinkHref ? (
-          <Link prefetch={false} href={answer.drinkHref} className="lpPubPint">
+          <Link<string> prefetch={false} href={answer.drinkHref} className="lpPubPint">
             {answer.pintName}
           </Link>
         ) : (
           <span className="lpPubPint">{answer.pintName ?? "cheapest pint"}</span>
         )}
       </p>
+      <div className="lpAnswerContext">
+        <p className="lpNearLine">
+          {contextLabel}
+          {walk ? <span className="lpAnswerWalk"> · {walk}</span> : null}
+        </p>
+        {answer.station ? <LandingZoneChip station={answer.station} /> : null}
+      </div>
       {answer.saving ? (
         <>
           <p className="lpSaving" data-testid="landing-saving-line">

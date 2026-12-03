@@ -3,7 +3,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 
 import { admin, selectStore } from "@/lib/storeBackend";
-import { decodeWebPushSubscription } from "@/lib/webPushSubscription";
+import { messagePushTokenKey } from "@/lib/messagePushToken";
 
 type MessageNotificationPreferences = { enabled: boolean; preview: boolean };
 const DEFAULTS: MessageNotificationPreferences = { enabled: false, preview: false };
@@ -11,6 +11,7 @@ const DEFAULTS: MessageNotificationPreferences = { enabled: false, preview: fals
 type Store = {
   preferences(userId: string): Promise<MessageNotificationPreferences>;
   savePreferences(userId: string, prefs: MessageNotificationPreferences): Promise<void>;
+  followerTargets(userId: string): Promise<string[]>;
   muted(userId: string, conversationId: string): Promise<boolean>;
   setMuted(userId: string, conversationId: string, muted: boolean): Promise<void>;
   saveToken(userId: string, token: string, sessionId: string, sequence: number): Promise<void>;
@@ -27,9 +28,9 @@ type Store = {
 };
 
 function endpointHash(token: string): string {
-  const subscription = decodeWebPushSubscription(token);
-  if (!subscription) throw new Error("Invalid message push subscription");
-  return createHash("sha256").update(subscription.endpoint).digest("hex");
+  const key = messagePushTokenKey(token);
+  if (!key) throw new Error("Invalid message push subscription");
+  return createHash("sha256").update(key).digest("hex");
 }
 
 const prefsTable = "message_notification_preferences";
@@ -46,6 +47,11 @@ const durableMessageNotificationStore: Store = {
   async savePreferences(userId, prefs) {
     const { error } = await admin().from(prefsTable).upsert({ user_id: userId, ...prefs });
     if (error) throw error;
+  },
+  async followerTargets(userId) {
+    const { data, error } = await admin().rpc("new_follower_push_targets", { p_user_id: userId });
+    if (error) throw error;
+    return (data ?? []).map((row: { token: string }) => row.token);
   },
   async muted(userId, conversationId) {
     const { data, error } = await admin().from(mutesTable).select("conversation_id").eq("user_id", userId).eq("conversation_id", conversationId).maybeSingle();
@@ -136,6 +142,9 @@ const claims = new Set<string>();
 export const memoryMessageNotificationStore: Store = {
   async preferences(userId) { return { ...(preferences.get(userId) ?? DEFAULTS) }; },
   async savePreferences(userId, prefs) { preferences.set(userId, { ...prefs }); },
+  async followerTargets(userId) {
+    return (await this.preferences(userId)).enabled ? this.tokens(userId) : [];
+  },
   async muted(userId, conversationId) { return mutes.has(`${userId}:${conversationId}`); },
   async setMuted(userId, conversationId, muted) {
     const key = `${userId}:${conversationId}`;

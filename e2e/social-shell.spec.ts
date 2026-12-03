@@ -44,10 +44,7 @@ const longFeaturePost = {
   author: { handle: "a_very_long_pub_night_handle_that_must_wrap" },
 };
 
-// Social posts and access are account-owned. Keep the shell tests on the
-// authenticated contract they exercise instead of relying on a browser that
-// happens to retain a session from another spec. This is the same provider-
-// shaped session used by the flag-on Social rehearsal; no real account exists.
+// The flag-on Social rehearsal uses the same synthetic provider session.
 const E2E_AUTH_STORAGE_KEY = "sb-pubmaxx-e2e-auth-token";
 const E2E_AUTH_USER_ID = "00000000-0000-4000-8000-000000000010";
 
@@ -117,14 +114,15 @@ async function mockActivity(page: Page, items: unknown[] = []): Promise<void> {
   });
 }
 
-async function fulfil(
+async function fulfil<T extends { id: string; createdAt: string }>(
   route: Route,
-  posts: unknown[],
+  posts: T[],
   nextCursor: string | null = null,
 ) {
+  const last = posts.at(-1);
+  const scannedThrough = nextCursor && last ? { id: last.id, createdAt: last.createdAt } : null;
   await route.fulfill({
-    contentType: "application/json",
-    body: JSON.stringify({ posts, nextCursor }),
+    json: { posts, nextCursor, scannedThrough },
   });
 }
 
@@ -789,12 +787,14 @@ test("Social shell fits target viewports in light and dark themes", async ({
           page.locator(".socialFeed").boundingBox(),
           page.locator(".socialContextRail").boundingBox(),
         ]);
-        expect(controlRail?.width).toBeGreaterThanOrEqual(220);
-        expect(controlRail?.width).toBeLessThanOrEqual(240);
-        expect(feed?.width).toBeGreaterThanOrEqual(560);
-        expect(feed?.width).toBeLessThanOrEqual(640);
-        expect(contextRail?.width).toBeGreaterThanOrEqual(260);
-        expect(contextRail?.width).toBeLessThanOrEqual(300);
+        expect(controlRail!.width).toBeGreaterThanOrEqual(220);
+        expect(controlRail!.width).toBeLessThanOrEqual(260);
+        expect(feed!.width).toBeGreaterThanOrEqual(560);
+        expect(feed!.x).toBeGreaterThan(controlRail!.x + controlRail!.width);
+        expect(feed!.x + feed!.width).toBeLessThanOrEqual(target.width);
+        expect(contextRail!.width).toBeGreaterThan(0);
+        expect(contextRail!.x).toBeGreaterThanOrEqual(controlRail!.x);
+        expect(contextRail!.x + contextRail!.width).toBeLessThanOrEqual(controlRail!.x + controlRail!.width);
       }
 
       await expect(

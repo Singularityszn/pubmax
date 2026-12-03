@@ -156,7 +156,7 @@ function VenueLink({
   const target = resolvePalVenueOpenTarget(card.venueId, knownVenueIds);
   const href = target.href;
   return (
-    <Link
+    <Link<string>
       prefetch={false}
       className="palChatCardMain palChatCardBody--link"
       href={href}
@@ -271,7 +271,7 @@ export function AnswerCard({
         </div>
       </div>
       {card.venueId ? (
-        <Link
+        <Link<string>
           prefetch={false}
           className="palChatCardAccept pressable"
           href={venueAcceptUrl(card.venueId, "pal")}
@@ -282,7 +282,7 @@ export function AnswerCard({
       ) : null}
       {tableVenueIds?.has(card.venueId) && tablePartySize !== null ? (
         <Button asChild variant="ghost">
-          <Link
+          <Link<string>
             prefetch={false}
             href={venueTableRequestUrl(card.venueId, tablePartySize)}
             aria-label={`Ask ${card.title} for a table`}
@@ -456,7 +456,7 @@ function PalChatBody({ owner }: { owner: string | null }) {
     (venueId: string) => {
       trackEvent("concierge_result_tap");
       const target = resolvePalVenueOpenTarget(venueId, knownVenueIds);
-      router.push(target.href);
+      router.push<string>(target.href);
     },
     [knownVenueIds, router],
   );
@@ -569,7 +569,7 @@ function PalChatBody({ owner }: { owner: string | null }) {
           recall: null,
         },
       ]);
-      router.push(href as Route);
+      router.push<string>(href as Route);
       return true;
     },
     [knownVenueIds, nextId, router, getCurrentUserId],
@@ -654,7 +654,7 @@ function PalChatBody({ owner }: { owner: string | null }) {
     }
     trackEvent("concierge_result_tap");
     if (proposal.kind === "fly_to") {
-      router.push(palFlyToHref(proposal, knownVenueIds));
+      router.push<string>(palFlyToHref(proposal, knownVenueIds));
       return;
     }
     if (proposal.kind === "report_occupancy") {
@@ -1145,7 +1145,7 @@ function PalChatBody({ owner }: { owner: string | null }) {
               <p className="palGlanceReceipt">
                 Serving size, offer and entry terms are not recorded.{" "}
                 {cheapest.card.id ? (
-                  <Link prefetch={false} className="palGlanceExit" href={venueMapUrl(cheapest.card.id)}>
+                  <Link<string> prefetch={false} className="palGlanceExit" href={venueMapUrl(cheapest.card.id)}>
                     Venue details.
                   </Link>
                 ) : null}
