@@ -11,7 +11,7 @@
   width: 100%;
   min-height: 44px;
   margin: 12px 0;
-  padding: 10px 12px;
+  padding: 8px 12px 0;
   border-radius: var(--radius-sm);
   border: 1px solid var(--price-plaque-border);
   background: var(--price-plaque-surface);

@@ -1,4 +1,7 @@
 .publisherCredit {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
