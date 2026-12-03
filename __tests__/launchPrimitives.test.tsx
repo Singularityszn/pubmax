@@ -8,8 +8,6 @@ import Kicker from "@/components/ui/kicker";
 import Screen from "@/components/ui/screen";
 import TrustPill from "@/components/ui/trust-pill";
 import {
-  HOW_WE_ESTIMATE_HREF,
-  HOW_WE_ESTIMATE_LABEL,
   priceStandingFor,
   priceStandingLabel,
 } from "@/lib/priceTier";
@@ -83,15 +81,11 @@ describe("TrustPill", () => {
     expect(html).toContain("£5.90");
     expect(html).not.toContain("Listed");
     expect(html).not.toContain("est.");
-    expect(html).not.toContain(HOW_WE_ESTIMATE_HREF);
+    expect(html).not.toContain("/how-we-estimate");
   });
 
-  it("never prints a modelled figure as a bare price, and always offers the method", () => {
-    const html = render(estimate);
-    expect(html).toContain("£6.60");
-    expect(html).toMatch(/>\s*£6\.60\s*</);
-    expect(html).not.toContain(HOW_WE_ESTIMATE_HREF);
-    expect(html).not.toContain(HOW_WE_ESTIMATE_LABEL);
+  it("renders nothing for a modelled figure: no price and no hedge word", () => {
+    expect(render(estimate)).toBe("");
   });
 
 
@@ -112,7 +106,6 @@ describe("TrustPill", () => {
     expect(bandOf(render(nothing))).toBeNull();
     expect(bandOf(render(listed))).toBe(priceBand(listed.priceGbp));
     expect(bandOf(render(confirmed))).toBe(priceBand(confirmed.priceGbp));
-    expect(bandOf(render(estimate))).toBe(priceBand(estimate.priceGbp));
     expect(render(listed)).toContain(`trustPill ${priceBandClass(priceBand(listed.priceGbp))}`);
   });
 

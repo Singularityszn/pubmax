@@ -1807,14 +1807,14 @@ describe("report_occupancy", () => {
 
 
 describe("venue_prices read availability", () => {
-  it.each([false, true])("requires a complete community read before estimating when degraded=%s", async (degraded) => {
+  it.each([false, true])("never quotes a zone estimate for an unpriced pub when degraded=%s", async (degraded) => {
     state.venues = [venue({ id: "unpriced-test-pub", name: "Unpriced Arms", cheapestPrice: null, zone: 2 })];
     state.prices = { prices: [], degraded };
     const result = await runAskTool("venue_prices", { venueId: "unpriced-test-pub" }, ctx());
-    expect(result.data).toMatchObject({
-      communityDegraded: degraded,
-      zoneEstimate: degraded ? null : { estimateGbp: 5.75, zone: 2, sampleSize: 299 },
-    });
+    expect(result.data).toMatchObject({ communityDegraded: degraded, curatedPrice: null });
+    expect(result.data).not.toHaveProperty("zoneEstimate");
+    expect(result.answerHint).not.toContain("£5.75");
+    expect(result.cards[0]?.note).not.toContain("£5.75");
     if (degraded) {
       expect(result.degraded).toBe(true);
       expect(result.answerHint).toContain("could not be read");
@@ -1822,8 +1822,8 @@ describe("venue_prices read availability", () => {
       expect(result.cards[0]?.note).toContain("couldn't read");
       expect(result.cards[0]?.note).not.toContain("No recorded pint");
     } else {
-      expect(result.answerHint).toContain("pint £5.75.");
-      expect(result.answerHint).not.toMatch(/estimate|recorded pint|Zone 2/i);
+      expect(result.answerHint).toBe("Unpriced Arms: no recorded pint price.");
+      expect(result.cards[0]?.price).toBeNull();
     }
   });
 
@@ -1831,7 +1831,7 @@ describe("venue_prices read availability", () => {
     state.venues = [venue({ id: "priced-test-pub", name: "Listed Arms", cheapestPrice: 5, zone: 2 })];
     state.prices = { prices: [], degraded: true };
     const result = await runAskTool("venue_prices", { venueId: "priced-test-pub" }, ctx());
-    expect(result.data).toMatchObject({ curatedPrice: 5, zoneEstimate: null });
+    expect(result.data).toMatchObject({ curatedPrice: 5 });
     expect(result.cards[0]?.price).toBe(5);
     expect(result.answerHint).toContain("could not be read");
     expect(result.answerHint).toContain("pint £5.00");

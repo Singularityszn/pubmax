@@ -3,8 +3,6 @@ import { expect, test } from "@playwright/test";
 import { MIN_ESTIMATE_SAMPLE } from "@/lib/priceEstimate";
 import {
   CONFIRMED_MAX_AGE_DAYS,
-  HOW_WE_ESTIMATE_HREF,
-  HOW_WE_ESTIMATE_LABEL,
   LISTED_MAX_AGE_DAYS,
   PRICE_STANDINGS,
   priceStandingLabel,
@@ -28,6 +26,7 @@ import {
 // rule one route along - a page describing what the code does changes with it.
 
 const PHONE = { width: 320, height: 844 } as const;
+const HOW_WE_ESTIMATE_HREF = "/how-we-estimate";
 
 test.describe("/how-we-estimate", () => {
   test("names the four standings, both ages and the sample floor from the code", async ({
@@ -128,17 +127,6 @@ test.describe("/how-we-estimate", () => {
     expect(ownsCentre).toBe(true);
     await link.focus();
     await expect(link).toBeFocused();
-  });
-
-  test("is what the estimate pill's own method link points at", async ({ page }) => {
-    // The label and the href are one pair in lib/priceTier.ts, spent by
-    // components/ui/trust-pill.tsx beside every modelled figure. What a browser
-    // can prove without a modelled pub on screen is that the pair still names
-    // a page that answers, so the pill's link can never be a dead end.
-    expect(HOW_WE_ESTIMATE_LABEL).toBe("How we estimate");
-    const response = await page.goto(HOW_WE_ESTIMATE_HREF);
-    expect(response?.status()).toBe(200);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(HOW_WE_ESTIMATE_LABEL);
   });
 });
 

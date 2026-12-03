@@ -17,7 +17,7 @@ export type PlanVenueOption = {
   borough?: string;
   lat?: number;
   lng?: number;
-  /** Nearest-station fare zone, for the stop card's zone estimate. */
+  /** Nearest-station fare zone. */
   zone?: number;
   hasRecordedPrice?: boolean;
   /** The index's one exact listed pint observation, when it carries one. */

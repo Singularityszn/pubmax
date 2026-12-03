@@ -274,7 +274,7 @@ export default async function PricePulsePage() {
             {latest ? null : (
               <>Weekly editions of what people are saying go up here once each is checked by hand. </>
             )}
-            <Link href="/how-we-estimate" className="listingLink">How we label a price</Link>
+            <Link href="/how-we-estimate" className="listingLink">How prices work</Link>
           </p>
         </Screen>
       </main>

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { PlusCircle } from "lucide-react";
 
 import PriceBadge from "@/components/PriceBadge";
-import TrustPill from "@/components/ui/trust-pill";
+import GuinndexNote from "@/components/ui/guinndex-note";
 import {
   LOG_PRICE_DOOR_LABEL,
   overviewPriceDoor,
@@ -16,6 +16,8 @@ import {
   type ConfirmedPriceInput,
   type OldListedPrice,
 } from "@/lib/priceTier";
+import { pintPriceSplitRange } from "@/lib/pintDropAgreement";
+import { guinndexQuote, venuePriceLaneGuinndexQuote } from "@/lib/guinndexQuote";
 import { priceBand, priceBandAreaForVenue, type PriceBandArea } from "@/lib/priceBand";
 import { Amenity } from "@/components/map/venueInspectorBits";
 import { derivedAmenityStatus, type AmenityStatus } from "@/lib/venueTruth";
@@ -394,7 +396,11 @@ function DrinkerLogBlock({
       {...trustChipAttrs}
       data-price-check={uncheckedBy !== null ? "unchecked" : undefined}
     >
-      {figure !== null ? (
+      {lane.lane === "disputed" ? (
+        <PriceBadge variant="current" className={priceRevealMotionClass}>
+          {pintPriceSplitRange(lane.split)}
+        </PriceBadge>
+      ) : figure !== null ? (
         <PriceBadge
           variant="current"
           className={priceRevealMotionClass}
@@ -422,6 +428,7 @@ function UnpricedPubBlock({
   hasDeals,
   door,
   oldListed,
+  oldListedFromBundle,
   bandArea,
 }: {
   venue: Venue;
@@ -429,15 +436,17 @@ function UnpricedPubBlock({
   hasDeals: boolean | null;
   door: ReactNode;
   oldListed: OldListedPrice | null;
+  oldListedFromBundle: boolean;
   bandArea: PriceBandArea;
 }) {
   if (oldListed) {
     return (
       <div className="contributorPrice">
-        <PriceBadge band={priceBand(oldListed.priceGbp, bandArea)}>
+        <PriceBadge variant={oldListedFromBundle ? undefined : "baseline"} band={priceBand(oldListed.priceGbp, bandArea)}>
           {formatPrice(oldListed.priceGbp)}
         </PriceBadge>
         {door}
+        <GuinndexNote quote={guinndexQuote(oldListed.sourceUrl, oldListed.observedAt)} />
       </div>
     );
   }
@@ -557,6 +566,7 @@ function VenuePriceSummary({
           {formatPrice(venue.cheapestPrice)}
         </PriceBadge>
         {door}
+        <GuinndexNote quote={venuePriceLaneGuinndexQuote(lane)} />
       </div>
     );
   }
@@ -568,6 +578,7 @@ function VenuePriceSummary({
           {formatPrice(lane.listed.priceGbp)}
         </PriceBadge>
         {door}
+        <GuinndexNote quote={venuePriceLaneGuinndexQuote(lane)} />
       </div>
     );
   }
@@ -602,24 +613,13 @@ function VenuePriceSummary({
         </PriceBadge>
         {pintShare ? <SharePintButton share={pintShare} className="venuePintShare" /> : null}
         {door}
-      </div>
-    );
-  }
-
-  if (lane?.lane === "estimate") {
-    return (
-      <div className="contributorPrice">
-        <TrustPill
-          decision={priceStanding}
-          area={bandArea}
-        />
-        {door}
+        <GuinndexNote quote={venuePriceLaneGuinndexQuote(lane)} />
       </div>
     );
   }
 
   return isPubVenue(venue) ? (
-    <UnpricedPubBlock venue={venue} dropReadStatus={dropReadStatus} hasDeals={hasDeals} door={door} oldListed={oldListed} bandArea={bandArea} />
+    <UnpricedPubBlock venue={venue} dropReadStatus={dropReadStatus} hasDeals={hasDeals} door={door} oldListed={oldListed} oldListedFromBundle={!venue.oldListedPrice && Boolean(bundle.listed)} bandArea={bandArea} />
   ) : null;
 }
 

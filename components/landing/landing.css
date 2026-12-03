@@ -782,14 +782,6 @@ a.lpPubPint { text-decoration: underline; text-underline-offset: 3px; }
   gap: var(--space-3);
 }
 
-.lpHuntDek {
-  margin: 0;
-  max-width: 60ch;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
-}
-
 .lpHuntCityList { margin: 0; padding: 0; list-style: none; display: grid; }
 
 .lpHuntCityRow {

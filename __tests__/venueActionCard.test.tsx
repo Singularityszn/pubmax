@@ -430,7 +430,6 @@ function renderSheet(
       venueId: pub.id,
       isPub: true,
       lane,
-      bundle: venueBundlePrices(pub),
       pintTrust: signal.pintTrust,
       detailLoading: false,
       priceReadStatus: "ready",

@@ -1,9 +1,11 @@
 import Link from "next/link";
 
 import PriceBadge from "@/components/PriceBadge";
+import GuinndexNote from "@/components/ui/guinndex-note";
 
 import { HUNT_HERO_TITLE, type HuntPint } from "@/lib/cheapestHunt";
 
+import { guinndexQuote } from "@/lib/guinndexQuote";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { formatPrice } from "@/lib/venues";
 
@@ -48,6 +50,7 @@ export default function LandingHuntCard({ pint }: { pint: HuntPint | null }) {
           , {pint.placeName}
         </span>
       </p>
+      <GuinndexNote quote={guinndexQuote(pint.publisher.url, pint.observedOn)} className="lpHuntSource" />
     </article>
   );
 }

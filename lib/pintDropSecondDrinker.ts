@@ -183,7 +183,7 @@ export function confirmationOutcomeLine(
     case "same_reporter":
       return "Price saved.";
     case "price_disagrees":
-      return `${joinPriceFigures(outcome.prices)}.`;
+      return `Price saved. Drinkers here paid ${joinPriceFigures(outcome.prices)}.`;
     default:
       return null;
   }

@@ -10,7 +10,6 @@ import type { VenueDropReadStatus } from "@/lib/venueDropRead";
 import {
   PRICE_PENDING_LINE,
   venuePriceFallbackPending,
-  type VenueBundlePrices,
   type VenuePriceLane,
 } from "@/lib/venuePriceLane";
 
@@ -46,7 +45,6 @@ export default function VenuePeekPintPrice({
   venueId,
   isPub,
   lane,
-  bundle,
   pintTrust,
   detailLoading,
   priceReadStatus,
@@ -58,7 +56,6 @@ export default function VenuePeekPintPrice({
   venueId: string;
   isPub: boolean;
   lane: VenuePriceLane | null;
-  bundle: VenueBundlePrices;
   pintTrust: PintTrustState | null;
   detailLoading: boolean;
   priceReadStatus: VenuePriceReadStatus;
@@ -70,7 +67,8 @@ export default function VenuePeekPintPrice({
   oldPriceGbp?: number | null;
   compact?: boolean;
 }) {
-  const deals = useDealPrices(venueId, isPub && lane === null && oldPriceGbp === null && !detailLoading);
+  const chip = peekPriceChip(lane, pintTrust);
+  const deals = useDealPrices(venueId, isPub && chip === null && oldPriceGbp === null && !detailLoading);
   const hasDeals = deals.deals.length > 0;
   const pricePending = isPub && venuePriceFallbackPending(
     lane,
@@ -79,7 +77,6 @@ export default function VenuePeekPintPrice({
   );
   if (pricePending) return <span role="status">{PRICE_PENDING_LINE}</span>;
 
-  const chip = peekPriceChip(lane, bundle, pintTrust);
   const price = chip ?? (oldPriceGbp !== null ? { figure: formatPrice(oldPriceGbp), priceGbp: oldPriceGbp, observed: true, trust: null } : null);
   if (isPub && !price?.observed && !firstDropNudgeMayClaimAbsence(dropReadStatus)) {
     return <span role="status"><small>{DROP_READ_UNAVAILABLE_LINE}</small></span>;

@@ -224,18 +224,8 @@ function beerReceiptFromTrust(trust: PintTrustState): MissionReceipt {
     case "corroborated":
       return { outcome: "trusted", line: "Price saved." };
     case "logged-once":
-      return {
-        outcome: "needs_check",
-        line: "Price saved.",
-      };
     case "disputed":
-      // A split pub is not a pub nothing speaks for, and it is not one report
-      // short either: two drinkers have spoken and they differ. The receipt
-      // says which thing would settle it (captain 7 Sept 2026).
-      return {
-        outcome: "needs_check",
-        line: "Price saved.",
-      };
+      return { outcome: "needs_check", line: "Price saved." };
     default:
       // `aged-out` and `none` are both "nothing here speaks for tonight yet",
       // and neither may be worded as a check that is nearly done.

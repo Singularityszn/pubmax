@@ -121,24 +121,10 @@ describe("the closed vocabulary carries the answer to the browser", () => {
     expect(parseConfirmationOutcome({ status: "price_disagrees", prices: [] })).toBeNull();
   });
 
-  it("words it as a fact about the pub and a rule, never as a refusal", () => {
-    const line = confirmationOutcomeLine(
-      { status: "price_disagrees", prices: [4.5, 4.7], reporters: 2 },
-      4.7,
-    );
-    expect(line).toBe(
-      "Two drinkers, two prices: £4.50 and £4.70. A price is confirmed when two drinkers report the same figure.",
-    );
-    // The two counts come apart, and the line says both: three reports holding
-    // two figures is three drinkers and two prices.
+  it("says the price was saved and names the figures drinkers paid", () => {
     expect(
-      confirmationOutcomeLine(
-        { status: "price_disagrees", prices: [4.5, 4.7], reporters: 3 },
-        4.7,
-      ),
-    ).toBe(
-      "Three drinkers, two prices: £4.50 and £4.70. A price is confirmed when two drinkers report the same figure.",
-    );
+      confirmationOutcomeLine({ status: "price_disagrees", prices: [4.5, 4.7], reporters: 3 }, 4.7),
+    ).toBe("Price saved. Drinkers here paid £4.50 and £4.70.");
   });
 });
 
@@ -151,10 +137,7 @@ describe("the quick composer's receipt reads the same state", () => {
         pintTrust: "disputed",
         now: NOW,
       }),
-    ).toEqual({
-      outcome: "needs_check",
-      line: "Drinkers here report different prices. A second drinker reporting the same figure confirms it.",
-    });
+    ).toEqual({ outcome: "needs_check", line: "Price saved." });
     expect(
       missionReceiptFromReadback({ price: beer as never, pintTrust: "none", now: NOW }),
     ).toEqual({ outcome: "logged", line: "Logged." });

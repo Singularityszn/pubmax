@@ -4087,7 +4087,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     ukBaseDataRef,
     ukBaseOverviewDataRef,
     drawableVenueIds,
-    provisionalVenueIds, venueSignals, showEstimates: priceStandings != null,
+    provisionalVenueIds,
     spoonsValue,
     suspended: lensPrices !== null || ukBaseSuspended === true,
     // HELD is not SUSPENDED: a suspended layer is emptied and answers so, while

@@ -18,21 +18,19 @@ export default function TrustPill({
   className?: string;
 }) {
   const { standing } = decision;
+  if (standing === "estimate") return null;
   const figure = priceStandingFigure(decision);
   const band = figure ? priceBand(decision.priceGbp, area) : null;
   const classes = ["trustPill", priceBandClass(band), className].filter(Boolean).join(" ");
 
-  const pill = (
+  return (
     <span
       className={classes}
       data-standing={standing}
       data-price-band={band ?? undefined}
     >
       <span className="trustPillDot" aria-hidden="true" />
-      {figure ? <span className="trustPillFigure">{figure}</span> : null}
-      {!figure ? trustPillLabel(standing) : null}
+      {figure ? <span className="trustPillFigure">{figure}</span> : trustPillLabel(standing)}
     </span>
   );
-
-  return pill;
 }

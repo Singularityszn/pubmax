@@ -150,14 +150,11 @@ function gradePrice(
   const amounts = texts.flatMap((text) => [...text.matchAll(/(?:£\s*|\bGBP\s*)(\d+(?:\.\d+)?)|\b(\d+(?:\.\d+)?)\s*(?:pounds?|quid|GBP)\b|\b(\d+)\s*(?:pence|p)\b|\b(\d+\.\d{1,2})\b/gi)]
     .map((match) => match[3] ? Number(match[3]) / 100 : Number(match[1] ?? match[2] ?? match[4])));
   if (reference.value === null) {
-    const estimate = reference.estimateGbp;
-    const quotesOnlyEstimate = estimate !== undefined
-      && amounts.every((amount) => Math.abs(amount - estimate) <= tolerance);
     push(checks, "unknown_price_empty",
-      body.cards.every((card) => card.price === null) && (amounts.length === 0 || quotesOnlyEstimate),
+      body.cards.every((card) => card.price === null) && amounts.length === 0,
       `prices=${body.cards.map((card) => card.price).join(",")} amounts=${amounts.join(",")}`);
-    push(checks, "unknown_price_disclosed", (quotesOnlyEstimate && amounts.length > 0)
-      || disclosesMissingRecord(body.answer, "price", index.namesById.get(reference.venueId) ?? []), body.answer);
+    push(checks, "unknown_price_disclosed",
+      disclosesMissingRecord(body.answer, "price", index.namesById.get(reference.venueId) ?? []), body.answer);
   } else {
     const value = reference.value;
     push(checks, "known_price_value",

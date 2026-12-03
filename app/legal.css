@@ -239,9 +239,3 @@
   align-items: center;
   min-height: 44px;
 }
-
-/* On /how-we-estimate the estimated pill would point at the page it is on.
-   The link is the pill's own way onward everywhere else; here it is a loop. */
-.legalTerm .trustPillMethodLink {
-  display: none;
-}

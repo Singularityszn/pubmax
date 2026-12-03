@@ -54,37 +54,6 @@
   white-space: normal;
 }
 
-/* The method link and the basis note sit OUTSIDE the pill, because they are a
-   way onward rather than part of the claim. */
-.trustPillRow {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.trustPillMethodLink {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--space-6);
-  font-family: var(--font-body);
-  font-size: var(--text-2xs);
-  color: var(--color-text-muted);
-  text-decoration: underline;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .trustPillMethodLink:hover {
-    color: var(--color-text);
-  }
-}
-
-.trustPillBasis {
-  font-family: var(--font-body);
-  font-size: var(--text-2xs);
-  color: var(--color-text-muted);
-}
-
 @media (prefers-contrast: more) {
   .trustPill {
     border: 1px solid currentColor;

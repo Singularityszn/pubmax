@@ -3532,18 +3532,6 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
   font-variant-numeric: tabular-nums;
 }
 
-/* The line and the door share one row where the row can hold both, the way
-   the eyebrow and the plaque share the block's first row: the claim on the
-   left, the thing to do about it on the right. The standing line ("Logged
-   once, needs a second drinker") and the provenance note ("Dataset price
-   from...") both take this seat. Where the row cannot hold both (a 390 phone)
-   the door wraps under the line and keeps the left edge, the thumb side every
-   other action on this sheet starts from. */
-.contributorPrice .communityPriceStanding:has(+ .priceDoor),
-.contributorPrice .communityPriceNote:has(+ .priceDoor) {
-  flex: 1 1 auto;
-}
-
 .contributorPrice .priceDoor,
 .firstDropNudge .priceDoor {
   margin-left: auto;

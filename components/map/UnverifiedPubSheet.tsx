@@ -2,8 +2,7 @@
 
 import { applyPlacesEnrichment } from "@/lib/venuePlacesEnrichment";
 
-import { useEffect, useMemo, useState } from "react";
-import { useBasePricePresence } from "@/components/map/pubmap/useBasePricePresence";
+import { useEffect, useState } from "react";
 import { priceBand, priceBandAreaForVenue, priceBandNote } from "@/lib/priceBand";
 import { ExternalLink, MapPin, Sparkles, Share2 } from "lucide-react";
 import Link from "next/link";
@@ -23,6 +22,8 @@ import VenueSheetPriceEntry from "@/components/map/inspector/VenueSheetPriceEntr
 import VenueDealPrices from "@/components/map/VenueDealPrices";
 import DealPriceComposer from "@/components/map/DealPriceComposer";
 import ListedPriceLine from "@/components/map/inspector/ListedPriceLine";
+import GuinndexNote from "@/components/ui/guinndex-note";
+import { guinndexQuote } from "@/lib/guinndexQuote";
 import TrustPill from "@/components/ui/trust-pill";
 import VenueSpoonsValueRow from "./inspector/VenueSpoonsValueRow";
 import { useVenueSheetOpened } from "@/components/map/useVenueSheetOpened";
@@ -60,7 +61,7 @@ import "./unverifiedPubSheet.css";
 // curated venue index does not. It shows existing community reports or invites
 // the first one. A lone fresh pint report MARKS this pin, so the copy may say
 // so; it can never COLOUR it, because base features carry no price band or
-// recorded cheapest price. An estimate can label a grey pin.
+// recorded cheapest price.
 // Hence reach "mark" everywhere below: the mark is real, the colour is not, and
 // promising the colour to the first drinker in an uncovered town would be a
 // promise this layer cannot keep.
@@ -139,10 +140,9 @@ function knownHereLead(placeNoun: string, venue: Venue): string {
 const LISTED_TAG = "Price";
 
 /** The one tag above the pub's name, in the order the sheet's claims rank. */
-function sheetTag(hasCommunityPrice: boolean, hasListedPrice: boolean, readStatus: string, hasEstimate: boolean): string {
+function sheetTag(hasCommunityPrice: boolean, hasListedPrice: boolean, readStatus: string): string {
   if (hasCommunityPrice) return "Price";
   if (hasListedPrice) return LISTED_TAG;
-  if (hasEstimate) return "Price";
   if (readStatus === "ready") return "No regular price yet";
   return readStatus === "degraded" ? "Prices unread" : "";
 }
@@ -256,9 +256,9 @@ function BaseListedPint({ listed, placeNoun, area }: { listed: ListedPriceInput;
         We know this {placeNoun} from OpenStreetMap.
       </p>
       <div className="contributorPrice">
-
         <TrustPill decision={priceStandingFor({ listed })} area={area} />
         <ListedPriceLine listed={listed} />
+        <GuinndexNote quote={guinndexQuote(listed.sourceUrl, listed.observedAt)} />
       </div>
     </>
   );
@@ -305,11 +305,7 @@ export default function UnverifiedPubSheet({
   const { currentShareFeedback, shareVenue } = useVenueShare(detailVenue, null, formatSelectionHint(pub.lat, pub.lng));
   const communityStatus = communityPrices.venuePriceStatus.get(pub.id) ?? "idle";
   const readStatus = sheetReadStatus(communityStatus, listed, pub.id, experienceLens, drinkLensCategory);
-  const pricesKnown = readStatus === "ready";
   const rows = communityPrices.byVenueId.get(pub.id);
-  const estimateIds = useMemo(() => pub.estimate ? [pub.id] : [], [pub.id, pub.estimate]);
-  const estimateEvidence = useMemo(() => new Map([[pub.id, JSON.stringify(rows ?? [])]]), [pub.id, rows]);
-  const presence = useBasePricePresence(estimateIds, estimateEvidence);
   const communityPrice = freshestCommunityPrice(lensCommunityRows(rows, experienceLens, drinkLensCategory));
   // A base pub's id names no city, so the area answers null and the band is cut
   // from the whole dataset (review finding F-21). Taken once, so the plaque's
@@ -320,8 +316,6 @@ export default function UnverifiedPubSheet({
       ? priceBand(communityPrice.priceGbp, baseBandArea)
       : null;
   const listedPrice = visibleListedPint(listed, pub.id, Boolean(communityPrice), experienceLens, drinkLensCategory);
-  const estimate = pub.estimate && pricesKnown && !rows?.length && !listedPrice && experienceLens === "all" && !drinkLensCategory && presence.get(pub.id) === "absent"
-    ? { ...pub.estimate, basis: `${pub.estimate.basis}:${pub.estimate.detail}` } : null;
   const drinkLensNoun = drinkLensCategory
     ? drinkLensPriceNoun(drinkLensCategory)
     : null;
@@ -367,7 +361,7 @@ export default function UnverifiedPubSheet({
   // OSM states a pub or a bar, and the sheet says which. Calling a bar a pub is
   // a claim a reader can check on the pavement outside.
   const placeNoun = pub.kind === "bar" ? "bar" : "pub";
-  const tag = sheetTag(Boolean(communityPrice), Boolean(listedPrice), readStatus, Boolean(estimate));
+  const tag = sheetTag(Boolean(communityPrice), Boolean(listedPrice), readStatus);
 
   return (
     <div className="unverifiedPub">
@@ -430,10 +424,6 @@ export default function UnverifiedPubSheet({
         </>
       ) : listedPrice ? (
         <BaseListedPint listed={listedPrice} placeNoun={placeNoun} area={baseBandArea} />
-      ) : estimate ? (
-        <div className="contributorPrice">
-          <TrustPill decision={priceStandingFor({ estimate })} area={baseBandArea} />
-        </div>
       ) : (
         <NoPriceLead
           readStatus={readStatus}

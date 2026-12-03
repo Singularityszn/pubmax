@@ -109,9 +109,9 @@ export function matchingPlanPintPriceEvidence(
 
 /**
  * The index's one exact listed pint, quoted for a stop that carries no figure
- * of its own - a seeded or hand-picked pub. A drink pick, the stop's own price
- * or a zone estimate each outrank it, so the card's stamp and the budget
- * ledger name the same figure for the same pub.
+ * of its own - a seeded or hand-picked pub. A drink pick or the stop's own
+ * price outranks it, so the card's stamp and the budget ledger name the same
+ * figure for the same pub.
  */
 export function planStopListedPintFallback(
   stop: {
@@ -120,11 +120,9 @@ export function planStopListedPintFallback(
     selectedDrinkPriceEvidence?: unknown;
   },
   venue: PlanVenueOption | undefined,
-  zoneEstimateShown: boolean,
 ): PlanPintPriceEvidence | null {
   if (stop.selectedDrinkPriceEvidence) return null;
   if (typeof stop.estimatedPintPricePence === "number" && stop.estimatedPintPricePence > 0) return null;
-  if (zoneEstimateShown) return null;
   const listed = venue?.listedPint;
   if (!listed) return null;
   return {

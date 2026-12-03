@@ -40,7 +40,6 @@
 }
 
 .drinkBrandDirectory__context a,
-.drinkBrandDirectory__estimate a,
 .drinkBrandDirectory__summary a {
   color: var(--ink);
   font-weight: 650;
@@ -55,8 +54,7 @@
   margin: 0;
 }
 
-.drinkBrandDirectory__screen .drinkBrandDirectory__summary,
-.drinkBrandDirectory__screen .drinkBrandDirectory__estimate {
+.drinkBrandDirectory__screen .drinkBrandDirectory__summary {
   margin: 0 0 24px;
 }
 
@@ -102,8 +100,7 @@
   }
 }
 
-.drinkBrandDirectory__summary,
-.drinkBrandDirectory__estimate {
+.drinkBrandDirectory__summary {
   max-width: 55ch;
   margin: 10px 0 0;
   color: var(--ink-soft);
@@ -343,8 +340,7 @@
     padding-top: 0;
   }
 
-  .drinkBrandDirectory__summary,
-  .drinkBrandDirectory__estimate {
+  .drinkBrandDirectory__summary {
     font-size: var(--text-sm);
   }
 

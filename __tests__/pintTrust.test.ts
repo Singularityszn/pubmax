@@ -258,7 +258,6 @@ function peekChip(drops: SummaryDrop[], base: Venue = venue()) {
       dropLaneInput(signal.agedContributorPrice, signal.agedContributorAt, signal.uncheckedBy),
       splitLaneInput(signal.disputedPrices, signal.disputedAt),
     ),
-    bundle,
     signal.pintTrust,
   );
 }

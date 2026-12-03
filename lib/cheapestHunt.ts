@@ -180,7 +180,7 @@ export type HuntPlaceSources = {
 };
 
 /** An expired listed price, never a city's cheapest. */
-export type HuntOldPrice = { pubName: string; mapHref: Route; priceGbp: number; venueId: string };
+export type HuntOldPrice = Pick<HuntPint, "pubName" | "mapHref" | "priceGbp" | "venueId" | "publisher" | "observedOn">;
 
 /** One row of the city-by-city list: the cheapest pint, or the honest empty line. */
 type HuntCityRow = {
@@ -477,6 +477,8 @@ export function citiesWithOldPints(
       mapHref: pint.mapHref,
       priceGbp: pint.priceGbp,
       venueId: pint.venueId,
+      publisher: pint.publisher,
+      observedOn: pint.observedOn,
     });
   }
   return cities;

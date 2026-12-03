@@ -32,11 +32,6 @@ import { isUkBaseId } from "@/lib/ukBasePubs";
 import { parseSelectionHint } from "@/lib/mapSelectionHistory";
 import type { VenueAliasMaps } from "@/lib/venueAliasMap";
 import {
-  priceStandingFigure,
-  priceStandingFor,
-  priceStandingLabel,
-} from "@/lib/priceTier";
-import {
   joinPriceFigures,
   pintPriceSplitRange,
 } from "@/lib/pintDropAgreement";
@@ -48,7 +43,6 @@ import {
   uncheckedPriceLine,
   venuePriceLaneObservedGbp,
   venuePriceLaneUncheckedBy,
-  type VenueBundlePrices,
   type VenuePriceLane,
 } from "@/lib/venuePriceLane";
 import { formatPrice } from "@/lib/venues";
@@ -1095,13 +1089,10 @@ export function searchParamsQuery(
  *
  * The lane is decided by `venuePriceLane` alone; this only says how the winning
  * lane reads inside a chip that holds ONE figure and ONE short caption. An
- * estimate answers `observed: false`, because nobody watched a modelled figure
- * being paid, and its string comes from `priceStandingFigure`, which is what
- * keeps the "est." on it.
+ * estimate has no chip: a modelled figure is never shown as the pub's price.
  */
 export function peekPriceChip(
   lane: VenuePriceLane | null,
-  bundle: VenueBundlePrices,
   /** The drop lane's trust state (lib/pintTrust.ts), so the chip can carry it. */
   pintTrust: PintTrustState | null = null,
 ): {
@@ -1113,20 +1104,7 @@ export function peekPriceChip(
   trust: PintTrustState | null;
 } | null {
   if (!lane) return null;
-  if (lane.lane === "estimate") {
-    const figure = priceStandingFigure(
-      priceStandingFor({ estimate: bundle.estimate ?? null }),
-    );
-    return figure
-      ? {
-          figure,
-          priceGbp: bundle.estimate?.priceGbp ?? null,
-          caption: priceStandingLabel("estimate"),
-          observed: false,
-          trust: null,
-        }
-      : null;
-  }
+  if (lane.lane === "estimate") return null;
   if (lane.lane === "baseline") {
     // The price we HOLD, in the reader's word rather than ours. Decided by the
     // lane, so this caption and the Overview's heading are one string.

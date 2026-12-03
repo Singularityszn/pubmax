@@ -5,6 +5,8 @@ import { cache } from "react";
 
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
+import GuinndexNote from "@/components/ui/guinndex-note";
+import { guinndexQuote } from "@/lib/guinndexQuote";
 import { LedgerLiveProvider } from "@/components/ledger/LedgerLive";
 import VenueImage from "@/components/media/VenueImage";
 import SiteNav from "@/components/nav/SiteNav";
@@ -31,8 +33,6 @@ import { mergePriceUpdates, parsePriceUpdates } from "@/lib/priceUpdates";
 import { venueUpdateKey } from "@/lib/pubMap";
 import { authoritativeBundleRows, BUNDLE_DEFAULT_CATEGORY, bundlePricesForCategory } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
-import { withZoneEstimate } from "@/lib/zonePriceEstimate";
-import { loadVenueZone, loadZonePintIndex } from "@/lib/zonePintIndex.server";
 import rawPriceUpdates from "@/public/data/price_updates/latest.json";
 import { getListedBuilding } from "@/lib/heritageListings";
 import { priceBandLabel, type PriceBand } from "@/lib/priceBand";
@@ -108,11 +108,7 @@ async function resolvePublishedPrice(venue: Venue) {
     venueUpdateKey,
   )[0]!;
   const bundleRead = await ukPriceBundleRowsFor(venue.id);
-  let bundle = bundleRead.status === "unavailable" ? null : bundlePricesForCategory(bundleRead.rows, BUNDLE_DEFAULT_CATEGORY);
-  if (bundle && isPubVenueKind(venue.kind)) {
-    const [zone, zoneIndex] = await Promise.all([loadVenueZone(venue.id), loadZonePintIndex()]);
-    bundle = withZoneEstimate(bundle, zone, zoneIndex);
-  }
+  const bundle = bundleRead.status === "unavailable" ? null : bundlePricesForCategory(bundleRead.rows, BUNDLE_DEFAULT_CATEGORY);
   const publishedPrice = ledgerPublishedPrice(priceVenue, bundle ?? {});
   return { priceVenue, bundle, publishedPrice, prices: bundleRead };
 }
@@ -154,7 +150,7 @@ function DrinkPricesSection({ prices }: {
               <div>
                 <span>{row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category)}</span>
                 <p>{row.servingSize ?? "Serving size not recorded"}</p>
-
+                <GuinndexNote quote={guinndexQuote(row.sourceUrl, row.observedAt)} />
               </div>
               <PriceBadge>{formatPrice(row.priceGbp)}</PriceBadge>
             </li>
@@ -329,7 +325,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
                     <span>Cheapest pint</span>
                     {listedPint.pintName ? <strong>{pintDisplayName(listedPint.pintName)}</strong> : null}
                   </p>
-
+                  <GuinndexNote quote={guinndexQuote(listedPint.publisher?.url, listedPint.observedOn)} />
                 </div>
               ) : null}
               {band || listed || venue.address ? (

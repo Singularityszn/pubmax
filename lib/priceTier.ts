@@ -2,7 +2,8 @@
 // that claim looks.
 //
 // Listed and modelled prices retain their standing and evidence internally.
-// `priceStandingFigure` formats both for display.
+// `priceStandingFigure` formats an observed figure for display. A modelled
+// figure is never displayed as a pub's price.
 //
 // A `confirmed` input comes from the community confirmation path. A public
 // publisher URL and its read timestamp do not supply community confirmation.
@@ -267,8 +268,7 @@ export function priceAgeFor(
 // A standing has NO TONE. It used to (green confirmed, amber listed, blue
 // modelled, grey none) and the captain saw a green "Confirmed" over a dear
 // pint. Captain's law 2026-09-05: colour on a price is its BAND
-// (lib/priceBand.ts) and nothing else, and a standing says what it is in the
-// word, the note and the figure's own "est." prefix.
+// (lib/priceBand.ts) and nothing else.
 
 /** The short word a pill wears. */
 export function priceStandingLabel(standing: PriceStanding): string {
@@ -284,21 +284,14 @@ export function priceStandingLabel(standing: PriceStanding): string {
   }
 }
 
-/** Where the estimate method is written down for a reader. */
-export const HOW_WE_ESTIMATE_HREF = "/how-we-estimate";
-
-/** The link text beside an estimate. */
-export const HOW_WE_ESTIMATE_LABEL = "How prices work";
-
 /**
  * THE ONE place a standing's figure becomes a string, so no surface can print a
- * modelled price as though the pub had published it. `none` has no figure, and
- * says so by answering null rather than an empty string a caller might render.
+ * modelled price as the pub's price. An estimate and `none` have no figure, and
+ * say so by answering null rather than an empty string a caller might render.
  */
 export function priceStandingFigure(decision: PriceStandingDecision): string | null {
-  if (decision.priceGbp === null) return null;
-  const figure = formatGbp(decision.priceGbp);
-  return figure;
+  if (decision.priceGbp === null || decision.standing === "estimate") return null;
+  return formatGbp(decision.priceGbp);
 }
 
 /**

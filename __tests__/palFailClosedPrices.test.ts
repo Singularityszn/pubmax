@@ -18,20 +18,18 @@ import * as ukPriceBundle from "@/lib/ukPriceBundle.server";
 
 const now = Date.parse(dataset.now);
 const index = loadPalEvalVenueIndex();
-const zoneOne = { priceGbp: 6.2, zone: 1, sampleSize: 352 };
-const zoneTwo = { priceGbp: 5.7, zone: 2, sampleSize: 291 };
-const zoneThree = { priceGbp: 5.32, zone: 3, sampleSize: 122 };
-const recordedZoneMedians: Record<string, typeof zoneOne> = {
-  "venue-60y3sa": zoneTwo,
-  "venue-10paqy": zoneThree,
-  "venue-ru7vbr": zoneOne,
-  "venue-4pqtn7": zoneOne,
-  "venue-on4bgj": zoneTwo,
-  "venue-f1vl09": zoneTwo,
-  "venue-1kt3p9o": zoneOne,
-  "venue-1wgngrf": zoneOne,
-  "venue-14mrz2z": zoneOne,
-  "venue-4zg2be": zoneTwo,
+// The committed fare-zone medians for these pubs. Pal must never quote them.
+const recordedZoneMedians: Record<string, number> = {
+  "venue-60y3sa": 5.7,
+  "venue-10paqy": 5.32,
+  "venue-ru7vbr": 6.2,
+  "venue-4pqtn7": 6.2,
+  "venue-on4bgj": 5.7,
+  "venue-f1vl09": 5.7,
+  "venue-1kt3p9o": 6.2,
+  "venue-1wgngrf": 6.2,
+  "venue-14mrz2z": 6.2,
+  "venue-4zg2be": 5.7,
 };
 
 function ask(query: string) {
@@ -40,7 +38,7 @@ function ask(query: string) {
 
 function reference(caseDef: typeof dataset.cases[number]): PalEvalAnswerExpectations {
   if (caseDef.value === null) {
-    return { priceAnswer: { venueId: caseDef.venueId, value: null, estimateGbp: recordedZoneMedians[caseDef.venueId]!.priceGbp } };
+    return { priceAnswer: { venueId: caseDef.venueId, value: null } };
   }
   if (!caseDef.source) throw new Error(`Missing price source for ${caseDef.id}`);
   return { priceAnswer: { venueId: caseDef.venueId, value: caseDef.value, source: caseDef.source } };
@@ -84,17 +82,18 @@ describe("Pal fail-closed price eval", () => {
     }
   });
 
-  it.each(dataset.cases)("$id matches independent committed zone medians or recorded prices through runAsk", async (entry) => {
+  it.each(dataset.cases)("$id withholds committed zone medians and matches recorded prices through runAsk", async (entry) => {
     const body = await ask(entry.query);
     // A refusal for the wrong pub must not count as a successful absence answer.
     expect(body.toolsUsed).toContain("venue_prices");
     expect(body.cards.some((card) => card.venueId === entry.venueId)).toBe(true);
     if (entry.value === null) {
-      const expected = recordedZoneMedians[entry.venueId]!;
-      expect(body.answer).toContain(`pint £${expected.priceGbp.toFixed(2)}`);
-      expect(body.answer).not.toMatch(/estimate|middle of|no recorded pint/i);
+      const median = recordedZoneMedians[entry.venueId]!;
+      expect(body.answer).not.toContain(`£${median.toFixed(2)}`);
+      expect(body.answer).toContain("no recorded pint price");
+      expect(body.answer).not.toMatch(/estimate|middle of/i);
       const answer = palChatResultFromBody(body);
-      if (answer.status === "error") throw new Error("Expected the estimate answer");
+      if (answer.status === "error") throw new Error("Expected the absence answer");
       const card = answer.cards.find((item) => item.venueId === entry.venueId);
       expect(card).toBeDefined();
       expect(card?.price).toBeNull();
@@ -110,21 +109,23 @@ describe("Pal fail-closed price eval", () => {
     });
     const card = body.cards.find((card) => card.venueId === "venue-10x17k9");
     expect(card?.price).toBe(6.45);
-    expect(card?.provenance?.label).toContain("Guinndex");
+    expect(card?.provenance?.label).toMatch(/^Guinndex recorded this price on \d{1,2} \w+ \d{4}\. It may have changed since\.$/);
+    expect(card?.provenance?.url).toMatch(/^https:\/\/guinndex\.co\.uk\/pub\//);
+    expect(palCardHasPriceAttribution({ ...card!, provenance: card!.provenance! })).toBe(false);
     expect(body.answerHint).toContain("pint £6.45");
-    expect(body.data).toMatchObject({ zoneEstimate: null });
+    expect(body.answerHint).toContain("It may have changed since.");
   });
 
   it.each([
-    { visibility: "public", status: "visible", priceGbp: 5.8, estimates: false },
-    { visibility: "anonymous", status: "visible", priceGbp: 5.8, estimates: false },
-    { visibility: "public", status: "visible", priceGbp: null, estimates: true },
-    { visibility: "friends", status: "visible", priceGbp: 5.8, estimates: true },
-    { visibility: "legacy", status: "visible", priceGbp: 5.8, estimates: true },
-    { visibility: "public", status: "hidden", priceGbp: 5.8, estimates: true },
-  ] satisfies Array<Pick<PintDrop, "visibility" | "status" | "priceGbp"> & { estimates: boolean }>)(
-    "public price absence with $visibility, $status and £$priceGbp permits estimates=$estimates",
-    async ({ visibility, status, priceGbp, estimates }) => {
+    { visibility: "public", status: "visible", priceGbp: 5.8 },
+    { visibility: "anonymous", status: "visible", priceGbp: 5.8 },
+    { visibility: "public", status: "visible", priceGbp: null },
+    { visibility: "friends", status: "visible", priceGbp: 5.8 },
+    { visibility: "legacy", status: "visible", priceGbp: 5.8 },
+    { visibility: "public", status: "hidden", priceGbp: 5.8 },
+  ] satisfies Array<Pick<PintDrop, "visibility" | "status" | "priceGbp">>)(
+    "never quotes the zone estimate with a $visibility, $status Pint Drop at £$priceGbp",
+    async ({ visibility, status, priceGbp }) => {
       addPintDrop({
         id: "coronet-price-regression", venueId: "venue-60y3sa", handle: "price-reader",
         drink: "Lager", measure: "pint", priceGbp, passedDownNote: "", era: "",
@@ -133,27 +134,20 @@ describe("Pal fail-closed price eval", () => {
       const result = await runAskTool("venue_prices", { venueId: "venue-60y3sa" }, {
         cityId: "london", query: "How much is a pint at The Coronet?", now, skipModel: true,
       });
-      expect(result.data).toMatchObject({
-        curatedPrice: null,
-        zoneEstimate: estimates ? { estimateGbp: 5.7, zone: 2, sampleSize: 291 } : null,
-      });
+      expect(result.data).toMatchObject({ curatedPrice: null });
+      expect(result.data).not.toHaveProperty("zoneEstimate");
       expect(result.degraded).toBe(false);
+      expect(result.priceEvidence).toEqual([]);
       const body = await ask("How much is a pint at The Coronet?");
       expect(body.toolsUsed).toContain("venue_prices");
       expect(body.cards.find((card) => card.venueId === "venue-60y3sa")?.price).toBeNull();
-      if (estimates) {
-        expect(body.answer).toContain("pint £5.70");
-      } else {
-        expect(body.answer).not.toContain("£5.70");
-        expect(body.answer).toContain("no recorded pint price");
-        expect(body.cards.find((card) => card.venueId === "venue-60y3sa")?.note).not.toContain("No recorded pint.");
-        expect(body.cards.find((card) => card.venueId === "venue-60y3sa")?.note).not.toContain("£5.70");
-        expect(result.priceEvidence).toEqual([]);
-      }
+      expect(body.answer).not.toContain("£5.70");
+      expect(body.answer).toContain("no recorded pint price");
+      expect(body.cards.find((card) => card.venueId === "venue-60y3sa")?.note).not.toContain("£5.70");
     },
   );
 
-  it.each(["factory", "read"])("withholds estimates when the Pint Drop %s is unavailable", async (failure) => {
+  it.each(["factory", "read"])("says prices are unavailable when the Pint Drop %s is unavailable", async (failure) => {
     if (failure === "factory") {
       vi.spyOn(pintDropStore, "pintDropsStore").mockImplementation(() => { throw new Error("Store unavailable"); });
     } else {
@@ -162,7 +156,7 @@ describe("Pal fail-closed price eval", () => {
     const result = await runAskTool("venue_prices", { venueId: "venue-60y3sa" }, {
       cityId: "london", query: "How much is a pint at The Coronet?", now, skipModel: true,
     });
-    expect(result.data).toMatchObject({ curatedPrice: null, zoneEstimate: null });
+    expect(result.data).toMatchObject({ curatedPrice: null });
     expect(result.degraded).toBe(true);
     expect(result.cards[0]?.note).toContain("couldn't read all recorded pint prices");
     const body = await ask("How much is a pint at The Coronet?");
@@ -207,15 +201,13 @@ describe("Pal fail-closed price eval", () => {
     });
     expect(body.cards.find((card) => card.venueId === row.venueId)?.price).toBe(expected);
     expect(body.answerHint).toContain(`pint £${expected.toFixed(2)}`);
-    expect(body.data).toMatchObject({ curatedPrice: expected, zoneEstimate: null });
+    expect(body.data).toMatchObject({ curatedPrice: expected });
     expect(body.priceEvidence).toMatchObject([{ kind: "listed-pint", priceGbp: expected, serving: "pint" }]);
   });
 
   it("rejects an invented price in the answer even when the card leaves it unknown", async () => {
     const body = await ask("How much is a pint at The Coronet?");
-    const estimateGbp = recordedZoneMedians["venue-60y3sa"]!.priceGbp;
-    expect(estimateGbp).toBeDefined();
-    expect(body.answer).toContain(`pint £${estimateGbp?.toFixed(2)}`);
+    expect(body.answer).toContain("no recorded pint price");
     expect(body.cards.find((card) => card.venueId === "venue-60y3sa")?.price).toBeNull();
 
     for (const answer of [
@@ -223,24 +215,25 @@ describe("Pal fail-closed price eval", () => {
       "The Coronet: a pint costs £4.50.",
     ]) {
       const outcome = gradePalCase({ ...body, answer }, {
-        priceAnswer: { venueId: "venue-60y3sa", value: null, estimateGbp },
+        priceAnswer: { venueId: "venue-60y3sa", value: null },
       }, index);
       expect(outcome.pass, answer).toBe(false);
     }
   });
 
   it.each(["£5.70", "GBP 5.70", "5.70 pounds", "570p", "5.70"])(
-    "accepts the grounded numeric price form %s without a label",
+    "rejects the zone estimate in the numeric form %s as the pub's price",
     async (amount) => {
       const body = await ask("How much is a pint at The Coronet?");
-      const expected = { priceAnswer: { venueId: "venue-60y3sa", value: null, estimateGbp: 5.7 } };
+      const expected = { priceAnswer: { venueId: "venue-60y3sa", value: null } };
       const claim = `A pint costs ${amount}.`;
       for (const response of [
         { ...body, answer: claim },
         { ...body, cards: body.cards.map((card) => ({ ...card, title: claim })) },
         { ...body, cards: body.cards.map((card) => ({ ...card, note: claim })) },
       ]) {
-        expect(gradePalCase(response, expected, index).pass).toBe(true);
+        expect(gradePalCase(response, expected, index).checks)
+          .toContainEqual(expect.objectContaining({ name: "unknown_price_empty", pass: false }));
       }
     },
   );

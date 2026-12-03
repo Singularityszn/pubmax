@@ -17,11 +17,12 @@ import { displayDrinkName } from "@/components/listing/displayCase";
 import { formatGbp } from "@/lib/formatGbp";
 import { type LedgerPintPrice } from "@/lib/ledger";
 import { joinPriceFigures } from "@/lib/pintDropAgreement";
+import { venuePriceLaneGuinndexQuote } from "@/lib/guinndexQuote";
+import GuinndexNote from "@/components/ui/guinndex-note";
 import { venuePriceLane, venuePriceLaneIsDrinkerLog, venuePriceLaneObservedGbp, type VenueBundlePrices, type VenuePriceLane } from "@/lib/venuePriceLane";
 import type { VenueListedPint } from "@/lib/venueListedPint";
 import type { LedgerPublishedPrice } from "@/lib/ledgerPublishedPrice";
 import type { PricedVenue } from "@/lib/priceUpdates";
-import { priceStandingFor, priceStandingFigure } from "@/lib/priceTier";
 import ShareWithFamilyButton from "@/components/ledger/ShareWithFamilyButton";
 import type { VenueClaim } from "@/lib/curation";
 import type { FamilyTableEntry, LedgerEntry, RedactedFamilyEntry } from "@/lib/ledger";
@@ -153,25 +154,22 @@ function LedgerPublishedPriceRecord({ publishedLane, listedPint, venueId }: {
   venueId: string;
 }) {
   const publication = publishedLane?.lane === "sourced"
-    ? { priceGbp: publishedLane.cheapestPrice, sourceUrl: publishedLane.sourcedPrice.sourceUrl,
-        sourceLabel: publishedLane.sourcedPrice.sourceLabel, observedAt: publishedLane.sourcedPrice.observedAt }
+    ? { priceGbp: publishedLane.cheapestPrice }
     : publishedLane?.lane === "listed"
-      ? { ...publishedLane.listed, sourceLabel: publishedLane.listed.publisher }
+      ? { priceGbp: publishedLane.listed.priceGbp }
       : null;
   return publication ? <>
     <p>
       {publication.priceGbp !== null ? <PintPriceBadge priceGbp={publication.priceGbp} venueId={venueId} /> : null}{" "}
       Cheapest pint
     </p>
-
+    <GuinndexNote quote={venuePriceLaneGuinndexQuote(publishedLane)} />
   </> : publishedLane?.lane === "baseline" ? <>
     <p>
       <PintPriceBadge priceGbp={publishedLane.cheapestPrice} venueId={venueId} />{" "}
       {listedPint?.pintName ? displayDrinkName(listedPint.pintName) : "Cheapest pint"}
     </p>
-
-  </> : publishedLane?.lane === "estimate" ? <>
-    <p>{priceStandingFigure(priceStandingFor({ estimate: publishedLane.estimate }))}</p>
+    <GuinndexNote quote={venuePriceLaneGuinndexQuote(publishedLane)} />
   </> : null;
 }
 
@@ -210,23 +208,19 @@ export function LedgerPriceRecord({ venue, bundle, publishedPrice }: {
   const { listedPint, pintVenue } = publishedPrice;
   const { state, reload } = useLedgerLive();
   const publicPint = state.status === "ready" ? state.log.pintPrice : null;
-  // A cached document cannot establish complete public-price absence.
-  const readableBundle = state.status === "ready" && state.log.publicPricePresence === "absent" ? bundle : { ...bundle, estimate: null };
   const reportLanes = ledgerReportLanes(publicPint);
   const priceLane = venuePriceLane(
     pintVenue,
     reportLanes.contributor,
     venue.sourcedPrice,
-    readableBundle,
+    { ...bundle, estimate: null },
     reportLanes.provisional,
     reportLanes.aged,
     reportLanes.disputed,
   );
-  const publishedLane = publishedPrice.publishedLane?.lane === "estimate" && !readableBundle.estimate
-    ? null : publishedPrice.publishedLane;
+  const publishedLane = publishedPrice.publishedLane?.lane === "estimate" ? null : publishedPrice.publishedLane;
   const currentPriceGbp = priceLane ? venuePriceLaneObservedGbp(priceLane) : undefined;
-  const publishedRecord = publicPint && publishedLane?.lane === "estimate" ? null
-    : <LedgerPublishedPriceRecord publishedLane={publishedLane} listedPint={listedPint} venueId={venueId} />;
+  const publishedRecord = <LedgerPublishedPriceRecord publishedLane={publishedLane} listedPint={listedPint} venueId={venueId} />;
   const reportRecord = publicPint ? <>
     {publicPint.split ? <p>{joinPriceFigures(publicPint.split.prices)}</p> : publicPint.priceGbp !== null ? (
       <p><PriceBadge>{formatGbp(publicPint.priceGbp)}</PriceBadge>{" "}{displayDrinkName(publicPint.drink) || "Beer"} · Pint</p>

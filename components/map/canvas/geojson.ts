@@ -22,7 +22,6 @@ import { legDistances, straightLegs, type WalkLegDistance } from "@/lib/walkRout
 import type { VenueWhatsOnSummary } from "@/lib/whatsOnBadges";
 import { pintTrustPinStanding } from "@/lib/pintTrust";
 import {
-  priceStandingFigure,
   type PriceStanding,
   type PriceStandingDecision,
 } from "@/lib/priceTier";
@@ -60,18 +59,14 @@ export function formatPinPriceLabel(
  * The one string a pin's price tag ever shows, or null for a silent pin.
  *
  * A lens owns the tag outright when one is active. Otherwise the pub's own
- * sayable figure wins, and a MODELLED figure speaks only where the pin would
- * otherwise be silent: an estimate never displaces a price the pub can stand
- * behind, and it never speaks under a lens, whose whole promise is a
- * corroborated price for one named category. `priceStandingFigure` formats it,
- * so the "est." cannot be lost on the way out of here.
+ * sayable figure speaks. A modelled figure never does.
  */
 function pinPriceTag(
   venueId: string,
   priceStandings: ReadonlyMap<string, PriceStandingDecision> | null,
   labels: { lensActive: boolean; lensPriceLabel: string | null; basePriceLabel: string | null },
   signals: VenueSignal | undefined,
-): { label: string | null; standing: PriceStanding | null; estimated: boolean } {
+): { label: string | null; standing: PriceStanding | null } {
   const decision = priceStandings?.get(venueId) ?? null;
   // A decided standing wins. Without one the pin still knows ONE thing for
   // itself: whether the drop lane reads `confirmed` (lib/pintTrust.ts), which
@@ -80,10 +75,7 @@ function pinPriceTag(
   // price band alone, by captain's law. A pin knows no bundle, so it never
   // stamps `listed` or `estimate` on its own.
   const standing = decision?.standing ?? pintTrustPinStanding(signals?.pintTrust);
-  if (labels.lensActive) return { label: labels.lensPriceLabel, standing, estimated: false };
-  if (labels.basePriceLabel) return { label: labels.basePriceLabel, standing, estimated: false };
-  const modelled = standing === "estimate" && decision ? priceStandingFigure(decision) : null;
-  return { label: modelled, standing, estimated: modelled !== null };
+  return { label: labels.lensActive ? labels.lensPriceLabel : labels.basePriceLabel, standing };
 }
 
 /**
@@ -215,7 +207,7 @@ function pinBucketAndTag(args: {
 }): {
   bucket: number;
   spoonsBucket: number | null;
-  tag: { label: string | null; standing: PriceStanding | null; estimated: boolean };
+  tag: { label: string | null; standing: PriceStanding | null };
 } {
   const { venue, signals, price, sourcedPrice, lensPrices, priceStandings } = args;
   const area = priceBandAreaForVenue(venue.id);
@@ -230,7 +222,7 @@ function pinBucketAndTag(args: {
     return {
       bucket: venue.priceBand ?? priceBucket(price, area),
       spoonsBucket: pin.bucket,
-      tag: { label: pin.label, standing: null, estimated: false },
+      tag: { label: pin.label, standing: null },
     };
   }
   const lensActive = lensPrices !== null;
@@ -380,11 +372,6 @@ export function pubsToGeoJSON(
           // Non-pint figures always carry their drink name in the same string.
           // A bare whisky or soft-drink number would masquerade as a pint.
           ...(tag.label ? { priceLabel: tag.label } : {}),
-          // The tag prints a modelled figure. `standing` cannot say this alone:
-          // a pub past its listing reads `estimate` and still prints its
-          // recorded price. pinSortKeyExpr places these after every recorded
-          // price, so a guess never takes a recorded price's room.
-          ...(tag.estimated ? { estimated: true } : {}),
           // The figure a CLUSTER may call its cheapest (`minPrice` in
           // buildScene's clusterProperties). The same sayable price the pin's
           // own tag prints and nothing wider: no lens figure (a category price

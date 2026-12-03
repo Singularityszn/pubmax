@@ -19,6 +19,7 @@
 // venue index (deterministic rank); `whats-on` = a verified What's-On row that
 // carries its own attributable {label, url} source.
 import type { AskMenuEvidence, AskSource } from "@/lib/ask/types";
+import { isGuinndexHref } from "@/lib/guinndexQuote";
 
 type PalProvenanceKind = AskSource["kind"];
 
@@ -62,6 +63,7 @@ export type PalAnswer = {
 };
 
 export function palCardHasPriceAttribution(card: PalCard): boolean {
+  if (isGuinndexHref(card.provenance.url)) return false;
   return card.provenance.kind === "community-price"
     || card.provenance.kind === "published-menu"
     || ((card.priceContext === true || card.price !== null || /£\s*\d/.test(card.note))

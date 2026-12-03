@@ -7,12 +7,15 @@ import {
   HUNT_CITY_UNNAMED_ACTION,
   HUNT_CITY_UNNAMED_LINE,
   type CheapestHunt,
-  type HuntPint,
+  type HuntOldPrice,
 } from "@/lib/cheapestHunt";
+
+import GuinndexNote from "@/components/ui/guinndex-note";
+import { guinndexQuote } from "@/lib/guinndexQuote";
 
 import { HuntPrice } from "./LandingHuntCard";
 
-function PricedCity({ name, pint }: { name: string; pint: HuntPint }) {
+function PricedCity({ name, pint }: { name: string; pint: HuntOldPrice }) {
   return (
     <>
       <span className="lpHuntCityName">{name}</span>
@@ -24,7 +27,7 @@ function PricedCity({ name, pint }: { name: string; pint: HuntPint }) {
           {pint.pubName}
         </Link>
       </span>
-
+      <GuinndexNote quote={guinndexQuote(pint.publisher.url, pint.observedOn)} className="lpHuntCitySource" />
     </>
   );
 }
@@ -44,15 +47,7 @@ export default function LandingHuntCities({ hunt }: { hunt: CheapestHunt | null 
             {row.pint ? (
               <PricedCity name={row.cityName} pint={row.pint} />
             ) : row.oldPrice ? (
-              <>
-                <span className="lpHuntCityName">{row.cityName}</span>
-                <span className="lpHuntCityPrice">
-                  <HuntPrice pint={row.oldPrice} />
-                </span>
-                <span className="lpHuntCityPub">
-                  <Link prefetch={false} href={row.oldPrice.mapHref}>{row.oldPrice.pubName}</Link>
-                </span>
-              </>
+              <PricedCity name={row.cityName} pint={row.oldPrice} />
             ) : (
               <>
                 <span className="lpHuntCityName">{row.cityName}</span>
