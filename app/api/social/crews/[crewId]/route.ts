@@ -19,6 +19,7 @@ import { cleanCrewChatLink, isCrewChatRevision } from "@/lib/crewChatLink";
 import { readCrewChat, saveCrewChat } from "@/lib/crewChatLink.server";
 import { readCrewInvitationInbox } from "@/lib/crewInvitationInbox.server";
 import { OPEN_PLAN_PLACE_REFUSED_LINE } from "@/lib/openSocialCrew";
+import { claimCrawlInviteSeat } from "@/lib/openCrawlInvite.server";
 import { resolveOpenMeetingFromStops } from "@/lib/openSocialCrew.server";
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
 import { createSocialCrewStore, SocialCrewStoreError } from "@/lib/socialCrewStore";
@@ -45,12 +46,16 @@ export async function GET(request: Request, context: Context): Promise<Response>
         : null,
     ]);
     if (admission === null) return socialCrewNotFoundResponse();
-    const crew = await store.read(crewId, authority.actor).catch((error: unknown) => {
+    const readCrew = () => store.read(crewId, authority.actor).catch((error: unknown) => {
       if (admission && error instanceof SocialCrewStoreError && error.code === "NOT_FOUND") {
         return crawlAdmissionPreview(admission);
       }
       throw error;
     });
+    let crew = await readCrew();
+    if (crew.kind !== "member" && access.ok && await claimCrawlInviteSeat(request, crewId, access.authUserId)) {
+      crew = await readCrew();
+    }
     if (crew.kind !== "member") {
       return socialCrewPrivateJson({
         ...crew,

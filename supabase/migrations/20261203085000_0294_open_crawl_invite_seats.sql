@@ -1,5 +1,6 @@
 -- Going replies keep a named Plan seat when the host opens the crawl.
--- A signed-in seat holder takes that seat without a request to the host.
+-- A seat holder who signs in takes that seat without a request to the host.
+-- The host can remove a reserved seat to free its place.
 begin;
 
 create function pubmax_private.open_crawl_invite_seats(p_crew uuid)
@@ -113,6 +114,75 @@ begin
 end;
 $$;
 
+alter function public.claim_plan_membership(uuid,uuid,uuid) set schema pubmax_private;
+
+create function public.claim_plan_membership(p_plan_id uuid,p_member_id uuid,p_user_id uuid)
+returns text language plpgsql security definer set search_path=''
+as $$
+declare v_crew uuid; v_owner uuid; v_seat_user uuid; v_account uuid; v_linked boolean:=false;
+begin
+  select crew.id,crew.owner_account_id into v_crew,v_owner
+  from public.social_crews crew
+  where crew.plan_id=p_plan_id
+    and exists(select 1 from pubmax_private.open_crawl_invite_seats(crew.id) seat where seat.id=p_member_id)
+  for update;
+  if not found then
+    return pubmax_private.claim_plan_membership(p_plan_id,p_member_id,p_user_id);
+  end if;
+  select user_id into v_seat_user from public.plan_crew_members where id=p_member_id for update;
+  if v_seat_user is distinct from p_user_id then
+    if v_seat_user is not null or exists(
+      select 1 from public.plan_crew_members other
+      where other.plan_id=p_plan_id and other.user_id=p_user_id and other.membership_revoked_at is null
+    ) then
+      return 'conflict';
+    end if;
+    update public.plan_crew_members set user_id=p_user_id,updated_at=now() where id=p_member_id;
+    v_linked:=true;
+  end if;
+  select id into v_account from public.private_social_accounts
+  where supabase_user_id=p_user_id and ownership_state='active';
+  if v_account is not null
+    and not public._social_crew_admission_refused(v_crew,v_account)
+    and not public._crawl_join_host_hidden(v_account,v_owner)
+    and coalesce(public._social_crew_plan_expiry(v_crew)>now(),false) then
+    if public._activate_social_crew_member(v_crew,v_account) is not null then
+      return 'claimed';
+    end if;
+  end if;
+  return case when v_linked then 'claimed' else 'already_claimed' end;
+end;
+$$;
+
+alter function public.remove_social_crew_member_atomic(uuid,uuid,uuid,text,text) set schema pubmax_private;
+
+create function public.remove_social_crew_member_atomic(
+  p_actor_account_id uuid,p_crew_id uuid,p_target_member_id uuid,p_idempotency_key text,p_payload_digest text
+) returns jsonb language plpgsql security definer set search_path=''
+as $$
+declare v_replay jsonb; v_role text;
+begin
+  if not exists(select 1 from pubmax_private.open_crawl_invite_seats(p_crew_id) seat where seat.id=p_target_member_id) then
+    return pubmax_private.remove_social_crew_member_atomic(
+      p_actor_account_id,p_crew_id,p_target_member_id,p_idempotency_key,p_payload_digest);
+  end if;
+  v_replay:=public._social_crew_begin_write(p_actor_account_id,'remove-member',p_idempotency_key,p_payload_digest);
+  if v_replay is not null then return v_replay; end if;
+  perform 1 from public.social_crews where id=p_crew_id for update;
+  v_role:=public._social_crew_member_role(p_crew_id,p_actor_account_id);
+  if v_role is null or v_role not in ('owner','cohost')
+    or not exists(select 1 from pubmax_private.open_crawl_invite_seats(p_crew_id) seat where seat.id=p_target_member_id) then
+    return public._social_crew_fail_write(p_actor_account_id,'remove-member',p_idempotency_key,p_payload_digest,'not_found');
+  end if;
+  update public.plan_crew_members
+  set membership_revoked_at=now(),token_hash=encode(extensions.gen_random_bytes(32),'hex'),updated_at=now()
+  where id=p_target_member_id;
+  update public.social_crews set authority_revision=authority_revision+1,updated_at=now() where id=p_crew_id;
+  return public._social_crew_finish_write(p_actor_account_id,'remove-member',p_idempotency_key,p_payload_digest,
+    jsonb_build_object('ok',true,'code','removed','member_id',p_target_member_id));
+end;
+$$;
+
 create or replace function public.update_crawl_admission_atomic(
   p_actor_account_id uuid,p_crew_id uuid,p_accepts_requests boolean,p_capacity integer,
   p_expected_authority_revision integer,p_idempotency_key text,p_payload_digest text
@@ -208,6 +278,8 @@ revoke all on function pubmax_private.open_crawl_invite_seats(uuid),
 revoke all on function
   public.open_social_crew_with_plan_atomic(uuid,uuid,text,integer,text,text,text,text),
   public.request_social_crew_join_with_invite_atomic(uuid,uuid,text,text,text,text,uuid),
+  public.claim_plan_membership(uuid,uuid,uuid),
+  public.remove_social_crew_member_atomic(uuid,uuid,uuid,text,text),
   public.read_social_crew_snapshot(uuid,uuid,uuid),public.read_social_crew_share_card(uuid),
   public.list_open_plan_crawls(timestamptz,timestamptz,integer),
   public.list_open_social_crews(timestamptz,timestamptz,text,integer)
@@ -215,6 +287,8 @@ revoke all on function
 grant execute on function
   public.open_social_crew_with_plan_atomic(uuid,uuid,text,integer,text,text,text,text),
   public.request_social_crew_join_with_invite_atomic(uuid,uuid,text,text,text,text,uuid),
+  public.claim_plan_membership(uuid,uuid,uuid),
+  public.remove_social_crew_member_atomic(uuid,uuid,uuid,text,text),
   public.read_social_crew_snapshot(uuid,uuid,uuid),public.read_social_crew_share_card(uuid),
   public.list_open_plan_crawls(timestamptz,timestamptz,integer),
   public.list_open_social_crews(timestamptz,timestamptz,text,integer)

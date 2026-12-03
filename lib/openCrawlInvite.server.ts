@@ -10,6 +10,9 @@ import "server-only";
 // Unlisted redirects must retain the current invite token. A Crew ID alone
 // does not grant a private preview or membership.
 
+import { claimPlanMembership } from "@/lib/planCrewIdentity";
+import { planMemberCookieCapability, planMemberCookieName } from "@/lib/planMemberCapability";
+import { planMemberIdentityResult } from "@/lib/planStore";
 import { isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";
 
 export type OpenCrawlForPlanResult = { ok: true; crewId: string | null } | { ok: false };
@@ -60,5 +63,27 @@ export async function unlistedCrawlCrewIdForPlan(planId: string): Promise<OpenCr
     return error ? { ok: false } : { ok: true, crewId: data?.id ?? null };
   } catch {
     return { ok: false };
+  }
+}
+
+/**
+ * A signed-in Going guest whose browser still holds their Plan seat takes the
+ * place that seat reserved on the crawl. True when the claim took the place.
+ */
+export async function claimCrawlInviteSeat(request: Request, crewId: string, userId: string): Promise<boolean> {
+  if (!isSupabaseConfigured() || !request.headers.get("cookie")?.includes(planMemberCookieName(""))) return false;
+  try {
+    const { data, error } = await requireSupabaseAdmin()
+      .from("social_crews")
+      .select("plan_id")
+      .eq("id", crewId)
+      .maybeSingle();
+    if (error || !data) return false;
+    const planId = String(data.plan_id);
+    const member = await planMemberIdentityResult(planId, planMemberCookieCapability(request, planId));
+    if (!member.ok || !member.identity) return false;
+    return await claimPlanMembership(planId, member.identity.memberId, userId) === "claimed";
+  } catch {
+    return false;
   }
 }

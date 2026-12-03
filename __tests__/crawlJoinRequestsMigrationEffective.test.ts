@@ -165,6 +165,30 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
     }
   });
 
+  it("gives a Going guest their place at sign-in with requests closed, and the host can free a reserved place", () => {
+    const host = person(), guest = person();
+    const { plan } = savedPlan(host);
+    const guestSeat = randomUUID(), absentSeat = randomUUID();
+    expect(rsvp(plan, "Example Guest", "going", guestSeat)).toMatchObject({ outcome: "saved" });
+    expect(rsvp(plan, "Absent Guest", "going", absentSeat)).toMatchObject({ outcome: "saved" });
+    const crew = rpc(openPlan(host, plan, 4)).crew_id;
+    expect(settings(host, crew, false, 4)).toMatchObject({ ok: true });
+    const snapshot = (viewer: Person) => rpc(`read_social_crew_snapshot('${viewer.account}','${viewer.profile}','${crew}')`);
+    const remove = (actor: Person, seat: string) => rpc(
+      `remove_social_crew_member_atomic('${actor.account}','${crew}','${seat}','${randomUUID()}','${digest}')`,
+    );
+    expect(snapshot(guest)).toMatchObject({ kind: "preview" });
+
+    expect(rpc(`claim_plan_membership('${plan}','${guestSeat}','${guest.user}')`)).toBe("claimed");
+    expect(snapshot(guest)).toMatchObject({ kind: "member" });
+    expect(snapshot(host)).toMatchObject({ occupiedPlaces: 3, inviteGuests: [{ id: absentSeat }] });
+
+    expect(remove(guest, absentSeat)).toEqual(missing);
+    expect(remove(host, absentSeat)).toMatchObject({ ok: true, code: "removed", member_id: absentSeat });
+    expect(snapshot(host)).toMatchObject({ occupiedPlaces: 2, inviteGuests: [] });
+    expect(rpc(`read_social_crew_share_card('${crew}')`)).toMatchObject({ capacity: 4, memberCount: 2 });
+  });
+
   it("refuses places below the people already going", () => {
     const host = person();
     const { plan } = savedPlan(host);

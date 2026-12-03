@@ -16,6 +16,10 @@ drop function public.open_social_crew_with_plan_atomic(uuid,uuid,text,integer,te
 alter function pubmax_private.open_social_crew_with_plan_atomic(uuid,uuid,text,integer,text,text,text,text) set schema public;
 drop function public.request_social_crew_join_with_invite_atomic(uuid,uuid,text,text,text,text,uuid);
 alter function pubmax_private.request_social_crew_join_with_invite_atomic(uuid,uuid,text,text,text,text,uuid) set schema public;
+drop function public.claim_plan_membership(uuid,uuid,uuid);
+alter function pubmax_private.claim_plan_membership(uuid,uuid,uuid) set schema public;
+drop function public.remove_social_crew_member_atomic(uuid,uuid,uuid,text,text);
+alter function pubmax_private.remove_social_crew_member_atomic(uuid,uuid,uuid,text,text) set schema public;
 
 create or replace function public.update_crawl_admission_atomic(
   p_actor_account_id uuid,p_crew_id uuid,p_accepts_requests boolean,p_capacity integer,
