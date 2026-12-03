@@ -39,12 +39,13 @@ describe("the crawl invite return address", () => {
     `/invite/${TOKEN}`,
     `/invite/${TOKEN}?rsvp=going`,
     `/invite/${TOKEN}?rsvp=maybe`,
+    `/invite/${TOKEN}?rsvp=declined`,
   ])("keeps the invite and the tapped reply: %s", (door) => {
     expect(safePlanInviteRsvpReturnTo(door)).toBe(door);
   });
 
   it.each([
-    `/invite/${TOKEN}?rsvp=declined`,
+    `/invite/${TOKEN}?rsvp=unknown`,
     `/invite/${TOKEN}?rsvp=going&rsvp=maybe`,
     `/invite/${TOKEN}?rsvp=going&next=https://evil.test`,
     `/invite/${TOKEN}?next=/login`,
@@ -78,11 +79,11 @@ describe("finishing the tapped reply after sign-in", () => {
     expect(takePendingPlanInviteRsvp("?rsvp=going", TOKEN, storage(), NOW)).toBeNull();
   });
 
-  it("sends the tapped reply once", () => {
+  it.each(["going", "maybe", "declined"] as const)("sends the tapped %s reply once", (status) => {
     const device = storage();
-    markPlanInviteRsvpDoorTaken(device, TOKEN, "maybe", NOW);
-    expect(takePendingPlanInviteRsvp("?rsvp=maybe", TOKEN, device, NOW + 60_000)).toBe("maybe");
-    expect(takePendingPlanInviteRsvp("?rsvp=maybe", TOKEN, device, NOW + 61_000)).toBeNull();
+    markPlanInviteRsvpDoorTaken(device, TOKEN, status, NOW);
+    expect(takePendingPlanInviteRsvp(`?rsvp=${status}`, TOKEN, device, NOW + 60_000)).toBe(status);
+    expect(takePendingPlanInviteRsvp(`?rsvp=${status}`, TOKEN, device, NOW + 61_000)).toBeNull();
   });
 
   it.each([["going", "maybe"], ["maybe", "going"]] as const)("replays only the latest tapped reply", (first, latest) => {

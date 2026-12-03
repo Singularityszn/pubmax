@@ -68,8 +68,6 @@ import {
   shouldAutoGeneratePalHandoffPlan,
 } from "@/lib/planOccasion";
 import { recordPlanNudgeTrigger } from "@/lib/identityNudge";
-import { CREW_NAME_MAX, creatorNameFromAccount } from "@/lib/crew";
-import { readRememberedPlanHostName, rememberPlanHostName } from "@/lib/planHostName";
 import { cleanCultureOpener, type CultureOpenerDTO } from "@/lib/cultureCrawl";
 import { readLastCrew, subscribeLastCrew } from "@/lib/lastCrew";
 import { getNightArea, NIGHT_AREAS, type NightArea } from "@/lib/nightAreas";
@@ -2193,8 +2191,7 @@ function PlanComposerForm({
   }, [heldVenueId]);
   const draftFields = initialComposerDraftFields(handoff, recoveredDraft);
   const [title, setTitle] = useState(draftFields.title);
-  const [creatorName, setCreatorName] = useState(draftFields.creatorName);
-  const automaticCreatorName = useRef<string | null>(null);
+  const creatorName = user && identityResolved && viewerHandle ? `@${viewerHandle}` : "";
   const pendingDraftSave = useRef(false);
   // Counts the reader's area choices, so a response sent before a newer choice cannot undo it.
   const geographyChoice = useRef(0);
@@ -2428,37 +2425,6 @@ function PlanComposerForm({
     queueMicrotask(() => revealPlanRouteStatus());
   }, [routeRevealTick, tuneOpen]);
 
-  // The host name is public (the plan, the share card, the unfurler), so it
-  // waits for the live session rather than taking whatever is to hand: until
-  // identity has answered, the handle in front of us may be the previous
-  // account's. See creatorNameFromAccount for what may fill it, and what may not.
-  const signedInCreatorNameSeededRef = useRef(false);
-  useEffect(() => {
-    if (!user || !identityResolved || signedInCreatorNameSeededRef.current) return;
-    signedInCreatorNameSeededRef.current = true;
-    setCreatorName((current) => {
-      if (current.trim()) return current;
-      const seeded = creatorNameFromAccount({ handle: viewerHandle, user });
-      if (seeded) automaticCreatorName.current = seeded;
-      return seeded || current;
-    });
-  }, [identityResolved, user, viewerHandle]);
-  // The name typed for an earlier plan on this device, so it is asked for once.
-  // It waits for identity too: an account change clears it
-  // (DEVICE_IDENTITY_LOCAL_KEYS), and reading before that would offer the
-  // previous person's name. Declared after the account seed, so an account
-  // name wins and this fills only what that left empty.
-  const deviceCreatorNameSeededRef = useRef(false);
-  useEffect(() => {
-    if (!identityResolved || deviceCreatorNameSeededRef.current) return;
-    deviceCreatorNameSeededRef.current = true;
-    setCreatorName((current) => {
-      if (current.trim()) return current;
-      const seeded = readRememberedPlanHostName(safeLocalStorage());
-      if (seeded) automaticCreatorName.current = seeded;
-      return seeded || current;
-    });
-  }, [identityResolved]);
   const [conciergeNote, setConciergeNote] = useState("");
   const [generationFailed, setGenerationFailed] = useState(false);
   const intakeContext = planIntakeNightContextPatch(planIntake);
@@ -2527,7 +2493,6 @@ function PlanComposerForm({
   // Null when the last route was not a dry round.
   const [dryRoundPrices, setDryRoundPrices] = useState<ReadonlyMap<string, DryRoundStopPrices> | null>(null);
   const usualLot = useSyncExternalStore(subscribeLastCrew, readLastCrew, () => null);
-  const nameInputRef = useRef<HTMLInputElement | null>(null);
 
   const completeStops = useMemo(
     () => stops.filter((stop) => stop.venueName.trim() && stop.venueId.trim()),
@@ -2564,25 +2529,9 @@ function PlanComposerForm({
     || stops.length > 0
     || Boolean(heldVenueId);
   // The route comes before the request controls in result mode. "Tune details"
-  // holds the description, context and templates. Name and start-time fields
-  // stay below the cards for locking the plan.
+  // holds the description, context and templates. The start-time field
+  // stays below the cards for locking the plan.
   const resultMode = !ownCrawl && composerVisible && routeSorted && stops.length > 0;
-  // A result with no host name seats "Your name" in the pinned Lock bar, so the
-  // one thing Lock still needs sits beside it rather than screens below. The
-  // seat is chosen when the result appears and kept, so the field never jumps
-  // away from a caret mid-word.
-  const [nameInLockBar, setNameInLockBar] = useState(() => resultMode && !creatorName.trim());
-  const [nameSeatResultMode, setNameSeatResultMode] = useState(resultMode);
-  if (resultMode !== nameSeatResultMode) {
-    setNameSeatResultMode(resultMode);
-    setNameInLockBar(resultMode && !creatorName.trim());
-  }
-  const nameField = (
-    <div className="planComposer__field">
-      <label htmlFor="plan-name">Your name</label>
-      <input id="plan-name" type="text" ref={nameInputRef} autoComplete="name" maxLength={CREW_NAME_MAX} required disabled={submitting} value={creatorName} onChange={(event) => { pendingDraftSave.current = true; automaticCreatorName.current = null; setCreatorName(event.target.value); }} placeholder="Shown on the invite" />
-    </div>
-  );
   // An unresolved Stop 1 carries an empty name on purpose, and an empty string
   // is not nullish, so it must be dropped here or the summary prints a blank
   // row instead of falling through to the neutral label.
@@ -2748,7 +2697,7 @@ function PlanComposerForm({
     const keepRevocation = (provisionalStop && acceptanceReleased) || preserveComposerRouteRevocation(routeSorted, recoveredDraft, previousIntake);
     const sessionDraft = composerSessionDraftForSave({
       title,
-      creatorName: automaticCreatorName.current === creatorName ? "" : creatorName,
+      creatorName: "",
       startTime,
       conciergeQuery,
       stops,
@@ -3483,7 +3432,6 @@ function PlanComposerForm({
     });
     if (validationError) {
       setError(validationError.message);
-      if (validationError.focus === "name") nameInputRef.current?.focus();
       return false;
     }
     if (!distinctStops) {
@@ -3653,7 +3601,6 @@ function PlanComposerForm({
       }
       trackEvent("plan_saved", { stops: completeStops.length, grounded });
       trackMeaningfulCoreAction("plan_saved");
-      rememberPlanHostName(safeLocalStorage(), creatorName);
       const owner = requestOwner.current;
       clearConsumedComposerDrafts(owner);
       clearPersistentPlanMutationKey("create", operationKey);
@@ -3918,7 +3865,7 @@ function PlanComposerForm({
         <label htmlFor="plan-title">{ownCrawl ? "Name the crawl" : "Name the night"}</label>
         <input id="plan-title" type="text" maxLength={80} disabled={submitting} value={title} onChange={(event) => { if (activityRef.current === "locking") return; pendingDraftSave.current = true; setTitle(event.target.value); }} />
       </div>
-      {nameInLockBar ? null : nameField}
+      {creatorName ? <p>Shown on the invite as {creatorName}</p> : null}
       <div className="planComposer__field">
         <label htmlFor="plan-time">{ownCrawl ? "Date and time (London)" : nightContext && !planUsesPintPrices(nightContext) ? "First stop" : "First pint"}</label>
         <input id="plan-time" type="datetime-local" required disabled={submitting} aria-invalid={lockHint === PLAN_START_TIME_HINT ? true : undefined} aria-describedby={lockHint === PLAN_START_TIME_HINT ? "plan-lock-hint" : undefined} value={startTime} onChange={(event) => updatePlanStartTime(event.target.value)} />
@@ -4211,8 +4158,7 @@ function PlanComposerForm({
           old floating create action: PlanAstra measured it 40% covered at 390.
           It is now a full-width bar above the reserved chrome, carrying the one
           line that qualifies it, so the two can never separate. */}
-      {stops.length ? <div className="planComposer__lock" data-name-seat={nameInLockBar ? "true" : undefined}>
-        {nameInLockBar ? nameField : null}
+      {stops.length ? <div className="planComposer__lock">
         <button
           className="planComposer__submit"
           type="submit"
