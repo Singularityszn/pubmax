@@ -364,8 +364,7 @@ export default async function PlanInvitePage({ params }: PageProps) {
             venueIds={stops.map((stop) => stop.venueId)}
           />
           <p className="invite__softNote">
-            Join while signed in with a claimed handle, and you and the host
-            connect in your lot.
+            Reply with your handle, and you and the host connect in your lot.
           </p>
         </section>
 
