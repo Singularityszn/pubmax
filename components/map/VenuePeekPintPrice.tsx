@@ -4,7 +4,6 @@ import { DROP_READ_UNAVAILABLE_LINE, firstDropNudgeMayClaimAbsence } from "@/lib
 import type { VenuePriceReadStatus } from "@/lib/mapExperienceLens";
 import type { PintTrustState } from "@/lib/pintTrust";
 import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBand";
-import { priceAgeFor } from "@/lib/priceTier";
 import { peekPriceChip } from "@/lib/pubMap";
 import { formatPrice } from "@/lib/venues";
 import type { VenueDropReadStatus } from "@/lib/venueDropRead";
@@ -15,24 +14,14 @@ import {
   type VenuePriceLane,
 } from "@/lib/venuePriceLane";
 
-export function peekPriceAging(lane: VenuePriceLane | null): boolean {
-  if (lane?.lane === "aged") return true;
-  if (lane?.lane === "listed") return priceAgeFor("published", lane.listed.observedAt) === "aging";
-  if (lane?.lane === "baseline") return priceAgeFor("published", lane.observedOn) === "aging";
-  if (lane?.lane === "sourced") return priceAgeFor("published", lane.sourcedPrice.observedAt) === "aging";
-  return false;
-}
-
-function PeekPriceFigure({ venueId, lane, price, compact }: {
+function PeekPriceFigure({ venueId, price, compact }: {
   venueId: string;
-  lane: VenuePriceLane | null;
   price: Pick<NonNullable<ReturnType<typeof peekPriceChip>>, "figure" | "priceGbp" | "observed" | "trust">;
   compact: boolean;
 }) {
   const band = priceBand(price.priceGbp, priceBandAreaForVenue(venueId));
-  const aging = peekPriceAging(lane);
   const figure = price.observed ? (
-    <PriceBadge band={band} className={aging ? "priceBadge--aging" : undefined}>
+    <PriceBadge band={band}>
       {price.figure}
     </PriceBadge>
   ) : (
@@ -95,7 +84,7 @@ export default function VenuePeekPintPrice({
   if (isPub && !price?.observed && !firstDropNudgeMayClaimAbsence(dropReadStatus)) {
     return <span role="status"><small>{DROP_READ_UNAVAILABLE_LINE}</small></span>;
   }
-  if (price) return <PeekPriceFigure venueId={venueId} lane={lane} price={price} compact={compact} />;
+  if (price) return <PeekPriceFigure venueId={venueId} price={price} compact={compact} />;
   if (!isPub) return null;
   if (deals.status !== "ready") {
     return <span role="status"><small>{deals.status === "loading" ? "Loading…" : "Deal information is unavailable right now."}</small></span>;

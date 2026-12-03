@@ -223,14 +223,12 @@ describe("a row's price is the venue sheet's own reading", () => {
     expect(price.figure).toBe("£4.85");
     expect(price.caption).toBe("On record · greeneking.co.uk · read 20 Oct");
     expect(price.caption).not.toMatch(/not recorded/);
-    expect(price.aging).toBe(false);
     expect(price.rankGbp).toBe(4.85);
   });
 
-  it("says a slim pin with no named publisher is unrecorded, and ages a figure with no read day", () => {
+  it("says a slim pin with no named publisher is unrecorded", () => {
     const price = mapSplitListPrice(venue({ id: "venue-bare", cheapestPrice: 5 }), undefined);
     expect(price.caption).toBe("On record · Publisher not recorded");
-    expect(price.aging).toBe(true);
   });
 
   it("dates a drinker's report that waits for a second drinker, and keeps it off the cheapest lead", () => {

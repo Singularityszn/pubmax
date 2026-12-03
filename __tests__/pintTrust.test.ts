@@ -646,10 +646,9 @@ describe("the Pint Index cites the same confirmations this module calls confirme
   });
 });
 
-// Owner decision 16 Oct 2026: an aging price must look aging on the sheet as
-// on the pin, never fresh. A price with no read at all breaks the plaque's
-// edge and says why in words; a recent read gets neither. Colour stays the band's.
-describe("an aging price on record looks aging", () => {
+// Captain's decision: a price on record shows no staleness mark. Its plaque
+// looks the same whether it was read this month, long ago or never.
+describe("a price on record looks the same whatever its age", () => {
   const onRecord = (scrapedAt: string) =>
     venue({
       cheapestPrice: 4.5,
@@ -664,11 +663,13 @@ describe("an aging price on record looks aging", () => {
       ] as unknown as Venue["prices"],
     });
 
-  it("leaves a price read this month clean", () => {
-    const html = renderOverview([], onRecord(daysAgo(10)));
-    expect(html).toContain("£4.50");
-    expect(html).not.toContain("priceBadge--aging");
-    expect(html).not.toContain('data-price-age="aging"');
+  const badgeClass = (html: string) => html.match(/class="([^"]*priceBadge[^"]*)"[^>]*>£4\.50</)?.[1];
+
+  it("gives an old or undated price the plaque a recent one wears", () => {
+    const recent = badgeClass(renderOverview([], onRecord(daysAgo(10))));
+    expect(recent).toBeTruthy();
+    expect(badgeClass(renderOverview([], onRecord(daysAgo(200))))).toBe(recent);
+    expect(badgeClass(renderOverview([], onRecord("")))).toBe(recent);
   });
 
   it("shows an expired price on record as the pub's price, with no staleness wording", () => {
@@ -678,9 +679,8 @@ describe("an aging price on record looks aging", () => {
     expect(html).not.toContain("Old price");
   });
 
-  it("never lets a price with no read date look fresh", () => {
+  it("says nothing about a missing read date", () => {
     const html = renderOverview([], onRecord(""));
-    expect(html).toMatch(/class="[^"]*priceBadge--aging[^"]*"/);
     expect(html).not.toContain("No read date on record, so this price may have changed.");
   });
 });

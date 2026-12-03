@@ -10,7 +10,7 @@ describe("opening map price evidence", () => {
     ];
     expect(openingPriceEvidence(6, rows, "same", "other", Date.parse("2026-11-20"))).toBeNull();
     expect(openingPriceEvidence(6, rows, "same", "same", Date.parse("2026-11-20"))).toMatchObject({
-      drink: "Ale", source: "pub.example", date: "2026-06-02", aging: false,
+      drink: "Ale", source: "pub.example", date: "2026-06-02",
     });
     expect(openingPriceEvidence(5, rows, "same", "same", Date.parse("2026-11-20"))).toBeNull();
   });

@@ -1261,7 +1261,6 @@ describe("selected price pill (the selected pub stays a pill, inverted)", () => 
     const cases: Array<[Record<string, unknown>, "pill" | "glass"]> = [
       [plain, "pill"],
       [{ id: SELECTED }, "glass"],
-      [{ ...plain, aging: true }, "glass"],
       [{ ...plain, drops: true }, "glass"],
       [{ ...plain, provisional: true }, "glass"],
       [{ ...plain, standing: "confirmed" }, "glass"],

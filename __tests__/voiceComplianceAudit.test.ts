@@ -86,8 +86,8 @@ describe("reader-facing evidence and coverage", () => {
   it("names area coverage in pub words, not evidence stages or score bands", () => {
     const now = new Date("2026-07-13T12:00:00.000Z");
     for (const [coverageStatus, label] of [
-      ["captured", "Explore pubs"], ["reviewed", "Explore pubs"],
-      ["discovered", "Explore pubs"], ["paused", "Explore pubs"],
+      ["captured", "Not all checked"], ["reviewed", "Not all checked"],
+      ["discovered", "Rough guess"], ["paused", "Not all checked"],
     ] as const) {
       expect(areaCoverageLabel({ ...getNightArea("clapham"), coverageStatus }, now)?.label).toBe(label);
     }

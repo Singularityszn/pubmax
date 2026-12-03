@@ -12,7 +12,6 @@ import { useLedgerLive } from "@/components/ledger/LedgerLive";
 import { buildBarTabShareText } from "@/lib/shareArtifacts";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { drinkMeasureName } from "@/lib/drinkMeasure";
-import { priceAgeFor } from "@/lib/priceTier";
 import { formatGbp } from "@/lib/formatGbp";
 import "@/app/bar-tab/[id]/barTab.css";
 
@@ -40,12 +39,11 @@ export default function BarTabSection({ venueId, venueName }: { venueId: string;
 
 function Tile({ tile, venueName, venueId }: { tile: BarTabTile; venueName: string; venueId: string }) {
   // A pint price wears its band through the one price look (components/PriceBadge.tsx).
-  const aging = priceAgeFor("drinker", tile.createdAt) === "aging";
   const price =
     typeof tile.priceGbp === "number" && tile.measure === "pint" ? (
-      <PintPriceBadge priceGbp={tile.priceGbp} venueId={venueId} aging={aging} className="barTabTilePrice" />
+      <PintPriceBadge priceGbp={tile.priceGbp} venueId={venueId} className="barTabTilePrice" />
     ) : typeof tile.priceGbp === "number" ? (
-      <PriceBadge aging={aging} className="barTabTilePrice">{formatGbp(tile.priceGbp)} · {tile.measure ? drinkMeasureName(tile.measure, tile.measureLabel) : "Measure unknown"}</PriceBadge>
+      <PriceBadge className="barTabTilePrice">{formatGbp(tile.priceGbp)} · {tile.measure ? drinkMeasureName(tile.measure, tile.measureLabel) : "Measure unknown"}</PriceBadge>
     ) : null;
   const date = new Date(tile.createdAt);
   const dateLabel = Number.isNaN(date.getTime()) ? "Date unknown" : new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(date);

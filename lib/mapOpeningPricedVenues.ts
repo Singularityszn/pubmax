@@ -11,7 +11,6 @@ export type OpeningPricedVenue = {
   figure: string;
   x: number;
   y: number;
-  aging: boolean;
 };
 
 export function openingPricedVenues(rows: readonly SlimVenue[]): OpeningPricedVenue[] {
@@ -34,7 +33,6 @@ export function openingPricedVenues(rows: readonly SlimVenue[]): OpeningPricedVe
       figure: properties.priceLabel,
       x, y,
       lng, lat,
-      aging: properties.aging === true,
     }];
   });
   const points: { x: number; y: number }[] = [];
@@ -44,7 +42,7 @@ export function openingPricedVenues(rows: readonly SlimVenue[]): OpeningPricedVe
     if (point.x < 40 || point.x > 350 || point.y < 40 || point.y > 804) continue;
     if (points.some((other) => Math.abs(point.x - other.x) < 72 && Math.abs(point.y - other.y) < 72)) continue;
     points.push(point);
-    result.push({ id: venue.id, name: venue.name, figure: venue.figure, x: venue.x, y: venue.y, aging: venue.aging });
+    result.push({ id: venue.id, name: venue.name, figure: venue.figure, x: venue.x, y: venue.y });
   }
   return result;
 }

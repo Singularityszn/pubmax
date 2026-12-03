@@ -43,7 +43,7 @@ describe("VenueDrinkPrices absence line", () => {
       onLogPrice: () => {},
       canLog: false,
     }));
-    expect(html).toMatch(/priceBadge--aging[^>]*>£4\.50<\/span>/);
+    expect(html).toContain("£4.50</span>");
     expect(html).toContain("£6.00</span>");
     expect(html).not.toContain("may have changed");
     expect(html).not.toMatch(/2026-10-01|2026-12-01|<time/);

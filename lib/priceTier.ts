@@ -106,11 +106,7 @@ export type PriceStandingDecision = {
   basis: string | null;
   /** Present only on `estimate`. */
   sampleSize: number | null;
-  /**
-   * The listing that expired on the way to this standing, if one did. It is
-   * never the decision's figure: a surface may print it only through
-   * `oldListedPriceLine`, which says its month and that it may have changed.
-   */
+  /** The listing that expired on the way to this standing, if one did. It is never the decision's figure. */
   oldListed?: ListedPriceInput;
 };
 
@@ -156,27 +152,6 @@ export function listedPriceExpiresAt(observedAt: string | null | undefined): num
   if (typeof observedAt !== "string" || observedAt === "") return null;
   const read = Date.parse(observedAt.length === 10 ? `${observedAt}T00:00:00.000Z` : observedAt);
   return Number.isFinite(read) ? read + LISTED_MAX_AGE_DAYS * DAY_MS : null;
-}
-
-const LONDON_MONTH = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", month: "long" });
-const LONDON_YEAR = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", year: "numeric" });
-
-/**
- * THE ONE way an expired listed price is printed: its figure, its month in
- * plain words, and that it may have changed, for example "£5.85 in April, may
- * have changed". The year is added when it is not this year.
- */
-export function oldListedPriceLine(
-  old: { priceGbp: number; observedAt: string },
-  now: number = Date.now(),
-): string {
-  const ms = Date.parse(old.observedAt.length === 10 ? `${old.observedAt}T12:00:00.000Z` : old.observedAt);
-  const read = new Date(ms);
-  const year = LONDON_YEAR.format(read);
-  const when = year === LONDON_YEAR.format(new Date(now))
-    ? LONDON_MONTH.format(read)
-    : `${LONDON_MONTH.format(read)} ${year}`;
-  return `${formatGbp(old.priceGbp)} in ${when}, may have changed`;
 }
 
 const NOTHING: PriceStandingDecision = {
@@ -273,12 +248,10 @@ export type PriceAgeLane = "drinker" | "published";
 export type PriceAge = "fresh" | "aging";
 
 /**
- * Whether a figure a surface prints is still inside the window its standing
- * claims (owner decision 16 Oct 2026: "an aging price must look aging, never
- * fresh"). A drinker's log is fresh for CONFIRMED_MAX_AGE_DAYS and a published
- * price for LISTED_MAX_AGE_DAYS. A figure with no read day, or a read day in
- * the future, cannot claim to be fresh, so it is aging. Colour stays the band's
- * alone: a surface says aging with its shape and its words, never its hue.
+ * Whether a figure is still inside the window its standing claims. A
+ * drinker's log is fresh for CONFIRMED_MAX_AGE_DAYS and a published price for
+ * LISTED_MAX_AGE_DAYS. A figure with no read day, or a read day in the future,
+ * cannot claim to be fresh, so it is aging.
  */
 export function priceAgeFor(
   lane: PriceAgeLane,
@@ -290,33 +263,6 @@ export function priceAgeFor(
   const iso = typeof observedAt === "number" ? new Date(observedAt).toISOString() : observedAt;
   const window = lane === "drinker" ? CONFIRMED_MAX_AGE_DAYS : LISTED_MAX_AGE_DAYS;
   return withinWindow(iso, window, now) ? "fresh" : "aging";
-}
-
-/**
- * The words an aging figure carries beside it, so the shape is never alone.
- * Each says only what the read day shows: a date that cannot be read, or one
- * later than today, is not evidence of an old price, so it is not called one.
- */
-export function priceAgeNote(
-  lane: PriceAgeLane,
-  observedAt: string | number | null | undefined,
-  now: number = Date.now(),
-): string {
-  if (observedAt === null || observedAt === undefined || observedAt === "") {
-    return "No read date on record, so this price may have changed.";
-  }
-  const age =
-    typeof observedAt === "number"
-      ? Number.isFinite(observedAt)
-        ? (now - observedAt) / DAY_MS
-        : null
-      : ageDays(observedAt, now);
-  if (age === null || age < 0) {
-    return "The read date on record cannot be checked, so this price may have changed.";
-  }
-  return lane === "drinker"
-    ? `Logged over ${CONFIRMED_MAX_AGE_DAYS} days ago, so this price may have changed.`
-    : `Read over ${LISTED_MAX_AGE_DAYS} days ago, so this price may have changed.`;
 }
 
 // A standing has NO TONE. It used to (green confirmed, amber listed, blue

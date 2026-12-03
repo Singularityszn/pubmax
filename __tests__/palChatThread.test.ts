@@ -35,15 +35,6 @@ describe("the current Pal conversation in a tab", () => {
     await save;
     expect(await readPalChatThread("owner-a")).toBeNull();
   });
-  it.each([false, true])("restores the price aging=%s distinction", async (priceAging) => {
-    const held = entries();
-    const reply = held[1]!;
-    if (reply.kind !== "answer") throw new Error("Expected an answer");
-    reply.answer.cards[0]!.priceAging = priceAging;
-    await savePalChatThread("owner-a", held, "conv_returntest1", NOW, transcript);
-    const restored = (await readPalChatThread("owner-a"))!;
-    expect(restored.entries[1]).toMatchObject({ answer: { cards: [{ price: 6.25, priceAging }] } });
-  });
   it.each(["directory", "citymcp"] as const)("keeps unavailable %s price attribution hidden after reopening", async (kind) => {
     const held = entries();
     const reply = held[1]!;

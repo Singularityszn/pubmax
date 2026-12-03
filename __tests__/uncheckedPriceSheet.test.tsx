@@ -58,14 +58,13 @@ function renderList(drops: DropWithPhotos[]): string {
 }
 
 describe("the pub's own drop list", () => {
-  it.each(["unchecked", "receipt", undefined] as const)("preserves aging for %s prices and every serving", (priceEvidence) => {
+  it.each(["unchecked", "receipt", undefined] as const)("prints %s prices plainly at every age and serving", (priceEvidence) => {
     const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-02T12:00:00Z"));
     onTestFinished(() => clock.mockRestore());
     for (const measure of ["pint", "half"] as const) {
-      for (const [createdAt, aging] of [["2026-10-01T12:00:00Z", true], ["2026-12-01T12:00:00Z", false]] as const) {
+      for (const createdAt of ["2026-10-01T12:00:00Z", "2026-12-01T12:00:00Z"]) {
         const html = renderList([drop({ priceEvidence, measure, createdAt })]);
         expect(html).toContain("£4.50");
-        expect(html.includes("priceBadge--aging")).toBe(aging);
         expect(html.includes('class="sr-only"> · may have changed')).toBe(false);
         expect(html).not.toContain(createdAt);
       }

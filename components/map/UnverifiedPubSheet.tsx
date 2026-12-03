@@ -43,7 +43,7 @@ import { formatPrice, type Venue } from "@/lib/venues";
 import { osmPubFactsFromRow, type OsmPubFacts } from "@/lib/osmPubFacts";
 import { type PlacesEnrichmentRecord } from "@/lib/placesEnrichment";
 import { slimVenueToPin } from "@/lib/slimPins";
-import { priceAgeFor, priceStandingFor, type ListedPriceInput } from "@/lib/priceTier";
+import { priceStandingFor, type ListedPriceInput } from "@/lib/priceTier";
 import VenueOsmDetails from "./VenueOsmDetails";
 import VenuePlacesDetails from "./VenuePlacesDetails";
 import {
@@ -414,7 +414,6 @@ export default function UnverifiedPubSheet({
             <PriceBadge
               variant="current"
               band={basePriceBand}
-              aging={priceAgeFor("drinker", communityPrice.submittedAt) === "aging"}
               // A national base pub names no city, so its band is cut from the
               // whole dataset and the sentence says so rather than implying
               // this pub's own town (review finding F-21).

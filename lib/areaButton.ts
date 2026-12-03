@@ -7,7 +7,6 @@
 // thin render over these models. No fs, no serverEnv, no route imports — safe
 // to import on the client and to unit test without a DOM.
 
-import { nightAreaCoverageSummary } from "@/lib/nightPresentation";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import type { CityId } from "@/lib/cities";
 import type { MapChosenAreaSelection } from "@/lib/mapChosenArea";
@@ -20,6 +19,7 @@ import {
 } from "@/lib/mapExperienceLens";
 import {
   getNightAreasForCity,
+  isNightAreaRouteReady,
   type NightArea,
 } from "@/lib/nightAreas";
 import type { MapBounds } from "@/lib/slimShards";
@@ -463,12 +463,30 @@ export function cheapestDrinksNearPoint(
 type AreaCoverageTone = "review" | "capture" | "discovery" | "paused";
 export type AreaCoverageLabel = { label: string; tone: AreaCoverageTone } | null;
 
+/**
+ * The honest evidence label the plan intake shows, condensed to a chip. Route
+ * ready areas return null (no warning needed); everything else says, in pub
+ * words, how much of the area we have actually checked. VOICE.md rule 2 keeps
+ * the evidence stage names ("capture", "review", "confidence") in the tone,
+ * never in the label a thirsty reader sees.
+ */
 export function areaCoverageLabel(
   area: NightArea,
   now: Date = new Date(),
 ): AreaCoverageLabel {
-  const summary = nightAreaCoverageSummary(area, now);
-  return summary.tone === "ready" ? null : { label: summary.label, tone: summary.tone };
+  if (isNightAreaRouteReady(area, now)) return null;
+  switch (area.coverageStatus) {
+    case "captured":
+      return { label: "Not all checked", tone: "capture" };
+    case "reviewed":
+      return { label: "Not all checked", tone: "review" };
+    case "discovered":
+      return { label: "Rough guess", tone: "discovery" };
+    case "paused":
+      return { label: "Not all checked", tone: "paused" };
+    default:
+      return { label: "Not all checked", tone: "review" };
+  }
 }
 
 export type AreaElsewhereOption = {

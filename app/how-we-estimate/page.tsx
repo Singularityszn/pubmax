@@ -9,7 +9,7 @@ import "../legal.css";
 
 const PAGE_TITLE = "How prices work";
 const PAGE_DESCRIPTION =
-  "See pub prices, plan your stops and earn points when you log what you paid.";
+  "See pub prices and compare the same drink across pubs.";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,
@@ -41,9 +41,6 @@ export default function HowWeEstimatePage() {
           <p className="legalBody">
             Compare the same drink and serving size across pubs. A Plan total
             uses one drink per person at each stop.
-          </p>
-          <p className="legalBody">
-            You earn points when you log what you paid.
           </p>
           <p className="legalBody">
             <Link href="/pint-index" className="legalLink">Explore the Pint Index</Link>

@@ -97,7 +97,7 @@ import { answerEvidenceFor } from "@/lib/landingHero";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { namedLegacyPintPriceSource } from "@/lib/legacyPriceEvidence.mjs";
 import { listedPriceCohort } from "@/lib/pricedPubCount";
-import { listedPriceExpired, oldListedPriceLine, priceStandingFor } from "@/lib/priceTier";
+import { listedPriceExpired, priceStandingFor } from "@/lib/priceTier";
 import {
   authoritativeBundleRows,
   BUNDLE_DEFAULT_CATEGORY,
@@ -179,8 +179,8 @@ export type HuntPlaceSources = {
   basePubs: ReadonlyMap<string, { name: string; address: string; lat: number; lng: number }>;
 };
 
-/** An expired listed price, worded by `oldListedPriceLine`, never a city's cheapest. */
-export type HuntOldPrice = { pubName: string; mapHref: Route; publisher: string; line: string; priceGbp: number; venueId: string };
+/** An expired listed price, never a city's cheapest. */
+export type HuntOldPrice = { pubName: string; mapHref: Route; priceGbp: number; venueId: string };
 
 /** One row of the city-by-city list: the cheapest pint, or the honest empty line. */
 type HuntCityRow = {
@@ -475,8 +475,6 @@ export function citiesWithOldPints(
     cities.set(pint.cityId, {
       pubName: pint.pubName,
       mapHref: pint.mapHref,
-      publisher: pint.publisher.label,
-      line: oldListedPriceLine({ priceGbp: pint.priceGbp, observedAt: pint.observedOn }, now),
       priceGbp: pint.priceGbp,
       venueId: pint.venueId,
     });

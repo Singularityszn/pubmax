@@ -2,7 +2,7 @@ import { isNightAreaRouteReady, type NightArea } from "@/lib/nightAreas";
 
 export function nightAreaCoverageDetail(area: NightArea, now: Date): string {
   if (isNightAreaRouteReady(area, now)) {
-    return "You can plan a crawl here now.";
+    return "Enough checked information to plan a crawl.";
   }
   return "Area review is unavailable. Check opening times and travel before you go.";
 }
@@ -57,6 +57,24 @@ export type NightAreaCoverageSummary = {
   tone: NightAreaCoverageTone;
 };
 
+const GATE_LABELS: Partial<Record<NightArea["missingEvidence"][number], string>> = {
+  venue_density: "venue density",
+  identity_conflict: "venue identity checks",
+  opening_hours: "opening hours",
+  price_coverage: "price coverage",
+  amenity_coverage: "amenity coverage",
+  transport_anchor: "a transport anchor",
+  route_feasibility: "route feasibility",
+  terminal_get_home: "the route home",
+  terminal_food: "a food ending",
+  stale_review: "a fresh review",
+  unreviewed_source: "reviewed sources",
+};
+
+function formatGateCode(code: NightArea["missingEvidence"][number]): string {
+  return GATE_LABELS[code] ?? code.replaceAll("_", " ");
+}
+
 export function nightAreaCoverageSummary(
   area: NightArea,
   now = new Date(),
@@ -69,12 +87,22 @@ export function nightAreaCoverageSummary(
     };
   }
 
-  const tone = area.coverageStatus === "captured" ? "capture"
-    : area.coverageStatus === "discovered" ? "discovery"
-      : area.coverageStatus === "paused" ? "paused" : "review";
-  return {
-    label: "Explore pubs",
-    detail: "Explore the map and choose your stops.",
-    tone,
-  };
+  const missing = area.missingEvidence.slice(0, 2).map(formatGateCode);
+  const remaining = area.missingEvidence.length - missing.length;
+  const missingEvidenceDetail = missing.length > 0
+    ? `missing ${missing.join(" and ")}${remaining > 0 ? ` + ${remaining} more` : ""}.`
+    : "Area review is unavailable. Check each stop before you go.";
+
+  switch (area.coverageStatus) {
+    case "captured":
+      return { label: "Not all checked", detail: `Some checks complete. ${missingEvidenceDetail[0]?.toUpperCase()}${missingEvidenceDetail.slice(1)}`, tone: "capture" };
+    case "discovered":
+      return { label: "Rough guess", detail: "We haven't checked this area yet. The route stays yours to change.", tone: "discovery" };
+    case "reviewed":
+      return { label: "Not all checked", detail: `Checked with gaps. ${missingEvidenceDetail[0]?.toUpperCase()}${missingEvidenceDetail.slice(1)}`, tone: "review" };
+    case "paused":
+      return { label: "Not all checked", detail: "Area review is paused. You can still plan, but check each stop.", tone: "paused" };
+    default:
+      return { label: "Not all checked", detail: `Checks in progress. ${missingEvidenceDetail[0]?.toUpperCase()}${missingEvidenceDetail.slice(1)}`, tone: "review" };
+  }
 }

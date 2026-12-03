@@ -83,9 +83,9 @@ function renderSheet(
 
 describe("UnverifiedPubSheet", () => {
   it.each([
-    ["2026-10-01T12:00:00Z", true],
-    ["2026-12-01T12:00:00Z", false],
-  ] as const)("preserves the community summary's age for %s", (observedAt, aging) => {
+    "2026-10-01T12:00:00Z",
+    "2026-12-01T12:00:00Z",
+  ])("prints the community summary plainly for %s", (observedAt) => {
     const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-02T12:00:00Z"));
     onTestFinished(() => clock.mockRestore());
     const html = renderSheet([{
@@ -97,7 +97,6 @@ describe("UnverifiedPubSheet", () => {
       corroborations: 2,
     }]);
     expect(html).toContain("£4.50");
-    expect(html.includes("priceBadge--aging")).toBe(aging);
     expect(html.includes('class="sr-only"> · may have changed')).toBe(false);
     expect(html).not.toContain(observedAt);
     expect(html).not.toContain("Price reported");

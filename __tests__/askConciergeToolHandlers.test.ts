@@ -1430,13 +1430,12 @@ describe("tonight_now", () => {
 });
 
 describe("venue_drinks", () => {
-  it.each([1, 60, null])("keeps a drink card's age distinct for age %s", async (age) => {
+  it.each([1, 60, null])("prints a drink card plainly for age %s", async (age) => {
     state.venues = [venue({ id: "v1", name: "The Lamb" })];
     state.prices = { prices: [price({ drinkCategory: "wine", submittedAt: age === null ? Number.NaN : NOW - age * 86_400_000 })], degraded: false };
     const result = await runAskTool("venue_drinks", { venueId: "v1", drinkCategory: "wine" }, ctx());
     const card = result.cards[0]!;
     expect(card.price).toBe(5.4);
-    expect(card.priceAging).toBe(age !== 1);
     expect(card.note).toBe("");
     expect(card.provenance?.kind).toBe("community-price");
   });

@@ -12,7 +12,6 @@ import {
   type OverviewPriceDoor,
 } from "@/lib/pintTrust";
 import {
-  priceAgeFor,
   priceStandingFor,
   type ConfirmedPriceInput,
   type OldListedPrice,
@@ -400,7 +399,6 @@ function DrinkerLogBlock({
           variant="current"
           className={priceRevealMotionClass}
           band={uncheckedBy !== null ? null : priceBand(figure, bandArea)}
-          aging={lane.lane === "aged"}
         >
           {formatPrice(figure)}
         </PriceBadge>
@@ -541,7 +539,6 @@ function VenuePriceSummary({
         <PriceBadge
           variant="current"
           band={priceBand(lane.contributorPrice, bandArea)}
-          aging={priceAgeFor("drinker", venue.latestContributorAt) === "aging"}
         >
           {formatPrice(lane.contributorPrice)}
         </PriceBadge>
@@ -556,7 +553,6 @@ function VenuePriceSummary({
         <PriceBadge
           variant="current"
           band={priceBand(venue.cheapestPrice, bandArea)}
-          aging={priceAgeFor("published", lane.sourcedPrice.observedAt) === "aging"}
         >
           {formatPrice(venue.cheapestPrice)}
         </PriceBadge>
@@ -568,7 +564,7 @@ function VenuePriceSummary({
   if (lane?.lane === "listed") {
     return (
       <div className="contributorPrice">
-        <PriceBadge band={priceBand(lane.listed.priceGbp, bandArea)} aging={priceAgeFor("published", lane.listed.observedAt) === "aging"}>
+        <PriceBadge band={priceBand(lane.listed.priceGbp, bandArea)}>
           {formatPrice(lane.listed.priceGbp)}
         </PriceBadge>
         {door}
@@ -601,7 +597,6 @@ function VenuePriceSummary({
         <PriceBadge
           variant="baseline"
           band={priceBand(venue.cheapestPrice, bandArea)}
-          aging={priceAgeFor("published", lane.observedOn) === "aging"}
         >
           {formatPrice(venue.cheapestPrice)}
         </PriceBadge>

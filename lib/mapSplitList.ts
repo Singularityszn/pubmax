@@ -8,11 +8,9 @@
 // venues on screen (`projectedItemIdsInViewport`, the same one List view
 // reads), and the price on a row is the venue sheet's own reading: the ONE
 // precedence in lib/venuePriceLane.ts, worded by the phone peek's chip
-// (`peekPriceChip`) and aged by the peek's own rule (`peekPriceAging`). Nothing
-// here decides a price, a standing or a trust state.
+// (`peekPriceChip`). Nothing here decides a price, a standing or a trust state.
 
 import type { VenueSignal } from "@/components/map/canvas/types";
-import { peekPriceAging } from "@/components/map/VenuePeekPintPrice";
 import { BEERS, favoritePintPriceEvidence, type Beer } from "@/lib/beers";
 import { comparablePint, pintObservationTime } from "@/lib/comparablePint.mjs";
 import { comparableLensPrice, comparableVenuePint } from "@/lib/comparableVenuePint";
@@ -30,7 +28,6 @@ import type {
 } from "@/lib/mapVenueList";
 import { nearPriceTrustLabel } from "@/lib/nearPriceTrust";
 import { dropLaneInputsFor, type PintTrustState } from "@/lib/pintTrust";
-import { priceAgeFor } from "@/lib/priceTier";
 import { peekPriceChip } from "@/lib/pubMap";
 import { formatTrustDate, formatTrustDay } from "@/lib/trustPill";
 import type { UkBasePub } from "@/lib/ukBasePubs";
@@ -72,8 +69,6 @@ export type MapSplitListPrice = {
   drinkLabel?: string;
   /** The day the figure was read or logged, when the caption does not already say it. */
   day: string | null;
-  /** The published figure is past its window and says so. */
-  aging: boolean;
   /** The drop lane's trust state, carried the way the peek chip carries it. */
   trust: PintTrustState | null;
   /**
@@ -113,7 +108,6 @@ const NO_PRICE: MapSplitListPrice = {
   observed: false,
   caption: MAP_SPLIT_LIST_NO_PRICE,
   day: null,
-  aging: false,
   trust: null,
   rankGbp: null,
 };
@@ -190,7 +184,6 @@ function mapSplitListFavoritePintPrice(venue: Venue, beer: Beer): MapSplitListPr
     caption: `${beer.label} · ${publisher ?? "Publisher not recorded"}`,
     drinkLabel: beer.label,
     day: day ?? "Read date not recorded",
-    aging: priceAgeFor("published", price.observedAt) === "aging",
     rankGbp: comparablePint({
       cheapestPrice: price.priceGbp,
       priceSource: publisher,
@@ -240,7 +233,6 @@ export function mapSplitListPrice(
       caption: lensPrice.categoryLabel,
       drinkLabel: lensPrice.categoryLabel,
       day: mapSplitListDay(lensPrice.observedAt ?? lensPrice.submittedAt ?? null),
-      aging: false,
       trust: null,
       rankGbp: comparableLensPrice(lensPrice, venue),
     };
@@ -277,10 +269,6 @@ export function mapSplitListPrice(
         )
       : chip.caption,
     day: slimBaseline ? null : mapSplitListDay(laneObservedAt(lane, signal, venue)),
-    // A slim pin's read day is the one its own pin ages on (pinPriceAging).
-    aging: slimBaseline
-      ? priceAgeFor("published", venue.priceObservedAt ?? null) === "aging"
-      : peekPriceAging(lane),
     trust: chip.trust,
     rankGbp: !RANKED_LANES.has(lane.lane) ? null : lane.lane === "listed"
       ? comparablePint({

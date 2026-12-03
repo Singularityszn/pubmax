@@ -177,7 +177,6 @@ export const PUBLIC_UPDATES = [
     changes: [
       "The map can filter pubs by features we have a source for.",
       "Pub pages show listed coffee and alcohol-free prices from the menu.",
-      "Pub pages show pint prices.",
       "Tonight says why some pub listings are hidden.",
       "Pub price records are easier to read.",
       "The header theme switch is back, and it keeps the look you picked.",

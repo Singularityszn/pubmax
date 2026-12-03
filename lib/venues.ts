@@ -262,7 +262,7 @@ export type Venue = {
   priceBand?: 0 | 1 | 2;
   /**
    * `YYYY-MM-DD` the slim index's cheapest figure was last read at its source.
-   * Absent when unknown; the map reads that as an aging price, never a fresh one.
+   * Absent when unknown.
    */
   priceObservedAt?: string;
   /** The listed figure that expired out of `cheapestPrice` (lib/slimPayload.ts). Never a current price. */

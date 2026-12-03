@@ -5,7 +5,6 @@ import {
   LISTED_MAX_AGE_DAYS,
   PRICE_STANDINGS,
   listedPriceExpired,
-  oldListedPriceLine,
   priceStandingFigure,
   priceStandingFor,
   priceStandingLabel,
@@ -81,8 +80,6 @@ describe("price standings", () => {
     expect(alone.oldListed).toEqual(april);
 
     expect(listedPriceExpired(april.observedAt, today)).toBe(true);
-    expect(oldListedPriceLine(april, today)).toBe("£5.85 in April, may have changed");
-    expect(oldListedPriceLine({ priceGbp: 4, observedAt: "2025-12-02" }, today)).toBe("£4.00 in December 2025, may have changed");
   });
 
   it("calls a listing expired only when its read day is past the window", () => {

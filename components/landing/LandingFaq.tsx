@@ -1,14 +1,14 @@
-// Three questions, two short sentences each at most, in the words a person
+// Two questions, two short sentences each at most, in the words a person
 // would use at the bar (docs/VOICE.md).
 //
 // Captain 7 Sep 2026: "There should be an FAQ section where people understand
 // how the app works and everything." The UX audit (16 Oct 2026) cut it from six
-// to the three a stranger needs before a first tap: how it works, where the
-// prices come from, and how to log one. Every answer states a fact the code or
+// to the ones a stranger needs before a first tap: how it works and how to log
+// a price. Every answer states a fact the code or
 // the dataset already backs, and the log answer names the button by the label
 // the venue sheet really prints (`LOG_PRICE_DOOR_LABEL`, lib/pintTrust.ts), so
 // the two cannot drift apart. __tests__/landingFaq.test.ts holds the count at
-// three and the copy to the voice rules. The landing ships no FAQPage JSON-LD,
+// two and the copy to the voice rules. The landing ships no FAQPage JSON-LD,
 // so there is no second copy of these questions to keep in step.
 //
 // NOTHING HERE IS FOR SALE. First revenue comes from venues, never drinkers
@@ -27,12 +27,6 @@ export const LANDING_FAQ: readonly Question[] = [
     question: `How does ${BRAND_NAME} work?`,
     answer:
       "Find nearby pubs, compare pint prices and share a plan with friends.",
-  },
-  {
-    id: "prices",
-    question: "How much does PUBMAXX cost?",
-    answer:
-      "PUBMAXX is free to use.",
   },
   {
     id: "log-a-price",

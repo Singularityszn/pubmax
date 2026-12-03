@@ -500,8 +500,8 @@ describe("PlanComposer Night Area coverage states", () => {
     const now = new Date("2026-07-13T12:00:00.000Z");
     for (const slug of ["clapham", "shoreditch", "barnes", "dalston"] as const) {
       expect(nightAreaCoverageSummary(getNightArea(slug), now)).toMatchObject({
-        label: "Explore pubs",
-        detail: "Explore the map and choose your stops.",
+        label: "Rough guess",
+        detail: "We haven't checked this area yet. The route stays yours to change.",
         tone: "discovery",
       });
     }

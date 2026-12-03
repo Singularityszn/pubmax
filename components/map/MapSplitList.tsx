@@ -155,7 +155,7 @@ function RowPrice({ row }: { row: MapSplitListRow }) {
   if (!price?.figure || price.anchor) return null;
   const band = priceBand(price.bandGbp, priceBandAreaForVenue(row.id));
   return price.observed ? (
-    <PriceBadge band={band} className={price.aging ? "priceBadge--aging" : undefined}>
+    <PriceBadge band={band}>
       {price.figure}
     </PriceBadge>
   ) : (

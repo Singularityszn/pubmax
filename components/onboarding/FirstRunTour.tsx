@@ -55,7 +55,7 @@ const STEPS: readonly TourStep[] = [
   {
     eyebrow: "Log a pint",
     title: "Paid for a pint? Log it",
-    body: "Open a pub and log what you paid to earn points.",
+    body: "Open a pub and log what you paid.",
   },
   {
     eyebrow: "Been here",

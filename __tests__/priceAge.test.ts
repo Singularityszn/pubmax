@@ -4,7 +4,6 @@ import {
   CONFIRMED_MAX_AGE_DAYS,
   LISTED_MAX_AGE_DAYS,
   priceAgeFor,
-  priceAgeNote,
 } from "@/lib/priceTier";
 
 // Owner decision 16 Oct 2026: an aging price must look aging, never fresh, and
@@ -47,21 +46,5 @@ describe("priceAgeFor", () => {
   it("accepts an epoch figure as well as an ISO day", () => {
     expect(priceAgeFor("drinker", NOW - 1000, NOW)).toBe("fresh");
     expect(priceAgeFor("published", "2026-10-02", NOW)).toBe("fresh");
-  });
-});
-
-describe("priceAgeNote", () => {
-  it("says why in words, so the shape is never alone", () => {
-    expect(priceAgeNote("published", null)).toBe("No read date on record, so this price may have changed.");
-    expect(priceAgeNote("published", daysAgo(200))).toBe("Read over 180 days ago, so this price may have changed.");
-    expect(priceAgeNote("drinker", daysAgo(40))).toBe("Logged over 30 days ago, so this price may have changed.");
-  });
-
-  it("never calls an unreadable or future read day an old one", () => {
-    const unchecked = "The read date on record cannot be checked, so this price may have changed.";
-    expect(priceAgeNote("published", "not a date", NOW)).toBe(unchecked);
-    expect(priceAgeNote("published", daysAgo(-3), NOW)).toBe(unchecked);
-    expect(priceAgeNote("drinker", NOW + 86_400_000, NOW)).toBe(unchecked);
-    expect(priceAgeNote("drinker", Number.NaN, NOW)).toBe(unchecked);
   });
 });
