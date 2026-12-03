@@ -12741,6 +12741,310 @@
         "rowCount": 49999,
         "siteHarvestRows": 7815
       }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-coachandhorsesashbourne-co-uk-drinks.json",
+      "sourceEvidenceSha256": "8c42a61d788fe30ac10bc5f4d7f3b927cada15b9036e3dabf3bdac3e189170c2",
+      "sourceUrl": "https://www.coachandhorsesashbourne.co.uk/drinks",
+      "sourceObservedAt": "2026-12-03T01:39:47.416Z",
+      "addedRows": 73,
+      "currentLedger": {
+        "sha256": "cceee13620c19259bd45debc1acc63fca417ef9a78c84e91e32a2865bc958b86",
+        "rowCount": 8209,
+        "rowIdentitySetSha256": "768a3de4d8e85ad03983372a70f463c21d0b7bcab43dc0ee06e3d59972f9c3c6"
+      },
+      "currentBundle": {
+        "rowCount": 50072,
+        "siteHarvestRows": 7888
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-oaklandslittleover-co-uk-drinks.json",
+      "sourceEvidenceSha256": "a27e41ef9f405d927e41ef37af4925fc10e24563e2f62e9ac626dc240a48c3ef",
+      "sourceUrl": "https://www.oaklandslittleover.co.uk/drinks",
+      "sourceObservedAt": "2026-12-03T01:39:47.458Z",
+      "addedRows": 73,
+      "currentLedger": {
+        "sha256": "039116fbb2510bca4e981addbd1d11fb30b1924aefd02b99221b0b6527e3330d",
+        "rowCount": 8282,
+        "rowIdentitySetSha256": "0e94bbdbf29fa8b82d74b5b0a0af51cc7d4f852f804de5b082b6c13fe57b296f"
+      },
+      "currentBundle": {
+        "rowCount": 50145,
+        "siteHarvestRows": 7961
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-boldprivateer-co-uk-drinks.json",
+      "sourceEvidenceSha256": "c5dcca1dee9f49961ca3fefd373d7e1bb8c5052c4c40e73e1d3ad7cb3728f418",
+      "sourceUrl": "https://www.boldprivateer.co.uk/drinks",
+      "sourceObservedAt": "2026-12-03T01:39:47.467Z",
+      "addedRows": 73,
+      "currentLedger": {
+        "sha256": "18d0f16c31b2481fed99ad09840c8bbb7145057265ffb8985a3e58ffc125695a",
+        "rowCount": 8355,
+        "rowIdentitySetSha256": "87a3fcd1170a1a4deac51866be5107bd47fe5ac93c60dc9936625aba9e2a8870"
+      },
+      "currentBundle": {
+        "rowCount": 50218,
+        "siteHarvestRows": 8034
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-highburypub-co-uk-drinks.json",
+      "sourceEvidenceSha256": "504ae6b506ac0e00c622c3389eaef3f8d5ab3673760f1d5a58a1a1203732c92d",
+      "sourceUrl": "https://www.highburypub.co.uk/drinks",
+      "sourceObservedAt": "2026-12-03T01:39:47.473Z",
+      "addedRows": 73,
+      "currentLedger": {
+        "sha256": "2d283d881b9180bd56257df1619984e18715304e781d7a86c5804cbcb244b141",
+        "rowCount": 8428,
+        "rowIdentitySetSha256": "ca46465570d8ae77f2f3569c9d623aded24603030accfefbe6f63679426e5cdd"
+      },
+      "currentBundle": {
+        "rowCount": 50291,
+        "siteHarvestRows": 8107
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-redberetchelmsford-co-uk-drinks.json",
+      "sourceEvidenceSha256": "981e79be5a8aaffcdd2ef1ec9b8b2c0c9e1d69ea790e957ea3f3dac9e70b1c53",
+      "sourceUrl": "https://www.redberetchelmsford.co.uk/drinks",
+      "sourceObservedAt": "2026-12-03T01:39:47.479Z",
+      "addedRows": 73,
+      "currentLedger": {
+        "sha256": "956caaff82004bd842df2a26ce0f8ca00827db0fc92ec51c5ee078847b80fda5",
+        "rowCount": 8501,
+        "rowIdentitySetSha256": "db497dcb0933ff2fa46187ee6111911b0bb9098862ecbedc380a9c437ac3fe04"
+      },
+      "currentBundle": {
+        "rowCount": 50364,
+        "siteHarvestRows": 8180
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-gaerinn-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "9a69d49dd35efaeeed96b3828178125223be58a196eae837077427ca5c636a88",
+      "sourceUrl": "https://www.gaerinn.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:39:56.738Z",
+      "addedRows": 125,
+      "currentLedger": {
+        "sha256": "a535eb62381e3719e2ac4bb8923379066f0f86b9f76c2a470b385171151db4c4",
+        "rowCount": 8626,
+        "rowIdentitySetSha256": "2de6ce6819ecf65ee69bb1b47eb6258361f6d46d40f7f3c9b1e9213392c135e2"
+      },
+      "currentBundle": {
+        "rowCount": 50489,
+        "siteHarvestRows": 8305
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-josephpearceedinburgh-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "dceb7a70908e13ce940c9ba4524e510e7b3d510a6f3d3616075f6c1f952eaa64",
+      "sourceUrl": "https://www.josephpearceedinburgh.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:40:05.550Z",
+      "addedRows": 83,
+      "currentLedger": {
+        "sha256": "8877ef596c2b003c0ec286a02696c09ac1e57d4247fcbc2b118aae0a4fc85b47",
+        "rowCount": 8709,
+        "rowIdentitySetSha256": "5315f481b4ae8d8ea0d3b7482431e2ba759fe760d47d10b719b5cc62d0802653"
+      },
+      "currentBundle": {
+        "rowCount": 50572,
+        "siteHarvestRows": 8388
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-themanversradcliffe-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "f89560b290262e750bae9c606a9bec6d579ccb812dd01002647f9554eb7b35f5",
+      "sourceUrl": "https://www.themanversradcliffe.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:40:14.081Z",
+      "addedRows": 124,
+      "currentLedger": {
+        "sha256": "657c82c86cb8fd725a9c8119aaa2759218961456508c174cdc0a8547888b7a30",
+        "rowCount": 8833,
+        "rowIdentitySetSha256": "62272c4c3b246ce11f3c655e8b87dc832be3b380baf1a5f8dca07086cdce7962"
+      },
+      "currentBundle": {
+        "rowCount": 50696,
+        "siteHarvestRows": 8512
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-theblackhorsewindsor-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "bbe111156396ca763ef678e27f04c729e6bc5cb0bc5f739a60969be135f036da",
+      "sourceUrl": "https://www.theblackhorsewindsor.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:40:22.468Z",
+      "addedRows": 125,
+      "currentLedger": {
+        "sha256": "abbec03f87e434ff1d04841be0353b1d806ac1c5f90a35fd943ba5cb8583ec3e",
+        "rowCount": 8958,
+        "rowIdentitySetSha256": "220c673cebaaa2acca0041bcfadc4139e26404f7e10ac5818c133006a3ed5af0"
+      },
+      "currentBundle": {
+        "rowCount": 50821,
+        "siteHarvestRows": 8637
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-cherrytreewitham-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "9a35d88f5089608dfa83fe182236f5b61e888cb9f25a0214cdab914f467ce9da",
+      "sourceUrl": "https://www.cherrytreewitham.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:41:17.038Z",
+      "addedRows": 127,
+      "currentLedger": {
+        "sha256": "fc3e0a551e18d2ec3ca331189ee84fa10767edd37613f61390aed6d2e417aa42",
+        "rowCount": 9085,
+        "rowIdentitySetSha256": "593c5cba91ea8111e3998dd41eccc28f70b58bc8588d0ad364abccd89bdb57da"
+      },
+      "currentBundle": {
+        "rowCount": 50948,
+        "siteHarvestRows": 8764
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-theclaypipepub-com-food-drink.json",
+      "sourceEvidenceSha256": "ae6a74571f47b47eeac0c01a5fcb17ed913c7807e4edb94a743351d947a661ee",
+      "sourceUrl": "https://www.theclaypipepub.com/food-drink",
+      "sourceObservedAt": "2026-12-03T01:41:25.919Z",
+      "addedRows": 125,
+      "currentLedger": {
+        "sha256": "9f09487b5338ed4969bb576bde826b442af05c054494b0c4ca63c67c851872a6",
+        "rowCount": 9210,
+        "rowIdentitySetSha256": "11657cfff81d186f6193e117eec55eb639dbc695163006fa62cf88736676b215"
+      },
+      "currentBundle": {
+        "rowCount": 51073,
+        "siteHarvestRows": 8889
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thecrusadernottingham-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "459d64de0ba73054cee69b76841d296920bab37d57b6d05730de8978cb74a9a9",
+      "sourceUrl": "https://www.thecrusadernottingham.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:41:34.585Z",
+      "addedRows": 125,
+      "currentLedger": {
+        "sha256": "bfb081744a7999d76907d002ac0f9e3436bfa88ea7ac56c5d7f742881f9e0cde",
+        "rowCount": 9335,
+        "rowIdentitySetSha256": "19e095386bc31033f27bd37066fc8e1b013357d43b09c534ef424c057e57220b"
+      },
+      "currentBundle": {
+        "rowCount": 51198,
+        "siteHarvestRows": 9014
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-theloggerheadspub-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "d9d97cb3440bb8d9d49a21677a752a36369cf453c67e61cf08d45843c209aab5",
+      "sourceUrl": "https://www.theloggerheadspub.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:41:43.106Z",
+      "addedRows": 125,
+      "currentLedger": {
+        "sha256": "8aeb547a9fc6ca738381175c3718c60446242264b7669352d198c45ccd20625a",
+        "rowCount": 9460,
+        "rowIdentitySetSha256": "1df1f05b4f58fe663d46a5ffc6594996dc29597da6aaaf37790658182d467608"
+      },
+      "currentBundle": {
+        "rowCount": 51323,
+        "siteHarvestRows": 9139
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-newpinchellaston-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "92a2cbe108dced71c267038eb0439993a45ed314d3dfd820440cf1891e4ec8bf",
+      "sourceUrl": "https://www.newpinchellaston.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:42:00.925Z",
+      "addedRows": 124,
+      "currentLedger": {
+        "sha256": "e87104d3eee203e47a791289bab176fd4c93f2187d5a5b654a93f66b58a83b18",
+        "rowCount": 9584,
+        "rowIdentitySetSha256": "65362e41f3eb0a5b602f50cbeb7d0e1f05913c17aa61518ca411af49a6b42219"
+      },
+      "currentBundle": {
+        "rowCount": 51447,
+        "siteHarvestRows": 9263
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-theploughandharrow-uk-food-drink.json",
+      "sourceEvidenceSha256": "e56268261426f194da3827d6f8fc12534325eb587b2bdd3a286c34239e085b26",
+      "sourceUrl": "https://www.theploughandharrow.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:42:09.712Z",
+      "addedRows": 125,
+      "currentLedger": {
+        "sha256": "776769f326ac3b83e0bd47b169699205dd8056b7b3a812401db88f59814766a5",
+        "rowCount": 9709,
+        "rowIdentitySetSha256": "e06c7d35f1c71125600bdec993209581f9e57f3837662401b67b2516103a1fec"
+      },
+      "currentBundle": {
+        "rowCount": 51572,
+        "siteHarvestRows": 9388
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-railwayinn-westbury-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "87eff1cb9aa43f9ae75f202c210fecc195eba7559c72fba45a8b3ba7d6d9d341",
+      "sourceUrl": "https://www.railwayinn-westbury.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:42:18.566Z",
+      "addedRows": 124,
+      "currentLedger": {
+        "sha256": "61ed8c36be85923bb6b0a89a90dde389b694d0f9335a6a88431183e76a8847ef",
+        "rowCount": 9833,
+        "rowIdentitySetSha256": "73a008331d932ac4cca0f0b11fd1442a12e4df9633bea9ddfcac80fdeeaebd20"
+      },
+      "currentBundle": {
+        "rowCount": 51696,
+        "siteHarvestRows": 9512
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-therunninghorseslydiate-pub-food-drink.json",
+      "sourceEvidenceSha256": "e7e9a39eb08d7a7737bbba701d0e82e96ad9171542179efcb6f6b97c0b7ccb74",
+      "sourceUrl": "https://www.therunninghorseslydiate.pub/food-drink",
+      "sourceObservedAt": "2026-12-03T01:42:27.559Z",
+      "addedRows": 139,
+      "currentLedger": {
+        "sha256": "aba1c97d94a6207980ab2d90bf3540bf212baf717f4b0526087e60712890716c",
+        "rowCount": 9972,
+        "rowIdentitySetSha256": "a84eff2d9c4f4df906f1ea4deb772ec6044e3bd87bb790df7af2aeeb9e88884c"
+      },
+      "currentBundle": {
+        "rowCount": 51835,
+        "siteHarvestRows": 9651
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-therumblingwell-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "372aa7c6152779b370f58b3129575b2b9fb7c64b180053bebe4d83aa5bf936b5",
+      "sourceUrl": "https://www.therumblingwell.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:42:36.111Z",
+      "addedRows": 127,
+      "currentLedger": {
+        "sha256": "1aacb578963f3bb087bd1832ec363fce8aafc0e56d0361aa5efeeb67ef5322ae",
+        "rowCount": 10099,
+        "rowIdentitySetSha256": "9d5db5eb6a6a79e86d1e41f8a39ce56bf8d3b186c3b211a4da3e31657e4570a9"
+      },
+      "currentBundle": {
+        "rowCount": 51962,
+        "siteHarvestRows": 9778
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thesouthlodgeripon-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "305f8448d3d439eb4b7731f2b9bcc6ce7b0c2342211cea7dfc3036a7dcf2244f",
+      "sourceUrl": "https://www.thesouthlodgeripon.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:42:45.370Z",
+      "addedRows": 125,
+      "currentLedger": {
+        "sha256": "e02917caa85befa00979c99af19e0cb5c76b97841d7d11cc5276edb7d8c5f7ad",
+        "rowCount": 10224,
+        "rowIdentitySetSha256": "38345085f337e0d5ed3e11768b2e0a5cadcb146aa63a7c986395d22fdfa5a991"
+      },
+      "currentBundle": {
+        "rowCount": 52087,
+        "siteHarvestRows": 9903
+      }
     }
   ],
   "bundleWithdrawals": [
