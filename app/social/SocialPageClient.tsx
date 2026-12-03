@@ -1063,14 +1063,14 @@ function SocialPageAccountState({
             {showViewerCards && viewerHandle ? <PintDropRecovery handle={viewerHandle} /> : null}
             {showViewerCards ? <SocialOutbox draftScope={draftScope} submittedPost={submittedPost} onPostChanged={acceptPostEdit} /> : null}
 
-          {!friendsLaunchEnabled ? (
+          {!friendsLaunchEnabled && isPosts ? (
             <SocialAccessBoundary
               state="preview"
               friendsLaunchEnabled={false}
             />
           ) : initialState.tab === "discover" ? (
             <div className="socialDiscoverBody">
-              <CreatorListsLane />
+              {friendsLaunchEnabled ? <CreatorListsLane /> : null}
               <DiscoverBody
                 rivalry={rivalry}
                 heritageCrawls={heritageCrawls}
