@@ -216,6 +216,18 @@ describe("mergeCommunityPriceSignals trust gate", () => {
     expect(merged.get("v1")?.latestContributorPrice).toBeNull();
   });
 
+  it("keeps a lone account report off a pub whose listed price has expired", () => {
+    const observation = { ...price("v1", 4.2, NOW - MINUTE, "beer", 1), accountVerified: true as const };
+    const oldListedPrice = { priceGbp: 5.1, observedAt: "2025-01-10", publisher: "Listed menu" };
+    const merged = mergeCommunityPriceSignals(
+      signals([["v1", baseline]]),
+      new Map([["v1", observation]]),
+      NOW,
+      [{ id: "v1", cheapestPrice: null, hasRecordedPrice: false, oldListedPrice }],
+    );
+    expect(merged.get("v1")?.latestContributorPrice).toBeNull();
+  });
+
   it("does not use an anonymous or expired report as the estimate's replacement", () => {
     const venue = [{ id: "v1", cheapestPrice: null, hasRecordedPrice: false }];
     const anonymous = price("v1", 4.2, NOW - MINUTE, "beer", 1);

@@ -412,7 +412,7 @@ export function mapCandidateOf(price: CommunityPrice): CommunityPrice {
 
 export type RecordedPriceFields = Pick<
   Venue,
-  "id" | "cheapestPrice" | "priceSource" | "priceObservedAt" | "hasRecordedPrice" | "fairPint"
+  "id" | "cheapestPrice" | "priceSource" | "priceObservedAt" | "hasRecordedPrice" | "fairPint" | "oldListedPrice"
 >;
 
 /**
@@ -425,7 +425,7 @@ export function canReplaceEstimate(
   zoneIndex?: Pick<ZonePintIndex, "recordedPintVenueIds"> | null,
 ): boolean {
   return venue.cheapestPrice === null && venueHasRecordedPint(venue, zoneIndex) === false &&
-    !venue.priceSource && !venue.priceObservedAt && !venue.fairPint && contributorPrice == null;
+    !venue.priceSource && !venue.priceObservedAt && !venue.fairPint && !venue.oldListedPrice && contributorPrice == null;
 }
 
 /** An in-window pint report that the server tied to a signed-in account. */

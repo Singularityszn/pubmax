@@ -54,6 +54,7 @@ describe("price evidence mission render", () => {
         venueName: "The Crown",
         surface: "near",
         communityPrices,
+        replaceEstimate: false,
         onDismiss: () => undefined,
       }),
     );
