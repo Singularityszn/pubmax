@@ -82,7 +82,6 @@ describe("why a Social post is in a lane", () => {
     await store.create(alice, fields({ body: "alice friends", visibility: "friends" }));
     await store.create(carol, fields({ body: "carol public" }));
     await store.create(bob, fields({ body: "bob public" }));
-    await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
 
     const reasons = async (lane: SocialPostLane) => {
       const page = await store.feed(bob, lane === "nearby" ? { lane, area: "camden" } : { lane });

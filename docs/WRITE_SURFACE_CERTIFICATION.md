@@ -978,7 +978,7 @@ owns receipt counting and deduplication rules.
 The [summon usage guide](../README.md#features) owns the reader journey.
 `requireVerifiedSocialActor` derives the sender from the session.
 Access refusals preserve the error code and include `details.gate` when available.
-The dialog uses that gate to offer account setup or the adult check.
+The dialog uses that gate to offer account setup.
 GET and POST use separate profile-based `isLimited` budgets and private, no-store responses.
 POST also honours `socialFreezeResponse`.
 `lib/summonMates.server.ts` checks every candidate's current eligibility before delivery starts.

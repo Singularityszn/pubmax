@@ -59,7 +59,6 @@ async function approvedPost(
   overrides: Record<string, unknown> = {},
 ) {
   const post = await posts.create(actor, fields(overrides));
-  await posts.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
   return post;
 }
 
@@ -274,7 +273,6 @@ describe("Social comments, quotes, visibility, and moderation", () => {
       visibility: "public",
       idempotencyKey: "friend-quote",
     });
-    await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
 
     await store.setBlock(alice, bob.profileId, true);
     expect(await store.summary(bob, post.id)).toEqual({
@@ -395,7 +393,6 @@ describe("Social governance, reports, and notifications", () => {
     const { posts, store } = harness();
     const post = await approvedPost(posts);
     const comment = await store.createComment(bob, post.id, { body: "Review me", idempotencyKey: "review-me" });
-    await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
     await expect(store.moderate(bob, { kind: "comment", id: comment.id, action: "hide" }))
       .rejects.toMatchObject({ code: "STAFF_REQUIRED" });
     await expect(store.moderate(carol, { kind: "comment", id: comment.id, action: "hide" }))
@@ -420,7 +417,6 @@ describe("Social governance, reports, and notifications", () => {
     const { posts, store } = harness({ friends: true });
     const post = await approvedPost(posts, alice, { visibility: "friends" });
     await store.createComment(bob, post.id, { body: "Visible now", idempotencyKey: "notify" });
-    await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
     expect((await store.notifications(alice, { limit: 20 })).items).toMatchObject([
       { kind: "comment", sourcePostId: post.id },
     ]);

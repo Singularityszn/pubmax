@@ -166,21 +166,12 @@ export default function SocialTagInbox() {
     void Promise.resolve().then(loadAll);
   }, [loadAll, viewerPhase]);
 
-  async function act(
-    item: Proposal,
-    action: "approve" | "decline" | "withdraw",
-  ) {
+  async function withdraw(item: Proposal) {
     setBusyId(item.id);
     setError(null);
     const body = isWith(item)
-      ? { kind: "with", proposalId: item.id, action }
-      : {
-          proposalId: item.id,
-          action,
-          ...(action === "approve"
-            ? { expectedAudienceRevision: item.reviewRevision }
-            : {}),
-        };
+      ? { kind: "with", proposalId: item.id, action: "withdraw" }
+      : { proposalId: item.id, action: "withdraw" };
     try {
       const response = await authedActionFetch("/api/social/tags", {
         method: "POST",
@@ -189,12 +180,7 @@ export default function SocialTagInbox() {
       }, { requiresIdentity: true });
       if (!response.ok) {
         discardBody(response);
-        if (action === "approve") {
-          setError(isWith(item) ? "That tag changed. Review it again." : "Photo tag changed. Review it again.");
-          await loadAll();
-        } else {
-          setError("Couldn't save that tag choice.");
-        }
+        setError("Couldn't save that tag choice.");
         return;
       }
       await loadAll();
@@ -293,7 +279,7 @@ export default function SocialTagInbox() {
                   <button
                     type="button"
                     disabled={busyId === item.id}
-                    onClick={() => void act(item, "withdraw")}
+                    onClick={() => void withdraw(item)}
                   >
                     Remove tag
                   </button>

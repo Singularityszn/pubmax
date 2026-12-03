@@ -159,7 +159,7 @@ Run after a fresh deployment with `PUBMAX_SOCIAL_FRIENDS_LAUNCH` unset, empty, `
 **Live default check (full loop):**
 
 1. **Sign in** at `/login` with a fresh Supabase test account (magic link).
-2. **Claim a handle** and provide an 18+ answer. When a date of birth exists, it decides the answer; otherwise, record one self-assertion (D2).
+2. **Claim a handle**. Social needs only a claimed handle.
 3. Confirm `/social` lands in **verified** state (compose + Posts lane visible).
 4. **Upload a profile photo** on `/u/<handle>` → Edit profile. A normal photo should appear on the public profile after one request.
 5. **Join a plan crew** with a second account and confirm the mutual follow edge forms (WP7); search handles from Social if needed.

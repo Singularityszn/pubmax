@@ -80,12 +80,10 @@ beforeAll(async () => {
   await store.create(owner, fields({ body: "hidden name one", nameHidden: true }), {
     idempotencyKey: "hidden-name-key-1234",
   });
-  await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
 
   const tagger = actor("taggerpa");
   await store.create(tagger, fields({ body: "camden pint", hashtags: ["Camden"] }));
   await store.create(tagger, fields({ body: "soho pint", hashtags: ["soho"] }));
-  await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
 });
 
 beforeEach(() => {
@@ -250,7 +248,6 @@ describe("author count and media readability before pagination", () => {
       });
       clips.push(post.id);
     }
-    await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
     access.viewer = actor("strangerpa");
     const first = await read("author=mediapa&limit=2");
     expect(first.body.totalCount).toBe(3);

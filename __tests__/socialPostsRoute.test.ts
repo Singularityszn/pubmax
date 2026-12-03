@@ -98,7 +98,6 @@ vi.mock("@/lib/socialPostMedia.server", () => ({
     state.removedObjects.push(`social/${mediaId}/${generation}/image.jpg`);
     return true;
   },
-  signSocialPhotoObject: async () => null,
   SocialPhotoError: class SocialPhotoError extends Error {
     code = "INVALID_TYPE";
   },

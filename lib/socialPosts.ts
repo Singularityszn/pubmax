@@ -302,15 +302,6 @@ export function socialPostDTO(
   };
 }
 
-export function socialPostModerationClaim(
-  post: Pick<SocialPostFields, "body" | "hashtags" | "photo">,
-): string {
-  const sections = [post.body];
-  if (post.hashtags.length > 0) sections.push(post.hashtags.map((tag) => `#${tag}`).join(" "));
-  if (post.photo) sections.push(`Photo: ${post.photo.altText}`);
-  return sections.filter(Boolean).join("\n\n");
-}
-
 /**
  * Drop posts by a withdrawn author and add avatars. A hidden-name post that
  * reaches here with no handle was already checked for a withdrawn author by

@@ -313,6 +313,18 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
     return actorHandle;
   }
 
+  async function blockedAmong(
+    pairs: ReadonlyArray<readonly [string, string]>,
+  ): Promise<(first: string, second: string) => boolean> {
+    const pairKey = (first: string, second: string) => (first < second ? `${first} ${second}` : `${second} ${first}`);
+    const distinct = new Map<string, readonly [string, string]>();
+    for (const [first, second] of pairs) distinct.set(pairKey(first, second), [first, second]);
+    const entries = [...distinct.entries()];
+    const answers = await Promise.all(entries.map(([, [first, second]]) => deps.blocked(first, second)));
+    const blocked = new Set(entries.filter((_, index) => answers[index]).map(([key]) => key));
+    return (first, second) => blocked.has(pairKey(first, second));
+  }
+
   // Fold rows into one summary per subject. An approved tag prints the
   // person's CURRENT handle, and nothing when it cannot be resolved, is
   // withdrawn from public view, or sits across a block from `readerOf(row)`.
@@ -325,19 +337,26 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
     const approvedIds = rows.filter((row) => row.state === "approved").map((row) => row.targetProfileId);
     const current = await deps.currentHandles([...new Set(approvedIds)]);
     const hidden = await deps.hiddenHandles([...current.values()]);
+    const pairs: Array<readonly [string, string]> = [];
+    for (const row of rows) {
+      if (!keyOf(row)) continue;
+      pairs.push([row.taggerProfileId, row.targetProfileId]);
+      const reader = readerOf(row);
+      if (row.state === "approved" && reader && reader !== row.targetProfileId) {
+        pairs.push([reader, row.targetProfileId]);
+      }
+    }
+    const isBlocked = await blockedAmong(pairs);
     for (const row of rows) {
       const key = keyOf(row);
-      if (!key || await deps.blocked(row.taggerProfileId, row.targetProfileId)) continue;
+      if (!key || isBlocked(row.taggerProfileId, row.targetProfileId)) continue;
       const summary = out.get(key) ?? { approved: [], pending: 0 };
       if (row.state === "proposed") {
         summary.pending += 1;
       } else {
         const handle = normalizeHandle(current.get(row.targetProfileId) ?? "");
         const reader = readerOf(row);
-        const readerBlocked =
-          handle && reader && reader !== row.targetProfileId
-            ? await deps.blocked(reader, row.targetProfileId)
-            : false;
+        const readerBlocked = reader && reader !== row.targetProfileId ? isBlocked(reader, row.targetProfileId) : false;
         if (handle && !hidden.has(handle) && !readerBlocked) summary.approved.push(handle);
       }
       if (summary.pending > 0 || summary.approved.length > 0) out.set(key, summary);
@@ -506,10 +525,13 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
       const approvedIds = rows.filter((row) => row.state === "approved").map((row) => row.targetProfileId);
       const current = await deps.currentHandles([...new Set(approvedIds)]);
       const hidden = await deps.hiddenHandles([...current.values()]);
+      const isBlocked = await blockedAmong(
+        rows.filter((row) => row.diaryEntryId).map((row) => [row.taggerProfileId, row.targetProfileId] as const),
+      );
       for (const row of rows) {
         if (!row.diaryEntryId) continue;
         // The same block rule as the summary: across a block, no name.
-        if (await deps.blocked(row.taggerProfileId, row.targetProfileId)) continue;
+        if (isBlocked(row.taggerProfileId, row.targetProfileId)) continue;
         const handle =
           row.state === "approved"
             ? normalizeHandle(current.get(row.targetProfileId) ?? "")

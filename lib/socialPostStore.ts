@@ -8,21 +8,16 @@ import { normalizeHandle } from "@/lib/profiles";
 import { profileStore } from "@/lib/profileStore";
 import {
   featureRequestFromLatestUpdate,
-  socialPostModerationClaim,
   socialPostDTO,
   type SocialPost,
   type SocialPostFeatureRequest,
   type SocialPostDTO,
   type SocialPostFields,
-  type SocialPostModerationState,
-  type SocialPostStatus,
 } from "@/lib/socialPosts";
 import { requireSupabaseAdmin, requiresSupabaseStore } from "@/lib/supabase";
 import { isMissingTableSchema, onMissingDurableWrite, selectStore } from "@/lib/storeBackend";
-import { moderationJobShouldRetry, moderationRetryBackoffMs } from "@/lib/moderationRetry";
 import { trustedSigningKey } from "@/lib/trustedSigningKey.server";
 import { socialRelationshipBetweenProfiles } from "@/lib/socialRelationships.server";
-import { signSocialPhotoObject } from "@/lib/socialPostMedia.server";
 import { socialMemoryBlockedProfiles, socialMemoryMutedProfiles } from "@/lib/socialBlockMemory";
 import { matchesSocialPostFeedSelection, type SocialPostFeedLane } from "@/lib/socialPostFeedMembership";
 import { isLondonLaneArea } from "@/lib/socialLondonLane";
@@ -89,27 +84,6 @@ export type SocialPostServerProjection = {
    * the name comes off, and it never reaches a viewer.
    */
   authorHandle: string;
-};
-
-export type SocialPostModerationAdapter = {
-  moderate(input: { postId: string; text: string; imageUrl?: string }): Promise<{
-    decision: "approved" | "needs_review";
-  }>;
-};
-
-export type SocialPostModerationResult = {
-  processed: number;
-  approved: number;
-  needsReview: number;
-  retried: number;
-  terminalErrors: number;
-};
-
-/** Operator view of the moderation job queue (Social Launch WP4 alert lane). */
-type SocialPostModerationBacklog = {
-  pending: number;
-  strandedTerminal: number;
-  oldestPendingAgeMs: number | null;
 };
 
 type SocialPostWriteMedia = {
@@ -192,16 +166,6 @@ export type SocialPostStore = {
    * serve a picture the lane would not.
    */
   londonLaneHasPhoto(mediaId: string): Promise<boolean>;
-  processModerationQueue(
-    adapter: SocialPostModerationAdapter,
-    limit?: number,
-  ): Promise<SocialPostModerationResult>;
-  requeueTerminalModeration(limit?: number): Promise<number>;
-  /**
-   * Count pending and stranded-terminal moderation jobs for the operator alert
-   * lane. A growing backlog or exhausted retries must never read as silence.
-   */
-  inspectModerationBacklog(nowMs?: number): Promise<SocialPostModerationBacklog>;
   applyFeatureRequestUpdate(
     id: string,
     status: "planned" | "shipped" | "declined",
@@ -523,21 +487,11 @@ function makePage(
   };
 }
 
-type MemoryJob = {
-  postId: string;
-  revision: number;
-  mediaId: string | null;
-  objectKey: string | null;
-  nextAttemptAt: number;
-  attempts: number;
-};
-
 export function createMemorySocialPostStore(options: {
   now?: () => Date;
   relationships?: RelationshipResolver;
 } = {}): SocialPostStore {
   const rows = new Map<string, SocialPost>();
-  const jobs = new Map<string, MemoryJob>();
   const removeRequests = new Map<string, string>();
   const videoRequests = new Map<string, { postId: string; digest: string }>();
   const featureUpdates = new Map<string, SocialPostFeatureRequest>();
@@ -623,7 +577,6 @@ export function createMemorySocialPostStore(options: {
       if (post.status === "removed") return false;
       if (post.mutationVersion !== expectedMutationVersion) return false;
       rows.set(id, { ...post, status: "removed", mutationVersion: post.mutationVersion + 1, updatedAt: now().toISOString() });
-      jobs.delete(id);
       removeRequests.set(requestKey, id);
       return true;
     },
@@ -723,102 +676,6 @@ export function createMemorySocialPostStore(options: {
         featureRequest: featureRequestFromLatestUpdate(featureUpdates.get(id)),
         updatedAt: now().toISOString(),
       });
-    },
-    async processModerationQueue(adapter, limit = 20) {
-      const result: SocialPostModerationResult = {
-        processed: 0,
-        approved: 0,
-        needsReview: 0,
-        retried: 0,
-        terminalErrors: 0,
-      };
-      const currentTime = now().getTime();
-      const pending = [...jobs.values()]
-        .filter((job) => job.nextAttemptAt <= currentTime)
-        .slice(0, Math.min(Math.max(limit, 1), 50));
-      await Promise.all(pending.map(async (job) => {
-        const post = rows.get(job.postId);
-        if (!post || post.status !== "visible" || post.moderationState !== "pending") {
-          jobs.delete(job.postId);
-          return;
-        }
-        result.processed += 1;
-        try {
-          const moderation = await adapter.moderate({
-            postId: post.id,
-            text: socialPostModerationClaim(post),
-            ...(job.objectKey ? { imageUrl: job.objectKey } : {}),
-          });
-          const currentPost = rows.get(post.id);
-          const currentJob = jobs.get(post.id);
-          if (
-            !currentPost || !currentJob || currentPost.revision !== job.revision ||
-            currentJob.revision !== job.revision || currentPost.moderationState !== "pending"
-          ) return;
-          rows.set(post.id, {
-            ...currentPost,
-            moderationState: moderation.decision,
-            moderatedAt: now().toISOString(),
-          });
-          jobs.delete(post.id);
-          if (moderation.decision === "approved") result.approved += 1;
-          else result.needsReview += 1;
-        } catch (error) {
-          const currentJob = jobs.get(post.id);
-          if (!currentJob || currentJob.revision !== job.revision) return;
-          const attempts = job.attempts + 1;
-          const retryable = moderationJobShouldRetry(error, attempts);
-          jobs.set(post.id, {
-            ...currentJob,
-            attempts,
-            nextAttemptAt: retryable
-              ? currentTime + moderationRetryBackoffMs(attempts)
-              : Number.POSITIVE_INFINITY,
-          });
-          if (retryable) result.retried += 1;
-          else result.terminalErrors += 1;
-        }
-      }));
-      return result;
-    },
-    async requeueTerminalModeration(limit = 20) {
-      const boundedLimit = Math.min(Math.max(limit, 1), 50);
-      let requeued = 0;
-      for (const job of jobs.values()) {
-        if (requeued >= boundedLimit) break;
-        const post = rows.get(job.postId);
-        if (job.nextAttemptAt !== Number.POSITIVE_INFINITY || post?.moderationState !== "pending") continue;
-        jobs.set(job.postId, {
-          ...job,
-          attempts: 0,
-          nextAttemptAt: now().getTime(),
-        });
-        requeued += 1;
-      }
-      return requeued;
-    },
-    async inspectModerationBacklog(nowMs) {
-      const current = typeof nowMs === "number" ? nowMs : now().getTime();
-      let pending = 0;
-      let strandedTerminal = 0;
-      let oldestCreatedAt: number | null = null;
-      for (const job of jobs.values()) {
-        const post = rows.get(job.postId);
-        if (!post || post.status !== "visible" || post.moderationState !== "pending") continue;
-        pending += 1;
-        if (job.nextAttemptAt === Number.POSITIVE_INFINITY) strandedTerminal += 1;
-        const created = Date.parse(post.createdAt);
-        if (Number.isFinite(created)) {
-          oldestCreatedAt =
-            oldestCreatedAt == null ? created : Math.min(oldestCreatedAt, created);
-        }
-      }
-      return {
-        pending,
-        strandedTerminal,
-        oldestPendingAgeMs:
-          oldestCreatedAt == null ? null : Math.max(0, current - oldestCreatedAt),
-      };
     },
   };
 }
@@ -1241,126 +1098,6 @@ export const supabaseSocialPostStore: SocialPostStore = {
       if (error) throw error;
       return (await keepLondonLane((data ?? []).map(socialPostFromRow))).length > 0;
     }, () => memorySocialPostStore.londonLaneHasPhoto(mediaId), false);
-  },
-  async processModerationQueue(adapter, limit = 20) {
-    return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin().rpc("claim_social_post_moderation_jobs", {
-        p_limit: Math.min(Math.max(limit, 1), 50),
-      });
-      if (error) throw error;
-      const result: SocialPostModerationResult = {
-        processed: 0,
-        approved: 0,
-        needsReview: 0,
-        retried: 0,
-        terminalErrors: 0,
-      };
-      const settlements = await Promise.allSettled((data ?? []).map(async (value: unknown) => {
-        const job = rowObject(value);
-        const postId = String(job.post_id);
-        const revision = Number(job.revision);
-        const mediaId = typeof job.media_id === "string" ? job.media_id : null;
-        const leaseToken = typeof job.lease_token === "string" ? job.lease_token : "";
-        if (!leaseToken) throw new Error("Social post moderation lease is unavailable.");
-        result.processed += 1;
-        let moderation: Awaited<ReturnType<SocialPostModerationAdapter["moderate"]>>;
-        try {
-          const objectKey = typeof job.object_key === "string" ? job.object_key : null;
-          const imageUrl = objectKey ? await signSocialPhotoObject(objectKey) : null;
-          if (objectKey && !imageUrl) {
-            throw new Error("Social photo could not be authorised for moderation.");
-          }
-          moderation = await adapter.moderate({
-            postId,
-            text: typeof job.moderation_claim === "string" ? job.moderation_claim : "",
-            ...(imageUrl ? { imageUrl } : {}),
-          });
-        } catch (moderationError) {
-          const attempts = Number(job.attempts ?? 1);
-          const retryable = moderationJobShouldRetry(moderationError, attempts);
-          const retryAt = new Date(Date.now() + moderationRetryBackoffMs(attempts)).toISOString();
-          const completion = await requireSupabaseAdmin().rpc("complete_social_post_moderation_job", {
-            p_post_id: postId,
-            p_revision: revision,
-            p_media_id: mediaId,
-            p_lease_token: leaseToken,
-            p_decision: null,
-            p_error_code: moderationError instanceof Error ? moderationError.name.slice(0, 80) : "provider_error",
-            p_retry_at: retryable ? retryAt : null,
-          });
-          if (completion.error) throw completion.error;
-          if (completion.data !== true) return;
-          if (retryable) result.retried += 1;
-          else result.terminalErrors += 1;
-          return;
-        }
-        const completion = await requireSupabaseAdmin().rpc("complete_social_post_moderation_job", {
-          p_post_id: postId,
-          p_revision: revision,
-          p_media_id: mediaId,
-          p_lease_token: leaseToken,
-          p_decision: moderation.decision,
-          p_error_code: null,
-          p_retry_at: null,
-        });
-        if (completion.error) throw completion.error;
-        if (completion.data !== true) return;
-        if (moderation.decision === "approved") result.approved += 1;
-        else result.needsReview += 1;
-      }));
-      const failedItems = settlements.filter((settlement) => settlement.status === "rejected");
-      if (failedItems.length > 0) {
-        throw new Error(`${failedItems.length} Social post moderation item(s) could not persist.`);
-      }
-      return result;
-    }, () => memorySocialPostStore.processModerationQueue(adapter, limit), true);
-  },
-  async requeueTerminalModeration(limit = 20) {
-    return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin().rpc(
-        "requeue_social_post_moderation_errors",
-        { p_limit: Math.min(Math.max(limit, 1), 50) },
-      );
-      if (error) throw error;
-      return Number(data ?? 0);
-    }, () => memorySocialPostStore.requeueTerminalModeration(limit), true);
-  },
-  async inspectModerationBacklog(nowMs) {
-    return durableOrMemory(async () => {
-      const current = typeof nowMs === "number" ? nowMs : Date.now();
-      const { data, error } = await requireSupabaseAdmin()
-        .from("social_post_moderation_jobs")
-        .select("state, created_at, social_posts!inner(moderation_state, status, created_at)")
-        .in("state", ["pending", "processing", "error"]);
-      if (error) throw error;
-      let pending = 0;
-      let strandedTerminal = 0;
-      let oldestCreatedAt: number | null = null;
-      for (const raw of data ?? []) {
-        const row = raw as {
-          state?: string;
-          created_at?: string;
-          social_posts?:
-            | { moderation_state?: SocialPostModerationState; status?: SocialPostStatus; created_at?: string }
-            | Array<{ moderation_state?: SocialPostModerationState; status?: SocialPostStatus; created_at?: string }>;
-        };
-        const post = Array.isArray(row.social_posts) ? row.social_posts[0] : row.social_posts;
-        if (!post || post.status !== "visible" || post.moderation_state !== "pending") continue;
-        pending += 1;
-        if (row.state === "error") strandedTerminal += 1;
-        const created = Date.parse(post.created_at ?? row.created_at ?? "");
-        if (Number.isFinite(created)) {
-          oldestCreatedAt =
-            oldestCreatedAt == null ? created : Math.min(oldestCreatedAt, created);
-        }
-      }
-      return {
-        pending,
-        strandedTerminal,
-        oldestPendingAgeMs:
-          oldestCreatedAt == null ? null : Math.max(0, current - oldestCreatedAt),
-      };
-    }, () => memorySocialPostStore.inspectModerationBacklog(nowMs), false);
   },
 };
 

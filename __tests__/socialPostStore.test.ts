@@ -63,8 +63,6 @@ describe("Social post store visibility and feeds", () => {
     await expect(store.read(post.id, bob)).resolves.toMatchObject({ id: post.id, body: "A post" });
     await store.edit(post.id, alice, post.mutationVersion, { body: "Edited" }, true);
     await expect(store.read(post.id, bob)).resolves.toMatchObject({ id: post.id, body: "Edited" });
-    await expect(store.processModerationQueue({ moderate: async () => ({ decision: "needs_review" }) }))
-      .resolves.toMatchObject({ processed: 0 });
   });
 
 
@@ -78,7 +76,6 @@ describe("Social post store visibility and feeds", () => {
     });
     const friendPost = await store.create(alice, fields({ visibility: "friends", venueId: "venue-1" }));
     const privatePost = await store.create(alice, fields({ visibility: "private" }));
-    await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
 
     await expect(store.read(friendPost.id, bob)).resolves.toMatchObject({ venueId: "venue-1" });
     await expect(store.read(friendPost.id, carol)).resolves.toBeNull();
@@ -109,7 +106,6 @@ describe("Social post store visibility and feeds", () => {
             },
     });
     const post = await store.create(alice, fields({ visibility: "public", venueId: "venue-1" }));
-    await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
 
     await expect(store.read(post.id, alice)).resolves.toMatchObject({
       venueId: "venue-1",
@@ -129,7 +125,6 @@ describe("Social post store visibility and feeds", () => {
       }),
     });
     const strangerPost = await strangerStore.create(alice, fields({ visibility: "public", venueId: "venue-1" }));
-    await strangerStore.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
     await expect(strangerStore.read(strangerPost.id, carol)).resolves.toMatchObject({
       venueId: null,
       venueProjected: false,
@@ -148,7 +143,6 @@ describe("Social post store visibility and feeds", () => {
     await store.create(alice, fields({ body: "newer friends", visibility: "friends", area: "camden" }));
     await store.create(carol, fields({ body: "newest public", area: "shoreditch" }));
     await store.create(bob, fields({ body: "viewer's private", visibility: "private", area: "camden" }));
-    await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
 
     const discover = await store.feed(bob, { lane: "discover", limit: 1 });
     expect(discover.posts.map((post) => post.body)).toEqual(["newest public"]);
@@ -185,7 +179,6 @@ describe("Social post store visibility and feeds", () => {
     const muted = await store.create(alice, fields({ body: "alice public" }));
     await store.create(carol, fields({ body: "carol public" }));
     await store.create(bob, fields({ body: "bob public" }));
-    await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
 
     const bodies = async (viewer: SocialPostActor, lane: "following" | "nearby" | "discover") =>
       (await store.feed(viewer, lane === "nearby" ? { lane, area: "camden" } : { lane })).posts.map((post) => post.body);
@@ -200,7 +193,6 @@ describe("Social post store visibility and feeds", () => {
   it("uses mutation_version compare-and-swap for every reader-visible edit and publishes content edits immediately", async () => {
     const store = createMemorySocialPostStore();
     const post = await store.create(alice, fields());
-    await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
     const visibilityEdit = await store.edit(post.id, alice, 0, { visibility: "friends" }, false);
 
     expect(visibilityEdit).toMatchObject({
@@ -223,7 +215,6 @@ describe("Social post store visibility and feeds", () => {
   it("does not mark an unchanged content value as an edit", async () => {
     const store = createMemorySocialPostStore();
     const post = await store.create(alice, fields({ body: "Same words" }));
-    await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
 
     const unchanged = await store.edit(post.id, alice, 0, { body: "Same words" }, true);
     expect(unchanged).toMatchObject({
@@ -241,7 +232,6 @@ describe("Social post store visibility and feeds", () => {
       ...fields(),
       photo: { mediaId: "11111111-1111-4111-8111-111111111111", altText: "Old description" },
     });
-    await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
     const edited = await store.edit(post.id, alice, 0, {}, true, { existingPhotoAltText: "Corrected description" });
     expect(edited).toMatchObject({ photo: { altText: "Corrected description" }, revision: 1, mutationVersion: 1, moderationState: "approved" });
   });

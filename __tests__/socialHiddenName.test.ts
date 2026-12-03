@@ -201,7 +201,6 @@ describe("hidden-name posts in the memory store", () => {
     const store = storeWhereBobFollowsAlice();
     const hidden = await store.create(alice, fields());
     await store.create(alice, fields({ body: "Named words", nameHidden: false }));
-    await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
 
     const following = await store.feed(bob, { lane: "following" });
     expect(following.posts.map((post) => post.body)).toEqual(["Named words"]);

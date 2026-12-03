@@ -46,8 +46,6 @@ type SocialVideoClip = { sourceBytes: number; byteSize: number; durationSeconds:
 export type SocialVideoPublication = SocialVideoClip & { uploadId: string };
 type StoredSocialVideoClip = SocialVideoClip & { bytes: Uint8Array<ArrayBuffer>; poster: ArrayBuffer };
 
-type HeldSocialVideo = { postId: string; authorProfileId: string; contentType: SocialVideoType; byteSize: number; createdAt: string; hasPoster: boolean };
-
 export type SocialPostVideoStore = {
   createUpload(actor: VideoActor, contentType: SocialVideoUploadType, declaredBytes: number): Promise<SocialVideoUploadTicket>;
   prepareClip(actor: VideoActor, uploadId: string, poster: File): Promise<SocialVideoClip>;
@@ -56,11 +54,6 @@ export type SocialPostVideoStore = {
   /** Where the bytes of a readable video can be fetched from right now. */
   playback(postId: string, viewer: VideoActor): Promise<{ redirect: string } | { bytes: Uint8Array; contentType: SocialVideoType } | null>;
   poster(postId: string, viewer: VideoActor): Promise<{ redirect: string } | { bytes: ArrayBuffer } | null>;
-  heldQueue(limit: number): Promise<HeldSocialVideo[]>;
-  review(postId: string, decision: Exclude<SocialVideoReviewState, "held">): Promise<boolean>;
-  /** Moderator playback: any state. */
-  moderatorPlayback(postId: string): Promise<{ redirect: string } | { bytes: Uint8Array; contentType: SocialVideoType } | null>;
-  moderatorPoster(postId: string): Promise<{ redirect: string } | { bytes: ArrayBuffer } | null>;
   /**
    * Remove expired unclaimed uploads and their derived files. The durable
    * sweep also removes claimed sources after their signed upload URLs expire.
@@ -174,27 +167,6 @@ export function createMemorySocialPostVideoStore(options: { now?: () => Date } =
     },
     async poster(postId, viewer) {
       const video = readable(postId, viewer);
-      const bytes = video ? uploads.get(video.uploadId)?.clip?.poster : undefined;
-      return bytes ? { bytes } : null;
-    },
-    async heldQueue(limit) {
-      return [...videos.values()]
-        .filter((video) => video.reviewState === "held")
-        .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-        .slice(0, limit)
-        .map((video) => ({ postId: video.postId, authorProfileId: video.author, contentType: video.contentType, byteSize: video.byteSize, createdAt: video.createdAt, hasPoster: Boolean(uploads.get(video.uploadId)?.clip) }));
-    },
-    async review(postId, decision) {
-      const video = videos.get(postId);
-      if (!video || video.reviewState !== "held") return false;
-      video.reviewState = decision;
-      return true;
-    },
-    async moderatorPlayback(postId) {
-      return play(videos.get(postId));
-    },
-    async moderatorPoster(postId) {
-      const video = videos.get(postId);
       const bytes = video ? uploads.get(video.uploadId)?.clip?.poster : undefined;
       return bytes ? { bytes } : null;
     },
@@ -358,29 +330,6 @@ const supabaseSocialPostVideoStore: SocialPostVideoStore = {
       return key ? signedPlayback(key) : null;
     }, () => memorySocialPostVideoStore.poster(postId, viewer), false);
   },
-  async heldQueue(limit) {
-    return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin().rpc("read_held_social_post_videos", {
-        p_limit: Math.max(1, Math.min(100, limit)),
-      });
-      if (error) throw error;
-      return (data ?? []).map((row) => ({
-        postId: row.post_id,
-        authorProfileId: row.author_profile_id,
-        contentType: row.content_type as SocialVideoType,
-        byteSize: Number(row.byte_size),
-        createdAt: row.created_at,
-        hasPoster: Boolean(posterKeyForClip(row.object_key)),
-      }));
-    }, () => memorySocialPostVideoStore.heldQueue(limit), false);
-  },
-  async review(postId, decision) {
-    return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin().rpc("review_social_post_video", { p_post_id: postId, p_decision: decision });
-      if (error) mapError(error);
-      return data === true;
-    }, () => memorySocialPostVideoStore.review(postId, decision), true);
-  },
   async sweepExpiredUploads(limit) {
     return durableOrMemory(async () => {
       const admin = requireSupabaseAdmin();
@@ -424,26 +373,6 @@ const supabaseSocialPostVideoStore: SocialPostVideoStore = {
       if (deleted.error) throw deleted.error;
       return rows.length;
     }, () => memorySocialPostVideoStore.sweepExpiredUploads(limit), false);
-  },
-  async moderatorPlayback(postId) {
-    return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin()
-        .from("social_post_videos")
-        .select("object_key")
-        .eq("post_id", postId)
-        .maybeSingle();
-      if (error) throw error;
-      return data ? signedPlayback(data.object_key) : null;
-    }, () => memorySocialPostVideoStore.moderatorPlayback(postId), false);
-  },
-  async moderatorPoster(postId) {
-    return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin().from("social_post_videos")
-        .select("object_key").eq("post_id", postId).maybeSingle();
-      if (error) throw error;
-      const key = data ? posterKeyForClip(data.object_key) : null;
-      return key ? signedPlayback(key) : null;
-    }, () => memorySocialPostVideoStore.moderatorPoster(postId), false);
   },
 };
 

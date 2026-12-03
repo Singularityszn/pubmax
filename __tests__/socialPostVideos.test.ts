@@ -94,10 +94,6 @@ describe("memory Social video store", () => {
     expect((await store.forPosts(["post-1"], bob)).get("post-1")?.reviewState).toBe("approved");
     expect(await store.playback("post-1", bob)).toMatchObject({ contentType: "video/mp4" });
     expect(await store.poster("post-1", bob)).not.toBeNull();
-    expect(await store.heldQueue(10)).toEqual([]);
-    // A stale moderator tab cannot overturn the decision.
-    expect(await store.review("post-1", "rejected")).toBe(false);
-    expect((await store.forPosts(["post-1"], bob)).get("post-1")?.reviewState).toBe("approved");
   });
 
   it("sweeps uploads that expired without a post, and keeps the ones that were posted", async () => {
@@ -182,21 +178,5 @@ describe("durable Social video boundaries", () => {
     expect(stored.get("clip")).toEqual({ bytes: validatedBytes, contentType: "video/mp4" });
     expect(stored.get("poster")?.contentType).toBe("image/jpeg");
     expect([...stored.get("poster")!.bytes.subarray(0, 3)]).toEqual([255, 216, 255]);
-  });
-
-  it("reads the bounded moderation queue through the service-role RPC and retains cover metadata", async () => {
-    const transport = vi.fn<typeof fetch>(async (input, init) => {
-      expect(String(input)).toBe("https://storage.test/rest/v1/rpc/read_held_social_post_videos");
-      expect(JSON.parse(String(init?.body))).toEqual({ p_limit: 10 });
-      return Response.json([{ post_id: "live", author_profile_id: "alice", content_type: "video/mp4",
-        byte_size: 5, created_at: "2026-12-01T00:00:00Z", object_key: `social-video/${UPLOAD}/clip.mp4` }]);
-    });
-    durable.admin = createClient("https://storage.test", "test-service-key", {
-      global: { fetch: transport }, auth: { persistSession: false, autoRefreshToken: false },
-    });
-    expect(await socialPostVideoStore().heldQueue(10)).toEqual([{
-      postId: "live", authorProfileId: "alice", contentType: "video/mp4", byteSize: 5,
-      createdAt: "2026-12-01T00:00:00Z", hasPoster: true,
-    }]);
   });
 });
