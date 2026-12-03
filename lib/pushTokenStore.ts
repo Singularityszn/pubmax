@@ -59,7 +59,7 @@ export type PushTokenStore = {
   writePlanOwner(input: PushTokenInput, userId: string | null, sequence: number, sessionId?: string, expectedUserId?: string, generation?: number, expectedSessionId?: string, actorUserId?: string, actorSessionId?: string): Promise<{ applied: boolean; generation: number | null }>;
   planTargets(planId: string, userIds: string[]): Promise<PushTokenInput[]>;
   planWebTargetsForAccount(userId: string): Promise<PushTokenInput[]>;
-  planAlertTargets(userIds: readonly string[], planId?: string): Promise<PushTokenInput[]>;
+  accountTargets(userIds: readonly string[]): Promise<PushTokenInput[]>;
   claimPlanUpdate(eventId: string): Promise<boolean>;
   /** Public broadcast targets for lib/pushSender.ts.
    *  Registration scopes are documented in docs/WEB_PUSH.md. */
@@ -101,12 +101,9 @@ const supabasePushTokenStore: PushTokenStore = {
     if (error) throw error;
     return (data ?? []).map(({ token }: { token: string }) => ({ token, platform: "web" as const }));
   },
-  async planAlertTargets(userIds, planId) {
+  async accountTargets(userIds) {
     if (!userIds.length) return [];
-    const { data, error } = await admin().rpc("plan_alert_targets", {
-      p_user_ids: [...userIds],
-      p_plan_id: planId ?? null,
-    });
+    const { data, error } = await admin().rpc("account_push_targets", { p_user_ids: [...userIds] });
     if (error) throw error;
     return (data ?? []).map((row: PushTokenInput) => ({ token: row.token, platform: row.platform }));
   },
@@ -173,6 +170,10 @@ const memoryPlanClaims = new Set<string>();
 type MemoryPlanOwner = { input: PushTokenInput; userId: string | null; sessionId?: string; sequence: number; generation: number };
 const memoryPlanOwners = new Map<string, MemoryPlanOwner>();
 
+function memoryAccountTargets(userIds: readonly string[]): PushTokenInput[] {
+  return [...memoryPlanOwners.values()].filter(row => row.userId !== null && userIds.includes(row.userId)).map(row => row.input);
+}
+
 function memoryOwnerWriteAllowed(current: MemoryPlanOwner | undefined, userId: string | null, sequence: number, sessionId?: string, expectedUserId?: string, generation?: number, actorUserId?: string, actorSessionId?: string): boolean {
   if (!Number.isSafeInteger(sequence) || sequence < 1) return false;
   if (current && sequence <= current.sequence) return false;
@@ -218,15 +219,10 @@ export const memoryPushTokenStore: PushTokenStore = {
     return targets.filter(({ platform }) => platform === "web");
   },
   async planTargets(_planId, userIds) {
-    return this.planAlertTargets(userIds);
+    return memoryAccountTargets(userIds);
   },
-  async planAlertTargets(userIds, planId) {
-    const active = planId
-      ? new Set((await import("@/lib/planStore")).memoryPlanCrewUserIds(planId).map(({ userId }) => userId))
-      : null;
-    return [...memoryPlanOwners.values()]
-      .filter(({ userId }) => userId !== null && userIds.includes(userId) && (!active || active.has(userId)))
-      .map(({ input }) => input);
+  async accountTargets(userIds) {
+    return memoryAccountTargets(userIds);
   },
   async save(input) {
     const now = new Date().toISOString();

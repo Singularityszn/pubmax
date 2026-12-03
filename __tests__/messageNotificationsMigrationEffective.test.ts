@@ -285,6 +285,35 @@ describe("Plan push ownership migration", () => {
     }
   });
 
+  it("targets only active account sessions for 0293 and rolls back", () => {
+    const users = ["a0000000-0000-4000-8000-000000000011", "a0000000-0000-4000-8000-000000000012", "a0000000-0000-4000-8000-000000000013"];
+    const sessions = ["d0000000-0000-4000-8000-000000000011", "d0000000-0000-4000-8000-000000000012", "d0000000-0000-4000-8000-000000000013"];
+    const migration = "20261202213000_0293_account_push_targets.sql";
+    database.sql("create table if not exists public.plan_crew_members (plan_id uuid, user_id uuid, membership_revoked_at timestamptz)");
+    database.applyFile(join(process.cwd(), "supabase/migrations/20261201170000_0282_plan_push_ownership.sql"));
+    database.applyFile(join(process.cwd(), "supabase/migrations", migration));
+    try {
+      for (const [index, user] of users.entries()) {
+        database.sql(`insert into auth.users(id) values ('${user}');
+          insert into auth.sessions(id, user_id, not_after) values ('${sessions[index]}', '${user}', ${index === 2 ? "now() - interval '1 day'" : "null"});
+          insert into public.plan_push_owners(token_hash, token, platform, user_id, session_id, sequence)
+            values ('account-${index}', 'account-device-${index}', 'web', '${user}', '${sessions[index]}', 1);`);
+      }
+      const targets = (ids: string[]) => database.sql(`set role service_role;
+        select token from public.account_push_targets(array[${ids.map((id) => `'${id}'`).join(",")}]::uuid[]) order by token; reset role;`);
+      expect(targets(users)).toBe("account-device-0\naccount-device-1");
+      expect(targets([users[1]!])).toBe("account-device-1");
+      expect(targets([users[2]!])).toBe("");
+      expect(targets([])).toBe("");
+      expect(database.sql("select has_function_privilege('anon', 'public.account_push_targets(uuid[])', 'EXECUTE')")).toBe("f");
+      expect(database.sql("select has_function_privilege('authenticated', 'public.account_push_targets(uuid[])', 'EXECUTE')")).toBe("f");
+    } finally {
+      database.applyFile(join(process.cwd(), "supabase/migrations/rollback", migration.replace(/\.sql$/, "_rollback.sql")));
+      database.applyFile(join(process.cwd(), "supabase/migrations/rollback/20261201170000_0282_plan_push_ownership_rollback.sql"));
+    }
+    expect(database.sql("select to_regprocedure('public.account_push_targets(uuid[])') is null")).toBe("t");
+  });
+
   it("keeps the later detach when an older bind arrives and denies browser access", () => {
     const migration = join(process.cwd(), "supabase/migrations/20261201170000_0282_plan_push_ownership.sql");
     const rollback = join(process.cwd(), "supabase/migrations/rollback/20261201170000_0282_plan_push_ownership_rollback.sql");

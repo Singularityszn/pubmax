@@ -60,7 +60,7 @@ export default function PlanPushPref(): React.JSX.Element | null {
   }
   return <div>
     <h3>Plan alerts</h3>
-    <p>Get Plan updates, Crew invitations and join alerts on this device.</p>
+    <p>Get updates about Plans you have joined on this device.</p>
     <div className="accountHubActions">
       <Button type="button" variant="secondary" disabled={busy} onClick={() => void toggle()}>{enabled ? "Turn off Plan alerts" : "Turn on Plan alerts"}</Button>
     </div>

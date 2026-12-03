@@ -18,9 +18,10 @@ import { selectEmailProvider, type EmailProvider } from "@/lib/emailProvider";
 import { log } from "@/lib/log";
 import type { NewNotification } from "@/lib/notifications";
 import { notificationsStore } from "@/lib/notificationsStore";
-import { isPlanAlertAccount, planAlertAllowed } from "@/lib/planCrewAlerts.server";
+import { alertPushLimited, isPlanAlertAccount, planAlertAllowed } from "@/lib/planCrewAlerts.server";
 import { profileStore } from "@/lib/profileStore";
-import { fireAndForgetPush, sendPlanAlert } from "@/lib/pushSender";
+import { fireAndForgetPush, notifyAccountOnWeb, type PushDispatchSummary } from "@/lib/pushSender";
+import type { PushPayload } from "@/lib/pushProvider";
 import type { SocialCrewPublicPreviewSource, SocialCrewReadDTO } from "@/lib/socialCrew";
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { escapeHtml } from "@/lib/escapeHtml";
@@ -167,6 +168,11 @@ export async function crewJoinAcceptedNotice(
   };
 }
 
+async function pushCrewAlert(crewId: string, userId: string, payload: PushPayload): Promise<PushDispatchSummary | null> {
+  if (await alertPushLimited(`crew-push:${crewId}:${userId}`)) return null;
+  return notifyAccountOnWeb(userId, payload);
+}
+
 /**
  * Deliver a notice after the response. The join write has already succeeded,
  * so the person never waits on a read, an inbox write or an email.
@@ -190,9 +196,9 @@ export function deferCrewJoinNotice(build: () => Promise<CrewJoinNotice | null>,
         emailProvider: selectEmailProvider,
         origin,
       });
-      const push = sendPlanAlert([recipient.userId], {
-        title: request ? "New join request" : "You're in",
-        body: request ? "Someone asked to join your crawl." : "Open the crawl to see the Plan.",
+      const push = pushCrewAlert(notice.crewId, recipient.userId, {
+        title: request ? "Join request" : "You're in",
+        body: request ? "Someone asked to join your crawl." : "The host let you into their crawl.",
         threadId: `crew:${notice.crewId}`,
         data: { kind: notice.kind, url: crewPath(notice.crewId) },
       }).catch(() => log("warn", "crew_join_notice.push_failed", { kind: notice.kind }));
@@ -221,9 +227,9 @@ export function deferCrewInvitationPush(
     const pending = await readCrewInvitationInbox(recipient.userId, { crewId, invitationId });
     if (!pending?.some((invite) => invite.crewId === crewId && invite.invitationId === invitationId)) return;
 
-    await sendPlanAlert([recipient.userId], {
-      title: "Crew invitation",
-      body: "You've been invited to a crawl.",
+    await pushCrewAlert(crewId, recipient.userId, {
+      title: "You're invited",
+      body: "Someone invited you to a crawl.",
       threadId: `crew-invite:${invitationId}`,
       data: { kind: "crew_invitation", url: crewInvitePath(crewId, invitationId) },
     });

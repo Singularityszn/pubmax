@@ -43,10 +43,9 @@ import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
 import { __resetMemoryPlans, __setMemoryPlanOwnerUserId, memoryPlanStore } from "@/lib/planStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import type { PlanState } from "@/lib/plan";
-import { __resetMemoryNotifications, memoryNotificationsStore } from "@/lib/notificationsStore";
 import { __resetMemoryProfiles, __seedMemoryOwnedProfile } from "@/lib/profileStore";
 import { __resetMemoryPushTokens, memoryPushTokenStore } from "@/lib/pushTokenStore";
-import { clearSocialMemoryBlocks, setSocialMemoryBlock } from "@/lib/socialBlockMemory";
+import { clearSocialMemoryBlocks, setSocialMemoryBlock, setSocialMemoryMute } from "@/lib/socialBlockMemory";
 import { parsePlanDraft } from "@/lib/planDraft";
 
 const URL = "http://localhost/api/plans";
@@ -83,7 +82,6 @@ beforeEach(() => {
   __resetPintDrops();
   __resetMemoryPlans();
   __resetPlanCollaboration();
-  __resetMemoryNotifications();
   __resetMemoryProfiles();
   __resetMemoryPushTokens();
   clearSocialMemoryBlocks();
@@ -584,45 +582,41 @@ describe("Plan public HTTP contract", () => {
     expect(JSON.stringify(state)).not.toContain(body.memberToken);
   });
 
-  it("alerts eligible crew once when the host changes the ordered stops", async () => {
+  it("alerts eligible crew once when the host moves the start pub", async () => {
     const { body } = await createPlan();
     const id = body.plan.plan.id;
     const host = __seedMemoryOwnedProfile("plan_host", "plan-host-user");
     const guest = __seedMemoryOwnedProfile("plan_guest", "plan-guest-user");
-    const silent = __seedMemoryOwnedProfile("quiet_guest", "quiet-guest-user");
+    const muting = __seedMemoryOwnedProfile("muting_guest", "muting-guest-user");
     const blocked = __seedMemoryOwnedProfile("blocked_guest", "blocked-guest-user");
     __setMemoryPlanOwnerUserId(id, "plan-host-user");
-    for (const profile of [guest, silent, blocked]) {
+    for (const profile of [guest, muting, blocked]) {
       expect((await memoryPlanStore.join(id, profile.handle, { userId: profile.userId! })).ok).toBe(true);
     }
     setSocialMemoryBlock(blocked.id, host.id, true);
-    for (const profile of [host, guest, blocked]) {
+    setSocialMemoryMute(muting.id, host.id, true);
+    for (const profile of [host, guest, muting, blocked]) {
       await memoryPushTokenStore.writePlanOwner(
         { token: profile.handle, platform: "web" }, profile.userId!, 1, profile.handle, undefined, 0,
       );
     }
     await memoryPushTokenStore.save({ token: "public-web-device", platform: "web" });
 
-    const stops = ["venue-1f5ygjb", "venue-xjf3n0", "venue-3h52h"].map((venueId) => ({ venueId }));
-    const update = (expectedRouteRevision: number) => PATCH(new Request(`${URL}/${id}`, {
+    const update = (expectedRouteRevision: number, venueIds: string[]) => PATCH(new Request(`${URL}/${id}`, {
       method: "PATCH",
       headers: { authorization: `Bearer ${body.memberToken}` },
-      body: JSON.stringify({ expectedRouteRevision, stops }),
+      body: JSON.stringify({ expectedRouteRevision, stops: venueIds.map((venueId) => ({ venueId })) }),
     }), ctx(id));
-    expect((await update(1)).status).toBe(200);
+    expect((await update(1, ["venue-xjf3n0", "venue-3h52h", "venue-16pnwmm"])).status).toBe(200);
     await finishPlanAlerts();
-    expect((await memoryNotificationsStore.list(guest.handle)).notifications).toMatchObject([
-      { kind: "plan_updated", actorHandle: host.handle, subjectRef: id },
-    ]);
-    expect((await memoryNotificationsStore.list(silent.handle)).unread).toBe(1);
-    expect((await memoryNotificationsStore.list(blocked.handle)).unread).toBe(0);
-    expect((await memoryNotificationsStore.list(host.handle)).unread).toBe(0);
+    expect(planEffects.send).not.toHaveBeenCalled();
+
+    expect((await update(2, ["venue-1f5ygjb", "venue-xjf3n0", "venue-3h52h"])).status).toBe(200);
+    await finishPlanAlerts();
     expect(planEffects.send.mock.calls.map(([tokens]) => tokens)).toEqual([[guest.handle]]);
 
-    expect((await update(1)).status).toBe(409);
-    expect((await update(2)).status).toBe(200);
+    expect((await update(3, ["venue-3h52h", "venue-xjf3n0", "venue-1f5ygjb"])).status).toBe(200);
     await finishPlanAlerts();
-    expect((await memoryNotificationsStore.list(guest.handle)).unread).toBe(1);
     expect(planEffects.send).toHaveBeenCalledTimes(1);
   });
 
@@ -640,6 +634,9 @@ describe("Plan public HTTP contract", () => {
     const guest = __seedMemoryOwnedProfile("plan_guest", "plan-guest-user");
     __setMemoryPlanOwnerUserId(id, "plan-host-user");
     expect((await memoryPlanStore.join(id, guest.handle, { userId: guest.userId! })).ok).toBe(true);
+    await memoryPushTokenStore.writePlanOwner(
+      { token: "plan-guest-web", platform: "web" }, guest.userId!, 1, "plan-guest-session", undefined, 0,
+    );
     const startTime = new Date(Date.now() + 2 * 60 * 60_000).toISOString();
     const confirm = () => CONFIRM_SHORTLIST(new Request(`${URL}/${id}/shortlist`, {
       method: "POST",
@@ -649,10 +646,10 @@ describe("Plan public HTTP contract", () => {
 
     expect(await (await confirm()).json()).toMatchObject({ changed: true, shortlist: { confirmed: { startTime } } });
     await finishPlanAlerts();
-    expect((await memoryNotificationsStore.list(guest.handle)).unread).toBe(1);
+    expect(planEffects.send.mock.calls.map(([tokens]) => tokens)).toEqual([["plan-guest-web"]]);
     expect(await (await confirm()).json()).toMatchObject({ changed: false });
     await finishPlanAlerts();
-    expect((await memoryNotificationsStore.list(guest.handle)).unread).toBe(1);
+    expect(planEffects.send).toHaveBeenCalledTimes(1);
   });
 
   it("rejects unauthorized, stale, duplicate, and unknown canonical route replacements", async () => {

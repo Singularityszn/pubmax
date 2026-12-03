@@ -39,7 +39,8 @@ import {
 } from "@/lib/notificationsStore";
 import { __resetMemoryProfiles, __seedMemoryOwnedProfile } from "@/lib/profileStore";
 import { __resetMemoryPushTokens, memoryPushTokenStore } from "@/lib/pushTokenStore";
-import { clearSocialMemoryBlocks, setSocialMemoryBlock } from "@/lib/socialBlockMemory";
+import { clearSocialMemoryBlocks, setSocialMemoryBlock, setSocialMemoryMute } from "@/lib/socialBlockMemory";
+import { __resetPintDrops } from "@/lib/pintDrops";
 import type { SocialCrewPageDTO, SocialCrewPublicPreviewSource, SocialCrewReadDTO } from "@/lib/socialCrew";
 
 const CREW = "4f6b0c1e-2a7d-4c55-9a3e-1b2c3d4e5f60";
@@ -95,6 +96,7 @@ beforeEach(() => {
   __resetMemoryProfiles();
   __resetMemoryPushTokens();
   clearSocialMemoryBlocks();
+  __resetPintDrops();
   __seedMemoryOwnedProfile("new_face", "guest-account");
   __seedMemoryOwnedProfile("soho_host", "host-account");
   lifecycle.after.mockReset();
@@ -136,10 +138,11 @@ describe("request lifecycle delivery", () => {
     }));
   });
 
-  it("suppresses both channels if the actor blocks the recipient", async () => {
+  it.each(["blocks", "is muted by"] as const)("suppresses both channels if the actor %s the recipient", async (relation) => {
     const actor = __seedMemoryOwnedProfile("new_face", "guest-account");
     const recipient = __seedMemoryOwnedProfile("soho_host", "host-account");
-    setSocialMemoryBlock(actor.id, recipient.id, true);
+    if (relation === "blocks") setSocialMemoryBlock(actor.id, recipient.id, true);
+    else setSocialMemoryMute(recipient.id, actor.id, true);
     await memoryPushTokenStore.writePlanOwner(
       { token: "host-web", platform: "web" }, "host-account", 1, "host-session", undefined, 0,
     );
@@ -147,6 +150,19 @@ describe("request lifecycle delivery", () => {
     await finishDelivery();
     expect((await memoryNotificationsStore.list("soho_host")).unread).toBe(0);
     expect(lifecycle.send).not.toHaveBeenCalled();
+  });
+
+  it("pushes a repeat join request to the host once in the window", async () => {
+    await memoryPushTokenStore.writePlanOwner(
+      { token: "host-web", platform: "web" }, "host-account", 1, "host-session", undefined, 0,
+    );
+    for (const eventId of ["first-request", "second-request"]) {
+      lifecycle.after.mockClear();
+      deferCrewJoinNotice(async () => ({ ...requestNotice, eventId }), ORIGIN);
+      await finishDelivery();
+    }
+    expect((await memoryNotificationsStore.list("soho_host")).unread).toBe(2);
+    expect(lifecycle.send).toHaveBeenCalledOnce();
   });
 
   it.each([true, false])("pushes to the invitee only while their invitation is active (%s)", async (active) => {

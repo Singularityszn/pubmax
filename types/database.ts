@@ -8938,6 +8938,15 @@ export type Database = {
         };
         Returns: boolean;
       };
+      account_push_targets: {
+        Args: {
+          p_user_ids: string[] | null;
+        };
+        Returns: {
+          token: string;
+          platform: string;
+        }[];
+      };
       act_on_social_story: {
         Args: {
           p_viewer: string | null;
@@ -10373,16 +10382,6 @@ export type Database = {
           venue_id: string;
           band: string;
           rank_key: number;
-        }[];
-      };
-      plan_alert_targets: {
-        Args: {
-          p_user_ids: string[] | null;
-          p_plan_id: string | null;
-        };
-        Returns: {
-          token: string;
-          platform: string;
         }[];
       };
       plan_invite_id_for_digest: {

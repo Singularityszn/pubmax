@@ -40,7 +40,7 @@ export type NightSignalHighlight = {
 };
 
 /** Reason a Plan changed. */
-type PlanUpdateReason = "proposal_accepted" | "proposal_rejected" | "getin_changed";
+type PlanUpdateReason = "proposal_accepted" | "proposal_rejected" | "getin_changed" | "start_changed";
 
 /** Plan-scoped notification input. */
 export type PlanUpdatePayload = {
@@ -296,19 +296,28 @@ export function __resetNightSignalBroadcasts(): void {
   broadcastedVersions.clear();
 }
 
-export async function sendPlanAlert(
-  userIds: readonly string[],
+export async function notifyAccountOnWeb(
+  userId: string,
   payload: PushPayload,
-  planId?: string,
 ): Promise<PushDispatchSummary> {
-  const targets = await pushTokenStore().planAlertTargets(userIds, planId);
-  return dispatch(targets.filter(({ platform }) => platform === "web"), payload);
+  const targets = await pushTokenStore().accountTargets([userId]);
+  return sendPushToTokens(targets.filter(({ platform }) => platform === "web"), payload);
 }
 
-async function resolvePlanTokens(planId: string): Promise<PushTokenInput[]> {
+async function resolvePlanTokens(
+  planId: string,
+  recipients?: (userIds: string[]) => Promise<string[]>,
+): Promise<PushTokenInput[]> {
   const members = await planCrewUserIds(planId);
   if (!members.ok) return [];
-  return pushTokenStore().planTargets(planId, members.value.map(member => member.userId));
+  const store = pushTokenStore();
+  const userIds = members.value.map(member => member.userId);
+  const targets = await store.planTargets(planId, userIds);
+  if (!recipients || targets.length === 0) return targets;
+  const allowed = await recipients(userIds);
+  if (allowed.length === 0) return [];
+  const tokens = new Set((await store.accountTargets(allowed)).map(({ token }) => token));
+  return targets.filter(({ token }) => tokens.has(token));
 }
 
 export async function notifyHostRsvpPush(
@@ -330,8 +339,9 @@ export async function notifyHostRsvpPush(
 
 export async function notifyPlanUpdate(
   payload: PlanUpdatePayload,
+  recipients?: (userIds: string[]) => Promise<string[]>,
 ): Promise<PushDispatchSummary> {
-  const targets = await resolvePlanTokens(payload.planId);
+  const targets = await resolvePlanTokens(payload.planId, recipients);
   if (targets.length === 0) return { ...EMPTY_SUMMARY };
   return sendPushToTokens(targets, {
     title: "Plan update",
