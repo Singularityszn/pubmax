@@ -462,14 +462,13 @@ export function spoonsValueLede(
   return `${swing}${usual} ${SPOONS_VALUE_RESPONSIBLE_LINE}`;
 }
 
-/** The linked name in the credit wherever an imported figure is printed. */
+/** How the credit reads wherever an imported figure is printed. */
 export function spoonsValueCreditLine(credit: SpoonsValueCredit): string {
-  return `${credit.publisher} (${credit.author})`;
+  return `Ranking method after ${credit.publisher} by ${credit.author}`;
 }
 
-export const SPOONS_VALUE_CREDIT_LEAD = "Ranking method: ";
-
-export const SPOONS_VALUE_NOT_AFFILIATED_LINE = "Not connected to J D Wetherspoon plc.";
+export const SPOONS_VALUE_NOT_AFFILIATED_LINE =
+  "Neither we nor SpoonMe are connected to J D Wetherspoon plc.";
 
 /**
  * What one pub's sheet holds about it, as GET /api/spoons-value answers it.
