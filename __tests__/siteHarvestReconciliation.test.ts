@@ -782,6 +782,12 @@ describe("site-harvest withdrawal reconciliation", () => {
 
   it("publishes a re-read drink once, not beside its older described label", () => {
     const bundleRows = JSON.parse(readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8")) as UkPriceBundleRow[];
+    const greeneKingRereads = new Set(reconciliation.laterPublications
+      .filter((later) => later.sourceObservedAt.startsWith("2026-12-02") && hostOf(later.sourceUrl) === "greeneking.co.uk")
+      .map((later) => later.sourceUrl));
+    expect(greeneKingRereads.size).toBe(26);
+    expect(bundleRows.filter((row) => row.lane === "site-harvest" && greeneKingRereads.has(row.sourceUrl ?? "") &&
+      row.observedAt.startsWith("2026-09-21")).map((row) => `${row.venueId}: ${row.drinkLabel ?? ""}`)).toEqual([]);
     const byServing = Map.groupBy(bundleRows.filter((row) => row.lane === "site-harvest" && row.drinkLabel),
       (row) => `${row.venueId}|${row.sourceUrl}|${row.servingSize ?? ""}|${row.priceColumn ?? ""}`);
     const twins = [...byServing.values()].flatMap((rows) => rows.flatMap((older) => rows.filter((newer) => {

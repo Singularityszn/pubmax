@@ -363,17 +363,12 @@ const CATEGORY_QUARANTINE: ReadonlyArray<
 ];
 
 /**
- * The 2026-09-21 Greene King read kept each cocktail's menu description in its
- * label. Later reads of these menus list the same drinks by name alone.
+ * The 2026-12-02 read of each of these menus states none of the lines the
+ * 2026-09-21 read wrote, so that older reading no longer publishes.
  */
-const GREENE_KING_DESCRIBED_COCKTAILS = new Set([
-  "Aperol Spritz A classic serve of Aperol, prosecco, and soda",
-  "Limoncello Spritz Bright and zesty Isolabella Limoncello, prosecco and soda",
-  "Margarita A bold blend of Altos Plata Tequila, Mexican lime and blood orange",
-  "Negroni A classic combination of Beefeater Gin, Campari and Martini Rosso",
-  "Rum Mule A bold and refreshing mix of Bacardi Spiced Rum, ginger beer and lime",
-]);
+const GREENE_KING_SUPERSEDED_READ_DAY = "2026-09-21";
 const GREENE_KING_REREAD_MENUS = new Set([
+  "https://www.greeneking.co.uk/pubs/greater-london/anchor-bankside/menu",
   "https://www.greeneking.co.uk/pubs/greater-london/bag-o-nails/menu",
   "https://www.greeneking.co.uk/pubs/greater-london/blue-posts/menu",
   "https://www.greeneking.co.uk/pubs/greater-london/crown/menu",
@@ -412,7 +407,7 @@ export function isCategoryQuarantined(row: UkPriceBundleRow): boolean {
   return row.lane === "site-harvest" && row.standing === "listed" &&
     (isNonDrinkMenuItem(row.drinkLabel) || (row.category === "cocktail" && /^0(?:\.0+)?\s*%\s/.test(row.drinkLabel ?? "")) ||
     TRUNCATED_PRICE_LABEL.test(row.drinkLabel ?? "") ||
-    (GREENE_KING_REREAD_MENUS.has(row.sourceUrl ?? "") && GREENE_KING_DESCRIBED_COCKTAILS.has(row.drinkLabel ?? "")) ||
+    (GREENE_KING_REREAD_MENUS.has(row.sourceUrl ?? "") && row.observedAt.startsWith(GREENE_KING_SUPERSEDED_READ_DAY)) ||
     CATEGORY_QUARANTINE.some((item) =>
       item.sourceUrl === row.sourceUrl && item.category === row.category &&
       item.priceGbp === row.priceGbp && item.drinkLabel === row.drinkLabel &&
