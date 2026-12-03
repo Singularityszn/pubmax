@@ -173,6 +173,8 @@ describe("post-callback handle claim routing", () => {
     "/activity",
     "/u/night_owl/people/followers",
     "/social/leaderboard?crew=50000000-0000-4000-8000-000000000001",
+    "/social?tab=discover",
+    "/tonight",
   ])("returns a new account to the Social route it opened: %s", async (door) => {
     const destination = await handleClaimRouteAfterSignIn(
       SESSION, door, storageWith(new Map()), requestAnswering(null),

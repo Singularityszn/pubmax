@@ -67,7 +67,6 @@ import { useLogInPublicDay } from "@/lib/useLogInPublicDay";
 import "./social.css";
 import MatesActivity from "./MatesActivity";
 import PintDropRecovery from "./PintDropRecovery";
-import SocialLondonLane from "./SocialLondonLane";
 import SocialLondonEmpty from "./SocialLondonEmpty";
 import { socialLazy } from "./SocialLazy";
 import { SocialPostEditor } from "./SocialPostEditor";
@@ -124,12 +123,6 @@ type SocialPageClientProps = {
   rivalry: CityRivalryEntry[];
   heritageCrawls: CuratedCrawl[];
   friendsLaunchEnabled?: boolean;
-  /**
-   * Whether a stranger reads the London lane (`socialLondonLaneOpen`, read by
-   * the server page). Absent means closed: a caller that does not say so gets
-   * the sign-in door, never a public read it did not ask for.
-   */
-  londonLaneOpen?: boolean;
   publicAlternatives?: SocialAlternatives;
   featuredOpenTable?: FeaturedOpenTableResult;
 };
@@ -426,7 +419,6 @@ function SocialPageAccountState({
   rivalry,
   heritageCrawls,
   friendsLaunchEnabled = true,
-  londonLaneOpen = false,
   publicAlternatives,
   featuredOpenTable,
 }: SocialPageClientProps) {
@@ -1008,11 +1000,6 @@ function SocialPageAccountState({
   // used to be a 260px rail holding all of that beside a body holding the one
   // line, which left most of a desktop empty (taste plan, 18 Oct 2026).
   const doorMode = friendsLaunchEnabled && isPosts && (viewerPhase !== "resolved" || identityUnavailable);
-  // THE LONDON LANE takes the door's slot once the session has answered
-  // nobody. Until then the slot holds its size, because a surface that routes
-  // the viewer may not guess who they are, and a signed-in reader must not
-  // meet a stranger's lane on the way to their own feed.
-  const londonLane = doorMode && londonLaneOpen && viewerPhase === "signed-out";
   const identityRecovery = identityUnavailable ? (
     <section className="socialDoorSlot" role="alert">
       <EmptyState
@@ -1050,9 +1037,7 @@ function SocialPageAccountState({
             {switcher}
             {identityRecovery}
             {publicAlternatives ? <SocialLondonEmpty alternatives={publicAlternatives} openTable={featuredOpenTable} /> : null}
-            {londonLane ? (
-              <SocialLondonLane />
-            ) : !identityUnavailable ? (
+            {!identityUnavailable ? (
             /* The boundary prints its line ONCE, under the head that carries
                 the door, and says what Social holds rather than asking again.
                 The slot keeps its size while the account answers, so nothing
@@ -1118,14 +1103,14 @@ function SocialPageAccountState({
             {showViewerCards && viewerHandle ? <PintDropRecovery handle={viewerHandle} /> : null}
             {showViewerCards ? <SocialOutbox draftScope={draftScope} submittedPost={submittedPost} onPostChanged={acceptPostEdit} /> : null}
 
-          {!friendsLaunchEnabled && isPosts ? (
+          {!friendsLaunchEnabled ? (
             <SocialAccessBoundary
               state="preview"
               friendsLaunchEnabled={false}
             />
           ) : initialState.tab === "discover" ? (
             <div className="socialDiscoverBody">
-              {friendsLaunchEnabled ? <CreatorListsLane /> : null}
+              <CreatorListsLane />
               <DiscoverBody
                 rivalry={rivalry}
                 heritageCrawls={heritageCrawls}

@@ -557,6 +557,37 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     expect(container.textContent).toContain("Request to join");
   });
 
+  it("offers a signed-out reader a retry when the public crew read fails", async () => {
+    state.provider = "signed-out";
+    state.providerUserId = null;
+    state.providerAuthState = "signed-out";
+    state.accountRevision = 2;
+    state.publicStatus = 503;
+    await act(async () => {
+      root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null }));
+    });
+    await settle();
+
+    expect(container.textContent).toContain("Could not load this crew.");
+    expect(container.textContent).toContain("Try again");
+    expect(container.textContent).not.toContain("Sign in to use Social");
+  });
+
+  it("asks a signed-out reader to sign in when no public crew exists", async () => {
+    state.provider = "signed-out";
+    state.providerUserId = null;
+    state.providerAuthState = "signed-out";
+    state.accountRevision = 2;
+    state.publicStatus = 404;
+    await act(async () => {
+      root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null }));
+    });
+    await settle();
+
+    expect(container.textContent).toContain("Sign in to use Social");
+    expect(container.textContent).not.toContain("Could not load this crew.");
+  });
+
   it("keeps an unavailable reader neutral", async () => {
     state.provider = "signed-out";
     state.providerUserId = null;
