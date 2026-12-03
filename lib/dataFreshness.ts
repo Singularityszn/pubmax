@@ -20,7 +20,6 @@
 import freshnessRegistry from "@/data/freshness_registry.json";
 import { resolveObservedAt, type FreshnessRegistry } from "@/lib/freshness";
 import { PRICE_AUTHORITY_MAX_AGE_DAYS } from "@/lib/priceAuthorityWindow";
-import { formatSnapshotFrom } from "@/lib/dataFreshnessFormat";
 
 export { formatMonthYear, formatObservedDate, formatObservedDayShort, formatSnapshotFrom, isoDate, SNAPSHOT_CAPTION_PREFIX } from "@/lib/dataFreshnessFormat";
 
@@ -109,8 +108,3 @@ function resolvePintDatasetObservedAt(): Date {
  * export name stable — every consumer reads through it.
  */
 export const PINT_DATASET_OBSERVED_AT = resolvePintDatasetObservedAt();
-
-/** The bundled pint-price baseline's own snapshot caption. */
-export function formatPintDatasetSnapshot(): string {
-  return formatSnapshotFrom(PINT_DATASET_OBSERVED_AT);
-}
