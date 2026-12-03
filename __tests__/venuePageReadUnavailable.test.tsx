@@ -261,7 +261,7 @@ describe.each([
     const document = new JSDOM(markup).window.document;
     const paloma = defined([...document.querySelectorAll("li")].find((row) => row.textContent?.includes("Paloma 0%")));
     expect(paloma.textContent).toContain("£8.50");
-    expect(paloma.textContent).toContain("Serving size not recorded");
+    expect(paloma.textContent).not.toContain("Serving size not recorded");
     expect(paloma.querySelector("a")).toBeNull();
     expect(paloma.querySelector("time")).toBeNull();
     expect(paloma.textContent).not.toContain("croftonparktavern.co.uk");
@@ -279,24 +279,31 @@ describe.each([
       { ...listed, category: "wine", drinkLabel: "House red", servingSize: "Btl", priceGbp: 24,
         sourceUrl: "https://example.com/wine", publisher: "Wine menu", observedAt: "2026-08-20T23:30:00Z" },
       { ...listed, category: "coffee", priceGbp: 3, publisher: null },
+      { ...listed, category: "beer", drinkLabel: "Menu lager", servingSize: "unknown", priceGbp: 5.25 },
       { ...listed, venueId: "venue-uk-n616235574", category: "cocktail", drinkLabel: "Another pub's drink", priceGbp: 9 },
       { ...listed, category: "beer", drinkLabel: "Modelled lager", priceGbp: 6.75,
         standing: "estimate", lane: "estimate", sourceUrl: null, publisher: null, basis: "regional_baseline", sampleSize: 42 },
     ];
     const document = new JSDOM(await render(page, id)).window.document;
     const drinks = [...document.querySelectorAll('section[aria-labelledby="pub-drinks-title"] li')];
-    expect(drinks).toHaveLength(4);
+    expect(drinks).toHaveLength(5);
     for (const [name, serving, price, , , publisher] of [
       ["Test lager", "Pint", "£5.50", "drinks", "2026-11-22", "Pub menu"],
       ["House red", "125ml", "£4.50", "drinks", "2026-11-22", "Pub menu"],
       ["House red", "Btl", "£24.00", "wine", "2026-08-21", "Wine menu"],
-      ["Coffee", "Serving size not recorded", "£3.00", "drinks", "2026-11-22", "https://example.com/drinks"],
+      ["Coffee", "", "£3.00", "drinks", "2026-11-22", "https://example.com/drinks"],
+      ["Menu lager", "", "£5.25", "drinks", "2026-11-22", "Pub menu"],
     ] as const) {
       const row = defined(drinks.find((item) => item.textContent?.includes(name) && item.textContent?.includes(serving)));
       expect(row.textContent).toContain(price);
       expect(row.textContent).not.toContain(publisher);
       expect(row.querySelector("a")).toBeNull();
       expect(row.querySelector("time")).toBeNull();
+    }
+    for (const name of ["Coffee", "Menu lager"]) {
+      const row = defined(drinks.find((item) => item.textContent?.includes(name)));
+      expect(row.querySelectorAll("p")).toHaveLength(0);
+      expect(row.textContent).not.toMatch(/unknown|not recorded/i);
     }
     expect(document.body.textContent).not.toContain("Modelled lager");
     expect(document.body.textContent).not.toContain("Another pub's drink");

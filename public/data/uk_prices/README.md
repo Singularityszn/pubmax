@@ -108,7 +108,8 @@ never carried into a dataset that claims to say what a pint costs.
 site-harvest rows. It rejects labels that start with a decimal point followed
 by a digit, a legacy price-splitting signature.
 `CATEGORY_QUARANTINE` holds additional reviewed exclusions for category contradictions,
-missing full-pint evidence and truncated prices, matched by source URL, printed
+missing full-pint evidence, truncated prices, superseded menu quotes and prices the
+menu states only as an add-on to another drink, matched by source URL, printed
 item, category and price. An entry with `observedAt` also requires that exact
 timestamp and `servingSize`, including an absent serving field.
 This restriction lets a later observation or a different serving publish.

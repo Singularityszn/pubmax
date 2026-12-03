@@ -7,6 +7,7 @@ import {
   drinkSubtypeFromText,
   findSubtype,
   haystackIsTopShelf,
+  haystackMatchesSubtype,
   parseDrinkSubtypeParam,
   subtypesForCategory,
 } from "@/lib/drinkSubtypes";
@@ -111,6 +112,17 @@ describe("drinkSubtypeFromText", () => {
   it("uses canonical catalog labels and aliases for brand knowledge", () => {
     expect(drinkSubtypeFromText("Jack Daniel's")?.id).toBe("whisky-bourbon");
     expect(drinkSubtypeFromText("Maker's Mark")?.id).toBe("whisky-bourbon");
+  });
+
+  it.each([
+    ["Cabernet Sauvignon", "wine-red"],
+    ["The Wrong-Un Cabernet Sauvignon / Shiraz, Australia", "wine-red"],
+    ["Sauvignon Blanc, Romania", "wine-white"],
+  ])("classifies and filters %s by its menu wine colour", (name, expected) => {
+    expect(drinkSubtypeFromText(name, "wine")?.id).toBe(expected);
+    expect(drinkSubtypeFromText(name)?.id).toBe(expected);
+    expect(haystackMatchesSubtype(name, findSubtype("wine-red")!)).toBe(expected === "wine-red");
+    expect(haystackMatchesSubtype(name, findSubtype("wine-white")!)).toBe(expected === "wine-white");
   });
 
   it("maps zero-sugar cola leaf subtypes to the family chip", () => {

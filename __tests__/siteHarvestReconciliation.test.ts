@@ -121,7 +121,7 @@ type Reconciliation = {
     decidedOn: string;
     rule: string;
     reason: "source-page-names-another-branch" | "insufficient-pint-evidence" | "truncated-menu-price"
-      | "category-contradicts-the-page" | "superseded-menu-quote";
+      | "category-contradicts-the-page" | "superseded-menu-quote" | "conditional-menu-price";
     note: string;
     /** How many later publications were recorded when this was decided. */
     afterLaterPublications: number;
@@ -657,7 +657,7 @@ describe("site-harvest withdrawal reconciliation", () => {
     });
     expect(historicalRows.length).toBe(reconciliation.publishedLedger.rowCount - 1 + 24);
 
-    const sourceRows = rows.filter(
+    const sourceRows = historicalRows.filter(
       (row) => row.sourceUrl === publication.sourceUrl,
     );
     expect(sourceRows).toHaveLength(24);
@@ -683,7 +683,8 @@ describe("site-harvest withdrawal reconciliation", () => {
     );
     const identity = (row: { drinkLabel?: string; servingSize?: string; priceGbp?: number; observedAt?: string }) =>
       `${row.drinkLabel}|${row.servingSize}|${row.priceGbp}|${row.observedAt}`;
-    expect(bundledSourceRows.map(identity).sort()).toEqual(sourceRows.map(identity).sort());
+    const currentSourceRows = rows.filter((row) => row.sourceUrl === publication.sourceUrl);
+    expect(bundledSourceRows.map(identity).sort()).toEqual(currentSourceRows.map(identity).sort());
     // A later publication is its URL AT its observation time: a dated
     // re-observation of a historical URL leaves that URL's earlier rows historical.
     const laterSources = new Set(
@@ -729,7 +730,7 @@ describe("site-harvest withdrawal reconciliation", () => {
         if (withdrawal.reason === "source-page-names-another-branch") {
           expect(pageNamesAnotherBranch(identity.sourceUrl ?? "", { name: ledgerRow.name ?? null })).toBe(true);
         } else {
-          expect(["insufficient-pint-evidence", "truncated-menu-price", "category-contradicts-the-page", "superseded-menu-quote"]).toContain(
+          expect(["insufficient-pint-evidence", "truncated-menu-price", "category-contradicts-the-page", "superseded-menu-quote", "conditional-menu-price"]).toContain(
             withdrawal.reason,
           );
           expect(isCategoryQuarantined({
