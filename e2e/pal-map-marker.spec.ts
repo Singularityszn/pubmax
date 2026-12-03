@@ -258,7 +258,8 @@ test.describe("the Pal on the map", () => {
 
     // Open the route panel from the plan launcher, as a phone reader does.
     const panel = page.locator(".mapDrawer .routePanel");
-    await openPlanFromMobileMap(page);
+    await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 60_000 });
+    if ((await page.locator('.mobileSheetPortal[data-sheet-kind="planner"]').count()) === 0) await openPlanFromMobileMap(page);
     await expect(panel).toBeVisible({ timeout: 30_000 });
     await panel.getByRole("button", { name: "Start this crawl", exact: true }).click();
     await panel.getByRole("button", { name: "Mark complete", exact: true }).click();

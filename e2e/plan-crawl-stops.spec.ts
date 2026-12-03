@@ -64,10 +64,13 @@ for (const scenario of SCENARIOS) {
 
     const map = await page.goto(`/map?mode=build&pubs=${encodeURIComponent(venueIds.join(","))}`);
     expect(map?.status()).toBe(200);
+    await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 120_000 });
     const routePanel = page.locator(".routePanel:visible").first();
-    if (await routePanel.count() === 0 && scenario.width < 768) {
-      await expectMobileMapShellReady(page, 120_000);
-      await openPlanFromMobileMap(page);
+    if (scenario.width < 768) {
+      if (await page.locator('.mobileSheetPortal[data-sheet-kind="planner"]').count() === 0) {
+        await expectMobileMapShellReady(page, 120_000);
+        await openPlanFromMobileMap(page);
+      }
     } else if (await routePanel.count() === 0) {
       const editRoute = page.getByRole("button", { name: /^Edit(?: stops)?$/ }).first();
       await expect(editRoute).toBeVisible({ timeout: 120_000 });

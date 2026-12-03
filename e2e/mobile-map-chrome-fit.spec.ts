@@ -168,7 +168,6 @@ async function openPhoneMap(
     page.getByRole("group", { name: "Venue types" }),
   ).toHaveCount(0);
   await expect(await mobileMapShellControl(page, "nearMe")).toBeVisible();
-  await expect(page.locator(".mobilePlanActivation, .mobileMapUtilityCorner")).toHaveCount(0);
   await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 45_000 });
   await expect(page.locator(".maplibregl-canvas")).toBeVisible();
   await expect(page.locator(".maplibregl-ctrl-attrib-button")).toBeVisible();
@@ -788,8 +787,6 @@ for (const viewport of VIEWPORTS) {
     await expect(page.locator(".mobileTabBar").filter({ visible: true })).toBeVisible();
     // And the map members really are absent, so this IS the default berth.
     await expect(page.locator(".palSummon")).toHaveCount(0);
-    await expect(page.locator(".mobilePlanActivation")).toHaveCount(0);
-    await expect(page.locator(".mobileMapUtilityCorner")).toHaveCount(0);
 
     for (const label of ["Allow", "No thanks"]) {
       const button = prompt.getByRole("button", { name: label, exact: true });

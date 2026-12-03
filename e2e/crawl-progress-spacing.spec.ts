@@ -18,7 +18,8 @@ test("the crawl progress line has its own space under the last-train button", as
   const response = await page.goto("/map?mode=build&pubs=venue-149rmv7,venue-1vle947");
   expect(response?.status()).toBe(200);
 
-  await openPlanFromMobileMap(page);
+  await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 45_000 });
+  if ((await page.locator('.mobileSheetPortal[data-sheet-kind="planner"]').count()) === 0) await openPlanFromMobileMap(page);
   await expect(page.locator(".mapDrawer .routePanel")).toBeVisible({ timeout: 30_000 });
 
   await page.getByRole("button", { name: "Start this crawl", exact: true }).click();

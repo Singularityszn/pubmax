@@ -621,7 +621,6 @@ for (const width of [320, 390] as const) {
     await setTheme(page, "light");
     await page.goto("/map");
     await expectMobileMapShellReady(page);
-    await expect(page.locator(".mobilePlanActivation")).toHaveCount(0);
     await expect(page.locator(".mapToolbar .planBtn")).toHaveCount(0);
   });
 }

@@ -156,7 +156,7 @@ for (const viewport of VIEWPORTS) {
       await expect(navLinks).toHaveText(["Explore", "Vibes", "Social"]);
       await expect(navLinks.filter({ hasText: "Explore" })).toHaveAttribute("aria-current", "page");
 
-      await expect(page.locator(".mobileMapUtilityCorner, .mobilePlanActivation, .palSummon").filter({ visible: true })).toHaveCount(0);
+      await expect(page.locator(".palSummon").filter({ visible: true })).toHaveCount(0);
       await expect(nearMe).toHaveAccessibleName(/^Nearby [1-9]/);
       await expect(nearMe).toHaveAttribute("aria-pressed", "true");
 

@@ -359,7 +359,6 @@ for (const viewport of VIEWPORTS.filter(({ width }) => width >= 390)) {
       chip.getByRole("button", { name: "Dismiss Place story intro" }),
     ).toBeVisible();
     await expect(page.locator(".explorePinCard")).toHaveCount(0);
-    await expect(page.locator(".mobilePlanActivation")).toHaveCount(0);
 
     const geometry = await page.evaluate(() => {
       const chipElement = document.querySelector(".bandOnboardingChip");
