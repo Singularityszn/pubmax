@@ -36,7 +36,7 @@ import {
 import { normalizeHandle } from "@/lib/profiles";
 import { assessPubmaxxHandle } from "@/lib/pubmaxxIdentity";
 import { useReconnectRecovery } from "@/lib/useReconnectRecovery";
-import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
+import { accountClaimReturnToFromUrl, isCrewPagePath } from "@/lib/accountClaimReturnTo";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 
 import "./accountOnboarding.css";
@@ -225,7 +225,9 @@ function AccountOnboardingForUser({
   auth: AccountAuthSnapshot;
   identityResolved: boolean;
 } & AccountOnboardingProps): React.JSX.Element | null {
-  const readingGuidelines = usePathname() === AUTH_ACCOUNT_BANNED_TERMS_PATH;
+  const pathname = usePathname();
+  // A crew preview sends the visitor to claim a handle only when they ask to join.
+  const claimDeferred = pathname === AUTH_ACCOUNT_BANNED_TERMS_PATH || isCrewPagePath(pathname);
   const { user, signOut, switchAccount } = useAuth();
   const deviceAccounts = useDeviceAccounts();
   const [status, setStatus] = useState<
@@ -351,7 +353,7 @@ function AccountOnboardingForUser({
 
   useReconnectRecovery(status === "unavailable", retryStatus);
 
-  const onboardingVisible = status === "needed" && !readingGuidelines;
+  const onboardingVisible = status === "needed" && !claimDeferred;
   useFocusTrap(onboardingVisible, dialogRef, "strict-modal");
   useEffect(() => {
     if (!onboardingVisible) return;
@@ -508,7 +510,7 @@ function AccountOnboardingForUser({
       onDismiss={onDismissAuthBannedNotice}
     />
   ) : null;
-  if (readingGuidelines || status === "loading" || status === "complete") return bannedNotice;
+  if (claimDeferred || status === "loading" || status === "complete") return bannedNotice;
   if (status === "unavailable") {
     return (
       <>

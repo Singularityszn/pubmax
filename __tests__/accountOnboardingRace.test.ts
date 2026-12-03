@@ -175,6 +175,22 @@ describe("AccountOnboarding cold-open identity race", () => {
     expect(requestState.calls).toEqual(["/api/identity/onboarding"]);
   });
 
+  it("keeps a public crew preview usable until the visitor goes to claim a handle", async () => {
+    requestState.responses = [Response.json({ complete: false })];
+    authState.current.identityResolved = true;
+    const render = () => root?.render(createElement(AccountOnboarding));
+    navigationState.pathname = "/social/crews/50000000-0000-4000-8000-000000000001";
+    await commit(render);
+    await settleOnboarding();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(readStrictModalFocusTrap()).toBe(false);
+
+    navigationState.pathname = "/u/you";
+    await commit(render);
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    expect(readStrictModalFocusTrap()).toBe(true);
+  });
+
   it("lets an unclaimed account sign out inside the mandatory modal without claiming", async () => {
     requestState.responses = [Response.json({ complete: false })];
     authState.current.identityResolved = true;
