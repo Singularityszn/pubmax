@@ -374,4 +374,22 @@ describe("the Play feature graphic, the one store asset that carries words", () 
     expect(generator).toContain("BRAND_COLORS.inkDeep");
     expect(generator).toContain("BRAND_COLORS.coral");
   });
+
+  it("keeps what has to be read out of the middle of the canvas", () => {
+    // Play centres a play button over this graphic whenever the listing carries
+    // a promo video, so the lockup is left-weighted rather than centred.
+    expect(generator).toContain('padding: "0 96px"');
+    expect(generator).not.toContain('justifyContent: "center"');
+  });
+
+  it("says the one thing the listing promises, in the house voice", () => {
+    // The COPY, not the file around it: `!alpha` is a negation and not an
+    // exclamation, the same distinction the em-dash fence draws.
+    const tagline = generator.match(/const FEATURE_TAGLINE = "(.*)";/)?.[1];
+    expect(tagline).toBe("Cheap pints near you.");
+    expect(tagline).not.toContain("—");
+    expect(tagline).not.toContain("!");
+    // The wordmark is the BRAND, which is the name painted beside a mark.
+    expect(generator).toContain('"PUBMAXX"');
+  });
 });
