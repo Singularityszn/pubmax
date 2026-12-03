@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 import { openDescribeFirstOptions } from "./helpers/planDescribeFirst";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 // The two activation doors (report D2 + D3), measured at 390x844.
 //
@@ -66,6 +67,7 @@ test.describe("activation doors at 390x844", () => {
 
   test("a chip tap lands the route in the viewport with focus on the status", async ({ page }) => {
     const errors = watchPageErrors(page);
+    await signInForPlanner(page);
 
     const response = await page.goto("/plan");
     expect(response?.status()).toBe(200);
