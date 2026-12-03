@@ -2,9 +2,19 @@
 //
 // ONE owner for the two bounds, imported by the store that applies them, the
 // route that parses `?limit=`, and the profile that pages through them. This
-// module imports NOTHING so the browser can read the ceiling without pulling the
+// module has no runtime imports so the browser can read the ceiling without pulling the
 // server-only crawl-story store in behind it (the same rule lib/handleNormalize
 // and lib/formatGbp follow).
+
+import type { Route } from "next";
+import type { PlanDTO } from "@/lib/plan";
+
+export const PROFILE_CRAWLS_SECTION = "crawl-stories";
+export const MY_CRAWLS_PATH = `/u/you#${PROFILE_CRAWLS_SECTION}` as Route;
+
+type SavedPlanSummary = Pick<PlanDTO, "id" | "title" | "startTime">;
+export type SavedPlanPage = { plans: SavedPlanSummary[]; total: number };
+export const SAVED_PLAN_PAGE_SIZE = 10;
 
 export const AUTHOR_CRAWL_LIST_DEFAULT_LIMIT = 10;
 export const AUTHOR_CRAWL_LIST_MAX_LIMIT = 25;

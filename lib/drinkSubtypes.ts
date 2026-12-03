@@ -136,7 +136,7 @@ const SUBTYPE_TABLE: DrinkSubtype[] = [
     tokens: [
       "white",
       "white wine",
-      "sauvignon",
+      "sauvignon blanc",
       "chardonnay",
       "pinot grigio",
       "riesling",
