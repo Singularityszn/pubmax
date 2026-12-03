@@ -118,16 +118,8 @@ export function consumePlanActionReturn(session: DraftStorage | null, userId: st
   } catch { return false; }
 }
 
-export function bindPlanActionToSavedPlan(session: DraftStorage | null, userId: string | undefined, planId: string): void {
-  const action = userId ? ownedPlanAction(session, userId) : null;
-  if (action?.path !== "/plan") return;
-  try {
-    session?.setItem(PLAN_ACTION_RETURN_KEY, JSON.stringify({ ...action, id: null, path: `/plan/${planId}` }));
-  } catch {}
-}
-
-export function finishPlanActionShare(session: DraftStorage | null, userId: string | undefined, planId: string): boolean {
-  if (!userId || ownedPlanAction(session, userId)?.path !== `/plan/${planId}`) return false;
+export function finishPlanActionShare(session: DraftStorage | null, userId: string | undefined): boolean {
+  if (!userId || !ownedPlanAction(session, userId)) return false;
   try {
     session?.removeItem(PLAN_ACTION_RETURN_KEY);
     if (typeof window !== "undefined") window.dispatchEvent(new Event(PLAN_ACTION_SHARE_OPENED));

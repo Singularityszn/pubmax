@@ -8,8 +8,7 @@ import { safeSessionStorage } from "@/lib/safeStorage";
 import { planInviteShareUrl } from "@/lib/planCrewInviteUrl";
 import type { CrawlAdmissionSettings as Settings } from "@/lib/socialCrew";
 
-export default function CrawlAdmissionSettings({ planId, settings, busy, onSave }: {
-  planId: string;
+export default function CrawlAdmissionSettings({ settings, busy, onSave }: {
   settings: Settings;
   busy: boolean;
   onSave: (values: Omit<Settings, "shareToken">) => void;
@@ -22,7 +21,7 @@ export default function CrawlAdmissionSettings({ planId, settings, busy, onSave 
     if (!url) return;
     try {
       await navigator.clipboard.writeText(url);
-      finishPlanActionShare(safeSessionStorage(), user?.id, planId);
+      finishPlanActionShare(safeSessionStorage(), user?.id);
       setCopyStatus("Link copied");
     } catch {
       setCopyStatus("Could not copy the link.");

@@ -145,7 +145,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
       try {
         if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
         await navigator.clipboard.writeText(url);
-        finishPlanActionShare(safeSessionStorage(), user?.id, planId);
+        finishPlanActionShare(safeSessionStorage(), user?.id);
         setStatus("Private one-use invite copied. It expires when the plan ends, or sooner.");
       } catch {
         setStatus(

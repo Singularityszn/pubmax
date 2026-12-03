@@ -157,13 +157,13 @@ export default function PlanInviteNextStep({
         return;
       }
       trackEvent("plan_invite_sent", { channel: "whatsapp" });
-      finishPlanActionShare(safeSessionStorage(), userId, planId);
+      finishPlanActionShare(safeSessionStorage(), userId);
     } catch {
       setShareError(
         offlineOrMessage("Could not open WhatsApp. Try again.")
       );
     }
-  }, [inviteToken, relativeUrl, text, requireAccount, userId, planId]);
+  }, [inviteToken, relativeUrl, text, requireAccount, userId]);
 
   // A reader with no crew session is not the host: the WhatsApp slot, the
   // link tools and the "more" controls are theirs alone. One notice, printed

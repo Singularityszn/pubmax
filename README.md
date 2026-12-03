@@ -390,7 +390,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   Complete sign-in in the same tab within 30 minutes, with site storage available. Your Plan returns, and Save continues to its share section. Send opens a prefilled WhatsApp invite in the same tab. You still send the message in WhatsApp. If automatic continuation expires, tap Save or Send again.
 
-  Handle setup waits until the first successful invite handoff for that Plan, including copying its invite link. Opening a WhatsApp draft counts as a handoff. Cancelling the device share sheet or a failed handoff keeps setup deferred.
+  Handle setup waits until the account's first successful invite handoff for any Plan, including copying an invite link. Opening a WhatsApp draft counts as a handoff. Cancelling the device share sheet or a failed handoff keeps setup deferred.
 
   To choose your own pubs:
 
