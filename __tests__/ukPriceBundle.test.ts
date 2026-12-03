@@ -11,7 +11,6 @@ import { readFileSync } from "node:fs";
 import {
   UK_PRICE_BUNDLE_LANES,
   authoritativeBundleRows,
-  bundleDisplayRows,
   bundlePricesForCategory,
   bundleRowSupersedes,
   bundleRowsByVenue,
@@ -109,16 +108,6 @@ describe("what a bundle row owes", () => {
       .not.toBe(ukPriceBundleCollectKey(row));
   });
 
-  it("uses one collect identity for missing and explicitly unknown servings", () => {
-    const row = { ...listed, drinkLabel: "Guest IPA" };
-    expect(ukPriceBundleCollectKey({ ...row, servingSize: "unknown" }))
-      .toBe(ukPriceBundleCollectKey(row));
-    expect(ukPriceBundleCollectKey({ ...row, servingSize: "pint" }))
-      .not.toBe(ukPriceBundleCollectKey(row));
-    expect(ukPriceBundleCollectKey({ ...row, servingSize: "unknown", priceColumn: 1 }))
-      .not.toBe(ukPriceBundleCollectKey(row));
-  });
-
   it("parses both unmeasured menu columns without merging their collect identities", () => {
     const first = { ...listed, category: "whisky", drinkLabel: "Evan Williams Black Label",
       servingSize: "unknown", priceColumn: 1, priceGbp: 5.4 };
@@ -127,61 +116,6 @@ describe("what a bundle row owes", () => {
     expect(ukPriceBundleCollectKey(first)).not.toBe(ukPriceBundleCollectKey(second));
     expect(parseUkPriceBundleRows([{ ...first, priceColumn: 0 }])).toEqual([]);
     expect(parseUkPriceBundleRows([{ ...first, servingSize: "25ml" }])).toEqual([]);
-  });
-
-  it("shows the seven reviewed Griffin gins once without changing their observations", () => {
-    // The recorded Griffin menu identifies one gin per pair, at the same price.
-    const pairs = [
-      ["BROCKMANS", "BROCKMANS 40%", 4.9],
-      ["CAORUNN", "CAORUNN 41.8%", 4.9],
-      ["GLASWEGIN", "GLASWEGIN 41.4%", 4.9],
-      ["HENDRICK'S", "HENDRICK'S 41.4%", 4.9],
-      ["ISLE OF HARRIS", "ISLE OF HARRIS 45%", 5.2],
-      ["SKYE GIN STORR", "SKYE GIN STORR 43%", 5.2],
-      ["TANQUERAY", "TANQUERAY 41.3%", 4.9],
-    ] as const;
-    const rows = pairs.flatMap(([alias, printed, priceGbp]) => [printed, alias].map((drinkLabel) => ({
-      ...listed,
-      venueId: "venue-glw-h2zaxe",
-      category: "gin",
-      sourceUrl: "https://thegriffinglasgow.co.uk/s/Griffin-drinks-list-Nov2551.pdf",
-      drinkLabel,
-      priceGbp,
-    })));
-    const original = structuredClone(rows);
-    expect(bundleDisplayRows(rows).map((row) => row.drinkLabel)).toEqual(pairs.map((pair) => pair[1]));
-    expect(bundleDisplayRows([...rows].reverse()).map((row) => row.drinkLabel))
-      .toEqual(pairs.map((pair) => pair[1]).reverse());
-    expect(rows).toEqual(original);
-    expect(authoritativeBundleRows(rows)).toEqual(original);
-  });
-
-  it("keeps different strengths, servings, prices, columns and sources in the display", () => {
-    const alias: UkPriceBundleRow = { ...listed, category: "gin", drinkLabel: "BROCKMANS",
-      sourceUrl: "https://thegriffinglasgow.co.uk/s/Griffin-drinks-list-Nov2551.pdf" };
-    const printed = { ...alias, drinkLabel: "BROCKMANS 40%" };
-    const controls = [
-      { ...printed, drinkLabel: "BROCKMANS 45%" },
-      { ...printed, servingSize: "25ml" },
-      { ...printed, servingSize: "50ml" },
-      { ...printed, priceGbp: 9 },
-      { ...printed, sourceUrl: "https://another-pub.co.uk/menu.pdf" },
-      { ...printed, venueId: "venue-other" },
-      { ...printed, category: "vodka" },
-      { ...printed, servingSize: "unknown", priceColumn: 1 },
-      { ...printed, servingSize: "unknown", priceColumn: 2 },
-    ];
-    for (const control of controls) {
-      expect(bundleDisplayRows([alias, control])).toEqual([alias, control]);
-    }
-    expect(bundleDisplayRows([alias, printed, ...controls])).toEqual([printed, ...controls]);
-    expect(bundleDisplayRows([alias])).toEqual([alias]);
-    const unrelated = ["Another Gin", "Another Gin 40%"].map((drinkLabel) => ({ ...alias, drinkLabel }));
-    expect(bundleDisplayRows(unrelated)).toEqual(unrelated);
-    const otherMenu = [alias, printed].map((row) => ({ ...row, sourceUrl: "https://another-pub.co.uk/menu.pdf" }));
-    expect(bundleDisplayRows(otherMenu)).toEqual(otherMenu);
-    const unmeasured = { ...alias, servingSize: "unknown" };
-    expect(bundleDisplayRows([unmeasured, printed])).toEqual([printed]);
   });
 
   it("refuses a published row with no source, because nobody could check it", () => {

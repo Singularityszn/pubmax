@@ -42,7 +42,7 @@ export function bundleRowDedupeDrinkKey(row: {
 }): string {
   const label = typeof row.drinkLabel === "string" ? row.drinkLabel.trim().toLowerCase() : "";
   const serving = typeof row.servingSize === "string" ? row.servingSize.trim().toLowerCase() : "";
-  return `${label}\0${serving === "unknown" ? "" : serving}`;
+  return `${label}\0${serving}`;
 }
 
 export function isValidBundleDrinkSubtypeForRow(

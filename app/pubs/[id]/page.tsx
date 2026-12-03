@@ -29,7 +29,7 @@ import { isLondonVenueId, LONDON_VENUE_ID_PREFIX } from "@/lib/londonVenueShards
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { mergePriceUpdates, parsePriceUpdates } from "@/lib/priceUpdates";
 import { venueUpdateKey } from "@/lib/pubMap";
-import { bundleDisplayRows, BUNDLE_DEFAULT_CATEGORY, bundlePricesForCategory } from "@/lib/ukPriceBundle";
+import { authoritativeBundleRows, BUNDLE_DEFAULT_CATEGORY, bundlePricesForCategory } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { withZoneEstimate } from "@/lib/zonePriceEstimate";
 import { loadVenueZone, loadZonePintIndex } from "@/lib/zonePintIndex.server";
@@ -140,7 +140,7 @@ const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult 
 function DrinkPricesSection({ prices }: {
   prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
 }) {
-  const rows = bundleDisplayRows(prices.rows);
+  const rows = authoritativeBundleRows(prices.rows);
   return (
     <section className="pubPage__section pubPage__drinks" aria-labelledby="pub-drinks-title">
       <h2 id="pub-drinks-title">Drink prices</h2>

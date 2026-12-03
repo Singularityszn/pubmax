@@ -43,8 +43,8 @@ has no curated record to place it, so this is how a London subtype view (the
 Lucia 🐐 lens on `/soft-drinks-and-water`) can rank it beside curated pubs. The
 builder never places a curated row, and never places a pub outside London.
 
-`servingSize` records a source-stated serving on listed rows, or `"unknown"`
-when no measure is recorded. An absent field also means unknown size. `Btl`
+`servingSize` is optional source-stated serving text on listed rows, carried
+through from the producing lane. An absent field means unknown size. `Btl`
 records a bottle label without inventing its volume. The builder and runtime
 parser apply `isValidUkPriceBundleRow` in `lib/ukPriceBundle.ts` to this field.
 
@@ -149,8 +149,9 @@ Regression coverage lives in
 
 **One row per pub, category, printed drink name, serving, price column and lane.**
 Names and servings are trimmed and case-normalised for the collect key.
-An absent serving and `"unknown"` share one key when the other fields match.
-Different explicit servings and an unknown serving stay distinct.
+Different explicit servings, an absent serving and `"unknown"` stay distinct.
+A beer row with no serving field may set the pint figure, and a `"unknown"`
+row may not, so a `"unknown"` reading never replaces a row with no serving field.
 Unmeasured amounts with different `priceColumn` values also stay distinct.
 For each key, the newest observation wins. Equal timestamps keep the lowest price.
 `ukPriceBundleCollectKey` and `bundleRowSupersedes` in `lib/ukPriceBundle.ts`
@@ -164,17 +165,6 @@ That fixes the 284 Greene King rows from the 2026-09-21 rendered read, written
 before the reader treated Markdown as layout. "## Margarita" publishes as
 "Margarita". The ledger lines stay as written, because the reconciliation's
 fingerprints cover them.
-
-The pub page uses `bundleDisplayRows` to consolidate seven reviewed Griffin
-gin aliases among authoritative rows. The alias map in `lib/ukPriceBundle.ts`
-identifies the reviewed pairs from the Griffin drinks PDF.
-The display keeps the ABV-labelled row only when both entries match.
-Matching requires the same venue, category, lane, source URL, price, serving key and price column.
-Different explicit strengths remain separate. Stored observations and bundle
-rows remain unchanged.
-
-The [city collection record](../../../data/pubmax-harvest-cities/coverage.md#retained-observations)
-links the source evidence.
 
 The crawl's own findings, including everything it read and found nothing on,
 are in `data/uk_prices/harvest_report.json` and
