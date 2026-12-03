@@ -916,10 +916,6 @@ function SocialPageAccountState({
     (!feedHref || feedStatus === "ready" || feedStatus === "error");
   const checkingPosts = friendsLaunchEnabled && isPosts && viewerPhase === "resolved" && access === "checking";
   const checkingTools = checkingPosts || (showPostsControls && !showViewerCards);
-  // A signed-out reader meets the door in the body, so the packs go beside it
-  // there rather than in the narrow rail, where they left the column empty.
-  const packsBesideTheDoor =
-    friendsLaunchEnabled && isPosts && viewerPhase === "signed-out";
   const composeReady = showPostsControls && draftScope !== null;
   const primary: ReactElement = composeReady ? (
     <SocialComposer
@@ -936,18 +932,11 @@ function SocialPageAccountState({
   ) : viewerPhase === "signed-out" ? (
     // AN EMERGENCY ROLLBACK TAKES THE VALUE WITH IT. Under
     // PUBMAX_SOCIAL_FRIENDS_LAUNCH=0 the body is the invite-only preview
-    // boundary on BOTH tabs, so the public tab is not public any more and
-    // pointing the one painted action at it would send a stranger back to the
-    // wall they are already looking at. The map is the destination that holds
-    // whatever the flag says, and the preview boundary keeps its own quiet
-    // sign-in way onward underneath.
-    isPosts && friendsLaunchEnabled ? (
-      <Link<string> prefetch={false} href={SOCIAL_SIGN_IN_HREF}>Sign in</Link>
-    ) : (
-      <Link prefetch={false} href="/map">
-        Open the map
-      </Link>
-    )
+    // boundary on BOTH tabs, so the map is the destination that holds whatever
+    // the flag says. The preview boundary keeps its own sign-in way onward.
+    <Link prefetch={false} href="/map">
+      Open the map
+    </Link>
   ) : !isPosts && viewerPhase === "resolved" ? (
     <Link prefetch={false} href="/social">Post</Link>
   ) : (
@@ -992,13 +981,8 @@ function SocialPageAccountState({
     </EmptyState>
   ) : null;
 
-  // A STRANGER ON THE POSTS TAB READS ONE COLUMN. Until the account answers,
-  // and once it has answered nobody, the posts tab under the friends launch has
-  // no feed to lay beside a rail, so the page is one reading column centred
-  // with the head: the tabs, the boundary's one line, then what a stranger can
-  // still use (who is already here, the handle search, the founders wall). It
-  // used to be a 260px rail holding all of that beside a body holding the one
-  // line, which left most of a desktop empty (taste plan, 18 Oct 2026).
+  // Until the account answers, the posts tab has no feed to lay beside a rail,
+  // so the page is one reading column centred with the head.
   const doorMode = friendsLaunchEnabled && isPosts && (viewerPhase !== "resolved" || identityUnavailable);
   const identityRecovery = identityUnavailable ? (
     <section className="socialDoorSlot" role="alert">
@@ -1038,45 +1022,21 @@ function SocialPageAccountState({
             {identityRecovery}
             {publicAlternatives ? <SocialLondonEmpty alternatives={publicAlternatives} openTable={featuredOpenTable} /> : null}
             {!identityUnavailable ? (
-            /* The boundary prints its line ONCE, under the head that carries
-                the door, and says what Social holds rather than asking again.
-                The slot keeps its size while the account answers, so nothing
-                under it moves when the title appears. */
-            <section
-              className="socialDoorSlot"
-              aria-label={`${surfaceName} posts`}
-              aria-busy={viewerSession.unresolved || undefined}
-              role={viewerSession.unresolved ? undefined : "status"}
-            >
-              {/* The title stays hidden until the account answers, so it names
-                  no door it cannot yet offer. The public value line paints
-                  immediately, and both lines reserve the slot's final size. */}
-              <div aria-hidden={viewerSession.unresolved || undefined} className="socialRailContent">
-                <EmptyState
-                  title={
-                    viewerSession.unresolved
-                      ? socialLoadingLabel(friendsLaunchEnabled)
-                      : socialBoundaryCopy("sign_in_required", friendsLaunchEnabled)
-                  }
-                >
+            <section className="socialDoorSlot" aria-label={`${surfaceName} posts`} aria-busy>
+              <div aria-hidden className="socialRailContent">
+                <EmptyState title={socialLoadingLabel(friendsLaunchEnabled)}>
                   {SOCIAL_SIGNED_OUT_VALUE_LINE}
                 </EmptyState>
               </div>
-              {viewerSession.unresolved ? (
-                <div className="socialRailPending">
-                  <SocialViewerState
-                    phase="unresolved"
-                    loadingLabel={socialLoadingLabel(friendsLaunchEnabled)}
-                    inviteMessage={socialInviteMessage(friendsLaunchEnabled)}
-                  />
-                </div>
-              ) : null}
+              <div className="socialRailPending">
+                <SocialViewerState
+                  phase="unresolved"
+                  loadingLabel={socialLoadingLabel(friendsLaunchEnabled)}
+                  inviteMessage={socialInviteMessage(friendsLaunchEnabled)}
+                />
+              </div>
             </section>
             ) : null}
-            {/* The packs are public, so a stranger meeting the door sees who is
-                already here. Read-only: following is an account action, and a
-                button that answered 401 would be a second door. */}
-            {packsBesideTheDoor ? <StarterPacks readOnly /> : null}
             {/* ONE live copy of the search-and-invite surface on this page. */}
             <FindYourLot myHandle={viewerHandle} compact query={findLotQuery} onQueryChange={setFindLotQuery} />
             {/* The founders wall: one quiet link, no count, and no branch on the
@@ -1117,14 +1077,6 @@ function SocialPageAccountState({
                 embedded
               />
             </div>
-          ) : viewerPhase === "signed-out" ? (
-            // A stranger meets the boundary line alone: the head carries the
-            // one sign-in door, and the rail carries the packs and the search.
-            // The people directory and crews stay behind verified access.
-            <SocialAccessBoundary
-              state="sign_in_required"
-              friendsLaunchEnabled={friendsLaunchEnabled}
-            />
           ) : access === "checking" ? (
             <SampleSkeleton className="socialFeed" label={`Checking ${surfaceName} access…`}>
               {feedHeading}

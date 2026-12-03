@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { storeThemeChoice } from "./helpers/themeClock";
 
 // THE PRODUCT ANSWERS FIRST, AND THE CONSENT CARD ARRIVES AFTER THE ANSWER.
@@ -70,6 +71,24 @@ async function prepareUnanswered(
     window.sessionStorage.removeItem("pubmax:consent-first-route:v1");
   });
   return beacons;
+}
+
+// Vibes needs a claimed account. Call this before prepareUnanswered, so the
+// reader still arrives with an empty tab. The auth doubles clear the analytics
+// answer on every document, so the answer this reader gives is held across it.
+async function signInKeepingConsent(page: Page) {
+  await page.addInitScript(() => {
+    window.sessionStorage.setItem(
+      "pw:consent-held",
+      window.localStorage.getItem("pubmaxx:analytics-consent:v1") ?? "",
+    );
+  });
+  await installAuthDoubles(page, { analyticsConsent: "pending" });
+  await page.addInitScript(() => {
+    const held = window.sessionStorage.getItem("pw:consent-held");
+    if (held) window.localStorage.setItem("pubmaxx:analytics-consent:v1", held);
+  });
+  await seedSignedIn(page, "A");
 }
 
 /**
@@ -206,6 +225,7 @@ for (const viewport of WIDTHS) {
   for (const arrival of ARRIVALS) {
     test(`no consent card on the first paint of ${arrival.path} @${size}`, async ({ page }) => {
       test.setTimeout(60_000);
+      if (arrival.path === "/tonight") await signInKeepingConsent(page);
       const beacons = await prepareUnanswered(page, viewport);
       await page.goto(arrival.path, { waitUntil: "domcontentloaded" });
 
@@ -239,6 +259,7 @@ for (const viewport of WIDTHS) {
   for (const arrival of ARRIVALS) {
     test(`the consent card arrives after the first answer and clears ${arrival.what} on ${arrival.path} @${size}`, async ({ page }) => {
       test.setTimeout(90_000);
+      if (arrival.path === "/tonight") await signInKeepingConsent(page);
       const beacons = await prepareUnanswered(page, viewport);
 
       // Reaching a second route qualifies as an answer. The first route is

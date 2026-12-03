@@ -13,20 +13,6 @@ export function isSocialFriendsLaunchEnabled(
   return value !== "0";
 }
 
-/** Search indexing follows the same launch flag the nav already reads. */
-export function socialDocumentRobots(friendsLaunchEnabled = true): {
-  index: boolean;
-  follow: boolean;
-} {
-  return friendsLaunchEnabled
-    ? { index: true, follow: true }
-    : { index: false, follow: true };
-}
-
-export function socialListedInSitemap(friendsLaunchEnabled = true): boolean {
-  return friendsLaunchEnabled;
-}
-
 const SOCIAL_LAUNCH_NAV_LABEL = "Social";
 const SOCIAL_PREVIEW_NAV_LABEL = "Social preview";
 

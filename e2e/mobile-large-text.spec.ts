@@ -84,9 +84,15 @@ for (const scale of [1.3, 1.5, 2]) {
         localStorage.setItem("pubmax:map-first-visit-arrival:v1", "dismissed");
         sessionStorage.setItem("pubmax:map-first-visit-arrival:v1", "dismissed");
       }, scale);
+      // Vibes needs a claimed account. Every other route keeps the stranger.
+      if (route === "/tonight") {
+        await installAuthDoubles(page);
+        await seedSignedIn(page, "A");
+      }
       await page.goto(route);
       await expect(page.locator("html")).toHaveAttribute("data-native-shell", "android");
       await expect(page.locator(".mobileTabBar")).toBeVisible();
+      if (route === "/tonight") await expect(page.getByTestId("tonight-screen")).toBeVisible();
       if (route === "/map") {
         await expectMobileMapShellReady(page, 60_000);
       }
@@ -274,6 +280,9 @@ for (const scale of [1.3, 1.5, 2]) {
       }, scale);
       await page.evaluate(() => document.fonts.ready);
     };
+    // Vibes needs a claimed account.
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
     // /out folded into /tonight, whose later-listings switch carries the day chips.
     await page.goto("/tonight");
     await expect(page.locator(".outDayChip")).toHaveCount(2);

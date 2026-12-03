@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { openHeaderThemeControl } from "./helpers/headerThemeControl";
 
 test.use({ viewport: { width: 1309, height: 900 }, storageState: { cookies: [], origins: [] } });
@@ -31,6 +32,11 @@ for (const control of [
   { path: "/tonight", name: "Tomorrow", result: "later-listings" },
 ]) {
   test(`${control.name} cannot silently drop a click while scripts load`, async ({ page }) => {
+    // Tonight opens only for a claimed account. Sign in before scripts are held.
+    if (control.path === "/tonight") {
+      await installAuthDoubles(page);
+      await seedSignedIn(page, "A");
+    }
     const release = await delayScripts(page);
     try {
       await page.goto(control.path, { waitUntil: "commit" });

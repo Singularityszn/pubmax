@@ -3,6 +3,8 @@ import path from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+
 // The canonical Tonight grouping, split out of tonight-trusted-ui.spec.ts. It
 // used to need PUBMAX_TONIGHT_GROUPING=1 and its own Playwright project; that
 // flag is retired and the canonical model is the only model, so this runs in
@@ -69,6 +71,8 @@ async function mockWhatsOn(page: Page, body: WhatsOnBody = {}) {
 async function openTonight(page: Page, viewport = { width: 390, height: 844 }) {
   await page.setViewportSize(viewport);
   await page.addInitScript(() => window.localStorage.setItem("pubmax-tour-v1-done", "1"));
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
   const response = await page.goto("/tonight");
   expect(response?.status()).toBe(200);
   await expect(page.getByTestId("tonight-list")).toBeVisible();

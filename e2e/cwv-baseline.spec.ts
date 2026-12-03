@@ -100,7 +100,8 @@ const DEVICES: VitalsDevice[] = (process.env.PUBMAX_CWV_DEVICES ?? "mobile,deskt
 /** How the route is proved to have arrived before its vitals are read. */
 const ROUTE_READY: Record<string, string> = {
   "/": "main",
-  "/tonight": "main",
+  // Vibes paints an account gate in a <main> of its own before the account resolves.
+  "/tonight": '[data-testid="tonight-screen"]',
   "/today": "main",
   "/plan": "main.planPage",
   // `.palExperience` rather than `.palMeeting`: clearSampleResidue puts every
@@ -181,7 +182,15 @@ async function sampleRoute(
 ): Promise<RouteVitalsSample> {
   if (temperature === "cold") {
     await coolBrowser(page);
+    if (routePath === "/tonight") {
+      await signInClaimedAccount(page);
+      // Signing in loads a page, so empty the cache it filled.
+      const session = await page.context().newCDPSession(page);
+      await session.send("Network.clearBrowserCache");
+      await session.detach();
+    }
   } else {
+    if (routePath === "/tonight") await signInClaimedAccount(page);
     // Warm means the browser has already had this route once. The priming load
     // is not measured; it is what fills the cache the measured load reads.
     await clearSampleResidue(page, routePath);
@@ -196,23 +205,31 @@ async function sampleRoute(
 }
 
 /**
- * The one interaction the sweep cannot suppress: a save that must really be
- * written, because the number is the acknowledgement rather than the tap.
- *
- * It runs on the keyless build's own in-memory plan store, so no durable row is
- * involved. Locking needs an account, so the host signs in through the auth
- * doubles before the clock starts. Only this timing installs them, so every
- * other route is measured signed out. The clock starts on the tap rather than on
- * navigation: everything before it is the /plan editable timing, already
- * recorded separately, and adding the two together would report neither.
+ * Vibes and the plan save need a claimed account, so they sign in through the
+ * auth doubles. Every other route is measured signed out: each cold sample
+ * clears the cookies and storage that hold the session.
  */
 const signedInHosts = new WeakSet<Page>();
-async function timeAcknowledgedSave(page: Page): Promise<number> {
+async function signInClaimedAccount(page: Page): Promise<void> {
   if (!signedInHosts.has(page)) {
     await installAuthDoubles(page);
     signedInHosts.add(page);
   }
   await seedSignedIn(page, "A");
+}
+
+/**
+ * The one interaction the sweep cannot suppress: a save that must really be
+ * written, because the number is the acknowledgement rather than the tap.
+ *
+ * It runs on the keyless build's own in-memory plan store, so no durable row is
+ * involved. Locking needs an account, so the host signs in before the clock
+ * starts. The clock starts on the tap rather than on navigation: everything
+ * before it is the /plan editable timing, already recorded separately, and
+ * adding the two together would report neither.
+ */
+async function timeAcknowledgedSave(page: Page): Promise<number> {
+  await signInClaimedAccount(page);
   await page.goto("/plan", { waitUntil: "load" });
   const query = page.locator("#plan-describe-first-query");
   await expect(query).toBeEditable({ timeout: PRODUCT_TIMING_CEILING_MS });

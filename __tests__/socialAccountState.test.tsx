@@ -1,0 +1,145 @@
+import { isValidElement, type ReactElement } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { AUTH_READ_COOKIE, mintAuthReadCredential } from "@/lib/authReadCredential.server";
+import { AUTH_RESUME_COOKIE } from "@/lib/authSessionResume";
+import { __resetMemoryProfiles, __seedMemoryOwnedProfile, profileStore } from "@/lib/profileStore";
+
+const request = vi.hoisted(() => ({ cookie: "" }));
+const loads = vi.hoisted(() => ({
+  pricedVenues: vi.fn(async () => []),
+  whatsOn: vi.fn(),
+  out: vi.fn(),
+  rivalry: vi.fn(async () => []),
+  heritage: vi.fn(async () => []),
+  alternatives: vi.fn(async () => undefined),
+}));
+
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers(request.cookie ? { cookie: request.cookie } : {}),
+}));
+vi.mock("@/lib/venuePriceIndex", () => ({ getPricedVenues: loads.pricedVenues }));
+vi.mock("@/lib/todayListings.server", () => ({
+  loadTodayWhatsOnAnswer: loads.whatsOn,
+  loadTodayOutAnswer: loads.out,
+}));
+vi.mock("@/lib/cityRivalry", () => ({ buildCityRivalrySnapshot: loads.rivalry }));
+vi.mock("@/lib/heritageCrawls", () => ({ loadHeritageCrawls: loads.heritage }));
+vi.mock("@/lib/socialAlternatives.server", () => ({ loadSocialAlternatives: loads.alternatives }));
+
+import SocialAccountGate from "@/components/social/SocialAccountGate";
+import SocialPage from "@/app/social/page";
+import SocialPageClient from "@/app/social/SocialPageClient";
+import TonightPage from "@/app/tonight/page";
+import { readSocialAccountState } from "@/lib/socialAccountState.server";
+
+const USER_ID = "00000000-0000-4000-8000-0000000000a1";
+
+function signedInCookie(userId = USER_ID): string {
+  return `${AUTH_READ_COOKIE}=${encodeURIComponent(mintAuthReadCredential(userId)!)}; ${AUTH_RESUME_COOKIE}=resume`;
+}
+
+function gate(element: unknown): ReactElement<{ server?: string; children?: unknown }> {
+  expect(isValidElement(element)).toBe(true);
+  const gated = element as ReactElement<{ server?: string; children?: unknown }>;
+  expect(gated.type).toBe(SocialAccountGate);
+  return gated;
+}
+
+beforeEach(() => {
+  request.cookie = "";
+  __resetMemoryProfiles();
+  vi.clearAllMocks();
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+describe("the server's account answer for Vibes and Social", () => {
+  it("calls a browser with no session cookie signed out", async () => {
+    expect(await readSocialAccountState()).toBe("signed_out");
+  });
+
+  it("leaves a durable session it cannot verify to the browser", async () => {
+    request.cookie = `${AUTH_RESUME_COOKIE}=resume`;
+    expect(await readSocialAccountState()).toBe("unverified");
+  });
+
+  it("refuses a read credential the server did not sign", async () => {
+    const [claims] = mintAuthReadCredential(USER_ID)!.split(".");
+    request.cookie = `${AUTH_READ_COOKIE}=${claims}.forged`;
+    expect(await readSocialAccountState()).toBe("signed_out");
+  });
+
+  it("asks a verified account without a claimed handle to create one", async () => {
+    request.cookie = signedInCookie();
+    expect(await readSocialAccountState()).toBe("needs_handle");
+  });
+
+  it("lets a verified account in only through the handle it owns", async () => {
+    __seedMemoryOwnedProfile("karan", "someone-else");
+    request.cookie = signedInCookie();
+    expect(await readSocialAccountState()).toBe("needs_handle");
+
+    __seedMemoryOwnedProfile("karan2", USER_ID);
+    expect(await readSocialAccountState()).toBe("ready");
+  });
+
+  it("says it could not check when the profile read fails", async () => {
+    request.cookie = signedInCookie();
+    vi.spyOn(profileStore(), "getByUserId").mockRejectedValue(new Error("storage down"));
+    expect(await readSocialAccountState()).toBe("unavailable");
+  });
+});
+
+describe("the account-only pages", () => {
+  it("sends a signed-out visitor the Vibes gate without reading tonight's listings", async () => {
+    const page = gate(await TonightPage());
+
+    expect(page.props.server).toBe("signed_out");
+    expect(page.props.children).toBeUndefined();
+    expect(loads.pricedVenues).not.toHaveBeenCalled();
+    expect(loads.whatsOn).not.toHaveBeenCalled();
+    expect(loads.out).not.toHaveBeenCalled();
+  });
+
+  it("sends a visitor without a handle the Vibes gate without reading tonight's listings", async () => {
+    request.cookie = signedInCookie();
+    const page = gate(await TonightPage());
+
+    expect(page.props.server).toBe("needs_handle");
+    expect(page.props.children).toBeUndefined();
+    expect(loads.whatsOn).not.toHaveBeenCalled();
+  });
+
+  it.each([{}, { tab: "discover" }])("sends a signed-out visitor the Social gate for %j without loading it", async (search) => {
+    const page = gate(await SocialPage({ searchParams: Promise.resolve(search) }));
+
+    expect(page.props.server).toBe("signed_out");
+    expect(page.props.children).toBeUndefined();
+    expect(loads.rivalry).not.toHaveBeenCalled();
+    expect(loads.heritage).not.toHaveBeenCalled();
+    expect(loads.alternatives).not.toHaveBeenCalled();
+  });
+
+  it("renders Social Discover for a claimed account with no browser check first", async () => {
+    __seedMemoryOwnedProfile("karan", USER_ID);
+    request.cookie = signedInCookie();
+    const page = gate(await SocialPage({ searchParams: Promise.resolve({ tab: "discover" }) }));
+
+    expect(page.props.server).toBe("ready");
+    expect(isValidElement(page.props.children)).toBe(true);
+    expect((page.props.children as ReactElement).type).toBe(SocialPageClient);
+    expect(loads.rivalry).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the emergency rollback page open without reading the session", async () => {
+    vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "0");
+    const page = await SocialPage({ searchParams: Promise.resolve({}) });
+
+    expect(isValidElement(page)).toBe(true);
+    expect((page as ReactElement).type).toBe(SocialPageClient);
+  });
+});

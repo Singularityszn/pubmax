@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+
 async function widthOf(locator: Locator): Promise<number> {
   return locator.evaluate((element) => element.getBoundingClientRect().width);
 }
@@ -37,6 +39,8 @@ test.describe("desktop route composition", () => {
   test.use({ viewport: { width: 1440, height: 1000 } });
 
   test("Tonight uses a wide primary column with a contextual rail", async ({ page }) => {
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
     await page.goto("/tonight");
 
     await expect(page.getByTestId("tonight-screen")).toBeVisible();

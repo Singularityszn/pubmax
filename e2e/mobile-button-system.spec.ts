@@ -85,6 +85,13 @@ for (const width of [390, 1440]) {
   }
 }
 
+/** Vibes needs a claimed account. Every other route keeps the stranger. */
+async function signInForVibes(page: Page, route: string): Promise<void> {
+  if (route !== "/tonight") return;
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
+}
+
 async function setTheme(page: Page, theme: (typeof THEMES)[number]): Promise<void> {
   await page.addInitScript((value) => {
     window.localStorage.setItem("pubmax-theme", value);
@@ -217,8 +224,10 @@ for (const route of BUTTON_SYSTEM_ROUTES) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await setTheme(page, "light");
+    await signInForVibes(page, route);
     await page.goto(route);
     await expect(page.locator("main, .appShell").first()).toBeVisible();
+    if (route === "/tonight") await expect(page.getByTestId("tonight-screen")).toBeVisible();
 
     const findings = await page.evaluate(() => {
       const describe = (element: Element) => {
@@ -325,6 +334,7 @@ for (const route of ["/tonight", "/today"] as const) {
       await page.setViewportSize({ width, height: 900 });
       await page.emulateMedia({ reducedMotion: "reduce" });
       await setTheme(page, "light");
+      await signInForVibes(page, route);
       await page.goto(route);
       const segment = page.locator(".nowSegment");
       await expect(segment).toBeVisible();
@@ -394,6 +404,7 @@ for (const surface of UNIFIED_CONTROLS) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await setTheme(page, "light");
+    await signInForVibes(page, surface.route);
     await page.goto(surface.route);
     if (surface.fold) await openOverviewFold(page, surface.fold, 45_000);
     const controls = page.locator(surface.selector);

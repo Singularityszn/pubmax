@@ -11,8 +11,10 @@ import { FEATURED_OPEN_TABLE_SELECTION } from "@/lib/featuredOpenTableSelection"
 import { loadHeritageCrawls } from "@/lib/heritageCrawls";
 import { isSocialPostId, socialPostPermalink, type SocialPostView } from "@/lib/socialPostPermalink";
 import { parseSocialShellSearch, socialShellHref } from "@/lib/socialShell";
-import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV, socialDocumentRobots, socialSurfaceName } from "@/lib/socialLaunch";
+import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV, socialSurfaceName } from "@/lib/socialLaunch";
 import { loadSocialAlternatives } from "@/lib/socialAlternatives.server";
+import { sendsSocialPage } from "@/lib/socialAccountState";
+import { readSocialAccountState } from "@/lib/socialAccountState.server";
 
 import SocialPageClient from "./SocialPageClient";
 
@@ -68,7 +70,7 @@ export async function generateMetadata(
     title: surface,
     description,
     alternates: { canonical: url },
-    robots: socialDocumentRobots(friendsLaunchEnabled),
+    robots: { index: false, follow: false },
     openGraph: {
       title: appPageTitle(surface),
       description,
@@ -88,8 +90,11 @@ export default async function SocialPage({
   const input = await searchParams;
   const selection = selectedPost(input);
   if (selection) {
+    const returnTo = socialPostPermalink(selection.postId, selection.view);
+    const account = await readSocialAccountState();
+    if (!sendsSocialPage(account)) return <SocialAccountGate returnTo={returnTo} server={account} />;
     return (
-      <SocialAccountGate returnTo={socialPostPermalink(selection.postId, selection.view)}>
+      <SocialAccountGate returnTo={returnTo} server={account}>
         <SiteNav active="social" />
         <SharedSocialPost {...selection} />
       </SocialAccountGate>
@@ -99,6 +104,10 @@ export default async function SocialPage({
   if (!state.valid) redirect("/social");
 
   const friendsLaunchEnabled = isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV]);
+  const returnTo = socialShellHref(state);
+  const account = friendsLaunchEnabled ? await readSocialAccountState() : "ready";
+  if (!sendsSocialPage(account)) return <SocialAccountGate returnTo={returnTo} server={account} />;
+
   const [rivalry, heritageCrawls] =
     friendsLaunchEnabled && state.tab === "discover"
       ? await Promise.all([buildCityRivalrySnapshot(), loadHeritageCrawls()])
@@ -121,5 +130,7 @@ export default async function SocialPage({
       featuredOpenTable={featuredOpenTable}
     />
   );
-  return friendsLaunchEnabled ? <SocialAccountGate returnTo={socialShellHref(state)}>{page}</SocialAccountGate> : page;
+  return friendsLaunchEnabled
+    ? <SocialAccountGate returnTo={returnTo} server={account}>{page}</SocialAccountGate>
+    : page;
 }

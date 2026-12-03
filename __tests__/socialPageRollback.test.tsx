@@ -11,6 +11,7 @@ const viewer = vi.hoisted(() => ({
   signedIn: false,
   signedOut: true,
   handle: null as string | null,
+  server: "signed_out",
 }));
 
 vi.mock("next/navigation", () => ({
@@ -40,6 +41,10 @@ vi.mock("@/components/auth/AuthProvider", () => ({
 
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 
+vi.mock("@/lib/socialAccountState.server", () => ({
+  readSocialAccountState: async () => viewer.server,
+}));
+
 vi.mock("@/lib/cityRivalry", () => ({
   buildCityRivalrySnapshot: reads.rivalry,
 }));
@@ -62,7 +67,7 @@ import SocialPage from "@/app/social/page";
 beforeEach(() => {
   vi.unstubAllEnvs();
   vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "0");
-  Object.assign(viewer, { signedIn: false, signedOut: true, handle: null });
+  Object.assign(viewer, { signedIn: false, signedOut: true, handle: null, server: "signed_out" });
   reads.rivalry.mockClear();
   reads.heritage.mockClear();
 });
@@ -96,7 +101,7 @@ describe("Social discover access", () => {
   });
 
   it("asks a signed-in account without a handle to create one first", async () => {
-    Object.assign(viewer, { signedIn: true, signedOut: false, handle: null });
+    Object.assign(viewer, { signedIn: true, signedOut: false, handle: null, server: "needs_handle" });
     const html = await renderPage({ tab: "discover" });
 
     expect(html).toContain("Create your handle");
@@ -105,7 +110,7 @@ describe("Social discover access", () => {
   });
 
   it("shows Pubs and pints to a claimed account", async () => {
-    Object.assign(viewer, { signedIn: true, signedOut: false, handle: "pintfan" });
+    Object.assign(viewer, { signedIn: true, signedOut: false, handle: "pintfan", server: "ready" });
     const html = await renderPage({ tab: "discover" });
 
     expect(html).not.toContain("Sign in to use Social");

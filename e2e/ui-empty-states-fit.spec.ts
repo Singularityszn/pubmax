@@ -2,6 +2,8 @@ import { isNonPublicVenueName } from "@/lib/venueKindFilters";
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+
 test.describe("UI empty states and layout fit", () => {
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
@@ -118,6 +120,9 @@ test.describe("UI empty states and layout fit", () => {
     const planId = created.plan.plan.id;
     const planStart = created.plan.plan.startTime;
     await page.setViewportSize({ width: 390, height: 844 });
+    // Vibes needs a claimed account to draw the plan panel.
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
     await page.addInitScript(({ id, start, token }) => {
       localStorage.setItem(
         "pubmax_active_plan",

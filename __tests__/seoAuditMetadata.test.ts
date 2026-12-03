@@ -21,23 +21,12 @@ describe("the public discovery metadata", () => {
     expect(homeMetadata.twitter?.description).toBe(homeMetadata.description);
   });
 
-  it("gives Tonight its own canonical and the same poster on both share cards", () => {
+  it("keeps the account-only Tonight page out of search and share previews", () => {
     expect(tonightMetadata.title).toBe("Tonight in London");
-    expect(tonightMetadata.description).toBe(
-      "Check sourced London pub listings for tonight on PUBMAXX, with map links when available.",
-    );
     expect(tonightMetadata.alternates?.canonical).toBe("/tonight");
-    expect(tonightMetadata.openGraph).toMatchObject({
-      title: "Tonight in London",
-      description: "Check sourced London pub listings for tonight on PUBMAXX, with map links when available.",
-      url: "/tonight",
-      images: [{ url: "/tonight/opengraph-image" }],
-    });
-    expect(tonightMetadata.twitter).toMatchObject({
-      title: "Tonight in London",
-      description: "Check sourced London pub listings for tonight on PUBMAXX, with map links when available.",
-      images: ["/tonight/opengraph-image"],
-    });
+    expect(tonightMetadata.robots).toEqual({ index: false, follow: false });
+    expect(tonightMetadata.openGraph).toBeUndefined();
+    expect(tonightMetadata.twitter).toBeUndefined();
   });
 
   it("gives Pub Pal its own canonical and matching share cards", () => {

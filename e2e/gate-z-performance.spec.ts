@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { expectMobileMapShellReady } from "./helpers/mobileMapShell";
 
 type GateZMetrics = {
@@ -55,6 +56,9 @@ test("Gate Z mobile lab budgets stay inside the release targets", async ({ page 
       }).observe({ type: "event", buffered: true, durationThreshold: 16 } as PerformanceObserverInit);
     }
 });
+  // Vibes needs a claimed account.
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
   await page.goto("/map");
   await expectMobileMapShellReady(page, 45_000);
   await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 45_000 });

@@ -61,6 +61,8 @@ for (const width of [320, 390, 641, 768, 1440]) {
       return channels?.length === 3 && channels.every((channel) => channel > 128);
     })).toBe(true);
     if (width === 390) await page.screenshot({ path: test.info().outputPath("home-light.png"), animations: "disabled" });
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
     await page.goto("/tonight");
     await expectHeaderThemeControl(page);
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
@@ -82,6 +84,8 @@ for (const platform of ["ios", "android"] as const) {
     await page.addInitScript(() => {
       window.localStorage.setItem("pubmax:nativeFirstRun:done:v2", "1");
     });
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
     await page.goto("/tonight");
     await expect(page.locator("html")).toHaveAttribute("data-native-shell", platform);
     const button = await expectHeaderThemeControl(page, 48);

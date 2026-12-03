@@ -99,6 +99,15 @@ function privateCrewReadPending(
   return unresolved || (signedIn && (!scopeMatches || state === "idle" || state === "loading"));
 }
 
+function accountAnswerPending(
+  unresolved: boolean,
+  signedIn: boolean,
+  identityResolved: boolean,
+  identityUnavailable: boolean,
+): boolean {
+  return unresolved || (signedIn && !identityResolved && !identityUnavailable);
+}
+
 function crewAuthScope(
   crewId: string,
   identityKey: string,
@@ -154,7 +163,7 @@ export default function PublicCrewRouteClient({
   planId?: string | null;
 }) {
   const router = useRouter();
-  const { accountRevision, identityResolved, handle } = useAuth();
+  const { accountRevision, identityResolved, identityUnavailable, handle } = useAuth();
   const { signedIn, signedOut, unresolved } = useViewerSession();
   const canReadPrivate = signedIn && identityResolved && Boolean(handle);
   const friendsLaunchEnabled = useSocialFriendsLaunch();
@@ -477,7 +486,7 @@ export default function PublicCrewRouteClient({
   const currentProblem = problemScope === scope ? problem : "";
   if (!friendsLaunchEnabled) return <RollbackPreview />;
   const privateReadPending = privateCrewReadPending(
-    unresolved || (signedIn && !identityResolved), canReadPrivate, privateStateScope === scope, currentPrivateState,
+    accountAnswerPending(unresolved, signedIn, identityResolved, identityUnavailable), canReadPrivate, privateStateScope === scope, currentPrivateState,
   );
 
   // Preserve existing authenticated invitation behaviour even when the same
