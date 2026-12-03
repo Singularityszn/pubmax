@@ -270,15 +270,32 @@ describe("buildNearDrinkLanes (the server half)", () => {
       observedAt: "2026-10-16T12:00:00.000Z",
       lane: "publisher",
     } as DrinkPriceUpdate;
-    const lanes = buildNearDrinkLanes([venue], [reviewed], new Map([["venue-crown", [
+    const unsizedWine = (drinkName: string, priceGbp: number) =>
+      ({ ...reviewed, drinkName, category: "wine", priceGbp }) as DrinkPriceUpdate;
+    const lanes = buildNearDrinkLanes([venue], [
+      reviewed,
+      unsizedWine("Xanadu Estate Chardonnay", 31),
+      unsizedWine("Malbec", 9.7),
+      unsizedWine("Pinot Noir", 30),
+    ], new Map([["venue-crown", [
       bundle({ category: "alcohol-free", drinkLabel: "0% Mojito", priceGbp: 11 }),
       bundle({ category: "alcohol-free", drinkLabel: "Lucky Saint", priceGbp: 5.3 }),
       bundle({ category: "alcohol-free", drinkLabel: "Lucky Saint", priceGbp: 6.7 }),
+      bundle({ drinkLabel: "Xanadu Estate Chardonnay", priceGbp: 31, servingSize: "bottle" }),
+      bundle({ drinkLabel: "Malbec", priceGbp: 9.7, servingSize: "175ml" }),
+      bundle({ drinkLabel: "Pinot Noir", priceGbp: 52, servingSize: "bottle" }),
     ]]]));
     expect(lanes["alcohol-free"].map((row) => [row[4], row[1], row[2]])).toEqual([
       ["0% Mojito", 11, "2026-10-17"],
       ["Lucky Saint", 5.3, "2026-10-17"],
       ["Lucky Saint", 6.7, "2026-10-17"],
+    ]);
+    expect(lanes.wine.map((row) => [row[4], row[1], row[5]])).toEqual([
+      ["Malbec", 9.7, "175ml"],
+      ["Malbec", 9.7, null],
+      ["Pinot Noir", 30, null],
+      ["Xanadu Estate Chardonnay", 31, "bottle"],
+      ["Pinot Noir", 52, "bottle"],
     ]);
   });
 
