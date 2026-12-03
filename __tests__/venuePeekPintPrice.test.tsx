@@ -19,6 +19,7 @@ const DEFAULTS: Props = {
   venueId: "venue-4xlgb0",
   isPub: true,
   lane: null,
+  bundle: {},
   pintTrust: null,
   detailLoading: true,
   priceReadStatus: "ready",
@@ -121,10 +122,10 @@ describe("held pint evidence while venue details load", () => {
     expect(host.textContent).toBe("£4.70");
   });
 
-  it("never shows an estimate as the pub's price in the compact summary", async () => {
-    await render({ lane: { lane: "estimate", estimate }, detailLoading: false, compact: true });
-    expect(host.textContent).not.toContain("£6.50");
-    expect(host.textContent).toBe("No price yet.");
+  it("does not give an estimate an unqualified figure in the compact summary", async () => {
+    await render({ lane: { lane: "estimate", estimate }, bundle: { estimate }, detailLoading: false, compact: true });
+    expect(host.textContent).toContain("£6.50");
+    expect(host.textContent).toBe("£6.50");
   });
 
   it("recognises a non-pint deal as price evidence", async () => {
@@ -169,7 +170,7 @@ describe("held pint evidence while venue details load", () => {
 
   it.each(["absence", "estimate"])("keeps %s pending until details and both price reads settle", async (name) => {
     const evidence: Partial<Props> = name === "estimate"
-      ? { lane: { lane: "estimate", estimate } }
+      ? { lane: { lane: "estimate", estimate }, bundle: { estimate } }
       : {};
     for (const pending of [
       { detailLoading: true, priceReadStatus: "ready", dropReadStatus: "ready" },
@@ -185,15 +186,21 @@ describe("held pint evidence while venue details load", () => {
     }
     const onLog = vi.fn();
     await render({ ...evidence, detailLoading: false, onLog });
-    expect(host.textContent).toBe("No price yet.Be the first →");
-    expect(host.querySelector('[data-estimate-legend]')).toBeNull();
-    await act(async () => host.querySelector("button")?.click());
-    expect(onLog).toHaveBeenCalledOnce();
+    if (name === "estimate") {
+      expect(host.querySelector('strong')?.textContent).toBe("£6.50");
+      expect(host.querySelector('[data-estimate-legend]')).toBeNull();
+      expect(host.querySelector(".priceBadge")).toBeNull();
+    } else {
+      expect(host.textContent).toBe("No price yet.Be the first →");
+      expect(host.querySelector('[data-estimate-legend]')).toBeNull();
+      await act(async () => host.querySelector("button")?.click());
+      expect(onLog).toHaveBeenCalledOnce();
+    }
   });
 
   it.each(["absence", "estimate"])("names an unavailable read instead of the %s fallback", async (name) => {
     const evidence: Partial<Props> = name === "estimate"
-      ? { lane: { lane: "estimate", estimate } }
+      ? { lane: { lane: "estimate", estimate }, bundle: { estimate } }
       : {};
     await render({ ...evidence, detailLoading: false, dropReadStatus: "unavailable" });
     expect(host.textContent).toContain("could not read");

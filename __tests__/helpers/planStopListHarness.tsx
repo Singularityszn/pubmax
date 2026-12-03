@@ -1,23 +1,29 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, vi } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
 
 import type { DraftStop } from "@/components/plan/PlanComposer";
 import PlanStopListView, { type PlanStopListProps as ViewProps } from "@/components/plan/PlanStopList";
 import { usePlanPriceAbsence } from "@/components/plan/usePlanPriceAbsence";
 
-export type PlanStopListProps = ViewProps;
+export type PlanStopListProps = Omit<ViewProps, "publicPriceAbsent">;
 
 export function PlanStopList(props: PlanStopListProps) {
-  const { priceStops } = usePlanPriceAbsence(props.stops, props.venues);
-  return createElement(PlanStopListView, { ...props, stops: priceStops });
+  const { priceStops, publicPriceAbsent } = usePlanPriceAbsence(props.stops, props.venues, props.zoneIndex ?? null, props.refreshKey);
+  return createElement(PlanStopListView, { ...props, stops: priceStops, publicPriceAbsent });
 }
 
 /** Mutable mount state; tests may clear it the way the old module lets did. */
 export const dom: { host: HTMLDivElement | null; root: Root | null } = { host: null, root: null };
 
-/** Register the DOM cleanup every suite here shares. */
+/** Register the fetch stub and the DOM cleanup every suite here shares. */
 export function planStopListHooks(): void {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => ({
+      ok: true,
+      json: async () => ({ presence: Object.fromEntries(new URL(String(input), "http://localhost").searchParams.getAll("venueId").map((id) => [id, "absent"])) }),
+    } as Response)));
+  });
   afterEach(async () => {
     if (dom.root) await act(async () => dom.root!.unmount());
     dom.root = null;

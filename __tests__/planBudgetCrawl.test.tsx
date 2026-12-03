@@ -241,7 +241,7 @@ describe("the venue-listed fallback", () => {
   };
 
   it("quotes the index's listed pint for a stop that carries no figure", () => {
-    expect(planStopListedPintFallback({ venueId: "rochester" }, venue)).toEqual({
+    expect(planStopListedPintFallback({ venueId: "rochester" }, venue, false)).toEqual({
       venueId: "rochester",
       pence: 243,
       serving: "pint",
@@ -249,21 +249,22 @@ describe("the venue-listed fallback", () => {
     });
   });
 
-  it("yields to the stop's own price and a drink pick", () => {
+  it("yields to the stop's own price, a drink pick and a zone estimate", () => {
     expect(planStopListedPintFallback(
-      { venueId: "rochester", estimatedPintPricePence: 500 }, venue,
+      { venueId: "rochester", estimatedPintPricePence: 500 }, venue, false,
     )).toBeNull();
     expect(planStopListedPintFallback(
-      { venueId: "rochester", selectedDrinkPriceEvidence: { pence: 350 } }, venue,
+      { venueId: "rochester", selectedDrinkPriceEvidence: { pence: 350 } }, venue, false,
     )).toBeNull();
-    expect(planStopListedPintFallback({ venueId: "rochester" }, { id: "rochester", name: "The Rochester Castle" })).toBeNull();
+    expect(planStopListedPintFallback({ venueId: "rochester" }, venue, true)).toBeNull();
+    expect(planStopListedPintFallback({ venueId: "rochester" }, { id: "rochester", name: "The Rochester Castle" }, false)).toBeNull();
   });
 
   it("lands a hand-picked pub's listed pint in the total", () => {
     const rows = planBudgetLedgerStops([
       { venueId: "crown", venueName: "The Crown", estimatedPintPricePence: 480, priceKind: "listed" as const, pintPriceEvidence: pintQuote("crown", 480, "2026-10-02") },
       { venueId: "rochester", venueName: "The Rochester Castle" },
-    ], new Map([[venue.id, venue]]));
+    ], new Map([[venue.id, venue]]), () => false);
     const ledger = planBudgetLedger(rows, 2000);
     expect(ledger).toMatchObject({ totalPence: 723, allPintServingsKnown: true });
   });

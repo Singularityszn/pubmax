@@ -200,7 +200,7 @@ const UK_BASE_SPOONS_LABEL_EXPR: maplibregl.ExpressionSpecification = [
   ["zoom"],
   "",
   PIN_PRICE_LABEL_MIN_ZOOM,
-  ["coalesce", ["get", "spoonsLabel"], ""],
+  ["coalesce", ["get", "spoonsLabel"], ["get", "estimateLabel"], ""],
 ];
 
 // Supercluster grouping radius in screen pixels: two diameters of the widest
@@ -1114,7 +1114,7 @@ export function buildUkBase(ctx: SceneCtx) {
       "circle-stroke-opacity": dark ? 0.85 : 0.8,
     },
   });
-  // A pub with no name: the base glyph and its "Pub" label, from
+  // A pub with no name: the base glyph and an estimate or "Pub" label, from
   // street zoom only, unless it is the selected pub. It joins the same
   // collision index as every base pin. It is added BEFORE `uk-base-point`, and
   // MapLibre places the topmost symbol layer first, so where a named base pin
@@ -1131,7 +1131,7 @@ export function buildUkBase(ctx: SceneCtx) {
       "icon-allow-overlap": false,
       "icon-ignore-placement": false,
       "icon-padding": 3,
-      "text-field": ["get", "name"],
+      "text-field": ["coalesce", ["get", "estimateLabel"], ["get", "name"]],
       "text-font": textFont,
       "text-size": PIN_PRICE_LABEL_SIZE_EXPR,
       "text-anchor": "top",

@@ -389,6 +389,7 @@ function peekChipFor(drops: SummaryDrop[], base: Venue = venue()) {
         ? { priceGbp: aged.priceGbp as number, observedAt: Date.parse(aged.createdAt) }
         : null,
     ),
+    bundle,
     pintTrustFor(drops, NOW).state,
   );
 }
@@ -476,6 +477,7 @@ describe("the phone peek chip over a lone Pint Drop", () => {
           priceGbp: provisional.priceGbp as number,
           observedAt: provisional.createdAt,
         }),
+        bundle: {},
         pintTrust: "logged-once",
         detailLoading: false,
         priceReadStatus: "ready",

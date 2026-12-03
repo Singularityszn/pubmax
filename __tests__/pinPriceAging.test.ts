@@ -121,6 +121,7 @@ describe("the phone peek's price chip", () => {
         isPub: true,
         lane,
         compact,
+        bundle: {},
         pintTrust: null,
         detailLoading: false,
         priceReadStatus: "ready",

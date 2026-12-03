@@ -19,7 +19,8 @@ export type PalEvalAnswerExpectations = {
   topPrice?: number;
   priceTolerance?: number;
   priceAnswer?: { venueId: string } & (
-    | { value: null }
+    // `estimateGbp` is the venue's zone estimate (lib/zonePriceEstimate.ts).
+    | { value: null; estimateGbp?: number }
     | { value: number; source: string }
   );
   heritageAnswer?: {

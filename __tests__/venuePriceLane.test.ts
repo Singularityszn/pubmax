@@ -456,13 +456,13 @@ describe("the fare-zone estimate", () => {
     computedAt: "2026-11-10T00:00:00.000Z",
   };
 
-  it("models an unpriced pub's zone middle price but never prints it", () => {
+  it("gives an unpriced pub its zone's middle recorded price, labelled an estimate", () => {
     const lane = venuePriceLane(makeVenue({ zone: 2 }), null, null, venueBundlePrices(makeVenue({ zone: 2 }), PUBLISHED));
     expect(lane).toEqual({
       lane: "estimate",
       estimate: { priceGbp: 5.45, basis: "zone_median", sampleSize: 10, computedAt: PUBLISHED.computedAt, zone: 2 },
     });
-    expect(priceStandingFigure(priceStandingFor({ estimate: lane?.lane === "estimate" ? lane.estimate : null }))).toBeNull();
+    expect(priceStandingFigure(priceStandingFor({ estimate: lane?.lane === "estimate" ? lane.estimate : null }))).toBe("£5.45");
   });
 
   it.each([true, undefined])("withholds estimates when recorded-price availability is %s", (hasRecordedPrice) => {
@@ -477,11 +477,11 @@ describe("the fare-zone estimate", () => {
     expect(pinsToSlimVenues([pin])[0]?.hasRecordedPrice).toBe(hasRecordedPrice);
   });
 
-  it.each([undefined, "unknown", "absent"] as const)("prints no estimate while public-price presence is %s", (publicPricePresence) => {
+  it.each([undefined, "unknown", "absent"] as const)("shows an estimate while public-price presence is %s", (publicPricePresence) => {
     const pub = makeVenue({ zone: 2, publicPricePresence });
     expect(zoneEstimatePinStandings([pub], new Map(), PUBLISHED)?.get(pub.id)?.priceGbp).toBe(5.45);
-    expect(buildMapVenueListModel([pub], null, 1, null, "this view", "ready", "nearest", null, PUBLISHED).rows[0]?.priceLabel).toBe("Price TBD");
-    expect(mapSplitListPrice(pub, undefined, undefined, PUBLISHED).figure).toBeNull();
+    expect(buildMapVenueListModel([pub], null, 1, null, "this view", "ready", "nearest", null, PUBLISHED).rows[0]?.priceLabel).toBe("£5.45");
+    expect(mapSplitListPrice(pub, undefined, undefined, PUBLISHED).figure).toContain("5.45");
   });
 
   it("withholds an estimate once a public price is known to be present", () => {
@@ -507,9 +507,9 @@ describe("the fare-zone estimate", () => {
     expect(standings?.get("empty")?.priceGbp).toBe(5.45);
     expect(venueBundlePrices(listed, published)).toEqual({});
     expect(buildMapVenueListModel([listed, empty], null, 2, null, "this view", "ready", "nearest", null, published)
-      .rows.map((row) => row.priceLabel)).toEqual(["Price TBD", "Price TBD"]);
+      .rows.map((row) => row.priceLabel)).toEqual(["Price TBD", "£5.45"]);
     expect(mapSplitListPrice(listed, undefined, undefined, published).figure).toBeNull();
-    expect(mapSplitListPrice(empty, undefined, undefined, published).figure).toBeNull();
+    expect(mapSplitListPrice(empty, undefined, undefined, published).figure).toContain("5.45");
     expect(venueBundlePrices({ ...empty, hasRecordedPrice: true }, published)).toEqual({});
   });
 
@@ -554,13 +554,15 @@ describe("the fare-zone estimate", () => {
     expect(after?.get(pub.id)).toMatchObject({ standing: "estimate", priceGbp: 5.45 });
   });
 
-  it("keeps a tapped pin's estimate standing while its own reads run, and changes it only when they land", () => {
+  it("keeps a tapped pin's estimate while its own reads run, and changes it only when they land", () => {
     const pub = makeVenue({ zone: 2 });
-    const pinLabel = (signals: Map<string, { latestContributorPrice: number | null; pintTrust?: string }>) =>
-      zoneEstimatePinStandings([pub], signals, PUBLISHED)?.get(pub.id)?.priceGbp ?? null;
+    const pinLabel = (signals: Map<string, { latestContributorPrice: number | null; pintTrust?: string }>) => {
+      const standing = zoneEstimatePinStandings([pub], signals, PUBLISHED)?.get(pub.id);
+      return standing ? priceStandingFigure(standing) : null;
+    };
     // While the reads run, or after they fail, the pin holds what it had.
-    expect(pinLabel(new Map())).toBe(5.45);
-    expect(pinLabel(new Map([[pub.id, { latestContributorPrice: null, pintTrust: "none" }]]))).toBe(5.45);
+    expect(pinLabel(new Map())).toBe("£5.45");
+    expect(pinLabel(new Map([[pub.id, { latestContributorPrice: null, pintTrust: "none" }]]))).toBe("£5.45");
     expect(pinLabel(new Map([[pub.id, { latestContributorPrice: 5.9 }]]))).toBeNull();
     expect(pinLabel(new Map([[pub.id, { latestContributorPrice: null, pintTrust: "logged-once" }]]))).toBeNull();
   });

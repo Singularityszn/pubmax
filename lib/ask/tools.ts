@@ -9,7 +9,6 @@ import { communityCategoryEvidence, listedPintEvidence } from "@/lib/ask/toolCon
 import { formatGbp } from "@/lib/formatGbp";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { listedPriceReceipt } from "@/lib/listedPriceReceipt";
-import { guinndexQuoteLine, venuePriceLaneGuinndexQuote } from "@/lib/guinndexQuote";
 import { drivesMap } from "@/lib/communityPrice";
 import { readCommunityPricesWithStatus } from "@/lib/communityPriceStore";
 import { palPlaceInQuery } from "@/lib/palPlaces";
@@ -39,6 +38,8 @@ import {
   type VenueRequirement,
 } from "@/lib/concierge/requirements";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
+import { zonePriceEstimate } from "@/lib/zonePriceEstimate";
+import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
 import { BUNDLE_DEFAULT_CATEGORY, bundlePricesForCategory } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { venuePriceLane, venuePriceLaneObservedGbp } from "@/lib/venuePriceLane";
@@ -477,7 +478,6 @@ async function toolVenuePrices(
   const bundle = bundlePricesForCategory(bundleRead.rows, BUNDLE_DEFAULT_CATEGORY);
   const lane = venuePriceLane({ cheapestPrice: venue.cheapestPrice }, null, null, bundle, null, null, null, ctx.now);
   const recordedPrice = lane ? venuePriceLaneObservedGbp(lane) : null;
-  const guinndex = venuePriceLaneGuinndexQuote(lane);
   const recordedVenue = lane?.lane === "listed"
     ? { ...venue, cheapestPrice: recordedPrice, priceSource: lane.listed.publisher ?? "Published menu", priceObservedAt: lane.listed.observedAt }
     : venue;
@@ -485,14 +485,22 @@ async function toolVenuePrices(
   const trusted = communityRead.prices.filter((p) => drivesMap(p) && (intent.kind !== "pint" || p.drinkCategory === "beer"));
   const publicPresence = (await readPublicPricePresence([venue.id]))[venue.id] ?? "unknown";
   const pricesUnavailable = publicPresence === "unknown" || communityRead.degraded || bundleRead.status === "unavailable";
+  const pintDropPriceAbsent = publicPresence === "absent" && !pricesUnavailable;
+  // Only complete public-price absence permits a fare-zone estimate.
+  // It is never price evidence and never the card's price.
+  const zoneEstimate = pintDropPriceAbsent
+    ? zonePriceEstimate(venue.zone, await loadZonePintIndex())
+    : null;
 
   const curatedCard = venueCard(
     recordedVenue,
     recordedPrice !== null
       ? ""
-      : pricesUnavailable
-        ? "I couldn't read all recorded pint prices."
-        : "No recorded pint price.",
+      : zoneEstimate
+        ? formatGbp(zoneEstimate.priceGbp)
+        : pricesUnavailable
+          ? "I couldn't read all recorded pint prices."
+          : "No recorded pint price.",
     `${venue.id}:curated`,
     ctx.now,
   );
@@ -510,7 +518,6 @@ async function toolVenuePrices(
   }));
 
   curatedCard.priceContext = true;
-  if (guinndex) curatedCard.provenance = { kind: "directory", label: guinndexQuoteLine(guinndex), url: guinndex.href };
   const cards = [...communityCards, curatedCard];
   const provenance: AskProvenance[] = [
     directoryProvenance(),
@@ -532,10 +539,12 @@ async function toolVenuePrices(
       ? `${venue.name}: ${[...trusted.map((price) => formatGbp(price.priceGbp)), ...(recordedPrice !== null ? [formatGbp(recordedPrice)] : [])].join(", ")}.`
       : recordedPrice !== null
         ? `${venue.name}: pint ${formatGbp(recordedPrice)}.`
-        : pricesUnavailable
-          ? `${venue.name}: recorded pint prices are unavailable.`
-          : `${venue.name}: no recorded pint price.`;
-  const answerHint = `${communityRead.degraded ? "Some pint prices could not be read. " : ""}${priceAnswer}${guinndex ? ` ${guinndexQuoteLine(guinndex)}` : ""}`;
+        : zoneEstimate
+          ? `${venue.name}: pint ${formatGbp(zoneEstimate.priceGbp)}.`
+          : pricesUnavailable
+            ? `${venue.name}: recorded pint prices are unavailable.`
+            : `${venue.name}: no recorded pint price.`;
+  const answerHint = `${communityRead.degraded ? "Some pint prices could not be read. " : ""}${priceAnswer}`;
 
   return {
     ok: true,
@@ -543,6 +552,9 @@ async function toolVenuePrices(
     data: {
       venueId: venue.id,
       curatedPrice: recordedPrice,
+      zoneEstimate: zoneEstimate
+        ? { estimateGbp: zoneEstimate.priceGbp, zone: zoneEstimate.zone, sampleSize: zoneEstimate.sampleSize }
+        : null,
       communityDegraded: communityRead.degraded,
       trustedCommunity: trusted.map((p) => ({
         drinkCategory: p.drinkCategory,
