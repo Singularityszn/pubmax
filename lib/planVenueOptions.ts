@@ -85,14 +85,18 @@ export function planVenueOptions(value: unknown): PlanVenueOption[] {
   return [...options.values()];
 }
 
+export function isSearchablePlanQuery(query: string): boolean {
+  return normalizeSearchText(query).length >= 2;
+}
+
 export function searchPlanVenueOptions(
   pubs: readonly PlanVenueOption[],
   query: string,
   selected: ReadonlySet<string>,
   lastStop?: PlanVenueOption,
 ): PlanVenueOption[] {
+  if (!isSearchablePlanQuery(query)) return [];
   const search = normalizeSearchText(query);
-  if (search.length < 2) return [];
   const terms = search.split(/\s+/);
   const nameQuery = search.replace(/^the /, "");
   const selectedIds = new Set([...selected].map(canonicalBundledVenueId));

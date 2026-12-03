@@ -292,6 +292,14 @@ describe("which rows a surface may treat as a fact", () => {
     expect(bundlePricesForCategory(venue, "beer").listed?.priceGbp).toBe(5.75);
   });
 
+  it("models an estimate only under a pub's current id, never one the alias map retired", () => {
+    const published: UkPriceBundleRow[] = JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8"));
+    const retired = JSON.parse(readFileSync("public/data/venue_id_aliases.json", "utf8")).aliases;
+    const estimates = published.filter((row) => row.lane === "estimate");
+    expect(estimates.length).toBeGreaterThan(30_000);
+    expect(estimates.filter((row) => Object.hasOwn(retired, row.venueId)).map((row) => row.venueId)).toEqual([]);
+  });
+
   it("hands an authority lane the published rows and never the modelled ones", () => {
     expect(authoritativeBundleRows([listed, estimate])).toEqual([listed]);
   });

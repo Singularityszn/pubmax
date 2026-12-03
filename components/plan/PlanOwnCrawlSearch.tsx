@@ -2,8 +2,7 @@ import { Plus, Search } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { searchPlanVenueOptions, type PlanVenueOption } from "@/lib/planVenueOptions";
-import { normalizeSearchText } from "@/lib/textSlug";
+import { isSearchablePlanQuery, searchPlanVenueOptions, type PlanVenueOption } from "@/lib/planVenueOptions";
 
 export default function PlanOwnCrawlSearch({
   pubs,
@@ -44,7 +43,7 @@ export default function PlanOwnCrawlSearch({
           <p>The pub list did not load.</p>
           <Button type="button" variant="secondary" onClick={onRetry}>Try again</Button>
         </div>
-      ) : normalizeSearchText(query).length >= 2 ? (
+      ) : isSearchablePlanQuery(query) ? (
         <p className="planOwnCrawl__searchStatus" role="status">
           {indexStatus === "reading" ? "Loading pubs…" : matches.length === 0 ? "No pubs found." : null}
         </p>
