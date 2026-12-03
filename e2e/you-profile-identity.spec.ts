@@ -88,7 +88,7 @@ for (const mode of [
       const expectSecondaryAvatar = async (name: string) => {
         await expect(trigger).toHaveAttribute("aria-label", `Account options for ${name}`);
         await expect(trigger.locator("img")).toHaveCount(0);
-        await expect(trigger.locator(".authAvatarFallback")).toHaveText("KM");
+        await expect(trigger.locator(".authAvatarFallback")).toHaveAttribute("data-initials", "KM");
         await openMenu();
         await expect(menu.locator(".authAccountName")).toHaveText(name);
         await expect(menu.locator(".authAccountHandle")).toHaveText(`@${ACCOUNTS.B.handle}`);

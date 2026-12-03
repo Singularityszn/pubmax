@@ -979,6 +979,10 @@
   line-height: 1;
 }
 
+.authAvatarFallback[data-initials]::before {
+  content: attr(data-initials);
+}
+
 .authName {
   font-size: var(--text-sm);
   font-weight: 600;
