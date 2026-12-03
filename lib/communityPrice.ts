@@ -564,33 +564,24 @@ export type CommunityPriceMapReach = "paint" | "mark" | "page";
 
 /**
  * The pre-submit promise about a category's REACH, kept per category and per
- * surface so the note can never promise more than the pin behind it can pay:
- * beer restamps the default pint map on a curated pin; other map-lens drinks
- * colour the map only under their own drink lens once corroborated; submit-only
- * non-lens categories (today: `other`) stay on the pub's page.
+ * surface so the note can never promise more than the pin behind it can pay.
+ * A map-lens drink on a curated pin adds no sentence; a base pin, a pinless
+ * surface and submit-only non-lens categories (today: `other`) say the price
+ * stays on the pub's page.
  */
 export function communityReachNote(
   category: DrinkCategory,
   reach: CommunityPriceMapReach = "paint",
 ): string {
   if (category === "beer") {
-    if (reach === "paint") {
-      return "Add your price for the pint view.";
-    }
+    if (reach === "paint") return "";
     if (reach === "mark") {
       return "It marks this pub's pin straight away.";
     }
     return "It stays on this pub's page.";
   }
   if (isMapLensDrinkCategory(category)) {
-    // A curated pin can wear this category under its drink lens. A base pin
-    // never earns colour (and the UK base layer is suspended while a lens owns
-    // the map), and a pinless surface has nowhere to paint, so both stay page-only.
-    if (reach === "paint") {
-      const lens = CATEGORY_META[category].label.toLocaleLowerCase("en-GB");
-      return `Add your price for the ${lens} view.`;
-    }
-    return "It stays on this pub's page.";
+    return reach === "paint" ? "" : "It stays on this pub's page.";
   }
   return "The map prices pints, so it stays on this pub's page.";
 }

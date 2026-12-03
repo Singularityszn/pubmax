@@ -20,7 +20,6 @@ import {
   UNCHECKED_RECEIPT_LINE,
 } from "@/lib/pintDropReceipt";
 import { ANON_HANDLE_LABEL } from "@/lib/pintDropShared";
-import { uncheckedPriceLine } from "@/lib/venuePriceLane";
 import type { Venue } from "@/lib/venues";
 
 const VENUE = { id: "venue-1vle947", name: "The Sir Christopher Hatton" } as Venue;
@@ -91,9 +90,6 @@ describe("the pub's own drop list", () => {
   });
 
   it("names a withheld drinker the way every public surface does, never by a made-up handle", () => {
-    expect(uncheckedPriceLine(ANON_HANDLE_LABEL)).toBe(`Logged by ${ANON_HANDLE_LABEL}, not checked`);
-    expect(uncheckedPriceLine("")).toBe(`Logged by ${ANON_HANDLE_LABEL}, not checked`);
-    expect(uncheckedPriceLine("@@sam")).toBe("Logged by @sam, not checked");
     const html = renderList([drop({ priceEvidence: "unchecked", handle: ANON_HANDLE_LABEL })]);
     expect(html).toContain(ANON_HANDLE_LABEL);
     expect(html).not.toContain("Logged by");

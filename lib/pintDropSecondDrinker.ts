@@ -1,8 +1,7 @@
 // Browser-safe LEAF. The second drinker's door and what the server says back.
 //
-// A lone public Pint Drop prints "Logged once, needs a second drinker"
-// (`PROVISIONAL_PRICE_LINE`, lib/venuePriceLane.ts). This module owns the ONE
-// action that line offers and the ONE answer the write path gives it:
+// A lone public Pint Drop waits for a second drinker. This module owns the ONE
+// action that offers and the ONE answer the write path gives it:
 //
 //   - the CTA's words ("Still £4.50?") and the figure it seeds the composer
 //     with, so the door the landing opens (#1462) and the door the venue sheet

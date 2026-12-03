@@ -22,7 +22,6 @@ import { firstDropNudgeCopy } from "@/lib/firstDropNudge";
 import { drinkLensEmptyVenueNote } from "@/lib/mapExperienceLens";
 import { buildPintIndexSnapshotFromConfirmations } from "@/lib/pintIndexFromConfirmations";
 import {
-  PINT_TRUST_LINE,
   PINT_TRUST_PIN_PAINT,
   PINT_TRUST_STATES,
   dropLaneInput,
@@ -36,10 +35,6 @@ import {
 import { CONFIRMED_MAX_AGE_DAYS, priceStandingFor } from "@/lib/priceTier";
 import { peekPriceChip } from "@/lib/pubMap";
 import {
-  AGED_PRICE_LINE,
-  PROVISIONAL_PRICE_LINE,
-  UNCHECKED_PRICE_LINE,
-  uncheckedPriceLine,
   venueBundlePrices,
   venuePriceLane,
   venueSourcedPrice,
@@ -534,13 +529,7 @@ describe("the Overview chip", () => {
     }
   });
 
-  it("prints each state's one line", () => {
-    expect(PINT_TRUST_LINE["logged-once"]).toBe(PROVISIONAL_PRICE_LINE);
-    expect(PINT_TRUST_LINE.unchecked).toBe(UNCHECKED_PRICE_LINE);
-    expect(PINT_TRUST_LINE["aged-out"]).toBe(AGED_PRICE_LINE);
-    expect(renderOverview([drop()])).not.toContain(PROVISIONAL_PRICE_LINE);
-    expect(renderOverview([uncheckedDrop()])).not.toContain(UNCHECKED_PRICE_LINE);
-    expect(renderOverview([drop({ createdAt: daysAgo(90) })])).not.toContain(AGED_PRICE_LINE);
+  it("prints no drinker line under a corroborated price", () => {
     expect(renderOverview(corroboratedPair())).not.toContain("Latest price from a drinker");
   });
 
@@ -589,16 +578,14 @@ describe("the phone peek chip", () => {
       expect(chip).not.toBeNull();
       expect(chip!.figure).toBe("£4.50");
       expect(chip!.trust).toBe(state);
-      expect(chip!.caption).toBe(PINT_TRUST_LINE[state] ?? "current recorded price");
     },
   );
 
-  it("prints an unchecked price named and unbanded", () => {
+  it("prints an unchecked price unbanded", () => {
     const chip = peekChip([uncheckedDrop()]);
     expect(chip).not.toBeNull();
     expect(chip!.figure).toBe("£4.50");
     expect(chip!.trust).toBe("unchecked");
-    expect(chip!.caption).toBe(uncheckedPriceLine("tester"));
     // `priceGbp` is what the chip bands, so withholding it keeps the band off.
     expect(chip!.priceGbp).toBeNull();
   });

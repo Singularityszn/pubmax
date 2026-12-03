@@ -31,20 +31,18 @@
 //                 figures have no one band.
 //   logged-once   one in-window public report with receipt or legacy evidence
 //                 (provisionalPriceDrop). Paints the pin's provisional MARK
-//                 and nothing else. The sheet prints the dated figure with
-//                 PROVISIONAL_PRICE_LINE.
+//                 and nothing else.
 //   unchecked     the only in-window public report has unchecked evidence
 //                 (uncheckedPriceDrop; meanings owned by lib/pintDropReceipt.ts).
 //                 Paints NOTHING on the pin, not even the mark; the sheet
-//                 prints the figure, dated, on the neutral plaque, as "Logged
-//                 by @handle, not checked" with UNCHECKED_PRICE_LINE. A second
+//                 prints the figure without its band. A second
 //                 independent drinker agreeing with it reads `corroborated`
 //                 (or `confirmed` once minted), exactly as for any report.
 //   aged-out      every public priced report here is past the window
 //                 (agedPriceDrop), an expired confirmation included. Paints
-//                 NOTHING on the pin; the sheet still prints the figure, dated,
-//                 with AGED_PRICE_LINE, because the drop list below it prints
-//                 that same drop and "No price yet" above it would be untrue.
+//                 NOTHING on the pin; the sheet still prints the figure,
+//                 because the drop list below it prints that same drop and
+//                 "No price yet" above it would be untrue.
 //   none          no public priced report at all.
 //
 // A confirmation older than the window therefore drops back at read time: the
@@ -64,9 +62,6 @@
 
 import type { ConfirmedPriceInput, PriceStanding } from "@/lib/priceTier";
 import {
-  AGED_PRICE_LINE,
-  PROVISIONAL_PRICE_LINE,
-  UNCHECKED_PRICE_LINE,
   venuePriceLaneObservedGbp,
   venuePriceLaneUncheckedBy,
   type DisputedPriceInput,
@@ -125,27 +120,6 @@ export const PINT_TRUST_PIN_PAINT: Record<PintTrustState, PintTrustPinPaint> = {
   unchecked: "none",
   "aged-out": "none",
   none: "none",
-};
-
-/**
- * The one line each drop-lane state prints beside its figure, or null where
- * the surface prints something richer (the trust pill on `confirmed`, the
- * "Latest price from a drinker" row on `corroborated`) or nothing (`none`).
- */
-export const PINT_TRUST_LINE: Record<PintTrustState, string | null> = {
-  confirmed: null,
-  corroborated: null,
-  // A split names its own figures, so its line is built from the reading rather
-  // than typed here (`pintTrustSplitLine`). A fixed string could not say which
-  // two prices a pub holds.
-  disputed: null,
-  "logged-once": PROVISIONAL_PRICE_LINE,
-  // The line beside the figure. WHO logged it and that nobody has checked it
-  // is `uncheckedPriceLine(handle)` (lib/venuePriceLane.ts), printed where the
-  // surface names the drinker.
-  unchecked: UNCHECKED_PRICE_LINE,
-  "aged-out": AGED_PRICE_LINE,
-  none: null,
 };
 
 export type PintTrustReading<D extends SummaryDrop = SummaryDrop> = {

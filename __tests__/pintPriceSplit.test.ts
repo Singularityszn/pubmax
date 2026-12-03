@@ -41,7 +41,6 @@ import {
 } from "@/lib/pintTrust";
 import { peekPriceChip } from "@/lib/pubMap";
 import {
-  PROVISIONAL_PRICE_LINE,
   venueBundlePrices,
   venuePriceLane,
   venueSourcedPrice,
@@ -352,12 +351,11 @@ describe("one projection, read the same way on every surface", () => {
     expect(signal.disputedPrices).toEqual({ prices: [4.5, 4.7], reporters: 2 });
   });
 
-  it("the Overview says both prices and never 'Logged once'", () => {
+  it("the Overview says both prices", () => {
     const html = renderOverview(hattonDrops());
     expect(html).toContain("£4.50");
     expect(html).toContain("£4.70");
     expect(html).not.toContain("Two drinkers");
-    expect(html).not.toContain(PROVISIONAL_PRICE_LINE);
     expect(html).toContain('data-pint-trust="disputed"');
     expect(html).not.toContain("No price yet");
   });
@@ -370,10 +368,9 @@ describe("one projection, read the same way on every surface", () => {
     expect(html).not.toContain("Still £4.70?");
   });
 
-  it("the peek chip prints the range and the same line, with no band", () => {
+  it("the peek chip prints the range with no band", () => {
     const chip = peekChip(hattonDrops())!;
     expect(chip.figure).toBe("£4.50-£4.70");
-    expect(chip.caption).toBe("£4.50 and £4.70");
     expect(chip.trust).toBe("disputed");
     // Two prices have no one band, so the chip carries no figure to colour by.
     expect(chip.priceGbp).toBeNull();

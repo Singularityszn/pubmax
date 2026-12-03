@@ -13,9 +13,6 @@ import type { UkBasePub } from "@/lib/ukBasePubs";
 
 import { isVenueUnpriced } from "@/lib/firstDropNudge";
 import {
-  BASELINE_NO_PUBLISHER_CAPTION,
-  PROVISIONAL_PRICE_LINE,
-  baselineTrustCaption,
   venueBundlePrices,
   venueOldListedPrice,
   venuePriceLane,
@@ -409,10 +406,9 @@ describe("the bundle lanes", () => {
   // Issue #1362 asked which cities may show an estimate and what corroborates
   // one, and the answer is that nothing new corroborates it: the existing Pint
   // Drop does. A lone in-window report is somebody who was actually there, so
-  // it takes the area off the estimate and says what it still needs in the ONE
-  // wording the lane owns. It stays below every corroborated lane, so this is a
+  // it takes the area off the estimate. It stays below every corroborated lane, so this is a
   // swap of one unauthoritative claim for a better one, never a promotion.
-  it("lets one drinker's report supersede a modelled figure, and says what it still needs", () => {
+  it("lets one drinker's report supersede a modelled figure", () => {
     const PROVISIONAL = { priceGbp: 4.5, observedAt: Date.now() - 86_400_000 };
 
     expect(
@@ -422,7 +418,6 @@ describe("the bundle lanes", () => {
       provisionalPrice: 4.5,
       observedAt: PROVISIONAL.observedAt,
     });
-    expect(PROVISIONAL_PRICE_LINE).toBe("Logged once, needs a second drinker");
 
     // And the report has not become authoritative by displacing it: a published
     // page and a live contributor price both still outrank it.
@@ -660,10 +655,6 @@ describe("the provisional lane", () => {
     expect(isVenueUnpriced(makeVenue(), null)).toBe(true);
     expect(isVenueUnpriced(makeVenue(), null, {}, REPORT)).toBe(false);
   });
-
-  it("owns the one line, and nothing else writes those words", () => {
-    expect(PROVISIONAL_PRICE_LINE).toBe("Logged once, needs a second drinker");
-  });
 });
 
 // A slim pin reaches the sheet before its detail rows do. The index already
@@ -690,7 +681,6 @@ describe("the baseline lane's index stamp", () => {
       listedIndex: { label: "Pint Prices", observedOn: "2026-11-09" },
       observedOn: "2026-11-09",
     });
-    expect(lane?.lane === "baseline" && baselineTrustCaption(lane)).toBe("Listed · source read 9 Nov");
   });
 
   it("prefers the detail row's own evidence once it has landed", () => {
@@ -741,13 +731,6 @@ describe("the baseline lane's index stamp", () => {
       observedAt: "2020-01-01",
       publisher: "Pint Prices",
     });
-  });
-
-  it("still says publisher not recorded when the index stamped nothing", () => {
-    const lane = venuePriceLane(makeVenue({ cheapestPrice: 6.2 }), null, null);
-    expect(lane?.lane === "baseline" && baselineTrustCaption(lane)).toBe(
-      BASELINE_NO_PUBLISHER_CAPTION,
-    );
   });
 });
 

@@ -863,8 +863,7 @@ export default function VenuePriceSubmit({
 
       {stampBlock() ?? (
         <p className="vpsubNote">
-          Your price shows on this pub&rsquo;s page straight away.{" "}
-          {reachNote}{" "}
+          {["Your price shows on this pub’s page straight away.", reachNote].filter(Boolean).join(" ")}{" "}
           Up to £{COMMUNITY_PRICE_MAX_GBP} a drink. It counts under your public
           handle on the contributor record.
         </p>

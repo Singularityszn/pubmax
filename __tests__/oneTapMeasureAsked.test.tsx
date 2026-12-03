@@ -246,16 +246,15 @@ describe("the one-tap price door asks the measure", () => {
     );
   });
 
-  it("keeps a half out of the pint view's reach note", async () => {
+  it("gives a half its own reach note and a pint none", async () => {
     await renderDoor();
     const note = () => container.querySelector(".vpsubNote")?.textContent ?? "";
-    expect(note()).toMatch(/pint view/i);
+    expect(note()).toMatch(/^Your price shows on this pub’s page straight away\. Up to £\d+ a drink\./);
 
     await act(async () => {
       defined(measureChips()[1]).click();
     });
     expect(note()).toContain(NON_PINT_PRICE_REACH_LINE);
-    expect(note()).not.toMatch(/pint view/i);
   });
 
   it("starts the next log from the default rather than the last serving", async () => {

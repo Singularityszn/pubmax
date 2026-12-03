@@ -13,7 +13,6 @@ import {
   type VenuePriceStoryDrop,
 } from "@/lib/thenVsNow";
 import { groupVenuePrices, type Venue, type VenuePrice } from "@/lib/venues";
-import { baselineTrustCaption, venuePriceLane } from "@/lib/venuePriceLane";
 import type { Provenance } from "@/lib/curation";
 import { bundledReadDay } from "@/__tests__/helpers/pintDatasetClock";
 
@@ -336,11 +335,8 @@ describe("computeVenuePriceStory", () => {
 
   it("names a held price with the word the sheet's footer and Overview print", () => {
     const listed = listedVenue();
-    const listedLane = venuePriceLane(listed, null, null, {}, null, null, null, NOW)!;
     const listedStory = computeVenuePriceStory(listed, [], NOW);
     expect(listedStory.baseline?.label).toBe("Listed");
-    expect(baselineTrustCaption(listedLane as Extract<typeof listedLane, { lane: "baseline" }>, NOW))
-      .toMatch(new RegExp(`^${listedStory.baseline!.label} · `));
 
     const stale = listedVenue({ scraped_at_values: "2025-01-02T12:00:00Z" });
     expect(computeVenuePriceStory(stale, [], NOW).baseline?.label).toBe("Price on record");
