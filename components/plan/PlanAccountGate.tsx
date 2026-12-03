@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
@@ -46,7 +46,11 @@ export default function PlanAccountGate({ children }: { children: ReactNode }) {
     deviceHandle,
   });
 
-  if (state === "planner") return <>{children}</>;
+  // An account switch passes through pending. The open planner stays mounted
+  // through it, so it sees the account change and drops the old account's work.
+  const [opened, setOpened] = useState(false);
+  if (state === "planner" && !opened) setOpened(true);
+  if (state === "planner" || (state === "pending" && opened)) return <>{children}</>;
   if (state === "pending") return <div className="planAccountGate" aria-busy="true" />;
   return (
     <div className="planAccountGate" role="status">
