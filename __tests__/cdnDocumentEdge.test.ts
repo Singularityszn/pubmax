@@ -57,7 +57,7 @@ function configHeaders(env: Record<string, string>): HeaderRule[] {
       "--input-type=module",
       "-e",
       "const m = await import(process.argv[1]);" +
-        "console.log(JSON.stringify(await m.default.headers()));",
+        "console.log(JSON.stringify(await m.default('phase-production-server').headers()));",
       join(ROOT, "next.config.mjs"),
     ],
     {

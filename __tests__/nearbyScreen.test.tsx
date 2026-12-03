@@ -33,6 +33,7 @@ const renderer = vi.hoisted(() => {
     emit(event: string) { this.events.get(event)?.forEach((callback) => callback()); }
     panTo(point: NearbyOrigin) { this.point = point; this.emit("dragend"); this.emit("moveend"); }
     getCenter() { return { wrap: () => this.point }; }
+    getContainer() { return this.container; }
     jumpTo({ center }: { center: [number, number] }) { this.point = { lng: center[0], lat: center[1] }; }
     fitBounds() {}
     project() { return { x: 100, y: 100 }; }

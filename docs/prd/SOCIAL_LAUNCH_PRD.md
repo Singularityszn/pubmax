@@ -1,6 +1,7 @@
 # PRD: Friends-only social launch + uploaded profile pictures
 
-> Status: APPROVED direction (captain, 2026-08-08): three locked decisions below.
+> Status: Implementation record of the approved 2026-08-08 direction.
+> The [product vision](../factory/vision.md) supersedes its product-policy decisions.
 > Executor: Cursor. One PR per work package unless a package notes a split.
 > Sibling PRDs: `PUBPAL_CONNECTIONS_PRD.md`, `UI_UX_FIX_PRD.md`,
 > `SOCIAL_NIGHT_OS_VISION_PRD.md` (next social waves after this launch floor).

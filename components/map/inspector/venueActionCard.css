@@ -100,6 +100,11 @@
     background: none;
   }
 
+  .mobileSharedSheetFooter .venueActionCardActions > .venueSheetStickyGhost:not([aria-expanded="true"]) {
+    border-color: transparent;
+    background: transparent;
+  }
+
   /* The row keeps the peek's grid and type; it loses the rules and the
      margin it needed when it sat in the body above the photo. */
   .mobileSharedSheetFooter .venueActionCard .mobileVenuePeekSummary {

@@ -13,8 +13,7 @@ Rules the table obeys:
 
 - Each page paints at most one primary action.
 - The [homepage Pal action](../../README.md#features) requires sign-in.
-  Other public routes show value before sign-in, except Messages and the
-  Social posts tab while `PUBMAX_SOCIAL_FRIENDS_LAUNCH=1`. On Messages the
+  Other public routes show value before sign-in, except Messages. On Messages the
   body a signed-out reader meets IS the sign-in boundary, so there is no value
   left to paint and the door is the first kept action; the boundary under it
   then prints its line alone rather than repeating the same link. On the
@@ -23,7 +22,8 @@ Rules the table obeys:
   account. The head keeps "Sign in" for signed-out visitors, including when
   the lane is empty or paused. With the Friends launch enabled, the Posts
   body shows a featured upcoming open crawl when available, then the latest
-  dated pint prices. Without a featured crawl, the invitation keeps its `/crawls`
+  pint prices. These public sections render before hydration while the session
+  is unresolved. Without a featured crawl, the invitation keeps its `/crawls`
   link during pending, successful and failed reads. A confirmed empty list says
   no joinable crawls are available this week. Failed reads show an unavailable
   notice. A preview rollback response hides both the invitation and any

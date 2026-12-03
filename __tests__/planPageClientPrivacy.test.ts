@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { NightCrawlMode } from "@/app/plan/[id]/PlanDetailTools";
 import PlanPage from "@/app/plan/[id]/page";
-import NightCrawlMode from "@/components/plan/NightCrawlMode";
 import type { PlanState } from "@/lib/plan";
 import { planStore } from "@/lib/planStore";
 import { assertPrivateResponses } from "../e2e/helpers/privacyResponse";
