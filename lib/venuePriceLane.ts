@@ -42,6 +42,16 @@ export const PROVISIONAL_PRICE_LINE = "Logged once, needs a second drinker";
 
 export const PRICE_PENDING_LINE = "Checking prices…";
 
+export const PEEK_AGING_SUFFIX = " · may have changed";
+
+export function peekPriceAging(lane: VenuePriceLane | null): boolean {
+  if (lane?.lane === "aged") return true;
+  if (lane?.lane === "listed") return priceAgeFor("published", lane.listed.observedAt) === "aging";
+  if (lane?.lane === "baseline") return priceAgeFor("published", lane.observedOn) === "aging";
+  if (lane?.lane === "sourced") return priceAgeFor("published", lane.sourcedPrice.observedAt) === "aging";
+  return false;
+}
+
 /**
  * The ONE line an AGED report prints. Captain's cut 5 Sept 2026: a drop past
  * the authority window is still a visible public drop, printed dated in the
