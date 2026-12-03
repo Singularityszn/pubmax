@@ -2233,7 +2233,7 @@ function validateUkBaseShardBody(shard, urlPrefix, onDisk) {
   }
   if (body.estimates !== undefined) errors.push(...validateUkBaseShardEstimates(shard, body, rows.length));
   if (body.listedPints !== undefined && !ukBaseListedPintsMatchShard(body.listedPints, rows)) {
-    errors.push(`shard "${shard.id}": listed pints must match named pubs and carry a valid price and date`);
+    errors.push(`shard "${shard.id}": listed pints must match shard pubs and carry a valid price and date`);
   }
   return { errors, rows };
 }

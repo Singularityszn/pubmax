@@ -20,6 +20,7 @@ import {
   ukBasePubFromFeature,
   ukBasePubsToGeoJSON,
 } from "@/lib/ukBasePubs";
+import { ukBaseListedPintsMatchShard } from "@/lib/ukBaseListedPrice.mjs";
 import { parseUkBaseOverview, ukBaseOverviewToGeoJSON } from "@/lib/ukBaseOverview";
 import { buildUkBaseOverview } from "../scripts/lib/ukBaseOverview.mjs";
 import { zoomIntoUkBaseOverview } from "@/components/map/canvas/ukBaseOverviewLayers";
@@ -87,6 +88,16 @@ describe("parseUkBaseShard", () => {
     expect(feature?.properties).toMatchObject({ listedPriceGbp: 5.35, listedPriceLabel: "£5.35" });
     expect(expired?.properties).not.toHaveProperty("listedPriceGbp");
     expect(ukBasePubsForDrawableVenues(pubs, new Set(), 5).map((pub) => pub.id)).toEqual(["venue-uk-n43"]);
+  });
+  it("validates the listed pint the parser paints on an unnamed base pub", () => {
+    const observedAt = new Date(Date.now() - 86_400_000).toISOString();
+    const shard = {
+      pubs: [["w254807250", "", "", 53.4, -3.0, "venue-liv-1ogjkah"]],
+      listedPints: { w254807250: [520, observedAt] },
+    };
+    expect(parseUkBaseShard(shard)[0]).toMatchObject({ unnamed: true, listedPint: [520, observedAt] });
+    expect(ukBaseListedPintsMatchShard(shard.listedPints, shard.pubs)).toBe(true);
+    expect(ukBaseListedPintsMatchShard({ n99: [520, observedAt] }, shard.pubs)).toBe(false);
   });
   it.each(["nearest_region", "uk_median"])("preserves %s through streamed pins and restoration", (basis) => {
     const [pub] = parseUkBaseShard({
