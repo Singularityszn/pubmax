@@ -84,6 +84,10 @@ function accountClaimReturnTo(raw: string | null | undefined): Route | null {
 
 const STILL_TRUE_CREW_PATH = /^\/social\/crews\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+export function isCrewPagePath(pathname: string | null): boolean {
+  return STILL_TRUE_CREW_PATH.test(pathname ?? "");
+}
+
 const SOCIAL_ACCOUNT_PATH = new RegExp(
   String.raw`^/(?:activity|today|tonight|messages(?:/[\w-]{1,100})?|social/leagues(?:/[\w-]{1,100})?|u/[a-z0-9_]{1,${HANDLE_MAX}}/people/(?:followers|following))$`,
 );
