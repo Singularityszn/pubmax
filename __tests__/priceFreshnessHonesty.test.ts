@@ -12,7 +12,7 @@ import {
   type FreshnessRegistry,
 } from "@/lib/freshness";
 import {
-  formatPintDatasetAsOf,
+  formatObservedDate,
   PINT_DATASET_OBSERVED_AT,
   PINT_DATASET_PRESENTATION_BUDGET_DAYS,
   PINT_DATASET_STALENESS_BUDGET_DAYS,
@@ -21,7 +21,6 @@ import { COMMUNITY_PRICE_MAX_AGE_MS } from "@/lib/communityPrice";
 import { PRICE_AUTHORITY_MAX_AGE_MS } from "@/lib/priceAuthorityWindow";
 
 const ROOT = join(__dirname, "..");
-const AS_OF_LABEL = formatPintDatasetAsOf();
 
 describe("price freshness honesty (Grok W5.7)", () => {
   const registry = JSON.parse(
@@ -159,6 +158,6 @@ describe("price freshness honesty (Grok W5.7)", () => {
     );
 
     expect(html).toContain("£4.50");
-    expect(html).not.toContain(AS_OF_LABEL);
+    expect(html).not.toContain(formatObservedDate(PINT_DATASET_OBSERVED_AT));
   });
 });

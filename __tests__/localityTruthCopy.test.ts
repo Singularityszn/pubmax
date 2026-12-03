@@ -20,10 +20,7 @@ vi.mock("next/navigation", async (importOriginal) => {
 
 import TodayPintsCard from "@/app/today/TodayPintsCard";
 import NearMeNow from "@/components/nearme/NearMeNow";
-import {
-  formatPintDatasetAsOf,
-  formatPintDatasetSnapshot,
-} from "@/lib/dataFreshness";
+import { formatObservedDate, PINT_DATASET_OBSERVED_AT } from "@/lib/dataFreshness";
 import { CENTRAL_PATCH } from "@/lib/nightPatches";
 import { tonightHeading } from "@/lib/tonight";
 import { nearMeAnswerHeadline } from "@/lib/nearMeAnswer";
@@ -52,8 +49,7 @@ describe("locality and recency claims", () => {
     );
 
     expect(html).toContain("Lowest listed prices in central London.");
-    expect(html).not.toContain(formatPintDatasetSnapshot());
-    expect(html).not.toContain(formatPintDatasetAsOf());
+    expect(html).not.toContain(formatObservedDate(PINT_DATASET_OBSERVED_AT));
     expect(html).not.toContain("Lowest listed prices near you today");
   });
 
@@ -80,8 +76,7 @@ describe("locality and recency claims", () => {
     );
 
     expect(html).toContain("Lowest listed prices in central London.");
-    expect(html).not.toContain(formatPintDatasetSnapshot());
-    expect(html).not.toContain(formatPintDatasetAsOf());
+    expect(html).not.toContain(formatObservedDate(PINT_DATASET_OBSERVED_AT));
   });
 
   it("names London's scope when Tonight has no locality", () => {

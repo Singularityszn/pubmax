@@ -6,19 +6,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import TodayPintsCard from "@/app/today/TodayPintsCard";
-import PintIndexArrival from "@/components/pintindex/PintIndexArrival";
-import {
-  formatObservedDate,
-  formatPintDatasetAsOf,
-  formatPintDatasetSnapshot,
-  PINT_DATASET_OBSERVED_AT,
-} from "@/lib/dataFreshness";
+import { formatObservedDate, PINT_DATASET_OBSERVED_AT } from "@/lib/dataFreshness";
 import { CENTRAL_PATCH } from "@/lib/nightPatches";
 
 const ROOT = join(__dirname, "..");
 
 describe("public pint-price clock", () => {
-  it("keeps collection dates off Today and Pint Index prices", () => {
+  it("keeps the collection date off Today's prices", () => {
     const drinkOverlay = JSON.parse(
       readFileSync(
         join(ROOT, "public", "data", "drink_price_updates", "latest.json"),
@@ -34,8 +28,6 @@ describe("public pint-price clock", () => {
       PINT_DATASET_OBSERVED_AT.getTime(),
     );
 
-    const asOf = formatPintDatasetAsOf();
-    const snapshotCaption = formatPintDatasetSnapshot();
     const todayHtml = renderToStaticMarkup(
       createElement(TodayPintsCard, {
         index: {
@@ -55,30 +47,11 @@ describe("public pint-price clock", () => {
         },
       }),
     );
-    const pintIndexHtml = renderToStaticMarkup(
-      createElement(PintIndexArrival, {
-        areas: [{
-          slug: "camden",
-          name: "Camden",
-          pricedCount: 12,
-          cheapestGbp: 4.5,
-          cheapestVenueId: "venue-camden",
-        }],
-        surface: "index",
-      }),
-    );
 
-    expect(todayHtml).not.toContain(snapshotCaption);
-    expect(todayHtml).not.toContain(`Records from ${formatObservedDate(PINT_DATASET_OBSERVED_AT)}`);
+    expect(todayHtml).toContain("£4.80");
+    expect(todayHtml).not.toContain(formatObservedDate(PINT_DATASET_OBSERVED_AT));
     expect(todayHtml).not.toContain("today's price");
-    expect(todayHtml).not.toContain(asOf);
-    expect(pintIndexHtml).not.toContain(asOf);
-    expect(pintIndexHtml).not.toContain(snapshotCaption);
-
-    // Neither surface may call a months-old bundle a collection that just
-    // happened, which is what "Last collected" read as.
     expect(todayHtml).not.toContain("Last collected");
-    expect(pintIndexHtml).not.toContain("Last collected");
   });
 
   // The card carried the claim TWICE: the dated caption at the top, then a

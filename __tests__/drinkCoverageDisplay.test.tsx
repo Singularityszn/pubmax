@@ -33,11 +33,14 @@ const listed: Coverage = { total: 2, pricedPubs: 1, counts: {
 } };
 
 describe("pub list coverage copy", () => {
-  it("counts only pubs in the list and keeps price sources out of the display", () => {
+  it("counts only pubs in the list", () => {
     const html = renderToStaticMarkup(<ListedDrinkCoverage coverage={listed} status="ready" />);
     expect(html).toContain("1 of the 2 pubs in our London pub list have a pint price on record");
     expect(html).toContain("(50%)");
-    expect(html).not.toContain("published menus");
+  });
+  it.each(["ready", "partial"] as const)("keeps price sources out of the display when %s", (status) => {
+    const html = renderToStaticMarkup(<ListedDrinkCoverage coverage={listed} status={status} />);
+    expect(html).not.toMatch(/price list|menu|drinker/i);
   });
   it("never turns an unread pub list into zero coverage", () => {
     const html = renderToStaticMarkup(<ListedDrinkCoverage coverage={listed} status="degraded" />);
