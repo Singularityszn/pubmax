@@ -85,7 +85,7 @@ function accountClaimReturnTo(raw: string | null | undefined): Route | null {
 const STILL_TRUE_CREW_PATH = /^\/social\/crews\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const SOCIAL_ACCOUNT_PATH = new RegExp(
-  String.raw`^/(?:activity|messages(?:/[\w-]{1,100})?|social/leagues(?:/[\w-]{1,100})?|u/[a-z0-9_]{1,${HANDLE_MAX}}/people/(?:followers|following))$`,
+  String.raw`^/(?:activity|tonight|messages(?:/[\w-]{1,100})?|social/leagues(?:/[\w-]{1,100})?|u/[a-z0-9_]{1,${HANDLE_MAX}}/people/(?:followers|following))$`,
 );
 
 export function safeSocialReturnTo(raw: string | null | undefined): Route | null {
@@ -98,7 +98,7 @@ export function safeSocialReturnTo(raw: string | null | undefined): Route | null
   const [, path = "", query] = address;
   if (path === "/social") {
     const state = parseSocialShellSearch(query ?? "");
-    return state.valid && state.tab === "posts" ? socialShellHref(state) : null;
+    return state.valid ? socialShellHref(state) : null;
   }
   if (!query && (SOCIAL_ACCOUNT_PATH.test(path) || path === "/social/leaderboard" || STILL_TRUE_CREW_PATH.test(path))) {
     return path as Route;

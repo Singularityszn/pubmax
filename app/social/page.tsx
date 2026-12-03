@@ -100,7 +100,7 @@ export default async function SocialPage({
 
   const friendsLaunchEnabled = isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV]);
   const [rivalry, heritageCrawls] =
-    state.tab === "discover"
+    friendsLaunchEnabled && state.tab === "discover"
       ? await Promise.all([buildCityRivalrySnapshot(), loadHeritageCrawls()])
       : [[], []];
   const posts = friendsLaunchEnabled && state.tab === "posts";
@@ -121,5 +121,5 @@ export default async function SocialPage({
       featuredOpenTable={featuredOpenTable}
     />
   );
-  return posts ? <SocialAccountGate returnTo={socialShellHref(state)}>{page}</SocialAccountGate> : page;
+  return friendsLaunchEnabled ? <SocialAccountGate returnTo={socialShellHref(state)}>{page}</SocialAccountGate> : page;
 }
