@@ -586,9 +586,8 @@ self.addEventListener("fetch", (event) => {
 
   const sameOrigin = url.origin === self.location.origin;
 
-  // API GETs (last-train, pint-drops, …): network-only. Not intercepted, so
-  // a failure surfaces to the app's existing empty/error states — never a
-  // stale price or a train that already left.
+  // API GETs and fresh UK base manifest reads: network-only, so a failure surfaces
+  // to the app's empty/error states, never a stale price, owner or last train.
   if (sameOrigin && url.pathname.startsWith("/api/")) return;
   if (sameOrigin && url.pathname === "/data/uk_base/manifest.json" && request.cache === "no-store") return;
 
