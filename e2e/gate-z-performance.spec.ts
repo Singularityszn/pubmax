@@ -59,6 +59,9 @@ test("Gate Z mobile lab budgets stay inside the release targets", async ({ page 
   // Vibes needs a claimed account.
   await installAuthDoubles(page);
   await seedSignedIn(page, "A");
+  const session = await page.context().newCDPSession(page);
+  await session.send("Network.clearBrowserCache");
+  await session.detach();
   await page.goto("/map");
   await expectMobileMapShellReady(page, 45_000);
   await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 45_000 });
