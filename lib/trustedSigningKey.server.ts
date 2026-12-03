@@ -55,6 +55,15 @@ export function trustedSigningKey(): Buffer {
   return ephemeralKeylessSigningKey;
 }
 
+/** False when the key is this module instance's own, so another bundle in the process cannot check its claims. */
+export function isTrustedSigningKeyShared(): boolean {
+  try {
+    return trustedSigningKey() !== ephemeralKeylessSigningKey;
+  } catch {
+    return false;
+  }
+}
+
 export function isTrustedSigningKeyUnavailableError(error: unknown): error is TrustedSigningKeyUnavailableError {
   return error instanceof TrustedSigningKeyUnavailableError;
 }

@@ -96,8 +96,9 @@ const defaultReadDeps: BeenCardReadDeps = {
 
 /**
  * The card a share link draws, or null for a token that is not ours or an
- * account that left. The pint is read again: a drop that is no longer the
- * owner's public priced pint leaves the card and the count stays.
+ * account that left. A failed account read throws. The pint is read again: a
+ * drop that is no longer the owner's public priced pint leaves the card and
+ * the count stays.
  */
 export async function readBeenCard(
   rawHandle: string,
@@ -106,12 +107,7 @@ export async function readBeenCard(
 ): Promise<BeenCard | null> {
   const verified = verifyBeenCardShare(token, rawHandle);
   if (!verified) return null;
-  let handle: string | null;
-  try {
-    handle = await deps.accountHandle(verified.handle);
-  } catch {
-    return null;
-  }
+  const handle = await deps.accountHandle(verified.handle);
   if (!handle) return null;
   const card = { ...verified, handle };
   if (!verified.dropId) return { ...card, receipt: null };
