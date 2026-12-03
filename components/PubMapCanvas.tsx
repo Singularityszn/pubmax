@@ -1694,17 +1694,9 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       if (didConstruct) return;
       didConstruct = true;
 
-    // MapLibre 6 emits GPUInitializationError instead of throwing when WebGL2
-    // context creation fails. That event fires inside the constructor, before
-    // callers can attach a listener, so use a supported browser capability
-    // probe first and route failure through the existing bounded retry.
     const lowPower = initAttempt >= 1;
     let map: maplibregl.Map;
     try {
-      const webgl2 = probeWebGl2();
-      if (!webgl2.hasContext) {
-        throw new Error(webgl2.status || "WebGL2 context unavailable");
-      }
       // The main icon atlas decodes while the style loads (canvas/iconSprite.ts).
       preloadMapIconSprite(themeRef.current);
       map = new maplibregl.Map({
@@ -1770,16 +1762,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       window.removeEventListener("blur", onBlur);
       window.removeEventListener("focus", onFocus);
 
-      // MapLibre's constructor inserts its canvas-container DOM into
-      // `container` BEFORE it validates/creates a GL context — so a throw
-      // here still leaves those (now-orphaned, absolutely-positioned) nodes
-      // behind. `constructCleanup` is only wired up on success, so nothing
-      // else ever removes them; left alone, they silently overlay every
-      // future render into this same container element — including, once
-      // this reaches the honest fallback below, sitting on top of and
-      // swallowing clicks meant for the fallback's own disclosure/Retry
-      // controls. Strip them now so this attempt (auto-retry or the
-      // fallback that follows) always starts from a clean container.
+      // A failed attempt can leave canvas DOM that covers the retry controls.
       container.replaceChildren();
 
       // Diagnostic probe on a throwaway canvas: does *any* WebGL context exist?
@@ -1790,19 +1773,10 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       const probeStatus = probe.status;
       const probeHasContext = probe.hasContext;
 
-      // MapLibre embeds the browser's statusMessage as JSON in error.message.
-      let embedded = "";
+      const contextStatus = error instanceof maplibregl.GPUInitializationError ? error.statusMessage : null;
       const rawMessage =
         error instanceof Error ? error.message : "Map could not start in this browser.";
-      try {
-        const parsed = JSON.parse(rawMessage);
-        if (parsed && typeof parsed.message === "string") embedded = parsed.message;
-      } catch {
-        // Not JSON — rawMessage is already human-ish.
-      }
-
-      const detail = [probeStatus, embedded, embedded ? "" : rawMessage]
-        .filter(Boolean)
+      const detail = [...new Set([probeStatus, contextStatus || rawMessage].filter(Boolean))]
         .join(" · ");
 
       console.error("[pubmap] map init failed", {
@@ -1810,7 +1784,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         lowPower,
         probeHasContext,
         probeStatus,
-        embedded,
+        contextStatus,
         rawMessage,
       });
 
