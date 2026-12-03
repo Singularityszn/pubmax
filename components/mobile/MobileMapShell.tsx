@@ -289,7 +289,7 @@ export default function MobileMapShell({
         </ExploreFilter>
         <button type="button" className="exploreFilter" aria-label="More map controls" aria-expanded={overlay === "layers"}
           onClick={() => overlay === "layers" ? onBack() : onOpenControls("key")}>
-          <Ellipsis size={18} aria-hidden="true" />
+          <Ellipsis size={20} aria-hidden="true" />
         </button>
         </>}
       </ExploreMapDock>

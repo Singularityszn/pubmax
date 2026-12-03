@@ -24,7 +24,7 @@ export function ExploreFilter({
   return (
     <button type="button" className="exploreFilter" aria-expanded={expanded} aria-label={label} onClick={onClick}>
       {children}
-      <ChevronDown size={12} aria-hidden="true" />
+      <ChevronDown size={14} aria-hidden="true" />
     </button>
   );
 }
@@ -92,7 +92,7 @@ export default function ExploreMapDock({
                 <ChevronRight size={16} aria-hidden="true" />
               </button>
               <button type="button" className="explorePinClose" aria-label="Dismiss selected pub" onClick={onDismissPin}>
-                <X size={18} aria-hidden="true" />
+                <X size={16} aria-hidden="true" />
               </button>
             </div>
           ) : null}
@@ -106,12 +106,12 @@ export default function ExploreMapDock({
         <div className="exploreMapNotice">{notice}</div>
         <div className="exploreMapSearch">
           <button type="button" aria-label="Search the map" aria-expanded={searchOpen} onClick={onSearch}>
-            <Search size={19} aria-hidden="true" />
+            <Search size={20} aria-hidden="true" />
             <span>{searchLabel}</span>
           </button>
           {onClear ? (
             <button type="button" className="exploreMapClear" aria-label="Clear pub search" onClick={onClear}>
-              <X size={18} aria-hidden="true" />
+              <X size={16} aria-hidden="true" />
             </button>
           ) : null}
         </div>

@@ -194,27 +194,32 @@ test("Wine and More stay usable while the city Pint Drops read fails", async ({ 
   await expect(await mobileMapShellControl(page, "drink")).toHaveAccessibleName(/Drink shown on the map: Pints/);
 });
 
-test("a failed Key chunk has its own retry inside More", async ({ page }) => {
-  let block = true;
-  let attempted = 0;
-  await page.route("**/api/pint-drops?city=*", route => route.fulfill({ status: 503, json: { drops: [] } }));
-  await page.goto("/map?drink=wine");
-  await page.route("**/_next/static/chunks/**", async route => {
-    if (!route.request().url().includes(".js")) return route.continue();
-    const response = await route.fetch();
-    if ((await response.text()).includes("mapKeyPriceHeading")) {
-      attempted++;
-      if (block) return route.abort("failed");
-    }
-    return route.fulfill({ response });
+test.describe("a failed Key chunk", () => {
+  // The production service worker fetches chunks itself, out of page.route's reach.
+  test.use({ serviceWorkers: "block" });
+
+  test("a failed Key chunk has its own retry inside More", async ({ page }) => {
+    let block = true;
+    let attempted = 0;
+    await page.route("**/api/pint-drops?city=*", route => route.fulfill({ status: 503, json: { drops: [] } }));
+    await page.goto("/map?drink=wine");
+    await page.route("**/_next/static/chunks/**", async route => {
+      if (!route.request().url().includes(".js")) return route.continue();
+      const response = await route.fetch();
+      if ((await response.text()).includes("mapKeyPriceHeading")) {
+        attempted++;
+        if (block) return route.abort("failed");
+      }
+      return route.fulfill({ response });
+    });
+    await (await mobileMapShellControl(page, "more")).click();
+    const retry = page.getByRole("alert").filter({ hasText: "The map key could not load" });
+    await expect(retry).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Layers", exact: true })).toBeVisible();
+    const before = attempted;
+    block = false;
+    await retry.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByRole("heading", { name: "Wine price bands" })).toBeVisible();
+    expect(attempted).toBeGreaterThan(before);
   });
-  await (await mobileMapShellControl(page, "more")).click();
-  const retry = page.getByRole("alert").filter({ hasText: "The map key could not load" });
-  await expect(retry).toBeVisible();
-  await expect(page.getByRole("tab", { name: "Layers", exact: true })).toBeVisible();
-  const before = attempted;
-  block = false;
-  await retry.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByRole("heading", { name: "Wine price bands" })).toBeVisible();
-  expect(attempted).toBeGreaterThan(before);
 });
