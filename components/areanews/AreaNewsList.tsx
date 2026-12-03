@@ -12,6 +12,8 @@ import {
   type AreaNewsEntry,
 } from "@/lib/areaNews";
 
+import PublisherCredit from "./PublisherCredit";
+
 import "./areaNews.css";
 
 export default function AreaNewsList({
@@ -56,14 +58,7 @@ export default function AreaNewsList({
               <p className="areaNewsTitle">{entry.title}</p>
               <p className="areaNewsDetail">{entry.detail}</p>
               <p className="areaNewsSource">
-                <a
-                  href={entry.sourceUrl}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="areaNewsSourceLink"
-                >
-                  {entry.sourceName}
-                </a>
+                <PublisherCredit sourceUrl={entry.sourceUrl} name={entry.sourceName} />
                 {entry.confidence === "social" ? (
                   <span className="areaNewsSocial" title="Self-reported sighting, not a checked price">
                     spotted

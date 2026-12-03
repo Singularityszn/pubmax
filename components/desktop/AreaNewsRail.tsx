@@ -10,6 +10,8 @@
 
 import { useEffect, useState } from "react";
 
+import PublisherCredit from "@/components/areanews/PublisherCredit";
+
 import "./areaNewsRail.css";
 
 // Minimal response shape (mirrors data/area_news.json entries; the API caps at 3).
@@ -88,10 +90,9 @@ export default function AreaNewsRail({ area }: { area: string | null }) {
       <ul className="areaNewsRailList">
         {entries.map((entry) => (
           <li key={entry.id} className="areaNewsRailItem">
-            <p className="areaNewsRailItemTitle">
-              <a href={entry.sourceUrl} target="_blank" rel="noreferrer noopener">
-                {entry.title}
-              </a>
+            <p className="areaNewsRailItemTitle">{entry.title}</p>
+            <p className="areaNewsRailItemMeta">
+              <PublisherCredit sourceUrl={entry.sourceUrl} name={entry.sourceName} />
             </p>
           </li>
         ))}
