@@ -6,7 +6,7 @@ import {
   type RecordedPriceFields,
 } from "@/lib/communityPrice";
 import type { VenueSignal } from "./canvas/types";
-import type { Venue } from "@/lib/venues";
+import type { ZonePintIndex } from "@/lib/zones";
 
 // The one seam that turns a submitted price into a restamped map.
 //
@@ -41,7 +41,8 @@ export function mergeCommunityPriceSignals<S extends PricedVenueSignal>(
   signals: Map<string, S>,
   communityPrices: Map<string, CommunityPrice>,
   now: number = Date.now(),
-  venues: readonly (Pick<Venue, "id"> & RecordedPriceFields)[] = [],
+  venues: readonly RecordedPriceFields[] = [],
+  zoneIndex?: Pick<ZonePintIndex, "recordedPintVenueIds"> | null,
 ): Map<string, S> {
   if (communityPrices.size === 0) return signals;
   let venueById: Map<string, RecordedPriceFields> | null = null;
@@ -59,7 +60,7 @@ export function mergeCommunityPriceSignals<S extends PricedVenueSignal>(
     const candidate = mapPintOf(price, () => {
       venueById ??= new Map(venues.map((venue) => [venue.id, venue]));
       const venue = venueById.get(venueId);
-      return venue !== undefined && canReplaceEstimate(venue, existing?.latestContributorPrice);
+      return venue !== undefined && canReplaceEstimate(venue, existing?.latestContributorPrice, zoneIndex);
     }, now);
     if (!candidate) continue;
     const dropAt = existing?.latestContributorAt;

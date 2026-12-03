@@ -188,7 +188,7 @@ describe("mergeCommunityPriceSignals trust gate", () => {
       signals([["v1", baseline]]),
       new Map([["v1", observation]]),
       NOW,
-      [{ id: "v1", cheapestPrice: null }],
+      [{ id: "v1", cheapestPrice: null, hasRecordedPrice: false }],
     );
     expect(merged.get("v1")?.latestContributorPrice).toBe(4.2);
     expect(merged.get("v1")?.latestContributorAt).toBe(NOW - MINUTE);
@@ -200,7 +200,7 @@ describe("mergeCommunityPriceSignals trust gate", () => {
       signals([["v1", baseline]]),
       new Map([["v1", observation]]),
       NOW,
-      [{ id: "v1", cheapestPrice: null }],
+      [{ id: "v1", cheapestPrice: null, hasRecordedPrice: false }],
     );
     expect(merged.get("v1")?.latestContributorPrice).toBe(4.2);
   });
@@ -217,13 +217,24 @@ describe("mergeCommunityPriceSignals trust gate", () => {
   });
 
   it("does not use an anonymous or expired report as the estimate's replacement", () => {
-    const venue = [{ id: "v1", cheapestPrice: null }];
+    const venue = [{ id: "v1", cheapestPrice: null, hasRecordedPrice: false }];
     const anonymous = price("v1", 4.2, NOW - MINUTE, "beer", 1);
     const expired = { ...price("v1", 4.2, NOW - 31 * DAY, "beer", 1), accountVerified: true as const };
     for (const observation of [anonymous, expired]) {
       const merged = mergeCommunityPriceSignals(signals([["v1", baseline]]), new Map([["v1", observation]]), NOW, venue);
       expect(merged.get("v1")?.latestContributorPrice).toBeNull();
     }
+  });
+
+  it("keeps a lone account report off a pub whose bundle pint is listed or unknown", () => {
+    const observation = { ...price("v1", 4.2, NOW - MINUTE, "beer", 1), accountVerified: true as const };
+    const paint = (venue: { id: string; cheapestPrice: null; hasRecordedPrice?: boolean }, recordedPintVenueIds?: string[]) =>
+      mergeCommunityPriceSignals(signals([["v1", baseline]]), new Map([["v1", observation]]), NOW, [venue],
+        recordedPintVenueIds ? { recordedPintVenueIds } : null).get("v1")?.latestContributorPrice;
+    expect(paint({ id: "v1", cheapestPrice: null })).toBeNull();
+    expect(paint({ id: "v1", cheapestPrice: null }, ["v1"])).toBeNull();
+    expect(paint({ id: "v1", cheapestPrice: null, hasRecordedPrice: true })).toBeNull();
+    expect(paint({ id: "v1", cheapestPrice: null }, ["v2"])).toBe(4.2);
   });
 
   it("does NOT restamp a pin from a single uncorroborated report", () => {

@@ -2747,7 +2747,6 @@ export default function PubMap({
   const localities = cityId === "london" ? londonLocalities : NO_LOCALITIES;
 
   const venues = usePublicPriceVenues(baseVenues, dropsByVenueId, priceUpdates, cityId, communityPrices.byVenueId);
-  const venueSignals = useMemo(() => mergeCommunityPriceSignals(dropSignals, communityPrices.freshestByVenueId, undefined, venues), [dropSignals, communityPrices.freshestByVenueId, venues]);
   const pubVenues = useMemo(() => venues.filter(isPubVenue), [venues]);
   const drinkCoverage = useMemo(() => ({
     loadedPubIds: pubVenues.map((venue) => venue.id),
@@ -2776,6 +2775,7 @@ export default function PubMap({
     () => publishedOrLoadedZoneIndex(zonePintIndex, pubVenues),
     [zonePintIndex, pubVenues],
   );
+  const venueSignals = useMemo(() => mergeCommunityPriceSignals(dropSignals, communityPrices.freshestByVenueId, undefined, venues, zoneIndex), [dropSignals, communityPrices.freshestByVenueId, venues, zoneIndex]);
   // A search field under the reader's finger owns the screen. This tracks
   // whether it still holds the caret; lib/mapSearchCamera owns the rule.
   const [mapSearchFieldFocused, setMapSearchFieldFocused] = useState(false);

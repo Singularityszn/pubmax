@@ -29,6 +29,7 @@ import { londonDayKey } from "@/lib/pintContributions";
 import { priceBandBucket, type PriceBandArea } from "@/lib/priceBand";
 import { PRICE_AUTHORITY_MAX_AGE_MS } from "@/lib/priceAuthorityWindow";
 import type { Venue } from "@/lib/venues";
+import { venueHasRecordedPint, type ZonePintIndex } from "@/lib/zones";
 
 /**
  * Plausible-price envelope for a UK drink, in GBP. Below the floor is a
@@ -411,16 +412,20 @@ export function mapCandidateOf(price: CommunityPrice): CommunityPrice {
 
 export type RecordedPriceFields = Pick<
   Venue,
-  "cheapestPrice" | "priceSource" | "priceObservedAt" | "hasRecordedPrice" | "fairPint"
+  "id" | "cheapestPrice" | "priceSource" | "priceObservedAt" | "hasRecordedPrice" | "fairPint"
 >;
 
-/** True when the venue has no recorded or contributed price, only an estimate. */
+/**
+ * True when the venue is known to have no recorded, listed or contributed
+ * price, only an estimate. An unknown bundle read answers false.
+ */
 export function canReplaceEstimate(
   venue: RecordedPriceFields,
   contributorPrice: number | null | undefined,
+  zoneIndex?: Pick<ZonePintIndex, "recordedPintVenueIds"> | null,
 ): boolean {
-  return venue.cheapestPrice === null && !venue.hasRecordedPrice && !venue.priceSource &&
-    !venue.priceObservedAt && !venue.fairPint && contributorPrice == null;
+  return venue.cheapestPrice === null && venueHasRecordedPint(venue, zoneIndex) === false &&
+    !venue.priceSource && !venue.priceObservedAt && !venue.fairPint && contributorPrice == null;
 }
 
 /** An in-window pint report that the server tied to a signed-in account. */

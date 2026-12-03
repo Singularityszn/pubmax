@@ -1002,7 +1002,7 @@ export default function VenueOverviewTab({
       ? NO_ALCOHOL_LENS_PRICE_NOUN
       : drinkLaneNoun(leadLane);
 
-  const replacesEstimate = canReplaceEstimate(venue, latestContributorPrice);
+  const replacesEstimate = canReplaceEstimate(venue, latestContributorPrice, zoneIndex);
   const overviewPintGbp = overviewDisplayablePintGbp({
     cheapestPrice: venue.cheapestPrice,
     latestContributorPrice,
