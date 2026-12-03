@@ -44,9 +44,8 @@ function listedPintFromRow(row: Record<string, unknown>): PlanVenueListedPint | 
 export function planVenueOptions(value: unknown): PlanVenueOption[] {
   const rows = rowsFromSlimPayload(value);
   if (!rows) return [];
-  const options = new Map<string, PlanVenueOption>();
-  for (const item of rows) {
-    if (!item || typeof item !== "object") continue;
+  return rows.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
     const row = item as Record<string, unknown>;
     const id = typeof row.id === "string" ? row.id.trim() : "";
     const name = typeof row.name === "string" ? row.name.trim() : "";
@@ -54,10 +53,7 @@ export function planVenueOptions(value: unknown): PlanVenueOption[] {
       row.kind === undefined ? undefined : isVenueKind(row.kind) ? row.kind : null;
     // A plan may be shared with people who have never met, so its pub picker
     // offers only pubs the public can walk into (lib/venueKindFilters.ts).
-    if (!id || !name || kind === null || !isPublicRankablePub({ kind, name })) continue;
-    const canonicalId = canonicalBundledVenueId(id);
-    const existing = options.get(canonicalId);
-    if (existing && (existing.id === canonicalId || id !== canonicalId)) continue;
+    if (!id || !name || kind === null || !isPublicRankablePub({ kind, name })) return [];
     const address =
       typeof row.address === "string" ? row.address.trim() : "";
     const borough =
@@ -74,15 +70,14 @@ export function planVenueOptions(value: unknown): PlanVenueOption[] {
     const hasRecordedPrice = typeof price === "number" && Number.isFinite(price) && price > 0
       ? true : typeof row.hasRecordedPrice === "boolean" ? row.hasRecordedPrice : undefined;
     const listedPint = listedPintFromRow(row);
-    options.set(canonicalId, {
+    return [{
       id, name, ...(address ? { address } : {}), ...(borough ? { borough } : {}), ...coordinates,
       ...(locality ? { locality } : {}),
       ...(zone !== null ? { zone } : {}),
       ...(hasRecordedPrice !== undefined ? { hasRecordedPrice } : {}),
       ...(listedPint ? { listedPint } : {}),
-    });
-  }
-  return [...options.values()];
+    }];
+  });
 }
 
 export function isSearchablePlanQuery(query: string): boolean {
