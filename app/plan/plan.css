@@ -258,8 +258,6 @@
 .planCollab__constraints { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .planCollab__constraints li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); font-size: var(--text-xs); }
 .planCollab__constraints small { color: var(--muted); text-align: right; }
-.planCollab__provenance { display: grid; gap: 3px; margin-top: 5px; }
-.planCollab__provenance a { color: var(--ink); font-size: var(--text-2xs); text-underline-offset: 2px; }
 .planCollab__source { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line-soft); border-radius: var(--radius); }
 .planCollab__source > strong { font-size: var(--text-xs); }
 .planCollab__proposals { display: grid; gap: 10px; }

@@ -289,7 +289,7 @@ function useInitialListings(
   return {
     whatsOn: initial || heldWhatsOn ? initialWhatsOnView(heldWhatsOn) : liveWhatsOn,
     whatsOnStatus: initial ? initialWhatsOnView(initial.whatsOn).status : liveWhatsOn.status,
-    out: initial?.out ?? (heldOut ? { ...liveOut, body: heldOut.body, sourceEvidence: heldOut.sourceEvidence } : liveOut),
+    out: initial?.out ?? (heldOut ? { ...liveOut, body: heldOut.body } : liveOut),
     cachedWhatsOn: heldWhatsOn !== null,
     cachedOut: initial !== null || heldOut != null,
     checking: liveWhatsOn.status === "idle" || liveOut.pending,
@@ -380,7 +380,7 @@ export default function TonightClient({
   const { retry } = liveWhatsOn;
   const { retry: retryOut } = liveOut;
   const {
-    body: outBody, failed: outFailed, pending: outPending, sourceEvidence: outSourceEvidence,
+    body: outBody, failed: outFailed, pending: outPending,
   }: TonightOutAnswer = initialAnswer.out;
   const selectableVenueIds = useMemo(
     () => {
@@ -391,8 +391,8 @@ export default function TonightClient({
     [mapSelectableVenueIds],
   );
   const outAnswer = useMemo(
-    () => ({ body: outBody, failed: outFailed, pending: outPending, sourceEvidence: outSourceEvidence }),
-    [outBody, outFailed, outPending, outSourceEvidence],
+    () => ({ body: outBody, failed: outFailed, pending: outPending }),
+    [outBody, outFailed, outPending],
   );
   // Retained rows from either lane stay visible during retries. The live read
   // status still controls availability notices when a server answer supplies rows.
@@ -552,7 +552,7 @@ export default function TonightClient({
     [remembered, occasion],
   );
   // The day the What's-On rows on screen were observed, off the live read's own
-  // per-kind map. A missing kind date leaves the credit undated. An empty
+  // per-kind map. A missing kind date leaves the check undated. An empty
   // surface may use the live read's date, as tonightWhatsOnObservedAt defines.
   const whatsOnObservedAt = useMemo(
     () =>

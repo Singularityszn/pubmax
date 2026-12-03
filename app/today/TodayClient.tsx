@@ -172,13 +172,12 @@ function FactCard({ fact }: { fact: PubOfTheDayCard | null }) {
             href={fact.sourceRef}
             target="_blank"
             rel="noreferrer noopener"
+            aria-label={`Read history of ${fact.pubName}`}
           >
-            via {fact.sourceLabel}
+            Read history
             <ExternalLink size={14} aria-hidden="true" />
           </a>
-        ) : (
-          <span className="todayProvenance">via {fact.sourceLabel}</span>
-        )}
+        ) : null}
       </div>
     </section>
   );

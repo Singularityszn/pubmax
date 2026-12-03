@@ -112,16 +112,6 @@
   white-space: nowrap;
 }
 
-.tonightLaneCollapsedChecked {
-  min-width: 0;
-  overflow-wrap: break-word;
-  color: var(--muted);
-  font-size: var(--text-2xs);
-  font-weight: 650;
-  line-height: 1.25;
-  white-space: normal;
-}
-
 .tonightLane--open {
   --tonight-panel-bottom: calc(var(--mobile-tab-clearance, 58px) + 26px);
   top: auto;
@@ -557,14 +547,6 @@
 .tonightLaneCardEnds {
   font-weight: 800;
   color: var(--color-text-muted);
-}
-
-.tonightLaneCardSource {
-  margin: 0;
-  font-size: var(--text-2xs);
-  color: var(--muted);
-  overflow-wrap: break-word;
-  white-space: normal;
 }
 
 /* Wraps rather than truncating: half a listing age is worse than none. */

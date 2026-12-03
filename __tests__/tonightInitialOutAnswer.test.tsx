@@ -378,10 +378,6 @@ describe("Tonight's serialized Out answer", () => {
         whatsOn,
         out: {
           ...answer, body: { ...body, events: [unmatched, pub] },
-          sourceEvidence: {
-            hasPubMatches: true,
-            sources: { labels: ["Skiddle"], oldest: "2026-10-22T09:00:00Z", dated: true },
-          },
         },
         renderedAt: NOW,
       });
@@ -398,10 +394,6 @@ describe("Tonight's serialized Out answer", () => {
     expect(initial.body?.events.map((row) => row.id)).toEqual(["theatre", "pub-music"]);
     expect(initial).toEqual({
       ...answer, body: { ...body, events: [unmatched, pub] },
-      sourceEvidence: {
-        hasPubMatches: true,
-        sources: { labels: ["Skiddle"], oldest: "2026-10-22T09:00:00Z", dated: true },
-      },
     });
     expect(answer.body?.events).toHaveLength(5);
   });

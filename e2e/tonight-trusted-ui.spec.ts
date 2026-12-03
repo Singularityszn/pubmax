@@ -269,14 +269,7 @@ test.describe("Tonight trusted UI", () => {
     await mockWhatsOn(page, { sourceFreshnessKind: "unknown", sourceObservedAt: null });
     await openTonight(page);
     await expect(page.locator("body")).not.toContainText(TONIGHT_SOURCE_EXPLANATION);
-    // 24 Jul is the mocked servedAt. The hyped pubs pack carries its own real
-    // credit dates (one of them is 24 Jul), so only a stamp outside that
-    // section is the request time leaking.
-    const checkedServedDay = page.getByText(/Checked 24 Jul/i);
-    const hypedCredits = page.locator(".tonightHyped").getByText(/Checked 24 Jul/i);
-    await expect
-      .poll(async () => (await checkedServedDay.count()) - (await hypedCredits.count()))
-      .toBe(0);
+    await expect(page.getByText(/Checked 24 Jul/i)).toHaveCount(0);
   });
 });
 

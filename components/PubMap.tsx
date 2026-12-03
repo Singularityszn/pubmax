@@ -5753,7 +5753,6 @@ export default function PubMap({
         <TabsContent value="events">
           <TonightLane
             rows={whatsOnTonight.rows}
-            asOf={whatsOnTonight.asOf}
             status={whatsOnTonight.status}
             onRetry={whatsOnTonight.retry}
             open
@@ -5950,7 +5949,6 @@ export default function PubMap({
         tonightContent={
           <TonightLane
             rows={whatsOnTonight.rows}
-            asOf={whatsOnTonight.asOf}
             status={whatsOnTonight.status}
             onRetry={whatsOnTonight.retry}
             open
@@ -6584,7 +6582,6 @@ export default function PubMap({
       !mobileViewport && isLondon ? (
         <TonightLane
           rows={whatsOnTonight.rows}
-          asOf={whatsOnTonight.asOf}
           status={whatsOnTonight.status}
           onRetry={whatsOnTonight.retry}
           open={tonightLaneOpen || tonightLaneForcedOpen}

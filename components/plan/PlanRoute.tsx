@@ -17,7 +17,6 @@ import { buildCrawlMapHref } from "@/lib/crawlUrl";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { discardBody } from "@/lib/responseBody";
 import { isValidWhatsOnRow, type WhatsOnKind, type WhatsOnRow } from "@/lib/whatsOn";
-import { checkedLabel } from "@/lib/whatsOnBadges";
 import { stopEventChips, type StopEventChip } from "@/lib/planWhatsOn";
 import { cleanSelectedDrinkPriceEvidence, selectedDrinkPriceDescription, type SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 
@@ -165,9 +164,8 @@ export default function PlanRoute({
 function StopEventBadge({ event }: { event: StopEventChip | undefined }) {
   if (!event) return null;
   const Icon = KIND_ICON[event.kind];
-  const provenance = `${CONFIDENCE_LABEL[event.confidence]} · ${event.sourceLabel} · ${checkedLabel(event.observedAt).toLowerCase()}`;
   return (
-    <span className="planRoute__event" data-kind={event.kind} title={provenance}>
+    <span className="planRoute__event" data-kind={event.kind} title={CONFIDENCE_LABEL[event.confidence]}>
       <Icon size={14} aria-hidden="true" />
       {event.label}
       <a

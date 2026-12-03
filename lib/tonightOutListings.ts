@@ -5,7 +5,6 @@ import { firstHttp } from "@/lib/httpUrl";
 import {
   outCardSource,
   outRowSourceCredit,
-  outSourceDisplayLabel,
 } from "@/lib/out/attribution";
 import {
   OUT_DEGRADED_LINE,
@@ -72,10 +71,6 @@ export function tonightListingLede(
 }
 
 export type TonightOutAnswer = {
-  sourceEvidence?: {
-    hasPubMatches: boolean;
-    sources: ReturnType<typeof outLaneObservedAt>;
-  };
   body:
     | (Pick<OutResponse, "status" | "events" | "reason"> &
         Partial<
@@ -88,18 +83,6 @@ export type TonightOutAnswer = {
   failed: boolean;
   pending: boolean;
 };
-
-/**
- * Preserve source matches and checks before display filtering removes rows.
- * Initial document and browser reads use this boundary for absence claims.
- * A stale or hidden match still prevents a claim of zero source matches.
- */
-export function tonightOutSourceEvidence(out: TonightOutAnswer) {
-  return out.sourceEvidence ?? {
-    hasPubMatches: (out.body?.events ?? []).some((row) => tonightRowHasListedPub(row)),
-    sources: outLaneObservedAt(out.body?.events ?? [], out.body?.observedAt ?? {}),
-  };
-}
 
 /** Whether a row carries a canonical venue identity; map availability is separate. */
 export function tonightRowHasListedPub(
@@ -671,65 +654,6 @@ export function tonightEmptyLead(
   return "Nothing listed tonight.";
 }
 
-/**
- * The day a set of Out rows was checked: the OLDEST of each publisher's
- * freshest check. Any row without a publisher or valid row check leaves the
- * date unknown, even when its publisher has an aggregate check date.
- */
-function outLaneObservedAt(
-  rows: readonly WhatsOnRow[],
-  observedAt: Record<string, string>,
-): { labels: string[]; oldest: string | null; dated: boolean } {
-  const freshestByLabel = new Map<string, string | null>();
-  let everyRowDated = true;
-  if (rows.length === 0) {
-    for (const [label, observed] of Object.entries(observedAt)) {
-      freshestByLabel.set(outSourceDisplayLabel(label), canonicalIso(observed));
-    }
-  }
-  for (const row of rows) {
-    const raw = row.source?.label?.trim() ?? "";
-    if (!raw) {
-      freshestByLabel.set("an unrecorded source", null);
-      everyRowDated = false;
-      continue;
-    }
-    // Spelled the one way every Out surface spells a publisher, so the credit
-    // beside a card and the credit over the list cannot read differently. The
-    // per-source map is keyed by the label the lane WROTE, so the lookup keeps
-    // the raw one.
-    const label = outSourceDisplayLabel(raw);
-    // The response's per-source map is the lane's own answer; a row's stated
-    // observation is the fall-back, because the row itself is the evidence.
-    const rowCheck = canonicalIso(row.observedAt ?? null);
-    const next = canonicalIso(observedAt[raw.toLowerCase()] ?? rowCheck);
-    // The publisher map is an aggregate of its freshest row, not evidence
-    // that every row from that publisher was checked.
-    if (!rowCheck || !next) everyRowDated = false;
-    const held = freshestByLabel.get(label);
-    if (held === undefined) {
-      freshestByLabel.set(label, next);
-      continue;
-    }
-    if (next && (!held || Date.parse(next) > Date.parse(held))) {
-      freshestByLabel.set(label, next);
-    }
-  }
-  const labels = [...freshestByLabel.keys()];
-  const unlabelled = labels.length === 0;
-  let oldest: string | null = null;
-  let everyLabelDated = !unlabelled && everyRowDated;
-  for (const observed of freshestByLabel.values()) {
-    if (!observed) {
-      everyLabelDated = false;
-      continue;
-    }
-    if (!oldest || Date.parse(observed) < Date.parse(oldest)) oldest = observed;
-  }
-  const dated = everyLabelDated && oldest !== null;
-  return { labels, oldest, dated };
-}
-
 export type TonightRowLinks = {
   /** The whole card's link, or null when the row carries neither. */
   primary: AppOrExternalLink | null;
@@ -758,11 +682,6 @@ export function tonightRowLinks(
     return { primary: { href: sourceUrl, external: true }, mapHref: null };
   }
   return { primary: null, mapHref: null };
-}
-
-function canonicalIso(value: string | null): string | null {
-  if (!value) return null;
-  return Number.isFinite(Date.parse(value)) ? value : null;
 }
 
 function joinLabels(labels: string[]): string {
