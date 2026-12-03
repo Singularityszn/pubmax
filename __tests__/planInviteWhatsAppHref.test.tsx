@@ -15,10 +15,11 @@ const viewer = vi.hoisted(() => ({
   state: "signed-out" as "signed-out" | "authenticated" | "unresolved" | "unavailable",
   socialProviders: { google: false, apple: false, microsoft: false },
   push: vi.fn(),
+  signIn: vi.fn(),
 }));
 vi.mock("@/lib/planSignIn", async (original) => ({ ...await original<typeof import("@/lib/planSignIn")>(), openPlanSignIn: viewer.push }));
-vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ user: viewer.user, loading: false, providerAuthState: viewer.state, socialProviders: viewer.socialProviders }) }));
-vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ user: viewer.user, loading: false, providerAuthState: viewer.state, socialProviders: viewer.socialProviders }) }));
+vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ user: viewer.user, loading: false, providerAuthState: viewer.state, socialProviders: viewer.socialProviders, signInWithGoogle: viewer.signIn, signInWithApple: viewer.signIn }) }));
+vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ user: viewer.user, loading: false, providerAuthState: viewer.state, socialProviders: viewer.socialProviders, signInWithGoogle: viewer.signIn, signInWithApple: viewer.signIn }) }));
 vi.mock("next/dynamic", () => ({
   default: () => ({ children, title }: { children: ReactNode; title: string }) => createElement("section", { role: "dialog", "aria-label": title }, children),
 }));
@@ -72,6 +73,7 @@ import { openExternalTab } from "@/lib/openExternalTab";
 import { usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
 import { addLinkAwareDestination } from "@/lib/addLink";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
+import { handleClaimRouteAfterSignIn } from "@/lib/identityClient";
 import { consumePlanActionReturn, planActionDefersHandleClaim, PLAN_ACTION_RETURN_PARAM, preparePlanActionReturn } from "@/lib/planSignIn";
 
 let root: Root;
@@ -203,6 +205,33 @@ describe("the open Plan sign-in dialog follows the viewer session", () => {
     viewer.state = state;
     await act(async () => root.render(createElement(SignInFixture)));
     expect(container.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it("leaves a later header sign-in to claim a handle after the guest cancels the provider", async () => {
+    viewer.user = null;
+    viewer.socialProviders = { google: true, apple: false, microsoft: false };
+    viewer.signIn.mockResolvedValueOnce({ navigating: true });
+    window.history.replaceState({}, "", "/plan");
+    await act(async () => root.render(createElement(SignInFixture)));
+    await act(async () => container.querySelector<HTMLButtonElement>("button")!.click());
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Continue with Google"]')!.click());
+    const next = String(viewer.signIn.mock.lastCall?.[0]);
+    expect(next).toContain(`${PLAN_ACTION_RETURN_PARAM}=`);
+
+    await act(async () => root.unmount());
+    root = createRoot(container);
+    window.history.replaceState({}, "", `${next}&authError=1`);
+    await act(async () => root.render(createElement(SignInFixture)));
+
+    viewer.user = { id: "host" };
+    bindDeviceAccountOwner("host", localStorage, sessionStorage);
+    expect(planActionDefersHandleClaim(sessionStorage, "host")).toBe(false);
+    await expect(handleClaimRouteAfterSignIn(
+      { access_token: "token", user: { id: "host" } } as never,
+      "/map",
+      localStorage,
+      vi.fn(async () => Response.json({ handle: null })),
+    )).resolves.toBe("/u/you");
   });
 });
 

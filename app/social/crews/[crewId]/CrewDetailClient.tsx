@@ -5,8 +5,6 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
-import { finishPlanActionShare } from "@/lib/planSignIn";
-import { safeSessionStorage } from "@/lib/safeStorage";
 import SiteNav from "@/components/nav/SiteNav";
 import CrewAttendance from "@/components/social/CrewAttendance";
 import CrewChatLink from "@/components/social/CrewChatLink";
@@ -87,7 +85,7 @@ export default function CrewDetailClient({
   invitationId: string | null;
 }) {
   const router = useRouter();
-  const { accountRevision, identityResolved, user } = useAuth();
+  const { accountRevision, identityResolved } = useAuth();
   const crewApi = `/api/social/crews/${encodeURIComponent(crewId)}`;
   const inviteQuery = invitationId ? `?invitation=${encodeURIComponent(invitationId)}` : "";
   const identityKey = String(accountRevision);
@@ -450,7 +448,6 @@ export default function CrewDetailClient({
       );
       const outcome = parseCrewMutation(body);
       if (!outcome?.invitationId) throw new Error("Could not invite them.");
-      finishPlanActionShare(safeSessionStorage(), user?.id);
       setInviteLink(
         crewInviteUrl(
           crewId,
@@ -575,7 +572,6 @@ export default function CrewDetailClient({
     if (!inviteLink) return;
     try {
       await navigator.clipboard.writeText(inviteLink);
-      finishPlanActionShare(safeSessionStorage(), user?.id);
       setCopied(true);
       setTimeout(() => setCopied(false), 2400);
     } catch {
