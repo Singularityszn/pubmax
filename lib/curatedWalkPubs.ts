@@ -12,8 +12,6 @@ import { isPubVenue } from "@/lib/venueKindFilters";
 import type { Venue } from "@/lib/venues";
 import type { ZonePintIndex } from "@/lib/zones";
 
-export { WALK_PUB_REACH_METRES } from "@/lib/curatedWalkReach";
-
 type CuratedWalkPubRow = MapVenueListModel["rows"][number] & { priceQualification?: string };
 
 export type CuratedWalkStopPubs = {

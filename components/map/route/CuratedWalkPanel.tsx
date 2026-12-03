@@ -5,7 +5,8 @@ import { Beer, Copy, Eye, EyeOff, Footprints } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { curatedCrawlMapHref, type CuratedCrawl } from "@/lib/curatedCrawls";
 import { curatedWalkKm, curatedWalkMinutes, type CuratedWalk } from "@/lib/curatedWalk";
-import { curatedWalkPubs, WALK_PUB_REACH_METRES } from "@/lib/curatedWalkPubs";
+import { curatedWalkPubs } from "@/lib/curatedWalkPubs";
+import { WALK_PUB_REACH_METRES } from "@/lib/curatedWalkReach";
 import type { PintCapSignals } from "@/lib/comparableVenuePint";
 import { formatGbp } from "@/lib/formatGbp";
 
