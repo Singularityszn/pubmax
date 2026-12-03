@@ -3697,44 +3697,19 @@ describe("Open crawl: Open it up (0208)", () => {
   });
 
   describe("without an age answer", () => {
-    beforeEach(() => {
-      if (skipReason) return;
-      truth(`delete from public.private_account_identities where user_id = '${ALICE}'`);
-    });
-
-    afterEach(() => {
-      if (skipReason) return;
-      truth(`insert into public.private_account_identities (user_id, date_of_birth) values ('${ALICE}', '1990-01-01')`);
-    });
-
+    const identity = (statement: string) => void (skipReason || truth(statement));
+    beforeEach(() => identity(`delete from public.private_account_identities where user_id = '${ALICE}'`));
+    afterEach(() => identity(`insert into public.private_account_identities (user_id, date_of_birth) values ('${ALICE}', '1990-01-01')`));
     it("lets the signed-in host open the Plan with its capacity and meeting pub", async () => {
-      const response = await defined(handlers.openCrew)(
-        crewRequest(`/api/plans/${OPEN_PLAN_ID}/open-crew`, { bearer: BEARER_ALICE, body: goodBody }),
-        context({ id: OPEN_PLAN_ID }),
-      );
+      const response = await defined(handlers.openCrew)(crewRequest(`/api/plans/${OPEN_PLAN_ID}/open-crew`, { bearer: BEARER_ALICE, body: goodBody }), context({ id: OPEN_PLAN_ID }));
       expect(response.status, await response.clone().text()).toBe(201);
-      expect(
-        truth(
-          `select visibility || ':' || capacity || ':' || meeting_venue_id from public.social_crews where plan_id = '${OPEN_PLAN_ID}'`,
-        ),
-      ).toBe("open:6:venue-xjf3n0");
-      expect(
-        truth(`select social_owner_account_id = '${ALICE_ACCOUNT}' from public.plans where id = '${OPEN_PLAN_ID}'`),
-      ).toBe("true");
+      expect(truth(`select c.visibility || ':' || c.capacity || ':' || c.meeting_venue_id || ':' || (p.social_owner_account_id = '${ALICE_ACCOUNT}') from public.social_crews c join public.plans p on p.id = c.plan_id where c.plan_id = '${OPEN_PLAN_ID}'`)).toBe("open:6:venue-xjf3n0:true");
     });
-
     it("lets a signed-in account with a handle publish a text post", async () => {
-      const { POST } = await import("@/app/api/social/posts/route");
-      const body = "See you at the first pub.";
-      const response = await POST(request("/api/social/posts", {
-        bearer: BEARER_ALICE,
-        key: "permission-matrix-post-without-age",
-        body: { kind: "standard", visibility: "public", body, commentPolicy: "open", hashtags: [] },
-      }));
+      const body = { kind: "standard", visibility: "public", body: "See you at the first pub.", commentPolicy: "open", hashtags: [] };
+      const response = await (await import("@/app/api/social/posts/route")).POST(request("/api/social/posts", { bearer: BEARER_ALICE, key: "permission-matrix-post-without-age", body }));
       expect(response.status, await response.clone().text()).toBe(201);
-      await expect(response.json()).resolves.toMatchObject({
-        post: { body, author: { handle: "alicepm" }, moderationState: "approved" },
-      });
+      await expect(response.json()).resolves.toMatchObject({ post: { body: body.body, author: { handle: "alicepm" }, moderationState: "approved" } });
     });
   });
 
