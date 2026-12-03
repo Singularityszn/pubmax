@@ -30,8 +30,8 @@ html:has(.appShell) {
        three-row stack reads this instead of a hand-copied 118px. */
     --mobile-map-chrome-h: calc(var(--mobile-map-top) + var(--mobile-map-bar-h));
     /* The reserved band under that bar, and the 6px gap above it. Surfaces that
-       park under the phone chrome (the UK place and city notes, the Place story
-       chip) read the full chrome edge from this one token. */
+       park under the phone chrome (the UK place and city notes) read the full
+       chrome edge from this one token. */
     --mobile-map-chip-row-h: 44px;
     --mobile-map-chrome-full-h: calc(
       var(--mobile-map-chrome-h) + 6px + var(--mobile-map-chip-row-h)
@@ -200,7 +200,7 @@ html:has(.appShell) {
     );
     bottom: var(--band-story-bottom);
     box-sizing: border-box;
-    max-height: calc(100dvh - var(--mobile-map-chrome-full-h) - var(--float-stack-gap) - var(--band-story-bottom));
+    max-height: calc(100dvh - var(--mobile-map-top) - var(--float-stack-gap) - var(--band-story-bottom));
     grid-template-rows: minmax(0, 1fr) auto;
   }
 
@@ -219,11 +219,6 @@ html:has(.appShell) {
     overflow: visible;
     white-space: normal;
     overflow-wrap: anywhere;
-  }
-
-  body:has(.bandOnboardingChip):not(:has(.analyticsConsentPrompt))
-    .appShell .mapStage .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib.maplibregl-compact-show {
-    margin-bottom: calc(-1 * var(--float-stack-gap));
   }
 
   body:has(.analyticsConsentPrompt) .appShell .mapStage {
