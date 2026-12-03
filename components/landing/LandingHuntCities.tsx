@@ -43,16 +43,6 @@ export default function LandingHuntCities({ hunt }: { hunt: CheapestHunt | null 
           <li key={row.cityId} className="lpHuntCityRow" data-city={row.cityId}>
             {row.pint ? (
               <PricedCity name={row.cityName} pint={row.pint} />
-            ) : row.oldPrice ? (
-              <>
-                <span className="lpHuntCityName">{row.cityName}</span>
-                <span className="lpHuntCityPrice">
-                  <HuntPrice pint={row.oldPrice} />
-                </span>
-                <span className="lpHuntCityPub">
-                  <Link prefetch={false} href={row.oldPrice.mapHref}>{row.oldPrice.pubName}</Link>
-                </span>
-              </>
             ) : (
               <>
                 <span className="lpHuntCityName">{row.cityName}</span>

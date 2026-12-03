@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   buildCheapestHunt,
   bundleHuntPints,
-  citiesWithOldPints,
   citiesWithUnnamedPints,
   huntCityPints,
   huntPlaceResolver,
@@ -14,7 +13,8 @@ import {
   type HuntPlaceSources,
 } from "@/lib/cheapestHunt";
 import { listEnabledCities } from "@/lib/cities";
-import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { bundlePricesForCategory, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { venuePriceLane, venuePriceLaneObservedGbp } from "@/lib/venuePriceLane";
 import type { Venue } from "@/lib/venues";
 
 // THE CHEAPEST PINT WE CAN FIND HAS ONE OWNER (captain decisions 2 and 3,
@@ -279,21 +279,22 @@ describe("the headline bar: a winner names its drink", () => {
     expect(hunt.cities.find((city) => city.cityId === "bath")).toMatchObject({ pint: null, unnamedPricesHeld: false });
   });
 
-  it("never calls a city with only April prices empty, and shows its old price instead", () => {
+  it("prices a city with the figure its pub's pin shows, and skips a pub whose pin shows none", () => {
     const today = Date.UTC(2026, 10, 23, 12);
-    const rows = [
-      row({ venueId: "venue-dur-13qgu6k", name: "The Bishops' Mill", priceGbp: 4.02, publisher: "Guinndex", observedAt: "2026-04-12" }),
-      row({ venueId: "venue-dur-18i38pg", name: "Market Tavern", priceGbp: 5.85, publisher: "Guinndex", observedAt: "2026-04-11" }),
-    ];
-    expect(bundleHuntPints(byVenue(rows), placeOf, today)).toEqual([]);
-    const old = citiesWithOldPints(byVenue(rows), placeOf, today);
-    const hunt = buildCheapestHunt([], new Set(), old);
-    expect(hunt.cities.find((city) => city.cityId === "durham")).toMatchObject({
-      pint: null,
-      unnamedPricesHeld: false,
-      oldPrice: { pubName: "The Bishops' Mill", priceGbp: 4.02, venueId: "venue-dur-13qgu6k" },
-    });
-    expect(hunt.cities.find((city) => city.cityId === "bath")).toMatchObject({ pint: null, oldPrice: null });
+    const expired = row({ venueId: "venue-dur-13qgu6k", name: "The Bishops' Mill", priceGbp: 4.02, publisher: "Guinndex", observedAt: "2026-04-12" });
+    const current = row({ venueId: "venue-dur-18i38pg", name: "Market Tavern", priceGbp: 5.85, publisher: "Guinndex", observedAt: "2026-11-11" });
+    const pinGbp = (entry: UkPriceBundleRow) => {
+      const lane = venuePriceLane({ cheapestPrice: null }, null, null, bundlePricesForCategory([entry], "beer"), null, null, null, today);
+      return lane ? venuePriceLaneObservedGbp(lane) : null;
+    };
+    expect(pinGbp(expired)).toBeNull();
+    expect(pinGbp(current)).toBe(5.85);
+
+    const durham = (rows: UkPriceBundleRow[]) =>
+      buildCheapestHunt(bundleHuntPints(byVenue(rows), placeOf, today), citiesWithUnnamedPints(byVenue(rows), placeOf, today))
+        .cities.find((city) => city.cityId === "durham");
+    expect(durham([expired, current])?.pint).toMatchObject({ venueId: "venue-dur-18i38pg", priceGbp: pinGbp(current) });
+    expect(durham([expired])).toMatchObject({ pint: null, unnamedPricesHeld: false });
   });
 
   it("never lets a students' union bar win a city", () => {

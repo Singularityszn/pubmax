@@ -89,42 +89,36 @@ test("Manchester landing, pub sheet, pin and cheapest answer agree on the landin
 });
 
 for (const city of ["bath", "birmingham", "bristol", "cambridge", "durham", "glasgow", "leeds", "liverpool", "llandudno", "oxford"]) {
-  test(`${city} map agrees with the landing's recorded pint, or never calls an aged one current`, async ({ page }) => {
+  test(`${city} map agrees with the landing's recorded pint`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto("/", { waitUntil: "domcontentloaded" });
     const row = page.locator(`.lpHuntCityRow[data-city="${city}"]`);
     await expect(row).toBeVisible();
-    // A city whose listed prices are all past LISTED_MAX_AGE_DAYS dates its
-    // newest old price instead. Which kind a city is moves with the calendar.
-    const aged = row.locator('[data-price-age="old"]');
-    const isAged = (await aged.count()) > 0;
-    const link = isAged ? aged.locator("a").first() : row.locator(".lpHuntCityPub a");
+    // A city names a cheapest pint only from a price its map pins show, so a
+    // city whose listed prices have all expired names none. Which kind a city
+    // is moves with the calendar.
+    const link = row.locator(".lpHuntCityPub a");
+    if ((await link.count()) === 0) {
+      await expect(row.locator(".lpHuntCityPrice")).toHaveCount(0);
+      await expect(row.locator(".lpHuntCityEmpty")).toBeVisible();
+      return;
+    }
     const example = {
       city,
-      aged: isAged,
       name: await link.innerText(),
       href: (await link.getAttribute("href"))!,
-      price: isAged ? null : (await row.locator(".lpHuntCityPrice").innerText()).trim(),
+      price: (await row.locator(".lpHuntCityPrice").innerText()).trim(),
     };
     await page.goto(`/map/${city}`, { waitUntil: "domcontentloaded" });
     await expectMapLoadingFrameReleased(page);
     const id = new URL(example.href, "http://local").searchParams.get("sel")!;
     const listed = page.locator(`.mapSplitList [data-venue-id="${id}"]`);
-    if (example.price) {
-      await expect(page.locator(".cityPubsOnlyNote")).toContainText("Few prices here yet.");
-      await expect(listed).toContainText(example.price);
-    }
+    await expect(page.locator(".cityPubsOnlyNote")).toContainText("Few prices here yet.");
+    await expect(listed).toContainText(example.price);
     await listed.click();
     await expect(page.getByRole("heading", { name: example.name, exact: true })).toBeVisible();
-    if (example.price) {
-      await closePub(page);
-      await paintedPin(page, id, Number(example.price.replace("£", "")));
-    } else {
-      // The selected pin always draws, and an aged price is no figure it may claim.
-      await paintedPin(page, id);
-      expect(await paintedPinPrice(page, id)).toBeNull();
-      await closePub(page);
-    }
+    await closePub(page);
+    await paintedPin(page, id, Number(example.price.replace("£", "")));
     await capture(page, `${city}-landing-pint-on-the-map`);
     await test.info().attach("landing-price-oracle", { body: JSON.stringify(example), contentType: "application/json" });
   });

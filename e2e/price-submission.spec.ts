@@ -462,7 +462,6 @@ test("a drinker logs tonight's price after completing private signup", async ({
   const stamp = submit.locator(".vpsubStamp");
   await expect(stamp).toBeVisible();
   await expect(stamp).toContainText("£4.20");
-  await expect(stamp).toContainText("today");
   await expect(stamp.locator("xpath=following-sibling::*[1]")).toContainText(
     "@night_owl",
   );
@@ -478,29 +477,18 @@ test("a drinker logs tonight's price after completing private signup", async ({
     (await impactLink.boundingBox())?.width ?? 0,
   ).toBeGreaterThanOrEqual(44);
 
-  // …and the receipt is honest about REACH. One device is one voice, so this
-  // tap has MARKED the map - the provisional badge on the pin - without setting
-  // any price on it. Both halves matter: "Marked on the map" is the loop
-  // closing in-session (captain decision 2026-07-26), and the hint beside it is
-  // what stops that reading as "the pin now says £4.40".
+  // …and the receipt names its REACH. One device is one voice, so this tap has
+  // MARKED the map - the provisional badge on the pin - without setting any
+  // price on it. "Marked on the map" closes the loop in-session (captain
+  // decision 2026-07-26), and the receipt carries no corroboration hedge.
   await expect(stamp).toContainText("Marked on the map");
-  const stampHint = submit.getByText(/A second independent drinker/i);
-  await expect(stampHint).toBeVisible();
-  await expect(stampHint).toContainText(/second independent drinker/i);
+  await expect(submit.getByText("Its pin now shows this dot.")).toBeVisible();
+  await expect(submit).not.toContainText(/second independent drinker/i);
 
-  // The venue card carries the same price on its own dated, badged row -
-  // alongside the price on record, which is still shown.
+  // The venue card carries the same price on its own row.
   const communityRow = venueSheet.locator(".communityPriceRow");
   await expect(communityRow).toBeVisible();
   await expect(communityRow).toContainText("£4.20");
-  await expect(communityRow).toContainText("today");
-
-  // The uncorroborated half of the policy, as the reader meets it: the figure
-  // shows in full, dated, and says where it stands rather than letting the
-  // reader assume a pin moved with it.
-  await expect(communityRow.locator(".communityPriceStanding")).toContainText(
-    /marked on the map as unconfirmed/i,
-  );
 
   // And the number the map gate actually reads. Every submission in this test
   // came from one stable account, so however many times it tapped, the venue
