@@ -42,9 +42,11 @@ const GENERATED = {
 
 const PENDING_KEY_PREFIX = "pubmaxx:plan-pending-route:v1:";
 
-async function createPlan(api: APIRequestContext): Promise<{ planId: string; memberToken: string }> {
+// The context request skips the page route that adds the test's own client
+// address, so the limited calls send it here.
+async function createPlan(api: APIRequestContext, ownClientIp: string): Promise<{ planId: string; memberToken: string }> {
   const created = await api.post("/api/plans", {
-    headers: { "idempotency-key": randomUUID() },
+    headers: { "idempotency-key": randomUUID(), "x-real-ip": ownClientIp },
     data: {
       title: "Route editor integrity",
       startTime: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
@@ -56,6 +58,7 @@ async function createPlan(api: APIRequestContext): Promise<{ planId: string; mem
   const body = (await created.json()) as { memberToken: string; plan: { plan: { id: string } } };
   const planId = body.plan.plan.id;
   const ready = await api.patch(`/api/plans/${planId}`, {
+    headers: { "x-real-ip": ownClientIp },
     data: {
       memberToken: body.memberToken,
       status: "ready",
@@ -110,12 +113,15 @@ async function openEditor(page: Page, suggest = true): Promise<void> {
   const fullPlan = page.getByRole("dialog", { name: "Night mode" })
     .getByRole("button", { name: "View full plan", exact: true });
   const edit = page.getByRole("button", { name: "Edit route" });
+  const preview = page.getByRole("heading", { name: "Route preview" });
   // A tap that lands before React attaches is dropped, so retry the tap
-  // itself until the editor answers.
+  // itself until the editor answers. A slow answer to a tap that landed
+  // leaves no Edit route button, so a retry stops once the editor is open.
   await expect(async () => {
+    if (await preview.isVisible()) return;
     if (await fullPlan.isVisible()) await fullPlan.click({ timeout: 1_000 });
     await edit.click({ timeout: 1_000 });
-    await expect(page.getByRole("heading", { name: "Route preview" })).toBeVisible({ timeout: 1_000 });
+    await expect(preview).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 20_000 });
   await expect(page.getByRole("button", { name: "Edit route" })).toHaveCount(0);
   if (suggest) await page.getByRole("button", { name: "Suggest swaps", exact: true }).click();
@@ -125,9 +131,9 @@ async function pendingDraft(page: Page, planId: string): Promise<string | null> 
   return page.evaluate((key) => window.localStorage.getItem(key), `${PENDING_KEY_PREFIX}${planId}`);
 }
 
-test("My crawls opens a saved crawl from the profile", async ({ page }, testInfo) => {
+test("My crawls opens a saved crawl from the profile", async ({ page, ownClientIp }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const { planId } = await createPlan(page.context().request);
+  const { planId } = await createPlan(page.context().request, ownClientIp);
   await preparePage(page);
   await answerClaimedHandleReads(page, (handle) => handle === ACCOUNTS.A.handle
     ? { id: ACCOUNTS.A.id, handle, name: "Sam" } : null);
@@ -149,10 +155,10 @@ test("My crawls opens a saved crawl from the profile", async ({ page }, testInfo
   await expect(routeRegion(page)).toBeVisible();
 });
 
-test("a host can save hand-picked stops in a saved crawl", async ({ page }, testInfo) => {
+test("a host can save hand-picked stops in a saved crawl", async ({ page, ownClientIp }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const api = page.context().request;
-  const { planId } = await createPlan(api);
+  const { planId } = await createPlan(api, ownClientIp);
   await preparePage(page);
   await page.goto(`/plan/${planId}`);
   await openEditor(page, false);
@@ -169,9 +175,9 @@ test("a host can save hand-picked stops in a saved crawl", async ({ page }, test
   expect((await storedStops(api, planId)).names).toEqual(["Arnos Arms", "The Black Heart", "The Oxford Arms"]);
 });
 
-test("the editor opens on the stored route, a save clears the draft, and a second save never loses a stop", async ({ page }) => {
+test("the editor opens on the stored route, a save clears the draft, and a second save never loses a stop", async ({ page, ownClientIp }) => {
   const api = page.context().request;
-  const { planId } = await createPlan(api);
+  const { planId } = await createPlan(api, ownClientIp);
   await preparePage(page);
   await page.goto(`/plan/${planId}`);
   await expect(routeRegion(page)).toBeVisible();
@@ -215,11 +221,12 @@ test("the editor opens on the stored route, a save clears the draft, and a secon
   expect(final.revision).toBe(3);
 });
 
-test("a draft older than the stored route never opens the editor and is cleared", async ({ page }) => {
+test("a draft older than the stored route never opens the editor and is cleared", async ({ page, ownClientIp }) => {
   const api = page.context().request;
-  const { planId, memberToken } = await createPlan(api);
+  const { planId, memberToken } = await createPlan(api, ownClientIp);
   // Another tab moves the route to revision 2.
   const moved = await api.patch(`/api/plans/${planId}`, {
+    headers: { "x-real-ip": ownClientIp },
     data: { memberToken, stops: [ARNOS, BOHEMIA, GEORGE], expectedRouteRevision: 1 },
   });
   expect(moved.ok()).toBeTruthy();
@@ -250,9 +257,9 @@ test("a draft older than the stored route never opens the editor and is cleared"
   await expect.poll(() => pendingDraft(page, planId)).toBeNull();
 });
 
-test("a stale save re-seeds the editor from the stored route and prints one line", async ({ page }) => {
+test("a stale save re-seeds the editor from the stored route and prints one line", async ({ page, ownClientIp }) => {
   const api = page.context().request;
-  const { planId, memberToken } = await createPlan(api);
+  const { planId, memberToken } = await createPlan(api, ownClientIp);
   await preparePage(page);
   await page.goto(`/plan/${planId}`);
   await expect(routeRegion(page)).toBeVisible();
@@ -263,6 +270,7 @@ test("a stale save re-seeds the editor from the stored route and prints one line
 
   // Another tab saves first.
   const moved = await api.patch(`/api/plans/${planId}`, {
+    headers: { "x-real-ip": ownClientIp },
     data: { memberToken, stops: [ARNOS, BOHEMIA, HAZINE], expectedRouteRevision: 1 },
   });
   expect(moved.ok()).toBeTruthy();
@@ -283,9 +291,9 @@ test("a stale save re-seeds the editor from the stored route and prints one line
   await expect(editorStops(page)).toHaveText([ARNOS.venueName, BOHEMIA.venueName, HAZINE.venueName]);
 });
 
-test("a triple-clicked Save sends one PATCH and leaves one line on screen", async ({ page }) => {
+test("a triple-clicked Save sends one PATCH and leaves one line on screen", async ({ page, ownClientIp }) => {
   const api = page.context().request;
-  const { planId } = await createPlan(api);
+  const { planId } = await createPlan(api, ownClientIp);
   await preparePage(page);
   const patches: string[] = [];
   await page.route(`**/api/plans/${planId}`, async (route) => {
