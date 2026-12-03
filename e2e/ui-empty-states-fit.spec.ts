@@ -28,17 +28,13 @@ test.describe("UI empty states and layout fit", () => {
     }
   });
 
-  test("signed-out Social Posts lane is worded at 390", async ({ page }) => {
+  test("the Social gate fits at 390", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/social");
-    await expect(page.getByRole("link", { name: "Posts", exact: true })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    // The open crawl card stays available before any public posts.
-    await expect(page.getByRole("heading", { name: "Find a crawl to join", exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Explore open crawls", exact: true })).toHaveAttribute("href", "/crawls");
-    await expect(page.getByText("Sign in to use Social.")).toHaveCount(0);
+    const main = page.getByRole("main");
+    await expect(main.getByRole("heading", { name: "Sign in to use Social" })).toBeVisible();
+    await expect(main.getByRole("link", { name: "Explore", exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 
   test("night crawl actions sit below the stop name without a dead band", async ({

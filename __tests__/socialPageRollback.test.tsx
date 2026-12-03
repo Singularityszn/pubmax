@@ -20,8 +20,8 @@ vi.mock("@/lib/heritageCrawls", () => ({
 }));
 
 vi.mock("@/app/social/SocialPageClient", () => ({
-  default: ({ rivalry, heritageCrawls, londonLaneOpen }: { rivalry: unknown[]; heritageCrawls: unknown[]; londonLaneOpen?: boolean }) =>
-    createElement("output", null, JSON.stringify({ rivalry, heritageCrawls, londonLaneOpen })),
+  default: ({ rivalry, heritageCrawls }: { rivalry: unknown[]; heritageCrawls: unknown[] }) =>
+    createElement("output", null, JSON.stringify({ rivalry, heritageCrawls })),
 }));
 
 import SocialPage from "@/app/social/page";
@@ -37,21 +37,12 @@ async function renderPage(search: Record<string, string> = {}): Promise<string> 
 }
 
 describe("Social server rollback boundary", () => {
-  it("does not load discover data when rollback is active", async () => {
+  it("loads public discovery data during a Social rollback", async () => {
     const html = await renderPage({ tab: "discover" });
 
-    expect(reads.rivalry).not.toHaveBeenCalled();
-    expect(reads.heritage).not.toHaveBeenCalled();
-    expect(html).toContain("{&quot;rivalry&quot;:[],&quot;heritageCrawls&quot;:[],&quot;londonLaneOpen&quot;:false}");
-  });
-
-  it("opens the signed-out London lane only while Social is live and not frozen", async () => {
-    expect(await renderPage(), "rollback closes the lane").toContain("&quot;londonLaneOpen&quot;:false");
-
-    vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "1");
-    expect(await renderPage(), "live Social opens it").toContain("&quot;londonLaneOpen&quot;:true");
-
-    vi.stubEnv("PUBMAX_SOCIAL_FREEZE", "social");
-    expect(await renderPage(), "the freeze pauses it").toContain("&quot;londonLaneOpen&quot;:false");
+    expect(reads.rivalry).toHaveBeenCalled();
+    expect(reads.heritage).toHaveBeenCalled();
+    expect(html).toContain("London");
+    expect(html).toContain("crawl-1");
   });
 });

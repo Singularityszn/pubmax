@@ -1,5 +1,7 @@
 "use client";
 
+import SocialAccountGate from "@/components/social/SocialAccountGate";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -129,20 +131,12 @@ function RollbackPreview() {
   );
 }
 
-function MissingCrewNotice({ crewId, invitationId, signedOut }: {
-  crewId: string;
-  invitationId: string | null;
-  signedOut: boolean;
-}) {
-  const invitationSignIn = signedOut && invitationId
-    ? crawlJoinSignInHref(crewId, `invitation=${invitationId}`) : null;
+function MissingCrewNotice() {
   return (
     <Shell>
       <section className="crews__notice" role="status">
-        <h1>{invitationSignIn ? "Sign in to see your invitation" : "This crew isn't open to you."}</h1>
-        <Link<string> className="crews__button" href={invitationSignIn ?? "/social"}>
-          {invitationSignIn ? "Sign in" : "Back to Social"}
-        </Link>
+        <h1>{"This crew isn't open to you."}</h1>
+        <Link className="crews__button" href="/social">Back to Social</Link>
       </section>
     </Shell>
   );
@@ -160,8 +154,9 @@ export default function PublicCrewRouteClient({
   planId?: string | null;
 }) {
   const router = useRouter();
-  const { accountRevision, identityResolved } = useAuth();
+  const { accountRevision, identityResolved, handle } = useAuth();
   const { signedIn, signedOut, unresolved } = useViewerSession();
+  const canReadPrivate = signedIn && identityResolved && Boolean(handle);
   const friendsLaunchEnabled = useSocialFriendsLaunch();
   const scope = crewAuthScope(crewId, String(accountRevision), identityResolved);
   const apiPath = `/api/social/crews/${encodeURIComponent(crewId)}`;
@@ -272,7 +267,7 @@ export default function PublicCrewRouteClient({
   useEffect(() => {
     if (!friendsLaunchEnabled) return;
     const generation = scopeGeneration.current;
-    if (!signedIn) {
+    if (!canReadPrivate) {
       void Promise.resolve().then(() => {
         if (scopeGeneration.current !== generation || scopeRef.current !== scope) return;
         setPrivateRead(null);
@@ -338,7 +333,7 @@ export default function PublicCrewRouteClient({
       active = false;
       controller.abort();
     };
-  }, [accessQuery, accountRevision, apiPath, friendsLaunchEnabled, identityResolved, privateRevision, signedIn, scope]);
+  }, [accessQuery, accountRevision, apiPath, canReadPrivate, friendsLaunchEnabled, privateRevision, scope]);
 
   useEffect(() => {
     if (joinScope !== scope || joinState !== "pending") return;
@@ -475,14 +470,14 @@ export default function PublicCrewRouteClient({
   ]);
 
   const currentPreview = publicPreview?.crewId === crewId ? publicPreview : null;
-  const currentPrivateRead = privateReadScope === scope ? privateRead : null;
-  const currentPrivateState = privateStateScope === scope ? privateState : "idle";
+  const currentPrivateRead = canReadPrivate && privateReadScope === scope ? privateRead : null;
+  const currentPrivateState = canReadPrivate && privateStateScope === scope ? privateState : "idle";
   const currentJoinState = joinScope === scope ? joinState : "none";
   const currentBusy = busyScope === scope && busy;
   const currentProblem = problemScope === scope ? problem : "";
   if (!friendsLaunchEnabled) return <RollbackPreview />;
   const privateReadPending = privateCrewReadPending(
-    unresolved, signedIn, privateStateScope === scope, currentPrivateState,
+    unresolved || (signedIn && !identityResolved), canReadPrivate, privateStateScope === scope, currentPrivateState,
   );
 
   // Preserve existing authenticated invitation behaviour even when the same
@@ -509,7 +504,7 @@ export default function PublicCrewRouteClient({
 
   if (
     !privateReadPending && currentPreview &&
-    (signedOut || currentPrivateRead?.kind === "preview")
+    (!canReadPrivate || currentPrivateRead?.kind === "preview")
   ) {
     return (
       <Shell>
@@ -547,25 +542,22 @@ export default function PublicCrewRouteClient({
     return <CrewDetailClient crewId={crewId} invitationId={invitationId} />;
   }
 
-  if (
-    (signedOut && publicState === "missing") ||
-    (signedIn && currentPrivateState === "missing")
-  ) {
-    return <MissingCrewNotice crewId={crewId} invitationId={invitationId} signedOut={signedOut} />;
-  }
-
   return (
-    <Shell>
-      <section className="crews__notice" role="alert">
-        <h1>Could not load this crew.</h1>
-        <button
-          type="button"
-          className="crews__button"
-          onClick={() => window.location.reload()}
-        >
-          Try again
-        </button>
-      </section>
-    </Shell>
+    <SocialAccountGate returnTo={`/social/crews/${crewId}${accessQuery}`}>
+      {currentPrivateState === "missing" ? <MissingCrewNotice /> : (
+        <Shell>
+          <section className="crews__notice" role="alert">
+            <h1>Could not load this crew.</h1>
+            <button
+              type="button"
+              className="crews__button"
+              onClick={() => window.location.reload()}
+            >
+              Try again
+            </button>
+          </section>
+        </Shell>
+      )}
+    </SocialAccountGate>
   );
 }

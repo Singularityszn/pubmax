@@ -107,26 +107,10 @@ test("/feed redirects to Social and renders its reachable boundary state (issue 
 }) => {
   const errors = watchPageErrors(page);
   await dismissMapFirstRunTour(page);
-  await page.route("**/api/social/posts?lane=london**", (route) =>
-    route.fulfill({ json: { posts: [], nextCursor: null } }),
-  );
-  const laneResponse = page.waitForResponse("**/api/social/posts?lane=london**");
   const response = await page.goto("/feed");
   expect(response?.status()).toBe(200);
-
-  // PR #765 (5adfb689) retired /feed's London-tab + Feed-lanes filter group
-  // in favour of the unified Social shell. /feed now redirects to /social.
-  // Default Chromium has no signed-in account. The exact launch copy can move,
-  // but the reachable boundary must remain honest and actionable.
-  await expect(
-    page.getByRole("heading", { name: "Social", exact: true }),
-  ).toBeVisible();
-  // The first view offers a crawl before any public posts.
-  await expect(page.getByRole("heading", { name: "Find a crawl to join", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Explore open crawls", exact: true })).toHaveAttribute("href", "/crawls");
-  await expect(page.getByRole("heading", { name: "Latest pint prices we hold", exact: true })).toBeVisible();
-  await laneResponse;
-  await expect(page.locator(".socialLondonLane")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/social$/);
+  await expect(page.getByRole("heading", { name: "Sign in to use Social", exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

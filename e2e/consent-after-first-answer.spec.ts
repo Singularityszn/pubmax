@@ -108,27 +108,13 @@ for (const theme of ["light", "dark"] as const) {
       const beacons = await prepareUnanswered(page, { width: 320, height: 568 });
       await storeThemeChoice(page, theme);
       await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
-      let releaseLane!: () => void;
-      const lanePending = new Promise<void>((resolve) => { releaseLane = resolve; });
-      await page.route("**/api/social/posts?lane=london**", async (route) => {
-        await lanePending;
-        await route.fulfill({ json: { posts: [], nextCursor: null } });
-      });
-      const laneResponse = page.waitForResponse("**/api/social/posts?lane=london**");
       await page.goto("/social", { waitUntil: "domcontentloaded" });
       await firstRouteRecorded(page);
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       const prompt = page.getByLabel("Anonymous analytics choice");
       await expect(prompt).toHaveCount(0);
-      const primarySlot = page.locator(".socialPage .screenPrimary").filter({ visible: true });
-      await expect(primarySlot.getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
-      releaseLane();
-      await laneResponse;
-      const primary = primarySlot.getByRole("link", { name: "Sign in", exact: true });
+      const primary = page.getByRole("main").locator("[data-primary-action]").getByRole("link", { name: "Sign in", exact: true });
       await expect(primary).toBeVisible();
-      const openTable = page.getByRole("link", { name: "Explore open crawls", exact: true });
-      await expect(openTable).toBeVisible();
-      await expect(page.locator(".socialLondonLane")).toHaveCount(0);
       await page.evaluate(() => document.fonts.ready);
       const freshBox = await primary.boundingBox();
       expect(freshBox).not.toBeNull();

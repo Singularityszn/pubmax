@@ -3,21 +3,21 @@ import { redirect } from "next/navigation";
 
 import SiteNav from "@/components/nav/SiteNav";
 import SharedSocialPost from "@/components/social/SharedSocialPost";
+import SocialAccountGate from "@/components/social/SocialAccountGate";
 import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
 import { buildCityRivalrySnapshot } from "@/lib/cityRivalry";
 import { loadFeaturedOpenTable } from "@/lib/featuredOpenTable.server";
 import { FEATURED_OPEN_TABLE_SELECTION } from "@/lib/featuredOpenTableSelection";
 import { loadHeritageCrawls } from "@/lib/heritageCrawls";
-import { isSocialPostId, type SocialPostView } from "@/lib/socialPostPermalink";
-import { parseSocialShellSearch } from "@/lib/socialShell";
+import { isSocialPostId, socialPostPermalink, type SocialPostView } from "@/lib/socialPostPermalink";
+import { parseSocialShellSearch, socialShellHref } from "@/lib/socialShell";
 import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV, socialDocumentRobots, socialSurfaceName } from "@/lib/socialLaunch";
-import { socialLondonLaneOpen } from "@/lib/socialLondonLane.server";
 import { loadSocialAlternatives } from "@/lib/socialAlternatives.server";
 
 import SocialPageClient from "./SocialPageClient";
 
 const SOCIAL_DESCRIPTION =
-  "Pub-night posts in the order they went up, plus public posts about pubs.";
+  "Sign in and choose a handle to read and share pub-night posts.";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -88,17 +88,19 @@ export default async function SocialPage({
   const input = await searchParams;
   const selection = selectedPost(input);
   if (selection) {
-    return <><SiteNav active="social" /><SharedSocialPost {...selection} /></>;
+    return (
+      <SocialAccountGate returnTo={socialPostPermalink(selection.postId, selection.view)}>
+        <SiteNav active="social" />
+        <SharedSocialPost {...selection} />
+      </SocialAccountGate>
+    );
   }
   const state = parseSocialShellSearch(toUrlSearchParams(input));
   if (!state.valid) redirect("/social");
 
   const friendsLaunchEnabled = isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV]);
-  // A stranger reads the London lane unless Social is rolled back or frozen.
-  const londonLaneOpen = socialLondonLaneOpen();
-
   const [rivalry, heritageCrawls] =
-    friendsLaunchEnabled && state.tab === "discover"
+    state.tab === "discover"
       ? await Promise.all([buildCityRivalrySnapshot(), loadHeritageCrawls()])
       : [[], []];
   const posts = friendsLaunchEnabled && state.tab === "posts";
@@ -109,15 +111,15 @@ export default async function SocialPage({
     ])
     : [undefined, undefined];
 
-  return (
+  const page = (
     <SocialPageClient
       initialState={state}
       rivalry={rivalry}
       heritageCrawls={heritageCrawls}
       friendsLaunchEnabled={friendsLaunchEnabled}
-      londonLaneOpen={londonLaneOpen}
       publicAlternatives={publicAlternatives}
       featuredOpenTable={featuredOpenTable}
     />
   );
+  return posts ? <SocialAccountGate returnTo={socialShellHref(state)}>{page}</SocialAccountGate> : page;
 }
