@@ -132,7 +132,7 @@ function PalNightCrew({ crew, palName }: { crew: Crew; palName: string }) {
   const inviteUrl = crew.invite.url;
   const share = async () => {
     const outcome = await shareNightObject({ title: "Tonight", text: palNightInviteText(palName), url: inviteUrl });
-    if (outcome === "shared" || outcome === "whatsapp") finishPlanActionShare(safeSessionStorage(), user?.id, crew.planId);
+    if (outcome === "shared" || outcome === "whatsapp") finishPlanActionShare(safeSessionStorage(), user?.id);
     // A WhatsApp fallback only opens a draft, so it is ready to send, not sent.
     setSent(outcome === "failed" ? "failed" : outcome === "cancelled" ? "idle" : outcome === "whatsapp" ? "whatsapp" : "sent");
   };

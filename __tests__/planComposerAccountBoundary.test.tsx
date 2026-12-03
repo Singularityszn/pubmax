@@ -776,7 +776,7 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     expect(writes).toHaveLength(1);
     expect(JSON.parse(String(writes[0]?.[1]?.body))).toMatchObject({ creatorName: "Guest host", stops: GENERATED.stops });
     expect(fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate"))).toHaveLength(1);
-    expect(finishPlanActionShare(sessionStorage, ACCOUNT_A.id, "guest-plan")).toBe(true);
+    expect(finishPlanActionShare(sessionStorage, ACCOUNT_A.id)).toBe(true);
   });
 
   it("preserves a newer intake after sign-in clears the anonymous request", async () => {

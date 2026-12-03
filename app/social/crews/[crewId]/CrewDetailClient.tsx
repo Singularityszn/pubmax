@@ -449,7 +449,7 @@ export default function CrewDetailClient({
       );
       const outcome = parseCrewMutation(body);
       if (!outcome?.invitationId) throw new Error("Could not invite them.");
-      if (crew?.kind === "member") finishPlanActionShare(safeSessionStorage(), user?.id, crew.plan.plan.id);
+      finishPlanActionShare(safeSessionStorage(), user?.id);
       setInviteLink(
         crewInviteUrl(
           crewId,
@@ -574,7 +574,7 @@ export default function CrewDetailClient({
     if (!inviteLink) return;
     try {
       await navigator.clipboard.writeText(inviteLink);
-      if (crew?.kind === "member") finishPlanActionShare(safeSessionStorage(), user?.id, crew.plan.plan.id);
+      finishPlanActionShare(safeSessionStorage(), user?.id);
       setCopied(true);
       setTimeout(() => setCopied(false), 2400);
     } catch {
@@ -661,7 +661,7 @@ export default function CrewDetailClient({
 
         {ownsCrawl && crew.admission ? (
           <CrawlAdmissionSettings key={`${crew.admission.acceptsRequests}-${crew.admission.capacity}`}
-            planId={crew.plan.plan.id} settings={crew.admission} busy={busy} onSave={(settings) => void saveAdmission(settings)} />
+            settings={crew.admission} busy={busy} onSave={(settings) => void saveAdmission(settings)} />
         ) : null}
 
         {manages ? (

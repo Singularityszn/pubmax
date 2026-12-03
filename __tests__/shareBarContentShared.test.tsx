@@ -13,7 +13,7 @@ vi.mock("@/components/auth/authContext", () => ({
 }));
 vi.mock("@/lib/planInviteTokenClient", async (original) => ({
   ...await original<typeof import("@/lib/planInviteTokenClient")>(),
-  refreshPlanInviteToken: async () => "693fb655a1c34e7d8b0f2a1c4d5e6f70",
+  refreshPlanInviteToken: async () => "0123456789abcdef0123456789abcdef",
 }));
 
 import ShareBar from "@/components/share/ShareBar";
@@ -157,7 +157,7 @@ describe("the first successful Plan invite releases handle deferral", () => {
       title: "A night out",
       text: "Join us",
       initialVibeSlug: null,
-      inviteToken: "693fb655a1c34e7d8b0f2a1c4d5e6f70",
+      inviteToken: "0123456789abcdef0123456789abcdef",
     })));
     expect(planActionDefersHandleClaim(sessionStorage, "host")).toBe(true);
   });
@@ -178,7 +178,13 @@ describe("the first successful Plan invite releases handle deferral", () => {
     vi.spyOn(window, "open").mockReturnValue({ opener: window } as Window);
     await act(async () => container.querySelector<HTMLElement>(`[aria-label="${label}"]`)!.click());
     expect(planActionDefersHandleClaim(sessionStorage, "host")).toBe(false);
-    expect(analytics.trackEvent).toHaveBeenCalledWith("plan_invite_sent", { channel });
+    if (channel === "copy") {
+      expect(analytics.trackEvent).toHaveBeenCalledWith("plan_invite_link_copied");
+      expect(analytics.trackEvent).not.toHaveBeenCalledWith("plan_invite_sent", expect.anything());
+    } else {
+      expect(analytics.trackEvent).toHaveBeenCalledWith("plan_invite_sent", { channel });
+      expect(analytics.trackEvent).not.toHaveBeenCalledWith("plan_invite_link_copied");
+    }
   });
 
   it.each(["cancelled native", "failed copy", "blocked WhatsApp"])("keeps deferral after %s", async (failure) => {
@@ -196,6 +202,7 @@ describe("the first successful Plan invite releases handle deferral", () => {
     await act(async () => container.querySelector<HTMLElement>(`[aria-label="${label}"]`)!.click());
     expect(planActionDefersHandleClaim(sessionStorage, "host")).toBe(true);
     expect(analytics.trackEvent).not.toHaveBeenCalledWith("plan_invite_sent", expect.anything());
+    expect(analytics.trackEvent).not.toHaveBeenCalledWith("plan_invite_link_copied");
   });
 });
 
@@ -232,7 +239,7 @@ describe("other saved Plan invite handoffs", () => {
     await act(async () => root.render(createElement(LastCrewInvite, { planId, planTitle: "Friday sorted" })));
     await act(async () => container.querySelector<HTMLButtonElement>("button")!.click());
     expect(planActionDefersHandleClaim(sessionStorage, "host")).toBe(["cancelled", "failed copy"].includes(outcome));
-    if (outcome === "copy") expect(navigator.clipboard.writeText).toHaveBeenCalledWith(expect.stringContaining("/invite/693fb655a1c34e7d8b0f2a1c4d5e6f70"));
+    if (outcome === "copy") expect(navigator.clipboard.writeText).toHaveBeenCalledWith(expect.stringContaining("/invite/0123456789abcdef0123456789abcdef"));
   });
 
   it.each([true, false])("settles a private invite only when copying succeeds: %s", async (success) => {
@@ -254,7 +261,7 @@ describe("other saved Plan invite handoffs", () => {
     if (!success) vi.mocked(navigator.clipboard.writeText).mockRejectedValueOnce(new Error("Unavailable"));
     await act(async () => root.render(createElement(CrawlAdmissionSettings, {
       planId, busy: false, onSave: () => undefined,
-      settings: { acceptsRequests: true, capacity: 6, shareToken: "693fb655a1c34e7d8b0f2a1c4d5e6f70" },
+      settings: { acceptsRequests: true, capacity: 6, shareToken: "0123456789abcdef0123456789abcdef" },
     })));
     await act(async () => [...container.querySelectorAll<HTMLButtonElement>("button")]
       .find((button) => button.textContent === "Copy crawl link")!.click());
