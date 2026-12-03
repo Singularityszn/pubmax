@@ -63,7 +63,7 @@ export default function TodayQuietPintCard({ module }: Props) {
                   href={row.sourceRef}
                   target="_blank"
                   rel="noreferrer noopener"
-                  aria-label={`Read about ${row.name}`}
+                  aria-label={`Read history of ${row.name}`}
                 >
                   Read history
                 </a>

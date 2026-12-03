@@ -1,6 +1,7 @@
 import { test, expect, type Page, type Locator } from "@playwright/test";
 import { storeThemeChoice } from "./helpers/themeClock";
 import { mockReadyEmptyOut, mockTonightSpine, openQuietNight } from "./helpers/tonightFixtures";
+import { TONIGHT_SOURCE_EXPLANATION } from "./helpers/tonightSourceCopy";
 
 // First-class /tonight screen E2E. WebGL-agnostic. Fed by the PRIMARY What's-On
 // spine (/api/whats-on) — same source as the map Tonight lane. Tolerant of a
@@ -91,7 +92,7 @@ test("unknown source freshness never displays request time as checked", async ({
   );
 
   await page.goto("/tonight");
-  await expect(page.locator("[data-tonight-provenance]")).toHaveCount(0);
+  await expect(page.locator("body")).not.toContainText(TONIGHT_SOURCE_EXPLANATION);
   await expect(page.getByText(/Checked 15 Jul/i)).toHaveCount(0);
 });
 
@@ -267,7 +268,7 @@ test("a failed listings request can be retried", async ({ page }) => {
     "empty",
   );
   await expectNoEventsWithPubSuggestions(page);
-  await expect(page.locator("[data-tonight-provenance]")).toHaveCount(0);
+  await expect(page.locator("body")).not.toContainText(TONIGHT_SOURCE_EXPLANATION);
   expect(requests).toBe(2);
 });
 
@@ -427,14 +428,14 @@ test("scopes the empty answer to events when the whole feed is Ticketmaster", as
   );
   await expect(page.getByTestId("tonight-hyped-row").first()).toBeVisible();
   await expect(page.locator(".tonightStatus")).toContainText("1 sourced live music listing below.");
-  await expect(page.locator("[data-tonight-provenance]")).toHaveCount(0);
+  await expect(page.locator("body")).not.toContainText(TONIGHT_SOURCE_EXPLANATION);
   await expect(page.locator(".tonightList")).toHaveCount(0);
   const music = page.locator('[aria-labelledby="music-tonight-title"]');
   await expect(music).toBeVisible();
   await expect(music.locator(".dealsTonightCard")).toHaveCount(1);
   await expect(music.getByText("Day Fever - London", { exact: true })).toBeVisible();
-  await expect(music.getByText("Ticketmaster · sourced", { exact: true })).toBeVisible();
-  await expect(music.locator(".dealsTonightChecked")).toHaveText("No date on this yet");
+  await expect(music.locator(".outSourceCredit")).toContainText("Ticketmaster");
+  await expect(music).not.toContainText(TONIGHT_SOURCE_EXPLANATION);
 
   // No Ticketmaster title reaches the first screen, whatever kind it arrived as.
   for (const title of [

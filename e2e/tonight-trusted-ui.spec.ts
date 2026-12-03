@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { expect, test, type Locator, type Page, type Request } from "@playwright/test";
+import { TONIGHT_SOURCE_EXPLANATION } from "./helpers/tonightSourceCopy";
 
 // Explicit Venue acceptance, the spine's single fetch and honest freshness.
 // The grouping half of this surface is e2e/tonight-trusted-ui-grouping.spec.ts.
@@ -267,7 +268,7 @@ test.describe("Tonight trusted UI", () => {
   test("renders honest unknown freshness, never request time", async ({ page }) => {
     await mockWhatsOn(page, { sourceFreshnessKind: "unknown", sourceObservedAt: null });
     await openTonight(page);
-    await expect(page.locator("[data-tonight-provenance]")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(TONIGHT_SOURCE_EXPLANATION);
     // 24 Jul is the mocked servedAt. The hyped pubs pack carries its own real
     // credit dates (one of them is 24 Jul), so only a stamp outside that
     // section is the request time leaking.

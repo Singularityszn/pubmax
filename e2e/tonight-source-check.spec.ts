@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { TONIGHT_SOURCE_EXPLANATION } from "./helpers/tonightSourceCopy";
 
 for (const width of [1280, 390]) {
   test(`Tonight hides unmatched events and source explanations at ${width}px`, async ({ page }, testInfo) => {
@@ -25,7 +26,7 @@ for (const width of [1280, 390]) {
     } }));
     await page.goto("/tonight");
     await expect(page.getByText("Some event listings are not matched to a pub.", { exact: true })).toBeVisible();
-    await expect(page.locator("[data-tonight-provenance]")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(TONIGHT_SOURCE_EXPLANATION);
     await expect(page.getByText("A dated concert", { exact: true })).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath(`source-check-${width}.png`), fullPage: true });
   });
@@ -49,7 +50,7 @@ for (const width of [1280, 390]) {
       openPlans: [], attribution: [], providers: [], observedAt: { ticketmaster: now },
     } }));
     await page.goto("/tonight");
-    await expect(page.locator("[data-tonight-provenance]")).toHaveCount(0);
+    await expect(page.locator("body")).not.toContainText(TONIGHT_SOURCE_EXPLANATION);
     await page.screenshot({ path: testInfo.outputPath(`shared-source-${width}.png`), fullPage: true });
   });
 }
@@ -87,13 +88,10 @@ for (const width of [1280, 390]) {
         if (matched) {
           await expect(page.getByRole("heading", { name: "Live music tonight", exact: true })).toBeVisible();
           await expect(page.getByText("Known publisher gig", { exact: true })).toBeVisible();
-          const music = page.locator('[aria-labelledby="music-tonight-title"]');
-          if (complete) await expect(music).toContainText("Checked");
-          else await expect(music).not.toContainText("Checked");
         } else {
           await expect(page.getByText("Known publisher gig", { exact: true })).toHaveCount(0);
         }
-        await expect(page.locator("[data-tonight-provenance]")).toHaveCount(0);
+        await expect(page.locator("body")).not.toContainText(TONIGHT_SOURCE_EXPLANATION);
         await page.screenshot({ path: info.outputPath("publisher-boundary.png"), fullPage: true });
       });
     }

@@ -12,6 +12,7 @@ import type { TonightOutAnswer } from "@/lib/tonightOutListings";
 import { matchVenueId, type WhatsOnKindObservedAt, type WhatsOnRow } from "@/lib/whatsOn";
 import { mapThingsToDoToRows } from "@/lib/whatsOnCitymcp";
 import type { LoadWhatsOnResult } from "@/lib/whatsOnStore";
+import { TONIGHT_SOURCE_EXPLANATION } from "../e2e/helpers/tonightSourceCopy";
 
 vi.mock("@/components/map/useWhatsOnTonight", () => ({ useWhatsOnTonight: vi.fn() }));
 vi.mock("@/components/out/useOutListings", () => ({ useOutListings: vi.fn() }));
@@ -75,11 +76,10 @@ describe.each(["initial", "browser"] as const)("Tonight exclusions in the %s rea
     (out) => {
       for (const observedAt of [cask.observedAt, ""]) {
         const doc = documentFor(path, [{ ...cask, observedAt }], out);
-        expect(doc.querySelector('[data-tonight-provenance]')).toBeNull();
+        expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
         expect(doc.querySelector(".tonightPrimary")?.getAttribute("data-status"))
           .toBe(out.pending ? "idle" : "error");
         expect(doc.body.textContent).not.toContain("Bluegrass");
-        expect(doc.body.textContent).not.toContain("The pub listings source check date is not recorded.");
       }
     },
   );
@@ -95,7 +95,7 @@ describe.each(["initial", "browser"] as const)("Tonight exclusions in the %s rea
     const doc = documentFor(path, [cask, ...deals], { body: readyBody, failed: false, pending: false });
     expect(doc.body.textContent).toContain("Sunday food offer");
     expect(doc.body.textContent).not.toContain("Bluegrass");
-    expect(doc.querySelector('[data-tonight-provenance]')).toBeNull();
+    expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
   });
 
   it("keeps accepted duplicate versions visible without a hidden-listing claim", () => {
@@ -103,7 +103,7 @@ describe.each(["initial", "browser"] as const)("Tonight exclusions in the %s rea
     for (const rows of [[cask, fresh], [fresh, cask]]) {
       const doc = documentFor(path, rows, { body: null, failed: true, pending: false }, { music: FRESH });
       expect(doc.body.textContent).toContain("Bluegrass");
-      expect(doc.querySelector('[data-tonight-provenance]')).toBeNull();
+      expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
     }
   });
 });

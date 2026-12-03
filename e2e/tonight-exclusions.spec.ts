@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { WhatsOnRow } from "../lib/whatsOn";
+import { TONIGHT_SOURCE_EXPLANATION } from "./helpers/tonightSourceCopy";
 
 const NOW = "2026-10-25T12:00:00Z";
 const FRESH = "2026-10-25T11:00:00Z";
@@ -115,7 +116,7 @@ for (const width of [1440, 390]) {
           await expect(page.getByRole("heading", { name: "Unmatched concert", exact: true })).toHaveCount(0);
         }
       }
-      await expect(page.locator("[data-tonight-provenance]")).toHaveCount(0);
+      await expect(page.locator("body")).not.toContainText(TONIGHT_SOURCE_EXPLANATION);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({ path: info.outputPath(`${scenario.replaceAll(" ", "-")}-${width}.png`), fullPage: true });
     });

@@ -156,7 +156,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   On **Today**, the cheap-pints and quiet-pint lists show each selected drink, serving and price.
 
-  Price selection keeps each record's evidence separate, even when two amounts match. The quiet-pint list retains independent history credits. Tonight uses the same quiet-pint list.
+  Price selection keeps each record's evidence separate, even when two amounts match. Each quiet-pint row links to its pub's history. Tonight uses the same quiet-pint list.
 
   The cheapest-pint answer shows the selected drink, serving and price when available. A failed or incomplete nearby search uses the London city answer when available.
 

@@ -18,7 +18,6 @@ import {
   editorialSnapshotIsStale,
   editorialStaleLine,
   editorialThisWeekItems,
-  editorialViaChip,
   parseEditorialSnapshot,
 } from "@/lib/editorial";
 import { EDITORIAL_PATH, loadEditorialSnapshot } from "@/lib/editorialLoader";
@@ -368,7 +367,6 @@ describe("editorial overlay: degraded reads are not empty", () => {
 describe("editorial overlay: copy", () => {
   it("credits a link-out rail, never an observation PUBMAXX made", () => {
     expect(EDITORIAL_RAIL_TITLE).toBe("Also this week");
-    expect(editorialViaChip("Deserter")).toBe("via Deserter");
     expect(editorialOglMark("ogl")).toBe("OGL");
     expect(editorialOglMark("rss-std")).toBeNull();
     expect(editorialOglAttributionForSource("gla-80117")).toEqual({

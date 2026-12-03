@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { HypedPub } from "@/lib/hypedPubs";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 
+import { TONIGHT_SOURCE_EXPLANATION } from "../e2e/helpers/tonightSourceCopy";
+
 /**
  * What a reader really meets, in a real DOM.
  *
@@ -236,7 +238,7 @@ describe("the tonight lede, hydrated", () => {
     await mount({ hypedPubs: HYPED });
     expect(container.textContent).not.toContain("Quiet one tonight");
     expect(container.textContent).not.toContain("city’s having a quiet one tonight");
-    expect(container.querySelector('[data-tonight-provenance]')).toBeNull();
+    expect(container.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
     expect(ledeText()).toContain("Chain listings are available below.");
     expect(ledeText()).not.toContain("No confirmed events listed tonight");
   });

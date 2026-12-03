@@ -122,7 +122,6 @@ import {
   tonightHeldRowCount,
   tonightListingsNoteLine,
   tonightLiveReadUnavailable,
-  tonightMusicLaneObservedAt,
   tonightNoteOffersRetry,
   tonightPaintStatus,
   tonightPicksState,
@@ -649,24 +648,12 @@ export default function TonightClient({
   // A chain row has its own labelled block now, so it leaves the generic Deals
   // lane: one Wetherspoon offer under two headings is the same offer counted
   // twice, and the unlabelled heading is the one that reads as the city's.
-  // The music lane mixes What's-On and Out cards, so one stamp has to cover
-  // both reads, each dated by its own evidence (lib/tonightOutListings.ts).
-  const musicLaneObservedAt = useMemo(
-    () =>
-      tonightMusicLaneObservedAt({
-        rows: withoutTonightChainRows(groupedSecondaryAll.map((group) => group.row)),
-        outEvents: outBody?.events ?? [],
-        kindObservedAt,
-        outObservedAt: outBody?.observedAt,
-      }),
-    [groupedSecondaryAll, outBody, kindObservedAt],
-  );
   const secondaryLanes = (
     <>
       <div className="tonightSecondaryLanes tonightSecondaryLanes--mobile">
         <DealsTonightLane rows={secondaryHeroes} anchor={dealAnchor} now={listingsAt} />
       </div>
-      <MusicTonightLane rows={secondaryHeroes} asOf={musicLaneObservedAt} cachedRows={cachedRows} />
+      <MusicTonightLane rows={secondaryHeroes} cachedRows={cachedRows} />
     </>
   );
   const newsArea = areaNewsSlug(tonightNear, nightAreas);

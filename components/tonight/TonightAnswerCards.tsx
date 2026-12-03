@@ -10,8 +10,8 @@ import RegularNightStillOn from "@/components/tonight/RegularNightStillOn";
 import TonightPubPulse from "@/components/tonight/TonightPubPulse";
 import {
   DRINKER_REGULAR_NIGHTS_HEADING,
-  DRINKER_REGULAR_NIGHTS_LEAD,
   REGULAR_NIGHTS_HEADING,
+  regularNightsLead,
   regularNightTimeLabel,
   type DrinkerRegularNight,
   type RegularNight,
@@ -156,7 +156,7 @@ function RegularNightsContent({ view }: { view: TonightRegularNightsView }) {
       aria-labelledby="tonight-regular-heading"
       data-testid="tonight-regular-nights"
     >
-      <p className="tonightAnswerMeta">{`What runs on ${answer.weekdayLabel}s. Not tonight’s listing, so check before you go.`}</p>
+      <p className="tonightAnswerMeta">{regularNightsLead(answer)}</p>
       {shown.length > 0 ? (
         <ul className="tonightRegularList">
           {shown.map((night) => (
@@ -189,7 +189,6 @@ function RegularNightsContent({ view }: { view: TonightRegularNightsView }) {
       {drinker.length > 0 ? (
         <div data-testid="tonight-regular-drinker">
           <h4 className="tonightRegularHeading">{DRINKER_REGULAR_NIGHTS_HEADING}</h4>
-          <p className="tonightAnswerMeta">{DRINKER_REGULAR_NIGHTS_LEAD}</p>
           <ul className="tonightRegularList">
             {drinker.map((night) => (
               <DrinkerNightRow key={night.id} night={night} />

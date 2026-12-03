@@ -17,6 +17,7 @@ import type { TonightOutAnswer } from "@/lib/tonightOutListings";
 import type { LoadWhatsOnResult } from "@/lib/whatsOnStore";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 import type { HypedPub } from "@/lib/hypedPubs";
+import { TONIGHT_SOURCE_EXPLANATION } from "../e2e/helpers/tonightSourceCopy";
 
 vi.mock("@/components/out/useOutListings", () => ({ useOutListings: vi.fn() }));
 vi.mock("@/components/map/useWhatsOnTonight", () => ({ useWhatsOnTonight: vi.fn() }));
@@ -252,7 +253,7 @@ describe("Tonight's serialized Out answer", () => {
         const listings = state === "failed" ? null : { ...whatsOn, rows: state === "empty" ? [] : whatsOn.rows };
         const doc = new DOMParser().parseFromString(renderDocument(readyOut, listings), "text/html");
         expect(doc.body.textContent).not.toContain("Pub comedy night");
-        expect(doc.querySelector('[data-tonight-provenance="out"]')).toBeNull();
+        expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
       },
     );
 
@@ -268,7 +269,7 @@ describe("Tonight's serialized Out answer", () => {
       );
       const doc = new DOMParser().parseFromString(html, "text/html");
       expect(doc.body.textContent).toContain("Thursday chain deal");
-      expect(doc.querySelector('[data-tonight-provenance]')).toBeNull();
+      expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
     });
 
     it("counts only the displayed Out music card beside a hidden pub event and an unmatched event", () => {
@@ -278,7 +279,7 @@ describe("Tonight's serialized Out answer", () => {
       }), "text/html");
       expect(doc.body.textContent).toContain("Thursday live music");
       expect(doc.body.textContent).not.toContain("Pub comedy night");
-      expect(doc.querySelector('[data-tonight-provenance]')).toBeNull();
+      expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
     });
 
     it.each([OBSERVED, undefined, "not-a-date"])("omits source explanations for unmatched Out reads: %s", (observedAt) => {
@@ -286,7 +287,7 @@ describe("Tonight's serialized Out answer", () => {
         ...readyOut,
         body: { ...body, events: [{ ...unmatched, observedAt: observedAt ?? "" }], observedAt: observedAt ? { skiddle: observedAt } : {} },
       }), "text/html");
-      expect(doc.querySelector('[data-tonight-provenance]')).toBeNull();
+      expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
     });
 
     it.each([
@@ -305,7 +306,7 @@ describe("Tonight's serialized Out answer", () => {
           observedAt: { ticketmaster: OBSERVED, skiddle: OBSERVED },
         },
       }, whatsOn, [suggestion]), "text/html");
-      expect(doc.querySelector('[data-tonight-provenance]')).toBeNull();
+      expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
     });
 
     it.each([
@@ -319,7 +320,7 @@ describe("Tonight's serialized Out answer", () => {
         failed, pending,
         body: { ...body, events: [unmatched], listingsStatus, venueMatch },
       }), "text/html");
-      expect(doc.querySelector('[data-tonight-provenance="out"]')).toBeNull();
+      expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
     });
 
     it.each([{ otherEvents: [] }, { otherEvents: [unmatched] }])("retains a stale pub match when display filtering removes it: $otherEvents", ({ otherEvents }) => {
@@ -328,7 +329,7 @@ describe("Tonight's serialized Out answer", () => {
         body: { ...body, events: [stale, ...otherEvents], observedAt: { skiddle: STALE_OBSERVED } },
       }, { ...whatsOn, rows: [] }, [suggestion]), "text/html");
       expect(doc.body.textContent).not.toContain("Thursday live music");
-      expect(doc.querySelector('[data-tonight-provenance="out"]')).toBeNull();
+      expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
     });
 
     it.each(["2026-10-21T09:00:00Z", "not-a-date"])("omits unmatched publishers and their source dates: %s", (observedAt) => {
@@ -340,14 +341,14 @@ describe("Tonight's serialized Out answer", () => {
           observedAt: {},
         },
       }), "text/html");
-      expect(doc.querySelector('[data-tonight-provenance]')).toBeNull();
+      expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
     });
 
     it("omits source explanations for a truly empty read", () => {
       const doc = new DOMParser().parseFromString(renderDocument({
         ...readyOut, body: { ...body, events: [], observedAt: { ticketmaster: OBSERVED } },
       }), "text/html");
-      expect(doc.querySelector('[data-tonight-provenance]')).toBeNull();
+      expect(doc.body.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
     });
   });
 
