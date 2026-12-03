@@ -11,11 +11,22 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
 
 const bundleRows = vi.hoisted(() => ({ rows: [] as unknown[], unavailable: false }));
 vi.mock("@/lib/ukPriceBundle.server", () => ({
-  ukPriceBundleRowsFor: async (venueId: string) => {
-    const rows = bundleRows.rows.filter((row) => (row as { venueId?: unknown }).venueId === venueId);
-    return { status: bundleRows.unavailable ? "unavailable" : rows.length ? "ready" : "empty", rows };
-  },
+  ukPriceBundleReader: async () => ({
+    status: bundleRows.unavailable ? "unavailable" : bundleRows.rows.length ? "ready" : "empty",
+    rowsFor: (venueId: string) => bundleRows.unavailable
+      ? []
+      : bundleRows.rows.filter((row) => (row as { venueId?: unknown }).venueId === venueId),
+  }),
 }));
+
+const baseIndex = vi.hoisted(() => ({ unavailable: false }));
+vi.mock("@/lib/ukBaseIndex", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/ukBaseIndex")>();
+  return {
+    ...actual,
+    lookupUkBasePub: (id: string) => baseIndex.unavailable ? Promise.resolve({ status: "unavailable" }) : actual.lookupUkBasePub(id),
+  };
+});
 
 import { GET } from "@/app/api/harvest-overlay/route";
 import { parseOverlayRow } from "@/lib/harvestFold";
@@ -29,6 +40,7 @@ function get(query: string): Promise<Response> {
 beforeEach(() => {
   bundleRows.rows = [];
   bundleRows.unavailable = false;
+  baseIndex.unavailable = false;
   vi.restoreAllMocks();
   __resetHarvestOverlayStore();
   __resetPintDrops();
@@ -243,6 +255,17 @@ describe("GET /api/harvest-overlay listed pint", () => {
     expect((await (await get("venueId=venue-uk-n251829660")).json()).listedPrice).toBeUndefined();
     bundleRows.rows = [owner("Pint")];
     expect((await (await get("venueId=venue-uk-n251829660")).json()).listedPrice).toMatchObject({ priceGbp: 6.75, servingSize: "Pint" });
+  });
+
+  it("does not claim an empty sheet when the base index behind an owner's pint cannot be read", async () => {
+    const observedAt = new Date(Date.now() - 86_400_000).toISOString();
+    bundleRows.rows = [row("listing-site", "listed", { venueId: "venue-7l4pei", observedAt, drinkLabel: "Guinness", servingSize: "Pint" })];
+    baseIndex.unavailable = true;
+    const response = await get("venueId=venue-uk-n251829660");
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    const body = await response.json();
+    expect(body).toMatchObject({ status: "degraded", listedPriceStatus: "unavailable" });
+    expect(body.listedPrice).toBeUndefined();
   });
 
   it("returns current menu drinks for a base pub even when its overlay store is degraded", async () => {

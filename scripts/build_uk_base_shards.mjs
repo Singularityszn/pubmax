@@ -83,7 +83,7 @@ import { indexUkBeerEstimates } from "./lib/ukEstimateProjection.mjs";
 import { birminghamMemberClubOsmIds } from "./lib/birminghamMemberClubs.mjs";
 
 const { bundleRowsByVenue, parseUkPriceBundleRows } = await tsImport("../lib/ukPriceBundle.ts", import.meta.url);
-const { currentBaseListedPint, ukBaseReviewedPriceKey } = await tsImport("../lib/ukBasePublishedPrices.ts", import.meta.url);
+const { currentBaseListedPint, ukBasePriceRows } = await tsImport("../lib/ukBasePublishedPrices.ts", import.meta.url);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -487,11 +487,11 @@ async function main() {
         if (estimate.computedAt !== computedAt) value.push(estimate.computedAt.slice(0, 10));
         return value;
       });
-      const listedPints = Object.fromEntries(cell.rows.flatMap(([ref, name, address, lat, lng, owner]) => {
-        if (!name) return [];
-        const reviewedId = ukBaseReviewedPriceKey(name, address, lat, lng);
-        const reviewed = (listedRows.get(reviewedId) ?? []).filter((row) => row.lane === "drink-price-update");
-        const prices = [...(listedRows.get(`venue-uk-${ref}`) ?? []), ...(listedRows.get(owner) ?? []), ...reviewed];
+      const listedPints = Object.fromEntries(cell.rows.flatMap(([ref, sourceName, address, lat, lng, curatedVenueId]) => {
+        const prices = ukBasePriceRows(
+          { id: `venue-uk-${ref}`, sourceName, address, lat, lng, curatedVenueId },
+          (venueId) => listedRows.get(venueId) ?? [],
+        );
         const pint = currentBaseListedPint(prices, priceClock);
         return pint ? [[ref, [Math.round(pint.priceGbp * 100), pint.observedAt]]] : [];
       }));
