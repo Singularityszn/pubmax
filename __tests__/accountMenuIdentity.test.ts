@@ -113,7 +113,7 @@ describe("nav account control", () => {
     };
     const html = renderToStaticMarkup(createElement(SignInButton, { compact: true }));
     expect(html).not.toContain("/photos/main-account.jpg");
-    expect(html).toContain(">SA</span>");
+    expect(html).toContain('data-initials="SA"');
   });
 
   it("offers the account disclosure when signed in", () => {
@@ -150,8 +150,8 @@ describe("nav account control", () => {
     // No profile card has landed yet: the claimed handle stands in, so the chip
     // reads Q for qa_alice and the label is the handle, never the email.
     expect(html).toContain("Account options for @qa_alice");
-    expect(html).toContain(">Q</span>");
-    expect(html).not.toContain(">A</span>");
+    expect(html).toContain('data-initials="Q"');
+    expect(html).not.toContain('data-initials="A"');
     expect(html).not.toContain("alice@example.test");
   });
 });
