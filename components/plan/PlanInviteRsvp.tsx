@@ -392,6 +392,7 @@ export default function PlanInviteRsvp({
   useEffect(() => {
     viewerId.current = user?.id ?? null;
     let cancelled = false;
+    setReactions((current) => ({ ...current, mine: [] }));
     if (!accountReady) return;
     void (async () => {
       try {
