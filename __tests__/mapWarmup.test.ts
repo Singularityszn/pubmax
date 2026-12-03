@@ -224,21 +224,21 @@ describe("warmNavRoute", () => {
     const clock = vi.spyOn(Date, "now").mockReturnValue(1_000);
     const href = `/plan?expiry=${kind}` as Route;
     try {
-      warmNavRoute({ prefetch }, href, seen);
+      warmNavRoute<string>({ prefetch }, href, seen);
       // next.config.mjs gives fully prefetched routes a 300-second cache window.
       clock.mockReturnValue(300_999);
-      warmNavRoute({ prefetch }, href, seen);
+      warmNavRoute<string>({ prefetch }, href, seen);
       expect(prefetch).toHaveBeenCalledTimes(1);
 
       clock.mockReturnValue(301_000);
-      warmNavRoute({ prefetch }, href, seen);
+      warmNavRoute<string>({ prefetch }, href, seen);
       expect(prefetch).toHaveBeenCalledTimes(2);
 
       defined(defined(prefetch.mock.calls[0])[1]?.onInvalidate)();
-      warmNavRoute({ prefetch }, href, seen);
+      warmNavRoute<string>({ prefetch }, href, seen);
       expect(prefetch).toHaveBeenCalledTimes(2);
       defined(defined(prefetch.mock.calls[1])[1]?.onInvalidate)();
-      warmNavRoute({ prefetch }, href, seen);
+      warmNavRoute<string>({ prefetch }, href, seen);
       expect(prefetch).toHaveBeenCalledTimes(3);
     } finally {
       clock.mockRestore();
@@ -314,13 +314,13 @@ describe("warmNavRoute", () => {
     const prefetch = vi.fn();
     const href = (index: number) => `/plan?query=${kind}-${index}` as Route;
     for (let index = 0; index <= MAX_WARMED_ROUTES; index++) {
-      warmNavRoute({ prefetch }, href(index), seen);
+      warmNavRoute<string>({ prefetch }, href(index), seen);
     }
     expect(prefetch).toHaveBeenCalledTimes(MAX_WARMED_ROUTES + 1);
     if (seen) expect(seen.size).toBe(MAX_WARMED_ROUTES);
-    warmNavRoute({ prefetch }, href(MAX_WARMED_ROUTES), seen);
+    warmNavRoute<string>({ prefetch }, href(MAX_WARMED_ROUTES), seen);
     expect(prefetch).toHaveBeenCalledTimes(MAX_WARMED_ROUTES + 1);
-    warmNavRoute({ prefetch }, href(0), seen);
+    warmNavRoute<string>({ prefetch }, href(0), seen);
     expect(prefetch).toHaveBeenLastCalledWith(href(0), expect.objectContaining({ onInvalidate: expect.any(Function) }));
     expect(prefetch).toHaveBeenCalledTimes(MAX_WARMED_ROUTES + 2);
   });

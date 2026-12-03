@@ -91,7 +91,7 @@ export default function CrawlProgressSection({
               : "Crawl complete. Drop a memory, share the route, or stamp your passport."}
           </p>
           <div className="crawlCelebrationActions">
-            <Link className="crawlCelebrationLink" href={dropHref}>
+            <Link<string> className="crawlCelebrationLink" href={dropHref}>
               Drop a pint
             </Link>
             <button
@@ -103,7 +103,7 @@ export default function CrawlProgressSection({
               {shareCopied ? "Link copied" : "Copy link"}
             </button>
             {shareCopyError ? <p role="status">{shareCopyError}</p> : null}
-            <Link
+            <Link<string>
               className="crawlCelebrationLink"
               href={shareMapHref}
               data-testid="crawl-share-open"

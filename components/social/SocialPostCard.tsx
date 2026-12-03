@@ -148,7 +148,7 @@ function PostPlace({ venueId, venueName, areaName }: { venueId: string | null; v
   if (!venueName && !areaName) return null;
   return (
     <span className="socialPostMeta__place">
-      {venueId && venueName ? <Link prefetch={false} href={`/pubs/${encodeURIComponent(venueId)}` as Route}>{venueName}</Link> : null}
+      {venueId && venueName ? <Link<string> prefetch={false} href={`/pubs/${encodeURIComponent(venueId)}` as Route}>{venueName}</Link> : null}
       {venueId && venueName && areaName ? " · " : null}
       {areaName}
     </span>
@@ -162,7 +162,7 @@ function PostTags({ hashtags, signedOut }: { hashtags: string[]; signedOut: bool
     <p className="socialPostTags">
       {hashtags.map((tag) => signedOut
         ? <span key={tag}>#{tag}</span>
-        : <Link key={tag} data-pressable prefetch={false} href={socialTagHref(tag)}>#{tag}</Link>)}
+        : <Link<string> key={tag} data-pressable prefetch={false} href={socialTagHref(tag)}>#{tag}</Link>)}
     </p>
   );
 }
@@ -177,7 +177,7 @@ function PostActionRow({ post, interactive, signedOut, reactionRef }: {
   if (signedOut) {
     return (
       <p className="socialPostSignIn">
-        <Link prefetch={false} href={SOCIAL_SIGN_IN_HREF}>{SOCIAL_LONDON_LANE_COPY.signIn}</Link>
+        <Link<string> prefetch={false} href={SOCIAL_SIGN_IN_HREF}>{SOCIAL_LONDON_LANE_COPY.signIn}</Link>
       </p>
     );
   }
@@ -207,7 +207,7 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
         <div className="socialPostMeta__who">
           <strong>
             {post.author.handle ? (
-              <Link data-pressable prefetch={false} href={profilePath(post.author.handle)}>
+              <Link<string> data-pressable prefetch={false} href={profilePath(post.author.handle)}>
                 @{post.author.handle}
               </Link>
             ) : HIDDEN_NAME_AUTHOR_LABEL}
@@ -237,7 +237,7 @@ export default function SocialPostCard({ post, lane, editor = null, interactive 
       {post.body ? <p className="socialPostBody">{post.body}</p> : null}
       {exactVenueId ? (
         <p className="socialPostPlace">
-          <Link prefetch={false} href={venueMapUrl(exactVenueId)}>Open venue</Link>
+          <Link<string> prefetch={false} href={venueMapUrl(exactVenueId)}>Open venue</Link>
         </p>
       ) : null}
       <PostTags hashtags={post.hashtags} signedOut={signedOut} />

@@ -470,7 +470,7 @@ export function DiscoverBody({
           title="Pint prices, pub stories and routes worth walking."
           titleId="discover-title"
           lede={discoverDrinkBrowseLede()}
-          primary={<Link prefetch={false} href={openMapHref}>Open the map</Link>}
+          primary={<Link<string> prefetch={false} href={openMapHref}>Open the map</Link>}
           secondary={<Link prefetch={false} href="/near">Find my pint</Link>}
         >
           {/* Hub rule (docs/MOBILE_FLOW_SPEC.md, section 1): Tonight, Feed and
@@ -512,7 +512,7 @@ export function DiscoverBody({
               className="catShowcase__item discoverLowNoItem"
               style={{ ["--cat" as string]: "var(--pint)" } as React.CSSProperties}
             >
-              <Link
+              <Link<string>
                 prefetch={false}
                 className="catShowcase__link discoverLowNoLink"
                 href={lowNoMapHref}
@@ -550,7 +550,7 @@ export function DiscoverBody({
             {JUMP_BY_BRAND_CATEGORIES.flatMap((category) =>
               brandsForCategory(category).map((brand) => (
                 <li key={`${category}-${brand.id}`}>
-                  <Link
+                  <Link<string>
                     prefetch={false}
                     className="discoverBrandChip"
                     href={exploreHref(category, preferredCity, brand.id)}
@@ -573,13 +573,13 @@ export function DiscoverBody({
           the map already filtered, or jump to a plate style.
         </p>
         <div className="discoverHungryRow">
-          <Link prefetch={false} className="discoverHungryCta" href={hungryMapHref}>
+          <Link<string> prefetch={false} className="discoverHungryCta" href={hungryMapHref}>
             Show pubs that serve food
           </Link>
           <ul className="discoverCuisineChips" aria-label="Cuisine filters">
             {DISCOVER_CUISINE_CHIPS.map((tag) => (
               <li key={tag}>
-                <Link
+                <Link<string>
                   prefetch={false}
                   className="discoverCuisineChip"
                   href={hungryCuisineHref(tag, preferredCity)}
@@ -655,7 +655,7 @@ export function DiscoverBody({
           ) : status === "error" ? (
             <p className="discoverEmpty" role="status">
               Couldn&rsquo;t load tonight&rsquo;s prices just now.{" "}
-              <Link prefetch={false} href={openMapHref}>Open the map</Link>{" "}
+              <Link<string> prefetch={false} href={openMapHref}>Open the map</Link>{" "}
               instead.
             </p>
           ) : (
@@ -695,7 +695,7 @@ export function DiscoverBody({
           ) : status === "error" ? (
             <p className="discoverEmpty" role="status">
               Couldn&rsquo;t load the leaderboard just now.{" "}
-              <Link prefetch={false} href={openMapHref}>Open the map</Link>{" "}
+              <Link<string> prefetch={false} href={openMapHref}>Open the map</Link>{" "}
               instead.
             </p>
           ) : (
@@ -726,7 +726,7 @@ export function DiscoverBody({
           ) : status === "error" ? (
             <p className="discoverEmpty" role="status">
               Couldn&rsquo;t load price comparisons just now.{" "}
-              <Link prefetch={false} href={openMapHref}>Open the map</Link>{" "}
+              <Link<string> prefetch={false} href={openMapHref}>Open the map</Link>{" "}
               instead.
             </p>
           ) : (

@@ -257,6 +257,7 @@ export function ContributionGateDialog({
             </p>
             <Link
               className="contributionGatePrimary"
+              // eslint-disable-next-line no-restricted-syntax -- a literal dynamic route needs RouteType inference
               href={claimHref}
               onClick={onClose}
             >

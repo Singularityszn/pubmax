@@ -78,7 +78,7 @@ export default function PlanShortlistPrice({ option }: { option: ShortlistOption
       ) : null}
       <div className="planShortlist__actions">
         <Button asChild>
-          <Link href={pintDropDoorHref(venueId, undefined, serving)} prefetch={false}>Log what you paid</Link>
+          <Link<string> href={pintDropDoorHref(venueId, undefined, serving)} prefetch={false}>Log what you paid</Link>
         </Button>
       </div>
     </div>

@@ -44,7 +44,7 @@ export default function LandingPage({
   );
   const mapHref = preferredCityMapHref();
   const mapCtaHref = preferredCity ? mapHref : "/map";
-  const warmMap = useCallback(() => warmMapRoute(router, mapHref), [router, mapHref]);
+  const warmMap = useCallback(() => warmMapRoute<string>(router, mapHref), [router, mapHref]);
   const warmProps = preferredCity
     ? {
         onPointerDown: warmMap,
@@ -87,7 +87,7 @@ export default function LandingPage({
           <nav className="lpFooterNav" aria-label="Footer">
             <div className="lpFooterCol">
               <h2>Get out tonight</h2>
-              <Link prefetch={false} href={mapCtaHref} {...warmProps}>The map</Link>
+              <Link<string> prefetch={false} href={mapCtaHref} {...warmProps}>The map</Link>
               {/* Bare /near: a footer directory tap is browsing, so it must not
                   fire the geolocation prompt. Only the deliberate one-tap door
                   above asks for a location on arrival. */}

@@ -7,7 +7,7 @@ import {
 } from "@/lib/drinkSeeds";
 import { isDrinkCategory } from "@/lib/drinks";
 import { groupVenuePrices, type VenuePrice } from "@/lib/venues";
-import dataset from "../public/data/pint_prices_app_dataset.json";
+import { PINT_DATASET as dataset } from "./helpers/bundledData";
 
 beforeEach(() => {
   delete process.env.SUPABASE_URL;

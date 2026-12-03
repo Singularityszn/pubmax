@@ -110,6 +110,7 @@ export default function CommandPalette({
             window.history.pushState(null, "", href);
             return;
           }
+          // eslint-disable-next-line no-restricted-syntax -- a literal dynamic route needs RouteType inference
           router.push(href);
         },
         close: onClose,

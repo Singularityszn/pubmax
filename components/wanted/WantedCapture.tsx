@@ -372,7 +372,7 @@ export default function WantedCapture({
         </button>
       ) : null}
       {resolve && resolve.candidates.length === 0 && resolve.query ? (
-        <Link
+        <Link<string>
           href={addPubHref(resolve.query)}
           prefetch={false}
           className="wantedCapture__add"

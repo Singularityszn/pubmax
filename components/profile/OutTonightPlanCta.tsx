@@ -17,7 +17,7 @@ export default function OutTonightPlanCta({ variant }: Props) {
 
   return (
     <p className="beaconPlanCta">
-      <Link className="beaconPlanCtaLink" href={href}>
+      <Link<string> className="beaconPlanCtaLink" href={href}>
         {label}
       </Link>
     </p>

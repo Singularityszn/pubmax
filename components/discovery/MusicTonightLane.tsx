@@ -102,7 +102,7 @@ export default function MusicTonightLane({ rows: providedRows, asOf: providedAsO
             : preferredCityMapHref();
           return (
             <li key={row.id}>
-              <Link prefetch={false}
+              <Link<string> prefetch={false}
                 href={mapHref}
                 className="dealsTonightCard"
                 onClick={() => trackEvent("lane_card_tap")}

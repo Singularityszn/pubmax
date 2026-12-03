@@ -58,7 +58,7 @@ export default async function TopTenPage({ params }: PageProps) {
             {card.rows.map((row) => (
               <li key={row.venueId} className="passportTopTenRow">
                 <span className="passportTopTenPlace">{row.place}</span>
-                <Link prefetch={false} href={venueMapUrl(row.venueId)} className="passportTopTenName">
+                <Link<string> prefetch={false} href={venueMapUrl(row.venueId)} className="passportTopTenName">
                   {row.venueName}
                 </Link>
                 {row.band ? (

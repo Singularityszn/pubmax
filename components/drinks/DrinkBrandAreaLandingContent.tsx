@@ -66,7 +66,7 @@ export default function DrinkBrandAreaLandingContent({
 
         </p>
       </>}
-      primary={<Link href={arrival.href}>{arrival.label}</Link>}
+      primary={<Link<string> href={arrival.href}>{arrival.label}</Link>}
     >
         {landing.areaEstimate ? (
           <p className="drinkBrandDirectory__estimate">

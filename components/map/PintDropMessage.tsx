@@ -39,7 +39,7 @@ export default function PintDropMessage({
         {msg.links && msg.links.length > 0 ? (
           <span className="composerMsgLinks">
             {msg.links.map((link) => (
-              <Link key={link.href} href={link.href} className="composerMsgLink">
+              <Link<string> key={link.href} href={link.href} className="composerMsgLink">
                 {link.label}
               </Link>
             ))}

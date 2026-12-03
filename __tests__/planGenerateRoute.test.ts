@@ -14,7 +14,7 @@ import { STALE_AFTER_DAYS } from "@/lib/priceConfidence";
 import { DAY_MS } from "@/lib/dayMs";
 import { priceRowReadDay } from "@/lib/priceReadDay.mjs";
 import { groupVenuePrices } from "@/lib/venues";
-import dataset from "@/public/data/pint_prices_app_dataset.json";
+import { PINT_DATASET as dataset } from "./helpers/bundledData";
 import type { LngLat } from "@/lib/walkRoute";
 import { buildPlanGenerationIntakeBody, createPlanIntakeDraft, planIntakeNightContextPatch, skipRemainingPlanIntake } from "@/lib/planIntake";
 import { mergeSubmittedNightContext, nightAreaFromPlanQuery, reconcileGeneratedNightContext, syncPlanIntakeAreaFromQuery } from "@/lib/planComposerChipFill";

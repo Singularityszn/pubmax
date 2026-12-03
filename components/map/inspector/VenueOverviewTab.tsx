@@ -796,7 +796,7 @@ function BoardReaderDoor({ venue }: { venue: Venue }) {
 function PubPageLink({ venue }: { venue: Venue }) {
   if (!isPubVenueKind(venue.kind)) return null;
   return (
-    <Link prefetch={false} className="venuePubPageLink" href={`/pubs/${encodeURIComponent(venue.id)}` as Route}>
+    <Link<string> prefetch={false} className="venuePubPageLink" href={`/pubs/${encodeURIComponent(venue.id)}` as Route}>
       See the full page
     </Link>
   );

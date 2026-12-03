@@ -112,7 +112,7 @@ export default async function SpoonsValuePage() {
           // The doors go under the table too (screen.tsx, actionsAfterContent).
           actionsAfterContent
           primary={
-            <Link prefetch={false} href={SPOONS_VALUE_MAP_HREF}>
+            <Link<string> prefetch={false} href={SPOONS_VALUE_MAP_HREF}>
               See it on the map
             </Link>
           }
@@ -124,7 +124,7 @@ export default async function SpoonsValuePage() {
           ) : null}
 
           <p className="spoonsSourceNote">
-            <Link prefetch={false} href={SPOONS_VALUE_MAP_HREF}>Open the Spoons map</Link>
+            <Link<string> prefetch={false} href={SPOONS_VALUE_MAP_HREF}>Open the Spoons map</Link>
           </p>
           <SpoonsValueTable rows={rows} cuts={cuts} />
 

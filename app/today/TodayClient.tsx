@@ -158,7 +158,7 @@ function FactCard({ fact }: { fact: PubOfTheDayCard | null }) {
         Pub of the day: {fact.pubName}
       </h2>
       <p className="todayCardBody">{fact.reason}</p>
-      <Link className="todayButton" href={fact.mapHref} prefetch={false}>
+      <Link<string> className="todayButton" href={fact.mapHref} prefetch={false}>
         <MapPin size={16} aria-hidden="true" />
         Open it on the map
       </Link>

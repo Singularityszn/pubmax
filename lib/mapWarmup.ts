@@ -225,6 +225,7 @@ export function warmNavRoute<T extends string>(
   if (seen.has(prefetchHref) && previous && now < previous.at) return;
   const expiry = { at: now + ROUTE_WARM_TTL_MS };
   try {
+    // eslint-disable-next-line no-restricted-syntax -- MapRoutePrefetcher.prefetch is not generic
     router.prefetch(prefetchHref, {
       onInvalidate: () => {
         if (expiries.get(prefetchHref) !== expiry) return;
@@ -273,7 +274,7 @@ export function warmMapRoute<T extends string>(
   href: Route<T> = "/map",
   seen: Set<string> = warmedRoutes,
 ): void {
-  warmNavRoute(router, href, seen);
+  warmNavRoute<T>(router, href, seen);
 }
 
 /**

@@ -108,7 +108,7 @@ export default function VenueSpoonsValueRow({
           {spoonsValueCreditLine(held.credit)}
         </a>
         {". "}
-        <Link href={SPOONS_VALUE_ROUTE}>See the whole ranking</Link>
+        <Link<string> href={SPOONS_VALUE_ROUTE}>See the whole ranking</Link>
       </p>
     </section>
   );

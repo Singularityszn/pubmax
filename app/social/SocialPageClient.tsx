@@ -262,7 +262,7 @@ export function SocialAccessBoundary({
   const action =
     state === "sign_in_required" ? (
       friendsLaunchEnabled ? undefined : (
-        <Link href={SOCIAL_SIGN_IN_HREF}>Sign in</Link>
+        <Link<string> href={SOCIAL_SIGN_IN_HREF}>Sign in</Link>
       )
     ) : asking && onAssertAdult ? (
       <button type="button" onClick={onAssertAdult} disabled={assertBusy}>
@@ -339,7 +339,7 @@ function PostsControls({
             value={areaValue}
             onChange={(event) => {
               const area = event.currentTarget.value;
-              router.push(
+              router.push<string>(
                 socialShellHref({
                   tab: "posts",
                   feed: "nearby",
@@ -950,7 +950,7 @@ function SocialPageAccountState({
     // whatever the flag says, and the preview boundary keeps its own quiet
     // sign-in way onward underneath.
     isPosts && friendsLaunchEnabled ? (
-      <Link prefetch={false} href={SOCIAL_SIGN_IN_HREF}>Sign in</Link>
+      <Link<string> prefetch={false} href={SOCIAL_SIGN_IN_HREF}>Sign in</Link>
     ) : (
       <Link prefetch={false} href="/map">
         Open the map

@@ -181,7 +181,7 @@ export default function LeaguesClient(): React.JSX.Element {
     return () => controller.abort();
   }, [accountRevision, attempt, signedOut, unresolved]);
 
-  const open = (id: string) => router.push(leaguePath(id));
+  const open = (id: string) => router.push<string>(leaguePath(id));
 
   return (
     <div className="leaguesShell">

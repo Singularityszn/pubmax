@@ -54,7 +54,7 @@ export default function AppEntryRoute(): null {
     } else {
       clearNativeFirstRunHandoff();
     }
-    router.replace(decision.href);
+    router.replace<string>(decision.href);
   }, [router, pathname]);
 
   return null;

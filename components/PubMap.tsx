@@ -5718,7 +5718,7 @@ export default function PubMap({
               variant="secondary"
               className="w-full uiButton--start"
             >
-              <Link prefetch={false} href={PINT_COMPASS_HREF} aria-label={PINT_COMPASS_DOOR_NAME}>
+              <Link<string> prefetch={false} href={PINT_COMPASS_HREF} aria-label={PINT_COMPASS_DOOR_NAME}>
                 <Compass size={16} aria-hidden="true" />
                 {PINT_COMPASS_LABEL}
               </Link>

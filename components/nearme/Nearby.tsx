@@ -229,7 +229,7 @@ export default function Nearby({ initialRows }: { initialRows: NearbyPint[] }) {
         </p> : null}
         <div className="nearbyLinks">
           {cityId === "london" && <Link href="/pint-index" prefetch={false}>Rankings</Link>}
-          <Link href={cityAwareMapPath(cityId, "log=1")} prefetch={false}>Log a price</Link>
+          <Link<string> href={cityAwareMapPath(cityId, "log=1")} prefetch={false}>Log a price</Link>
         </div>
       </main>
     </>
