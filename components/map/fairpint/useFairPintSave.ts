@@ -11,11 +11,7 @@ import { planInviteShareUrl } from "@/lib/planCrewInviteUrl";
 import { writePlanCapability } from "@/lib/planSessionCapability";
 import { dismissMapFirstVisitArrival } from "@/lib/mapFirstVisitArrival";
 import { shareNightObject } from "@/lib/shareSheet";
-import { useAuth } from "@/components/auth/authContext";
-import { finishPlanActionShare } from "@/lib/planSignIn";
-import { safeSessionStorage } from "@/lib/safeStorage";
 export function useFairPintSave(last: FairPintDrawn) {
-  const { user } = useAuth();
   const scope = last.generated.operationKey;
   const [stored, dispatch] = useReducer(transitionFairPintSave, { phase: "editing", scope, notice: "" });
   const state: FairPintSaveState = stored.scope === scope ? stored : { phase: "editing", scope, notice: "" };
@@ -103,16 +99,12 @@ export function useFairPintSave(last: FairPintDrawn) {
       title: DEFAULT_PLAN_COMPOSER_TITLE,
       text: "Three stops, one pint at each. Join the crew to see the route.",
       url,
-    }).then((outcome) => {
-      if (outcome === "shared" || outcome === "whatsapp") finishPlanActionShare(safeSessionStorage(), user?.id);
-      dispatch({ type: "share", scope, outcome });
-    });
+    }).then((outcome) => dispatch({ type: "share", scope, outcome }));
   }
   async function copy() {
     if (!url) return;
     try {
       await navigator.clipboard.writeText(url);
-      finishPlanActionShare(safeSessionStorage(), user?.id);
       dispatch({ type: "notice", scope, notice: "Link copied" });
     } catch {
       dispatch({ type: "notice", scope, notice: "Could not copy the link. Try again." });

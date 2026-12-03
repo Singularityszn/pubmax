@@ -23,7 +23,6 @@ import { safeLeagueInviteReturnTo } from "@/lib/leagues";
 import { safeInviteReturnTo } from "@/lib/inviteReturnTo";
 import { normalizeHandle } from "@/lib/profiles";
 import { safeSocialPostPermalink } from "@/lib/socialPostPermalink";
-import { safePlanActionReturnTo } from "@/lib/planSignIn";
 
 /**
  * The one search parameter the add page reads. `?auto=1` says the person is
@@ -72,19 +71,20 @@ export function addLinkDoors(handle: string): AddLinkDoors | null {
 }
 
 /**
- * Signup normally opens account setup. An add link must survive in `?returnTo=`
- * until setup completes. The return-path validators below restrict destinations.
+ * Where a completed sign-in lands, with an add link allowed to survive it.
  *
- * Plan actions bypass setup through `safePlanActionReturnTo`. Their tab-owned
- * continuation and handle deferral belong to `lib/planSignIn.ts`.
+ * A SIGN-UP always finishes on the claim surface, so `arrivalDestination` drops
+ * the page the person came from - correctly, because a brand new account has no
+ * handle yet. An add link may not be dropped with it: the claim surface and the
+ * onboarding sheet both hand a person back to their `?returnTo=`, so threading
+ * it through is what brings a stranger back to the friend they came to add.
+ * The return-path validators below restrict which destinations survive.
  */
 export function addLinkAwareDestination(
   intent: ArrivalIntent,
   from: string | null,
   accountPath: string,
 ): string {
-  const planReturnTo = safePlanActionReturnTo(from);
-  if (planReturnTo) return planReturnTo;
   const claimReturnTo = safeInviteReturnTo(from)
     ?? safePintDropDoorReturnTo(from)
     ?? safeLeagueInviteReturnTo(from)

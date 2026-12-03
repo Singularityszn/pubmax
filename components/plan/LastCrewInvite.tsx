@@ -10,9 +10,6 @@ import { offlineOrMessage } from "@/lib/apiErrorMessage";
 
 import { useState, useSyncExternalStore } from "react";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
-import { useAuth } from "@/components/auth/authContext";
-import { finishPlanActionShare } from "@/lib/planSignIn";
-import { safeSessionStorage } from "@/lib/safeStorage";
 
 import { trackEvent } from "@/lib/analytics";
 import {
@@ -47,7 +44,6 @@ export default function LastCrewInvite({
   planTitle,
 }: LastCrewInviteProps) {
   const requireAccount = usePlanActionAccount();
-  const { user } = useAuth();
   const crew = useSyncExternalStore(subscribeLastCrew, readLastCrew, () => null);
   const [status, setStatus] = useState("");
   const tokenEvent = planCapabilityEvent(planId);
@@ -99,14 +95,12 @@ export default function LastCrewInvite({
       url: absoluteUrl,
     });
     if (outcome === "shared" || outcome === "whatsapp") {
-      finishPlanActionShare(safeSessionStorage(), user?.id);
       trackEvent("plan_invite_sent", { channel: outcome === "whatsapp" ? "whatsapp" : "native" });
       trackEvent("next_night_committed", nextNightCommittedProps("crew-reinvite", crew));
       setStatus("Invite ready for the usual lot.");
     } else if (outcome === "failed") {
       try {
         await navigator.clipboard.writeText(message);
-        finishPlanActionShare(safeSessionStorage(), user?.id);
         trackEvent("plan_invite_link_copied");
         trackEvent("next_night_committed", nextNightCommittedProps("crew-reinvite", crew));
         setStatus("Invite copied. Paste it to the usual lot.");
