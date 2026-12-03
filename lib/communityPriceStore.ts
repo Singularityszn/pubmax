@@ -46,6 +46,8 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
+import type { CityId } from "@/lib/cities";
+import { isNationalBaseVenueId, venueIdMatchesCity } from "@/lib/cityVenueIds";
 import { cleanVenueId } from "@/lib/cleanVenueId";
 import {
   agreesWithinTolerance,
@@ -2291,6 +2293,21 @@ export function readCommunityPriceCategoryIndex(
     });
   categoryIndexMemo.set(key, { at: now, pending });
   return pending;
+}
+
+/** The category index for one city's curated venues. A national base pub belongs to no city. NEVER throws. */
+export async function readCityCommunityPriceCategoryIndex(
+  categories: readonly DrinkCategory[],
+  cityId: CityId,
+  now: number = Date.now(),
+): Promise<CommunityPriceCategoryIndexResult> {
+  const result = await readCommunityPriceCategoryIndex(categories, now);
+  return {
+    ...result,
+    prices: result.prices.filter(
+      (row) => !isNationalBaseVenueId(row.venueId) && venueIdMatchesCity(row.venueId, cityId),
+    ),
+  };
 }
 
 /**

@@ -7,6 +7,7 @@ import {
   listCommunityContributorCounts,
   moderateCommunityPrice,
   moderateCommunityPriceWithState,
+  readCityCommunityPriceCategoryIndex,
   readCommunityPriceCategoryIndex,
   readCommunityPrices,
   readCommunityVenueSignals,
@@ -273,6 +274,18 @@ describe("communityPriceStore (memory backend)", () => {
       corroborations: 2,
     });
     expect(JSON.stringify(result)).not.toContain('"actor"');
+  });
+
+  it("reads one city's category index without another city's or national base pubs' rows", async () => {
+    for (const venueId of ["venue-bat-a1", "venue-mcr-b2", "venue-uk-n3", "venue-c4"]) {
+      await submitCommunityPrice({ venueId, drinkCategory: "beer", priceGbp: 5, actor: venueId }, 1_000);
+    }
+
+    const bath = await readCityCommunityPriceCategoryIndex(["beer"], "bath", 10_000);
+    const london = await readCityCommunityPriceCategoryIndex(["beer"], "london", 10_000);
+
+    expect(bath.prices.map((row) => row.venueId)).toEqual(["venue-bat-a1"]);
+    expect(london.prices.map((row) => row.venueId)).toEqual(["venue-c4"]);
   });
 
   it("removes a hidden row from the category index without deleting it", async () => {

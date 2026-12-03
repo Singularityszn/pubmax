@@ -59,6 +59,7 @@ import {
 } from "@/lib/communityPrice";
 import { resolveContributionIdentity } from "@/lib/contributionIdentity.server";
 import { validateCommunityVenueSignal } from "@/lib/communityVenueSignals";
+import { parseCityId } from "@/lib/cities";
 import { isDrinkCategory, type DrinkCategory } from "@/lib/drinks";
 import {
   cleanDrinkMeasure,
@@ -68,6 +69,7 @@ import {
   type DrinkMeasure,
 } from "@/lib/drinkMeasure";
 import {
+  readCityCommunityPriceCategoryIndex,
   readCommunityPriceCategoryIndex,
   readCommunityPrices,
   readCommunityPricesWithStatus,
@@ -664,7 +666,14 @@ export async function GET(request: Request): Promise<Response> {
     }
     const drinkCategory = searchParams.get("drinkCategory");
     if (isDrinkCategory(drinkCategory)) {
-      const result = await readCommunityPriceCategoryIndex([drinkCategory]);
+      const city = searchParams.get("city");
+      const cityId = parseCityId(city);
+      if (city !== null && !cityId) {
+        return publicApiError("Pick a city on the map.", "INVALID_REQUEST", 400);
+      }
+      const result = cityId
+        ? await readCityCommunityPriceCategoryIndex([drinkCategory], cityId)
+        : await readCommunityPriceCategoryIndex([drinkCategory]);
       return jsonNoStore(
         {
           prices: result.prices,

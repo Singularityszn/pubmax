@@ -26,6 +26,7 @@ import {
   readContributionGateStatus,
   type ContributionGateStatus,
 } from "@/lib/contributionGateStatus";
+import type { CityId } from "@/lib/cities";
 import type { DrinkCategory } from "@/lib/drinks";
 import {
   parseConfirmationOutcome,
@@ -580,7 +581,7 @@ export function rollbackOptimisticVenueSignal(
   return loadedIsKnown ? [] : undefined;
 }
 
-export function useCommunityPrices(loadBeerAfterPaint = false): CommunityPricesState {
+export function useCommunityPrices(beerCityAfterPaint: CityId | null = null): CommunityPricesState {
   const [byVenueId, setByVenueId] = useState<Map<string, CommunityPrice[]>>(() => new Map());
   const [signalsByVenueId, setSignalsByVenueId] = useState<
     Map<string, CommunityVenueSignal[]>
@@ -619,7 +620,7 @@ export function useCommunityPrices(loadBeerAfterPaint = false): CommunityPricesS
     Map<DrinkCategory, CategoryPriceIndexStatus>
   >(() => new Map());
   const noAlcoholIndexLoaded = useRef(false);
-  const drinkCategoryIndexesLoaded = useRef<Set<DrinkCategory>>(new Set());
+  const drinkCategoryIndexesLoaded = useRef<Set<string>>(new Set());
   const markDrinkCategoryIndex = useCallback(
     (category: DrinkCategory, status: CategoryPriceIndexStatus) => {
       setDrinkCategoryIndexStatus((current) => {
@@ -775,14 +776,20 @@ export function useCommunityPrices(loadBeerAfterPaint = false): CommunityPricesS
   }, []);
 
   const loadDrinkCategoryIndex = useCallback(
-    (category: DrinkCategory) => {
-      if (drinkCategoryIndexesLoaded.current.has(category)) return;
-      drinkCategoryIndexesLoaded.current.add(category);
-      markDrinkCategoryIndex(category, "loading");
+    (category: DrinkCategory, cityId?: CityId) => {
+      const key = cityId ? `${category}:${cityId}` : category;
+      if (drinkCategoryIndexesLoaded.current.has(key)) return;
+      drinkCategoryIndexesLoaded.current.add(key);
+      const mark = (status: CategoryPriceIndexStatus) => {
+        if (!cityId) markDrinkCategoryIndex(category, status);
+      };
+      mark("loading");
       void (async () => {
         try {
           const response = await fetch(
-            `/api/price-submit?drinkCategory=${encodeURIComponent(category)}`,
+            `/api/price-submit?drinkCategory=${encodeURIComponent(category)}${
+              cityId ? `&city=${encodeURIComponent(cityId)}` : ""
+            }`,
           );
           if (!response.ok) {
             discardBody(response);
@@ -790,8 +797,8 @@ export function useCommunityPrices(loadBeerAfterPaint = false): CommunityPricesS
           }
           const result = readCategoryPriceIndexLoad(await response.json());
           if (result.status === "invalid") {
-            drinkCategoryIndexesLoaded.current.delete(category);
-            markDrinkCategoryIndex(category, "degraded");
+            drinkCategoryIndexesLoaded.current.delete(key);
+            mark("degraded");
             return;
           }
           for (const row of result.prices) {
@@ -812,10 +819,9 @@ export function useCommunityPrices(loadBeerAfterPaint = false): CommunityPricesS
             return next;
           }));
           if (result.status === "degraded") {
-            drinkCategoryIndexesLoaded.current.delete(category);
+            drinkCategoryIndexesLoaded.current.delete(key);
           }
-          markDrinkCategoryIndex(
-            category,
+          mark(
             result.status === "degraded"
               ? "degraded"
               : result.truncated
@@ -823,8 +829,8 @@ export function useCommunityPrices(loadBeerAfterPaint = false): CommunityPricesS
                 : "ready",
           );
         } catch {
-          drinkCategoryIndexesLoaded.current.delete(category);
-          markDrinkCategoryIndex(category, "degraded");
+          drinkCategoryIndexesLoaded.current.delete(key);
+          mark("degraded");
         }
       })();
     },
@@ -832,12 +838,12 @@ export function useCommunityPrices(loadBeerAfterPaint = false): CommunityPricesS
   );
 
   useEffect(() => {
-    if (!loadBeerAfterPaint) return;
-    const load = () => loadDrinkCategoryIndex("beer");
+    if (!beerCityAfterPaint) return;
+    const load = () => loadDrinkCategoryIndex("beer", beerCityAfterPaint);
     if (performance.getEntriesByName("pubmax:pins-visible").length) load();
     else window.addEventListener("pubmax:pins-visible", load, { once: true });
     return () => window.removeEventListener("pubmax:pins-visible", load);
-  }, [loadBeerAfterPaint, loadDrinkCategoryIndex]);
+  }, [beerCityAfterPaint, loadDrinkCategoryIndex]);
 
   const loadProvisionalBaseVenues = useCallback(
     function loadProvisionalBaseVenues(venueIds: readonly string[]) {

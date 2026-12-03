@@ -1875,7 +1875,7 @@ export default function PubMap({
   //
   // The merge accepts fresh corroborated prices, and the freshest account price
   // where the venue has only an estimate. The sheet reads all submissions.
-  const communityPrices = useCommunityPrices(true);
+  const communityPrices = useCommunityPrices(cityId);
   const loadNoAlcoholPriceIndex = communityPrices.loadNoAlcoholIndex;
   const loadProvisionalBaseVenues =
     communityPrices.loadProvisionalBaseVenues;
@@ -2734,11 +2734,10 @@ export default function PubMap({
   // through it: this set paints a badge, and the price a pin claims still comes
   // only from the gated signals.
   //
-  // Its REACH is whatever the community-price layer has loaded, and that layer
-  // fetches per venue as sheets open (useCommunityPrices.loadVenue). So the
-  // badge is guaranteed for the pub you just logged - the moment this exists to
-  // deliver - and fills in for others as you open them, rather than pretending
-  // to a city-wide pending feed the API does not serve.
+  // Its REACH is whatever the community-price layer has loaded: the current
+  // city's beer index after first paint, plus each sheet you open
+  // (useCommunityPrices.loadVenue). A national base pub is outside the city
+  // index, so until its sheet opens its mark comes from the viewport read below.
   //
   // Combined through a membership KEY rather than straight into a Set, because
   // this set's identity is load-bearing: it reaches the base layer's `publish`,
