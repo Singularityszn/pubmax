@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { isLivePintBundleRow } from "@/lib/priceRowEligibility.mjs";
 import {
   dedupeSiteHarvestLedgerRows,
   loadCuratedUkBaseOwners,
@@ -43,6 +44,28 @@ describe("site harvest ledger", () => {
     const out = dedupeSiteHarvestLedgerRows([older, newer], owners);
     expect(out).toHaveLength(1);
     expect(defined(out[0]).observedAt).toBe(newer.observedAt);
+  });
+
+  it("keeps The Gate's unmeasured beers as pints when a later reading states an unknown measure", () => {
+    const gate = {
+      venueId: "venue-uk-n6802062642",
+      category: "beer",
+      sourceUrl: "https://thegateglasgow.com",
+      host: "thegateglasgow.com",
+      observedAt: "2026-11-13T03:14:33.972Z",
+    };
+    const older = [
+      { ...gate, drinkLabel: "Drygate Gladeye IPA", priceGbp: 5.3 },
+      { ...gate, drinkLabel: "Drygate Kelvin Pilsner", priceGbp: 5 },
+      { ...gate, drinkLabel: "Guinness", priceGbp: 5.5 },
+    ];
+    const unknown = older.map((row) => ({
+      ...row, servingSize: "unknown", observedAt: "2026-12-02T20:02:21.549Z",
+    }));
+    const out = dedupeSiteHarvestLedgerRows([...older, ...unknown], owners);
+    expect(out.filter(isLivePintBundleRow).map((row) => [row.drinkLabel, row.priceGbp, row.observedAt]))
+      .toEqual(expect.arrayContaining(older.map((row) => [row.drinkLabel, row.priceGbp, row.observedAt])));
+    expect(out.filter(isLivePintBundleRow)).toHaveLength(3);
   });
 
   it("preserves separate explicit servings and collapses only a repeated serving", () => {
