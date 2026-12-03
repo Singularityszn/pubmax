@@ -26,8 +26,8 @@ const DERIVED_STALE_TIMES = { dynamic: 180, static: 300 } as const;
 
 async function resolvedStaleTimes() {
   const configUrl = new URL("../next.config.mjs", import.meta.url).href;
-  const { default: config } = (await import(configUrl)) as { default: NextConfig };
-  return config.experimental?.staleTimes;
+  const { default: config } = (await import(configUrl)) as { default: (phase: string) => NextConfig };
+  return config("phase-production-server").experimental?.staleTimes;
 }
 
 describe("the router cache window", () => {

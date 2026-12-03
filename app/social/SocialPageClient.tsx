@@ -1050,7 +1050,7 @@ function SocialPageAccountState({
           <div className="socialDoor">
             {switcher}
             {identityRecovery}
-            {(viewerPhase === "signed-out" || identityUnavailable) && publicAlternatives ? <SocialLondonEmpty alternatives={publicAlternatives} openTable={featuredOpenTable} /> : null}
+            {publicAlternatives ? <SocialLondonEmpty alternatives={publicAlternatives} openTable={featuredOpenTable} /> : null}
             {londonLane ? (
               <SocialLondonLane />
             ) : !identityUnavailable ? (
