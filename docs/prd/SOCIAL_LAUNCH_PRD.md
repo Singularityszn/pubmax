@@ -142,10 +142,8 @@ deleted when the account dies.
   512-pixel box. Key `avatars/{profileId}/{generation}/image.jpg`
   with a CHECK-pinned prefix (precedent: migration 0074:27-28). UUID and
   generation keys only, never user-influenced filenames.
-- `lib/profileAvatarModeration.ts` - thin reuse of the
-  `OpenAISocialPostModerationAdapter` call shape, image-only input. Its
-  verdicts are read through the advisory policy in
-  `lib/uploadedImageScan.server.ts`.
+- `lib/profileAvatarModeration.ts` - the [owned-image scan rules](../rules/lib-images-uploads-and-photo-walls.md#the-safety-scan-on-an-owned-image-is-advisory-and-the-moderator-lane-is-the-net)
+  own provider input and advisory verdict handling.
 - `app/api/profiles/[handle]/avatar/route.ts` - `export async function POST`
   multipart + `DELETE`; `gateHandleAction` ownership (Supabase JWT, same
   gate as the existing PATCH); `isLimited` per-actor with

@@ -20,9 +20,9 @@
 // means a read could not run, rather than that there are no conversations.
 // EVERY write action is rate-limited per handle (~20/min)
 // by one limiter above the action switch, and a recipient handle must resolve to
-// a live profile before any conversation row is written. Opening and sending
-// also ask the one adult gate, and a block in either direction (or between any
-// two members of a new group) refuses with one sentence that names nobody.
+// a live profile before any conversation row is written. A block in either
+// direction (or between any two members of a new group) refuses with one
+// sentence that names nobody.
 
 import { publicApiError, publicApiErrorFromStatus } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";

@@ -197,7 +197,7 @@ function rows(value: unknown): Record<string, unknown>[] {
 
 export type SocialPostConsentStore = {
   /**
-   * The photo tags the tagged person approved for each post's current audience,
+   * Active photo tags for each post's current audience,
    * as `viewer` may read them. A null viewer is NOBODY, the signed-out London
    * lane's reader: SQL null matches no author, no tagged person and no block,
    * so only approved tags on public posts come back.

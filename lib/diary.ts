@@ -213,7 +213,7 @@ function validateDiaryUsualDrink(
 
 /**
  * The free-text names of a "With" field. Every `@token` is taken out, whether
- * or not it names an account, because a handle prints only after consent.
+ * or not it names an account, so removal and block checks control handle visibility.
  * Names past the cap are refused rather than cut.
  */
 function validateDiaryWithNames(

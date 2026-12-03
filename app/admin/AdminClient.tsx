@@ -1691,7 +1691,7 @@ export default function AdminClient() {
           {/* ── Reports, flagged DMs and suspensions (0224) ───────────────── */}
           <SocialSafetyModeration />
 
-          {/* ── Social videos held for a person to watch (0183) ───────────── */}
+          {/* Reported Social stories */}
           <SocialVideoModeration />
 
           {/* ── Pub photo wall queues ─────────────────────────────────────── */}
