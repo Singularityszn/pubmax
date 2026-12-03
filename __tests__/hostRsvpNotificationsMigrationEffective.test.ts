@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
 
 const migrations = join(process.cwd(), "supabase/migrations");
-const migration = "20261202213000_0293_host_rsvp_notifications.sql";
+const migration = "20261202213000_0294_host_rsvp_notifications.sql";
 const plan = "10000000-0000-4000-8000-000000000001";
 const host = "20000000-0000-4000-8000-000000000001";
 const guest = "20000000-0000-4000-8000-000000000002";
