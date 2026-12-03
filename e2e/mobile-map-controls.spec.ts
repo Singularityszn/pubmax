@@ -147,7 +147,6 @@ test("critical city status is available in Transit without a map overlay", async
   await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 45_000 });
 
   await expect(page.locator(".cityStatusBanner")).toHaveCount(0);
-  await expect(await mobileMapShellControl(page, "tfl")).toHaveCount(0);
   await (await mobileMapShellControl(page, "more")).click();
   const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="layers"]');
   await expect(sheet).toBeVisible();

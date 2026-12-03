@@ -159,6 +159,40 @@ describe("venue pin interactions", () => {
       "venue-b",
     ]);
   });
+
+  it("hands a drink-lens pin its price with the drink name", () => {
+    const venue = makeVenue({ id: "venue-wine" });
+    const lensPrices = new Map([
+      ["venue-wine", { venueId: "venue-wine", category: "wine" as const, categoryLabel: "Wine", priceGbp: 6.5, source: "community" as const }],
+    ]);
+    const [feature] = pubsToGeoJSON([venue], new Map(), null, null, null, null, lensPrices).features;
+    let clickHandler: ((event: { point: { x: number; y: number } }) => void) | undefined;
+    const map = {
+      on: vi.fn((event: string, handler: typeof clickHandler) => {
+        if (event === "click") clickHandler = handler;
+      }),
+      getLayer: vi.fn(() => ({})),
+      queryRenderedFeatures: vi.fn(() => [{ ...feature, layer: { id: "pubs-point" } }]),
+    };
+    const onVenueClick = vi.fn();
+
+    wireClickRouting(map as never, {
+      selectLandmark: vi.fn(),
+      setHoveredVenue: vi.fn(),
+      setActivePoi: vi.fn(),
+      onVenueClickRef: { current: onVenueClick },
+      onUkBasePubClickRef: { current: vi.fn() },
+      onRouteStopClickRef: { current: vi.fn() },
+      onTonightOpportunityClickRef: { current: vi.fn() },
+      cityLandmarksRef: { current: [] },
+      tonightOpportunitiesRef: { current: [] },
+      cinematic: vi.fn(),
+    });
+
+    clickHandler?.({ point: { x: 10, y: 100 } });
+
+    expect(onVenueClick).toHaveBeenCalledWith("venue-wine", "£6.50 Wine");
+  });
 });
 
 describe("cluster rim interactions", () => {

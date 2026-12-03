@@ -48,7 +48,7 @@ for (const host of [{ name: 'Home', path: '/' }, { name: 'Map', path: '/map' }, 
   }
 }
 
-for (const host of [{ name: 'Home', path: '/', header: '.siteNavBar' }, { name: 'Map', path: '/map', header: '.mobileMapTopbar' }, { name: 'Plan', path: '/plan', header: '.siteNavBar' }]) {
+for (const host of [{ name: 'Home', path: '/', header: '.siteNavBar' }, { name: 'Map', path: '/map', header: null }, { name: 'Plan', path: '/plan', header: '.siteNavBar' }]) {
   for (const theme of ['light', 'dark'] as const) {
     test(`${host.name} phone ${theme} captures 200 percent text and keyboard choice`, async ({ page }, info) => {
       await page.setViewportSize({ width: 390, height: 844 });
@@ -68,20 +68,19 @@ for (const host of [{ name: 'Home', path: '/', header: '.siteNavBar' }, { name: 
       await page.keyboard.press('Enter');
       await expect(select).toHaveValue('borough-bingo');
       if (host.name === 'Home') {
-        await expect(page.locator(host.header).getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
+        await expect(page.locator(host.header!).getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
       }
-      const nav = await page.locator(host.header).boundingBox();
+      const nav = host.header ? await page.locator(host.header).boundingBox() : null;
       const box = await select.boundingBox();
-      expect(nav).not.toBeNull();
       expect(box).not.toBeNull();
-      expect(box!.y).toBeGreaterThanOrEqual(nav!.y + nav!.height - 1);
+      expect(box!.y).toBeGreaterThanOrEqual(nav ? nav!.y + nav!.height - 1 : 0);
       expect(box!.x).toBeGreaterThanOrEqual(0);
       expect(box!.x + box!.width).toBeLessThanOrEqual(390);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
       if (host.name === 'Home') {
         // Oracle: large text must preserve every header control, including Sign in.
         // Page width alone would miss controls clipped by the landing container.
-        const header = page.locator(host.header);
+        const header = page.locator(host.header!);
         for (const control of await header.locator('a, button').all()) {
           if (!await control.isVisible()) continue;
           const bounds = await control.boundingBox();

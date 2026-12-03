@@ -221,6 +221,13 @@ describe("an open overlay's own control closes it down the trail", () => {
     expect(props.onOverlayChange).not.toHaveBeenCalled();
   });
 
+  it("offers only the area control on a limited-coverage map", () => {
+    mount({ limitedCoverage: true, overlay: "none" });
+    const filters = container.querySelector('[aria-label="Map filters"]')!;
+    expect([...filters.querySelectorAll("button")].map((button) => button.getAttribute("aria-label")))
+      .toEqual(["Map area: Camden. Change city"]);
+  });
+
   it("still opens a closed overlay through onOverlayChange", () => {
     const props = mount({ overlay: "none" });
     tapControl("Search the map");

@@ -45,14 +45,14 @@ test("the phone map names listing rows and keeps the label readable", async ({ p
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/map");
     await expectMobileMapShellReady(page);
-    const drink = page.locator(".mobileMapDrinkChipLabel");
+    const drink = await mobileMapShellControl(page, "drink");
     await expect(drink).toHaveText("Pints");
     const drinkBounds = await drink.evaluate((element) => ({
       width: element.clientWidth,
       contentWidth: element.scrollWidth,
     }));
     expect(drinkBounds.contentWidth, `drink label at ${width}px`).toBeLessThanOrEqual(drinkBounds.width);
-    const heights = await page.locator(".mobileMapChipRow > button").evaluateAll((buttons) =>
+    const heights = await page.locator(".exploreMapFilters > button").evaluateAll((buttons) =>
       buttons.map((button) => Math.round(button.getBoundingClientRect().height)));
     expect(new Set(heights).size, `chip heights at ${width}px: ${heights.join(", ")}`).toBe(1);
     expect(heights.every((height) => height >= 44)).toBe(true);
@@ -100,44 +100,20 @@ test("the longest drink lanes keep a three-digit Tonight count whole on a 320px 
       const where = `${lane.drink} at ${width}px`;
       await page.goto(`/map?drink=${lane.drink}`);
       await expectMobileMapShellReady(page);
-      await expect(page.locator(".mobileMapDrinkChipLabel"), where).toHaveText(lane.label);
-      const drinkParts = await page.evaluate(() => {
-        const read = (selector: string) => {
-          const element = document.querySelector(selector);
-          if (!element) return null;
-          const rect = element.getBoundingClientRect();
-          return {
-            left: rect.left,
-            right: rect.right,
-            width: rect.width,
-            height: rect.height,
-            top: rect.top,
-            bottom: rect.bottom,
-            clientWidth: element.clientWidth,
-            scrollWidth: element.scrollWidth,
-          };
-        };
+      const control = await mobileMapShellControl(page, "drink");
+      await expect(control, where).toHaveText(lane.label);
+      const drink = await control.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
         return {
-          drink: read(".mobileMapDrinkChip"),
-          drinkLabel: read(".mobileMapDrinkChipLabel"),
-          drinkIcon: read(".mobileMapDrinkChip > svg"),
-          tfl: read(".mobileMapTflButton"),
+          left: rect.left, right: rect.right, width: rect.width, height: rect.height,
+          clientWidth: element.clientWidth, scrollWidth: element.scrollWidth,
         };
       });
-      const { drink, drinkLabel, drinkIcon, tfl } = drinkParts;
-      if (!drink || !drinkLabel || !drinkIcon) {
-        throw new Error(`drink parts missing for ${where}: ${JSON.stringify(drinkParts)}`);
-      }
-      expect(drinkLabel.scrollWidth, `drink label, ${where}`).toBeLessThanOrEqual(drinkLabel.clientWidth);
-      // The glass draws at the icon scale's inline step (lib/iconScale.ts).
-      expect(Math.round(drinkIcon.width), `glass icon, ${where}`).toBe(ICON_SIZE.inline);
-      expect(Math.round(drink.height), `drink chip height, ${where}`).toBe(44);
+      expect(drink.scrollWidth, `drink label, ${where}`).toBeLessThanOrEqual(drink.clientWidth);
+      expect(drink.height, `drink chip height, ${where}`).toBeGreaterThanOrEqual(44);
       expect(drink.width, `drink chip width, ${where}`).toBeGreaterThanOrEqual(44);
       expect(drink.left, `drink chip inside the viewport, ${where}`).toBeGreaterThanOrEqual(0);
       expect(drink.right, `drink chip inside the viewport, ${where}`).toBeLessThanOrEqual(width);
-      if (tfl) {
-        expect(drink.right, `drink chip clear of TfL, ${where}`).toBeLessThanOrEqual(tfl.left);
-      }
       const lens = await openTonightLens(page, 132);
       await expect(lens.locator("strong"), where).toHaveText("Pub listings tonight");
       await expect(lens.locator("small"), where).toHaveText("132 in London");

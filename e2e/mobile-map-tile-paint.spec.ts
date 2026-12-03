@@ -186,7 +186,6 @@ test.describe("mobile map tile paint", () => {
 
     await page.goto("/map");
     await expectMobileMapShellReady(page, 45_000);
-    await expect(page.getByRole("button", { name: "Plan a pub crawl" })).toBeVisible();
     await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 45_000 });
     await expect(page.locator(".palSummon")).toBeVisible({ timeout: 15_000 });
     // The Pal pill is the door to the Pal here, so the edge door stands down,
@@ -210,14 +209,14 @@ test.describe("mobile map tile paint", () => {
         };
       };
       return [
-        read(".mobilePlanActivation", "plan activation"),
+        read(".exploreMapDock", "Explore dock"),
         read(".palSummon", "Pub Pal pill"),
         read(".mobileMapLocateFab", "locate FAB"),
       ].filter(Boolean);
     });
 
     expect(boxes.map((box) => box!.name)).toEqual(
-      expect.arrayContaining(["plan activation", "Pub Pal pill", "locate FAB"]),
+      expect.arrayContaining(["Explore dock", "Pub Pal pill", "locate FAB"]),
     );
 
     for (const box of boxes) {
@@ -247,7 +246,7 @@ test.describe("mobile map tile paint", () => {
       const owner = await page.evaluate((point) => {
         const hit = document.elementFromPoint(point.x, point.y);
         if (!hit) return "nothing";
-        if (hit.closest(".mobilePlanActivation")) return "plan activation";
+        if (hit.closest(".exploreMapDock")) return "Explore dock";
         if (hit.closest(".palSummon")) return "Pub Pal pill";
         if (hit.closest(".mobileMapLocateFab")) return "locate FAB";
         return hit.className || hit.tagName;

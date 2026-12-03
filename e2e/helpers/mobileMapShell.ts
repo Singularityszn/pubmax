@@ -51,7 +51,7 @@ export async function expectMobileMapShellReady(
   });
 }
 
-export type MobileMapShellControl = "search" | "area" | "price" | "filters" | "more" | "tfl" | "nearMe" | "drink";
+export type MobileMapShellControl = "search" | "area" | "price" | "filters" | "more" | "nearMe" | "drink";
 
 function shellControlLocator(page: Page, control: MobileMapShellControl): Locator {
   const dock = page.locator(".exploreMapDock");
@@ -66,8 +66,6 @@ function shellControlLocator(page: Page, control: MobileMapShellControl): Locato
       return dock.getByRole("button", { name: /^Filters/ });
     case "more":
       return dock.getByRole("button", { name: "More map controls", exact: true });
-    case "tfl":
-      return page.locator(".mobileMapUtilityCorner .mobileMapTflButton");
     case "nearMe":
       return page.locator(".exploreMapEdge .mobileMapLocateFab");
     case "drink":
@@ -77,8 +75,8 @@ function shellControlLocator(page: Page, control: MobileMapShellControl): Locato
 
 /**
  * One of the phone shell's controls, once the shell is on screen. The wait is
- * the shell's, not the control's: a control the product hides (TfL with no
- * feed, Near me while search owns the top) is returned as a locator that
+ * the shell's, not the control's: a control the product hides (Near me while
+ * search owns the top) is returned as a locator that
  * resolves to nothing, for the caller to assert on.
  */
 export async function mobileMapShellControl(
@@ -95,6 +93,11 @@ export async function openMobileMapLayers(page: Page): Promise<Locator> {
   const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="layers"]:visible');
   await sheet.getByRole("tab", { name: "Layers", exact: true }).click();
   return sheet;
+}
+
+export async function openNearbyListFromMobileMap(page: Page): Promise<void> {
+  const layers = await openMobileMapLayers(page);
+  await layers.getByRole("link", { name: "Nearby list", exact: true }).click();
 }
 
 export async function openPlanFromMobileMap(page: Page): Promise<void> {

@@ -296,7 +296,6 @@ test("Transit reports disruptions without adding a floating button", async ({ pa
     }),
   );
   await page.goto("/map");
-  await expect(await mobileMapShellControl(page, "tfl")).toHaveCount(0);
   await (await mobileMapShellControl(page, "more")).click();
   const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="layers"]');
   await sheet.getByRole("tab", { name: "Transit" }).click();
@@ -329,13 +328,10 @@ test("TfL status is fresh in More map controls before its Transit tab opens", as
   });
 
   await page.goto("/map");
-  const tflChip = await mobileMapShellControl(page, "tfl");
-  // Three routine updates put nothing on the resting map: a TfL control there
-  // says something is urgent. The feed is read once all the same, so the
-  // Transit tab opens on fresh status rather than a second request.
+  // The feed is read once on arrival, so the Transit tab opens on fresh
+  // status rather than a second request.
   await expect.poll(() => statusRequests).toBe(1);
   await expect(await mobileMapShellControl(page, "nearMe")).toBeVisible();
-  await expect(tflChip).toHaveCount(0);
   await expect(page.locator('.mobileSheetPortal[data-sheet-kind="tfl"]')).toHaveCount(0);
 
   await (await mobileMapShellControl(page, "more")).click();

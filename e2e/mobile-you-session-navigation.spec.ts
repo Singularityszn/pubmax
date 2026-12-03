@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { openNearbyListFromMobileMap } from "./helpers/mobileMapShell";
+
 test.use({ viewport: { width: 390, height: 844 } });
 
 for (const theme of ["light", "dark"] as const) {
@@ -34,7 +36,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.screenshot({ path: publicScreenshot });
     await testInfo.attach("public-profile", { path: publicScreenshot, contentType: "image/png" });
     await page.getByRole("link", { name: "Explore", exact: true }).click();
-    await page.getByRole("link", { name: "Nearby list", exact: true }).click();
+    await openNearbyListFromMobileMap(page);
     const you = page.getByRole("link", { name: "You", exact: true });
     await expect(you).toHaveAttribute("href", "/u/you");
     await expect(async () => {

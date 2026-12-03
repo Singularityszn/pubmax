@@ -46,6 +46,13 @@ type ClickDeps = {
   cinematic: ReturnType<typeof useMapCamera>["cinematic"];
 };
 
+function sayablePinPrice(properties: GeoJSON.GeoJsonProperties): string | null {
+  const label = properties?.priceLabel;
+  return properties?.estimated !== true && typeof label === "string" && /^£\d+(?:\.\d{2})?(?: |$)/.test(label)
+    ? label
+    : null;
+}
+
 export function wireClickRouting(map: maplibregl.Map, deps: ClickDeps) {
   const {
     selectLandmark,
@@ -96,11 +103,7 @@ export function wireClickRouting(map: maplibregl.Map, deps: ClickDeps) {
       selectLandmark(null);
       setHoveredVenue(null);
       setActivePoi(null);
-      const label = pubHit.properties?.priceLabel;
-      const price = pubHit.properties?.estimated === true || typeof label !== "string"
-        ? null
-        : label.match(/£[\d]+(?:\.\d{2})?$/)?.[0] ?? null;
-      onVenueClickRef.current(id, price);
+      onVenueClickRef.current(id, sayablePinPrice(pubHit.properties));
       return;
     }
 

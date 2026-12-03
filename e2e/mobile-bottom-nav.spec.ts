@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
+import { openNearbyListFromMobileMap } from "./helpers/mobileMapShell";
 
 // Mobile bottom-tab navigation coverage. The assertions deliberately target
 // route DOM and accessible controls, never MapLibre's canvas or WebGL state.
@@ -121,7 +122,7 @@ test.describe("mobile bottom-tab navigation", () => {
       const dock = primaryNav(page);
       await expect(dock.getByRole("link")).toHaveText(["Explore", "Vibes", "Social"]);
       await expect(dock.getByRole("link", { name: "Explore" })).toHaveAttribute("aria-current", "page");
-      await page.getByRole("link", { name: "Nearby list", exact: true }).click();
+      await openNearbyListFromMobileMap(page);
       await expect(page.getByRole("searchbox", { name: "Search pubs or areas" })).toBeVisible();
       await page.goBack();
       await expect(page).toHaveURL(/\/map#explore$/);
@@ -133,7 +134,7 @@ test.describe("mobile bottom-tab navigation", () => {
     await page.goto("/tonight");
 
     await primaryNav(page).getByRole("link", { name: "Explore", exact: true }).click();
-    await page.getByRole("link", { name: "Nearby list", exact: true }).click();
+    await openNearbyListFromMobileMap(page);
     await expect(page).toHaveURL(/\/nearby$/);
     const search = page.getByRole("searchbox", { name: "Search pubs or areas" });
     await expect(search).toBeVisible();
@@ -164,7 +165,7 @@ test.describe("mobile bottom-tab navigation", () => {
 
     await primaryNav(page).getByRole("link", { name: "Explore", exact: true }).click();
     await expect(page).toHaveURL(/\/map\/manchester#explore$/);
-    await page.getByRole("link", { name: "Nearby list", exact: true }).click();
+    await openNearbyListFromMobileMap(page);
     await expect(page).toHaveURL(/\/nearby$/);
     await expect(page.getByRole("combobox", { name: "City" })).toHaveValue("manchester");
     await page.getByRole("link", { name: "Log a price", exact: true }).click();

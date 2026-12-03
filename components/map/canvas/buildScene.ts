@@ -1854,8 +1854,8 @@ export function buildPubs(ctx: SceneCtx) {
     ],
     paint: confirmedBadgePaint(tokens, dark, pubIconOpacityExpr(selectedId)),
   });
-  // Phone discs show the count. Desktop discs show the lowest listed price
-  // in its price band's ink, with the count below.
+  // A cluster is a neutral paper disc that reads "from" its cheapest price, in
+  // that price's band ink, with the count under it.
   const discRadius = (outer: number) => outer - CLUSTER_CASING_PX - CLUSTER_RING_PX;
   const clusterRadiusByZoom = (casing: boolean): maplibregl.ExpressionSpecification => [
     "step",
@@ -1917,7 +1917,7 @@ export function buildPubs(ctx: SceneCtx) {
     source: "pubs",
     filter: CLUSTER_COUNT_BADGE_FILTER,
     layout: {
-      "text-field": phone ? "" : CLUSTER_COUNT_CAPTION_EXPR,
+      "text-field": CLUSTER_COUNT_CAPTION_EXPR,
       "text-font": textFont,
       "text-size": CLUSTER_COUNT_BADGE_SIZE_PX,
       "text-anchor": "top",
@@ -1948,9 +1948,7 @@ export function buildPubs(ctx: SceneCtx) {
     source: "pubs",
     filter: CLUSTER_FILTER,
     layout: {
-      "text-field": phone
-        ? ["to-string", ["get", "point_count_abbreviated"]]
-        : clusterLabelExpr(dark ? tokens.ink : tokens.inkDeep, tokens.bandInk),
+      "text-field": clusterLabelExpr(dark ? tokens.ink : tokens.inkDeep, tokens.bandInk),
       "text-font": textFont,
       "text-size": [
         "step",

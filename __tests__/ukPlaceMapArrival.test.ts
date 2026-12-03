@@ -138,11 +138,6 @@ describe("UK place map arrival", () => {
       join(process.cwd(), "components/PubMap.tsx"),
       "utf8",
     );
-    const mobileShell = readFileSync(
-      join(process.cwd(), "components/mobile/MobileMapShell.tsx"),
-      "utf8",
-    );
-
     expect(pubMap).toContain("limitedCoverage={Boolean(ukPlaceArrival)}");
     // Limited-coverage arrivals keep map search so UK places can fill the gap
     // when venues/localities are emptied.
@@ -157,10 +152,6 @@ describe("UK place map arrival", () => {
       ": ukPlaceArrival?.name ?? claimedArea?.name ?? mapContextName",
     );
     expect(pubMap).toContain("cityLabel={mapChipLabel}");
-    expect(mobileShell).toContain("limitedCoverage: boolean;");
-    expect(mobileShell).toContain("if (limitedCoverage)");
-    expect(mobileShell).toContain("mobileMapTopbar mobileMapTopbarLimited");
-    expect(mobileShell).toContain('aria-label="Search the map"');
   });
 
   it("keeps route-level loading copy neutral before place query is available", () => {

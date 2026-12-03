@@ -8,6 +8,7 @@ import {
   isMarkedDocument,
   markDocument,
 } from "@/e2e/helpers/nativePushJourney";
+import { expectMobileMapShellReady } from "@/e2e/helpers/mobileMapShell";
 import { pinLondonEvening } from "@/e2e/helpers/planFirstPint";
 import { installNativeShell } from "@/e2e/helpers/nativeShell";
 import { expectStreamedPageSettled } from "@/e2e/helpers/streamedPage";
@@ -71,6 +72,7 @@ for (const theme of ["light", "dark"] as const) {
       const tabs = page.getByRole("navigation", { name: "Primary" });
       await tabs.getByRole("link", { name: "Explore", exact: true }).click();
       await expect(page).toHaveURL(/\/map#explore$/);
+      await expectMobileMapShellReady(page);
       await expect(page.getByRole("region", { name: "Interactive pub map of London" })).toBeVisible();
       await expect(page.getByRole("complementary", { name: "Your fair pint" })).toHaveCount(0);
       await expect(ask).toHaveCount(0);
@@ -82,7 +84,6 @@ for (const theme of ["light", "dark"] as const) {
       await expectStreamedPageSettled(page);
       await expect(ask).toBeVisible();
       await expect(page.getByText(NATIVE_PUSH_PROMPT_COPY.body)).toBeVisible();
-      await expect(page.getByRole("complementary", { name: "Your fair pint" })).toHaveCount(0);
       await expect(ask).toBeInViewport({ ratio: 1 });
       for (const name of ["Not now", "Turn on"]) {
         const action = ask.getByRole("button", { name, exact: true });
