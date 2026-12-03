@@ -13,7 +13,6 @@ import { displayHandle } from "@/lib/handleDisplay";
 import { planAccountGate, planHandleClaimHref, planSignInHref } from "@/lib/planAccountGate";
 import {
   isPlanInviteRsvpSummary,
-  isPublicRsvpStatus,
   isRsvpStatus,
   markDeviceRsvpCommitted,
   readDeviceRsvpCommitment,
@@ -475,11 +474,8 @@ export default function PlanInviteRsvp({
       event.preventDefault();
       if (!isRsvpStatus(status)) return;
       if (account === "sign-in" || account === "claim") {
-        // Going and Maybe come back answered. Can't go has nothing to undo for a
-        // person who never replied, so it comes back to the invite as it was.
-        const tapped = isPublicRsvpStatus(status) ? status : null;
-        const back = planInviteRsvpReturnPath(token, tapped) ?? window.location.pathname;
-        if (tapped) markPlanInviteRsvpDoorTaken(safeLocalStorage(), token, tapped, Date.now());
+        const back = planInviteRsvpReturnPath(token, status) ?? window.location.pathname;
+        markPlanInviteRsvpDoorTaken(safeLocalStorage(), token, status, Date.now());
         window.location.assign(account === "sign-in" ? planSignInHref(back) : planHandleClaimHref(back));
         return;
       }

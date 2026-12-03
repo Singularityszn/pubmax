@@ -1,7 +1,7 @@
 // The way back to a crawl invite through sign-in and the handle claim.
 //
 // An invite reply belongs to an account with a handle. A signed-out or
-// handle-less person who taps Going or Maybe leaves for the account door and
+// handle-less person who taps a reply leaves for the account door and
 // comes back to `/invite/<token>?rsvp=<status>`. The flag alone is no consent,
 // because anyone can share a link that carries it, so the reply is sent only
 // when this device also holds a live door marker for the same invite
@@ -9,16 +9,14 @@
 
 import type { Route } from "next";
 import { consumeDoorTaken, type DoorMarkerStorage } from "@/lib/doorMarker";
-import { isPublicRsvpStatus, RSVP_STATUSES } from "@/lib/planInvite";
+import { isRsvpStatus, type RsvpStatus } from "@/lib/planInvite";
 import { CLASSIC_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
-
-type PublicRsvpStatus = (typeof RSVP_STATUSES)[number];
 
 const RETURN_ORIGIN = "https://pubmax.invalid";
 const INVITE_PATH_PREFIX = "/invite/";
 const RSVP_PARAM = "rsvp";
 
-/** How long a tap on Going or Maybe waits for the sign-in to come back. */
+/** How long a tap on a reply waits for the sign-in to come back. */
 const PLAN_INVITE_RSVP_DOOR_TTL_MS = 30 * 60_000;
 
 /** Sign-out clears every marker under this prefix (lib/deviceAccountIdentity.ts). */
@@ -30,15 +28,15 @@ function inviteToken(pathname: string): string | null {
   return CLASSIC_PLAN_INVITE_TOKEN_PATTERN.test(token) ? token : null;
 }
 
-/** The reply a search string carries: exactly one `rsvp=going|maybe`, or null. */
-function rsvpParam(search: string): PublicRsvpStatus | null {
+/** The reply a search string carries: exactly one `rsvp=going|maybe|declined`, or null. */
+function rsvpParam(search: string): RsvpStatus | null {
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   const keys = [...params.keys()];
   const status = params.get(RSVP_PARAM);
-  return keys.length === 1 && isPublicRsvpStatus(status) ? status : null;
+  return keys.length === 1 && isRsvpStatus(status) ? status : null;
 }
 
-/** A classic invite page, with at most one `?rsvp=going|maybe`, or null. */
+/** A classic invite page, with at most one `?rsvp=going|maybe|declined`, or null. */
 export function safePlanInviteRsvpReturnTo(raw: string | null | undefined): Route | null {
   if (typeof raw !== "string") return null;
   const candidate = raw.trim();
@@ -63,7 +61,7 @@ export function safePlanInviteRsvpReturnTo(raw: string | null | undefined): Rout
 }
 
 /** The address the account doors return to, carrying the tapped reply. Null for a token that is not a classic invite. */
-export function planInviteRsvpReturnPath(token: string, status: PublicRsvpStatus | null): Route | null {
+export function planInviteRsvpReturnPath(token: string, status: RsvpStatus | null): Route | null {
   return safePlanInviteRsvpReturnTo(
     `${INVITE_PATH_PREFIX}${token}${status ? `?${RSVP_PARAM}=${status}` : ""}`,
   );
@@ -74,7 +72,7 @@ function doorKey(token: string): string | null {
 }
 
 /** Record that this device tapped a reply for this invite and left to sign in. */
-export function markPlanInviteRsvpDoorTaken(storage: DoorMarkerStorage | null, token: string, status: PublicRsvpStatus, now: number): void {
+export function markPlanInviteRsvpDoorTaken(storage: DoorMarkerStorage | null, token: string, status: RsvpStatus, now: number): void {
   const key = doorKey(token);
   if (!storage || !key) return;
   try {
@@ -106,7 +104,7 @@ export function takePendingPlanInviteRsvp(
   token: string,
   storage: DoorMarkerStorage | null,
   now: number,
-): PublicRsvpStatus | null {
+): RsvpStatus | null {
   const status = rsvpParam(search);
   if (!status) return null;
   const key = doorKey(token);
