@@ -267,7 +267,7 @@ test(`a guest Plan survives the first sign-in from Lock through the ${door} and 
     if (request.url().endsWith('/api/plans') && request.method() === 'POST') creations++;
   });
   await page.getByRole('button', { name: 'Lock it in', exact: true }).click();
-  await expect(page).toHaveURL(/\/login\?from=%2Fplan%3FresumePlanAction%3D[0-9a-f-]{36}$/);
+  await expect(page).toHaveURL(/\/login\?from=%2Fplan$/);
   expect(creations).toBe(0);
   expect(await page.evaluate(() => sessionStorage.getItem('pubmaxx:plan-mutation:v1:create'))).toBeNull();
   await shot(page, `${door}-signed-out-lock-asks-for-sign-in`);

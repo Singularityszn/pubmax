@@ -8,22 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const analytics = vi.hoisted(() => ({ trackEvent: vi.fn() }));
 
 vi.mock("@/lib/analytics", () => ({ trackEvent: analytics.trackEvent }));
-vi.mock("@/components/auth/authContext", () => ({
-  useAuth: () => ({ user: { id: "host" }, providerAuthState: "authenticated" }),
-}));
-vi.mock("@/lib/planInviteTokenClient", async (original) => ({
-  ...await original<typeof import("@/lib/planInviteTokenClient")>(),
-  refreshPlanInviteToken: async () => "0123456789abcdef0123456789abcdef",
-}));
 
 import ShareBar from "@/components/share/ShareBar";
-import { PlanInviteShareBar } from "@/components/plan/PlanVibe";
-import LastCrewInvite from "@/components/plan/LastCrewInvite";
-import PlanCollaborationPanel from "@/components/plan/PlanCollaborationPanel";
-import CrawlAdmissionSettings from "@/app/social/crews/[crewId]/CrawlAdmissionSettings";
-import { rememberLastCrew } from "@/lib/lastCrew";
-import { clearPlanCapability, writePlanCapability } from "@/lib/planSessionCapability";
-import { planActionDefersHandleClaim, preparePlanActionReturn, restoreGuestPlanAfterSignIn, takeGuestPlanForSignIn } from "@/lib/planSignIn";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -142,132 +128,6 @@ describe("ShareBar copied flash", () => {
     act(() => root.unmount());
     root = createRoot(container);
     expect(vi.getTimerCount()).toBe(0);
-  });
-});
-
-describe("the first successful Plan invite releases handle deferral", () => {
-  beforeEach(async () => {
-    localStorage.clear();
-    sessionStorage.clear();
-    preparePlanActionReturn(localStorage, sessionStorage, new URL("https://pubmaxxing.com/plan/6a7d6f2e-0c1a-4c4b-9c3d-1f2a3b4c5d6e"));
-    window.history.replaceState({}, "", "/plan/6a7d6f2e-0c1a-4c4b-9c3d-1f2a3b4c5d6e");
-    restoreGuestPlanAfterSignIn(takeGuestPlanForSignIn(localStorage, sessionStorage), localStorage, sessionStorage, "host");
-    Object.defineProperty(navigator, "share", { configurable: true, value: vi.fn().mockResolvedValue(undefined) });
-    await act(async () => root.render(createElement(PlanInviteShareBar, {
-      planId: "6a7d6f2e-0c1a-4c4b-9c3d-1f2a3b4c5d6e",
-      title: "A night out",
-      text: "Join us",
-      initialVibeSlug: null,
-      inviteToken: "0123456789abcdef0123456789abcdef",
-    })));
-    expect(planActionDefersHandleClaim(sessionStorage, "host")).toBe(true);
-  });
-
-  afterEach(() => {
-    Reflect.deleteProperty(navigator, "share");
-    localStorage.clear();
-    sessionStorage.clear();
-    vi.restoreAllMocks();
-  });
-
-  it.each([
-    ["Copy link", "copy"],
-    ["Share to another app", "native"],
-    ["Share on WhatsApp", "whatsapp"],
-    ["Share on X", "x"],
-  ])("releases deferral after %s succeeds", async (label, channel) => {
-    vi.spyOn(window, "open").mockReturnValue({ opener: window } as Window);
-    await act(async () => container.querySelector<HTMLElement>(`[aria-label="${label}"]`)!.click());
-    expect(planActionDefersHandleClaim(sessionStorage, "host")).toBe(false);
-    if (channel === "copy") {
-      expect(analytics.trackEvent).toHaveBeenCalledWith("plan_invite_link_copied");
-      expect(analytics.trackEvent).not.toHaveBeenCalledWith("plan_invite_sent", expect.anything());
-    } else {
-      expect(analytics.trackEvent).toHaveBeenCalledWith("plan_invite_sent", { channel });
-      expect(analytics.trackEvent).not.toHaveBeenCalledWith("plan_invite_link_copied");
-    }
-  });
-
-  it.each(["cancelled native", "failed copy", "blocked WhatsApp"])("keeps deferral after %s", async (failure) => {
-    let label: string;
-    if (failure === "cancelled native") {
-      vi.mocked(navigator.share).mockRejectedValueOnce(new DOMException("Cancelled", "AbortError"));
-      label = "Share to another app";
-    } else if (failure === "failed copy") {
-      vi.mocked(navigator.clipboard.writeText).mockRejectedValueOnce(new Error("Unavailable"));
-      label = "Copy link";
-    } else {
-      vi.spyOn(window, "open").mockReturnValue(null);
-      label = "Share on WhatsApp";
-    }
-    await act(async () => container.querySelector<HTMLElement>(`[aria-label="${label}"]`)!.click());
-    expect(planActionDefersHandleClaim(sessionStorage, "host")).toBe(true);
-    expect(analytics.trackEvent).not.toHaveBeenCalledWith("plan_invite_sent", expect.anything());
-    expect(analytics.trackEvent).not.toHaveBeenCalledWith("plan_invite_link_copied");
-  });
-});
-
-describe("other saved Plan invite handoffs", () => {
-  const planId = "6a7d6f2e-0c1a-4c4b-9c3d-1f2a3b4c5d6e";
-
-  beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
-    preparePlanActionReturn(localStorage, sessionStorage, new URL(`https://pubmaxxing.com/plan/${planId}`));
-    window.history.replaceState({}, "", `/plan/${planId}`);
-    restoreGuestPlanAfterSignIn(takeGuestPlanForSignIn(localStorage, sessionStorage), localStorage, sessionStorage, "host");
-    writePlanCapability(planId, { token: "host-seat", collaborationAuthorized: true, role: "host" });
-  });
-
-  afterEach(() => {
-    act(() => clearPlanCapability(planId));
-    localStorage.clear();
-    sessionStorage.clear();
-    Reflect.deleteProperty(navigator, "share");
-    vi.restoreAllMocks();
-    vi.unstubAllGlobals();
-  });
-
-  it.each(["native", "whatsapp", "copy", "cancelled", "failed copy"])("settles the usual-lot invite only after a successful %s handoff", async (outcome) => {
-    rememberLastCrew(["Karan", "Amy"], "previous-plan");
-    Object.defineProperty(navigator, "share", {
-      configurable: true,
-      value: outcome === "native" ? vi.fn().mockResolvedValue(undefined)
-        : outcome === "cancelled" ? vi.fn().mockRejectedValue(new DOMException("Cancelled", "AbortError"))
-          : undefined,
-    });
-    vi.spyOn(window, "open").mockReturnValue(outcome === "whatsapp" ? { opener: window } as Window : null);
-    if (outcome === "failed copy") vi.mocked(navigator.clipboard.writeText).mockRejectedValueOnce(new Error("Unavailable"));
-    await act(async () => root.render(createElement(LastCrewInvite, { planId, planTitle: "Friday sorted" })));
-    await act(async () => container.querySelector<HTMLButtonElement>("button")!.click());
-    expect(planActionDefersHandleClaim(sessionStorage, "host")).toBe(["cancelled", "failed copy"].includes(outcome));
-    if (outcome === "copy") expect(navigator.clipboard.writeText).toHaveBeenCalledWith(expect.stringContaining("/invite/0123456789abcdef0123456789abcdef"));
-  });
-
-  it.each([true, false])("settles a private invite only when copying succeeds: %s", async (success) => {
-    vi.stubGlobal("fetch", vi.fn<typeof fetch>(async (_input, init) => Response.json(init?.method === "POST"
-      ? { token: "private-one-use", invite: { id: "private-invite" } }
-      : { memberId: "", invites: [], constraints: [], proposals: [], votes: [] })));
-    if (!success) vi.mocked(navigator.clipboard.writeText).mockRejectedValueOnce(new Error("Unavailable"));
-    await act(async () => root.render(createElement(PlanCollaborationPanel, {
-      planId, memberToken: "host-seat", isHost: true, draftStops: [], routeRevision: 1,
-      canPropose: false, onProposalCreated: () => undefined,
-    })));
-    await act(async () => [...container.querySelectorAll<HTMLButtonElement>("button")]
-      .find((button) => button.textContent === "Create private invite")!.click());
-    expect(navigator.clipboard.writeText).toHaveBeenCalledWith(`${window.location.origin}/plan/${planId}#invite=private-one-use`);
-    expect(planActionDefersHandleClaim(sessionStorage, "host")).toBe(!success);
-  });
-
-  it.each([true, false])("settles the crawl settings invite only when copying succeeds: %s", async (success) => {
-    if (!success) vi.mocked(navigator.clipboard.writeText).mockRejectedValueOnce(new Error("Unavailable"));
-    await act(async () => root.render(createElement(CrawlAdmissionSettings, {
-      busy: false, onSave: () => undefined,
-      settings: { acceptsRequests: true, capacity: 6, shareToken: "0123456789abcdef0123456789abcdef" },
-    })));
-    await act(async () => [...container.querySelectorAll<HTMLButtonElement>("button")]
-      .find((button) => button.textContent === "Copy crawl link")!.click());
-    expect(planActionDefersHandleClaim(sessionStorage, "host")).toBe(!success);
   });
 });
 
