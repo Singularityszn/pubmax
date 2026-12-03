@@ -7,7 +7,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import SiteNav from "@/components/nav/SiteNav";
 import Screen from "@/components/ui/screen";
-import { safeSocialReturnTo } from "@/lib/accountClaimReturnTo";
+import { safeSocialReturnTo, socialHandleClaimHref } from "@/lib/accountClaimReturnTo";
 import { browserResumePersistence } from "@/lib/authResumePersistence";
 import { sendsSocialPage, type SocialAccountState } from "@/lib/socialAccountState";
 
@@ -100,7 +100,7 @@ export default function SocialAccountGate({
   } else if (screen === "needs_handle") {
     title = "Create your handle";
     lede = `Choose the name people will see on ${name}.`;
-    primary = <Link href={`/u/you?returnTo=${destination}`}>Create handle</Link>;
+    primary = <Link<string> href={socialHandleClaimHref(returnTo)}>Create handle</Link>;
   } else if (screen === "unavailable") {
     title = "We couldn't check your account.";
     const retry = identityUnavailable ? retryIdentity : () => window.location.reload();

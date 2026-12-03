@@ -112,6 +112,10 @@ export function safeSocialReturnTo(raw: string | null | undefined): Route | null
     ? `${path}?share=${share}` as Route : null;
 }
 
+export function socialHandleClaimHref(returnTo: string): Route {
+  return `/u/you?returnTo=${encodeURIComponent(safeSocialReturnTo(returnTo) ?? "/social")}` as Route;
+}
+
 /**
  * The one-pub night's return. Same shape as the Pint Drop door (#2802): the
  * page the person was on, plus the one flag that they already tapped.
