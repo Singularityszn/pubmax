@@ -89,17 +89,17 @@ test("Victoria and Victorian Soho open their advertised map journeys", async ({ 
 });
 
 for (const width of [390, 1440]) {
-  test(`public discovery renders dated prices and working crawl links at ${width}px`, async ({ page }, info) => {
+  test(`public discovery renders prices and working crawl links at ${width}px`, async ({ page }, info) => {
     test.setTimeout(90_000);
     await page.setViewportSize({ width, height: 1000 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.addInitScript(() => localStorage.setItem("pubmax-theme", "light"));
     await page.goto("/");
     await expect(page.getByTestId("landing-hunt-card")).toContainText("The cheapest pint we found across UK cities");
-    await expect(page.getByTestId("landing-hunt-card")).toContainText("Current price may differ.");
+    await expect(page.getByTestId("landing-hunt-card")).not.toContainText(/may differ/i);
     await capturePage(page, { path: info.outputPath(`home-${width}.png`), fullPage: true });
     const cityList = page.locator("#cheapest-pint-by-city");
-    await expect(cityList).toContainText("Current prices may differ.");
+    await expect(cityList).not.toContainText(/may differ/i);
     await cityList.screenshot({ path: info.outputPath(`cities-${width}.png`) });
     await page.getByRole("link", { name: "London pub crawl routes", exact: true }).click();
     await expect(page).toHaveURL(/\/crawls$/);
