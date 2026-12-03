@@ -30,9 +30,6 @@ create trigger social_posts_queue_moderation_update
   for each row when (old.revision is distinct from new.revision)
   execute function public.queue_social_post_moderation();
 
-alter table public.social_posts add constraint social_posts_hashtag_count_check
-  check (cardinality(hashtags) <= 10) not valid;
-
 create or replace function public.create_social_post(
   p_author_profile_id uuid,
   p_author_handle text,
@@ -71,6 +68,9 @@ begin
   then raise exception 'invalid Social photo';
   end if;
   if cardinality(coalesce(p_tag_handles, '{}')) > 10 then raise exception 'invalid Social tags'; end if;
+  if cardinality(coalesce(p_hashtags, '{}')) > 10 then
+    raise exception 'invalid Social hashtags' using errcode = 'check_violation';
+  end if;
   if p_media_id is not null then
     select * into v_upload from public.social_post_media_uploads upload
       where upload.media_id=p_media_id and upload.owner_profile_id=p_author_profile_id
@@ -162,6 +162,9 @@ begin
   if v_old.photo_media_id is distinct from p_photo_media_id then v_fields := array_append(v_fields,'photo'); end if;
   if v_old.photo_alt_text is distinct from p_photo_alt_text then v_fields := array_append(v_fields,'photoAltText'); end if;
   if cardinality(v_fields)=0 then return next v_old; return; end if;
+  if v_old.hashtags is distinct from p_hashtags and cardinality(p_hashtags) > 10 then
+    raise exception 'invalid Social hashtags' using errcode = 'check_violation';
+  end if;
   v_moderation_changed := v_old.kind is distinct from p_kind
     or v_old.body is distinct from p_body
     or v_old.hashtags is distinct from p_hashtags
@@ -380,6 +383,9 @@ begin
     or p_clip_bytes is null or p_clip_bytes not between 1 and 45000000
     or p_duration_seconds is null or p_duration_seconds not between 0.01 and 60
   then raise exception 'invalid Social video limits'; end if;
+  if cardinality(coalesce(p_hashtags, '{}')) > 10 then
+    raise exception 'invalid Social hashtags' using errcode = 'check_violation';
+  end if;
   select * into v_upload from public.social_video_uploads where id = p_upload_id for update;
   if not found or v_upload.owner_profile_id <> p_author_profile_id
     or v_upload.claimed_post_id is not null or v_upload.expires_at <= now()

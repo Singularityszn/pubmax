@@ -433,6 +433,27 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     db.applyFile(forward);
   });
 
+  it("keeps posts with more than ten hashtags editable and removable after the rollback", () => {
+    const tags = (count: number) => `array[${Array.from({ length: count }, (_, i) => `'tag${i}'`).join(",")}]::text[]`;
+    const create = (count: number) => `select id from public.create_social_post(
+      '${alice}','pubalice','standard','public','Many tags',null,null,${tags(count)},'open',
+      null,null,null,null,null,null,null,'{}'
+    );`;
+    const edit = (id: string, version: number, count: number) => `select id from public.edit_social_post(
+      '${id}','${alice}',${version},'standard','public','Edited v${version}',null,null,${tags(count)},'open',null,null,true
+    );`;
+    const id = service(create(11));
+    db.applyFile(rollback);
+    expect(service(edit(id, 0, 11))).toBe(id);
+    expect(db.expectRefusal(asServiceRole(edit(id, 1, 12)))).toMatch(/invalid Social hashtags/);
+    expect(db.expectRefusal(asServiceRole(create(11)))).toMatch(/invalid Social hashtags/);
+    expect(service(`select public.remove_social_post_idempotent('${id}','${alice}',1,'remove-many-hashtags-key');`)).toBe("t");
+    expect(db.sql(`select status from public.social_posts where id='${id}';`)).toBe("removed");
+    const capped = service(create(10));
+    expect(db.expectRefusal(asServiceRole(edit(capped, 0, 11)))).toMatch(/invalid Social hashtags/);
+    db.applyFile(forward);
+  });
+
   it("releases pending video stories, keeps flagged photo stories held and completes new stories without another hold", () => {
     db.applyFile(rollback);
     db.sql(`insert into public.private_social_accounts(id,profile_id,clerk_user_id)

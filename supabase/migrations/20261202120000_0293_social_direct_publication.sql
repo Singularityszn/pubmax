@@ -8,7 +8,7 @@ language sql stable security definer set search_path='' as $$
     where a.id=p_account and a.ownership_state='active' and p.handle is not null);
 $$;
 
-alter table public.social_posts drop constraint social_posts_hashtag_count_check;
+alter table public.social_posts drop constraint if exists social_posts_hashtag_count_check;
 alter table public.social_posts alter column moderation_state set default 'approved';
 alter table public.social_post_media alter column moderation_state set default 'approved';
 alter table public.social_post_extra_photos alter column moderation_state set default 'approved';
