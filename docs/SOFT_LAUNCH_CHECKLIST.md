@@ -71,7 +71,7 @@ against the [Tonight feature guide](../README.md#features) and the
 ### 1.4 Price standings are honest
 
 Internal standings keep modelled and published figures distinct. Display follows
-the [price copy rule](VOICE.md#the-mission-said-plainly). A lone report may never paint the map.
+the [price copy rule](VOICE.md#the-mission-said-plainly). The [community price policy](rules/lib-prices-trust-and-drinks.md#what-a-community-price-is-allowed-to-move-is-a-policy-not-an-implementation-deta) decides when a lone report may paint the map.
 
 | # | Step | Owner | Proof | Command or page |
 |---|---|---|---|---|

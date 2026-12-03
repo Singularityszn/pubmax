@@ -158,6 +158,17 @@ evidence column yet, so this amendment does not reach them.
 **Rollout.** The [unchecked-price rule](../rules/lib-prices-trust-and-drinks.md#a-typed-price-without-a-bill-is-unchecked)
 owns the current refusal when migration `0218` is missing, including prices submitted with a bill.
 
+## Amendment, 2 December 2026: one account pint at an estimate-only pub
+
+**Status:** Accepted by the captain.
+
+**What changed.** At a pub that has only an estimate, the freshest in-window
+pint report from a signed-in account now paints the pin alone. Everywhere
+else the corroboration threshold above still holds. `mapPintOf`
+(`lib/communityPrice.ts`) replaces the bare `drivesMap` call in the merge.
+The [community price policy](../rules/lib-prices-trust-and-drinks.md#what-a-community-price-is-allowed-to-move-is-a-policy-not-an-implementation-deta)
+owns the current rule.
+
 ## Alternatives Considered
 
 **Auto-trust single reports.** Rejected. A single submission from one
