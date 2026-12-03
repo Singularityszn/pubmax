@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
-import { openPlanSuggestions, sortDescribeFirst } from "./helpers/planDescribeFirst";
+import { describeFirstQuery, openPlanSuggestions, sortDescribeFirst } from "./helpers/planDescribeFirst";
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
@@ -181,11 +181,25 @@ test("mobile Plan flow stays tappable and usable at 390px", async ({ page }) => 
   await expectNoHorizontalOverflow(page);
 });
 
-for (const viewport of [MOBILE_VIEWPORT, { width: 1440, height: 900 }]) {
-  test(`budget Plan shows each stop once and keeps save in reach at ${viewport.width}px`, async ({ page }) => {
+const BUDGET_PLAN_CASES = [
+  { viewport: MOBILE_VIEWPORT, submit: "click" },
+  { viewport: MOBILE_VIEWPORT, submit: "Enter" },
+  { viewport: { width: 768, height: 1024 }, submit: "click" },
+  { viewport: { width: 1440, height: 900 }, submit: "click" },
+  { viewport: { width: 1440, height: 900 }, submit: "Enter" },
+] as const;
+
+for (const { viewport, submit } of BUDGET_PLAN_CASES) {
+  test(`budget Plan shows each stop once and keeps save in reach at ${viewport.width}px after ${submit}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto("/plan");
-    await sortDescribeFirst(page, "Camden 3 pubs budget £20");
+    if (submit === "click") {
+      await sortDescribeFirst(page, "Camden 3 pubs budget £20");
+    } else {
+      await openPlanSuggestions(page);
+      await describeFirstQuery(page).fill("Camden 3 pubs budget £20");
+      await describeFirstQuery(page).press("Enter");
+    }
     await expect(page.locator("#plan-concierge-status")).toContainText("stops we can stand behind");
     const stops = page.locator(".planStop__surface");
     await expect(stops).toHaveCount(3);
