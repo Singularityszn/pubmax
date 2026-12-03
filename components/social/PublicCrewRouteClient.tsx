@@ -21,6 +21,7 @@ import {
 } from "@/lib/accountClaimReturnTo";
 import { consumeDoorTaken, markDoorTaken } from "@/lib/doorMarker";
 import { safeLocalStorage } from "@/lib/safeStorage";
+import { isPlanId } from "@/lib/planId";
 import { authedActionFetch, authedFetch } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { trackHostLoopStep } from "@/lib/hostLoopAnalytics";
@@ -59,6 +60,31 @@ async function protectedCrewResponse(response: Response): Promise<SocialCrewRead
 
 function joinStateAfterWrite(action: "request" | "cancel", outcome: CrewMutationOutcome | null): CrawlJoinState {
   return action === "request" && !outcome?.memberId ? "pending" : "none";
+}
+
+function crawlSeatPlanId(crewId: string, linked: string | null): string | null {
+  const storage = safeLocalStorage();
+  const key = `pubmax:crawl-seat:v1:${crewId.toLowerCase()}`;
+  try {
+    if (linked) storage?.setItem(key, linked);
+    const planId = linked ?? storage?.getItem(key) ?? null;
+    return isPlanId(planId) ? planId : null;
+  } catch {
+    return linked;
+  }
+}
+
+async function claimCrawlSeat(planId: string): Promise<boolean> {
+  try {
+    const response = await authedActionFetch(`/api/plans/${planId}/session`, {
+      method: "PUT",
+      credentials: "same-origin",
+    }, { requiresIdentity: true });
+    const body = await response.json().catch(() => null) as { claimed?: unknown } | null;
+    return response.ok && body?.claimed === true;
+  } catch {
+    return false;
+  }
 }
 
 function crewAccessQueries(invitationId: string | null, share: string | null) {
@@ -131,10 +157,12 @@ export default function PublicCrewRouteClient({
   crewId,
   invitationId,
   share = null,
+  planId = null,
 }: {
   crewId: string;
   invitationId: string | null;
   share?: string | null;
+  planId?: string | null;
 }) {
   const router = useRouter();
   const { accountRevision, identityResolved } = useAuth();
@@ -163,6 +191,7 @@ export default function PublicCrewRouteClient({
   const scopeGeneration = useRef(0);
   const scopeRef = useRef(scope);
   const joinKey = useRef<{ scope: string; action: "request" | "cancel"; key: string } | null>(null);
+  const seatClaim = useRef<{ scope: string; claimed: Promise<boolean> } | null>(null);
 
   // A public preview may remain visible through an auth transition, but every
   // private read and join response belongs to one exact crew/account answer.
@@ -409,6 +438,17 @@ export default function PublicCrewRouteClient({
   });
 
   useEffect(() => {
+    const seatPlanId = crawlSeatPlanId(crewId, planId);
+    if (!signedIn || !friendsLaunchEnabled || seatClaim.current?.scope === scope) return;
+    if (!privateRead || privateReadScope !== scope || privateRead.kind !== "preview") return;
+    const claimed = seatPlanId ? claimCrawlSeat(seatPlanId) : Promise.resolve(false);
+    seatClaim.current = { scope, claimed };
+    void claimed.then((taken) => {
+      if (taken && scopeRef.current === scope) setPrivateRevision((revision) => revision + 1);
+    });
+  }, [crewId, friendsLaunchEnabled, planId, privateRead, privateReadScope, scope, signedIn]);
+
+  useEffect(() => {
     if (!signedIn || !friendsLaunchEnabled || invitationId) return;
     const current = publicPreview?.crewId === crewId ? publicPreview : null;
     if (!current || current.acceptsRequests === false || autoJoinScope.current === scope) return;
@@ -422,7 +462,10 @@ export default function PublicCrewRouteClient({
     const url = new URL(window.location.href);
     url.searchParams.delete("there");
     window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
-    void askToJoinRef.current();
+    const seat = seatClaim.current?.scope === scope ? seatClaim.current.claimed : Promise.resolve(false);
+    void seat.then((taken) => {
+      if (!taken) void askToJoinRef.current();
+    });
   }, [
     crewId,
     friendsLaunchEnabled,

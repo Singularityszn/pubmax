@@ -10,9 +10,7 @@ import "server-only";
 // Unlisted redirects must retain the current invite token. A Crew ID alone
 // does not grant a private preview or membership.
 
-import { claimPlanMembership } from "@/lib/planCrewIdentity";
-import { planMemberCookieCapability, planMemberCookieName } from "@/lib/planMemberCapability";
-import { planMemberIdentityResult } from "@/lib/planStore";
+import { hashPlanMemberToken } from "@/lib/planStore";
 import { isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";
 
 export type OpenCrawlForPlanResult = { ok: true; crewId: string | null } | { ok: false };
@@ -67,23 +65,25 @@ export async function unlistedCrawlCrewIdForPlan(planId: string): Promise<OpenCr
 }
 
 /**
- * A signed-in Going guest whose browser still holds their Plan seat takes the
- * place that seat reserved on the crawl. True when the claim took the place.
+ * The live Plan seat a member capability holds, read past the Crew-bound
+ * boundary that planMemberIdentityResult keeps. claim_plan_membership decides
+ * whether that seat may take a reserved crawl place.
  */
-export async function claimCrawlInviteSeat(request: Request, crewId: string, userId: string): Promise<boolean> {
-  if (!isSupabaseConfigured() || !request.headers.get("cookie")?.includes(planMemberCookieName(""))) return false;
+export async function crawlPlanSeatId(
+  planId: string,
+  token: string,
+): Promise<{ ok: true; memberId: string | null } | { ok: false }> {
+  if (!isSupabaseConfigured()) return { ok: true, memberId: null };
   try {
     const { data, error } = await requireSupabaseAdmin()
-      .from("social_crews")
-      .select("plan_id")
-      .eq("id", crewId)
+      .from("plan_crew_members")
+      .select("id")
+      .eq("plan_id", planId)
+      .eq("token_hash", hashPlanMemberToken(token.trim()))
+      .is("membership_revoked_at", null)
       .maybeSingle();
-    if (error || !data) return false;
-    const planId = String(data.plan_id);
-    const member = await planMemberIdentityResult(planId, planMemberCookieCapability(request, planId));
-    if (!member.ok || !member.identity) return false;
-    return await claimPlanMembership(planId, member.identity.memberId, userId) === "claimed";
+    return error ? { ok: false } : { ok: true, memberId: data ? String(data.id) : null };
   } catch {
-    return false;
+    return { ok: false };
   }
 }
