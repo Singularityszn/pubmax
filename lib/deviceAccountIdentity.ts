@@ -24,6 +24,7 @@ import {
   readDeviceNightProfileProvenance,
 } from "@/lib/nightProfileDeviceProvenance";
 import { PINT_DROP_SIGN_IN_HANDOFF_KEY } from "@/lib/pintDropSignInKeys";
+import { PLAN_INVITE_RSVP_DOOR_PREFIX } from "@/lib/planInviteRsvpReturn";
 import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
@@ -116,6 +117,18 @@ function readKey(storage: WritableStorage | null, key: string): string | null {
   }
 }
 
+function removePrefixed(storage: SweepableStorage | null, prefixes: readonly string[]): void {
+  const prefixed: string[] = [];
+  try {
+    const length = storage?.length ?? 0;
+    for (let index = 0; index < length; index += 1) {
+      const key = storage?.key?.(index);
+      if (key && prefixes.some((prefix) => key.startsWith(prefix))) prefixed.push(key);
+    }
+  } catch {}
+  for (const key of prefixed) removeKey(storage, key);
+}
+
 function removeKey(storage: WritableStorage | null, key: string): void {
   if (!storage) return;
   try {
@@ -161,17 +174,7 @@ export function clearDeviceAccountArtifacts(
 export function clearDeviceAccountSessionArtifacts(session: SweepableStorage | null): void {
   showLegRouteOnMap(null);
   for (const key of DEVICE_IDENTITY_SESSION_KEYS) removeKey(session, key);
-  const prefixed: string[] = [];
-  try {
-    const length = session?.length ?? 0;
-    for (let index = 0; index < length; index += 1) {
-      const key = session?.key?.(index);
-      if (key && DEVICE_IDENTITY_SESSION_PREFIXES.some((prefix) => key.startsWith(prefix))) {
-        prefixed.push(key);
-      }
-    }
-  } catch {}
-  for (const key of prefixed) removeKey(session, key);
+  removePrefixed(session, DEVICE_IDENTITY_SESSION_PREFIXES);
   sessionRevision += 1;
   for (const listener of [...sessionListeners]) listener();
 }
@@ -212,12 +215,17 @@ export function bindDeviceAccountOwner(
   return true;
 }
 
-/** Sign-out: the set goes, and so does the claim that anyone owns it. */
+/**
+ * Sign-out: the set goes, and so does the claim that anyone owns it. A tapped
+ * invite reply waiting for sign-in survives the first sign-in, but not this:
+ * the next person on the device never answers it.
+ */
 export function releaseDeviceAccountOwner(
-  local: WritableStorage | null,
+  local: SweepableStorage | null,
   session: SweepableStorage | null = null,
 ): void {
   removeKey(local, PINT_DROP_SIGN_IN_HANDOFF_KEY);
+  removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX]);
   clearDeviceAccountArtifacts(local, session);
   removeKey(local, DEVICE_ACCOUNT_OWNER_KEY);
 }

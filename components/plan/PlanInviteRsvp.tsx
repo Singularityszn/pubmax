@@ -1,21 +1,33 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 
+import { useAuth } from "@/components/auth/authContext";
+import { useViewerSession } from "@/components/auth/useViewerSession";
 import InviteMapLink from "@/components/plan/InviteMapLink";
 import { discardBody } from "@/lib/responseBody";
 import { trackEvent } from "@/lib/analytics";
 import { getAnonId } from "@/lib/anonId";
+import { AuthActionSessionError, authedActionFetch } from "@/lib/authedFetch";
+import { displayHandle } from "@/lib/handleDisplay";
+import { planAccountGate, planHandleClaimHref, planSignInHref } from "@/lib/planAccountGate";
 import {
-  GUEST_DISPLAY_NAME_MAX,
   isPlanInviteRsvpSummary,
+  isPublicRsvpStatus,
   isRsvpStatus,
   markDeviceRsvpCommitted,
   readDeviceRsvpCommitment,
   type PlanInviteRsvpSummary,
   type RsvpStatus,
 } from "@/lib/planInvite";
+import {
+  hasPendingPlanInviteRsvp,
+  markPlanInviteRsvpDoorTaken,
+  planInviteRsvpReturnPath,
+  takePendingPlanInviteRsvp,
+  withoutPlanInviteRsvp,
+} from "@/lib/planInviteRsvpReturn";
 import {
   clearPlanCapability,
   parsePlanCapabilitySnapshot,
@@ -25,15 +37,13 @@ import {
   writePlanCapability,
 } from "@/lib/planSessionCapability";
 import { REACTION_KEYS, REACTION_META, type ReactionKey, type ReactionSummary } from "@/lib/reactions";
+import { safeLocalStorage } from "@/lib/safeStorage";
 
-// Handle-free RSVP + reaction island on a Plan's public invite page. No
-// account: name + Going/Maybe. Failed fetches stay inline and never take the
-// static invite card down. Identity is the device anon id (hashed server-side).
-
-// Deliberately its own key, not `pubmax_handle` — RSVP is handle-free by
-// design (ruling 2), so a guest's typed name here is a per-invite convenience,
-// not the site-wide handle identity.
-const GUEST_NAME_STORAGE_KEY = "pubmax:inviteGuestName:v1";
+// RSVP + reaction island on a Plan's public invite page. Anyone with the link
+// sees the crawl and who's in. A reply is sent as a signed-in account with a
+// handle, so a signed-out or handle-less tap goes through the account door and
+// comes back to finish (lib/planInviteRsvpReturn.ts). Failed fetches stay
+// inline and never take the static invite card down.
 
 const RSVP_SAVED_LINE = "RSVP saved.";
 
@@ -69,18 +79,20 @@ export async function resolveInviteRsvpSubmitCapability(
 type InviteRsvpPostInput = {
   planId: string;
   inviteToken: string;
-  displayName: string;
   status: RsvpStatus;
-  submitterId: string;
   capability: InviteRsvpSubmitCapability | null;
 };
 
 type InviteRsvpRequest = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
+/** The account's bearer goes with every reply: the server keys the reply to it. */
+const accountRequest: InviteRsvpRequest = (input, init) =>
+  authedActionFetch(input, init ?? {}, { requiresIdentity: true });
+
 /** Send through the member-bound route, falling back only after confirmed revocation. */
 export async function postInviteRsvp(
   input: InviteRsvpPostInput,
-  request: InviteRsvpRequest = fetch,
+  request: InviteRsvpRequest = accountRequest,
 ): Promise<{ response: Response; capability: InviteRsvpSubmitCapability | null }> {
   const send = (capability: InviteRsvpSubmitCapability | null) => request(
     capability
@@ -90,9 +102,7 @@ export async function postInviteRsvp(
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        displayName: input.displayName,
         status: input.status,
-        submitterId: input.submitterId,
         ...(capability ? { inviteToken: input.inviteToken, memberToken: capability.token } : {}),
       }),
     },
@@ -120,7 +130,7 @@ type InviteRsvpMembershipBoundaryInput = Omit<InviteRsvpPostInput, "capability">
 export async function submitInviteRsvpAtMembershipBoundary(
   input: InviteRsvpMembershipBoundaryInput,
   restore: InviteRsvpRestore = restorePlanCapability,
-  request: InviteRsvpRequest = fetch,
+  request: InviteRsvpRequest = accountRequest,
 ): Promise<{ response: Response; capability: InviteRsvpSubmitCapability | null }> {
   const { currentToken, currentRole, ...postInput } = input;
   const capability = await resolveInviteRsvpSubmitCapability(
@@ -176,19 +186,6 @@ export function inviteCrewCommittedReceipt(
   return { deliveryToken, participants, routeReady };
 }
 
-// The remembered name is read once React owns the page. This tab writes it
-// only on submit, after the guest has typed, so nothing needs to re-read it.
-const subscribeNever = () => () => {};
-
-function readStoredGuestName(): string {
-  if (typeof window === "undefined") return "";
-  try {
-    return window.localStorage.getItem(GUEST_NAME_STORAGE_KEY) || "";
-  } catch {
-    return "";
-  }
-}
-
 function deviceStorage(): Storage | null {
   if (typeof window === "undefined") return null;
   try {
@@ -203,12 +200,10 @@ function subscribeDeviceRsvp(onStoreChange: () => void): () => void {
   return () => window.removeEventListener("storage", onStoreChange);
 }
 
-function writeStoredGuestName(name: string): void {
-  try {
-    window.localStorage.setItem(GUEST_NAME_STORAGE_KEY, name);
-  } catch {
-    // Storage full / denied — the typed name still drives this session.
-  }
+/** Drop the finished reply from the address so a reload or a share never carries it. */
+function dropPendingReplyFromAddress(): void {
+  const { pathname, search, hash } = window.location;
+  window.history.replaceState(window.history.state, "", `${pathname}${withoutPlanInviteRsvp(search)}${hash}`);
 }
 
 export function InviteMapPrompt({
@@ -263,14 +258,21 @@ export default function PlanInviteRsvp({
 }) {
   const [rsvp, setRsvp] = useState(initialRsvp);
   const [reactions, setReactions] = useState(initialReactions);
-  // The server renders this page with no device storage, so the remembered
-  // name arrives through a store whose server snapshot is "" (the same shape
-  // as `rsvpRemembered` below). Reading localStorage in a state initialiser
-  // put the name into the hydration render and the input's `value` disagreed
-  // with the server HTML. The name the guest types overrides it.
-  const storedName = useSyncExternalStore(subscribeNever, readStoredGuestName, () => "");
-  const [typedName, setName] = useState<string | null>(null);
-  const name = typedName ?? storedName;
+  const { user, handle, identityResolved, identityUnavailable } = useAuth();
+  const session = useViewerSession();
+  // A reply goes out under the handle the server read for this account, so the
+  // device's stored handle never stands in for it here.
+  const account = planAccountGate({
+    signedIn: session.signedIn,
+    signedOut: session.signedOut,
+    identityResolved,
+    identityUnavailable,
+    handle,
+    userId: user?.id ?? null,
+    deviceOwner: null,
+    deviceHandle: "",
+  });
+  const accountReady = account === "planner";
   const [selectedStatus, setStatus] = useState<RsvpStatus | null>(null);
   const [submittingRsvp, setSubmittingRsvp] = useState(false);
   const [rsvpError, setRsvpError] = useState<string | null>(null);
@@ -371,22 +373,18 @@ export default function PlanInviteRsvp({
 
   const submitRsvp = useCallback(
     async (chosen: RsvpStatus) => {
-      const trimmedName = name.trim();
-      if (!trimmedName || submittingRsvp) return;
+      if (submittingRsvp) return;
 
       setStatus(chosen);
       setSubmittingRsvp(true);
       setRsvpError(null);
       setRsvpPlanRecovery(false);
-      writeStoredGuestName(trimmedName);
 
       try {
         const submitted = await submitInviteRsvpAtMembershipBoundary({
           planId,
           inviteToken: token,
-          displayName: trimmedName,
           status: chosen,
-          submitterId: getAnonId(),
           currentToken: memberToken,
           currentRole: role,
         });
@@ -399,6 +397,10 @@ export default function PlanInviteRsvp({
           setRsvpError(
             recoverOnPlan
               ? "Change your crew status on the plan."
+              : res.status === 401
+              ? "Sign in to RSVP."
+              : failure?.code === "HANDLE_REQUIRED"
+              ? "Choose a handle to RSVP."
               : res.status === 429
               ? "That's a lot of RSVPs. Give it a moment."
               : res.status === 404
@@ -442,22 +444,57 @@ export default function PlanInviteRsvp({
         } else {
           setRsvpError("Couldn't save that RSVP.");
         }
-      } catch {
-        setRsvpError("Couldn't save that RSVP.");
+      } catch (error) {
+        setRsvpError(error instanceof AuthActionSessionError ? error.message : "Couldn't save that RSVP.");
       } finally {
         setSubmittingRsvp(false);
       }
     },
-    [memberToken, name, planId, role, submittingRsvp, token],
+    [memberToken, planId, role, submittingRsvp, token],
   );
+
+  // Back from sign-in or the handle claim: finish the reply this device tapped,
+  // once. A shared link that carries ?rsvp= without that tap sends nothing.
+  const pendingReplyHandled = useRef(false);
+  const submitRsvpRef = useRef(submitRsvp);
+  useEffect(() => {
+    submitRsvpRef.current = submitRsvp;
+  }, [submitRsvp]);
+  useEffect(() => {
+    if (!accountReady || pendingReplyHandled.current) return;
+    const { search } = window.location;
+    if (!hasPendingPlanInviteRsvp(search)) return;
+    pendingReplyHandled.current = true;
+    const tapped = takePendingPlanInviteRsvp(search, token, safeLocalStorage(), Date.now());
+    dropPendingReplyFromAddress();
+    if (tapped) void submitRsvpRef.current(tapped);
+  }, [accountReady, token]);
 
   const onSubmit = useCallback(
     (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
-      if (isRsvpStatus(status)) void submitRsvp(status);
+      if (!isRsvpStatus(status)) return;
+      if (account === "sign-in" || account === "claim") {
+        // Going and Maybe come back answered. Can't go has nothing to undo for a
+        // person who never replied, so it comes back to the invite as it was.
+        const tapped = isPublicRsvpStatus(status) ? status : null;
+        const back = planInviteRsvpReturnPath(token, tapped) ?? window.location.pathname;
+        if (tapped) markPlanInviteRsvpDoorTaken(safeLocalStorage(), token, Date.now());
+        window.location.assign(account === "sign-in" ? planSignInHref(back) : planHandleClaimHref(back));
+        return;
+      }
+      if (account !== "pending") void submitRsvp(status);
     },
-    [status, submitRsvp],
+    [account, status, submitRsvp, token],
   );
+
+  const submitLabel = submittingRsvp
+    ? "Saving…"
+    : account === "sign-in"
+      ? "Sign in to RSVP"
+      : account === "claim"
+        ? "Choose a handle to RSVP"
+        : "RSVP";
 
   const toggleReaction = useCallback(
     async (reaction: ReactionKey) => {
@@ -493,16 +530,9 @@ export default function PlanInviteRsvp({
   return (
     <div className="inviteRsvp">
       <form className="inviteRsvp__form" onSubmit={onSubmit}>
-        <input
-          className="inviteRsvp__nameInput"
-          type="text"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
-          placeholder="Your name"
-          aria-label="Your name"
-          maxLength={GUEST_DISPLAY_NAME_MAX}
-          autoComplete="name"
-        />
+        {accountReady && handle ? (
+          <p className="inviteRsvp__as">Replying as {displayHandle(handle)}</p>
+        ) : null}
         <div className="inviteRsvp__statusRow">
           <button
             type="button"
@@ -532,9 +562,9 @@ export default function PlanInviteRsvp({
         <button
           type="submit"
           className="inviteRsvp__submit"
-          disabled={submittingRsvp || !name.trim() || !status}
+          disabled={submittingRsvp || !status || account === "pending"}
         >
-          {submittingRsvp ? "Saving…" : "RSVP"}
+          {submitLabel}
         </button>
       </form>
 
