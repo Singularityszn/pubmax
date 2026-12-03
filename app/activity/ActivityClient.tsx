@@ -10,12 +10,16 @@ import Screen from "@/components/ui/screen";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import SignInButton from "@/components/auth/SignInButton";
+import ProfileMessageButton from "@/components/messages/ProfileMessageButton";
 import SiteNav from "@/components/nav/SiteNav";
+import { Button } from "@/components/ui/button";
 import SampleSkeleton from "@/components/ui/sample-skeleton";
 import { useIsSample } from "@/components/ui/sample-skeleton-context";
 import NextBadgeChips from "@/components/profile/NextBadgeChips";
 import { profilePath } from "@/lib/appLink";
+import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { authedActionFetch } from "@/lib/authedFetch";
+import { followActionLabel } from "@/lib/followRelation";
 import {
   markMapFixesSeen,
   mapFixOutcomeHref,
@@ -177,6 +181,42 @@ function CrewInvitationList({ invitations }: { invitations: CrewInvitationInboxI
   );
 }
 
+function FollowBackAction({ actor, refresh }: { actor: string; refresh: () => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function followBack() {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await authedActionFetch(`/api/profiles/${encodeURIComponent(actor)}/follow`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ action: "follow_back" }),
+      }, { requiresIdentity: true });
+      if (response.ok || response.status === 404 || response.status === 409) {
+        discardBody(response);
+        await refresh();
+      } else {
+        setError(errorMessageFrom(await response.json().catch(() => null), "Could not follow back. Try again."));
+      }
+    } catch {
+      setError(offlineOrMessage("Could not follow back. Try again."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="activityFollowAction">
+      <Button type="button" disabled={busy} onClick={() => void followBack()}>
+        {busy ? "Following…" : followActionLabel("follows_you")}
+      </Button>
+      {error ? <p className="profileMessageError" role="status">{error}</p> : null}
+    </div>
+  );
+}
+
 /**
  * The ready grid: the desktop rail (kind filters and a quick tally, hidden
  * below 1024px, so the phone layout stays the single list it always was) and
@@ -190,6 +230,7 @@ function ActivityGridBody({
   kindFilter,
   onKindFilter,
   lead,
+  followActions,
 }: {
   lead?: React.ReactNode;
   total: number;
@@ -198,6 +239,7 @@ function ActivityGridBody({
   visibleItems: readonly NotificationDTO[];
   kindFilter: NotificationKind | "all";
   onKindFilter: (kind: NotificationKind | "all") => void;
+  followActions?: { viewer: string; refresh: () => Promise<void> };
 }): React.JSX.Element {
   // Sample rows never ask the server for their sample pages.
   const prefetch = useIsSample() ? false : undefined;
@@ -237,21 +279,26 @@ function ActivityGridBody({
       <ul className="activityList">
         {visibleItems.map((n) => {
           const href = subjectHref(n);
+          const relation = followActions ? n.followRelation : undefined;
+          const followBack = relation === "follows_you" && followActions;
+          const mates = relation === "mates" && followActions;
           return (
-            <li key={n.id} className={n.read ? "activityItem" : "activityItem isUnread"}>
-              <Link
-                href={`/u/${encodeURIComponent(n.actorHandle)}`}
-                prefetch={prefetch}
-                className="activityActor"
-              >
-                @{n.actorHandle}
-              </Link>{" "}
-              <span className="activityVerb">{verb(n.kind)}</span>
-              {n.subjectLabel ? (
-                <span className="activitySubject">: {n.subjectLabel}</span>
+            <li key={n.id} className={`activityItem${n.read ? "" : " isUnread"}${followBack || mates ? " activityFollowItem" : ""}`}>
+              <span className="activityItemText">
+                <Link href={profilePath(n.actorHandle)} prefetch={prefetch} className="activityActor">
+                  @{n.actorHandle}
+                </Link>{" "}
+                <span className="activityVerb">{mates ? "and you are mates" : verb(n.kind)}</span>
+                {n.subjectLabel ? <span className="activitySubject">: {n.subjectLabel}</span> : null}
+                <span className="activityTime">{followBack || mates ? null : " · "}{relativeTime(n.createdAt)}</span>
+              </span>
+              {followBack ? <FollowBackAction actor={n.actorHandle} refresh={followBack.refresh} /> : null}
+              {mates ? (
+                <div className="activityFollowAction">
+                  <ProfileMessageButton targetHandle={n.actorHandle} viewerHandle={mates.viewer} />
+                </div>
               ) : null}
-              <span className="activityTime"> · {relativeTime(n.createdAt)}</span>
-              {href ? (
+              {href && !followBack && !mates ? (
                 <Link href={href} prefetch={prefetch} className="activityLink">
                   View
                 </Link>
@@ -497,6 +544,7 @@ export default function ActivityClient(): React.JSX.Element {
         ) : (
           <div className="activityGrid">
             <ActivityGridBody
+              key={accountRevision}
               lead={mapFixList}
               total={accountItems.length}
               kindCounts={kindCounts}
@@ -504,6 +552,12 @@ export default function ActivityClient(): React.JSX.Element {
               visibleItems={visibleItems}
               kindFilter={kindFilter}
               onKindFilter={setKindFilter}
+              followActions={{
+                viewer: visibleHandle,
+                refresh: async () => {
+                  if (accountRevisionRef.current === accountRevision) await load(true);
+                },
+              }}
             />
           </div>
         )}

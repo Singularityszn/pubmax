@@ -10289,6 +10289,14 @@ export type Database = {
         };
         Returns: Json;
       };
+      new_follower_push_targets: {
+        Args: {
+          p_user_id: string | null;
+        };
+        Returns: {
+          token: string;
+        }[];
+      };
       night_signal_independent_corroboration: {
         Args: {
           primary_url: string | null;
