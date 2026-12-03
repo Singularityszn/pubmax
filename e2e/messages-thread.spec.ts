@@ -35,10 +35,7 @@ for (const width of [390, 1440]) {
         const rows = fixture();
         await installThread(page, rows);
         await page.route("**/api/messages/c1", async (route) => {
-          if (!route.request().headers()["content-type"]?.startsWith("multipart/form-data")) {
-            await route.fallback();
-            return;
-          }
+          if (!route.request().headers()["content-type"]?.startsWith("multipart/form-data")) return route.fallback();
           const message = {
             ...rows[0], id: "focus-photo", senderHandle: ME, body: "", createdAt: new Date().toISOString(),
             attachment: { kind: "photo", url: "/api/messages/c1/photo/focus-photo", width: 600, height: 600 },
