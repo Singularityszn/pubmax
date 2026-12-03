@@ -873,12 +873,13 @@ function composerRoutePreview(
   stops: StoredPlanDraft["stops"],
   savedAt: string | undefined,
   explicitNightContext: StoredRouteDraft["explicitNightContext"],
+  nightContext: NightContext | null = null,
 ): StoredRouteDraft {
   return {
     savedAt,
     explicitNightContext,
     stops: stops.map(({ key, venueId, venueName }) => ({ key, venueId, venueName, alternatives: [] })),
-    nightContext: null,
+    nightContext,
     routeNight: null,
     routeRevision: null,
     routeStale: true,
@@ -1026,13 +1027,18 @@ function projectComposerRecovery(
   const useSessionCandidateDate = sessionCandidatesChanged || (resolved.sessionWins && routeRecovery.ambiguous);
   const needsPreview = (resolved.sessionWins || resolved.acceptanceUnavailable)
     && routeRecovery.route;
+  // A hand-edited crawl has no proof to tie its route to the request, so a later
+  // request save wins. The same pubs still belong to the night that was asked for.
+  const handEdited = resolved.recoveredDraft?.entryMode === "manual" ? routeRecovery.route : null;
+  const handEditedContext = handEdited && !handEdited.groundingProof && !handEdited.createOperationKey
+    && composerStopIdentity(handEdited.stops) === composerStopIdentity(previewStops ?? []) ? handEdited.nightContext : null;
   const route = resolved.requestOnly ? { ...routeRecovery, route: null, envelope: null }
     : needsPreview && previewStops?.length ? {
       ...routeRecovery,
       envelope: null,
       route: composerRoutePreview(previewStops,
         useSessionCandidateDate ? resolved.planDraft?.savedAt ?? undefined : routeRecovery.route?.savedAt,
-        resolved.intent.explicitNightContext),
+        resolved.intent.explicitNightContext, handEditedContext),
     } : routeRecovery;
   let handoff: ComposerHydration | null = null;
   try {
