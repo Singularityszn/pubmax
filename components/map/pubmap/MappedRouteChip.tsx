@@ -38,8 +38,8 @@ export function MappedRouteChip({
         <span>
           <Footprints size={14} aria-hidden="true" />
           Approx. {totalKm.toFixed(1)} km · {totalMinutes} min walk
-          {walkRouteNote ? ` · ${walkRouteNote}` : null}
         </span>
+        {walkRouteNote ? <span>{walkRouteNote}</span> : null}
       </div>
       <button type="button" onClick={onEdit}>
         {walk ? "View stops" : "Edit stops"}
