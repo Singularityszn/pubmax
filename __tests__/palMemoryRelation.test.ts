@@ -241,7 +241,7 @@ describe("propose, then the person confirms: no case leaves two memories about o
     vi.stubEnv("ELEVENLABS_LLM_SHARED_SECRET", "test-llm-secret");
     __resetPubPalStore();
     __resetPubPalToolTurnStore();
-    expect((await createPubPalResult(OWNER, { ...DEFAULT_PAL_DRAFT, adultConfirmed: true, name: "Morrow" })).ok).toBe(true);
+    expect((await createPubPalResult(OWNER, { ...DEFAULT_PAL_DRAFT, name: "Morrow" })).ok).toBe(true);
     expect((await updatePubPalResult(OWNER, { proposalPreferences: { memories: true } })).ok).toBe(true);
     await registerPubPalToolTurn(CONVERSATION, { query: "a quiet pub tonight", cityId: "london", ownerId: OWNER });
   });

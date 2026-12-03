@@ -338,7 +338,7 @@ test.describe("first ten ranking", () => {
 
   test("an account Social refuses sees no offer and no empty list", async ({ page }) => {
     const fixture = newFixture();
-    fixture.refuse.A = { status: 403, code: "SOCIAL_ADULT_VERIFICATION_REQUIRED" };
+    fixture.refuse.A = { status: 403, code: "SOCIAL_ACCOUNT_SUSPENDED" };
     await openProfile(page, fixture);
     await expect(page.getByRole("heading", { name: "Your pubs, ranked" })).toHaveCount(0);
     await expect(card(page)).toHaveCount(0);
@@ -436,7 +436,7 @@ test("a retry Social refuses keeps focus without rows", async ({ page }) => {
   await openProfile(page, fixture);
   const retry = page.locator("#passport-ranked").getByRole("button", { name: "Try again", exact: true });
   await expect(retry).toBeVisible();
-  fixture.refuse.A = { status: 403, code: "SOCIAL_ADULT_VERIFICATION_REQUIRED" };
+  fixture.refuse.A = { status: 403, code: "SOCIAL_ACCOUNT_SUSPENDED" };
   await retry.click();
   await expect(page.getByRole("heading", { name: "Your pubs, ranked" })).toBeFocused();
   await expect(page.locator("#passport-ranked")).toContainText("Your ranking is not available to this account right now.");

@@ -12,7 +12,6 @@
 // anon policy). Certified as a mutating surface via the durable rate limit
 // boundary (isLimited).
 
-import { accountAdultWriteRefusal } from "@/lib/adultOnFile.server";
 import { publicApiError, publicApiErrorFromStatus } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/boundedRequest.server";
@@ -132,12 +131,6 @@ export async function POST(request: Request): Promise<Response> {
       { retryable },
     );
   }
-  // A check-in tells mates where a person is, so a signed-in account must pass the adult gate.
-  if (ownership.callerUserId) {
-    const adultRefusal = await accountAdultWriteRefusal(ownership.callerUserId);
-    if (adultRefusal) return adultRefusal;
-  }
-
   // Rate-limit per handle + hashed IP so check-ins can't be spammed (raw IP is
   // never keyed). The shared factory keys the in-memory and durable axes on the
   // SAME `check-in:<handle>:<ipHash>` key. This is also the route's

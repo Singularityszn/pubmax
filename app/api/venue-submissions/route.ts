@@ -1,7 +1,7 @@
 // Add a pub: a signed-in drinker proposes a pub the map does not have.
 //
 //   GET                                          -> 200 { status, submissions } (owner only, newest first);
-//                                                   200 { status: "adult_check_required" | ..., error } while a gate stands in front of it
+//                                                   200 { status: "onboarding_required", error } while a gate stands in front of it
 //   POST { name, address, postcode?, latitude?, longitude?, website?, menuUrl?,
 //          openingHours?, note?, prices?, confirmNew? }
 //                                                -> 201 { submission };

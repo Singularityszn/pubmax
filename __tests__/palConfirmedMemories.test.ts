@@ -49,7 +49,7 @@ const OWNER = "11111111-1111-4111-8111-111111111111";
 const STRANGER = "22222222-2222-4222-8222-222222222222";
 
 async function palWithMemories(ownerId: string, entries: Array<{ kind: string; value: string }>) {
-  const created = await createPubPalResult(ownerId, { ...DEFAULT_PAL_DRAFT, adultConfirmed: true, name: "Morrow" });
+  const created = await createPubPalResult(ownerId, { ...DEFAULT_PAL_DRAFT, name: "Morrow" });
   expect(created.ok).toBe(true);
   const ids: string[] = [];
   for (const entry of entries) {

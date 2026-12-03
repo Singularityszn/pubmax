@@ -7,16 +7,13 @@ import { installAuthDoubles } from "./helpers/authDoubles";
 import { attachBill } from "./helpers/priceBill";
 
 /**
- * ONE RULE (captain, 5 Sep 2026). The contribution gate takes the recorded
- * adult tap as the age answer, so a drinker who claimed a handle and never gave
- * a birth date logs a price here: the refusal opens the age door, the door
- * records the tap through `/api/identity/adult-assertion`, and the price the
- * drinker already typed goes where they sent it.
+ * The contribution gate asks two questions: a sign-in and a handle. It asks no
+ * age question, so the only door a signed-in drinker can meet on the price path
+ * is the handle door.
  *
  * The keyless e2e server verifies no bearer, so the write is answered by a
- * route mock in the shape the gate answers (`__tests__/contributionAgeAnswer`
- * pins the server's own reading). What is proved here is the browser half: the
- * door that opens, the words on it, and the resumed write.
+ * route mock in the shape the gate answers. What is proved here is the browser
+ * half: the door that opens, the words on it, and where it sits.
  */
 test.use({
   launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
@@ -26,7 +23,7 @@ test.use({
 const UNPRICED = "venue-1kt3p9o";
 const SHOT_DIR = resolve(
   process.cwd(),
-  "artifacts/proof/contribution-age-door",
+  "artifacts/proof/contribution-handle-door",
   process.env.PW_PROOF_LANE ?? "after",
 );
 const SHOOTING = process.env.PW_PROOF_SHOTS === "1";
@@ -36,9 +33,9 @@ const SHOT_SIZES = [
   { name: "1440", width: 1440, height: 900 },
 ] as const;
 
-type GateAnswer = { status: string; error: string; code: string } | null;
+type GateAnswer = { status: string; error: string; code: string };
 
-/** The gate's answer to the write, swapped once the tap is recorded. */
+/** The gate's answer to the write. */
 async function serveGate(page: Page, state: { answer: GateAnswer }) {
   await page.route("**/api/pint-drops**", (route) =>
     route.fulfill({
@@ -49,36 +46,10 @@ async function serveGate(page: Page, state: { answer: GateAnswer }) {
   );
   await page.route("**/api/price-submit**", async (route) => {
     if (route.request().method() !== "POST") return route.fallback();
-    const refusal = state.answer;
-    if (!refusal) {
-      return route.fulfill({
-        status: 201,
-        contentType: "application/json",
-        body: JSON.stringify({
-          ok: true,
-          attribution: { status: "credited", handle: "karan" },
-          price: {
-            priceGbp: 4.4,
-            drinkCategory: "beer",
-            source: "community",
-            submittedAt: Date.now(),
-            corroborations: 1,
-          },
-        }),
-      });
-    }
     return route.fulfill({
       status: 409,
       contentType: "application/json",
-      body: JSON.stringify(refusal),
-    });
-  });
-  await page.route("**/api/identity/adult-assertion**", async (route) => {
-    state.answer = null;
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ assertedAt: new Date().toISOString() }),
+      body: JSON.stringify(state.answer),
     });
   });
 }
@@ -130,10 +101,8 @@ async function shoot(
   name: string,
 ): Promise<void> {
   if (!SHOOTING) return;
-  const refusal = state.answer;
   mkdirSync(SHOT_DIR, { recursive: true });
   for (const size of SHOT_SIZES) {
-    state.answer = refusal;
     await page.setViewportSize({ width: size.width, height: size.height });
     await page.goto(`/map?sel=${UNPRICED}`);
     await typeAndLog(page);
@@ -154,56 +123,6 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("the age door asks for one tap and never for a birth date", async ({ page }) => {
-  const state = {
-    answer: {
-      status: "adult_check_required",
-      error: "Confirm you are 18 or over before contributing.",
-      code: "ADULT_CHECK_REQUIRED",
-    } as GateAnswer,
-  };
-  const stub = await installAuthDoubles(page);
-  await serveGate(page, state);
-  await page.goto("/");
-  await stub.signedInAs("A");
-  await page.goto(`/map?sel=${UNPRICED}`);
-  await typeAndLog(page);
-
-  const gate = page.locator(".contributionGate");
-  await expect(gate.getByRole("heading")).toHaveText("Confirm your age");
-  await expect(gate).not.toContainText(/date of birth/i);
-  await expect(gate.locator('input[type="date"]')).toHaveCount(0);
-  const tap = gate.getByRole("button", { name: /18 or over/ });
-  await expect(tap).toBeVisible();
-  expect((await tap.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
-
-  await shoot(page, state, "age-door");
-});
-
-test("the recorded tap sends the price the drinker already typed", async ({ page }) => {
-  const state = {
-    answer: {
-      status: "adult_check_required",
-      error: "Confirm you are 18 or over before contributing.",
-      code: "ADULT_CHECK_REQUIRED",
-    } as GateAnswer,
-  };
-  const stub = await installAuthDoubles(page);
-  await serveGate(page, state);
-  await page.goto("/");
-  await stub.signedInAs("A");
-  await page.goto(`/map?sel=${UNPRICED}`);
-  await typeAndLog(page);
-
-  await page.locator(".contributionGate").getByRole("button", { name: /18 or over/ }).click();
-  await expect(page.locator(".contributionGate")).toHaveCount(0, { timeout: 20_000 });
-  // The receipt prints the figure the drinker sent, so the resumed write is
-  // the SAME price rather than a second attempt they had to retype.
-  await expect(page.locator(".vpsubStampPrice").first()).toHaveText("£4.40", {
-    timeout: 20_000,
-  });
-});
-
 test("the door is the viewport's at every width, never the drawer's", async ({
   page,
 }) => {
@@ -212,9 +131,9 @@ test("the door is the viewport's at every width, never the drawer's", async ({
   // panel sat above the viewport with only "Not now" reachable.
   const state = {
     answer: {
-      status: "adult_check_required",
-      error: "Confirm you are 18 or over before contributing.",
-      code: "ADULT_CHECK_REQUIRED",
+      status: "onboarding_required",
+      error: "Choose a public handle before contributing.",
+      code: "ONBOARDING_REQUIRED",
     } as GateAnswer,
   };
   const stub = await installAuthDoubles(page);
@@ -223,7 +142,6 @@ test("the door is the viewport's at every width, never the drawer's", async ({
   await stub.signedInAs("A");
 
   for (const size of SHOT_SIZES) {
-    const refusal = state.answer;
     await page.setViewportSize({ width: size.width, height: size.height });
     await page.goto(`/map?sel=${UNPRICED}`);
     await typeAndLog(page);
@@ -237,9 +155,8 @@ test("the door is the viewport's at every width, never the drawer's", async ({
       `${size.name}: the panel ends inside the viewport`,
     ).toBeLessThanOrEqual(size.height + 1);
     await expect(
-      page.locator(".contributionGate").getByRole("button", { name: /18 or over/ }),
+      page.locator(".contributionGate").getByRole("link", { name: "Choose a handle" }),
     ).toBeInViewport();
-    state.answer = refusal;
   }
 });
 
@@ -259,7 +176,7 @@ test("the handle door asks for a handle alone", async ({ page }) => {
   await typeAndLog(page);
 
   const gate = page.locator(".contributionGate");
-  await expect(gate).not.toContainText(/date of birth/i);
+  await expect(gate).not.toContainText(/date of birth|18 or over/i);
   await expect(gate.getByRole("link", { name: "Choose a handle" })).toBeVisible();
   // A door that ASKS prints no alarm line: the gate's own refusal sentence is
   // what the heading and the button already say.

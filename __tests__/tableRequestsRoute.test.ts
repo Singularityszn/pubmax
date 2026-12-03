@@ -216,19 +216,17 @@ describe("POST /api/table-requests: who may ask", () => {
     expect(await response.json()).toMatchObject({ code: "HANDLE_REQUIRED", status: "onboarding_required" });
   });
 
-  it("holds the adult gate: no answer asks for the tap, an under-18 date of birth refuses", async () => {
+  it("asks no age question: no answer and an under-18 date of birth both send", async () => {
+    await verifyOperator(OPERATOR, "venue-crown");
     state.asserted.delete(ALICE);
     const unasked = await POST(post(request()));
-    expect(unasked.status).toBe(409);
-    expect(await unasked.json()).toMatchObject({ code: "ADULT_REQUIRED", status: "adult_check_required" });
+    expect(unasked.status).toBe(201);
+    expect(await unasked.json()).toEqual({ outcome: "sent" });
 
-    // A stored date of birth decides in both directions, and a tap cannot overturn it.
-    state.asserted.set(ALICE, "2026-10-01T12:00:00.000Z");
     state.dateOfBirth.set(ALICE, "2012-05-01");
-    const under = await POST(post(request()));
-    expect(under.status).toBe(409);
-    expect(await under.json()).toMatchObject({ code: "ADULT_REQUIRED", status: "adult_check_failed" });
-    expect(state.sent).toHaveLength(0);
+    const under = await POST(post(request({ requestKey: "test-key-dddddddddddddddd" })));
+    expect(under.status).toBe(201);
+    expect(state.sent).toHaveLength(2);
   });
 });
 

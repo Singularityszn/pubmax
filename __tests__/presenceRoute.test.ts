@@ -29,7 +29,6 @@ vi.mock("@/lib/pintDrops", async (importOriginal) => ({
 }));
 
 import { DELETE, GET, POST } from "@/app/api/presence/route";
-import { __resetMemoryAdultSelfAssertions, memoryAdultSelfAssertionStore } from "@/lib/adultSelfAssertionStore";
 import { __resetMemoryFollows, followStore } from "@/lib/followStore";
 import type { PresenceDTO } from "@/lib/presence";
 import { presenceHandlesForViewer } from "@/lib/presenceAudience.server";
@@ -70,7 +69,6 @@ beforeEach(async () => {
   delete process.env.SUPABASE_URL;
   delete process.env.SUPABASE_SERVICE_ROLE_KEY;
   me = __seedMemoryOwnedProfile(ME, "user-me");
-  await memoryAdultSelfAssertionStore.record("user-me");
   signedIn();
 });
 
@@ -80,7 +78,6 @@ afterEach(() => {
   __resetMemoryFollows();
   __resetMemoryProfiles();
   __resetMemoryPrivateIdentities();
-  __resetMemoryAdultSelfAssertions();
   clearSocialMemoryBlocks();
 });
 
@@ -162,8 +159,6 @@ describe("DELETE /api/presence", () => {
     routeState.access = { ok: true, actor: { accountId: "account-ann", profileId: mate.id, handle: "mate_ann_p0" }, authUserId: "user-ann" };
     expect(await readHandles()).toEqual([ME]);
 
-    __resetMemoryAdultSelfAssertions();
-    await memoryPrivateIdentityStore.updateDetails("user-me", { dateOfBirth: "2012-01-01" });
     vi.stubEnv("PUBMAX_SOCIAL_FREEZE", "social");
     expect((await DELETE(request("DELETE"))).status).toBe(200);
     expect(await recentPresence()).toEqual([]);
@@ -205,7 +200,7 @@ describe("DELETE /api/presence", () => {
   });
 });
 
-describe("POST /api/presence adult gate", () => {
+describe("POST /api/presence asks no age question", () => {
   function tap(handle: string): Promise<Response> {
     return POST(new Request("http://localhost/api/presence", {
       method: "POST",
@@ -214,23 +209,18 @@ describe("POST /api/presence adult gate", () => {
     }));
   }
 
-  it("refuses an account whose stored date of birth is under 18, and marks nothing", async () => {
-    __resetMemoryAdultSelfAssertions();
-    await memoryPrivateIdentityStore.updateDetails("user-me", { dateOfBirth: "2012-01-01" });
-
-    const response = await tap(ME);
-    expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toMatchObject({ code: "ADULT_REQUIRED", status: "adult_check_failed" });
-    expect(await recentPresence()).toEqual([]);
+  it("marks an account with no age answer at the pub", async () => {
+    expect((await tap(ME)).status).toBe(200);
+    expect((await recentPresence()).map(({ handle, venueId }) => ({ handle, venueId })))
+      .toEqual([{ handle: ME, venueId: VENUE }]);
   });
 
-  it("asks an account that has not answered the age question for the one tap", async () => {
-    __resetMemoryAdultSelfAssertions();
+  it("marks an account whose stored date of birth is under 18 at the pub", async () => {
+    await memoryPrivateIdentityStore.updateDetails("user-me", { dateOfBirth: "2012-01-01" });
 
-    const response = await tap(ME);
-    expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toMatchObject({ code: "ADULT_REQUIRED", status: "adult_check_required" });
-    expect(await recentPresence()).toEqual([]);
+    expect((await tap(ME)).status).toBe(200);
+    expect((await recentPresence()).map(({ handle, venueId }) => ({ handle, venueId })))
+      .toEqual([{ handle: ME, venueId: VENUE }]);
   });
 });
 
@@ -245,13 +235,11 @@ describe("GET /api/presence", () => {
     expect(await readHandles(`/api/presence?venueId=${VENUE}`)).toEqual([]);
   });
 
-  it("shows nobody to a reader who has not passed the adult check, or is suspended", async () => {
+  it("shows nobody to a reader who is suspended or cannot be verified", async () => {
     __seedMemoryOwnedProfile("mate_ann_p0", "user-ann");
     await mutual("mate_ann_p0");
     await here("mate_ann_p0");
 
-    routeState.access = { ok: false, status: 403, code: "SOCIAL_ADULT_VERIFICATION_REQUIRED", error: "Adult verification is needed for Social." };
-    expect(await readHandles()).toEqual([]);
     routeState.access = { ok: false, status: 403, code: "SOCIAL_ACCOUNT_SUSPENDED", error: "Social access is suspended." };
     expect(await readHandles()).toEqual([]);
     routeState.access = { ok: false, status: 503, code: "SOCIAL_ACCESS_UNAVAILABLE", error: "Social is not open yet.", retryable: true };

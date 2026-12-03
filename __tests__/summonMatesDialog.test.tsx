@@ -39,9 +39,8 @@ vi.mock("@/components/auth/useViewerSession", () => ({
   }),
 }));
 vi.mock("@/components/identity/ContributionGateDialog", () => ({
-  ContributionGateDialog: ({ mode, onAsserted, onClose }: { mode: string; onAsserted: () => void; onClose: () => void }) =>
+  ContributionGateDialog: ({ mode, onClose }: { mode: string; onClose: () => void }) =>
     createElement("div", { "data-gate": mode },
-      createElement("button", { onClick: onAsserted }, "Complete gate"),
       createElement("button", { onClick: onClose }, "Close gate")),
 }));
 vi.mock("@/lib/warmVenueDetail", () => ({
@@ -223,7 +222,7 @@ describe("SummonMatesDialog", () => {
   it.each([
     ["read", "onboarding_required"],
     ["send", "onboarding_required"],
-  ])("opens the %s refusal's %s gate and reloads after handle setup", async (operation, gate) => {
+  ])("opens the %s refusal's %s gate", async (operation, gate) => {
     const refusal = () => Promise.resolve(Response.json({
       code: "SOCIAL_ONBOARDING_REQUIRED",
       error: "Access required",
@@ -238,12 +237,6 @@ describe("SummonMatesDialog", () => {
       await act(async () => button(/Send to 1 mate/).click());
     }
     expect(document.querySelector('[data-gate]')?.getAttribute("data-gate")).toBe(gate);
-    state.read = null;
-    state.mates = ["bo"];
-    await act(async () => button(/Complete gate/).click());
-    expect(document.querySelector('[data-gate]')).toBeNull();
-    expect(document.body.textContent).toContain("@bo");
-    expect(document.body.textContent).not.toContain("@ann");
   });
 
   it("sends the ticked mates and names only the ones the server reached", async () => {

@@ -77,7 +77,6 @@ import { __resetMemoryMessages } from "@/lib/messagesStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { __resetMemoryProfiles, __seedMemoryOwnedProfile } from "@/lib/profileStore";
 // Messaging asks the one adult gate, so every seeded account has answered it.
-import { memoryAdultSelfAssertionStore } from "@/lib/adultSelfAssertionStore";
 import { defined } from "@/__tests__/helpers/defined";
 import { treatEveryoneAsMates } from "@/__tests__/helpers/messageMates";
 
@@ -116,7 +115,6 @@ beforeEach(() => {
   __resetPintDrops();
   for (const handle of ["ken", "sam"]) {
     __seedMemoryOwnedProfile(handle, `user-${handle}`);
-    void memoryAdultSelfAssertionStore.record(`user-${handle}`);
   }
 });
 

@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { after } from "next/server";
-import { palUnder18Refusal } from "@/lib/adultOnFile.server";
 import { callerUserId } from "@/lib/authServer";
 import { isLimited } from "@/lib/pintDrops";
 import { publicApiError } from "@/lib/apiError";
@@ -293,8 +292,6 @@ async function handleRelease(
 }
 
 async function handleIssueToken(request: Request, userId: string): Promise<Response> {
-  const under18 = await palUnder18Refusal(userId);
-  if (under18) return under18;
   const palResult = await getPubPalResult(userId);
   if (!palResult.ok) {
     return publicApiError("Pub Pal is temporarily unavailable.", "PUB_PAL_STORE_UNAVAILABLE", 503, {
@@ -471,8 +468,6 @@ export async function GET(request: Request): Promise<Response> {
   if (new URL(request.url).searchParams.get("allowance") === "1") {
     const userId = await callerUserId(request);
     if (!userId) return publicApiError("Sign in to check your voice allowance.", "UNAUTHENTICATED", 401);
-    const under18 = await palUnder18Refusal(userId);
-    if (under18) return under18;
     const pal = await getPubPalResult(userId);
     if (!pal.ok || !pal.value) return jsonNoStore({ remainingMinutes: null });
     const month = currentMonth();

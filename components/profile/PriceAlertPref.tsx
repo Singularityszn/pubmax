@@ -125,7 +125,7 @@ function AccountPriceAlert({ userId }: { userId: string }): React.JSX.Element {
     <div>
       <h3>Price alert</h3>
       <p>Get a notification when a new pint price is under £5 within about 10 minutes walk of {AREAS.find((item) => item.slug === area)?.name ?? "your chosen area"} centre. You can get one alert per area each day. We store the area, not your location.</p>
-      {gate ? <ContributionGateDoor status={gate} subject="turn on a price alert" onAsserted={retryRead} /> : readState === "ready" && (
+      {gate ? <ContributionGateDoor status={gate} subject="turn on a price alert" /> : readState === "ready" && (
         <div className="accountHubNightProfileGrid">
           <label>Area<select value={area} onChange={(event) => setArea(event.target.value)} disabled={busy}><option value="">Choose an area</option>{AREAS.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}</select></label>
           <div className="accountHubActions"><Button variant="secondary" type="button" onClick={() => void save()} disabled={busy}>{enabled ? "Update alert" : "Turn alert on"}</Button>{enabled ? <Button variant="ghost" type="button" onClick={() => void save(true)} disabled={busy}>Turn off</Button> : null}</div>

@@ -29,14 +29,11 @@ test("route-first Pal chooser shows every companion and restores its five-step d
   // React attaches and Playwright's actionability check passes on a tap that is
   // then dropped with nothing on screen saying so (#1464). Retry the TAP rather
   // than waiting harder on the step behind it.
-  const adultHeading = page.getByRole("heading", { name: "Before you start" });
+  const firstStep = page.getByRole("heading", { name: "Choose your Pub Pal" });
   await expect(async () => {
     await page.getByRole("button", { name: /Meet your Pub Pal/ }).click();
-    await expect(adultHeading).toBeVisible({ timeout: 1_000 });
+    await expect(firstStep).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 20_000 });
-  await page.getByRole("checkbox", { name: /18 or over/ }).check();
-  await page.getByRole("button", { name: /Continue/ }).click();
-  await expect(page.getByRole("heading", { name: "Choose your Pub Pal" })).toBeVisible();
 
   for (const species of PAL_ONBOARDING_SPECIES) {
     await expect(page.getByRole("button", { name: new RegExp(`^${SPECIES_TITLES[species]}`) })).toBeVisible();

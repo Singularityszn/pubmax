@@ -54,7 +54,7 @@ describe("CONTEXT.md glossary", () => {
     expect(definition).toMatch(/optional/);
   });
 
-  it("says the product does gate by age, through the one adult gate", () => {
+  it("keeps the age decision in the one adult gate", () => {
     const definition = definitionOf("Private Account Identity").toLowerCase();
     // The retired sentence claimed the opposite of three live code paths.
     expect(definition).not.toMatch(/does not block accounts or contributions by age/);

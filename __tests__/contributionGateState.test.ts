@@ -5,10 +5,7 @@ import {
   contributionGateReducer,
   type ContributionGateState,
 } from "@/components/identity/ContributionGateDialog";
-import {
-  CONTRIBUTION_ADULT_REFUSAL,
-  CONTRIBUTION_HANDLE_REFUSAL,
-} from "@/lib/contributionGateStatus";
+import { CONTRIBUTION_HANDLE_REFUSAL } from "@/lib/contributionGateStatus";
 
 describe("contribution gate account state", () => {
   it("clears mode and errors whenever account owner changes", () => {
@@ -45,17 +42,6 @@ describe("contribution gate account state", () => {
         error: "Old account error.",
       }),
     ).toBe(current);
-  });
-
-  it("prints no alarm line under a door that only asks a question", () => {
-    // The age door already says what it wants in its own heading, so the
-    // server's refusal sentence beside it would read as a fault.
-    expect(
-      contributionGateError(
-        { status: "adult_check_required", error: CONTRIBUTION_ADULT_REFUSAL },
-        true,
-      ),
-    ).toBeNull();
   });
 
   it("prints a sentence the gate did not write", () => {

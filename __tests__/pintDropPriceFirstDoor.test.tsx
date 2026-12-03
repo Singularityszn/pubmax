@@ -12,7 +12,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readProviderAccountRevision, setProviderIdentity } from "@/lib/authProviderRevision";
+import { setProviderIdentity } from "@/lib/authProviderRevision";
 
 const assertion = vi.hoisted(() => vi.fn());
 const reveal = vi.fn();
@@ -104,7 +104,6 @@ function makeState(overrides: StateOverrides = {}): PintDropsState {
     resetComposer: () => {},
     submitting: false,
     dropMsg: overrides.dropMsg ?? null,
-    ageAsserted: vi.fn(),
     submitDrop: async () => {},
     venueSignals: new Map(),
     venueDropStatus: new Map(),
@@ -223,47 +222,6 @@ describe("price-first Pint Drop door", () => {
       status === "idle" ? PRICE_PENDING_LINE : DROP_READ_UNAVAILABLE_LINE,
     );
     expect(container.textContent).not.toMatch(/no prices on record/i);
-  });
-  it("records the age assertion after the composer closes with Social disabled", async () => {
-    const state = makeState({
-      dropMsg: {
-        ok: false, text: "Confirm you are 18 or over before contributing.",
-        ageRecovery: { accountRevision: readProviderAccountRevision() },
-      },
-    });
-    await act(async () => {
-      root = createRoot(container);
-      root.render(createElement(VenuePintsTab, {
-        venue: { id: VENUE_ID, name: "The Test Arms" } as never,
-        tab: "pints", pintDrops: state, drops: [], lastTrainDecision: null,
-      }));
-    });
-    const button = [...container.querySelectorAll("button")].find((item) => item.textContent === "I'm 18 or over");
-    expect(button).toBeDefined();
-    expect(reveal).toHaveBeenCalledWith({ block: "nearest", behavior: "instant" });
-    expect(reveal.mock.contexts).toContain(button);
-    await act(async () => button!.click());
-    expect(assertion).toHaveBeenCalledWith("/api/identity/adult-assertion", expect.objectContaining({ method: "POST" }), { requiresIdentity: true });
-    expect(state.ageAsserted).toHaveBeenCalledOnce();
-  });
-  it("records the age assertion in the open composer with Social disabled", async () => {
-    const state = makeState({
-      dropMsg: {
-        ok: false,
-        text: "Confirm you are 18 or over before contributing.",
-        ageRecovery: { accountRevision: readProviderAccountRevision() },
-      },
-    });
-    await render(state);
-    const alert = container.querySelector('[role="alert"]');
-    expect(alert?.textContent).toContain("Confirm you are 18 or over");
-    const button = alert?.querySelector("button");
-    expect(button?.textContent).toBe("I'm 18 or over");
-    expect(reveal).toHaveBeenCalledWith({ block: "nearest", behavior: "instant" });
-    expect(reveal.mock.contexts).toContain(button);
-    await act(async () => button!.click());
-    expect(assertion).toHaveBeenCalledOnce();
-    expect(state.ageAsserted).toHaveBeenCalledOnce();
   });
   it("opens on the price step, with the photo and story behind the disclosure", async () => {
     await render(makeState());

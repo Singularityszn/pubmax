@@ -36,7 +36,6 @@ async function seedReturningPal(page: Page) {
   await installAuthDoubles(page);
   await seedSignedIn(page, "A");
   await page.route("**/api/pub-pal", (route) => route.fulfill({ json: {
-    adultOnFile: true,
     pal: {
       ...DEFAULT_PAL_DRAFT,
       id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",

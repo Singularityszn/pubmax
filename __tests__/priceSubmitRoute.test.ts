@@ -164,11 +164,6 @@ import {
   syncTrustAfterPriceWrite,
 } from "@/lib/priceTrustImpact.server";
 import { COMMUNITY_PRICE_MAX_GBP, submitCategoryLabel } from "@/lib/communityPrice";
-import { CONTRIBUTION_UNDER_18_REFUSAL } from "@/lib/contributionGateStatus";
-import {
-  __resetMemoryAdultSelfAssertions,
-  memoryAdultSelfAssertionStore,
-} from "@/lib/adultSelfAssertionStore";
 import {
   __resetMemoryIdentityHandles,
   memoryIdentityHandleStore,
@@ -295,7 +290,6 @@ beforeEach(async () => {
   __resetMemoryIdentityHandles();
   __resetMemoryProfiles();
   __resetMemoryPrivateIdentities();
-  __resetMemoryAdultSelfAssertions();
   __resetPintDrops();
   await authorizeContributor("user-default", "default_contributor");
 
@@ -556,29 +550,9 @@ describe("POST /api/price-submit", () => {
     ).toEqual([]);
   });
 
-  it("takes the recorded adult tap as the age answer", async () => {
-    // ONE RULE (captain, 5 Sep 2026). An account claimed through the handle
-    // path holds no date of birth, and the claim surface collects none, so
-    // asking for one here was a door with nothing behind it.
-    authState.userId = "user-asserted";
-    const claimed = await memoryIdentityHandleStore.claim(
-      "user-asserted",
-      "asserted_drinker",
-    );
-    expect(claimed).toMatchObject({ ok: true });
-    await memoryAdultSelfAssertionStore.record("user-asserted");
-
-    const res = await POST(
-      post({ venueId: "venue-xjf3n0", drinkCategory: "beer", priceGbp: 4.4 }),
-    );
-
-    expect(res.status).toBe(201);
-    expect(await res.json()).toMatchObject({
-      attribution: { status: "credited", handle: "asserted_drinker" },
-    });
-  });
-
-  it("refuses a handled account that has answered neither age question", async () => {
+  // CONTRIBUTING ASKS NO AGE QUESTION. A handle is the only thing the price
+  // door needs beyond a session.
+  it("takes a price from a handled account with no age answer", async () => {
     authState.userId = "user-silent";
     const claimed = await memoryIdentityHandleStore.claim(
       "user-silent",
@@ -590,47 +564,23 @@ describe("POST /api/price-submit", () => {
       post({ venueId: "venue-xjf3n0", drinkCategory: "beer", priceGbp: 4.4 }),
     );
 
-    expect(res.status).toBe(409);
+    expect(res.status).toBe(201);
     expect(await res.json()).toMatchObject({
-      status: "adult_check_required",
+      attribution: { status: "credited", handle: "silent_drinker" },
     });
-    expect(await readCommunityPrices("venue-xjf3n0")).toHaveLength(0);
+    expect(await readCommunityPrices("venue-xjf3n0")).toHaveLength(1);
   });
 
-  // ONE RULE, ONE EXCEPTION (5 Sep 2026, review finding F-6). A missing handle
-  // and an under-18 stored date of birth are two different refusals, and the
-  // second one has no tap behind it, so it may never be worded as an age check
-  // the reader can pass.
-  it("requires completed onboarding, and refuses an under-18 stored date of birth", async () => {
+  it("requires completed onboarding, and takes a price from an under-18 stored date of birth", async () => {
     authState.userId = "user-not-onboarded";
     let res = await POST(
       post({ venueId: "venue-xjf3n0", drinkCategory: "beer", priceGbp: 4.2 }),
     );
     expect(res.status).toBe(409);
     expect(await res.json()).toMatchObject({ status: "onboarding_required" });
-
-    await authorizeContributor("user-young", "young_person", "2015-02-03");
-    res = await POST(
-      post({ venueId: "venue-xjf3n0", drinkCategory: "beer", priceGbp: 4.2 }),
-    );
-    expect(res.status).toBe(409);
-    expect(await res.json()).toMatchObject({
-      status: "adult_check_failed",
-      error: CONTRIBUTION_UNDER_18_REFUSAL,
-    });
-    res = await POST(
-      post({
-        kind: "venue-signal",
-        venueId: "venue-xjf3n0",
-        signalKey: "character",
-        signalValue: "rough",
-      }),
-    );
-    expect(res.status).toBe(409);
     expect(await readCommunityPrices("venue-xjf3n0")).toHaveLength(0);
 
-    // An adult date of birth on the same door still lands.
-    await authorizeContributor("user-grown", "grown_person", "1990-02-03");
+    await authorizeContributor("user-young", "young_person", "2015-02-03");
     res = await POST(
       post({ venueId: "venue-xjf3n0", drinkCategory: "beer", priceGbp: 4.2 }),
     );

@@ -208,7 +208,7 @@ Answer as follows. Everything not listed is None / No.
 | **Capability: Messaging and Chat** | **Yes** (`/messages`, a one-to-one thread with photo and pub attachments) |
 | **Capability: Advertising** | No |
 | In-app control: Parental Controls | None |
-| In-app control: Age Assurance | Sign-up, Social, messaging and public crawl hosting have no age-confirmation step. Price submissions, pub photo walls, check-ins, table requests and Pal creation retain a self-declared 18+ check. |
+| In-app control: Age Assurance | Only opt-in dating asks for a self-declared 18+ confirmation. Sign-up, Social, messaging, crawl hosting, price submissions, pub photo walls, check-ins, table requests and Pub Pal have no age-confirmation step. |
 | Made for Kids | No |
 
 **Expected result: 18+.** Frequent alcohol references alone produce 18+.

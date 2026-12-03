@@ -1,24 +1,21 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { ACCOUNTS, installAuthDoubles } from "./helpers/authDoubles";
 import { COMMUNITY_SHEET_FIXTURE_VENUE_ID } from "./helpers/communitySheetFixture";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { attachSpillBill } from "./helpers/priceBill";
 
-// Browser UI coverage only. Provider authentication and age responses are
-// explicit doubles. Server policy and DOB precedence belong to route tests.
-// All priced requests here must use the real Pint Drop composer and endpoint.
+// Browser UI coverage only. Provider authentication and the write are
+// explicit doubles. Server policy belongs to route tests. A signed-in account
+// with a handle and no age answer logs a priced Pint Drop, and the composer
+// asks no age question on the way. All priced requests here must use the real
+// Pint Drop composer and endpoint.
 test.use({ launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] } });
 
 const VENUE_ID = COMMUNITY_SHEET_FIXTURE_VENUE_ID;
 const PRICE = "5.50";
 const DRINK = "Fixture pale ale";
-const REQUIRED = "Confirm you are 18 or over before contributing.";
-const REFUSED = "This account cannot contribute prices.";
-type Age = "missing" | "under18" | "asserted";
-
-async function installLane(page: Page, initial: Age) {
-  let age = initial;
+async function installLane(page: Page) {
   const posts: { price: string; drink: string; receiptName: string }[] = [];
   let successes = 0;
   let assertions = 0;
@@ -58,14 +55,6 @@ async function installLane(page: Page, initial: Age) {
     const receiptName = receipt && typeof receipt !== "string" ? receipt.name : "";
     expect(receiptName).toBe("bill.jpg");
     posts.push({ price: String(form.get("priceGbp")), drink: String(form.get("drink")), receiptName });
-    if (age !== "asserted") {
-      await route.fulfill({ status: 409, json: {
-        code: "ADULT_REQUIRED",
-        status: age === "missing" ? "adult_check_required" : "adult_check_failed",
-        error: age === "missing" ? REQUIRED : REFUSED,
-      } });
-      return;
-    }
     successes += 1;
     const drop = {
       id: "f924cf8c-bc2c-4c7d-9b30-4b12fa80f87e", venueId: VENUE_ID,
@@ -80,17 +69,14 @@ async function installLane(page: Page, initial: Age) {
   await page.route("**/api/social/access", async (route) => {
     socialAccessReads += 1;
     await route.fulfill({ status: 503, json: {
-      state: "unavailable", adultPrompt: false,
+      state: "unavailable",
     } });
   });
   await page.route("**/api/identity/adult-assertion", async (route) => {
-    expect(route.request().method()).toBe("POST");
     assertions += 1;
-    expect(age).toBe("missing");
-    age = "asserted";
-    await route.fulfill({ json: { assertedAt: new Date().toISOString() } });
+    await route.fulfill({ status: 500, json: { error: "No price asks an age question." } });
   });
-  return { posts, state: () => ({ age, successes, assertions, priceSubmitPosts, socialAccessReads }) };
+  return { posts, state: () => ({ successes, assertions, priceSubmitPosts, socialAccessReads }) };
 }
 
 async function openComposer(page: Page) {
@@ -129,28 +115,8 @@ async function submitPrice(page: Page) {
   return pints;
 }
 
-async function expectRecoveryInView(button: Locator) {
-  // The design system requires a 44px target. Check the whole control before
-  // Playwright can scroll it or click it past a covering sheet footer.
-  await expect.poll(() => button.evaluate((element) => {
-    const box = element.getBoundingClientRect();
-    const centreX = box.left + box.width / 2;
-    const centreY = box.top + box.height / 2;
-    // Edge midpoints stay inside the rounded shape and detect footer overlap.
-    const points = [
-      [centreX, centreY],
-      [centreX, box.top + 2], [centreX, box.bottom - 2],
-      [box.left + 2, centreY], [box.right - 2, centreY],
-    ];
-    return box.height >= 44 && box.width >= 44
-      && box.top >= 0 && box.bottom <= window.innerHeight
-      && box.left >= 0 && box.right <= window.innerWidth
-      && points.every(([x, y]) => element.contains(document.elementFromPoint(x, y)));
-  })).toBe(true);
-}
-
 for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
-  test.describe(`Pint Drop age refusal at ${viewport.width}`, () => {
+  test.describe(`Pint Drop with no age answer at ${viewport.width}`, () => {
     test.use({ viewport, storageState: { cookies: [], origins: [] }, serviceWorkers: "block" });
     test.setTimeout(120_000);
     test.beforeEach(async ({ page }) => {
@@ -165,63 +131,23 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
       await installDeterministicMapBasemap(page);
     });
 
-    test("missing age recovers in place with Social access disabled, then finishes the held price", async ({ page }) => {
+    test("an account with no age answer logs a price and is never asked its age", async ({ page }) => {
       const pageErrors: string[] = [];
       page.on("pageerror", (error) => pageErrors.push(error.message));
       const auth = await installAuthDoubles(page);
-      const lane = await installLane(page, "missing");
+      const lane = await installLane(page);
       await page.goto("/");
       await auth.signedInAs("A");
       await page.goto(`/map?sel=${VENUE_ID}`);
       const pints = await submitPrice(page);
-      const folded = pints.locator(".logDropBar .composerMsg.error");
-      await expect(folded).toContainText(REQUIRED);
-      const foldedAssertion = folded.getByRole("button", { name: "I'm 18 or over", exact: true });
-      await expect(foldedAssertion).toBeVisible();
-      await expectRecoveryInView(foldedAssertion);
-      expect(lane.posts).toHaveLength(1);
-      expect(lane.state()).toMatchObject({ successes: 0, assertions: 0, priceSubmitPosts: 0 });
-      await page.screenshot({ path: test.info().outputPath("folded-age-refusal.png") });
-
-      const { form } = await openComposer(page);
-      const assertion = form.getByRole("button", { name: "I'm 18 or over", exact: true });
-      await expect(assertion).toBeVisible();
-      await expectRecoveryInView(assertion);
-      await expect(form.locator('[role="alert"]')).toContainText(REQUIRED);
-      await page.screenshot({ path: test.info().outputPath("open-age-refusal.png") });
-      await assertion.click();
-      await expect.poll(() => lane.state().assertions).toBe(1);
-      await expect(assertion).toBeHidden();
       await expect.poll(() => lane.state().successes).toBe(1);
-      await expect(page).toHaveURL(new RegExp(`/map\\?sel=${VENUE_ID}`));
-      await expect(form.locator(".composerMsg.ok")).toBeVisible();
-      await expect(form.locator(".composerMsg.error")).toHaveCount(0);
-      expect(lane.posts).toHaveLength(2);
-      expect(lane.state()).toMatchObject({ successes: 1, assertions: 1, priceSubmitPosts: 0, socialAccessReads: 0 });
-      expect(pageErrors).toEqual([]);
-      await page.screenshot({ path: test.info().outputPath("age-confirmation-success.png") });
-    });
-
-    test("under-18 refusal offers no assertion action in either composer state", async ({ page }) => {
-      const pageErrors: string[] = [];
-      page.on("pageerror", (error) => pageErrors.push(error.message));
-      const auth = await installAuthDoubles(page);
-      const lane = await installLane(page, "under18");
-      await page.goto("/");
-      await auth.signedInAs("A");
-      await page.goto(`/map?sel=${VENUE_ID}`);
-      const pints = await submitPrice(page);
-      await expect(pints.locator(".logDropBar .composerMsg.error")).toHaveText(REFUSED);
-      await expect(pints.getByRole("link", { name: "Confirm your age", exact: true })).toHaveCount(0);
-      await expect(pints.getByRole("button", { name: "I'm 18 or over", exact: true })).toHaveCount(0);
-      const { form } = await openComposer(page);
-      await expect(form.locator('[role="alert"]')).toContainText(REFUSED);
-      await expect(form.getByRole("link", { name: "Confirm your age", exact: true })).toHaveCount(0);
-      await expect(form.getByRole("button", { name: "I'm 18 or over", exact: true })).toHaveCount(0);
+      await expect(pints.locator(".composerMsg.error")).toHaveCount(0);
+      await expect(page.getByRole("button", { name: /18 or over/ })).toHaveCount(0);
+      await expect(page.getByText(/18 or over|Confirm your age/)).toHaveCount(0);
       expect(lane.posts).toHaveLength(1);
-      expect(lane.state()).toMatchObject({ successes: 0, assertions: 0, priceSubmitPosts: 0 });
+      expect(lane.state()).toMatchObject({ successes: 1, assertions: 0, priceSubmitPosts: 0, socialAccessReads: 0 });
       expect(pageErrors).toEqual([]);
-      await page.screenshot({ path: test.info().outputPath("under18-no-assertion.png") });
+      await page.screenshot({ path: test.info().outputPath("price-logged-without-age.png") });
     });
   });
 }

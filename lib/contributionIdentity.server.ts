@@ -1,26 +1,15 @@
 import "server-only";
 
-import { adultSelfAssertionStore } from "@/lib/adultSelfAssertionStore";
 import { AUTH_ACCOUNT_BANNED_MESSAGE } from "@/lib/authAccountBan";
 import { verifyCallerAuth } from "@/lib/authServer";
 import {
-  contributionAdultRefusal,
   CONTRIBUTION_HANDLE_REFUSAL,
   type ContributionGateStatus,
 } from "@/lib/contributionGateStatus";
 import { identityHandleStore } from "@/lib/identityHandleStore";
-import { privateIdentityStore } from "@/lib/privateIdentityStore";
 import { profileStore } from "@/lib/profileStore";
-import { accountIsAdult, needsAdultSelfAssertion } from "@/lib/adultGate";
 
-// The vocabulary is a pure leaf so the browser can read it too; every name is
-// re-exported here, because this module is the one a reader reaches for.
-export {
-  contributionAdultRefusal,
-  CONTRIBUTION_ADULT_REFUSAL,
-  CONTRIBUTION_HANDLE_REFUSAL,
-  CONTRIBUTION_UNDER_18_REFUSAL,
-} from "@/lib/contributionGateStatus";
+export { CONTRIBUTION_HANDLE_REFUSAL } from "@/lib/contributionGateStatus";
 
 export type ContributionIdentityResolution =
   | {
@@ -78,11 +67,7 @@ export async function resolveContributionIdentity(
   }
   const userId = verification.identity.id;
   try {
-    const [profile, privateIdentity, adultSelfAssertedAt] = await Promise.all([
-      profileStore().getByUserId(userId),
-      privateIdentityStore().read(userId),
-      adultSelfAssertionStore().read(userId),
-    ]);
+    const profile = await profileStore().getByUserId(userId);
     if (!profile) {
       return {
         ok: false,
@@ -91,33 +76,6 @@ export async function resolveContributionIdentity(
           status: "onboarding_required",
           error: CONTRIBUTION_HANDLE_REFUSAL,
         },
-        httpStatus: 409,
-      };
-    }
-    // THE 10 AUG RULE, ASKED HERE THE WAY THE PHOTO WALL ASKS IT. `accountIsAdult`
-    // is the ONE adult gate and it is what judges the age: a stored date of
-    // birth decides in BOTH directions, and only where there is none does the
-    // recorded one tap answer. Asking `needsAdultSelfAssertion` alone was the
-    // hole - it is true only when NOBODY has answered, so an account that told
-    // us it was 15 walked through the price door while the pub photo wall next
-    // to it refused the same account.
-    //
-    // `needsAdultSelfAssertion` is still asked, for the one thing it says: is a
-    // tap the ACTUAL thing in the way. That is what picks the refusal, so the
-    // sentence a reader gets names the check that ran.
-    const adultEvidence = {
-      dateOfBirth: privateIdentity?.dateOfBirth ?? null,
-      adultSelfAssertedAt,
-    };
-    const adultRefusal = contributionAdultRefusal({
-      isAdult: accountIsAdult(adultEvidence),
-      needsSelfAssertion: needsAdultSelfAssertion(adultEvidence),
-    });
-    if (adultRefusal) {
-      return {
-        ok: false,
-        accountId: userId,
-        body: adultRefusal,
         httpStatus: 409,
       };
     }

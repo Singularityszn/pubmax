@@ -2,7 +2,7 @@
 //
 //   GET                                       -> 200 { status, entries } (owner only, newest day first;
 //                                                each entry carries `withTags` when somebody is tagged);
-//                                                200 { status: "adult_check_required" | ... , error } while a gate stands in front of it
+//                                                200 { status: "onboarding_required", error } while a gate stands in front of it
 //   POST { venueId, visitedOn?, rating?, review?, usualDrink?, withWho?, shareToLot? }
 //                                             -> 201 { entry, shared, tagsSent? }
 //   POST { action: "update", id, visitedOn?, rating?, review?, usualDrink?, withAdd?, withRemove? }

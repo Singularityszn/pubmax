@@ -82,7 +82,7 @@ export default function WantedCapture({
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [resolve, setResolve] = useState<WantedResolveResult | null>(null);
-  const [door, setDoor] = useState<{ status: ContributionDoorStatus; retry: () => void } | null>(null);
+  const [door, setDoor] = useState<{ status: ContributionDoorStatus } | null>(null);
 
   async function saveConfirmed(candidate: WantedResolveCandidate, sourceUrl: string, rawPaste: string) {
     setBusy(true);
@@ -128,7 +128,7 @@ export default function WantedCapture({
       if (!res.ok || !body.wanted) {
         const gate = readContributionDoor(body);
         if (gate) {
-          setDoor({ status: gate, retry: () => void saveConfirmed(candidate, sourceUrl, rawPaste) });
+          setDoor({ status: gate });
         } else if (body.status === "sign_in_required") {
           setStatus("Sign in to save a pub to try.");
         } else {
@@ -193,7 +193,7 @@ export default function WantedCapture({
       if (!res.ok || !body.wanted) {
         const gate = readContributionDoor(body);
         if (gate) {
-          setDoor({ status: gate, retry: () => void savePending(rawPaste, sourceUrl) });
+          setDoor({ status: gate });
         } else if (body.status === "sign_in_required") {
           setStatus("Sign in to save a pub to try.");
         } else {
@@ -385,7 +385,6 @@ export default function WantedCapture({
         <ContributionGateDoor
           status={door.status}
           subject="keep a list of pubs to try"
-          onAsserted={door.retry}
         />
       ) : null}
     </div>

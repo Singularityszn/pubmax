@@ -1,8 +1,5 @@
 import { isModerator } from "@/lib/adminAuth";
 import { callerUserId } from "@/lib/authServer";
-import { accountIsAdult, needsAdultSelfAssertion } from "@/lib/adultGate";
-import { accountAdultEvidence } from "@/lib/adultOnFile.server";
-import { contributionAdultRefusal } from "@/lib/contributionGateStatus";
 
 // Single write-path seam for community "Pint Drops".
 //
@@ -387,29 +384,6 @@ function scheduleDropBillCheck(
   return "reading";
 }
 
-async function priceAdultRefusal(priceGbp: number | null, callerUserId: string | null): Promise<Response | null> {
-  if (priceGbp === null || !callerUserId) return null;
-  try {
-    const evidence = await accountAdultEvidence(callerUserId, { strict: true });
-    const refusal = contributionAdultRefusal({
-      isAdult: accountIsAdult(evidence),
-      needsSelfAssertion: needsAdultSelfAssertion(evidence),
-    });
-    return refusal
-      ? publicApiError(refusal.error, "ADULT_REQUIRED", 409, {
-          compatibilityFields: { status: refusal.status },
-        })
-      : null;
-  } catch {
-    return publicApiError(
-      "We could not check your account just now. Try again.",
-      "IDENTITY_UNAVAILABLE",
-      503,
-      { retryable: true },
-    );
-  }
-}
-
 function requestedRatingSaved(drop: PintDropDTO, requestedRating: PintDrop["rating"]): boolean {
   return requestedRating === undefined || drop.rating === requestedRating;
 }
@@ -546,8 +520,6 @@ export async function POST(request: Request): Promise<Response> {
       401,
     );
   }
-  const underage = await priceAdultRefusal(canonicalDrop.priceGbp, ownership.callerUserId);
-  if (underage) return underage;
   // A PRICE WITHOUT THE BILL IS UNCHECKED, NOT REFUSED (captain decision 9,
   // 1 Nov 2026, amending the 7 Sept bill rule at this door). The verified
   // actor above, the rate limit and the daily cap below all still apply to

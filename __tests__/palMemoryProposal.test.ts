@@ -40,7 +40,7 @@ const STRANGER = "22222222-2222-4222-8222-222222222222";
 const CONVERSATION = "conv_proposetest01";
 
 async function pal(ownerId: string, memories: boolean) {
-  expect((await createPubPalResult(ownerId, { ...DEFAULT_PAL_DRAFT, adultConfirmed: true, name: "Morrow" })).ok).toBe(true);
+  expect((await createPubPalResult(ownerId, { ...DEFAULT_PAL_DRAFT, name: "Morrow" })).ok).toBe(true);
   expect((await updatePubPalResult(ownerId, { proposalPreferences: { memories } })).ok).toBe(true);
 }
 

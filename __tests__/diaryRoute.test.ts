@@ -105,10 +105,10 @@ describe("monthly Wrapped on the owner's Diary read", () => {
     expect((await wrapped({ accept: "image/png" })).status).toBe(404);
   });
 
-  it("uses the same age and account gate for the card and the diary", async () => {
-    identityState.resolution = { ok: false, body: { status: "adult_check_failed", error: "Fixture refusal" }, httpStatus: 409 };
+  it("uses the same account gate for the card and the diary", async () => {
+    identityState.resolution = { ok: false, body: { status: "onboarding_required", error: "Fixture refusal" }, httpStatus: 409 };
     const response = await wrapped({ accept: "image/png" });
-    expect(await response.json()).toMatchObject({ status: "adult_check_failed" });
+    expect(await response.json()).toMatchObject({ status: "onboarding_required" });
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
 });
@@ -220,19 +220,19 @@ describe("POST /api/diary actions on an existing entry", () => {
 });
 
 describe("GET /api/diary behind a gate", () => {
-  it("answers the age gate as data at 200 and still refuses the write with 409", async () => {
+  it("answers the handle gate as data at 200 and still refuses the write with 409", async () => {
     identityState.resolution = {
       ok: false,
       accountId: "acct-alice",
-      body: { status: "adult_check_required", error: "Confirm you are 18 or over before contributing." },
+      body: { status: "onboarding_required", error: "Choose a public handle before contributing." },
       httpStatus: 409,
     };
 
     const list = await GET(get());
     expect(list.status).toBe(200);
     expect(await list.json()).toEqual({
-      status: "adult_check_required",
-      error: "Confirm you are 18 or over before contributing.",
+      status: "onboarding_required",
+      error: "Choose a public handle before contributing.",
     });
 
     const write = await POST(post({ venueId: VENUE_ID }));
