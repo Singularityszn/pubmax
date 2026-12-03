@@ -172,7 +172,7 @@ export async function fetchWalkLegRoute(
   return (await requestWalkLeg(from, to, opts)).route;
 }
 
-// Back-compatible geometry-only API used by /api/walk-route (Fable T7).
+// Geometry-only API used by lib/pubComparison.server.ts.
 export async function fetchWalkLeg(
   from: LngLat,
   to: LngLat,
