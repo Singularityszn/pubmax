@@ -68,8 +68,8 @@ import {
   measureIsPint,
   type DrinkMeasure,
 } from "@/lib/drinkMeasure";
+import { readCityCommunityPriceCategoryIndex } from "@/lib/cityCommunityPriceIndex.server";
 import {
-  readCityCommunityPriceCategoryIndex,
   readCommunityPriceCategoryIndex,
   readCommunityPrices,
   readCommunityPricesWithStatus,
@@ -576,6 +576,27 @@ async function nonPintPriceResponse(input: {
   );
 }
 
+async function drinkCategoryIndexResponse(
+  drinkCategory: DrinkCategory,
+  city: string | null,
+): Promise<Response> {
+  const cityId = parseCityId(city);
+  if (city !== null && !cityId) {
+    return publicApiError("Pick a city on the map.", "INVALID_REQUEST", 400);
+  }
+  const result = cityId
+    ? await readCityCommunityPriceCategoryIndex([drinkCategory], cityId)
+    : await readCommunityPriceCategoryIndex([drinkCategory]);
+  return jsonNoStore(
+    {
+      prices: result.prices,
+      truncated: result.truncated,
+      ...(result.degraded ? { degraded: true } : {}),
+    },
+    { status: 200 },
+  );
+}
+
 export async function GET(request: Request): Promise<Response> {
   try {
     const searchParams = new URL(request.url).searchParams;
@@ -666,22 +687,7 @@ export async function GET(request: Request): Promise<Response> {
     }
     const drinkCategory = searchParams.get("drinkCategory");
     if (isDrinkCategory(drinkCategory)) {
-      const city = searchParams.get("city");
-      const cityId = parseCityId(city);
-      if (city !== null && !cityId) {
-        return publicApiError("Pick a city on the map.", "INVALID_REQUEST", 400);
-      }
-      const result = cityId
-        ? await readCityCommunityPriceCategoryIndex([drinkCategory], cityId)
-        : await readCommunityPriceCategoryIndex([drinkCategory]);
-      return jsonNoStore(
-        {
-          prices: result.prices,
-          truncated: result.truncated,
-          ...(result.degraded ? { degraded: true } : {}),
-        },
-        { status: 200 },
-      );
+      return await drinkCategoryIndexResponse(drinkCategory, searchParams.get("city"));
     }
     const venueId = (searchParams.get("venueId") ?? "").trim();
     if (!venueId) return jsonNoStore({ prices: [] }, { status: 200 });
