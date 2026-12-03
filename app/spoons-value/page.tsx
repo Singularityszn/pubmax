@@ -8,6 +8,7 @@ import JsonLd from "@/components/seo/JsonLd";
 import EmptyState from "@/components/ui/empty-state";
 import Screen from "@/components/ui/screen";
 import {
+  SPOONS_VALUE_CREDIT_LEAD,
   SPOONS_VALUE_MAP_HREF,
   SPOONS_VALUE_NOT_AFFILIATED_LINE,
   SPOONS_VALUE_PAGE_TITLE,
@@ -78,8 +79,7 @@ export default async function SpoonsValuePage() {
   const worst = rows.at(-1);
   const pinned = rows.filter((row) => row.venueId).length;
 
-  // A Dataset rather than an Article: the page IS the table, and the credit
-  // block names who did the reading behind it.
+  // A Dataset rather than an Article: the page IS the table.
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Dataset",
@@ -116,11 +116,6 @@ export default async function SpoonsValuePage() {
               See it on the map
             </Link>
           }
-          secondary={
-            <a href={pack.provenance.sourceUrl} rel="noopener noreferrer" target="_blank">
-              Read the original report
-            </a>
-          }
         >
           {best && worst ? (
             <p className="spoonsLede">
@@ -135,16 +130,16 @@ export default async function SpoonsValuePage() {
 
           <SpoonsValueHistogram rows={rows} />
 
-          <section className="spoonsCredit" aria-label="Credit">
-            <h2 className="spoonsCreditTitle">Credit</h2>
-            <p>
+          <div className="spoonsCredit">
+            <p>{`${pinned} of these pubs open on our map.`}</p>
+            <p className="spoonsCreditLine">
+              {SPOONS_VALUE_CREDIT_LEAD}
               <a href={pack.provenance.sourceUrl} rel="noopener noreferrer" target="_blank">
                 {spoonsValueCreditLine(pack.provenance)}
               </a>
               {`. ${SPOONS_VALUE_NOT_AFFILIATED_LINE}`}
             </p>
-            <p>{`${pinned} of these pubs open on our map.`}</p>
-          </section>
+          </div>
         </Screen>
       </main>
     </>
