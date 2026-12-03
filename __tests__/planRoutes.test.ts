@@ -582,7 +582,7 @@ describe("Plan public HTTP contract", () => {
     expect(JSON.stringify(state)).not.toContain(body.memberToken);
   });
 
-  it("alerts eligible crew once when the host moves the start pub", async () => {
+  it("alerts eligible crew when the host moves the start pub and coalesces a later move", async () => {
     const { body } = await createPlan();
     const id = body.plan.plan.id;
     const host = __seedMemoryOwnedProfile("plan_host", "plan-host-user");
@@ -615,9 +615,27 @@ describe("Plan public HTTP contract", () => {
     await finishPlanAlerts();
     expect(planEffects.send.mock.calls.map(([tokens]) => tokens)).toEqual([[guest.handle]]);
 
-    expect((await update(3, ["venue-3h52h", "venue-xjf3n0", "venue-1f5ygjb"])).status).toBe(200);
-    await finishPlanAlerts();
-    expect(planEffects.send).toHaveBeenCalledTimes(1);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      expect((await update(3, ["venue-3h52h", "venue-xjf3n0", "venue-1f5ygjb"])).status).toBe(200);
+      const trailing = Promise.all(planEffects.after.mock.calls.splice(0).map(([task]) => typeof task === "function" ? task() : task));
+      await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1));
+      expect(planEffects.send).toHaveBeenCalledTimes(1);
+
+      expect((await update(4, ["venue-xjf3n0", "venue-3h52h", "venue-1f5ygjb"])).status).toBe(200);
+      await finishPlanAlerts();
+      expect(planEffects.send).toHaveBeenCalledTimes(2);
+
+      expect((await update(5, ["venue-16pnwmm", "venue-3h52h", "venue-1f5ygjb"])).status).toBe(200);
+      await finishPlanAlerts();
+      expect(planEffects.send).toHaveBeenCalledTimes(2);
+
+      await vi.advanceTimersByTimeAsync(4 * 60_000);
+      await trailing;
+      expect(planEffects.send.mock.calls.map(([tokens]) => tokens)).toEqual([[guest.handle], [guest.handle], [guest.handle]]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it.each([

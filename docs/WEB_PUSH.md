@@ -252,10 +252,12 @@ device and an active sign-in session. When the host changes the first stop or
 confirms the start pub and time, the same path alerts the other members.
 Crew invitations, join requests, and approvals use the same opt-in for web
 pushes to the invitee, host, or approved guest. These host-edit and Crew pushes
-skip a blocked pair and a recipient who muted the sender. Each Plan sends at
-most one edit push in five minutes. Each Crew sends at most one push to a
-person in five minutes. A push opens the Plan or Crew and leaves meeting
-details inside the app. Public push registrations do not receive these alerts.
+skip a blocked pair and a recipient who muted the sender. A Plan sends an edit
+push at once and then waits four minutes. Later start changes in that wait
+become one push when it ends. A change back to the start before the first push
+sends at once. Each Crew sends at most one push to a person in five minutes. A
+Plan push opens Plans and a Crew push opens the Crew. Meeting details stay
+inside the app. Public push registrations do not receive these alerts.
 A device sends an ordered detach before sign-out or account switch.
 The database keeps an ordering floor and advances the device generation on detach.
 A session keeps the generation from its start, so a stale tab cannot restore its
