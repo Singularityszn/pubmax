@@ -70,7 +70,7 @@ function ProfileStatTile({
   return (
     <div className="profileStat" role="listitem">
       {href && !sampled ? (
-        <Link className="profileStatLink" data-pressable href={href} aria-label={`${label}: ${value}. ${hint}.`}>
+        <Link<string> className="profileStatLink" data-pressable href={href} aria-label={`${label}: ${value}. ${hint}.`}>
           {content}
         </Link>
       ) : <div className="profileStatLink" aria-label={`${label}: ${value}.`}>{content}</div>}

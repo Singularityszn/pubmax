@@ -27,7 +27,7 @@ export default function MapSearchMissRecovery({ query, areaNames, onChooseArea }
         Choose a named area
       </button>
     ) : (
-      <Link href={addPubHref(query)} prefetch={false} className="mapSearchSuggestEmptyAdd" data-testid="map-search-add-pub">
+      <Link<string> href={addPubHref(query)} prefetch={false} className="mapSearchSuggestEmptyAdd" data-testid="map-search-add-pub">
         Know a pub we&apos;re missing? Add it
       </Link>
     )}

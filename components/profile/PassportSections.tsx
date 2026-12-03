@@ -83,7 +83,7 @@ function PassportBeenList({
         <h2 id="passport-been-title" className="passportSectionTitle">
           {PASSPORT_COPY.beenTitle}
         </h2>
-        {mapHref ? <Link prefetch={false} href={mapHref}>{PASSPORT_COPY.showOnMap}</Link> : null}
+        {mapHref ? <Link<string> prefetch={false} href={mapHref}>{PASSPORT_COPY.showOnMap}</Link> : null}
       </div>
       {isOwner && handle ? <BeenCardShare handle={handle} count={been.venues.length} /> : null}
       {been.venues.length === 0 ? (
@@ -94,7 +94,7 @@ function PassportBeenList({
         <ul className="passportList">
           {shown.map((venue) => (
             <li key={venue.venueId} className="passportRow">
-              <Link prefetch={false} href={venueMapUrl(venue.venueId)} className="passportRowName">
+              <Link<string> prefetch={false} href={venueMapUrl(venue.venueId)} className="passportRowName">
                 {venue.venueName || "A London pub"}
               </Link>
               <span className="passportRowMeta">
@@ -291,7 +291,7 @@ function RankedSection({ account, handle }: { account: string; handle: string })
           {entries.map((entry) => (
             <li key={entry.venueId} className="passportRow">
               <span className="passportPlace">{entry.place}</span>
-              <Link prefetch={false} href={venueMapUrl(entry.venueId)} className="passportRowName">
+              <Link<string> prefetch={false} href={venueMapUrl(entry.venueId)} className="passportRowName">
                 {entry.venueName || "A London pub"}
               </Link>
             </li>
@@ -350,7 +350,7 @@ function OverlapRow({ title, venues }: { title: string; venues: readonly Passpor
       <ul className="passportList">
         {venues.map((venue) => (
           <li key={venue.venueId} className="passportRow">
-            <Link prefetch={false} href={venueMapUrl(venue.venueId)} className="passportRowName">
+            <Link<string> prefetch={false} href={venueMapUrl(venue.venueId)} className="passportRowName">
               {venue.venueName || "A London pub"}
             </Link>
           </li>
@@ -376,7 +376,7 @@ function CompareColumn({ title, venues }: { title: string; venues: readonly Pass
         <ul className="passportList">
           {shown.map((venue) => (
             <li key={venue.venueId} className="passportRow">
-              <Link prefetch={false} href={venueMapUrl(venue.venueId)} className="passportRowName">
+              <Link<string> prefetch={false} href={venueMapUrl(venue.venueId)} className="passportRowName">
                 {venue.venueName || "A London pub"}
               </Link>
             </li>

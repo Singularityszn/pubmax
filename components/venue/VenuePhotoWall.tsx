@@ -331,7 +331,7 @@ export default function VenuePhotoWall({
               Add a photo
             </button>
           ) : (
-            <Link
+            <Link<string>
               className="venuePhotoWallButton venuePhotoWallSignIn"
               href={venuePhotoSignInHref(pathname)}
             >

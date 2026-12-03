@@ -30,7 +30,7 @@ export default function BoardReader(props: ReaderProps) {
     const params = new URLSearchParams({ [ARRIVAL_FROM_PARAM]: `/pubs/${encodeURIComponent(props.venueId)}#board` });
     return <div className="boardReader">
       <p className="boardReaderHint">Sign in to scan a menu and log its prices under your name.</p>
-      <Button asChild><Link prefetch={false} href={`/login?${params}` as Route}>Sign in</Link></Button>
+      <Button asChild><Link<string> prefetch={false} href={`/login?${params}` as Route}>Sign in</Link></Button>
     </div>;
   }
   return <SignedInReader key={`${user?.id}:${props.venueId}`} {...props} />;

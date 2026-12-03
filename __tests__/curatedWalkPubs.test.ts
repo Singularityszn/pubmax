@@ -8,8 +8,9 @@ import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { slimVenuesToPins } from "@/lib/slimPins";
 import { groupVenuePrices, type Venue, type VenuePrice } from "@/lib/venues";
 import type { SlimVenue } from "@/lib/venuesSlim";
-import dataset from "../public/data/pint_prices_app_dataset.json";
-import slimDataset from "../public/data/venues_slim.json";
+import { PINT_DATASET as dataset, readBundledJson } from "./helpers/bundledData";
+
+const slimDataset = readBundledJson<{ rows: unknown[] }>("public/data/venues_slim.json");
 
 // At this latitude 0.001 degrees of longitude is about 69 m and 0.001 degrees
 // of latitude is about 111 m. The walk is one straight 400 m leg whose line has

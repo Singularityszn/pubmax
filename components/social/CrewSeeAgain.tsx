@@ -137,7 +137,7 @@ function PrivateReconnection({ crewId, scope }: Props & { scope: string }) {
     try {
       const current = await refresh();
       if (active.current && !accountSignal.aborted && current?.items.some(row => row.memberId === item.memberId && row.mutual)) {
-        router.push(`/add/${encodeURIComponent(item.handle)}` as Route);
+        router.push<string>(`/add/${encodeURIComponent(item.handle)}` as Route);
       }
     } finally {
       busy.current = false;

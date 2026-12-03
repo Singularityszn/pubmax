@@ -26,7 +26,7 @@ export default function FoundersWallLink({
   className?: string;
 }): React.JSX.Element {
   return (
-    <Link
+    <Link<string>
       className={["foundersWallLink", className].filter(Boolean).join(" ")}
       href={FOUNDERS_WALL_HREF}
     >

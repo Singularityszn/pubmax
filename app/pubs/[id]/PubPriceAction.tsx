@@ -20,5 +20,5 @@ export default function PubPriceAction({
   const fresh = state.status === "ready" && state.log.freshDrinkerPrice === true;
   if (secondary) return fresh ? null : children;
   if (!logHref || fresh) return children;
-  return <Link href={logHref} prefetch={false}>{LOG_WHAT_YOU_PAID_LABEL}</Link>;
+  return <Link<string> href={logHref} prefetch={false}>{LOG_WHAT_YOU_PAID_LABEL}</Link>;
 }

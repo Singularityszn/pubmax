@@ -291,7 +291,7 @@ export default function PlanRouteMiniMap({
       data-testid={variant === "strip" ? "plan-route-strip" : undefined}
     >
       {mapHref ? (
-        <Link className="planRouteMiniMap--clickable" href={mapHref} prefetch={false} aria-labelledby={labelledBy}>
+        <Link<string> className="planRouteMiniMap--clickable" href={mapHref} prefetch={false} aria-labelledby={labelledBy}>
           {preview}
         </Link>
       ) : (

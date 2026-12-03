@@ -1252,7 +1252,7 @@ function NightModeSheet({
             <strong className="nightCard__now">{currentStop.venueName}</strong>
             <NightStopSignal signal={currentSignal} />
           </div>
-          <Link
+          <Link<string>
             href={venueMapUrl(currentStop.venueId)}
             className="nightCard__logBtn"
           >
@@ -1374,7 +1374,7 @@ function FoodEndingPicker({
         <p className="nightCard__endingHint">
           No late food worth pointing you to round here yet.
         </p>
-        <Link className="nightCard__endingLink" href={mapHref}>
+        <Link<string> className="nightCard__endingLink" href={mapHref}>
           See late food near the last stop
         </Link>
         <p className="nightCard__endingFineprint">
@@ -1418,7 +1418,7 @@ function FoodEndingPicker({
           </li>
         ))}
       </ul>
-      <Link className="nightCard__endingLink" href={mapHref}>
+      <Link<string> className="nightCard__endingLink" href={mapHref}>
         See late food near the last stop
       </Link>
       <p className="nightCard__endingFineprint">
@@ -1658,7 +1658,7 @@ function NightEndingResult({
             No late food flagged round here yet. Check the map before you walk.
           </p>
         )}
-        <Link className="nightCard__endingLink" href={mapHref}>
+        <Link<string> className="nightCard__endingLink" href={mapHref}>
           See late food near the last stop
         </Link>
         <p className="nightCard__endingFineprint">
@@ -1679,7 +1679,7 @@ function NightEndingResult({
             : `Open the map around ${currentStop.venueName} and pick somewhere close.`}{" "}
           We won&apos;t push you to drink more. This is just what&apos;s nearby.
         </p>
-        <Link
+        <Link<string>
           className="nightCard__endingLink"
           href={venueMapUrl(keepGoingExtension?.id ?? currentStop.venueId)}
         >

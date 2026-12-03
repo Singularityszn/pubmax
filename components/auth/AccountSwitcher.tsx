@@ -142,7 +142,7 @@ export default function AccountSwitcher({
                     ) : null}
                   </button>
                 ) : (
-                  <Link
+                  <Link<string>
                     href={addAccountHref}
                     className="authSwitcherRow"
                     onClick={onNavigate}
@@ -157,7 +157,7 @@ export default function AccountSwitcher({
               </li>
             ))}
           </ul>
-          <Link
+          <Link<string>
             href={addAccountHref}
             className="authSwitcherAdd"
             onClick={onNavigate}

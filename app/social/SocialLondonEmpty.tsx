@@ -66,7 +66,7 @@ export default function SocialLondonEmpty({
         <h2 id="social-empty-prices">Latest pint prices we hold</h2>
         {alternatives.prices.length ? <ul className="socialAlternativeList">
           {alternatives.prices.map((price) => <li key={price.venueId}>
-            <Link prefetch={false} href={price.href}>{price.name}</Link>
+            <Link<string> prefetch={false} href={price.href}>{price.name}</Link>
             <span className="socialAlternativeMeta">
               {price.drink}, {price.serving}{" · "}
               <PriceBadge variant="current" band={null}>{formatGbp(price.priceGbp)}</PriceBadge>

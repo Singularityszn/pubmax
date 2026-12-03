@@ -98,7 +98,7 @@ export default async function GuidesPage() {
           }
           primary={
             pick ? (
-              <Link prefetch={false} href={guidePubMapHref(pick.pub.venueId)}>
+              <Link<string> prefetch={false} href={guidePubMapHref(pick.pub.venueId)}>
                 Open it on the map
               </Link>
             ) : (
@@ -109,7 +109,7 @@ export default async function GuidesPage() {
           }
           secondary={
             pick ? (
-              <Link prefetch={false} href={guidePubStoryHref(pick.pub.slug)}>
+              <Link<string> prefetch={false} href={guidePubStoryHref(pick.pub.slug)}>
                 Read its story
               </Link>
             ) : undefined

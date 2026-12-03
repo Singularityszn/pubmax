@@ -159,7 +159,7 @@ export default function ShortlistForm({ areas, anchor, initialArea, matchDay }: 
           </div>
         ) : null}
         <p role="status">{message}</p>
-        <Link href={matchDay ? "/plan?shortlist" : "/plan?shortlist&match"} prefetch={false}>{matchDay ? "Shortlist other pubs" : "Find pubs showing a match"}</Link>
+        <Link<string> href={matchDay ? "/plan?shortlist" : "/plan?shortlist&match"} prefetch={false}>{matchDay ? "Shortlist other pubs" : "Find pubs showing a match"}</Link>
         <Link href="/plan" prefetch={false}>Plan a pub crawl</Link>
       </div>
     </Screen>
