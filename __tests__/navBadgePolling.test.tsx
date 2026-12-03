@@ -183,14 +183,6 @@ it("recovers the messages badge on focus after a stalled shared read expires", a
 });
 
 describe("mounted Activity invitation inbox", () => {
-  it("takes signed-in people without a handle to their profile", async () => {
-    state.auth.handle = "";
-    await mount(ActivityClient);
-    const action = host.querySelector<HTMLAnchorElement>(".emptyStateAction a");
-    expect(action?.textContent).toBe("Choose a handle");
-    expect(action?.getAttribute("href")).toBe("/u/you#account-settings");
-  });
-
   const invitation = {
     crewId: "10000000-0000-4000-8000-000000000001",
     invitationId: "10000000-0000-4000-8000-000000000002",
@@ -201,6 +193,22 @@ describe("mounted Activity invitation inbox", () => {
   function inbox(invitations = [invitation]) {
     state.fetch.mockImplementation(async () => Response.json({ notifications: [], crewInvitations: invitations }));
   }
+
+  // The app-wide setup dialog is a strict modal and the one place a signed-in
+  // account claims its handle, so a door on this page would sit inert behind it.
+  it("leaves a handle claim to the setup dialog, then opens the feed for the new handle", async () => {
+    state.auth.handle = "";
+    inbox();
+    await mount(ActivityClient);
+    expect(host.querySelector(".emptyState")).not.toBeNull();
+    expect(host.querySelector(".emptyStateAction")).toBeNull();
+    expect(state.fetch.mock.calls.some(([url]) => url.startsWith("/api/notifications"))).toBe(false);
+
+    state.auth = { ...state.auth, handle: "ken" };
+    await mount(ActivityClient);
+    expect(state.fetch.mock.calls.map(([url]) => url)).toContain("/api/notifications?handle=ken");
+    expect(host.querySelector(".activityInvitations .activityVerb")?.textContent).toBe(invitation.title);
+  });
 
   function clickBell() {
     const bell = host.querySelector<HTMLAnchorElement>(".siteNavBell")!;

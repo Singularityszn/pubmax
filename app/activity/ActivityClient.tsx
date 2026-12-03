@@ -516,9 +516,9 @@ export default function ActivityClient(): React.JSX.Element {
           </SampleSkeleton>
         ) : !visibleHandle.trim() ? (
           <EmptyState title="This corner is yours. Claim it." action={viewerSession.signedIn
-            ? <Link href="/u/you#account-settings">Choose a handle</Link>
+            ? undefined
             : <Link href="/login?mode=signin&from=%2Factivity">Sign in</Link>}>
-            {viewerSession.signedIn ? "Choose a handle" : "Sign in and choose a handle"} to see follows, cheers, comments and crawl saves here.
+            {viewerSession.signedIn ? "Finish the setup dialog to claim your handle" : "Sign in and choose a handle"} to see follows, cheers, comments and crawl saves here.
           </EmptyState>
         ) : failed ? (
           <div role="alert">
