@@ -34,6 +34,14 @@ import { bundledReadDay } from "@/__tests__/helpers/pintDatasetClock";
 import { omitClosedCuratedVenues, isVerifiedClosedPub } from "@/lib/verifiedClosedPubs";
 
 describe("pint receipts on venue pages", () => {
+  it("renders the Blackfriar's dated historical price in the initial pub page", async () => {
+    const page = await PubPage({ params: Promise.resolve({ id: "venue-eltcmh" }) });
+    const root = document.createElement("div");
+    root.innerHTML = renderToStaticMarkup(page);
+    expect(root.querySelector("#ledger")?.textContent).toContain("£3.60 in July 2013");
+    expect(root.querySelector(".pubPage__answer")?.textContent).not.toContain("£3.60");
+  });
+
   it("shows a famous venue's sourced story on its pub page", async () => {
     const read = await lookupVenueDetail("venue-1kpe609");
     if (read.status !== "found") throw new Error("The French House record is unavailable");
