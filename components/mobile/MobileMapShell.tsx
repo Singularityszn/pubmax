@@ -465,6 +465,7 @@ export default function MobileMapShell({ cityId = DEFAULT_CITY_ID, cityLabel, li
   });
   const tflOnMap = tflEdgeForCity(cityId, tflStatus, tflCount, tflUrgentCount);
   const planPill = planActivationPill({ planActive, planStopCount, builtStopCount, fixedWalk });
+  const routeNote = builtStopCount === 0 ? walkRouteNote : undefined;
   const sheetKind = contextualSheetKind(overlay, sheetsEnabled, cityId);
   // The plan door and the bottom card it rides in stand down for everything
   // that takes the foot of the map: a sheet, the planner, List view, a story.
@@ -474,14 +475,14 @@ export default function MobileMapShell({ cityId = DEFAULT_CITY_ID, cityLabel, li
       type="button"
       className={`mobilePlanActivation${planPill.active ? " isActive" : ""}`}
       aria-label={planPill.label}
-      aria-describedby={walkRouteNote && planPill.small ? walkRouteNoteId : undefined}
+      aria-describedby={routeNote && planPill.small ? walkRouteNoteId : undefined}
       disabled={!planInteractive}
       onClick={onPlan}
     >
       <Route size={20} aria-hidden="true" />
       <span>
         <strong>{planPill.strong}</strong>
-        {planPill.small ? <small id={walkRouteNote ? walkRouteNoteId : undefined}>{walkRouteNote ?? planPill.small}</small> : null}
+        {planPill.small ? <small id={routeNote ? walkRouteNoteId : undefined}>{routeNote ?? planPill.small}</small> : null}
       </span>
     </button>
   );

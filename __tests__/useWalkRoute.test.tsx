@@ -95,76 +95,29 @@ it.each([
   expect(current).toEqual(response);
 });
 
-it("combines complementary mixed refreshes without separating geometry from measurements", async () => {
-  const query = "-0.1,51.5;-0.09,51.51;-0.08,51.52;-0.07,51.53";
-  const fallback = straightLegs([[-0.1, 51.5], [-0.09, 51.51], [-0.08, 51.52], [-0.07, 51.53]]);
-  const second: WalkLeg = {
-    fromIndex: 1, toIndex: 2, source: "ors",
-    coordinates: [[-0.09, 51.51], [-0.08, 51.51], [-0.08, 51.52]],
-  };
-  const third: WalkLeg = {
-    fromIndex: 2, toIndex: 3, source: "ors",
-    coordinates: [[-0.08, 51.52], [-0.07, 51.52], [-0.07, 51.53]],
-  };
-  const firstResponse: WalkRouteResponse = {
-    source: "straight", line: legsToLineString([leg, fallback[1]!, fallback[2]!]),
-    legs: [
-      { fromIndex: 0, toIndex: 1, source: "ors", distanceKm: 1.81, midpoint: [-0.1, 51.508] },
-      { fromIndex: 1, toIndex: 2, source: "straight", distanceKm: 1.31, midpoint: [-0.085, 51.515] },
-      { fromIndex: 2, toIndex: 3, source: "straight", distanceKm: 1.31, midpoint: [-0.075, 51.525] },
-    ],
-  };
-  const secondResponse: WalkRouteResponse = {
-    source: "straight", line: legsToLineString([fallback[0]!, second, fallback[2]!]),
-    legs: [
-      { fromIndex: 0, toIndex: 1, source: "straight", distanceKm: 1.31, midpoint: [-0.095, 51.505] },
-      { fromIndex: 1, toIndex: 2, source: "ors", distanceKm: 1.81, midpoint: [-0.08, 51.512] },
-      firstResponse.legs[2]!,
-    ],
-  };
-  vi.mocked(fetch).mockResolvedValueOnce(Response.json({
+it("keeps the walking legs of a mixed route when a refresh routes fewer legs", async () => {
+  const query = "-0.1,51.5;-0.09,51.51;-0.08,51.52";
+  const fallback = straightLegs([[-0.1, 51.5], [-0.09, 51.51], [-0.08, 51.52]]);
+  const estimate: WalkRouteResponse = {
     source: "straight", line: legsToLineString(fallback), legs: legDistances(fallback),
-  }));
+  };
+  const mixedLegs = [leg, fallback[1]!];
+  const mixed: WalkRouteResponse = {
+    source: "straight", line: legsToLineString(mixedLegs), legs: legDistances(mixedLegs),
+  };
+  vi.mocked(fetch).mockResolvedValueOnce(Response.json(estimate));
   await render(true, query);
-  await render(false, query);
-  vi.mocked(fetch).mockResolvedValueOnce(Response.json(firstResponse));
-  await render(true, query);
-  expect(current).toEqual(firstResponse);
-  await render(false, query);
-  vi.mocked(fetch).mockResolvedValueOnce(Response.json(secondResponse));
-  await render(true, query);
-  expect(current).toEqual({
-    source: "straight",
-    line: { type: "FeatureCollection", features: [
-      firstResponse.line.features[0], secondResponse.line.features[1], secondResponse.line.features[2],
-    ] },
-    legs: [firstResponse.legs[0], secondResponse.legs[1], secondResponse.legs[2]],
-  });
+  expect(current).toEqual(estimate);
 
   await render(false, query);
-  vi.mocked(fetch).mockResolvedValueOnce(Response.json({
-    source: "straight", line: legsToLineString(fallback), legs: legDistances(fallback),
-  }));
-  const retained = current;
+  vi.mocked(fetch).mockResolvedValueOnce(Response.json(mixed));
   await render(true, query);
-  expect(current).toEqual(retained);
+  expect(current).toEqual(mixed);
 
   await render(false, query);
-  const finalResponse: WalkRouteResponse = {
-    source: "straight", line: legsToLineString([fallback[0]!, fallback[1]!, third]),
-    legs: [secondResponse.legs[0]!, firstResponse.legs[1]!, {
-      fromIndex: 2, toIndex: 3, source: "ors", distanceKm: 1.81, midpoint: [-0.07, 51.522],
-    }],
-  };
-  vi.mocked(fetch).mockResolvedValueOnce(Response.json(finalResponse));
+  vi.mocked(fetch).mockResolvedValueOnce(Response.json(estimate));
   await render(true, query);
-  expect(current).toEqual({
-    source: "ors",
-    line: { type: "FeatureCollection", features: [
-      firstResponse.line.features[0], secondResponse.line.features[1], finalResponse.line.features[2],
-    ] },
-    legs: [firstResponse.legs[0], secondResponse.legs[1], finalResponse.legs[2]],
-  });
+  expect(current).toEqual(mixed);
 });
 
 it("accepts a successful refresh for the same stops", async () => {

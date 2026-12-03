@@ -3,7 +3,7 @@ import "server-only";
 import { log } from "@/lib/log";
 import { legCacheKey, stopPairs, straightLegCoordinates, type LngLat, type WalkLeg } from "@/lib/walkRoute";
 import { reserveOrsBudget } from "@/lib/walkRouteBudget";
-import { fetchWalkLeg, orsApiKey } from "@/lib/walkRouteProvider";
+import { orsApiKey, requestWalkLeg } from "@/lib/walkRouteProvider";
 import { walkRouteStore } from "@/lib/walkRouteStore";
 
 const ATTEMPT_TIMEOUTS_MS = [4000, 2500] as const;
@@ -12,9 +12,8 @@ async function routeLeg(
   from: LngLat,
   to: LngLat,
   apiKey: string,
-  callerSignal: AbortSignal,
+  signal: AbortSignal,
 ): Promise<LngLat[] | null> {
-  const signal = AbortSignal.any([callerSignal, AbortSignal.timeout(7_000)]);
   for (const timeoutMs of ATTEMPT_TIMEOUTS_MS) {
     if (signal.aborted) return null;
     let reservation;
@@ -27,8 +26,9 @@ async function routeLeg(
     if (!reservation) return null;
     try {
       if (!reservation.commit()) return null;
-      const coordinates = await fetchWalkLeg(from, to, { signal, apiKey, timeoutMs });
-      if (coordinates) return coordinates;
+      const { route, retryable } = await requestWalkLeg(from, to, { signal, apiKey, timeoutMs });
+      if (route) return route.coordinates;
+      if (!retryable) return null;
     } finally {
       await reservation.release();
     }

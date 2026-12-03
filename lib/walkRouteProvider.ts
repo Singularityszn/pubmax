@@ -116,17 +116,18 @@ export type FetchWalkLegOptions = {
   timeoutMs?: number;
 };
 
+export type WalkLegAttempt = { route: RoutedWalkLeg | null; retryable: boolean };
+
 // Fetch the routed pavement geometry and metadata for ONE leg (two ordered
-// stops). Resolves to the ORS path on success, or null on any soft failure (no
-// key, non-200, malformed payload, network error, abort, or the per-call
-// timeout) so the caller draws the straight segment for that leg.
-export async function fetchWalkLegRoute(
+// stops). A timeout, a network error or a 5xx is retryable. A missing key, a
+// caller abort, a 4xx or a malformed payload is not.
+export async function requestWalkLeg(
   from: LngLat,
   to: LngLat,
   opts: FetchWalkLegOptions = {},
-): Promise<RoutedWalkLeg | null> {
+): Promise<WalkLegAttempt> {
   const apiKey = opts.apiKey === undefined ? orsApiKey() : opts.apiKey;
-  if (!apiKey || opts.signal?.aborted) return null;
+  if (!apiKey || opts.signal?.aborted) return { route: null, retryable: false };
   const doFetch = opts.doFetch ?? defaultFetch;
   const { signal, clear } = deadlineSignal(opts.signal, opts.timeoutMs ?? WALK_LEG_TIMEOUT_MS);
   try {
@@ -147,19 +148,28 @@ export async function fetchWalkLegRoute(
     });
     if (!response.ok) {
       log("error", "walk_route.provider_failed", { reason: "http", status: response.status });
-      return null;
+      return { route: null, retryable: response.status >= 500 };
     }
     const route = parseOrsRoute(await response.json());
     if (!route) log("error", "walk_route.provider_failed", { reason: "invalid_response" });
-    return route;
+    return { route, retryable: false };
   } catch {
-    if (!opts.signal?.aborted) {
-      log("error", "walk_route.provider_failed", { reason: signal.aborted ? "timeout" : "network_or_json" });
-    }
-    return null;
+    if (opts.signal?.aborted) return { route: null, retryable: false };
+    log("error", "walk_route.provider_failed", { reason: signal.aborted ? "timeout" : "network_or_json" });
+    return { route: null, retryable: true };
   } finally {
     clear();
   }
+}
+
+// Resolves to the ORS path on success, or null on any soft failure so the
+// caller draws the straight segment for that leg.
+export async function fetchWalkLegRoute(
+  from: LngLat,
+  to: LngLat,
+  opts: FetchWalkLegOptions = {},
+): Promise<RoutedWalkLeg | null> {
+  return (await requestWalkLeg(from, to, opts)).route;
 }
 
 // Back-compatible geometry-only API used by /api/walk-route (Fable T7).

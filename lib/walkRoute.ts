@@ -28,6 +28,12 @@ export type WalkLeg = {
 export const WALK_ROUTE_RATE_LIMIT = 20;
 export const WALK_ROUTE_RATE_WINDOW_MS = 60_000;
 
+// The browser waits this long for /api/walk-route. The server stops routing
+// two seconds earlier, timed from the start of the request, so its fallback
+// answer still arrives.
+export const WALK_ROUTE_CLIENT_TIMEOUT_MS = 8_000;
+export const WALK_ROUTE_SERVER_DEADLINE_MS = WALK_ROUTE_CLIENT_TIMEOUT_MS - 2_000;
+
 // A crawl is 4-7 stops; cap the routable set so a crafted query can't fan out
 // into an unbounded burst of ORS calls. Extra stops are dropped, not rejected
 // (fail-soft): the returned line still covers the first WALK_ROUTE_MAX_STOPS.

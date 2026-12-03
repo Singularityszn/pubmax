@@ -1,24 +1,13 @@
 import { useEffect, useState } from "react";
 import { discardBody } from "@/lib/responseBody";
-import type { WalkRouteResponse } from "@/lib/walkRoute";
+import { WALK_ROUTE_CLIENT_TIMEOUT_MS, type WalkRouteResponse } from "@/lib/walkRoute";
+
+function routedLegCount(route: WalkRouteResponse | null): number {
+  return route?.legs.filter((leg) => leg.source === "ors").length ?? 0;
+}
 
 function retainWalkingLegs(previous: WalkRouteResponse | null, next: WalkRouteResponse | null): WalkRouteResponse | null {
-  if (!previous || next?.source === "ors") return next;
-  if (!next || previous.source === "ors" || !next.legs.some((leg) => leg.source === "ors")) return previous;
-  if (!previous.legs.some((leg) => leg.source === "ors")) return next;
-
-  const retained = next.legs.map((leg, index) =>
-    leg.source === "straight" && previous.legs[index]?.source === "ors");
-  const legs = next.legs.map((leg, index) => retained[index] ? previous.legs[index]! : leg);
-  return {
-    source: legs.every((leg) => leg.source === "ors") ? "ors" : "straight",
-    legs,
-    line: {
-      type: "FeatureCollection",
-      features: next.line.features.map((feature, index) =>
-        retained[index] ? previous.line.features[index]! : feature),
-    },
-  };
+  return !next || routedLegCount(next) < routedLegCount(previous) ? previous : next;
 }
 
 export function useWalkRoute(stops: string, enabled: boolean): WalkRouteResponse | null | undefined {
@@ -28,7 +17,7 @@ export function useWalkRoute(stops: string, enabled: boolean): WalkRouteResponse
     if (!enabled || !stops.includes(";")) return;
     const controller = new AbortController();
     let retired = false;
-    const timeout = window.setTimeout(() => controller.abort(), 8_000);
+    const timeout = window.setTimeout(() => controller.abort(), WALK_ROUTE_CLIENT_TIMEOUT_MS);
     fetch(`/api/walk-route?stops=${encodeURIComponent(stops)}`, {
       signal: controller.signal,
     }).then(async (response) => {
