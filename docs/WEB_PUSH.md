@@ -252,12 +252,12 @@ device and an active sign-in session. When the host changes the first stop or
 confirms the start pub and time, the same path alerts the other members.
 Crew invitations, join requests, and approvals use the same opt-in for web
 pushes to the invitee, host, or approved guest. These host-edit and Crew pushes
-skip a blocked pair and a recipient who muted the sender. A Plan sends an edit
-push at once and then waits four minutes. Later start changes in that wait
-become one push when it ends. A change back to the start before the first push
-sends at once. Each Crew sends at most one push to a person in five minutes. A
-Plan push opens Plans and a Crew push opens the Crew. Meeting details stay
-inside the app. Public push registrations do not receive these alerts.
+use the message block and mute rule. A host edit sends at once and names the
+host, the start pub and the start time. A Plan skips a push that repeats the
+last one it sent and sends at most five in an hour. A Crew push names the
+person who acted. Each Crew sends at most one push to a person in five minutes.
+A Plan push opens Plans and a Crew push opens the Crew. Public push
+registrations do not receive these alerts.
 A device sends an ordered detach before sign-out or account switch.
 The database keeps an ordering floor and advances the device generation on detach.
 A session keeps the generation from its start, so a stale tab cannot restore its
@@ -270,8 +270,9 @@ Migration 0294 adds the reply status check and the host target read, and has
 a rollback. Without it, the reply saves and the host gets no alert.
 A proposal decision is claimed once before delivery. Migration 0282 stores the
 device binding. Migration 0293 adds the account targets for host-edit filters
-and Crew pushes. Both migrations have rollbacks. Applying a migration and
-deploying require separate captain instructions.
+and Crew pushes, and the last host-edit push of each Plan. Both migrations have
+rollbacks. Applying a migration and deploying require separate captain
+instructions.
 
 
 ## Step Out weekly nudge

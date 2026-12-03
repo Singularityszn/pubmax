@@ -134,6 +134,7 @@ describe("request lifecycle delivery", () => {
     deferCrewJoinNotice(async () => notice, ORIGIN);
     await finishDelivery();
     expect(lifecycle.send).toHaveBeenCalledExactlyOnceWith([request ? "host-web" : "guest-web"], expect.objectContaining({
+      body: request ? "@new_face asked to join your crawl." : "@soho_host let you into their crawl.",
       data: { kind, url: `/social/crews/${CREW}` },
     }));
   });
@@ -182,6 +183,7 @@ describe("request lifecycle delivery", () => {
 
     if (active) {
       expect(lifecycle.send).toHaveBeenCalledExactlyOnceWith(["guest-account-web"], expect.objectContaining({
+        body: "@soho_host invited you to a crawl.",
         data: { kind: "crew_invitation", url: `/social/crews/${CREW}?invitation=${REQUEST}` },
       }));
     } else {

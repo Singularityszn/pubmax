@@ -61,6 +61,7 @@ export type PushTokenStore = {
   planWebTargetsForAccount(userId: string): Promise<PushTokenInput[]>;
   accountTargets(userIds: readonly string[]): Promise<PushTokenInput[]>;
   claimPlanUpdate(eventId: string): Promise<boolean>;
+  claimPlanStartAlert(planId: string, contentHash: string): Promise<boolean>;
   /** Public broadcast targets for lib/pushSender.ts.
    *  Registration scopes are documented in docs/WEB_PUSH.md. */
   list(): Promise<PushTokenDTO[]>;
@@ -83,6 +84,11 @@ const supabasePushTokenStore: PushTokenStore = {
     const { data, error } = await admin().from("plan_push_claims").upsert({ event_id: eventId }, { onConflict: "event_id", ignoreDuplicates: true }).select("event_id");
     if (error) throw error;
     return (data ?? []).length === 1;
+  },
+  async claimPlanStartAlert(planId, contentHash) {
+    const { data, error } = await admin().rpc("claim_plan_start_alert", { p_plan_id: planId, p_content_hash: contentHash });
+    if (error) throw error;
+    return data === true;
   },
   async writePlanOwner(input, userId, sequence, sessionId, expectedUserId, generation, expectedSessionId, actorUserId, actorSessionId) {
     const { data, error } = await admin().rpc("plan_push_write_owner", { p_token_hash: createHash("sha256").update(input.token).digest("hex"), p_token: input.token, p_platform: input.platform, p_user_id: userId, p_session_id: sessionId ?? null, p_expected_user_id: expectedUserId ?? null, p_sequence: sequence, p_generation: generation ?? null, p_expected_session_id: expectedSessionId ?? null, p_actor_user_id: actorUserId ?? null, p_actor_session_id: actorSessionId ?? null });
@@ -167,6 +173,7 @@ const supabasePushTokenStore: PushTokenStore = {
 const memoryTokens = new Map<string, PushTokenDTO>();
 const memoryPlanSessionGenerations = new Map<string, number>();
 const memoryPlanClaims = new Set<string>();
+const memoryPlanStartAlerts = new Map<string, string>();
 type MemoryPlanOwner = { input: PushTokenInput; userId: string | null; sessionId?: string; sequence: number; generation: number };
 const memoryPlanOwners = new Map<string, MemoryPlanOwner>();
 
@@ -188,6 +195,11 @@ export const memoryPushTokenStore: PushTokenStore = {
   async claimPlanUpdate(eventId) {
     if (memoryPlanClaims.has(eventId)) return false;
     memoryPlanClaims.add(eventId);
+    return true;
+  },
+  async claimPlanStartAlert(planId, contentHash) {
+    if (memoryPlanStartAlerts.get(planId) === contentHash) return false;
+    memoryPlanStartAlerts.set(planId, contentHash);
     return true;
   },
   async writePlanOwner(input, userId, sequence, sessionId, expectedUserId, generation, expectedSessionId, actorUserId, actorSessionId) {
@@ -269,4 +281,5 @@ export function __resetMemoryPushTokens(): void {
   memoryPlanOwners.clear();
   memoryPlanSessionGenerations.clear();
   memoryPlanClaims.clear();
+  memoryPlanStartAlerts.clear();
 }

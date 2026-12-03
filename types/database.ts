@@ -3426,6 +3426,29 @@ export type Database = {
           },
         ];
       };
+      plan_start_alerts: {
+        Row: {
+          plan_id: string;
+          content_hash: string;
+        };
+        Insert: {
+          plan_id: string;
+          content_hash: string;
+        };
+        Update: {
+          plan_id?: string;
+          content_hash?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "plan_start_alerts_plan_id_fkey";
+            columns: ["plan_id"];
+            isOneToOne: true;
+            referencedRelation: "plans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       plan_stops: {
         Row: {
           id: number;
@@ -9197,6 +9220,13 @@ export type Database = {
           p_week: string | null;
           p_claim: string | null;
           p_now: string | null;
+        };
+        Returns: boolean;
+      };
+      claim_plan_start_alert: {
+        Args: {
+          p_plan_id: string | null;
+          p_content_hash: string | null;
         };
         Returns: boolean;
       };

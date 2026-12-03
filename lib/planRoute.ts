@@ -70,11 +70,9 @@ export async function canonicalPlanRoute(raw: unknown): Promise<PlanStopDTO[] | 
   return new Set(ids).size === ids.length ? resolved : null;
 }
 
-export function startStopMove(
+export function startStopChanged(
   before: readonly Pick<PlanStopDTO, "venueId">[],
   after: readonly Pick<PlanStopDTO, "venueId">[],
-): { from: string; to: string } | null {
-  const from = before[0]?.venueId ?? "";
-  const to = after[0]?.venueId ?? "";
-  return from === to ? null : { from, to };
+): boolean {
+  return before[0]?.venueId !== after[0]?.venueId;
 }

@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { PushProvider } from "@/lib/pushProvider";
 
 vi.mock("server-only", () => ({}));
 
 const planEffects = vi.hoisted(() => ({
   after: vi.fn<(task: Promise<unknown> | (() => Promise<unknown>)) => void>(),
-  send: vi.fn(async (tokens: readonly string[]) => tokens.map((token) => ({ token, status: "sent" }))),
+  send: vi.fn<PushProvider["send"]>(async (tokens) => tokens.map((token) => ({ token, status: "sent" }))),
 }));
 vi.mock("next/server", async (original) => ({ ...await original<typeof import("next/server")>(), after: planEffects.after }));
 vi.mock("@/lib/pushProvider", async (original) => ({
@@ -38,6 +39,7 @@ import { GET as SESSION, POST as EXCHANGE_SESSION } from "@/app/api/plans/[id]/s
 import { POST as VOTE } from "@/app/api/invite/[token]/vote/route";
 import { POST as CONFIRM_SHORTLIST } from "@/app/api/plans/[id]/shortlist/route";
 import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
+import { deferPlanEditNotice } from "@/lib/planCrewAlerts.server";
 import { PLAN_MEMBER_SESSION_MAX_AGE_SECONDS } from "@/lib/planMemberCapability";
 import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
 import { __resetMemoryPlans, __setMemoryPlanOwnerUserId, memoryPlanStore } from "@/lib/planStore";
@@ -582,7 +584,7 @@ describe("Plan public HTTP contract", () => {
     expect(JSON.stringify(state)).not.toContain(body.memberToken);
   });
 
-  it("alerts eligible crew when the host moves the start pub and coalesces a later move", async () => {
+  it("alerts eligible crew on each start move, skips a repeat, and caps a Plan at five an hour", async () => {
     const { body } = await createPlan();
     const id = body.plan.plan.id;
     const host = __seedMemoryOwnedProfile("plan_host", "plan-host-user");
@@ -602,40 +604,48 @@ describe("Plan public HTTP contract", () => {
     }
     await memoryPushTokenStore.save({ token: "public-web-device", platform: "web" });
 
-    const update = (expectedRouteRevision: number, venueIds: string[]) => PATCH(new Request(`${URL}/${id}`, {
-      method: "PATCH",
-      headers: { authorization: `Bearer ${body.memberToken}` },
-      body: JSON.stringify({ expectedRouteRevision, stops: venueIds.map((venueId) => ({ venueId })) }),
-    }), ctx(id));
-    expect((await update(1, ["venue-xjf3n0", "venue-3h52h", "venue-16pnwmm"])).status).toBe(200);
+    let revision = 1;
+    const update = async (venueIds: string[]) => {
+      const response = await PATCH(new Request(`${URL}/${id}`, {
+        method: "PATCH",
+        headers: { authorization: `Bearer ${body.memberToken}` },
+        body: JSON.stringify({ expectedRouteRevision: revision, stops: venueIds.map((venueId) => ({ venueId })) }),
+      }), ctx(id));
+      expect(response.status).toBe(200);
+      revision += 1;
+      return (await response.json() as PlanState).stops[0]!.venueName;
+    };
+    const sentBodies = () => planEffects.send.mock.calls.map(([tokens, payload]) => {
+      expect(tokens).toEqual([guest.handle]);
+      expect(payload).toMatchObject({ title: "@plan_host", data: { url: "/plan" } });
+      return payload.body;
+    });
+
+    await update(["venue-xjf3n0", "venue-3h52h", "venue-16pnwmm"]);
     await finishPlanAlerts();
     expect(planEffects.send).not.toHaveBeenCalled();
 
-    expect((await update(2, ["venue-1f5ygjb", "venue-xjf3n0", "venue-3h52h"])).status).toBe(200);
+    const b = await update(["venue-1f5ygjb", "venue-xjf3n0", "venue-3h52h"]);
     await finishPlanAlerts();
-    expect(planEffects.send.mock.calls.map(([tokens]) => tokens)).toEqual([[guest.handle]]);
+    const c = await update(["venue-3h52h", "venue-xjf3n0", "venue-1f5ygjb"]);
+    await finishPlanAlerts();
+    expect(sentBodies()).toEqual([`Start moved to ${b}, 6:30 pm`, `Start moved to ${c}, 6:30 pm`]);
 
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    try {
-      expect((await update(3, ["venue-3h52h", "venue-xjf3n0", "venue-1f5ygjb"])).status).toBe(200);
-      const trailing = Promise.all(planEffects.after.mock.calls.splice(0).map(([task]) => typeof task === "function" ? task() : task));
-      await vi.waitFor(() => expect(vi.getTimerCount()).toBe(1));
-      expect(planEffects.send).toHaveBeenCalledTimes(1);
+    deferPlanEditNotice(id);
+    await finishPlanAlerts();
+    expect(planEffects.send).toHaveBeenCalledTimes(2);
 
-      expect((await update(4, ["venue-xjf3n0", "venue-3h52h", "venue-1f5ygjb"])).status).toBe(200);
+    const later = [];
+    for (const venueIds of [
+      ["venue-xjf3n0", "venue-3h52h", "venue-1f5ygjb"],
+      ["venue-1f5ygjb", "venue-3h52h", "venue-xjf3n0"],
+      ["venue-3h52h", "venue-1f5ygjb", "venue-xjf3n0"],
+      ["venue-16pnwmm", "venue-1f5ygjb", "venue-3h52h"],
+    ]) {
+      later.push(await update(venueIds));
       await finishPlanAlerts();
-      expect(planEffects.send).toHaveBeenCalledTimes(2);
-
-      expect((await update(5, ["venue-16pnwmm", "venue-3h52h", "venue-1f5ygjb"])).status).toBe(200);
-      await finishPlanAlerts();
-      expect(planEffects.send).toHaveBeenCalledTimes(2);
-
-      await vi.advanceTimersByTimeAsync(4 * 60_000);
-      await trailing;
-      expect(planEffects.send.mock.calls.map(([tokens]) => tokens)).toEqual([[guest.handle], [guest.handle], [guest.handle]]);
-    } finally {
-      vi.useRealTimers();
     }
+    expect(sentBodies().slice(2)).toEqual(later.slice(0, 3).map((name) => `Start moved to ${name}, 6:30 pm`));
   });
 
   it.each([

@@ -339,8 +339,8 @@ export async function notifyPlanUpdate(
   const targets = await resolvePlanTokens(payload.planId, recipients);
   if (targets.length === 0) return { ...EMPTY_SUMMARY };
   return sendPushToTokens(targets, {
-    title: "Plan update",
-    body: "Open your Plans to see what changed.",
+    title: payload.title,
+    body: payload.body,
     threadId: "plans",
     data: { kind: "plan_update", url: "/plan" },
   });

@@ -1,5 +1,7 @@
 begin;
 
+drop function if exists public.claim_plan_start_alert(uuid, text);
+drop table if exists public.plan_start_alerts;
 drop function if exists public.account_push_targets(uuid[]);
 
 commit;

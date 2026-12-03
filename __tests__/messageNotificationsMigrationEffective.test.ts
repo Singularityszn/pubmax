@@ -290,6 +290,7 @@ describe("Plan push ownership migration", () => {
     const sessions = ["d0000000-0000-4000-8000-000000000011", "d0000000-0000-4000-8000-000000000012", "d0000000-0000-4000-8000-000000000013"];
     const migration = "20261202213000_0293_account_push_targets.sql";
     database.sql("create table if not exists public.plan_crew_members (plan_id uuid, user_id uuid, membership_revoked_at timestamptz)");
+    database.sql("create table if not exists public.plans (id uuid primary key)");
     database.applyFile(join(process.cwd(), "supabase/migrations/20261201170000_0282_plan_push_ownership.sql"));
     database.applyFile(join(process.cwd(), "supabase/migrations", migration));
     try {
@@ -307,11 +308,22 @@ describe("Plan push ownership migration", () => {
       expect(targets([])).toBe("");
       expect(database.sql("select has_function_privilege('anon', 'public.account_push_targets(uuid[])', 'EXECUTE')")).toBe("f");
       expect(database.sql("select has_function_privilege('authenticated', 'public.account_push_targets(uuid[])', 'EXECUTE')")).toBe("f");
+
+      const plan = "e0000000-0000-4000-8000-000000000011";
+      database.sql(`insert into public.plans(id) values ('${plan}')`);
+      const claim = (hash: string) => database.sql(`set role service_role;
+        select public.claim_plan_start_alert('${plan}', '${hash}'); reset role;`);
+      expect([claim("lamb-8pm"), claim("lamb-8pm"), claim("crown-9pm"), claim("lamb-8pm")]).toEqual(["t", "f", "t", "t"]);
+      expect(database.sql("select has_function_privilege('authenticated', 'public.claim_plan_start_alert(uuid,text)', 'EXECUTE')")).toBe("f");
+      expect(database.sql("select has_table_privilege('authenticated', 'public.plan_start_alerts', 'SELECT')")).toBe("f");
+      database.sql(`delete from public.plans where id = '${plan}'`);
+      expect(database.sql("select count(*) from public.plan_start_alerts")).toBe("0");
     } finally {
       database.applyFile(join(process.cwd(), "supabase/migrations/rollback", migration.replace(/\.sql$/, "_rollback.sql")));
       database.applyFile(join(process.cwd(), "supabase/migrations/rollback/20261201170000_0282_plan_push_ownership_rollback.sql"));
     }
     expect(database.sql("select to_regprocedure('public.account_push_targets(uuid[])') is null")).toBe("t");
+    expect(database.sql("select to_regclass('public.plan_start_alerts') is null")).toBe("t");
   });
 
   it("keeps the later detach when an older bind arrives and denies browser access", () => {
