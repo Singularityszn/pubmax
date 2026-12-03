@@ -358,9 +358,7 @@ describe("Places sets the one city Map and Near follow", () => {
 
 describe("Places is a setting, not a tab", () => {
   it("is in neither the phone tab row nor the desktop nav model", () => {
-    // Captain, 1 Nov 2026: the phone row is Explore (the map), Tonight, Plan,
-    // Social, You; Spoons joins the desktop model only. The picker is reached
-    // from the map's city chip and the footer's "Pick your city".
+    // Open the picker from the map city chip or the footer.
     expect(PRIMARY_NAV_ITEMS.map((item) => item.key)).toEqual([
       "map",
       "now",
@@ -371,7 +369,7 @@ describe("Places is a setting, not a tab", () => {
     ]);
     expect(buildTabs().map((tab) => tab.label)).toEqual([
       "Explore",
-      "Tonight",
+      "Vibes",
       "Social",
     ]);
     expect(primaryNavKeyForPath("/places")).toBeUndefined();

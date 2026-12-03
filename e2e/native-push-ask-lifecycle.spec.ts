@@ -77,7 +77,7 @@ for (const theme of ["light", "dark"] as const) {
       await expect(ask).toHaveCount(0);
 
       await markDocument(page);
-      await tabs.getByRole("link", { name: "Tonight", exact: true }).click();
+      await tabs.getByRole("link", { name: "Vibes", exact: true }).click();
       await expect(page).toHaveURL(/\/tonight$/);
       expect(await isMarkedDocument(page)).toBe(true);
       await expectStreamedPageSettled(page);

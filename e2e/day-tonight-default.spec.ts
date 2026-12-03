@@ -37,7 +37,7 @@ test("explicit links and manual choices survive the automatic cutoff and reload"
   await page.clock.install({ time: new Date("2026-07-15T14:58:00Z") });
   await page.goto("/tonight?day=tomorrow#tonight-list");
   const segment = page.getByRole("navigation", { name: "Now", exact: true });
-  const tab = dock(page).getByRole("link", { name: "Tonight", exact: true });
+  const tab = dock(page).getByRole("link", { name: "Vibes", exact: true });
   await expect(tab).toHaveAttribute("href", "/tonight");
   await expect(page).toHaveURL(/\/tonight\?day=tomorrow#tonight-list$/);
   await expect(segment.getByRole("link", { name: "Tonight", exact: true })).toHaveAttribute("aria-current", "page");
@@ -92,7 +92,7 @@ for (const platform of ["ios", "android"] as const) {
     await page.clock.setFixedTime(new Date("2026-07-15T08:00:00Z"));
     await page.goto("/app-entry");
     await expect(page).toHaveURL(/\/$/);
-    const tab = dock(page).getByRole("link", { name: "Tonight", exact: true });
+    const tab = dock(page).getByRole("link", { name: "Vibes", exact: true });
     await expect(tab).toHaveAttribute("href", "/tonight");
     await expect(page.locator("html")).toHaveAttribute("data-native-shell", platform);
     await expect(dock(page).getByRole("link", { name: "Explore", exact: true })).toHaveAttribute("href", "/map#explore");

@@ -13,7 +13,7 @@ for (const width of [320, 390]) {
     await expect(nav).toBeVisible();
     const links = nav.getByRole("link");
     await expect(links).toHaveCount(3);
-    await expect(links).toHaveText(["Explore", "Tonight", "Social"]);
+    await expect(links).toHaveText(["Explore", "Vibes", "Social"]);
     await expect(nav.getByRole("link", { name: "Spoons", exact: true })).toHaveCount(0);
   });
 }

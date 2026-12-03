@@ -1,6 +1,7 @@
 import { isNonPublicVenueName } from "@/lib/venueKindFilters";
 import { test, expect, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { chooseDescribeFirstStopCount, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
@@ -15,7 +16,7 @@ import { pinLondonEvening, setFirstPintIn } from "./helpers/planFirstPint";
 const PLAN_TITLE = "Karan invite spec crawl";
 const HOST_NAME = "Karan";
 
-test("public invite page renders a Plan and accepts a handle-free RSVP", async ({ request, page }) => {
+test("public invite page accepts a handle-free RSVP and exports the Plan to calendar", async ({ request, page }) => {
   const venues = ((await (await request.get("/data/venues_slim.json")).json() as { rows: Array<{
     id: string;
     name: string;
@@ -23,11 +24,12 @@ test("public invite page renders a Plan and accepts a handle-free RSVP", async (
   }> }).rows).filter((venue) => !isNonPublicVenueName(venue.name)).slice(0, 3);
   expect(venues.length).toBe(3);
 
+  const startTime = new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString();
   const created = await request.post("/api/plans", {
     headers: { "idempotency-key": randomUUID() },
     data: {
       title: PLAN_TITLE,
-      startTime: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(),
+      startTime,
       creatorName: HOST_NAME,
       stops: venues.map((v) => ({ venueId: v.id, venueName: v.name })),
     },
@@ -81,6 +83,16 @@ test("public invite page renders a Plan and accepts a handle-free RSVP", async (
   await page.reload();
   await expect(page.locator(".inviteRsvp__guest", { hasText: guestName })).toBeVisible();
   await expect(page.locator(".inviteRsvp__count").first()).toHaveText("1");
+
+  const [calendar] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Add to calendar" }).click(),
+  ]);
+  const calendarText = await readFile(await calendar.path(), "utf8");
+  expect(calendar.suggestedFilename()).toMatch(/\.ics$/);
+  expect(calendarText).toContain(`SUMMARY:${PLAN_TITLE}\r\n`);
+  expect(calendarText).toContain(`DTSTART:${startTime.slice(0, 19).replace(/[-:]/g, "")}Z\r\n`);
+  expect(calendarText).toContain("TRIGGER:-PT60M\r\n");
 
   // Emoji reaction round-trip too.
   await page.getByRole("button", { name: "Cheers" }).click();

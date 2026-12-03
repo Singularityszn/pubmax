@@ -306,7 +306,7 @@ test("the first-run dock leads with the loop and only Social may ask a stranger 
 
   const dock = page.getByRole("navigation", { name: "Primary" });
   const tabs = dock.getByRole("link");
-  await expect(tabs).toHaveText(["Explore", "Tonight", "Social"]);
+  await expect(tabs).toHaveText(["Explore", "Vibes", "Social"]);
   await expect(dock.locator('a[href^="/moment"]')).toHaveCount(0);
   await expect(dock.locator('a[href="/pal"]')).toHaveCount(0);
 
@@ -331,9 +331,9 @@ test("mobile keeps Tonight as a root tab that opens /tonight", async ({
   await page.goto("/discover");
 
   const primaryNav = page.getByRole("navigation", { name: "Primary" });
-  await expect(primaryNav.getByRole("link", { name: "Tonight", exact: true })).toBeVisible();
-  await expect(primaryNav.getByRole("link", { name: "Tonight", exact: true })).toHaveAttribute("href", "/tonight");
-  await primaryNav.getByRole("link", { name: "Tonight", exact: true }).click();
+  await expect(primaryNav.getByRole("link", { name: "Vibes", exact: true })).toBeVisible();
+  await expect(primaryNav.getByRole("link", { name: "Vibes", exact: true })).toHaveAttribute("href", "/tonight");
+  await primaryNav.getByRole("link", { name: "Vibes", exact: true }).click();
   await expect(page).toHaveURL(/\/tonight$/);
   await expect(page.getByTestId("tonight-screen")).toBeVisible();
 });
