@@ -2,19 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import SiteNav from "@/components/nav/SiteNav";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 
 import RouteThumbnail from "@/app/crawls/RouteThumbnail";
 import InvitePageView from "@/components/plan/InvitePageView";
 import { PintPriceBadge } from "@/components/PriceBadge";
 
-import { venueListedPint, type VenueListedPint } from "@/lib/venueListedPint";
 import PlanShortlistGuest from "@/components/plan/PlanShortlistGuest";
 import { readPlanShortlist } from "@/lib/planShortlistStore";
 import PlanInviteCalendar from "@/components/plan/PlanInviteCalendar";
 import PlanInviteRsvp from "@/components/plan/PlanInviteRsvp";
 import type { PlanInviteRsvpSummary } from "@/lib/planInvite";
-import { reactionStore, rsvpStore } from "@/lib/planInviteRsvpStore";
-import { PLAN_STOP_MAX, type PlanDTO, type PlanStopDTO } from "@/lib/plan";
+import { reactionStore } from "@/lib/planInviteRsvpStore";
+import type { PlanDTO } from "@/lib/plan";
 import { numberPlanStops } from "@/lib/planStopNumbers";
 import { planStateResult, resolvePlanIdByInviteToken } from "@/lib/planStore";
 import type { ReactionSummary } from "@/lib/reactions";
@@ -23,12 +23,16 @@ import {
   planInviteSpendBandFromListedPrices,
   type PlanInviteSpendBand,
 } from "@/lib/shareArtifacts";
-import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { planAlcoholOptionalInviteLine } from "@/lib/planAlcoholOptional";
 import { openCrawlCrewIdForPlan, unlistedCrawlCrewIdForPlan } from "@/lib/openCrawlInvite.server";
 import { crewPath, isCrewId } from "@/lib/socialCrewsUi";
-import { buildInvitePrivacyPreview } from "@/lib/invitePrivacyPreview";
+import {
+  buildPlanInviteLinkPreview,
+  loadInviteStops,
+  readInviteRsvpSummary,
+} from "@/lib/planInvitePreview.server";
+import { formatPlanStartLabel } from "@/lib/planPresentation";
 import { isPlanTerminal } from "@/lib/planTerminal";
 
 import "./invite.css";
@@ -46,6 +50,10 @@ import "@/components/plan/planShortlist.css";
 //
 // Classic Plans keep their guest RSVP. A published crawl uses the Crew's
 // admission flow. An unlisted crawl still needs the current invite token.
+
+const readInviteToken = cache(resolvePlanIdByInviteToken);
+const readInvitePlan = cache(planStateResult);
+const readInviteShortlist = cache(readPlanShortlist);
 
 type PageProps = {
   params: Promise<{ token: string }>;
@@ -68,59 +76,8 @@ async function followCrawl(planId: string, token?: string): Promise<"unavailable
   return "none";
 }
 
-type InviteStop = {
-  venueId: string;
-  venueName: string;
-  position: number;
-  listedPint: VenueListedPint | null;
-  coordinates: [number, number] | null;
-  address: string | null;
-};
-
-// The visible invite needs a date because the link may be opened days before
-// the event.
-function formatStartLabel(startTime: string): string {
-  const parsed = Date.parse(startTime);
-  if (!Number.isFinite(parsed)) return "Time to be confirmed";
-  const date = new Date(parsed);
-  const day = date.toLocaleDateString("en-GB", {
-    timeZone: "Europe/London",
-    weekday: "short",
-    day: "numeric",
-    month: "long",
-  });
-  const time = date.toLocaleTimeString("en-GB", {
-    timeZone: "Europe/London",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-  return `${day}, ${time}`;
-}
-
 function canAddInviteToCalendar(plan: PlanDTO, now = Date.now()): boolean {
   return !isPlanTerminal(plan.status) && Date.parse(plan.startTime) > now;
-}
-
-// Bounded to PLAN_STOP_MAX (a Plan never exceeds it, but the slice is a
-// defensive floor). A venue lookup that fails ("unavailable") keeps the stop's
-// own trusted name from the Plan record but drops its price, address and route
-// point rather than guessing any of them.
-async function loadStops(stops: PlanStopDTO[]): Promise<InviteStop[]> {
-  const ordered = [...stops].sort((a, b) => a.position - b.position).slice(0, PLAN_STOP_MAX);
-  const details = await Promise.all(
-    ordered.map(async (stop) => ({ stop, detail: await lookupVenueDetail(stop.venueId) })),
-  );
-  return details.map(({ stop, detail }) => {
-    const venue = detail.status === "found" ? detail.venue : null;
-    return {
-      venueId: stop.venueId,
-      venueName: stop.venueName,
-      position: stop.position,
-      listedPint: venue ? venueListedPint(venue) : null,
-      coordinates: venue ? ([venue.longitude, venue.latitude] as [number, number]) : null,
-      address: venue?.address.trim() || null,
-    };
-  });
 }
 
 const EMPTY_SUMMARIES: { rsvp: PlanInviteRsvpSummary; reactions: ReactionSummary } = {
@@ -135,25 +92,23 @@ async function loadInitialSummaries(
 ): Promise<{ rsvp: PlanInviteRsvpSummary; reactions: ReactionSummary }> {
   try {
     const [rsvp, reactions] = await Promise.all([
-      rsvpStore().summarize(planId),
+      readInviteRsvpSummary(planId),
       // Empty submitter hash: this is the server-rendered aggregate read, not
       // one guest's device — "mine" stays empty until the client island fetches
       // with the real device id.
       reactionStore().summarize(planId, ""),
     ]);
-    return { rsvp, reactions };
+    return { rsvp: rsvp ?? EMPTY_SUMMARIES.rsvp, reactions };
   } catch {
     return EMPTY_SUMMARIES;
   }
 }
 
-function inviteSpendBand(stops: readonly InviteStop[]): PlanInviteSpendBand | null {
+function inviteSpendBand(stops: Awaited<ReturnType<typeof loadInviteStops>>): PlanInviteSpendBand | null {
   return planInviteSpendBandFromListedPrices(stops.map((stop) => stop.listedPint?.priceGbp));
 }
 
 // A bearer invite identifies one crew's night, so every branch stays noindex.
-// Crawlers can still read the page. Redact link metadata separately because
-// unfurlers can ignore robots.
 const INVITE_ROBOTS = {
   index: false,
   follow: true,
@@ -162,7 +117,7 @@ const INVITE_ROBOTS = {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { token } = await params;
-  const lookup = await resolvePlanIdByInviteToken(token);
+  const lookup = await readInviteToken(token);
   const planId = lookup.ok ? lookup.planId : null;
   if (!planId) {
     return {
@@ -172,7 +127,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
-  const stateResult = await planStateResult(planId);
+  const stateResult = await readInvitePlan(planId);
   const state = stateResult.ok ? stateResult.plan : null;
   if (stateResult.ok && !state) await followCrawl(planId);
   if (!state) {
@@ -183,7 +138,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
-  const shortlist = await readPlanShortlist(planId);
+  const shortlist = await readInviteShortlist(planId);
   if (shortlist.status !== "missing") {
     const available = shortlist.status === "found" && shortlist.inviteToken === token.toLowerCase()
       && !shortlist.expired;
@@ -195,15 +150,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       openGraph: { title: "Group night invite", images: ["/og.png"] },
     };
   }
-  const preview = buildInvitePrivacyPreview(state);
-  const title = preview.areaName ?? "You’re invited";
-  const description = `${preview.stopCount} stops · First pint ${preview.startLabel}. Join the crew to see the route`;
+  const { title, description } = await buildPlanInviteLinkPreview(state);
 
   // opengraph-image.tsx sits beside this route, so Next auto-attaches it.
   return {
     title,
     description,
     robots: INVITE_ROBOTS,
+    referrer: "no-referrer",
     openGraph: {
       title,
       description,
@@ -255,18 +209,18 @@ function InviteUnavailable() {
 export default async function PlanInvitePage({ params }: PageProps) {
   const { token } = await params;
 
-  const lookup = await resolvePlanIdByInviteToken(token);
+  const lookup = await readInviteToken(token);
   if (!lookup.ok) return <InviteUnavailable />;
   if (!lookup.planId) return <InviteNotFound />;
 
-  const stateResult = await planStateResult(lookup.planId);
+  const stateResult = await readInvitePlan(lookup.planId);
   if (!stateResult.ok) return <InviteUnavailable />;
   if (!stateResult.plan) {
     return (await followCrawl(lookup.planId, token)) === "unavailable" ? <InviteUnavailable /> : <InviteNotFound />;
   }
 
   const state = stateResult.plan;
-  const shortlist = await readPlanShortlist(lookup.planId);
+  const shortlist = await readInviteShortlist(lookup.planId);
   if (shortlist.status === "unavailable") return <InviteUnavailable />;
   if (shortlist.status === "found") {
     if (shortlist.inviteToken !== token.toLowerCase()) return <InviteNotFound />;
@@ -283,12 +237,12 @@ export default async function PlanInvitePage({ params }: PageProps) {
     );
   }
   const [stops, summaries] = await Promise.all([
-    loadStops(state.stops),
+    loadInviteStops(state.stops),
     loadInitialSummaries(lookup.planId),
   ]);
 
   const hostHandle = state.crew[0]?.name || "Your host";
-  const startLabel = formatStartLabel(state.plan.startTime);
+  const startLabel = formatPlanStartLabel(state.plan.startTime, "long");
   const alcoholOptionalLine = planAlcoholOptionalInviteLine({
     title: state.plan.title,
     context: state.context,
