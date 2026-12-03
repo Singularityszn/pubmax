@@ -254,7 +254,7 @@ Crew invitations and join requests use the same opt-in for web pushes to the
 invitee or host. These host-edit and Crew pushes
 use the message block and mute rule. A host edit sends at once and names the
 host, the start pub and the start time. A Plan skips a push that repeats the
-last one it sent and sends at most five in an hour. A Crew push names the
+last one it tried to send, and sends at most five in an hour. A Crew push names the
 person who acted. It goes only to a recipient who passes the Social check
 that Activity uses, so an account under 18 gets none. Each Crew sends at most one push to a person in five minutes.
 A Plan push opens Plans and a Crew push opens the Crew. Public push
@@ -270,8 +270,8 @@ only. The [permission matrix](security/PERMISSION_MATRIX.md) owns that rule.
 Migration 0294 adds the reply status check and the host target read, and has
 a rollback. Without it, the reply saves and the host gets no alert.
 A proposal decision is claimed once before delivery. Migration 0282 stores the
-device binding. Migration 0295 adds the account targets for host-edit filters
-and Crew pushes, and the last host-edit push of each Plan. Both migrations have
+device binding. Migration 0295 adds the account target read for host-edit
+and Crew pushes, and stores the last host-edit push of each Plan. Both migrations have
 rollbacks. Applying a migration and deploying require separate captain
 instructions.
 
