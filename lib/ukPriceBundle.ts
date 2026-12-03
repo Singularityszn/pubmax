@@ -344,14 +344,6 @@ const CATEGORY_QUARANTINE: ReadonlyArray<
   { sourceUrl: "https://www.almawandsworth.com/food-drink/", observedAt: "2026-09-21T18:27:10.841Z", category: "shot", priceGbp: 9, drinkLabel: "olate & salted caramel ice cream, toasted hazelnuts, chocolate sauce / 441 Kcal" },
   { sourceUrl: "https://jollycoopers.co.uk/menu", observedAt: "2026-11-22T18:03:53.079Z", category: "other", drinkLabel: "Baileys", servingSize: "25ml", priceGbp: 4.5 },
   { sourceUrl: "https://jollycoopers.co.uk/menu", observedAt: "2026-11-22T18:03:53.079Z", category: "other", drinkLabel: "Baileys", servingSize: "50ml", priceGbp: 9 },
-  { sourceUrl: "https://www.greeneking.co.uk/pubs/greater-london/crown/menu", observedAt: "2026-09-21T23:01:01.175Z", category: "cocktail", priceGbp: 10.5, drinkLabel: "Margarita A bold blend of Altos Plata Tequila, Mexican lime and blood orange" },
-  { sourceUrl: "https://www.greeneking.co.uk/pubs/greater-london/crown/menu", observedAt: "2026-09-21T23:01:01.175Z", category: "cocktail", priceGbp: 10.5, drinkLabel: "Negroni A classic combination of Beefeater Gin, Campari and Martini Rosso" },
-  { sourceUrl: "https://www.greeneking.co.uk/pubs/greater-london/crown/menu", observedAt: "2026-09-21T23:01:01.175Z", category: "wine", priceGbp: 11, drinkLabel: "Aperol Spritz A classic serve of Aperol, prosecco, and soda" },
-  { sourceUrl: "https://www.greeneking.co.uk/pubs/greater-london/crown/menu", observedAt: "2026-09-21T23:01:01.175Z", category: "wine", priceGbp: 11, drinkLabel: "Limoncello Spritz Bright and zesty Isolabella Limoncello, prosecco and soda" },
-  { sourceUrl: "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu", observedAt: "2026-09-21T23:00:52.364Z", category: "cocktail", priceGbp: 10.5, drinkLabel: "Margarita A bold blend of Altos Plata Tequila, Mexican lime and blood orange" },
-  { sourceUrl: "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu", observedAt: "2026-09-21T23:00:52.364Z", category: "cocktail", priceGbp: 10.5, drinkLabel: "Negroni A classic combination of Beefeater Gin, Campari and Martini Rosso" },
-  { sourceUrl: "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu", observedAt: "2026-09-21T23:00:52.364Z", category: "wine", priceGbp: 11, drinkLabel: "Aperol Spritz A classic serve of Aperol, prosecco, and soda" },
-  { sourceUrl: "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu", observedAt: "2026-09-21T23:00:52.364Z", category: "wine", priceGbp: 11, drinkLabel: "Limoncello Spritz Bright and zesty Isolabella Limoncello, prosecco and soda" },
   { sourceUrl: "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206", observedAt: "2026-12-02T20:05:37.035Z", category: "soft-drink", priceGbp: 1.9, drinkLabel: "DRAFT COKE MIXER" },
   { sourceUrl: "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206", observedAt: "2026-12-02T20:05:37.035Z", category: "soft-drink", priceGbp: 1.9, drinkLabel: "COKE ZERO MIXER" },
   { sourceUrl: "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206", observedAt: "2026-12-02T20:05:37.035Z", category: "soft-drink", priceGbp: 1.9, drinkLabel: "LEMONADE MIXER" },
@@ -362,7 +354,52 @@ const CATEGORY_QUARANTINE: ReadonlyArray<
   { sourceUrl: "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206", observedAt: "2026-09-21T18:35:11.734Z", category: "wine", priceGbp: 6 },
   { sourceUrl: "https://www.therebelinn.com/drinks", observedAt: "2026-09-21T18:23:05.326Z", category: "beer", priceGbp: 3.75 },
   { sourceUrl: "https://www.therebelinn.com/drinks", observedAt: "2026-09-21T18:23:05.326Z", category: "wine", priceGbp: 3.75, drinkLabel: "Buckfast Buckfast Tonic Wine" },
+  // Later reads list each of these drinks by name alone.
+  { sourceUrl: "https://www.smallbeern8.co.uk/drinks", observedAt: "2026-09-04T13:47:21.747Z", category: "gin", priceGbp: 10, drinkLabel: "Mai Tai White Rum, Dark Rum, Cointreau, Almond, Lime" },
+  { sourceUrl: "https://www.smallbeern8.co.uk/drinks", observedAt: "2026-09-04T13:47:21.747Z", category: "vodka", priceGbp: 10, drinkLabel: "Clover Club Sacred Gin, Lemon, Dry Vermouth Raspberry Syrup, Egg White \u200b" },
+  { sourceUrl: "https://www.theguardhousewoolwich.co.uk/food-and-drink/", observedAt: "2026-10-17T12:29:05.127Z", category: "soft-drink", priceGbp: 4.2, drinkLabel: "Raspberry & Rose Fever-Tree Raspberry & Rose Lemonade" },
+  { sourceUrl: "https://www.theguardhousewoolwich.co.uk/food-and-drink/", observedAt: "2026-10-17T12:29:05.127Z", category: "soft-drink", priceGbp: 4.2, drinkLabel: "Sicilian lemon Fever-Tree Sicilian Lemonade" },
+  { sourceUrl: "https://www.theguardhousewoolwich.co.uk/food-and-drink/", observedAt: "2026-10-17T12:29:05.127Z", category: "soft-drink", priceGbp: 4.7, drinkLabel: "TRIP Elderflower Mint Magnesium, Lion's Mane, Lemon Balm 22kcal" },
 ];
+
+/**
+ * The 2026-09-21 Greene King read kept each cocktail's menu description in its
+ * label. Later reads of these menus list the same drinks by name alone.
+ */
+const GREENE_KING_DESCRIBED_COCKTAILS = new Set([
+  "Aperol Spritz A classic serve of Aperol, prosecco, and soda",
+  "Limoncello Spritz Bright and zesty Isolabella Limoncello, prosecco and soda",
+  "Margarita A bold blend of Altos Plata Tequila, Mexican lime and blood orange",
+  "Negroni A classic combination of Beefeater Gin, Campari and Martini Rosso",
+  "Rum Mule A bold and refreshing mix of Bacardi Spiced Rum, ginger beer and lime",
+]);
+const GREENE_KING_REREAD_MENUS = new Set([
+  "https://www.greeneking.co.uk/pubs/greater-london/bag-o-nails/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/blue-posts/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/crown/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/goat-tavern/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/golden-lion-st-james-s/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/kings-head/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/lamb-and-flag/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/leicester-arms/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/museum-tavern/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/plumbers-arms/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/prospect-of-whitby/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/punch-and-judy/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/rising-sun/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/rutland-arms/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/salisbury/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/sawyers-arms/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/ship/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/swan/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/tabard/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/three-tuns/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/two-chairmen/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/yacht/menu",
+  "https://www.greeneking.co.uk/pubs/greater-london/ye-olde-cock-tavern/menu",
+  "https://www.greeneking.co.uk/pubs/surrey/druids-head/menu",
+]);
 
 /**
  * A leading decimal fragment can come from a legacy price split that also
@@ -374,7 +411,9 @@ const TRUNCATED_PRICE_LABEL = /^\.\d/;
 export function isCategoryQuarantined(row: UkPriceBundleRow): boolean {
   return row.lane === "site-harvest" && row.standing === "listed" &&
     (isNonDrinkMenuItem(row.drinkLabel) || (row.category === "cocktail" && /^0(?:\.0+)?\s*%\s/.test(row.drinkLabel ?? "")) ||
-    TRUNCATED_PRICE_LABEL.test(row.drinkLabel ?? "") || CATEGORY_QUARANTINE.some((item) =>
+    TRUNCATED_PRICE_LABEL.test(row.drinkLabel ?? "") ||
+    (GREENE_KING_REREAD_MENUS.has(row.sourceUrl ?? "") && GREENE_KING_DESCRIBED_COCKTAILS.has(row.drinkLabel ?? "")) ||
+    CATEGORY_QUARANTINE.some((item) =>
       item.sourceUrl === row.sourceUrl && item.category === row.category &&
       item.priceGbp === row.priceGbp && item.drinkLabel === row.drinkLabel &&
       (item.observedAt === undefined || (item.observedAt === row.observedAt && row.servingSize === item.servingSize)),
