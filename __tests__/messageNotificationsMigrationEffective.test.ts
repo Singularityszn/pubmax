@@ -290,7 +290,7 @@ describe("Plan push ownership migration", () => {
     const sessions = ["d0000000-0000-4000-8000-000000000011", "d0000000-0000-4000-8000-000000000012", "d0000000-0000-4000-8000-000000000013"];
     const migration = "20261203150000_0295_account_push_targets.sql";
     database.sql("create table if not exists public.plan_crew_members (plan_id uuid, user_id uuid, membership_revoked_at timestamptz)");
-    database.sql("create table if not exists public.plans (id uuid primary key)");
+    database.sql("create table if not exists public.plans (id uuid primary key, start_time timestamptz)");
     database.applyFile(join(process.cwd(), "supabase/migrations/20261201170000_0282_plan_push_ownership.sql"));
     database.applyFile(join(process.cwd(), "supabase/migrations", migration));
     try {
@@ -318,10 +318,17 @@ describe("Plan push ownership migration", () => {
       database.sql(`update public.plan_push_owners set user_id = '${users[1]}', session_id = '${sessions[1]}' where token = 'account-device-0'`);
       expect(permitted()).toBe("");
       expect(database.sql("select has_function_privilege('authenticated', 'public.plan_push_permitted_targets(uuid,uuid[])', 'EXECUTE')")).toBe("f");
-      const claim = (hash: string) => database.sql(`set role service_role;
-        select public.claim_plan_start_alert('${plan}', '${hash}'); reset role;`);
-      expect([claim("lamb-8pm"), claim("lamb-8pm"), claim("crown-9pm"), claim("lamb-8pm")]).toEqual(["t", "f", "t", "t"]);
-      expect(database.sql("select has_function_privilege('authenticated', 'public.claim_plan_start_alert(uuid,text)', 'EXECUTE')")).toBe("f");
+      database.sql(`create table if not exists public.plan_stops (plan_id uuid, venue_id text, position integer);
+        update public.plans set start_time = '2026-12-04 20:00Z' where id = '${plan}';
+        insert into public.plan_stops values ('${plan}', 'lamb', 0);`);
+      const claim = (hash: string, venue: string, time: string) => database.sql(`set role service_role;
+        select public.claim_plan_start_alert('${plan}', '${hash}', '${venue}', '${time}'); reset role;`);
+      expect(claim("lamb-8pm", "lamb", "2026-12-04 20:00Z")).toBe("t");
+      expect(claim("lamb-8pm", "lamb", "2026-12-04 20:00Z")).toBe("f");
+      database.sql(`update public.plans set start_time = '2026-12-04 21:00Z' where id = '${plan}'; update public.plan_stops set venue_id = 'crown' where plan_id = '${plan}';`);
+      expect(claim("crown-9pm", "crown", "2026-12-04 21:00Z")).toBe("t");
+      expect(claim("lamb-8pm", "lamb", "2026-12-04 20:00Z")).toBe("f");
+      expect(database.sql("select has_function_privilege('authenticated', 'public.claim_plan_start_alert(uuid,text,text,timestamptz)', 'EXECUTE')")).toBe("f");
       expect(database.sql("select has_table_privilege('authenticated', 'public.plan_start_alerts', 'SELECT')")).toBe("f");
       database.sql(`delete from public.plans where id = '${plan}'`);
       expect(database.sql("select count(*) from public.plan_start_alerts")).toBe("0");

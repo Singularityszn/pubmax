@@ -309,10 +309,11 @@ async function resolvePlanTokens(
   planId: string,
   recipients?: (userIds: string[]) => Promise<string[]>,
 ): Promise<PushTokenInput[]> {
+  if (!recipients) return pushTokenStore().planTargets(planId);
   const members = await planCrewUserIds(planId);
   if (!members.ok) return [];
   const userIds = members.value.map(member => member.userId);
-  return pushTokenStore().planTargets(planId, recipients ? await recipients(userIds) : userIds);
+  return pushTokenStore().planTargets(planId, await recipients(userIds));
 }
 
 export async function notifyHostRsvpPush(

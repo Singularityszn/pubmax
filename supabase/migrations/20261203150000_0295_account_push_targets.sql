@@ -35,20 +35,26 @@ alter table public.plan_start_alerts enable row level security;
 revoke all on public.plan_start_alerts from public, anon, authenticated;
 grant all on public.plan_start_alerts to service_role;
 
-create function public.claim_plan_start_alert(p_plan_id uuid, p_content_hash text)
+create function public.claim_plan_start_alert(p_plan_id uuid, p_content_hash text, p_venue_id text, p_start_time timestamptz)
 returns boolean
-language sql volatile security definer set search_path = '' as $$
-  with claimed as (
+language plpgsql volatile security definer set search_path = '' as $$
+begin
+  perform 1 from public.plans p where p.id = p_plan_id and p.start_time = p_start_time for update;
+  if not found or (select s.venue_id from public.plan_stops s where s.plan_id = p_plan_id order by s.position, s.venue_id limit 1) is distinct from p_venue_id then
+    return false;
+  end if;
+  return exists (with claimed as (
     insert into public.plan_start_alerts as a (plan_id, content_hash)
     values (p_plan_id, p_content_hash)
     on conflict (plan_id) do update set content_hash = excluded.content_hash
       where a.content_hash <> excluded.content_hash
     returning 1
   )
-  select exists (select 1 from claimed);
+  select 1 from claimed);
+end;
 $$;
 
-revoke all on function public.claim_plan_start_alert(uuid, text) from public, anon, authenticated;
-grant execute on function public.claim_plan_start_alert(uuid, text) to service_role;
+revoke all on function public.claim_plan_start_alert(uuid, text, text, timestamptz) from public, anon, authenticated;
+grant execute on function public.claim_plan_start_alert(uuid, text, text, timestamptz) to service_role;
 
 commit;

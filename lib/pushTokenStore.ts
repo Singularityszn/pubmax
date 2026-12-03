@@ -10,6 +10,7 @@ import "server-only";
 // account and session ownership boundary.
 
 import { createHash } from "node:crypto";
+import { memoryPlanCrewUserIds, planStateResult } from "@/lib/planStore";
 import { admin, selectStore } from "@/lib/storeBackend";
 import { decodeWebPushSubscription } from "@/lib/webPushSubscription";
 
@@ -57,11 +58,11 @@ export type PushTokenStore = {
   /** Register (or refresh) a device token. Idempotent per token. */
   save(input: PushTokenInput): Promise<PushTokenDTO>;
   writePlanOwner(input: PushTokenInput, userId: string | null, sequence: number, sessionId?: string, expectedUserId?: string, generation?: number, expectedSessionId?: string, actorUserId?: string, actorSessionId?: string): Promise<{ applied: boolean; generation: number | null }>;
-  planTargets(planId: string, userIds: string[]): Promise<PushTokenInput[]>;
+  planTargets(planId: string, userIds?: string[]): Promise<PushTokenInput[]>;
   planWebTargetsForAccount(userId: string): Promise<PushTokenInput[]>;
   accountTargets(userIds: readonly string[]): Promise<PushTokenInput[]>;
   claimPlanUpdate(eventId: string): Promise<boolean>;
-  claimPlanStartAlert(planId: string, contentHash: string): Promise<boolean>;
+  claimPlanStartAlert(planId: string, contentHash: string, venueId: string, startTime: string): Promise<boolean>;
   /** Public broadcast targets for lib/pushSender.ts.
    *  Registration scopes are documented in docs/WEB_PUSH.md. */
   list(): Promise<PushTokenDTO[]>;
@@ -85,8 +86,8 @@ const supabasePushTokenStore: PushTokenStore = {
     if (error) throw error;
     return (data ?? []).length === 1;
   },
-  async claimPlanStartAlert(planId, contentHash) {
-    const { data, error } = await admin().rpc("claim_plan_start_alert", { p_plan_id: planId, p_content_hash: contentHash });
+  async claimPlanStartAlert(planId, contentHash, venueId, startTime) {
+    const { data, error } = await admin().rpc("claim_plan_start_alert", { p_plan_id: planId, p_content_hash: contentHash, p_venue_id: venueId, p_start_time: startTime });
     if (error) throw error;
     return data === true;
   },
@@ -97,8 +98,10 @@ const supabasePushTokenStore: PushTokenStore = {
     return { applied: row?.applied === true, generation: typeof row?.generation === "number" && Number.isSafeInteger(row.generation) ? row.generation : null };
   },
   async planTargets(planId, userIds) {
-    if (!userIds.length) return [];
-    const { data, error } = await admin().rpc("plan_push_permitted_targets", { p_plan_id: planId, p_user_ids: userIds });
+    if (userIds && !userIds.length) return [];
+    const { data, error } = userIds
+      ? await admin().rpc("plan_push_permitted_targets", { p_plan_id: planId, p_user_ids: userIds })
+      : await admin().rpc("plan_push_targets", { p_plan_id: planId });
     if (error) throw error;
     return (data ?? []).map((row: PushTokenInput) => ({ token: row.token, platform: row.platform }));
   },
@@ -197,7 +200,9 @@ export const memoryPushTokenStore: PushTokenStore = {
     memoryPlanClaims.add(eventId);
     return true;
   },
-  async claimPlanStartAlert(planId, contentHash) {
+  async claimPlanStartAlert(planId, contentHash, venueId, startTime) {
+    const state = await planStateResult(planId);
+    if (!state.ok || !state.plan || state.plan.stops[0]?.venueId !== venueId || state.plan.plan.startTime !== startTime) return false;
     if (memoryPlanStartAlerts.get(planId) === contentHash) return false;
     memoryPlanStartAlerts.set(planId, contentHash);
     return true;
@@ -227,11 +232,12 @@ export const memoryPushTokenStore: PushTokenStore = {
     return { applied: true, generation: nextGeneration };
   },
   async planWebTargetsForAccount(userId) {
-    const targets = await this.planTargets("", [userId]);
+    const targets = memoryAccountTargets([userId]);
     return targets.filter(({ platform }) => platform === "web");
   },
-  async planTargets(_planId, userIds) {
-    return memoryAccountTargets(userIds);
+  async planTargets(planId, userIds) {
+    const members = memoryPlanCrewUserIds(planId).map(member => member.userId);
+    return memoryAccountTargets(userIds ? members.filter(userId => userIds.includes(userId)) : members);
   },
   async accountTargets(userIds) {
     return memoryAccountTargets(userIds);

@@ -317,16 +317,21 @@ it("excludes removed and blocked members from a start-change push", async () => 
   if (!created.ok) throw new Error("Plan setup failed");
   const id = created.plan.plan.id;
   __setMemoryPlanOwnerUserId(id, "host");
+  let removedSeat = "";
   for (const userId of ["removed", "blocked", "allowed"]) {
     const joined = await memoryPlanStore.join(id, userId, { userId, collaborationAuthorized: true });
     if (!joined.ok) throw new Error("Guest setup failed");
+    if (userId === "removed") removedSeat = joined.plan.crew.find(member => member.name === userId)!.id;
     await memoryPushTokenStore.writePlanOwner({ token: `${userId}-device`, platform: "ios" }, userId, 1, undefined, undefined, 0);
   }
   const currentTargets = vi.spyOn(memoryPushTokenStore, "planTargets");
   try {
     const result = await notifyPlanUpdate(
       { planId: id, reason: "start_changed", title: "Host", body: "Start moved" },
-      async () => ["removed", "allowed"],
+      async () => {
+        removeMemoryPlanInviteRsvpMember(id, removedSeat);
+        return ["removed", "allowed"];
+      },
     );
     expect(result.targeted).toBe(1);
     expect(sendMock.mock.calls[0]?.[0]).toEqual(["allowed-device"]);

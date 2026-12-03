@@ -9235,6 +9235,8 @@ export type Database = {
         Args: {
           p_plan_id: string | null;
           p_content_hash: string | null;
+          p_venue_id: string | null;
+          p_start_time: string | null;
         };
         Returns: boolean;
       };
