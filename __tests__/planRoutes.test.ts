@@ -648,6 +648,43 @@ describe("Plan public HTTP contract", () => {
     expect(sentBodies().slice(2)).toEqual(later.slice(0, 3).map((name) => `Start moved to ${name}, 6:30 pm`));
   });
 
+  it("drops a claimed start alert when the start changes before delivery", async () => {
+    const { body } = await createPlan();
+    const id = body.plan.plan.id;
+    __seedMemoryOwnedProfile("plan_host", "plan-host-user");
+    const guest = __seedMemoryOwnedProfile("plan_guest", "plan-guest-user");
+    __setMemoryPlanOwnerUserId(id, "plan-host-user");
+    await memoryPlanStore.join(id, guest.handle, { userId: guest.userId! });
+    await memoryPushTokenStore.writePlanOwner({ token: guest.handle, platform: "web" }, guest.userId!, 1, guest.handle, undefined, 0);
+
+    const readTargets = memoryPushTokenStore.planTargets.bind(memoryPushTokenStore);
+    const targetSpy = vi.spyOn(memoryPushTokenStore, "planTargets").mockImplementationOnce(async (...args) => {
+      const targets = await readTargets(...args);
+      const result = await memoryPlanStore.update(id, body.memberToken, {
+        expectedRouteRevision: 2,
+        stops: [{ venueId: "venue-3h52h", venueName: "The Elephant Inn", position: 0 }],
+      });
+      expect(result.ok).toBe(true);
+      return targets;
+    });
+    try {
+      const response = await PATCH(new Request(`${URL}/${id}`, {
+        method: "PATCH",
+        headers: { authorization: `Bearer ${body.memberToken}` },
+        body: JSON.stringify({ expectedRouteRevision: 1, stops: [{ venueId: "venue-1f5ygjb" }] }),
+      }), ctx(id));
+      expect(response.status).toBe(200);
+      await finishPlanAlerts();
+      expect(planEffects.send).not.toHaveBeenCalled();
+      deferPlanEditNotice(id);
+      await finishPlanAlerts();
+      expect(planEffects.send).toHaveBeenCalledOnce();
+      expect(planEffects.send.mock.calls[0]![1].body).toBe("Start moved to The Elephant Inn, 6:30 pm");
+    } finally {
+      targetSpy.mockRestore();
+    }
+  });
+
   it("alerts a start move between two pubs that share a name", async () => {
     const { body } = await createPlan();
     const id = body.plan.plan.id;

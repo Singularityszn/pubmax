@@ -336,9 +336,11 @@ export async function notifyHostRsvpPush(
 export async function notifyPlanUpdate(
   payload: PlanUpdatePayload,
   recipients?: (userIds: string[]) => Promise<string[]>,
+  beforeDelivery?: () => Promise<boolean>,
 ): Promise<PushDispatchSummary> {
   const targets = await resolvePlanTokens(payload.planId, recipients);
   if (targets.length === 0) return { ...EMPTY_SUMMARY };
+  if (beforeDelivery && !await beforeDelivery()) return { ...EMPTY_SUMMARY };
   return sendPushToTokens(targets, {
     title: payload.useCallerCopy ? payload.title : "Plan update",
     body: payload.useCallerCopy ? payload.body : "Open your Plans to see what changed.",

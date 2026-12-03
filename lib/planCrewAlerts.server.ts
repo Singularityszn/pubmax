@@ -51,6 +51,13 @@ async function sendPlanEditNotice(planId: string): Promise<void> {
       }));
       return allowed.filter((userId): userId is string => userId !== null);
     },
+    async () => {
+      const current = await planStateResult(planId);
+      const currentStart = current.ok && current.plan?.stops[0];
+      return Boolean(currentStart && current.ok && current.plan &&
+        canonicalBundledVenueId(currentStart.venueId) === canonicalBundledVenueId(start.venueId) &&
+        current.plan.plan.startTime === state.plan!.plan.startTime);
+    },
   );
 }
 
