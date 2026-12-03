@@ -268,18 +268,28 @@ it("saves an unnamed manual crawl using its first pub as the title", async () =>
   saveAccess.allowed = true;
   const fetchPlan = vi.fn<typeof fetch>(async (input) => {
     if (requestUrl(input) === planComposerVenueIndexPath()) {
-      return Response.json([{ id: "pub-a", name: "The Anchor", borough: "Camden" }]);
+      return Response.json([
+        { id: "pub-a", name: "The Anchor", borough: "Camden" },
+        { id: "pub-b", name: "The Crown", borough: "Camden" },
+      ]);
     }
     if (requestUrl(input) === "/api/plans") {
-      return Response.json({ plan: { plan: { id: "21cd142b-122f-4b38-9260-b056d9e55e17" } } }, { status: 201 });
+      return Response.json({
+        plan: { plan: { id: "21cd142b-122f-4b38-9260-b056d9e55e17" } },
+        created: true,
+        grounded: false,
+      }, { status: 201 });
     }
     throw new Error(`Unexpected request to ${requestUrl(input)}`);
   });
   vi.stubGlobal("fetch", fetchPlan);
   await mountComposer();
   await press(prerequisite(buttonByText("Make your own crawl"), "manual crawl action"));
-  await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-own-crawl-search"), "pub search"), "The Anchor");
-  await press(prerequisite(document.querySelector<HTMLButtonElement>('[aria-label="Add The Anchor"]'), "pub result"));
+  const search = prerequisite(document.querySelector<HTMLInputElement>("#plan-own-crawl-search"), "pub search");
+  for (const name of ["The Anchor", "The Crown"]) {
+    await typeInto(search, name);
+    await press(prerequisite(document.querySelector<HTMLButtonElement>(`[aria-label="Add ${name}"]`), name));
+  }
   await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-name"), "host name"), "Test host");
   await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-time"), "start time"), `${new Date().getUTCFullYear() + 1}-01-05T19:00`);
   await press(prerequisite(buttonByText("Save crawl"), "save action"));
@@ -287,6 +297,7 @@ it("saves an unnamed manual crawl using its first pub as the title", async () =>
     const call = fetchPlan.mock.calls.find(([url]) => requestUrl(url) === "/api/plans");
     expect(call).toBeDefined();
     expect(JSON.parse(String(call![1]?.body)).title).toBe("The Anchor crawl");
+    expect(navigate).toHaveBeenCalledWith("/plan/21cd142b-122f-4b38-9260-b056d9e55e17#share");
   });
 });
 
