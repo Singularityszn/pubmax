@@ -156,13 +156,14 @@ follow creates an Activity notification. A failed push does not fail the follow.
 Both accounts must pass the adult and public-availability checks.
 The follow must still exist, with no block or recipient mute of the follower.
 Delivery excludes revoked sessions and selects at most 20 recipient bindings.
-Only valid browser subscriptions reach the web provider.
+Valid browser subscriptions reach the web provider. Tagged iOS and Android tokens reach the native providers.
 
 Delivery attempts are limited to one per actor-recipient pair per 24 hours and
 ten per actor per hour. A failed limit check prevents delivery.
 These limits apply before subscription lookup, so an attempt can consume its
 allowance without a deliverable subscription. Invalid subscriptions are removed.
-The payload uses generic text and routes to `/activity` without a private preview.
+The browser payload uses generic text and routes to `/activity` without a private preview.
+The native payload shows only the follower's name or handle and routes to their profile.
 
 ## Price alerts
 
