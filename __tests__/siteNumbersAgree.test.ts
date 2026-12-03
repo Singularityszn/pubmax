@@ -6,7 +6,7 @@ import { HISTORIC_PUB_COUNT } from "@/components/landing/londonMapGeometry";
 import { metadata as homeMetadata } from "@/app/page";
 import { loadAboutStats } from "@/lib/aboutStats";
 import { HOME_CARD_SUPPORT } from "@/lib/homeOgCard";
-import { landingPriceReadLine, loadLandingHeroData } from "@/lib/landingPubCard.server";
+import { loadLandingHeroData } from "@/lib/landingPubCard.server";
 import { loadPricedPubCount } from "@/lib/pricedPubCount.server";
 import { loadGroupedVenues } from "@/lib/venueDataset";
 import { listedPriceCohort } from "@/lib/pricedPubCount";
@@ -51,28 +51,8 @@ describe("the homepage and /about print one historic-pub count", () => {
   });
 });
 
-describe("the homepage dates the prices behind its average", () => {
-  // Site review, 18 Oct 2026: "Freshness is quiet ... Surface 'last price
-  // logged' stamps where people land." The line names the oldest read as well
-  // as the newest, because it covers every price in the average.
-  it("prints the read range of the shipped dataset", async () => {
-    const hero = await loadLandingHeroData();
-    expect(hero.priceReadLine).toMatch(
-      /^The average above comes from prices read (between \d{1,2} \w+ \d{4} and \d{1,2} \w+ \d{4}|on \d{1,2} \w+ \d{4})\.( [\d,]+ of its [\d,]+ pubs records? no read day\.)?$/,
-    );
-  });
-
-  it("counts the prices that record no read day rather than hiding them", () => {
-    const dated = { name: "A", cheapestPrice: 5, prices: [{ price_gbp: 5, scraped_at_values: "2026-10-02T11:00:00Z" }] };
-    const undated = { name: "B", cheapestPrice: 6, prices: [{ price_gbp: 6 }] };
-    expect(landingPriceReadLine([dated] as never)).toBe("The average above comes from prices read on 2 October 2026.");
-    expect(landingPriceReadLine([dated, undated] as never)).toBe(
-      "The average above comes from prices read on 2 October 2026. 1 of its 2 pubs records no read day.",
-    );
-    expect(landingPriceReadLine([undated] as never)).toBeNull();
-  });
-
-  it("keeps the real mean and read sentence on the same population after explicit bottles leave", async () => {
+describe("the homepage average after explicit bottles leave", () => {
+  it("keeps the real mean on the same population after explicit bottles leave", async () => {
     const pubs = await loadGroupedVenues();
     const cohort = listedPriceCohort(pubs);
     expect(cohort.some((pub) => pub.name === "Bbar")).toBe(false);
@@ -80,7 +60,6 @@ describe("the homepage dates the prices behind its average", () => {
     const [stats, hero] = await Promise.all([loadAboutStats(), loadLandingHeroData()]);
     expect(stats.pubsTracked).toBe(cohort.length);
     expect(hero.averages?.sampleSize).toBe(cohort.length);
-    expect(hero.priceReadLine).toBe(landingPriceReadLine(cohort));
   });
 });
 

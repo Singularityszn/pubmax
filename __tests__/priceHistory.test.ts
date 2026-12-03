@@ -459,16 +459,15 @@ describe("price archaeology: the venue sheet", () => {
 
 describe("price archaeology: the landing pick", () => {
   it("ranks by today's listed price, never by an archived one", () => {
-    expect(buildLandingPubCard(todayVenues(), todayHistory, { now: NOW, stations: STATIONS })).toMatchObject({
+    expect(buildLandingPubCard(todayVenues(), { now: NOW, stations: STATIONS })).toMatchObject({
       id: "venue-cheap",
       priceGbp: 3.2,
-      then: { priceGbp: 4.5, observedOn: "2016-01-01" },
     });
   });
 
   it("never stands an archived figure in for a missing price today", () => {
     const venues = todayVenues();
-    expect(buildLandingPubCard(venues.slice(2), todayHistory, { now: NOW, stations: STATIONS })).toBeNull();
+    expect(buildLandingPubCard(venues.slice(2), { now: NOW, stations: STATIONS })).toBeNull();
     const rail = buildLandingAnchorRail(venues, STATIONS);
     expect(rail.map((row) => [row.id, row.priceGbp])).toEqual([
       ["venue-cheap", 3.2],

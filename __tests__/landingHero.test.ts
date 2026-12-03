@@ -35,19 +35,6 @@ function venue(id: string, name: string, cheapestPrice: number | null, extra: Pa
   } as Venue;
 }
 
-function history(rows: Array<{ venueId: string; priceGbp: number; observedOn: string }>) {
-  return {
-    version: 1,
-    generatedAt: "2026-09-01",
-    observations: rows.map((row) => ({
-      ...row,
-      venueName: row.venueId,
-      quote: "quoted",
-      source: { label: "beerintheevening.com", url: "https://www.beerintheevening.com/pubs/x", licence: "quoted" },
-    })),
-  };
-}
-
 describe("landing hero policy", () => {
   it("says what the receipt door does, rather than asking a riddle about a price", () => {
     // UX audit 16 Oct 2026: "Still £6.50?" did not say it opened a composer.
@@ -90,9 +77,9 @@ describe("landing hero policy", () => {
   });
 
   it("heads the card by why it is there and the rail with the same scope words", () => {
-    // #3362: the anchor is picked for its price history, not its price, so its
-    // heading may not claim cheapest beside a rail that does.
-    expect(answerKicker("anchor")).toBe("A pint with a history");
+    // #3362: the anchor prefers a listed lager, so its heading may not claim
+    // cheapest beside a rail that does.
+    expect(answerKicker("anchor")).toBe("A pint in central London");
     expect(answerKicker("anchor")).not.toMatch(/cheapest/i);
     expect(railHeading("anchor")).toBe("Cheapest listed in Zone 1");
     expect(answerKicker("walkable")).toBe("Cheapest listed near you");

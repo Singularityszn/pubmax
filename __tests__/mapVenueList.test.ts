@@ -788,7 +788,7 @@ describe("phone list price evidence", () => {
       priceGbp: 6.45, sourceUrl: "https://example.com/menu", publisher: "Pub menu", observedAt: "2026-11-07",
     } } };
     const row = buildPhoneMapVenueListModel([pub], null).rows[0];
-    expect(row?.priceEvidence).toMatchObject({ priceGbp: 6.45, sourceLabel: "Pub menu", dateLabel: "7 Nov 2026" });
+    expect(row?.priceEvidence).toEqual({ priceGbp: 6.45, priceLabel: "£6.45" });
   });
 
   it.each([
@@ -806,7 +806,7 @@ describe("phone list price evidence", () => {
     expect(buildPhoneMapVenueListModel([pub], null, undefined, null, "this view", "ready", "nearest", missingDate).rows[0]?.priceEvidence).toBeNull();
     const dated = new Map([[pub.id, { latestContributorPrice: 5, latestContributorAt: Date.parse("2026-11-20T12:00:00Z") }]]);
     expect(buildPhoneMapVenueListModel([pub], null, undefined, null, "this view", "ready", "nearest", dated).rows[0]?.priceEvidence)
-      .toMatchObject({ priceGbp: 5, sourceLabel: "Drinker reports", dateLabel: "20 Nov 2026", dateKind: "Logged" });
+      .toEqual({ priceGbp: 5, priceLabel: "£5.00" });
   });
 
   it("keeps the selected drink label with its dated price", () => {

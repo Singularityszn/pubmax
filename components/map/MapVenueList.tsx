@@ -298,10 +298,7 @@ export default function MapVenueList({
                             ) : null}
                             {phone ? (
                               <span className="mapVenueListCompactPrice">
-                                {row.priceEvidence ? <>
-                                  <span>{row.priceEvidence.priceLabel}</span>
-
-                                </> : "No dated price yet"}
+                                {row.priceEvidence ? <span>{row.priceEvidence.priceLabel}</span> : "No price yet"}
                               </span>
                             ) : <CompactVenuePrice
                               priceLabel={row.priceLabel}

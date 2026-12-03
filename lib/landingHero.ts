@@ -75,8 +75,8 @@ export function pintDropDoorHref(venueId: string, priceGbp?: number, serving?: P
 
 /**
  * The answer's scope label. It may say cheapest only when the card holds
- * the cheapest listed pint of the rail's own scope. The anchor is picked for
- * its price history, so it says that instead (#3362).
+ * the cheapest listed pint of the rail's own scope. The anchor prefers a
+ * listed lager, so it names only its place (#3362).
  */
 export function answerKicker(scope: LandingAnswerScope): string {
   switch (scope) {
@@ -85,7 +85,7 @@ export function answerKicker(scope: LandingAnswerScope): string {
     case "widened":
       return "Cheapest of the nearest listed";
     case "anchor":
-      return "A pint with a history";
+      return "A pint in central London";
   }
 }
 

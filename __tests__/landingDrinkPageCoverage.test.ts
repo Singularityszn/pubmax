@@ -95,26 +95,6 @@ function pub(id: string, pintName: string, price: number): Venue {
   } as Venue;
 }
 
-function history(venueId: string) {
-  return {
-    version: 1,
-    generatedAt: "2026-07-27",
-    observations: [
-      {
-        venueId,
-        venueName: "Test",
-        priceGbp: 3.6,
-        observedOn: "2013-07-14",
-        source: {
-          label: "beerintheevening.com",
-          url: "https://www.beerintheevening.com/pubs/x",
-          licence: "quoted with attribution",
-        },
-      },
-    ],
-  };
-}
-
 const STATIONS = [{ name: "Blackfriars", lat: 51.5116, lng: -0.103, zone: 1 }];
 
 const NOW = Date.UTC(2026, 8, 10, 12);
@@ -136,14 +116,14 @@ describe("every pint the landing card can name has a drink page or no link", () 
       const shouted = beer.label.toUpperCase();
 
       const one = [pub("venue-one", shouted, 5.5)];
-      const lonely = buildLandingPubCard(one, history("venue-one"), { now: NOW, stations: STATIONS });
+      const lonely = buildLandingPubCard(one, { now: NOW, stations: STATIONS });
       expect(lonely?.pintName).toBe(`a pint of ${beer.label.charAt(0)}${beer.label.slice(1).toLowerCase()}`);
       expect(lonely?.drinkHref, `${beer.id} below the floor must not link`).toBeNull();
 
       const crowd = Array.from({ length: DRINK_BRAND_LANDING_PUBLICATION_FLOOR }, (_, i) =>
         pub(`venue-${i}`, shouted, 5.5),
       );
-      const linked = buildLandingPubCard(crowd, history("venue-0"), { now: NOW, stations: STATIONS });
+      const linked = buildLandingPubCard(crowd, { now: NOW, stations: STATIONS });
       expect(linked?.drinkHref, `${beer.id} at the floor must link its page`).toBe(
         `/drink/${encodeURIComponent(beer.id)}`,
       );
@@ -152,9 +132,13 @@ describe("every pint the landing card can name has a drink page or no link", () 
   });
 
   it("does not link a pint the page's own matcher would not list", () => {
-    const crowd = Array.from({ length: DRINK_BRAND_LANDING_PUBLICATION_FLOOR }, (_, i) =>
-      pub(`venue-hells-${i}`, "CAMDEN HELLS", 5.5),
-    );
+    // The Hells crowd sits outside Zone 1, so the card falls to the pale ale.
+    const sutton = { name: "Sutton", lat: 51.3596, lng: -0.1913, zone: 5 };
+    const crowd = Array.from({ length: DRINK_BRAND_LANDING_PUBLICATION_FLOOR }, (_, i) => ({
+      ...pub(`venue-hells-${i}`, "CAMDEN HELLS", 5.5),
+      latitude: sutton.lat,
+      longitude: sutton.lng,
+    }));
     const paleAle = pub("venue-pale", "CAMDEN PALE ALE", 5.2);
     const venues = [paleAle, ...crowd];
 
@@ -162,7 +146,7 @@ describe("every pint the landing card can name has a drink page or no link", () 
       "venue-pale",
     );
 
-    const card = buildLandingPubCard(venues, history("venue-pale"), { now: NOW, stations: STATIONS });
+    const card = buildLandingPubCard(venues, { now: NOW, stations: [...STATIONS, sutton] });
     expect(card?.pintName).toBe("a pint of Camden pale ale");
     expect(card?.drinkHref).toBeNull();
   });
@@ -185,7 +169,7 @@ describe("every pint the landing card can name has a drink page or no link", () 
       if (landing) continue;
       const crowd = venues.filter((venue) => venue.cheapestPint?.toLowerCase().includes(beer.label.toLowerCase()));
       for (const venue of crowd.slice(0, 3)) {
-        const card = buildLandingPubCard([venue], history(venue.id), { now: NOW, stations: stationTable.stations });
+        const card = buildLandingPubCard([venue], { now: NOW, stations: stationTable.stations });
         expect(card?.drinkHref ?? null).toBeNull();
       }
     }

@@ -8,30 +8,21 @@ import type { ZonePintIndex } from "@/lib/zones";
 export type MapListPriceEvidence = {
   priceGbp: number;
   priceLabel: string;
-  sourceLabel: string;
-  dateLabel: string;
-  dateKind: "Read" | "Logged";
 };
 
 type Signal = { latestContributorPrice: number | null; latestContributorAt?: number | null };
-
-const dateFormat = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
-});
 
 function datedPrice(
   priceGbp: number | null,
   source: string | null | undefined,
   observedAt: string | number | null | undefined,
-  dateKind: MapListPriceEvidence["dateKind"] = "Read",
   itemLabel?: string,
 ): MapListPriceEvidence | null {
-  const sourceLabel = source?.trim();
-  if (priceGbp === null || !Number.isFinite(priceGbp) || priceGbp < 0 || !sourceLabel || observedAt == null || observedAt === "") return null;
+  if (priceGbp === null || !Number.isFinite(priceGbp) || priceGbp < 0 || !source?.trim() || observedAt == null || observedAt === "") return null;
   const instant = typeof observedAt === "number" ? observedAt : Date.parse(observedAt);
   if (!Number.isFinite(instant)) return null;
   const figure = formatGbp(priceGbp);
-  return { priceGbp, priceLabel: itemLabel ? `${itemLabel} · ${figure}` : figure, sourceLabel, dateLabel: dateFormat.format(instant), dateKind };
+  return { priceGbp, priceLabel: itemLabel ? `${itemLabel} · ${figure}` : figure };
 }
 
 /** Read the winning lane's own evidence. Missing evidence never borrows another lane's date. */
@@ -46,17 +37,16 @@ export function mapVenueListPriceEvidence(
     if (!price) return null;
     return datedPrice(price.priceGbp,
       price.source === "community" ? "Drinker reports" : anchorSourceLabel(price.sourceUrl),
-      price.observedAt ?? price.submittedAt,
-      price.source === "community" ? "Logged" : "Read", price.categoryLabel);
+      price.observedAt ?? price.submittedAt, price.categoryLabel);
   }
   const lane = venuePriceLane(venue, signal?.latestContributorPrice, venueSourcedPrice(venue), venueBundlePrices(venue, zoneIndex));
   if (!lane) return null;
   const figure = venuePriceLaneObservedGbp(lane);
   switch (lane.lane) {
     case "anchor":
-      return datedPrice(figure, anchorSourceLabel(venue.anchorSourceUrl), venue.anchorObservedAt, "Read", lane.anchorLabel);
+      return datedPrice(figure, anchorSourceLabel(venue.anchorSourceUrl), venue.anchorObservedAt, lane.anchorLabel);
     case "contributor":
-      return datedPrice(figure, "Drinker reports", signal?.latestContributorAt, "Logged");
+      return datedPrice(figure, "Drinker reports", signal?.latestContributorAt);
     case "sourced":
       return datedPrice(figure, lane.sourcedPrice.sourceLabel, lane.sourcedPrice.observedAt);
     case "listed":

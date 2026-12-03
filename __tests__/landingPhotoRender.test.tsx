@@ -58,12 +58,6 @@ const card: LandingPubCardData = {
   publisher: { label: "pint-prices.com", url: "https://www.pint-prices.com/pub/x" },
   observedOn: "2026-07-03",
   standing: "listed",
-  then: {
-    priceGbp: 3.6,
-    observedOn: "2013-07-14",
-    source: { label: "beerintheevening.com", url: "https://www.beerintheevening.com/pubs/x" },
-  },
-  movementLine: "Up £2.90 in 13 years.",
   mapHref: `/map?sel=${anchorId}`,
 };
 

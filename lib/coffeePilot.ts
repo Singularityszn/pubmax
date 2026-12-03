@@ -125,34 +125,6 @@ export function coffeePilotDrinkLabel(drink: CoffeePilotDrink): string {
   return drink.charAt(0).toUpperCase() + drink.slice(1);
 }
 
-/** The page's host, without `www.`, as the source a reader can recognise. */
-function coffeePilotSourceHost(sourceUrl: string): string {
-  try {
-    return new URL(sourceUrl).hostname.replace(/^www\./, "");
-  } catch {
-    return sourceUrl;
-  }
-}
-
-/** "3 October 2026" for a `YYYY-MM-DD` day, read as a calendar day in UTC. */
-export function coffeePilotDay(observedAt: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(observedAt);
-  if (!match) return observedAt;
-  return new Date(
-    Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])),
-  ).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}
-
-/** "Listed on crosstown.co.uk, 3 October 2026". */
-export function coffeePilotSourceLine(price: CoffeePilotPrice): string {
-  return `Listed on ${coffeePilotSourceHost(price.sourceUrl)}, ${coffeePilotDay(price.observedAt)}`;
-}
-
 /** Pilot cafes as the map's `coffee-pilot` source. */
 export function coffeePilotToGeoJSON(
   cafes: readonly CoffeePilotCafe[],

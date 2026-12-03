@@ -24,12 +24,6 @@ const card: LandingPubCardData = {
   publisher: { label: "pint-prices.com", url: "https://www.pint-prices.com/pub/x" },
   observedOn: "2026-07-03",
   standing: "listed",
-  then: {
-    priceGbp: 3.6,
-    observedOn: "2013-07-14",
-    source: { label: "beerintheevening.com", url: "https://www.beerintheevening.com/pubs/x" },
-  },
-  movementLine: "Up £2.90 in 13 years.",
   mapHref: "/map?sel=venue-test",
 };
 
@@ -62,14 +56,6 @@ describe("landing answer card copy", () => {
     expect(html).toMatch(/class="priceBadge priceBadge--current priceBand-expensive[^"]*"[^>]*>£6\.50</);
     const cheap = render({ priceGbp: 4.2 });
     expect(cheap).toMatch(/priceBand-cheap[^"]*"[^>]*>£4\.20</);
-  });
-
-  it("shows no earlier price even when the card carries one", () => {
-    expect(html).not.toContain("Earlier prices");
-    expect(html).not.toContain("£3.60");
-    expect(html).not.toContain("July 2013");
-    expect(html).not.toContain("Up £2.90");
-    expect(html).not.toContain("the same pint");
   });
 
   it("claims nothing it cannot back", () => {

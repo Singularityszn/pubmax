@@ -1450,8 +1450,8 @@ describe("venue_drinks", () => {
 
   it.each([
     [{ priceObservedAt: "2026-07-03" }, "Pub menu. Source read 3 July 2026."],
-    [{ priceSource: undefined, priceObservedAt: undefined }, "Publisher not recorded. Source read date unknown."],
-    [{ priceObservedAt: "2026-08-16" }, "Pub menu. Source read date unknown."],
+    [{ priceSource: undefined, priceObservedAt: undefined }, "On record"],
+    [{ priceObservedAt: "2026-08-16" }, "Pub menu."],
   ])("dates the listed pint card from its own row: %o", async (evidence, label) => {
     state.venues = [venue({ id: "v1", name: "The Lamb", cheapestPrice: 5, ...evidence })];
     const result = await runAskTool("venue_drinks", { venueName: "The Lamb" }, ctx({ query: "Drink prices at The Lamb" }));

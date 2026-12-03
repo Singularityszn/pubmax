@@ -88,8 +88,7 @@ describe("the landing hero's public price door", () => {
         id: "venue-anchor", name: "The Anchor", area: "City of London", primaryBorough: "City of London",
         station: { name: "Blackfriars", zone: 1 }, priceGbp: 5, pintName: "a pint of Pravha",
         drinkHref: null, publisher: null, observedOn: null, standing: "none",
-        then: { priceGbp: 3, observedOn: "2013-07-14", source: { label: "Archive", url: "https://example.com" } },
-        movementLine: null, mapHref: "/map?sel=venue-anchor",
+        mapHref: "/map?sel=venue-anchor",
       },
       rail: [
         { id: "venue-masque-haunt", name: "The Masque Haunt", area: "Islington", primaryBorough: "Islington", priceGbp: 2.99 },
