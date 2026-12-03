@@ -40,9 +40,11 @@ import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV } from "@/lib/s
 import { SocialFriendsLaunchProvider } from "@/lib/useSocialFriendsLaunch";
 import OptionalClerkProvider from "@/components/auth/OptionalClerkProvider";
 import { BROWSER_BAR_THEME_COLORS } from "@/lib/browserBarColor";
-import { readThemeInitSource, themeEntryCityIds } from "@/lib/themeInit.server";
+import { listEnabledCityIds } from "@/lib/cities";
+import { readThemeInitSource } from "@/lib/themeInit.server";
 
 const themeInitSource = readThemeInitSource();
+const themeEntryCityIds = listEnabledCityIds().join(" ");
 
 // Clerk is optional. Keep its provider, revision bridge, and client auth graph
 // out of every keyless route, which is the normal map build, by loading one

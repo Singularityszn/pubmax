@@ -1,4 +1,6 @@
-import { themeEntryCityIds } from "@/lib/themeInit.server";
+import { listEnabledCityIds } from "@/lib/cities";
+
+const themeEntryCityIds = listEnabledCityIds().join(" ");
 
 // This document bypasses the React layout and its speculative asset fetches.
 // The shared pre-paint script owns the decision and falls back to the root

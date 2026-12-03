@@ -1,9 +1,7 @@
 // @vitest-environment jsdom
 
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { GET } from "@/app/app-entry/route";
-
-vi.mock("server-only", () => ({}));
 
 describe("the static app-entry document", () => {
   it("loads only the entry script, with no landing preload or React assets", async () => {
