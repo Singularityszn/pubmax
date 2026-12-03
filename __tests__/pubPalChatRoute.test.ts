@@ -51,7 +51,7 @@ vi.mock("@/lib/palTaste.server", async (original) => ({
 import { resetJourneyCache } from "@/lib/citymcp/client";
 import { offlineFetch } from "@/evals/pal/offlineFetch";
 import { priceMapMetadataRequests, serviceBesideMap } from "./fixtures/askMapCommands";
-import { GET, POST } from "@/app/api/pub-pal/chat/route";
+import { POST } from "@/app/api/pub-pal/chat/route";
 import { PAL_ERROR_FALLBACK } from "@/lib/palChat";
 import { runPalClaudeChatTurn } from "@/lib/palClaudeChat.server";
 import { runPalElevenLabsChatTurn } from "@/lib/palElevenLabsChat.server";
@@ -895,14 +895,7 @@ describe("POST /api/pub-pal/chat", () => {
     const fourteen = new Date();
     fourteen.setUTCFullYear(fourteen.getUTCFullYear() - 14);
     identityState.dateOfBirth = fourteen.toISOString().slice(0, 10);
-    vi.mocked(runPalElevenLabsChatTurn).mockResolvedValue({
-      ok: true,
-      message: "Two listed pints.",
-      cards: [],
-      proposals: [],
-      conversationId: "conv_chatroute01",
-      toolsUsed: ["cheapest_pint_near"],
-    });
+    vi.mocked(runPalElevenLabsChatTurn).mockResolvedValue({ ok: true, message: "Two listed pints.", cards: [], proposals: [], conversationId: "conv_chatroute01", toolsUsed: ["cheapest_pint_near"] });
     const response = await POST(
       new Request("http://localhost/api/pub-pal/chat", {
         method: "POST",

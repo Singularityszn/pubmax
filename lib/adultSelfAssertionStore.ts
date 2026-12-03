@@ -31,7 +31,7 @@ function cleanUserId(value: unknown): string {
 
 const memoryAssertions = new Map<string, string>();
 
-export const memoryAdultSelfAssertionStore: AdultSelfAssertionStore = {
+const memoryAdultSelfAssertionStore: AdultSelfAssertionStore = {
   async read(userId) {
     const key = cleanUserId(userId);
     return (key && memoryAssertions.get(key)) || null;
