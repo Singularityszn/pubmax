@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, createElement } from "react";
+import { act, createElement, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useWalkRoute } from "@/components/map/pubmap/useWalkRoute";
@@ -17,7 +17,8 @@ let container: HTMLDivElement;
 let current: ReturnType<typeof useWalkRoute>;
 
 function Route({ query, enabled }: { query: string; enabled: boolean }) {
-  current = useWalkRoute(query, enabled);
+  const route = useWalkRoute(query, enabled);
+  useEffect(() => { current = route; }, [route]);
   return null;
 }
 
