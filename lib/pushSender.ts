@@ -297,16 +297,12 @@ export function __resetNightSignalBroadcasts(): void {
   broadcastedVersions.clear();
 }
 
-async function accountWebTargets(userId: string): Promise<PushTokenInput[]> {
-  const targets = await pushTokenStore().accountTargets([userId]);
-  return targets.filter(({ platform }) => platform === "web");
-}
-
 export async function notifyAccountOnWeb(
   userId: string,
   payload: PushPayload,
 ): Promise<PushDispatchSummary> {
-  return sendPushToTokens(await accountWebTargets(userId), payload);
+  const targets = await pushTokenStore().accountTargets([userId]);
+  return sendPushToTokens(targets.filter(({ platform }) => platform === "web"), payload);
 }
 
 async function resolvePlanTokens(
@@ -325,7 +321,7 @@ export async function notifyHostRsvpPush(
   subject: string,
   url: string,
 ): Promise<PushDispatchSummary> {
-  const targets = await accountWebTargets(hostUserId);
+  const targets = await pushTokenStore().planWebTargetsForAccount(hostUserId);
   if (targets.length === 0) return { ...EMPTY_SUMMARY };
   const bucket = `host-rsvp:${subject}:${hostUserId}`;
   if (await isLimited(bucket, bucket, 1, 3 * 60_000, { failClosed: true })) return { ...EMPTY_SUMMARY };

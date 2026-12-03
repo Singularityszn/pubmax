@@ -79,9 +79,7 @@ describe.skipIf(postgresSkipReason() !== null)("host RSVP delivery storage", () 
     }
     const accountTargets = "20261203150000_0295_account_push_targets.sql";
     db().applyFile(join(migrations, accountTargets));
-    expect(db().sql("select to_regprocedure('public.plan_push_account_web_targets(uuid)') is null")).toBe("t");
-    expect(db().sql(`select string_agg(token || ':' || platform, ',' order by token)
-      from public.account_push_targets(array['${host}', '${revoked}']::uuid[])`)).toBe("host-ios:ios,host-web:web");
+    expect(db().sql(`select token from public.plan_push_account_web_targets('${host}')`)).toBe("host-web");
     db().applyFile(join(migrations, "rollback", accountTargets.replace(".sql", "_rollback.sql")));
     db().applyFile(join(migrations, "rollback", migration.replace(".sql", "_rollback.sql")));
     expect(db().sql(`select count(*) from pg_proc

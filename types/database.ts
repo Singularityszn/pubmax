@@ -10449,6 +10449,14 @@ export type Database = {
         };
         Returns: Json;
       };
+      plan_push_account_web_targets: {
+        Args: {
+          p_user_id: string | null;
+        };
+        Returns: {
+          token: string;
+        }[];
+      };
       plan_push_targets: {
         Args: {
           p_plan_id: string | null;

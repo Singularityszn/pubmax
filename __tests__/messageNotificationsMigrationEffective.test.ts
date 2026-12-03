@@ -324,8 +324,6 @@ describe("Plan push ownership migration", () => {
     }
     expect(database.sql("select to_regprocedure('public.account_push_targets(uuid[])') is null")).toBe("t");
     expect(database.sql("select to_regclass('public.plan_start_alerts') is null")).toBe("t");
-    expect(database.sql("select has_function_privilege('authenticated', 'public.plan_push_account_web_targets(uuid)', 'EXECUTE')")).toBe("f");
-    database.sql("drop function public.plan_push_account_web_targets(uuid)");
   });
 
   it("keeps the later detach when an older bind arrives and denies browser access", () => {
