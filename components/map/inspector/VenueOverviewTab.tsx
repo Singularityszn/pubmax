@@ -487,11 +487,11 @@ function VenuePriceSummary({
   hideLogDoor,
   priceRevealMotionClass = "",
   replacesEstimate,
-  contributorAt,
+  paintedPint,
 }: {
   venue: Venue;
-  /** When the contributor lane's figure was observed, from `mapPaintedPint`. */
-  contributorAt?: number | null;
+  /** The figure the pin paints and when it was observed, from `mapPaintedPint`. */
+  paintedPint: ReturnType<typeof mapPaintedPint>;
   /** `canReplaceEstimate` for this venue, the same input the map merge uses. */
   replacesEstimate: boolean;
   /** The decided lane, taken once by the tab and never re-decided here, so the
@@ -567,7 +567,7 @@ function VenuePriceSummary({
         <PriceBadge
           variant="current"
           band={priceBand(lane.contributorPrice, bandArea)}
-          aging={priceAgeFor("drinker", contributorAt ?? venue.latestContributorAt) === "aging"}
+          aging={priceAgeFor("drinker", paintedPint?.observedAt ?? venue.latestContributorAt) === "aging"}
         >
           {formatPrice(lane.contributorPrice)}
         </PriceBadge>
@@ -1160,7 +1160,7 @@ export default function VenueOverviewTab({
             onConfirmPrice={onConfirmPrice}
             hideLogDoor={phonePrice}
             replacesEstimate={replacesEstimate}
-            contributorAt={lanePint?.observedAt}
+            paintedPint={lanePint}
             priceRevealMotionClass={
               drinkPriceRows?.length ? "" : priceRevealMotionClass
             }

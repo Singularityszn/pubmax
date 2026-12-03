@@ -167,6 +167,15 @@ function submittedReachNote(
 const submitPaintsMap = (rows: readonly CommunityPrice[] | undefined, replaceEstimate: boolean, mapReach: CommunityPriceMapReach,
   category: DrinkCategory, measure: DrinkMeasure): boolean => mapReach === "paint" && category === "beer" && measureIsPint(measure) && accountPintPaints(rows, replaceEstimate);
 
+// The receipt's reach, asked of the predicates the map itself obeys.
+function stampReach(stamped: CommunityPrice | null, mapReach: CommunityPriceMapReach, latestPintDropAt: number | null,
+  replaceEstimate: boolean): { standing: string; markedProvisionally: boolean } {
+  if (!stamped) return { standing: "", markedProvisionally: false };
+  if (mapReach === "paint" && paintsMap(stamped, latestPintDropAt, undefined, replaceEstimate)) return { standing: "On the map", markedProvisionally: false };
+  const markedProvisionally = mapReach !== "page" && marksMapProvisionally(stamped, undefined, () => replaceEstimate);
+  return { standing: markedProvisionally ? "Marked on the map" : "On this pub’s page", markedProvisionally };
+}
+
 /**
  * What a NON-PINT log reads back (review finding F-2).
  *
@@ -436,20 +445,7 @@ export default function VenuePriceSubmit({
     setReceiptPhoto(file);
   }
 
-  // What this tap actually did to the map, asked of the same predicates the map
-  // itself obeys - `paintsMap` for the price, `marksMapProvisionally` for the
-  // badge - so the receipt can never claim a reach the pin does not have.
-  const stampPaints =
-    !!stamped && mapReach === "paint" && paintsMap(stamped, latestPintDropAt, undefined, replaceEstimate);
-  const markedProvisionally =
-    !stampPaints && mapReach !== "page" && stamped ? marksMapProvisionally(stamped, undefined, () => replaceEstimate) : false;
-  const stampStanding = !stamped
-    ? ""
-    : stampPaints
-      ? "On the map"
-      : markedProvisionally
-        ? "Marked on the map"
-        : "On this pub’s page";
+  const { standing: stampStanding, markedProvisionally } = stampReach(stamped, mapReach, latestPintDropAt, replaceEstimate);
 
   async function logPrice() {
     // The Enter key reaches here even while the button is disabled; one
