@@ -17,7 +17,7 @@ function hasObservedDate(iso: string | undefined): boolean {
   return Boolean(iso) && !Number.isNaN(new Date(iso as string).getTime());
 }
 
-export function anchorSourceLabel(url: string | undefined): string | null {
+function anchorSourceLabel(url: string | undefined): string | null {
   if (!url) return null;
   try {
     return new URL(url).hostname.replace(/^www\./, "");

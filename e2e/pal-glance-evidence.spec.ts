@@ -88,7 +88,7 @@ for (const width of [390, 1440]) {
         await expect(price).toContainText(`${expected.priceLabel} at ${expected.name}`);
         await expect(price).not.toContainText("The Three Tuns - LSE Student Union");
         await expect(price.locator(".palGlanceReceipt")).not.toContainText(expected.source);
-        await expect(price).toContainText("Serving size, offer and entry terms are not recorded.");
+        await expect(price).not.toContainText(/not recorded/i);
         await price.scrollIntoViewIfNeeded();
         const layout = await price.locator(".palGlanceReceipt").evaluate((element) => {
           const rect = element.getBoundingClientRect();

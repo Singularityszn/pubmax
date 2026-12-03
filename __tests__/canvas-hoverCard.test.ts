@@ -98,7 +98,8 @@ describe("hoverCardCopy", () => {
     const marked = hoverCardCopy(pub, undefined, null, true);
 
     expect(quiet.pendingNote).toBe("");
-    expect(marked.pendingNote).toMatch(/needs a second/i);
+    expect(marked.pendingNote).not.toBe("");
+    expect(marked.pendingNote).not.toMatch(/needs a second|so far|may have changed|confirm/i);
     expect(marked.price).toBe(quiet.price);
     expect(marked.availabilityNote).toBe(quiet.availabilityNote);
   });

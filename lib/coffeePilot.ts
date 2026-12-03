@@ -25,7 +25,7 @@ import {
 export type CoffeePilotDrink = (typeof COFFEE_PILOT_DRINKS)[number];
 
 /** One named drink at one cafe, with the page that stated it and the day. */
-export type CoffeePilotPrice = {
+type CoffeePilotPrice = {
   drink: CoffeePilotDrink;
   priceGbp: number;
   sourceUrl: string;
