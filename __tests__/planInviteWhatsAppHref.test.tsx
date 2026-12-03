@@ -72,6 +72,7 @@ import { openExternalTab } from "@/lib/openExternalTab";
 import { usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
 import { addLinkAwareDestination } from "@/lib/addLink";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
+import { consumePlanActionReturn, planActionDefersHandleClaim, PLAN_ACTION_RETURN_PARAM, preparePlanActionReturn } from "@/lib/planSignIn";
 
 let root: Root;
 let container: HTMLDivElement;
@@ -214,6 +215,23 @@ function specWindowOpen() {
     features?.includes("noopener") ? null : ({ opener: window } as unknown as Window)
   ));
 }
+
+describe("the account's first invite releases handle deferral", () => {
+  it("settles after a later saved Plan sends first", async () => {
+    const planA = "0b8e2f1c-5d4a-4e3b-8c2d-9a1b2c3d4e5f";
+    const returned = new URL(preparePlanActionReturn(localStorage, sessionStorage, new URL(`https://pubmaxxing.com/plan/${planA}#share`))!, location.origin);
+    bindDeviceAccountOwner("host", localStorage, sessionStorage);
+    expect(consumePlanActionReturn(sessionStorage, "host", `/plan/${planA}`, returned.searchParams.get(PLAN_ACTION_RETURN_PARAM)!)).toBe(true);
+    expect(planActionDefersHandleClaim(sessionStorage, "host")).toBe(true);
+    viewer.state = "authenticated";
+    await renderShare();
+    vi.stubGlobal("open", specWindowOpen());
+    act(() => container.querySelector<HTMLAnchorElement>("a.planInviteNext__whatsapp")!
+      .dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })));
+    expect(trackEvent).toHaveBeenCalledWith("plan_invite_sent", { channel: "whatsapp" });
+    expect(planActionDefersHandleClaim(sessionStorage, "host")).toBe(false);
+  });
+});
 
 describe("a WhatsApp invite that opened is counted, and is not reported as failing", () => {
   it("sends plan_invite_sent and shows no error when the tab opens", () => {

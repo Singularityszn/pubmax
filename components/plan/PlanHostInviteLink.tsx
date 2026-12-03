@@ -145,7 +145,7 @@ export default function PlanHostInviteLink({ planId }: { planId: string }) {
     try {
       if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
       await navigator.clipboard.writeText(url);
-      finishPlanActionShare(safeSessionStorage(), user?.id, planId);
+      finishPlanActionShare(safeSessionStorage(), user?.id);
       setStatus("Invite link copied.");
       trackEvent("plan_invite_link_copied");
     } catch {
