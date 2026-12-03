@@ -160,10 +160,10 @@ export default function PublicCrewRouteClient({
   planId?: string | null;
 }) {
   const router = useRouter();
-  const { accountRevision, identityResolved } = useAuth();
+  const { accountRevision, handle, identityResolved } = useAuth();
   const { signedIn, signedOut, unresolved } = useViewerSession();
   const friendsLaunchEnabled = useSocialFriendsLaunch();
-  const scope = crewAuthScope(crewId, String(accountRevision), identityResolved);
+  const scope = crewAuthScope(crewId, `${accountRevision}:${handle ?? ""}`, identityResolved);
   const apiPath = `/api/social/crews/${encodeURIComponent(crewId)}`;
   const { shareQuery, accessQuery } = crewAccessQueries(invitationId, share);
   const [publicRevision, setPublicRevision] = useState(0);
