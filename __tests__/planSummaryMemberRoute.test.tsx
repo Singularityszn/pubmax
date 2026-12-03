@@ -213,6 +213,34 @@ describe("the route preview ask", () => {
     expect(fetchMock.mock.calls.some(([input]) => String(input).includes("/api/plans/generate"))).toBe(false);
   });
 
+  it("asks for swaps after a hand edit returns to the saved route", async () => {
+    const state = memberState(["The George", "The Swan", "The Crown"], 1);
+    const generate = vi.fn().mockResolvedValue(jsonResponse({ stops: [], alternatives: [] }));
+    vi.stubGlobal("fetch", vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/api/plans/generate")) return generate(url);
+      return Promise.resolve(jsonResponse(state));
+    }));
+    await mountWithMemberRead(state);
+    await act(async () => editControl().click());
+    await vi.waitFor(() => expect(container.querySelectorAll(".planStop__open").length).toBe(3));
+    const names = () => [...container.querySelectorAll(".planStop__name")].map((stop) => stop.textContent);
+    const move = async (index: number, key: "ArrowUp" | "ArrowDown") => {
+      const handle = container.querySelectorAll<HTMLElement>(".planStop__open")[index];
+      await act(async () => handle!.dispatchEvent(new KeyboardEvent("keydown", { key, altKey: true, bubbles: true })));
+    };
+
+    await move(0, "ArrowDown");
+    expect(names()).toEqual(["The Swan", "The George", "The Crown"]);
+    await move(1, "ArrowUp");
+    expect(names()).toEqual(["The George", "The Swan", "The Crown"]);
+
+    const suggest = [...container.querySelectorAll("button")].find((button) => button.textContent === "Suggest swaps");
+    expect(suggest).toBeDefined();
+    await act(async () => suggest!.click());
+    expect(generate).toHaveBeenCalledTimes(1);
+  });
+
   it("spends one generate request when the control is tapped twice in one task", async () => {
     capability.role = "guest";
     const generate = vi.fn().mockResolvedValue(jsonResponse({ stops: [], alternatives: [] }));

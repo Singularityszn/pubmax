@@ -586,15 +586,23 @@ function PlanSummaryMember({ planId, state, scope }: { planId: string; state: Pl
     }
   }
 
-  function updateManualStops(stops: EditableStop[], status: string) {
-    setLocalStops(stops);
-    setLocalAuthority(null);
+  function storeDraftStops(stops: EditableStop[], authority: RouteGenerationAuthority | null) {
+    if (!routeHasChanged(canonicalVenueIds, stops)) {
+      clearPendingRoute(planId);
+      return;
+    }
     writePendingRoute(planId, {
       stops,
       expectedRouteRevision: routeRevision,
-      groundingProof: null,
-      operationKey: null,
+      groundingProof: authority?.groundingProof ?? null,
+      operationKey: authority?.operationKey ?? null,
     });
+  }
+
+  function updateManualStops(stops: EditableStop[], status: string) {
+    setLocalStops(stops);
+    setLocalAuthority(null);
+    storeDraftStops(stops, null);
     announce(status);
   }
 
@@ -612,12 +620,7 @@ function PlanSummaryMember({ planId, state, scope }: { planId: string; state: Pl
     const nextAuthority = anchoredPlan ? null : routeAuthority;
     setLocalStops(nextStops);
     setLocalAuthority(nextAuthority);
-    writePendingRoute(planId, {
-      stops: nextStops,
-      expectedRouteRevision: routeRevision,
-      groundingProof: nextAuthority?.groundingProof ?? null,
-      operationKey: nextAuthority?.operationKey ?? null,
-    });
+    storeDraftStops(nextStops, nextAuthority);
     setEditing(true);
     announce(`Stop ${index + 1} swapped to ${nextStops[index]?.venueName}. ${isHost ? "Save the route" : "Explain the proposal below"} when it looks right.`);
   }
