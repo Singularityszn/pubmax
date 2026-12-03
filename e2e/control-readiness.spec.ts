@@ -32,8 +32,8 @@ for (const control of [
   { path: "/tonight", name: "Tomorrow", result: "later-listings" },
 ]) {
   test(`${control.name} cannot silently drop a click while scripts load`, async ({ page }) => {
-    // Tonight opens only for a claimed account. Sign in before scripts are held.
-    if (control.path === "/tonight") {
+    // Vibes opens only for a claimed account. Sign in before scripts are held.
+    if (control.path === "/tonight" || control.path === "/today") {
       await installAuthDoubles(page);
       await seedSignedIn(page, "A");
     }

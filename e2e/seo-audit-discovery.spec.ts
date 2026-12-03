@@ -1,11 +1,14 @@
 import { expect, test } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { openHeaderThemeControl } from "./helpers/headerThemeControl";
 
 test.describe("prepared briefs after hydration", () => {
   test.use({ timezoneId: "America/New_York" });
 
   test("/today keeps its serialized London preparation label after hydration", async ({ page }) => {
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     const response = await page.goto("/today");

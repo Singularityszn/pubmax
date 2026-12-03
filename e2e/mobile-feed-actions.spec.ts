@@ -5,6 +5,7 @@ import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDouble
 const id = "60000000-0000-4000-8000-000000000081";
 const socialRoutes = [
   { path: "/social?feed=nearby&area=camden", name: "Plans, photos and people" },
+  { path: "/social?tab=discover", name: "Pubs and pints" },
   { path: `/social?post=${id}`, name: "Shared post" },
   { path: "/activity", name: "Activity" },
   { path: "/messages", name: "Messages" },
@@ -81,12 +82,6 @@ test("a public crawl shared from Social stays readable signed out", async ({ pag
   }));
   await page.goto(`/social/crews/${id}`);
   await expect(page.getByRole("heading", { name: "Friday in Camden" })).toBeVisible();
-});
-
-test("the Pubs and pints view stays open signed out", async ({ page }) => {
-  await page.goto("/social?tab=discover");
-  await expect(page.getByRole("heading", { name: "Pubs and pints", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Historic London", exact: true })).toBeVisible();
 });
 
 test("the Social gate has one action and a way back to Explore", async ({ page }) => {

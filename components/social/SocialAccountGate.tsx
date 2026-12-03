@@ -14,6 +14,7 @@ import { sendsSocialPage, type SocialAccountState } from "@/lib/socialAccountSta
 const SURFACES = {
   social: { name: "Social", nav: "social" },
   tonight: { name: "Vibes", nav: "tonight" },
+  today: { name: "Vibes", nav: "today" },
 } as const;
 
 const RELOADED_AT_KEY = "pubmax:account-gate-reloaded-at";

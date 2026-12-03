@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn } from "@/e2e/helpers/authDoubles";
 import { expectHydrated, expectStreamedPageSettled } from "@/e2e/helpers/streamedPage";
 
 test.beforeEach(async ({ page }) => {
@@ -147,6 +148,9 @@ for (const hasDrops of [false, true]) {
       dropReads += 1;
       return route.fulfill({ json: { drops: hasDrops ? [publicDropFixture()] : [] } });
     });
+    // Discover needs a claimed account.
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
     const response = await page.goto("/social?tab=discover");
     expect(response?.status()).toBe(200);
     // The city table prints only with real counts in every row (lib/cityRivalry.ts),
@@ -177,6 +181,9 @@ for (const hasDrops of [false, true]) {
 test("discover mobile price badges stay stable and inside the viewport", async ({ page }) => {
   const errors = watchPageErrors(page);
   await page.setViewportSize({ width: 390, height: 844 });
+  // Discover needs a claimed account.
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
 
   const response = await page.goto("/social?tab=discover");
   expect(response?.status()).toBe(200);

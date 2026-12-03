@@ -13,7 +13,7 @@ for (const width of [320, 390, 768, 1440]) {
         localStorage.setItem("pubmax-tour-v1-done", "1");
         localStorage.setItem("pubmax_onboarding_dismissed", "1");
       });
-      if (path === "/tonight") {
+      if (path === "/tonight" || path === "/today") {
         // Vibes needs a claimed account to draw its page.
         await installAuthDoubles(page);
         await seedSignedIn(page, "A");

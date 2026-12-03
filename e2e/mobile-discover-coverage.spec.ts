@@ -2,6 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { NIGHT_AREAS } from "@/lib/nightAreas";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+
 const MOBILE = { width: 390, height: 844 };
 
 async function expectNoHorizontalOverflow(page: Page) {
@@ -17,6 +19,9 @@ test("mobile Discover shows Night Area evidence states without promising routes"
     window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
   });
+  // Discover needs a claimed account.
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
 
   const response = await page.goto("/discover", { waitUntil: "domcontentloaded" });
   expect(response?.status()).toBe(200);

@@ -289,10 +289,16 @@ for (const route of ["/map", "/pubs", "/discover", "/pint-index", "/onboarding"]
         sessionStorage.setItem(key, String(Date.now()));
       }, NATIVE_FIRST_RUN_HANDOFF_KEY);
     }
+    // Discover needs a claimed account. Every other route keeps the stranger.
+    if (route === "/discover") {
+      await installAuthDoubles(page);
+      await seedSignedIn(page, "A");
+    }
     await page.goto(route);
     await expect(page.locator("html")).toHaveAttribute("data-native-shell", "android");
     if (route === "/discover") {
       await expect(page).toHaveURL(/\/social\?tab=discover$/);
+      await expect(page.getByRole("heading", { name: "Pubs and pints", exact: true })).toBeVisible();
     } else {
       await expect(page).toHaveURL(new RegExp(`${route}$`));
     }

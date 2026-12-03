@@ -49,6 +49,8 @@ test.describe("desktop route composition", () => {
   });
 
   test("Today presents its brief and pub context side by side", async ({ page }) => {
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
     await page.goto("/today");
 
     const screen = page.locator('[data-testid="today-screen"]:visible').last();
@@ -124,6 +126,8 @@ test.describe("phone route composition", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test("Today keeps one card column in its original order", async ({ page }) => {
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
     await page.route("**/api/tfl-disruption?*", (route) =>
       route.fulfill({
         status: 200,

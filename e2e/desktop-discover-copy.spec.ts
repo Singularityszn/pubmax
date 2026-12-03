@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { expectHydrated, expectStreamedPageSettled } from "./helpers/streamedPage";
 
 test("1280px keeps the Free badge outside the drink-lane arrow and edge fade", async ({
@@ -7,6 +8,9 @@ test("1280px keeps the Free badge outside the drink-lane arrow and edge fade", a
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });
+  // Discover needs a claimed account.
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
 
   const response = await page.goto("/discover", {
     waitUntil: "domcontentloaded",

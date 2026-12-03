@@ -191,10 +191,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ),
     },
     { path: "/pubs", priority: 0.7, changeFrequency: "weekly", lastModified: pricesModified },
-    // Today joins once its stale window was bounded (SEO audit #2126, finding
-    // 3): fresh for 5 minutes, then up to 60 more of stale-while-revalidate,
-    // where Next's default had allowed a year.
-    { path: "/today", priority: 0.6, changeFrequency: "daily" },
     { path: "/pal", priority: 0.5, changeFrequency: "monthly" },
     {
       path: "/how-we-estimate",

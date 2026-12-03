@@ -539,11 +539,13 @@ test.describe("UI UX battle-test guardrails", () => {
       sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
     });
 
-    // Tonight needs a claimed account. The other routes keep the stranger's chrome.
-    const signedOutRoutes = AUDITED_ROUTES.filter((route) => route.name !== "tonight");
-    const tonight = AUDITED_ROUTES.find((route) => route.name === "tonight")!;
-    for (const route of [...signedOutRoutes, tonight]) {
-      if (route === tonight) {
+    // Vibes (Today and Tonight) needs a claimed account. The other routes keep
+    // the stranger's chrome, so they run first.
+    const isVibes = (route: (typeof AUDITED_ROUTES)[number]) => route.name === "today" || route.name === "tonight";
+    const signedOutRoutes = AUDITED_ROUTES.filter((route) => !isVibes(route));
+    const vibesRoutes = AUDITED_ROUTES.filter(isVibes);
+    for (const route of [...signedOutRoutes, ...vibesRoutes]) {
+      if (route === vibesRoutes[0]) {
         await installAuthDoubles(page);
         await seedSignedIn(page, "A");
       }

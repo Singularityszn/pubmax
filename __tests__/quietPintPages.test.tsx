@@ -48,8 +48,9 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); });
 
 describe("the quiet-pub prices passed to the public pages", () => {
+  const todayClient = async () => (await TodayPage()).props.children;
   const tonightClient = async () => (await TonightPage()).props.children;
-  it.each([["Today", TodayPage], ["Tonight", tonightClient]] as const)("%s prefers the qualified cheaper pint and retains other rows and prices", async (_, page) => {
+  it.each([["Today", todayClient], ["Tonight", tonightClient]] as const)("%s prefers the qualified cheaper pint and retains other rows and prices", async (_, page) => {
     const document = await page();
     const quiet = document.props.quietPint;
     expect(quiet?.rows.map((row: { id: string }) => row.id)).toEqual(["z-cheap", "b-dear", "a-half", "c-unpriced"]);
