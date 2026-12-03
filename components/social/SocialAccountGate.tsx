@@ -89,7 +89,7 @@ export default function SocialAccountGate({
   if (screen === "ready") return children;
 
   const destination = encodeURIComponent(safeSocialReturnTo(returnTo) ?? "/social");
-  const explore = <Link href="/map">Explore</Link>;
+  const explore = <Link prefetch={false} href="/map">Explore</Link>;
   let title = "Checking your account…";
   let lede: string | undefined;
   let primary;

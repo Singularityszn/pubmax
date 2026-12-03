@@ -9,17 +9,14 @@ describe("/social generateMetadata indexing", () => {
     vi.unstubAllEnvs();
   });
 
-  it("keeps Social indexed by default", async () => {
-    vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "");
-    const metadata = await generateMetadata({ searchParams: Promise.resolve({}) });
-    expect(metadata.robots).toEqual({ index: true, follow: true });
-  });
-
-  it("indexes Social when the friends launch flag is on", async () => {
-    vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "1");
-    const metadata = await generateMetadata({ searchParams: Promise.resolve({}) });
-    expect(metadata.robots).toEqual({ index: true, follow: true });
-  });
+  // Social needs an account with a handle, so no crawler indexes it.
+  for (const flag of ["", "1"]) {
+    it(`keeps Social out of search with the friends launch flag ${flag ? "on" : "off"}`, async () => {
+      vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", flag);
+      const metadata = await generateMetadata({ searchParams: Promise.resolve({}) });
+      expect(metadata.robots).toEqual({ index: false, follow: false });
+    });
+  }
 });
 
 // Launch review, 30 Oct 2026, item 10: /discover and /drinks redirect to
