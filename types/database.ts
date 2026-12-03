@@ -10457,6 +10457,16 @@ export type Database = {
           token: string;
         }[];
       };
+      plan_push_permitted_targets: {
+        Args: {
+          p_plan_id: string | null;
+          p_user_ids: string[] | null;
+        };
+        Returns: {
+          token: string;
+          platform: string;
+        }[];
+      };
       plan_push_targets: {
         Args: {
           p_plan_id: string | null;

@@ -310,7 +310,14 @@ describe("Plan push ownership migration", () => {
       expect(database.sql("select has_function_privilege('authenticated', 'public.account_push_targets(uuid[])', 'EXECUTE')")).toBe("f");
 
       const plan = "e0000000-0000-4000-8000-000000000011";
-      database.sql(`insert into public.plans(id) values ('${plan}')`);
+      database.sql(`insert into public.plans(id) values ('${plan}');
+        insert into public.plan_crew_members(plan_id, user_id) values ('${plan}', '${users[0]}'), ('${plan}', '${users[1]}');`);
+      const permitted = () => database.sql(`set role service_role;
+        select token from public.plan_push_permitted_targets('${plan}', array['${users[0]}']::uuid[]); reset role;`);
+      expect(permitted()).toBe("account-device-0");
+      database.sql(`update public.plan_push_owners set user_id = '${users[1]}', session_id = '${sessions[1]}' where token = 'account-device-0'`);
+      expect(permitted()).toBe("");
+      expect(database.sql("select has_function_privilege('authenticated', 'public.plan_push_permitted_targets(uuid,uuid[])', 'EXECUTE')")).toBe("f");
       const claim = (hash: string) => database.sql(`set role service_role;
         select public.claim_plan_start_alert('${plan}', '${hash}'); reset role;`);
       expect([claim("lamb-8pm"), claim("lamb-8pm"), claim("crown-9pm"), claim("lamb-8pm")]).toEqual(["t", "f", "t", "t"]);

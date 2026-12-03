@@ -98,7 +98,7 @@ const supabasePushTokenStore: PushTokenStore = {
   },
   async planTargets(planId, userIds) {
     if (!userIds.length) return [];
-    const { data, error } = await admin().rpc("plan_push_targets", { p_plan_id: planId });
+    const { data, error } = await admin().rpc("plan_push_permitted_targets", { p_plan_id: planId, p_user_ids: userIds });
     if (error) throw error;
     return (data ?? []).map((row: PushTokenInput) => ({ token: row.token, platform: row.platform }));
   },

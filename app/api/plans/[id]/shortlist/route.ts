@@ -47,9 +47,14 @@ export async function POST(request: Request, context: Context): Promise<Response
   if (typeof body?.venueId !== "string" || body.venueId.length > 120 || !Number.isFinite(start)) {
     return publicApiError("Choose a shortlisted pub and a future time.", "INVALID_REQUEST", 400);
   }
+  const before = await planStateResult(organiser.id);
+  if (!before.ok) return shortlistMutationResponse({ status: "unavailable" });
   const result = await mutatePlanShortlist(organiser.id, {
     kind: "confirm", venueId: body.venueId, startTime: new Date(start).toISOString(), hostId: organiser.hostId,
   });
-  if (result.status === "saved") deferPlanEditNotice(organiser.id);
+  if (result.status === "saved" && before.plan &&
+    (before.plan.stops[0]?.venueId !== body.venueId || Date.parse(before.plan.plan.startTime) !== start)) {
+    deferPlanEditNotice(organiser.id);
+  }
   return shortlistMutationResponse(result);
 }

@@ -312,11 +312,7 @@ async function resolvePlanTokens(
   const members = await planCrewUserIds(planId);
   if (!members.ok) return [];
   const userIds = members.value.map(member => member.userId);
-  if (!recipients) return pushTokenStore().planTargets(planId, userIds);
-  const allowedTargets = await pushTokenStore().accountTargets(await recipients(userIds));
-  const allowedTokens = new Set(allowedTargets.map(({ token }) => token));
-  const currentTargets = await pushTokenStore().planTargets(planId, userIds);
-  return currentTargets.filter(({ token }) => allowedTokens.has(token));
+  return pushTokenStore().planTargets(planId, recipients ? await recipients(userIds) : userIds);
 }
 
 export async function notifyHostRsvpPush(

@@ -13,6 +13,20 @@ $$;
 revoke all on function public.account_push_targets(uuid[]) from public, anon, authenticated;
 grant execute on function public.account_push_targets(uuid[]) to service_role;
 
+create function public.plan_push_permitted_targets(p_plan_id uuid, p_user_ids uuid[])
+returns table(token text, platform text)
+language sql stable security definer set search_path = '' as $$
+  select p.token, p.platform
+  from public.plan_push_owners p
+  join auth.sessions s on s.id = p.session_id and s.user_id = p.user_id
+    and (s.not_after is null or s.not_after > now())
+  where p.user_id = any(p_user_ids)
+    and exists (select 1 from public.plan_crew_members m
+      where m.plan_id = p_plan_id and m.user_id = p.user_id and m.membership_revoked_at is null);
+$$;
+revoke all on function public.plan_push_permitted_targets(uuid, uuid[]) from public, anon, authenticated;
+grant execute on function public.plan_push_permitted_targets(uuid, uuid[]) to service_role;
+
 create table public.plan_start_alerts (
   plan_id uuid primary key references public.plans(id) on delete cascade,
   content_hash text not null

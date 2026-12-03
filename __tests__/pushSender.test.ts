@@ -322,10 +322,7 @@ it("excludes removed and blocked members from a start-change push", async () => 
     if (!joined.ok) throw new Error("Guest setup failed");
     await memoryPushTokenStore.writePlanOwner({ token: `${userId}-device`, platform: "ios" }, userId, 1, undefined, undefined, 0);
   }
-  const currentTargets = vi.spyOn(memoryPushTokenStore, "planTargets").mockResolvedValueOnce([
-    { token: "blocked-device", platform: "ios" },
-    { token: "allowed-device", platform: "ios" },
-  ]);
+  const currentTargets = vi.spyOn(memoryPushTokenStore, "planTargets");
   try {
     const result = await notifyPlanUpdate(
       { planId: id, reason: "start_changed", title: "Host", body: "Start moved" },
