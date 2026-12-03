@@ -22,10 +22,14 @@ import { __resetMemoryPushTokens, memoryPushTokenStore } from "@/lib/pushTokenSt
 const planId = "11111111-1111-4111-8111-111111111111";
 beforeEach(() => {
   __resetMemoryPushTokens(); send.mockClear(); maybeBroadcast.mockClear(); notice.mockClear();
-  state.mockResolvedValue({ ok: true, plan: { stops: [{ venueId: "old" }] } });
+  let current = "old";
+  state.mockImplementation(async () => ({ ok: true, plan: { stops: [{ venueId: current }] } }));
   update.mockResolvedValue({ ok: true, plan: { stops: [{ venueId: "new" }] } });
   decide.mockImplementation(async (_id, _token, _proposal, decision, _key, apply) => {
-    if (decision === "accepted") await apply({ stops: [{ venueId: "new" }], expectedRouteRevision: 1 });
+    if (decision === "accepted" && current === "old") {
+      await apply({ stops: [{ venueId: "new" }], expectedRouteRevision: 1 });
+      current = "new";
+    }
     return { ok: true, proposal: { id: "fake-proposal" } };
   });
 });
@@ -43,6 +47,18 @@ describe("Plan proposal updates", () => {
     expect((await submit()).status).toBe(200);
     await vi.waitFor(async () => expect(await memoryPushTokenStore.claimPlanUpdate(`proposal:${planId}:fake-proposal`)).toBe(false));
     expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("notifies when the atomic decision changes the first stop without calling apply", async () => {
+    state.mockResolvedValueOnce({ ok: true, plan: { stops: [{ venueId: "old" }] } })
+      .mockResolvedValueOnce({ ok: true, plan: { stops: [{ venueId: "new" }] } });
+    decide.mockResolvedValueOnce({ ok: true, proposal: { id: "fake-proposal" } });
+    const response = await POST(new Request(`http://localhost/api/plans/${planId}/proposals/fake-proposal/decision`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ decision: "accepted", memberToken: "fake-member-token" }),
+    }), { params: Promise.resolve({ id: planId, proposalId: "fake-proposal" }) });
+    expect(response.status).toBe(200);
+    expect(notice).toHaveBeenCalledOnce();
+    expect(notice).toHaveBeenCalledWith(planId);
   });
 });
 
