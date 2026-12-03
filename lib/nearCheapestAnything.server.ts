@@ -152,7 +152,16 @@ function cheapestPerMeasure(venueId: string, candidates: readonly MenuCandidate[
       best.set(candidate.measure, candidate);
     }
   }
-  return [...best.values(), ...unmeasured.values()].map((candidate) => [
+  // A bottle read names the size an unsized read of the same drink and price left out.
+  const bottled = new Set(
+    [...unmeasured.values()]
+      .filter((candidate) => candidate.measure === "bottle")
+      .map((candidate) => JSON.stringify([candidate.drinkLabel.toLowerCase(), candidate.priceGbp])),
+  );
+  const sizeNamed = [...unmeasured.values()].filter((candidate) =>
+    candidate.measure !== null
+    || !bottled.has(JSON.stringify([candidate.drinkLabel.toLowerCase(), candidate.priceGbp])));
+  return [...best.values(), ...sizeNamed].map((candidate) => [
     venueId,
     candidate.priceGbp,
     candidate.observedOn,
