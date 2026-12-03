@@ -12597,6 +12597,150 @@
         "rowCount": 49196,
         "siteHarvestRows": 7012
       }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-thejollysailorsouthnorwood-co-uk-drinks.json",
+      "sourceEvidenceSha256": "63d0ceac38bde12daedbf73b70c559a06337ef979d36c44d1787723734875e91",
+      "sourceUrl": "https://www.thejollysailorsouthnorwood.co.uk/drinks",
+      "sourceObservedAt": "2026-12-02T23:51:20.737Z",
+      "addedRows": 83,
+      "currentLedger": {
+        "sha256": "5bdac4569159f7593926f6e0ec57366c66b0c32064648700adcd9f5085a719fe",
+        "rowCount": 7416,
+        "rowIdentitySetSha256": "37684ae13c51110c28b6c998846e61931caf3b2f2cae1cfbeabefcfe65cb6d04"
+      },
+      "currentBundle": {
+        "rowCount": 49279,
+        "siteHarvestRows": 7095
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-thechequersbarkingside-co-uk-drinks.json",
+      "sourceEvidenceSha256": "a1c2b06f4b9fd3f3d8bf989c0b8c7f7cdce88d4ae95dee9db32907f7122571bc",
+      "sourceUrl": "https://www.thechequersbarkingside.co.uk/drinks",
+      "sourceObservedAt": "2026-12-02T23:51:20.757Z",
+      "addedRows": 73,
+      "currentLedger": {
+        "sha256": "c7a806de42a15f3bdc40db03d735922ec3f439d0187df993ff26018f51484110",
+        "rowCount": 7489,
+        "rowIdentitySetSha256": "db335bb57e4b4d2d91ce8aa01dfb5599b082fbbd47b86bb48cff7a50a6e4ce0a"
+      },
+      "currentBundle": {
+        "rowCount": 49352,
+        "siteHarvestRows": 7168
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-theappletreehaslemere-co-uk-drinks.json",
+      "sourceEvidenceSha256": "538d00a2d400ff1ca53332d6f427c7ea44b9172cce788852c0212fa2e82190fc",
+      "sourceUrl": "https://www.theappletreehaslemere.co.uk/drinks",
+      "sourceObservedAt": "2026-12-02T23:57:05.248Z",
+      "addedRows": 85,
+      "currentLedger": {
+        "sha256": "e88c20be42e4eb2aa16264f64ee28f56d9887da937ee1cd1d27b757d79e3a4ce",
+        "rowCount": 7574,
+        "rowIdentitySetSha256": "3526f79d9986e24586a7ebecad36822d907cd640df6507935926c87c6f8b90c7"
+      },
+      "currentBundle": {
+        "rowCount": 49437,
+        "siteHarvestRows": 7253
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-blackhorsewhitwick-co-uk-drinks.json",
+      "sourceEvidenceSha256": "b7e1438e7265decf6fe6ba54281747c76c95ae7a632b00c8a13bbf34b12613af",
+      "sourceUrl": "https://www.blackhorsewhitwick.co.uk/drinks",
+      "sourceObservedAt": "2026-12-02T23:57:05.288Z",
+      "addedRows": 73,
+      "currentLedger": {
+        "sha256": "ce67927f2dd347b7581f48c0717761b604f8fdbd89e010f5901eb00ae3283e15",
+        "rowCount": 7647,
+        "rowIdentitySetSha256": "9d49f3d553c78679545286efc0b9e7cbd4ab27103a3290bdf36a32fae8d40163"
+      },
+      "currentBundle": {
+        "rowCount": 49510,
+        "siteHarvestRows": 7326
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-thedevonshirepub-co-uk-drinks.json",
+      "sourceEvidenceSha256": "860332f45c71f4a1c75006d238da30274124ae7aa5fe81d8c12d719c57ac7ca9",
+      "sourceUrl": "https://www.thedevonshirepub.co.uk/drinks",
+      "sourceObservedAt": "2026-12-02T23:59:38.794Z",
+      "addedRows": 83,
+      "currentLedger": {
+        "sha256": "951383ee6066016d582ae48f6de014318e4f1f03106e0585bb16a1bd5d328272",
+        "rowCount": 7730,
+        "rowIdentitySetSha256": "b2a922ed68251d392e91fcfbb639df69aa295cdfef9185d8a8458293c1179f71"
+      },
+      "currentBundle": {
+        "rowCount": 49593,
+        "siteHarvestRows": 7409
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-constitutionpimlico-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "1442b7e16edbf622a81650bce4ef9d8510c712065a75e8f2db078199811c308a",
+      "sourceUrl": "https://www.constitutionpimlico.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:25:02.003Z",
+      "addedRows": 139,
+      "currentLedger": {
+        "sha256": "f77f2911b340470676f3eedcefe9419351abb9a5289675cf1d4060b4c4b955ba",
+        "rowCount": 7869,
+        "rowIdentitySetSha256": "3b344fc52588b2478fd5c0bb77a46f006e1551f02a3b5c63383ab7bbe5d0d182"
+      },
+      "currentBundle": {
+        "rowCount": 49732,
+        "siteHarvestRows": 7548
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thelightermanbarking-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "5f887e5682f77c46cfa6985108faf29f701f81679c10e06f556ec845dd7d6a5a",
+      "sourceUrl": "https://www.thelightermanbarking.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:25:10.623Z",
+      "addedRows": 125,
+      "currentLedger": {
+        "sha256": "de27662b328cbb1deb259b16a2c3424251c96379240ab2f50428810c2ad42f0e",
+        "rowCount": 7994,
+        "rowIdentitySetSha256": "596d84e1c0e22e1aeb9aa4134669b4b815dbd773cdaedce96fbc55beb88813f6"
+      },
+      "currentBundle": {
+        "rowCount": 49857,
+        "siteHarvestRows": 7673
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-oldhalltavernchingford-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "4ca601d0ad5b5367dfd4e239b015b594e4dc3aa7d515868008c03d464141a8d3",
+      "sourceUrl": "https://www.oldhalltavernchingford.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:25:19.523Z",
+      "addedRows": 125,
+      "currentLedger": {
+        "sha256": "1d7c13d03240c0950cf777d4af709a02c0cedb08f49e9acbf5176e86662d92e1",
+        "rowCount": 8119,
+        "rowIdentitySetSha256": "485108bd03d8060228286e14c6c932904833c76f19b16bbc3d28a9806edca084"
+      },
+      "currentBundle": {
+        "rowCount": 49982,
+        "siteHarvestRows": 7798
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-thecambrialondon-co-uk-wp-content-uploads-2026-09-nomad-drinks-2026-v1-pdf.json",
+      "sourceEvidenceSha256": "aab47a88f0b15f3fde170ddf9a2c88adf94ba1c785de6c2aab55be416040ccc2",
+      "sourceUrl": "https://thecambrialondon.co.uk/wp-content/uploads/2026/09/NOMAD-Drinks-2026-v1.pdf",
+      "sourceObservedAt": "2026-12-02T23:57:31.095Z",
+      "addedRows": 17,
+      "currentLedger": {
+        "sha256": "ef07832a03f71e30d80dfa063ec72873bb98ba82088eff6b9a18ba05f0b8e0bd",
+        "rowCount": 8136,
+        "rowIdentitySetSha256": "4665acfdeb94eb0d7725a2f17b2b258be9fa7d48fc5b7ef9072a3fa98e90aee9"
+      },
+      "currentBundle": {
+        "rowCount": 49999,
+        "siteHarvestRows": 7815
+      }
     }
   ],
   "bundleWithdrawals": [

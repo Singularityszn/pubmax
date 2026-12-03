@@ -8,11 +8,11 @@
     "chain-dogs-passage": 3
   },
   "counts": {
-    "rows": 372,
+    "rows": 374,
     "dogsWelcome": 48,
     "dogsNotAllowed": 0,
-    "hours": 364,
-    "withVenueId": 372
+    "hours": 366,
+    "withVenueId": 374
   },
   "rows": [
     {
@@ -7571,6 +7571,69 @@
           6
         ],
         "evidence": "Opening Hours Monday & Thursday: 11:00 AM – 12:00 AM Friday: 11:00 AM – 1:00 AM Saturday: 10:00 AM – 1:00 AM Sunday: 10:00 AM – 12:00 AM"
+      }
+    },
+    {
+      "osmId": "node/663887781",
+      "name": "The Jolly Sailor",
+      "venueId": "venue-1hzmwpg",
+      "sourceUrl": "https://www.thejollysailorsouthnorwood.co.uk/drinks",
+      "readOn": "2026-12-02",
+      "hours": {
+        "hours": {
+          "0": [
+            {
+              "opens": "12:00",
+              "closes": "23:00"
+            }
+          ],
+          "1": [
+            {
+              "opens": "12:00",
+              "closes": "23:00"
+            }
+          ],
+          "2": [
+            {
+              "opens": "14:00",
+              "closes": "00:00"
+            }
+          ],
+          "3": [
+            {
+              "opens": "14:00",
+              "closes": "00:00"
+            }
+          ],
+          "4": [
+            {
+              "opens": "14:00",
+              "closes": "00:00"
+            }
+          ],
+          "5": [
+            {
+              "opens": "12:00",
+              "closes": "00:00"
+            }
+          ],
+          "6": [
+            {
+              "opens": "12:00",
+              "closes": "00:00"
+            }
+          ]
+        },
+        "statedDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "evidence": "Opening Times\n\nMon:12:00-23:00\n\nTue:14:00-00:00\n\nWed:14:00-00:00\n\nThu:14:00-00:00\n\nFri:12:00-00:00\n\nSat:12:00-00:00\n\nSun:12:00-23:00"
       }
     },
     {
@@ -20023,6 +20086,69 @@
           6
         ],
         "evidence": "Opening Times\n\n### Opening Hours\n\n| Day | Opening Time | Second opening Time | Third opening Time |\n| --- | --- | --- | --- |\n| Monday | 12:00 - 23:00 |  |  |\n| Tuesday | 12:00 - 23:00 |  |  |\n| Wednesday | 12:00 - 23:00 |  |  |\n| Thursday | 12:00 - 23:00 |  |  |\n| Friday | 12:00 - 23:00 |  |  |\n| Saturday | 12:00 - 23:00 |  |  |\n| Sunday | 12:00 - 22:30"
+      }
+    },
+    {
+      "osmId": "way/676769826",
+      "name": "The Lighterman",
+      "venueId": "venue-2k18dw",
+      "sourceUrl": "https://www.thelightermanbarking.co.uk/food-drink",
+      "readOn": "2026-12-03",
+      "hours": {
+        "hours": {
+          "0": [
+            {
+              "opens": "12:00",
+              "closes": "22:00"
+            }
+          ],
+          "1": [
+            {
+              "opens": "12:00",
+              "closes": "23:00"
+            }
+          ],
+          "2": [
+            {
+              "opens": "12:00",
+              "closes": "23:00"
+            }
+          ],
+          "3": [
+            {
+              "opens": "12:00",
+              "closes": "23:00"
+            }
+          ],
+          "4": [
+            {
+              "opens": "12:00",
+              "closes": "23:00"
+            }
+          ],
+          "5": [
+            {
+              "opens": "12:00",
+              "closes": "00:00"
+            }
+          ],
+          "6": [
+            {
+              "opens": "12:00",
+              "closes": "00:00"
+            }
+          ]
+        },
+        "statedDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "evidence": "Opening Times\n\nMon:12:00-23:00\n\nTue:12:00-23:00\n\nWed:12:00-23:00\n\nThu:12:00-23:00\n\nFri:12:00-00:00\n\nSat:12:00-00:00\n\nSun:12:00-22:00"
       }
     },
     {
