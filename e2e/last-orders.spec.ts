@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
 // Last orders on /tonight at a frozen 22:45 on a Friday in London (GMT after
 // the clocks went back, so the `Z` instant is the wall clock). The document is
@@ -24,6 +25,12 @@ async function openTonightAt(page: Page, path = "/tonight") {
   await expect(panel.getByRole("heading", { name: "Last orders" })).toBeVisible();
   return panel;
 }
+
+// Vibes needs a claimed account.
+test.beforeEach(async ({ page }) => {
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
+});
 
 for (const viewport of VIEWPORTS) {
   test(`leads at 22:45 and lists live countdowns (${viewport.name})`, async ({ page }) => {

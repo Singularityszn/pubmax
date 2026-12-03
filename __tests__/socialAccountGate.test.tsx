@@ -1,0 +1,101 @@
+import { createElement, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { SocialAccountState } from "@/lib/socialAccountState";
+
+const viewer = vi.hoisted(() => ({
+  signedIn: false,
+  signedOut: false,
+  identityResolved: false,
+  identityUnavailable: false,
+  handle: null as string | null,
+}));
+
+vi.mock("@/components/auth/useViewerSession", () => ({
+  useViewerSession: () => ({
+    signedIn: viewer.signedIn,
+    signedOut: viewer.signedOut,
+    unresolved: !viewer.signedIn && !viewer.signedOut,
+  }),
+}));
+vi.mock("@/components/auth/AuthProvider", () => ({
+  useAuth: () => ({
+    session: viewer.signedIn ? { user: { id: "account-a" } } : null,
+    handle: viewer.handle,
+    identityResolved: viewer.identityResolved,
+    identityUnavailable: viewer.identityUnavailable,
+    retryIdentity: () => undefined,
+  }),
+}));
+vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
+vi.mock("next/link", () => ({
+  default: ({ href, children }: { href: string; children?: ReactNode }) => createElement("a", { href }, children),
+}));
+
+import SocialAccountGate from "@/components/social/SocialAccountGate";
+
+function firstPaint(server?: SocialAccountState): string {
+  const page = server === undefined || server === "ready" || server === "unverified"
+    ? createElement("p", null, "Tonight listings")
+    : undefined;
+  return renderToStaticMarkup(
+    createElement(SocialAccountGate, { surface: "tonight", returnTo: "/tonight", server }, page),
+  );
+}
+
+beforeEach(() => {
+  Object.assign(viewer, {
+    signedIn: false,
+    signedOut: false,
+    identityResolved: false,
+    identityUnavailable: false,
+    handle: null,
+  });
+});
+
+describe("the account gate's first paint", () => {
+  it.each(["ready", "unverified"] as const)("paints the page the server sent for %s before the browser answers", (server) => {
+    const html = firstPaint(server);
+
+    expect(html).toContain("Tonight listings");
+    expect(html).not.toContain("Checking your account");
+  });
+
+  it("paints the server's sign-in gate before the browser answers", () => {
+    const html = firstPaint("signed_out");
+
+    expect(html).toContain("Sign in to use Vibes");
+    expect(html).toContain('href="/login?mode=signin&amp;from=%2Ftonight"');
+  });
+
+  it("paints the server's handle gate before the browser answers", () => {
+    expect(firstPaint("needs_handle")).toContain("Create your handle");
+  });
+
+  it("waits for the browser when the server gave no answer", () => {
+    expect(firstPaint()).toContain("Checking your account");
+  });
+
+  it("closes a page held from before a sign-out", () => {
+    viewer.signedOut = true;
+    const html = firstPaint("ready");
+
+    expect(html).toContain("Sign in to use Vibes");
+    expect(html).not.toContain("Tonight listings");
+  });
+
+  it("asks a signed-in account the server could not see to wait, not to sign in", () => {
+    viewer.signedIn = true;
+    const html = firstPaint("signed_out");
+
+    expect(html).toContain("Checking your account");
+    expect(html).not.toContain("Sign in to use Vibes");
+  });
+
+  it("asks an account without a handle to create one, even on a page the server sent", () => {
+    viewer.signedIn = true;
+    viewer.identityResolved = true;
+    expect(firstPaint("unverified")).toContain("Create your handle");
+  });
+});

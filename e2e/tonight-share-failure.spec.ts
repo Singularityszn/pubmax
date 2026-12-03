@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+
 const VIEWPORTS = [
   { label: "mobile", width: 390, height: 844 },
   { label: "desktop", width: 1440, height: 900 },
@@ -27,6 +29,8 @@ test(`${viewport.label} Tonight share failure keeps status below its action`, as
       value: { writeText: () => Promise.reject(new Error("clipboard unavailable")) },
     });
   });
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
 
   const response = await page.goto("/tonight", { waitUntil: "domcontentloaded" });
   expect(response?.status()).toBe(200);

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
 // Out is Tonight now. Product owner, Oct 2026 UX audit: the primary row went
 // from six doors to five (Map, Tonight, Plan, Social, You), and Tonight carries what
@@ -42,6 +43,8 @@ for (const width of WIDTHS) {
     test.use({ viewport: { width, height: 844 } });
 
     test("an old /out link lands on Tonight, and no Out door is left", async ({ page }) => {
+      await installAuthDoubles(page);
+      await seedSignedIn(page, "A");
       await page.goto("/out");
       await expect(page).toHaveURL(/\/tonight$/);
       await expect(page.getByTestId("tonight-screen")).toBeVisible();

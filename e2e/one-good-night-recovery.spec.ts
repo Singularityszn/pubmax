@@ -29,6 +29,8 @@ test("failed route presentation chunks leave the map link usable", async ({ page
 });
 
 test("cancelled touch drag permits keyboard activation and a completed drag does not navigate", async ({ page, context }) => {
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
   await page.setViewportSize({ width: 641, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/tonight?wild=0");

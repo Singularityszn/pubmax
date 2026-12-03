@@ -1,5 +1,7 @@
 import { expect, type Page, type Request } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn } from "./authDoubles";
+
 import {
   PERFORMANCE_BUDGETS,
   median,
@@ -56,6 +58,8 @@ export type PerfRoute = {
   expectedStatus?: 200 | 404;
   /** Optional loading affordance that must be gone before measuring. */
   settledSelectorHidden?: string;
+  /** An account-only page is measured as a signed-in account with a handle. */
+  account?: "claimed";
   /**
    * This route's recorded noise, when the caller passed a budget row. A marked
    * route takes an extra discarded warm-up and a wider resample budget, both
@@ -177,6 +181,11 @@ export async function preparePerfPage(
 ): Promise<void> {
   ensureNetworkTracker(page);
   await page.setViewportSize(method.viewport);
+  // "pending" leaves the consent answer unset on every load, as resetPerfState
+  // leaves it for the signed-out routes in the same sweep.
+  if (routes.some((route) => route.account === "claimed")) {
+    await installAuthDoubles(page, { analyticsConsent: "pending" });
+  }
   // The whole route table is baked in at registration, and the gate picks its
   // own row off `location.pathname` at run time. That is what lets ONE init
   // script serve every navigation: an init script cannot be re-registered per
@@ -483,6 +492,7 @@ export async function runPerfRoute(
   method: BudgetMethod = PERFORMANCE_BUDGETS.method,
 ): Promise<PerfRouteRun> {
   await resetPerfState(page);
+  if (route.account === "claimed") await seedSignedIn(page, "A");
   // What this route costs, off its own noise record. A marked route takes a
   // SECOND discarded navigation before the first counted sample: the four
   // routes the 6 September sweep could not measure are all shells whose second

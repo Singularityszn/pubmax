@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
 const VENUE_ID = "venue-p7p18j";
 const PHONE_VIEWPORTS = [
@@ -150,6 +151,11 @@ test.describe("the foot of a scrolling page clears the phone chrome", () => {
         localStorage.setItem("pubmax-tour-v1-done", "1");
         localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
       });
+      if (route === "/tonight") {
+        // Vibes needs a claimed account to draw its scrolling page.
+        await installAuthDoubles(page);
+        await seedSignedIn(page, "A");
+      }
       await page.goto(route);
       const tabBar = page.getByRole("navigation", { name: "Primary" });
       await expect(tabBar).toBeVisible({ timeout: 45_000 });

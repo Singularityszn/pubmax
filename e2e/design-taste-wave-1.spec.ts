@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { priceBand, priceBandAreaForVenue } from "../lib/priceBand";
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
 async function setTheme(page: Page, theme: "light" | "dark"): Promise<void> {
   await page.addInitScript((nextTheme) => {
@@ -135,6 +136,9 @@ test.describe("desktop taste wave 1", () => {
       }, `priceBand-${band}`);
       await expect(price).toHaveCSS("color", bandInk);
 
+      // Tonight opens only for a claimed account.
+      await installAuthDoubles(page);
+      await seedSignedIn(page, "A");
       await page.goto("/tonight");
       const musicKind = page.locator('.tonightRowKind[data-kind="music"]').first();
       await expectSentenceCase(musicKind);

@@ -46,6 +46,7 @@ export const DEVICE_ACCOUNTS_KEY = "pubmax_device_sessions_v1";
 const WHICH_ACCOUNT_KEY = "__e2e_signed_in_account";
 const DEVICE_HANDLE_KEY = "pubmax_handle";
 const RESUME_COOKIE = "pubmax_session_resume";
+const SESSION_HINT = "e2e-session-hint";
 
 export type Stub = {
   /** Whose session the init script installs on the next document. */
@@ -180,6 +181,7 @@ export async function installAuthDoubles(
         await route.fulfill({
           status: 200,
           contentType: "application/json",
+          headers: { "set-cookie": `${RESUME_COOKIE}=${SESSION_HINT}; Path=/; SameSite=Lax` },
           body: JSON.stringify({ ok: true }),
         });
         return;
@@ -428,6 +430,12 @@ export async function gotoUnstoredProfile(page: Page, path: string): Promise<voi
 /** Seed the browser as if the account key had signed in before the first load. */
 export async function seedSignedIn(page: Page, key: AccountKey): Promise<void> {
   await page.goto("/today");
+  // A signed-in browser carries the durable session cookie on its next
+  // document. The keyless server cannot verify it, so the account gate defers
+  // to the browser. Opaque, so a spec reading the real cookie still waits for it.
+  await page.context().addCookies([
+    { name: RESUME_COOKIE, value: SESSION_HINT, domain: new URL(page.url()).hostname, path: "/" },
+  ]);
   await page.evaluate(
     ({ whichKey, value }) => window.localStorage.setItem(whichKey, value),
     { whichKey: WHICH_ACCOUNT_KEY, value: key },
