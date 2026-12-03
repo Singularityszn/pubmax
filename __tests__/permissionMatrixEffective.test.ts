@@ -674,6 +674,19 @@ describe("private Plan: read", () => {
     }
   });
 
+  it("My crawls lists the host's own Plan through PostgREST and never a stranger's", async () => {
+    const { GET } = await import("@/app/api/plans/route");
+    const alice = await GET(request("/api/plans", { bearer: BEARER_ALICE }));
+    expect(alice.status).toBe(200);
+    const aliceIds = (await readJson<{ crawls: Array<{ id: string }> }>(alice)).crawls.map(({ id }) => id);
+    expect(aliceIds).toContain(PLAN_ID);
+
+    const bob = await GET(request("/api/plans", { bearer: BEARER_BOB }));
+    expect(bob.status).toBe(200);
+    expect((await readJson<{ crawls: Array<{ id: string }> }>(bob)).crawls.map(({ id }) => id)).not.toContain(PLAN_ID);
+    expect((await GET(request("/api/plans"))).status).toBe(401);
+  });
+
   it("the host's member capability is what opens the member state", async () => {
     const response = await defined(handlers.readPlan)(
       request(`/api/plans/${PLAN_ID}`, { bearer: HOST_TOKEN }),
