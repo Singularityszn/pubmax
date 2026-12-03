@@ -260,6 +260,28 @@ describe("buildNearDrinkLanes (the server half)", () => {
     expect(lanes["alcohol-free"].map((row) => row[4])).toEqual(["Lucky Saint", "Free Damm"]);
   });
 
+  it("lists a drink once when the reviewed publish and the menu read state the same price", () => {
+    const reviewed = {
+      venueKey: "the crown|1 high st|51.50000|-0.12000",
+      drinkName: "0% Mojito",
+      category: "alcohol-free",
+      priceGbp: 11,
+      source: { label: "The Crown", url: "https://www.thecrown.co.uk/drinks", licence: "Published menu price facts" },
+      observedAt: "2026-10-16T12:00:00.000Z",
+      lane: "publisher",
+    } as DrinkPriceUpdate;
+    const lanes = buildNearDrinkLanes([venue], [reviewed], new Map([["venue-crown", [
+      bundle({ category: "alcohol-free", drinkLabel: "0% Mojito", priceGbp: 11 }),
+      bundle({ category: "alcohol-free", drinkLabel: "Lucky Saint", priceGbp: 5.3 }),
+      bundle({ category: "alcohol-free", drinkLabel: "Lucky Saint", priceGbp: 6.7 }),
+    ]]]));
+    expect(lanes["alcohol-free"].map((row) => [row[4], row[1], row[2]])).toEqual([
+      ["0% Mojito", 11, "2026-10-17"],
+      ["Lucky Saint", 5.3, "2026-10-17"],
+      ["Lucky Saint", 6.7, "2026-10-17"],
+    ]);
+  });
+
   it("retains Coke candidates and compares only the same stated measure", () => {
     const lanes = buildNearDrinkLanes([venue], [], new Map([["venue-crown", [
       bundle({ category: "soft-drink", drinkLabel: "Diet Coke", priceGbp: 3, servingSize: "175ml" }),
