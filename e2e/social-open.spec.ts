@@ -351,11 +351,12 @@ test.describe("crawl preview journeys", () => {
       await expect(page.getByRole("heading", { name: "Choose a handle to use Social." })).toBeVisible();
       await expect(page.getByRole("heading", { name: preview.title })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Request to join", exact: true })).toHaveCount(0);
-      await page.getByRole("link", { name: "Set up Social", exact: true }).click();
-      await expect(page).toHaveURL(/\/social$/);
+      // An account with no handle meets the account handle sheet over the crawl.
       await page.getByLabel("Your handle").fill("night_owl");
       await expect(page.getByText("Handle available.")).toBeVisible();
       await page.getByRole("button", { name: "Claim handle", exact: true }).click();
+      await page.getByRole("link", { name: "Set up Social", exact: true }).click();
+      await expect(page).toHaveURL(/\/social$/);
       await expect(page.getByRole("button", { name: "Post", exact: true })).toBeEnabled();
       await page.goBack();
       await expect(page.getByRole("heading", { name: preview.title })).toBeVisible();
