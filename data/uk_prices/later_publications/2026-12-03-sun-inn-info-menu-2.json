@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "sourceUrl": "https://sun-inn.info/menu-2/",
+  "observedAt": "2026-12-03T03:20:35.222Z",
+  "evidence": "_(wine suggestion 175ml New Zealand Pinot Noir £9.50)_\n_(wine suggestion 175ml New Zealand Sauvignion Blanc £8.25)_\n_(wine suggestion 175ml Italian Pinot Grigio £7.00)_",
+  "evidenceReadAt": "2026-12-03T03:20:35.222Z",
+  "reader": "Firecrawl read the pub's own published drinks list. A model transcribed each drink name, printed serving and printed price, and a mechanical check confirmed that every price and drink name appears in the quoted page text below. Food, offers, happy hour, flights, carafes, pitchers and add-ons were left out. Each serving is printed beside its price or as the column heading above it, and that heading is kept with the quote. A price whose serving the page does not print was left out. The page is on the pub's own website, its robots.txt allows the read, and the site terms do not restrict automated collection.",
+  "rows": [
+    {"host":"sun-inn.info","venueId":"venue-uk-n256145383","osmId":"node/256145383","name":"The Sun Inn","postcode":"LA6 2AU","lat":54.2031589,"lng":-2.5977452,"category":"wine","priceGbp":9.5,"drinkLabel":"New Zealand Pinot Noir","servingSize":"175ml","sourceUrl":"https://sun-inn.info/menu-2/","observedAt":"2026-12-03T03:20:35.222Z","pubsOnHost":1,"linesOnPage":3},
+    {"host":"sun-inn.info","venueId":"venue-uk-n256145383","osmId":"node/256145383","name":"The Sun Inn","postcode":"LA6 2AU","lat":54.2031589,"lng":-2.5977452,"category":"wine","priceGbp":8.25,"drinkLabel":"New Zealand Sauvignion Blanc","servingSize":"175ml","sourceUrl":"https://sun-inn.info/menu-2/","observedAt":"2026-12-03T03:20:35.222Z","pubsOnHost":1,"linesOnPage":3},
+    {"host":"sun-inn.info","venueId":"venue-uk-n256145383","osmId":"node/256145383","name":"The Sun Inn","postcode":"LA6 2AU","lat":54.2031589,"lng":-2.5977452,"category":"wine","priceGbp":7,"drinkLabel":"Italian Pinot Grigio","servingSize":"175ml","sourceUrl":"https://sun-inn.info/menu-2/","observedAt":"2026-12-03T03:20:35.222Z","pubsOnHost":1,"linesOnPage":3}
+  ]
+}

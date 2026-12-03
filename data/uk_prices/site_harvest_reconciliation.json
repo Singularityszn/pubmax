@@ -13989,6 +13989,214 @@
         "rowCount": 55122,
         "siteHarvestRows": 12938
       }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-risingsuncoltishall-co-uk-media-rising-sun-menu-august-2026-pdf.json",
+      "sourceEvidenceSha256": "2ad4ce51a362964fff6299802a798a15ba73b3dc9fb54efc9603bd320c972773",
+      "sourceUrl": "https://www.risingsuncoltishall.co.uk/media/Rising-Sun-Menu-August-2026.pdf",
+      "sourceObservedAt": "2026-12-03T03:17:32.383Z",
+      "addedRows": 55,
+      "currentLedger": {
+        "sha256": "ca7bada82b02115c7d77f7024b25d30fbeec7f5122c1c63d2fe1e0431e217e0e",
+        "rowCount": 13314,
+        "rowIdentitySetSha256": "083dc4fea4e1e818845c01737b0c3d28b243b03f35bcbe7db4585b9b5b2d94e6"
+      },
+      "currentBundle": {
+        "rowCount": 55177,
+        "siteHarvestRows": 12993
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thebullsheadmonyash-co-uk-wp-content-uploads-2026-04-bulls-head-menu-2026-proof-1-pdf.json",
+      "sourceEvidenceSha256": "12979511045d1b377892576660452423af4fbb44f04e21b31d6c4e568e8e948a",
+      "sourceUrl": "https://www.thebullsheadmonyash.co.uk/wp-content/uploads/2026/04/Bulls-Head-Menu-2026-PROOF-1.pdf",
+      "sourceObservedAt": "2026-12-03T03:17:32.420Z",
+      "addedRows": 8,
+      "currentLedger": {
+        "sha256": "fd01dae8e4613f92487cf81d165caf48e93088e86b4b5b33e49a3bddfccfbf65",
+        "rowCount": 13322,
+        "rowIdentitySetSha256": "7584644438b4c495c9828c722ebe893f9d10565f4c0f9c58d09388a26a812bad"
+      },
+      "currentBundle": {
+        "rowCount": 55185,
+        "siteHarvestRows": 13001
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-peatspadeinn-co-uk-files-documents-autumn-20main-20menu-202026-pdf.json",
+      "sourceEvidenceSha256": "fa666e74d48e4c9a770ca705e78299735fbfefa9c6f318b9789aaccd09b4335a",
+      "sourceUrl": "https://www.peatspadeinn.co.uk/files/documents/autumn%20main%20menu%202026.pdf",
+      "sourceObservedAt": "2026-12-03T03:17:32.427Z",
+      "addedRows": 4,
+      "currentLedger": {
+        "sha256": "76df743463cf3e472d1be3d3eef9c7f17521bfd2b015b3b7a717d88861d47333",
+        "rowCount": 13326,
+        "rowIdentitySetSha256": "558209556ecef4a6626eac2413d8b3e4bd266b3aabbcb9f7e1d5debcd71d4dba"
+      },
+      "currentBundle": {
+        "rowCount": 55189,
+        "siteHarvestRows": 13005
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-piltdownman-co-uk-wp-content-uploads-2026-02-dessert-menu-november-2026-pdf.json",
+      "sourceEvidenceSha256": "3cdf737fa0d1d269dd5c2cb7b126fdd631ffcb4dbaa64d3ab49f260d2641e08c",
+      "sourceUrl": "https://piltdownman.co.uk/wp-content/uploads/2026/02/Dessert-menu-November-2026.pdf",
+      "sourceObservedAt": "2026-12-03T03:17:32.431Z",
+      "addedRows": 16,
+      "currentLedger": {
+        "sha256": "44c4d81588ecc60d6afe347177c0f4a038fb109802c250aa20d664695dd651cc",
+        "rowCount": 13342,
+        "rowIdentitySetSha256": "9695c7c20c25ff30d30a6400d7d623206c292283a518ed5b2f576b01de850978"
+      },
+      "currentBundle": {
+        "rowCount": 55205,
+        "siteHarvestRows": 13021
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-oldbellandcrown-co-uk-menus.json",
+      "sourceEvidenceSha256": "940d248bf3d0b28467c63cc5462ea5cccf775fc8b58a1caa0f1f8696beb027d8",
+      "sourceUrl": "https://www.oldbellandcrown.co.uk/menus/",
+      "sourceObservedAt": "2026-12-03T03:20:35.188Z",
+      "addedRows": 63,
+      "currentLedger": {
+        "sha256": "8a88198e45aee0b58b8ae31db1088dccce2d6921a921c135e2ae866b973e6df9",
+        "rowCount": 13405,
+        "rowIdentitySetSha256": "fedef0062b31f3840fc223c261160829b334c30b40e2bf7cd54432c8b9076fb3"
+      },
+      "currentBundle": {
+        "rowCount": 55268,
+        "siteHarvestRows": 13084
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thegreenroomedinburgh-co-uk-wine.json",
+      "sourceEvidenceSha256": "bc08cc5951bddfbcfb8395444cda1de14d182b1852a8bdf92a7fba1fcb2974a8",
+      "sourceUrl": "https://www.thegreenroomedinburgh.co.uk/wine?location=William+Street&menu=wine-by-the-glass",
+      "sourceObservedAt": "2026-12-03T03:20:35.217Z",
+      "addedRows": 1,
+      "currentLedger": {
+        "sha256": "5d23f64e549e51278b4db0d8ed95b5ca76cbbce489ffaa2ba434995f37d4e9f1",
+        "rowCount": 13406,
+        "rowIdentitySetSha256": "33c17d728f08d17e1b1a74a2a196442d6050df0167140549c2e095489d82e70f"
+      },
+      "currentBundle": {
+        "rowCount": 55269,
+        "siteHarvestRows": 13085
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-sun-inn-info-menu-2.json",
+      "sourceEvidenceSha256": "03a1c9598692c5ff160f6e4e5fe5b6543e64ead12162397e63afeccf04a33583",
+      "sourceUrl": "https://sun-inn.info/menu-2/",
+      "sourceObservedAt": "2026-12-03T03:20:35.222Z",
+      "addedRows": 3,
+      "currentLedger": {
+        "sha256": "5e5abf8a31c58377374ff2ea1906de0576bf9597e8bf1625b9653e67e1e9d70f",
+        "rowCount": 13409,
+        "rowIdentitySetSha256": "192d881a298db3ec7f10581caeb23670602d2f85a5c2ca6edef51da69d7a79c2"
+      },
+      "currentBundle": {
+        "rowCount": 55272,
+        "siteHarvestRows": 13088
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-theroyalstandardlymeregis-co-uk-menu-wine-list.json",
+      "sourceEvidenceSha256": "50bbeb6d968d641d74e35f552eb16c7cbfdd91c83204043f16f4dc801ab98f2a",
+      "sourceUrl": "https://www.theroyalstandardlymeregis.co.uk/menu/wine-list/",
+      "sourceObservedAt": "2026-12-03T03:20:35.253Z",
+      "addedRows": 26,
+      "currentLedger": {
+        "sha256": "42387fecb99570f514b2a77f7a73ba7d00d65ee71054f57cfbd0924b1cc2d5a6",
+        "rowCount": 13435,
+        "rowIdentitySetSha256": "ec0f5935ad7a6223a5d52a5558b3626a97d2fd43ba4858287722ef32d0b4fbdb"
+      },
+      "currentBundle": {
+        "rowCount": 55298,
+        "siteHarvestRows": 13114
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-theshoulderofmuttonfulford-com-menu.json",
+      "sourceEvidenceSha256": "5e07bd066660e1a8e1450fc72681e5f560b9205b50bfe29ef30427141e4f4bc3",
+      "sourceUrl": "https://www.theshoulderofmuttonfulford.com/menu",
+      "sourceObservedAt": "2026-12-03T03:20:35.278Z",
+      "addedRows": 6,
+      "currentLedger": {
+        "sha256": "89dc1d0f810d1eae96950aea1436438035713378e56eba7a01abe2d53f47d714",
+        "rowCount": 13441,
+        "rowIdentitySetSha256": "1e120f94c3147bd5c4fb5bb76a31ce7496e4ebe7a9b96934e82516d306a17885"
+      },
+      "currentBundle": {
+        "rowCount": 55304,
+        "siteHarvestRows": 13120
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-lord-crewe-co-uk-wine-dine-cocktail-menu.json",
+      "sourceEvidenceSha256": "aa649db1916d4864c81138b4429ca3f56cbf53df2397c2c4e7ee69f80a54a934",
+      "sourceUrl": "https://www.lord-crewe.co.uk/wine-dine/cocktail-menu/",
+      "sourceObservedAt": "2026-12-03T03:20:35.305Z",
+      "addedRows": 10,
+      "currentLedger": {
+        "sha256": "efbe38378965f7f02e462b0a266f7d1642b61d4dfdbaa89063497f94acd02213",
+        "rowCount": 13451,
+        "rowIdentitySetSha256": "ea2ea4c067dc2e7642083cc463e321f5dbfbeb3a3646c8f7c6f2b558290d5f08"
+      },
+      "currentBundle": {
+        "rowCount": 55314,
+        "siteHarvestRows": 13130
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thewaggoners-co-uk-menus.json",
+      "sourceEvidenceSha256": "3b767bf447709bd5c2d7b7b36ceea94cc63461c3002e616e280a3a64901c98da",
+      "sourceUrl": "https://www.thewaggoners.co.uk/menus",
+      "sourceObservedAt": "2026-12-03T03:20:35.316Z",
+      "addedRows": 6,
+      "currentLedger": {
+        "sha256": "4fc3e36aac6486e3480c77616b41f5d0747e4cbbe915a8b5324813e19f290b67",
+        "rowCount": 13457,
+        "rowIdentitySetSha256": "9c3c2c5ac9cc85f9cba8899a137fa0d1a410ecbac8813cb44e676f18cb0fac7c"
+      },
+      "currentBundle": {
+        "rowCount": 55320,
+        "siteHarvestRows": 13136
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thecockhemingford-co-uk-menus.json",
+      "sourceEvidenceSha256": "95e3f74dd58aa440a5dabe39f398aa9275dfb6c3a007a3e43982c06eef7424f7",
+      "sourceUrl": "https://thecockhemingford.co.uk/menus",
+      "sourceObservedAt": "2026-12-03T03:24:36.278Z",
+      "addedRows": 3,
+      "currentLedger": {
+        "sha256": "d401cd106362c31eae0571e51d55d9cd061e04d4a5de1aedfb19912ede97b2fc",
+        "rowCount": 13460,
+        "rowIdentitySetSha256": "197f72836e59f45eafa3afc5d06b12080fef3c9e5ccac90a99f7905055d22080"
+      },
+      "currentBundle": {
+        "rowCount": 55323,
+        "siteHarvestRows": 13139
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-foxblidworth-co-uk-winter-menu-html.json",
+      "sourceEvidenceSha256": "4ffee9e6433bda4393e9e7aca00d9788234dd9717a95fbce8f249286480b7869",
+      "sourceUrl": "https://www.foxblidworth.co.uk/winter-menu.html",
+      "sourceObservedAt": "2026-12-03T03:24:36.291Z",
+      "addedRows": 15,
+      "currentLedger": {
+        "sha256": "8ecfd1175f5144eafa9abbcd25e88f3046a1c980672534c0b5b3dd3478886004",
+        "rowCount": 13475,
+        "rowIdentitySetSha256": "aeda5637700fb14e5ce211f26e5711930b9b14c94045938e5822f3e8d5ad1950"
+      },
+      "currentBundle": {
+        "rowCount": 55338,
+        "siteHarvestRows": 13154
+      }
     }
   ],
   "bundleWithdrawals": [
