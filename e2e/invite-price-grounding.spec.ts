@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
 
+import { installAuthDoubles } from "./helpers/authDoubles";
+import { expect, test } from "./helpers/ownClientIp";
 import { slimListedPrice } from "./helpers/slimListedPrice";
 
 const SHAKESPEARES_HEAD = slimListedPrice("venue-e1srzr");
@@ -40,6 +41,11 @@ for (const width of [390, 1440]) {
   });
 }
 
+// A guest who joined by name on the plan, then signs in, holds a member cookie
+// that is not the account's reply. The server refuses that pairing with 403
+// PLAN_INVITE_RSVP_FORBIDDEN (__tests__/planInviteRsvpModerationRoute.test.ts).
+// The keyless server cannot verify the account, so the refusal is answered in
+// the page, and this proves the way back to the plan.
 test("a guest who joined on the plan can return there from an RSVP ownership refusal", async ({ page, request }) => {
   test.setTimeout(60_000);
   const created = await request.post("/api/plans", { headers: { "idempotency-key": randomUUID() }, data: {
@@ -51,12 +57,21 @@ test("a guest who joined on the plan can return there from an RSVP ownership ref
   const id = (await created.json()).plan.plan.id;
   const { inviteToken } = await (await request.get(`/api/plans/${id}`)).json();
   await page.setViewportSize({ width: 390, height: 900 });
+  const auth = await installAuthDoubles(page);
+  await page.route(`**/api/plans/${id}/invite-rsvp`, async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    await route.fulfill({
+      status: 403,
+      json: { error: "Change your crew status on the plan.", code: "PLAN_INVITE_RSVP_FORBIDDEN" },
+    });
+  });
   await page.goto(`/plan/${id}#invite=${inviteToken}`);
   await page.getByRole("textbox", { name: "Your name is enough.", exact: true }).fill("Local guest");
   await page.getByRole("button", { name: "I’m in", exact: true }).click();
   await expect(page.locator(".planCrew")).toContainText("Local guest");
+  await auth.signedInAs("A");
   await page.goto(`/invite/${inviteToken}`);
-  await page.getByRole("textbox", { name: "Your name", exact: true }).fill("Local guest");
+  await expect(page.getByText("Replying as @karan", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Maybe", exact: true }).click();
   await expect(page.getByRole("button", { name: "Maybe", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "RSVP", exact: true }).click();
