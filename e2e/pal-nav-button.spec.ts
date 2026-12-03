@@ -9,8 +9,8 @@ import { mobileMapShellControl, openMobileMapLayers } from "./helpers/mobileMapS
 // The Pub Pal's own door (components/nav/PalNavButton.tsx). The phone dock is
 // five tabs and nothing else (captain, 1 Nov 2026, launch plan decision 13),
 // so on a phone the door is an icon button in the top bar, and on the map,
-// whose own top bar has no room, it stands on the map edge above Near me. The
-// desktop bar keeps the named button. Shots land in artifacts/pal-nav-button/
+// which has no top bar, it is the Ask your Pub Pal row in More map controls.
+// The desktop bar keeps the named button. Shots land in artifacts/pal-nav-button/
 // (gitignored).
 
 const SHOTS = "artifacts/pal-nav-button";

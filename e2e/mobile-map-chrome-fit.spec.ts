@@ -263,12 +263,8 @@ async function tapRenderedCentre(
 }
 
 /**
- * What floats over the phone map at rest, by what the reader can SEE: a box
- * with area, not `display: none`, not `visibility: hidden`. Bands are the
- * full-width surfaces (the bar, the chip row, the bottom card); the edge
- * controls are the round map controls: TfL, Near me and the Pub Pal's door on
- * the right (the door stands where the floating Create action stood until the
- * five-tab dock, 1 Nov 2026), and the map credit (i) on the left.
+ * What floats over the phone map at rest: the Explore dock, Near me and the
+ * map credit (i).
  */
 for (const viewport of VIEWPORTS) {
   test(`${viewport.width}px Explore fits a dock, a locate button and map credit`, async ({ page }) => {

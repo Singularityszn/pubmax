@@ -39,8 +39,4 @@ describe("phone map status-bar band", () => {
     expect(scrim).toMatch(/background:\s*color-mix\(in srgb, var\(--paper\)/);
     expect(scrim).toMatch(/pointer-events:\s*none;/);
   });
-
-  it("rides the fixed phone map chrome", () => {
-    expect(phoneRule(".mobileMapChrome")).toMatch(/position:\s*fixed;/);
-  });
 });

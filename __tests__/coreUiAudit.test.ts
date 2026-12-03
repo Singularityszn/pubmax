@@ -130,10 +130,6 @@ const consent = readFileSync(join(root, "app/globals.css"), "utf8");
 const tour = readFileSync(join(root, "components/onboarding/firstRunTour.css"), "utf8");
 const planEntry = readFileSync(join(root, "components/plan/PlanDescribeFirst.tsx"), "utf8");
 const planCss = readFileSync(join(root, "app/plan/plan.css"), "utf8");
-const mobileMapCss = readFileSync(
-  join(root, "components/mobile/mobileMapShell.css"),
-  "utf8",
-);
 const nextConfig = readFileSync(join(root, "next.config.mjs"), "utf8");
 const vercelIgnore = readFileSync(join(root, ".vercelignore"), "utf8");
 
@@ -158,12 +154,6 @@ describe("core UI audit fixes", () => {
     expect(planEntry).toMatch(/placeholder="Quiet in Clapham for 4"/);
     expect(planEntry).not.toMatch(/placeholder="[^"]*…/);
     expect(planCss).toMatch(/@media \(max-width: 900px\)[\s\S]*?\.planPage__intro\s*\{\s*margin:\s*10px auto 10px/);
-  });
-
-  it("leaves the map's own tools up during first-session arrival", () => {
-    // The arrival card once hid the map's tools and held the map `inert`, so
-    // the painted-pin probe found zero tappable marks anywhere on the canvas.
-    expect(mobileMapCss).not.toMatch(/body:has\(\.mapArrivalCard\)[^{]*\.mobileMapLocateFab/);
   });
 
   it("does not ship removed Next experimental options", () => {

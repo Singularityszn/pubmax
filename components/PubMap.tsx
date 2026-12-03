@@ -1056,8 +1056,8 @@ function useRememberedAreaInView(
 
 /**
  * What's On is a lens on the night, one row down from the map: the chip that
- * used to sit beside the drink lane is gone so the phone map rests on three
- * layers. It heads the phone Filters sheet and opens the same Tonight sheet.
+ * used to sit beside the drink lane is gone so the phone map rests on one
+ * Explore dock. It heads the phone Filters sheet and opens the same Tonight sheet.
  */
 function MobileMapTonightLens({
   rowCount,
@@ -5680,8 +5680,7 @@ export default function PubMap({
             <MapPriceLogDoor />
             {/* Pub Pal left the one top bar so the place name beside the
                 wordmark stays whole (finding 2.3). It keeps a named
-                shortcut here, beside the map's other destinations, and its
-                door on the map edge above Near me. */}
+                shortcut here, beside the map's other destinations. */}
             <Button
               asChild
               variant="secondary"
@@ -5693,7 +5692,7 @@ export default function PubMap({
               </Link>
             </Button>
             {/* The phone's door to the Pint Compass. Near me rests on the map
-                edge, which the three-layer rule keeps to one control, so its
+                edge, which the Explore dock rule keeps to one control, so its
                 sibling lives here among the map's other destinations. */}
             <Button
               asChild
