@@ -201,6 +201,16 @@ const UK_BASE_SPOONS_LABEL_EXPR: maplibregl.ExpressionSpecification = [
   ["coalesce", ["get", "spoonsLabel"], ["get", "listedPriceLabel"], ["get", "estimateLabel"], ""],
 ];
 
+/** A sourced price wins placement over an estimate, and an estimate over a bare pub. */
+const UK_BASE_SORT_KEY_EXPR: maplibregl.ExpressionSpecification = [
+  "case",
+  ["any", ["has", "spoonsBucket"], ["has", "listedPriceBucket"]],
+  0,
+  ["has", "estimateLabel"],
+  1,
+  2,
+];
+
 // Supercluster grouping radius in screen pixels: two diameters of the widest
 // cluster disc this scene draws (CLUSTER_MAX_RADIUS_PX, ring and casing
 // included). The radius spaces the discs on the ground, and the map opens
@@ -1160,6 +1170,7 @@ export function buildUkBase(ctx: SceneCtx) {
       "icon-allow-overlap": false,
       "icon-ignore-placement": false,
       "icon-padding": 3,
+      "symbol-sort-key": UK_BASE_SORT_KEY_EXPR,
       // The units tag, on exactly the deal the curated price tag takes: it is
       // a real symbol in the collision index, and where it will not fit the
       // TAG goes and the pin stays.

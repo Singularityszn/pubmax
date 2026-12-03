@@ -292,6 +292,26 @@ describe("UK base layer (unpriced, visually subordinate, never clustered)", () =
     expect(evaluateLabel(icon, { listedPriceBucket: 2 }, 15)).toBe("drink:pint-2");
     expect(evaluateLabel(icon, { spoonsBucket: 1 }, 15)).toBe("drink:pint-1");
   });
+
+  it("places a sourced price before an estimate, and an estimate before an unpriced pub", () => {
+    // MapLibre places lower symbol-sort-key values first, so they win collision.
+    const compiled = createExpression(layout("uk-base-point")["symbol-sort-key"] as never, {
+      type: "number",
+      "property-type": "data-driven",
+      expression: { interpolated: false, parameters: ["zoom", "feature"] },
+    } as never);
+    if (compiled.result !== "success") throw new Error("Sort key did not compile");
+    const sortKey = compiled.value;
+    const rank = (properties: Record<string, unknown>) =>
+      sortKey.evaluate({ zoom: 15 } as never, { type: 1, properties } as never) as number;
+    const listed = rank({ listedPriceBucket: 2, listedPriceLabel: "£5.00" });
+    const spoons = rank({ spoonsBucket: 1, spoonsLabel: "1.2u/£" });
+    const estimate = rank({ estimatePrice: 5.7, estimateLabel: "est. £5.70" });
+    const unpriced = rank({});
+    expect(listed).toBeLessThan(estimate);
+    expect(spoons).toBeLessThan(estimate);
+    expect(estimate).toBeLessThan(unpriced);
+  });
 });
 
 // A pub OSM maps with no name (lib/ukBasePubs.ts `unnamed`): a bare "Pub" pin
