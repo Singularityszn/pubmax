@@ -19,8 +19,8 @@
     "fsevents": false
   },
   "dependencies": {
-    "@modelcontextprotocol/ext-apps": "2.0.3",
-    "@modelcontextprotocol/sdk": "1.32.1",
+    "@modelcontextprotocol/ext-apps": "2.0.4",
+    "@modelcontextprotocol/sdk": "1.32.2",
     "postcss": "8.5.30",
     "tsx": "4.23.15",
     "zod": "4.6.7"
