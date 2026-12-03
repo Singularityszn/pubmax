@@ -34,8 +34,7 @@ begin
   );
 
   return v_result || jsonb_build_object(
-    'status_changed', v_result->>'outcome' = 'saved' and v_previous_status is distinct from p_status,
-    'previous_status', v_previous_status
+    'status_changed', v_result->>'outcome' = 'saved' and v_previous_status is distinct from p_status
   );
 end;
 $$;

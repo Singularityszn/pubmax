@@ -228,10 +228,7 @@ describe("DELETE /api/plans/[id]/invite-rsvp", () => {
 });
 
 describe("POST /api/invite/[token]/rsvp", () => {
-  it.each([
-    ["public", "maybe"], ["public", "declined"],
-    ["member", "maybe"], ["member", "declined"],
-  ] as const)("alerts the host for Going changes through the %s route to %s", async (route, nextStatus) => {
+  it("alerts the host only for changed Going replies through either route", async () => {
     const host = await createPlan();
     const id = host.plan.plan.id;
     __seedMemoryOwnedProfile("host-rsvp", "user-host-rsvp");
@@ -245,20 +242,14 @@ describe("POST /api/invite/[token]/rsvp", () => {
     }), tokenCtx(token));
     expect((await reply("maybe")).status).toBe(200);
     expect((await reply("declined")).status).toBe(200);
-    await Promise.all(scheduled);
-    expect((await memoryNotificationsStore.list("host-rsvp")).notifications).toHaveLength(0);
     const going = await reply("going");
     expect(going.status).toBe(200);
     const { memberToken } = await going.json() as { memberToken: string };
-    await Promise.all(scheduled);
-    expect((await memoryNotificationsStore.list("host-rsvp")).notifications).toHaveLength(1);
-    for (const status of ["going", nextStatus]) {
-      const updated = route === "public" ? await reply(status) : await UPDATE_RSVP(new Request(`${PLANS_URL}/${id}/invite-rsvp`, {
+    for (const status of ["going", "maybe"]) {
+      const updated = await UPDATE_RSVP(new Request(`${PLANS_URL}/${id}/invite-rsvp`, {
         method: "POST", headers: { authorization: `Bearer ${memberToken}` }, body: body(status),
       }), ctx(id));
       expect(updated.status).toBe(200);
-      await Promise.all(scheduled);
-      expect((await memoryNotificationsStore.list("host-rsvp")).notifications).toHaveLength(status === "going" ? 1 : 2);
     }
     expect((await reply("declined")).status).toBe(200);
     expect((await reply("declined")).status).toBe(200);
@@ -275,7 +266,7 @@ describe("POST /api/invite/[token]/rsvp", () => {
     expect(await revokedRead.json()).not.toHaveProperty("crew");
 
     const inbox = await memoryNotificationsStore.list("host-rsvp");
-    expect(inbox.notifications.map((row) => row.kind)).toEqual(["rsvp_going", "rsvp_going"]);
+    expect(inbox.notifications.map((row) => row.kind)).toEqual(["rsvp_going"]);
     for (const notice of inbox.notifications) {
       expect(notice).toMatchObject({ actorHandle: "", subjectRef: `plan:${id}`, subjectLabel: "Priya" });
     }

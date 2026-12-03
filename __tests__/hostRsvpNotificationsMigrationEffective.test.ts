@@ -53,20 +53,18 @@ describe.skipIf(postgresSkipReason() !== null)("host RSVP delivery storage", () 
       '${plan}', repeat('a',64), 'Guest', '${status}', '${guest}', null, 'Guest',
       repeat('b',64), repeat('c',64), repeat('d',64), now(), 200)`)) as unknown;
 
-    expect(reply("maybe")).toMatchObject({ outcome: "saved", status_changed: true, previous_status: null });
-    expect(reply("maybe")).toMatchObject({ outcome: "saved", status_changed: false, previous_status: "maybe" });
-    expect(reply("declined")).toMatchObject({ outcome: "saved", status_changed: true, previous_status: "maybe" });
+    expect(reply("maybe")).toMatchObject({ outcome: "saved", status_changed: true });
+    expect(reply("maybe")).toMatchObject({ outcome: "saved", status_changed: false });
+    expect(reply("declined")).toMatchObject({ outcome: "saved", status_changed: true });
     expect(reply("invalid")).toMatchObject({ outcome: "invalid", status_changed: false });
     expect(reply("going")).toMatchObject({ outcome: "saved", member_id: guest, status_changed: true });
     expect(reply("going")).toMatchObject({ outcome: "saved", member_id: guest, status_changed: false });
-    expect(reply("maybe")).toMatchObject({ outcome: "saved", member_id: null, status_changed: true, previous_status: "going" });
-    expect(reply("going")).toMatchObject({ outcome: "saved", member_id: guest, status_changed: true, previous_status: "maybe" });
     expect(db().sql(`select count(*) from public.plan_crew_members where plan_id = '${plan}'`)).toBe("2");
     expect(() => db().sql(`insert into public.plan_invite_rsvps
       (plan_id, submitter_hash, display_name, status, member_id)
       values ('${plan}', repeat('f',64), 'Duplicate guest', 'going', '${guest}')`))
       .toThrow(/duplicate key/);
-    expect(reply("declined")).toMatchObject({ outcome: "saved", member_id: null, status_changed: true, previous_status: "going" });
+    expect(reply("declined")).toMatchObject({ outcome: "saved", member_id: null, status_changed: true });
     expect(db().sql(`select id from public.plan_crew_members
       where plan_id = '${plan}' and membership_revoked_at is null`)).toBe(host);
     expect(db().sql(`select token_hash = repeat('b',64) from public.plan_crew_members where id = '${guest}'`)).toBe("f");

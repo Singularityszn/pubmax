@@ -101,16 +101,6 @@ describe("canonical invite RSVP membership store", () => {
     expect(result.membership?.memberToken).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  it.each(["maybe", "declined"] as const)("preserves the previous Going status when a reply changes to %s", async (status) => {
-    storeHarness.rpc.mockResolvedValue({
-      data: { outcome: "saved", is_update: true, status_changed: true, previous_status: "going", member_id: null },
-      error: null,
-    });
-
-    expect(await supabaseRsvpStore.upsert(PLAN_ID, SUBMITTER_HASH, "Priya", status))
-      .toMatchObject({ isUpdate: true, statusChanged: true, previousStatus: "going", membership: null });
-  });
-
   it("still saves the RSVP while the notice migration is pending", async () => {
     storeHarness.rpc
       .mockResolvedValueOnce({ data: null, error: { code: "PGRST202" } })

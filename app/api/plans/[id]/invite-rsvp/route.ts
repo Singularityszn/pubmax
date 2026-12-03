@@ -101,14 +101,14 @@ export async function POST(request: Request, context: Context): Promise<Response
   }
 
   try {
-    const { summary, isUpdate, statusChanged, previousStatus, membership } = await rsvpStore().upsert(
+    const { summary, isUpdate, statusChanged, membership } = await rsvpStore().upsert(
       planId,
       submitterHash,
       displayName,
       status,
       { memberToken: memberToken!, identity },
     );
-    if (statusChanged) deferPlanRsvpNotice(planId, status, displayName, previousStatus);
+    if (statusChanged) deferPlanRsvpNotice(planId, status, displayName);
     const response = jsonNoStore({ summary, isUpdate, ...(membership ?? {}) }, { status: 200 });
     return membership
       ? attachPlanMemberSession(response, request, planId, membership.memberToken)

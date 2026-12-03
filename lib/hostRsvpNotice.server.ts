@@ -6,8 +6,8 @@ import { emitNotification } from "@/lib/notificationsStore";
 import { isProfileTombstoned, profileStore } from "@/lib/profileStore";
 import { fireAndForgetPush, notifyHostRsvpPush } from "@/lib/pushSender";
 
-export function deferPlanRsvpNotice(planId: string, status: RsvpStatus, guestName: string, previousStatus: RsvpStatus | null): void {
-  if (status !== "going" && previousStatus !== "going") return;
+export function deferPlanRsvpNotice(planId: string, status: RsvpStatus, guestName: string): void {
+  if (status !== "going") return;
   fireAndForgetPush(async () => {
     const hostUserId = await planHostUserId(planId);
     if (!hostUserId) return;
