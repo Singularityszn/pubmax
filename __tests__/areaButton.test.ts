@@ -349,20 +349,20 @@ describe("areaCoverageLabel + areaElsewhereOptions — honest evidence", () => {
   const now = new Date("2026-07-13T12:00:00.000Z");
 
   it("shows a warning for an unreviewed area", () => {
-    expect(areaCoverageLabel(getNightArea("clapham"), now)).toEqual({ label: "Explore pubs", tone: "discovery" });
+    expect(areaCoverageLabel(getNightArea("clapham"), now)).toEqual({ label: "Rough guess", tone: "discovery" });
   });
 
   it("labels warned areas the way the plan intake does", () => {
     expect(areaCoverageLabel(getNightArea("shoreditch"), now)).toEqual({
-      label: "Explore pubs",
+      label: "Rough guess",
       tone: "discovery",
     });
     expect(areaCoverageLabel(getNightArea("dalston"), now)).toEqual({
-      label: "Explore pubs",
+      label: "Rough guess",
       tone: "discovery",
     });
     expect(areaCoverageLabel(getNightArea("richmond"), now)).toEqual({
-      label: "Explore pubs",
+      label: "Rough guess",
       tone: "discovery",
     });
   });
@@ -375,7 +375,7 @@ describe("areaCoverageLabel + areaElsewhereOptions — honest evidence", () => {
       getNightArea("clapham").centre.lng,
       getNightArea("clapham").centre.lat,
     ]);
-    expect(clapham?.coverage).toEqual({ label: "Explore pubs", tone: "discovery" });
+    expect(clapham?.coverage).toEqual({ label: "Rough guess", tone: "discovery" });
   });
 });
 

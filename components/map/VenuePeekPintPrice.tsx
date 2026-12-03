@@ -15,16 +15,14 @@ import {
   type VenuePriceLane,
 } from "@/lib/venuePriceLane";
 
-function PeekPriceFigure({ venueId, lane, price, compact }: {
+function PeekPriceFigure({ venueId, price, compact }: {
   venueId: string;
-  lane: VenuePriceLane | null;
   price: Pick<NonNullable<ReturnType<typeof peekPriceChip>>, "figure" | "priceGbp" | "observed" | "trust">;
   compact: boolean;
 }) {
   const band = priceBand(price.priceGbp, priceBandAreaForVenue(venueId));
-  const aging = peekPriceAging(lane);
   const figure = price.observed ? (
-    <PriceBadge band={band} className={aging ? "priceBadge--aging" : undefined}>
+    <PriceBadge band={band}>
       {price.figure}
     </PriceBadge>
   ) : (
@@ -87,7 +85,7 @@ export default function VenuePeekPintPrice({
   if (isPub && !price?.observed && !firstDropNudgeMayClaimAbsence(dropReadStatus)) {
     return <span role="status"><small>{DROP_READ_UNAVAILABLE_LINE}</small></span>;
   }
-  if (price) return <PeekPriceFigure venueId={venueId} lane={lane} price={price} compact={compact} />;
+  if (price) return <PeekPriceFigure venueId={venueId} price={price} compact={compact} />;
   if (!isPub) return null;
   if (deals.status !== "ready") {
     return <span role="status"><small>{deals.status === "loading" ? "Loading…" : "Deal information is unavailable right now."}</small></span>;

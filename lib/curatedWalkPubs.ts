@@ -7,7 +7,7 @@ import { isPubVenue } from "@/lib/venueKindFilters";
 import type { Venue } from "@/lib/venues";
 import type { ZonePintIndex } from "@/lib/zones";
 
-type CuratedWalkPubRow = MapVenueListModel["rows"][number] & { priceQualification?: string };
+type CuratedWalkPubRow = MapVenueListModel["rows"][number];
 
 export type CuratedWalkStopPubs = {
   rows: CuratedWalkPubRow[];
