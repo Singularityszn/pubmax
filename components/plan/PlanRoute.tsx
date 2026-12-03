@@ -125,7 +125,7 @@ export default function PlanRoute({
       ) : null}
       {walkRouteHref ? (
         <Button asChild variant="secondary" className="planRoute__walk">
-          <Link href={walkRouteHref}>
+          <Link<string> href={walkRouteHref}>
             See the walking route
             <ArrowUpRight size={20} aria-hidden="true" />
           </Link>
@@ -148,7 +148,7 @@ export default function PlanRoute({
                   <MysteryStopTitle venueId={stop.venueId} name={stop.venueName} position={stop.position} alreadyVisited={visitedPositions.includes(stop.position)} />
                   {priceLine ? <small className="planRoute__selectedDrinkPrice">{priceLine}</small> : null}
                   <StopEventBadge event={events.get(stop.venueId)} />
-                  <Link href={walkRouteHref
+                  <Link<string> href={walkRouteHref
                     ? `${walkRouteHref}&sel=${encodeURIComponent(stop.venueId)}` as Route
                     : venueMapUrl(stop.venueId)}>Open on the map</Link>
                   <StopGetIn state={state} signal={signal} />

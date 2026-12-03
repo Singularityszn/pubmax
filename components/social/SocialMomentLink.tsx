@@ -12,7 +12,7 @@ import { momentHref } from "@/components/nav/navigationModel";
  */
 export default function SocialMomentLink() {
   return (
-    <Link prefetch={false} href={momentHref("/social")}>
+    <Link<string> prefetch={false} href={momentHref("/social")}>
       Save a Moment
     </Link>
   );

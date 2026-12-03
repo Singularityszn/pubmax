@@ -81,7 +81,7 @@ function HistoricListedPint({
           {venueId ? (
             <>
               {" "}
-              <Link prefetch={false} href={pintDropDoorHref(venueId)} className="hdPriceLog">
+              <Link<string> prefetch={false} href={pintDropDoorHref(venueId)} className="hdPriceLog">
                 {LANDING_RECEIPT_LABEL}
               </Link>
             </>
@@ -159,14 +159,14 @@ export default function HistoricPubDetail({
         lede={lede}
         primary={
           isMeetupPilot ? undefined : (
-            <Link prefetch={false} href={mapHref ?? "/map"}>
+            <Link<string> prefetch={false} href={mapHref ?? "/map"}>
               {mapHref ? "Open on the map" : "Open the map"}
             </Link>
           )
         }
         secondary={
           actionVenueId ? (
-            <Link href={planNightHref(actionVenueId)}>Plan a night here</Link>
+            <Link<string> href={planNightHref(actionVenueId)}>Plan a night here</Link>
           ) : undefined
         }
       >
@@ -181,7 +181,7 @@ export default function HistoricPubDetail({
               {pub.name} is a former venue. The nearby pub below is a separate, currently listed place.
             </p>
             <p>
-              <Link href={meetupPub.href as Route}>{meetupPub.name}</Link>
+              <Link<string> href={meetupPub.href as Route}>{meetupPub.name}</Link>
             </p>
             <p className="hdMeetupSource">
               Pub record listed by {meetupPub.source}, collected {collectedDay(meetupPub.observedOn)}.

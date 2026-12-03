@@ -95,7 +95,7 @@ export function OutCardBody({ row, onOpen, titleLevel = 2 }: OutCardBodyProps) {
         // queue 63 server renders in front of the answer the reader is waiting
         // for. The fence cannot see it through `route.href`, so the guard is
         // stated here rather than left to it.
-        <Link className="outCard" prefetch={false} href={route.href} onClick={onOpen}>
+        <Link<string> className="outCard" prefetch={false} href={route.href} onClick={onOpen}>
           {content}
         </Link>
       )}

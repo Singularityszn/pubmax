@@ -238,7 +238,7 @@ export default function SavedListDetail({
           <h1 id="listDetailHeading" className="listDetailTitle">
             {listType}
           </h1>
-          <Link className="listDetailAuthor" href={profilePath(owner)}>
+          <Link<string> className="listDetailAuthor" href={profilePath(owner)}>
             By @{owner}
           </Link>
         </div>
@@ -274,7 +274,7 @@ export default function SavedListDetail({
           />
         </div>
         {mapHref ? (
-          <Link className="listMapAction" href={mapHref}>
+          <Link<string> className="listMapAction" href={mapHref}>
             View list on the map
           </Link>
         ) : null}
@@ -290,7 +290,7 @@ export default function SavedListDetail({
           <ul className="savedListItems">
             {venues.map((venue) => (
               <li className="savedItem listDetailItem" key={`${venue.venueId}:${venue.listType}`}>
-                <Link className="savedItemVenue" href={venue.venueMapUrl}>
+                <Link<string> className="savedItemVenue" href={venue.venueMapUrl}>
                   {venue.venueName}
                 </Link>
                 {venue.note ? <span className="savedItemNote">{venue.note}</span> : null}

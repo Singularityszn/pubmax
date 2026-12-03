@@ -238,6 +238,35 @@ describe("a swap on a cheap plan", () => {
     expect(swapPriceNote(stop, swapped)).toBe(", £0.20 less");
   });
 
+  it("compares a chosen drink only with the same drink, and otherwise a pint with a pint", () => {
+    const drink = (category: "wine" | "soft-drink", pence: number) => ({
+      category, pence, serving: null, source: "community", reportedAt: "2026-11-01T00:00:00.000Z",
+    } as const);
+    const wineStop = { ...generated(wire("queens", null, 600), [wire("bell", null, 650)]), selectedDrinkPriceEvidence: drink("wine", 900) };
+    expect(swapDraftStop(wineStop, new Set(), cheap)).toBe(wineStop);
+    expect(heldSwapLine(wineStop, new Set(), cheap)?.line)
+      .toBe("No cheaper pub fits nearby. BELL is £6.50, £0.50 more. Swap again to take it.");
+    const confirmed = swapDraftStop(wineStop, new Set(), { ...cheap, confirmedVenueId: "bell" });
+    expect(swapPriceNote(wineStop, confirmed)).toBe(", £0.50 more");
+
+    const pintStop = generated(wire("queens", null, 600), [wire("crown", null, 750)]);
+    pintStop.alternatives[0]!.selectedDrinkPriceEvidence = drink("soft-drink", 250);
+    expect(swapDraftStop(pintStop, new Set(), cheap)).toBe(pintStop);
+    const taken = swapDraftStop(pintStop);
+    expect(swapPriceNote(pintStop, taken)).toBe(", £1.50 more");
+
+    const wineAlt = { ...generated(wire("queens", null, 600), [wire("rose", null, 700)]), selectedDrinkPriceEvidence: drink("wine", 900) };
+    wineAlt.alternatives[0]!.selectedDrinkPriceEvidence = drink("wine", 800);
+    const cheaperWine = swapDraftStop(wineAlt, new Set(), cheap);
+    expect(cheaperWine.venueId).toBe("rose");
+    expect(swapPriceNote(wineAlt, cheaperWine)).toBe(", £1.00 less a drink");
+
+    const winePintless = { ...generated(wire("queens", null, null), [wire("oak", null, 500)]), selectedDrinkPriceEvidence: drink("wine", 900) };
+    expect(heldSwapLine(winePintless, new Set(), cheap)?.line)
+      .toBe("No cheaper pub fits nearby. OAK has no price to compare yet. Swap again to take it.");
+    expect(swapPriceNote(winePintless, swapDraftStop(winePintless))).toBe("");
+  });
+
   it("keeps the area line on a pub swapped in from the generator's own list", () => {
     const swapped = swapDraftStop(queensHead(), new Set(), { ...cheap, confirmedVenueId: "glasshouse" });
     expect(swapped.reason).toBeTruthy();

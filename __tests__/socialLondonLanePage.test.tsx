@@ -7,6 +7,7 @@
 
 import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ViewerSession } from "@/components/auth/useViewerSession";
@@ -273,6 +274,23 @@ describe("/social signed out, London lane paused", () => {
 });
 
 describe("/social while the session is still answering", () => {
+  it("renders public pint choices before account restoration or hydration", () => {
+    setSession("unresolved");
+    const html = renderToStaticMarkup(createElement(SocialPageClient, {
+      initialState: posts,
+      friendsLaunchEnabled: true,
+      londonLaneOpen: true,
+      rivalry: [],
+      heritageCrawls: [],
+      publicAlternatives: ALTERNATIVES,
+    }));
+    const document = new DOMParser().parseFromString(html, "text/html");
+    expect(document.querySelector('a[href="/map?sel=venue-lamb"]')?.textContent).toBe("The Lamb");
+    expect(document.querySelector(".priceBadge")?.textContent).toContain("£5.50");
+    expect(document.querySelector(`[href="${SOCIAL_SIGN_IN_HREF}"]`)).toBeNull();
+    expect(transport.request).not.toHaveBeenCalled();
+  });
+
   it("does not show a stranger's lane to somebody who may be signed in", async () => {
     setSession("unresolved");
     await renderSocial(true);

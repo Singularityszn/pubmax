@@ -15,6 +15,8 @@
 // stays on Tonight reporting VENUE_ACCEPTANCE_STORAGE_ERROR rather than
 // navigating, so a claimed-but-unrecorded acceptance cannot exist.
 
+import { z } from "zod";
+
 import { LONDON_BOROUGHS } from "@/lib/boroughs";
 import { type CityId } from "@/lib/cities";
 import { cityIdFromVenueId } from "@/lib/cityVenueIds";
@@ -30,6 +32,7 @@ import { venueAcceptUrl, venueMapUrl } from "@/lib/venueMapUrl";
 
 // Built from the canonical patch registry so an unknown id can never slip in.
 const LONDON_PATCH_IDS = new Set<string>(NIGHT_PATCHES.map((patch) => patch.id));
+const EVENT_START = z.iso.datetime({ offset: true });
 
 /**
  * Canonicalise Tonight's remembered area into an area PlanningIntent will accept.
@@ -49,7 +52,7 @@ export type TonightAcceptanceInput = {
   /** The area Tonight's list was ordered from (remembered patch or borough), or
    *  null when the order came from the person's live location. */
   area: RememberedArea | null;
-  /** Tonight answers "tonight"; like Near, no explicit future date is chosen. */
+  /** Exact start from the selected event listing, when supplied. */
   startsAt: string | null;
   /** Source freshness behind the listing (the response's sourceObservedAt, which
    *  is null when the source time is unknown — never the request instant). */
@@ -99,20 +102,24 @@ export function acceptTonightVenue(
   options: PlanningIntentOptions = {},
 ): VenueAcceptance {
   const browseHref = venueMapUrl(input.venueId);
+  const now = typeof options.now === "function" ? options.now() : options.now ?? Date.now();
+  const exactStart = EVENT_START.safeParse(input.startsAt);
+  const startTime = exactStart.success ? Date.parse(exactStart.data) : NaN;
+  const startsAt = startTime > now ? new Date(startTime).toISOString() : null;
 
   const intentInput: PlanningIntentInput = {
     source: "tonight",
     cityId: cityIdFromVenueId(input.venueId) ?? input.fallbackCityId,
     acceptedVenueId: input.venueId,
     acceptedArea: canonicalArea(input.area),
-    startsAt: input.startsAt,
+    startsAt,
     displayEvidence: {
       kind: input.evidenceKind ?? "whats-on",
       observedAt: input.observedAt,
     },
   };
 
-  const intent = writePlanningIntent(intentInput, options);
+  const intent = writePlanningIntent(intentInput, { ...options, now });
   if (!intent) {
     return { accepted: false, href: browseHref, telemetry: null };
   }

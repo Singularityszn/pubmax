@@ -987,8 +987,9 @@ export default function PrivacyPage() {
               reject delayed requests. Plan decision IDs are kept to prevent
               duplicate alerts. Deleting your account removes its Plan device
               bindings and session records.
-              Message alerts are separate and off by default. If you enable
-              them, we link your browser subscription or phone device token
+              Message and new-follower alerts share one opt-in and are off by default.
+              Follower alerts open Activity for Follow back. If you enable
+              alerts, we link your browser subscription or phone device token
               to your account and sign-in session. We store your alert and preview preferences,
               muted chats, the chat open on that device and when it was last
               seen, and message IDs used to prevent duplicate alerts.
@@ -998,7 +999,7 @@ export default function PrivacyPage() {
               background. Phone alerts show the sender&rsquo;s name or handle on the lock screen, with no message text.
               Closed-app browser alerts show no message text. A displayed preview can remain after a message is unsent.
               In the inbox, open Message notifications and choose Turn off
-              alerts on all devices to stop message alerts for your account.
+              alerts on all devices to stop message and new-follower alerts for your account.
               When you sign out or switch accounts, we try to detach the device
               and close its message notifications. Failed detach requests wait
               for another connection. An alert already on its way can

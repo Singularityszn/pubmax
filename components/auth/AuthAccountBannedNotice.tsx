@@ -18,7 +18,7 @@ export default function AuthAccountBannedNotice({
     <div className={className} role="alert">
       <span>
         {AUTH_ACCOUNT_BANNED_MESSAGE}{" "}
-        <Link className="authBannedNoticeLink" href={AUTH_ACCOUNT_BANNED_TERMS_PATH}>
+        <Link<string> className="authBannedNoticeLink" href={AUTH_ACCOUNT_BANNED_TERMS_PATH}>
           Community guidelines
         </Link>
       </span>

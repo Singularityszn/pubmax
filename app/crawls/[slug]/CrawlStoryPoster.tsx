@@ -113,7 +113,7 @@ export default function CrawlStoryPoster({
         titleId="storyHeading"
         lede={story.summary || undefined}
         primary={
-          <Link prefetch={false} href={crawlMapHref(story)}>
+          <Link<string> prefetch={false} href={crawlMapHref(story)}>
             Start this crawl
           </Link>
         }

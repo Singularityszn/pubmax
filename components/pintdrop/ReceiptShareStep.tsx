@@ -55,7 +55,7 @@ export default function ReceiptShareStep({ share }: { share: ReceiptShare }) {
           <Share2 size={16} aria-hidden="true" />
           Share your receipt
         </Button>
-        <Link className="receiptShareStep__open" href={share.path}>
+        <Link<string> className="receiptShareStep__open" href={share.path}>
           Open the receipt
         </Link>
       </div>

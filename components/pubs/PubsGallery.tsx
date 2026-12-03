@@ -170,7 +170,7 @@ export default function PubsGallery({
                   ) : (
                     <>
                       <span className="pubsCardNoPrice">No listed price yet.</span>{" "}
-                      <Link
+                      <Link<string>
                         className="pubsCardLog"
                         href={pintDropDoorHref(pub.id)}
                         prefetch={false}
@@ -209,7 +209,7 @@ export default function PubsGallery({
                     chunks in front of this page's answer. `prefetch={false}`
                     costs nothing and warms nothing. */}
                 <div className="pubsCardLinks">
-                  <Link
+                  <Link<string>
                     className="pubsMapLink"
                     href={venueMapUrl(pub.id)}
                     prefetch={false}

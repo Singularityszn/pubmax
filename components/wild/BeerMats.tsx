@@ -203,7 +203,7 @@ function BeerMat({
               <span className="beerMatDrink">{row.drinkLabel || "Drink not recorded"}</span>
               <span className="beerMatSource">{row.servingSize || "Serving not recorded"}</span>
 
-              <Link
+              <Link<string>
                 prefetch={false}
                 className="beerMatLog"
                 href={`${tonightCheapPintHref(row)}&log=1` as Route}

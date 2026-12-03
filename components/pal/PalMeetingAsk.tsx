@@ -31,7 +31,7 @@ export default function PalMeetingAsk({ question }: { question: string }) {
   const send = (raw: string) => {
     const text = raw.trim();
     if (!text) return;
-    router.push(`/pal/chat?ask=${encodeURIComponent(text)}` as Route);
+    router.push<string>(`/pal/chat?ask=${encodeURIComponent(text)}` as Route);
   };
   return (
     <div className="palMeetingAsk">

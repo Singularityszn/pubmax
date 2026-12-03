@@ -17,7 +17,7 @@ import "./feedSightings.css";
 
 function SightingRow({ sighting }: { sighting: SightingDTO }) {
   return (
-    <Link
+    <Link<string>
       className="feedSighting"
       href={sighting.venueMapUrl}
       aria-label={`${sighting.drink} at ${sighting.priceLabel}, ${sighting.venueName}. Open on the map.`}

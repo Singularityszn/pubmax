@@ -33,6 +33,8 @@ Refreshed: `maplibre-source-wiring`, `maplibre-terrain-rendering`, `maplibre-til
 
 Added, because refreshed skills point at them and this app styles MapLibre maps: `maplibre-cartography`, `maplibre-fonts-glyphs`, `maplibre-sprites-icons`.
 
+See the [local CJK guidance](maplibre-fonts-glyphs/SKILL.md#noto-for-global-maps) for the main app and public map widget.
+
 Left upstream: `maplibre-pmtiles-patterns` (this app does not host PMTiles), `maplibre-mapbox-migration`, `maplibre-running-evals`, and `maplibre-skill-authoring`. Vendored copies do not link to other uninstalled MapLibre skills. PMTiles setup stays on the Protomaps docs already cited in `maplibre-tile-sources`.
 
 ### Cap-go/capgo-skills

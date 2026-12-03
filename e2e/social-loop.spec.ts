@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-import { expectStreamedPageSettled } from "@/e2e/helpers/streamedPage";
+import { expectHydrated, expectStreamedPageSettled } from "@/e2e/helpers/streamedPage";
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -153,7 +153,10 @@ for (const hasDrops of [false, true]) {
     expect(response?.status()).toBe(200);
     // The city table prints only with real counts in every row (lib/cityRivalry.ts),
     // so the lazy-load anchor it leaves behind is what the reader scrolls to.
-    await page.locator(".discoverAnalysisAnchor").scrollIntoViewIfNeeded();
+    await expectStreamedPageSettled(page);
+    const analysisAnchor = page.locator(".discoverAnalysisAnchor");
+    await expectHydrated(analysisAnchor);
+    await analysisAnchor.scrollIntoViewIfNeeded();
     await expect.poll(() => dropReads).toBeGreaterThan(0);
     const board = page.getByRole("region", { name: "Recently logged cheap pints" });
     if (hasDrops) {
@@ -183,7 +186,9 @@ test("discover mobile price badges stay stable and inside the viewport", async (
   // segment in the document holds two #cheap-title headings.
   await expectStreamedPageSettled(page);
 
-  await page.locator("#cheap-title").scrollIntoViewIfNeeded();
+  const cheapTitle = page.locator("#cheap-title");
+  await expectHydrated(cheapTitle);
+  await cheapTitle.scrollIntoViewIfNeeded();
   const badges = page.locator(".leaderboard .priceBadge");
   await expect(badges.first()).toBeVisible({ timeout: 15_000 });
 

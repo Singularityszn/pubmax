@@ -3861,7 +3861,7 @@ function PlanComposerForm({
                     </div>
                     <div className="planComposer__coverageActions">
                       <span>{summary.label}</span>
-                      <Link className="planComposer__coverageMapLink" href={nightAreaMapHref(area)} aria-label={`Explore ${area.name} pubs on the map`}>Explore map</Link>
+                      <Link<string> className="planComposer__coverageMapLink" href={nightAreaMapHref(area)} aria-label={`Explore ${area.name} pubs on the map`}>Explore map</Link>
                     </div>
                   </li>
                 );
@@ -3882,7 +3882,7 @@ function PlanComposerForm({
                     </div>
                     <div className="planComposer__coverageActions">
                       <span>{summary.label}</span>
-                      <Link className="planComposer__coverageMapLink" href={nightAreaMapHref(area)} aria-label={`Explore ${area.name} pubs on the map`}>Explore map</Link>
+                      <Link<string> className="planComposer__coverageMapLink" href={nightAreaMapHref(area)} aria-label={`Explore ${area.name} pubs on the map`}>Explore map</Link>
                     </div>
                   </li>
                 );

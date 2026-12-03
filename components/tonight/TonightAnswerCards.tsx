@@ -68,7 +68,7 @@ function CheapestCard({ cheapest }: { cheapest: TonightCheapestAnswer | null }) 
     <li className="tonightAnswer" data-testid="tonight-answer-cheapest" data-basis={cheapest.basis}>
       <h2 className="tonightAnswerTitle">{tonightCheapestHeading(cheapest.basis)}</h2>
       <p className="tonightAnswerLead">
-        <Link
+        <Link<string>
           prefetch={false}
           href={(cheapest.mapHref as Route | undefined) ?? mapHref(cheapest.venueId)}
           className="tonightAnswerLink"
@@ -94,7 +94,7 @@ function RegularNightRow({ night }: { night: RegularNight }) {
     <li className="tonightRegularRow" data-kind={night.kind}>
       <span className="tonightRegularTitle">
         {night.venueId ? (
-          <Link prefetch={false} href={mapHref(night.venueId)} className="tonightAnswerLink">
+          <Link<string> prefetch={false} href={mapHref(night.venueId)} className="tonightAnswerLink">
             {night.placeName}
           </Link>
         ) : (
@@ -130,7 +130,7 @@ function DrinkerNightRow({ night }: { night: DrinkerRegularNight }) {
   return (
     <li className="tonightRegularRow" data-kind={night.kind} data-source="drinker" data-confirmed={night.confirmed}>
       <span className="tonightRegularTitle">
-        <Link prefetch={false} href={mapHref(night.venueId)} className="tonightAnswerLink">
+        <Link<string> prefetch={false} href={mapHref(night.venueId)} className="tonightAnswerLink">
           {night.placeName}
         </Link>
       </span>
@@ -265,7 +265,7 @@ function OnTonightCard({
                   <ExternalLink size={14} aria-hidden="true" />
                 </a>
               ) : (
-                <Link prefetch={false} href={listing.href as Route} className="tonightAnswerLink">
+                <Link<string> prefetch={false} href={listing.href as Route} className="tonightAnswerLink">
                   {listing.title}
                 </Link>
               )

@@ -85,13 +85,13 @@ export default function AccountMenu({
       </div>
 
       <nav className="authAccountLinks" aria-label="Your pages">
-        <Link href={profilePath} onClick={onNavigate}>
+        <Link<string> href={profilePath} onClick={onNavigate}>
           Your profile
         </Link>
-        <Link href={wantedPath} onClick={onNavigate}>
+        <Link<string> href={wantedPath} onClick={onNavigate}>
           Your pubs to try
         </Link>
-        <Link href={editPath} onClick={onNavigate}>
+        <Link<string> href={editPath} onClick={onNavigate}>
           Edit profile
         </Link>
       </nav>

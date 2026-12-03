@@ -87,8 +87,8 @@ describe("Log a price lives on the map and the venue sheet", () => {
     // under the price picker sent Home back to More map controls
     // (e2e/price-intent-lifecycle.spec.ts).
     const source = read("components/map/MapPriceLogDoor.tsx");
-    expect(source).toMatch(/router\.replace\(liveHref\(\)\)/);
-    expect(source).not.toMatch(/router\.push\(/);
+    expect(source).toMatch(/router\.replace(<string>)?\(liveHref\(\)\)/);
+    expect(source).not.toMatch(/router\.push(<string>)?\(/);
   });
 
   it("keeps the venue sheet's one price door", () => {

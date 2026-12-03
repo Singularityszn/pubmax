@@ -34,7 +34,7 @@ export default function PintDropRecovery({ handle }: { handle: string }) {
       <ul>
         {unsent.map(({ clientRequestId, drop }) => (
           <li key={clientRequestId} className="socialOutboxItem">
-            <Link prefetch={false} href={venueMapUrl(drop.venueId)}>{drop.venueName || "View pub"}</Link>
+            <Link<string> prefetch={false} href={venueMapUrl(drop.venueId)}>{drop.venueName || "View pub"}</Link>
             <p>{drop.drink}</p>
             <p role="status">{drop.optimistic?.message}</p>
             {drop.optimistic?.state === "failed" ? (

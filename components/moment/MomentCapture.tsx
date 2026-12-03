@@ -561,7 +561,7 @@ export default function MomentCapture(): React.JSX.Element {
     // The receipt is the live region above the fields. Leaving on the same
     // tick unmounted it before a reader or a screen reader met it (battle
     // test L09), so the way back waits one beat for the line to land.
-    window.setTimeout(() => router.replace(returnTo), MOMENT_SAVED_RECEIPT_MS);
+    window.setTimeout(() => router.replace<string>(returnTo), MOMENT_SAVED_RECEIPT_MS);
   }
 
   return (
@@ -595,7 +595,7 @@ export default function MomentCapture(): React.JSX.Element {
             Save this Moment
           </button>
         }
-        secondary={<Link href={returnTo}>Back</Link>}
+        secondary={<Link<string> href={returnTo}>Back</Link>}
       >
         <p className="momentPrivacy">
           <LockKeyhole size={14} aria-hidden="true" /> Private first

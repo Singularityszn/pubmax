@@ -8,6 +8,7 @@ import {
   fetchWalkLeg,
   ORS_FOOT_WALKING_URL,
   orsApiKey,
+  requestWalkLeg,
   type WalkRouteFetch,
 } from "@/lib/walkRouteProvider";
 import type { LngLat } from "@/lib/walkRoute";
@@ -96,23 +97,24 @@ describe("fetchWalkLeg", () => {
     expect(doFetch).not.toHaveBeenCalled();
   });
 
-  it("falls back to null on a non-200", async () => {
-    const doFetch = vi
-      .fn<WalkRouteFetch>()
-      .mockResolvedValue({ ok: false, status: 429, json: async () => ({}) });
-    expect(await fetchWalkLeg(A, B, { apiKey: "k", doFetch })).toBeNull();
-  });
+  it.each([[400, false], [404, false], [429, false], [500, true], [503, true]])(
+    "falls back to null on HTTP %i and marks it retryable: %s",
+    async (status, retryable) => {
+      const doFetch = vi.fn<WalkRouteFetch>().mockResolvedValue({ ok: false, status, json: async () => ({}) });
+      expect(await requestWalkLeg(A, B, { apiKey: "k", doFetch })).toEqual({ route: null, retryable });
+    },
+  );
 
-  it("falls back to null on a malformed payload", async () => {
+  it("falls back to null on a malformed payload without a retry", async () => {
     const doFetch = vi
       .fn<WalkRouteFetch>()
       .mockResolvedValue({ ok: true, status: 200, json: async () => ({ features: [] }) });
-    expect(await fetchWalkLeg(A, B, { apiKey: "k", doFetch })).toBeNull();
+    expect(await requestWalkLeg(A, B, { apiKey: "k", doFetch })).toEqual({ route: null, retryable: false });
   });
 
-  it("falls back to null when the fetch throws (network error / abort)", async () => {
+  it("falls back to a retryable null when the fetch throws (network error)", async () => {
     const doFetch = vi.fn<WalkRouteFetch>().mockRejectedValue(new Error("boom"));
-    expect(await fetchWalkLeg(A, B, { apiKey: "k", doFetch })).toBeNull();
+    expect(await requestWalkLeg(A, B, { apiKey: "k", doFetch })).toEqual({ route: null, retryable: true });
   });
 
   it("degrades to null when the ORS call outruns the per-call timeout", async () => {
@@ -126,7 +128,7 @@ describe("fetchWalkLeg", () => {
         );
       }),
     );
-    expect(await fetchWalkLeg(A, B, { apiKey: "k", doFetch, timeoutMs: 5 })).toBeNull();
+    expect(await requestWalkLeg(A, B, { apiKey: "k", doFetch, timeoutMs: 5 })).toEqual({ route: null, retryable: true });
     expect(doFetch).toHaveBeenCalledTimes(1);
     // The signal handed to fetch is the bounded deadline signal, and it aborted.
     expect(defined(doFetch.mock.calls[0])[1].signal?.aborted).toBe(true);

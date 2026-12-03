@@ -24,7 +24,7 @@ export default function SocialMediaTiles({
         const mediaHeld = post.moderationState !== "approved";
         return (
           <li key={post.id}>
-            <Link href={socialPostPermalink(post.id, "gallery")} prefetch={false} className={styles.tile} aria-label={label}>
+            <Link<string> href={socialPostPermalink(post.id, "gallery")} prefetch={false} className={styles.tile} aria-label={label}>
               {mediaHeld ? <SocialMediaReview tile kind={post.video ? "Video" : "Photo"} /> : source ? (
                 // eslint-disable-next-line @next/next/no-img-element -- the same-origin route checks the reader on every request.
                 <img src={source} alt="" loading="lazy" decoding="async" />

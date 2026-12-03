@@ -347,7 +347,7 @@ export default function FirstRunOnboarding({
     markTourSeen();
     trackEvent("tour_complete", { completed: false });
     releaseTourPromptBudget();
-    stepHistory.leave(() => router.replace(skipHref));
+    stepHistory.leave(() => router.replace<string>(skipHref));
   }
 
   function startPlan() {
@@ -403,7 +403,7 @@ export default function FirstRunOnboarding({
     if (isNativeApp()) markNativeFirstRunRouted();
     markTourSeen();
     releaseTourPromptBudget();
-    stepHistory.leave(() => router.push(accepted.href));
+    stepHistory.leave(() => router.push<string>(accepted.href));
   }
 
   const stepNumber = onboardingStepNumber(step);

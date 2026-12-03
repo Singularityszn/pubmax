@@ -30,7 +30,7 @@ export default function MessageContactCard({
     return <p className="messageVenueCardUnresolved">{MESSAGE_CONTACT_CARD_UNRESOLVED_LINE}</p>;
   }
   return (
-    <Link
+    <Link<string>
       href={card.profileUrl}
       className="messageContactCard"
       aria-label={messageContactCardLabel(card)}

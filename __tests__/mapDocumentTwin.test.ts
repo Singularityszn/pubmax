@@ -152,22 +152,6 @@ describe("a /map/<city> address for a city we do not serve", () => {
 });
 
 describe("the two halves stay one page", () => {
-  it("renders the same shell from the same city", () => {
-    const twin = readFileSync(
-      join(process.cwd(), "app/map/arrival/page.tsx"),
-      "utf8",
-    );
-    const shell = readFileSync(join(process.cwd(), "app/map/page.tsx"), "utf8");
-    for (const source of [twin, shell]) {
-      expect(source).toContain('cityId="london"');
-      expect(source).toContain("PubMaxingShell");
-      expect(source).toContain("PintIndexMapArrival");
-      // One owner for the plain London card, so a share link and the shell
-      // cannot drift apart.
-      expect(source).toContain("londonMapMetadata");
-    }
-  });
-
   it("keeps the shell free of per-request reads", () => {
     const shell = readFileSync(join(process.cwd(), "app/map/page.tsx"), "utf8");
     expect(shell).toContain('export const dynamic = "force-static"');

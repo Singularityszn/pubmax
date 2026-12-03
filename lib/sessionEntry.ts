@@ -33,7 +33,7 @@ export function markSessionEntryConsumed(storage?: Storage | null): void {
   }
 }
 
-/** A deep-linked boot consumes entry so a later home tap does not bounce to Tonight. */
+/** A deep-linked boot consumes entry so a later home tap stays on the landing page. */
 export function consumeDeepLinkBootEntry(path: string, storage?: Storage | null): boolean {
   if (path === "/") return false;
   markSessionEntryConsumed(storage);

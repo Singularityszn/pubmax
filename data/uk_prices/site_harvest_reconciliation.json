@@ -12501,6 +12501,22 @@
         "rowCount": 48835,
         "siteHarvestRows": 6651
       }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-thegateglasgow-com.json",
+      "sourceEvidenceSha256": "f65a9279ce3d1671a1e2174005c0b5db692cb47503b53149dee241feb80da8a1",
+      "sourceUrl": "https://thegateglasgow.com",
+      "sourceObservedAt": "2026-12-02T20:02:21.549Z",
+      "addedRows": 11,
+      "currentLedger": {
+        "sha256": "9ff99df3fc1f70d31ded914a81d7680d48fddc431622f7396c341788351e9586",
+        "rowCount": 6962,
+        "rowIdentitySetSha256": "c4a852f3ab4a43d3c49f56c052d2efb2c2f1fffb274d2a5a6a497e3538b11863"
+      },
+      "currentBundle": {
+        "rowCount": 48835,
+        "siteHarvestRows": 6651
+      }
     }
   ],
   "bundleWithdrawals": [

@@ -13,7 +13,7 @@ export default function PalVoiceResults({ cards, recommendationCards }: { cards:
       <ul aria-label="Pubs from the voice answer">
         {cards.filter((card) => card.venueId).map((card) => (
           <li key={card.key}>
-            <Link href={venueMapUrl(card.venueId)} prefetch={false}>{card.title}</Link>{" "}
+            <Link<string> href={venueMapUrl(card.venueId)} prefetch={false}>{card.title}</Link>{" "}
             <PalCardPrice card={card} />{" "}
             {palCardHasPriceAttribution(card) ? null : card.provenance.url ? <a href={card.provenance.url} target="_blank" rel="noreferrer noopener">{card.provenance.label}</a> : <span>{card.provenance.label}</span>}
             {[card.menuEvidence?.caloriesProvenance, card.menuEvidence?.dietaryProvenance].map((field, index) => field ? (

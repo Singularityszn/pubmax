@@ -264,7 +264,7 @@ export default async function AboutPage() {
               </>
             ) : null}
             A listing doesn&rsquo;t mean we have its prices or know it&rsquo;s open.{" "}
-            <Link prefetch={false} href={UK_NATIONAL_MAP_HREF} className="aboutLink">
+            <Link<string> prefetch={false} href={UK_NATIONAL_MAP_HREF} className="aboutLink">
               {UK_NATIONAL_ENTRY_LABEL}
             </Link>
           </li>

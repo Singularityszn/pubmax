@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import FirstRunOnboarding from "@/components/onboarding/FirstRunOnboarding";
-import { SHELL_START_PATH } from "@/lib/entryDecision";
 import { webOnboardingStartRequested } from "@/lib/firstRunRoute";
 import { hasSeenTour } from "@/lib/firstRunTour";
 import { LANDING_NEAR_HREF } from "@/lib/landingHero";
 import { consumeNativeFirstRunHandoff, readNativeFirstRunStep } from "@/lib/nativeFirstRun";
 import { isNativeApp } from "@/lib/nativePlatform";
+
+const NATIVE_ONBOARDING_EXIT_PATH = "/tonight";
 
 type ReviewedArea = {
   name: string;
@@ -52,15 +53,15 @@ export default function FirstRunOnboardingGate({
         allowed: isNative
           ? consumeNativeFirstRunHandoff(isNative) || readNativeFirstRunStep() !== null
           : webStart && !hasSeenTour(),
-        fallback: isNative ? SHELL_START_PATH : webStart ? LANDING_NEAR_HREF : "/",
+        fallback: isNative ? NATIVE_ONBOARDING_EXIT_PATH : webStart ? LANDING_NEAR_HREF : "/",
         // The landing hero is the one web door in, so a web Skip goes where
         // that tap was going before the journey stepped in front of it.
-        skipHref: isNative ? SHELL_START_PATH : LANDING_NEAR_HREF,
+        skipHref: isNative ? NATIVE_ONBOARDING_EXIT_PATH : LANDING_NEAR_HREF,
       };
     }
 
     if (!decision.current.allowed) {
-      router.replace(decision.current.fallback);
+      router.replace<string>(decision.current.fallback);
       return;
     }
 

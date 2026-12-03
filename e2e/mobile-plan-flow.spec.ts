@@ -1,6 +1,7 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { type Locator, type Page } from "@playwright/test";
+import { expect, test } from "./helpers/ownClientIp";
 
-import { openPlanSuggestions } from "./helpers/planDescribeFirst";
+import { describeFirstQuery, openPlanSuggestions, sortDescribeFirst } from "./helpers/planDescribeFirst";
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
@@ -44,6 +45,7 @@ test("mobile Plan flow stays tappable and usable at 390px", async ({ page }) => 
   await expectNoHorizontalOverflow(page);
 
   const templateChips = page.locator(".planComposer__template");
+  await expect(templateChips.first()).toBeVisible();
   const templateCount = await templateChips.count();
   expect(templateCount).toBeGreaterThan(0);
   for (let index = 0; index < templateCount; index += 1) {
@@ -180,3 +182,32 @@ test("mobile Plan flow stays tappable and usable at 390px", async ({ page }) => 
   await expectTouchHeight(page.getByRole("button", { name: "On the way", exact: true }));
   await expectNoHorizontalOverflow(page);
 });
+
+const BUDGET_PLAN_CASES = [
+  { viewport: MOBILE_VIEWPORT, submit: "click" },
+  { viewport: MOBILE_VIEWPORT, submit: "Enter" },
+  { viewport: { width: 768, height: 1024 }, submit: "click" },
+  { viewport: { width: 1440, height: 900 }, submit: "click" },
+  { viewport: { width: 1440, height: 900 }, submit: "Enter" },
+] as const;
+
+for (const { viewport, submit } of BUDGET_PLAN_CASES) {
+  test(`budget Plan shows each stop once and keeps save in reach at ${viewport.width}px after ${submit}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/plan");
+    if (submit === "click") {
+      await sortDescribeFirst(page, "Camden 3 pubs budget £20");
+    } else {
+      await openPlanSuggestions(page);
+      await describeFirstQuery(page).fill("Camden 3 pubs budget £20");
+      await describeFirstQuery(page).press("Enter");
+    }
+    await expect(page.locator("#plan-concierge-status")).toContainText("stops we can stand behind");
+    const stops = page.locator(".planStop__surface");
+    await expect(stops).toHaveCount(3);
+    await expect(page.locator(".planBudgetLedger")).toBeVisible();
+    const firstName = await stops.first().locator("a").first().innerText();
+    await expect(page.locator(".planBudgetLedger").getByText(firstName)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Lock it in" })).toBeInViewport({ ratio: 0.99 });
+  });
+}

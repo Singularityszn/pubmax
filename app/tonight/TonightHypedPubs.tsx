@@ -141,7 +141,7 @@ function HypedRow({
     >
       <span className="rowListBody">
         {mapHref ? (
-          <Link
+          <Link<string>
             prefetch={false}
             href={mapHref}
             className="rowListTitle rowListTitleLink tonightHypedName"

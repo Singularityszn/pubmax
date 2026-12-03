@@ -1,3 +1,4 @@
+import fc from "fast-check";
 // The measure policy, and the promise that a half never reaches a pint lane.
 //
 // Contribution battle test D04. The defect had one shape and four consequences:
@@ -497,5 +498,29 @@ describe("nothing in the tree scales one measure into another", () => {
         "__tests__/drinkMeasure.test.ts",
       );
     }
+  });
+});
+
+describe("generated serving sizes", () => {
+  it("keeps every non-pint serving outside the pint lane", () => {
+    fc.assert(fc.property(
+      fc.constantFrom(...DRINK_MEASURES.filter((measure) => measure !== "pint")),
+      fc.string(),
+      (measure, label) => {
+        expect(statedDrinkMeasure(measure)).toBe(measure);
+        expect(measureIsPint(measure)).toBe(false);
+        expect(drinkMeasureName(measure, label).length).toBeGreaterThan(0);
+      },
+    ), { seed: 20261203, numRuns: 1000 });
+  });
+
+  it("reads stated glass sizes despite menu spacing and capitalisation", () => {
+    fc.assert(fc.property(
+      fc.constantFrom(125, 175, 250), fc.constantFrom("", " ", "  ", "\t"),
+      fc.constantFrom("ml", "ML", "mL"),
+      (size, space, unit) => {
+        expect(measureFromServingSize(` ${size}${space}${unit} `)).toBe(`${size}ml`);
+      },
+    ), { seed: 20261203, numRuns: 1000 });
   });
 });

@@ -16,7 +16,7 @@ export function MessageBody({ body }: { body: string }): React.JSX.Element {
         ) : seg.type === "text" ? (
           <span key={i}>{seg.text}</span>
         ) : (
-          <Link key={i} href={seg.href} className="messageMention" prefetch={seg.type === "social-post" ? false : undefined}>
+          <Link<string> key={i} href={seg.href} className="messageMention" prefetch={seg.type === "social-post" ? false : undefined}>
             {seg.type === "social-post" ? "Open Social post" : seg.text}
           </Link>
         ),

@@ -391,7 +391,7 @@ export default function PlanStopList({
                     <span className="planStop__badge" aria-hidden="true">{index + 1}</span>
                     <div className="planStop__main">
                       <div className="planStop__body">
-                        <Link
+                        <Link<string>
                           className="planStop__open"
                           href={venueMapUrl(stop.venueId)}
                           prefetch={false}

@@ -302,6 +302,23 @@ async function resolvePlanTokens(planId: string): Promise<PushTokenInput[]> {
   return pushTokenStore().planTargets(planId, members.value.map(member => member.userId));
 }
 
+export async function notifyHostRsvpPush(
+  hostUserId: string,
+  subject: string,
+  url: string,
+): Promise<PushDispatchSummary> {
+  const targets = await pushTokenStore().planWebTargetsForAccount(hostUserId);
+  if (targets.length === 0) return { ...EMPTY_SUMMARY };
+  const bucket = `host-rsvp:${subject}:${hostUserId}`;
+  if (await isLimited(bucket, bucket, 1, 3 * 60_000, { failClosed: true })) return { ...EMPTY_SUMMARY };
+  return sendPushToTokens(targets, {
+    title: "New RSVP",
+    body: "Open your crawl to see the reply.",
+    threadId: `host-rsvp:${subject}`,
+    data: { kind: "host_rsvp", url },
+  });
+}
+
 export async function notifyPlanUpdate(
   payload: PlanUpdatePayload,
 ): Promise<PushDispatchSummary> {

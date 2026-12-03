@@ -82,7 +82,7 @@ export function PintRouletteCard({
     <div className="nmnRouletteCard" data-testid="near-roulette-pick">
       <p className="nmnRouletteKicker">{pintRoulettePoolLine(pick, cap)}</p>
       <p className="nmnRouletteName">
-        <Link prefetch={false} href={venueMapUrl(pick.id)}>{pick.name}</Link>
+        <Link<string> prefetch={false} href={venueMapUrl(pick.id)}>{pick.name}</Link>
       </p>
       <p className="nmnRoulettePrice">
         <PriceBadge band={priceBand(pick.priceGbp, priceBandAreaForVenue(pick.id))}>
@@ -104,7 +104,7 @@ export function PintRouletteCard({
             <RotateCw size={16} aria-hidden="true" /> Spin again
           </Button>
         ) : null}
-        <Link prefetch={false} className="nmnRouletteMap" href={venueMapUrl(pick.id)}>
+        <Link<string> prefetch={false} className="nmnRouletteMap" href={venueMapUrl(pick.id)}>
           <MapPin size={16} aria-hidden="true" /> Open on the map
         </Link>
         {share ? <SharePintButton share={share} /> : null}
