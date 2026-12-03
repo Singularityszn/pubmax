@@ -96,6 +96,12 @@
   color: var(--ink);
 }
 
+.tonightHypedWhy a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 /* The pub's own photograph, under its reason in the fold. The fold already
    sits above the row's link layer, so a tap on the photograph or its credit
    never opens the map. */
