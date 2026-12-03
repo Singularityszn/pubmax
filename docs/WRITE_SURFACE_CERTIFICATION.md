@@ -586,7 +586,6 @@ pending request. Neither body accepts another requester.
 The optional `share` query parameter carries the current Plan invite token.
 The optional `invitation` parameter carries a pending, unexpired invitation ID for the named actor.
 These credentials permit a request, not automatic membership.
-With either parameter, an account linked to a reserved Going seat takes that place without a request.
 A closed intake returns 409 with reason `requests_closed`.
 Approval at capacity returns 409 with reason `full`.
 
@@ -2135,7 +2134,7 @@ An oversized body answers 413. Unavailable account checks or catalogues answer a
   the three facts, in one transaction: the plan becomes social-owned, every seat
   keeps its token and open plan invites are revoked. A seat whose guest replied
   Going holds a reserved place
-  (`supabase/migrations/20261203085000_0295_open_crawl_invite_seats.sql`).
+  (`supabase/migrations/20261203085000_0296_open_crawl_invite_seats.sql`).
   Reserved places count toward capacity. When they and the host exceed it, the
   route answers 409 with reason `too_many_going`.
 

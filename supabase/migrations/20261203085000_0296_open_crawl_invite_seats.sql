@@ -103,39 +103,6 @@ begin
 end;
 $$;
 
-alter function public.request_social_crew_join_with_invite_atomic(uuid,uuid,text,text,text,text,uuid)
-  set schema pubmax_private;
-
-create function public.request_social_crew_join_with_invite_atomic(
-  p_actor_account_id uuid,p_crew_id uuid,p_action text,p_idempotency_key text,p_payload_digest text,
-  p_share text,p_invitation_id uuid
-) returns jsonb language plpgsql security definer set search_path=''
-as $$
-declare v_replay jsonb; v_owner uuid; v_member uuid;
-begin
-  v_replay:=public._social_crew_begin_write(p_actor_account_id,'join-request',p_idempotency_key,p_payload_digest);
-  if v_replay is not null then return v_replay; end if;
-  select owner_account_id into v_owner from public.social_crews where id=p_crew_id for update;
-  if p_action is distinct from 'pending'
-    or not exists(
-      select 1 from pubmax_private.open_crawl_invite_seats(p_crew_id) seat
-      join public.private_social_accounts account on account.supabase_user_id=seat.user_id
-      where account.id=p_actor_account_id)
-    or public._social_crew_admission_refused(p_crew_id,p_actor_account_id)
-    or public._crawl_join_host_hidden(p_actor_account_id,v_owner)
-    or coalesce(public._social_crew_plan_expiry(p_crew_id)<=now(),true) then
-    return pubmax_private.request_social_crew_join_with_invite_atomic(
-      p_actor_account_id,p_crew_id,p_action,p_idempotency_key,p_payload_digest,p_share,p_invitation_id);
-  end if;
-  v_member:=public._activate_social_crew_member(p_crew_id,p_actor_account_id);
-  if v_member is null then
-    return public._social_crew_fail_write(p_actor_account_id,'join-request',p_idempotency_key,p_payload_digest,'full');
-  end if;
-  return public._social_crew_finish_write(p_actor_account_id,'join-request',p_idempotency_key,p_payload_digest,
-    jsonb_build_object('ok',true,'code','accepted','member_id',v_member));
-end;
-$$;
-
 alter function public.claim_plan_membership(uuid,uuid,uuid) set schema pubmax_private;
 
 create function public.claim_plan_membership(p_plan_id uuid,p_member_id uuid,p_user_id uuid)
@@ -299,7 +266,6 @@ revoke all on function pubmax_private.open_crawl_invite_seats(uuid),
 
 revoke all on function
   public.open_social_crew_with_plan_atomic(uuid,uuid,text,integer,text,text,text,text),
-  public.request_social_crew_join_with_invite_atomic(uuid,uuid,text,text,text,text,uuid),
   public.claim_plan_membership(uuid,uuid,uuid),
   public.remove_social_crew_member_atomic(uuid,uuid,uuid,text,text),
   public.read_social_crew_snapshot(uuid,uuid,uuid),public.read_social_crew_share_card(uuid),
@@ -308,7 +274,6 @@ revoke all on function
   from public,anon,authenticated;
 grant execute on function
   public.open_social_crew_with_plan_atomic(uuid,uuid,text,integer,text,text,text,text),
-  public.request_social_crew_join_with_invite_atomic(uuid,uuid,text,text,text,text,uuid),
   public.claim_plan_membership(uuid,uuid,uuid),
   public.remove_social_crew_member_atomic(uuid,uuid,uuid,text,text),
   public.read_social_crew_snapshot(uuid,uuid,uuid),public.read_social_crew_share_card(uuid),

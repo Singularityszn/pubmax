@@ -11,7 +11,7 @@ import { projectSocialCrewRead } from "@/lib/socialCrewProjection.server";
 const skipReason = postgresSkipReason();
 const migration = "20261202001000_0289_crawl_join_requests";
 const invitationInboxMigration = "20261202104500_0292_social_crew_invitation_inbox";
-const inviteSeatsMigration = "20261203085000_0295_open_crawl_invite_seats";
+const inviteSeatsMigration = "20261203085000_0296_open_crawl_invite_seats";
 const migrations = join(process.cwd(), "supabase/migrations");
 const digest = "a".repeat(64);
 const hostTokenHash = (plan: string) => createHash("sha256").update(plan).digest("hex");
@@ -135,7 +135,8 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
 
     if (linked) {
       expect(settings(host, crew, false, 4)).toMatchObject({ ok: true });
-      expect(request(visitor, crew)).toMatchObject({ ok: true, code: "accepted" });
+      expect(request(visitor, crew, link)).toMatchObject({ ok: false, code: "requests_closed" });
+      expect(rpc(`claim_plan_membership('${plan}','${guestSeat}','${visitor.user}')`)).toBe("claimed");
       expect(snapshot(visitor)).toMatchObject({ kind: "member", viewer: { role: "member" } });
       expect(snapshot(host)).toMatchObject({ occupiedPlaces: 2, inviteGuests: [] });
       expect(handles(host)).toEqual([host.handle, visitor.handle].sort());

@@ -27,7 +27,6 @@ import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { trackHostLoopStep } from "@/lib/hostLoopAnalytics";
 import { discardBody } from "@/lib/responseBody";
 import { parseCrewRead, parseCrewMutation, parsePublicCrewPreview, crewIdempotencyKey } from "@/lib/socialCrewsUi";
-import type { CrewMutationOutcome } from "@/lib/socialCrewsUi";
 import { socialBoundaryCopy } from "@/lib/socialLaunch";
 import { useSocialFriendsLaunch } from "@/lib/useSocialFriendsLaunch";
 import type {
@@ -56,10 +55,6 @@ async function protectedCrewResponse(response: Response): Promise<SocialCrewRead
   const read = parseCrewRead(await response.json());
   if (!read) throw new Error("Protected crew malformed");
   return read;
-}
-
-function joinStateAfterWrite(action: "request" | "cancel", outcome: CrewMutationOutcome | null): CrawlJoinState {
-  return action === "request" && !outcome?.memberId ? "pending" : "none";
 }
 
 function crawlSeatPlanId(crewId: string, linked: string | null): string | null {
@@ -407,11 +402,9 @@ export default function PublicCrewRouteClient({
         return;
       }
       joinKey.current = null;
-      const outcome = parseCrewMutation(body);
-      if (action === "request") trackHostLoopStep("request", outcome, currentPreview);
-      setJoinState(joinStateAfterWrite(action, outcome));
+      if (action === "request") trackHostLoopStep("request", parseCrewMutation(body), currentPreview);
+      setJoinState(action === "request" ? "pending" : "none");
       setJoinScope(operationScope);
-      setPrivateRevision((revision) => outcome?.memberId ? revision + 1 : revision);
       if (currentPreview.kind === "public" && currentPreview.stillTrue) setPublicRevision((revision) => revision + 1);
     } catch (error) {
       if (

@@ -14,8 +14,6 @@ alter function pubmax_private.list_open_social_crews(timestamptz,timestamptz,tex
 
 drop function public.open_social_crew_with_plan_atomic(uuid,uuid,text,integer,text,text,text,text);
 alter function pubmax_private.open_social_crew_with_plan_atomic(uuid,uuid,text,integer,text,text,text,text) set schema public;
-drop function public.request_social_crew_join_with_invite_atomic(uuid,uuid,text,text,text,text,uuid);
-alter function pubmax_private.request_social_crew_join_with_invite_atomic(uuid,uuid,text,text,text,text,uuid) set schema public;
 drop function public.claim_plan_membership(uuid,uuid,uuid);
 alter function pubmax_private.claim_plan_membership(uuid,uuid,uuid) set schema public;
 drop function public.remove_social_crew_member_atomic(uuid,uuid,uuid,text,text);

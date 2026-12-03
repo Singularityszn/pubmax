@@ -304,9 +304,6 @@ function parseSuccessfulWrite(
     }
     case "request_social_crew_join_atomic":
     case "request_social_crew_join_with_invite_atomic": {
-      if (input.p_action === "pending" && (code === "accepted" || (code === "replayed" && "member_id" in value))) {
-        return { ...result, memberId: requiredUuid(value.member_id) };
-      }
       const expected = input.p_action === "pending" ? "requested" : "cancelled";
       if (code !== expected && code !== "replayed") return unavailable();
       return { ...result, requestId: requiredUuid(value.request_id) };
