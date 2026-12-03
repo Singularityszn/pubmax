@@ -1,5 +1,7 @@
 /**
- * Open a link in a new tab and say whether it opened.
+ * Open a link in a new tab by default. `_self` requests same-tab navigation
+ * without a popup, so an OAuth return does not need a new user gesture.
+ * A true result confirms the navigation request, not delivery to another app.
  *
  * `window.open(href, "_blank", "noopener")` opens the tab and then returns
  * null, by the HTML spec, every time. Four share buttons read that null as a
