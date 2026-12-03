@@ -52,7 +52,7 @@ test("the phone map names listing rows and keeps the label readable", async ({ p
       contentWidth: element.scrollWidth,
     }));
     expect(drinkBounds.contentWidth, `drink label at ${width}px`).toBeLessThanOrEqual(drinkBounds.width);
-    const heights = await page.locator(".exploreMapFilters > button").evaluateAll((buttons) =>
+    const heights = await page.locator(".exploreMapFilterRow .exploreFilter").evaluateAll((buttons) =>
       buttons.map((button) => Math.round(button.getBoundingClientRect().height)));
     expect(new Set(heights).size, `chip heights at ${width}px: ${heights.join(", ")}`).toBe(1);
     expect(heights.every((height) => height >= 44)).toBe(true);

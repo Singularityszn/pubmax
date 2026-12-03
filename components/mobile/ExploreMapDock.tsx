@@ -39,6 +39,7 @@ export default function ExploreMapDock({
   pin,
   onDismissPin,
   notice,
+  action,
   children,
 }: {
   searchLabel: string;
@@ -50,6 +51,7 @@ export default function ExploreMapDock({
   pin?: ExplorePin;
   onDismissPin: () => void;
   notice?: ReactNode;
+  action?: ReactNode;
   children: ReactNode;
 }) {
   const dock = useRef<HTMLElement>(null);
@@ -115,7 +117,10 @@ export default function ExploreMapDock({
             </button>
           ) : null}
         </div>
-        <div className="exploreMapFilters" aria-label="Map filters">{children}</div>
+        <div className="exploreMapFilterRow">
+          <div className="exploreMapFilters" aria-label="Map filters">{children}</div>
+          {action}
+        </div>
       </section>
     </>
   );

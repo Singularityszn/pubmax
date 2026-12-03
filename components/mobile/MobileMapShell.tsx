@@ -273,6 +273,12 @@ export default function MobileMapShell({
               </button>
             </div>
         ) : mapNotice}
+        action={limitedCoverage ? undefined : (
+          <button type="button" className="exploreFilter" aria-label="More map controls" aria-expanded={overlay === "layers"}
+            onClick={() => overlay === "layers" ? onBack() : onOpenControls("key")}>
+            <Ellipsis size={20} aria-hidden="true" />
+          </button>
+        )}
       >
         <ExploreFilter label={`Map area: ${cityLabel}. Change city`} expanded={overlay === "choose-area"} onClick={() => set("choose-area")}>
           <span>{cityLabel}</span>
@@ -287,10 +293,6 @@ export default function MobileMapShell({
         <ExploreFilter label={filtersChip.ariaLabel} expanded={overlay === "filters"} onClick={() => set("filters")}>
           Filters{filtersChip.refinements ? ` · ${filtersChip.refinements}` : ""}
         </ExploreFilter>
-        <button type="button" className="exploreFilter" aria-label="More map controls" aria-expanded={overlay === "layers"}
-          onClick={() => overlay === "layers" ? onBack() : onOpenControls("key")}>
-          <Ellipsis size={20} aria-hidden="true" />
-        </button>
         </>}
       </ExploreMapDock>
       <Sheet kind={sheetKind} {...sheetPresentation} onClose={onHome} backLabel={backLabel} onBack={onBack}>{sheetContent}</Sheet>

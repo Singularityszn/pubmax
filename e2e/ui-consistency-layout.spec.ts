@@ -733,7 +733,7 @@ async function captureSurface(
   }
 
   const rows = [
-    await row(page, "Explore filters", ".exploreMapFilters > button"),
+    await row(page, "Explore filters", ".exploreMapFilterRow .exploreFilter"),
     await row(
       page,
       "map edge controls",

@@ -77,12 +77,23 @@
     justify-content: center;
   }
 
-  .exploreMapFilters {
+  .exploreMapFilterRow {
     display: flex;
+    min-width: 0;
     align-items: center;
     gap: 4px;
+  }
+
+  .exploreMapFilters {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    gap: 4px;
+    padding-inline-end: 16px;
     overflow-x: auto;
     scrollbar-width: none;
+    mask-image: linear-gradient(to left, transparent, #000 16px);
   }
 
   .exploreFilter > span {
