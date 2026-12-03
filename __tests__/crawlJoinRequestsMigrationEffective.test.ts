@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -14,7 +14,7 @@ const invitationInboxMigration = "20261202104500_0292_social_crew_invitation_inb
 const inviteSeatsMigration = "20261203085000_0295_open_crawl_invite_seats";
 const migrations = join(process.cwd(), "supabase/migrations");
 const digest = "a".repeat(64);
-const hostTokenHash = "b".repeat(64);
+const hostTokenHash = (plan: string) => createHash("sha256").update(plan).digest("hex");
 const missing = { ok: false, code: "not_found" };
 let db: PostgresSession;
 
@@ -44,11 +44,11 @@ function crawl(host: Person, visibility: "private" | "friends" | "open") {
       values ('${plan}','Friday in Camden',now()+interval '1 day','ready','${host.user}','${link}');
     insert into public.plan_stops(plan_id,venue_id,venue_name,position) values ('${plan}','pub','Camden Arms',0);
     insert into public.plan_crew_members(plan_id,name,token_hash,status,user_id)
-      values ('${plan}','Host','${hostTokenHash}','in','${host.user}');`);
+      values ('${plan}','Host','${hostTokenHash(plan)}','in','${host.user}');`);
   const key = randomUUID();
   const publish = visibility === "open"
-    ? `open_social_crew_with_plan_atomic('${host.account}','${plan}','${hostTokenHash}',4,'pub','Friday night','${key}','${digest}')`
-    : `create_social_crew_atomic('${host.account}','${plan}','${hostTokenHash}','${visibility}','${key}','${digest}')`;
+    ? `open_social_crew_with_plan_atomic('${host.account}','${plan}','${hostTokenHash(plan)}',4,'pub','Friday night','${key}','${digest}')`
+    : `create_social_crew_atomic('${host.account}','${plan}','${hostTokenHash(plan)}','${visibility}','${key}','${digest}')`;
   const result = rpc(publish);
   expect(result).toMatchObject({ ok: true, code: "created" });
   return { plan, link, crew: result.crew_id as string, publish };
@@ -80,10 +80,10 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
     const link = randomUUID().replaceAll("-", "");
     expect(rpc(`create_plan_idempotent_atomic(
       '${plan}','Friday in Camden',now()+interval '1 day',
-      '[{"venueId":"pub","venueName":"Camden Arms"}]','${hostSeat}','Host','${hostTokenHash}',
+      '[{"venueId":"pub","venueName":"Camden Arms"}]','${hostSeat}','Host','${hostTokenHash(plan)}',
       now(),'${plan.replaceAll("-", "").repeat(2)}','${digest}')`)).toBe("created");
     db.sql(`update public.plans set invite_token='${link}',owner_user_id='${host.user}' where id='${plan}'`);
-    return { plan, link };
+    return { plan, link, hostSeat };
   }
   function rsvp(plan: string, name: string, status: "going" | "maybe", seat = randomUUID()) {
     const guest = randomUUID().replaceAll("-", "");
@@ -92,7 +92,7 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
       '${name}','${guest}d${guest.slice(1)}','${guest}e${guest.slice(1)}','${guest}f${guest.slice(1)}',now(),200)`);
   }
   const openPlan = (host: Person, plan: string, capacity: number) => `open_social_crew_with_plan_atomic(
-    '${host.account}','${plan}','${hostTokenHash}',${capacity},'pub','Friday night','${randomUUID()}','${digest}')`;
+    '${host.account}','${plan}','${hostTokenHash(plan)}',${capacity},'pub','Friday night','${randomUUID()}','${digest}')`;
 
   it.each([false, true])("keeps a Going guest and their place when the host opens a saved Plan (linked account: %s)", (linked) => {
     const host = person(), visitor = person();
@@ -167,7 +167,7 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
 
   it("gives a Going guest their place at sign-in with requests closed, and the host can free a reserved place", () => {
     const host = person(), guest = person();
-    const { plan } = savedPlan(host);
+    const { plan, hostSeat } = savedPlan(host);
     const guestSeat = randomUUID(), absentSeat = randomUUID(), leftSeat = randomUUID();
     expect(rsvp(plan, "Example Guest", "going", leftSeat)).toMatchObject({ outcome: "saved" });
     db.sql(`update public.plan_crew_members set user_id='${guest.user}',membership_revoked_at=now() where id='${leftSeat}'`);
@@ -177,7 +177,11 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
     const guestCookie = cookieHash(guestSeat), absentCookie = cookieHash(absentSeat), leftCookie = cookieHash(leftSeat);
     const seatFor = (hash: string) => db.sql(`select id from public.plan_crew_members
       where plan_id='${plan}' and token_hash='${hash}' and membership_revoked_at is null`) || null;
+    const seatHashes = () => db.sql(`select string_agg(id || '=' || token_hash, ',' order by id)
+      from public.plan_crew_members where plan_id='${plan}'`);
+    const hashesBeforeOpen = seatHashes();
     const crew = rpc(openPlan(host, plan, 4)).crew_id;
+    expect(seatHashes()).toBe(hashesBeforeOpen);
     expect(settings(host, crew, false, 4)).toMatchObject({ ok: true });
     const snapshot = (viewer: Person) => rpc(`read_social_crew_snapshot('${viewer.account}','${viewer.profile}','${crew}')`);
     const remove = (actor: Person, seat: string) => rpc(
@@ -186,7 +190,7 @@ describe.skipIf(skipReason !== null)("crawl join requests on PostgreSQL", () => 
     expect(snapshot(guest)).toMatchObject({ kind: "preview" });
 
     expect(seatFor(leftCookie)).toBeNull();
-    expect(seatFor(hostTokenHash)).toBeNull();
+    expect(seatFor(hostTokenHash(plan))).toBe(hostSeat);
     expect(seatFor(guestCookie)).toBe(guestSeat);
     expect(rpc(`claim_plan_membership('${plan}','${seatFor(guestCookie)}','${guest.user}')`)).toBe("claimed");
     expect(snapshot(guest)).toMatchObject({ kind: "member" });
