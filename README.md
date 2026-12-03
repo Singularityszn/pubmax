@@ -65,7 +65,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   <a id="handle-setup"></a>
 
-  After sign-in, a new account needs only an available public handle. Select **Claim handle** or use the keyboard submit action. You can add private details later under **Private account details** in your profile.
+  Account setup asks a new account for an available public handle. [Plan sign-in](#plan-sign-in) can delay this step. Select **Claim handle** or use the keyboard submit action. You can add private details later under **Private account details** in your profile.
 
   When email sign-in is available, you can select its button before you enter an address. An empty or invalid submission shows an error without sending a link.
 
@@ -377,6 +377,14 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   Keep the organiser page available. A signed-in organiser can recover account-bound access in another browser. A signed-out organiser cannot recover a lost organiser cookie through the guest link.
 - **Crawl planner** - a fresh `/plan` offers **Make your own crawl** first, with **Suggest pubs** as an option. Existing drafts and incoming planning links resume their planning flow.
+
+  <a id="plan-sign-in"></a>
+
+  You can build a whole Plan before signing in. **Save crawl**, **Lock it in** and **Send on WhatsApp** ask for sign-in when needed. Available Google and Apple buttons start provider sign-in. **More sign-in options** opens the sign-in page. Without those providers, the action opens that page directly.
+
+  Complete sign-in in the same tab within 30 minutes, with site storage available. Your Plan returns, and Save continues to its share section. Send opens a prefilled WhatsApp invite in the same tab. You still send the message in WhatsApp. If automatic continuation expires, tap Save or Send again.
+
+  Handle setup waits until the first successful invite handoff for that Plan, including copying its invite link. Opening a WhatsApp draft counts as a handoff. Cancelling the device share sheet or a failed handoff keeps setup deferred.
 
   To choose your own pubs:
 
