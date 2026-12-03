@@ -686,7 +686,7 @@ test("390px More map controls credits the active CARTO fallback", async ({ page 
   await installDeterministicMapBasemap(page);
   await page.route(/^https:\/\/tiles\.openfreemap\.org\/styles\//, (route) => route.abort("failed"));
   await page.goto("/map");
-  await expect(page.getByRole("button", { name: "Plan a pub crawl" })).toBeVisible({ timeout: 45_000 });
+  await expectMobileMapShellReady(page, 45_000);
   await (await mobileMapShellControl(page, "more")).click();
   const credits = page.locator(".mobileMapCredits");
   await expect(credits).toContainText("CARTO", { timeout: 20_000 });

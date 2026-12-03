@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { openPlanFromMobileMap } from "./helpers/mobileMapShell";
+import { openMobileMapLayers, openPlanFromMobileMap } from "./helpers/mobileMapShell";
 
 test("mobile planner maps and hides its route from the bottom sheet", async ({ page }) => {
   // Full mobile route lifecycle: map the line, close to the map, reopen, hide.
@@ -43,7 +43,8 @@ test("mobile planner maps and hides its route from the bottom sheet", async ({ p
     await expect(planner).toHaveCount(0, { timeout: 2_000 });
   }).toPass({ timeout: 30_000 });
 
-  await page.getByRole("button", { name: /Edit active \d+-stop plan/ }).click();
+  const layers = await openMobileMapLayers(page);
+  await layers.getByRole("button", { name: /Edit active \d+-stop plan/ }).click();
   await expect(planner).toHaveClass(/open/);
 
   const reopenedHideLine = planner.getByRole("button", { name: "Hide line" });

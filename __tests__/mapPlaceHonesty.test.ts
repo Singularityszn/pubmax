@@ -132,6 +132,7 @@ function shellProps(overrides: Record<string, unknown> = {}) {
     onDismissNearMeError: vi.fn(),
     nearbyCount: 0,
     onOpenControls: vi.fn(),
+    pricesTabOpen: false,
     onDismissPin: vi.fn(),
     priceLabel: "Any price",
     drinkFiltersActive: false,

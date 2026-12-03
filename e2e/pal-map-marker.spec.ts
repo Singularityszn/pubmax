@@ -4,6 +4,7 @@ import { mkdir } from "node:fs/promises";
 import { DEFAULT_PAL_DRAFT } from "../lib/pubPal";
 import { ACCOUNTS, DEVICE_ACCOUNTS_KEY, installAuthDoubles, seedSignedIn, switchRememberedAccount } from "./helpers/authDoubles";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
+import { openPlanFromMobileMap } from "./helpers/mobileMapShell";
 
 // The Pal on the map (components/map/canvas/palMarker.ts): the reader's own
 // Pub Pal perches beside the pub they open, takes no taps from the pins under
@@ -255,13 +256,10 @@ test.describe("the Pal on the map", () => {
     const marker = page.locator(".palMapMarker");
     await expect(marker).toHaveAttribute("data-pal-walk", /walking|rested/, { timeout: 60_000 });
 
-    // Open the route panel from the plan pill, as a phone reader does.
+    // Open the route panel from the plan launcher, as a phone reader does.
     const panel = page.locator(".mapDrawer .routePanel");
-    const pill = page.getByRole("button", { name: /stop plan/ });
-    await expect(async () => {
-      if (!(await panel.isVisible())) await pill.first().click();
-      await expect(panel).toBeVisible({ timeout: 1_000 });
-    }).toPass({ timeout: 30_000 });
+    await openPlanFromMobileMap(page);
+    await expect(panel).toBeVisible({ timeout: 30_000 });
     await panel.getByRole("button", { name: "Start this crawl", exact: true }).click();
     await panel.getByRole("button", { name: "Mark complete", exact: true }).click();
 

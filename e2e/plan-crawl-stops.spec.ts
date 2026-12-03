@@ -1,6 +1,7 @@
 import { type Page } from "@playwright/test";
 import { expect, test } from "./helpers/ownClientIp";
 
+import { expectMobileMapShellReady, openPlanFromMobileMap } from "./helpers/mobileMapShell";
 import { sortDescribeFirst } from "./helpers/planDescribeFirst";
 
 const SCENARIOS = [
@@ -64,8 +65,11 @@ for (const scenario of SCENARIOS) {
     const map = await page.goto(`/map?mode=build&pubs=${encodeURIComponent(venueIds.join(","))}`);
     expect(map?.status()).toBe(200);
     const routePanel = page.locator(".routePanel:visible").first();
-    if (await routePanel.count() === 0) {
-      const editRoute = page.getByRole("button", { name: /^Edit(?: stops| active \d+-stop plan)?$/ }).first();
+    if (await routePanel.count() === 0 && scenario.width < 768) {
+      await expectMobileMapShellReady(page, 120_000);
+      await openPlanFromMobileMap(page);
+    } else if (await routePanel.count() === 0) {
+      const editRoute = page.getByRole("button", { name: /^Edit(?: stops)?$/ }).first();
       await expect(editRoute).toBeVisible({ timeout: 120_000 });
       await editRoute.click();
     }

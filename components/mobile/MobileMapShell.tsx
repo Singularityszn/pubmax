@@ -91,7 +91,7 @@ export default function MobileMapShell({
   onBack, onHome, activeQuery, onClearQuery, onNearMe, nearMeStatus, nearMeError,
   onDismissNearMeError, nearbyCount, pin, onDismissPin, priceLabel, drinkFiltersActive,
   drinkLaneLabel, experienceFilterLabel, priceCapActive, zoneActive, savedOnlyActive = false,
-  openNowActive, lastOrdersActive, beerGardenActive, outdoorSeatingActive, onOpenControls, mapNotice,
+  openNowActive, lastOrdersActive, beerGardenActive, outdoorSeatingActive, onOpenControls, pricesTabOpen, mapNotice,
   searchProps, searchContent, filtersContent, drinkContent, tflContent, tonightContent,
   layersContent, palContent, momentContent, nearMeContent, areaContent, chooseAreaContent,
   chooseAreaOpening = false, sheetsEnabled = true,
@@ -140,6 +140,7 @@ export default function MobileMapShell({
   outdoorSeatingActive?: boolean;
   priceCapActive: boolean;
   onOpenControls: (tab: "prices" | "key") => void;
+  pricesTabOpen: boolean;
   mapNotice?: React.ReactNode;
   searchProps?: MapSearchSuggestProps | null;
   /** Legacy injection seam retained for isolated shell tests and callers. */
@@ -281,7 +282,7 @@ export default function MobileMapShell({
           {drinkLaneLabel}
         </ExploreFilter>
         {experienceFilterLabel ? null : (
-          <ExploreFilter expanded={overlay === "layers"} onClick={() => onOpenControls("prices")}>{priceLabel}</ExploreFilter>
+          <ExploreFilter expanded={overlay === "layers" && pricesTabOpen} onClick={() => onOpenControls("prices")}>{priceLabel}</ExploreFilter>
         )}
         <ExploreFilter label={filtersChip.ariaLabel} expanded={overlay === "filters"} onClick={() => set("filters")}>
           Filters{filtersChip.refinements ? ` · ${filtersChip.refinements}` : ""}

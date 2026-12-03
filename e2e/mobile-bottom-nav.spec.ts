@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
-import { openNearbyListFromMobileMap } from "./helpers/mobileMapShell";
+import { openNearbyListFromMobileMap, openPlanFromMobileMap } from "./helpers/mobileMapShell";
 
 // Mobile bottom-tab navigation coverage. The assertions deliberately target
 // route DOM and accessible controls, never MapLibre's canvas or WebGL state.
@@ -93,17 +93,8 @@ test.describe("mobile bottom-tab navigation", () => {
     await expect(nav).toBeVisible();
     await expect(nav).toHaveCSS("opacity", "1");
 
-    // On a phone the planner opens from the map's own Plan a pub crawl
-    // action; More map controls holds layers only. The button is server-painted,
-    // so retry the tap until the sheet answers (e2e/AGENTS.md).
-    const describe = page.getByRole("button", { name: "Plan a pub crawl" });
-    const shell = page.locator(".appShell");
-    await expect(async () => {
-      if (!/planning-open/.test((await shell.getAttribute("class")) ?? "")) {
-        await describe.click();
-      }
-      await expect(shell).toHaveClass(/planning-open/, { timeout: 1_000 });
-    }).toPass({ timeout: 20_000 });
+    await openPlanFromMobileMap(page);
+    await expect(page.locator(".appShell")).toHaveClass(/planning-open/, { timeout: 20_000 });
     await expect(page.locator(".mapDrawer.left")).toHaveClass(/open/);
     await expect(nav).toHaveCSS("opacity", "1");
     await expect(nav.locator(".mobileTabList")).toHaveCSS("pointer-events", "auto");

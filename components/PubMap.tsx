@@ -3399,7 +3399,7 @@ export default function PubMap({
         setSelectedBasePub(pub);
         selectVenue(pub.id);
       };
-      if (mobileViewport && fromPin) setExplorePin({ name: pub.name, area: pub.address || undefined, open });
+      if (mobileViewport && fromPin && mapSurfaceRef.current.surface.kind === "none") setExplorePin({ name: pub.name, area: pub.address || undefined, open });
       else open();
     },
     [mobileViewport, selectVenue],
@@ -4230,7 +4230,7 @@ export default function PubMap({
       // Opening a pub is the first-visit answer, the same as moving the map.
       dismissMapFirstVisitArrivalOnMapUse();
       const venue = pinPrice !== undefined ? venueById.get(id) : undefined;
-      if (mobileViewport && !ukPlaceArrival && venue) {
+      if (mobileViewport && !ukPlaceArrival && venue && mapSurfaceRef.current.surface.kind === "none") {
         setExplorePin({ name: venue.name, area: venue.locality || venue.primaryBorough || undefined, price: pinPrice ?? undefined, open: () => selectVenue(id) });
       } else {
         selectVenue(id);
@@ -5894,6 +5894,7 @@ export default function PubMap({
         }}
         onDismissPin={() => setExplorePin(undefined)}
         mapNotice={renderMapSurfaceToast()}
+        pricesTabOpen={mobileLayersTab === "prices"}
         onOpenControls={(tab) => {
           setMobileLayersTab(tab);
           if (mobileShellState.overlay !== "layers") changeMapOverlay("layers");
