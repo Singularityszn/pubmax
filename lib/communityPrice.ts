@@ -28,6 +28,7 @@ import { formatGbp } from "@/lib/formatGbp";
 import { londonDayKey } from "@/lib/pintContributions";
 import { priceBandBucket, type PriceBandArea } from "@/lib/priceBand";
 import { PRICE_AUTHORITY_MAX_AGE_MS } from "@/lib/priceAuthorityWindow";
+import type { Venue } from "@/lib/venues";
 
 /**
  * Plausible-price envelope for a UK drink, in GBP. Below the floor is a
@@ -377,7 +378,7 @@ export function bestCorroboratedRow<T extends CommunityPriceAgreementRow>(
 
 /**
  * A corroborated community price drives the map inside the age window.
- * The map merge also permits a first account report for an unpriced venue.
+ * `mapPintOf` also admits an account report for a venue with no recorded price.
  */
 export function drivesMap(
   price: Pick<CommunityPrice, "corroborations" | "submittedAt">,
@@ -406,6 +407,44 @@ export function mapCandidateOf(price: CommunityPrice): CommunityPrice {
     source: "community",
     corroborations: candidate.corroborations,
   };
+}
+
+export type RecordedPriceFields = Pick<
+  Venue,
+  "cheapestPrice" | "priceSource" | "priceObservedAt" | "hasRecordedPrice" | "fairPint"
+>;
+
+/** True when the venue has no recorded or contributed price, only an estimate. */
+export function canReplaceEstimate(
+  venue: RecordedPriceFields,
+  contributorPrice: number | null | undefined,
+): boolean {
+  return venue.cheapestPrice === null && !venue.hasRecordedPrice && !venue.priceSource &&
+    !venue.priceObservedAt && !venue.fairPint && contributorPrice == null;
+}
+
+/** An in-window pint report that the server tied to a signed-in account. */
+export function isAccountPint(
+  price: Pick<CommunityPrice, "drinkCategory" | "accountVerified" | "submittedAt">,
+  now: number = Date.now(),
+): boolean {
+  return price.drinkCategory === "beer" && price.accountVerified === true && isWithinMaxAge(price, now);
+}
+
+/**
+ * The pint figure the map paints from a venue's freshest beer row, or null.
+ * A corroborated candidate always wins. Otherwise the freshest account report
+ * paints, but only where the venue has nothing but an estimate.
+ */
+export function mapPintOf(
+  price: CommunityPrice,
+  replacesEstimate: () => boolean,
+  now: number = Date.now(),
+): CommunityPrice | null {
+  if (price.drinkCategory !== "beer") return null;
+  const candidate = mapCandidateOf(price);
+  if (drivesMap(candidate, now)) return candidate;
+  return isAccountPint(price, now) && replacesEstimate() ? price : null;
 }
 
 /**
@@ -528,7 +567,8 @@ export function marksMapProvisionally(
  *   - only beer can restamp (pins and list rows are pint-priced surfaces);
  *   - the figure must BE the category's map candidate, not merely corroborated
  *     (a corroborated £4.20 stays on the map while your £9.00 waits);
- *   - the candidate must pass both map gates; and
+ *   - the candidate must pass both map gates, or be the freshest account
+ *     report on a venue with only an estimate (`mapPintOf`); and
  *   - a Pint Drop we know is newer outranks it in the merge, so it outranks
  *     the claim here too. An unknown drop age reads as "no newer drop", the
  *     same reading mergeCommunityPriceSignals takes.
@@ -537,12 +577,11 @@ export function paintsMap(
   price: CommunityPrice,
   pintDropAt?: number | null,
   now: number = Date.now(),
+  replacesEstimate = false,
 ): boolean {
-  if (price.drinkCategory !== "beer") return false;
-  const candidate = mapCandidateOf(price);
-  if (pennies(candidate.priceGbp) !== pennies(price.priceGbp)) return false;
-  if (!drivesMap(candidate, now)) return false;
-  if (typeof pintDropAt === "number" && pintDropAt > candidate.submittedAt) return false;
+  const painted = mapPintOf(price, () => replacesEstimate, now);
+  if (!painted || pennies(painted.priceGbp) !== pennies(price.priceGbp)) return false;
+  if (typeof pintDropAt === "number" && pintDropAt > painted.submittedAt) return false;
   return true;
 }
 

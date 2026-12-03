@@ -108,8 +108,10 @@ function pinPriceTag(
  * their type-relative band still paints. The shared price contract lives in
  * docs/rules/lib-venues-areas-listings-and-nights.md.
  *
- * mergeCommunityPriceSignals admits a first account report for a pub without
- * a recorded price. Other uncorroborated reports cannot replace a listed price.
+ * `latestContributorPrice` holds a community figure only through `mapPintOf`
+ * (lib/communityPrice.ts): a corroborated price, or the freshest account
+ * report at a pub with only an estimate. Other uncorroborated reports never
+ * reach it.
  */
 function pinPriceStack(
   venue: Venue,
@@ -372,9 +374,9 @@ export function pubsToGeoJSON(
           story: venue.hasStory,
           drops:
             !lensActive && Boolean(signals?.hasPintDrops),
-          // Someone logged a pint price here and it is still one report short
-          // of moving the map. A mark, never a figure — the pin's colour is
-          // still `bucket`, derived from the price stack above.
+          // Someone logged a pint price here and no second drinker has
+          // confirmed it. The mark itself adds no figure. At a pub with only an
+          // estimate, the price stack above can already hold that report.
           provisional:
             !lensActive &&
             Boolean(provisionalVenueIds?.has(venue.id)),

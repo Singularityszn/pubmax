@@ -1873,8 +1873,8 @@ export default function PubMap({
   // and the sheet already read is the whole restamp: one merge here and every
   // surface shows the price the viewer just logged, with no map-canvas change.
   //
-  // The merge accepts fresh corroborated prices, and a first account price
-  // where the venue has no recorded price. The sheet reads all submissions.
+  // The merge accepts fresh corroborated prices, and the freshest account price
+  // where the venue has only an estimate. The sheet reads all submissions.
   const communityPrices = useCommunityPrices(true);
   const loadNoAlcoholPriceIndex = communityPrices.loadNoAlcoholIndex;
   const loadProvisionalBaseVenues =
@@ -5539,7 +5539,7 @@ export default function PubMap({
           agedPrice={sheetDropLanes.aged}
           disputedPrice={sheetDropLanes.disputed}
           // Share copy prefers the MERGED map-authority figure (same seam as
-          // pins), including a first account price for an unpriced pub.
+          // pins), including an account price at a pub with only an estimate.
           shareLoggedPintGbp={venueSignals.get(selectedVenue.id)?.latestContributorPrice}
           shareLoggedAt={venueSignals.get(selectedVenue.id)?.latestContributorAt ?? null}
           onSelectVenue={selectVenue}

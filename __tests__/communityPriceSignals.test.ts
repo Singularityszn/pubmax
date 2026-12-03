@@ -182,7 +182,7 @@ describe("mergeCommunityPriceSignals", () => {
 describe("mergeCommunityPriceSignals trust gate", () => {
   const baseline: PricedVenueSignal = { hasPintDrops: false, latestContributorPrice: null };
 
-  it("uses a signed-in drinker's first recent report when the pub has only an estimate", () => {
+  it("uses a signed-in drinker's freshest recent report when the pub has only an estimate", () => {
     const observation = { ...price("v1", 4.2, NOW - MINUTE, "beer", 1), accountVerified: true as const };
     const merged = mergeCommunityPriceSignals(
       signals([["v1", baseline]]),
@@ -192,6 +192,17 @@ describe("mergeCommunityPriceSignals trust gate", () => {
     );
     expect(merged.get("v1")?.latestContributorPrice).toBe(4.2);
     expect(merged.get("v1")?.latestContributorAt).toBe(NOW - MINUTE);
+  });
+
+  it("paints an account report stamped by a server clock ahead of the device", () => {
+    const observation = { ...price("v1", 4.2, NOW + MINUTE, "beer", 1), accountVerified: true as const };
+    const merged = mergeCommunityPriceSignals(
+      signals([["v1", baseline]]),
+      new Map([["v1", observation]]),
+      NOW,
+      [{ id: "v1", cheapestPrice: null }],
+    );
+    expect(merged.get("v1")?.latestContributorPrice).toBe(4.2);
   });
 
   it("keeps a source-listed price behind the existing corroboration gate", () => {
@@ -205,7 +216,7 @@ describe("mergeCommunityPriceSignals trust gate", () => {
     expect(merged.get("v1")?.latestContributorPrice).toBeNull();
   });
 
-  it("does not use an anonymous or expired report as the first price", () => {
+  it("does not use an anonymous or expired report as the estimate's replacement", () => {
     const venue = [{ id: "v1", cheapestPrice: null }];
     const anonymous = price("v1", 4.2, NOW - MINUTE, "beer", 1);
     const expired = { ...price("v1", 4.2, NOW - 31 * DAY, "beer", 1), accountVerified: true as const };

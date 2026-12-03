@@ -9,7 +9,7 @@ import { communityCategoryEvidence, listedPintEvidence } from "@/lib/ask/toolCon
 import { formatGbp } from "@/lib/formatGbp";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { listedPriceReceipt } from "@/lib/listedPriceReceipt";
-import { drivesMap } from "@/lib/communityPrice";
+import { canReplaceEstimate, drivesMap, mapPintOf } from "@/lib/communityPrice";
 import { readCommunityPricesWithStatus } from "@/lib/communityPriceStore";
 import { palPlaceInQuery } from "@/lib/palPlaces";
 import stationWalkData from "@/data/station_walk_access.json";
@@ -483,7 +483,12 @@ async function toolVenuePrices(
     ? { ...venue, cheapestPrice: recordedPrice, priceSource: lane.listed.publisher ?? "Published menu", priceObservedAt: lane.listed.observedAt }
     : venue;
   const intent = resolveAskPriceIntent(ctx.query);
-  const trusted = communityRead.prices.filter((p) => drivesMap(p) && (intent.kind !== "pint" || p.drinkCategory === "beer"));
+  const replacesEstimate = recordedPrice === null && canReplaceEstimate(recordedVenue, null);
+  const trusted = communityRead.prices.flatMap((p) => {
+    if (intent.kind === "pint" && p.drinkCategory !== "beer") return [];
+    const shown = p.drinkCategory === "beer" ? mapPintOf(p, () => replacesEstimate) : drivesMap(p) ? p : null;
+    return shown ? [shown] : [];
+  });
   const publicPresence = (await readPublicPricePresence([venue.id]))[venue.id] ?? "unknown";
   const pricesUnavailable = publicPresence === "unknown" || communityRead.degraded || bundleRead.status === "unavailable";
   const pintDropPriceAbsent = publicPresence === "absent" && !pricesUnavailable;

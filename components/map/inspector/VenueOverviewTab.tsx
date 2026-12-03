@@ -63,7 +63,7 @@ import VenueDrinkPrices, { VenueDrinkAbsence } from "@/components/map/VenueDrink
 import { VenueDealPricesView } from "@/components/map/VenueDealPrices";
 import { useDealPrices } from "@/components/map/useDealPrices";
 import VenuePriceEntryPanel from "./VenuePriceEntryPanel";
-import { canReplaceEstimate } from "@/components/map/communityPriceSignals";
+import { canReplaceEstimate } from "@/lib/communityPrice";
 import VenueSpoonsValueRow from "./VenueSpoonsValueRow";
 import OverviewFold from "./OverviewFold";
 import VenueCorrectionDoor from "./VenueCorrectionDoor";
@@ -1002,11 +1002,13 @@ export default function VenueOverviewTab({
       ? NO_ALCOHOL_LENS_PRICE_NOUN
       : drinkLaneNoun(leadLane);
 
+  const replacesEstimate = canReplaceEstimate(venue, latestContributorPrice);
   const overviewPintGbp = overviewDisplayablePintGbp({
     cheapestPrice: venue.cheapestPrice,
     latestContributorPrice,
     latestPintDropAt,
     communityRows: communityRows,
+    replacesEstimate,
   });
 
   // Sourced attribution from mergePriceUpdates (optional field on the runtime
@@ -1058,7 +1060,7 @@ export default function VenueOverviewTab({
       showSignInGate={priceSignInRequested}
       authLoading={priceAuthLoading}
       baselinePriceGbp={latestContributorPrice ?? venue.cheapestPrice}
-      replaceEstimate={canReplaceEstimate(venue, latestContributorPrice)}
+      replaceEstimate={replacesEstimate}
       latestPintDropAt={latestPintDropAt}
       focusRequest={priceFocusRequest}
       includeSignals={false}

@@ -1,9 +1,9 @@
 import {
-  drivesMap,
-  isWithinMaxAge,
-  mapCandidateOf,
+  canReplaceEstimate,
+  mapPintOf,
   marksMapProvisionally,
   type CommunityPrice,
+  type RecordedPriceFields,
 } from "@/lib/communityPrice";
 import type { VenueSignal } from "./canvas/types";
 import type { Venue } from "@/lib/venues";
@@ -21,24 +21,12 @@ import type { Venue } from "@/lib/venues";
 // a logged price is not a Pint Drop, and it must not light the "has drops" halo
 // or pass the has-drops filter.
 //
-// This gate requires a fresh corroborated price where a recorded price exists.
-// A first fresh account report can replace an estimate for an unpriced venue.
+// The figure comes from `mapPintOf` (lib/communityPrice.ts): a fresh
+// corroborated price, or the freshest account report where the venue has only
+// an estimate. The sheet, the receipt and Pal ask the same function.
 
 /** The venue-signal fields this merge reads; usePintDrops supplies them all. */
 export type PricedVenueSignal = VenueSignal;
-
-export function canReplaceEstimate(
-  venue: Pick<Venue, "cheapestPrice" | "priceSource" | "priceObservedAt" | "hasRecordedPrice" | "fairPint">,
-  contributorPrice: number | null | undefined,
-): boolean {
-  return venue.cheapestPrice === null && !venue.hasRecordedPrice && !venue.priceSource &&
-    !venue.priceObservedAt && !venue.fairPint && contributorPrice == null;
-}
-
-export function isFirstAccountPint(price: CommunityPrice, now = Date.now()): boolean {
-  return price.drinkCategory === "beer" && price.accountVerified === true &&
-    isWithinMaxAge(price, now) && price.submittedAt <= now;
-}
 
 /**
  * Merge community-submitted prices into the venue-signal map used for pin
@@ -53,10 +41,10 @@ export function mergeCommunityPriceSignals<S extends PricedVenueSignal>(
   signals: Map<string, S>,
   communityPrices: Map<string, CommunityPrice>,
   now: number = Date.now(),
-  venues: readonly Pick<Venue, "id" | "cheapestPrice" | "priceSource" | "priceObservedAt" | "hasRecordedPrice" | "fairPint">[] = [],
+  venues: readonly (Pick<Venue, "id"> & RecordedPriceFields)[] = [],
 ): Map<string, S> {
   if (communityPrices.size === 0) return signals;
-  const venueById = new Map(venues.map((venue) => [venue.id, venue]));
+  let venueById: Map<string, RecordedPriceFields> | null = null;
   let merged: Map<string, S> | null = null;
   for (const [venueId, price] of communityPrices) {
     // Defence in depth. The normal caller already supplies its beer-only
@@ -67,14 +55,13 @@ export function mergeCommunityPriceSignals<S extends PricedVenueSignal>(
     // (mapCandidateOf), not the freshest report - so a lone fresh disagreement
     // can neither repaint the map nor un-paint a corroborated price. The sheet
     // keeps showing the freshest row for itself, standing note and all.
-    let candidate = mapCandidateOf(price);
-    // A first account report can replace an estimate, but not a recorded price.
     const existing = (merged ?? signals).get(venueId);
-    if (!drivesMap(candidate, now)) {
+    const candidate = mapPintOf(price, () => {
+      venueById ??= new Map(venues.map((venue) => [venue.id, venue]));
       const venue = venueById.get(venueId);
-      if (!venue || !canReplaceEstimate(venue, existing?.latestContributorPrice) || !isFirstAccountPint(price, now)) continue;
-      candidate = price;
-    }
+      return venue !== undefined && canReplaceEstimate(venue, existing?.latestContributorPrice);
+    }, now);
+    if (!candidate) continue;
     const dropAt = existing?.latestContributorAt;
     // Only step aside for a Pint Drop we KNOW is newer. An unknown drop age
     // yields to the submission, which is the observation we can date.

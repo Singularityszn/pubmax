@@ -5,8 +5,6 @@ import { Check, Camera, Tag } from "lucide-react";
 
 import {
   communityReachNote,
-  drivesMap,
-  mapCandidateOf,
   marksMapProvisionally,
   paintsMap,
   COMMUNITY_PRICE_MAX_GBP,
@@ -41,7 +39,6 @@ import { formatPrice } from "@/lib/venues";
 
 import { noteCrawlBingoAction } from "@/lib/crawlBingoNightLog";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
-import { isFirstAccountPint } from "@/components/map/communityPriceSignals";
 import { useContributionGate } from "@/components/identity/ContributionGateDialog";
 import { trackEvent } from "@/lib/analytics";
 import { haptic } from "@/lib/nativeHaptics";
@@ -437,14 +434,13 @@ export default function VenuePriceSubmit({
   // What this tap actually did to the map, asked of the same predicates the map
   // itself obeys - `paintsMap` for the price, `marksMapProvisionally` for the
   // badge - so the receipt can never claim a reach the pin does not have.
-  const firstPintPaints = !!stamped && replaceEstimate && mapReach === "paint" &&
-    !drivesMap(mapCandidateOf(stamped)) && isFirstAccountPint(stamped) &&
-    (latestPintDropAt == null || latestPintDropAt <= stamped.submittedAt);
+  const stampPaints =
+    !!stamped && mapReach === "paint" && paintsMap(stamped, latestPintDropAt, undefined, replaceEstimate);
   const markedProvisionally =
-    !firstPintPaints && mapReach !== "page" && stamped ? marksMapProvisionally(stamped) : false;
+    !stampPaints && mapReach !== "page" && stamped ? marksMapProvisionally(stamped) : false;
   const stampStanding = !stamped
     ? ""
-    : mapReach === "paint" && (paintsMap(stamped, latestPintDropAt) || firstPintPaints)
+    : stampPaints
       ? "On the map"
       : markedProvisionally
         ? "Marked on the map"
