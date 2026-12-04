@@ -63,9 +63,9 @@ describe("the server's account answer for Vibes and Social", () => {
     expect(await readSocialAccountState()).toBe("signed_out");
   });
 
-  it("leaves a durable session it cannot verify to the browser", async () => {
+  it("rejects a fabricated resume cookie", async () => {
     request.cookie = `${AUTH_RESUME_COOKIE}=resume`;
-    expect(await readSocialAccountState()).toBe("unverified");
+    expect(await readSocialAccountState()).toBe("signed_out");
   });
 
   it("refuses a read credential the server did not sign", async () => {
@@ -96,6 +96,23 @@ describe("the server's account answer for Vibes and Social", () => {
 });
 
 describe("the account-only pages", () => {
+  it.each(["social", "discover", "today", "tonight"])("withholds %s from a fabricated resume cookie", async (surface) => {
+    request.cookie = `${AUTH_RESUME_COOKIE}=fabricated`;
+    const result = surface === "today" ? await TodayPage()
+      : surface === "tonight" ? await TonightPage()
+      : await SocialPage({ searchParams: Promise.resolve(surface === "discover" ? { tab: "discover" } : {}) });
+    const page = gate(result);
+
+    expect(page.props.server).toBe("signed_out");
+    expect(page.props.children).toBeUndefined();
+    expect(loads.pricedVenues).not.toHaveBeenCalled();
+    expect(loads.whatsOn).not.toHaveBeenCalled();
+    expect(loads.out).not.toHaveBeenCalled();
+    expect(loads.rivalry).not.toHaveBeenCalled();
+    expect(loads.heritage).not.toHaveBeenCalled();
+    expect(loads.alternatives).not.toHaveBeenCalled();
+  });
+
   it("sends a signed-out visitor the Vibes gate without reading tonight's listings", async () => {
     const page = gate(await TonightPage());
 
