@@ -185,7 +185,7 @@ function shippedFamousVenueIds(payload) {
  * data/famous_venues/removed.json, fails before a shorter index is written.
  * A shipped seed row whose anchor was removed is withheld, not a failure.
  */
-function famousRowsForRebuild(seedRows, { lastSlim, removedIds, refreshAt }) {
+function famousRowsForRebuild(seedRows, { lastSlim, removedIds, refreshAt, aliases = {} }) {
   let at = refreshAt;
   if (!at) {
     const stampedAt = Date.parse(lastSlim?.generatedAt);
@@ -208,13 +208,13 @@ function famousRowsForRebuild(seedRows, { lastSlim, removedIds, refreshAt }) {
     }
   }
   const kept = assertCurrentFamousVenueRows(seedRows, builtAt);
-  const keptIds = new Set(kept.map((row) => row.id));
+  const keptIds = new Set(kept.map((row) => aliases[row.id] ?? row.id));
   const seedById = new Map(seedRows.map((row) => [row.id, row]));
   const allowedRemovals = new Set(removedIds);
   const lapsed = [];
   const removed = [];
   for (const id of shippedFamousVenueIds(lastSlim)) {
-    if (keptIds.has(id)) continue;
+    if (keptIds.has(aliases[id] ?? id)) continue;
     const seedRow = seedById.get(id);
     // A curator who removes a row's anchor withholds it on purpose.
     if (seedRow) {
@@ -932,12 +932,13 @@ async function main() {
   } catch (error) {
     if (error?.code !== "ENOENT") throw error;
   }
+  const venueAliases = JSON.parse(await readFile(path.join(ROOT, "public/data/venue_id_aliases.json"), "utf8")).aliases;
   const { builtAt, rows: admittedFamousRows } = famousRowsForRebuild(famousSeedRows, {
     lastSlim,
     removedIds: JSON.parse(await readFile(FAMOUS_VENUE_REMOVED_PATH, "utf8")),
     refreshAt: process.argv.includes("--refresh") ? new Date() : null,
+    aliases: venueAliases,
   });
-  const venueAliases = JSON.parse(await readFile(path.join(ROOT, "public/data/venue_id_aliases.json"), "utf8")).aliases;
   const famousRows = canonicalFamousRows(admittedFamousRows, venueAliases);
   const famousPriceBands = typeRelativePriceBands(famousRows);
 

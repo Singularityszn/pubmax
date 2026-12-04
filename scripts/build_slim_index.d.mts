@@ -56,6 +56,7 @@ export function famousRowsForRebuild<
     lastSlim: { generatedAt?: unknown; rows?: unknown } | null;
     removedIds: readonly string[];
     refreshAt: Date | null;
+    aliases?: Record<string, string>;
   },
 ): { builtAt: Date; rows: T[] };
 

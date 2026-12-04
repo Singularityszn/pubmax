@@ -205,6 +205,7 @@ function buildBaseScratch(): string {
     "pubmaxxing_seed_snapshot.json",
     "pint_index_snapshot.json",
     "late_food_evidence.json",
+    "venue_id_aliases.json",
   ]) {
     cpSync(join(ROOT, "public", "data", f), join(scratchData, f));
   }

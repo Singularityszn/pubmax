@@ -89,6 +89,21 @@ describe("famous venue seeds", () => {
     );
     expect(selected).toEqual([{ ...alias, id: "restaurant-duck-and-waffle" }]);
   });
+  it("admits a current alias when the shipped canonical row has lapsed", () => {
+    const rows = [...loadSeed("late_food.json"), ...loadSeed("restaurants.json")];
+    const alias = rows.find((row) => row.id === "food-duck-waffle")!;
+    const canonical = rows.find((row) => row.id === "restaurant-duck-and-waffle")!;
+    const refreshAt = new Date("2026-11-23T00:00:00Z");
+    const expired = { ...canonical, observedAt: "2026-11-21", expiresAt: "2026-11-22" };
+    const result = famousRowsForRebuild([alias, expired], {
+      lastSlim: { rows: [{ id: canonical.id, kind: canonical.kind, anchorLabel: "dish" }] },
+      removedIds: [],
+      refreshAt,
+      aliases: VERIFIED_FAMOUS_VENUE_ALIASES,
+    });
+    expect(canonicalFamousRows(result.rows, VERIFIED_FAMOUS_VENUE_ALIASES))
+      .toEqual([{ ...alias, id: canonical.id }]);
+  });
   it("retains the full history of withheld venues without recommending or declaring them closed", () => {
     type Audit = { rows: Array<{
       status: string;
