@@ -23,6 +23,7 @@ export function withE2eSocialFixture<T>(
     !alreadySeeded
   ) {
     seed("karan", "00000000-0000-4000-8000-0000000000a1");
+    seed("karansznx", "00000000-0000-4000-8000-0000000000b2");
   }
   return store;
 }
