@@ -81,6 +81,7 @@ export default function PlanInviteNextStep({
 }: PlanInviteNextStepProps) {
   const { signedIn } = useViewerSession();
   const { user } = useAuth();
+  const userId = user?.id;
   const [slug, setSlug] = useState(initialVibeSlug);
   const [moreOpen, setMoreOpen] = useState(false);
   const [shareError, setShareError] = useState("");
@@ -159,13 +160,13 @@ export default function PlanInviteNextStep({
         return;
       }
       trackEvent("plan_invite_sent", { channel: "whatsapp" });
-      finishPlanActionShare(safeSessionStorage(), user?.id, planId);
+      finishPlanActionShare(safeSessionStorage(), userId, planId);
     } catch {
       setShareError(
         offlineOrMessage("Could not open WhatsApp. Try again.")
       );
     }
-  }, [inviteToken, relativeUrl, text, requireAccount, user?.id, planId]);
+  }, [inviteToken, relativeUrl, text, requireAccount, userId, planId]);
 
   // A reader with no crew session is not the host: the WhatsApp slot, the
   // link tools and the "more" controls are theirs alone. One notice, printed
