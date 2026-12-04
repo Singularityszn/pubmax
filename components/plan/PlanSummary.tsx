@@ -388,14 +388,17 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
     () => null,
   );
   const [savedRevision, setSavedRevision] = useState<RouteRevision | null>(routeRevisionFromPlanState(state));
+  const [refreshingRoute, setRefreshingRoute] = useState(false);
+  const routeRefreshBlocked = useRef(false);
+  const routeRefreshVersion = useRef(0);
   const storedPending = useMemo(() => parsePendingRoute(pendingRaw), [pendingRaw]);
   // A draft older than the stored route is never shown: the server would
   // refuse it with 409, and a route on screen that cannot be saved reads as
   // the route that will be (D02). It is cleared below, once, when found.
   const pending = livePendingRoute(storedPending, savedRevision);
   useEffect(() => {
-    if (pendingRaw !== null && !pending) clearPendingRoute(planId);
-  }, [pendingRaw, pending, planId]);
+    if (!refreshingRoute && !routeRefreshBlocked.current && pendingRaw !== null && !pending) clearPendingRoute(planId);
+  }, [pendingRaw, pending, planId, refreshingRoute]);
   const initialStops = orderedRouteStops(cleanStops(view.stops));
   const [canonicalStops, setCanonicalStops] = useState<EditableStop[]>(initialStops);
   useRegisterPlanMapRoute(planId, scope, buildCrawlMapHref(canonicalStops.map((stop) => stop.venueId)));
@@ -424,9 +427,6 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   };
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [localAuthority, setLocalAuthority] = useState<RouteGenerationAuthority | null>(null);
-  const [refreshingRoute, setRefreshingRoute] = useState(false);
-  const routeRefreshBlocked = useRef(false);
-  const routeRefreshVersion = useRef(0);
   const [notice, setNotice] = useState<RouteEditorNotice>(null);
   useEffect(() => {
     let active = true;
@@ -496,6 +496,9 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   ) {
     setAdoptedFromRevision(incomingRevision);
     if (!routeRevisionsMatch(incomingRevision, savedRevision)) {
+      routeRefreshVersion.current += 1;
+      routeRefreshBlocked.current = false;
+      setRefreshingRoute(false);
       setSavedRevision(incomingRevision);
       setCanonicalStops(initialStops);
       setLocalStops(initialStops);

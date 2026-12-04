@@ -280,6 +280,58 @@ describe("the route preview ask", () => {
     expect(localStorage.getItem(key)).toBeNull();
   });
 
+  it("keeps a draft for the saved revision while a refresh is pending", async () => {
+    const initial = memberState(["The George", "The Swan", "The Crown"], 1);
+    const saved = memberState(["The George", "The Lamb", "The Crown"], 2);
+    let resolveRefresh!: (response: Response) => void;
+    const refresh = new Promise<Response>((resolve) => { resolveRefresh = resolve; });
+    let refreshing = false;
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>(async () => refreshing ? refresh : jsonResponse(initial)));
+    await mountWithMemberRead(initial);
+    await act(async () => editControl().click());
+    await vi.waitFor(() => expect(container.querySelector('button[aria-label="Remove The Swan"]')).not.toBeNull());
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Remove The Swan"]')!.click());
+    const key = `${PLAN_PENDING_ROUTE_PREFIX}${PLAN}`;
+    const oldValue = localStorage.getItem(key)!;
+    const newValue = JSON.stringify({ ...JSON.parse(oldValue), expectedRouteRevision: 2 });
+    refreshing = true;
+    await act(async () => {
+      localStorage.removeItem(key);
+      window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue: null, storageArea: localStorage }));
+    });
+    await act(async () => {
+      localStorage.setItem(key, newValue);
+      window.dispatchEvent(new StorageEvent("storage", { key, oldValue: null, newValue, storageArea: localStorage }));
+    });
+    expect(localStorage.getItem(key)).toBe(newValue);
+    await act(async () => resolveRefresh(jsonResponse(saved)));
+    expect(localStorage.getItem(key)).toBe(newValue);
+    expect([...container.querySelectorAll(".planStop__name")].map((stop) => stop.textContent)).toEqual(["The George", "The Crown"]);
+  });
+
+  it("unblocks editing when a member read replaces a pending refresh", async () => {
+    const initial = memberState(["The George", "The Swan", "The Crown"], 1);
+    const saved = memberState(["The George", "The Lamb", "The Crown"], 2);
+    let resolveRefresh!: (response: Response) => void;
+    const refresh = new Promise<Response>((resolve) => { resolveRefresh = resolve; });
+    let nextRead: Promise<Response> = Promise.resolve(jsonResponse(initial));
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>(async () => nextRead));
+    await mountWithMemberRead(initial);
+    nextRead = refresh;
+    await act(async () => {
+      window.dispatchEvent(new StorageEvent("storage", { key: `${PLAN_PENDING_ROUTE_PREFIX}${PLAN}`, newValue: null, storageArea: localStorage }));
+    });
+    expect(editControl().disabled).toBe(true);
+    nextRead = Promise.resolve(jsonResponse(saved));
+    capability.token = "member-token-rotated";
+    await act(async () => window.dispatchEvent(new Event(`pubmax:plan-capability:${PLAN}`)));
+    expect(renderedStops()).toEqual(["The George", "The Lamb", "The Crown"]);
+    expect(editControl().disabled).toBe(false);
+    await act(async () => resolveRefresh(jsonResponse(initial)));
+    expect(renderedStops()).toEqual(["The George", "The Lamb", "The Crown"]);
+    expect(editControl().disabled).toBe(false);
+  });
+
   it("unblocks editing when a save finishes before a cross-tab refresh", async () => {
     const initial = memberState(["The George", "The Swan", "The Crown"], 1);
     const saved = memberState(["The George", "The Crown"], 2);
