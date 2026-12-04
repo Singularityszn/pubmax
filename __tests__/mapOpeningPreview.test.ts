@@ -171,7 +171,7 @@ describe("openingPreviewDiscs over the shipped eager cell", () => {
     const clusters = engine.getClusters([-180, -85, 180, 85], Math.floor(MAP_OPENING_PREVIEW_CAMERA.zoom));
     expect(discs.length).toBeGreaterThan(0);
     for (const disc of discs) {
-      const cluster = clusters.find((candidate) => candidate.properties.cluster_id === disc.id);
+      const cluster = clusters.find((candidate) => candidate.properties?.cluster_id === disc.id);
       expect(cluster, `cluster ${disc.id}`).toBeDefined();
       const [lng, lat] = cluster!.geometry.coordinates;
       expect(Math.abs(disc.lng - lng!)).toBeLessThan(1e-5);
