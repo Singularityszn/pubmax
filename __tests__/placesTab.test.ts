@@ -611,7 +611,7 @@ describe("Places screen", () => {
       );
       expect(london).toContain("Clapham");
       expect(london).toContain("Listed pint prices</h2>");
-      expect(london).toContain("London pint prices are available with visible collection dates.");
+      expect(london).toContain("London pint prices are available.");
       expect(london).toContain("Where to drink in London");
       expect(london).toMatch(/<a[^>]*href="\/map\?area=piccadilly-soho"[^>]*>Piccadilly &amp; Soho<\/a>/);
 

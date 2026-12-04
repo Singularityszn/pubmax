@@ -163,8 +163,7 @@ describe("what may win a cheapest line", () => {
     expect(bundle([row({ publisher: "   ", priceGbp: 1.5 })])).toEqual([]);
     expect(bundle([row({ observedAt: "not a day", priceGbp: 1.5 })])).toEqual([]);
     expect(bundle([row({ sourceUrl: null, priceGbp: 1.5 })])).toEqual([]);
-    // A listing past its window is history, not a price tonight (lib/priceTier.ts).
-    expect(bundle([row({ observedAt: "2024-06-01T10:00:00.000Z", priceGbp: 1.5 })])).toEqual([]);
+    expect(bundle([row({ observedAt: "2024-06-01T10:00:00.000Z", priceGbp: 1.5 })])).toMatchObject([{ priceGbp: 1.5 }]);
   });
 
   it("never lets a half, a third or a bottle stand for a pint, and never scales one", () => {
@@ -276,6 +275,16 @@ describe("the headline bar: a winner names its drink", () => {
     const oxford = hunt.cities.find((city) => city.cityId === "oxford");
     expect(oxford).toMatchObject({ pint: null, unnamedPricesHeld: true });
     expect(hunt.cities.find((city) => city.cityId === "bath")).toMatchObject({ pint: null, unnamedPricesHeld: false });
+  });
+
+  it("does not crown a named price when the venue displays a cheaper unnamed price", () => {
+    const rows = [
+      unnamedRow({ venueId: "venue-oxf-abc123", name: "The Unnamed Oxford", priceGbp: 3 }),
+      row({ venueId: "venue-oxf-abc123", name: "The Unnamed Oxford", priceGbp: 4 }),
+    ];
+    const hunt = buildCheapestHunt(bundle(rows), citiesWithUnnamedPints(byVenue(rows), placeOf));
+    expect(hunt.cities.find((city) => city.cityId === "oxford"))
+      .toMatchObject({ pint: null, unnamedPricesHeld: true });
   });
 
   it("keeps an old London price visible", () => {

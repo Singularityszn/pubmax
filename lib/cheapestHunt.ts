@@ -130,7 +130,7 @@ export const HUNT_CITY_EMPTY_ACTION = "Log the first one.";
  * its pint, so none may stand as the city's cheapest (`huntRowNamesItsDrink`).
  * It is not "No prices yet", because that would be untrue of the city.
  */
-export const HUNT_CITY_UNNAMED_LINE = "Prices listed, but none says which pint.";
+export const HUNT_CITY_UNNAMED_LINE = "Prices listed.";
 export const HUNT_CITY_UNNAMED_ACTION = "Log yours.";
 
 export type HuntStanding = "listed" | "confirmed";
