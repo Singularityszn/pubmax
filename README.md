@@ -382,7 +382,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   1. Choose **Make your own crawl**. Search by pub name or area and add each pub.
   2. Hold and drag a stop to reorder it. With the keyboard, use Alt and the arrow keys. Use **Remove** to delete a stop.
-  3. Enter the crawl name, your name and a future London date and time. Choose **Save crawl** and sign in if prompted.
+  3. Enter your name and a future London date and time. If you leave **Name the crawl** blank, the planner uses the first pub's name followed by "crawl". Choose **Save crawl** and sign in if prompted.
 
   Exact and prefix name matches appear first. Within each match tier, pubs nearest your last stop appear first when coordinates are available, using straight-line distance. Results show an address, locality or borough when available.
 

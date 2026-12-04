@@ -2608,8 +2608,11 @@ function PlanComposerForm({
       new Date(),
     ),
   );
+  const effectiveTitle = ownCrawl && !title.trim() && completeStops[0]?.venueName.trim()
+    ? `${completeStops[0].venueName.trim().slice(0, 74).trimEnd()} crawl`
+    : title;
   const lockValidation = planLockValidationError({
-    title,
+    title: effectiveTitle,
     creatorName,
     startTime,
     completeStopCount: completeStops.length,
@@ -3470,7 +3473,7 @@ function PlanComposerForm({
 
   function validatePlanSubmission(): boolean {
     const validationError = planLockValidationError({
-      title,
+      title: effectiveTitle,
       creatorName,
       startTime,
       completeStopCount: completeStops.length,
@@ -3564,7 +3567,7 @@ function PlanComposerForm({
       );
       if (!exactStartIso) throw new Error("Choose a valid future London start time.");
       const createPayload = composerCreatePayload({
-        title,
+        title: effectiveTitle,
         creatorName,
         startTime: exactStartIso,
         cityId: acceptedCityId,
