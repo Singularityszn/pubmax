@@ -248,15 +248,15 @@ begin
     end if;
   end if;
   v_member := pubmax_private.reconcile_account_invite_seat(p_plan_id,p_user_id,p_submitter_hash,p_joined_at);
-  if v_member is not null and not v_was_update and (p_status = 'going' or p_existing_member_id is not null) then
+  if v_member is not null and not v_was_update then
     insert into public.plan_invite_rsvps(plan_id,submitter_hash,display_name,status,member_id,updated_at)
       values(p_plan_id,p_submitter_hash,p_display_name,p_status,v_member,p_joined_at);
   end if;
-  if p_status = 'going' and v_member is not null and v_was_update and v_previous.member_id is distinct from v_member then
-    update public.plan_invite_rsvps set status='going',member_id=v_member where id=v_previous.id;
+  if v_member is not null and v_was_update and v_previous.member_id is distinct from v_member then
+    update public.plan_invite_rsvps set member_id=v_member where id=v_previous.id;
   end if;
   v_result := public.save_plan_invite_rsvp_reply(p_plan_id,p_submitter_hash,p_display_name,p_status,
-    p_member_id,case when p_status='going' or p_existing_member_id is not null then v_member else null end,
+    p_member_id,v_member,
     p_member_name,p_member_token_hash,p_member_join_key_hash,p_member_request_hash,p_joined_at,p_rsvp_ceiling);
   if v_result->>'outcome' <> 'saved' then raise exception 'reply refused' using errcode='P0002'; end if;
   if p_status = 'going' then
