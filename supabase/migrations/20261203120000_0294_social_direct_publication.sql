@@ -671,18 +671,6 @@ where status = 'visible'
   and (moderation_state = 'pending'
     or (moderation_state = 'needs_review' and (photo_media_id is null or btrim(body) <> '')));
 
-update public.social_post_media media
-set moderation_state = 'approved', updated_at = now()
-from public.social_posts post
-where post.photo_media_id = media.id and post.status = 'visible' and post.moderation_state = 'approved'
-  and media.moderation_state = 'pending';
-
-update public.social_post_extra_photos photo
-set moderation_state = 'approved', lease_token = null, lease_until = null
-from public.social_posts post
-where photo.post_id = post.id and post.status = 'visible'
-  and photo.moderation_state = 'pending';
-
 update public.social_post_videos video
 set review_state = 'approved', reviewed_at = now()
 from public.social_posts post
