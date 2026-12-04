@@ -262,4 +262,21 @@ describe("GET /api/social/posts?lane=london (signed out)", () => {
     expect(state.accessCalls).toBe(1);
     expect(state.limitKeys).toEqual([]);
   });
+
+  it("excludes posts without content visible to signed-out readers", async () => {
+    const actor = await actorFor("lane_content");
+    const empty = await socialPostStore().create(actor, fields({ body: "   " }));
+    const photo = await socialPostStore().create(actor, fields({
+      body: "",
+      photo: { mediaId: "lane-content-photo", altText: "A pint" },
+    }), { media: { mediaId: "lane-content-photo", objectKey: "social/lane-content-photo/1/image.jpg", sha256: "a".repeat(64), width: 640, height: 480, byteSize: 10 } });
+    try {
+      const shown = await lanePosts();
+      expect(shown.map((item) => item.id)).not.toContain(empty.id);
+      expect(shown.find((item) => item.id === photo.id)?.photo?.mediaId).toBe("lane-content-photo");
+    } finally {
+      await socialPostStore().remove(empty.id, actor, 0, "remove-empty-lane-content");
+      await socialPostStore().remove(photo.id, actor, 0, "remove-photo-lane-content");
+    }
+  });
 });

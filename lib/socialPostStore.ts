@@ -420,7 +420,8 @@ const LONDON_LANE_CURSOR_SCOPE = "signed-out:london";
  */
 async function keepLondonLane(posts: readonly SocialPost[]): Promise<SocialPost[]> {
   const london = posts.filter((post) =>
-    feedAllows(post, SIGNED_OUT_READER, noRelationships(), "discover", null) && isLondonLaneArea(post.area));
+    feedAllows(post, SIGNED_OUT_READER, noRelationships(), "discover", null) &&
+    isLondonLaneArea(post.area) && (post.body.trim().length > 0 || post.photo !== null));
   if (london.length === 0) return [];
   const visibilities = await profileStore().getAccountVisibilitiesByIds(
     [...new Set(london.map((post) => post.authorProfileId))],
