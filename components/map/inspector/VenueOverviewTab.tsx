@@ -827,6 +827,12 @@ function PubPageLink({ venue }: { venue: Venue }) {
   );
 }
 
+function overviewLeadLaneNoun(experienceLens: MapExperienceLens, leadLane: Parameters<typeof drinkLaneNoun>[0]) {
+  return experienceLens === "no-alcohol"
+    ? NO_ALCOHOL_LENS_PRICE_NOUN
+    : drinkLaneNoun(leadLane);
+}
+
 export default function VenueOverviewTab({
   venue,
   phonePrice = false,
@@ -1006,10 +1012,7 @@ export default function VenueOverviewTab({
   // Which lane leads, and what it is called in a sentence. The no-alcohol view
   // joins two categories, so it keeps its own shared noun rather than naming
   // one of them and hiding the other.
-  const leadLaneNoun =
-    experienceLens === "no-alcohol"
-      ? NO_ALCOHOL_LENS_PRICE_NOUN
-      : drinkLaneNoun(leadLane);
+  const leadLaneNoun = overviewLeadLaneNoun(experienceLens, leadLane);
 
   const replacesEstimate = canReplaceEstimate(venue, latestContributorPrice, zoneIndex);
   const paintedPint = {
