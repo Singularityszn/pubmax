@@ -531,6 +531,7 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     ["photo-only", "needs_review"],
     ["photo-only-primary", "pending"],
     ["photo-only-primary", "approved"],
+    ["photo-only-primary", "needs_review"],
     ["photo-only-gallery", "pending"],
     ["photo-only-gallery", "approved"],
     ["photo-only-gallery", "needs_review"],
@@ -543,7 +544,9 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     ["video", "held"],
     ["video", "rejected"],
     ["video", "approved"],
-  ])("releases legacy %s holds in %s, keeping flagged photos held", (hold, mediaState) => {
+  ].flatMap(([hold, mediaState]) => hold!.startsWith("photo-only")
+    ? [[hold!, mediaState!, "needs_review"], [hold!, mediaState!, "pending"]]
+    : [[hold!, mediaState!, "needs_review"]]))("releases legacy %s holds in %s with parent %s", (hold, mediaState, parentState) => {
     db.applyFile(rollback);
     const media = db.sql(`select gen_random_uuid();`);
     const key = service(`select object_key from public.reserve_social_post_media_upload(
@@ -560,7 +563,7 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
       db.sql(`update public.social_posts set moderation_state='pending', moderated_at=null where id='${post}';`);
     }
     if (flaggedPost) {
-      db.sql(`update public.social_posts set moderation_state='needs_review', moderated_at=now() where id='${post}';
+      db.sql(`update public.social_posts set moderation_state='${parentState}', moderated_at=${parentState === "pending" ? "null" : "now()"} where id='${post}';
         update public.social_post_media set moderation_state='needs_review' where id='${media}';`);
     }
     if (hold === "primary" || hold === "photo-only-primary") db.sql(`update public.social_post_media set moderation_state='${mediaState}' where id='${media}';`);
@@ -581,8 +584,8 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     const flagged = mediaState === "needs_review";
     const hiddenPhoto = flagged;
     const primaryHidden = hold === "photo-only-gallery" || (flagged && hold !== "gallery");
-    const stillHeld = hold === "photo-only" || (hold === "photo-only-gallery" && flagged);
-    expect(state(post)).toBe(stillHeld ? "needs_review" : "approved");
+    const stillHeld = hold === "photo-only" || (hold.startsWith("photo-only-") && flagged);
+    expect(state(post)).toBe(stillHeld ? parentState : "approved");
     if (stillHeld) {
       expect(service(`select id from public.read_social_post('${post}','${bob}');`)).toBe("");
     } else {
