@@ -988,9 +988,8 @@ export default function PrivacyPage() {
               alerts. Plan start-change alerts and Crew alerts show the sender&rsquo;s name on your lock
               screen. To stop a repeated start-change alert, we keep a hash of the start pub and
               time from the last start-change alert we tried for each Plan. Deleting your account removes its Plan device bindings and session records.
-              Message and new-follower alerts share one opt-in and are off by default.
-              Browser follower alerts open Activity for Follow back. Phone follower
-              alerts show the follower&rsquo;s name or handle and open their profile. If you enable
+              Message and new-follower alerts share one opt-in and are off by default. Browser follower alerts open
+              Activity for Follow back. Phone follower alerts show the follower&rsquo;s name or handle and open their profile. If you enable
               alerts, we link your browser subscription or phone device token
               to your account and sign-in session. We store your alert and preview preferences,
               muted chats, the chat open on that device and when it was last
