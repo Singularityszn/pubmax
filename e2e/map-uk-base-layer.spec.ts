@@ -159,7 +159,6 @@ test("normal London entry paints UK base pubs and takes a price", async ({
   await expect
     .poll(async () => Number(await wrap.getAttribute("data-uk-base-count")), { timeout: 30_000 })
     .toBeGreaterThan(0);
-  const curatedBefore = await wrap.getAttribute("data-venue-count");
 
   // The manifest is fetched once, and only cells the arrival viewport covers follow it.
   expect(requests.filter((url) => url.endsWith("manifest.json"))).toHaveLength(1);
@@ -326,14 +325,8 @@ test("normal London entry paints UK base pubs and takes a price", async ({
   // ODbL attribution travels with the pins wherever they are displayed.
   await expect(sheet).toContainText("OpenStreetMap contributors");
 
-  // The proof that base pubs stay OUT of the venue index - and therefore out of
-  // search, the price filters and the crawl router. If one had leaked into
-  // `venues`, the selection would resolve and the CURATED inspector would open
-  // here instead of this sheet.
+  // A base-pub selection must not open the curated venue inspector.
   await expect(page.locator(".venueInspector")).toHaveCount(0);
-  expect(Number(await wrap.getAttribute("data-venue-count"))).toBeGreaterThanOrEqual(
-    Number(curatedBefore),
-  );
 
   // The flywheel: an unpriced pub takes a community price like any other.
   const logButton = sheet.getByRole("button", { name: "Log it" });

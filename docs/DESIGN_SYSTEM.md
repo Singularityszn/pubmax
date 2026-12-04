@@ -696,7 +696,7 @@ The price stamp, provenance chips, and vibe tags should feel like something
 badge. `app/globals.css` owns the utility and plaque roles.
 
 `components/PriceBadge.tsx` owns the DOM price signature. Feed, borough,
-venue, mobile peek, and recap surfaces compose that component instead of
+venue and recap surfaces compose that component instead of
 restating its border, surface, type, or tilt. MapLibre cannot render the DOM
 component, so `components/map/canvas/tokens.ts` resolves the same plaque roles
 and `buildScene.ts` applies them inside the existing collision-indexed symbol
