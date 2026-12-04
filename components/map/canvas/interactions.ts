@@ -48,7 +48,7 @@ type ClickDeps = {
 
 function sayablePinPrice(properties: GeoJSON.GeoJsonProperties): string | null {
   const label = properties?.priceLabel;
-  return properties?.estimated !== true && typeof label === "string" && /^£\d+(?:\.\d{2})?(?: |$)/.test(label)
+  return properties?.estimated !== true && properties?.aging !== true && typeof label === "string" && /^£\d+(?:\.\d{2})?(?: |$)/.test(label)
     ? label
     : null;
 }
