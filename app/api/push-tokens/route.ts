@@ -94,9 +94,9 @@ export async function POST(request: Request): Promise<Response> {
   }
   try {
     if (owner) {
+      if (body.optIn === true) await messageNotificationStore().setPlanAlertsOff(owner.userId, false);
       const result = await pushTokenStore().writePlanOwner(validation.input, owner.userId, owner.sequence, owner.sessionId, undefined, owner.generation);
       if (!result.applied) return publicApiError("Device ownership changed. Sign in again.", "CONFLICT", 409);
-      if (body.optIn === true) await messageNotificationStore().setPlanAlertsOff(owner.userId, false);
       return jsonNoStore({ ok: true, generation: result.generation }, { status: 200 });
     } else await pushTokenStore().save(validation.input);
   } catch {

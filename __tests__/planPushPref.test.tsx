@@ -4,12 +4,13 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const fixture = vi.hoisted(() => ({
+  user: "fake-a",
   platform: null as "ios" | "android" | null,
   fetch: vi.fn(),
   nativeRegister: vi.fn(),
   nativeToken: undefined as undefined | ((token: { value: string }) => void),
 }));
-vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ user: { id: "fake-a" } }) }));
+vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ user: { id: fixture.user } }) }));
 vi.mock("@/lib/authProviderRevision", () => ({ providerOwnsSession: () => true }));
 vi.mock("@/lib/deviceAccountIdentity", () => ({ deviceAccountOwner: () => "fake-a" }));
 vi.mock("@/lib/authedFetch", async importOriginal => ({
@@ -57,7 +58,8 @@ beforeEach(() => {
   __resetMemoryPushTokens();
   startPlanPushSession(null);
   startPlanPushSession("fake-a", "fake-session-a");
-  fixture.fetch.mockReset().mockImplementation(async (_url: string, init: RequestInit) => Response.json({ ok: true, generation: init.method === "POST" ? 0 : 1 }));
+  fixture.user = "fake-a";
+  fixture.fetch.mockReset().mockImplementation(async (_url: string, init: RequestInit) => init.method ? Response.json({ ok: true, generation: init.method === "POST" ? 0 : 1 }) : Response.json({ off: false, messageEnabled: false }));
   fixture.nativeToken = undefined;
   subscription = Promise.withResolvers<PushSubscription>();
   setupStarted = Promise.withResolvers<void>();
@@ -102,7 +104,7 @@ it.each([null, "ios", "android"] as const)("does not register a late %s token af
   await act(async () => { root!.unmount(); });
   root = null;
   await finishSetup();
-  expect(fixture.fetch).not.toHaveBeenCalled();
+  expect(fixture.fetch.mock.calls.filter(([, init]) => init.method)).toHaveLength(0);
   expect(planPushEnabled("fake-a")).toBe(false);
 });
 
@@ -111,7 +113,7 @@ it.each([null, "ios", "android"] as const)("enables %s Plan alerts while setting
   await finishSetup();
   expect(planPushEnabled("fake-a")).toBe(true);
   expect(container.querySelector("button")?.textContent).toBe("Turn off Plan alerts");
-  expect(fixture.fetch).toHaveBeenCalledOnce();
+  expect(fixture.fetch.mock.calls.filter(([, init]) => init.method)).toHaveLength(1);
   await act(async () => { container.querySelector("button")!.click(); });
   expect(planPushEnabled("fake-a")).toBe(false);
   expect(container.querySelector("button")?.textContent).toBe("Turn on Plan alerts");
@@ -175,6 +177,7 @@ it.each([null, "fake-session-b"])("updates open settings when the active session
 it.each(([null, "ios", "android"] as const).flatMap(platform => [false, true].map(rejectOnAbort => ({ platform, rejectOnAbort }))))("detaches committed $platform ownership when settings closes, rejected response: $rejectOnAbort", async ({ platform, rejectOnAbort }) => {
   const response = Promise.withResolvers<Response>();
   fixture.fetch.mockImplementation(async (_url: string, init: RequestInit) => {
+    if (!init.method) return Response.json({ off: false, messageEnabled: false });
     const body = JSON.parse(String(init.body));
     const input = { token: body.token, platform: body.platform };
     if (init.method === "POST") {
@@ -187,9 +190,9 @@ it.each(([null, "ios", "android"] as const).flatMap(platform => [false, true].ma
   });
   await start(platform);
   await finishSetup();
-  expect(fixture.fetch).toHaveBeenCalledOnce();
+  expect(fixture.fetch.mock.calls.filter(([, init]) => init.method)).toHaveLength(1);
   expect(await memoryPushTokenStore.accountTargets(["fake-a"])).toHaveLength(1);
-  const request = fixture.fetch.mock.calls[0]![1] as RequestInit;
+  const request = fixture.fetch.mock.calls.find(([, init]) => init.method === "POST")![1] as RequestInit;
   await act(async () => { root!.unmount(); });
   root = null;
   await act(async () => { response.resolve(Response.json({ ok: true, generation: 0 })); });
@@ -197,4 +200,18 @@ it.each(([null, "ios", "android"] as const).flatMap(platform => [false, true].ma
   expect(await memoryPushTokenStore.accountTargets(["fake-a"])).toEqual([]);
   expect(planPushEnabled("fake-a")).toBe(false);
   expect(JSON.parse(localStorage.getItem("pubmax:plan-push-binding")!)).toMatchObject({ userId: "fake-a", enabled: false });
+});
+
+ it("offers device registration alongside account opt-out", async () => {
+  fixture.fetch.mockImplementation(async (_url: string, init: RequestInit) => init.method ? Response.json({ ok: true, generation: 0 }) : Response.json({ off: false, messageEnabled: true }));
+  await act(async () => { root!.render(createElement(PlanPushPref)); });
+  expect([...container.querySelectorAll("button")].map(button => button.textContent)).toEqual(["Turn off Plan alerts", "Turn on alerts on this device"]);
+});
+
+it("disables actions when another account cannot load its settings", async () => {
+  await act(async () => { root!.render(createElement(PlanPushPref)); });
+  fixture.user = "fake-b";
+  fixture.fetch.mockRejectedValueOnce(new Error("unavailable"));
+  await act(async () => { root!.render(createElement(PlanPushPref)); });
+  expect(container.querySelector("button")?.disabled).toBe(true);
 });

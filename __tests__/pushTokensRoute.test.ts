@@ -330,5 +330,21 @@ it("returns an error when an explicit opt-in cannot save consent", async () => {
     const response = await post({ token: "failure-device", platform: "ios", planUpdates: true, sequence: 1, generation: 0, optIn: true }, headers);
     expect(response.status).toBe(503);
     expect(await memoryMessageNotificationStore.planAlertsOff(user)).toBe(true);
+    expect(await memoryPushTokenStore.accountTargets([user])).toEqual([]);
   } finally { failure.mockRestore(); }
+});
+
+it("detaches an existing binding when the legacy preference write is a no-op", async () => {
+  const user = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const session = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+  const payload = Buffer.from(JSON.stringify({ sub: user, session_id: session })).toString("base64url");
+  const headers = { "x-user": user, authorization: `Bearer fake.${payload}.fake` };
+  const device = { token: "legacy-device", platform: "ios" };
+  expect((await post({ ...device, planUpdates: true, sequence: 1, generation: 0 }, headers)).status).toBe(200);
+  const legacy = vi.spyOn(memoryMessageNotificationStore, "setPlanAlertsOff").mockResolvedValueOnce(undefined);
+  try {
+    const response = await PATCH(new Request(URL_BASE, { method: "PATCH", headers, body: JSON.stringify({ ...device, expectedUserId: user, expectedSessionId: session, sequence: 2, optOut: true }) }));
+    expect(response.status).toBe(200);
+    expect(await memoryPushTokenStore.accountTargets([user])).toEqual([]);
+  } finally { legacy.mockRestore(); }
 });

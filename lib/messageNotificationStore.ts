@@ -65,19 +65,26 @@ const durableMessageNotificationStore: Store = {
     return (data ?? []).map((row: { token: string }) => row.token);
   },
   async planAlertTargets(userId) {
-    return await this.planAlertsOff(userId) ? [] : this.followerTargets(userId);
+    try {
+      const { data, error } = await admin().from(prefsTable).select("plan_alerts_off").eq("user_id", userId).maybeSingle();
+      if (error) throw error;
+      return data?.plan_alerts_off === true ? [] : this.followerTargets(userId);
+    } catch (error) {
+      if (missingPlanAlertsOff(error as { code?: string; message?: string })) return [];
+      throw error;
+    }
   },
   async planAlertsOff(userId) {
     const { data, error } = await admin().from(prefsTable).select("plan_alerts_off").eq("user_id", userId).maybeSingle();
     if (error) {
-      if (missingPlanAlertsOff(error)) return true;
+      if (missingPlanAlertsOff(error)) return false;
       throw error;
     }
     return data?.plan_alerts_off === true;
   },
   async setPlanAlertsOff(userId, off) {
     const { error } = await admin().from(prefsTable).upsert({ user_id: userId, plan_alerts_off: off }, { onConflict: "user_id" });
-    if (error) throw error;
+    if (error && !missingPlanAlertsOff(error)) throw error;
   },
   async muted(userId, conversationId) {
     const { data, error } = await admin().from(mutesTable).select("conversation_id").eq("user_id", userId).eq("conversation_id", conversationId).maybeSingle();
