@@ -367,7 +367,8 @@ describe("the bundle lanes", () => {
 
     expect(venuePriceLane(makeVenue(), null, null, { listed: april, estimate }, null, null, null, today))
       .toMatchObject({ lane: "old", old });
-    expect(venuePriceLane(makeVenue(), null, null, { listed: april }, null, null, null, today)).toBeNull();
+    expect(venuePriceLane(makeVenue(), null, null, { listed: april }, null, null, null, today))
+      .toMatchObject({ lane: "old", old });
     expect(venueOldListedPrice(makeVenue(), { listed: april }, today)).toMatchObject(old);
     const lane = venuePriceLane(makeVenue(), null, null, { listed: april, estimate }, null, null, null, today);
     expect(peekPriceChip(lane, { listed: april, estimate })?.figure).toBe("£5.85");
@@ -376,10 +377,12 @@ describe("the bundle lanes", () => {
 
     const stamped = makeVenue({ cheapestPrice: 5.85, priceSource: "Guinndex", priceObservedAt: "2026-04-11" });
     expect(venuePriceLane(stamped, null, null, { estimate }, null, null, null, today)).toMatchObject({ lane: "old", old });
+    expect(venuePriceLane(stamped, null, null, {}, null, null, null, today)).toMatchObject({ lane: "old", old });
     expect(venueOldListedPrice(stamped, {}, today)).toMatchObject(old);
 
     const demoted = makeVenue({ oldListedPrice: old });
     expect(venueOldListedPrice(demoted, {}, today)).toEqual(old);
+    expect(venuePriceLane(demoted, null, null, {}, null, null, null, today)).toEqual({ lane: "old", old });
     expect(venuePriceLane(demoted, null, null, { estimate }, null, null, null, today)).toEqual({ lane: "old", old });
 
     const current = makeVenue({ cheapestPrice: 5.2, priceSource: "Guinndex", priceObservedAt: "2026-11-01" });
