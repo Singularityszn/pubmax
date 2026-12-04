@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { pubWatchPriceRows, pubWatchVenueRef, readPubWatchVenue } from "@/lib/harvest/pubwatch";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { buildPubWatchPack } from "../scripts/build_pubwatch_prices.mjs";
-import { addListingSiteRows, ownReadingDays } from "../scripts/build_uk_price_bundle.mjs";
+import { addListingSiteRows, ownReadingDays, ownReadingKey } from "../scripts/build_uk_price_bundle.mjs";
 
 const stamp = (day: string) =>
   `<td class="num small"><span class="badge badge-yellow">PubWatch UK Sourced</span> <span class="muted">${day}</span></td>`;
@@ -109,22 +109,24 @@ describe("addListingSiteRows for PubWatch UK", () => {
     expect(pushed[0]).toMatchObject({ category: "other", priceGbp: 6 });
   });
 
-  it("drops a listing older than the pub's own newest menu read, whatever that menu priced", () => {
-    const ownMenu = {
-      venueId: "venue-curated-nine", category: "wine", priceGbp: 5, lane: "site-harvest", standing: "listed",
-      sourceUrl: "https://pub.example/drinks", publisher: "pub.example", observedAt: "2026-12-02T20:03:24.944Z",
-      basis: null, sampleSize: null,
-    } as UkPriceBundleRow;
-    const days = ownReadingDays([ownMenu], new Map([["venue-other", "2026-10-01"]]));
-    expect(days).toEqual(new Map([["venue-other", "2026-10-01"], ["venue-curated-nine", "2026-12-02"]]));
+  it("drops a listing older than the pub's own newest menu read of the same drink category only", () => {
+    const ownMenu = (category: string, observedAt: string) => ({
+      venueId: "venue-curated-nine", category, priceGbp: 5, lane: "site-harvest", standing: "listed",
+      sourceUrl: "https://pub.example/drinks", publisher: "pub.example", observedAt, basis: null, sampleSize: null,
+    }) as UkPriceBundleRow;
+    const days = ownReadingDays(
+      [ownMenu("wine", "2026-12-02T20:03:24.944Z"), ownMenu("other", "2026-09-01T10:00:00.000Z")],
+      new Map([[ownReadingKey("venue-other", "beer"), "2026-10-01"]]),
+    );
+    const listing = (category: string, drinkLabel: string, servingSize: string) => ({
+      venueId: "venue-uk-n9", sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--the-pub--n9",
+      category, drinkLabel, servingSize, priceGbp: 6.5, observedAt: "2026-08-08",
+    });
     const { pushed, report } = run(
-      [{
-        venueId: "venue-uk-n9", sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--the-pub--n9",
-        category: "beer", drinkLabel: "Lager", servingSize: "Pint", priceGbp: 6.5, observedAt: "2026-08-08",
-      }],
+      [listing("beer", "Lager", "Pint"), listing("wine", "House White", "175ml"), listing("beer", "Cider", "Pint")],
       days,
     );
-    expect(pushed).toEqual([]);
-    expect(report.droppedOlderThanOnRecord).toBe(1);
+    expect(pushed.map((row) => [row.category, row.drinkLabel])).toEqual([["beer", "Lager"]]);
+    expect(report.droppedOlderThanOnRecord).toBe(2);
   });
 });

@@ -19,8 +19,8 @@ import * as ukPriceBundle from "@/lib/ukPriceBundle.server";
 const now = Date.parse(dataset.now);
 const index = loadPalEvalVenueIndex();
 const zoneOne = { priceGbp: 6.2, zone: 1, sampleSize: 367 };
-const zoneTwo = { priceGbp: 5.75, zone: 2, sampleSize: 310 };
-const zoneThree = { priceGbp: 5.47, zone: 3, sampleSize: 138 };
+const zoneTwo = { priceGbp: 5.75, zone: 2, sampleSize: 312 };
+const zoneThree = { priceGbp: 5.5, zone: 3, sampleSize: 139 };
 const recordedZoneMedians: Record<string, typeof zoneOne> = {
   "venue-60y3sa": zoneTwo,
   "venue-10paqy": zoneThree,
@@ -135,7 +135,7 @@ describe("Pal fail-closed price eval", () => {
       });
       expect(result.data).toMatchObject({
         curatedPrice: null,
-        zoneEstimate: estimates ? { estimateGbp: 5.75, zone: 2, sampleSize: 310 } : null,
+        zoneEstimate: estimates ? { estimateGbp: 5.75, zone: 2, sampleSize: 312 } : null,
       });
       expect(result.degraded).toBe(false);
       const body = await ask("How much is a pint at The Coronet?");

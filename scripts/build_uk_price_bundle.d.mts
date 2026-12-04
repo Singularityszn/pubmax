@@ -43,6 +43,8 @@ export declare function addListingSiteRows(
   },
 ): void;
 
+export declare function ownReadingKey(venueId: string, category: string): string;
+
 export declare function ownReadingDays(
   heldRows: Iterable<UkPriceBundleRow>,
   curatedDays: ReadonlyMap<string, string>,

@@ -460,27 +460,34 @@ export function addSiteHarvestRows(
   }
 }
 
+/** The key a venue's own reading of one drink category is filed under. */
+export function ownReadingKey(venueId, category) {
+  return `${venueId}|${category}`;
+}
+
 /**
- * The newest day each venue's own prices were read: the curated price on
- * record, or any listed row the pub's own site or a reviewed publish gave.
+ * The newest day each venue's own prices of each drink category were read:
+ * the curated pint on record, or any listed row the pub's own site or a
+ * reviewed publish gave. Keyed by `ownReadingKey`.
  */
 export function ownReadingDays(heldRows, curatedDays) {
   const days = new Map(curatedDays);
   for (const row of heldRows) {
     if (row.standing !== "listed" || (row.lane !== "site-harvest" && row.lane !== "drink-price-update")) continue;
     const day = typeof row.observedAt === "string" ? row.observedAt.slice(0, 10) : "";
-    if (day && !(days.get(row.venueId) >= day)) days.set(row.venueId, day);
+    const key = ownReadingKey(row.venueId, row.category);
+    if (day && !(days.get(key) >= day)) days.set(key, day);
   }
   return days;
 }
 
-/** The day each curated venue's own price on record was read, keyed by venue. */
+/** The day each curated venue's own pint price on record was read. */
 function curatedBaselineDays() {
   const slim = existsSync(LONDON_SLIM) ? read(LONDON_SLIM) : null;
   const days = new Map();
   for (const row of Array.isArray(slim?.rows) ? slim.rows : []) {
     if (typeof row?.id === "string" && typeof row.priceObservedAt === "string") {
-      days.set(row.id, row.priceObservedAt.slice(0, 10));
+      days.set(ownReadingKey(row.id, "beer"), row.priceObservedAt.slice(0, 10));
     }
   }
   return days;
@@ -493,8 +500,9 @@ function curatedBaselineDays() {
  * registry row allows reading and its page sits on that row's own host. A row
  * names its drink category, and a Guinndex row, which names none, is beer.
  * A PRICE ON RECORD THAT IS NEWER WINS. A row older than the day the pub's own
- * prices were last read (`ownReadingDays`) is dropped, so a listing snapshot
- * never stands beside a fresher menu from the pub itself.
+ * prices of the same drink category were last read (`ownReadingDays`) is
+ * dropped, so a listing snapshot never stands beside a fresher menu from the
+ * pub itself. A newer wine read never drops an older pint.
  */
 export function addListingSiteRows(
   listingRows,
@@ -526,7 +534,7 @@ export function addListingSiteRows(
       continue;
     }
     const category = normalizeSiteHarvestLedgerRow({ category: typeof row.category === "string" ? row.category : "beer", drinkLabel: row.drinkLabel }).category;
-    const baselineDay = baselineDays.get(venueId);
+    const baselineDay = baselineDays.get(ownReadingKey(venueId, category));
     if (baselineDay && typeof row.observedAt === "string" && baselineDay > row.observedAt.slice(0, 10)) {
       report.droppedOlderThanOnRecord += 1;
       continue;
