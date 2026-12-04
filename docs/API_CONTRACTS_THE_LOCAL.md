@@ -450,7 +450,7 @@ Rules:
   Each ID must resolve under the [public venue eligibility rules](#14-public-venue-eligibility), which return canonical names.
   Replacing the route increments `routeRevision`.
 - Route replacement uses the first-pub and completed-prefix checks described in [§5.5](#55-night-feature-contracts).
-- The grounded upgrade is permanent and unflagged: a `stops` replacement carrying a `groundingProof` plus an `operationKey` is verified against the exact new order, and only that path raises a one-Stop anchor draft to a grounded route and emits `plan_accepted` once. A legacy V1 creation proof is not an upgrade claim and takes the ordinary update path. Every V2 proof failure is a `422`.
+- A host can save an anchored route without a grounding proof when Stop 1 remains the saved anchor. This can turn an anchor-only draft into a route, but does not issue a grounded acceptance token. A replacement carrying a V2 `groundingProof` and `operationKey` is verified against the exact new order. A verified upgrade can emit `plan_accepted` once. A legacy V1 creation proof is not an upgrade claim. Every V2 proof failure is a `422`.
 - `context` must pass strict `cleanNightContext` or `400`.
 - At least one of `status` / `context` / `stops` must be present.
 - `status` change is rejected if `canTransitionPlannedNight(current, next)` is false (`403`/`400` via store).

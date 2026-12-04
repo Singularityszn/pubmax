@@ -565,10 +565,11 @@ Activation is the elapsed time from `plan_generated` to the first verified
 `plan_accepted` with `stops = 3`, `grounded = true`, `routeReady = true` for the
 same pseudonymous identity. `plan_saved` and `plan_draft_saved` remain separate
 signals and never enter this grounded-Route activation measure. The anchored
-one-Stop-to-three-Stop lifecycle is permanent: an anchor-only creation emits
+one-Stop-to-three-Stop lifecycle is permanent: a grounded anchor-only creation emits
 `plan_draft_saved` and never `plan_accepted`, and the verified three-Stop route
 (creation, or the grounded upgrade on `PATCH /api/plans/:id`) carries the
-server-owned acceptance token. Direct/manual unanchored Plans still emit no
+server-owned acceptance token. Ungrounded anchored creations and hand edits emit no
+grounded acceptance token. Direct/manual unanchored Plans still emit no
 `plan_accepted`: their creation response returns an empty
 `meaningfulCoreAction`, so the client condition fails closed.
 `grounded`, `anchored`, `routeReady`, and
