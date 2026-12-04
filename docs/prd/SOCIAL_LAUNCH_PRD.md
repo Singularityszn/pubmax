@@ -302,7 +302,7 @@ default proves the launch path, and `PUBMAX_SOCIAL_FRIENDS_LAUNCH=0` proves
 the rollback preview.
 
 **Demo gate (the captain demo script):** rollback state equals the safe preview.
-Live default = sign in, claim handle, answer the adult check, upload avatar,
+Live default = sign in, claim handle, upload avatar,
 join a plan crew and gain a mutual, friends-only post visible to the mutual
 and invisible to a third account, with a flagged upload refused live.
 
