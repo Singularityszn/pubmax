@@ -27,8 +27,8 @@ it("returns the selected pint's name when a half pint has the same price", async
 
 it("returns the real Fox and Pheasant listing through details and search", async () => {
   const expected = {
-    priceGbp: 6, observedAt: "2026-09-21T18:31:50.211Z",
-    publisher: { label: "thefoxandpheasant.com", url: "https://www.thefoxandpheasant.com/drinks-menu" },
+    priceGbp: 6.2, observedAt: "2026-11-02",
+    publisher: { label: "PubWatch UK", url: "https://pubwatchuk.co.uk/london/venue/london--the-fox-and-pheasant--w879574206" },
   };
   expect((await publicPubDetails(id, false))?.prices).toEqual(expect.arrayContaining([expect.objectContaining(expected)]));
   expect((await searchPublicPubs("Fox and Pheasant", 8)).find((pub) => pub.id === id)?.prices)
@@ -43,18 +43,18 @@ it("uses a newer menu observation without exposing demo or unsafe publisher link
   vi.spyOn(updatesReader, "venuePriceUpdatesFor").mockResolvedValue({ food: [], drink: [{
     venueKey: id, drinkName: "New lager", category: "beer", servingSize: "pint", priceGbp: 7,
     source: { label: "Pub menu", url: "https://pub.example/menu", licence: "Public facts" },
-    observedAt: "2026-10-20T12:00:00Z", lane: "publisher",
+    observedAt: "2026-11-20T12:00:00Z", lane: "publisher",
   }, {
     venueKey: id, drinkName: "Demo lager", category: "beer", servingSize: "pint", priceGbp: 1,
     source: { label: "Demo", url: "https://pub.example/demo", licence: "Demo" },
-    observedAt: "2026-10-21T12:00:00Z", lane: "demo",
+    observedAt: "2026-11-21T12:00:00Z", lane: "demo",
   }, {
     venueKey: id, drinkName: "Unsafe link lager", category: "beer", servingSize: "pint", priceGbp: 8,
     source: { label: "Unsafe menu link", url: "https://user:password@pub.example/menu", licence: "Public facts" },
-    observedAt: "2026-10-19T12:00:00Z", lane: "publisher",
+    observedAt: "2026-11-19T12:00:00Z", lane: "publisher",
   }] });
   const pub = await publicPubDetails(id, false);
-  expect(pub?.prices[0]).toMatchObject({ drink: "New lager", priceGbp: 7, observedAt: "2026-10-20T12:00:00Z", publisher: { label: "Pub menu", url: "https://pub.example/menu" } });
+  expect(pub?.prices[0]).toMatchObject({ drink: "New lager", priceGbp: 7, observedAt: "2026-11-20T12:00:00Z", publisher: { label: "Pub menu", url: "https://pub.example/menu" } });
   expect(pub?.prices.some((price) => price.drink === "Demo lager")).toBe(false);
   expect(pub?.prices.find((price) => price.drink === "Unsafe link lager")?.publisher).toEqual({ label: "Unsafe menu link", url: null });
 });

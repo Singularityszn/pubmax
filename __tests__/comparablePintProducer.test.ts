@@ -225,6 +225,6 @@ describe("slim bundle price availability", () => {
     expect(bundleSlimHints(null).recordedPintVenueIds).toBeNull();
     const published = JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8"));
     expect(bundleSlimHints(published).recordedPintVenueIds?.has("venue-10x17k9")).toBe(true);
-    expect(bundleSlimHints(published).recordedPintVenueIds?.has("venue-1embrnu")).toBe(false);
+    expect(bundleSlimHints(published).recordedPintVenueIds?.has("venue-1eycmcw")).toBe(false);
   });
 });

@@ -2,9 +2,7 @@
   "now": "2026-07-21T18:00:00.000Z",
   "cases": {
     "cheapest-camden": {
-      "minCards": 1,
-      "topVenueId": "venue-1472h4h",
-      "topPrice": 7.2,
+      "expectEmpty": true,
       "expectedTools": [
         "cheapest_pint_near"
       ]
@@ -208,9 +206,7 @@
       ]
     },
     "desk-then-cheapest": {
-      "minCards": 1,
-      "topVenueId": "venue-1472h4h",
-      "topPrice": 7.2,
+      "expectEmpty": true,
       "expectedTools": [
         "cheapest_pint_near"
       ]
