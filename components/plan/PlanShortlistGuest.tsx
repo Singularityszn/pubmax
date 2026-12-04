@@ -3,7 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { getAnonId } from "@/lib/anonId";
+import { useAuth } from "@/components/auth/authContext";
+import { useViewerSession } from "@/components/auth/useViewerSession";
+import { authedActionFetch } from "@/lib/authedFetch";
+import { planAccountGate, planHandleClaimHref, planSignInHref } from "@/lib/planAccountGate";
 import { trackEvent } from "@/lib/analytics";
 import { errorMessageFrom, offlineOrMessage, readApiJson } from "@/lib/apiErrorMessage";
 import { restorePlanCapability } from "@/lib/planSessionCapability";
@@ -20,6 +23,9 @@ export default function PlanShortlistGuest({
   token: string;
   planId: string;
 }) {
+  const { user, handle, identityResolved, identityUnavailable } = useAuth();
+  const session = useViewerSession();
+  const account = planAccountGate({ signedIn: session.signedIn, signedOut: session.signedOut, identityResolved, identityUnavailable, handle, userId: user?.id ?? null, deviceOwner: null, deviceHandle: "" });
   const [view, setView] = useState<ShortlistView | null>(initial);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
@@ -29,14 +35,13 @@ export default function PlanShortlistGuest({
   const endpoint = `/api/invite/${token}/vote`;
 
   useEffect(() => {
+    setView((current) => current ? { ...current, myVote: null } : current);
     const controller = new AbortController();
     const refresh = async () => {
-      if (requestPending.current) return;
+      if (requestPending.current || account !== "planner") return;
       const current = ++version.current;
       try {
-        const response = await fetch(endpoint, {
-          signal: controller.signal, headers: { "x-invite-voter": getAnonId() },
-        });
+        const response = await authedActionFetch(endpoint, { signal: controller.signal }, { requiresIdentity: true });
         const body = await readApiJson(response) as { shortlist?: ShortlistView } | null;
         if (controller.signal.aborted || version.current !== current) return;
         if (response.status === 404 || response.status === 410) {
@@ -60,13 +65,17 @@ export default function PlanShortlistGuest({
       controller.abort();
       window.removeEventListener("focus", refresh);
     };
-  }, [endpoint, planId]);
+  }, [account, endpoint, planId, user?.id]);
 
   async function vote(venueId: string) {
     if (requestPending.current) return;
-    const id = getAnonId();
-    if (!id) {
-      setMessage("Enable browser storage to save your vote.");
+    if (account === "sign-in" || account === "claim") {
+      const back = `/invite/${token}`;
+      window.location.assign(account === "sign-in" ? planSignInHref(back) : planHandleClaimHref(back));
+      return;
+    }
+    if (account !== "planner") {
+      setMessage("Could not check your account. Try again.");
       return;
     }
     requestPending.current = true;
@@ -74,8 +83,8 @@ export default function PlanShortlistGuest({
     setPending(true);
     setMessage("");
     try {
-      const headers = { "content-type": "application/json", "x-invite-voter": id };
-      const response = await fetch(endpoint, { method: "POST", headers, body: JSON.stringify({ venueId }) });
+      const headers = { "content-type": "application/json" };
+      const response = await authedActionFetch(endpoint, { method: "POST", headers, body: JSON.stringify({ venueId }) }, { requiresIdentity: true });
       const result = await readApiJson(response) as { shortlist?: ShortlistView; changed?: boolean } | null;
       if (response.ok && result?.shortlist) {
         setView(result.shortlist);
@@ -84,7 +93,7 @@ export default function PlanShortlistGuest({
         return;
       }
       if (response.status === 409) {
-        const latest = await fetch(endpoint, { headers });
+        const latest = await authedActionFetch(endpoint, { headers }, { requiresIdentity: true });
         const update = await readApiJson(latest) as { shortlist?: ShortlistView } | null;
         if (latest.ok && update?.shortlist) setView(update.shortlist);
         if (latest.status === 404 || latest.status === 410) setView(null);
@@ -119,7 +128,7 @@ export default function PlanShortlistGuest({
                   <h2>{option.venueName}</h2>
                   <ShortlistOptionDetails option={option} />
                   <div className="planShortlist__actions">
-                    <Button type="button" variant="secondary" disabled={pending}
+                    <Button type="button" variant="secondary" disabled={pending || account === "pending"}
                       aria-pressed={view.myVote === option.venueId} onClick={() => void vote(option.venueId)}>
                       Vote for {option.venueName}
                     </Button>
