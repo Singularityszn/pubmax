@@ -1120,6 +1120,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
     setStored((current) => current?.id === next.id && current.verifiedContributor && next.visibility === "public"
       ? { ...next, verifiedContributor: true }
       : next);
+    points.retry();
   }
 
   // The FORM was saved, which is the end of an editing session: apply the row,
