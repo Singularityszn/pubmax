@@ -2697,7 +2697,7 @@ function PlanComposerForm({
     const keepRevocation = (provisionalStop && acceptanceReleased) || preserveComposerRouteRevocation(routeSorted, recoveredDraft, previousIntake);
     const sessionDraft = composerSessionDraftForSave({
       title,
-      creatorName: "",
+      creatorName: previousSession?.draft.creatorName ?? "",
       startTime,
       conciergeQuery,
       stops,
