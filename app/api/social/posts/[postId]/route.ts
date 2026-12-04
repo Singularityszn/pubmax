@@ -58,6 +58,13 @@ async function readPatchInput(request: Request): Promise<{ input: unknown; photo
   return { input: JSON.parse(post), photo: photo as File | null };
 }
 
+function isRemoveInput(input: unknown): input is { expectedMutationVersion: number } {
+  return !!input && typeof input === "object" && !Array.isArray(input) &&
+    Object.keys(input).every((key) => key === "action" || key === "expectedMutationVersion") &&
+    (input as { action?: unknown }).action === "remove" &&
+    Number.isInteger((input as { expectedMutationVersion?: unknown }).expectedMutationVersion);
+}
+
 export async function GET(request: Request, context: Context): Promise<Response> {
   const access = await requireVerifiedSocialActor(request);
   if (!access.ok) return accessError(access);
@@ -109,10 +116,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   } catch {
     return publicApiError("Request body is not valid JSON.", "MALFORMED_REQUEST", 400, { headers: { "Cache-Control": "private, no-store" } });
   }
-  if (input && typeof input === "object" && !Array.isArray(input) &&
-    Object.keys(input).every((key) => key === "action" || key === "expectedMutationVersion") &&
-    (input as { action?: unknown }).action === "remove" &&
-    Number.isInteger((input as { expectedMutationVersion?: unknown }).expectedMutationVersion)) {
+  if (isRemoveInput(input)) {
     const limitKey = `social-post-edit:${hashActor(access.actor.profileId)}`;
     if (await isLimited(limitKey, limitKey)) {
       return publicApiError("Too many Social post changes. Slow down.", "RATE_LIMITED", 429, { retryable: true, headers: { "Cache-Control": "private, no-store" } });
@@ -121,7 +125,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
       const idempotencyKey = request.headers.get("Idempotency-Key");
       if (!idempotencyKey || !/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)) return publicApiError("Post request key is not valid.", "INVALID_IDEMPOTENCY_KEY", 400, { headers: { "Cache-Control": "private, no-store" } });
       const removed = await socialPostStore().remove(postId, access.actor,
-        Number((input as { expectedMutationVersion: number }).expectedMutationVersion), idempotencyKey);
+        Number(input.expectedMutationVersion), idempotencyKey);
       return removed
         ? privateJson({ ok: true })
         : publicApiError("Post not found.", "NOT_FOUND", 404, { headers: { "Cache-Control": "private, no-store" } });

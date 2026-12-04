@@ -684,6 +684,9 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     expect(db.sql(`select state from public.social_stories where id='${story}';`)).toBe("rejected");
   });
 
+  const isPrimaryHold = (hold: string) => hold === "primary" || hold === "photo-only-primary";
+  const isGalleryHold = (hold: string) => hold === "gallery" || hold === "photo-only-gallery";
+
   it.each([
     ["reported", "pending"],
     ["needs_review", "needs_review"],
@@ -725,8 +728,8 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
       db.sql(`update public.social_posts set moderation_state='${parentState}', moderated_at=${parentState === "pending" ? "null" : "now()"} where id='${post}';
         update public.social_post_media set moderation_state='needs_review' where id='${media}';`);
     }
-    if (hold === "primary" || hold === "photo-only-primary") db.sql(`update public.social_post_media set moderation_state='${mediaState}' where id='${media}';`);
-    if (hold === "gallery" || hold === "photo-only-gallery") {
+    if (isPrimaryHold(hold)) db.sql(`update public.social_post_media set moderation_state='${mediaState}' where id='${media}';`);
+    if (isGalleryHold(hold)) {
       service(`select media_id from public.attach_social_post_extra_photo(
         '${post}','${alice}',gen_random_uuid(),2,repeat('f',64),800,800,100,'Held gallery photo'
       );`);
@@ -740,9 +743,7 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
       db.sql(`update public.social_post_videos set review_state='${mediaState}', reviewed_at=${reviewedAt} where post_id='${post}';`);
     }
     db.applyFile(forward);
-    const hiddenPhoto = false;
-    const primaryHidden = false;
-    const stillHeld = false;
+    const hiddenPhoto = false, primaryHidden = false, stillHeld = false;
     const checkPrimary = hold === "needs_review" || hold.startsWith("photo-only") || hold === "primary";
     expect(state(post)).toBe(stillHeld ? parentState : "approved");
     if (stillHeld) {
@@ -752,7 +753,7 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     }
     if (checkPrimary) {
       expect(db.sql(`select moderation_state from public.social_post_media where id='${media}';`))
-        .toBe(primaryHidden ? (hold === "primary" || hold === "photo-only-primary" ? mediaState : "needs_review") : "approved");
+        .toBe(primaryHidden ? (isPrimaryHold(hold) ? mediaState : "needs_review") : "approved");
       expect(service(`select object_key from public.read_social_post_media('${bob}','${media}');`)).toBe(primaryHidden ? "" : key);
     }
     if (!stillHeld && checkPrimary) {
@@ -775,7 +776,7 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
         ) feed where post.id='${post}' and feed.id=post.id;`)).toBe(shownPhoto);
       db.applyFile(forward);
     }
-    if (hold === "gallery" || hold === "photo-only-gallery") {
+    if (isGalleryHold(hold)) {
       expect(service(`select moderation_state from public.read_social_post_extra_photos(array['${post}']::uuid[],'${bob}');`))
         .toBe(hiddenPhoto ? "" : "approved");
       const galleryId = db.sql(`select media_id from public.social_post_extra_photos where post_id='${post}';`);
