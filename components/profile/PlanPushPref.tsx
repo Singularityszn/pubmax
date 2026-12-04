@@ -8,6 +8,7 @@ import { nativePlatform } from "@/lib/nativePlatform";
 import { registerNativePlanPush } from "@/lib/nativePush";
 import { registerWebPush, webPushSupport } from "@/lib/webPush";
 import { authedActionFetch, compositeActionSignal } from "@/lib/authedFetch";
+import { discardBody } from "@/lib/responseBody";
 
 export default function PlanPushPref(): React.JSX.Element | null {
   const { user } = useAuth();
@@ -27,7 +28,7 @@ function PlanPushSettings({ userId }: { userId: string }): React.JSX.Element {
   useEffect(() => {
     const controller = new AbortController();
     void authedActionFetch("/api/push-tokens", { signal: controller.signal }, { requiresIdentity: true })
-      .then(async response => { if (!response.ok) throw new Error(); return response.json(); })
+      .then(async response => { if (!response.ok) { discardBody(response); throw new Error(); } return response.json(); })
       .then(value => { if (!controller.signal.aborted) setAccount({ off: value.off, userId }); })
       .catch(() => { if (!controller.signal.aborted) { setAccount(null); setLoadFailed(true); setNotice("Could not load Plan alerts. Try again."); } });
     return () => controller.abort();
@@ -41,7 +42,7 @@ function PlanPushSettings({ userId }: { userId: string }): React.JSX.Element {
     try {
       const off = !currentAccount.off;
       const response = await authedActionFetch("/api/push-tokens", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ optOut: off }), signal: controller.signal }, { requiresIdentity: true });
-      if (!response.ok) throw new Error("Could not update Plan alerts. Try again.");
+      if (!response.ok) { discardBody(response); throw new Error("Could not update Plan alerts. Try again."); }
       if (!controller.signal.aborted) setAccount({ userId, off });
     } catch {
       if (!controller.signal.aborted) setNotice("Could not update Plan alerts. Try again.");

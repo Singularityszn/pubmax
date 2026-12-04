@@ -138,6 +138,18 @@ it("retries a failed settings load", async () => {
   expect(container.querySelectorAll("button")[0]?.disabled).toBe(false);
 });
 
+it.each(["GET", "PATCH"])("releases the body of a failed settings %s", async method => {
+  const response = new Response("unavailable", { status: 503 });
+  fixture.fetch.mockImplementation(async (_url: string, init: RequestInit) =>
+    (init.method ?? "GET") === method ? response : Response.json({ off: false }));
+  await act(async () => { root!.render(createElement(PlanPushPref)); });
+  if (method === "PATCH") {
+    await act(async () => { container.querySelectorAll("button")[0]!.click(); });
+  }
+  expect(response.bodyUsed).toBe(true);
+  expect(container.textContent).toContain(method === "GET" ? "Could not load Plan alerts" : "Could not update Plan alerts");
+});
+
 it.each(["loading", "failed"])("registers a device while account settings are %s", async state => {
   const pending = Promise.withResolvers<Response>();
   fixture.fetch.mockImplementation(async (_url: string, init: RequestInit) => {
