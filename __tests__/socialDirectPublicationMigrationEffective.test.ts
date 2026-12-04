@@ -45,6 +45,13 @@ function state(id: string): string {
   return db.sql(`select moderation_state from public.social_posts where id='${id}';`);
 }
 
+function legacyPhotoState(hold: string, flagged: boolean) {
+  return {
+    primaryHidden: hold === "photo-only-gallery" || (flagged && hold !== "gallery"),
+    stillHeld: hold === "photo-only" || (hold.startsWith("photo-only-") && flagged),
+  };
+}
+
 describe.skipIf(skipReason !== null)("Social direct publication", () => {
   it("allows attended Crew members to reconnect without age evidence while retaining safety checks", () => {
     const person = (handle: string) => {
@@ -583,8 +590,7 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     db.applyFile(forward);
     const flagged = mediaState === "needs_review";
     const hiddenPhoto = flagged;
-    const primaryHidden = hold === "photo-only-gallery" || (flagged && hold !== "gallery");
-    const stillHeld = hold === "photo-only" || (hold.startsWith("photo-only-") && flagged);
+    const { primaryHidden, stillHeld } = legacyPhotoState(hold, flagged);
     expect(state(post)).toBe(stillHeld ? parentState : "approved");
     if (stillHeld) {
       expect(service(`select id from public.read_social_post('${post}','${bob}');`)).toBe("");
