@@ -16,7 +16,7 @@ type PerfAccount = {
 const accounts = new Map<Page, PerfAccount>();
 const options = { auth: { persistSession: false, autoRefreshToken: false } };
 
-async function createPerfAccount(): Promise<PerfAccount> {
+async function createPerfAccount(claimHandle = true): Promise<PerfAccount> {
   const url = process.env.PW_DISPOSABLE_SUPABASE_URL;
   const publicKey = process.env.PW_DISPOSABLE_PUBLISHABLE_KEY;
   const serviceKey = process.env.PW_DISPOSABLE_SERVICE_ROLE_KEY;
@@ -35,6 +35,7 @@ async function createPerfAccount(): Promise<PerfAccount> {
   if (created.error || !created.data.user) throw new Error("Disposable performance account creation failed.");
   const userId = created.data.user.id;
   try {
+    if (!claimHandle) return { userId, email, password, url, publicKey, admin };
     const claim = await admin.rpc("claim_pubmaxx_handle", { p_user_id: userId, p_handle: `perf_${nonce}` });
     const row = Array.isArray(claim.data) ? claim.data[0] : claim.data;
     if (claim.error || !row || typeof row !== "object" || Array.isArray(row) || row.ok !== true) {
@@ -47,10 +48,10 @@ async function createPerfAccount(): Promise<PerfAccount> {
   }
 }
 
-export async function signInPerfAccount(page: Page): Promise<void> {
+export async function signInPerfAccount(page: Page, options: { claimHandle?: boolean } = {}): Promise<PerfAccount> {
   let account = accounts.get(page);
   if (!account) {
-    account = await createPerfAccount();
+    account = await createPerfAccount(options.claimHandle !== false);
     accounts.set(page, account);
   }
   let refreshed = false;
@@ -68,7 +69,7 @@ export async function signInPerfAccount(page: Page): Promise<void> {
   const storedUser = await page.evaluate((key) => {
     try { return JSON.parse(localStorage.getItem(key) ?? "null")?.user?.id; } catch { return null; }
   }, storageKey).catch(() => null);
-  if (!refreshed && hasCookies && storedUser === account.userId) return;
+  if (!refreshed && hasCookies && storedUser === account.userId) return account;
   await page.goto("/");
   const app = new URL(page.url());
   if (app.protocol !== "http:" || !["localhost", "127.0.0.1"].includes(app.hostname)) {
@@ -90,11 +91,14 @@ export async function signInPerfAccount(page: Page): Promise<void> {
     throw new Error(`Disposable performance session persistence failed (${persisted.status}, ${persisted.code}).`);
   }
   await page.evaluate(({ storageKey, session }) => localStorage.setItem(storageKey, JSON.stringify(session)), { storageKey, session });
+  return account;
 }
 
 export async function cleanupPerfAccount(page: Page): Promise<void> {
   const account = accounts.get(page);
   if (!account) return;
+  const social = await account.admin.from("private_social_accounts").delete().eq("supabase_user_id", account.userId);
+  if (social.error) throw new Error("Disposable Social account cleanup failed.");
   const profile = await account.admin.from("profiles").delete().eq("user_id", account.userId);
   if (profile.error) throw new Error("Disposable performance profile cleanup failed.");
   const result = await account.admin.auth.admin.deleteUser(account.userId);

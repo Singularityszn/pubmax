@@ -18,45 +18,12 @@
 // lib/harvest/ukPriceCrawl.ts is used unchanged. Pass --judged to refuse a run
 // that would fall back to regex.
 //
-// FIVE RULES, and they are the whole design.
-//
-// 1. THE HOST LIST IS DERIVED, NOT TYPED. Candidates are the `website` tags the
-//    committed UK OSM pub snapshot already carries, plus the allowed
-//    `chain-menu-prices` sources in lib/harvest/sourcePolicy.ts. With --london,
-//    the `website` a curated London venue states in
-//    public/data/pint_prices_app_dataset.json joins them where the snapshot
-//    carries no such host, attached to that curated venue's id, name and
-//    position (an aggregator, a social page, a source-table estate host and a
-//    URL sourcePolicy refuses never do). There is no
-//    --url flag that takes an arbitrary host: a pub's own site is first-party by
-//    definition, and everything else has to be argued for in the source table.
-//
-// 2. PERMISSION IS ASKED LIVE, PER HOST, AND AN UNREADABLE ANSWER IS A REFUSAL.
-//    lib/harvest/robots.ts does the asking, so a challenge page or a 403 stops
-//    the host rather than being shrugged off. An ordinary HTML page on a 200 is
-//    an ABSENT rules file (captain, 2026-09-05) and the ledger row says so as
-//    `robots: "html-page"`. A host sourcePolicy refuses on
-//    permission is never asked at all: `isHarvestableOperatorUrl` drops it,
-//    which is what stops a refused estate arriving wearing one pub's own domain.
-//
-// 3. A PRICE MUST BE ON THE PAGE. Every figure is verbatim-checked against the
-//    page text and needs a drink word beside it and no food word, in
-//    lib/harvest/ukPriceCrawl.ts. Nothing is inferred, and every drop is counted.
-//
-// 4. THE RUN IS RESUMABLE AND BOUNDED. A ledger records what each host answered
-//    and when, so a rerun continues rather than restarting; a per-host page
-//    ceiling stops one estate spending the national budget; a per-host delay
-//    honours the host's own Crawl-delay where it publishes one.
-//
-// 5. A SKIP IS A FINDING. Every host that answered nothing is counted under the
-//    reason it answered nothing FOR, because "we crawled 7,000 sites and found
-//    900 prices" is only honest beside the reasons the other 6,100 gave.
-//
-// Nothing here writes to a price surface. The rows land in the harvest ledger,
-// and scripts/build_uk_price_bundle.mjs is the separate, deliberate step that
-// publishes them.
+// docs/UK_PRICE_HARVEST.md covers source selection and publication. Candidate
+// hosts must come from the snapshot or an approved source input. Every page
+// goes through source policy and live robots checks, including redirects.
+// This crawl records evidence in the ledger. The bundle builder publishes it.
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, appendFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
@@ -95,23 +62,21 @@ import {
   applyMenuEnrichmentSeeds,
   venueCoordsFromSlim,
 } from "./londonScope.mjs";
-import { THIRD_PARTY_SITE_HOSTS } from "./pubSites.mjs";
+import { seedOsmMenuTags, THIRD_PARTY_SITE_HOSTS } from "./pubSites.mjs";
 import { harvestCityScope, hostsTouchingCityScope } from "./cityScope.mjs";
 import { addExaSiteHosts, contactLinkCandidates, pageBindsPub } from "./exaSites.mjs";
 
 const ROOT = process.cwd();
 const OSM_PUBS = path.join(ROOT, "data/osm/uk/uk_osm_pubs.json");
+const OSM_MENU_TAGS = process.argv.includes("--osm-menu-tags");
 const CURATED_DATASET = path.join(ROOT, "public/data/pint_prices_app_dataset.json");
 const OUT_DIR = path.join(ROOT, "data-harvest/uk_prices");
-const LEDGER_PATH = path.join(OUT_DIR, "hosts.json");
+const LEDGER_PATH = path.join(OUT_DIR, OSM_MENU_TAGS ? "osm_menu_hosts.json" : "hosts.json");
 const ROWS_PATH = path.join(OUT_DIR, "rows.jsonl");
 const REVIEW_PATH = path.join(OUT_DIR, "judgment_review.jsonl");
-// An Exa-only run reads a few hundred hosts, so it writes its own report and
-// never replaces the national one, whose counts describe the whole ledger.
-const REPORT_PATH = path.join(
-  ROOT,
-  process.argv.includes("--exa-sites-only") ? "data/uk_prices/exa_sites_report.json" : "data/uk_prices/harvest_report.json",
-);
+const REPORT_NAME = OSM_MENU_TAGS ? "osm_menu_tags_report.json"
+  : process.argv.includes("--exa-sites-only") ? "exa_sites_report.json" : "harvest_report.json";
+const REPORT_PATH = path.join(ROOT, "data/uk_prices", REPORT_NAME);
 const PUBLISHED_ROWS = path.join(ROOT, "data/uk_prices/site_harvest.jsonl");
 
 const USER_AGENT = "PUBMAXXHarvest/1.0 (+https://pubmaxxing.com; hello@pubmaxxing.com)";
@@ -222,8 +187,10 @@ function hostOf(website) {
  */
 const robots = createRobotsChecker();
 
-export async function fetchText(url, { fetchImpl = fetch, robots: checkRobots = robots } = {}) {
-  if (!isHarvestableOperatorUrl(url)) return { ok: false, status: 0, body: "", reason: "policy-refused", finalUrl: url };
+export async function fetchText(url, { fetchImpl = fetch, robots: checkRobots = robots, ownHost = null } = {}) {
+  if (!isHarvestableOperatorUrl(url) || (ownHost && hostOf(url) !== ownHost)) {
+    return { ok: false, status: 0, body: "", reason: "policy-refused", finalUrl: url };
+  }
   const initial = await checkRobots(url);
   if (!initial.allowed) return { ok: false, status: 0, body: "", reason: initial.reason, finalUrl: url };
   const controller = new AbortController();
@@ -241,7 +208,7 @@ export async function fetchText(url, { fetchImpl = fetch, robots: checkRobots = 
       {
         fetchImpl,
         permitHop: async (next, from) => {
-          if (harvestRedirectLanding(from, next).outcome === "refused") {
+          if (harvestRedirectLanding(from, next).outcome === "refused" || (ownHost && hostOf(next) !== ownHost)) {
             return { allowed: false, reason: "redirect-refused" };
           }
           return checkRobots(next);
@@ -260,7 +227,7 @@ export async function fetchText(url, { fetchImpl = fetch, robots: checkRobots = 
     // the row was then stamped with the asked-for URL, naming a page that never
     // stated the price. `harvestRedirectLanding` is the one owner of that rule.
     const landing = harvestRedirectLanding(url, response.url || followed.url);
-    if (landing.outcome === "refused") {
+    if (landing.outcome === "refused" || (ownHost && hostOf(landing.url) !== ownHost)) {
       return { ok: false, status: response.status, body: "", reason: "redirect-refused", finalUrl: landing.url };
     }
     const landed = landing.url;
@@ -304,9 +271,9 @@ function candidateHosts({ londonOnly = false } = {}) {
   let outsideLondon = 0;
 
   for (const pub of pubs) {
-    if (londonOnly && !inGreaterLondon(pub)) {
+    if (LONDON_ONLY && !inGreaterLondon(pub)) {
       outsideLondon += 1;
-      continue;
+      if (londonOnly) continue;
     }
     const website = pub.website;
     if (typeof website !== "string" || website.trim().length === 0) continue;
@@ -351,6 +318,13 @@ function candidateHosts({ londonOnly = false } = {}) {
     outsideLondon,
     totalPubs: pubs.length,
   };
+}
+
+function* osmPubChunks() {
+  const directory = path.join(ROOT, "data/osm/uk/raw");
+  for (const file of readdirSync(directory)) {
+    if (/^chunk_.*\.json$/.test(file)) yield JSON.parse(readFileSync(path.join(directory, file), "utf8"));
+  }
 }
 
 function loadLedger() {
@@ -431,7 +405,8 @@ async function bindOnContactPages(binder, homeBody, origin, { robots, spend, del
 }
 
 async function crawlHost(entry, robots, spend, delayMs) {
-  const decision = await robots(entry.origin);
+  const startUrl = entry.osmMenuUrl ?? entry.origin;
+  const decision = await robots(startUrl);
   if (!decision.allowed) {
     // THREE FINDINGS, THREE NAMES. A host that turned us away, a host whose
     // rules file could not be read, and a host that was not there at all are
@@ -456,13 +431,13 @@ async function crawlHost(entry, robots, spend, delayMs) {
   // published rules, whatever the crawl then found.
   const robotsFile = decision.robots;
   if (!spend()) return { outcome: "no-menu-page-found", robots: robotsFile, evidence: "page budget spent", pagesRead: 0, rows: [] };
-  const home = await fetchText(entry.origin);
+  const home = await fetchText(startUrl, { ownHost: entry.osmMenuUrl ? entry.host : null });
   let pagesRead = 1;
   if (!home.ok) {
     return {
       robots: robotsFile,
       outcome: "unreachable",
-      evidence: home.error ? home.error : `HTTP ${home.status}`,
+      evidence: home.error ?? home.reason ?? `HTTP ${home.status}`,
       pagesRead,
       rows: [],
     };
@@ -475,13 +450,13 @@ async function crawlHost(entry, robots, spend, delayMs) {
   binder.see(home.body);
   pagesRead += await bindOnContactPages(binder, home.body, entry.origin, { robots, spend, delayMs });
 
-  const discovered = await discoverPages(entry, decision.sitemaps ?? [], spend);
-  const fromHome = menuLinkCandidates(home.body, entry.origin, DEFAULT_PAGES_PER_HOST);
+  const discovered = entry.osmMenuUrl ? [] : await discoverPages(entry, decision.sitemaps ?? [], spend);
+  const fromHome = entry.osmMenuUrl ? [] : menuLinkCandidates(home.body, entry.origin, DEFAULT_PAGES_PER_HOST);
   // The home page has already been read, so it is dropped from the queue by
   // VALUE rather than by position: a seeded menu page sits ahead of it now, and
   // slicing the first entry off would silently discard that seed instead.
   const queue = [...new Set([...discovered, ...fromHome])]
-    .filter((url) => url !== entry.origin)
+    .filter((url) => url !== entry.origin && url !== home.finalUrl)
     .slice(0, DEFAULT_PAGES_PER_HOST - 1);
 
   const pubName = entry.pubs[0]?.name ?? entry.host;
@@ -496,33 +471,39 @@ async function crawlHost(entry, robots, spend, delayMs) {
     return reading;
   }
 
-  const readings = [{ url: entry.origin, reading: await readPage(entry.origin, home.body) }];
+  const readings = [];
   let pdfSeen = 0;
   let pdfRead = 0;
   let pdfUnread = 0;
 
-  for (const url of queue) {
-    if (!spend()) break;
-    await sleep(delayMs);
-    const page = await fetchText(url);
-    pagesRead += 1;
-    if (!page.ok) continue;
+  async function retainReading(page) {
+    if (!page.ok || (entry.osmMenuUrl && !pageMayPriceThisPub(page.finalUrl, entry.pubs[0], 1))) return;
+    const url = page.finalUrl;
     if (page.pdf) {
       pdfSeen += 1;
       const text = await readPdfText(page.bytes);
       if (text === null) {
         pdfUnread += 1;
-        continue;
+        return;
       }
       pdfRead += 1;
       binder.see(text);
       // The PDF's words are fed in as TEXT, so the HTML stripper is not asked to
       // strip markup that was never there.
       readings.push({ url, reading: await readPage(url, text, "text") });
-      continue;
+      return;
     }
     binder.see(page.body);
     readings.push({ url, reading: await readPage(url, page.body) });
+  }
+
+  await retainReading(home);
+  for (const url of queue) {
+    if (!spend()) break;
+    await sleep(delayMs);
+    const page = await fetchText(url);
+    pagesRead += 1;
+    await retainReading(page);
   }
 
   if (!binder.bound) {
@@ -567,7 +548,8 @@ async function crawlHost(entry, robots, spend, delayMs) {
   if (rows.length === 0) {
     return {
       robots: robotsFile,
-      outcome: readings.length > 1 || pdfSeen > 0 ? "menu-states-no-price" : "no-menu-page-found",
+      outcome: (entry.osmMenuUrl && readings.length > 0) || readings.length > 1 || pdfSeen > 0
+        ? "menu-states-no-price" : "no-menu-page-found",
       evidence: `${readings.length} page(s) read, ${pdfSeen} PDF(s) seen (${pdfRead} read, ${pdfUnread} unreadable), no stated drink price`,
       pagesRead,
       pdfSeen,
@@ -722,7 +704,7 @@ function appendPriceRows(entry, rows) {
  * appended to an empty ledger would publish this run alone.
  */
 function prepareLedgerRows() {
-  if (RESET) {
+  if (RESET && !OSM_MENU_TAGS) {
     if (existsSync(ROWS_PATH)) writeFileSync(ROWS_PATH, "");
     return;
   }
@@ -791,7 +773,7 @@ function scopedCandidateHosts() {
     console.error(error instanceof Error ? error.message : error);
     return null;
   }
-  return { ...candidateHosts({ londonOnly: LONDON_ONLY }), cityScope: cityScope ?? null };
+  return { ...candidateHosts({ londonOnly: LONDON_ONLY && !OSM_MENU_TAGS }), cityScope: cityScope ?? null };
 }
 
 /**
@@ -827,6 +809,10 @@ async function main() {
     return;
   }
   const { hosts, statedWebsite, refusedByPolicy, outsideLondon, totalPubs, cityScope } = scoped;
+  const taggedMenus = OSM_MENU_TAGS ? seedOsmMenuTags(hosts, osmPubChunks()) : null;
+  if (taggedMenus) {
+    console.log(`  OSM menu tags: ${taggedMenus.taggedPubs} tagged pub(s), ${taggedMenus.seededHosts.size} same-site menu host(s)`);
+  }
   const ledger = loadLedger();
   const policySources = harvestSourcesOfKind("chain-menu-prices");
   const refusedSources = policySources.filter((source) => !isHarvestSourceAllowed(source));
@@ -892,7 +878,10 @@ async function main() {
     process.exitCode = 1;
     return;
   }
-  const { crawlHosts, hostsOutsideCityScope } = hostsInCityScope(hosts, cityScope);
+  const { crawlHosts: scopedHosts, hostsOutsideCityScope } = hostsInCityScope(hosts, cityScope);
+  const crawlHosts = taggedMenus
+    ? scopedHosts.filter((entry) => taggedMenus.seededHosts.has(entry.host) && (!LONDON_ONLY || entry.pubs.some(inGreaterLondon)))
+    : scopedHosts;
 
   const pending = crawlHosts
     .filter((entry) => (ONLY ? entry.host.includes(ONLY) : true))
@@ -998,6 +987,7 @@ async function main() {
       onHostWithNoSnapshotPub: overlayOnUnknownHost,
     },
     exaSites,
+    ...(taggedMenus ? { osmMenuTags: { taggedPubs: taggedMenus.taggedPubs, seededHosts: taggedMenus.seededHosts.size } } : {}),
     hostsCrawledThisRun: done,
     hostsInLedger: Object.keys(ledger.hosts).length,
     pagesRead: spent,

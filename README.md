@@ -240,7 +240,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   On `/pubs/[id]`, the header and **Price record** share the published pint price when available. **Pints and prices** lists each drink and its figure.
 
-  A pub sheet can also show a published Guinness pint from Guinndex, including at an OpenStreetMap base pub. In the default beer view, the sheet shows the drink, serving and price. A visible community price takes precedence on a base pub sheet. The [base-pub price-read contract](docs/rules/lib-prices-trust-and-drinks.md#base-pub-price-reads) explains loading and failure states.
+  An OpenStreetMap base pub can show a listed pint on its map pin and a drinks menu in its sheet. A visible community price takes precedence in the sheet summary. A published Guinness pint from Guinndex can also appear. The [base-pub price-read contract](docs/rules/lib-prices-trust-and-drinks.md#base-pub-price-reads) explains loading and failure states.
 
   London map pins with no existing price can show a qualifying Guinndex pint price. For a pub priced only by Guinndex, opening the pub or restoring the map preserves its pin price and cheapest-pint ranking.
 - **Price estimates** - UK pubs can show estimates on the map and in their sheets. Presentation follows the [price copy rule](docs/VOICE.md#the-mission-said-plainly). Estimated pins stay grey. The [sampled UK estimate rules](docs/rules/lib-prices-trust-and-drinks.md#sampled-uk-estimates) and [London zone rules](docs/rules/lib-prices-trust-and-drinks.md#london-zone-estimates) explain the methods and limits. The [base-pub price-read contract](docs/rules/lib-prices-trust-and-drinks.md#base-pub-price-reads) governs when base pubs can show estimates. The [estimate guide](https://pubmaxxing.com/how-we-estimate) explains them for readers.
@@ -934,6 +934,7 @@ Useful scripts:
 | `npm run setup` | Enables the optional pre-push hook (`core.hooksPath=.githooks`). See the [verification policy](AGENTS.md#verifying) |
 | `npm run build:slim` | Slim map index + **venue detail artifacts** (`data/generated/`) — also runs in `npm run build` |
 | `npm run build:city-slim` | Regenerates enabled city slim packs, compatibility cores, and manifests |
+| `npm run build:map-search` | Regenerates the map search index from the enabled city slim packs. Run it after rebuilding those packs. |
 
 ### Venue detail index
 

@@ -117,23 +117,23 @@ describe("AccountOnboarding cold-open identity race", () => {
 
     await commit(() => root?.render(createElement(AccountOnboarding)));
     await settleOnboarding();
-    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
 
     for (const pathname of ["/", "/map", "/map/london", "/discover", "/drinks", "/places", "/pub/example", "/borough/camden"]) {
       navigationState.pathname = pathname;
       await commit(() => root?.render(createElement(AccountOnboarding)));
-      expect(container.querySelector('[role="dialog"]')).toBeNull();
+      expect(document.querySelector('[role="dialog"]')).toBeNull();
     }
 
     navigationState.pathname = "/social";
     navigationState.search = "";
     await commit(() => root?.render(createElement(AccountOnboarding)));
-    expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
 
     for (const pathname of ["/today", "/tonight", "/messages", "/activity", "/u/you"]) {
       navigationState.pathname = pathname;
       await commit(() => root?.render(createElement(AccountOnboarding)));
-      expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+      expect(document.querySelector('[role="dialog"]')).not.toBeNull();
     }
   });
 

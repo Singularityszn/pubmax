@@ -10,7 +10,7 @@ import { removeSupabaseProjectLeftovers } from "./supabase-project-cleanup.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const mode = process.argv[2] ?? "plan";
-const modes = new Set(["plan", "--shortlist", "--perf-budget", "--perf-ux", "--perf-gate-z", "--perf-ab", "--perf-setup-check", "--cwv-record", "--cwv-sweep"]);
+const modes = new Set(["plan", "--shortlist", "--perf-budget", "--perf-ux", "--perf-gate-z", "--perf-ab", "--perf-setup-check", "--cwv-record", "--cwv-sweep", "--social-open"]);
 if (process.argv.length > 3 || !modes.has(mode)) {
   throw new Error("Unknown disposable browser run mode.");
 }
@@ -208,6 +208,11 @@ async function runDisposableProject(shortlistProject) {
     } else if (mode === "--perf-budget" || mode === "--perf-ux" || mode === "--perf-gate-z") {
       const spec = mode === "--perf-budget" ? "e2e/performance-budget.spec.ts" : mode === "--perf-ux" ? "e2e/ux-lane-perf-verification.spec.ts" : "e2e/gate-z-performance.spec.ts";
       await playwright([spec], ".*", { PUBMAX_PERF_BUDGET: "1", PUBMAX_GATE_Z_PERF: mode === "--perf-gate-z" ? "1" : "" });
+    } else if (mode === "--social-open") {
+      await playwright(["e2e/social-open.spec.ts"], "social open dress rehearsal", {
+        PW_SOCIAL_OPEN: "1", PUBMAX_SOCIAL_FRIENDS_LAUNCH: "1",
+        PW_PORT: String(devPort), PW_NEXT_DIST_DIR: devDist, PW_DEV_SERVER: "1",
+      });
     } else if (mode === "--perf-setup-check") {
       const health = await fetch(new URL("/auth/v1/health", url.origin), { headers: { apikey: status.ANON_KEY } });
       if (!health.ok) throw new Error(`Disposable Auth health check failed (${health.status}).`);
