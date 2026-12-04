@@ -425,15 +425,27 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [localAuthority, setLocalAuthority] = useState<RouteGenerationAuthority | null>(null);
   useEffect(() => {
+    let active = true;
     function onStorage(event: StorageEvent) {
       if (event.storageArea === window.localStorage && (event.key === pendingRouteKey(planId) || event.key === null) && event.newValue === null && readPendingRoute(planId) === null) {
         setLocalStops(canonicalStops);
         setLocalAuthority(null);
+        void fetch(`/api/plans/${planId}`, { cache: "no-store" }).then(async (response) => {
+          if (!response.ok) { discardBody(response); return; }
+          const canonical = canonicalStateFromBody(await response.json());
+          if (!active || !canonical || readPendingRoute(planId) !== null) return;
+          const stops = orderedRouteStops(cleanStops(canonical.stops));
+          onAdoptCanonical(canonical);
+          setSavedRevision(routeRevisionFromPlanState(canonical));
+          setCanonicalStops(stops);
+          setLocalStops(stops);
+          setLocalAuthority(null);
+        }).catch(() => undefined);
       }
     }
     window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, [planId, canonicalStops]);
+    return () => { active = false; window.removeEventListener("storage", onStorage); };
+  }, [planId, canonicalStops, onAdoptCanonical]);
   // Exactly one line under the editor at a time: a status when something
   // landed, an error when it did not.
   const [notice, setNotice] = useState<RouteEditorNotice>(null);

@@ -219,6 +219,32 @@ describe("the route preview ask", () => {
     expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(false);
   });
 
+  it("adopts another tab's saved route and revision before the next edit", async () => {
+    const initial = memberState(["The George", "The Swan", "The Crown"], 1);
+    const saved = memberState(["The George", "The Lamb", "The Crown"], 2);
+    let server = initial;
+    const fetchMock = vi.fn<typeof fetch>(async (_input, init) => jsonResponse(init?.method === "PATCH" ? saved : server));
+    vi.stubGlobal("fetch", fetchMock);
+    await mountWithMemberRead(initial);
+    await act(async () => editControl().click());
+    await vi.waitFor(() => expect(container.querySelector('button[aria-label="Remove The Swan"]')).not.toBeNull());
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Remove The Swan"]')!.click());
+
+    const key = `${PLAN_PENDING_ROUTE_PREFIX}${PLAN}`;
+    const oldValue = localStorage.getItem(key);
+    server = saved;
+    await act(async () => {
+      localStorage.removeItem(key);
+      window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue: null, storageArea: localStorage }));
+    });
+    expect([...container.querySelectorAll(".planStop__name")].map((stop) => stop.textContent)).toEqual(["The George", "The Lamb", "The Crown"]);
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Remove The Lamb"]')!.click());
+    const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route changes");
+    await act(async () => save!.click());
+    const patch = fetchMock.mock.calls.find(([, init]) => init?.method === "PATCH");
+    expect(JSON.parse(String(patch?.[1]?.body))).toMatchObject({ expectedRouteRevision: 2 });
+  });
+
   it("uses the saved stop count when suggesting swaps after a route edit", async () => {
     const initial = memberState(["The George", "The Swan", "The Crown"], 1);
     const saved = { ...memberState(["The George", "The Crown"], 2), context: { nightArea: "soho", stopCount: 2 } };
