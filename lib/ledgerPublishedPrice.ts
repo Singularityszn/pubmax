@@ -30,6 +30,14 @@ export function ledgerPublishedPrice(venue: LedgerPriceVenue, bundle: VenueBundl
       publisher: { label: sourcedPrice.sourceLabel, url: sourcedPrice.sourceUrl },
       observedOn: londonDayKey(new Date(sourcedPrice.observedAt)),
     };
+  } else if (publishedLane?.lane === "old") {
+    const { old } = publishedLane;
+    publishedPint = {
+      priceGbp: old.priceGbp,
+      pintName: old.drinkLabel ?? null,
+      publisher: old.publisher ? { label: old.publisher, url: old.sourceUrl ?? "" } : null,
+      observedOn: londonDayKey(new Date(old.observedAt)),
+    };
   }
   return { pintVenue, listedPint, publishedLane, publishedPint };
 }

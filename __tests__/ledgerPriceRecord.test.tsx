@@ -244,6 +244,16 @@ describe("Ledger price record", () => {
     expect(container.querySelector(".priceBadge")?.textContent).toBe("£4.20");
     expect(container.textContent).not.toContain("No pint price");
   });
+  it("provides the old listed price for the pub headline", () => {
+    const bundle = { listed: { priceGbp: 4.2, drinkLabel: "Lager", sourceUrl: "https://example.com/drinks", publisher: "example.com", observedAt: "2024-01-01" } };
+    expect(ledgerPublishedPrice(priceVenue(null, "venue-19mn6ss"), bundle).publishedPint).toMatchObject({ priceGbp: 4.2, pintName: "Lager" });
+  });
+  it("provides an expired sourced update for the pub headline", () => {
+    const venue = { ...priceVenue(null, "venue-1vle947"), cheapestPrice: 5.85, sourcedPrice: {
+      provenance: "sourced" as const, sourceLabel: "Pub menu", sourceUrl: "https://example.com/drinks", observedAt: "2024-01-01",
+    } };
+    expect(ledgerPublishedPrice(venue, {}).publishedPint).toMatchObject({ priceGbp: 5.85, pintName: null });
+  });
   it("keeps a sourced listing above a lone report and the bundle", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => answer({ ...report, priceGbp: 6, state: "logged-once" })));
     const listing = { priceGbp: 5.5, pintName: "Lager", publisher: null, observedOn: "2026-10-02" };
