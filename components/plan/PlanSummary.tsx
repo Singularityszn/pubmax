@@ -424,6 +424,16 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   };
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [localAuthority, setLocalAuthority] = useState<RouteGenerationAuthority | null>(null);
+  useEffect(() => {
+    function onStorage(event: StorageEvent) {
+      if (event.storageArea === window.localStorage && (event.key === pendingRouteKey(planId) || event.key === null) && event.newValue === null && readPendingRoute(planId) === null) {
+        setLocalStops(canonicalStops);
+        setLocalAuthority(null);
+      }
+    }
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [planId, canonicalStops]);
   // Exactly one line under the editor at a time: a status when something
   // landed, an error when it did not.
   const [notice, setNotice] = useState<RouteEditorNotice>(null);

@@ -197,6 +197,28 @@ describe("member selected drink prices", () => {
 });
 
 describe("the route preview ask", () => {
+  it("restores the saved route when another tab clears the draft", async () => {
+    const state = memberState(["The George", "The Swan", "The Crown"], 1);
+    const fetchMock = vi.fn<typeof fetch>(async () => jsonResponse(state));
+    vi.stubGlobal("fetch", fetchMock);
+    await mountWithMemberRead(state);
+    await act(async () => editControl().click());
+    await vi.waitFor(() => expect(container.querySelector('button[aria-label="Remove The Swan"]')).not.toBeNull());
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Remove The Swan"]')!.click());
+    expect([...container.querySelectorAll(".planStop__name")].map((stop) => stop.textContent)).toEqual(["The George", "The Crown"]);
+
+    const key = `${PLAN_PENDING_ROUTE_PREFIX}${PLAN}`;
+    const oldValue = localStorage.getItem(key);
+    await act(async () => {
+      localStorage.removeItem(key);
+      window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue: null, storageArea: localStorage }));
+    });
+    expect([...container.querySelectorAll(".planStop__name")].map((stop) => stop.textContent)).toEqual(["The George", "The Swan", "The Crown"]);
+    const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route changes");
+    if (save && !save.disabled) await act(async () => save.click());
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(false);
+  });
+
   it("uses the saved stop count when suggesting swaps after a route edit", async () => {
     const initial = memberState(["The George", "The Swan", "The Crown"], 1);
     const saved = { ...memberState(["The George", "The Crown"], 2), context: { nightArea: "soho", stopCount: 2 } };
