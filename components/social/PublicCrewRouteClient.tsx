@@ -22,7 +22,7 @@ import {
   crawlJoinSignInHref,
   socialHandleClaimHref,
 } from "@/lib/accountClaimReturnTo";
-import { consumeDoorTaken, markDoorTaken } from "@/lib/doorMarker";
+import { consumeDoorTaken, markDoorTaken, peekDoorTaken } from "@/lib/doorMarker";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import { isPlanId } from "@/lib/planId";
 import { authedActionFetch, authedFetch } from "@/lib/authedFetch";
@@ -458,11 +458,16 @@ export default function PublicCrewRouteClient({
     if (!signedIn || !friendsLaunchEnabled || invitationId) return;
     const current = publicPreview?.crewId === crewId ? publicPreview : null;
     if (!current || current.acceptsRequests === false || autoJoinScope.current === scope) return;
+    if (typeof window === "undefined" || !stillTrueJoinPending(window.location.search)) return;
+    if (identityResolved && !handle && peekDoorTaken(safeLocalStorage(), stillTrueDoorKey(crewId), Date.now(), STILL_TRUE_DOOR_TTL_MS)) {
+      autoJoinScope.current = scope;
+      router.push<string>(socialHandleClaimHref(`${window.location.pathname}${window.location.search}`));
+      return;
+    }
     if (privateStateScope !== scope || privateState !== "ready") return;
     if (!privateRead || privateReadScope !== scope || privateRead.kind !== "preview") return;
     if (privateRead.joinRequestState !== "none" || privateRead.acceptsRequests === false) return;
     if ((joinScope === scope ? joinState : "none") !== "none") return;
-    if (typeof window === "undefined" || !stillTrueJoinPending(window.location.search)) return;
     if (!consumeDoorTaken(safeLocalStorage(), stillTrueDoorKey(crewId), Date.now(), STILL_TRUE_DOOR_TTL_MS)) return;
     autoJoinScope.current = scope;
     const url = new URL(window.location.href);
@@ -476,6 +481,8 @@ export default function PublicCrewRouteClient({
     crewId,
     friendsLaunchEnabled,
     invitationId,
+    identityResolved,
+    handle,
     joinScope,
     joinState,
     privateRead,
@@ -484,6 +491,7 @@ export default function PublicCrewRouteClient({
     privateStateScope,
     signedIn,
     publicPreview,
+    router,
     scope,
   ]);
 
