@@ -5,6 +5,8 @@ import {
   accountClaimReturnToFromUrl,
   safePlanReturnTo,
   crawlJoinSignInHref,
+  safeSocialReturnTo,
+  socialHandleClaimHref,
 } from "@/lib/accountClaimReturnTo";
 import {
   inviteReturnToFromUrl,
@@ -12,6 +14,16 @@ import {
 } from "@/lib/inviteReturnTo";
 
 describe("invite return navigation", () => {
+  it("preserves valid Tonight selections through sign-in and handle claim", () => {
+    const target = "/tonight?day=weekend&occasion=coffee&mode=last-orders";
+    expect(safeSocialReturnTo(target)).toBe(target);
+    const claim = socialHandleClaimHref(target);
+    expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${claim}`)).toBe(target);
+    expect(defaultEmailAuthNext(`https://pubmaxxing.com${claim}`)).toBe(claim);
+    for (const invalid of ["/tonight?day=weekend&day=tomorrow", "/tonight?occasion=unknown", "/tonight?next=https://evil.test"]) {
+      expect(safeSocialReturnTo(invalid)).toBeNull();
+    }
+  });
   const planId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
   it.each([

@@ -9,6 +9,8 @@ import { safeTableRequestReturnTo } from "@/lib/tableRequestIntent";
 import { safeLeagueInviteReturnTo } from "@/lib/leagueInvite";
 import { safeSocialPostPermalink } from "@/lib/socialPostPermalink";
 import { parseSocialShellSearch, socialShellHref } from "@/lib/socialShell";
+import { parseOutDayWindow } from "@/lib/outListings";
+import { parsePlanOccasionIdFromSearch } from "@/lib/planOccasion";
 
 const RETURN_ORIGIN = "https://pubmax.invalid";
 
@@ -103,6 +105,18 @@ export function safeSocialReturnTo(raw: string | null | undefined): Route | null
   if (path === "/social") {
     const state = parseSocialShellSearch(query ?? "");
     return state.valid ? socialShellHref(state) : null;
+  }
+  if (path === "/tonight" && query) {
+    const params = new URLSearchParams(query);
+    const keys = [...params.keys()];
+    if (new Set(keys).size !== keys.length) return null;
+    for (const [key, value] of params) {
+      if (key === "day" && parseOutDayWindow(value) === value) continue;
+      if (key === "occasion" && parsePlanOccasionIdFromSearch(params.toString()) === value) continue;
+      if (key === "mode" && value === "last-orders") continue;
+      return null;
+    }
+    return `/tonight?${params.toString()}` as Route;
   }
   if (!query && (SOCIAL_ACCOUNT_PATH.test(path) || path === "/social/leaderboard" || STILL_TRUE_CREW_PATH.test(path))) {
     return path as Route;
