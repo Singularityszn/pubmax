@@ -64,13 +64,14 @@ basis and sample behind it, a `drinkLabel` over 80 characters, or a
 | --- | --- | --- |
 | `site-harvest` | `listed` | the [UK price harvest lanes](../../../docs/UK_PRICE_HARVEST.md) |
 | `drink-price-update` | `listed` | the reviewed publish in `public/data/drink_price_updates` |
-| `listing-site` | `listed` | `npm run build:guinndex-prices` into `data/uk_prices/guinndex.json` |
+| `listing-site` | `listed` | `npm run build:guinndex-prices` into `data/uk_prices/guinndex.json`, and `npm run build:pubwatch-prices` into `data/uk_prices/pubwatch.json` |
 | `estimate` | `estimate` | Existing baselines and the sampled UK model in `scripts/lib/ukEstimateModel.mjs` |
 
-The `listing-site` lane uses the newest dated Guinndex price record that supports the headline Guinness price for a matched pub.
+The `listing-site` lane holds third-party listed prices. From Guinndex it uses the newest dated record that supports the headline Guinness price for a matched pub.
+From PubWatch UK it uses each pint and wine price that carries its own dated stamp, on the London venue page that names the pub's OSM reference.
 Its `observedAt` dates that record, not the collection run. A row older than a curated venue's own price on record is dropped.
-The [builder header](../../../scripts/build_guinndex_prices.mjs) owns the collection and cache-only commands.
-The `guinndex-uk` registry row in `lib/harvest/sourceRegistry.ts` owns permission and cache limits.
+The builder headers ([Guinndex](../../../scripts/build_guinndex_prices.mjs), [PubWatch UK](../../../scripts/build_pubwatch_prices.mjs)) own the collection and cache-only commands.
+The `guinndex-uk` and `pubwatch-uk` registry rows in `lib/harvest/sourceRegistry.ts` own permission and cache limits.
 
 ## The rules that keep it honest
 
