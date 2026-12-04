@@ -333,7 +333,7 @@ describe("saved publication replay ledger preservation", () => {
       expect(first.status).toBe(0);
       const outputs = paths.map((file) => readFileSync(join(root, "public/data/uk_prices", file)));
       expect(JSON.parse(defined(outputs[1]).toString()).generatedAt).toBe("2026-12-04T13:44:45.000Z");
-      const second = runScript("scripts/build_uk_price_bundle.mjs");
+      const second = runScript("scripts/build_uk_price_bundle.mjs", "1796391885");
       expect(second.status).toBe(0);
       expect(paths.map((file) => readFileSync(join(root, "public/data/uk_prices", file)))).toEqual(outputs);
     } finally {
