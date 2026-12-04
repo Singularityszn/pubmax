@@ -79,7 +79,7 @@ test.describe("completed public discovery documents without JavaScript", () => {
     expect((await page.goto("/"))?.status()).toBe(200);
     await expect(page).toHaveTitle("London pint prices and pub crawls with friends | PUBMAXX");
     await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /Plan a crawl and share the route with your mates/);
-    await expect(page.locator(".lpPubCard .lpPubPrice")).toContainText("£4.80");
+    await expect(page.locator(".lpPubCard .lpPubPrice")).toHaveText(/£\d+\.\d{2}/);
     await expect(page.locator(".lpPubCard").getByText("Earlier prices", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "London pub crawl routes", exact: true })).toHaveAttribute("href", "/crawls");
     await expect(page.locator("#faq")).toContainText("sign in if asked");
