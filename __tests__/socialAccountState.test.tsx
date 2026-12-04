@@ -103,6 +103,8 @@ describe("the server's account answer for Vibes and Social", () => {
     vi.stubEnv("VERCEL", "");
     request.cookie = signedInCookie();
     expect(await readSocialAccountState()).toBe("ready");
+    request.cookie = signedInCookie("00000000-0000-4000-8000-0000000000b2");
+    expect(await readSocialAccountState()).toBe("ready");
   });
 
   it.each([
