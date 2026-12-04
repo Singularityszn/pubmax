@@ -99,6 +99,28 @@ async function guestProposal(planId: string, guestToken: string) {
 }
 
 describe("one guest capability through the host's classic link", () => {
+  it.each(["rsvp-first", "join-first"] as const)("keeps one account seat when %s", async (order) => {
+    const { planId, inviteToken } = await hostWithClassicLink();
+    const headers = await accountWithHandle("one_seat_guest");
+    const reply = () => PUBLIC_RSVP(new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
+      method: "POST", headers, body: JSON.stringify({ status: "going" }),
+    }), tokenCtx(inviteToken));
+    const join = () => JOIN(new Request(`${URL}/${planId}/join`, {
+      method: "POST", headers: { ...headers, "idempotency-key": `one-seat-${crypto.randomUUID()}` },
+      body: JSON.stringify({ inviteToken }),
+    }), ctx(planId));
+    const first = await (order === "rsvp-first" ? reply() : join());
+    const second = await (order === "rsvp-first" ? join() : reply());
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    const firstBody = await first.json() as { memberToken: string };
+    const secondBody = await second.json() as { memberToken: string };
+    const firstMember = await planMemberIdentity(planId, firstBody.memberToken);
+    const secondMember = await planMemberIdentity(planId, secondBody.memberToken);
+    expect(secondMember?.memberId).toBe(firstMember?.memberId);
+    expect((await memoryPlanStore.get(planId))?.crew).toHaveLength(2);
+  });
+
   it("lets a guest who joined through the classic link vote, propose, add a need and check in", async () => {
     const { planId, inviteToken } = await hostWithClassicLink();
     const joined = await classicJoin(planId, inviteToken);
