@@ -100,7 +100,7 @@ function ownedPlanAction(session: DraftStorage | null, userId: string) {
   try {
     const action = JSON.parse(session?.getItem(PLAN_ACTION_RETURN_KEY) ?? "null") as
       (PendingPlanAction & { userId: string }) | null;
-    return action && action.userId === userId ? action : null;
+    return action && action.userId === userId && recent(action.at) ? action : null;
   } catch { return null; }
 }
 

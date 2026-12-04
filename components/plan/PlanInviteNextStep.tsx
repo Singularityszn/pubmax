@@ -47,6 +47,9 @@ import {
   readPlanCapabilitySnapshot,
   restorePlanCapability,
 } from "@/lib/planSessionCapability";
+import { finishPlanActionShare } from "@/lib/planSignIn";
+import { safeSessionStorage } from "@/lib/safeStorage";
+import { useAuth } from "@/components/auth/authContext";
 import { whatsappShareHref } from "@/lib/shareArtifacts";
 import { siteOrigin } from "@/lib/siteUrl";
 
