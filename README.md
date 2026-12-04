@@ -623,9 +623,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   On a pub page, **Tagged here** shows a sideways strip of media posts you can read with permission to see that pub tag. The strip stays hidden when no media is available. Select a profile or pub tile to open the post. Videos from approved posts offer **Watch full screen**.
 
-  Social text, captions, comments and tags publish without automatic content filtering. Videos publish immediately without a content check or staff approval.
-
-  Photos receive an instant check for explicit sexual content and graphic violence. A refused photo shows **Choose a different image.** If the check is unavailable, the photo does not publish. Try again when prompted.
+  Social posts, captions, comments and tags publish immediately without automatic content filtering or staff approval. Photos and videos publish without content screening. A post can tag up to 50 people. Tags do not require approval.
 
   You can report content and block or mute people. Staff can remove reported illegal content.
 
@@ -679,7 +677,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
   2. Add an optional caption and pub tag.
   3. Choose **Post story**.
 
-  Videos use the [post-video formats and limits](#social-video-posts). Stories expire after 24 hours. Photos receive an upload check. Videos publish immediately.
+  Videos use the [post-video formats and limits](#social-video-posts). Stories expire after 24 hours. Photos and videos publish without content screening.
 
   Open a person's story ring to watch. Tap the left or right side, or use the arrow keys, to change stories. Hold the story to pause it, or choose **Pause story**. Videos start without sound. With reduced motion enabled, choose **Play story** to start. Swipe down, press Escape, or choose **Close story** to return to Social.
 
