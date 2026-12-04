@@ -21,12 +21,18 @@ describe("the public discovery metadata", () => {
     expect(homeMetadata.twitter?.description).toBe(homeMetadata.description);
   });
 
-  it("keeps the account-only Tonight page out of search and share previews", () => {
+  it("keeps Tonight out of search while providing a generic share image", () => {
     expect(tonightMetadata.title).toBe("Tonight in London");
     expect(tonightMetadata.alternates?.canonical).toBe("/tonight");
     expect(tonightMetadata.robots).toEqual({ index: false, follow: false });
-    expect(tonightMetadata.openGraph).toBeUndefined();
-    expect(tonightMetadata.twitter).toBeUndefined();
+    expect(tonightMetadata.openGraph).toMatchObject({
+      url: "/tonight",
+      images: [{ url: "/tonight/opengraph-image", width: 1200, height: 630 }],
+    });
+    expect(tonightMetadata.twitter).toMatchObject({
+      card: "summary_large_image",
+      images: ["/tonight/opengraph-image"],
+    });
   });
 
   it("gives Pub Pal its own canonical and matching share cards", () => {
