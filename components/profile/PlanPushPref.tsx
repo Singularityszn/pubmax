@@ -11,7 +11,10 @@ import { authedActionFetch, compositeActionSignal } from "@/lib/authedFetch";
 
 export default function PlanPushPref(): React.JSX.Element | null {
   const { user } = useAuth();
-  const userId = user?.id;
+  return user ? <PlanPushSettings key={user.id} userId={user.id} /> : null;
+}
+
+function PlanPushSettings({ userId }: { userId: string }): React.JSX.Element {
   const deviceEnabled = useSyncExternalStore(subscribePlanPushBinding, () => userId ? planPushEnabled(userId) : false, () => false);
   const [account, setAccount] = useState<{ userId: string; off: boolean } | null>(null);
   const currentAccount = account?.userId === userId ? account : null;
@@ -22,20 +25,18 @@ export default function PlanPushPref(): React.JSX.Element | null {
   const actionRef = useRef<AbortController | null>(null);
   useEffect(() => () => actionRef.current?.abort(), [userId]);
   useEffect(() => {
-    if (!userId) return;
     const controller = new AbortController();
+    setAccount(null);
     setLoadFailed(false);
-    setBusy(false);
     setNotice("");
     void authedActionFetch("/api/push-tokens", { signal: controller.signal }, { requiresIdentity: true })
       .then(async response => { if (!response.ok) throw new Error(); return response.json(); })
       .then(value => { if (!controller.signal.aborted) setAccount({ off: value.off, userId }); })
-      .catch(() => { if (!controller.signal.aborted) { setLoadFailed(true); setNotice("Could not load Plan alerts. Try again."); } });
+      .catch(() => { if (!controller.signal.aborted) { setAccount(null); setLoadFailed(true); setNotice("Could not load Plan alerts. Try again."); } });
     return () => controller.abort();
   }, [userId, loadVersion]);
-  if (!userId) return null;
   async function updateAccount(): Promise<void> {
-    if (!userId || busy || !currentAccount) return;
+    if (busy || !currentAccount) return;
     const controller = new AbortController();
     actionRef.current = controller;
     setBusy(true);
@@ -52,7 +53,7 @@ export default function PlanPushPref(): React.JSX.Element | null {
     }
   }
   async function updateDevice(): Promise<void> {
-    if (!userId || busy || !currentAccount) return;
+    if (busy) return;
     const controller = new AbortController();
     actionRef.current = controller;
     setBusy(true);
@@ -89,7 +90,7 @@ export default function PlanPushPref(): React.JSX.Element | null {
     <p>Get updates about Plans you have joined.</p>
     <div className="accountHubActions">
       <Button type="button" variant="secondary" disabled={busy || !currentAccount} onClick={() => void updateAccount()}>{currentAccount?.off ? "Turn on Plan alerts" : "Turn off Plan alerts"}</Button>
-      <Button type="button" variant="secondary" disabled={busy || !currentAccount} onClick={() => void updateDevice()}>{deviceEnabled ? `Remove this ${device} from Plan alerts` : `Add this ${device} to Plan alerts`}</Button>
+      <Button type="button" variant="secondary" disabled={busy} onClick={() => void updateDevice()}>{deviceEnabled ? `Remove this ${device} from Plan alerts` : `Add this ${device} to Plan alerts`}</Button>
       {loadFailed ? <Button type="button" variant="secondary" onClick={() => setLoadVersion(value => value + 1)}>Try again</Button> : null}
     </div>
     <p>Phones with message alerts on also get Plan alerts. Use the Plan alerts switch to stop them everywhere.</p>

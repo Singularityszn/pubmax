@@ -138,6 +138,42 @@ it("retries a failed settings load", async () => {
   expect(container.querySelectorAll("button")[0]?.disabled).toBe(false);
 });
 
+it.each(["loading", "failed"])("registers a device while account settings are %s", async state => {
+  const pending = Promise.withResolvers<Response>();
+  fixture.fetch.mockImplementation(async (_url: string, init: RequestInit) => {
+    if (init.method) return Response.json({ ok: true, generation: 0 });
+    if (state === "failed") throw new Error("unavailable");
+    return pending.promise;
+  });
+  fixture.platform = "ios";
+  await act(async () => { root!.render(createElement(PlanPushPref)); });
+  expect(container.querySelectorAll("button")[0]!.disabled).toBe(true);
+  expect(container.querySelectorAll("button")[1]!.disabled).toBe(false);
+  await act(async () => { container.querySelectorAll("button")[1]!.click(); await setupStarted.promise; });
+  await finishSetup();
+  expect(planPushEnabled("fake-a")).toBe(true);
+});
+
+it("requires a fresh account read after switching away and back", async () => {
+  const nextRead = Promise.withResolvers<Response>();
+  fixture.fetch.mockImplementation(async (_url: string, init: RequestInit) => {
+    if (init.method) return Response.json({ ok: true });
+    return fixture.user === "fake-a" && fixture.fetch.mock.calls.length === 1
+      ? Response.json({ off: false }) : nextRead.promise;
+  });
+  await act(async () => { root!.render(createElement(PlanPushPref)); });
+  expect(container.querySelectorAll("button")[0]!.disabled).toBe(false);
+  fixture.user = "fake-b";
+  await act(async () => { root!.render(createElement(PlanPushPref)); });
+  fixture.user = "fake-a";
+  await act(async () => { root!.render(createElement(PlanPushPref)); });
+  expect(container.querySelectorAll("button")[0]!.disabled).toBe(true);
+  await act(async () => { nextRead.reject(new Error("unavailable")); });
+  expect(container.querySelectorAll("button")[0]!.disabled).toBe(true);
+  await act(async () => { container.querySelectorAll("button")[0]!.click(); });
+  expect(fixture.fetch.mock.calls.filter(([, init]) => init.method)).toHaveLength(0);
+});
+
 it.each(([null, "ios", "android"] as const).flatMap(platform => [false, true].map(rejectOnAbort => ({ platform, rejectOnAbort }))))("detaches committed $platform ownership when settings closes, rejected response: $rejectOnAbort", async ({ platform, rejectOnAbort }) => {
   const response = Promise.withResolvers<Response>();
   fixture.fetch.mockImplementation(async (_url: string, init: RequestInit) => {
