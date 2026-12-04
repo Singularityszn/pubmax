@@ -6854,6 +6854,18 @@
     },
     {
       "venueKey": "salisbury|90 st martins lane, wc2n 4ap|51.51090|-0.12723",
+      "drinkName": "Picpoul de Pinet, Mirou, France",
+      "category": "wine",
+      "priceGbp": 7.3,
+      "source": {
+        "label": "Greene King — official menu",
+        "licence": "All rights reserved — first-party publisher of its own pub menus/prices; read-only, attributed use only.",
+        "url": "https://www.greeneking.co.uk/pubs/greater-london/salisbury/menu"
+      },
+      "observedAt": "2026-07-11T13:06:21.340Z"
+    },
+    {
+      "venueKey": "salisbury|90 st martins lane, wc2n 4ap|51.51090|-0.12723",
       "drinkName": "Mount Rozier 'Beekeeper' Chenin Blanc",
       "category": "wine",
       "priceGbp": 6.3,
