@@ -188,13 +188,13 @@ it.each(([null, "ios", "android"] as const).flatMap(platform => [false, true].ma
   await start(platform);
   await finishSetup();
   expect(fixture.fetch).toHaveBeenCalledOnce();
-  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toHaveLength(1);
+  expect(await memoryPushTokenStore.accountTargets(["fake-a"])).toHaveLength(1);
   const request = fixture.fetch.mock.calls[0]![1] as RequestInit;
   await act(async () => { root!.unmount(); });
   root = null;
   await act(async () => { response.resolve(Response.json({ ok: true, generation: 0 })); });
   expect(request.signal?.aborted).toBe(true);
-  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([]);
+  expect(await memoryPushTokenStore.accountTargets(["fake-a"])).toEqual([]);
   expect(planPushEnabled("fake-a")).toBe(false);
   expect(JSON.parse(localStorage.getItem("pubmax:plan-push-binding")!)).toMatchObject({ userId: "fake-a", enabled: false });
 });

@@ -1,6 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { PushProvider } from "@/lib/pushProvider";
 
 vi.mock("server-only", () => ({}));
+
+const planEffects = vi.hoisted(() => ({
+  after: vi.fn<(task: Promise<unknown> | (() => Promise<unknown>)) => void>(),
+  send: vi.fn<PushProvider["send"]>(async (tokens) => tokens.map((token) => ({ token, status: "sent" }))),
+}));
+vi.mock("next/server", async (original) => ({ ...await original<typeof import("next/server")>(), after: planEffects.after }));
+vi.mock("@/lib/pushProvider", async (original) => ({
+  ...await original<typeof import("@/lib/pushProvider")>(),
+  selectPushProvider: () => ({ send: planEffects.send }),
+}));
 
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
@@ -33,6 +44,9 @@ import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
 import { __resetMemoryPlans, memoryPlanStore } from "@/lib/planStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import type { PlanState } from "@/lib/plan";
+import { __resetMemoryProfiles } from "@/lib/profileStore";
+import { __resetMemoryPushTokens } from "@/lib/pushTokenStore";
+import { clearSocialMemoryBlocks } from "@/lib/socialBlockMemory";
 import { parsePlanDraft } from "@/lib/planDraft";
 
 const URL = "http://localhost/api/plans";
@@ -64,6 +78,11 @@ beforeEach(() => {
   __resetPintDrops();
   __resetMemoryPlans();
   __resetPlanCollaboration();
+  __resetMemoryProfiles();
+  __resetMemoryPushTokens();
+  clearSocialMemoryBlocks();
+  planEffects.after.mockClear();
+  planEffects.send.mockClear();
 });
 
 describe("Plan public HTTP contract", () => {
