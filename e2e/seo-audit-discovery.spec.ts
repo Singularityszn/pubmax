@@ -203,12 +203,12 @@ test.describe("completed public discovery documents without JavaScript", () => {
     await expect(page.locator('a[href="/pint-index/data.csv"]')).toHaveCount(0);
   });
 
-  test("Tonight asks a stranger to sign in and stays out of search and share cards", async ({ page, request }) => {
+  test("Tonight asks a stranger to sign in and stays out of search", async ({ page, request }) => {
     const response = await page.goto("/tonight");
     expect(response?.status()).toBe(200);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
-    await expect(page.locator('meta[property^="og:"]')).toHaveCount(0);
-    await expect(page.locator('meta[name^="twitter:"]')).toHaveCount(0);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://pubmaxxing.com/tonight/opengraph-image");
+    await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute("content", "https://pubmaxxing.com/tonight/opengraph-image");
     await expect(page.getByRole("heading", { level: 1, name: "Sign in to use Vibes" })).toBeVisible();
     await expect(page.locator("#main").getByRole("link", { name: "Sign in", exact: true }))
       .toHaveAttribute("href", "/login?mode=signin&from=%2Ftonight");
