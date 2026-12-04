@@ -10,7 +10,6 @@ import { PoundSterling } from "lucide-react";
 
 import { trackEvent } from "@/lib/analytics";
 import { isValidWhatsOnRow, type WhatsOnRow } from "@/lib/whatsOn";
-import { WHATS_ON_KIND_META } from "@/lib/whatsOnBadges";
 import {
   dealEndsCaption,
   dealListingAgeCaption,
@@ -108,8 +107,6 @@ export default function DealsTonightLane({
 
   if (rows.length === 0) return null;
 
-  const meta = WHATS_ON_KIND_META.deal;
-
   return (
     <section className="dealsTonight" aria-labelledby="deals-tonight-title">
       <div className="dealsTonightHead">
@@ -121,10 +118,6 @@ export default function DealsTonightLane({
           {rows.length} listed deal{rows.length === 1 ? "" : "s"}
         </span>
       </div>
-      <p className="dealsTonightLead">
-        Listed offers and other deals, {meta.badgeLabel.toLowerCase()}.
-        Prices and inclusions vary; check the source.
-      </p>
       <ul className="dealsTonightList">
         {rows.map((row) => {
           const mapHref: Route = row.venueId
@@ -146,10 +139,6 @@ export default function DealsTonightLane({
                 <span className="dealsTonightPlace">{row.placeName}</span>
                 {ends ? <span className="dealsTonightEnds">{ends}</span> : null}
                 {row.detail ? <span className="dealsTonightDetail">{row.detail}</span> : null}
-                <span className="dealsTonightSource">
-                  {row.source.label}
-                  {row.source.url ? " · sourced" : ""}
-                </span>
                 {listingAge ? (
                   <span className="dealsTonightListingAge">{listingAge}</span>
                 ) : null}

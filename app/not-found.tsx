@@ -65,7 +65,7 @@ export default function NotFound() {
         </p>
         <h1
           style={{
-            margin: "0 0 14px",
+            margin: "0 0 28px",
             fontFamily: "var(--font-display)",
             fontSize: "clamp(var(--text-xl), 4vw, var(--text-3xl))",
             lineHeight: 1.1,
@@ -73,15 +73,6 @@ export default function NotFound() {
         >
           Called for last orders here.
         </h1>
-        <p
-          style={{
-            margin: "0 0 28px",
-            color: "var(--ink-soft)",
-            lineHeight: 1.6,
-          }}
-        >
-          Whatever was here has drunk up and gone home. The pubs haven&rsquo;t.
-        </p>
         <div
           style={{
             display: "flex",

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import type { WhatsOnKind, WhatsOnRow } from "@/lib/whatsOn";
 import {
-  checkedLabel,
   filterLaneRows,
   formatWhatsOnTime,
   laneCardsFromRows,
@@ -156,20 +155,6 @@ describe("time + provenance helpers", () => {
   it("laneTimeLabel honours per-kind timed flag", () => {
     expect(laneTimeLabel(row({ kind: "quiz" }))).toBe("8:00 pm");
     expect(laneTimeLabel(row({ kind: "sport" }))).toBeNull();
-  });
-
-  it("checkedLabel formats or reports unknown", () => {
-    expect(checkedLabel("2026-07-12T09:00:00.000Z")).toBe("Checked 12 Jul");
-    expect(checkedLabel(null)).toBe("No date on this yet");
-    expect(checkedLabel("nope")).toBe("No date on this yet");
-  });
-
-  it("checkedLabel uses the LONDON calendar day (23:xx UTC in BST rolls forward)", () => {
-    // 23:30 UTC on 12 Jul is 00:30 London (BST) on 13 Jul — the label must
-    // agree with the London wall clock formatWhatsOnTime renders in.
-    expect(checkedLabel("2026-07-12T23:30:00.000Z")).toBe("Checked 13 Jul");
-    // And just before the boundary it stays on the 12th.
-    expect(checkedLabel("2026-07-12T22:30:00.000Z")).toBe("Checked 12 Jul");
   });
 
   it("kind meta matches owner decision 4 (quiz timed, sport untimed)", () => {

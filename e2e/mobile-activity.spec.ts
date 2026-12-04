@@ -99,7 +99,7 @@ test.describe("mobile Activity", () => {
 
     await expect(page.getByRole("heading", { name: "Activity", exact: true })).toBeVisible();
     // EmptyState (#1365) prints its title as a line under the Screen's one h1.
-    await expect(page.getByText("Nothing's landed yet.", { exact: true })).toBeVisible();
+    await expect(page.getByText("No notifications yet.", { exact: true })).toBeVisible();
     // The empty state carries no door of its own: the head's quiet "Find your
     // lot" already goes to /social (taste pass, 18 Oct 2026).
     await expectTappable(page.getByRole("link", { name: "Find your lot" }), "Find your lot link");

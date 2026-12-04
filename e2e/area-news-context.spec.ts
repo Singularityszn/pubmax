@@ -162,7 +162,8 @@ for (const theme of ["light", "dark"] as const) {
     await expect(page.locator(".cityStatusBannerMobileCopy")).not.toContainText(" · 1");
     await expect(page.locator(".cityStatusSignalSheet")).not.toContainText("Northern");
     await expect(page.locator(".cityStatusSignalSheet")).not.toContainText("Richmond Park closure");
-    await expect(page.locator(".cityStatusSignalRowSource a")).toHaveAttribute("href", "https://example.com/richmond");
+    await expect(page.locator(".cityStatusSignalSheet .publisherCredit")).toHaveAttribute("href", "https://example.com/richmond");
+    await expect(page.locator(".cityStatusSignalSheet .publisherCredit")).toHaveText("example.com");
     await page.screenshot({ path: `${evidence}/richmond-filtered-feed-${theme}.png` });
     await page.keyboard.press("Escape");
     const read = () => page.evaluate(() => {

@@ -68,8 +68,8 @@ test("a new phone plan offers a blank crawl before pub-list import", async ({ pa
   await prepareBlankPlan(page);
   await page.goto("/plan");
 
-  const start = page.getByRole("button", { name: "Make your own crawl", exact: true });
-  const importDoor = page.getByRole("button", { name: "Import a pub list", exact: true });
+  const start = page.getByRole("button", { name: "Build a crawl", exact: true });
+  const importDoor = page.getByRole("button", { name: "Import pub list", exact: true });
   await expect(start).toBeInViewport();
   await expect(page.getByRole("textbox", { name: "Where, how many, what budget" })).toHaveCount(0);
   await start.click();

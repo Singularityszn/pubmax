@@ -243,7 +243,6 @@ export default async function PubPage({ params, searchParams }: PageProps) {
           <h1>{closure.name}</h1>
           <section className="pubPage__section">
             <p>Permanently closed</p>
-            <p>Reported <time dateTime={closure.observedAt}>{new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${closure.observedAt}T00:00:00Z`))}</time>. <a href={closure.sourceUrl} target="_blank" rel="noreferrer">{closure.sourceName}</a></p>
           </section>
           <div className="pubPage__actions"><Link className="pubPage__action" href="/map" prefetch={false}>Find another pub on the map</Link></div>
         </div>
@@ -361,8 +360,8 @@ export default async function PubPage({ params, searchParams }: PageProps) {
           ) : null}
           <RankThisPub venueId={venue.id} venueName={venue.name} returnTo={pageUrl} />
           {shortlistArea ? (
-            <Link className="pubPage__action" href={`/plan?shortlist&pub=${encodeURIComponent(venue.id)}&area=${shortlistArea.slug}`} prefetch={false}>
-              Shortlist this pub
+            <Link className="pubPage__action" href={`/plan?shortlist&pub=${encodeURIComponent(venue.id)}&area=${shortlistArea.slug}`} prefetch={false} aria-label="Shortlist this pub">
+              Shortlist
             </Link>
           ) : null}
           {contacts.phoneHref ? <a className="pubPage__action" href={contacts.phoneHref}>Call</a> : null}

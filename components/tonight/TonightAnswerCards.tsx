@@ -10,12 +10,8 @@ import RegularNightStillOn from "@/components/tonight/RegularNightStillOn";
 import TonightPubPulse from "@/components/tonight/TonightPubPulse";
 import {
   DRINKER_REGULAR_NIGHTS_HEADING,
-  DRINKER_REGULAR_NIGHTS_LEAD,
-  drinkerRegularNightByline,
-  drinkerRegularNightSourceLine,
   REGULAR_NIGHTS_HEADING,
   regularNightsLead,
-  regularNightSourceLine,
   regularNightTimeLabel,
   type DrinkerRegularNight,
   type RegularNight,
@@ -35,7 +31,6 @@ export type TonightAnswerListing = {
   title: string;
   placeName: string;
   when: string | null;
-  sourceLabel: string;
   href: string | null;
   external: boolean;
   cached?: boolean;
@@ -101,30 +96,18 @@ function RegularNightRow({ night }: { night: RegularNight }) {
           night.placeName
         )}
       </span>
-      <span className="tonightAnswerMeta tonightAnswerMetaWithSource">
-        <span>
-          {night.title}
-          {time ? `, ${time}` : ""}
-          {" · "}
-        </span>
+      <span className="tonightAnswerMeta">
         {night.source.url ? (
-          <a
-            className="tonightAnswerSource"
-            href={night.source.url}
-            target="_blank"
-            rel="noreferrer noopener"
-          >
-            {regularNightSourceLine(night)}
+          <a className="tonightAnswerLink" href={night.source.url} target="_blank" rel="noreferrer noopener">
+            {night.title}
           </a>
-        ) : (
-          regularNightSourceLine(night)
-        )}
+        ) : night.title}
+        {time ? `, ${time}` : ""}
       </span>
     </li>
   );
 }
 
-/** One night a drinker added: "per a drinker, seen <date>", and whose word it is. */
 function DrinkerNightRow({ night }: { night: DrinkerRegularNight }) {
   const time = regularNightTimeLabel(night.time);
   return (
@@ -138,22 +121,12 @@ function DrinkerNightRow({ night }: { night: DrinkerRegularNight }) {
         {night.title}
         {time ? `, ${time}` : ""}
         {night.note ? `. ${night.note}` : ""}
-        {` · ${drinkerRegularNightSourceLine(night)} · ${drinkerRegularNightByline(night)}`}
       </span>
       <RegularNightStillOn night={night} />
     </li>
   );
 }
 
-/**
- * The regular nights, in a block of their own. It is never mixed into the
- * confirmed listings and never called one: its summary says "Regular nights",
- * its lead says it is not tonight's listing, and every row names its source and
- * the day that source was read. Nights drinkers added sit in a list of their
- * own under it, each "per a drinker, seen <date>".
- * Keep the native disclosure mounted through loading, failure, empty and ready
- * states so read updates preserve the reader's opened state and keyboard focus.
- */
 function TonightRegularNights({ view }: { view: TonightRegularNightsView }) {
   return (
     <details className="tonightRegular">
@@ -216,7 +189,6 @@ function RegularNightsContent({ view }: { view: TonightRegularNightsView }) {
       {drinker.length > 0 ? (
         <div data-testid="tonight-regular-drinker">
           <h4 className="tonightRegularHeading">{DRINKER_REGULAR_NIGHTS_HEADING}</h4>
-          <p className="tonightAnswerMeta">{DRINKER_REGULAR_NIGHTS_LEAD}</p>
           <ul className="tonightRegularList">
             {drinker.map((night) => (
               <DrinkerNightRow key={night.id} night={night} />
@@ -276,7 +248,6 @@ function OnTonightCard({
           <p className="tonightAnswerMeta">
             {listing.placeName}
             {listing.when ? ` · ${listing.when}` : ""}
-            {` · via ${listing.sourceLabel}`}
           </p>
           <p className="tonightAnswerMeta">
             <a href="#tonight-list" className="tonightAnswerLink">
@@ -322,7 +293,7 @@ function LastTrainCard({
         <p className="tonightAnswerMeta">TfL has no last train time for this spot right now.</p>
       ) : (
         <>
-          <p className="tonightAnswerMeta">Share your location and we’ll find your nearest station’s last train.</p>
+          <p className="tonightAnswerMeta">From your nearest station.</p>
           <Button type="button" variant="secondary" className="tonightAnswerButton" onClick={onShareLocation}>
             <LocateFixed size={16} aria-hidden="true" />
             Share location

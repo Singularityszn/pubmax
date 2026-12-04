@@ -57,7 +57,7 @@ it("drops the previous area's feed and closes its expansion on context changes",
   expect(container.querySelector(".cityStatusBannerLink")?.getAttribute("aria-expanded")).toBe("false");
 });
 
-it("filters the feed before ranking headlines and grouping source-linked rows", async () => {
+it("filters the feed before ranking headlines and grouping publisher-credited rows", async () => {
   vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ signals: [
     { headline: "Bermondsey fire", severity: "major", areas: ["Bermondsey", "London"] },
     { headline: KINGSTON, severity: "notable", areas: ["Kingston"], sourceUrl: "https://example.com/kingston-fire" },
@@ -66,7 +66,10 @@ it("filters the feed before ranking headlines and grouping source-linked rows", 
   expect(container.querySelector(".cityStatusBannerCopy")?.textContent).toBe(KINGSTON);
   act(() => container.querySelector<HTMLButtonElement>(".cityStatusBannerLink")?.click());
   expect(container.textContent).not.toContain("Bermondsey fire");
-  expect(container.querySelector(".cityStatusSignalRowSource a")?.getAttribute("href")).toBe("https://example.com/kingston-fire");
+  const credit = container.querySelector(".cityStatusSignalSheet .publisherCredit");
+  expect(credit?.getAttribute("href")).toBe("https://example.com/kingston-fire");
+  expect(credit?.textContent).toBe("example.com");
+  expect(container.querySelector(".cityStatusSignalSheet")?.textContent).not.toMatch(/Source:|CityMCP/);
   const escape = new KeyboardEvent("keydown", { key: "Escape", cancelable: true });
   act(() => window.dispatchEvent(escape));
   expect(escape.defaultPrevented).toBe(true);
@@ -156,7 +159,10 @@ it("keeps relevant local news while denying city-wide headlines and feed rows", 
   expect(container.querySelector(".cityStatusBannerCopy")?.textContent).toBe(KINGSTON);
   act(() => container.querySelector<HTMLButtonElement>(".cityStatusBannerLink")?.click());
   expect(Array.from(container.querySelectorAll(".cityStatusSignalRowHeadline"), (row) => row.textContent)).toEqual([KINGSTON]);
-  expect(container.querySelector(".cityStatusSignalRowSource a")?.getAttribute("href")).toBe("https://example.com/kingston-fire");
+  const credit = container.querySelector(".cityStatusSignalSheet .publisherCredit");
+  expect(credit?.getAttribute("href")).toBe("https://example.com/kingston-fire");
+  expect(credit?.textContent).toBe("example.com");
+  expect(container.querySelector(".cityStatusSignalSheet")?.textContent).not.toMatch(/Source:|CityMCP/);
 });
 
 it("matches a named part of a combined map area without matching nearby names", async () => {

@@ -203,7 +203,7 @@ describe("friction-state voice fence", () => {
   it("Tonight's rendered empty night hands the user an exit to the map", () => {
     const markup = renderToStaticMarkup(
       createElement(TonightListingsNotice, {
-        state: { kind: "genuinely_empty", reason: null, checkedAt: null, retryable: false },
+        state: { kind: "genuinely_empty", reason: null, retryable: false },
         note: null,
         noteOffersRetry: false,
         heldRowCount: 0,
@@ -334,7 +334,7 @@ const RENDERED_FRICTION_SURFACES: ReadonlyArray<[string, () => string]> = [
     () =>
       renderToStaticMarkup(
         createElement(TonightListingsNotice, {
-          state: { kind: "temporarily_unavailable", reason: null, checkedAt: null, retryable: true },
+          state: { kind: "temporarily_unavailable", reason: null, retryable: true },
           note: null,
           noteOffersRetry: true,
           heldRowCount: 0,
@@ -348,7 +348,7 @@ const RENDERED_FRICTION_SURFACES: ReadonlyArray<[string, () => string]> = [
     () =>
       renderToStaticMarkup(
         createElement(TonightListingsNotice, {
-          state: { kind: "ready", reason: "Couldn't confirm tonight's venues right now.", checkedAt: null, retryable: true },
+          state: { kind: "ready", reason: "Couldn't confirm tonight's venues right now.", retryable: true },
           note: "Couldn't confirm tonight's venues right now.",
           noteOffersRetry: true,
           heldRowCount: 2,
@@ -362,7 +362,7 @@ const RENDERED_FRICTION_SURFACES: ReadonlyArray<[string, () => string]> = [
     () =>
       renderToStaticMarkup(
         createElement(TonightListingsNotice, {
-          state: { kind: "genuinely_empty", reason: null, checkedAt: null, retryable: false },
+          state: { kind: "genuinely_empty", reason: null, retryable: false },
           note: null,
           noteOffersRetry: false,
           heldRowCount: 0,

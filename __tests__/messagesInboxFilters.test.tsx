@@ -139,7 +139,7 @@ describe("message inbox filters", () => {
     await choose("Groups");
     await search("Maisie");
     expect(names()).toEqual([]);
-    expect(host.textContent).toContain("No conversations match your search.");
+    expect(host.textContent).toContain("No matching chats.");
     await choose("Clear search");
     expect(names()).toEqual(["/messages/friday"]);
   });
@@ -171,14 +171,14 @@ describe("message inbox filters", () => {
   it("distinguishes an empty inbox from an unread filter with unknown counts", async () => {
     fixture.request.mockImplementationOnce(() => Promise.resolve(Response.json({ conversations: [] })));
     await mount();
-    expect(host.textContent).toContain("Your messages start here.");
+    expect(host.textContent).toContain("No messages yet.");
     fixture.auth = { ...fixture.auth, accountRevision: 2 };
     fixture.request.mockImplementation(() => Promise.resolve(Response.json({ status: "degraded", conversations: [{ id: "unknown", otherHandle: "erin" }] })));
     await mount();
     await choose("Unread");
     expect(host.textContent).toContain("Some unread counts couldn't be checked.");
     expect(host.textContent).not.toContain("You're up to date.");
-    await choose("Show all conversations");
+    await choose("Show all chats");
     expect(names()).toEqual(["/messages/unknown"]);
   });
 });

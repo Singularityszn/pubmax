@@ -102,16 +102,11 @@ function londonClock(instant: Date): string {
   }).format(instant);
 }
 
-function expectSourceCredit() {
+function expectForecastDisclosureWithoutSource() {
   const note = host.querySelector<HTMLElement>(".gardenTonightNote");
   expect(note).not.toBeNull();
-  expect(note!.textContent).toContain("Weather and places via CityMCP London.");
-  const credit = [note!, ...note!.querySelectorAll<HTMLElement>("*")].reverse().find(
-    (element) => element.textContent?.includes("CityMCP London"),
-  );
-  // This checks DOM disclosure only. It is not browser visibility evidence.
-  expect(credit).toBeDefined();
-  expect(credit!.closest('[hidden], [aria-hidden="true"]')).toBeNull();
+  expect(note!.textContent).toContain("The rain chance is a forecast.");
+  expect(note!.textContent).not.toContain("CityMCP");
 }
 
 beforeEach(() => {
@@ -202,10 +197,10 @@ describe("GardenTonightCard dates a calculated sunset for each place's map point
     expect(text).not.toMatch(/\bweather is a forecast\b/i);
     expect(said.some((line) => [/garden/i, /direction/i, /shade/i, /opening hours/i, /free seats/i, /(?:unverified|not verified|not checked)/i].every((pattern) => pattern.test(line)))).toBe(true);
     expect(text).not.toMatch(/right now|\bsunny\b|\bsunshine\b/i);
-    expectSourceCredit();
+    expectForecastDisclosureWithoutSource();
   });
 
-  it("keeps invalid-coordinate pub rows without sunset claims and retains the source credit", async () => {
+  it("keeps invalid-coordinate pub rows without sunset claims and keeps the forecast disclosure", async () => {
     servePlaces([LOCATED_PLACE, INVALID_LATITUDE_PLACE, INVALID_LONGITUDE_PLACE]);
     await renderCard();
 
@@ -223,10 +218,10 @@ describe("GardenTonightCard dates a calculated sunset for each place's map point
       expect(row.textContent).not.toMatch(/sunset/i);
     }
     expect(section!.querySelectorAll("time")).toHaveLength(1);
-    expectSourceCredit();
+    expectForecastDisclosureWithoutSource();
   });
 
-  it("keeps an entirely unlocated card with its forecast disclosure and credit, without a phantom sunset date", async () => {
+  it("keeps an entirely unlocated card with its forecast disclosure, without a phantom sunset date", async () => {
     const secondUnlocated = {
       ...UNLOCATED_PLACE,
       id: "fixture-second-unlocated",
@@ -250,6 +245,6 @@ describe("GardenTonightCard dates a calculated sunset for each place's map point
     const note = host.querySelector(".gardenTonightNote")?.textContent ?? "";
     expect(note).toContain("The rain chance is a forecast.");
     expect(note).toContain("A garden, its direction, shade, opening hours and free seats are not verified.");
-    expectSourceCredit();
+    expectForecastDisclosureWithoutSource();
   });
 });

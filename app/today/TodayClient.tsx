@@ -52,6 +52,7 @@ import {
 } from "@/lib/nightPatches";
 import { PLAN_INTAKE_STORAGE_KEY, parsePlanIntakeDraft } from "@/lib/planIntake";
 import { weatherBriefAt, type WeatherBrief } from "@/lib/todayBrief";
+import { STALE_WEATHER_LINE } from "@/lib/conditionsFormat";
 import type { PubOfTheDayCard } from "@/lib/pubOfTheDay";
 import {
   applyTodayPersonalization,
@@ -111,14 +112,11 @@ function WeatherCard({ weather }: { weather: WeatherBrief | null }) {
       </h2>
       {weather.stale ? (
         <p className="todayStale" role="status">
-          {weather.checkedLabel}. Conditions may have changed.
+          {STALE_WEATHER_LINE}
         </p>
       ) : null}
-      {/* The facts and their source in one line. The day is printed ONCE: a
-          stale card already says it above, so its line keeps the credit. */}
       <p className="todayCardLine">
         {weather.factsLine ? `${weather.factsLine} ` : null}
-        {weather.stale ? null : `${weather.checkedLabel}, `}
         via{" "}
         <a
           className="todayProvenanceLink"
@@ -172,13 +170,12 @@ function FactCard({ fact }: { fact: PubOfTheDayCard | null }) {
             href={fact.sourceRef}
             target="_blank"
             rel="noreferrer noopener"
+            aria-label={`Read history of ${fact.pubName}`}
           >
-            via {fact.sourceLabel}
+            Read history
             <ExternalLink size={14} aria-hidden="true" />
           </a>
-        ) : (
-          <span className="todayProvenance">via {fact.sourceLabel}</span>
-        )}
+        ) : null}
       </div>
     </section>
   );

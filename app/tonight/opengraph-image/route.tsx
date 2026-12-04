@@ -6,7 +6,7 @@ import { buildTonightPosterModel } from "@/lib/tonightPoster";
 // Shareable "Tonight in London" poster. The page owns both image metadata
 // fields and points them at this route, without file-convention overrides.
 // A collectible card in the app's printed-guidebook palette that
-// teases what's on tonight with an honest provenance stamp. Fail-soft: any
+// teases what's on tonight. Fail-soft: any
 // upstream error renders the clean generic poster (buildTonightPosterModel of
 // null), never a broken image.
 
@@ -84,20 +84,9 @@ export async function GET() {
           </div>
         ) : (
           <div style={{ fontSize: 36, color: CREAM_DIM }}>
-            A sourced read of what&rsquo;s on across London tonight.
+            What&rsquo;s on across London tonight.
           </div>
         )}
-
-        <div
-          style={{
-            fontSize: 24,
-            color: CREAM_DIM,
-            borderTop: `1px solid ${CREAM_DIM}`,
-            paddingTop: 20,
-          }}
-        >
-          {poster.provenance}
-        </div>
       </div>
     ),
     { ...size, headers: { "cache-control": "public, max-age=0, s-maxage=300" } },

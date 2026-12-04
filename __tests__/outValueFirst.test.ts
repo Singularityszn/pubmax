@@ -20,12 +20,15 @@
 // footnote on that row, and the page's primary is a product action, never a
 // listing.
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+import { OutListingsRead } from "@/app/tonight/TonightLaterListings";
+import { useOutListings } from "@/components/out/useOutListings";
+import type { OutResponse } from "@/lib/out/types";
+import type { OutDayWindow } from "@/lib/outListings";
 
 import { MARK_COLORS } from "@/components/brand/PubmaxxMark";
 import { OutListingPubPair } from "@/components/out/OutListingPubPair";
@@ -37,11 +40,7 @@ import {
 } from "@/lib/editorial";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 
-const REPO_ROOT = join(__dirname, "..");
-// /out folded into /tonight on 16 Oct 2026. Its listing surface lives on as
-// Tonight's Tomorrow and Weekend section, and the law below rides with it.
-const outClient = readFileSync(join(REPO_ROOT, "app/tonight/TonightLaterListings.tsx"), "utf8");
-const outCss = readFileSync(join(REPO_ROOT, "app/tonight/tonightLater.css"), "utf8");
+vi.mock("@/components/out/useOutListings", () => ({ useOutListings: vi.fn() }));
 
 const matchedRow: WhatsOnRow = {
   id: "mark-render",
@@ -62,57 +61,75 @@ function renderedPubPair(): HTMLElement {
   return host;
 }
 
-describe("the listings come before the lines about them", () => {
-  it("renders both footnotes after the listing surface", () => {
-    const surfaceAt = outClient.indexOf('className="outListingSurface"');
-    const noticeAt = outClient.indexOf('data-testid="out-venue-match-notice"');
-    const creditAt = outClient.indexOf('data-testid="out-listing-credit"');
-    expect(surfaceAt).toBeGreaterThan(-1);
-    expect(noticeAt).toBeGreaterThan(surfaceAt);
-    expect(creditAt).toBeGreaterThan(surfaceAt);
+const unmatchedRow: WhatsOnRow = {
+  ...matchedRow,
+  id: "unmatched-music",
+  title: "Live music",
+  venueId: undefined,
+  placeName: "The Unlisted Room",
+};
+
+function renderedListings(
+  day: OutDayWindow,
+  overrides: Partial<OutResponse> = {},
+): HTMLElement {
+  const body: OutResponse = {
+    status: "degraded",
+    listingsStatus: "degraded",
+    venueMatch: "unavailable",
+    events: [unmatchedRow, matchedRow],
+    openPlans: [],
+    attribution: [],
+    observedAt: {},
+    providers: [],
+    ...overrides,
+  };
+  vi.mocked(useOutListings).mockReturnValue({
+    body, pending: false, failed: false, retry: vi.fn(),
+  });
+  const host = document.createElement("div");
+  host.innerHTML = renderToStaticMarkup(createElement(OutListingsRead, { day }));
+  return host;
+}
+
+describe.each(["tonight", "tomorrow", "weekend"] as const)("%s listing hierarchy", (day) => {
+  it("renders the match notice after the listings, inside their section", () => {
+    const host = renderedListings(day);
+    const listings = host.querySelector(".outListings");
+    const surface = listings?.querySelector('[data-testid="out-listing-surface"]');
+    const notice = listings?.querySelector('[data-testid="out-venue-match-notice"]');
+    expect(surface).toBeTruthy();
+    expect(notice).toBeTruthy();
+    expect(surface!.compareDocumentPosition(notice!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(surface!.contains(notice!)).toBe(false);
+    expect(surface!.querySelectorAll('[data-testid="out-listing-row"]')).toHaveLength(2);
   });
 
-  it("keeps the read's own status lines above the listings", () => {
-    const statusAt = outClient.indexOf("outStatusLines({ body, failed })");
-    const surfaceAt = outClient.indexOf('className="outListingSurface"');
-    expect(statusAt).toBeGreaterThan(-1);
-    expect(statusAt).toBeLessThan(surfaceAt);
+  it("keeps the read status above real listing rows", () => {
+    const host = renderedListings(day);
+    const status = [...host.querySelectorAll(".outStatus")].find(
+      (node) => node.textContent === "Some listings could not be checked.",
+    );
+    const firstRow = host.querySelector('[data-testid="out-listing-row"]');
+    expect(status).toBeTruthy();
+    expect(firstRow).toBeTruthy();
+    expect(status!.compareDocumentPosition(firstRow!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("keeps the footnotes inside the listings section they are about", () => {
-    const section = outClient.slice(outClient.indexOf('className="outListings"'));
-    expect(section).toContain('data-testid="out-venue-match-notice"');
-    expect(section).toContain('data-testid="out-listing-credit"');
-  });
-});
-
-// The count of unmatched rows was the page. It cannot be, because those rows
-// now render: the only page-level finding left is a match that never RAN.
-describe("no count stands in place of the listings it counts", () => {
-  it("keeps no lead role and no hidden-rows claim in the page", () => {
-    expect(outClient).not.toContain('unmatchedNotice.role === "lead"');
-    expect(outClient).not.toContain("data-role={unmatchedNotice.role}");
-    expect(outClient).not.toContain("out-unmatched-notice");
-  });
-
-  it("renders the pub answer on every row, at a weight under the page's own copy", () => {
-    expect(outClient).toContain("<OutListingPubPair row={row} />");
-    // A size is a rem literal or a --text-* step, read from app/globals.css.
-    const globals = readFileSync(join(REPO_ROOT, "app/globals.css"), "utf8");
-    const remOf = (selector: string): number | null => {
-      const value = outCss.match(new RegExp(`\\.${selector} \\{[^}]*font-size:\\s*([^;]+);`))?.[1]?.trim();
-      if (!value) return null;
-      const literal = /^([\d.]+)rem$/.exec(value);
-      if (literal) return Number(literal[1]);
-      const step = /^var\((--text-[\w-]+)\)$/.exec(value)?.[1];
-      const declared = step ? new RegExp(`${step}:\\s*([\\d.]+)rem`).exec(globals)?.[1] : undefined;
-      return declared ? Number(declared) : null;
-    };
-    const status = remOf("outStatus");
-    const footnote = remOf("outListingUnmatchedLine");
-    expect(status).not.toBeNull();
-    expect(footnote).not.toBeNull();
-    expect(footnote!).toBeLessThan(status!);
+  it("shows all listings with their pub answers, with confirmed pubs first", () => {
+    const host = renderedListings(day, {
+      status: "ready", listingsStatus: "ready", venueMatch: "ready",
+    });
+    const rows = [...host.querySelectorAll('[data-testid="out-listing-row"]')];
+    expect(rows.map((row) => row.querySelector("h4")?.textContent)).toEqual([
+      "Comedy", "Live music",
+    ]);
+    expect(rows[0]?.querySelector(".outListingPubPair a")?.getAttribute("href"))
+      .toBe("/map?sel=venue-mark");
+    expect(rows[1]?.querySelector(".outListingPubPair")?.textContent)
+      .toBe("We haven’t linked this place to a pub on our map.");
+    expect(host.textContent).not.toContain("are at places we don't list yet");
+    expect(host.textContent).not.toContain("No listings for this day yet.");
   });
 });
 

@@ -40,7 +40,7 @@ export default function PlanOwnCrawlSearch({
       </div>
       {indexStatus === "failed" ? (
         <div role="alert">
-          <p>The pub list did not load.</p>
+          <p>Couldn&rsquo;t load pubs.</p>
           <Button type="button" variant="secondary" onClick={onRetry}>Try again</Button>
         </div>
       ) : isSearchablePlanQuery(query) ? (

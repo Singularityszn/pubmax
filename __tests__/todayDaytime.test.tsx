@@ -139,14 +139,17 @@ describe("Today renders no row with zero items", () => {
       pubName: "The Fixture",
       reason: "Built in 1720.",
       mapHref: "/map?sel=venue-fixture",
-      provenance: "wikipedia",
-      provenanceLabel: "Wikipedia",
+      provenance: "sourced",
+      provenanceLabel: "Sourced",
       sourceLabel: "Wikipedia",
-      sourceRef: null,
+      sourceRef: "https://en.wikipedia.org/wiki/The_Fixture",
     } as unknown as PubOfTheDayCard;
     const html = renderToday({ fact, workSpots: buildTodayWorkSpotsIndex([DESK], "2026-10-04T23:58:31.421Z", NOW) });
     expect(html.indexOf('data-testid="today-fact"')).toBeGreaterThan(html.indexOf('data-testid="today-get-there"'));
     expect(html.indexOf('data-testid="today-fact"')).toBeGreaterThan(html.indexOf('data-testid="today-work-spots"'));
+    const factCard = html.slice(html.indexOf('data-testid="today-fact"'));
+    expect(factCard).toContain('aria-label="Read history of The Fixture"');
+    expect(factCard).not.toContain("Wikipedia");
   });
 });
 

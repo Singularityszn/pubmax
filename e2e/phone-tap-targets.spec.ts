@@ -167,7 +167,7 @@ async function undersizedTargets(page: Page, scopeSelector = "main"): Promise<Un
 const ROUTES = [
   {
     path: "/tonight",
-    family: ".tonightHypedSource",
+    family: ".tonightHypedName",
     ready: (page: Page) => page.getByTestId("tonight-hyped-row").first(),
   },
   {

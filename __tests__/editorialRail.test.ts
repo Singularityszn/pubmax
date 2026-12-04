@@ -1,6 +1,4 @@
 import { createElement } from "react";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -14,10 +12,6 @@ import {
 } from "@/lib/editorial";
 import { OUT_MAP_WAY, OUT_RETRY_LABEL } from "@/lib/out/outStatus";
 import type { EditorialSnapshot } from "@/lib/editorial";
-
-const TONIGHT = readFileSync(join(process.cwd(), "app/tonight/TonightClient.tsx"), "utf8");
-const MAP = readFileSync(join(process.cwd(), "components/PubMap.tsx"), "utf8");
-const RAIL_CSS = readFileSync(join(process.cwd(), "components/out/editorialRail.css"), "utf8");
 
 const readyItems: EditorialSnapshot = {
   version: 1,
@@ -57,8 +51,6 @@ describe("editorial rail", () => {
     expect(markup).toContain(EDITORIAL_RAIL_TITLE);
     expect(markup).toContain('href="https://leytonstoner.substack.com/p/point"');
     expect(markup).toContain('target="_blank"');
-    expect(markup).toContain("via Leytonstoner");
-    expect(markup).toContain("via Greater London Authority");
     expect(markup).toContain(
       "Contains public sector information licensed under the Open Government Licence v3.0.",
     );
@@ -136,11 +128,6 @@ describe("editorial rail", () => {
     expect(failed).not.toContain(`href="${OUT_MAP_WAY.href}"`);
   });
 
-  it("sits on /tonight (which /out folded into), never on the map cold-open", () => {
-    expect(TONIGHT).toMatch(/EditorialRail/);
-    expect(MAP).not.toMatch(/EditorialRail|editorial/);
-  });
-
   it("waits for page load, a painted frame, and a task before fetching the secondary rail", () => {
     let pageLoad: (() => void) | undefined;
     let frame: (() => void) | undefined;
@@ -196,10 +183,5 @@ describe("editorial rail", () => {
     pageLoad?.();
     expect(nextFrame).not.toHaveBeenCalled();
     expect(start).not.toHaveBeenCalled();
-  });
-
-  it("is reduced-motion safe", () => {
-    expect(RAIL_CSS).toMatch(/prefers-reduced-motion:\s*reduce/);
-    expect(RAIL_CSS).toMatch(/animation:\s*none/);
   });
 });

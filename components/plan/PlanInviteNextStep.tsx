@@ -7,7 +7,7 @@ import { offlineOrMessage } from "@/lib/apiErrorMessage";
 
 // Inevitable post-plan next step: Send on WhatsApp first, Copy invite second.
 // Reuses plan_invite_sent / plan_invite_link_copied from the invite loop.
-// ShareBar stays as overflow under "More ways to share".
+// The extra share actions stay behind the options button.
 //
 // ONE LINK (launch review 3.5): WhatsApp, Copy invite link and ShareBar all
 // send the absolute /invite/{classicToken} page (lib/planCrewInviteUrl.ts).
@@ -217,9 +217,10 @@ export default function PlanInviteNextStep({
         type="button"
         className="planInviteNext__more"
         aria-expanded={moreOpen}
+        aria-label={moreOpen ? "Fewer options for sharing" : "More options for sharing"}
         onClick={() => setMoreOpen((value) => !value)}
       >
-        {moreOpen ? "Hide other ways to share" : "More ways to share"}
+        {moreOpen ? "Fewer options" : "More options"}
       </button>
       {moreOpen ? (
         <PlanInviteShareBar

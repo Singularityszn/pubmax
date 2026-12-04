@@ -17,7 +17,7 @@ export function TodayWorkSpots({ module, hoursFresh }: { module: TodayWorkSpotsM
       <h2 className="todayCardTitle" id="today-work-title">
         {`Work spots around ${module.areaLabel}.`}
       </h2>
-      <p className="todayCardLine">{`Wifi and hours as OpenStreetMap lists them. ${module.checkedCaption}.`}</p>
+      <p className="todayCardLine">Wifi and hours as OpenStreetMap lists them.</p>
       <RowList className="todayDaytimeList">
         {module.rows.map((row) => (
           <RowListItem

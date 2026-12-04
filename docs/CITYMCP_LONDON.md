@@ -70,8 +70,9 @@ leak into the client.
   both copies' places; rows naming different areas or times stay apart), then
   are capped to the top 8 by severity
   (major > notable > info). Always fail-soft: any upstream failure returns 200
-  with `{ error, signals: [] }`. The source line under each signal is
-  `lib/cityStatusSignalSource.ts`, shared by the banner and the phone panel.
+  with `{ error, signals: [] }`. The banner sheet and the phone panel credit
+  each signal's publisher host as a link to its `sourceUrl`, with no date,
+  through `components/areanews/PublisherCredit.tsx`, shared with area news.
 - **`GET /api/citymcp/places?q=...&limit=5`** — thin place rows for
   `search_places`. Validates `q` (non-empty, ≤ 200 chars) and returns 400
   otherwise; upstream failures fail-soft to 200 with `{ places: [], error }`.

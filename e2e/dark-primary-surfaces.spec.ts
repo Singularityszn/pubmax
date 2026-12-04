@@ -422,9 +422,10 @@ test("an opened city-status feed survives an unchanged background refresh", asyn
   await toggle.click();
   const sheet = page.getByRole("region", { name: "Live London updates for tonight" });
   await expect(sheet).toBeVisible();
-  await expect(sheet.locator(".cityStatusSignalSheetMeta")).toHaveText("CityMCP");
+  const refreshed = page.waitForResponse((response) => response.url().includes("/api/citymcp/status"));
   release();
-  await expect(sheet.locator(".cityStatusSignalSheetMeta")).toContainText("Updated");
+  await refreshed;
+  await expect(sheet).toBeVisible();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await page.getByRole("button", { name: "Close signals list" }).click();
   await expect(sheet).toHaveCount(0);

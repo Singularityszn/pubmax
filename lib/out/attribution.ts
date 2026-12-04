@@ -39,7 +39,7 @@ const SOURCE_DISPLAY_LABELS: Record<Exclude<OutCardSource, "venue">, string> = {
   common: "Common",
 };
 
-export function outSourceDisplayLabel(label: string): string {
+function outSourceDisplayLabel(label: string): string {
   const key = outCardSource(label);
   return key === "venue" ? label : SOURCE_DISPLAY_LABELS[key];
 }

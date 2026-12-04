@@ -86,10 +86,11 @@ describe("the Tonight conditions strip", () => {
     expect(text).toContain("Crisp autumn night. Amber ale weather.");
   });
 
-  it("prints the reading's age instead of a drink line when it is stale", async () => {
+  it("warns the reading may be out of date, without its age, instead of a drink line when it is stale", async () => {
     served = { ...MORNING_SUMMARY, stale: true, checkedLabel: "Last checked 2 days ago" };
     const text = await render({ tonightMode: true });
-    expect(text).toContain("Last checked 2 days ago.");
+    expect(text).toContain("Conditions may have changed.");
+    expect(text).not.toContain("Last checked");
     expect(text).not.toContain("Amber ale");
   });
 

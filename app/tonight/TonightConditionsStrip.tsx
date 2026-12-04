@@ -28,7 +28,7 @@
 import { useEffect, useState } from "react";
 import { CloudSun } from "lucide-react";
 
-import { NO_WEATHER_READING_LINE } from "@/lib/conditionsFormat";
+import { NO_WEATHER_READING_LINE, STALE_WEATHER_LINE } from "@/lib/conditionsFormat";
 import { tonightDayPart } from "@/lib/daySlot";
 import { drinkWeatherLine } from "@/lib/drinkWeather";
 import { coarsenViewerPoint } from "@/lib/geo";
@@ -105,7 +105,7 @@ export default function TonightConditionsStrip({ origin, tonightMode = false }: 
     tonightMode && summary.drinkRuleId
       ? (drinkWeatherLine(summary.drinkRuleId, tonightDayPart(new Date())) ?? summary.drinkLine)
       : summary.drinkLine;
-  const trailer = summary.stale ? `${summary.checkedLabel}.` : drinkLine;
+  const trailer = summary.stale ? STALE_WEATHER_LINE : drinkLine;
 
   return (
     <div className="tonightConditions" data-testid="tonight-conditions">

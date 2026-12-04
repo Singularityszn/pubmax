@@ -365,8 +365,7 @@ for (const viewport of WIDTHS) {
         expect(actionBox?.height).toBeGreaterThanOrEqual(44);
         expect(boxesOverlap(actionBox as Box, box)).toBe(false);
         // Every card reads the same compact way: the reason folds behind "Why
-        // this pub" on every card alike, and opening it shows the reason and
-        // its credit.
+        // this pub" on every card alike, and opening it shows the reason.
         const firstReason = firstPub.getByRole("button", { name: "Why this pub" });
         await expect(firstReason).toHaveCount(1);
         await expect(firstReason).toHaveAttribute("aria-expanded", "false");
@@ -374,7 +373,6 @@ for (const viewport of WIDTHS) {
         await firstReason.click();
         await expect(firstReason).toHaveAttribute("aria-expanded", "true");
         await expect(firstPub.locator(".tonightHypedWhy")).toBeVisible();
-        await expect(firstPub.locator(".tonightHypedSource")).toBeVisible();
         await expect(page.locator(".tonightWeather")).toContainText(/sky|weather|wind/i);
 
         const morePubs = page.locator(".tonightHypedMore");
@@ -393,10 +391,6 @@ for (const viewport of WIDTHS) {
           await expect(reason).toHaveCount(1);
           if ((await reason.getAttribute("aria-expanded")) !== "true") await reason.click();
           await expect(pub.locator(".tonightHypedWhy")).toBeVisible();
-          await expect(pub.locator(".tonightHypedSource")).toBeVisible();
-          await expect(pub.locator(".tonightHypedChecked")).toBeVisible();
-          const sourceBox = await pub.locator(".tonightHypedSource").boundingBox();
-          expect(sourceBox?.height).toBeGreaterThanOrEqual(44);
         }
         const moreSummary = morePubs.locator(":scope > summary");
         await moreSummary.click();

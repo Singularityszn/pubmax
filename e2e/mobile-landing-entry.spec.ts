@@ -201,7 +201,7 @@ test.describe("mobile landing entry", () => {
 
     await expect(
       page.getByRole("heading", {
-        name: "Plan the night. See the pint prices.",
+        name: "Find your next pub",
         exact: true,
       }),
     ).toBeVisible();

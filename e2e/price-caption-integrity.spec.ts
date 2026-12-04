@@ -124,58 +124,26 @@ const FIXTURE_ONLY_CAPTION_CASES: CaptionCase[] = [
     markup: `
       <article class="tonightLaneCard">
         <p class="tonightLaneCardTitle">Two pints for £12 before 7pm, except bank holidays and match nights.</p>
-        <p class="tonightLaneCardSource">via Venue listing checked 30 July</p>
       </article>
     `,
   },
   {
-    name: "tonight source",
-    cssPath: "components/map/tonightLane.css",
-    selector: ".tonightLaneCardSource",
-    expected: "via Venue listing checked 30 July",
-    markup: `
-      <article class="tonightLaneCard">
-        <p class="tonightLaneCardTitle">Early round offer</p>
-        <p class="tonightLaneCardSource">via Venue listing checked 30 July</p>
-      </article>
-    `,
-  },
-  {
-    name: "tonight freshness",
-    cssPath: "components/map/tonightLane.css",
-    selector: ".tonightLaneCollapsedChecked",
-    expected: "Checked 30 July from listed sources",
-    markup: `
-      <div class="tonightLaneCollapsed">
-        <button class="tonightLaneCollapsedMain">
-          <span class="tonightLaneCollapsedTitle">On tonight · 12</span>
-          <span class="tonightLaneCollapsedChecked">Checked 30 July from listed sources</span>
-        </button>
-        <button class="tonightLaneOverlayToggle">Map</button>
-      </div>
-    `,
-    checkNoOverlapSelector: ".tonightLaneOverlayToggle",
-    growingContainerSelector: ".tonightLaneCollapsedMain",
-  },
-  {
-    name: "tonight expanded freshness",
+    name: "tonight checking status",
     cssPath: "components/map/tonightLane.css",
     selector: ".tonightLaneChecked",
-    expected: "Checked 30 July from listed sources",
+    expected: "Checking tonight’s list…",
     markup: `
-      <section class="tonightLane tonightLane--open tonightLane--sheet">
-        <div class="tonightLaneHead">
-          <div class="tonightLaneTitleRow">
-            <div class="tonightLaneTitleMeta">
-              <h2 class="tonightLaneTitle">On tonight</h2>
-              <span class="tonightLaneChecked">Checked 30 July from listed sources</span>
-            </div>
-            <button class="tonightLaneClose">Close</button>
+      <section class="tonightLane tonightLane--error">
+        <div class="tonightLaneTitleRow" role="status">
+          <div class="tonightLaneTitleMeta">
+            <h2 class="tonightLaneTitle">On tonight</h2>
+            <span class="tonightLaneChecked">Checking tonight’s list…</span>
           </div>
+          <button class="tonightLaneOverlayToggle">Pins</button>
         </div>
       </section>
     `,
-    checkNoOverlapSelector: ".tonightLaneClose",
+    checkNoOverlapSelector: ".tonightLaneOverlayToggle",
   },
   {
     name: "place story condition",

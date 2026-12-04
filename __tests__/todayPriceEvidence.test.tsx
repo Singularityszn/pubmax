@@ -127,7 +127,7 @@ describe("Today's row price evidence", () => {
     expect(host.querySelector("li")!.textContent).toContain("Serving not recorded");
   });
 
-  it("keeps a quiet pint's price source separate from its history source", async () => {
+  it("keeps a quiet pint's history link without displaying price attribution", async () => {
     const pub = venue();
     const host = await mount(<TodayQuietPintCard module={quietModule(pub)} />);
     const row = [...host.querySelectorAll("li")].find((item) => item.textContent?.includes(pub.name))!;
@@ -135,7 +135,7 @@ describe("Today's row price evidence", () => {
     expect(row.textContent).toContain("Fixture lager · Pint");
     expect(row.querySelector('a[href="https://pint-prices.com/pubs/test-arms"]')).toBeNull();
     expect(row.querySelector("time")).toBeNull();
-    expect(row.querySelector('a[href="https://en.wikipedia.org/wiki/Test_Arms"]')?.textContent).toContain("History");
+    expect(row.querySelector('a[href="https://en.wikipedia.org/wiki/Test_Arms"]')).not.toBeNull();
   });
 
   it.each(["absent", "different amount"])("does not borrow history evidence when price evidence is %s", async (kind) => {

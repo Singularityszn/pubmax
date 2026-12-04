@@ -171,14 +171,14 @@ it("credits OSM without adding prices or an alcohol claim", async () => {
   expect(credit?.textContent).toBe("OpenStreetMap contributors");
 });
 
-it.each(["Mo-Su 12:00-23:30", "PH unknown"])("credits the extract date for restaurant facts and shared hours: %s", async openingHours => {
+it.each(["Mo-Su 12:00-23:30", "PH unknown"])("credits OpenStreetMap without an extract date for restaurant facts and shared hours: %s", async openingHours => {
   // Geofabrik's extract timestamp describes the data, not a visit or the day the app reads it.
   await act(async () => root.render(createElement(LondonRestaurantSheet, { restaurant: {
     id: "venue-osm-n101", name: "Example", address: "", lat: 51.5, lng: -0.1, kind: "restaurant", borough: "",
     observedAt: "2026-11-15T23:00:00Z", openingHours,
   } })));
-  expect(container.querySelector(".londonRestaurantSource")?.textContent).toContain("OSM data as of 15 Nov 2026");
-  expect(container.querySelector(".venuePlacesDetailsCredit")?.textContent).toBe("OSM data as of 15 Nov 2026");
+  expect(container.querySelector(".londonRestaurantSource")?.textContent).not.toContain("15 Nov 2026");
+  expect(container.querySelector(".venuePlacesDetailsCredit")?.textContent).toBe("OpenStreetMap");
   const details = container.querySelector("details")!;
   await act(async () => details.querySelector("summary")!.click());
   expect(details.open).toBe(true);

@@ -40,6 +40,40 @@ describe("area-news unavailable state", () => {
     expect(container.textContent).not.toContain("No current updates here.");
   });
 
+  it("credits each desktop item's publisher as a link, with no date", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            status: "ready",
+            entries: [
+              {
+                id: "soho-1",
+                kind: "opening",
+                title: "A new taproom opened",
+                sourceUrl: "https://example.com/story",
+                sourceName: "Example Times",
+                observedAt: "2026-07-22T18:00:00.000Z",
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      ),
+    );
+
+    await act(async () => {
+      root.render(createElement(AreaNewsRail, { area: "soho" }));
+    });
+
+    const credit = container.querySelector(".areaNewsRailItem a");
+    expect(credit?.textContent).toBe("Example Times");
+    expect(credit?.getAttribute("href")).toBe("https://example.com/story");
+    expect(container.querySelector(".areaNewsRailItemTitle")?.textContent).toBe("A new taproom opened");
+    expect(container.textContent).not.toMatch(/22 Jul|2026/);
+  });
+
   it("keeps a failed client read out of the successful-empty state", async () => {
     vi.stubGlobal(
       "fetch",

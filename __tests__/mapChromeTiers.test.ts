@@ -164,21 +164,21 @@ describe("buildTonightChip", () => {
     expect(buildTonightChip(1, false)).toMatchObject({
       label: "Pub listings tonight",
       count: 1,
-      ariaLabel: "Pub listings tonight: 1 via What's-on in London",
+      ariaLabel: "Pub listings tonight: 1 in London",
     });
     expect(buildTonightChip(3, false)).toMatchObject({
       label: "Pub listings tonight",
       count: 3,
-      ariaLabel: "Pub listings tonight: 3 via What's-on in London",
+      ariaLabel: "Pub listings tonight: 3 in London",
     });
   });
 
   it("claims near you only when the fetch was location-scoped", () => {
     expect(buildTonightChip(1, true)).toMatchObject({
-      ariaLabel: "Pub listings tonight: 1 via What's-on near you",
+      ariaLabel: "Pub listings tonight: 1 near you",
     });
     expect(buildTonightChip(3, true)).toMatchObject({
-      ariaLabel: "Pub listings tonight: 3 via What's-on near you",
+      ariaLabel: "Pub listings tonight: 3 near you",
     });
   });
 });
