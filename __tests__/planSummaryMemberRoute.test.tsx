@@ -245,6 +245,57 @@ describe("the route preview ask", () => {
     expect(JSON.parse(String(patch?.[1]?.body))).toMatchObject({ expectedRouteRevision: 2 });
   });
 
+  it("blocks edits during refresh and keeps a draft created while it waits", async () => {
+    const initial = memberState(["The George", "The Swan", "The Crown"], 1);
+    const saved = memberState(["The George", "The Lamb", "The Crown"], 2);
+    let resolveRefresh!: (response: Response) => void;
+    const refresh = new Promise<Response>((resolve) => { resolveRefresh = resolve; });
+    let refreshing = false;
+    const fetchMock = vi.fn<typeof fetch>(async (_input, init) => {
+      if (init?.method === "PATCH") return jsonResponse(saved);
+      return refreshing ? refresh : jsonResponse(initial);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    await mountWithMemberRead(initial);
+    await act(async () => editControl().click());
+    await vi.waitFor(() => expect(container.querySelector('button[aria-label="Remove The Swan"]')).not.toBeNull());
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Remove The Swan"]')!.click());
+    const key = `${PLAN_PENDING_ROUTE_PREFIX}${PLAN}`;
+    const oldValue = localStorage.getItem(key)!;
+    refreshing = true;
+    await act(async () => {
+      localStorage.removeItem(key);
+      window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue: null, storageArea: localStorage }));
+    });
+    expect(container.querySelector('button[aria-label="Remove The Swan"]')?.matches(":disabled")).toBe(true);
+    await act(async () => {
+      localStorage.setItem(key, oldValue);
+      window.dispatchEvent(new StorageEvent("storage", { key, oldValue: null, newValue: oldValue, storageArea: localStorage }));
+      resolveRefresh(jsonResponse(saved));
+    });
+    expect([...container.querySelectorAll(".planStop__name")].map((stop) => stop.textContent)).toEqual(["The George", "The Crown"]);
+    const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route changes");
+    await act(async () => save!.click());
+    const patch = fetchMock.mock.calls.find(([, init]) => init?.method === "PATCH");
+    expect(JSON.parse(String(patch?.[1]?.body))).toMatchObject({ expectedRouteRevision: 2 });
+  });
+
+  it("warns and keeps editing blocked when the route refresh fails", async () => {
+    const initial = memberState(["The George", "The Swan", "The Crown"], 1);
+    let fail = false;
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>(async () => {
+      if (fail) throw new Error("offline");
+      return jsonResponse(initial);
+    }));
+    await mountWithMemberRead(initial);
+    fail = true;
+    await act(async () => {
+      window.dispatchEvent(new StorageEvent("storage", { key: `${PLAN_PENDING_ROUTE_PREFIX}${PLAN}`, newValue: null, storageArea: localStorage }));
+    });
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("Could not refresh the saved route");
+    expect(editControl().disabled).toBe(true);
+  });
+
   it("uses the saved stop count when suggesting swaps after a route edit", async () => {
     const initial = memberState(["The George", "The Swan", "The Crown"], 1);
     const saved = { ...memberState(["The George", "The Crown"], 2), context: { nightArea: "soho", stopCount: 2 } };

@@ -424,23 +424,42 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   };
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [localAuthority, setLocalAuthority] = useState<RouteGenerationAuthority | null>(null);
+  const [refreshingRoute, setRefreshingRoute] = useState(false);
+  const routeRefreshBlocked = useRef(false);
+  const routeRefreshVersion = useRef(0);
+  const [notice, setNotice] = useState<RouteEditorNotice>(null);
   useEffect(() => {
     let active = true;
+    let request = 0;
     function onStorage(event: StorageEvent) {
       if (event.storageArea === window.localStorage && (event.key === pendingRouteKey(planId) || event.key === null) && event.newValue === null && readPendingRoute(planId) === null) {
+        const currentRequest = ++request;
+        routeRefreshVersion.current += 1;
+        routeRefreshBlocked.current = true;
+        setRefreshingRoute(true);
         setLocalStops(canonicalStops);
         setLocalAuthority(null);
         void fetch(`/api/plans/${planId}`, { cache: "no-store" }).then(async (response) => {
-          if (!response.ok) { discardBody(response); return; }
+          if (!response.ok) { discardBody(response); throw new Error(); }
           const canonical = canonicalStateFromBody(await response.json());
-          if (!active || !canonical || readPendingRoute(planId) !== null) return;
+          const revision = routeRevisionFromPlanState(canonical);
+          if (!canonical || revision === null) throw new Error();
+          if (!active || currentRequest !== request) return;
           const stops = orderedRouteStops(cleanStops(canonical.stops));
+          const draft = parsePendingRoute(readPendingRoute(planId));
+          if (draft) writePendingRoute(planId, { ...draft, expectedRouteRevision: revision });
           onAdoptCanonical(canonical);
-          setSavedRevision(routeRevisionFromPlanState(canonical));
+          setSavedRevision(revision);
           setCanonicalStops(stops);
-          setLocalStops(stops);
-          setLocalAuthority(null);
-        }).catch(() => undefined);
+          setLocalStops(draft?.stops ?? stops);
+          setLocalAuthority(pendingRouteAuthority(draft));
+          routeRefreshBlocked.current = false;
+          setRefreshingRoute(false);
+          setNotice(null);
+        }).catch(() => {
+          if (!active || currentRequest !== request) return;
+          setNotice({ tone: "error", text: "Could not refresh the saved route. Refresh the plan before editing." });
+        });
       }
     }
     window.addEventListener("storage", onStorage);
@@ -448,7 +467,6 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   }, [planId, canonicalStops, onAdoptCanonical]);
   // Exactly one line under the editor at a time: a status when something
   // landed, an error when it did not.
-  const [notice, setNotice] = useState<RouteEditorNotice>(null);
 
   // F-30: a member read that lands AFTER the mount is the read #1521 was
   // written to add, and its route was dropped on the floor, because the stops
@@ -536,7 +554,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   }
 
   async function beginEditing(suggest = false) {
-    if (previewInFlight.current) return;
+    if (previewInFlight.current || routeRefreshBlocked.current) return;
     if (!memberToken) {
       refuse("Join the crew before proposing a route change.");
       return;
@@ -556,6 +574,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
     }
     previewInFlight.current = true;
     setLoadingPreview(true);
+    const refreshVersion = routeRefreshVersion.current;
     const requestedStopCount = normalizePlanStopCount(state.context.stopCount);
     announce(anchoredPlan
       ? `Planning a fresh ${requestedStopCount}-stop route, with a backup for each stop…`
@@ -567,6 +586,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
         body: JSON.stringify(planSummaryGenerationBody(state)),
       });
       const body = await response.json();
+      if (routeRefreshBlocked.current || refreshVersion !== routeRefreshVersion.current) return;
       if (!response.ok) throw new Error(errorMessageFrom(body, "Could not find a replacement route."));
       const generated = routeStopsFromGenerated(body.stops, body.alternatives).map((stop, index) => ({
         venueId: stop.venueId,
@@ -625,6 +645,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   }
 
   function updateManualStops(stops: EditableStop[], status: string) {
+    if (routeRefreshBlocked.current) return;
     setLocalStops(stops);
     setLocalAuthority(null);
     storeDraftStops(stops, null);
@@ -632,7 +653,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   }
 
   function swapStop(index: number) {
-    if (!memberToken) return;
+    if (!memberToken || routeRefreshBlocked.current) return;
     const current = draftStops[index];
     if (!current?.alternatives?.length) return;
     const usedByOtherStops = new Set(draftStops.filter((_, stopIndex) => stopIndex !== index).map((stop) => stop.venueId));
@@ -667,7 +688,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   }
 
   async function saveRoute() {
-    if (saveInFlight.current) return;
+    if (saveInFlight.current || routeRefreshBlocked.current) return;
     if (!requireAccount()) return;
     if (!memberToken || !isHost) {
       refuse("Only the plan creator can save route changes.");
@@ -737,11 +758,11 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   function renderEditor() {
     if (!canBeginEditing || !(editing || pending)) return null;
     return (
-      <div className="planSummary__editor" aria-labelledby="plan-route-editor-title" aria-busy={saving || loadingPreview}>
+      <div className="planSummary__editor" aria-labelledby="plan-route-editor-title" aria-busy={saving || loadingPreview || refreshingRoute}>
         <h3 id="plan-route-editor-title">Route preview</h3>
         <p>{anchoredPlan ? "Review the new route. Stop 1 stays put." : canEditByHand && !showSuggestions ? null : "Swap a stop to try a different pub."} {isHost ? "Nothing changes for the crew until you save." : "The route stays unchanged until the host accepts your proposal."}</p>
         {canEditByHand && !showSuggestions ? (
-          <PlanSavedStopEditor stops={draftStops} disabled={saving || loadingPreview}
+          <PlanSavedStopEditor stops={draftStops} disabled={saving || loadingPreview || refreshingRoute}
             cityId={state.context?.nightArea ? tryGetNightArea(state.context.nightArea)?.cityId : undefined}
             allowPintPrices={!state.context || planUsesPintPrices(state.context)}
             onChange={updateManualStops} />
@@ -758,7 +779,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
                   type="button"
                   className="planSummary__swap"
                   onClick={() => swapStop(index)}
-                  disabled={!stop.alternatives?.length || saving}
+                  disabled={!stop.alternatives?.length || saving || refreshingRoute}
                   aria-label={stop.alternatives?.length ? `Swap stop ${index + 1}, currently ${stop.venueName}` : `No alternatives for stop ${index + 1}`}
                 >
                   Swap
@@ -769,16 +790,16 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
         </ol>}
         {isHost ? (
           <div className="planSummary__editorActions">
-            <button type="button" className="planSummary__save" onClick={() => void saveRoute()} disabled={saving || !canSaveDraft} aria-disabled={saving || !canSaveDraft}>
+            <button type="button" className="planSummary__save" onClick={() => void saveRoute()} disabled={saving || refreshingRoute || !canSaveDraft} aria-disabled={saving || refreshingRoute || !canSaveDraft}>
               {saving ? "Saving…" : canSaveDraft ? "Save route changes" : "Choose a route change"}
             </button>
-            <button type="button" className="planSummary__cancel" onClick={() => { clearPendingRoute(planId); setLocalStops(canonicalStops); setLocalAuthority(null); closeEditor(); announce(hasRouteChanged ? "Unsaved route changes discarded." : "Your saved route is unchanged."); }} disabled={saving}>
+            <button type="button" className="planSummary__cancel" onClick={() => { clearPendingRoute(planId); setLocalStops(canonicalStops); setLocalAuthority(null); closeEditor(); announce(hasRouteChanged ? "Unsaved route changes discarded." : "Your saved route is unchanged."); }} disabled={saving || refreshingRoute}>
               {hasRouteChanged ? "Discard changes" : "Close editor"}
             </button>
             {canEditByHand && showSuggestions ? (
-              <button type="button" className="planSummary__cancel" disabled={saving} onClick={() => setShowSuggestions(false)}>Edit stops by hand</button>
+              <button type="button" className="planSummary__cancel" disabled={saving || refreshingRoute} onClick={() => setShowSuggestions(false)}>Edit stops by hand</button>
             ) : canEditByHand && state.context && !hasRouteChanged ? (
-              <button type="button" className="planSummary__cancel" disabled={saving || loadingPreview} onClick={() => void beginEditing(true)}>Suggest swaps</button>
+              <button type="button" className="planSummary__cancel" disabled={saving || loadingPreview || refreshingRoute} onClick={() => void beginEditing(true)}>Suggest swaps</button>
             ) : null}
           </div>
         ) : <p className="planSummary__editorNote">Explain the change in Crew decisions. Only the host can make it the plan&apos;s route.</p>}
@@ -802,7 +823,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
         <div className="planSummary__headingRow">
           <h2 id="plan-stops-title">The route</h2>
           {canBeginEditing ? (
-            <button ref={editControl} type="button" className="planSummary__edit" onClick={() => void beginEditing()} aria-expanded={editing} disabled={loadingPreview || saving}>
+            <button ref={editControl} type="button" className="planSummary__edit" onClick={() => void beginEditing()} aria-expanded={editing} disabled={loadingPreview || saving || refreshingRoute}>
               {loadingPreview ? "Finding alternatives…" : editing ? "Editing" : isHost ? "Edit route" : "Propose swap"}
             </button>
           ) : null}
