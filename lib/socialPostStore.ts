@@ -19,6 +19,7 @@ import { isMissingTableSchema, onMissingDurableWrite, selectStore } from "@/lib/
 import { trustedSigningKey } from "@/lib/trustedSigningKey.server";
 import { socialRelationshipBetweenProfiles } from "@/lib/socialRelationships.server";
 import { socialMemoryBlockedProfiles, socialMemoryMutedProfiles } from "@/lib/socialBlockMemory";
+import { socialPostExtraPhotoStore } from "@/lib/socialPostExtraPhotoStore";
 import { matchesSocialPostFeedSelection, type SocialPostFeedLane } from "@/lib/socialPostFeedMembership";
 import { isLondonLaneArea } from "@/lib/socialLondonLane";
 import { compareSocialPostPositions, type SocialPostPage } from "@/lib/socialPostWindow";
@@ -634,7 +635,11 @@ export function createMemorySocialPostStore(options: {
       const videos = await socialPostVideoStore().forPosts(
         candidates.filter((post) => !post.body && !post.photo).map((post) => post.id), viewer,
       );
-      const readable = candidates.filter((post) => post.body || post.photo || videos.has(post.id));
+      const photos = await socialPostExtraPhotoStore().forPosts(
+        candidates.filter((post) => !post.body && !post.photo && !videos.has(post.id)).map((post) => post.id), viewer,
+      );
+      const readable = candidates.filter((post) => post.body || post.photo || videos.has(post.id) ||
+        photos.get(post.id)?.some((photo) => photo.moderationState === "approved"));
       const matches = readable.filter((post) => isBefore(post, cursor))
         .sort(compareSocialPostPositions);
       const pageRows = matches.slice(0, limit);
@@ -1035,13 +1040,14 @@ export const supabaseSocialPostStore: SocialPostStore = {
       let query = requireSupabaseAdmin()
         .from("social_posts")
         .select(
-          "*,readable_photo:social_post_media(id),readable_video:social_post_videos(post_id)",
+          "*,readable_photo:social_post_media(id),readable_gallery:social_post_extra_photos(media_id),readable_video:social_post_videos(post_id)",
           !cursor ? { count: "exact" } : {},
         )
         .eq("author_profile_id", author.profileId)
         .eq("status", "visible")
-        .or("body.neq.,readable_photo.not.is.null,readable_video.not.is.null");
+        .or("body.neq.,readable_photo.not.is.null,readable_gallery.not.is.null,readable_video.not.is.null");
       query = query.or("moderation_state.eq.approved", { referencedTable: "readable_photo" });
+      query = query.or("moderation_state.eq.approved", { referencedTable: "readable_gallery" });
       query = query.or(`review_state.eq.approved,author_profile_id.eq.${viewer.profileId}`, { referencedTable: "readable_video" });
       if (relationship !== "self") {
         query = query

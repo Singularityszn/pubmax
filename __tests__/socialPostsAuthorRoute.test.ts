@@ -25,6 +25,7 @@ import { __resetPintDrops } from "@/lib/pintDrops";
 import { __seedMemoryOwnedProfile, profileStore, type ProfileRecord } from "@/lib/profileStore";
 import { setSocialMemoryBlock } from "@/lib/socialBlockMemory";
 import { socialPostStore } from "@/lib/socialPostStore";
+import { socialPostExtraPhotoStore } from "@/lib/socialPostExtraPhotoStore";
 import { socialPostVideoStore } from "@/lib/socialPostVideoStore";
 import { validateSocialPostCreate, type SocialPostDTO } from "@/lib/socialPosts";
 
@@ -233,6 +234,25 @@ describe("GET /api/social/posts?author= : private profiles", () => {
 });
 
 describe("author count and media readability before pagination", () => {
+  it("includes gallery-only posts in author feeds and counts", async () => {
+    people.gallerypa = __seedMemoryOwnedProfile("gallerypa", "auth-gallerypa");
+    const owner = actor("gallerypa");
+    const post = await socialPostStore().create(owner, { ...fields({}), body: "" });
+    await socialPostExtraPhotoStore().attach(owner, post.id, 2, {
+      bytes: Buffer.from("jpeg"), contentType: "image/jpeg", width: 1, height: 1,
+      byteSize: 4, sha256: "a".repeat(64),
+    }, "Gallery photo");
+
+    for (const viewer of [owner, actor("strangerpa")]) {
+      access.viewer = viewer;
+      const result = await read("author=gallerypa&limit=1");
+      expect(result.status).toBe(200);
+      expect(result.body.totalCount).toBe(1);
+      expect(result.body.posts?.map((item) => item.id)).toEqual([post.id]);
+      expect(result.body.posts?.[0]?.extraPhotos).toHaveLength(1);
+    }
+  });
+
   it("counts immediately published clips before paginating", async () => {
     people.mediapa = __seedMemoryOwnedProfile("mediapa", "auth-mediapa");
     const owner = actor("mediapa");
