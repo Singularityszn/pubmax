@@ -344,6 +344,18 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     db.applyFile(forward);
   });
 
+  it("creates a text post with a person tag and updates its audience", () => {
+    const post = service(`select id from public.create_social_post(
+      '${alice}','pubalice','standard','public','A text post',null,null,'{}','open',
+      null,null,null,null,null,null,null,array['pubbob']
+    );`);
+    expect(db.sql(`select state from public.social_post_tag_proposals where post_id='${post}';`)).toBe("approved");
+    service(`select id from public.edit_social_post(
+      '${post}','${alice}',0,'standard','friends','A text post',null,null,'{}','open',null,null,false
+    );`);
+    expect(db.sql(`select audience_visibility from public.social_post_tag_proposals where post_id='${post}';`)).toBe("friends");
+  });
+
   it("publishes screened photos and refuses unchecked create and edit requests", () => {
     const args = `'${alice}','${photoId}',repeat('a',64),800,800,100`;
     const key = service(`select object_key from public.reserve_social_post_media_upload(${args});`);

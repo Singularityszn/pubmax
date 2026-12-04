@@ -1,6 +1,26 @@
 -- Previously published content and illegal-content report decisions remain. Restore the hashtag bound on new writes.
 begin;
 
+create or replace function public.guard_social_post_tag_proposal()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not exists (
+    select 1 from public.social_posts post
+    where post.id = new.post_id
+      and post.photo_media_id = new.media_id
+      and post.author_profile_id = new.author_profile_id
+  ) or public.social_interaction_blocked(new.author_profile_id, new.target_profile_id)
+  then raise exception 'invalid Social tag';
+  end if;
+  return new;
+end;
+$$;
+
+
 drop trigger if exists preserve_cover_report_reason on public.profile_cover_photos;
 drop trigger if exists preserve_cover_report_reason on public.profiles;
 drop function if exists pubmax_private.preserve_cover_report_reason();

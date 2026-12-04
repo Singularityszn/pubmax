@@ -36,6 +36,26 @@ drop trigger social_posts_queue_moderation_update on public.social_posts;
 alter table public.social_post_media_uploads
   add column screened boolean not null default false;
 
+create or replace function public.guard_social_post_tag_proposal()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not exists (
+    select 1 from public.social_posts post
+    where post.id = new.post_id
+      and post.photo_media_id is not distinct from new.media_id
+      and post.author_profile_id = new.author_profile_id
+  ) or public.social_interaction_blocked(new.author_profile_id, new.target_profile_id)
+  then raise exception 'invalid Social tag';
+  end if;
+  return new;
+end;
+$$;
+
+
 create or replace function public.create_social_post(
   p_author_profile_id uuid,
   p_author_handle text,
@@ -198,14 +218,14 @@ begin
   then
     update public.social_post_tag_proposals
     set audience_visibility=v_new.visibility, audience_revision=v_new.revision
-    where post_id=v_new.id and media_id=v_new.photo_media_id and state='approved';
+    where post_id=v_new.id and media_id is not distinct from v_new.photo_media_id and state='approved';
   end if;
   if v_old.photo_media_id is distinct from v_new.photo_media_id then
     insert into public.social_post_tag_events(proposal_id,actor_profile_id,action)
     select id,p_author_profile_id,'cancel' from public.social_post_tag_proposals
-    where post_id=v_new.id and media_id=v_old.photo_media_id and state in ('proposed','approved');
+    where post_id=v_new.id and media_id is not distinct from v_old.photo_media_id and state in ('proposed','approved');
     update public.social_post_tag_proposals set state='cancelled',decided_at=now()
-    where post_id=v_new.id and media_id=v_old.photo_media_id and state in ('proposed','approved');
+    where post_id=v_new.id and media_id is not distinct from v_old.photo_media_id and state in ('proposed','approved');
     v_retention_expires_at := now()+interval '30 days';
     update public.social_post_media set attachment_state='detached',retention_expires_at=v_retention_expires_at,
       cleanup_token=null,cleanup_lease_until=null,updated_at=now()
