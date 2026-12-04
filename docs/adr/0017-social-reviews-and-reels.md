@@ -85,11 +85,11 @@ shows their star scores. Like the star ranking, it is theirs alone: no venue
 rating, price, map or feed reads it, and it rides the account export as its
 own lane.
 
-### 4. Up to four photos, each screened on its own
+### 4. Up to four photos, published immediately
 
 Photos 2 to 4 live in `social_post_extra_photos` (migration `0185`).
 Each uses a separate request and the same normalising pipeline.
-The [Social image rules](../rules/lib-images-uploads-and-photo-walls.md#social-image-checks) own the upload check and publication outcome.
+The [Social image rules](../rules/lib-images-uploads-and-photo-walls.md#social-image-checks) own the publication outcome.
 
 ### 5. The card is photo-first, the feed is not ranked
 
@@ -123,7 +123,7 @@ a public rating.
   lists the additional migration for short-video publication. Migrations need
   the captain's separate approval.
 - The [Social publication rules](../rules/lib-images-uploads-and-photo-walls.md#social-image-checks)
-  own video publication and photo-check failures.
+  own photo and video publication.
 - Signed playback URLs live for two minutes. A copied URL outlives a block or
   an audience change by at most that long; photos keep their stricter
   same-origin byte path.

@@ -3,7 +3,6 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { profileImageServePath } from "@/lib/profileImageSlots";
 import { prepareSocialPhoto } from "@/lib/socialPostMedia.server";
-import { checkSocialImage } from "@/lib/socialPostModeration";
 import type { SocialPostActor } from "@/lib/socialPostStore";
 import { resolveSocialVenueId } from "@/lib/socialPostVenue.server";
 import { prepareSocialStoryClip } from "@/lib/socialPostVideoStore";
@@ -106,7 +105,6 @@ export async function createSocialStory(actor: SocialPostActor, input: StoryInpu
     throw new StoryWriteError("Choose a pub from the search results.", "INVALID_VENUE");
   }
   const video = uploadId ? await prepareSocialStoryClip(actor, uploadId) : null;
-  if (photo) await checkSocialImage(photo.bytes);
   const db = admin();
   const { error: reservationError } = await db.from("social_stories").upsert({
     request_id: requestId, author_profile_id: actor.profileId, kind, caption, venue_id: venue?.venueId ?? null,

@@ -1,21 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
-  flagged: false,
   writes: [] as string[],
   reservation: null as null | { id: string; request_digest: string; state: string; created_at: string },
 }));
-
-vi.mock("@/lib/socialPostModeration", async (original) => {
-  const actual = await original<typeof import("@/lib/socialPostModeration")>();
-  return {
-    ...actual,
-    checkSocialImage: (bytes: Buffer) => actual.checkSocialImage(bytes, {
-      apiKey: "test-key",
-      fetcher: async () => Response.json({ results: [{ categories: { sexual: state.flagged, "sexual/minors": false, "violence/graphic": false, "illicit/violent": false } }] }),
-    }),
-  };
-});
 
 vi.mock("@/lib/socialPostMedia.server", () => ({
   prepareSocialPhoto: async () => ({
@@ -83,33 +71,22 @@ const actor = { accountId: "account-a", profileId: "profile-a", handle: "alice" 
 const photo = () => new File([Buffer.from([0xff, 0xd8, 0xff])], "night.jpg", { type: "image/jpeg" });
 
 beforeEach(() => {
-  state.flagged = false;
   state.writes = [];
   state.reservation = null;
 });
 
-describe("synchronous Social image check", () => {
-  it("refuses a flagged story photo before reserving or uploading it", async () => {
-    state.flagged = true;
+describe("Social photo publication", () => {
+  it("publishes a story photo without an automated content check", async () => {
     const story = { id: "11111111-1111-4111-8111-111111111111", caption: "Out", venueId: null, photo: photo(), uploadId: null };
-    await expect(createSocialStory(actor, story)).rejects.toMatchObject({ code: "IMAGE_REFUSED" });
-    expect(state.writes).toEqual([]);
-
-    state.flagged = false;
     await createSocialStory(actor, story);
     expect(state.writes).toEqual(["reserve-story", "upload-story", "complete_social_story_upload"]);
   });
 
-  it("refuses a flagged wall photo crosspost before reserving or posting it", async () => {
-    const crosspost = () => crosspostVenuePhotoToFeed(new Request("http://localhost/api/venue-photos"), {
+  it("publishes a wall photo crosspost without an automated content check", async () => {
+    const result = await crosspostVenuePhotoToFeed(new Request("http://localhost/api/venue-photos"), {
       caption: "Front bar", venueId: "venue-1", photo: photo(), idempotencyKey: "wall-photo-key", authorProfileId: actor.profileId,
     }, { resolveActor: async () => ({ ok: true, actor }) });
-    state.flagged = true;
-    await expect(crosspost()).resolves.toEqual({ state: "unavailable" });
-    expect(state.writes).toEqual([]);
-
-    state.flagged = false;
-    await expect(crosspost()).resolves.toEqual({ state: "posted", postId: "post-1" });
+    expect(result).toEqual({ state: "posted", postId: "post-1" });
     expect(state.writes).toEqual(["reserve-photo", "upload-photo", "create-post"]);
   });
 });

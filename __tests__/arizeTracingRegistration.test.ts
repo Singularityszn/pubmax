@@ -28,7 +28,6 @@ import {
   traceArizeModelCall,
   traceArizeModelLoop,
 } from "@/lib/observability/arize";
-import { checkSocialImage } from "@/lib/socialPostModeration";
 
 class CapturingExporter implements SpanExporter {
   readonly spans: ReadableSpan[] = [];
@@ -290,27 +289,6 @@ describe("Arize tracing registers with keys present", () => {
 
     await flushArizeTracing();
     expect(exporter.spans.length).toBe(before);
-  });
-
-  it("records no image bytes on a Social screening span", async () => {
-    const photo = Buffer.from("private image bytes");
-    await expect(
-      checkSocialImage(photo, {
-        apiKey: "test-openai-key",
-        fetcher: async () => Response.json({
-          results: [{ categories: { sexual: false, "sexual/minors": false, "violence/graphic": false, "illicit/violent": false } }],
-        }),
-      }),
-    ).resolves.toBeUndefined();
-
-    await flushArizeTracing();
-    const span = exporter.spans.find(
-      (s) => s.attributes["metadata.route"] === "moderation/social-post",
-    );
-    expect(span).toBeDefined();
-    expect(span!.attributes["input.value"]).toBeUndefined();
-    expect(JSON.stringify(span!.attributes)).not.toContain(photo.toString("base64"));
-    expect(span!.status.code).toBe(STATUS_OK);
   });
 
   it("ends an ask round OK and marks only the tool span when a tool throws", async () => {

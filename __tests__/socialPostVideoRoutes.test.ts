@@ -7,11 +7,6 @@ import type { SocialPostDTO } from "@/lib/socialPosts";
 
 const state = vi.hoisted(() => ({ actor: null as SocialPostActor | null, readable: null as SocialPostDTO | null, outbox: [] as SocialPostDTO[] }));
 
-vi.mock("@/lib/socialPostModeration", async (original) => ({
-  ...await original<typeof import("@/lib/socialPostModeration")>(),
-  checkSocialImage: async () => {},
-}));
-
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 vi.mock("@/lib/socialAccessServer", () => ({
   requireVerifiedSocialActor: async () => ({ ok: true, actor: state.actor }),

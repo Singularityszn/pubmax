@@ -23,8 +23,7 @@ anything - and no unscanned face wearing a "moderated" label.
 
 ## Panel verdict
 
-- Builder: the machinery mostly exists. The OpenAI omni-moderation adapter
-  (`lib/socialPostModeration.ts:13`), a complete image-upload chain
+- Builder: the machinery mostly exists. A complete image-upload chain
   (`lib/socialPostMedia.server.ts`, migration 0074), the EXIF stripper
   (`lib/imageSafety.ts`), and the mutual-follow friend primitive
   (`lib/followStore.ts:47`) all ship today. The wave is re-plumbing, not
@@ -168,8 +167,7 @@ deletion is invoked on tombstone.
 **Tests:** new `__tests__/profileAvatarRoute.test.ts` (refusal on flagged,
 advisory skip on outage, EXIF strip asserted via `lib/imageSafety` fixtures,
 ownership, rate limit, tombstone deletion); new
-`__tests__/profileAvatarModeration.test.ts` mirroring
-`__tests__/socialPostModeration.test.ts` including the no-identifier
+`__tests__/profileAvatarModeration.test.ts` including the no-identifier
 assertion; re-run `__tests__/profilesRoutePrivacy.test.ts` to confirm no
 new substring leaks. The error-contract sweep enrols the route
 automatically.

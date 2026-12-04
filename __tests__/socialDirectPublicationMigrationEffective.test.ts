@@ -122,7 +122,7 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     const key = service(`select object_key from public.reserve_social_post_media_upload(
       '${alice}','${primary}',repeat('e',64),800,600,100
     );`);
-    db.sql(`update public.social_post_media_uploads set screened=true where media_id='${primary}';`);
+
     const post = service(`select id from public.create_social_post(
       '${alice}','pubalice','standard','public','Visible text',null,null,'{}','open',
       '${primary}','${key}',repeat('e',64),800,600,100,'Private primary alt','{}'
@@ -148,8 +148,8 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     } finally {
       db.applyFile(forward);
     }
-    expect(db.sql(`select moderation_state || ':' || legacy_screening_pending from public.social_post_media where id='${primary}';`)).toBe("approved:true");
-    expect(db.sql(`select moderation_state || ':' || legacy_screening_pending from public.social_post_extra_photos where media_id='${gallery}';`)).toBe("approved:true");
+    expect(db.sql(`select moderation_state from public.social_post_media where id='${primary}';`)).toBe("approved");
+    expect(db.sql(`select moderation_state from public.social_post_extra_photos where media_id='${gallery}';`)).toBe("approved");
   });
   it("allows attended Crew members to reconnect without age evidence while retaining safety checks", () => {
     const person = (handle: string) => {
@@ -361,14 +361,14 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     );`);
     expect(db.sql(`select audience_visibility from public.social_post_tag_proposals where post_id='${post}';`)).toBe("friends");
   });
-  it("publishes screened photos and refuses unchecked create and edit requests", () => {
+  it("publishes photos without a content check", () => {
     const args = `'${alice}','${photoId}',repeat('a',64),800,800,100`;
     const key = service(`select object_key from public.reserve_social_post_media_upload(${args});`);
     const createPhoto = (alt: string) => service(`select id from public.create_social_post(
       '${alice}','pubalice','standard','public','A pub',null,null,'{}','open',
       '${photoId}','${key}',repeat('a',64),800,800,100,'${alt}',array['pubbob']
     );`);
-    db.sql(`update public.social_post_media_uploads set screened=true where media_id='${photoId}';`);
+
     const checked = createPhoto("Screened upload");
     expect(state(checked)).toBe("approved");
     expect(service(`select handle from public.read_social_post_tags_many('${bob}',array['${checked}']::uuid[]);`)).toBe("pubbob");
@@ -384,21 +384,23 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     const oldKey = service(`select object_key from public.reserve_social_post_media_upload(
       '${alice}','${oldId}',repeat('b',64),800,800,100
     );`);
-    const oldCreate = asServiceRole(`select id from public.create_social_post(
+    const oldCreate = service(`select id from public.create_social_post(
       '${alice}','pubalice','standard','public','An old client upload',null,null,'{}','open',
       '${oldId}','${oldKey}',repeat('b',64),800,800,100,'Old upload','{}'
     );`);
-    expect(db.expectRefusal(oldCreate)).toMatch(/unchecked Social photo/);
-    expect(db.expectRefusal(asServiceRole(`select id from public.edit_social_post_with_media(
+    expect(state(oldCreate)).toBe("approved");
+    const replacement = db.sql(`select gen_random_uuid();`);
+    const replacementKey = service(`select object_key from public.reserve_social_post_media_upload(
+      '${alice}','${replacement}',repeat('c',64),800,800,100
+    );`);
+    service(`select id from public.edit_social_post_with_media(
       '${checked}','${alice}',0,'standard','public','A pub',null,null,'{}','open',
-      '${oldId}','Unchecked replacement',true,'${oldKey}',repeat('b',64),800,800,100,'{}'
-    );`))).toMatch(/unchecked Social photo/);
-    expect(db.sql(`select count(*) from public.social_posts where photo_media_id='${oldId}';`)).toBe("0");
-    expect(db.sql(`select count(*) from public.social_post_media where id='${oldId}';`)).toBe("0");
-    expect(db.sql(`select state from public.social_post_media_uploads where media_id='${oldId}';`)).toBe("staged");
+      '${replacement}','Replacement',true,'${replacementKey}',repeat('c',64),800,800,100,'{}'
+    );`);
+    expect(db.sql(`select photo_media_id from public.social_posts where id='${checked}';`)).toBe(replacement);
     expect(state(checked)).toBe("approved");
   });
-  it.each(["remove", "replace"])("keeps released photo posts published after a screened %s edit", (action) => {
+  it.each(["remove", "replace"])("keeps released photo posts published after a %s edit", (action) => {
     db.applyFile(rollback);
     const media = db.sql(`select gen_random_uuid();`);
     const key = service(`select object_key from public.reserve_social_post_media_upload(
@@ -416,7 +418,7 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
       const replacementKey = service(`select object_key from public.reserve_social_post_media_upload(
         '${alice}','${replacement}',repeat('d',64),800,800,100
       );`);
-      db.sql(`update public.social_post_media_uploads set screened=true where media_id='${replacement}';`);
+
       service(`select id from public.edit_social_post_with_media(
         '${post}','${alice}',0,'standard','public','Legacy photo',null,null,'{}','open',
         '${replacement}','Screened replacement',true,'${replacementKey}',repeat('d',64),800,800,100,'{}'
@@ -562,7 +564,7 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     expect(state(post)).toBe("approved");
     expect(service(`select id from public.read_social_post('${post}','${bob}');`)).toBe(post);
   });
-  it.each(["pending", "needs_review"])("publishes a held photo-only post when a screened gallery photo is attached from %s", (parentState) => {
+  it.each(["pending", "needs_review"])("publishes a held photo-only post when a gallery photo is attached from %s", (parentState) => {
     const media = db.sql("select gen_random_uuid();");
     const post = db.sql("select gen_random_uuid();");
     const gallery = db.sql("select gen_random_uuid();");
@@ -655,8 +657,8 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     expect(db.sql(complete(other!, otherUpload))).toBe("f");
     expect(db.expectRefusal(complete(owner!, otherUpload))).toMatch(/upload not found/);
     expect(db.sql(`select state from public.social_stories where id='${story}';`)).toBe("uploading");
-    const screenedUpload = upload(owner!);
-    expect(db.sql(complete(owner!, screenedUpload))).toBe("t");
+    const ownStoryUpload = upload(owner!);
+    expect(db.sql(complete(owner!, ownStoryUpload))).toBe("t");
 
     const review = (revision: number) => service(`select public.review_social_story('${story}','rejected',${revision});`);
     expect(review(0)).toBe("f");

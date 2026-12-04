@@ -496,7 +496,6 @@ const PAID_CLIENTS: Record<string, string> = {
   "@/lib/palClaudeChat.server": "Anthropic (chat)",
   "@/app/api/pub-pal/voice-token/route": "ElevenLabs (voice)",
   "@/lib/profileAvatarModeration": "OpenAI or Anthropic (image moderation)",
-  "@/lib/socialPostModeration": "OpenAI (post moderation)",
   "@/lib/searchProvider.server": "Tavily",
   "@/lib/nightSignalIngest.server": "Exa",
   "@/lib/contextDev": "context.dev",

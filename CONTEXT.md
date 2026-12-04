@@ -223,7 +223,7 @@ The deliberately published social expression of a Night Memory and the primary s
 _Avoid_: Night Memory, automatic activity feed, unreviewed archive
 
 **Social Post**:
-A Social item by a Pubmaxxer with verified Social access, with text, an optional private Photo, an optional Night Area, an optional exact Venue, and author-selected visibility. It publishes when posted. Comments follow the post's comment policy. A photo that fails the upload check never publishes, and staff can remove reported illegal content. Exact Venue is visible only to its author and current Mutuals, and a Social Post never carries venue or price authority.
+A Social item by a Pubmaxxer with verified Social access, with text, an optional private Photo, an optional Night Area, an optional exact Venue, and author-selected visibility. It publishes when posted. Comments follow the post's comment policy. Photos publish without automated content screening, and staff can remove reported illegal content. Exact Venue is visible only to its author and current Mutuals, and a Social Post never carries venue or price authority.
 _Avoid_: Night Story, Pint Drop, Night Moment, public venue fact, price observation, draft
 
 **Hidden-Name Post**:

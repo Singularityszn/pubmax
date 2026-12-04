@@ -1,4 +1,3 @@
-import { checkSocialImage, SocialImageScreeningError } from "@/lib/socialPostModeration";
 import { publicApiError } from "@/lib/apiError";
 import { boundedFormData } from "@/lib/boundedRequest.server";
 import { socialFreezeResponse } from "@/lib/opsFreeze";
@@ -27,7 +26,7 @@ function cleanAlt(value: FormDataEntryValue | null): string | null {
  * POST /api/social/posts/:postId/photos (multipart: photo, altText, slot):
  * adds photo 2, 3 or 4 to the caller's own post. One photo a request, so no
  * request nears a serverless body limit. The photo is normalised by the same
- * pipeline as the first, then screened on its own before anybody else sees it.
+ * pipeline as the first and publishes immediately.
  */
 export async function POST(request: Request, context: Context): Promise<Response> {
   const frozen = socialFreezeResponse();
@@ -61,16 +60,9 @@ export async function POST(request: Request, context: Context): Promise<Response
     if (!post || !post.ownedByViewer) return publicApiError("Post not found.", "NOT_FOUND", 404, { headers: NO_STORE });
     if (!post.photo) return publicApiError("Add the first photo before more.", "FIRST_PHOTO_REQUIRED", 409, { headers: NO_STORE });
     const prepared = await prepareSocialPhoto(photo);
-    await checkSocialImage(prepared.bytes);
     const attached = await socialPostExtraPhotoStore().attach(access.actor, postId, slot, prepared, altText);
     return Response.json({ photo: attached }, { status: 201, headers: NO_STORE });
   } catch (error) {
-    if (error instanceof SocialImageScreeningError) {
-      const unavailable = error.code === "IMAGE_CHECK_UNAVAILABLE";
-      return publicApiError(error.message, error.code, unavailable ? 503 : 422, {
-        retryable: unavailable, headers: NO_STORE,
-      });
-    }
     if (error instanceof SocialPhotoError) {
       const unavailable = error.code === "STORAGE_UNAVAILABLE";
       return publicApiError(error.message, error.code, unavailable ? 503 : 400, { retryable: unavailable, headers: NO_STORE });

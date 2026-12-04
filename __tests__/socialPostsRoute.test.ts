@@ -6,8 +6,6 @@ const state = vi.hoisted(() => ({
     actor: { accountId: "account-a", profileId: "profile-a", handle: "alice" },
     authUserId: "auth-user-a",
   } as unknown,
-  imageRefused: false,
-  graphicRefused: false,
   calls: [] as Array<{ name: string; args: unknown[] }>,
   limitCalls: [] as unknown[][],
   read: null as unknown,
@@ -55,21 +53,6 @@ vi.mock("@/lib/socialAccessServer", () => ({
 vi.mock("@/lib/venueIndex", () => ({
   lookupCanonicalVenue: async () => state.venueLookup,
 }));
-vi.mock("@/lib/socialPostModeration", async (original) => {
-  const originalModule = await original<typeof import("@/lib/socialPostModeration")>();
-  return {
-    ...originalModule,
-    checkSocialImage: (bytes: Buffer) => originalModule.checkSocialImage(bytes, {
-      apiKey: "test-key",
-      fetcher: async () => Response.json({ results: [{ categories: {
-        sexual: state.imageRefused,
-        "sexual/minors": false,
-        "violence/graphic": state.graphicRefused,
-        "illicit/violent": false,
-      } }] }),
-    }),
-  };
-});
 vi.mock("@/lib/socialPostMedia.server", () => ({
   prepareSocialPhoto: async () => ({
     bytes: Buffer.from("normalised"), contentType: "image/jpeg",
@@ -181,8 +164,6 @@ function photoCreateRequest(post: unknown, key: string, method = "POST"): Reques
 beforeEach(() => {
   state.access = { ok: true, actor, authUserId: "auth-user-a" };
   state.calls = [];
-  state.imageRefused = false;
-  state.graphicRefused = false;
   state.limitCalls = [];
   state.read = null;
   state.feedPage = null;
@@ -378,20 +359,6 @@ describe("/api/social/posts", () => {
       ],
     });
     expect(JSON.stringify(state.calls[0])).not.toContain("normalised");
-  });
-  it.each(["sexual", "violence/graphic"])("refuses a primary photo flagged as %s before publication", async (category) => {
-    // The photo policy requires an immediate refusal without creating or uploading a post.
-    state.imageRefused = category === "sexual";
-    state.graphicRefused = category === "violence/graphic";
-    const response = await POST(photoCreateRequest({
-      kind: "standard", visibility: "friends", body: "A night out",
-      commentPolicy: "friends", photoAltText: "Friends outside a pub",
-    }, "refused-primary-photo-key"));
-
-    expect(response.status).toBe(422);
-    expect(await response.json()).toMatchObject({ code: "IMAGE_REFUSED", error: "Choose a different image.", retryable: false });
-    expect(state.calls).toEqual([]);
-    expect(state.lastUploadedMediaId).toBeNull();
   });
   it("removes an uploaded object when atomic create fails", async () => {
     state.createError = new Error("database unavailable");
@@ -666,16 +633,6 @@ describe("/api/social/posts/[postId]", () => {
     expect(state.removedObjects).toHaveLength(1);
   });
 
-  it("refuses a flagged replacement photo before reserving or editing", async () => {
-    state.imageRefused = true;
-    const response = await PATCH(photoCreateRequest({
-      expectedMutationVersion: 4, body: "Changed", photoAltText: "A pub sign",
-    }, "edit-photo-key", "PATCH"), context);
-    expect(response.status).toBe(422);
-    await expect(response.json()).resolves.toMatchObject({ code: "IMAGE_REFUSED", error: "Choose a different image.", retryable: false });
-    expect(state.calls).toEqual([]);
-    expect(state.lastUploadedMediaId).toBeNull();
-  });
 
   it("removes recoverably without a DELETE route or client status", async () => {
     const response = await PATCH(request("/api/social/posts/post-1", "PATCH", {
@@ -772,25 +729,6 @@ describe("/api/social/posts/[postId]/photos", () => {
     expect((await response.json()).photo).toMatchObject({ slot: 2, altText: "The snug", moderationState: "approved" });
   });
 
-  it("refuses a flagged extra photo before attaching it", async () => {
-    const { POST: addPhoto } = await import("@/app/api/social/posts/[postId]/photos/route");
-    state.ownedRead = { id: POST_ID, ownedByViewer: true, photo: { mediaId: "m-1", altText: "Front bar" } };
-    state.imageRefused = true;
-    const response = await addPhoto(photoRequest({
-      photo: new File([new Uint8Array([0xff, 0xd8, 0xff])], "a.jpg", { type: "image/jpeg" }),
-      altText: "The snug",
-      slot: "3",
-    }), { params: Promise.resolve({ postId: POST_ID }) });
-    expect(response.status).toBe(422);
-    expect(await response.json()).toMatchObject({ code: "IMAGE_REFUSED" });
-    state.imageRefused = false;
-    const retry = await addPhoto(photoRequest({
-      photo: new File([new Uint8Array([0xff, 0xd8, 0xff])], "a.jpg", { type: "image/jpeg" }),
-      altText: "The snug",
-      slot: "3",
-    }), { params: Promise.resolve({ postId: POST_ID }) });
-    expect(retry.status).toBe(201);
-  });
 
   it("refuses a post without a first photo, a stranger's post, a bad slot and a missing description", async () => {
     const { POST: addPhoto } = await import("@/app/api/social/posts/[postId]/photos/route");

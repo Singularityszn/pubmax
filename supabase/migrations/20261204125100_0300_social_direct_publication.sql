@@ -33,8 +33,6 @@ alter table public.social_quotes alter column moderation_state set default 'appr
 alter table public.social_post_videos alter column review_state set default 'approved';
 drop trigger social_posts_queue_moderation_insert on public.social_posts;
 drop trigger social_posts_queue_moderation_update on public.social_posts;
-alter table public.social_post_media_uploads
-  add column screened boolean not null default false;
 
 create or replace function public.guard_social_post_tag_proposal()
 returns trigger
@@ -100,7 +98,6 @@ begin
         and upload.height=p_height and upload.byte_size=p_byte_size and upload.state='staged'
       for update;
     if v_upload.media_id is null then raise exception 'invalid Social photo reservation'; end if;
-    if not v_upload.screened then raise exception 'unchecked Social photo'; end if;
     insert into public.social_post_media(id,generation,owner_profile_id,object_key,sha256,width,height,byte_size,moderation_state)
     values (p_media_id,v_upload.generation,p_author_profile_id,p_object_key,p_sha256,p_width,p_height,p_byte_size,
       'approved');
@@ -466,7 +463,6 @@ begin
       and upload.height=p_height and upload.byte_size=p_byte_size and upload.state='staged'
     for update;
   if v_upload.media_id is null then raise exception 'invalid Social photo reservation'; end if;
-  if not v_upload.screened then raise exception 'unchecked Social photo'; end if;
   insert into public.social_post_media(id,generation,owner_profile_id,object_key,sha256,width,height,byte_size,moderation_state)
   values(p_photo_media_id,v_upload.generation,p_author_profile_id,p_object_key,p_sha256,p_width,p_height,p_byte_size,
     'approved');
@@ -1328,21 +1324,10 @@ set moderation_state = 'approved', moderated_at = now()
 where post.status = 'visible'
   and post.moderation_state in ('pending', 'needs_review');
 
-do $$
-begin
-  if not exists (select 1 from information_schema.columns where table_schema = 'public'
-    and table_name = 'social_post_media' and column_name = 'legacy_screening_pending') then
-    alter table public.social_post_media add column legacy_screening_pending boolean not null default false;
-    alter table public.social_post_extra_photos add column legacy_screening_pending boolean not null default false;
-    alter table public.social_post_media add column legacy_screening_cohort boolean not null default false;
-    alter table public.social_post_extra_photos add column legacy_screening_cohort boolean not null default false;
-    update public.social_post_media set legacy_screening_pending = true, legacy_screening_cohort = true, moderation_state = 'approved'
-      where attachment_state = 'active' and moderation_state in ('pending', 'needs_review');
-    update public.social_post_extra_photos set legacy_screening_pending = true, legacy_screening_cohort = true, moderation_state = 'approved'
-      where moderation_state in ('pending', 'needs_review');
-  end if;
-end;
-$$;
+update public.social_post_media set moderation_state = 'approved'
+where attachment_state = 'active' and moderation_state in ('pending', 'needs_review');
+update public.social_post_extra_photos set moderation_state = 'approved'
+where moderation_state in ('pending', 'needs_review');
 
 update public.social_post_videos video
 set review_state = 'approved', reviewed_at = now()

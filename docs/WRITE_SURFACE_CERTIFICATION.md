@@ -324,9 +324,8 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
   client-supplied ownership, timestamp, revision or moderation field are
   rejected. Photo references use the ownership-checked upload path.
   Video submissions use the [video upload contract](#appapisocialvideosuploads---social-video-upload-intents-route-96).
-- **Publication:** Text and video posts publish as soon as the write succeeds.
-  The server screens new photos for nudity and clearly illegal sexual content
-  before attaching them. A refused photo returns 422. An unavailable check returns 503.
+- **Publication:** Text, photos and video publish as soon as the write succeeds.
+  They receive no automatic content screening.
 - **Freeze:** The Social freeze guard runs before identity, limiter or storage
   work and pauses creation while reads stay available.
 - **Failure:** Invalid input returns 400, unavailable photo upload returns 409,
@@ -358,8 +357,7 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
   moderation and raw storage fields. A transactional RPC advances private
   `mutation_version` for every successful edit and uses it for compare-and-swap,
   so a stale edit cannot overwrite newer visibility or comment choices. Content
-  edits retain the revision audit. New photos must pass the upload check before
-  they can replace published media. Text edits publish immediately.
+  edits retain the revision audit. Photo and text edits publish immediately.
   Existing video attachments allow an empty caption. A new photo cannot be
   attached to a video post. Legacy posts with both media types retain their
   existing attachments during edits.
@@ -2015,9 +2013,7 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
   (type from bytes, size and pixel ceilings, re-encoded to a 1200px JPEG with
   metadata dropped), a description of 1 to 300 characters, and a slot of 2, 3
   or 4 that is not already taken.
-- **Image check:** each photo receives the synchronous OpenAI image check for
-  nudity and clearly illegal sexual content before storage. A refused or
-  unavailable check rejects the upload. Accepted photos publish immediately.
+- **Publication:** Photos publish immediately without automated content screening.
   There is no pending queue or scheduled moderation job.
 
 ### `app/api/social/rankings` - your pubs in your own order (route 99)

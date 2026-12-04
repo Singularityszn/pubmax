@@ -75,7 +75,7 @@ afterAll(async () => {
 });
 
 describe.skipIf(skipReason !== null)("0185 social extra photos", () => {
-  it("publishes screened extra photos on the author's own post with a first photo", () => {
+  it("publishes extra photos on the author's own post with a first photo", () => {
     expect(db().sql(attach(POST, ALICE, EXTRA[0]!, 2))).toBe("approved");
     expect(db().sql(attach(POST, ALICE, EXTRA[1]!, 3))).toBe("approved");
     expect(db().sql(`select object_key from public.social_post_extra_photos where media_id = '${EXTRA[0]}';`)).toBe(`social-extra/${EXTRA[0]}/image.jpg`);

@@ -128,8 +128,7 @@ Controls:
 - Validate file type from bytes, size, dimensions, ownership, and moderation state before use.
 - Store originals privately, strip unsafe metadata from published derivatives, and deliver through short-lived grants.
 - Publish tags immediately.
-- Check photos before publication. Videos publish without an automatic content check. Reports allow staff to remove reported illegal content.
-- Refuse media publication when the automatic check is unavailable.
+- Publish photos and videos without an automatic content check. Reports allow staff to remove reported illegal content.
 - Revoke delivery and queue durable deletion when content or account is erased.
 - Escalate non-consensual intimate media and child-safety reports immediately.
 

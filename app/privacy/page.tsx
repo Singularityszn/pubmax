@@ -227,10 +227,8 @@ export default function PrivacyPage() {
         </p>
         <p className="legalBody">
           We resize Social photos, convert them to JPEG and strip embedded
-          metadata. We send the image to OpenAI to check for nudity and clearly illegal
-          sexual content before publication. We refuse a photo if it is flagged or
-          the check fails. Social videos are not checked.
-          Text, captions, comments and tags publish without screening. A person tagged in a photo can remove the
+          metadata. Social photos, videos, text, captions, comments and tags
+          publish without automated content screening. A person tagged in a photo can remove the
           tag. The browser keeps drafts on this device until you post or clear them.
         </p>
         <p className="legalBody">
@@ -785,12 +783,8 @@ export default function PrivacyPage() {
           <div className="legalRow">
             <dt>OpenAI</dt>
             <dd>
-              Normalised Social photos go to OpenAI
-              as inline image data to check for nudity and clearly illegal sexual content
-              before publication. We refuse the upload if the image is flagged
-              or the check fails. We do not send Social videos, text, captions,
-              comments or tags for screening. We do not
-              send the Social account ID, handle, area or venue with the image.
+              We do not send Social photos, videos, text, captions, comments or
+              tags to OpenAI for content screening.
               Profile pictures, primary and gallery covers, private-message
               photos, venue photos and drink-wall photos use an advisory OpenAI
               moderation check. When OpenAI is not set up, an AI model performs

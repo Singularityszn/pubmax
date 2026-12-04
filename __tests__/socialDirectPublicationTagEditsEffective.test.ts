@@ -24,7 +24,7 @@ describe.skipIf(skipReason !== null)("Social tag edits", () => {
     if (kind === "photo") {
       media = db.sql("select gen_random_uuid();");
       const key = service(`select object_key from public.reserve_social_post_media_upload('${alice}','${media}',repeat('a',64),800,800,100);`);
-      db.sql(`update public.social_post_media_uploads set screened=true where media_id='${media}';`);
+
       post = service(`select id from public.create_social_post('${alice}','pubalice','standard','public','Original',null,null,'{}','open',
         '${media}','${key}',repeat('a',64),800,800,100,'Pub photo','{}');`);
     } else post = textPost("Original");
@@ -47,7 +47,7 @@ describe.skipIf(skipReason !== null)("Social tag edits", () => {
     const originalKey = service(`select object_key from public.reserve_social_post_media_upload(
       '${alice}','${original}',repeat('a',64),800,800,100
     );`);
-    db.sql(`update public.social_post_media_uploads set screened=true where media_id='${original}';`);
+
     const post = service(`select id from public.create_social_post(
       '${alice}','pubalice','standard','public','Photo tags',null,null,'{}','open',
       '${original}','${originalKey}',repeat('a',64),800,800,100,'Original',array['${handle}']
@@ -56,7 +56,7 @@ describe.skipIf(skipReason !== null)("Social tag edits", () => {
     const replacementKey = service(`select object_key from public.reserve_social_post_media_upload(
       '${alice}','${replacement}',repeat('b',64),800,800,100
     );`);
-    db.sql(`update public.social_post_media_uploads set screened=true where media_id='${replacement}';`);
+
     expect(service(`select id from public.edit_social_post_with_media(
       '${post}','${alice}',0,'standard','public','Photo tags',null,null,'{}','open',
       '${replacement}','Replacement',true,'${replacementKey}',repeat('b',64),800,800,100,${tagSql}
@@ -74,7 +74,7 @@ describe.skipIf(skipReason !== null)("Social tag edits", () => {
     const tagSql = tags === "explicit" ? `array['${handle}']` : tags;
     const media = db.sql("select gen_random_uuid();");
     const key = service(`select object_key from public.reserve_social_post_media_upload('${alice}','${media}',repeat('a',64),800,800,100);`);
-    db.sql(`update public.social_post_media_uploads set screened=true where media_id='${media}';`);
+
     const post = service(`select id from public.create_social_post('${alice}','pubalice','standard','public','Photo tags',null,null,'{}','open',
       '${media}','${key}',repeat('a',64),800,800,100,'Original',array['${handle}']);`);
     const edit = tags === null ? "edit_social_post" : "edit_social_post_with_tags";
@@ -93,7 +93,7 @@ describe.skipIf(skipReason !== null)("Social tag edits", () => {
       ('${author}', 'replaceauthor${suffix}'), ('${blocked}', 'replaceblocked${suffix}'), ('${kept}', 'replacekept${suffix}');`);
     const original = db.sql("select gen_random_uuid();");
     const originalKey = service(`select object_key from public.reserve_social_post_media_upload('${author}','${original}',repeat('a',64),800,800,100);`);
-    db.sql(`update public.social_post_media_uploads set screened=true where media_id='${original}';`);
+
     const post = service(`select id from public.create_social_post(
       '${author}','replaceauthor${suffix}','standard','public','Photo tags',null,null,'{}','open',
       '${original}','${originalKey}',repeat('a',64),800,800,100,'Original',array['replaceblocked${suffix}','replacekept${suffix}']
@@ -101,7 +101,7 @@ describe.skipIf(skipReason !== null)("Social tag edits", () => {
     service(`select public.set_social_block('${blocker === "author" ? author : blocked}','${blocker === "author" ? blocked : author}',true);`);
     const replacement = db.sql("select gen_random_uuid();");
     const replacementKey = service(`select object_key from public.reserve_social_post_media_upload('${author}','${replacement}',repeat('b',64),800,800,100);`);
-    db.sql(`update public.social_post_media_uploads set screened=true where media_id='${replacement}';`);
+
     expect(service(`select id from public.edit_social_post_with_media(
       '${post}','${author}',0,'standard','public','Photo tags',null,null,'{}','open',
       '${replacement}','Replacement',true,'${replacementKey}',repeat('b',64),800,800,100,null

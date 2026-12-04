@@ -21,7 +21,7 @@ describe("Social extra photo rules", () => {
 });
 
 describe("memory Social extra photo store", () => {
-  it("shows a screened photo and only allows one per slot", async () => {
+  it("shows an attached photo and only allows one per slot", async () => {
     const store = createMemorySocialPostExtraPhotoStore();
     const alice = { profileId: "alice" };
     const bob = { profileId: "bob" };

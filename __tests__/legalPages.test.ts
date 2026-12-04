@@ -131,11 +131,10 @@ describe("legal content pages", () => {
     expect(terms).not.toMatch(/optional anonymous analytics/i);
   });
 
-  it("discloses Social account access and the image upload check", () => {
+  it("discloses Social account access and publication", () => {
     for (const page of [privacyText, termsText]) {
       expect(page).toMatch(/signed-in account and\s+a claimed handle/i);
-      expect(page).toMatch(/Social videos are not checked/i);
-      expect(page).toMatch(/Text, captions, comments and tags\s+publish without screening/i);
+      expect(page).toMatch(/Social photos, videos, text, captions, comments and tags\s+publish without\s+automated content screening/i);
     }
     expect(privacyText).toMatch(/private product account tied to your Supabase sign-in/);
     expect(termsText).toMatch(/private product account tied to your Supabase sign-in/);
@@ -149,10 +148,7 @@ describe("legal content pages", () => {
       const openAiRow = [...privacyDom.window.document.querySelectorAll('[aria-labelledby="third"] dt')]
         .find((term) => term.textContent === "OpenAI")?.nextElementSibling;
       const processorText = openAiRow?.textContent?.replace(/\s+/g, " ").trim();
-      expect(processorText).toMatch(/Social photos go to OpenAI as inline image data to check for nudity and clearly illegal sexual content before publication\./);
-      expect(processorText).toMatch(/We refuse the upload if the image is flagged or the check fails\./);
-      expect(processorText).toMatch(/We do not send Social videos, text, captions, comments or tags for screening\./);
-      expect(processorText).toMatch(/We do not send the Social account ID, handle, area or venue with the image\./);
+      expect(processorText).toMatch(/We do not send Social photos, videos, text, captions, comments or tags to OpenAI for content screening\./);
       expect(processorText).not.toMatch(/queue|held|signed links/i);
       for (const disclosure of [
         privacyDom.window.document.querySelector('[aria-labelledby="collect"]'),

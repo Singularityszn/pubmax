@@ -12,7 +12,6 @@ import { parseSocialCreateSubmission } from "@/lib/socialPostSubmission";
 import { rangedVideoResponse } from "@/lib/socialVideoRange";
 import { prepareSocialVideo } from "@/lib/socialVideoPreparation.server";
 import * as videoPreparation from "@/lib/socialVideoPreparation.server";
-import * as screening from "@/lib/socialPostModeration";
 import { validateSocialPostCreate } from "@/lib/socialPosts";
 
 const durable = vi.hoisted(() => ({ admin: null as SupabaseClient | null }));
@@ -72,17 +71,14 @@ describe("Social video rules", () => {
 
 describe("memory Social video store", () => {
   it("prepares a video without screening its poster or frames", async () => {
-    const check = vi.spyOn(screening, "checkSocialImage").mockResolvedValue();
     const store = createMemorySocialPostVideoStore();
     const actor = { profileId: "alice" };
     const ticket = await store.createUpload(actor, "video/mp4", mp4.byteLength);
     await store.receiveUpload(actor, ticket.uploadId, mp4);
     await store.prepareClip(actor, ticket.uploadId, poster);
-    expect(check).not.toHaveBeenCalled();
   });
 
   it("receives only the owner's bytes, binds once, and makes the video immediately readable", async () => {
-    vi.spyOn(screening, "checkSocialImage").mockResolvedValue();
     const store = createMemorySocialPostVideoStore();
     const alice = { profileId: "alice" };
     const bob = { profileId: "bob" };
@@ -114,7 +110,6 @@ describe("memory Social video store", () => {
     const store = createMemorySocialPostVideoStore({ now: () => new Date(clock) });
     const dave = { profileId: "dave" };
     const abandoned = await store.createUpload(dave, "video/mp4", mp4.byteLength);
-    vi.spyOn(screening, "checkSocialImage").mockResolvedValue();
     const posted = await store.createUpload(dave, "video/mp4", mp4.byteLength);
     await store.receiveUpload(dave, posted.uploadId, mp4);
     await store.prepareClip(dave, posted.uploadId, poster);
@@ -323,7 +318,6 @@ describe("durable Social video boundaries", () => {
   });
 
   it("prepares story video without screening frames", async () => {
-    const check = vi.spyOn(screening, "checkSocialImage").mockResolvedValue();
     const transport = vi.fn<typeof fetch>(async (input, init) => {
       const url = String(input);
       if (url.includes("/rest/v1/social_video_uploads")) {
@@ -338,7 +332,6 @@ describe("durable Social video boundaries", () => {
       global: { fetch: transport }, auth: { persistSession: false, autoRefreshToken: false },
     });
     expect((await prepareSocialStoryClip({ profileId: "alice" }, UPLOAD)).durationSeconds).toBeCloseTo(1, 1);
-    expect(check).not.toHaveBeenCalled();
   });
 
   it("sends validated binary bytes through the real storage client's multipart upload", async () => {

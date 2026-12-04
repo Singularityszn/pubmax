@@ -447,8 +447,6 @@ begin
 end;
 $$;
 
-alter table public.social_post_media_uploads drop column screened;
-
 drop function public.remove_reported_social_content_admin(uuid,uuid,text);
 
 drop function public.create_social_short_video_post(uuid,text,text,text,text,text,text,text[],text,boolean,text,text,uuid,bigint,bigint,numeric,text,text[]);
@@ -838,11 +836,6 @@ $$;
 
 revoke all on function public.create_social_short_video_post(uuid,text,text,text,text,text,text,text[],text,boolean,text,text,uuid,bigint,bigint,numeric) from public, anon, authenticated;
 grant execute on function public.create_social_short_video_post(uuid,text,text,text,text,text,text,text[],text,boolean,text,text,uuid,bigint,bigint,numeric) to service_role;
-
-alter table public.social_post_media drop column if exists legacy_screening_cohort;
-alter table public.social_post_extra_photos drop column if exists legacy_screening_cohort;
-alter table public.social_post_media drop column if exists legacy_screening_pending;
-alter table public.social_post_extra_photos drop column if exists legacy_screening_pending;
 
 drop function if exists public.edit_social_post_with_tags(uuid,uuid,integer,text,text,text,text,text,text[],text,uuid,text,boolean,text[]);
 

@@ -83,11 +83,6 @@ afterAll(async () => {
 
 describe.skipIf(skipReason !== null)("migrated gallery-only posts in durable feeds", () => {
   it("publishes the previously held photo across feeds", async () => {
-    const markers = session!.sql(`select json_build_object(
-      'primary', (select legacy_screening_pending from public.social_post_media where id='${primary}'),
-      'gallery', (select legacy_screening_pending from public.social_post_extra_photos where media_id='${gallery}'))`);
-    expect(markers.ok).toBe(true);
-    expect(JSON.parse(markers.out)).toEqual({ primary: true, gallery: true });
     const actor = { accountId: owner, profileId: owner, handle: "galleryproof" };
     const author = await store.authorFeed(actor, actor, { limit: 20 });
     expect(author.totalCount).toBe(2);
@@ -149,7 +144,8 @@ describe.skipIf(skipReason !== null)("migrated gallery-only posts in durable fee
       insert into public.social_video_uploads(id,owner_profile_id,object_key,content_type,declared_bytes,expires_at)
       values ('a2920000-0000-4000-8000-000000000012','${owner}','social-video/a2920000-0000-4000-8000-000000000012/video.mp4','video/mp4',100,now()+interval '1 hour');
       select id from public.create_social_short_video_post('${owner}','galleryproof','standard','public','','camden',null,'{}','open',false,
-        'gallery-video-proof',repeat('f',64),'a2920000-0000-4000-8000-000000000012',100,98,1);
+        'gallery-video-proof',repeat('f',64),'a2920000-0000-4000-8000-000000000012',100,98,1,
+        'social-video/${owner}/videos/a2920000-0000-4000-8000-000000000012/00000000-0000-4000-8000-000000000001/clip.mp4');
     `);
     if (!result.ok) throw new Error(result.err);
     const videoId = result.out.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0];

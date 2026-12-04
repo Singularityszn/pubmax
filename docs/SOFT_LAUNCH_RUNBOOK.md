@@ -133,7 +133,7 @@ Social ships behind one server-checked launch switch:
 **Live-state verification (captain act):**
 
 1. Confirm `PUBMAX_SOCIAL_FRIENDS_LAUNCH` is unset, empty, `1`, or `true` in Vercel **Production** environment variables.
-2. Confirm `OPENAI_API_KEY`, `SUPABASE_*`, `ADMIN_TOKEN`, and `RATE_LIMIT_SALT` are already set (avatar scan and Social photo screening).
+2. Confirm `OPENAI_API_KEY`, `SUPABASE_*`, `ADMIN_TOKEN`, and `RATE_LIMIT_SALT` are already set (avatar scan).
 3. Follow the [gated API deploy](DEPLOYMENT.md#gated-api-deploy) to release the environment change.
 4. Run the captain demo script below on the production host (or a staging env with the same flag and secrets).
 5. Follow the [freeze runbook](OPS_FREEZE_RUNBOOK.md) for write and public-lane availability.
@@ -414,7 +414,7 @@ Without that approval, do not apply it or proceed with a release that requires i
 
 Migration [0300](../supabase/migrations/20261204125100_0300_social_direct_publication.sql)
 depends on migration [0236](../supabase/migrations/20261111060000_0236_social_moderation_remainder.sql).
-If 0236 is not applied, apply 0236 first. Then apply 0300. Apply a migration only on the captain's word. Immediately after 0300 is applied, the operator runs `node --conditions=react-server --import tsx scripts/social/screen-legacy-photos.ts --dry-run` and then `node --conditions=react-server --import tsx scripts/social/screen-legacy-photos.ts --apply` to check legacy photos. The migration publishes the photos first. The script hides photos that fail the check. Errors leave photos published and pending for a later run. Record the published and failed counts in the PR body.
+If 0236 is not applied, apply 0236 first. Then apply 0300. Apply a migration only on the captain's word. Migration 0300 makes previously pending Social photos visible without screening. Photos already removed by staff remain removed.
 
 The [gated API deploy](DEPLOYMENT.md#gated-api-deploy) owns the required migration check before Monday's release.
 
