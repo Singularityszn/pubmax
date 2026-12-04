@@ -153,7 +153,9 @@ function LedgerPublishedPriceRecord({ publishedLane, listedPint, venueId }: {
     ? { priceGbp: publishedLane.cheapestPrice }
     : publishedLane?.lane === "listed"
       ? { priceGbp: publishedLane.listed.priceGbp }
-      : null;
+      : publishedLane?.lane === "old"
+        ? { priceGbp: publishedLane.old.priceGbp }
+        : null;
   return publication ? <>
     <p>
       {publication.priceGbp !== null ? <PintPriceBadge priceGbp={publication.priceGbp} venueId={venueId} /> : null}{" "}
