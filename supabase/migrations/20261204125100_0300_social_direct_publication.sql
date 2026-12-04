@@ -1074,8 +1074,8 @@ where post.status = 'visible'
 
 alter table public.social_post_media add column if not exists legacy_screening_pending boolean not null default false;
 alter table public.social_post_extra_photos add column if not exists legacy_screening_pending boolean not null default false;
-update public.social_post_media set moderation_state = 'approved', legacy_screening_pending = (attachment_state = 'active') where moderation_state in ('pending', 'needs_review');
-update public.social_post_extra_photos set moderation_state = 'approved', legacy_screening_pending = true where moderation_state in ('pending', 'needs_review');
+update public.social_post_media set legacy_screening_pending = true where attachment_state = 'active' and moderation_state in ('pending', 'needs_review');
+update public.social_post_extra_photos set legacy_screening_pending = true where moderation_state in ('pending', 'needs_review');
 
 update public.social_post_videos video
 set review_state = 'approved', reviewed_at = now()

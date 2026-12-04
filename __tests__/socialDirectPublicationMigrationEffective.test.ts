@@ -729,8 +729,8 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
       db.sql(`update public.social_post_videos set review_state='${mediaState}', reviewed_at=${reviewedAt} where post_id='${post}';`);
     }
     db.applyFile(forward);
-    const hiddenPhoto = false;
-    const primaryHidden = false;
+    const hiddenPhoto = mediaState !== "approved" && (hold === "primary" || hold === "photo-only-primary" || hold === "gallery" || hold === "photo-only-gallery");
+    const primaryHidden = hold === "needs_review" || hold === "photo-only-gallery" || ((hold === "primary" || hold === "photo-only-primary") && mediaState !== "approved");
     const stillHeld = false;
     const checkPrimary = hold === "needs_review" || hold.startsWith("photo-only") || hold === "primary";
     expect(state(post)).toBe(stillHeld ? parentState : "approved");
@@ -741,7 +741,7 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     }
     if (checkPrimary) {
       expect(db.sql(`select moderation_state from public.social_post_media where id='${media}';`))
-        .toBe(primaryHidden ? "needs_review" : "approved");
+        .toBe(primaryHidden ? (hold === "primary" || hold === "photo-only-primary" ? mediaState : "needs_review") : "approved");
       expect(service(`select object_key from public.read_social_post_media('${bob}','${media}');`)).toBe(primaryHidden ? "" : key);
     }
     if (!stillHeld && checkPrimary) {

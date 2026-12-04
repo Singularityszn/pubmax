@@ -13,7 +13,7 @@ type Dependencies = {
 };
 
 export async function screenLegacyPhotos(deps: Dependencies, dryRun: boolean) {
-  const counts = { checked: 0, failed: 0, changed: 0 };
+  const counts = { checked: 0, failed: 0, published: 0, hidden: 0 };
   for (const photo of await deps.list()) {
     const bytes = await deps.download(photo);
     let outcome: "passed" | "hidden" = "passed";
@@ -25,7 +25,10 @@ export async function screenLegacyPhotos(deps: Dependencies, dryRun: boolean) {
       counts.failed += 1;
     }
     counts.checked += 1;
-    if (!dryRun && await deps.finish(photo, outcome)) counts.changed += 1;
+    if (!dryRun && await deps.finish(photo, outcome)) {
+      if (outcome === "passed") counts.published += 1;
+      else counts.hidden += 1;
+    }
   }
   return counts;
 }
@@ -61,12 +64,12 @@ function productionDependencies(): Dependencies {
     check: checkSocialImage,
     async finish(photo, outcome) {
       const patch = { legacy_screening_pending: false,
-        ...(outcome === "hidden" ? { moderation_state: "needs_review" } : {}) };
+        moderation_state: outcome === "hidden" ? "needs_review" : "approved" };
       const query = photo.kind === "primary"
         ? db.from("social_post_media").update(patch).eq("id", photo.id)
         : db.from("social_post_extra_photos").update(patch).eq("media_id", photo.id);
       const { data, error } = await query.eq("object_key", photo.objectKey).eq("sha256", photo.sha256)
-        .eq("moderation_state", "approved").eq("legacy_screening_pending", true).select();
+        .in("moderation_state", ["pending", "needs_review"]).eq("legacy_screening_pending", true).select();
       if (error) throw error;
       return (data?.length ?? 0) > 0;
     },

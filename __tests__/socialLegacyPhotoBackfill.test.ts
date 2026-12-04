@@ -26,7 +26,21 @@ it("does not check or change a photo again after it is marked complete", async (
     check: vi.fn().mockResolvedValue(undefined),
     finish: vi.fn(async () => { pending = false; return true; }),
   };
-  expect(await screenLegacyPhotos(deps, false)).toMatchObject({ checked: 1, changed: 1 });
-  expect(await screenLegacyPhotos(deps, false)).toMatchObject({ checked: 0, changed: 0 });
+  expect(await screenLegacyPhotos(deps, false)).toMatchObject({ checked: 1, published: 1, hidden: 0 });
+  expect(await screenLegacyPhotos(deps, false)).toMatchObject({ checked: 0, published: 0, hidden: 0 });
   expect(deps.check).toHaveBeenCalledTimes(1);
+});
+
+
+it("leaves an unavailable check pending for a later run", async () => {
+  const photo = { kind: "gallery" as const, id: "three", objectKey: "social-extra/three", sha256: "ghi" };
+  const finish = vi.fn();
+  const deps = {
+    list: async () => [photo],
+    download: async () => Buffer.from("image"),
+    check: async () => { throw new SocialImageScreeningError("IMAGE_CHECK_UNAVAILABLE"); },
+    finish,
+  };
+  await expect(screenLegacyPhotos(deps, false)).rejects.toMatchObject({ code: "IMAGE_CHECK_UNAVAILABLE" });
+  expect(finish).not.toHaveBeenCalled();
 });
