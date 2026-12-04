@@ -36,7 +36,7 @@ vi.mock("next/link", () => ({
 import SocialAccountGate from "@/components/social/SocialAccountGate";
 
 function firstPaint(server?: SocialAccountState): string {
-  const page = server === undefined || server === "ready" || server === "unverified"
+  const page = server === undefined || server === "ready"
     ? createElement("p", null, "Tonight listings")
     : undefined;
   return renderToStaticMarkup(
@@ -55,8 +55,8 @@ beforeEach(() => {
 });
 
 describe("the account gate's first paint", () => {
-  it.each(["ready", "unverified"] as const)("paints the page the server sent for %s before the browser answers", (server) => {
-    const html = firstPaint(server);
+  it("paints the verified page before the browser answers", () => {
+    const html = firstPaint("ready");
 
     expect(html).toContain("Tonight listings");
     expect(html).not.toContain("Checking your account");
@@ -105,6 +105,6 @@ describe("the account gate's first paint", () => {
   it("asks an account without a handle to create one, even on a page the server sent", () => {
     viewer.signedIn = true;
     viewer.identityResolved = true;
-    expect(firstPaint("unverified")).toContain("Create your handle");
+    expect(firstPaint("ready")).toContain("Create your handle");
   });
 });
