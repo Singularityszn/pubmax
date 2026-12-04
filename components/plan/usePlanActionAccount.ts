@@ -1,16 +1,29 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 
+import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
+import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { keepGuestPlanForSignIn, openPlanSignIn } from "@/lib/planSignIn";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
+export function usePlanActionRecovery() {
+  const { user, providerAuthState } = useAuth();
+  const lastOwner = useRef(user?.id ?? null);
+  useLayoutEffect(() => {
+    if (user?.id) lastOwner.current = user.id;
+  }, [user?.id]);
+  return !user && providerAuthState === "unavailable" && !!lastOwner.current
+    && deviceAccountOwner(safeLocalStorage()) === lastOwner.current;
+}
+
 export function usePlanActionAccount(onBlocked?: (message: string) => void, onSignIn?: () => void, allowRecovery = false) {
   const { signedIn, unresolved } = useViewerSession();
+  const recoveringOwner = usePlanActionRecovery();
   return useCallback(() => {
     if (signedIn) return true;
-    if (unresolved && !allowRecovery) {
+    if (unresolved && !allowRecovery && !recoveringOwner) {
       onBlocked?.("Still checking your sign-in. Try again in a moment.");
       return false;
     }
@@ -25,5 +38,5 @@ export function usePlanActionAccount(onBlocked?: (message: string) => void, onSi
     const from = `${window.location.pathname}${window.location.search}${window.location.hash}`;
     openPlanSignIn(`/login?from=${encodeURIComponent(from)}`);
     return false;
-  }, [signedIn, unresolved, onBlocked, onSignIn, allowRecovery]);
+  }, [signedIn, unresolved, onBlocked, onSignIn, allowRecovery, recoveringOwner]);
 }
