@@ -456,17 +456,6 @@ export function mapPintOf(
   return isAccountPint(price, now) && replacesEstimate() ? price : null;
 }
 
-/** True when a fresh account pint would paint the pin: no corroborated in-window figure holds it. */
-export function accountPintPaints(
-  rows: readonly CommunityPrice[] | undefined,
-  replacesEstimate: boolean,
-  now: number = Date.now(),
-): boolean {
-  if (!replacesEstimate) return false;
-  const pint = freshestPintPrice(rows);
-  return !pint || !drivesMap(mapCandidateOf(pint), now);
-}
-
 /**
  * The gate applied to the figure the MAP would paint for this category - the
  * best-corroborated in-window candidate when the store attached one, else the

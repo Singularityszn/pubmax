@@ -682,10 +682,6 @@ describe("the provisional lane", () => {
   });
 });
 
-// A slim pin reaches the sheet before its detail rows do. The index already
-// stamped the publisher and read day the list row prints, so the sheet must
-// word the same evidence rather than claim "publisher not recorded" and then
-// flip a moment later (live audit, The Boot, 18 Nov 2026).
 describe("the baseline lane's index stamp", () => {
   const STAMPED = {
     cheapestPrice: 4.8,
@@ -727,20 +723,17 @@ describe("the baseline lane's index stamp", () => {
     expect(lane?.lane === "baseline" && lane.listedIndex).toBeUndefined();
   });
 
-  it("keeps an expired stamp only as an old price, never as the pub's price", () => {
+  it("keeps an expired stamp as the pub's recorded price", () => {
     const venue = makeVenue({ ...STAMPED, priceObservedAt: "2020-01-01" });
-    expect(venuePriceLane(venue, null, null)).toBeNull();
-    expect(venueOldListedPrice(venue, {})).toEqual({
+    expect(venuePriceLane(venue, null, null)).toEqual({ lane: "old", old: {
       priceGbp: venue.cheapestPrice,
       observedAt: "2020-01-01",
       publisher: "Pint Prices",
       sourceUrl: null,
-    });
+    } });
   });
 
   it("does not call a recorded publisher missing when its listing has aged out", () => {
-    // A named publisher whose read day is past the listed window is stale
-    // evidence, not absent evidence: the old price keeps the publisher.
     const venue = makeVenue({
         cheapestPrice: 4.8,
         prices: [{
@@ -750,12 +743,11 @@ describe("the baseline lane's index stamp", () => {
           scraped_at_values: "2020-01-01T13:07:13+00:00",
         } as Venue["prices"][number]],
       });
-    expect(venuePriceLane(venue, null, null)).toBeNull();
-    expect(venueOldListedPrice(venue, {})).toMatchObject({
+    expect(venuePriceLane(venue, null, null)).toMatchObject({ lane: "old", old: {
       priceGbp: 4.8,
       observedAt: "2020-01-01",
       publisher: "Pint Prices",
-    });
+    } });
   });
 });
 
