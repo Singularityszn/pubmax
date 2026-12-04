@@ -31,7 +31,7 @@ import {
   broadcastDailyBrief,
   maybeBroadcastNightSignalLive,
   notifyPlanUpdate,
-  notifyAccountOnWeb,
+  notifyAccount,
   notifyHostRsvpPush,
   __resetNightSignalBroadcasts,
 } from "@/lib/pushSender";
@@ -342,7 +342,7 @@ it("excludes removed and blocked members from a start-change push", async () => 
 });
 
 describe("notifyHostRsvpPush", () => {
-  it("sends one web push per window, to the host's opted-in devices only", async () => {
+  it("sends one push per window, to the host's opted-in browsers and phones only", async () => {
     const web = (name: string) => encodeWebPushSubscription({
       endpoint: `https://updates.push.services.mozilla.com/wpush/v2/${name}`,
       expirationTime: null,
@@ -357,22 +357,35 @@ describe("notifyHostRsvpPush", () => {
     }
     await memoryPushTokenStore.save({ token: web("public"), platform: "web" });
 
-    const notify = () => notifyHostRsvpPush("host", "plan:one", "/plan/one");
-    expect(await notify()).toMatchObject({ targeted: 1, sent: 1 });
+    const notify = () => notifyHostRsvpPush("host", "plan:one", "/plan/one", "Friday crawl");
+    expect(await notify()).toMatchObject({ targeted: 2, sent: 2 });
     expect(await notify()).toMatchObject({ targeted: 0 });
-    expect(sendMock).toHaveBeenCalledExactlyOnceWith([web("host")], expect.objectContaining({
+    expect(sendMock).toHaveBeenCalledTimes(2);
+    expect(sendMock).toHaveBeenCalledWith([web("host")], expect.objectContaining({
+      title: "New RSVP",
       data: { kind: "host_rsvp", url: "/plan/one" },
     }));
+    expect(sendMock).toHaveBeenCalledWith(["native-host"], {
+      title: "Friday crawl",
+      body: "New RSVP",
+      threadId: "host-rsvp:plan:one",
+      data: { kind: "host_rsvp", url: "/plan/one" },
+    });
   });
 });
 
-  it("reserves a web alert only when an eligible target exists", async () => {
+  it("reserves an alert only when a target exists, then sends each device its own copy", async () => {
     const reserve = vi.fn(async () => true);
-    const payload = { title: "Join request", body: "Open your crawl" };
-    await memoryPushTokenStore.writePlanOwner({ token: "native", platform: "ios" }, "crew-user", 1, undefined, undefined, 0);
-    expect((await notifyAccountOnWeb("crew-user", payload, reserve)).targeted).toBe(0);
+    const payloads = {
+      web: { title: "Join request", body: "Open your crawl" },
+      native: { title: "@crew_host", body: "Join request" },
+    };
+    expect((await notifyAccount("crew-user", payloads, reserve)).targeted).toBe(0);
     expect(reserve).not.toHaveBeenCalled();
+    await memoryPushTokenStore.writePlanOwner({ token: "native", platform: "ios" }, "crew-user", 1, undefined, undefined, 0);
     await memoryPushTokenStore.writePlanOwner({ token: "web", platform: "web" }, "crew-user", 1, undefined, undefined, 0);
-    expect((await notifyAccountOnWeb("crew-user", payload, reserve)).targeted).toBe(1);
-    expect(sendMock.mock.calls[0]?.[0]).toEqual(["web"]);
+    expect((await notifyAccount("crew-user", payloads, reserve)).targeted).toBe(2);
+    expect(reserve).toHaveBeenCalledOnce();
+    expect(sendMock).toHaveBeenCalledWith(["web"], payloads.web);
+    expect(sendMock).toHaveBeenCalledWith(["native"], payloads.native);
   });

@@ -126,9 +126,11 @@ describe("request lifecycle delivery", () => {
   });
 
   it("pushes a join request to the opted-in host but not an approval to the guest", async () => {
-    for (const [token, account] of [["host-web", "host-account"], ["guest-web", "guest-account"]] as const) {
+    for (const [token, platform, account] of [
+      ["host-web", "web", "host-account"], ["host-phone", "android", "host-account"], ["guest-web", "web", "guest-account"],
+    ] as const) {
       await memoryPushTokenStore.writePlanOwner(
-        { token, platform: "web" }, account, 1, account, undefined, 0,
+        { token, platform }, account, 1, account, undefined, 0,
       );
     }
     deferCrewJoinNotice(async () => requestNotice, ORIGIN);
@@ -139,10 +141,17 @@ describe("request lifecycle delivery", () => {
     }), ORIGIN);
     await finishDelivery();
     expect((await memoryNotificationsStore.list("new_face")).unread).toBe(1);
-    expect(lifecycle.send).toHaveBeenCalledExactlyOnceWith(["host-web"], expect.objectContaining({
+    expect(lifecycle.send).toHaveBeenCalledTimes(2);
+    expect(lifecycle.send).toHaveBeenCalledWith(["host-web"], expect.objectContaining({
       body: "@new_face asked to join your crawl.",
       data: { kind: "crew_join_request", url: `/social/crews/${CREW}` },
     }));
+    expect(lifecycle.send).toHaveBeenCalledWith(["host-phone"], {
+      title: "@new_face",
+      body: "Join request",
+      threadId: `crew:${CREW}`,
+      data: { kind: "crew_join_request", url: `/social/crews/${CREW}` },
+    });
   });
 
   it.each(["blocks", "is muted by"] as const)("keeps Activity but suppresses the push if the actor %s the recipient", async (relation) => {
@@ -180,6 +189,9 @@ describe("request lifecycle delivery", () => {
         { token: `${account}-web`, platform: "web" }, account, 1, account, undefined, 0,
       );
     }
+    await memoryPushTokenStore.writePlanOwner(
+      { token: "guest-phone", platform: "ios" }, "guest-account", 1, "guest-account", undefined, 0,
+    );
     lifecycle.readPending.mockImplementation(async (account) => active && account === "guest-account" ? [{
       crewId: CREW, invitationId: REQUEST, hostHandle: host.handle, title: requestNotice.crewTitle,
     }] : []);
@@ -188,10 +200,17 @@ describe("request lifecycle delivery", () => {
     await finishDelivery();
 
     if (active) {
-      expect(lifecycle.send).toHaveBeenCalledExactlyOnceWith(["guest-account-web"], expect.objectContaining({
+      expect(lifecycle.send).toHaveBeenCalledTimes(2);
+      expect(lifecycle.send).toHaveBeenCalledWith(["guest-account-web"], expect.objectContaining({
         body: "@soho_host invited you to a crawl.",
         data: { kind: "crew_invitation", url: `/social/crews/${CREW}?invitation=${REQUEST}` },
       }));
+      expect(lifecycle.send).toHaveBeenCalledWith(["guest-phone"], {
+        title: "@soho_host",
+        body: "Crawl invite",
+        threadId: `crew-invite:${REQUEST}`,
+        data: { kind: "crew_invitation", url: `/social/crews/${CREW}?invitation=${REQUEST}` },
+      });
     } else {
       expect(lifecycle.send).not.toHaveBeenCalled();
     }
