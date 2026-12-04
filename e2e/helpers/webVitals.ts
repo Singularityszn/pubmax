@@ -356,9 +356,8 @@ const PRIMARY_ACTION_TIMEOUT_MS = 20_000;
  * sample; the HTTP cache, which is what the row is about, is untouched.
  */
 const SAMPLE_RESIDUE_KEY_PREFIXES: Record<string, readonly string[]> = {
-  // lib/pubPal.ts PAL_ONBOARDING_DRAFT_KEY, plus the anonymous owner id it is
-  // suffixed with. Cleared by prefix so the owner suffix need not be guessed.
-  "/pal": ["pubmaxx.pub-pal-onboarding"],
+  // Clear the prior onboarding draft and chat thread for every account.
+  "/pal": ["pubmaxx.pub-pal-onboarding", "pubmax.surface.v1:/pal/chat#current-thread-v2/"],
 };
 
 const residueScripts = new WeakMap<Page, Set<string>>();
@@ -370,8 +369,10 @@ export async function clearSampleResidue(page: Page, routePath: string): Promise
   const clear = ({ path, keyPrefixes }: { path: string; keyPrefixes: readonly string[] }) => {
     if (window.location.pathname !== path) return;
     try {
-      for (const key of Object.keys(window.localStorage)) {
-        if (keyPrefixes.some((prefix) => key.startsWith(prefix))) window.localStorage.removeItem(key);
+      for (const storage of [window.localStorage, window.sessionStorage]) {
+        for (const key of Object.keys(storage)) {
+          if (keyPrefixes.some((prefix) => key.startsWith(prefix))) storage.removeItem(key);
+        }
       }
     } catch {
       // Storage may be unavailable in a browser context.
