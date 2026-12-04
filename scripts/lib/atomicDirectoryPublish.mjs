@@ -95,7 +95,8 @@ export async function publishStagedDirectory({
   if (new Set(shardFiles).size !== shardFiles.length) {
     throw new Error("Staged manifest contains duplicate shard URLs");
   }
-  const expectedFiles = new Set(["manifest.json", ...shardFiles]);
+  const extraFiles = requiredFiles.filter((file) => file !== "manifest.json" && !shardFiles.includes(file));
+  const expectedFiles = new Set(["manifest.json", ...shardFiles, ...extraFiles]);
   const stagedEntries = await readdir(stagedDir, { withFileTypes: true });
   const unexpectedEntry = stagedEntries.find(
     (entry) => !entry.isFile() || !expectedFiles.has(entry.name),
@@ -148,6 +149,16 @@ export async function publishStagedDirectory({
   );
   try {
     await writeFile(stagedManifestPath, nextManifestText);
+    for (const file of extraFiles) {
+      const temporary = path.join(targetDir, `.${file}-${process.pid}-${Date.now()}`);
+      try {
+        await writeFile(temporary, await readFile(path.join(stagedDir, file)));
+        await rename(temporary, path.join(targetDir, file));
+      } finally {
+        await rm(temporary, { force: true });
+      }
+      await rm(path.join(stagedDir, file));
+    }
     await rm(manifestPath);
     if (await holdsGeneration(generationDir, stagedDir, shardFiles)) {
       await rm(stagedDir, { recursive: true, force: true });
@@ -167,7 +178,8 @@ export async function publishStagedDirectory({
         (entry) =>
           entry.isFile() &&
           entry.name.endsWith(".json") &&
-          entry.name !== "manifest.json",
+          entry.name !== "manifest.json" &&
+          !extraFiles.includes(entry.name),
       )
       .map((entry) => rm(path.join(targetDir, entry.name), { force: true })),
   );

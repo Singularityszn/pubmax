@@ -109,9 +109,11 @@ describe("GET /api/venue/[id] carries this pub's own price updates", () => {
   });
 
   it("publishes an empty pair for a pub the packs hold no row about", async () => {
+    const read = vi.spyOn(fsPromises, "readFile");
     const { status, body } = await detail(PUB_WITH_NO_ROWS);
     expect(status).toBe(200);
     expect(body.venue.priceUpdates).toEqual({ drink: [], food: [] });
+    expect(read.mock.calls.some(([file]) => String(file).includes("/uk_base/"))).toBe(false);
   });
 
   it("publishes null when a pack cannot be read, and reads again on the next open", async () => {

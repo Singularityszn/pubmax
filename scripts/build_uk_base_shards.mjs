@@ -536,6 +536,7 @@ async function main() {
     const reviewedKeys = curatedReviewedPriceKeys(nextRows.map(([ref, sourceName, address, lat, lng, curatedVenueId]) => ({
       id: `venue-uk-${ref}`, sourceName, address, lat, lng, curatedVenueId,
     })), (id) => listedRows.get(id) ?? []);
+    await writeFile(path.join(stagedDir, "curated-reviewed-keys.json"), JSON.stringify(reviewedKeys));
 
     const manifestBody = JSON.stringify({
       version: UK_BASE_SHARD_VERSION,
@@ -560,13 +561,11 @@ async function main() {
         publishStagedDirectory({
           stagedDir,
           targetDir: OUT_DIR,
-          requiredFiles: ["manifest.json"],
+          requiredFiles: ["manifest.json", "curated-reviewed-keys.json"],
           manifestBudgetBytes: MANIFEST_BUDGET_BYTES,
           totalBudgetBytes: TOTAL_BUDGET_BYTES,
         }),
     });
-
-    await writeFile(path.join(OUT_DIR, "curated-reviewed-keys.json"), JSON.stringify(reviewedKeys));
 
     console.log(
       [
