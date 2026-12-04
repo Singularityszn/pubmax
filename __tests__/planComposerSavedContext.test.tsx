@@ -143,6 +143,17 @@ async function typeInto(input: HTMLInputElement, value: string): Promise<void> {
   await settle();
 }
 
+function expectLockedAnchor() {
+  const editor = document.querySelector('section[aria-label="Add pubs"]');
+  expect(editor).not.toBeNull();
+  expect(document.querySelector(".planComposer__stops")?.textContent).toContain("The Anchor");
+  for (const action of ["Remove", "Swap"]) {
+    const control = document.querySelector<HTMLButtonElement>(`[aria-label="${action} The Anchor"]`);
+    expect(control).not.toBeNull();
+    expect(control?.disabled).toBe(true);
+  }
+}
+
 it("keeps an edited anchored route and its stop count after reload", async () => {
   expect(writePlanningIntent({
     source: "near", cityId: "london", acceptedVenueId: "pub-a", acceptedArea: null,
@@ -159,8 +170,7 @@ it("keeps an edited anchored route and its stop count after reload", async () =>
   const edit = buttonByText("Edit stops");
   expect(edit, document.body.textContent?.slice(0, 400)).not.toBeNull();
   await press(edit!);
-  expect(document.querySelector<HTMLButtonElement>('[aria-label="Remove The Anchor"]')?.disabled ?? true).toBe(true);
-  expect(document.querySelector<HTMLButtonElement>('[aria-label="Swap The Anchor"]')?.disabled ?? true).toBe(true);
+  expectLockedAnchor();
   const remove = document.querySelector<HTMLButtonElement>('[aria-label="Remove The George"]');
   expect(remove).not.toBeNull();
   await press(remove!);
@@ -171,8 +181,7 @@ it("keeps an edited anchored route and its stop count after reload", async () =>
     root.render(createElement(PlanComposer));
   });
   await settle();
-  expect(document.querySelector<HTMLButtonElement>('[aria-label="Remove The Anchor"]')?.disabled ?? true).toBe(true);
-  expect(document.querySelector<HTMLButtonElement>('[aria-label="Swap The Anchor"]')?.disabled ?? true).toBe(true);
+  expectLockedAnchor();
   expect(document.body.textContent).not.toContain("The George");
 
   const start = `${new Date().getUTCFullYear() + 1}-01-05T19:00`;
@@ -187,6 +196,49 @@ it("keeps an edited anchored route and its stop count after reload", async () =>
   expect(post).toBeDefined();
   expect(JSON.parse(String(post?.[1]?.body)).context.stopCount).toBe(2);
   expect(JSON.parse(String(post?.[1]?.body)).anchor).toEqual({ venueId: "pub-a", source: "near", outcome: "route" });
+  expect(patch).toBeDefined();
+  expect(JSON.parse(String(patch?.[1]?.body)).context.stopCount).toBe(2);
+});
+
+it("saves an anchor-only draft after adding a pub and reloading", async () => {
+  const draft = JSON.parse(localStorage.getItem("pubmaxx:plan-route-draft:v1")!);
+  draft.stops = STOPS.slice(0, 1);
+  draft.planAnchor.outcome = "anchor-only";
+  localStorage.setItem("pubmaxx:plan-route-draft:v1", JSON.stringify(draft));
+  writePlanningIntent({
+    source: "near", cityId: "london", acceptedVenueId: "pub-a", acceptedArea: null,
+    startsAt: null, displayEvidence: { kind: "directory", observedAt: null },
+  });
+  const existingFetch = vi.mocked(fetch).getMockImplementation()!;
+  vi.mocked(fetch).mockImplementation(async (input, init) => {
+    if (requestUrl(input).includes("/data/")) return Response.json([{ id: "pub-b", name: "The Crown" }]);
+    return existingFetch(input, init);
+  });
+  host = document.createElement("div");
+  document.body.append(host);
+  await act(async () => { root = createRoot(host!); root.render(createElement(PlanComposer)); });
+  await settle();
+  await press(buttonByText("Edit stops")!);
+  await typeInto(document.querySelector<HTMLInputElement>('input[type="search"]')!, "Crown");
+  await vi.waitFor(() => expect(document.querySelector('[aria-label="Add The Crown"]')).not.toBeNull());
+  await press(document.querySelector<HTMLElement>('[aria-label="Add The Crown"]')!);
+  expectLockedAnchor();
+  await act(async () => { root?.unmount(); });
+  await act(async () => { root = createRoot(host!); root.render(createElement(PlanComposer)); });
+  await settle();
+  expectLockedAnchor();
+  expect(document.body.textContent).toContain("The Crown");
+  await typeInto(document.querySelector<HTMLInputElement>("#plan-title")!, "Clapham with mates");
+  await typeInto(document.querySelector<HTMLInputElement>("#plan-name")!, "Test host");
+  await typeInto(document.querySelector<HTMLInputElement>("#plan-time")!, `${new Date().getUTCFullYear() + 1}-01-05T19:00`);
+  await press(buttonByText("Save crawl")!);
+  const post = vi.mocked(fetch).mock.calls.find(([input, init]) => requestUrl(input) === "/api/plans" && init?.method === "POST");
+  expect(post).toBeDefined();
+  expect(JSON.parse(String(post?.[1]?.body))).toMatchObject({
+    anchor: { venueId: "pub-a", source: "near", outcome: "route" },
+    context: { stopCount: 2 },
+  });
+  const patch = vi.mocked(fetch).mock.calls.find(([input, init]) => requestUrl(input) === `/api/plans/${PLAN_ID}` && init?.method === "PATCH");
   expect(patch).toBeDefined();
   expect(JSON.parse(String(patch?.[1]?.body)).context.stopCount).toBe(2);
 });

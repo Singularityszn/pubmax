@@ -415,8 +415,8 @@ describe("the route preview ask", () => {
     await mountWithMemberRead(state);
     await act(async () => editControl().click());
     await vi.waitFor(() => expect(container.querySelector('button[aria-label="Remove The Swan"]')).not.toBeNull());
-    expect(container.querySelector('button[aria-label="Remove The George"]')).toBeNull();
-    expect(container.querySelector('button[aria-label="Swap The George"]')).toBeNull();
+    expect(container.querySelector<HTMLButtonElement>('button[aria-label="Remove The George"]')?.disabled).toBe(true);
+    expect(container.querySelector<HTMLButtonElement>('button[aria-label="Swap The George"]')?.disabled).toBe(true);
     const second = container.querySelectorAll<HTMLElement>(".planStop__open")[1]!;
     await act(async () => second.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", altKey: true, bubbles: true })));
     expect([...container.querySelectorAll(".planStop__name")].map((node) => node.textContent)).toEqual(["The George", "The Swan", "The Crown"]);

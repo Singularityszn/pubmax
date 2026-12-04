@@ -3176,6 +3176,9 @@ function PlanComposerForm({
     if (activityRef.current !== "idle") return;
     pendingDraftSave.current = true;
     setStops(next);
+    setPlanAnchor((anchor) => anchor?.outcome === "anchor-only" && next.length > 1
+      ? { ...anchor, outcome: "route" }
+      : anchor);
     setGroundingProof(null);
     setCreateOperationKey(null);
     setRouteStatus(message);

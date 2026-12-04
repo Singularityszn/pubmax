@@ -3862,8 +3862,10 @@ describe("an accepted place the venue index has no name for", () => {
     });
     expect(document.querySelector("#plan-composer [role='alert']")).toBeNull();
     await click([...document.querySelectorAll("button")].find((node) => node.textContent?.trim() === "Edit stops")!);
-    expect(document.querySelector('button[aria-label="Remove The Held Arms"]')).toBeNull();
-    expect(document.querySelector('button[aria-label="Swap The Held Arms"]')).toBeNull();
+    await vi.waitFor(() => {
+      expect(document.querySelector<HTMLButtonElement>('button[aria-label="Remove The Held Arms"]')?.disabled).toBe(true);
+      expect(document.querySelector<HTMLButtonElement>('button[aria-label="Swap The Held Arms"]')?.disabled).toBe(true);
+    });
     await vi.waitFor(() => expect(document.querySelector('button[aria-label="Remove Pub B"]')).not.toBeNull());
     await click(document.querySelector<HTMLButtonElement>('button[aria-label="Remove Pub B"]')!);
     expect([...document.querySelectorAll(".planStop__name")].map((node) => node.textContent)).toEqual(["The Held Arms", "Pub C"]);

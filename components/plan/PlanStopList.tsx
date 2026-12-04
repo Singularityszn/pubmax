@@ -411,16 +411,18 @@ export default function PlanStopList({
                           <strong className={`planStop__price ${shownStamp.bandClass}`.trim()}>{shownStamp.text}</strong>
                         ) : <small className="planStop__unpriced">{priceStandingLabel("none")}</small>}
                         {ownCrawl ? <>
-                          {onManualSwap && !(firstLocked && index === 0) ? (
+                          {onManualSwap ? (
                             <button className="planStop__clear" type="button" data-stop-action
+                              disabled={firstLocked && index === 0}
                               onClick={() => onManualSwap(stop.key)} aria-label={`Swap ${stop.venueName}`}>
                               <ArrowLeftRight size={20} aria-hidden="true" />
                             </button>
                           ) : null}
-                          {canDelete ? <button
+                          {removable ? <button
                             className="planStop__clear"
                             type="button"
                             data-stop-action
+                            disabled={!canDelete}
                             onClick={(event) => remove(index, event.detail === 0)}
                             aria-label={`Remove ${stop.venueName}`}
                           >
