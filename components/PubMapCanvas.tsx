@@ -315,7 +315,7 @@ type PubMapCanvasProps = {
   selectedVenueId: string;
   selectedVenueRequestToken: number;
   closeVenueRequestToken?: number;
-  onVenueClick: (id: string) => void;
+  onVenueClick: (id: string, price?: string | null) => void;
   /**
    * The reader put a finger or a cursor on the map. Not a camera move: a tap on
    * open water is still somebody looking at the map rather than at the chrome,
@@ -327,7 +327,7 @@ type PubMapCanvasProps = {
    * Handed up whole (it exists nowhere else in the app) so PubMap can open the
    * unverified sheet without a lookup. Absent = base taps do nothing.
    */
-  onUkBasePubClick?: (pub: UkBasePub) => void;
+  onUkBasePubClick?: (pub: UkBasePub, fromPin?: boolean) => void;
   onUkBasePubsChange?: (pubs: UkBasePub[]) => void;
   onUkBaseStatusChange?: (status: UkBaseStreamStatus) => void;
   /**
@@ -1135,7 +1135,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
   const [activePoi, setActivePoi] = useState<{ name: string; category: PoiCategory } | null>(null);
 
   const onVenueClickRef = useRef(onVenueClick);
-  const onUkBasePubClickRef = useRef<((pub: UkBasePub) => void) | undefined>(undefined);
+  const onUkBasePubClickRef = useRef<((pub: UkBasePub, fromPin?: boolean) => void) | undefined>(undefined);
   const onUkBaseRestoreFailedRef = useRef(onUkBaseRestoreFailed);
   // The last base pub a tap resolved, so the selection camera has coordinates
   // for a pin that exists in no venue list. Keyed by id: a stale entry can
@@ -1173,9 +1173,9 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
   useEffect(() => {
     onVenueClickRef.current = onVenueClick;
     onUkBasePubClickRef.current = onUkBasePubClick
-      ? (pub) => {
+      ? (pub, fromPin) => {
           ukBaseSelectionRef.current = { id: pub.id, center: [pub.lng, pub.lat] };
-          onUkBasePubClick(pub);
+          onUkBasePubClick(pub, fromPin);
         }
       : undefined;
     onUkBaseRestoreFailedRef.current = onUkBaseRestoreFailed;

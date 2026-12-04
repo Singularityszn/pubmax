@@ -20,6 +20,8 @@ import type { ZonePintIndex } from "@/lib/zones";
 // and each crosses the wire once.
 import "@/lib/venues";
 import "@/lib/ukBasePubs";
+import "@/components/mobile/mobileMapShell.css";
+import "@/components/mobile/exploreMapDock.css";
 
 // next/dynamic hands its loading component no props, so the city the shell is
 // about reaches the held skeleton through context instead. The placeholder

@@ -158,7 +158,11 @@ For each key, the newest observation wins. Equal timestamps keep the lowest pric
 `ukPriceBundleCollectKey` and `bundleRowSupersedes` in `lib/ukPriceBundle.ts`
 own this ordering, shared with the site-harvest ledger.
 Before keying or publication, `normalizeSiteHarvestLedgerRow` in
-`lib/siteHarvestLedgerCore.ts` splits a trailing wine measure from a legacy name
+`lib/siteHarvestLedgerCore.ts` reclassifies recognised cider labels recorded as
+beer to `other`. It checks the drink after a mixed beer and cider heading, and
+leaves other categories unchanged. The source ledger remains unchanged.
+The bundle builder applies the same category correction to drink-price updates.
+The normaliser also splits a trailing wine measure from a legacy name
 when no serving field exists. "Merlot 175ml" and "Merlot" with `175ml` therefore
 share a key; this does not change the observation date.
 It first drops a leading Markdown heading mark (`#` to `######`) from a name.

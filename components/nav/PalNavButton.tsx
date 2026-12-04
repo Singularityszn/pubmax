@@ -18,12 +18,9 @@ import { pubPalMascotSlugFor } from "@/lib/pubPalMascot";
 // meets a Pal and a person with one talks to it. It is a door, not a tab
 // (navigationModel.ts keeps the five), and it is there from the first paint.
 // By the captain's call (1 Nov 2026, launch plan decision 13) it left the
-// phone dock, so it has three forms:
+// phone dock, so it has two forms:
 // - PalTopBarButton, an icon button in the phone top bar (SiteNav.tsx), on
 //   every page that carries the bar, Plan included;
-// - PalMapEdgeButton, the same icon button on the phone map's edge column
-//   (components/mobile/MobileMapShell.tsx), because the map draws its own top
-//   bar and that bar has no room for a sixth control;
 // - PalSiteNavButton, the desktop form styled by palNav.css.
 //
 // Only a person's OWN stored Pal puts a face on it: the Pal stored on this
@@ -142,11 +139,6 @@ function PalIconDoor({
 /** The Pal's door in the phone top bar, beside the theme and account controls. */
 export function PalTopBarButton({ pathname }: { pathname: string }) {
   return <PalIconDoor pathname={pathname} className="palTopBarDoor" variant="ghost" />;
-}
-
-/** The Pal's door on the phone map's edge column, above Near me. */
-export function PalMapEdgeButton({ pathname }: { pathname: string }) {
-  return <PalIconDoor pathname={pathname} className="mobileMapPalDoor" variant="secondary" />;
 }
 
 /** The desktop Pal button. palNav.css owns its responsive form. */

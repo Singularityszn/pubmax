@@ -179,7 +179,7 @@ async function newDrinkerLogsFirstPint(page: Page, door: LoginDoor): Promise<str
   await tapUntil(
     page.locator(".lpHero").getByRole("link", { name: LANDING_MAP_NAME }),
     "Open the map",
-    page.locator(".mobileMapTopbar"),
+    page.locator(".exploreMapDock"),
   );
   await expect(page).toHaveURL(/\/map$/);
 

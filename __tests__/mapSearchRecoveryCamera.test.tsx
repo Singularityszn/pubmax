@@ -5,7 +5,7 @@ import { createRoot } from "react-dom/client";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { useMapCamera } from "@/components/map/canvas/useMapCamera";
+import { phoneSelectCameraOffset, useMapCamera } from "@/components/map/canvas/useMapCamera";
 import type { Venue } from "@/lib/venues";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -73,5 +73,27 @@ it("shows known matches immediately after a pan while reactive query fits remain
     expect(map.fitBounds).toHaveBeenCalledTimes(2);
   } finally {
     act(() => root.unmount());
+  }
+});
+
+it("aims a phone pin the same whether or not the Explore dock carries the coverage note", () => {
+  const box = (top: number, bottom: number) => () => ({ top, bottom, height: bottom - top, left: 0, right: 390, width: 390, x: 0, y: top, toJSON: () => ({}) }) as DOMRect;
+  const chrome = document.createElement("div");
+  chrome.className = "mobileMapChrome";
+  chrome.getBoundingClientRect = box(0, 60);
+  const notice = document.createElement("div");
+  notice.className = "exploreMapNotice";
+  const note = document.createElement("p");
+  note.className = "cityPubsOnlyNote";
+  note.getBoundingClientRect = box(640, 680);
+  notice.append(note);
+  document.body.append(chrome, notice);
+  try {
+    const docked = phoneSelectCameraOffset(844, 0, 400);
+    note.remove();
+    expect(docked).toEqual(phoneSelectCameraOffset(844, 0, 400));
+  } finally {
+    chrome.remove();
+    notice.remove();
   }
 });

@@ -238,7 +238,7 @@ test("mobile map shell controls stay inside the coordinated chrome at 390px", as
   // The phone map chrome is ONE bar (design judgement 2026-08-01, finding 2.3).
   await expect(page.locator(".mobileMapRail")).toHaveCount(0);
 
-  for (const selector of [".mobileMapTopbar"]) {
+  for (const selector of [".exploreMapDock"]) {
     const control = page.locator(selector);
     await expect(control).toBeVisible();
     const box = await control.evaluate((element) => {

@@ -9,7 +9,6 @@ import {
   searchHasPlanHandoffParams,
   searchSuppressesMapFirstVisitArrival,
   setMapFirstVisitArrivalCardVisible,
-  shouldShowMapArrivalLocationCard,
   shouldShowMapFirstVisitArrival,
 } from "@/lib/mapFirstVisitArrival";
 import { fairPintActive, setFairPintSession } from "@/lib/fairPint";
@@ -48,16 +47,6 @@ describe("mapFirstVisitArrival", () => {
     setFairPintSession(true, 500, true);
     dismissMapFirstVisitArrivalOnMapUse();
     expect(fairPintActive()).toBe(true);
-  });
-
-  it.each([
-    ["mobile granted permission", true, "granted", false, false],
-    ["mobile visible position", true, "prompt", true, false],
-    ["mobile prompt permission", true, "prompt", false, true],
-    ["mobile denied permission", true, "denied", false, true],
-    ["desktop granted permission", false, "granted", false, true],
-  ] as const)("matches location card visibility for %s", (_label, mobile, permission, hasPosition, expected) => {
-    expect(shouldShowMapArrivalLocationCard({ eligible: true, mobile, permission, hasPosition })).toBe(expected);
   });
 
   it("shows only after pins reveal and only once per device", () => {

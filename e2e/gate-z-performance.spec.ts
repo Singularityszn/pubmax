@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
-import { expectMobileMapShellReady } from "./helpers/mobileMapShell";
+import { expectMobileMapShellReady, openPlanFromMobileMap } from "./helpers/mobileMapShell";
 
 type GateZMetrics = {
   lcpMs: number;
@@ -96,9 +96,8 @@ test("Gate Z mobile lab budgets stay inside the release targets", async ({ page 
   });
   const paint = await page.evaluate(() => window.__pubmaxGateZ ?? { lcpMs: 0, cls: 0, maxInteractionMs: 0, interactions: [] });
 
-  await expect(page.getByRole("button", { name: "Plan a pub crawl" })).toBeVisible({ timeout: 45_000 });
   const planningWarmup = page.waitForResponse((response) => response.request().method() === "GET" && response.url().includes("/api/plans/generate?cityId=") && response.status() === 204);
-  await page.getByRole("button", { name: "Plan a pub crawl" }).click();
+  await openPlanFromMobileMap(page);
   await planningWarmup;
   const planner = page.locator('.mobileSheetPortal[data-sheet-kind="planner"]');
   await planner.getByLabel("Where, how many, what budget").fill("Three quiet pubs in Barnes under £24");

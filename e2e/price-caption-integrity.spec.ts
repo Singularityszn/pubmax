@@ -358,8 +358,7 @@ for (const viewport of VIEWPORTS.filter(({ width }) => width >= 390)) {
     await expect(
       chip.getByRole("button", { name: "Dismiss Place story intro" }),
     ).toBeVisible();
-    await expect(page.locator(".mapPeek")).toHaveAttribute("data-covered", "true");
-    await expect(page.locator(".mobilePlanActivation")).toHaveCount(0);
+    await expect(page.locator(".explorePinCard")).toHaveCount(0);
 
     const geometry = await page.evaluate(() => {
       const chipElement = document.querySelector(".bandOnboardingChip");
@@ -434,7 +433,11 @@ for (const viewport of VIEWPORTS.filter(({ width }) => width >= 390)) {
     expect(attributionState.display).not.toBe("none");
     expect(attributionState.visibility).toBe("visible");
     expect(Number(attributionState.opacity)).toBeGreaterThan(0);
-    expect(attributionState.top).toBeGreaterThanOrEqual(geometry!.chip.bottom);
+    // The story card stands on the credit's measured stack, so it rises when the credit opens.
+    await expect.poll(async () => {
+      const [card, credit] = await Promise.all([chip.boundingBox(), attributionInner.boundingBox()]);
+      return credit!.y - (card!.y + card!.height);
+    }, { message: "the open licence text sits below the story card" }).toBeGreaterThanOrEqual(0);
     expect(attributionState.bottom).toBeLessThanOrEqual(geometry!.tab.y);
 
     await (await mobileMapShellControl(page, "more")).click();

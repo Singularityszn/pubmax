@@ -81,7 +81,7 @@
     },
     {
       "path": "/map",
-      "readySelector": ".mobileMapTopbar",
+      "readySelector": ".exploreMapDock",
       "settledSelectorHidden": ".mapLoading",
       "why": "The product. Its data loads client side, so the document is a shell and must stay one. This route is why the throttled rig exists: on its first full sweep it asked for 331 requests before it was interactive, against 148 before the map camera work landed. MapLibre reports its own maxBounds as the visible bounds until the camera settles, so a cold open briefly said it was looking at the whole United Kingdom and the shard ring took it literally, fetching all 244 London cells twice. boundsNameNowhere (lib/slimShards.ts) refuses a read from bounds that name no place, and the figure is now 125. The ceiling stays at 160 rather than ratcheting to the median, because the widest sample in that run was 147.",
       "serverRenderMs": 150,

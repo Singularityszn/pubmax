@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "sourceUrl": "https://www.peatspadeinn.co.uk/files/documents/autumn%20main%20menu%202026.pdf",
+  "observedAt": "2026-12-03T03:17:32.427Z",
+  "evidence": "Peat Spade Signature Código Paloma Spritz – Tequila, Grapefruit &amp; Prosecco £13.50\nWhisky Sour – Whisky, Lemon Juice, Bitters £9.95\nDark N Stormy – Rum &amp; Ginger Beer £10.95\nSpicy Mango Margarita – Tequilla, Mango, Cointreau £11.50",
+  "evidenceReadAt": "2026-12-03T03:17:32.427Z",
+  "reader": "Firecrawl read the pub's own published drinks list. A model transcribed each drink name, printed serving and printed price, and a mechanical check confirmed that every price and drink name appears in the quoted page text below. Food, offers, happy hour, flights, carafes, pitchers and add-ons were left out. Each serving is printed beside its price or as the column heading above it, and that heading is kept with the quote. A price whose serving the page does not print was left out. The page is on the pub's own website, its robots.txt allows the read, and the site terms do not restrict automated collection.",
+  "rows": [
+    {"host":"peatspadeinn.co.uk","venueId":"venue-uk-w243241417","osmId":"way/243241417","name":"The Peat Spade Inn","postcode":"SO20 6DR","lat":51.1325458,"lng":-1.4870298,"category":"cocktail","priceGbp":13.5,"drinkLabel":"Peat Spade Signature Código Paloma Spritz","sourceUrl":"https://www.peatspadeinn.co.uk/files/documents/autumn%20main%20menu%202026.pdf","observedAt":"2026-12-03T03:17:32.427Z","pubsOnHost":1,"linesOnPage":4},
+    {"host":"peatspadeinn.co.uk","venueId":"venue-uk-w243241417","osmId":"way/243241417","name":"The Peat Spade Inn","postcode":"SO20 6DR","lat":51.1325458,"lng":-1.4870298,"category":"cocktail","priceGbp":9.95,"drinkLabel":"Whisky Sour","sourceUrl":"https://www.peatspadeinn.co.uk/files/documents/autumn%20main%20menu%202026.pdf","observedAt":"2026-12-03T03:17:32.427Z","pubsOnHost":1,"linesOnPage":4},
+    {"host":"peatspadeinn.co.uk","venueId":"venue-uk-w243241417","osmId":"way/243241417","name":"The Peat Spade Inn","postcode":"SO20 6DR","lat":51.1325458,"lng":-1.4870298,"category":"cocktail","priceGbp":10.95,"drinkLabel":"Dark N Stormy","sourceUrl":"https://www.peatspadeinn.co.uk/files/documents/autumn%20main%20menu%202026.pdf","observedAt":"2026-12-03T03:17:32.427Z","pubsOnHost":1,"linesOnPage":4},
+    {"host":"peatspadeinn.co.uk","venueId":"venue-uk-w243241417","osmId":"way/243241417","name":"The Peat Spade Inn","postcode":"SO20 6DR","lat":51.1325458,"lng":-1.4870298,"category":"cocktail","priceGbp":11.5,"drinkLabel":"Spicy Mango Margarita","sourceUrl":"https://www.peatspadeinn.co.uk/files/documents/autumn%20main%20menu%202026.pdf","observedAt":"2026-12-03T03:17:32.427Z","pubsOnHost":1,"linesOnPage":4}
+  ]
+}

@@ -39,6 +39,7 @@ export type PaintedMapTapPoint = {
   /** `pin` opens a venue sheet; `cluster` opens the pubs inside it. */
   kind: "pin" | "cluster";
   priceGbp?: number;
+  freshPrice?: boolean;
   id: string;
   x: number;
   y: number;
@@ -128,6 +129,22 @@ function markId(
   return null;
 }
 
+function pinTargetId(target: NonNullable<ReturnType<typeof resolveClickHit>>): string | null | undefined {
+  if (target.kind === "pub" || target.kind === "route") {
+    return typeof target.feature.properties?.id === "string" ? target.feature.properties.id : null;
+  }
+  if (target.kind === "base") return ukBasePubFromFeature(target.feature)?.id;
+  if (target.kind === "cafe" || target.kind === "restaurant") return londonVenueIdFromFeature(target.feature);
+  return null;
+}
+
+function hasFreshPrice(kind: PaintedMapTapPoint["kind"], target: NonNullable<ReturnType<typeof resolveClickHit>>): boolean {
+  const properties = target.feature.properties;
+  return kind === "pin" && target.kind === "pub" && properties?.aging !== true &&
+    properties?.estimated !== true && typeof properties?.priceLabel === "string" &&
+    /^£\d+(?:\.\d{2})?(?: |$)/.test(properties.priceLabel);
+}
+
 export function paintedMapTapPoints(
   map: maplibregl.Map,
   pinLayerIds: readonly string[] = PIN_LAYERS,
@@ -186,18 +203,12 @@ export function paintedMapTapPoints(
         if (target.kind !== "cluster" || markId(target.feature, kind) !== id || !map.getSource("pubs")) continue;
       } else {
         if (!layers.includes(target.feature.layer.id)) continue;
-        const targetId = target.kind === "pub" || target.kind === "route"
-          ? (typeof target.feature.properties?.id === "string" ? target.feature.properties.id : null)
-          : target.kind === "base"
-            ? ukBasePubFromFeature(target.feature)?.id
-            : target.kind === "cafe" || target.kind === "restaurant"
-              ? londonVenueIdFromFeature(target.feature)
-              : null;
-        if (targetId !== id) continue;
+        if (pinTargetId(target) !== id) continue;
       }
 
       const price = kind === "cluster" ? readMinPrice(feature.properties) : feature.properties?.clusterPrice;
-      points.push({ kind, id, x, y, lng, lat, ...(typeof price === "number" && price > 0 ? { priceGbp: price } : {}) });
+      const freshPrice = hasFreshPrice(kind, target);
+      points.push({ kind, id, x, y, lng, lat, ...(typeof price === "number" && price > 0 ? { priceGbp: price } : {}), ...(freshPrice ? { freshPrice } : {}) });
       if (firstOnly) return;
     }
   };

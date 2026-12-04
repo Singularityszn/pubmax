@@ -1,3 +1,4 @@
+import { expectMobileMapShellReady } from "./helpers/mobileMapShell";
 import { expect, test, type Page } from "@playwright/test";
 
 import type { OverviewFoldKey } from "@/lib/venueOverviewFolds";
@@ -552,9 +553,9 @@ const FAMILY_SURFACES = [
     selector: ".mapArrivalCardActions button, .mapVenueKindFilterBtn, .mapToolbarDrinkLaneBtn, .planBtn",
     firstVisitMap: true,
   },
-  { route: "/map/manchester", width: 390, selector: ".mapArrivalCardActions button", firstVisitMap: true },
+  { route: "/map/manchester", width: 390, selector: ".exploreMapDock button", firstVisitMap: true },
   // The narrowest phone: the pair wrapped to two and three lines in halves.
-  { route: "/map/manchester", width: 320, selector: ".mapArrivalCardActions button", firstVisitMap: true },
+  { route: "/map/manchester", width: 320, selector: ".exploreMapDock button", firstVisitMap: true },
 ] as const;
 
 for (const surface of FAMILY_SURFACES) {
@@ -633,7 +634,7 @@ for (const width of [320, 390] as const) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await setTheme(page, "light");
     await page.goto("/map");
-    await expect(page.locator(".mobilePlanActivation")).toBeVisible({ timeout: 90_000 });
+    await expectMobileMapShellReady(page);
     await expect(page.locator(".mapToolbar .planBtn")).toHaveCount(0);
   });
 }
