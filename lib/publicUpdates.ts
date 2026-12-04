@@ -82,7 +82,7 @@ export const PUBLIC_UPDATES = [
     date: "2026-11-10",
     title: "Guinness prices across the UK, and London zone prices",
     changes: [
-      "Pub sheets and map pins show Guinness prices listed by Guinndex, for pubs across the UK.",
+      "Pub sheets and map pins show Guinness prices for pubs across the UK.",
       "A London pub with no listed pint shows the middle listed price for pubs in the same fare zone.",
       "Beer-by-area pages are back, and they say what to expect at a pub that lists no price.",
     ],

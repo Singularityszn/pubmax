@@ -41,6 +41,9 @@ const landing = read("components/landing/LandingPage.tsx");
 const sitemap = read("app/sitemap.ts");
 
 describe("legal content pages", () => {
+  it("does not claim that pub prices display Guinndex credit", () => {
+    expect(termsText).not.toMatch(/Guinndex/i);
+  });
   it("gives copyright owners a UK report path without a US oath requirement", () => {
     expect(termsText).toContain("Copyright reports");
     expect(termsText).toContain("Identify the copyrighted work");

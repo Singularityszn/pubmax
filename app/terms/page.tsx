@@ -308,9 +308,7 @@ export default function TermsPage() {
       <section className="legalSection" aria-labelledby="prices">
         <h2 id="prices" className="legalH2">How to read prices</h2>
         <p className="legalBody">
-          A price shows the figure only. Where a data source requires credit,
-          we credit it: Guinndex on a pub&rsquo;s sheet and page, and SpoonMe
-          on the Spoons value page. Pubs change prices, run happy
+          A price shows the figure only. Pubs change prices, run happy
           hours, charge differently on a match day, and make mistakes. People
           logging prices can make mistakes too. A figure here is a good steer,
           not a quote, and the pub is under no obligation to honour it.

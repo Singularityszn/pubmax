@@ -201,16 +201,6 @@ export const DATA_CREDITS: readonly DataCredit[] = [
     packMarks: [],
   },
   {
-    id: "guinndex",
-    name: "Guinndex UK, guinndex.co.uk",
-    sourceUrl: "https://guinndex.co.uk/",
-    licence: null,
-    licenceNote: "No reuse licence is recorded. Prices are quoted under the Guinndex's own quoting policy.",
-    attribution: "Guinness prices from the Guinndex UK (guinndex.co.uk).",
-    usedFor: "Guinness prices on pins, cards, lists, pub pages, sheets and Pal.",
-    packMarks: [],
-  },
-  {
     id: "greene-king-menus",
     name: "Greene King pub menus",
     sourceUrl: "https://www.greeneking.co.uk/",
