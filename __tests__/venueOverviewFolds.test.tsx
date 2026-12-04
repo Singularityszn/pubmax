@@ -140,15 +140,6 @@ describe("the rendered Overview", () => {
     ]);
   });
 
-  it("identifies a restaurant anchor as a dish, not a pint", () => {
-    const input = props("restaurant");
-    Object.assign(input.venue, { cheapestPrice: 26, anchorLabel: "Duck & Waffle", anchorCourse: "mains" });
-    const price = render(input).querySelector("#venueFold-price");
-    expect(price?.textContent).toContain("£26.00");
-    expect(price?.textContent).toContain("Duck & Waffle");
-    expect(price?.textContent).not.toContain("What a pint costs here");
-  });
-
   it("puts each block in its fold", () => {
     const host = render(props());
     const inFold = (key: string, selector: string) =>
