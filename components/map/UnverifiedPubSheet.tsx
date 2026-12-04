@@ -154,11 +154,6 @@ function sheetReadStatus(
   return communityStatus === "ready" ? listedStatus : communityStatus;
 }
 
-/**
- * The listed pint this sheet shows: only in the plain beer view, never over a
- * drinker's own report, and only while the one standing decider still calls
- * it listed, so a figure past its age falls back to the empty sheet.
- */
 function visibleListedPint(
   listed: { id: string; price: ListedPriceInput | null } | null,
   pubId: string,
@@ -167,7 +162,8 @@ function visibleListedPint(
   drinkLensCategory: DrinkCategory | null,
 ): ListedPriceInput | null {
   if (!listed?.price || listed.id !== pubId || hasCommunityPrice || experienceLens !== "all" || drinkLensCategory) return null;
-  return priceStandingFor({ listed: listed.price }).standing === "listed" ? listed.price : null;
+  const decision = priceStandingFor({ listed: listed.price });
+  return decision.standing === "listed" || decision.oldListed ? listed.price : null;
 }
 
 /** The community reports the lens can show: none for food, the soft and alcohol-free drinks without alcohol, else the selected drink's. */
@@ -244,13 +240,14 @@ function NoPriceLead({
 }
 
 function BaseListedPint({ listed, placeNoun, area }: { listed: ListedPriceInput; placeNoun: string; area: ReturnType<typeof priceBandAreaForVenue> }) {
+  const decision = priceStandingFor({ listed });
   return (
     <>
       <p className="unverifiedPubLead">
         We know this {placeNoun} from OpenStreetMap.
       </p>
       <div className="contributorPrice">
-        <TrustPill decision={priceStandingFor({ listed })} area={area} />
+        {decision.oldListed ? <PriceBadge variant="current">{formatPrice(listed.priceGbp)}</PriceBadge> : <TrustPill decision={decision} area={area} />}
         <ListedPriceLine listed={listed} />
       </div>
     </>

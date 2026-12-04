@@ -127,8 +127,8 @@ it.each(["empty", "unavailable", "http-error", "network-error"])("waits for the 
   }
 });
 
-it("keeps a listed price despite degraded metadata and clears it for another pub", async () => {
-  const listedPrice = { priceGbp: 6.5, publisher: "Guinndex", sourceUrl: "https://guinndex.co.uk/pub/the-pub-london", observedAt: new Date().toISOString() };
+it.each([new Date().toISOString(), "2020-01-01T00:00:00.000Z"])("keeps a listed price despite degraded metadata and clears it for another pub: %s", async (observedAt) => {
+  const listedPrice = { priceGbp: 6.5, publisher: "Guinndex", sourceUrl: "https://guinndex.co.uk/pub/the-pub-london", observedAt };
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ status: "degraded", overlay: null, listedPriceStatus: "ready", listedPrice }))));
   const container = document.createElement("div");
   const root = createRoot(container);
