@@ -3333,6 +3333,8 @@ export type Database = {
           grounding_expires_at: string | null;
           grounding_anchor_venue_id: string | null;
           grounding_anchor_source: string | null;
+          baseline_start_time: string | null;
+          baseline_first_stop_id: string | null;
         };
         Insert: {
           id: string;
@@ -3353,6 +3355,8 @@ export type Database = {
           grounding_expires_at?: string | null;
           grounding_anchor_venue_id?: string | null;
           grounding_anchor_source?: string | null;
+          baseline_start_time?: string | null;
+          baseline_first_stop_id?: string | null;
         };
         Update: {
           id?: string;
@@ -3373,6 +3377,8 @@ export type Database = {
           grounding_expires_at?: string | null;
           grounding_anchor_venue_id?: string | null;
           grounding_anchor_source?: string | null;
+          baseline_start_time?: string | null;
+          baseline_first_stop_id?: string | null;
         };
         Relationships: [
           {

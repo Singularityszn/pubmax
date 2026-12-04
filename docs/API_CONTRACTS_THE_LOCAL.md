@@ -638,10 +638,11 @@ The server stores proof metadata but omits the proof itself from public proposal
 
 Proposal creation and acceptance preserve the accepted first pub and every stop through the latest arrived or skipped position.
 Acceptance rechecks the current route revision, proof expiry and proposal-specific evidence for required needs.
+For proposals with a captured baseline, acceptance also compares the current start time and first stop with the proposal-time values. A mismatch returns `409` with code `PLAN_COLLAB_START_CHANGED` and leaves the proposal pending. Proposals created before the baseline migration have no baseline and bypass this comparison.
 Only an explicit host decision saves the proposal and increments the route revision.
 Creation, voting and decisions recheck live tokens and revocation inside their database transactions.
 Presence values do not grant or remove proposal permission.
-The [grounding checker](../lib/proposalGrounding.server.ts) and migration `0215` own the signature and transaction checks.
+The [grounding checker](../lib/proposalGrounding.server.ts) and the proposal migrations own the signature and transaction checks.
 
 #### Table signs
 
