@@ -201,36 +201,24 @@ async function sampleRoute(
  * The one interaction the sweep cannot suppress: a save that must really be
  * written, because the number is the acknowledgement rather than the tap.
  *
- * It runs on the keyless build's own in-memory plan store, so no durable row is
- * involved. Locking needs an account, so the host signs in before the clock
- * starts. The clock starts on the tap rather than on navigation: everything
+ * It runs against the disposable local database. The host signs in before the
+ * clock starts. The clock starts on the tap rather than on navigation: everything
  * before it is the /plan editable timing, already recorded separately, and
  * adding the two together would report neither.
  */
 async function timeAcknowledgedSave(page: Page): Promise<number> {
   await signInPerfAccount(page);
   await page.goto("/plan", { waitUntil: "load" });
-  const query = page.locator("#plan-describe-first-query");
-  await expect(query).toBeEditable({ timeout: PRODUCT_TIMING_CEILING_MS });
-  await query.fill("quiet in Clapham, not pricey");
-
-  // A control painted on the SERVER is tappable before React attaches, so
-  // Playwright's actionability check passes and the tap is dropped with nothing
-  // on screen saying so. The route then never posts and the wait spends its
-  // whole budget reporting an absence that was really a dropped tap. The house
-  // idiom is to retry the TAP rather than to assert harder on what follows it
-  // (AGENTS.md; e2e/plan-single-stop.spec.ts).
-  await expect(async () => {
-    await page.getByRole("button", { name: "Plan it", exact: true }).click();
-    await expect(page.locator(".planComposer__stop").first()).toBeVisible({ timeout: 20_000 });
-  }).toPass({ timeout: PRODUCT_TIMING_CEILING_MS });
-
-  const nameField = page.getByLabel("Your name");
-  if (await nameField.count()) await nameField.fill("Perf baseline");
-
-  // The clock starts on the tap that asks for the save, and the save is latched
-  // in the app, so a retried tap cannot mint a second plan.
-  const lockIn = page.getByRole("button", { name: "Lock it in" });
+  const start = page.getByRole("button", { name: "Build a crawl", exact: true });
+  await expect(start).toBeEnabled({ timeout: PRODUCT_TIMING_CEILING_MS });
+  await start.click();
+  const search = page.getByRole("searchbox", { name: "Find a pub" });
+  await expect(search).toBeEditable({ timeout: PRODUCT_TIMING_CEILING_MS });
+  await search.fill("Masque Haunt");
+  await page.getByRole("button", { name: "Add The Masque Haunt", exact: true }).click();
+  await page.getByRole("textbox", { name: "Name the crawl" }).fill("Performance baseline");
+  await page.getByLabel("Your name").fill("Perf baseline");
+  const lockIn = page.getByRole("button", { name: "Save crawl", exact: true });
   await expect(lockIn).toBeEnabled({ timeout: PRODUCT_TIMING_CEILING_MS });
   const startedAt = Date.now();
   await expect(async () => {

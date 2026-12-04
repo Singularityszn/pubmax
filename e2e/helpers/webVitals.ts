@@ -294,10 +294,9 @@ export const PRIMARY_INTERACTIONS: Record<string, PrimaryInteraction> = {
     label: "Meet your Pub Pal",
   },
   "/plan": {
-    selector: "#plan-describe-first-query",
-    kind: "type",
-    text: "quiet in Clapham",
-    label: "typing the outing into describe-first",
+    selector: ".planOwnCrawl__entry [data-primary-action] button",
+    kind: "click",
+    label: "Build a crawl",
   },
   "/map": {
     selector: ".mapLayersFab",
@@ -475,10 +474,13 @@ export async function timeVenueSheet(page: Page, path: string): Promise<number> 
   return msFromNavigationStart(page);
 }
 
-/** /plan: navigation to a composer field a person can type into. */
+/** /plan: navigation and the first tap until pub search is editable. */
 export async function timePlanEditable(page: Page): Promise<number> {
   await page.goto("/plan", { waitUntil: "commit" });
-  await expect(page.locator("#plan-describe-first-query")).toBeEditable({
+  const start = page.getByRole("button", { name: "Build a crawl", exact: true });
+  await expect(start).toBeEnabled({ timeout: PRODUCT_TIMING_CEILING_MS });
+  await start.click();
+  await expect(page.getByRole("searchbox", { name: "Find a pub" })).toBeEditable({
     timeout: PRODUCT_TIMING_CEILING_MS,
   });
   return msFromNavigationStart(page);
