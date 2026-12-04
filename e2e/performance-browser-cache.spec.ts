@@ -65,3 +65,48 @@ test("the home measurement uses the map control after a redirect", async ({ page
     await once(server, "close");
   }
 });
+
+test("the Plan measurement uses the first Build a crawl action", async ({ page }) => {
+  const { exercisePrimaryAction } = await import("./helpers/webVitals");
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html" });
+    response.end(`<main><section class="planOwnCrawl__entry"><div data-primary-action>
+      <button onclick="document.getElementById('result').textContent='opened'">Build a crawl</button>
+      </div></section><output id="result"></output></main>`);
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("Local Plan server did not start");
+  try {
+    await page.goto(`http://127.0.0.1:${address.port}/plan`);
+    expect(await exercisePrimaryAction(page, "/plan")).toBe(true);
+    await expect(page.locator("#result")).toHaveText("opened");
+  } finally {
+    server.close();
+    await once(server, "close");
+  }
+});
+
+test("the Plan editable timing waits for the pub search after the first tap", async ({ browser }) => {
+  const { timePlanEditable } = await import("./helpers/webVitals");
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html" });
+    response.end(`<main><button onclick="document.getElementById('pub').hidden=false">Build a crawl</button>
+      <label id="pub" hidden>Find a pub<input type="search"></label></main>`);
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("Local Plan timing server did not start");
+  const context = await browser.newContext({ baseURL: `http://127.0.0.1:${address.port}` });
+  try {
+    const page = await context.newPage();
+    expect(await timePlanEditable(page)).toBeGreaterThanOrEqual(0);
+    await expect(page.getByRole("searchbox", { name: "Find a pub" })).toBeEditable();
+  } finally {
+    await context.close();
+    server.close();
+    await once(server, "close");
+  }
+});
