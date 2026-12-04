@@ -6,7 +6,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { trackEvent } from "@/lib/analytics";
 import { authedActionFetch } from "@/lib/authedFetch";
-import { readProviderAccountRevision } from "@/lib/authProviderRevision";
+import { captureInviteAccount, type InviteAccountGuard } from "@/lib/inviteAccountGuard";
 import type { CrewMemberDTO, CrewPresenceStatus } from "@/lib/crew";
 import { trackCrewArrivedReceipts } from "@/lib/hostLoopAnalytics";
 import { subscribeToPlanCrew } from "@/lib/crewRealtime";
@@ -48,6 +48,36 @@ function definitiveInviteRefusal(status: number, body: unknown): boolean {
 const MALFORMED_INVITE_LINE =
   "This invite link isn't valid. Ask the host for a fresh one.";
 
+type PlanJoinRequest = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+
+/** Join after the mutation key is ready, and drop the join if the account changed. */
+export async function submitPlanCrewJoin(
+  input: { planId: string; inviteToken: string; userId: string | null },
+  guard: InviteAccountGuard = captureInviteAccount(),
+  mutationKey: (scope: string, value: unknown) => Promise<string> = (scope, value) => persistentPlanMutationKey(scope, value),
+  request: PlanJoinRequest = (url, init) => authedActionFetch(url, init ?? {}, { requiresIdentity: true }),
+): Promise<{ response: Response; operationKey: string } | null> {
+  const operationScope = `join:${input.planId}`;
+  const operationKey = await mutationKey(operationScope, { inviteToken: input.inviteToken, userId: input.userId });
+  if (!guard.same()) return null;
+  let response: Response;
+  try {
+    response = await request(`/api/plans/${input.planId}/join`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "idempotency-key": operationKey },
+      body: JSON.stringify({ inviteToken: input.inviteToken }),
+    });
+  } catch (error) {
+    if (!guard.same()) return null;
+    throw error;
+  }
+  if (!guard.same()) {
+    discardBody(response);
+    return null;
+  }
+  return { response, operationKey };
+}
+
 const STATUS_LABELS: Record<CrewPresenceStatus, string> = {
   in: "In",
   on_the_way: "On the way",
@@ -72,6 +102,7 @@ type PresenceRequestScope = {
 export default function PlanCrew({ planId, hostName }: { planId: string; hostName: string }) {
   const { user, handle, identityResolved, identityUnavailable } = useAuth();
   const userId = user?.id ?? null;
+  const accountIdRef = useRef(userId);
   const session = useViewerSession();
   // A seat goes out under the handle the server read for this account, so the
   // device's stored handle never stands in for it here.
@@ -204,6 +235,10 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
   }, []);
 
   useEffect(() => {
+    accountIdRef.current = userId;
+  }, [userId]);
+
+  useEffect(() => {
     const sync = () => setHashInviteToken(readInviteTokenFromHash() ?? heldPlanInviteJoin(safeSessionStorage(), planId, userId, Date.now()));
     sync();
     window.addEventListener("hashchange", sync);
@@ -317,17 +352,15 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
     }
     setPending(true);
     setError("");
+    const operationScope = `join:${planId}`;
+    accountIdRef.current = userId;
+    const guard = captureInviteAccount(() => accountIdRef.current);
     try {
-      const revision = readProviderAccountRevision();
-      const operationScope = `join:${planId}`;
-      const operationKey = await persistentPlanMutationKey(operationScope, { inviteToken, userId });
-      if (revision !== readProviderAccountRevision()) return;
-      const response = await authedActionFetch(`/api/plans/${planId}/join`, {
-        method: "POST",
-        headers: { "content-type": "application/json", "idempotency-key": operationKey },
-        body: JSON.stringify({ inviteToken }),
-      }, { requiresIdentity: true });
+      const submitted = await submitPlanCrewJoin({ planId, inviteToken, userId }, guard);
+      if (!submitted) return;
+      const { response, operationKey } = submitted;
       const body = await response.json().catch(() => null);
+      if (!guard.same()) return;
       if (!response.ok || !body?.memberToken) {
         if (definitiveInviteRefusal(response.status, body)) releasePlanInviteJoin(safeSessionStorage(), planId);
         throw new Error(

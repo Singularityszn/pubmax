@@ -9,10 +9,11 @@ import InviteMapLink from "@/components/plan/InviteMapLink";
 import { discardBody } from "@/lib/responseBody";
 import { trackEvent } from "@/lib/analytics";
 import { AuthActionSessionError, authedActionFetch } from "@/lib/authedFetch";
-import { readProviderAccountRevision } from "@/lib/authProviderRevision";
+import { captureInviteAccount, type InviteAccountGuard } from "@/lib/inviteAccountGuard";
 import { displayHandle } from "@/lib/handleDisplay";
 import { planAccountGate, planHandleClaimHref, planSignInHref } from "@/lib/planAccountGate";
 import {
+  inviteRsvpDeviceKey,
   isPlanInviteRsvpSummary,
   isRsvpStatus,
   markDeviceRsvpCommitted,
@@ -89,17 +90,15 @@ type InviteRsvpRequest = (input: RequestInfo | URL, init?: RequestInit) => Promi
 const accountRequest: InviteRsvpRequest = (input, init) =>
   authedActionFetch(input, init ?? {}, { requiresIdentity: true });
 
-/** Send through the member-bound route, falling back only after confirmed revocation. */
-export async function postInviteRsvp(
+function inviteRsvpRequestInit(
   input: InviteRsvpPostInput,
-  request: InviteRsvpRequest = accountRequest,
-): Promise<{ response: Response; capability: InviteRsvpSubmitCapability | null } | null> {
-  const revision = readProviderAccountRevision();
-  const send = (capability: InviteRsvpSubmitCapability | null) => request(
-    capability
+  capability: InviteRsvpSubmitCapability | null,
+): { url: string; init: RequestInit } {
+  return {
+    url: capability
       ? `/api/plans/${input.planId}/invite-rsvp`
       : `/api/invite/${encodeURIComponent(input.inviteToken)}/rsvp`,
-    {
+    init: {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
@@ -107,14 +106,57 @@ export async function postInviteRsvp(
         ...(capability ? { inviteToken: input.inviteToken, memberToken: capability.token } : {}),
       }),
     },
-  );
+  };
+}
 
-  const response = await send(input.capability);
+/** Send one reply and drop it when the captured account changes before the response is usable. */
+async function deliverInviteRsvp(
+  guard: InviteAccountGuard,
+  request: InviteRsvpRequest,
+  input: InviteRsvpPostInput,
+  capability: InviteRsvpSubmitCapability | null,
+): Promise<Response | null> {
+  if (!guard.same()) return null;
+  const { url, init } = inviteRsvpRequestInit(input, capability);
+  let response: Response;
+  try {
+    response = await request(url, init);
+  } catch (error) {
+    if (!guard.same()) return null;
+    throw error;
+  }
+  if (!guard.same()) {
+    discardBody(response);
+    return null;
+  }
+  return response;
+}
+
+/** Send through the member-bound route, falling back only after confirmed revocation. */
+export async function postInviteRsvp(
+  input: InviteRsvpPostInput,
+  request: InviteRsvpRequest = accountRequest,
+  readAccount?: () => string | null,
+): Promise<{ response: Response; capability: InviteRsvpSubmitCapability | null } | null> {
+  const action = captureInviteAccount(readAccount);
+  if (!action.same()) return null;
+  const first = inviteRsvpRequestInit(input, input.capability);
+  let response: Response;
+  try {
+    response = await request(first.url, first.init);
+  } catch (error) {
+    if (!action.same()) return null;
+    throw error;
+  }
+  if (!action.same()) {
+    discardBody(response);
+    return null;
+  }
   if (input.capability?.role !== "guest" || response.status !== 403) {
     return { response, capability: input.capability };
   }
   const error = await response.clone().json().catch(() => null) as { code?: unknown } | null;
-  if (revision !== readProviderAccountRevision()) {
+  if (!action.same()) {
     discardBody(response);
     return null;
   }
@@ -122,9 +164,16 @@ export async function postInviteRsvp(
     return { response, capability: input.capability };
   }
 
+  // The fallback starts after the refusal is known, and it still belongs to that account.
+  const fallback = captureInviteAccount(readAccount);
+  if (!action.same() || !fallback.same()) {
+    discardBody(response);
+    return null;
+  }
   discardBody(response);
   clearPlanCapability(input.planId);
-  return { response: await send(null), capability: null };
+  const retry = await deliverInviteRsvp(fallback, request, input, null);
+  return retry ? { response: retry, capability: null } : null;
 }
 
 type InviteRsvpMembershipBoundaryInput = Omit<InviteRsvpPostInput, "capability"> & {
@@ -136,17 +185,23 @@ export async function submitInviteRsvpAtMembershipBoundary(
   input: InviteRsvpMembershipBoundaryInput,
   restore: InviteRsvpRestore = restorePlanCapability,
   request: InviteRsvpRequest = accountRequest,
+  readAccount?: () => string | null,
 ): Promise<{ response: Response; capability: InviteRsvpSubmitCapability | null } | null> {
   const { currentToken, currentRole, ...postInput } = input;
-  const revision = readProviderAccountRevision();
+  const action = captureInviteAccount(readAccount);
   const capability = await resolveInviteRsvpSubmitCapability(
     input.planId,
     currentToken,
     currentRole,
     restore,
   );
-  if (revision !== readProviderAccountRevision()) return null;
-  return postInviteRsvp({ ...postInput, capability }, request);
+  if (!action.same()) return null;
+  const posted = await postInviteRsvp({ ...postInput, capability }, request, readAccount);
+  if (!posted || !action.same()) {
+    if (posted) discardBody(posted.response);
+    return null;
+  }
+  return posted;
 }
 
 /** Keep the live Plan authority aligned with the RSVP membership transition. */
@@ -264,7 +319,7 @@ export default function PlanInviteRsvp({
   venueIds: string[];
 }) {
   const [rsvp, setRsvp] = useState(initialRsvp);
-  const [reactions, setReactions] = useState(initialReactions);
+  const [reactions, setReactions] = useState<ReactionSummary>({ ...initialReactions, mine: [] });
   const { user, handle, identityResolved, identityUnavailable } = useAuth();
   const session = useViewerSession();
   // A reply goes out under the handle the server read for this account, so the
@@ -291,6 +346,8 @@ export default function PlanInviteRsvp({
   const viewerId = useRef<string | null>(user?.id ?? null);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
+  const signedInAccountId = user?.id ?? null;
+  const [seenAccountId, setSeenAccountId] = useState(signedInAccountId);
 
   // Host row control only after this browser restores a live host capability
   // for the Plan. Removal hits /api/plans/[id]/invite-rsvp so the path-scoped
@@ -317,6 +374,15 @@ export default function PlanInviteRsvp({
     () => null,
   );
   const status = selectedStatus ?? (rsvpRemembered === "declined" ? "declined" : null);
+  const inviteSearch = useSyncExternalStore(
+    () => () => {},
+    () => window.location.search,
+    () => "",
+  );
+  const replayTapped = accountReady && hasPendingPlanInviteRsvp(inviteSearch)
+    ? peekPendingPlanInviteRsvp(inviteSearch, token, safeLocalStorage())
+    : null;
+  const replayMissing = accountReady && hasPendingPlanInviteRsvp(inviteSearch) && !replayTapped;
 
   useEffect(() => {
     if (memberToken) return;
@@ -326,7 +392,6 @@ export default function PlanInviteRsvp({
   useEffect(() => {
     viewerId.current = user?.id ?? null;
     let cancelled = false;
-    setReactions((current) => ({ ...current, mine: [] }));
     if (!accountReady) return;
     void (async () => {
       try {
@@ -347,7 +412,7 @@ export default function PlanInviteRsvp({
     return () => {
       cancelled = true;
     };
-  }, [accountReady, token, user?.id]);
+  }, [accountReady, planId, token, user?.id]);
 
   const removeGuest = useCallback(
     async (rsvpId: string) => {
@@ -382,9 +447,12 @@ export default function PlanInviteRsvp({
     [memberToken, planId, removingId],
   );
 
+  const readAccount = useCallback(() => viewerId.current, []);
   const submitRsvp = useCallback(
-    async (chosen: RsvpStatus) => {
+    async (chosen: RsvpStatus, started?: InviteAccountGuard) => {
       if (submittingRsvp) return;
+      const action = started ?? captureInviteAccount(readAccount);
+      if (!action.same()) return;
 
       setStatus(chosen);
       setSubmittingRsvp(true);
@@ -398,8 +466,11 @@ export default function PlanInviteRsvp({
           status: chosen,
           currentToken: memberToken,
           currentRole: role,
-        });
-        if (!submitted) return;
+        }, restorePlanCapability, accountRequest, readAccount);
+        if (!submitted || !action.same()) {
+          if (submitted) discardBody(submitted.response);
+          return;
+        }
         const res = submitted.response;
         if (!res.ok) {
           const failure = res.status === 403 ? await res.clone().json().catch(() => null) as { code?: unknown } | null : null;
@@ -433,6 +504,7 @@ export default function PlanInviteRsvp({
           collaborationAuthorized?: unknown;
           crewCommitted?: unknown;
         };
+        if (!action.same()) return;
         if (isPlanInviteRsvpSummary(data.summary)) {
           if (!applyInviteRsvpCapability(planId, chosen, submitted.capability?.role ?? null, data)) {
             setRsvpError("Couldn't save that RSVP.");
@@ -459,12 +531,13 @@ export default function PlanInviteRsvp({
           setRsvpError("Couldn't save that RSVP.");
         }
       } catch (error) {
+        if (!action.same()) return;
         setRsvpError(error instanceof AuthActionSessionError ? error.message : "Couldn't save that RSVP.");
       } finally {
         setSubmittingRsvp(false);
       }
     },
-    [memberToken, planId, role, submittingRsvp, token],
+    [memberToken, planId, readAccount, role, submittingRsvp, token],
   );
 
   // Back from sign-in or the handle claim: finish the reply this device tapped,
@@ -475,14 +548,12 @@ export default function PlanInviteRsvp({
     submitRsvpRef.current = submitRsvp;
   }, [submitRsvp]);
   useEffect(() => {
-    if (!accountReady || pendingReplyHandled.current) return;
-    const { search } = window.location;
-    if (!hasPendingPlanInviteRsvp(search)) return;
+    if (!accountReady || pendingReplyHandled.current || !replayTapped) return;
+    const replay = captureInviteAccount(() => viewerId.current);
+    if (!replay.same()) return;
     pendingReplyHandled.current = true;
-    const tapped = peekPendingPlanInviteRsvp(search, token, safeLocalStorage(), Date.now());
-    if (tapped) void submitRsvpRef.current(tapped);
-    else setRsvpError("Pick your reply again and send it.");
-  }, [accountReady, token]);
+    void submitRsvpRef.current(replayTapped, replay);
+  }, [accountReady, replayTapped]);
 
   const onSubmit = useCallback(
     (event: React.FormEvent<HTMLFormElement>) => {
@@ -521,7 +592,7 @@ export default function PlanInviteRsvp({
         return;
       }
       if (!accountReady) return;
-      const started = viewerId.current;
+      const action = captureInviteAccount(() => viewerId.current);
       setPendingReaction(reaction);
       setReactionError(null);
 
@@ -531,7 +602,7 @@ export default function PlanInviteRsvp({
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ reaction }),
         });
-        if (viewerId.current !== started) {
+        if (!action.same()) {
           discardBody(res);
           return;
         }
@@ -541,13 +612,13 @@ export default function PlanInviteRsvp({
           return;
         }
         const data = (await res.json()) as { summary?: ReactionSummary };
-        if (viewerId.current !== started) return;
+        if (!action.same()) return;
         if (data.summary) {
           setReactions(data.summary);
           trackEvent("invite_reaction_toggled", { reaction, active: data.summary.mine.includes(reaction) });
         }
       } catch {
-        if (viewerId.current !== started) return;
+        if (!action.same()) return;
         setReactionError("Couldn't save that reaction.");
       } finally {
         setPendingReaction(null);
@@ -555,6 +626,27 @@ export default function PlanInviteRsvp({
     },
     [account, accountReady, pendingReaction, token],
   );
+
+  const reactionKey = `${signedInAccountId ?? ""}:${token}:${accountReady ? "1" : "0"}`;
+  const [seenReactionKey, setSeenReactionKey] = useState(reactionKey);
+  if (seenAccountId !== signedInAccountId) {
+    if (seenAccountId) {
+      try {
+        deviceStorage()?.removeItem(inviteRsvpDeviceKey(planId));
+      } catch {
+        // Storage denied. The mounted reply is still cleared below.
+      }
+    }
+    setSeenAccountId(signedInAccountId);
+    setStatus(null);
+    setCommittedStatus(null);
+    setRsvpError(null);
+    setUnsavedReply(null);
+  }
+  if (seenReactionKey !== reactionKey) {
+    setSeenReactionKey(reactionKey);
+    setReactions((current) => ({ ...current, mine: [] }));
+  }
 
   return (
     <div className="inviteRsvp">
@@ -597,9 +689,9 @@ export default function PlanInviteRsvp({
         </button>
       </form>
 
-      {rsvpError ? (
+      {rsvpError || replayMissing ? (
         <p className="inviteRsvp__error" role="status">
-          {rsvpError}
+          {rsvpError ?? "Pick your reply again and send it."}
           {rsvpPlanRecovery ? <> <Link prefetch={false} href={`/plan/${planId}`}>Open the plan</Link></> : null}
         </p>
       ) : null}

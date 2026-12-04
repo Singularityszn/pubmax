@@ -67,7 +67,7 @@ export default function PlanAccountGate({ children }: { children: ReactNode }) {
           pageHeading
           title="Sign in to plan a crawl"
           action={
-            <Link
+            <Link<string>
               href={planSignInHref(plannerPath)}
               onClick={() => keepGuestPlanForSignIn(safeLocalStorage(), safeSessionStorage())}
             >
@@ -82,7 +82,7 @@ export default function PlanAccountGate({ children }: { children: ReactNode }) {
           pageHeading
           title="Choose a handle to plan a crawl"
           action={
-            <Link href={planHandleClaimHref(plannerPath)}>Choose a handle</Link>
+            <Link<string> href={planHandleClaimHref(plannerPath)}>Choose a handle</Link>
           }
         />
       ) : (

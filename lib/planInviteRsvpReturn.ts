@@ -98,14 +98,14 @@ export function hasPendingPlanInviteRsvp(search: string): boolean {
 }
 
 /**
- * The reply to send now: the address must carry it AND this device must hold a
- * live marker for this invite. The marker is consumed, so it acts once.
+ * The reply to send now. The address must carry it, and this device must hold a
+ * live marker for this invite. The marker stays until takePendingPlanInviteRsvp.
  */
 export function peekPendingPlanInviteRsvp(
   search: string,
   token: string,
   storage: DoorMarkerStorage | null,
-  now: number,
+  now: number = Date.now(),
 ): RsvpStatus | null {
   const status = rsvpParam(search);
   if (!status) return null;
