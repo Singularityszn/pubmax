@@ -1,4 +1,4 @@
-import { expectMobileMapShellReady } from "./helpers/mobileMapShell";
+import { expectMobileMapShellReady, mobileMapShellControl } from "./helpers/mobileMapShell";
 import { expect, test, type Page } from "@playwright/test";
 
 import type { OverviewFoldKey } from "@/lib/venueOverviewFolds";
@@ -615,8 +615,8 @@ for (const width of [320, 390]) {
     await page.addInitScript(() => localStorage.removeItem("pubmax:map-first-visit-arrival:v1"));
     await page.goto("/map/manchester");
 
+    const search = await mobileMapShellControl(page, "search");
     const dock = page.getByRole("region", { name: "Explore controls" });
-    const search = dock.getByRole("button", { name: "Search the map" });
     await expect(search).toBeVisible();
     await expect(dock.locator(".exploreMapSearch")).toHaveCSS("border-top-left-radius", "6px");
     await expect(search).toHaveCSS("border-top-left-radius", "0px");
