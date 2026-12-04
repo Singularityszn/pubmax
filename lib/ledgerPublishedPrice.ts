@@ -1,4 +1,5 @@
 import { londonDayKey } from "@/lib/londonHour";
+import { isComparablePintServing, isPintServingField } from "@/lib/comparablePint.mjs";
 import type { PricedVenue } from "@/lib/priceUpdates";
 import { venueListedPint, type VenueListedPint } from "@/lib/venueListedPint";
 import { venuePriceLane, type VenueBundlePrices } from "@/lib/venuePriceLane";
@@ -32,12 +33,15 @@ export function ledgerPublishedPrice(venue: LedgerPriceVenue, bundle: VenueBundl
     };
   } else if (publishedLane?.lane === "old") {
     const { old } = publishedLane;
-    publishedPint = {
-      priceGbp: old.priceGbp,
-      pintName: old.drinkLabel ?? null,
-      publisher: old.publisher ? { label: old.publisher, url: old.sourceUrl ?? "" } : null,
-      observedOn: londonDayKey(new Date(old.observedAt)),
-    };
+    if ((old.servingSize == null || isPintServingField(old.servingSize)) &&
+      isComparablePintServing({ cheapestPint: old.drinkLabel, measure: old.measure })) {
+      publishedPint = {
+        priceGbp: old.priceGbp,
+        pintName: old.drinkLabel ?? null,
+        publisher: old.publisher ? { label: old.publisher, url: old.sourceUrl ?? "" } : null,
+        observedOn: londonDayKey(new Date(old.observedAt)),
+      };
+    }
   }
   return { pintVenue, listedPint, publishedLane, publishedPint };
 }
