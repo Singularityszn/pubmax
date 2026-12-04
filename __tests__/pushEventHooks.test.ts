@@ -41,6 +41,15 @@ beforeEach(async () => {
 });
 
 describe("Plan proposal updates", () => {
+  it("tells the host to review a changed start without sending an alert", async () => {
+    decide.mockResolvedValue({ ok: false, error: "start_changed" });
+    const response = await POST(new Request(`http://localhost/api/plans/${planId}/proposals/fake-proposal/decision`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ decision: "accepted", memberToken: "fake-member-token" }),
+    }), { params: Promise.resolve({ id: planId, proposalId: "fake-proposal" }) });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: "PLAN_COLLAB_START_CHANGED" });
+    expect(send).not.toHaveBeenCalled();
+  });
   it("delivers to the opted-in member once when a decision is retried", async () => {
     await memoryPushTokenStore.writePlanOwner({ token: "fake-device", platform: "ios" }, "fake-user", 1, undefined, undefined, 0);
     const submit = () => POST(new Request(`http://localhost/api/plans/${planId}/proposals/fake-proposal/decision`, {
