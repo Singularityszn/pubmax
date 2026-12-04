@@ -394,7 +394,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   This flow keeps your chosen pubs without generating suggestions or requesting your location. Draft pubs, order and details return after a reload when browser storage is available. Walking times labelled **About** and **straight line** are estimates that do not follow streets.
 
-  The summary shows your pub count and the cost per person for one displayed drink at each pub. It omits the cost if any stop has no price. **About** marks a cost that includes estimated prices. The walking total appears only when every leg has a time and identifies any straight-line estimates. Legs over 30 minutes show **Long walk. Check transport.**
+  The summary shows your pub count and the cost per person for one displayed drink at each pub. It omits the cost if any stop has no price. The walking total appears only when every leg has a time and identifies any straight-line estimates. Legs over 30 minutes show **Long walk. Check transport.**
 
   For suggestions, choose **Suggest pubs**. A priced starter route appears when available. Choose **Plan it** to plan that night for your own date. To plan a different night, describe it first, such as "Quiet wine in Clapham for 2", and then choose **Plan it**. **Options** holds the stop picker, **£20 crawl**, **Dry round**, **Tonight near me** and the example nights. If no priced route is available, **Plan it** requires a description. **Step by step** opens the guided questions. Before adding a pub or description, **Make your own crawl** returns to manual planning.
 
