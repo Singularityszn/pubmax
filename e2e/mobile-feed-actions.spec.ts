@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { expectHydrated } from "./helpers/streamedPage";
 
 const id = "60000000-0000-4000-8000-000000000081";
 const socialRoutes = [
@@ -103,7 +104,9 @@ test("the Social gate has one action and a way back to Explore", async ({ page }
   await expect(page.getByRole("link", { name: "Sign in", exact: true })).toHaveCount(1);
   const fits = await main.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   expect(fits).toBe(true);
-  await main.getByRole("link", { name: "Explore" }).click();
+  const explore = main.getByRole("link", { name: "Explore" });
+  await expectHydrated(explore);
+  await explore.click();
   await expect(page).toHaveURL(/\/map$/);
   expect(errors).toEqual([]);
 });

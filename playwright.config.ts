@@ -77,6 +77,7 @@ const E2E_TRACKED_OUTPUTS_ALLOWLIST =
 const E2E_PLAN_SIGNING_SECRET = DISPOSABLE_PLAN_AUTH
   ? process.env.PW_DISPOSABLE_PLAN_SIGNING_SECRET ?? ""
   : randomBytes(32).toString("base64url");
+process.env.PUBMAX_E2E_SOCIAL_SIGNING_SECRET = E2E_PLAN_SIGNING_SECRET;
 if (DISPOSABLE_PLAN_AUTH && Buffer.byteLength(E2E_PLAN_SIGNING_SECRET, "utf8") < 32) {
   throw new Error("Disposable Plan authentication requires one run-owned signing key.");
 }
@@ -162,6 +163,7 @@ export const E2E_SERVER_ENV = {
   PUBMAX_E2E_RATE_LIMIT_MAX: E2E_RATE_LIMIT_MAX,
   PUBMAX_E2E_LOGIN: "0",
   PUBMAX_E2E_KEYLESS: DISPOSABLE_PLAN_DB ? "0" : "1",
+  PUBMAX_E2E_SOCIAL_FIXTURE: DISPOSABLE_PLAN_DB ? "0" : "1",
   // Auth regressions may opt into the real public Supabase project.
   // Keep these as pass-throughs: browser tests must not fake auth over
   // the wire, and ordinary keyless runs remain network-independent.
