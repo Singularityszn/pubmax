@@ -8,7 +8,7 @@
 // (lib/doorMarker.ts).
 
 import type { Route } from "next";
-import { consumeDoorTaken, type DoorMarkerStorage } from "@/lib/doorMarker";
+import { consumeDoorTaken, peekDoorTaken, type DoorMarkerStorage } from "@/lib/doorMarker";
 import { isRsvpStatus, type RsvpStatus } from "@/lib/planInvite";
 import { CLASSIC_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
 
@@ -101,7 +101,7 @@ export function hasPendingPlanInviteRsvp(search: string): boolean {
  * The reply to send now: the address must carry it AND this device must hold a
  * live marker for this invite. The marker is consumed, so it acts once.
  */
-export function takePendingPlanInviteRsvp(
+export function peekPendingPlanInviteRsvp(
   search: string,
   token: string,
   storage: DoorMarkerStorage | null,
@@ -117,5 +117,11 @@ export function takePendingPlanInviteRsvp(
   } catch {
     return null;
   }
-  return consumeDoorTaken(storage, key, now, PLAN_INVITE_RSVP_DOOR_TTL_MS) ? status : null;
+  return peekDoorTaken(storage, key, now, PLAN_INVITE_RSVP_DOOR_TTL_MS) ? status : null;
+}
+
+export function takePendingPlanInviteRsvp(search: string, token: string, storage: DoorMarkerStorage | null, now: number): RsvpStatus | null {
+  const status = peekPendingPlanInviteRsvp(search, token, storage, now);
+  const key = doorKey(token);
+  return status && consumeDoorTaken(storage, key, now, PLAN_INVITE_RSVP_DOOR_TTL_MS) ? status : null;
 }

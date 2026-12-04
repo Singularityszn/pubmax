@@ -36,6 +36,7 @@ vi.mock("@/lib/authedFetch", () => ({
 import PlanInviteRsvp from "@/components/plan/PlanInviteRsvp";
 import PlanShortlistGuest from "@/components/plan/PlanShortlistGuest";
 import type { ShortlistView } from "@/lib/planShortlist";
+import { markPlanInviteRsvpDoorTaken, peekPendingPlanInviteRsvp } from "@/lib/planInviteRsvpReturn";
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -79,6 +80,21 @@ afterEach(async () => {
   container = null;
   auth.userId = "account-a";
   fetches.authedActionFetch.mockReset();
+  localStorage.clear();
+  window.history.replaceState(null, "", "/");
+});
+
+it.each(["going", "maybe", "declined"] as const)("keeps a failed %s reply for a later return", async (status) => {
+  window.history.replaceState(null, "", `/invite/${token}?rsvp=${status}`);
+  markPlanInviteRsvpDoorTaken(localStorage, token, status, Date.now());
+  const pending = installFetch();
+  await render(createElement(PlanInviteRsvp, { token, planId: "plan-1", initialRsvp: { counts: { going: 0, maybe: 0, declined: 0 }, guests: [] }, initialReactions: { counts: {}, mine: [] }, venueIds: [] } as never));
+  const post = pending.find((call) => call.method === "POST");
+  expect(post).toBeDefined();
+  await act(async () => post!.resolve(json({}, 500)));
+  expect(container!.textContent).toContain("Couldn't save that RSVP.");
+  expect(window.location.search).toBe(`?rsvp=${status}`);
+  expect(peekPendingPlanInviteRsvp(window.location.search, token, localStorage, Date.now())).toBe(status);
 });
 
 async function render(node: ReturnType<typeof createElement>) {
