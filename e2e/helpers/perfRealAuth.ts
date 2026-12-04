@@ -14,7 +14,7 @@ type PerfAccount = {
 };
 
 const accounts = new Map<Page, PerfAccount>();
-const options = { auth: { persistSession: false, autoRefreshToken: false } };
+const clientOptions = { auth: { persistSession: false, autoRefreshToken: false } };
 
 async function createPerfAccount(claimHandle = true): Promise<PerfAccount> {
   const url = process.env.PW_DISPOSABLE_SUPABASE_URL;
@@ -27,7 +27,7 @@ async function createPerfAccount(claimHandle = true): Promise<PerfAccount> {
   if (target.protocol !== "http:" || target.hostname !== "127.0.0.1" || target.pathname !== "/" || target.search || target.hash || target.username || target.password) {
     throw new Error("Performance Auth must use a disposable loopback Supabase instance.");
   }
-  const admin = createClient<Database>(url, serviceKey, options);
+  const admin = createClient<Database>(url, serviceKey, clientOptions);
   const nonce = randomBytes(12).toString("hex");
   const email = `perf-${nonce}@example.test`;
   const password = randomBytes(32).toString("base64url");
@@ -56,7 +56,7 @@ export async function signInPerfAccount(page: Page, options: { claimHandle?: boo
   }
   let refreshed = false;
   if (!account.session || (account.session.expires_at ?? 0) <= Date.now() / 1000 + 60) {
-    const client = createClient(account.url, account.publicKey, options);
+    const client = createClient(account.url, account.publicKey, clientOptions);
     const result = await client.auth.signInWithPassword({ email: account.email, password: account.password });
     if (result.error || !result.data.session) throw new Error("Disposable performance sign-in failed.");
     account.session = result.data.session;

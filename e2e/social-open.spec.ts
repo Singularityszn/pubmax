@@ -244,7 +244,9 @@ test.describe("social open dress rehearsal", () => {
     const mutualProfile = profile(mutual.userId);
     const strangerProfile = profile(stranger.userId);
     const body = `Friends-only rehearsal pint ${randomBytes(8).toString("hex")}`;
+    const publicBody = `Public rehearsal pint ${randomBytes(8).toString("hex")}`;
     let postId: string | undefined;
+    let publicPostId: string | undefined;
     try {
       const adults = await admin.from("adult_self_assertions").insert(users.map((user_id) => ({ user_id })));
       expect(adults.error).toBeNull();
@@ -267,30 +269,59 @@ test.describe("social open dress rehearsal", () => {
       expect(post.error).toBeNull();
       if (!post.data) throw new Error("Disposable Social post missing.");
       postId = post.data.id;
+      const publicPost = await admin.from("social_posts").insert({
+        author_profile_id: authorProfile.id,
+        author_handle: authorProfile.handle,
+        kind: "standard",
+        visibility: "public",
+        body: publicBody,
+        comment_policy: "open",
+        moderation_state: "approved",
+        moderated_at: new Date().toISOString(),
+      }).select("id").single();
+      expect(publicPost.error).toBeNull();
+      if (!publicPost.data) throw new Error("Disposable public Social post missing.");
+      publicPostId = publicPost.data.id;
 
-      for (const [page, account, visible] of [
-        [mutualPage, mutual, true],
-        [strangerPage, stranger, false],
-      ] as const) {
-        const response = await page.request.get("/api/social/posts?lane=following", {
-          headers: { authorization: `Bearer ${account.session!.access_token}` },
+      const loadFeed = async (page: Page) => {
+        const response = page.waitForResponse((reply) => {
+          const url = new URL(reply.url());
+          return reply.request().method() === "GET" && url.pathname === "/api/social/posts"
+            && url.searchParams.get("lane") === "following";
         });
-        expect(response.status()).toBe(200);
-        const result = await response.json() as { posts: Array<{ id: string }> };
-        expect(result.posts.some((item) => item.id === postId)).toBe(visible);
+        await page.goto("/social");
+        const feed = await response;
+        expect(feed.status()).toBe(200);
+        const result = await feed.json() as { posts: Array<{ id: string }> };
+        await expect(page.getByRole("button", { name: "Refresh posts" })).toBeVisible();
+        return result.posts;
+      };
+
+      for (const [page, visible] of [
+        [mutualPage, true],
+        [strangerPage, false],
+      ] as const) {
         await page.setViewportSize(VIEWPORT);
         await page.addInitScript(() => {
           localStorage.setItem("pubmax-tour-v1-done", "1");
           sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
         });
-        await page.goto("/social");
+        const posts = await loadFeed(page);
+        await expect(page.getByText(publicBody)).toBeVisible();
         if (visible) await expect(page.getByText(body)).toBeVisible();
-        else {
-          await expect(page.getByText("No posts here yet.")).toBeVisible();
-          await expect(page.getByText(body)).toHaveCount(0);
-        }
+        else await expect(page.getByText(body)).toHaveCount(0);
+        expect(posts.some((item) => item.id === postId)).toBe(visible);
       }
+      const exposed = await admin.from("social_posts").update({ visibility: "public" }).eq("id", postId);
+      expect(exposed.error).toBeNull();
+      const publicPosts = await loadFeed(strangerPage);
+      expect(publicPosts.some((item) => item.id === postId)).toBe(true);
+      await expect(strangerPage.getByText(body)).toBeVisible();
     } finally {
+      if (publicPostId) {
+        const deleted = await admin.from("social_posts").delete().eq("id", publicPostId);
+        if (deleted.error) throw new Error("Disposable public Social post cleanup failed.");
+      }
       if (postId) {
         const deleted = await admin.from("social_posts").delete().eq("id", postId);
         if (deleted.error) throw new Error("Disposable Social post cleanup failed.");
