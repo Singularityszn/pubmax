@@ -7,7 +7,10 @@ import { after } from "next/server";
 
 import { BRIEFING_PUSH_URL } from "@/lib/briefingArrival";
 import { DAY_MS } from "@/lib/dayMs";
+import { messageNotificationStore } from "@/lib/messageNotificationStore";
+import { readNativeMessagePushToken } from "@/lib/messagePushToken";
 import { isLimited } from "@/lib/pintDrops";
+import { decodeWebPushSubscription } from "@/lib/webPushSubscription";
 import { planCrewUserIds } from "@/lib/planCrewIdentity";
 import {
   PerTokenResult,
@@ -312,12 +315,44 @@ function combineSummaries(...summaries: PushDispatchSummary[]): PushDispatchSumm
   };
 }
 
+function socialPushDeviceKey({ platform, token }: PushTokenInput): string {
+  return platform === "web" ? `web:${decodeWebPushSubscription(token)?.endpoint ?? token}` : `${platform}:${token}`;
+}
+
+function messageBoundTarget(token: string): PushTokenInput | null {
+  return readNativeMessagePushToken(token) ?? (decodeWebPushSubscription(token) ? { platform: "web", token } : null);
+}
+
+/**
+ * Devices for Plan, host RSVP, Crew and start-change alerts: Plan alert
+ * bindings plus message-bound devices of people who have not turned Plan
+ * alerts off. One device that sits in both registries gets one alert.
+ */
+async function resolveSocialPushTargets(
+  userIds: readonly string[],
+  planAlertTargets: (userIds: string[]) => Promise<PushTokenInput[]> = (ids) => pushTokenStore().accountTargets(ids),
+): Promise<PushTokenInput[]> {
+  const unique = [...new Set(userIds)];
+  if (unique.length === 0) return [];
+  const store = messageNotificationStore();
+  const [planBound, messageBound] = await Promise.all([
+    planAlertTargets(unique),
+    Promise.all(unique.map((userId) => store.planAlertTargets(userId).catch(() => []))),
+  ]);
+  const devices = new Map<string, PushTokenInput>();
+  for (const target of [...planBound, ...messageBound.flat().flatMap((token) => messageBoundTarget(token) ?? [])]) {
+    const key = socialPushDeviceKey(target);
+    if (!devices.has(key)) devices.set(key, target);
+  }
+  return [...devices.values()];
+}
+
 export async function notifyAccount(
   userId: string,
   payloads: AccountPushPayloads,
   beforeDelivery?: () => Promise<boolean>,
 ): Promise<PushDispatchSummary> {
-  const targets = await pushTokenStore().accountTargets([userId]);
+  const targets = await resolveSocialPushTargets([userId]);
   if (targets.length === 0 || (beforeDelivery && !await beforeDelivery())) return { ...EMPTY_SUMMARY };
   return combineSummaries(...await Promise.all([
     sendPushToTokens(targets.filter(({ platform }) => platform === "web"), payloads.web),
@@ -333,7 +368,7 @@ async function resolvePlanTokens(
   const members = await planCrewUserIds(planId);
   if (!members.ok) return [];
   const userIds = members.value.map(member => member.userId);
-  return pushTokenStore().planTargets(planId, await recipients(userIds));
+  return resolveSocialPushTargets(await recipients(userIds), (ids) => pushTokenStore().planTargets(planId, ids));
 }
 
 export async function notifyHostRsvpPush(

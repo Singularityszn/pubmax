@@ -25,7 +25,7 @@ export default function PlanPushPref(): React.JSX.Element | null {
     setNotice("");
     try {
       if (enabled) {
-        await releasePlanPush(user.id);
+        await releasePlanPush(user.id, undefined, true);
       } else {
         let failureMessage = "";
         const save = async (token: string, platform: "web" | "ios" | "android", signal?: AbortSignal) => {

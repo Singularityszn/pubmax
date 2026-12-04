@@ -261,8 +261,13 @@ the last claimed delivery attempt, so two pubs with the same name still alert.
 If no delivery is attempted, the claim is released. A Plan sends at most five in an hour. A Crew push names the
 person who acted. It goes only to a recipient who passes the Social check
 that Activity uses, so an account under 18 gets none. Each Crew sends at most one push to a person in five minutes.
-A Plan push opens Plans and a Crew push opens the Crew. Public push
-registrations do not receive these alerts.
+A start-change push opens that Plan, another Plan push opens Plans, and a Crew
+push opens the Crew. Public push registrations do not receive these alerts.
+Host-edit, host RSVP and Crew pushes also reach a device bound for message
+alerts, unless the person turned Plan alerts off. Turning Plan alerts off
+stores the opt-out on the server, and turning them on clears it. Sign-out and
+account switches do not. A device in both registries gets one push. Migration
+0300 adds the opt-out. Without it, message-bound devices get none of these pushes.
 A device sends an ordered detach before sign-out or account switch.
 The database keeps an ordering floor and advances the device generation on detach.
 A session keeps the generation from its start, so a stale tab cannot restore its

@@ -1247,16 +1247,19 @@ export type Database = {
           user_id: string;
           enabled: boolean;
           preview: boolean;
+          plan_alerts_off: boolean;
         };
         Insert: {
           user_id: string;
           enabled?: boolean;
           preview?: boolean;
+          plan_alerts_off?: boolean;
         };
         Update: {
           user_id?: string;
           enabled?: boolean;
           preview?: boolean;
+          plan_alerts_off?: boolean;
         };
         Relationships: [
           {

@@ -18,6 +18,7 @@
 
 import { callerUserId } from "@/lib/authServer";
 import { messageNotificationSessionId } from "@/lib/messageNotifications.server";
+import { messageNotificationStore } from "@/lib/messageNotificationStore";
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/boundedRequest.server";
@@ -83,6 +84,7 @@ export async function POST(request: Request): Promise<Response> {
     if (owner) {
       const result = await pushTokenStore().writePlanOwner(validation.input, owner.userId, owner.sequence, owner.sessionId, undefined, owner.generation);
       if (!result.applied) return publicApiError("Device ownership changed. Sign in again.", "CONFLICT", 409);
+      await messageNotificationStore().setPlanAlertsOff(owner.userId, false).catch(() => undefined);
       return jsonNoStore({ ok: true, generation: result.generation }, { status: 200 });
     } else await pushTokenStore().save(validation.input);
   } catch {
@@ -140,6 +142,10 @@ export async function PATCH(request: Request): Promise<Response> {
     const userId = await callerUserId(request);
     const sessionId = userId ? messageNotificationSessionId(request, userId) : null;
     if (!userId || !sessionId) return publicApiError("Sign in to manage Plan alerts.", "UNAUTHENTICATED", 401);
+    // Only the person's own turn-off records an opt-out. Sign-out and account
+    // switches detach the device without one. Record it first, so a failed
+    // write leaves Plan alerts on rather than message-bound phones unblocked.
+    if (body.optOut === true && body.expectedUserId === userId) await messageNotificationStore().setPlanAlertsOff(userId, true);
     const result = await pushTokenStore().writePlanOwner(validation.input, null, body.sequence as number, undefined, body.expectedUserId as string, undefined, body.expectedSessionId as string, userId, sessionId);
     if (!result.applied) return publicApiError("Device ownership changed. Try again.", "CONFLICT", 409);
     return jsonNoStore({ ok: true, generation: result.generation });

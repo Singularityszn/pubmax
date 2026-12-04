@@ -188,7 +188,7 @@ export async function enablePlanPush(token: string, platform: PushPlatform, user
     }
   }
 }
-export async function releasePlanPush(expectedUserId?: string, incomingBearer?: string): Promise<void> {
+export async function releasePlanPush(expectedUserId?: string, incomingBearer?: string, optOut = false): Promise<void> {
   const binding = readBinding();
   if (!binding || (expectedUserId && binding.userId !== expectedUserId)) return;
   const sequence = nextSequence();
@@ -198,7 +198,7 @@ export async function releasePlanPush(expectedUserId?: string, incomingBearer?: 
   try {
     const init: RequestInit = {
       method: "PATCH", headers: { "content-type": "application/json", ...(incomingBearer ? { authorization: `Bearer ${incomingBearer}` } : {}) },
-      body: JSON.stringify({ token: binding.token, platform: binding.platform, sequence, expectedUserId: binding.userId, expectedSessionId: binding.sessionId }), signal: controller.signal,
+      body: JSON.stringify({ token: binding.token, platform: binding.platform, sequence, expectedUserId: binding.userId, expectedSessionId: binding.sessionId, ...(optOut ? { optOut: true } : {}) }), signal: controller.signal,
     };
     const response = incomingBearer ? await fetch("/api/push-tokens", init) : await authedActionFetch("/api/push-tokens", init, { requiresIdentity: true });
     const status = response.status;
