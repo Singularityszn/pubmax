@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useRef } from "react";
+import { useCallback, useState } from "react";
 
 import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
@@ -10,12 +10,10 @@ import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
 export function usePlanActionRecovery() {
   const { user, providerAuthState } = useAuth();
-  const lastOwner = useRef(user?.id ?? null);
-  useLayoutEffect(() => {
-    if (user?.id) lastOwner.current = user.id;
-  }, [user?.id]);
-  return !user && providerAuthState === "unavailable" && !!lastOwner.current
-    && deviceAccountOwner(safeLocalStorage()) === lastOwner.current;
+  const [lastOwner, setLastOwner] = useState(user?.id ?? null);
+  if (user?.id && user.id !== lastOwner) setLastOwner(user.id);
+  return !user && providerAuthState === "unavailable" && !!lastOwner
+    && deviceAccountOwner(safeLocalStorage()) === lastOwner;
 }
 
 export function usePlanActionAccount(onBlocked?: (message: string) => void, onSignIn?: () => void, allowRecovery = false) {
