@@ -267,7 +267,7 @@ describe.each([
     expect(paloma.textContent).not.toContain("croftonparktavern.co.uk");
   });
 
-  it.each(["venue-uk-w234967160", "venue-1137z1c"])("credits a Guinndex price once, under the Guinness row, for %s", async (id) => {
+  it.each(["venue-uk-w234967160", "venue-1137z1c"])("shows a Guinndex price without attribution for %s", async (id) => {
     const href = "https://guinndex.co.uk/pub/fixture-pub-london";
     bundleRead.rows = [{
       venueId: id, name: "Fixture pub", lane: "listing-site", standing: "listed",
@@ -275,15 +275,11 @@ describe.each([
       sourceUrl: href, publisher: "Guinndex", observedAt: "2026-11-07T18:27:36.845Z", basis: null, sampleSize: null,
     }];
     const document = new JSDOM(await render(page, id)).window.document;
-    const credits = [...document.querySelectorAll("a")].filter((link) => link.href.startsWith("https://guinndex.co.uk/"));
-    expect(credits).toHaveLength(1);
-    const credit = defined(credits[0]);
-    expect(credit.href).toBe(href);
-    expect(credit.textContent).toBe("Guinndex · recorded 7 November 2026 · may have changed");
-    const row = credit.closest("li");
-    expect(row?.closest('section[aria-labelledby="pub-drinks-title"]')).not.toBeNull();
-    expect(row?.textContent).toContain("Guinness");
-    expect(row?.querySelector(".priceBadge")?.textContent).toBe("£4.15");
+    const row = defined([...document.querySelectorAll("li")].find((item) => item.textContent?.includes("Guinness") && item.textContent?.includes("£4.15")));
+    expect(row.closest('section[aria-labelledby="pub-drinks-title"]')).not.toBeNull();
+    expect(row.querySelector(".priceBadge")?.textContent).toBe("£4.15");
+    expect(row.textContent).not.toMatch(/Guinndex|recorded|November 2026|may have changed/i);
+    expect(row.querySelector('a[href*="guinndex.co.uk"]')).toBeNull();
   });
 
   it.each(["venue-uk-w234967160", "venue-1137z1c"])("keeps drink servings and evidence separate for %s", async (id) => {

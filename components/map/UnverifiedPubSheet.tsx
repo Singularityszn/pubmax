@@ -23,8 +23,6 @@ import VenueSheetPriceEntry from "@/components/map/inspector/VenueSheetPriceEntr
 import VenueDealPrices from "@/components/map/VenueDealPrices";
 import DealPriceComposer from "@/components/map/DealPriceComposer";
 import ListedPriceLine from "@/components/map/inspector/ListedPriceLine";
-import GuinndexNote from "@/components/ui/guinndex-note";
-import { guinndexQuote } from "@/lib/guinndexQuote";
 import TrustPill from "@/components/ui/trust-pill";
 import VenueSpoonsValueRow from "./inspector/VenueSpoonsValueRow";
 import { useVenueSheetOpened } from "@/components/map/useVenueSheetOpened";
@@ -260,7 +258,6 @@ function BaseListedPint({ listed, placeNoun, area }: { listed: ListedPriceInput;
       <div className="contributorPrice">
         <TrustPill decision={priceStandingFor({ listed })} area={area} />
         <ListedPriceLine listed={listed} />
-        <GuinndexNote quote={guinndexQuote(listed.sourceUrl, listed.observedAt)} />
       </div>
     </>
   );

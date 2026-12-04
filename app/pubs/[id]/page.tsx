@@ -5,8 +5,6 @@ import { cache } from "react";
 
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
-import GuinndexNote from "@/components/ui/guinndex-note";
-import { guinndexQuote } from "@/lib/guinndexQuote";
 import { LedgerLiveProvider } from "@/components/ledger/LedgerLive";
 import VenueImage from "@/components/media/VenueImage";
 import SiteNav from "@/components/nav/SiteNav";
@@ -156,7 +154,6 @@ function DrinkPricesSection({ prices }: {
               <div>
                 <span>{row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category)}</span>
                 {row.servingSize && row.servingSize !== "unknown" ? <p>{row.servingSize}</p> : null}
-                <GuinndexNote quote={guinndexQuote(row.sourceUrl, row.observedAt)} />
               </div>
               <PriceBadge>{formatPrice(row.priceGbp)}</PriceBadge>
             </li>

@@ -118,6 +118,8 @@ it("keeps a listed price despite degraded metadata and clears it for another pub
   try {
     await act(async () => root.render(createElement(UnverifiedPubSheet, { pub, communityPrices })));
     expect(container.textContent).toContain("£6.50");
+    expect(container.textContent).not.toMatch(/Guinndex|recorded|may have changed/i);
+    expect(container.querySelector('a[href*="guinndex.co.uk"]')).toBeNull();
     expect(container.querySelector(".unverifiedPubTag")?.textContent).toBe("Price");
     vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
     const nextPub = { ...pub, id: "venue-osm-n2" };

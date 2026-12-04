@@ -206,8 +206,8 @@ export const DATA_CREDITS: readonly DataCredit[] = [
     sourceUrl: "https://guinndex.co.uk/",
     licence: null,
     licenceNote: "No reuse licence is recorded. Prices are quoted under the Guinndex's own quoting policy.",
-    attribution: "Guinness prices from the Guinndex UK (guinndex.co.uk). On a pub's sheet and its pub page, each price links to that pub's Guinndex page and states the day it was recorded.",
-    usedFor: "Guinness prices on pins, cards, lists and Pal. A pub's sheet and its pub page add one line under the price with the day Guinndex recorded it, a note that it may have changed, and a link to that pub's Guinndex page.",
+    attribution: "Guinness prices from the Guinndex UK (guinndex.co.uk).",
+    usedFor: "Guinness prices on pins, cards, lists, pub pages, sheets and Pal.",
     packMarks: [],
   },
   {

@@ -5,7 +5,6 @@ import { PlusCircle } from "lucide-react";
 
 import PriceBadge from "@/components/PriceBadge";
 import TrustPill from "@/components/ui/trust-pill";
-import GuinndexNote from "@/components/ui/guinndex-note";
 import {
   LOG_PRICE_DOOR_LABEL,
   overviewPriceDoor,
@@ -18,7 +17,6 @@ import {
   type OldListedPrice,
 } from "@/lib/priceTier";
 import { pintPriceSplitRange } from "@/lib/pintDropAgreement";
-import { guinndexQuote, venuePriceLaneGuinndexQuote } from "@/lib/guinndexQuote";
 import { priceBand, priceBandAreaForVenue, type PriceBandArea } from "@/lib/priceBand";
 import { Amenity } from "@/components/map/venueInspectorBits";
 import { derivedAmenityStatus, type AmenityStatus } from "@/lib/venueTruth";
@@ -450,7 +448,6 @@ function UnpricedPubBlock({
           {formatPrice(oldListed.priceGbp)}
         </PriceBadge>
         {door}
-        <GuinndexNote quote={guinndexQuote(oldListed.sourceUrl, oldListed.observedAt)} />
       </div>
     );
   }
@@ -573,7 +570,6 @@ function VenuePriceSummary({
           {formatPrice(venue.cheapestPrice)}
         </PriceBadge>
         {door}
-        <GuinndexNote quote={venuePriceLaneGuinndexQuote(lane)} />
       </div>
     );
   }
@@ -585,7 +581,6 @@ function VenuePriceSummary({
           {formatPrice(lane.listed.priceGbp)}
         </PriceBadge>
         {door}
-        <GuinndexNote quote={venuePriceLaneGuinndexQuote(lane)} />
       </div>
     );
   }
@@ -620,7 +615,6 @@ function VenuePriceSummary({
         </PriceBadge>
         {pintShare ? <SharePintButton share={pintShare} className="venuePintShare" /> : null}
         {door}
-        <GuinndexNote quote={venuePriceLaneGuinndexQuote(lane)} />
       </div>
     );
   }
