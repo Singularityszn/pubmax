@@ -70,6 +70,13 @@ describe("buildMapVenueListModel — the list-toggle gate", () => {
     expect(buildMapVenueListModel([half, pint], null).rows.map((row) => row.id)).toContain("half");
     expect(mapVenueListCheapest([half, pint])?.venue.id).toBe("pint");
   });
+  it("does not rank a cocktail anchor as the cheapest pint", () => {
+    const bar = venue({ id: "bar", kind: "bar", cheapestPrice: 3, anchorLabel: "House cocktail", anchorObservedAt: RECENT_READ, anchorSourceUrl: "https://example.com/menu" });
+    const pint = venue({ id: "pint", cheapestPrice: 5 });
+    const model = buildMapVenueListModel([bar, pint], null, undefined, null, "this view", "ready", "cheapest");
+    expect(model.rows.map((row) => row.id)).toEqual(["pint", "bar"]);
+    expect(mapVenueListCheapest([bar, pint])?.venue.id).toBe("pint");
+  });
   it("is honest-empty on no venues (empty list, no truncation)", () => {
     const model = buildMapVenueListModel([], [-0.12, 51.5]);
     expect(model.rows).toEqual([]);

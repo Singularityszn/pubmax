@@ -227,6 +227,7 @@ export function mapVenueListSortPrice(
       : null;
   }
   const lane = mapVenuePintLane(venue, venueSignals, zoneIndex);
+  if (!isPubVenueKind(venue.kind) && (lane?.lane === "anchor" || (!lane && venue.anchorLabel))) return null;
   if (lane?.lane === "estimate" && isPubVenueKind(venue.kind) && mapVenueListPintPrice(venue, venueSignals) === null) return null;
   const listed = lane?.lane === "listed" ? lane.listed : lane?.lane === "old" ? lane.old : null;
   const comparable = lane?.lane === "contributor" || (listed
