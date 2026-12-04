@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { COMMUNITY_SHEET_FIXTURE_MAP_PATH } from "./helpers/communitySheetFixture";
+import { openPlanFromMobileMap } from "./helpers/mobileMapShell";
 import { pinLondonEvening } from "./helpers/planFirstPint";
 
 test.use({
@@ -89,10 +90,8 @@ test("venue and planner sheets preserve primary navigation and Enter submits", a
   await expectDockOwnsBottom(page);
   await page.locator(".mobileSheetPortal .surfaceNavHome").click();
   const planner = page.locator('.mobileSheetPortal[data-sheet-kind="planner"]');
-  await expect(async () => {
-    await page.getByRole("button", { name: "Plan a pub crawl" }).click();
-    await expect(planner).toBeVisible({ timeout: 1_000 });
-  }).toPass();
+  await openPlanFromMobileMap(page);
+  await expect(planner).toBeVisible();
   await expectDockOwnsBottom(page);
   const query = page.locator("#mobile-plan-query");
   await expect(query).toHaveAttribute("enterkeyhint", "go");

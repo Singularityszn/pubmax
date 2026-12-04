@@ -38,7 +38,7 @@ test("landing / serves, shows the hero and a direct map link without uncaught er
   // Hero headline (stable id in components/landing/LandingPage.tsx). Assert the
   // current product promise rather than retired campaign copy.
   await expect(page.locator("#hero-title")).toContainText(
-    "Plan the night. See the pint prices.",
+    "Find your next pub",
   );
 
   // Map entry is direct. City choice remains a separate, labelled route.
@@ -119,7 +119,7 @@ test("/feed redirects to Social and renders its reachable boundary state (issue 
   // Default Chromium has no signed-in account. The exact launch copy can move,
   // but the reachable boundary must remain honest and actionable.
   await expect(
-    page.getByRole("heading", { name: "Plans, photos and people" }),
+    page.getByRole("heading", { name: "Social", exact: true }),
   ).toBeVisible();
   // The first view offers a crawl before any public posts.
   await expect(page.getByRole("heading", { name: "Find a crawl to join", exact: true })).toBeVisible();
@@ -250,7 +250,7 @@ test("mobile map shell controls stay inside the coordinated chrome at 390px", as
   // The phone map chrome is ONE bar (design judgement 2026-08-01, finding 2.3).
   await expect(page.locator(".mobileMapRail")).toHaveCount(0);
 
-  for (const selector of [".mobileMapTopbar"]) {
+  for (const selector of [".exploreMapDock"]) {
     const control = page.locator(selector);
     await expect(control).toBeVisible();
     const box = await control.evaluate((element) => {

@@ -4,11 +4,11 @@
 // the layout.
 //
 // Honest by construction: the poster never claims more than the upstream gave.
-// Counts and provenance come straight from the CityMCP `things_to_do` result;
+// Counts come straight from the CityMCP `things_to_do` result;
 // an empty/absent result yields a clean generic poster rather than a fabricated
 // line, and every title is clamped (upstream text is untrusted).
 
-import { coverageLabel, provenanceLabel, type TonightOpportunity } from "@/lib/tonight";
+import { coverageLabel, type TonightOpportunity } from "@/lib/tonight";
 
 export type TonightPosterModel = {
   /** Fixed brand headline. */
@@ -17,8 +17,6 @@ export type TonightPosterModel = {
   coverage: string;
   /** Up to three clamped event titles to tease on the card (may be empty). */
   titles: string[];
-  /** Provenance line, always ending "· via CityMCP London". */
-  provenance: string;
 };
 
 const TITLE = "Tonight in London";
@@ -53,6 +51,5 @@ export function buildTonightPosterModel(
     title: TITLE,
     coverage: coverageLabel(ops.length),
     titles,
-    provenance: `${provenanceLabel(result?.asOf)} · via CityMCP London`,
   };
 }

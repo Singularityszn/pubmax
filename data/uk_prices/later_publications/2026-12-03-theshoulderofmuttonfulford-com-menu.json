@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "sourceUrl": "https://www.theshoulderofmuttonfulford.com/menu",
+  "observedAt": "2026-12-03T03:20:35.278Z",
+  "evidence": "Pot of Tea £3.60\nWhite Americano £4.10\nLatte £4.10\nCappuccino £4.10\nLuxury Hot Chocolate With whipped cream. £4.10\nLiqueur Coffee Baileys, Tia Maria, Irish, Brandy. £7.50",
+  "evidenceReadAt": "2026-12-03T03:20:35.278Z",
+  "reader": "Firecrawl read the pub's own published drinks list. A model transcribed each drink name, printed serving and printed price, and a mechanical check confirmed that every price and drink name appears in the quoted page text below. Food, offers, happy hour, flights, carafes, pitchers and add-ons were left out. Each serving is printed beside its price or as the column heading above it, and that heading is kept with the quote. A price whose serving the page does not print was left out. The page is on the pub's own website, its robots.txt allows the read, and the site terms do not restrict automated collection.",
+  "rows": [
+    {"host":"theshoulderofmuttonfulford.com","venueId":"venue-uk-w124438895","osmId":"way/124438895","name":"The Shoulder of Mutton","postcode":"ST11 9QS","lat":52.9394043,"lng":-2.0709458,"category":"coffee","priceGbp":3.6,"drinkLabel":"Pot of Tea","sourceUrl":"https://www.theshoulderofmuttonfulford.com/menu","observedAt":"2026-12-03T03:20:35.278Z","pubsOnHost":1,"linesOnPage":6},
+    {"host":"theshoulderofmuttonfulford.com","venueId":"venue-uk-w124438895","osmId":"way/124438895","name":"The Shoulder of Mutton","postcode":"ST11 9QS","lat":52.9394043,"lng":-2.0709458,"category":"coffee","priceGbp":4.1,"drinkLabel":"White Americano","sourceUrl":"https://www.theshoulderofmuttonfulford.com/menu","observedAt":"2026-12-03T03:20:35.278Z","pubsOnHost":1,"linesOnPage":6},
+    {"host":"theshoulderofmuttonfulford.com","venueId":"venue-uk-w124438895","osmId":"way/124438895","name":"The Shoulder of Mutton","postcode":"ST11 9QS","lat":52.9394043,"lng":-2.0709458,"category":"coffee","priceGbp":4.1,"drinkLabel":"Latte","sourceUrl":"https://www.theshoulderofmuttonfulford.com/menu","observedAt":"2026-12-03T03:20:35.278Z","pubsOnHost":1,"linesOnPage":6},
+    {"host":"theshoulderofmuttonfulford.com","venueId":"venue-uk-w124438895","osmId":"way/124438895","name":"The Shoulder of Mutton","postcode":"ST11 9QS","lat":52.9394043,"lng":-2.0709458,"category":"coffee","priceGbp":4.1,"drinkLabel":"Cappuccino","sourceUrl":"https://www.theshoulderofmuttonfulford.com/menu","observedAt":"2026-12-03T03:20:35.278Z","pubsOnHost":1,"linesOnPage":6},
+    {"host":"theshoulderofmuttonfulford.com","venueId":"venue-uk-w124438895","osmId":"way/124438895","name":"The Shoulder of Mutton","postcode":"ST11 9QS","lat":52.9394043,"lng":-2.0709458,"category":"coffee","priceGbp":4.1,"drinkLabel":"Luxury Hot Chocolate","sourceUrl":"https://www.theshoulderofmuttonfulford.com/menu","observedAt":"2026-12-03T03:20:35.278Z","pubsOnHost":1,"linesOnPage":6},
+    {"host":"theshoulderofmuttonfulford.com","venueId":"venue-uk-w124438895","osmId":"way/124438895","name":"The Shoulder of Mutton","postcode":"ST11 9QS","lat":52.9394043,"lng":-2.0709458,"category":"other","priceGbp":7.5,"drinkLabel":"Liqueur Coffee","sourceUrl":"https://www.theshoulderofmuttonfulford.com/menu","observedAt":"2026-12-03T03:20:35.278Z","pubsOnHost":1,"linesOnPage":6}
+  ]
+}

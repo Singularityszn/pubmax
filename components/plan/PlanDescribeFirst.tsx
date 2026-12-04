@@ -269,7 +269,6 @@ export default function PlanDescribeFirst({
     <Screen
       as="section"
       className="planDescribeFirst planPage__intro"
-      kicker="Plan"
       title={PLAN_HEADING}
       titleId="plan-describe-first-title"
       actionsAfterContent
@@ -293,7 +292,7 @@ export default function PlanDescribeFirst({
             {PLAN_STEP_BY_STEP_LABEL}
           </button>
           {onMakeOwnCrawl ? (
-            <button type="button" disabled={!ready} onClick={onMakeOwnCrawl}>Make your own crawl</button>
+            <button type="button" disabled={!ready} onClick={onMakeOwnCrawl}>Build a crawl</button>
           ) : null}
         </>
       }
@@ -326,7 +325,7 @@ export default function PlanDescribeFirst({
         />
         {emptyAsk && !query.trim() ? (
           <p id="plan-describe-first-empty" className="planDescribeFirst__empty" role="alert">
-            Say where, how many and what budget, for example quiet in Clapham for 4.
+            Add an area, group size and budget.
           </p>
         ) : null}
       </div>

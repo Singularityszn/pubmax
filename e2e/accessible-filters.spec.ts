@@ -1,5 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
+import { openPlanFromMobileMap } from "./helpers/mobileMapShell";
+
 // Accessible-venue filters E2E (PRD issue #28). WebGL-AGNOSTIC and read-only:
 // the controls now live inside the single coordinated planner sheet. Assert
 // the checkboxes stay labelled and keyboard-operable without touching canvas.
@@ -21,9 +23,7 @@ async function openPlanner(page: Page) {
   const response = await page.goto("/map");
   expect(response?.status()).toBe(200);
   await expect(page.locator(".mapCanvasWrap")).toBeVisible();
-  const activation = page.getByRole("button", { name: "Plan a pub crawl" });
-  await expect(activation).toBeEnabled();
-  await activation.click();
+  await openPlanFromMobileMap(page);
   const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="planner"]');
   await expect(sheet).toBeVisible();
   return sheet;

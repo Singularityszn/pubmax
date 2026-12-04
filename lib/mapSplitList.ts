@@ -22,12 +22,10 @@ import {
   type CategoryPriceIndexStatus,
   type MapLensPrice,
 } from "@/lib/mapExperienceLens";
-import { MAP_PEEK_MAX_WALK_MINUTES } from "@/lib/mapPeek";
 import type {
   LondonRestaurantListModel,
   UkBasePubListModel,
 } from "@/lib/mapVenueList";
-import { nearPriceTrustLabel } from "@/lib/nearPriceTrust";
 import { dropLaneInputsFor, type PintTrustState } from "@/lib/pintTrust";
 import { priceAgeFor } from "@/lib/priceTier";
 import { peekPriceChip } from "@/lib/pubMap";
@@ -180,14 +178,13 @@ function mapSplitListFavoritePintPrice(venue: Venue, beer: Beer): MapSplitListPr
   const price = favoritePintPriceEvidence(venue, beer.id);
   if (!price) return { ...NO_PRICE, caption: `${beer.label} price unavailable` };
   const publisher = price.publisher?.label;
-  const day = mapSplitListDay(price.observedAt);
   return {
     ...NO_PRICE,
     figure: formatPrice(price.priceGbp),
     bandGbp: price.priceGbp,
     observed: true,
-    caption: `${beer.label} · ${publisher ?? "Publisher not recorded"}`,
-    day: day ?? "Read date not recorded",
+    caption: beer.label,
+    day: null,
     aging: priceAgeFor("published", price.observedAt) === "aging",
     rankGbp: comparablePint({
       cheapestPrice: price.priceGbp,
@@ -204,9 +201,7 @@ function mapSplitListFavoritePintPrice(venue: Venue, beer: Beer): MapSplitListPr
  * docs/rules/components-sheets-chrome-and-navigation.md, under
  * "FROM 1024PX THE LIST SITS BESIDE THE MAP, AND THE TWO MOVE TOGETHER".
  *
- * A slim pin can have a recorded publisher before its price rows load.
- * Use nearPriceTrustLabel for that baseline so the sheet's fallback caption
- * does not incorrectly report that the publisher is missing.
+ * Price evidence remains internal to the selected lane.
  */
 export function mapSplitListPrice(
   venue: Venue,
@@ -266,14 +261,8 @@ export function mapSplitListPrice(
     figure: chip.figure,
     bandGbp: chip.priceGbp,
     observed: chip.observed,
-    caption: slimBaseline
-      ? nearPriceTrustLabel(
-          venue.priceSource ? "named" : "unrecorded",
-          venue.priceSource ?? null,
-          venue.priceObservedAt ?? null,
-        )
-      : chip.caption,
-    day: slimBaseline ? null : mapSplitListDay(laneObservedAt(lane, signal, venue)),
+    caption: slimBaseline ? "On record" : lane.lane === "listed" ? "Listed" : lane.lane === "baseline" || lane.lane === "sourced" ? chip.caption.split(" · ")[0]! : chip.caption,
+    day: lane.lane === "listed" || lane.lane === "baseline" || lane.lane === "sourced" ? null : mapSplitListDay(laneObservedAt(lane, signal, venue)),
     // A slim pin's read day is the one its own pin ages on (pinPriceAging).
     aging: slimBaseline
       ? priceAgeFor("published", venue.priceObservedAt ?? null) === "aging"
@@ -328,11 +317,14 @@ function distanceFrom(origin: Point | null, lng: number, lat: number): number | 
   return haversineKm([origin.lng, origin.lat], [lng, lat]);
 }
 
+/** Past this the figure is a guess about a long trip, so the walk is left off. */
+const MAX_WALK_MINUTES = 30;
+
 function walkFrom(reader: Point | null, lng: number, lat: number): number | null {
   const km = distanceFrom(reader, lng, lat);
   if (km === null) return null;
   const minutes = walkMinutesFromKm(km);
-  return minutes <= MAP_PEEK_MAX_WALK_MINUTES ? minutes : null;
+  return minutes <= MAX_WALK_MINUTES ? minutes : null;
 }
 
 function validPoint(point: Point | null | undefined): Point | null {

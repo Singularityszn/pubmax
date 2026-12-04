@@ -26,6 +26,7 @@ import DealPriceComposer from "@/components/map/DealPriceComposer";
 import ListedPriceLine from "@/components/map/inspector/ListedPriceLine";
 import TrustPill from "@/components/ui/trust-pill";
 import VenueSpoonsValueRow from "./inspector/VenueSpoonsValueRow";
+import { lazyPanel } from "@/components/map/lazyPanel";
 import { useVenueSheetOpened } from "@/components/map/useVenueSheetOpened";
 import {
   freshestCommunityPrice,
@@ -36,7 +37,7 @@ import {
   type CommunityPrice,
 } from "@/lib/communityPrice";
 import { DEFAULT_DRINK_LANE } from "@/lib/drinkLanes";
-import type { DrinkCategory } from "@/lib/drinks";
+import type { Drink, DrinkCategory } from "@/lib/drinks";
 import { parsePublicOverlay, type PublicHarvestOverlay } from "@/lib/harvestFold";
 import { discardBody } from "@/lib/responseBody";
 import type { UkBasePub } from "@/lib/ukBasePubs";
@@ -57,14 +58,8 @@ import {
 
 import "./unverifiedPubSheet.css";
 
-// The sheet behind a UK base pin - a pub OpenStreetMap knows about but the
-// curated venue index does not. It shows existing community reports or invites
-// the first one. A lone fresh pint report MARKS this pin, so the copy may say
-// so; it can never COLOUR it, because base features carry no price band or
-// recorded cheapest price. An estimate can label a grey pin.
-// Hence reach "mark" everywhere below: the mark is real, the colour is not, and
-// promising the colour to the first drinker in an uncovered town would be a
-// promise this layer cannot keep.
+// A drinker's first report marks the base pin. Listed pints carry their own band.
+const BaseDrinkMenu = lazyPanel(() => import("@/components/drinks/DrinkMenu"), "The menu could not open.");
 
 type UnverifiedPubSheetProps = {
   pub: UkBasePub;
@@ -153,9 +148,8 @@ function sheetReadStatus(
   listed: { id: string; status: VenuePriceReadStatus } | null,
   pubId: string,
   experienceLens: MapExperienceLens,
-  drinkLensCategory: DrinkCategory | null,
 ): VenuePriceReadStatus {
-  if (experienceLens !== "all" || drinkLensCategory) return communityStatus;
+  if (experienceLens === "food") return communityStatus;
   const listedStatus = listed?.id === pubId ? listed.status : "loading";
   if (communityStatus === "degraded" || listedStatus === "degraded") return "degraded";
   return communityStatus === "ready" ? listedStatus : communityStatus;
@@ -211,10 +205,10 @@ function NoPriceLead({
   venue: Venue;
 }) {
   const pricesKnown = readStatus === "ready";
-  if (pricesKnown && experienceLens === "no-alcohol") {
+  if (experienceLens === "no-alcohol" && readStatus !== "degraded") {
     return (
       <p className="unverifiedPubLead">
-        {drinkLensEmptyVenueNote(`regular ${NO_ALCOHOL_LENS_PRICE_NOUN}`, "ready")}
+        {drinkLensEmptyVenueNote(`regular ${NO_ALCOHOL_LENS_PRICE_NOUN}`, readStatus)}
       </p>
     );
   }
@@ -282,6 +276,83 @@ function listedPriceFromBody(value: unknown): ListedPriceInput | null {
   };
 }
 
+function useBaseSheetEvidence(pubId: string) {
+  const [overlay, setOverlay] = useState<PublicHarvestOverlay | null>(null);
+  const [places, setPlaces] = useState<{ id: string; record: PlacesEnrichmentRecord } | null>(null);
+  const [osm, setOsm] = useState<{ id: string; facts: OsmPubFacts } | null>(null);
+  const [listed, setListed] = useState<{ id: string; price: ListedPriceInput | null; status: VenuePriceReadStatus } | null>(null);
+  const [menu, setMenu] = useState<{ id: string; drinks: Drink[] } | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    void Promise.resolve().then(() => {
+      if (!controller.signal.aborted) {
+        setOverlay(null);
+        setListed(null);
+        setMenu(null);
+      }
+    });
+    (async () => {
+      try {
+        const res = await fetch(
+          `/api/harvest-overlay?venueId=${encodeURIComponent(pubId)}`,
+          { signal: controller.signal, headers: { accept: "application/json" } },
+        );
+        if (!res.ok) {
+          discardBody(res);
+          if (!controller.signal.aborted) setListed({ id: pubId, price: null, status: "degraded" });
+          return;
+        }
+        const body = (await res.json()) as { overlay?: unknown; placesContent?: PlacesEnrichmentRecord; osmFacts?: unknown; listedPrice?: unknown; listedPriceStatus?: unknown; drinkMenu?: Drink[] };
+        const listedPrice = listedPriceFromBody(body.listedPrice);
+        if (!controller.signal.aborted) setListed({
+          id: pubId,
+          price: listedPrice,
+          status: body.listedPriceStatus === "ready" || body.listedPriceStatus === "empty" ? "ready" : "degraded",
+        });
+        if (body.placesContent && !controller.signal.aborted) setPlaces({ id: pubId, record: body.placesContent });
+        if (!controller.signal.aborted) setMenu({ id: pubId, drinks: Array.isArray(body.drinkMenu) ? body.drinkMenu : [] });
+        const facts = osmPubFactsFromRow(body.osmFacts);
+        if (facts && !controller.signal.aborted) setOsm({ id: pubId, facts });
+        const parsed = parsePublicOverlay(body.overlay);
+        if (!parsed) return;
+        void Promise.resolve().then(() => {
+          if (!controller.signal.aborted) setOverlay(parsed);
+        });
+      } catch {
+        if (!controller.signal.aborted) setListed({ id: pubId, price: null, status: "degraded" });
+      }
+    })();
+    return () => controller.abort();
+  }, [pubId]);
+
+  return { overlay, places, osm, listed, menu };
+}
+
+function menuInView(menu: { id: string; drinks: Drink[] } | null, id: string, lens: MapExperienceLens, category: DrinkCategory | null) {
+  if (menu?.id !== id || lens === "food") return [];
+  if (lens === "no-alcohol") {
+    return menu.drinks.filter((drink) =>
+      drink.category === "soft-drink" || drink.category === "alcohol-free" || drink.alcoholType === "low-no");
+  }
+  return category ? menu.drinks.filter((drink) => drink.category === category) : menu.drinks;
+}
+
+function PublishedBaseMenu({ pub, drinks, open, onToggle }: {
+  pub: UkBasePub; drinks: Drink[]; open: boolean; onToggle: () => void;
+}) {
+  if (drinks.length === 0) return null;
+  return (
+    <div>
+      <Button type="button" variant="secondary" aria-expanded={open} aria-controls="base-pub-drinks" onClick={onToggle}>
+        {open ? "Hide drinks menu" : "Drinks menu"}
+      </Button>
+      <div id="base-pub-drinks">
+        {open ? <BaseDrinkMenu drinks={drinks} venueId={pub.id} venueName={pub.name} /> : null}
+      </div>
+    </div>
+  );
+}
+
 export default function UnverifiedPubSheet({
   pub,
   communityPrices,
@@ -293,10 +364,9 @@ export default function UnverifiedPubSheet({
   // hook the curated sheet uses.
   useVenueSheetOpened(pub.id, "uk_base");
   const [dealComposerOpen, setDealComposerOpen] = useState(false);
-  const [overlay, setOverlay] = useState<PublicHarvestOverlay | null>(null);
-  const [places, setPlaces] = useState<{ id: string; record: PlacesEnrichmentRecord } | null>(null);
-  const [osm, setOsm] = useState<{ id: string; facts: OsmPubFacts } | null>(null);
-  const [listed, setListed] = useState<{ id: string; price: ListedPriceInput | null; status: VenuePriceReadStatus } | null>(null);
+  const { overlay, places, osm, listed, menu } = useBaseSheetEvidence(pub.id);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const menuOpen = openMenuId === pub.id;
   const osmFacts = factsForPub(osm, pub.id);
   const detailVenue = applyPlacesEnrichment({
     ...slimVenueToPin({ id: pub.id, name: pub.name, lat: pub.lat, lng: pub.lng, borough: "", cheapestPrice: null }),
@@ -305,7 +375,7 @@ export default function UnverifiedPubSheet({
   }, places?.id === pub.id ? places.record : null);
   const { currentShareFeedback, shareVenue } = useVenueShare(detailVenue, null, formatSelectionHint(pub.lat, pub.lng));
   const communityStatus = communityPrices.venuePriceStatus.get(pub.id) ?? "idle";
-  const readStatus = sheetReadStatus(communityStatus, listed, pub.id, experienceLens, drinkLensCategory);
+  const readStatus = sheetReadStatus(communityStatus, listed, pub.id, experienceLens);
   const pricesKnown = readStatus === "ready";
   const rows = communityPrices.byVenueId.get(pub.id);
   const estimateIds = useMemo(() => pub.estimate ? [pub.id] : [], [pub.id, pub.estimate]);
@@ -321,49 +391,13 @@ export default function UnverifiedPubSheet({
       ? priceBand(communityPrice.priceGbp, baseBandArea)
       : null;
   const listedPrice = visibleListedPint(listed, pub.id, Boolean(communityPrice), experienceLens, drinkLensCategory);
-  const estimate = pub.estimate && pricesKnown && !rows?.length && !listedPrice && experienceLens === "all" && !drinkLensCategory && presence.get(pub.id) === "absent"
+  const menuDrinks = menuInView(menu, pub.id, experienceLens, drinkLensCategory);
+  const hasMenu = menuDrinks.length > 0;
+  const estimate = pub.estimate && pricesKnown && !rows?.length && !listedPrice && !hasMenu && experienceLens === "all" && !drinkLensCategory && presence.get(pub.id) === "absent"
     ? { ...pub.estimate, basis: `${pub.estimate.basis}:${pub.estimate.detail}` } : null;
   const drinkLensNoun = drinkLensCategory
     ? drinkLensPriceNoun(drinkLensCategory)
     : null;
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void Promise.resolve().then(() => {
-      if (!controller.signal.aborted) setOverlay(null);
-    });
-    (async () => {
-      try {
-        const res = await fetch(
-          `/api/harvest-overlay?venueId=${encodeURIComponent(pub.id)}`,
-          { signal: controller.signal, headers: { accept: "application/json" } },
-        );
-        if (!res.ok) {
-          discardBody(res);
-          if (!controller.signal.aborted) setListed({ id: pub.id, price: null, status: "degraded" });
-          return;
-        }
-        const body = (await res.json()) as { overlay?: unknown; placesContent?: PlacesEnrichmentRecord; osmFacts?: unknown; listedPrice?: unknown; listedPriceStatus?: unknown };
-        const listedPrice = listedPriceFromBody(body.listedPrice);
-        if (!controller.signal.aborted) setListed({
-          id: pub.id,
-          price: listedPrice,
-          status: body.listedPriceStatus === "ready" || body.listedPriceStatus === "empty" ? "ready" : "degraded",
-        });
-        if (body.placesContent && !controller.signal.aborted) setPlaces({ id: pub.id, record: body.placesContent });
-        const facts = osmPubFactsFromRow(body.osmFacts);
-        if (facts && !controller.signal.aborted) setOsm({ id: pub.id, facts });
-        const parsed = parsePublicOverlay(body.overlay);
-        if (!parsed) return;
-        void Promise.resolve().then(() => {
-          if (!controller.signal.aborted) setOverlay(parsed);
-        });
-      } catch {
-        if (!controller.signal.aborted) setListed({ id: pub.id, price: null, status: "degraded" });
-      }
-    })();
-    return () => controller.abort();
-  }, [pub.id]);
 
   // OSM states a pub or a bar, and the sheet says which. Calling a bar a pub is
   // a claim a reader can check on the pavement outside.
@@ -374,7 +408,7 @@ export default function UnverifiedPubSheet({
       <div className="unverifiedPubHead">
         <span className="unverifiedPubTag">
           <Sparkles size={14} aria-hidden="true" />
-          {sheetTag(Boolean(communityPrice), Boolean(listedPrice), readStatus, Boolean(estimate))}
+          {sheetTag(Boolean(communityPrice), Boolean(listedPrice) || hasMenu, readStatus, Boolean(estimate))}
         </span>
         <UnverifiedPubName pub={pub} />
         {detailVenue.address ? (
@@ -427,13 +461,13 @@ export default function UnverifiedPubSheet({
             />
           </div>
         </>
-      ) : listedPrice ? (
+      ) : listedPrice && !menuOpen ? (
         <BaseListedPint listed={listedPrice} placeNoun={placeNoun} area={baseBandArea} />
       ) : estimate ? (
         <div className="contributorPrice">
           <TrustPill decision={priceStandingFor({ estimate })} area={baseBandArea} basisNote={sampledPintEstimateNote(estimate)} />
         </div>
-      ) : (
+      ) : hasMenu ? null : (
         <NoPriceLead
           readStatus={readStatus}
           experienceLens={experienceLens}
@@ -443,6 +477,7 @@ export default function UnverifiedPubSheet({
         />
       )}
 
+      <PublishedBaseMenu pub={pub} drinks={menuDrinks} open={menuOpen} onToggle={() => setOpenMenuId(menuOpen ? null : pub.id)} />
       <VenueDealPrices venueId={pub.id} experienceLens={experienceLens} drinkLensCategory={drinkLensCategory} />
       <VenuePlacesDetails venue={detailVenue} links websiteLink />
       <VenueOsmDetails facts={detailVenue.osmFacts} />

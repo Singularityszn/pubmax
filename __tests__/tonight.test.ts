@@ -9,7 +9,6 @@ import {
   kindSlug,
   matchOpportunitiesToVenue,
   opportunityMatchesVenue,
-  provenanceLabel,
   walkLabel,
   walkMinutes,
 } from "@/lib/tonight";
@@ -66,19 +65,6 @@ describe("filterByKind", () => {
     expect(filterByKind(ops, "gig")).toHaveLength(1);
     expect(filterByKind(ops, "other")).toHaveLength(1);
     expect(filterByKind(ops, "market")).toHaveLength(0);
-  });
-});
-
-describe("provenanceLabel", () => {
-  it("formats a valid ISO timestamp from UTC parts (timezone-stable)", () => {
-    expect(provenanceLabel("2026-07-12T18:30:00Z")).toBe("Checked 12 Jul");
-    expect(provenanceLabel("2026-01-01T00:00:00Z")).toBe("Checked 1 Jan");
-  });
-
-  it("labels missing/unparseable freshness honestly", () => {
-    expect(provenanceLabel(null)).toBe("No date on this yet");
-    expect(provenanceLabel(undefined)).toBe("No date on this yet");
-    expect(provenanceLabel("not-a-date")).toBe("No date on this yet");
   });
 });
 

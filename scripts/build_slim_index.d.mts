@@ -69,3 +69,8 @@ export function bundleSlimHints(bundle: unknown): {
   softDrinkSubtypes: Map<string, Set<string>>;
   recordedPintVenueIds: Set<string> | null;
 };
+
+export function slimBundlePriceCoverage(
+  slim: readonly { id: string; cheapestPrice: number | null }[],
+  recordedPintVenueIds: ReadonlySet<string> | null,
+): { bundlePricesChecked?: true; recordedPintVenueIds?: string[] };

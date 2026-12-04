@@ -70,31 +70,6 @@ export function osmPubFactsFromRow(row: unknown): OsmPubFacts | null {
   return stated ? facts : null;
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-/** `2024-05-03` reads "3 May 2024", and a month-only check date `2024-05` reads "May 2024". */
-export function dayLabel(value: string): string | null {
-  const match = CHECK_DATE.exec(value);
-  if (!match) return null;
-  const [, year = "", month = "", day] = match;
-  const monthName = MONTHS[Number(month) - 1];
-  if (!monthName) return null;
-  if (day === undefined) return `${monthName} ${year}`;
-  const dayNumber = Number(day);
-  return dayNumber >= 1 && dayNumber <= 31 ? `${dayNumber} ${monthName} ${year}` : null;
-}
-
-/**
- * The day a fact is credited to. A mapper's check date says somebody checked
- * the pub on that day, so it reads "checked". Without one, the day is when we
- * read OpenStreetMap, so it reads "read" rather than claiming a check.
- */
-function creditDay(checkDate: string | undefined, readOn: string): string {
-  const checked = checkDate ? dayLabel(checkDate) : null;
-  if (checked) return `checked ${checked}`;
-  return `read ${dayLabel(readOn) ?? readOn}`;
-}
-
 type FactChip = { label: string; absent: boolean };
 
 const CHIP_WORDS: Record<
@@ -226,10 +201,10 @@ export function osmPubFactsView(facts: OsmPubFacts | null | undefined): OsmPubFa
   return {
     hours,
     hoursRaw,
-    hoursCredit: `OpenStreetMap hours, ${creditDay(facts.hoursCheckDate ?? facts.checkDate, facts.readOn)}`,
+    hoursCredit: "OpenStreetMap hours",
     chips,
     links,
     ownership,
-    credit: `OpenStreetMap, ${creditDay(facts.checkDate, facts.readOn)}`,
+    credit: "OpenStreetMap",
   };
 }

@@ -639,7 +639,7 @@ export default function MapToolbar({
 
       {/* Wild switch preview (components/wild/PalHopGate.tsx): renders nothing
           while the switch is off. The control itself is portalled to the map edge. */}
-      <PalHopGate placement="desktop" cityId={cityId} drinkLaneSelected={activeLane !== DEFAULT_DRINK_LANE} experienceView={experienceLens} />
+      <PalHopGate cityId={cityId} drinkLaneSelected={activeLane !== DEFAULT_DRINK_LANE} experienceView={experienceLens} />
     </div>
   );
 }

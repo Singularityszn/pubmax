@@ -12,7 +12,7 @@ import { venueContactContract } from "@/lib/venueTruth";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-it("credits copied address, phone, website and old hours with the day Google Places was checked", () => {
+it("credits copied address, phone, website and old hours to Google Places without a checked date", () => {
   const record = placesEnrichmentRecord("venue-osm-n1", "ChIJVerified123", {
     formattedAddress: "1 High Street, London",
     nationalPhoneNumber: "020 7946 0123",
@@ -27,9 +27,9 @@ it("credits copied address, phone, website and old hours with the day Google Pla
   const root = createRoot(container);
   act(() => root.render(createElement(VenuePlacesDetails, { venue, links: true, websiteLink: true })));
   expect(venue.openingHours).toBeUndefined();
-  expect(container.querySelector(".venuePlacesDetailsCredit")?.textContent).toBe("Address, phone and website: Google Places · Checked 5 Jan 2025");
+  expect(container.querySelector(".venuePlacesDetailsCredit")?.textContent).toBe("Address, phone and website: Google Places");
   expect([...container.querySelectorAll("a")].map((link) => link.getAttribute("href"))).toEqual(["tel:02079460123", "https://pub.example/"]);
-  expect(container.querySelector("details small")?.textContent).toBe("Google Places · Checked 5 Jan 2025");
+  expect(container.querySelector("details small")?.textContent).toBe("Google Places");
   expect(container.querySelector("dd")?.textContent).toBe("Closed");
   act(() => root.unmount());
 });
@@ -46,7 +46,7 @@ it("renders no panel or call link for a venue without Google Places content", ()
   act(() => root.unmount());
 });
 
-it("shows Google rating, venue price level and stated amenities with per-field dates without inventing a pint price", () => {
+it("shows Google rating, venue price level and stated amenities without checked dates or an invented pint price", () => {
   const record = placesEnrichmentRecord("venue-uk-n1", "ChIJVerified123", {
     rating: 4.3, userRatingCount: 128, priceLevel: "PRICE_LEVEL_MODERATE",
     servesCocktails: true, outdoorSeating: false, liveMusic: true, goodForGroups: false,
@@ -63,8 +63,7 @@ it("shows Google rating, venue price level and stated amenities with per-field d
   expect(container.textContent).toContain("4.3 / 5");
   expect(container.textContent).toContain("128 ratings");
   expect(container.textContent).toContain("Price level: ££");
-  expect(container.textContent).toContain("Checked 2 Feb 2025");
-  expect(container.textContent).toContain("Checked 3 Feb 2025");
+  expect(container.textContent).not.toMatch(/Checked|Feb 2025/);
   expect(container.textContent).toContain("Cocktails");
   expect(container.textContent).toContain("Live music");
   expect(container.textContent).toContain("Step-free entry");

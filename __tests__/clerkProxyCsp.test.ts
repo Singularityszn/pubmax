@@ -587,7 +587,7 @@ describe("the middleware gate needs BOTH keys", () => {
     expect(isClerkMiddlewareConfigured()).toBe(false);
   });
 
-  it("exports the plain security proxy and serves pages when the secret is missing", async () => {
+  it("exports the unwrapped document proxy and serves pages when the secret is missing", async () => {
     // The boolean gate above is necessary but not enough: the ship risk is that
     // proxy.ts still calls clerkMiddleware() at module load and that throw
     // becomes a site-wide 500. Re-import under a half-configured env and drive
@@ -600,9 +600,9 @@ describe("the middleware gate needs BOTH keys", () => {
 
     const mod = await import("@/proxy");
     // Identity equality is the contract: half-configured deploys must not wrap
-    // securityProxy in clerkMiddleware (whose type would also demand a second
-    // NextFetchEvent argument Next never passes in our unit tests).
-    expect(mod.proxy).toBe(mod.securityProxy);
+    // the document proxy in clerkMiddleware (whose type would also demand a
+    // second NextFetchEvent argument Next never passes in our unit tests).
+    expect(mod.proxy).toBe(mod.documentProxy);
 
     const response = mod.securityProxy(
       new NextRequest("https://pubmaxxing.com/map", {

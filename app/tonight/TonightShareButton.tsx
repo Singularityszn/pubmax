@@ -24,7 +24,7 @@ export default function TonightShareButton(): React.JSX.Element {
     const url = `${window.location.origin}/tonight`;
     const shareData = {
       title: "Tonight in London · PUBMAXX",
-      text: "What's on in London tonight, from sourced listings.",
+      text: "What's on in London tonight.",
       url,
     };
     setError("");

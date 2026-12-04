@@ -150,30 +150,6 @@ export function parseKindObservedAt(value: unknown): WhatsOnKindObservedAt {
   return out;
 }
 
-/**
- * The date ONE line may claim when it covers several kinds at once (a venue's
- * chip row is "quiz and sport tonight" under a single check).
- *
- * A covering claim is only as good as its weakest member, so this is the
- * OLDEST of the kinds it covers - the opposite of the page-level stamp, and
- * for the opposite reason. A kind we cannot date makes the whole line
- * undatable, because a line that quietly dropped it would date the rest of the
- * row as if it spoke for all of them.
- */
-export function coveringObservedAt(
-  observedAt: WhatsOnKindObservedAt,
-  kinds: readonly WhatsOnKind[],
-): string | null {
-  if (kinds.length === 0) return null;
-  let oldest: string | null = null;
-  for (const kind of kinds) {
-    const at = observedAt[kind];
-    if (!at) return null;
-    if (oldest === null || Date.parse(at) < Date.parse(oldest)) oldest = at;
-  }
-  return oldest;
-}
-
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.length > 0;
 }

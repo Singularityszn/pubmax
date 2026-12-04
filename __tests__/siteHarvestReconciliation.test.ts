@@ -121,7 +121,7 @@ type Reconciliation = {
     decidedOn: string;
     rule: string;
     reason: "source-page-names-another-branch" | "insufficient-pint-evidence" | "truncated-menu-price"
-      | "category-contradicts-the-page" | "superseded-menu-quote";
+      | "category-contradicts-the-page" | "superseded-menu-quote" | "conditional-menu-price";
     note: string;
     /** How many later publications were recorded when this was decided. */
     afterLaterPublications: number;
@@ -602,7 +602,25 @@ describe("site-harvest withdrawal reconciliation", () => {
 
   it("accounts for each later publication without replacing the historical ledger", () => {
     const lines = ledgerText.trimEnd().split("\n");
+    // One row per line, so the rows parsed from a prefix of lines are that prefix of `rows`.
+    expect(lines).toHaveLength(rows.length);
+    const prefixEntries = lines.map((line) => ({
+      line,
+      identity: rowIdentitySha256(JSON.parse(line) as SiteHarvestLedgerRow),
+    }));
     let previousCount = reconciliation.postReconciliationPublication.currentLedger.rowCount;
+    const prefixHash = createHash("sha256");
+    const sortedPrefixIdentities: string[] = [];
+    let prefixCount = 0;
+    const extendPrefix = (count: number) => {
+      for (const { line, identity } of prefixEntries.slice(prefixCount, count)) {
+        prefixHash.update(`${line}\n`);
+        const at = sortedPrefixIdentities.findIndex((known) => known > identity);
+        sortedPrefixIdentities.splice(at === -1 ? sortedPrefixIdentities.length : at, 0, identity);
+        prefixCount += 1;
+      }
+    };
+    extendPrefix(previousCount);
     for (const publication of reconciliation.laterPublications) {
       const evidenceText = readFileSync(join(ROOT, publication.sourceEvidencePath), "utf8");
       const evidence = JSON.parse(evidenceText) as { rows: SiteHarvestLedgerRow[] };
@@ -614,11 +632,11 @@ describe("site-harvest withdrawal reconciliation", () => {
       expect(additions.every((row) =>
         row.sourceUrl === publication.sourceUrl && row.observedAt === publication.sourceObservedAt,
       )).toBe(true);
-      const publicationText = `${lines.slice(0, publication.currentLedger.rowCount).join("\n")}\n`;
+      extendPrefix(publication.currentLedger.rowCount);
       expect(publication.currentLedger).toEqual({
-        sha256: sha256(publicationText),
-        rowCount: parseSiteHarvestLedgerText(publicationText).length,
-        rowIdentitySetSha256: identitySetSha256(parseSiteHarvestLedgerText(publicationText)),
+        sha256: prefixHash.copy().digest("hex"),
+        rowCount: prefixCount,
+        rowIdentitySetSha256: sha256(`${sortedPrefixIdentities.join("\n")}\n`),
       });
       previousCount = publication.currentLedger.rowCount;
     }
@@ -657,7 +675,7 @@ describe("site-harvest withdrawal reconciliation", () => {
     });
     expect(historicalRows.length).toBe(reconciliation.publishedLedger.rowCount - 1 + 24);
 
-    const sourceRows = rows.filter(
+    const sourceRows = historicalRows.filter(
       (row) => row.sourceUrl === publication.sourceUrl,
     );
     expect(sourceRows).toHaveLength(24);
@@ -683,7 +701,8 @@ describe("site-harvest withdrawal reconciliation", () => {
     );
     const identity = (row: { drinkLabel?: string; servingSize?: string; priceGbp?: number; observedAt?: string }) =>
       `${row.drinkLabel}|${row.servingSize}|${row.priceGbp}|${row.observedAt}`;
-    expect(bundledSourceRows.map(identity).sort()).toEqual(sourceRows.map(identity).sort());
+    const currentSourceRows = rows.filter((row) => row.sourceUrl === publication.sourceUrl);
+    expect(bundledSourceRows.map(identity).sort()).toEqual(currentSourceRows.map(identity).sort());
     // A later publication is its URL AT its observation time: a dated
     // re-observation of a historical URL leaves that URL's earlier rows historical.
     const laterSources = new Set(
@@ -729,7 +748,7 @@ describe("site-harvest withdrawal reconciliation", () => {
         if (withdrawal.reason === "source-page-names-another-branch") {
           expect(pageNamesAnotherBranch(identity.sourceUrl ?? "", { name: ledgerRow.name ?? null })).toBe(true);
         } else {
-          expect(["insufficient-pint-evidence", "truncated-menu-price", "category-contradicts-the-page", "superseded-menu-quote"]).toContain(
+          expect(["insufficient-pint-evidence", "truncated-menu-price", "category-contradicts-the-page", "superseded-menu-quote", "conditional-menu-price"]).toContain(
             withdrawal.reason,
           );
           expect(isCategoryQuarantined({

@@ -386,3 +386,14 @@ export async function requireVerifiedSocialActor(
     gate: access.gate,
   };
 }
+
+export async function socialAccountVerified(
+  userId: string,
+  dependencies: SocialAccessServerDependencies = readDefaultDependencies(),
+): Promise<boolean> {
+  const access = await requireVerifiedSocialActor(undefined, {
+    ...dependencies,
+    verifySupabaseSession: async () => ({ status: "verified", userId }),
+  });
+  return access.ok && access.authUserId === userId;
+}

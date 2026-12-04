@@ -1040,8 +1040,7 @@ function SocialPageAccountState({
       <main className={doorMode ? "socialPage socialPage--door" : "socialPage"} id="main-content">
         <Screen
           as="section"
-          kicker={surfaceName}
-          title={initialState.tab === "discover" ? "Pubs and pints" : "Plans, photos and people"}
+          title={initialState.tab === "discover" ? "Pubs and pints" : surfaceName}
           titleId="social-title"
           primary={primary}
           secondary={secondary}
@@ -1206,7 +1205,7 @@ function SocialPageAccountState({
               </p>
               {quietFeedFailure || (feedStatus === "error" && posts.length > 0) ? (
                 <p className="socialFeedInlineError" role="status">
-                  Couldn&rsquo;t refresh these posts. They show what loaded last.
+                  Couldn&rsquo;t refresh posts.
                   <Button type="button" variant="secondary" aria-disabled={refreshing || loadingMore} aria-busy={refreshing} onClick={requestExplicitFeedRefresh}>Retry</Button>
                 </p>
               ) : null}
@@ -1215,7 +1214,7 @@ function SocialPageAccountState({
               ) : feedStatus === "error" && posts.length === 0 ? (
                 <div className="socialFeedError" role="alert">
                   <EmptyState
-                    title={`${surfaceName} posts are unavailable right now.`}
+                    title="Couldn&rsquo;t load posts."
                     action={
                       <button
                         type="button"

@@ -3,9 +3,9 @@ import "server-only";
 // Server-only reader for the /map OG share card's wave composition. Turns one
 // city's real, map-authoritative pint prices into cheap/middle/dear band
 // counts — never a decorative distribution. A pub's band starts from its
-// curated cheapestPrice (the same priceBucket() the pin itself uses); a
-// corroborated, in-window community beer report overrides it, exactly like the
-// pin colour does. Non-pub anchors (bars, food, restaurants) never count as
+// curated cheapestPrice (the same priceBucket() the pin itself uses); the
+// community pint the pin paints (mapPintOf) overrides it, exactly like the pin
+// colour does. Non-pub anchors (bars, food, restaurants) never count as
 // pint bands, and a pub with no priced figure at all is left out entirely
 // rather than guessed into a band.
 //
@@ -19,10 +19,11 @@ import { getCity, type CityId } from "@/lib/cities";
 import { slimVenuesDiskPath } from "@/lib/cityRivalry";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import {
-  drivesMap,
-  mapCandidateOf,
+  canReplaceEstimate,
+  mapPintOf,
   priceBucket,
   type CommunityPrice,
+  type RecordedPriceFields,
 } from "@/lib/communityPrice";
 import { readCommunityPriceCategoryIndex } from "@/lib/communityPriceStore";
 import type { PriceBandCounts } from "@/lib/ogPriceWaves";
@@ -31,10 +32,8 @@ import { isPubVenueKind } from "@/lib/venueKindFilters";
 import type { VenueKind } from "@/lib/venues";
 
 /** The slim-venue fields this reader needs — deliberately narrower than SlimVenue. */
-export type OgCityPriceBandVenue = {
-  id: string;
+export type OgCityPriceBandVenue = RecordedPriceFields & {
   kind?: VenueKind;
-  cheapestPrice: number | null;
 };
 
 function isOgCityPriceBandVenue(value: unknown): value is OgCityPriceBandVenue {
@@ -48,22 +47,22 @@ function isOgCityPriceBandVenue(value: unknown): value is OgCityPriceBandVenue {
 
 /**
  * Pure band count over one city's pub venues plus current community beer
- * reports. Exported so tests can prove the three authority rules without a
- * filesystem: pub baseline uses the shared priceBucket, a corroborated
- * in-window beer row overrides its venue, and a stale or uncorroborated row
- * cannot move a count.
+ * reports. Exported so tests can prove the authority rules without a
+ * filesystem: pub baseline uses the shared priceBucket, and a beer row moves
+ * its venue only when the pin would paint it.
  */
 export function countOgCityPriceBands(
   venues: readonly OgCityPriceBandVenue[],
   communityRows: readonly CommunityPrice[],
   now: number = Date.now(),
 ): PriceBandCounts {
+  const venueById = new Map(venues.map((venue) => [venue.id, venue]));
   const overrideBandByVenue = new Map<string, number>();
   for (const row of communityRows) {
-    if (row.drinkCategory !== "beer") continue;
-    const candidate = mapCandidateOf(row);
-    if (!drivesMap(candidate, now)) continue;
-    overrideBandByVenue.set(row.venueId, priceBucket(candidate.priceGbp, priceBandAreaForVenue(row.venueId)));
+    const venue = venueById.get(row.venueId);
+    const pint = mapPintOf(row, () => venue !== undefined && canReplaceEstimate(venue, null), now);
+    if (!pint) continue;
+    overrideBandByVenue.set(row.venueId, priceBucket(pint.priceGbp, priceBandAreaForVenue(row.venueId)));
   }
 
   const counts: [number, number, number] = [0, 0, 0];
@@ -90,7 +89,7 @@ export async function readOgCityPriceBandCounts(
   try {
     const file = slimVenuesDiskPath(city.slimVenuesPath);
     const raw = await readFile(/* turbopackIgnore: true */ file, "utf8");
-    const rows = rowsFromSlimPayload(JSON.parse(raw));
+    const rows = rowsFromSlimPayload(JSON.parse(raw), now);
     if (rows) {
       venues = rows.filter(isOgCityPriceBandVenue);
     }

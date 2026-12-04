@@ -54,6 +54,7 @@ type RateInput = {
 
 export type RatingsStore = {
   countDrinkReviews(ownerHandle: string): Promise<number>;
+  countPubReviews(ownerHandle: string): Promise<number>;
   /** Upsert one handle's rating of one item; returns the item's fresh
    *  summary. THROWS on storage failure (the route maps it to 503). */
   rate(input: RateInput): Promise<RatingSummary>;
@@ -137,26 +138,40 @@ function newestVotePerHandle(
 }
 
 // ── Supabase implementation ──────────────────────────────────────────────────
-const supabaseRatingsStore: RatingsStore = {
-  async countDrinkReviews(ownerHandle) {
-    const identity = await identityHandleStore().wornHandles(ownerHandle);
-    const handles = [...new Set([normalizeHandle(ownerHandle), ...(identity?.handles ?? [])])].filter(Boolean);
-    if (!handles.length) return 0;
-    const refs = new Set<string>();
-    let afterId: string | undefined;
-    for (;;) {
-      let query = admin().from("drink_ratings").select("id,drink_ref")
-        .in("handle", handles).order("id", { ascending: true }).limit(500);
-      if (afterId) query = query.gt("id", afterId);
-      const { data, error } = await query;
-      if (error) throw new Error(error.message);
-      if (data === null) throw new Error("Drink review count unavailable");
-      if (!data.length) break;
-      for (const row of data) refs.add(row.drink_ref);
-      afterId = data[data.length - 1]!.id;
+async function countDurableRatings(ownerHandle: string, kind: RatingKind): Promise<number> {
+  const identity = await identityHandleStore().wornHandles(ownerHandle);
+  const handles = [...new Set([normalizeHandle(ownerHandle), ...(identity?.handles ?? [])])].filter(Boolean);
+  if (!handles.length) return 0;
+  const refs = new Set<string>();
+  let afterId: string | undefined;
+  for (;;) {
+    let query = (kind === "drink" ? admin().from("drink_ratings").select("id,drink_ref") : admin().from("venue_ratings").select("id,venue_id"))
+      .in("handle", handles).order("id", { ascending: true }).limit(500);
+    if (afterId) query = query.gt("id", afterId);
+    const { data, error } = await query;
+    if (error) throw new Error(error.message);
+    if (data === null) throw new Error("Rating count unavailable");
+    if (!data.length) break;
+    const rows = data as unknown as Array<{ id: string; drink_ref?: string; venue_id?: string }>;
+    for (const row of rows) {
+      const ref = kind === "drink" ? row.drink_ref : row.venue_id;
+      if (ref) refs.add(ref);
     }
-    return refs.size;
-  },
+    afterId = rows[rows.length - 1]!.id;
+  }
+  return countRatingRefs(refs, kind);
+}
+
+async function countRatingRefs(refs: Iterable<string>, kind: RatingKind): Promise<number> {
+  if (kind === "drink") return new Set(refs).size;
+  const aliases = await loadVenueAliasResolver();
+  if (aliases.status === "unavailable") throw new Error("Venue aliases unavailable");
+  return new Set([...refs].map((ref) => aliases.canonical(ref)).filter(Boolean)).size;
+}
+
+const supabaseRatingsStore: RatingsStore = {
+  countDrinkReviews: (handle) => countDurableRatings(handle, "drink"),
+  countPubReviews: (handle) => countDurableRatings(handle, "venue"),
   async rate(input) {
     const handle = normalizeHandle(input.handle);
     if (!handle) throw new Error("A rating needs a handle.");
@@ -238,15 +253,16 @@ const memoryVotes: Record<RatingKind, Map<string, Map<string, RatingRecord>>> = 
   venue: new Map(),
 };
 
+async function countMemoryRatings(ownerHandle: string, kind: RatingKind): Promise<number> {
+  const identity = await identityHandleStore().wornHandles(ownerHandle);
+  const handles = new Set([normalizeHandle(ownerHandle), ...(identity?.handles ?? [])]);
+  const refs = [...memoryVotes[kind]].filter(([, votes]) => [...votes.keys()].some((handle) => handles.has(handle))).map(([ref]) => ref);
+  return countRatingRefs(refs, kind);
+}
+
 export const memoryRatingsStore: RatingsStore = {
-  async countDrinkReviews(ownerHandle) {
-    const identity = await identityHandleStore().wornHandles(ownerHandle);
-    const handles = new Set([normalizeHandle(ownerHandle), ...(identity?.handles ?? [])]);
-    return [...memoryVotes.drink.values()].reduce(
-      (total, votes) => total + Number([...votes.keys()].some((handle) => handles.has(handle))),
-      0,
-    );
-  },
+  countDrinkReviews: (handle) => countMemoryRatings(handle, "drink"),
+  countPubReviews: (handle) => countMemoryRatings(handle, "venue"),
   async rate(input) {
     const handle = normalizeHandle(input.handle);
     if (!handle) throw new Error("A rating needs a handle.");

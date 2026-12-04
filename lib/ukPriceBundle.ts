@@ -352,6 +352,16 @@ const CATEGORY_QUARANTINE: ReadonlyArray<
   { sourceUrl: "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu", observedAt: "2026-09-21T23:00:52.364Z", category: "cocktail", priceGbp: 10.5, drinkLabel: "Negroni A classic combination of Beefeater Gin, Campari and Martini Rosso" },
   { sourceUrl: "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu", observedAt: "2026-09-21T23:00:52.364Z", category: "wine", priceGbp: 11, drinkLabel: "Aperol Spritz A classic serve of Aperol, prosecco, and soda" },
   { sourceUrl: "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu", observedAt: "2026-09-21T23:00:52.364Z", category: "wine", priceGbp: 11, drinkLabel: "Limoncello Spritz Bright and zesty Isolabella Limoncello, prosecco and soda" },
+  { sourceUrl: "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206", observedAt: "2026-12-02T20:05:37.035Z", category: "soft-drink", priceGbp: 1.9, drinkLabel: "DRAFT COKE MIXER" },
+  { sourceUrl: "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206", observedAt: "2026-12-02T20:05:37.035Z", category: "soft-drink", priceGbp: 1.9, drinkLabel: "COKE ZERO MIXER" },
+  { sourceUrl: "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206", observedAt: "2026-12-02T20:05:37.035Z", category: "soft-drink", priceGbp: 1.9, drinkLabel: "LEMONADE MIXER" },
+  { sourceUrl: "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206", observedAt: "2026-12-02T20:05:37.035Z", category: "soft-drink", priceGbp: 1.9, drinkLabel: "SODA WATER MIXER" },
+  { sourceUrl: "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206", observedAt: "2026-09-21T18:35:11.734Z", category: "soft-drink", priceGbp: 1.9 },
+  { sourceUrl: "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206", observedAt: "2026-09-21T18:35:11.734Z", category: "beer", priceGbp: 6 },
+  { sourceUrl: "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206", observedAt: "2026-09-21T18:35:11.734Z", category: "gin", priceGbp: 3.5 },
+  { sourceUrl: "https://www.thealbionpub.com/uploads/drink.pdf?v=1772220206", observedAt: "2026-09-21T18:35:11.734Z", category: "wine", priceGbp: 6 },
+  { sourceUrl: "https://www.therebelinn.com/drinks", observedAt: "2026-09-21T18:23:05.326Z", category: "beer", priceGbp: 3.75 },
+  { sourceUrl: "https://www.therebelinn.com/drinks", observedAt: "2026-09-21T18:23:05.326Z", category: "wine", priceGbp: 3.75, drinkLabel: "Buckfast Buckfast Tonic Wine" },
 ];
 
 /**

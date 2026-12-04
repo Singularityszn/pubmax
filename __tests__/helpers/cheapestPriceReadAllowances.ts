@@ -3,6 +3,9 @@ import type { PriceReadAllowance } from "./cheapestPriceReadFence";
 // Reviewed function allowances for the explicit A1 raw-read contract.
 // Counts are local to each function. A policy import never grants an allowance.
 export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]> = {
+  "lib/communityPrice.ts": [
+    {"owner": "canReplaceEstimate", "count": 1, "reason": "Requires an absent recorded price before an account report can replace an estimate."},
+  ],
   "lib/mapOpeningPreview.server.ts": [
     {"owner": "loadOpeningPricedVenues", "count": 4, "reason": "Joins a map pin's own figure to its matching versioned detail row and refuses missing or mismatched evidence."},
   ],
@@ -190,7 +193,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "readScrapedPubs", "count": 1, "reason": "Transports ordinary scraped venue display data."},
   ],
   "lib/slimListingPrices.mjs": [
-    {"owner": "applySlimListingPrices", "count": 4, "reason": "Fills only unpriced pins and selects the minimum listing after comparablePint admits its complete evidence."},
+    {"owner": "applySlimListingPrices", "count": 1, "reason": "Selects unpriced pins. The freshest admitted reading wins, then the cheapest within one reading."},
   ],
   "lib/slimPins.ts": [
     {"owner": "slimVenueToPin", "count": 1, "reason": "Preserves price and evidence during projection."},
@@ -232,7 +235,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "scoreVenue", "count": 1, "reason": "Preserves other drink lens scoring while beer uses the policy."},
     {"owner": "crawlSummary", "count": 1, "reason": "Totals reader-selected route stops without choosing winners."},
   ],
-  "lib/venuesSlim.ts": [
+  "lib/normalizeSlimVenues.ts": [
     {"owner": "hasValidAnchor", "count": 4, "reason": "Validates ordinary non-pint anchors."},
     {"owner": "isValidSlimVenue", "count": 1, "reason": "Validates the slim transport shape."},
     {"owner": "normalizeRows", "count": 1, "reason": "Transports ordinary prices with evidence."},
@@ -328,6 +331,9 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   ],
   "app/tonight/page.tsx": [
     {"owner": "TonightPage", "count": 3, "reason": "Keeps ordinary display and nearby evidence separate from qualified quiet-pick prices."},
+  ],
+  "scripts/build_map_search_index.ts": [
+    {"owner": "main", "count": 1, "reason": "Carries pub price availability and observation day into search ranking, which checks expiry at query time."},
   ],
   "scripts/build_last_orders_pack.mjs": [
     {"owner": "buildLastOrdersPacks", "count": 1, "reason": "Publishes price rows only after isSourcedPint applies the shared policy."},

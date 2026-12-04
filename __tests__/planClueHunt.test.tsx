@@ -46,7 +46,7 @@ async function click(label: string) {
 }
 
 describe("manual clue reveal", () => {
-  it("reveals a sourced answer, allows every clue to be skipped and leaves the route untouched", async () => {
+  it("reveals an answer without a source line, allows every clue to be skipped and leaves the route untouched", async () => {
     const disabled = vi.fn();
     const before = structuredClone(stops);
     await act(async () => root.render(<PlanClueHunt planId="plan-a" clues={clues} onDisable={disabled} />));
@@ -56,7 +56,8 @@ describe("manual clue reveal", () => {
     await click("Reveal answer 1");
     expect(answer.hidden).toBe(false);
     expect(answer.textContent).toContain("Big Ben");
-    expect(answer.querySelector("a")?.href).toContain("parliament.uk/");
+    expect(answer.querySelector("a")).toBeNull();
+    expect(answer.textContent).not.toContain("Source");
     await click("Skip clue 1");
     expect(container.querySelector('[role="status"]')?.textContent).toBe("All clues skipped. Carry on with your route.");
     expect(stops).toEqual(before);

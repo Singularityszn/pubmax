@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { expect, test, type Locator, type Page, type Request } from "@playwright/test";
+import { TONIGHT_SOURCE_EXPLANATION } from "./helpers/tonightSourceCopy";
 
 // Explicit Venue acceptance, the spine's single fetch and honest freshness.
 // The grouping half of this surface is e2e/tonight-trusted-ui-grouping.spec.ts.
@@ -267,19 +268,8 @@ test.describe("Tonight trusted UI", () => {
   test("renders honest unknown freshness, never request time", async ({ page }) => {
     await mockWhatsOn(page, { sourceFreshnessKind: "unknown", sourceObservedAt: null });
     await openTonight(page);
-    // An undatable source leaves the interpunct chain and states the fact in
-    // its own sentence, so the header stops reading like debug output. Anchored
-    // on the line's own data attribute, not on that sentence.
-    await expect(page.locator('[data-tonight-provenance="whats-on"]')).toHaveAttribute("data-tonight-dated", "no");
-    await expect(page.locator('[data-tonight-provenance="undated-whats-on"]')).toBeVisible();
-    // 24 Jul is the mocked servedAt. The hyped pubs pack carries its own real
-    // credit dates (one of them is 24 Jul), so only a stamp outside that
-    // section is the request time leaking.
-    const checkedServedDay = page.getByText(/Checked 24 Jul/i);
-    const hypedCredits = page.locator(".tonightHyped").getByText(/Checked 24 Jul/i);
-    await expect
-      .poll(async () => (await checkedServedDay.count()) - (await hypedCredits.count()))
-      .toBe(0);
+    await expect(page.locator("body")).not.toContainText(TONIGHT_SOURCE_EXPLANATION);
+    await expect(page.getByText(/Checked 24 Jul/i)).toHaveCount(0);
   });
 });
 

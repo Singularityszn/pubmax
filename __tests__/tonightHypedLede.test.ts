@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { HypedPub } from "@/lib/hypedPubs";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 
+import { TONIGHT_SOURCE_EXPLANATION } from "../e2e/helpers/tonightSourceCopy";
+
 /**
  * What a reader really meets, in a real DOM.
  *
@@ -171,7 +173,6 @@ describe("the tonight lede, hydrated", () => {
     const lede = ledeText();
     expect(lede).toContain("Pubs Londoners keep recommending");
     expect(lede).toContain("The Pelican Rise");
-    expect(lede).toContain("r/london");
     expect(lede).toContain("Not on our map yet");
     expect(lede).not.toContain("Wetherspoon");
     expect(lede).not.toContain("Ticketmaster");
@@ -196,9 +197,8 @@ describe("the tonight lede, hydrated", () => {
       const panel = reason!.querySelector<HTMLElement>(`#${CSS.escape(toggle!.getAttribute("aria-controls")!)}`);
       expect(panel?.hidden).toBe(true);
       expect(reason!.querySelector(".tonightHypedWhy")?.textContent).toBe(rows[index]!.whyLine);
-      expect(reason!.querySelector(".tonightHypedSource")?.getAttribute("href"))
+      expect(reason!.querySelector(".tonightHypedWhy a")?.getAttribute("href"))
         .toBe(rows[index]!.sources[0]!.url);
-      expect(reason!.querySelector(".tonightHypedChecked")?.textContent).toContain("Checked");
     }
     const more = container.querySelector<HTMLDetailsElement>(".tonightHypedMore");
     more!.querySelector("summary")!.click();
@@ -238,8 +238,7 @@ describe("the tonight lede, hydrated", () => {
     await mount({ hypedPubs: HYPED });
     expect(container.textContent).not.toContain("Quiet one tonight");
     expect(container.textContent).not.toContain("city’s having a quiet one tonight");
-    expect(container.querySelector('[data-tonight-provenance="whats-on"]')?.textContent)
-      .not.toContain("Quiet night");
+    expect(container.textContent).not.toMatch(TONIGHT_SOURCE_EXPLANATION);
     expect(ledeText()).toContain("Chain listings are available below.");
     expect(ledeText()).not.toContain("No confirmed events listed tonight");
   });
@@ -264,16 +263,6 @@ describe("the tonight lede, hydrated", () => {
     expect(chains?.querySelector(".tonightChainMoreToggle")?.textContent).toContain(
       "One more offer",
     );
-  });
-
-  it("dates the chain-only source matches from the read that produced them", async () => {
-    await mount();
-    const provenance = container.querySelector('[data-tonight-provenance="whats-on"]');
-    expect(provenance?.textContent).toContain("Pub-matched listings");
-    expect(provenance?.textContent).toContain("Checked");
-    expect(provenance?.textContent).not.toContain("Quiet night");
-    expect(provenance?.textContent).not.toContain("No pub-matched events");
-    expect(provenance?.textContent).not.toContain("No date on this yet");
   });
 
   it("puts real pubs above the vibe chips on a quiet night", async () => {

@@ -71,6 +71,7 @@ export default function FindYourLot({
   const identityViewerHandle = useViewerHandle();
   const [ownQuery, setOwnQuery] = useState("");
   const query = heldQuery ?? ownQuery;
+  const showSearchHelp = normalizeHandle(query).length === 1;
   const setQuery = onQueryChange ?? setOwnQuery;
   const [searchAttempt, setSearchAttempt] = useState(0);
   const searchInput = useRef<HTMLInputElement>(null);
@@ -348,8 +349,7 @@ export default function FindYourLot({
         Find your lot
       </h2>
       <p className="findLot__body">
-        A familiar face for the next round. Search a handle or send a mate an
-        invite. Follow each other to become mates.
+        Follow each other to become mates.
       </p>
 
       <div className="findLot__search">
@@ -358,12 +358,12 @@ export default function FindYourLot({
           <span className="findLot__at" aria-hidden="true">@</span>
           <input
             ref={searchInput}
-            aria-describedby="find-lot-search-help"
+            aria-describedby={showSearchHelp ? "find-lot-search-help" : undefined}
             type="search"
             autoComplete="off"
             spellCheck={false}
             inputMode="search"
-            placeholder="Your mate's handle"
+            placeholder="Mate’s handle"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             maxLength={32}
@@ -382,9 +382,9 @@ export default function FindYourLot({
           </button>
         ) : null}
       </div>
-      <p id="find-lot-search-help" className="findLot__muted">
-        Enter at least two characters of their handle.
-      </p>
+      {showSearchHelp ? (
+        <p id="find-lot-search-help" className="findLot__muted">Enter two characters.</p>
+      ) : null}
 
       {status === "loading" ? (
         <p className="findLot__muted" role="status">

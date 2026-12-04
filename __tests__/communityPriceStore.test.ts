@@ -17,16 +17,7 @@ import {
 import { defined } from "@/__tests__/helpers/defined";
 import { revalidateSavedDrinkEvidence } from "@/lib/planSelectedDrinkPriceEvidence.server";
 
-// With no Supabase env configured (the default under vitest), the store selects
-// its process-memory backend. These pin the contract the durable backend must
-// also satisfy: freshest-per-category reads, replace-your-own-observation,
-// the penny envelope, and fail-soft empties on bad input.
-//
-// Vercel's CI presets real SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY, which would
-// otherwise flip communityPriceStore() over to the durable Supabase backend
-// mid-suite - hitting a live, cross-run-persistent table these "memory backend"
-// assertions never intend to exercise. Neutralize them exactly as
-// priceConfirm.test.ts does.
+// Keep this suite on the memory backend, including when CI supplies Supabase keys.
 const ORIGINAL_SUPABASE_URL = process.env.SUPABASE_URL;
 const ORIGINAL_SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -54,6 +45,21 @@ describe("communityPriceStore (memory backend)", () => {
     } else {
       process.env.SUPABASE_SERVICE_ROLE_KEY = ORIGINAL_SUPABASE_SERVICE_ROLE_KEY;
     }
+  });
+
+  it("marks an account-owned report without exposing its private actor", async () => {
+    const now = Date.now();
+    await submitCommunityPrice({ venueId: "v1", drinkCategory: "beer", priceGbp: 4.2, actor: "profile:account-a" }, now);
+    const [row] = await readCommunityPrices("v1", now);
+    expect(row).toMatchObject({ accountVerified: true, priceGbp: 4.2 });
+    expect(row).not.toHaveProperty("actor");
+  });
+
+  it("does not mark a legacy anonymous report as account-owned", async () => {
+    const now = Date.now();
+    await submitCommunityPrice({ venueId: "v1", drinkCategory: "beer", priceGbp: 4.2 }, now);
+    const [row] = await readCommunityPrices("v1", now);
+    expect(row).not.toHaveProperty("accountVerified", true);
   });
 
   it("hides only the observation checked by a bill, including corrections at the same clock tick", async () => {
@@ -281,10 +287,7 @@ describe("communityPriceStore (memory backend)", () => {
     expect(result.prices).toEqual([]);
   });
 
-  // The index is the one read here that is neither per-venue nor per-actor, and
-  // it costs a paged scan. An unauthenticated GET must not be able to bill that
-  // scan once per visitor, so the answer is held briefly and a burst collapses
-  // onto one read. A WRITE is the only thing that can change it, and drops it.
+  // Memoise the shared paged scan and invalidate it after writes.
   it("answers a repeated index read from one scan, and a write drops it", async () => {
     await submitCommunityPrice(
       { venueId: "v1", drinkCategory: "soft-drink", priceGbp: 3.2, actor: "a" },
@@ -577,12 +580,7 @@ describe("community venue signals in the shared observation store", () => {
   });
 });
 
-// Corroboration counting: the number that decides whether a figure moves a pin.
-// It is derived on the READ path from the per-(venue, category, actor) rows the
-// store already keeps - no new column, no second write - so these cases are the
-// contract the durable backend must match too (it counts the same rows through
-// the same freshestPerCategory). Enforcement lives in
-// components/map/communityPriceSignals.ts; this only pins the count.
+// Both backends count independent actors on the read path.
 describe("communityPriceStore corroboration counting (memory backend)", () => {
   beforeEach(() => {
     delete process.env.SUPABASE_URL;

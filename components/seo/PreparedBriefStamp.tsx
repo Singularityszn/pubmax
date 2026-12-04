@@ -29,7 +29,6 @@ export default function PreparedBriefStamp({ preparedAt }: { preparedAt: string 
   return (
     <p className={styles.stamp} data-testid="brief-prepared-at">
       Page prepared <time dateTime={date.toISOString()}>{preparationLabel(date)}</time>.
-      {" "}Source dates can be older.
     </p>
   );
 }

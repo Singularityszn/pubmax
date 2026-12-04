@@ -2,7 +2,7 @@
   "$attribution": "Listed-building data from Historic England's National Heritage List for England (NHLE), © Historic England, licensed under the Open Government Licence v3.0.",
   "$source": "Historic England — National Heritage List for England (NHLE), Listed Building points",
   "$licence": "Open Government Licence v3.0",
-  "$retrievedAt": "2026-10-17T22:19:18.915Z",
+  "$retrievedAt": "2026-12-04T06:43:56.376Z",
   "listings": {
     "venue-106ibh7": {
       "listEntry": 1184658,
@@ -265,6 +265,15 @@
       "url": "https://historicengland.org.uk/listing/the-list/list-entry/1079156",
       "distanceM": 0
     },
+    "venue-19gckez": {
+      "listEntry": 1066873,
+      "grade": "II",
+      "listedYear": 1970,
+      "name": "The Red Lion Public House",
+      "fact": "Grade II listed public house.",
+      "url": "https://historicengland.org.uk/listing/the-list/list-entry/1066873",
+      "distanceM": 1
+    },
     "venue-19svw63": {
       "listEntry": 1358865,
       "grade": "II*",
@@ -471,6 +480,15 @@
       "fact": "Grade II listed public house.",
       "url": "https://historicengland.org.uk/listing/the-list/list-entry/1286879",
       "distanceM": 2
+    },
+    "venue-1h88l45": {
+      "listEntry": 1226437,
+      "grade": "II",
+      "listedYear": 1983,
+      "name": "Red Lion Public House",
+      "fact": "Grade II listed public house.",
+      "url": "https://historicengland.org.uk/listing/the-list/list-entry/1226437",
+      "distanceM": 4
     },
     "venue-1h8bsgr": {
       "listEntry": 1213696,
@@ -876,15 +894,6 @@
       "fact": "Grade II listed public house.",
       "url": "https://historicengland.org.uk/listing/the-list/list-entry/1322124",
       "distanceM": 5
-    },
-    "venue-1rmjqfw": {
-      "listEntry": 1226437,
-      "grade": "II",
-      "listedYear": 1983,
-      "name": "Red Lion Public House",
-      "fact": "Grade II listed public house.",
-      "url": "https://historicengland.org.uk/listing/the-list/list-entry/1226437",
-      "distanceM": 4
     },
     "venue-1rvq067": {
       "listEntry": 1222426,
@@ -1524,15 +1533,6 @@
       "fact": "Grade II listed public house.",
       "url": "https://historicengland.org.uk/listing/the-list/list-entry/1393174",
       "distanceM": 9
-    },
-    "venue-dzidk0": {
-      "listEntry": 1066873,
-      "grade": "II",
-      "listedYear": 1970,
-      "name": "The Red Lion Public House",
-      "fact": "Grade II listed public house.",
-      "url": "https://historicengland.org.uk/listing/the-list/list-entry/1066873",
-      "distanceM": 1
     },
     "venue-e4ezbd": {
       "listEntry": 1079914,

@@ -242,12 +242,8 @@
   font-family: var(--font-display);
   font-size: var(--text-sm);
 }
-.cityStatusSignalSheetMeta {
-  margin-left: auto;
-  font-size: var(--text-2xs);
-  color: var(--ink-soft);
-}
 .cityStatusSignalSheetClose {
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -295,14 +291,7 @@
 .cityStatusSignalRowBody { min-width: 0; }
 .cityStatusSignalRowHeadline { margin: 0; font-size: var(--text-xs); font-weight: 700; color: var(--ink); }
 .cityStatusSignalRowMeta { margin: 2px 0 0; font-size: var(--text-2xs); color: var(--ink-soft); }
-.cityStatusSignalRowSource { margin: 4px 0 0; font-size: var(--text-2xs); }
-.cityStatusSignalRowSource a { color: var(--ink); text-decoration: underline; text-underline-offset: 0.18em; min-height: 44px; display: inline-flex; align-items: center; }
-@media (hover: hover) and (pointer: fine) {
-  .cityStatusSignalRowSource a:hover {
-    text-decoration: underline;
-  }
-}
-.cityStatusSignalRowSource span { color: var(--ink-soft); }
+.cityStatusSignalRowSource { font-size: var(--text-2xs); }
 
 @media (max-width: 640px) {
   .cityStatusSignalSheet {

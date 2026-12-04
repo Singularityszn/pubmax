@@ -31,7 +31,7 @@ describe("regular nights disclosure", () => {
     await act(async () => { root.unmount(); });
   });
 
-  it("opens the sourced regular-night rows without mixing them into a confirmed listing", async () => {
+  it("opens regular-night rows without publisher captions or confirmed listings", async () => {
     const container = document.createElement("div");
     document.body.append(container);
     const root = createRoot(container);
@@ -50,8 +50,11 @@ describe("regular nights disclosure", () => {
     await act(async () => { details.querySelector("summary")!.click(); });
     expect(details.open).toBe(true);
     expect(details.textContent).toContain("Fixture Arms");
-    expect(details.textContent).toContain("Fixture menu");
-    expect(details.textContent).toContain("18 July 2026");
+    expect(details.querySelector('a[href="https://example.com/menu"]')?.textContent).toBe("Pub quiz");
+    expect(details.textContent).toContain("8pm");
+    expect(details.textContent).not.toContain("Fixture menu");
+    expect(details.textContent).not.toContain("18 July 2026");
+    expect(details.querySelector("time")).toBeNull();
     expect(container.textContent).toContain("No confirmed listings for tonight yet.");
     await act(async () => { root.unmount(); });
   });

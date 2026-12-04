@@ -553,10 +553,6 @@
   color: var(--ink);
 }
 
-.tonightRowSource {
-  opacity: 0.85;
-}
-
 /* Wraps rather than truncating: half a listing age is worse than none. */
 .tonightRowListingAge {
   margin: 6px 0 0;

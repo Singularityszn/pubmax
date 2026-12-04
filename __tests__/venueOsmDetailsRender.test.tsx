@@ -54,8 +54,8 @@ it("prints each OSM fact with its source and day, and the ODbL credit", () => {
   ]);
   expect(container.querySelector(".amenity--absent")?.textContent).toBe("No dogs");
   expect([...container.querySelectorAll(".venuePlacesDetailsCredit")].map((credit) => credit.textContent)).toEqual([
-    "OpenStreetMap hours, checked 10 Dec 2023",
-    "OpenStreetMap, checked 10 Dec 2023",
+    "OpenStreetMap hours",
+    "OpenStreetMap",
     "Facts from OpenStreetMap contributors, ODbL",
   ]);
   const links = [...container.querySelectorAll("a")].map((link) => [link.textContent, link.getAttribute("href")]);
@@ -126,7 +126,7 @@ it("prints hours that do not read cleanly as OSM writes them", () => {
   const { container, unmount } = render({ osmId: "node/2", readOn: "2026-10-05", openingHours: "Mo-Su 12:00-23:00; PH off" });
   expect(container.querySelector("details p")?.textContent).toBe("Mo-Su 12:00-23:00; PH off");
   expect(container.querySelector("details dl")).toBeNull();
-  expect(container.querySelector(".venuePlacesDetailsCredit")?.textContent).toBe("OpenStreetMap hours, read 5 Oct 2026");
+  expect(container.querySelector(".venuePlacesDetailsCredit")?.textContent).toBe("OpenStreetMap hours");
   unmount();
 });
 

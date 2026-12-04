@@ -219,7 +219,7 @@ describe("message sign-in doors", () => {
     await render(createElement(MessagesInboxClient));
 
     expect(fetchState.requests).toHaveLength(1);
-    expect(host.textContent).not.toContain("Your messages start here.");
+    expect(host.textContent).not.toContain("No messages yet.");
     expect(host.querySelector("[data-sample-skeleton]")).not.toBeNull();
     await releaseFetch(Response.json({ conversations: [{ id: "first-thread", otherHandle: "erin", lastBody: "Meet at seven", unread: 1 }] }));
     expect(host.querySelector('a[href="/messages/first-thread"]')).not.toBeNull();
@@ -308,9 +308,9 @@ describe("message sign-in doors", () => {
     const cancel = oldResponse instanceof Response ? vi.spyOn(oldResponse.body!, "cancel") : null;
     await releaseFetch(oldResponse);
     expect(link()?.textContent).toContain(createdGroup.title);
-    expect(host.textContent).not.toContain("Your messages start here");
+    expect(host.querySelector(".emptyState")).toBeNull();
     expect(host.textContent).not.toContain("Couldn’t");
-    expect(host.textContent).not.toContain("Your conversations show here.");
+    expect(host.textContent).not.toContain("Chat with friends.");
     expect(host.textContent).not.toContain("With you in a sec.");
     if (cancel) expect(cancel).toHaveBeenCalledOnce();
   });
@@ -335,7 +335,7 @@ describe("message sign-in doors", () => {
     expect(host.textContent).toContain(createdGroup.title);
     await act(async () => releaseBody());
     expect(host.textContent).toContain(createdGroup.title);
-    expect(host.textContent).not.toContain("Your messages start here");
+    expect(host.querySelector(".emptyState")).toBeNull();
   });
 
   it("does not finish loading from superseded initial request", async () => {
@@ -345,7 +345,7 @@ describe("message sign-in doors", () => {
     await completeCreation();
     await releaseFetch(Response.json({ conversations: [] }));
     expect(host.textContent).toContain("With you in a sec.");
-    expect(host.textContent).not.toContain("Your messages start here");
+    expect(host.textContent).not.toContain("No messages yet");
     await act(async () => {
       window.dispatchEvent(new Event("focus"));
       inboxEvents.poll!();
@@ -381,20 +381,20 @@ describe("message sign-in doors", () => {
   it("says sign in on the first paint to a session that has answered nobody", () => {
     const html = renderToString(createElement(MessagesInboxClient));
 
-    expect(html).toContain("Your conversations show here.");
+    expect(html).toContain("Chat with friends.");
     expect(html).toContain('href="/login?mode=signin&amp;from=%2Fmessages"');
     expect(html).not.toContain("With you in a sec.");
   });
 
   it("ignores an old anonymous inbox result once the session is signed in", async () => {
     await render(createElement(MessagesInboxClient));
-    expect(host.textContent).toContain("Your conversations show here.");
+    expect(host.textContent).toContain("Chat with friends.");
 
     fetchState.pending = true;
     signedIn();
     await render(createElement(MessagesInboxClient));
 
-    expect(host.textContent).not.toContain("Your conversations show here.");
+    expect(host.textContent).not.toContain("Chat with friends.");
     await releaseFetch();
   });
 
@@ -452,7 +452,7 @@ describe("message sign-in doors", () => {
     await releaseFetch(response);
     expect(host.textContent).not.toContain("A private note");
     expect(host.textContent).not.toContain("@bridget");
-    expect(host.textContent).not.toContain("Your messages start here");
+    expect(host.textContent).not.toContain("No messages yet");
     expect(host.querySelector(".threadRetryBtn")).not.toBeNull();
   });
 
@@ -498,11 +498,8 @@ describe("message sign-in doors", () => {
 
     await render(createElement(MessagesInboxClient));
 
-    expect(host.textContent).toContain("Your messages start here");
-    expect(host.textContent).toContain(
-      "Tap New message to find a person or start a group",
-    );
-    expect(host.querySelector('button[aria-label="New message"]')).not.toBeNull();
+    expect(host.textContent).toContain("No messages yet");
+    expect(host.querySelectorAll('button[aria-label="New message"]')).toHaveLength(1);
     expect(host.textContent).not.toContain("Nobody in here yet.");
   });
 

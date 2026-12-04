@@ -23,7 +23,7 @@ async function delayScripts(page: Page) {
 }
 
 for (const control of [
-  { path: "/plan", name: "Import a pub list", result: "Import a pub list" },
+  { path: "/plan", name: "Import pub list", result: "Import a pub list" },
   { path: "/plan", name: "More pages", result: "More pages" },
   { path: "/pal", name: "Meet your Pub Pal", result: "pal-setup" },
   { path: "/near", name: "Soho →", result: "near-patch" },

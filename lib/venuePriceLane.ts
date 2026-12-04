@@ -30,7 +30,7 @@ import type { Venue } from "@/lib/venues";
 import type { VenuePriceReadStatus } from "@/lib/mapExperienceLens";
 import type { VenueDropReadStatus } from "@/lib/venueDropRead";
 import { withZoneEstimate } from "@/lib/zonePriceEstimate";
-import type { ZonePintIndex } from "@/lib/zones";
+import { venueHasRecordedPint, type ZonePintIndex } from "@/lib/zones";
 
 /**
  * The ONE line a provisional price prints. Captain decision 2026-09-04 (issue
@@ -378,8 +378,7 @@ export function venueBundlePrices(
   const read = (venue as VenueWithBundlePrices).bundlePrices;
   const bundle = read ?? {};
   if (venue.publicPricePresence === "present") return bundle.estimate ? { ...bundle, estimate: null } : bundle;
-  const hasRecordedPrice = venue.hasRecordedPrice === true
-    ? true : zoneIndex?.recordedPintVenueIds?.includes(venue.id) ?? venue.hasRecordedPrice;
+  const hasRecordedPrice = venueHasRecordedPint(venue, zoneIndex);
   if (hasRecordedPrice === true || (read == null && hasRecordedPrice !== false)) return bundle;
   return isPubVenueKind(venue.kind) ? withZoneEstimate(bundle, venue.zone, zoneIndex) : bundle;
 }

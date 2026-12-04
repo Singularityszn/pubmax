@@ -47,7 +47,7 @@ test.describe("mobile Social actions", () => {
     expect(response?.status()).toBe(200);
     await expect(page).toHaveURL(/\/social\/?$/);
     await expect(
-      page.getByRole("heading", { name: "Plans, photos and people" }),
+      page.getByRole("heading", { name: "Social", exact: true }),
     ).toBeVisible();
     await expect(page.locator(".feedTitle")).toHaveCount(0);
     await expect(page.locator(".feedFilterChip")).toHaveCount(0);

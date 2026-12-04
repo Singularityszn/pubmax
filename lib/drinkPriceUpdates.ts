@@ -226,9 +226,12 @@ export function applyDrinkPriceUpdatesToMenu(
     (update) => keySet.has(update.venueKey),
   );
   if (scoped.length === 0) return existingDrinks;
-  const byKey = new Map(
-    scoped.map((update) => [rowKey(venueKey, update.drinkName, update.category, update.servingSize), update] as const),
-  );
+  const byKey = new Map<string, DrinkPriceUpdate>();
+  for (const update of scoped) {
+    const key = rowKey(venueKey, update.drinkName, update.category, update.servingSize);
+    const current = byKey.get(key);
+    if (!current || Date.parse(update.observedAt) > Date.parse(current.observedAt)) byKey.set(key, update);
+  }
   const used = new Set<string>();
 
   const merged = existingDrinks.map((drink) => {
@@ -253,8 +256,7 @@ export function applyDrinkPriceUpdatesToMenu(
     };
   });
 
-  for (const update of scoped) {
-    const key = rowKey(venueKey, update.drinkName, update.category, update.servingSize);
+  for (const [key, update] of byKey) {
     if (!used.has(key)) merged.push(drinkFromPriceUpdate(update));
   }
   return merged;

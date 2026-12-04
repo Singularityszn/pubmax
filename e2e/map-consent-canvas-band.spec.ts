@@ -3,7 +3,7 @@ import sharp from "sharp";
 
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 
-// THE CHIP ROW SITS ON THE MAP, NEVER ON A BAND.
+// THE MAP NEVER SHOWS A BAND WHILE THE CONSENT CARD HOLDS THE FOOT.
 //
 // Captain's site audit, 13 Sep 2026: on the phone map a dark band stood behind
 // the chip row only while the analytics consent card held the foot, and no
@@ -44,21 +44,16 @@ async function prepareStranger(page: Page, width: number, colorScheme: "light" |
   });
 }
 
-/** The empty stretch of the chip row: after its last chip, before the corner lane. */
-async function emptyChipRowStrip(page: Page) {
+/** The consent card's rect mirrored in y, where the culled canvas showed through. */
+async function mirroredCardStrip(page: Page) {
   return page.evaluate(() => {
-    const row = document.querySelector<HTMLElement>(".mobileMapChipRow");
-    if (!row) return null;
-    const box = row.getBoundingClientRect();
-    const chipsRight = Math.max(
-      box.left,
-      ...Array.from(row.children).map((chip) => chip.getBoundingClientRect().right),
-    );
-    const contentRight = box.right - Number.parseFloat(getComputedStyle(row).paddingRight);
+    const card = document.querySelector<HTMLElement>(".analyticsConsentPrompt");
+    if (!card) return null;
+    const box = card.getBoundingClientRect();
     return {
-      x: Math.ceil(chipsRight + 8),
-      y: Math.ceil(box.top + 2),
-      width: Math.floor(contentRight - chipsRight - 16),
+      x: Math.ceil(box.left + 16),
+      y: Math.ceil(innerHeight - box.bottom + 2),
+      width: Math.floor(box.width - 32),
       height: Math.floor(box.height - 4),
     };
   });
@@ -92,7 +87,7 @@ function meanChannelDifference(a: Buffer, b: Buffer): number {
 
 for (const width of [390, 430] as const) {
   for (const colorScheme of ["light", "dark"] as const) {
-    test(`the chip row sits on the map while the consent card holds the foot @${width}x844 ${colorScheme}`, async ({ page }) => {
+    test(`the map stays whole while the consent card holds the foot @${width}x844 ${colorScheme}`, async ({ page }) => {
       test.setTimeout(180_000);
       await prepareStranger(page, width, colorScheme);
       await installDeterministicMapBasemap(page);
@@ -111,13 +106,13 @@ for (const width of [390, 430] as const) {
 
       const prompt = page.getByLabel("Anonymous analytics choice");
       await expect(prompt).toBeVisible({ timeout: 30_000 });
-      await expect(page.locator(".mobileMapChipRow")).toBeVisible();
+      await expect(page.locator(".exploreMapDock")).toBeVisible();
       await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 45_000 });
       await page.waitForTimeout(1_500);
 
-      const strip = await emptyChipRowStrip(page);
-      expect(strip, "the chip row has a box").not.toBeNull();
-      expect(strip!.width, "the chip row has an empty stretch to sample").toBeGreaterThanOrEqual(40);
+      const strip = await mirroredCardStrip(page);
+      expect(strip, "the consent card has a box").not.toBeNull();
+      expect(strip!.width, "the mirrored strip is wide enough to sample").toBeGreaterThanOrEqual(40);
 
       // The map can still be settling after the loader clears, a tile or a pin
       // arriving between two frames, most of all under parallel workers. A
@@ -136,11 +131,11 @@ for (const width of [390, 430] as const) {
 
         expect(
           meanChannelDifference(withCard, withCardAgain),
-          "the map behind the chip row is still settling",
+          "the map in the mirrored strip is still settling",
         ).toBeLessThanOrEqual(MAX_MEAN_CHANNEL_DIFFERENCE);
         expect(
           meanChannelDifference(withCard, withoutCard),
-          "the map behind the chip row changes while the consent card is painted",
+          "the map in the mirrored strip changes while the consent card is painted",
         ).toBeLessThanOrEqual(MAX_MEAN_CHANNEL_DIFFERENCE);
       }).toPass({ timeout: 60_000 });
     });

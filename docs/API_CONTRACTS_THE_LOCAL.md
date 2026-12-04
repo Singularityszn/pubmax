@@ -54,6 +54,7 @@ These are the places where Codex's implementation diverges from #252 or `docs/pl
 THE LOCAL follows the existing plans pattern: **value before sign-in.** There is no API key and no required account for the core loop.
 
 - **Plan reads** (`GET /api/plans/:id` and Plan pages): a Plan id alone returns a redacted preview. Full state requires a valid host or guest capability. The projection owner is [`lib/planPrivacy.ts`](../lib/planPrivacy.ts), selected by [`resolvePlanProjection`](../lib/planPrivacyBoundary.server.ts). Night Area and late-food reads remain public.
+- **Own saved Plans** (`GET /api/plans?offset=<n>`): a verified Supabase Auth bearer session lists the caller's own non-terminal Plans, newest first, as `{ plans: [{ id, title, startTime }], total }`. Pages hold [`SAVED_PLAN_PAGE_SIZE`](../lib/authorCrawlList.ts) rows. A signed-out caller gets `401`, and responses are `private, no-store`.
 - **Create** (`POST /api/plans`, `POST /api/plans/generate`): keyless. Classic persistence mints an opaque **member token**, returned as `memberToken` and stored as a salted SHA‑256 hash. Generation returns a draft without a member credential. [Shortlist creation](#group-night-shortlists) returns organiser authority through an HttpOnly cookie instead of a body token.
 - **Member-scoped writes** (`PATCH /api/plans/:id`, `POST /api/plans/:id/actions`, `POST /api/plans/:id/complete`, `POST /api/plans/:id/presence`): require the caller to present their member token, proving they belong to the crew.
   - Transport precedence follows the [shared capability reader](../lib/planMemberCapability.ts). Browser sessions use a path-scoped HttpOnly cookie. Clients can also supply an opaque Bearer token or a body field `memberToken`.
@@ -637,10 +638,11 @@ The server stores proof metadata but omits the proof itself from public proposal
 
 Proposal creation and acceptance preserve the accepted first pub and every stop through the latest arrived or skipped position.
 Acceptance rechecks the current route revision, proof expiry and proposal-specific evidence for required needs.
+For proposals with a captured baseline, acceptance also compares the current start time and first stop with the proposal-time values. A mismatch returns `409` with code `PLAN_COLLAB_START_CHANGED` and leaves the proposal pending. Proposals created before the baseline migration have no baseline and bypass this comparison.
 Only an explicit host decision saves the proposal and increments the route revision.
 Creation, voting and decisions recheck live tokens and revocation inside their database transactions.
 Presence values do not grant or remove proposal permission.
-The [grounding checker](../lib/proposalGrounding.server.ts) and migration `0215` own the signature and transaction checks.
+The [grounding checker](../lib/proposalGrounding.server.ts) and the proposal migrations own the signature and transaction checks.
 
 #### Table signs
 

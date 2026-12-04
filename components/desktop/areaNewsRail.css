@@ -47,20 +47,3 @@
   font-size: var(--text-xs);
   color: var(--ink-soft);
 }
-
-.areaNewsRailItemMeta a {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  transition: color 200ms var(--ease-out);
-}
-
-.areaNewsRailItemMeta a:focus-visible {
-  color: var(--ink);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .areaNewsRailItemMeta a:hover {
-    color: var(--ink);
-  }
-}

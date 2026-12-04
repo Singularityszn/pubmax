@@ -19,7 +19,7 @@ describe("clampPosterText", () => {
 });
 
 describe("buildTonightPosterModel", () => {
-  it("derives coverage, up to 3 clamped titles, and a provenance line", () => {
+  it("derives coverage and up to 3 clamped titles, with no source or date line", () => {
     const model = buildTonightPosterModel({
       asOf: "2026-07-12T18:00:00Z",
       opportunities: [
@@ -32,14 +32,13 @@ describe("buildTonightPosterModel", () => {
     expect(model.title).toBe("Tonight in London");
     expect(model.coverage).toBe("4 things on tonight");
     expect(model.titles).toEqual(["Jazz at the Blue Post", "Quiz night", "Comedy cellar"]);
-    expect(model.provenance).toBe("Checked 12 Jul · via CityMCP London");
+    expect(JSON.stringify(model)).not.toMatch(/CityMCP|Checked/);
   });
 
   it("renders a clean generic poster for an empty/null result", () => {
     const model = buildTonightPosterModel(null);
     expect(model.coverage).toBe("Nothing confirmed tonight yet");
     expect(model.titles).toEqual([]);
-    expect(model.provenance).toBe("No date on this yet · via CityMCP London");
   });
 
   it("skips blank titles when collecting teasers", () => {

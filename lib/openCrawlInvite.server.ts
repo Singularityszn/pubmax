@@ -10,6 +10,7 @@ import "server-only";
 // Unlisted redirects must retain the current invite token. A Crew ID alone
 // does not grant a private preview or membership.
 
+import { hashPlanMemberToken } from "@/lib/planStore";
 import { isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";
 
 export type OpenCrawlForPlanResult = { ok: true; crewId: string | null } | { ok: false };
@@ -58,6 +59,30 @@ export async function unlistedCrawlCrewIdForPlan(planId: string): Promise<OpenCr
       .in("visibility", ["private", "friends"])
       .maybeSingle();
     return error ? { ok: false } : { ok: true, crewId: data?.id ?? null };
+  } catch {
+    return { ok: false };
+  }
+}
+
+/**
+ * The live Plan seat a member capability holds, read past the Crew-bound
+ * boundary that planMemberIdentityResult keeps. claim_plan_membership decides
+ * whether that seat may take a reserved crawl place.
+ */
+export async function crawlPlanSeatId(
+  planId: string,
+  token: string,
+): Promise<{ ok: true; memberId: string | null } | { ok: false }> {
+  if (!isSupabaseConfigured()) return { ok: true, memberId: null };
+  try {
+    const { data, error } = await requireSupabaseAdmin()
+      .from("plan_crew_members")
+      .select("id")
+      .eq("plan_id", planId)
+      .eq("token_hash", hashPlanMemberToken(token.trim()))
+      .is("membership_revoked_at", null)
+      .maybeSingle();
+    return error ? { ok: false } : { ok: true, memberId: data ? String(data.id) : null };
   } catch {
     return { ok: false };
   }

@@ -1,6 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { PushProvider } from "@/lib/pushProvider";
 
 vi.mock("server-only", () => ({}));
+
+const planEffects = vi.hoisted(() => ({
+  after: vi.fn<(task: Promise<unknown> | (() => Promise<unknown>)) => void>(),
+  send: vi.fn<PushProvider["send"]>(async (tokens) => tokens.map((token) => ({ token, status: "sent" }))),
+}));
+vi.mock("next/server", async (original) => ({ ...await original<typeof import("next/server")>(), after: planEffects.after }));
+vi.mock("@/lib/pushProvider", async (original) => ({
+  ...await original<typeof import("@/lib/pushProvider")>(),
+  selectPushProvider: () => ({ send: planEffects.send }),
+}));
 
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
@@ -8,7 +19,17 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
 });
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 
-import { POST as CREATE } from "@/app/api/plans/route";
+vi.mock("@/lib/authServer", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/authServer")>(),
+  callerUserId: async (request: Request) => {
+    const token = request.headers.get("authorization");
+    if (token === "Bearer fixture-owner") return "fixture-owner";
+    if (token === "Bearer fixture-visitor") return "fixture-visitor";
+    return null;
+  },
+}));
+
+import { GET as LIST, POST as CREATE } from "@/app/api/plans/route";
 import { GET, PATCH } from "@/app/api/plans/[id]/route";
 import { POST as ACTION } from "@/app/api/plans/[id]/actions/route";
 import { POST as JOIN } from "@/app/api/plans/[id]/join/route";
@@ -23,15 +44,18 @@ import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
 import { __resetMemoryPlans, memoryPlanStore } from "@/lib/planStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import type { PlanState } from "@/lib/plan";
+import { __resetMemoryProfiles } from "@/lib/profileStore";
+import { __resetMemoryPushTokens } from "@/lib/pushTokenStore";
+import { clearSocialMemoryBlocks } from "@/lib/socialBlockMemory";
 import { parsePlanDraft } from "@/lib/planDraft";
 
 const URL = "http://localhost/api/plans";
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 
-async function createPlan() {
+async function createPlan(authorization?: string) {
   const response = await CREATE(new Request(URL, {
     method: "POST",
-    headers: { "idempotency-key": `plan-routes-${crypto.randomUUID()}` },
+    headers: { "idempotency-key": `plan-routes-${crypto.randomUUID()}`, ...(authorization ? { authorization } : {}) },
     body: JSON.stringify({
       title: "Friday near Bank",
       startTime: "2026-07-11T17:30:00.000Z",
@@ -54,9 +78,36 @@ beforeEach(() => {
   __resetPintDrops();
   __resetMemoryPlans();
   __resetPlanCollaboration();
+  __resetMemoryProfiles();
+  __resetMemoryPushTokens();
+  clearSocialMemoryBlocks();
+  planEffects.after.mockClear();
+  planEffects.send.mockClear();
 });
 
 describe("Plan public HTTP contract", () => {
+  it("lists a saved Plan only for the account that hosted it", async () => {
+    const { response, body } = await createPlan("Bearer fixture-owner");
+    expect(response.status).toBe(201);
+    const otherPlan = (await createPlan("Bearer fixture-visitor")).body.plan.plan;
+
+    const owner = await LIST(new Request(URL, { headers: { authorization: "Bearer fixture-owner" } }));
+    expect(owner.headers.get("cache-control")).toContain("no-store");
+    expect(await owner.json()).toEqual({
+      plans: [{ id: body.plan.plan.id, title: "Friday near Bank", startTime: body.plan.plan.startTime }],
+      total: 1,
+    });
+
+    const visitor = await LIST(new Request(`${URL}?owner=fixture-owner`, {
+      headers: { authorization: "Bearer fixture-visitor" },
+    }));
+    expect(await visitor.json()).toEqual({
+      plans: [{ id: otherPlan.id, title: otherPlan.title, startTime: otherPlan.startTime }],
+      total: 1,
+    });
+    expect((await LIST(new Request(`${URL}?owner=fixture-owner`))).status).toBe(401);
+  });
+
   it("limits shortlist confirmation to 30 requests per IP before organiser lookup", async () => {
     const { body } = await createPlan();
     const id = body.plan.plan.id;

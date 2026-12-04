@@ -76,7 +76,7 @@ for (const { width, planWidth, pageWidth } of [
     const heading = await restingBox(page.getByRole("heading", { name: "Plan a pub crawl", exact: true }));
     const input = await restingBox(field);
     const submit = await restingBox(describeFirstSubmit(page));
-    const importButton = await restingBox(page.getByRole("button", { name: "Import a pub list", exact: true }));
+    const importButton = await restingBox(page.getByRole("button", { name: "Import pub list", exact: true }));
     for (const box of [heading, input, submit, importButton]) {
       expect(box.x, "each part starts at the same reading edge").toBeCloseTo(intro.x, 0);
     }

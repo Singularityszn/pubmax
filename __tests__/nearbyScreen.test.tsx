@@ -100,7 +100,7 @@ afterEach(async () => {
 });
 
 function button(name: string) {
-  const found = Array.from(host.querySelectorAll("button")).find((element) => element.textContent === name);
+  const found = Array.from(host.querySelectorAll("button")).find((element) => (element.getAttribute("aria-label") ?? element.textContent) === name);
   expect(found, name).toBeDefined();
   return found!;
 }

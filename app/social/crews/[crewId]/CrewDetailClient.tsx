@@ -21,7 +21,6 @@ import { normalizeHandle } from "@/lib/profiles";
 import type {
   CrawlAdmissionSettings as AdmissionSettings,
   SocialCrewJoinRequestDTO,
-  SocialCrewMemberDTO,
   SocialCrewReadDTO,
 } from "@/lib/socialCrew";
 import {
@@ -521,13 +520,13 @@ export default function CrewDetailClient({
       refreshCrew();
     });
 
-  const removeMember = (member: SocialCrewMemberDTO) => {
-    if (!window.confirm(`Remove ${displayHandle(member.handle)} from this crawl?`)) return;
+  const removeMember = ({ memberId, label }: { memberId: string; label: string }) => {
+    if (!window.confirm(`Remove ${label} from this crawl?`)) return;
     void run(async () => {
-      await write(`${crewApi}/members/${encodeURIComponent(member.memberId)}`, {
+      await write(`${crewApi}/members/${encodeURIComponent(memberId)}`, {
         method: "DELETE", body: "{}", prefix: "crew-remove-member",
       });
-      setNotice({ identityKey, text: `${displayHandle(member.handle)} was removed.` });
+      setNotice({ identityKey, text: `${label} was removed.` });
       refreshCrew();
     });
   };

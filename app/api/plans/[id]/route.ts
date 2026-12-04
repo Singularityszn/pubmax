@@ -11,10 +11,11 @@ import {
   planGroundingRejectionError,
 } from "@/lib/planGrounding.server";
 import { planMemberCapability } from "@/lib/planMemberCapability";
+import { deferPlanEditNotice } from "@/lib/planCrewAlerts.server";
 import { readOwnedNightReceipt, type OwnedNightReceiptRead } from "@/lib/nightReceipt.server";
 import { planSigningUnavailableResponse } from "@/lib/planSigningHttp.server";
 import { resolvePlanProjection } from "@/lib/planPrivacyBoundary.server";
-import { canonicalPlanRoute } from "@/lib/planRoute";
+import { canonicalPlanRoute, startStopChanged } from "@/lib/planRoute";
 import { planCollaborationStore } from "@/lib/planCollaborationStore";
 import { planInviteToken, planMemberIdentityResult, planStateResult, planStore, type PlanWriteError } from "@/lib/planStore";
 import { assertServerEnv } from "@/lib/serverEnv";
@@ -180,10 +181,12 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   if (hasStops && (!canonicalStops || !isPlanStopCount(canonicalStops.length) || expectedRouteRevision === undefined || status)) return publicApiError(`Choose ${PLAN_STOP_COUNT_RANGE_SENTENCE} different listed stops and use the latest route version.`, "PLAN_ROUTE_INVALID", 400);
   if (!hasStops && !status && !nightContext) return publicApiError("Choose what to update.", "PLAN_UPDATE_INVALID", 400);
   let stops = canonicalStops;
+  let startChanged = false;
   if (canonicalStops) {
     const current = await planStateResult(id);
     if (!current.ok) return publicApiError("Plan data is temporarily unavailable.", "PLAN_STORE_UNAVAILABLE", 503, { retryable: true });
     if (!current.plan) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
+    startChanged = startStopChanged(current.plan.stops, canonicalStops);
     stops = (await resolvePlanSelectedDrinkPriceEvidence(canonicalStops, body.stops as unknown[], nightContext ?? current.plan.context))
       .map((stop, position) => ({ ...stop, position }));
   }
@@ -197,6 +200,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
     ...(stops ? { stops, expectedRouteRevision, groundedUpgrade: upgrade.groundedUpgrade } : {}),
   });
   if (!result.ok) return planUpdateError(result.error);
+  if (startChanged) deferPlanEditNotice(id);
   // The first grounded route transition emits plan_accepted once - the
   // token key is planId-scoped, so replays and later route edits never re-count.
   if (upgrade.groundedUpgrade && result.plan.plan.outcome === "route" && result.plan.plan.routeReadyAt) {

@@ -64,10 +64,8 @@ type TtlCacheEntry<V> = { value: V; expiresAt: number };
  *     failure + cold        → propagate the error (route still fail-soft empty).
  *
  * UX choice (documented in docs/adr/0003 + the audit): a slightly-stale banner
- * WITH a freshness label beats an empty one. The returned value keeps its
- * original upstream `asOf`, so the existing `checkedLabel`/`formatAsOfLabel`
- * renderers honestly show it as old ("Checked 12 Jul") rather than faking a
- * fresh timestamp. Expired entries are retained in the Map (only overwritten on
+ * beats an empty one. The returned value keeps its original upstream `asOf`
+ * rather than faking a fresh timestamp. Expired entries are retained in the Map (only overwritten on
  * success, only dropped by the size cap), so no second cache tier is needed.
  * Each failing request still re-attempts upstream, so recovery is immediate —
  * exactly the stale-while-revalidate shape the CDN layer already uses.

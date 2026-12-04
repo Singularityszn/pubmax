@@ -49,6 +49,8 @@ const config: KnipConfig = {
   // exports it reads through the sidecar. See declaredMjsPairs above.
   entry: [
     ...declaredMjsPairs(["lib", "scripts"]),
+    // The UK base builder loads this module through tsImport.
+    "lib/ukBasePublishedPrices.ts",
     // Loaded by the opening map document before React hydrates.
     "public/map-opening-search.js",
     // Refreshes __tests__/fixtures/typesafe/pint-price-judgment-probabilities.json

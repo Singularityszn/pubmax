@@ -258,8 +258,6 @@
 .planCollab__constraints { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .planCollab__constraints li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); font-size: var(--text-xs); }
 .planCollab__constraints small { color: var(--muted); text-align: right; }
-.planCollab__provenance { display: grid; gap: 3px; margin-top: 5px; }
-.planCollab__provenance a { color: var(--ink); font-size: var(--text-2xs); text-underline-offset: 2px; }
 .planCollab__source { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line-soft); border-radius: var(--radius); }
 .planCollab__source > strong { font-size: var(--text-xs); }
 .planCollab__proposals { display: grid; gap: 10px; }
@@ -379,23 +377,15 @@
   cursor: default;
 }
 .planRoute__event svg { color: var(--color-text-muted); flex-shrink: 0; }
-.planRoute__eventSource {
-  margin-left: 2px;
-  padding-left: 6px;
-  border-left: 1px solid var(--line);
+.planRoute__body .outSourceCredit {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  width: fit-content;
+  margin: 0;
   color: var(--muted);
-  font-weight: 650;
   font-size: var(--text-2xs);
-  text-decoration: none;
-  text-underline-offset: 2px;
-}
-.planRoute__eventSource:focus-visible { color: var(--ink); text-decoration: underline; }
-
-@media (hover: hover) and (pointer: fine) {
-  .planRoute__eventSource:hover {
-    color: var(--ink);
-    text-decoration: underline;
-  }
+  font-weight: 650;
 }
 .planRoute__signal {
   --fit-accent: var(--muted);
@@ -1396,7 +1386,6 @@
 .planComposer__coverageGroups li > div { min-width: 0; display: grid; gap: 2px; }
 .planComposer__coverageGroups li strong { color: var(--ink); font-size: var(--text-sm); }
 .planComposer__coverageGroups li small { color: var(--muted); line-height: 1.35; }
-.planComposer__coverageGroups li .planComposer__coverageMetaLine { color: var(--ink-soft); font-size: var(--text-2xs); }
 .planComposer__coverageActions { justify-items: end; align-content: start; gap: 2px !important; }
 .planComposer__coverageActions > span { color: var(--muted); font-size: var(--text-2xs); font-weight: 800; text-align: right; }
 .planComposer__coverageGroups li[data-tone="ready"] .planComposer__coverageActions > span { color: var(--color-positive); }

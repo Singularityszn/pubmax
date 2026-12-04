@@ -54,7 +54,7 @@ describe("Plan it on an empty field", () => {
     await act(async () => sortIt().click());
 
     const alert = document.querySelector("[role=alert]");
-    expect(alert?.textContent).toMatch(/where, how many and what budget/i);
+    expect(alert?.textContent).toMatch(/area, group size and budget/i);
     expect(input.getAttribute("aria-invalid")).toBe("true");
     expect(input.getAttribute("aria-describedby")).toBe(alert?.id);
     expect(document.activeElement).toBe(input);

@@ -208,3 +208,23 @@ it("mounts the friends-only out tonight board on the owner's own profile", async
   const reads = vi.mocked(fetch).mock.calls.map(([input]) => String(input));
   expect(reads).toContain("/api/check-ins?viewer=focus_pints");
 });
+
+it("refreshes the points card when a profile edit is saved", async () => {
+  const originalFetch = vi.mocked(fetch).getMockImplementation()!;
+  let saved = false;
+  vi.mocked(fetch).mockImplementation(async (input, init) => {
+    const url = new URL(String(input), "http://localhost");
+    if (url.pathname === "/api/profiles/focus_pints/points") {
+      const total = saved ? 3 : 2;
+      return json({ status: "ready", total, level: 1, levelFloor: 0, nextLevelAt: 50,
+        lines: [], districts: [], challenges: [], challengeOfTheMonth: null });
+    }
+    if (url.pathname === "/api/profiles/focus_pints" && init?.method === "PATCH") saved = true;
+    return originalFetch(input, init);
+  });
+  await visit();
+  await vi.waitFor(() => expect(host.querySelector(".pointsTotal")?.textContent).toContain("2 points"));
+  await act(async () => button(".profileEditToggle").click());
+  await act(async () => button(".profileEditorSave").click());
+  await vi.waitFor(() => expect(host.querySelector(".pointsTotal")?.textContent).toContain("3 points"));
+});

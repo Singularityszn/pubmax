@@ -23,10 +23,7 @@ const OPTION_GROUPS = [
 ] as const;
 const CONTACT_FIELDS = [["formattedAddress", "address"], ["nationalPhoneNumber", "phone"], ["websiteUri", "website"]] as const;
 
-const checked = (observedAt: string) =>
-  new Date(observedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/London" });
-
-/** Copied hours and contacts at any age, each credited with the day Google Places was checked. Venues without Google Places content render nothing. */
+/** Copied hours and contacts at any age, each credited to Google Places. Venues without Google Places content render nothing. */
 export default function VenuePlacesDetails({ venue, links = false, websiteLink = false }: { venue: Venue; links?: boolean; websiteLink?: boolean }) {
   const record = venue.placesContent;
   if (!record) return null;
@@ -60,36 +57,36 @@ export default function VenuePlacesDetails({ venue, links = false, websiteLink =
   return (
     <div className="venuePlacesDetails">
       {rating ? <p>Google rating: {rating.value.toFixed(1)} / 5{count?.observedAt === rating.observedAt ? ` · ${count.value.toLocaleString("en-GB")} ratings` : ""}
-        <small className="venuePlacesDetailsCredit">Google Places · Checked {checked(rating.observedAt)}</small>
+        <small className="venuePlacesDetailsCredit">Google Places</small>
       </p> : null}
       {count && count.observedAt !== rating?.observedAt ? <p>{count.value.toLocaleString("en-GB")} ratings
-        <small className="venuePlacesDetailsCredit">Google Places · Checked {checked(count.observedAt)}</small>
+        <small className="venuePlacesDetailsCredit">Google Places</small>
       </p> : null}
       {price ? <p>Price level: {PLACES_PRICE_LABELS[price.value]}
-        <small className="venuePlacesDetailsCredit">Google Places · Checked {checked(price.observedAt)}</small>
+        <small className="venuePlacesDetailsCredit">Google Places</small>
       </p> : null}
       {summary ? <p>{summary.value.text}
-        <small className="venuePlacesDetailsCredit">Google Places · Checked {checked(summary.observedAt)}</small>
+        <small className="venuePlacesDetailsCredit">Google Places</small>
       </p> : null}
       {amenityDates.map((observedAt) => <div key={observedAt}>
         <div className="amenityRow" aria-label="Google Places amenities">
           {amenities.filter((row) => row.observedAt === observedAt).map(({ label, value }) =>
             <Amenity key={label} label={label} status={value ? "known-true" : "known-false"} />)}
         </div>
-        <small className="venuePlacesDetailsCredit">Google Places · Checked {checked(observedAt)}</small>
+        <small className="venuePlacesDetailsCredit">Google Places</small>
       </div>)}
-      {options.map(({ field, name, labels, observedAt }) => <div key={field}>
+      {options.map(({ field, name, labels }) => <div key={field}>
         <div className="accessibilityChips" aria-label={name}>
           {labels.map((label) => <span className="accessibilityChip" key={label}>{label}</span>)}
         </div>
-        <small className="venuePlacesDetailsCredit">Google Places · Checked {checked(observedAt)}</small>
+        <small className="venuePlacesDetailsCredit">Google Places</small>
       </div>)}
       {phoneHref || websiteHref ? <div className="venuePlacesDetailsLinks">
         {phoneHref ? <a href={phoneHref}>Call {venue.name}</a> : null}
         {websiteHref ? <a href={websiteHref} target="_blank" rel="noopener noreferrer">Pub website</a> : null}
       </div> : null}
       {copied[0] && list ? <small className="venuePlacesDetailsCredit">
-        {list.charAt(0).toUpperCase()}{list.slice(1)}: Google Places · Checked {checked(copied[0].observedAt)}
+        {list.charAt(0).toUpperCase()}{list.slice(1)}: Google Places
       </small> : null}
       {hours ? <details>
         <summary>Opening hours</summary>
@@ -97,7 +94,7 @@ export default function VenuePlacesDetails({ venue, links = false, websiteLink =
           <dt>{DAYS[day]}</dt>
           <dd>{hours[day]?.length ? hours[day]!.map((window) => `${window.opens} to ${window.closes}`).join(", ") : "Closed"}</dd>
         </div>)}</dl>
-        <small>Google Places · Checked {checked(record.regularOpeningHours!.observedAt)}</small>
+        <small>Google Places</small>
       </details> : null}
     </div>
   );

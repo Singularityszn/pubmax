@@ -25,7 +25,7 @@ test("landing page loads with its hero and a way onto the map", async ({ page })
   const response = await page.goto("/");
   expect(response?.status()).toBe(200);
   await expect(
-    page.getByRole("heading", { name: "Plan the night. See the pint prices.", exact: true }),
+    page.locator(".lpHero").getByRole("heading", { level: 1 }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Open the map", exact: true })).toHaveAttribute(
     "href",
@@ -73,14 +73,15 @@ test("a venue sheet shows Google Places hours and address", async ({ page }) => 
   await openOverviewFold(sheet, "pub");
   await expect(sheet.locator(".venueAddress")).toContainText(PLACES_VENUE.postcode);
   // Google Places and OpenStreetMap share this layout class. Match the source credit.
-  const places = sheet.locator(".venuePlacesDetails").filter({ hasText: "Google Places · Checked" });
+  const places = sheet.locator(".venuePlacesDetails").filter({ hasText: "Google Places" });
   await expect(places).toHaveCount(1);
   await expect(places).toBeVisible();
   await places.getByText("Opening hours", { exact: true }).click();
   await expect(places.locator("dt").first()).toHaveText("Monday");
   await expect(places.locator("dd").first()).toHaveText(/\d{2}:\d{2} to \d{2}:\d{2}|Closed/);
   await places.locator("dl").scrollIntoViewIfNeeded();
-  await expect(places.getByText(/Google Places · Checked/).first()).toBeVisible();
+  await expect(places.getByText("Google Places", { exact: true }).first()).toBeVisible();
+  await expect(places).not.toContainText("Checked");
   await evidence(page, "places-hours");
   assertNoPageErrors();
 });

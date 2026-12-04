@@ -93,6 +93,25 @@ describe("countOgCityPriceBands", () => {
     ).toEqual([1, 1, 1]);
   });
 
+  it("counts a lone account pint only where the pub has nothing but an estimate", () => {
+    const accountPint = (venueId: string): CommunityPrice => ({
+      venueId,
+      drinkCategory: "beer",
+      priceGbp: 4.5,
+      submittedAt: now - 60_000,
+      source: "community",
+      corroborations: 1,
+      accountVerified: true,
+    });
+    const estimateOnly: OgCityPriceBandVenue = { id: "estimate-pub", kind: "pub", cheapestPrice: null, hasRecordedPrice: false };
+    const bundleUnknown: OgCityPriceBandVenue = { id: "unknown-pub", kind: "pub", cheapestPrice: null };
+    expect(countOgCityPriceBands(
+      [...venues, estimateOnly, bundleUnknown],
+      [accountPint("estimate-pub"), accountPint("unknown-pub"), accountPint("dear-pub")],
+      now,
+    )).toEqual([2, 1, 1]);
+  });
+
   it("ignores a non-beer report entirely", () => {
     const wineReport = corroboratedBeerReport("dear-pub", 4.8);
     wineReport.drinkCategory = "wine";

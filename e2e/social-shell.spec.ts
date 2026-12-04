@@ -5,7 +5,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 
 import { runnerShotDir } from "@/e2e/helpers/runnerShotDir";
 
-const SOCIAL_TITLE = "Plans, photos and people";
+const SOCIAL_TITLE = "Social";
 const SOCIAL_PREVIEW_BOUNDARY =
   "Social is invite-only for now. It opens more widely soon.";
 
@@ -524,7 +524,7 @@ test("feed retry repeats only the failed chronological read", async ({
   await expect(
     feed
       .getByRole("alert")
-      .getByText("Social posts are unavailable right now.", { exact: true }),
+      .getByText("Couldn’t load posts.", { exact: true }),
   ).toBeVisible();
   await feed.getByRole("button", { name: "Retry" }).click();
   await expect(page.getByText("Back in order")).toBeVisible();

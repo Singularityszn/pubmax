@@ -18,14 +18,13 @@ async function expectSignedOutCardFitsInbox(page: Page): Promise<void> {
   // The signed-out card is the EmptyState idiom: its title is a line, not a
   // heading, so the pane's one heading stays the route's own.
   const heading = page.locator(".messagesInboxPane .emptyStateTitle", {
-    hasText: "Your conversations show here.",
+    hasText: "Chat with friends.",
   });
   const fitted = page.locator(SIGNED_OUT_FITTED_SELECTOR);
 
   await expect(heading).toBeVisible();
-  // Title and one line. The head's primary is the one door to /login (the
-  // email-link flow lives on that page), so the card carries no second copy.
-  await expect(fitted).toHaveCount(2);
+  // The heading's action is the only sign-in door.
+  await expect(fitted).toHaveCount(1);
   await expect(page.locator(".messagesInboxPane .emptyState a")).toHaveCount(0);
   await expect(
     page.locator(".messagesInboxPane").getByRole("link", { name: "Sign in", exact: true }),
@@ -99,7 +98,7 @@ for (const viewport of DESKTOP_CASES) {
     await page.goto("/messages/nonexistent");
     await expect(page.locator(".messagesThreadPane")).toBeHidden();
     await expect(
-      page.locator(".messagesInboxPane .emptyStateTitle", { hasText: "Your conversations show here." }),
+      page.locator(".messagesInboxPane .emptyStateTitle", { hasText: "Chat with friends." }),
     ).toBeVisible();
   });
 }

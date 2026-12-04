@@ -195,18 +195,12 @@ export default function VenueBuzz({
   return (
     <section
       className="venueBuzz"
-      aria-label="Around the web: AI summary of press and reviews, via CityMCP"
+      aria-label="Around the web: AI summary of press and reviews"
     >
       <div className="venueBuzzHead">
         <span className="venueBuzzEyebrow">
           <Newspaper size={14} aria-hidden="true" />
           Around the web: AI summary of press &amp; reviews
-        </span>
-        <span
-          className="venueBuzzSource"
-          title="AI-synthesised digest sourced from CityMCP London"
-        >
-          CityMCP
         </span>
       </div>
       {buzz.summary ? (
@@ -227,7 +221,7 @@ export default function VenueBuzz({
         </ul>
       ) : null}
       <small className="venueBuzzNote">
-        AI-synthesised from third-party press and reviews via CityMCP London.
+        AI-synthesised from third-party press and reviews.
         Not community reports or PUBMAXX editorial.
       </small>
     </section>

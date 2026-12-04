@@ -5,6 +5,7 @@ import { Check, Camera, Tag } from "lucide-react";
 
 import {
   communityReachNote,
+  accountPintPaints,
   marksMapProvisionally,
   paintsMap,
   COMMUNITY_PRICE_MAX_GBP,
@@ -78,15 +79,9 @@ export type VenuePriceSubmitMission = {
 // Price-entry surfaces check account state before mounting it, so nobody
 // types a price and only then learns they need to sign in.
 //
-// Provenance is first-class, not decoration: the confirmation shows the price
-// with its own dated "today · community" badge, and the scraped/sourced
-// baseline keeps rendering underneath it untouched. Nothing here overwrites a
-// dataset price - the submission is an additional dated observation.
+// A submission is an additional observation and does not overwrite the dataset.
 //
-// And the receipt tells the truth about REACH, not just about landing. Since
-// the trust wave a lone report is on the pub's page but not on the map, so both
-// the receipt and the pre-submit note say so rather than promising a restamp
-// this tap has not earned yet (lib/communityPrice.ts owns the policy).
+// The receipt describes the reach earned by the server response.
 
 type VenuePriceSubmitProps = {
   venueId: string;
@@ -95,6 +90,7 @@ type VenuePriceSubmitProps = {
   communityPrices: CommunityPricesState;
   /** The venue's price on record, used to lead the quick-tap chips. */
   baselinePriceGbp?: number | null;
+  replaceEstimate?: boolean;
   /**
    * Epoch ms of the venue's latest Pint Drop, from the SAME unmerged drop
    * signal mergeCommunityPriceSignals consults - a drop newer than the map
@@ -168,6 +164,18 @@ function submittedReachNote(
     : NON_PINT_PRICE_REACH_LINE;
 }
 
+const submitPaintsMap = (rows: readonly CommunityPrice[] | undefined, replaceEstimate: boolean, mapReach: CommunityPriceMapReach,
+  category: DrinkCategory, measure: DrinkMeasure): boolean => mapReach === "paint" && category === "beer" && measureIsPint(measure) && accountPintPaints(rows, replaceEstimate);
+
+// The receipt's reach, asked of the predicates the map itself obeys.
+function stampReach(stamped: CommunityPrice | null, mapReach: CommunityPriceMapReach, latestPintDropAt: number | null,
+  replaceEstimate: boolean): { standing: string; markedProvisionally: boolean } {
+  if (!stamped) return { standing: "", markedProvisionally: false };
+  if (mapReach === "paint" && paintsMap(stamped, latestPintDropAt, undefined, replaceEstimate)) return { standing: "On the map", markedProvisionally: false };
+  const markedProvisionally = mapReach !== "page" && marksMapProvisionally(stamped, undefined, () => replaceEstimate);
+  return { standing: markedProvisionally ? "Marked on the map" : "On this pub’s page", markedProvisionally };
+}
+
 /**
  * What a NON-PINT log reads back (review finding F-2).
  *
@@ -209,6 +217,7 @@ export default function VenuePriceSubmit({
   venueName,
   communityPrices,
   baselinePriceGbp = null,
+  replaceEstimate = false,
   latestPintDropAt = null,
   mapReach = "paint",
   focusRequest = 0,
@@ -338,6 +347,7 @@ export default function VenuePriceSubmit({
   // optimistic submit writes into this same layer, so it appears the instant
   // the button is tapped - the restamp is not a second, local copy of the fact.
   const stamped = priceForCategory(byVenueId.get(venueId), category);
+  const noteClaimsMap = submitPaintsMap(byVenueId.get(venueId), replaceEstimate, mapReach, category, submittedMeasure);
 
   // The venue's price on record leads the chips - one tap on the likeliest
   // answer beats typing, and a correction is usually a few pence away from it.
@@ -435,18 +445,7 @@ export default function VenuePriceSubmit({
     setReceiptPhoto(file);
   }
 
-  // What this tap actually did to the map, asked of the same predicates the map
-  // itself obeys - `paintsMap` for the price, `marksMapProvisionally` for the
-  // badge - so the receipt can never claim a reach the pin does not have.
-  const markedProvisionally =
-    mapReach !== "page" && stamped ? marksMapProvisionally(stamped) : false;
-  const stampStanding = !stamped
-    ? ""
-    : mapReach === "paint" && paintsMap(stamped, latestPintDropAt)
-      ? "On the map"
-      : markedProvisionally
-        ? "Marked on the map"
-        : "On this pub’s page";
+  const { standing: stampStanding, markedProvisionally } = stampReach(stamped, mapReach, latestPintDropAt, replaceEstimate);
 
   async function logPrice() {
     // The Enter key reaches here even while the button is disabled; one
@@ -866,9 +865,9 @@ export default function VenuePriceSubmit({
 
       {stampBlock() ?? (
         <p className="vpsubNote">
-          Your price shows on this pub&rsquo;s page straight away, dated and
-          badged as community. It never replaces the price on record.{" "}
-          {reachNote}{" "}
+          {noteClaimsMap
+            ? "Your price goes on the map. "
+            : <>Your price shows on this pub&rsquo;s page. {reachNote} </>}
           Up to £{COMMUNITY_PRICE_MAX_GBP} a drink. It counts under your public
           handle on the contributor record.
         </p>

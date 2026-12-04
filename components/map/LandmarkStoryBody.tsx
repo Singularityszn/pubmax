@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ExternalLink, Landmark as LandmarkIcon } from "lucide-react";
+import { Landmark as LandmarkIcon } from "lucide-react";
 
 import LandmarkHeroPhoto from "@/components/LandmarkHeroPhoto";
 import { Button } from "@/components/ui/button";
@@ -100,15 +100,6 @@ export default function LandmarkStoryBody({
         </div>
       ) : null}
       <p className="landmarkStoryHistory">{landmark.history}</p>
-      <a
-        className="landmarkStorySource"
-        href={landmark.source.url}
-        target="_blank"
-        rel="noreferrer"
-      >
-        Source: {landmark.source.label}
-        <ExternalLink size={14} aria-hidden="true" />
-      </a>
       {nearby.length > 0 && (onStartCrawl || onAskPubmaxxer) ? (
         <div className="landmarkStoryActions">
           {onStartCrawl ? (

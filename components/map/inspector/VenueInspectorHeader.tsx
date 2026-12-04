@@ -26,8 +26,8 @@ type VenueInspectorHeaderProps = {
   onGrabDragEnd?: (event: React.PointerEvent<HTMLElement>) => void;
   onTabStripScroll?: () => void;
   revealBloom?: boolean;
-  revealChecked?: boolean;
-  revealCheckedLate?: boolean;
+  revealRecord?: boolean;
+  revealRecordLate?: boolean;
 };
 
 export default function VenueInspectorHeader({
@@ -43,8 +43,8 @@ export default function VenueInspectorHeader({
   onGrabDragEnd,
   onTabStripScroll,
   revealBloom = false,
-  revealChecked = false,
-  revealCheckedLate = false,
+  revealRecord = false,
+  revealRecordLate = false,
 }: VenueInspectorHeaderProps) {
   const { ref: tabStripRef, faded } = useTrailingEdgeFade<HTMLDivElement>();
 
@@ -91,8 +91,8 @@ export default function VenueInspectorHeader({
         name={venue.name}
         latitude={venue.latitude}
         longitude={venue.longitude}
-        revealChecked={revealChecked}
-        revealCheckedLate={revealCheckedLate}
+        revealRecord={revealRecord}
+        revealRecordLate={revealRecordLate}
       />
 
       {/* The right-edge fade is drawn only while something really is off the

@@ -56,24 +56,6 @@ export function filterByKind(
   return ops.filter((op) => kindSlug(op) === activeKind);
 }
 
-const MONTHS = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
-
-/**
- * Honest provenance line. A valid `asOf` becomes "Checked 12 Jul" (formatted
- * from UTC parts so it never drifts by the viewer's timezone); anything
- * unparseable says so in pub words rather than a fabricated date. VOICE.md
- * rule 2 keeps the freshness spine's own enum out of the reader's line.
- */
-export function provenanceLabel(asOf?: string | null): string {
-  if (!asOf) return "No date on this yet";
-  const d = new Date(asOf);
-  if (Number.isNaN(d.getTime())) return "No date on this yet";
-  return `Checked ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
-}
-
 /**
  * Honest coverage summary for the header. Thin nights are labelled as thin
  * rather than dressed up; the zero case is owned by the screen's empty state.

@@ -1,5 +1,7 @@
 import { test, expect, type Page, type Locator } from "@playwright/test";
 import { storeThemeChoice } from "./helpers/themeClock";
+import { mockReadyEmptyOut, mockTonightSpine, openQuietNight } from "./helpers/tonightFixtures";
+import { TONIGHT_SOURCE_EXPLANATION } from "./helpers/tonightSourceCopy";
 
 // First-class /tonight screen E2E. WebGL-agnostic. Fed by the PRIMARY What's-On
 // spine (/api/whats-on) — same source as the map Tonight lane. Tolerant of a
@@ -14,23 +16,6 @@ function watchPageErrors(page: Page): string[] {
 
 function futureListingStart(now = Date.now()) {
   return new Date(now + 2 * 60 * 60_000).toISOString();
-}
-
-async function mockReadyEmptyOut(page: Page) {
-  await page.route("**/api/out?**", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        status: "ready",
-        events: [],
-        openPlans: [],
-        attribution: [],
-        observedAt: {},
-        providers: [],
-      }),
-    }),
-  );
 }
 
 async function expectNoEventsWithPubSuggestions(page: Page) {
@@ -107,11 +92,7 @@ test("unknown source freshness never displays request time as checked", async ({
   );
 
   await page.goto("/tonight");
-  // The source cannot be dated, so the What's-On line carries no dated segment
-  // and the plain sentence prints under that lane alone. Anchored on the line,
-  // not on its wording.
-  await expect(page.locator('[data-tonight-provenance="whats-on"]')).toHaveAttribute("data-tonight-dated", "no");
-  await expect(page.locator('[data-tonight-provenance="undated-whats-on"]')).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(TONIGHT_SOURCE_EXPLANATION);
   await expect(page.getByText(/Checked 15 Jul/i)).toHaveCount(0);
 });
 
@@ -287,9 +268,7 @@ test("a failed listings request can be retried", async ({ page }) => {
     "empty",
   );
   await expectNoEventsWithPubSuggestions(page);
-  await expect(page.locator('[data-tonight-provenance="whats-on"]')).toHaveText(
-    /^No pub-matched events · /,
-  );
+  await expect(page.locator("body")).not.toContainText(TONIGHT_SOURCE_EXPLANATION);
   expect(requests).toBe(2);
 });
 
@@ -448,17 +427,15 @@ test("scopes the empty answer to events when the whole feed is Ticketmaster", as
     "empty",
   );
   await expect(page.getByTestId("tonight-hyped-row").first()).toBeVisible();
-  await expect(page.locator(".tonightStatus")).toContainText("1 sourced live music listing below.");
-  await expect(page.locator('[data-tonight-provenance="whats-on"]')).toHaveText(
-    /^1 listing · via what’s-on/,
-  );
+  await expect(page.locator(".tonightStatus")).toContainText("1 live music listing below.");
+  await expect(page.locator("body")).not.toContainText(TONIGHT_SOURCE_EXPLANATION);
   await expect(page.locator(".tonightList")).toHaveCount(0);
   const music = page.locator('[aria-labelledby="music-tonight-title"]');
   await expect(music).toBeVisible();
   await expect(music.locator(".dealsTonightCard")).toHaveCount(1);
   await expect(music.getByText("Day Fever - London", { exact: true })).toBeVisible();
-  await expect(music.getByText("Ticketmaster · sourced", { exact: true })).toBeVisible();
-  await expect(music.locator(".dealsTonightChecked")).toHaveText("No date on this yet");
+  await expect(music.locator(".outSourceCredit")).toContainText("Ticketmaster");
+  await expect(music).not.toContainText(TONIGHT_SOURCE_EXPLANATION);
 
   // No Ticketmaster title reaches the first screen, whatever kind it arrived as.
   for (const title of [
@@ -641,22 +618,6 @@ function independentQuiz(now = Date.now()) {
   };
 }
 
-async function mockTonightSpine(page: Page, rows: unknown[]) {
-  await page.route("**/api/whats-on?**", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        servedAt: new Date().toISOString(),
-        rows,
-        asOf: "2026-08-16T12:00:00.000Z",
-        sourceObservedAt: "2026-08-16T12:00:00.000Z",
-        sourceFreshnessKind: "dataset-generated",
-      }),
-    }),
-  );
-}
-
 test("the first screen leads with the pub, not a JDW deal or a Ticketmaster event", async ({
   page,
 }) => {
@@ -765,17 +726,6 @@ test("an ended chain deal does not advertise chain listings below", async ({ pag
 // 360px rail holding one 81px weather card and then 3,800px of nothing. From
 // 1100px the rail carries the quiet-night blocks a reader turns to after the
 // lede, and a phone keeps the one column in DOM order.
-async function openQuietNight(page: Page) {
-  await mockTonightSpine(page, []);
-  await mockReadyEmptyOut(page);
-  await page.goto("/tonight");
-  await expect(page.getByTestId("listings-skeleton")).toHaveCount(0, { timeout: 10_000 });
-  await expect(page.getByTestId("tonight-screen")).toHaveAttribute(
-    "data-listings-status",
-    "empty",
-  );
-}
-
 test("desktop Tonight seats the quiet-night blocks in the rail beside the lede", async ({
   page,
 }) => {

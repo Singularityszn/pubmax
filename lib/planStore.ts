@@ -3,6 +3,7 @@ import "server-only";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 
+import { memoryPlans, planMemory, type MemoryMember, type MemoryPlan, type StoredCompletion } from "@/lib/planMemory.server";
 import { cleanPlanUsualDrink } from "@/lib/planUsualDrink";
 import { clearMemoryPlanLiveLocation, memoryPlanLiveLocations, memoryPlanLiveLocationStops } from "@/lib/planLiveLocationMemory";
 import { cleanCrewName, CREW_MAX_MEMBERS, isCrewPresenceStatus, type CrewMemberDTO, type CrewPresenceStatus } from "@/lib/crew";
@@ -14,7 +15,7 @@ export { isMissingDatabaseFunction } from "@/lib/storeBackend";
 import { isSupabaseConfigured, requireSupabaseAdmin } from "@/lib/supabase";
 import { isPlanStopCount } from "@/lib/planStopCount";
 import { cleanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
-import { PLAN_SHORTLIST_TTL_MS, transitionShortlist, type PlanShortlist, type ShortlistMutation, type ShortlistOption } from "@/lib/planShortlist";
+import { PLAN_SHORTLIST_TTL_MS, transitionShortlist, type ShortlistMutation, type ShortlistOption } from "@/lib/planShortlist";
 import { proposalPreservesNight } from "@/lib/slidingDoors";
 
 const PLANS = "plans";
@@ -621,13 +622,6 @@ export const supabasePlanStore: PlanStore = {
   },
 };
 
-type MemoryMember = CrewMemberDTO & {
-  tokenHash: string;
-  collaborationAuthorized: boolean;
-  /** Auth user stamped when a signed-in claimed account creates/joins (WP7). */
-  userId?: string;
-};
-type StoredCompletion = PlanCompletionDTO & { actorMemberId: string };
 function publicCompletion(completion: StoredCompletion): PlanCompletionDTO {
   return {
     id: completion.id,
@@ -642,48 +636,6 @@ function publicCompletion(completion: StoredCompletion): PlanCompletionDTO {
     completedAt: completion.completedAt,
   };
 }
-type MemoryPlan = {
-  plan: PlanDTO;
-  stops: PlanStopDTO[];
-  crew: MemoryMember[];
-  context: NightContext | null;
-  actions: PlanActionDTO[];
-  ending: CrawlEnding | null;
-  completion: StoredCompletion | null;
-  inviteToken: string;
-  shortlist?: PlanShortlist & { organiserId: string };
-  /** Host auth user when create stamped a signed-in account (WP7). */
-  ownerUserId?: string;
-};
-type PlanMemoryState = {
-  plans: Map<string, MemoryPlan>;
-  sequence: number;
-  createRequests: Map<string, { requestHash: string; planId: string }>;
-  joinRequests: Map<
-    string,
-    { requestHash: string; memberId: string; origin?: "plan" | "invite_rsvp" }
-  >;
-  actionRequests: Map<string, { requestHash: string; actionId: string }>;
-  /** invite_token -> plan id, the memory-store mirror of plans.invite_token. */
-  inviteTokens: Map<string, string>;
-};
-const planMemoryGlobal = globalThis as typeof globalThis & {
-  __pubmaxPlanMemory?: PlanMemoryState;
-};
-const planMemory = planMemoryGlobal.__pubmaxPlanMemory ??= {
-  plans: new Map<string, MemoryPlan>(),
-  sequence: 0,
-  createRequests: new Map(),
-  joinRequests: new Map(),
-  actionRequests: new Map(),
-  inviteTokens: new Map(),
-};
-planMemory.createRequests ??= new Map();
-planMemory.joinRequests ??= new Map();
-planMemory.actionRequests ??= new Map();
-planMemory.inviteTokens ??= new Map();
-const memoryPlans = planMemory.plans;
-
 /** Mirrors the DB column default (encode(gen_random_bytes(16), 'hex')) for the memory store. */
 function mintInviteToken(): string {
   return randomBytes(16).toString("hex");
