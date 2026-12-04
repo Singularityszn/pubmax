@@ -93,22 +93,26 @@ function renderRollback(initialState: typeof postsState | typeof discoverState):
 }
 
 describe("Social emergency rollback rendering", () => {
-  it.each([postsState, discoverState])(
-    "shows preview instead of protected or discover content for %s",
-    (initialState) => {
-      const html = renderRollback(initialState);
+  it("shows the preview for posts", () => {
+    const html = renderRollback(postsState);
 
-      expect(html).toContain(
-        "Social preview is invite-only for now. It opens more widely soon.",
-      );
-      expect(html).not.toContain("Sign in to use Social.");
-      expect(html).not.toContain("Discover body");
-      expect(html).not.toContain("socialDiscoverBody");
-      expect(html).not.toContain("Starter packs");
-      expect(html).not.toContain("Find your lot");
-      expect(html).not.toContain("Crews panel");
-    },
-  );
+    expect(html).toContain(
+      "Social preview is invite-only for now. It opens more widely soon.",
+    );
+    expect(html).not.toContain("Sign in to use Social.");
+    expect(html).not.toContain("Discover body");
+    expect(html).not.toContain("socialDiscoverBody");
+    expect(html).not.toContain("Starter packs");
+    expect(html).not.toContain("Find your lot");
+    expect(html).not.toContain("Crews panel");
+  });
+
+  it("shows public discovery when Social is rolled back", () => {
+    const html = renderRollback(discoverState);
+
+    expect(html).toContain("Discover body");
+    expect(html).not.toContain("Social preview is invite-only for now.");
+  });
 
   it.each([postsState, discoverState])(
     "paints no primary action into the preview wall for %s",
@@ -116,9 +120,6 @@ describe("Social emergency rollback rendering", () => {
       const html = renderRollback(initialState);
       const primary = html.match(/data-primary-action=""><a href="([^"]+)"[^>]*>([^<]+)</);
       expect(primary, "the rollback still paints one primary action").not.toBeNull();
-      // The public Pubs and pints tab is the stranger's value ONLY while the
-      // surface is open. The rollback turns that tab into the same invite-only
-      // boundary, so a primary pointing at it would be a door back to the wall.
       expect(primary?.[1], "the rollback primary is not a link back to /social").not.toMatch(
         /^\/social/,
       );

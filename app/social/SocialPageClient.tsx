@@ -930,10 +930,6 @@ function SocialPageAccountState({
   ) : identityUnavailable ? (
     <Link prefetch={false} href="/map">Open the map</Link>
   ) : viewerPhase === "signed-out" ? (
-    // AN EMERGENCY ROLLBACK TAKES THE VALUE WITH IT. Under
-    // PUBMAX_SOCIAL_FRIENDS_LAUNCH=0 the body is the invite-only preview
-    // boundary on BOTH tabs, so the map is the destination that holds whatever
-    // the flag says. The preview boundary keeps its own sign-in way onward.
     <Link prefetch={false} href="/map">
       Open the map
     </Link>
@@ -1063,12 +1059,7 @@ function SocialPageAccountState({
             {showViewerCards && viewerHandle ? <PintDropRecovery handle={viewerHandle} /> : null}
             {showViewerCards ? <SocialOutbox draftScope={draftScope} submittedPost={submittedPost} onPostChanged={acceptPostEdit} /> : null}
 
-          {!friendsLaunchEnabled ? (
-            <SocialAccessBoundary
-              state="preview"
-              friendsLaunchEnabled={false}
-            />
-          ) : initialState.tab === "discover" ? (
+          {initialState.tab === "discover" ? (
             <div className="socialDiscoverBody">
               <CreatorListsLane />
               <DiscoverBody
@@ -1077,6 +1068,11 @@ function SocialPageAccountState({
                 embedded
               />
             </div>
+          ) : !friendsLaunchEnabled ? (
+            <SocialAccessBoundary
+              state="preview"
+              friendsLaunchEnabled={false}
+            />
           ) : access === "checking" ? (
             <SampleSkeleton className="socialFeed" label={`Checking ${surfaceName} access…`}>
               {feedHeading}
