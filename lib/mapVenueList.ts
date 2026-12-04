@@ -16,7 +16,7 @@ import {
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { compactVenueAnchor, type CompactVenueAnchor } from "@/lib/venueAnchorPresentation";
 import { comparableLensPrice, selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
-import { isComparablePintServing } from "@/lib/comparablePint.mjs";
+import { isComparablePintServing, isPintServingField } from "@/lib/comparablePint.mjs";
 import { measureNamedInDrinkText } from "@/lib/drinkMeasureText.mjs";
 import { priceStandingFor } from "@/lib/priceTier";
 import { venueBundlePrices, venuePriceLane, venuePriceLaneObservedGbp, venueSourcedPrice } from "@/lib/venuePriceLane";
@@ -172,7 +172,7 @@ function mapVenueListLensPrice(
 
 export function mapVenueListPintAnchor(venue: Venue, venueSignals: MapVenueListVenueSignals | null): CompactVenueAnchor | null {
   const lane = mapVenuePintLane(venue, venueSignals, null);
-  return lane && (lane.lane === "contributor" || lane.lane === "listed" || lane.lane === "sourced") ? null : compactVenueAnchor(venue);
+  return lane && (lane.lane === "contributor" || lane.lane === "listed" || lane.lane === "sourced" || lane.lane === "old") ? null : compactVenueAnchor(venue);
 }
 
 function mapVenuePintLane(venue: Venue, signals: MapVenueListVenueSignals | null, zoneIndex: ZonePintIndex | null) {
@@ -227,10 +227,14 @@ export function mapVenueListSortPrice(
       : null;
   }
   const lane = mapVenuePintLane(venue, venueSignals, zoneIndex);
-  return (lane?.lane === "listed" || lane?.lane === "sourced" || lane?.lane === "contributor" ||
-    (measureNamedInDrinkText(venue.anchorLabel) === null && isComparablePintServing(selectedVenuePintEvidence(venue))))
-    ? mapVenueListPintFigure(venue, venueSignals, zoneIndex, maxPrice)
-    : null;
+  const listed = lane?.lane === "listed" ? lane.listed
+    : lane?.lane === "old" && !venue.oldListedPrice ? venueBundlePrices(venue, zoneIndex).listed : null;
+  const comparable = lane?.lane === "contributor" || (listed
+    ? (listed.servingSize == null || isPintServingField(listed.servingSize)) &&
+      isComparablePintServing({ cheapestPint: listed.drinkLabel })
+    : (lane?.lane === "sourced" || lane?.lane === "old" || measureNamedInDrinkText(venue.anchorLabel) === null) &&
+      isComparablePintServing(selectedVenuePintEvidence(venue)));
+  return comparable ? mapVenueListPintFigure(venue, venueSignals, zoneIndex, maxPrice) : null;
 }
 
 /**

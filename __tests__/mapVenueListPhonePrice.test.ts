@@ -88,6 +88,27 @@ describe("phone list price evidence", () => {
     expect(buildMapVenueListModel(venues, null, undefined, null, "this view", "ready", "cheapest").rows.map(row => row.id)).toEqual(["bar-listed", "other-pint"]);
     expect(mapVenueListCheapest(venues)).toMatchObject({ venue: { id: "bar-listed" }, priceGbp: 4 });
   });
+  it.each([
+    { servingSize: "half pint", drinkLabel: "Lager" },
+    { servingSize: undefined, drinkLabel: "Lager 330ml" },
+  ])("does not rank a listed non-pint as a cheapest pint: %o", (serving) => {
+    const half = { ...venue({ id: "listed-half", cheapestPrice: 3, prices: [] }), bundlePrices: { listed: {
+      priceGbp: 3, sourceUrl: "https://example.com/menu", observedAt: RECENT_READ, ...serving,
+    } } };
+    const pint = venue({ id: "pint", cheapestPrice: 5 });
+    const venues = [half, pint];
+    expect(buildPhoneMapVenueListModel(venues, null, undefined, null, "this view", "ready", "cheapest").rows.map(row => row.id)).toEqual(["pint", "listed-half"]);
+    expect(buildMapVenueListModel(venues, null, undefined, null, "this view", "ready", "cheapest").rows.map(row => row.id)).toEqual(["pint", "listed-half"]);
+    expect(mapVenueListCheapest(venues)).toMatchObject({ venue: { id: "pint" }, priceGbp: 5 });
+  });
+  it("does not attach an anchor to an old listed price", () => {
+    const bar = { ...venue({ id: "old", kind: "bar", cheapestPrice: 3.4, anchorLabel: "Half pint lager", anchorObservedAt: RECENT_READ, anchorSourceUrl: "https://example.com/menu" }), bundlePrices: { listed: {
+      priceGbp: 4, sourceUrl: "https://example.com/menu", observedAt: "2020-01-01", servingSize: "pint",
+    } } };
+    expect(phoneRow([bar], null)?.priceEvidence).toEqual({ priceGbp: 4, priceLabel: "£4.00" });
+    expect(buildMapVenueListModel([bar], null).rows[0]).toMatchObject({ priceLabel: "£4.00", anchor: null });
+    expect(mapVenueListCheapest([bar])).toMatchObject({ venue: { id: "old" }, priceGbp: 4 });
+  });
   it("orders phone prices by the figure shown", () => {
     const pubs = [venue({ id: "undated", cheapestPrice: 2, prices: [], priceObservedAt: undefined }), venue({ id: "near", cheapestPrice: 5, prices: [] }),
       venue({ id: "far", cheapestPrice: 5, prices: [], longitude: -0.2 }), venue({ id: "cheaper", cheapestPrice: 4, prices: [], longitude: -0.3 })];
