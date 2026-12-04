@@ -53,13 +53,22 @@ export async function signInPerfAccount(page: Page): Promise<void> {
     account = await createPerfAccount();
     accounts.set(page, account);
   }
+  let refreshed = false;
   if (!account.session || (account.session.expires_at ?? 0) <= Date.now() / 1000 + 60) {
     const client = createClient(account.url, account.publicKey, options);
     const result = await client.auth.signInWithPassword({ email: account.email, password: account.password });
     if (result.error || !result.data.session) throw new Error("Disposable performance sign-in failed.");
     account.session = result.data.session;
+    refreshed = true;
   }
   const session = account.session;
+  const storageKey = `sb-${new URL(account.url).hostname.split(".")[0]}-auth-token`;
+  const cookies = await page.context().cookies();
+  const hasCookies = ["pubmax_session_resume", "pubmax_session_read"].every((name) => cookies.some((cookie) => cookie.name === name));
+  const storedUser = await page.evaluate((key) => {
+    try { return JSON.parse(localStorage.getItem(key) ?? "null")?.user?.id; } catch { return null; }
+  }, storageKey).catch(() => null);
+  if (!refreshed && hasCookies && storedUser === account.userId) return;
   await page.goto("/");
   const app = new URL(page.url());
   if (app.protocol !== "http:" || !["localhost", "127.0.0.1"].includes(app.hostname)) {
@@ -80,7 +89,6 @@ export async function signInPerfAccount(page: Page): Promise<void> {
   if (!persisted.ok) {
     throw new Error(`Disposable performance session persistence failed (${persisted.status}, ${persisted.code}).`);
   }
-  const storageKey = `sb-${new URL(account.url).hostname.split(".")[0]}-auth-token`;
   await page.evaluate(({ storageKey, session }) => localStorage.setItem(storageKey, JSON.stringify(session)), { storageKey, session });
 }
 
