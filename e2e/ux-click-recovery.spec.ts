@@ -89,11 +89,13 @@ async function prepareWineMap(page: Page, width: number): Promise<void> {
       await drink.click();
       await expect(sheet).toBeVisible({ timeout: 1_000 });
     }).toPass();
-    await sheet.getByRole("button", { name: "Wine", exact: true }).click();
-    await expect(drink).toContainText("Wine");
+    const wine = sheet.getByRole("button", { name: "Wine", exact: true });
+    await wine.click();
+    await expect(wine).toHaveAttribute("aria-pressed", "true");
     // Browser Back closes the drink picker through its existing history owner.
     await page.goBack();
     await expect(sheet).toHaveCount(0);
+    await expect(drink).toContainText("Wine");
   } else {
     await expect(async () => {
       await page.getByRole("button", { name: "Drink: Pints", exact: true }).click();
