@@ -35,7 +35,7 @@ describe("site harvest ledger", () => {
     const labels = [
       "Strongbow", "Old Mout", "Old Mount Berries & Cherries", "Old Mout Berries & Cherries",
       "Old Mout Strawberry Apple", "Old Mout Kiwi & Lime", "Old Mout Mango & Passion Fruit",
-      "Bulmers Original", "Stowford Press",
+      "Bulmers", "Bulmers Original", "Magners 568ml", "Stowford Press",
     ];
     for (const label of labels) {
       for (const servingSize of ["pint", "half pint", "500ml"]) {

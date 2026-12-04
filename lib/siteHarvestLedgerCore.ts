@@ -39,7 +39,7 @@ const CIDER_LABELS = new Set([
   "strongbow", "old mout", "old mount berries & cherries",
   "old mout berries & cherries", "old mout strawberry apple",
   "old mout kiwi & lime", "old mout mango & passion fruit",
-  "bulmers original", "stowford press",
+  "bulmers", "bulmers original", "magners 568ml", "stowford press",
 ]);
 
 /**
