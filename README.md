@@ -99,7 +99,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   If you logged a qualifying public pint, the card includes your cheapest one across all cities, with its receipt and logged day. Anonymous and friends-only drops are excluded. A hidden, deleted or restricted drop loses its receipt from the card. The dated count stays. Old links follow a handle rename. Withdrawn or deleted accounts no longer show a card. Sharing opens the device's share sheet or copies the text and link. If sharing fails after preparing the link, tap again to share the retained link.
 
-  Your own profile also shows **Points**, your level, and the points needed for the next level. Open **How points work** for the scoring summary. Only you can read your breakdown. If some records fail to load, the card warns that the total may be low.
+  Your own profile also shows **Points**, your level, and the points needed for the next level. Your account, profile details, approved memories, pub ratings and eligible Plans can earn points. Open **Profile** in the card to see your profile points, and **How points work** for the scoring summary. Only you can read your breakdown. If some records fail to load, the card warns that the total may be low.
 
   Both the price form and Pint Drop form show positive price awards after saving. The [price points rule](docs/rules/lib-prices-trust-and-drinks.md#price-points) explains bonuses, limits, moderation, and historical scoring.
 
