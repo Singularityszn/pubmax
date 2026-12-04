@@ -1,6 +1,6 @@
 import { expect, type Page, type Request } from "@playwright/test";
 
-import { installAuthDoubles, seedSignedIn } from "./authDoubles";
+import { signInPerfAccount } from "./perfRealAuth";
 
 import {
   PERFORMANCE_BUDGETS,
@@ -181,11 +181,6 @@ export async function preparePerfPage(
 ): Promise<void> {
   ensureNetworkTracker(page);
   await page.setViewportSize(method.viewport);
-  // "pending" leaves the consent answer unset on every load, as resetPerfState
-  // leaves it for the signed-out routes in the same sweep.
-  if (routes.some((route) => route.account === "claimed")) {
-    await installAuthDoubles(page, { analyticsConsent: "pending" });
-  }
   // The whole route table is baked in at registration, and the gate picks its
   // own row off `location.pathname` at run time. That is what lets ONE init
   // script serve every navigation: an init script cannot be re-registered per
@@ -271,8 +266,14 @@ export async function preparePerfPage(
     if (method.thirdPartyBlocked) {
       // Playwright routing disables HTTP caching, turning every measured warm
       // navigation into a cold load. Browser-native blocking keeps the cache.
+      const authUrl = process.env.PW_DISPOSABLE_PLAN_AUTH === "1"
+        ? process.env.PW_DISPOSABLE_SUPABASE_URL
+        : undefined;
       await session.send("Network.setBlockedURLs", {
-        urlPatterns: [{ urlPattern: `${origin}/*`, block: false }],
+        urlPatterns: [
+          { urlPattern: `${origin}/*`, block: false },
+          ...(authUrl ? [{ urlPattern: `${authUrl}/*`, block: false }] : []),
+        ],
         urls: ["*"],
       });
     }
@@ -492,7 +493,7 @@ export async function runPerfRoute(
   method: BudgetMethod = PERFORMANCE_BUDGETS.method,
 ): Promise<PerfRouteRun> {
   await resetPerfState(page);
-  if (route.account === "claimed") await seedSignedIn(page, "A");
+  if (route.account === "claimed") await signInPerfAccount(page);
   // What this route costs, off its own noise record. A marked route takes a
   // SECOND discarded navigation before the first counted sample: the four
   // routes the 6 September sweep could not measure are all shells whose second
