@@ -422,7 +422,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   Classic Plan invite link previews show the meeting pub, the date and first-pint time, and the invite's listed price band per pint. The preview image and page metadata omit the other stops, the organiser's name, the custom Plan title and RSVP counts. Opening the invite shows the full route, price band and RSVP controls.
 
-  After you save a classic Plan while signed in, **Plan saved. My crawls** opens your profile's Crawls section. Your own profile lists saved Plans that are not completed or abandoned beside your crawl stories, and they count toward **Crawls**.
+  After you save a classic Plan while signed in, **Plan saved. My crawls** opens your profile's Crawls section. Your profile lists Plans you host or join that are not completed or abandoned beside your crawl stories, and they count toward **Crawls**.
 
   On a classic Plan invite, **Can you make it?** appears before the stops on phones and beside them on wider screens.
 
