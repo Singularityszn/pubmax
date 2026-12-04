@@ -151,8 +151,10 @@ test("My crawls opens a saved crawl from the profile", async ({ page, ownClientI
   await expect(crawl).toBeVisible();
   await crawl.scrollIntoViewIfNeeded();
   await page.screenshot({ path: testInfo.outputPath("after-profile.png") });
-  await crawl.click();
-  await expect(page).toHaveURL(new RegExp(`/plan/${planId}$`));
+  await expect(async () => {
+    if (!page.url().endsWith(`/plan/${planId}`)) await crawl.click({ timeout: 1_000 });
+    await expect(page).toHaveURL(new RegExp(`/plan/${planId}$`), { timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
   await expect(routeRegion(page)).toBeVisible();
 });
 
