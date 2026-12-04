@@ -281,13 +281,24 @@ describe("POST /api/plans — anchored lock", () => {
     expect(body.eventTokens.meaningfulCoreAction.length).toBeGreaterThan(0);
   });
 
-  it("refuses an upgrade without a valid proof and maps proof failures to 422", async () => {
+  it("saves a manual route with its anchor and rejects changes to the anchor", async () => {
     const { planId, memberToken } = await createDraft();
     const stops = [{ venueId: "venue-a", venueName: "A" }, { venueId: "venue-b", venueName: "B" }, { venueId: "venue-c", venueName: "C" }];
 
-    // No proof: the anchored draft cannot upgrade and never becomes route-ready.
+    const wrongAnchor = await patchUpgrade(planId, { memberToken, stops: stops.slice(1), expectedRouteRevision: 1 });
+    expect(wrongAnchor.status).toBe(403);
     const noProof = await patchUpgrade(planId, { memberToken, stops, expectedRouteRevision: 1 });
-    expect(noProof.status).toBe(403);
+    expect(noProof.status).toBe(200);
+    const saved = await noProof.json();
+    expect(saved.plan).toMatchObject({ anchorVenueId: "venue-a", outcome: "route", routeRevision: 2 });
+    expect(saved.plan.routeReadyAt).toEqual(expect.any(String));
+    expect(saved.stops.map((stop: { venueId: string }) => stop.venueId)).toEqual(["venue-a", "venue-b", "venue-c"]);
+    expect((await patchUpgrade(planId, { memberToken, stops: stops.slice(1), expectedRouteRevision: 2 })).status).toBe(403);
+  });
+
+  it("maps invalid upgrade proofs to 422", async () => {
+    const { planId, memberToken } = await createDraft();
+    const stops = [{ venueId: "venue-a", venueName: "A" }, { venueId: "venue-b", venueName: "B" }, { venueId: "venue-c", venueName: "C" }];
 
     // A proof for a different operation is a 422.
     const wrongOp = await patchUpgrade(planId, {
@@ -323,11 +334,8 @@ describe("POST /api/plans — anchored lock", () => {
       operationKey: "op-legacy-v1-create",
     });
 
-    // The same answer a caller sending no proof at all gets: the V1 proof is
-    // not read as a broken anchored claim, so the store decides the request on
-    // its own terms rather than the route refusing it with a proof 422.
-    expect(legacy.status).toBe(403);
-    expect((await legacy.json()).code).toBe("PLAN_UPDATE_FORBIDDEN");
+    expect(legacy.status).toBe(200);
+    expect((await legacy.json()).plan.outcome).toBe("route");
   });
 
   it("classifies an expired signed V1 proof as a legacy creation proof", async () => {
@@ -350,8 +358,8 @@ describe("POST /api/plans — anchored lock", () => {
       operationKey,
     });
 
-    expect(response.status).toBe(403);
-    expect((await response.json()).code).toBe("PLAN_UPDATE_FORBIDDEN");
+    expect(response.status).toBe(200);
+    expect((await response.json()).plan.outcome).toBe("route");
   });
 
   it("still refuses a forged proof that is neither a real V1 nor a real V2", async () => {

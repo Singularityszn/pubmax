@@ -188,7 +188,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
     if (!current.ok) return publicApiError("Plan data is temporarily unavailable.", "PLAN_STORE_UNAVAILABLE", 503, { retryable: true });
     if (!current.plan) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
     startChanged = startStopChanged(current.plan.stops, canonicalStops);
-    if (current.plan.plan.outcome === "route") savedAnchor = current.plan.plan.anchorVenueId ?? null;
+    savedAnchor = current.plan.plan.anchorVenueId ?? null;
     stops = (await resolvePlanSelectedDrinkPriceEvidence(canonicalStops, body.stops as unknown[], nightContext ?? current.plan.context))
       .map((stop, position) => ({ ...stop, position }));
   }
