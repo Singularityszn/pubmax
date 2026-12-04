@@ -22,7 +22,6 @@ import {
   type CategoryPriceIndexStatus,
   type MapLensPrice,
 } from "@/lib/mapExperienceLens";
-import { MAP_PEEK_MAX_WALK_MINUTES } from "@/lib/mapPeek";
 import type {
   LondonRestaurantListModel,
   UkBasePubListModel,
@@ -328,11 +327,14 @@ function distanceFrom(origin: Point | null, lng: number, lat: number): number | 
   return haversineKm([origin.lng, origin.lat], [lng, lat]);
 }
 
+/** Past this the figure is a guess about a long trip, so the walk is left off. */
+const MAX_WALK_MINUTES = 30;
+
 function walkFrom(reader: Point | null, lng: number, lat: number): number | null {
   const km = distanceFrom(reader, lng, lat);
   if (km === null) return null;
   const minutes = walkMinutesFromKm(km);
-  return minutes <= MAP_PEEK_MAX_WALK_MINUTES ? minutes : null;
+  return minutes <= MAX_WALK_MINUTES ? minutes : null;
 }
 
 function validPoint(point: Point | null | undefined): Point | null {

@@ -422,7 +422,7 @@ it.each(["disable", "failed setup"].flatMap(scenario => [false, true].map(reload
   state.failPost = scenario === "failed setup";
   expect(await enablePlanPush("fake-device", "ios", "fake-a")).toBe(!state.failPost);
   await releasePlanPush("fake-a");
-  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([]);
+  expect(await memoryPushTokenStore.accountTargets(["fake-a"])).toEqual([]);
   expect(planPushEnabled("fake-a")).toBe(false);
   if (reload) {
     startPlanPushSession(null);
@@ -432,7 +432,7 @@ it.each(["disable", "failed setup"].flatMap(scenario => [false, true].map(reload
   expect(await enablePlanPush("fake-device", "ios", "fake-a")).toBe(true);
   expect(planPushEnabled("fake-a")).toBe(true);
   expect(JSON.parse(sessionStorage.getItem("pubmax:plan-push-session:fake-a:fake-session-a")!)).toEqual([["fake-device", 1]]);
-  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([{ token: "fake-device", platform: "ios" }]);
+  expect(await memoryPushTokenStore.accountTargets(["fake-a"])).toEqual([{ token: "fake-device", platform: "ios" }]);
 });
 
 it.each((["web", "ios", "android"] as const).flatMap(platform => ["disable", "failed setup", "cancelled setup"].map(scenario => ({ platform, scenario }))))("fences a late $platform opt-in after $scenario before installing another account", async ({ platform, scenario }) => {
@@ -455,7 +455,7 @@ it.each((["web", "ios", "android"] as const).flatMap(platform => ["disable", "fa
     await releasePlanPush("fake-a");
   }
   expect(planPushEnabled("fake-a")).toBe(false);
-  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([]);
+  expect(await memoryPushTokenStore.accountTargets(["fake-a"])).toEqual([]);
   const nextSession = "22222222-2222-4222-8222-222222222222";
   let detachSequence = state.calls.at(-1)!.sequence;
   vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
@@ -472,10 +472,10 @@ it.each((["web", "ios", "android"] as const).flatMap(platform => ["disable", "fa
     state.session = nextSession;
     startPlanPushSession("fake-b", nextSession);
   });
-  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([]);
+  expect(await memoryPushTokenStore.accountTargets(["fake-a"])).toEqual([]);
   state.failPost = false;
   expect(await enablePlanPush("fake-device", platform, "fake-b")).toBe(true);
-  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-b"])).toEqual([{ token: "fake-device", platform }]);
+  expect(await memoryPushTokenStore.accountTargets(["fake-b"])).toEqual([{ token: "fake-device", platform }]);
 });
 
 it("moves native delivery eligibility from the old token to the refreshed token", async () => {
@@ -485,7 +485,7 @@ it("moves native delivery eligibility from the old token to the refreshed token"
   state.realStore = true;
   await enablePlanPush("old-token", "ios", "fake-a");
   expect(await refreshPlanPush("new-token", "ios")).toBe(true);
-  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([{ token: "new-token", platform: "ios" }]);
+  expect(await memoryPushTokenStore.accountTargets(["fake-a"])).toEqual([{ token: "new-token", platform: "ios" }]);
   expect(planPushEnabled("fake-a")).toBe(true);
 });
 
@@ -500,9 +500,9 @@ it("allows opt-in after an in-flight registration is cancelled", async () => {
   controller.abort();
   state.pending!(Response.json({ ok: true, generation: state.calls.at(-1)?.generation ?? 0 }));
   expect(await cancelled).toBe(false);
-  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([]);
+  expect(await memoryPushTokenStore.accountTargets(["fake-a"])).toEqual([]);
   expect(await enablePlanPush("fake-device", "ios", "fake-a")).toBe(true);
-  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([{ token: "fake-device", platform: "ios" }]);
+  expect(await memoryPushTokenStore.accountTargets(["fake-a"])).toEqual([{ token: "fake-device", platform: "ios" }]);
 });
 
 
@@ -519,7 +519,7 @@ it("recovers a stale tab generation after the same session disables alerts", asy
   expect(await enablePlanPush("fake-device", "ios", "fake-a")).toBe(true);
   expect(planPushEnabled("fake-a")).toBe(true);
   expect(JSON.parse(sessionStorage.getItem("pubmax:plan-push-session:fake-a:fake-session-a")!)).toEqual([["fake-device", 1]]);
-  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([{ token: "fake-device", platform: "ios" }]);
+  expect(await memoryPushTokenStore.accountTargets(["fake-a"])).toEqual([{ token: "fake-device", platform: "ios" }]);
   await releasePlanPush("fake-a");
   expect(await enablePlanPush("fake-device", "ios", "fake-a")).toBe(true);
 });
@@ -562,6 +562,6 @@ it("accepts the server generation reset after the old account is deleted elsewhe
     startPlanPushSession("fake-b", nextSession);
   });
   expect(await enablePlanPush("fake-device", "ios", "fake-b")).toBe(true);
-  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-a"])).toEqual([]);
-  expect(await memoryPushTokenStore.planTargets("fake-plan", ["fake-b"])).toEqual([{ token: "fake-device", platform: "ios" }]);
+  expect(await memoryPushTokenStore.accountTargets(["fake-a"])).toEqual([]);
+  expect(await memoryPushTokenStore.accountTargets(["fake-b"])).toEqual([{ token: "fake-device", platform: "ios" }]);
 });

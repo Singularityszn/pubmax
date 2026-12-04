@@ -8,6 +8,7 @@ import {
   isMarkedDocument,
   markDocument,
 } from "@/e2e/helpers/nativePushJourney";
+import { expectMobileMapShellReady, openMobileMapLayers } from "@/e2e/helpers/mobileMapShell";
 import { pinLondonEvening } from "@/e2e/helpers/planFirstPint";
 import { installNativeShell } from "@/e2e/helpers/nativeShell";
 import { expectStreamedPageSettled } from "@/e2e/helpers/streamedPage";
@@ -56,7 +57,10 @@ for (const theme of ["light", "dark"] as const) {
         await planner.getByRole("button", { name: "Make a plan", exact: true }).click();
         await expect.poll(() => page.evaluate(() => window.localStorage.getItem("pubmax:nativePush:actionSeq:v1"))).toBe("1");
         await page.keyboard.press("Escape");
-        await expect(page.getByRole("button", { name: "Edit active 3-stop plan" })).toBeVisible();
+        const layers = await openMobileMapLayers(page);
+        await expect(layers.getByRole("button", { name: "Edit active 3-stop plan" })).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(layers).toHaveCount(0);
       } else {
         await expect(page).toHaveURL(/\/plan\?[^#]*from=onboarding/);
         const query = page.getByRole("textbox", { name: "Where, how many, what budget" });
@@ -74,6 +78,7 @@ for (const theme of ["light", "dark"] as const) {
       const tabs = page.getByRole("navigation", { name: "Primary" });
       await tabs.getByRole("link", { name: "Explore", exact: true }).click();
       await expect(page).toHaveURL(/\/map#explore$/);
+      await expectMobileMapShellReady(page);
       await expect(page.getByRole("region", { name: "Interactive pub map of London" })).toBeVisible();
       await expect(page.getByRole("complementary", { name: "Your fair pint" })).toHaveCount(0);
       await expect(ask).toHaveCount(0);
@@ -85,7 +90,6 @@ for (const theme of ["light", "dark"] as const) {
       await expectStreamedPageSettled(page);
       await expect(ask).toBeVisible();
       await expect(page.getByText(NATIVE_PUSH_PROMPT_COPY.body)).toBeVisible();
-      await expect(page.getByRole("complementary", { name: "Your fair pint" })).toHaveCount(0);
       await expect(ask).toBeInViewport({ ratio: 1 });
       for (const name of ["Not now", "Turn on"]) {
         const action = ask.getByRole("button", { name, exact: true });

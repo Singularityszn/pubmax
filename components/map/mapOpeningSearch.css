@@ -4,13 +4,14 @@
 
 @media (max-width: 640px) {
   @supports selector(:popover-open) {
-    body:not(:has(.mobileMapTopbar)) .mapOpeningSearch[data-ready] .mapOpeningSearchTrigger,
+    body:not(:has(.exploreMapDock)) .mapOpeningSearch[data-ready] .mapOpeningSearchTrigger,
     .mapOpeningSearch[data-ready] .mapOpeningSearchTrigger:active {
       position: fixed;
       z-index: 25;
-      inset-block-start: calc(env(safe-area-inset-top, 0px) + 10px);
-      inset-inline-end: 12px;
+      inset-block-end: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 12px);
+      inset-inline: 16px;
       display: inline-flex;
+      justify-content: start;
     }
   }
 }

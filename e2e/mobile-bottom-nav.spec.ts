@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { ACCOUNTS, signInForPlanner } from "./helpers/authDoubles";
+import { openNearbyListFromMobileMap, openPlanFromMobileMap } from "./helpers/mobileMapShell";
 
 // Mobile bottom-tab navigation coverage. The assertions deliberately target
 // route DOM and accessible controls, never MapLibre's canvas or WebGL state.
@@ -93,22 +94,13 @@ test.describe("mobile bottom-tab navigation", () => {
     await expect(nav).toBeVisible();
     await expect(nav).toHaveCSS("opacity", "1");
 
-    // On a phone the planner opens from the map's own Plan a pub crawl
-    // action; More map controls holds layers only. The button is server-painted,
-    // so retry the tap until the sheet answers (e2e/AGENTS.md).
-    const describe = page.getByRole("button", { name: "Plan a pub crawl" });
-    const shell = page.locator(".appShell");
-    await expect(async () => {
-      if (!/planning-open/.test((await shell.getAttribute("class")) ?? "")) {
-        await describe.click();
-      }
-      await expect(shell).toHaveClass(/planning-open/, { timeout: 1_000 });
-    }).toPass({ timeout: 20_000 });
+    await openPlanFromMobileMap(page);
+    await expect(page.locator(".appShell")).toHaveClass(/planning-open/, { timeout: 20_000 });
     await expect(page.locator(".mapDrawer.left")).toHaveClass(/open/);
     await expect(nav).toHaveCSS("opacity", "1");
     await expect(nav.locator(".mobileTabList")).toHaveCSS("pointer-events", "auto");
 
-    await page.getByRole("button", { name: "Close planner" }).click();
+    await page.getByRole("dialog", { name: "Plan a pub crawl" }).getByRole("button", { name: "Close and return to the map" }).click();
     await expect(page.locator(".appShell")).not.toHaveClass(/planning-open/);
     await expect(nav).toHaveCSS("opacity", "1");
   });
@@ -122,7 +114,7 @@ test.describe("mobile bottom-tab navigation", () => {
       const dock = primaryNav(page);
       await expect(dock.getByRole("link")).toHaveText(["Explore", "Vibes", "Social"]);
       await expect(dock.getByRole("link", { name: "Explore" })).toHaveAttribute("aria-current", "page");
-      await page.getByRole("link", { name: "Nearby list", exact: true }).click();
+      await openNearbyListFromMobileMap(page);
       await expect(page.getByRole("searchbox", { name: "Search pubs or areas" })).toBeVisible();
       await page.goBack();
       await expect(page).toHaveURL(/\/map#explore$/);
@@ -134,7 +126,7 @@ test.describe("mobile bottom-tab navigation", () => {
     await page.goto("/tonight");
 
     await primaryNav(page).getByRole("link", { name: "Explore", exact: true }).click();
-    await page.getByRole("link", { name: "Nearby list", exact: true }).click();
+    await openNearbyListFromMobileMap(page);
     await expect(page).toHaveURL(/\/nearby$/);
     const search = page.getByRole("searchbox", { name: "Search pubs or areas" });
     await expect(search).toBeVisible();
@@ -165,7 +157,7 @@ test.describe("mobile bottom-tab navigation", () => {
 
     await primaryNav(page).getByRole("link", { name: "Explore", exact: true }).click();
     await expect(page).toHaveURL(/\/map\/manchester#explore$/);
-    await page.getByRole("link", { name: "Nearby list", exact: true }).click();
+    await openNearbyListFromMobileMap(page);
     await expect(page).toHaveURL(/\/nearby$/);
     await expect(page.getByRole("combobox", { name: "City" })).toHaveValue("manchester");
     await page.getByRole("link", { name: "Log a price", exact: true }).click();

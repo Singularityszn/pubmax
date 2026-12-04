@@ -3,7 +3,7 @@ import { expectSelectedRoutePaint } from "./helpers/routeStopPaint";
 import { storeThemeChoice } from "./helpers/themeClock";
 import { installNativeShell } from "./helpers/nativeShell";
 import { expectLayoutSettled } from "./helpers/layoutSettled";
-import { expectMapLoadingFrameReleased, mobileMapShellControl } from "./helpers/mobileMapShell";
+import { expectMapLoadingFrameReleased, mobileMapShellControl, openMobileMapLayers } from "./helpers/mobileMapShell";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { selectFirstToolbarVenue } from "./helpers/mapToolbar";
 import christmasWalk from "../data/curated-walks/london-christmas.json";
@@ -226,7 +226,7 @@ directoryTest("the crawl directory previews and opens the seasonal walk", async 
   await expect(page.locator(".mapCanvasWrap[data-route-stops]")).toHaveAttribute("data-route-stops", "13");
   // The card counts on the server and the map counts its own pins. They must agree.
   await expectMapLoadingFrameReleased(page);
-  if (page.viewportSize()!.width < 768) await page.getByRole("button", { name: "View active 13-stop walk", exact: true }).click();
+  if (page.viewportSize()!.width < 768) await (await openMobileMapLayers(page)).getByRole("button", { name: "View active 13-stop walk", exact: true }).click();
   else if (page.viewportSize()!.width < 1024) await page.getByRole("button", { name: "View walk", exact: true }).click();
   else await page.getByRole("button", { name: "View stops", exact: true }).click();
   await expect(page.getByRole("complementary", { name: "London Christmas walk", exact: true })).toContainText(pubCount);
@@ -253,7 +253,7 @@ for (const theme of ["light", "dark"] as const) {
     await testInfo.attach("map-ready-timing", { path: timingPath, contentType: "application/json" });
     await expectWholeWalkVisible(page);
     if (page.viewportSize()!.width < 768) {
-      await page.getByRole("button", { name: /^(?:Edit active 13-stop plan|View active 13-stop walk)$/ }).click();
+      await (await openMobileMapLayers(page)).getByRole("button", { name: /^(?:Edit active 13-stop plan|View active 13-stop walk)$/ }).click();
     } else if (page.viewportSize()!.width < 1024) {
       await page.getByRole("button", { name: "View walk", exact: true }).click();
     } else {
@@ -280,7 +280,7 @@ for (const theme of ["light", "dark"] as const) {
     await expect(page.locator(".mapCanvasWrap[data-route-stops]")).toHaveAttribute("data-route-stops", "13");
     await expectMapLoadingFrameReleased(page);
     await expectCameraRest(page);
-    if (page.viewportSize()!.width < 768) await page.getByRole("button", { name: "View active 13-stop walk", exact: true }).click();
+    if (page.viewportSize()!.width < 768) await (await openMobileMapLayers(page)).getByRole("button", { name: "View active 13-stop walk", exact: true }).click();
     else if (page.viewportSize()!.width < 1024) await page.getByRole("button", { name: "View walk", exact: true }).click();
     else await page.getByRole("button", { name: "View stops", exact: true }).click();
     const panel = page.getByRole("complementary", { name: "London Christmas walk", exact: true });
@@ -346,7 +346,7 @@ for (const theme of ["light", "dark"] as const) {
     await expectSelectedRoutePaint(page, [selectedStop.longitude, selectedStop.latitude]);
     await expect(panel).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath(`closed-selection-${theme}.png`) });
-    if (page.viewportSize()!.width < 768) await page.getByRole("button", { name: "View active 13-stop walk", exact: true }).click();
+    if (page.viewportSize()!.width < 768) await (await openMobileMapLayers(page)).getByRole("button", { name: "View active 13-stop walk", exact: true }).click();
     else if (page.viewportSize()!.width < 1024) await page.getByRole("button", { name: "View walk", exact: true }).click();
     else await page.getByRole("button", { name: "View stops", exact: true }).click();
     await expect(stops.getByRole("button").nth(targetIndex)).toHaveAttribute("aria-current", "step");
@@ -378,7 +378,7 @@ for (const theme of ["light", "dark"] as const) {
     await expect(page.locator(".mapCanvasWrap[data-route-stops]")).toHaveAttribute("data-route-stops", "13");
     await expectMapLoadingFrameReleased(page);
     await expectCameraRest(page);
-    if (page.viewportSize()!.width < 768) await page.getByRole("button", { name: "View active 13-stop walk", exact: true }).click();
+    if (page.viewportSize()!.width < 768) await (await openMobileMapLayers(page)).getByRole("button", { name: "View active 13-stop walk", exact: true }).click();
     else if (page.viewportSize()!.width < 1024) await page.getByRole("button", { name: "View walk", exact: true }).click();
     else await page.getByRole("button", { name: "View stops", exact: true }).click();
     const panel = page.getByRole("complementary", { name: "London Christmas walk", exact: true });
@@ -389,7 +389,7 @@ for (const theme of ["light", "dark"] as const) {
     await expect(page.locator(".mapCanvasWrap[data-route-stops]")).toHaveAttribute("data-route-stops", "0");
     await panel.getByRole("button", { name: "Show walking route", exact: true }).click();
     await expect(page.locator(".mapCanvasWrap[data-route-stops]")).toHaveAttribute("data-route-stops", "13");
-    if (page.viewportSize()!.width < 768) await page.getByRole("button", { name: "View active 13-stop walk", exact: true }).click();
+    if (page.viewportSize()!.width < 768) await (await openMobileMapLayers(page)).getByRole("button", { name: "View active 13-stop walk", exact: true }).click();
     await panel.getByRole("button", { name: "Plan something else", exact: true }).click();
     await expect(page.getByRole("list", { name: "Walking stops in order" })).toHaveCount(0);
     await expect(page).not.toHaveURL(/crawl=london-christmas-walk/);

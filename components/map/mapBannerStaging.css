@@ -180,8 +180,7 @@ body:has(.mapConciergeAsk--open) .palSummon {
   body:has(.mapArrivalCard) .cityPubsOnlyNote,
   body:has(.mobileMapSearchRow) .cityPubsOnlyNote,
   body:has(.mobileMapNearMeAlert) .cityPubsOnlyNote,
-  body:has(.bandOnboardingChip) .cityPubsOnlyNote,
-  body:has(.mobileMapQueryRow) .cityPubsOnlyNote {
+  body:has(.bandOnboardingChip) .cityPubsOnlyNote {
     display: none;
   }
 }

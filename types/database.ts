@@ -3472,6 +3472,29 @@ export type Database = {
           },
         ];
       };
+      plan_start_alerts: {
+        Row: {
+          plan_id: string;
+          content_hash: string;
+        };
+        Insert: {
+          plan_id: string;
+          content_hash: string;
+        };
+        Update: {
+          plan_id?: string;
+          content_hash?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "plan_start_alerts_plan_id_fkey";
+            columns: ["plan_id"];
+            isOneToOne: true;
+            referencedRelation: "plans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       plan_stops: {
         Row: {
           id: number;
@@ -8984,6 +9007,15 @@ export type Database = {
         };
         Returns: boolean;
       };
+      account_push_targets: {
+        Args: {
+          p_user_ids: string[] | null;
+        };
+        Returns: {
+          token: string;
+          platform: string;
+        }[];
+      };
       act_on_social_story: {
         Args: {
           p_viewer: string | null;
@@ -9244,6 +9276,15 @@ export type Database = {
           p_user_id: string | null;
         };
         Returns: string;
+      };
+      claim_plan_start_alert: {
+        Args: {
+          p_plan_id: string | null;
+          p_content_hash: string | null;
+          p_venue_id: string | null;
+          p_start_time: string | null;
+        };
+        Returns: boolean;
       };
       claim_price_alert_event: {
         Args: {
@@ -10478,6 +10519,16 @@ export type Database = {
         };
         Returns: {
           token: string;
+        }[];
+      };
+      plan_push_permitted_targets: {
+        Args: {
+          p_plan_id: string | null;
+          p_user_ids: string[] | null;
+        };
+        Returns: {
+          token: string;
+          platform: string;
         }[];
       };
       plan_push_targets: {

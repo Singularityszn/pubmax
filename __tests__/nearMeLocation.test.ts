@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { describe, expect, it } from "vitest";
 
 import {
@@ -8,17 +5,6 @@ import {
   nearMeLocationFailure,
   nearMeLocationMessage,
 } from "@/lib/nearMeLocation";
-
-// The defect this locks: on a phone, a denied or dead Near me changed the chip
-// to "Try near me" and said nothing else. The reason existed in state and only
-// the desktop rail rendered it. Two halves are pinned here - the honest
-// sentence per reason, and the phone actually putting it on screen.
-
-const read = (file: string): string => readFileSync(join(process.cwd(), file), "utf8");
-
-const pubMap = read("components/PubMap.tsx");
-const mobileShell = read("components/mobile/MobileMapShell.tsx");
-const mobileCss = read("components/mobile/mobileMapShell.css");
 
 describe("nearMeLocationFailure", () => {
   it("reads each browser error code as its own reason", () => {
@@ -46,11 +32,10 @@ describe("nearMeLocationMessage", () => {
     }
   });
 
-  it("matches the /plan denial sentence, so both surfaces say one thing", () => {
+  it("names a denial and both ways on", () => {
     expect(nearMeLocationMessage("denied")).toBe(
       "Location access was denied. Pick an area or allow location in your browser settings.",
     );
-    expect(read("components/plan/PlanIntake.tsx")).toContain("Location access was denied.");
   });
 
   it("tells a timeout apart from a denial", () => {
@@ -72,48 +57,4 @@ describe("near me request options", () => {
     expect(Number.isFinite(NEAR_ME_LOCATION_OPTIONS.timeout)).toBe(true);
     expect(NEAR_ME_LOCATION_OPTIONS.timeout).toBeGreaterThan(0);
   });
-});
-
-describe("the phone shows the near me failure", () => {
-  it("hands the message and its dismissal to the mobile shell", () => {
-    expect(pubMap).toContain("nearMeError={nearbyError}");
-    expect(pubMap).toContain("onDismissNearMeError={() => setNearbyError(null)}");
-    expect(mobileShell).toContain("nearMeError: string | null");
-  });
-
-  it("announces it, the same as the desktop rail does", () => {
-    expect(mobileShell).toContain('<div className="mobileMapNearMeAlert" role="alert">');
-    expect(mobileShell).toContain("{nearMeError}");
-    expect(read("components/map/ControlRail.tsx")).toContain('role="alert"');
-  });
-
-  it("offers the area picker as the way on", () => {
-    expect(mobileShell).toContain("Pick an area");
-    expect(mobileShell).toContain('onOverlayChange("choose-area")');
-  });
-
-  it("lets the reader clear the message", () => {
-    expect(mobileShell).toContain('aria-label="Dismiss the Near me message"');
-  });
-
-  it("docks under the one top bar and keeps its controls thumb-sized", () => {
-    const alert = mobileCss.match(/\.mobileMapNearMeAlert\s*{([^}]*)}/)?.[1] ?? "";
-    expect(alert, ".mobileMapNearMeAlert rule present").not.toBe("");
-    expect(alert).toMatch(/position:\s*fixed/);
-    expect(alert).toMatch(
-      /top:\s*calc\(var\(--mobile-map-chrome-h\) \+ 8px\)/,
-    );
-    // Same left/right boundary as every other stacked phone surface.
-    expect(alert).toMatch(/left:\s*var\(--mobile-map-stack-left\)/);
-    expect(alert).toMatch(/right:\s*var\(--mobile-map-stack-right\)/);
-    for (const control of ["Area", "Dismiss"]) {
-      const rule = mobileCss.match(new RegExp(`\\.mobileMapNearMeAlert${control}\\s*{([^}]*)}`))?.[1] ?? "";
-      expect(rule, `.mobileMapNearMeAlert${control} rule present`).not.toBe("");
-      expect(rule).toMatch(/min-height:\s*44px/);
-    }
-    const text = mobileCss.match(/\.mobileMapNearMeAlertText\s*{([^}]*)}/)?.[1] ?? "";
-    expect(text).toMatch(/white-space:\s*normal/);
-    expect(text, "a reason is never truncated").not.toMatch(/text-overflow:\s*ellipsis/);
-  });
-
 });

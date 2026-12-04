@@ -55,7 +55,7 @@ const UX_LANE_ROUTES: UxLaneRoute[] = [
   { path: "/near?patch=soho", readySelector: ".nmn", budgetPath: null },
   {
     path: "/map/london",
-    readySelector: ".mobileMapTopbar",
+    readySelector: ".exploreMapDock",
     settledSelectorHidden: ".mapLoading",
     budgetPath: "/map",
     budgetNote:

@@ -41,17 +41,3 @@
     display: none;
   }
 }
-
-/* The phone map bar holds five slots. With the face in it, the wordmark gives
-   up its slot, so the place name keeps at least the room it had. */
-.mobileMapTopbar:has(.youAvatarLink) {
-  grid-template-columns: minmax(0, 1fr) repeat(4, var(--control-height));
-}
-
-.mobileMapTopbar:has(.youAvatarLink) .mobileMapBrand {
-  display: none;
-}
-
-html[data-text-scale="large"] .mobileMapTopbar:has(.youAvatarLink) {
-  grid-template-columns: minmax(0, 1fr) repeat(4, var(--control-height));
-}

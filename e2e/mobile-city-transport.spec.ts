@@ -38,16 +38,12 @@ for (const city of ["manchester", "london"] as const) {
     await page.goto(`/map/${city}`);
     await expectMobileMapShellReady(page, 45_000);
     await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 45_000 });
-    const tflButton = await mobileMapShellControl(page, "tfl");
 
     if (city === "london") {
-      // London reads its live status at once. An unavailable feed is not
-      // urgent, so the map edge carries no TfL control: the status rests in
-      // More map controls, Transit, which is opened below.
+      // London reads its live status at once. The status rests in More map
+      // controls, Transit, which is opened below.
       await expect.poll(() => statusRequests.length).toBeGreaterThan(0);
-      await expect(tflButton).toHaveCount(0);
     } else {
-      await expect(tflButton).toHaveCount(0);
       expect(statusRequests).toEqual([]);
       await expect(await mobileMapShellControl(page, "nearMe")).toBeVisible();
     }
@@ -80,7 +76,6 @@ for (const city of ["manchester", "london"] as const) {
     } else {
       expect(statusRequests).toEqual([]);
       await expect(transitTab).toHaveCount(0);
-      await expect(tflButton).toHaveCount(0);
     }
     await page.screenshot({ path: testInfo.outputPath(`${city}-transport-reconnected.png`) });
     await testInfo.attach("transport-requests", {

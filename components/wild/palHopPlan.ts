@@ -33,13 +33,6 @@ export type PalHopStop = {
   priceGbp: number;
   priceSource: string | null;
   priceObservedAt: string | null;
-  /**
-   * True when the map's own card shows a figure people logged since the
-   * listing (a community price): the figure is theirs, so no publisher is
-   * claimed for it. `priceSource` and `priceObservedAt` still describe the
-   * LISTED figure it replaced, so neither is shown beside it.
-   */
-  peopleLogged?: boolean;
 };
 
 /**
@@ -86,8 +79,7 @@ export type ScreenRegion = { left: number; top: number; right: number; bottom: n
 /**
  * The priced pubs the reader can see: every slim row with a pint price whose
  * drawn position (`project`, the camera probe's own projection) falls inside
- * the map's region. A pub gathered into a cluster still counts, as it does
- * for the map's own "Cheapest in this view" card (lib/mapPeek.ts).
+ * the map's region. A pub gathered into a cluster still counts.
  */
 export function stopsInView(
   rows: Iterable<SlimVenue>,
@@ -146,8 +138,7 @@ function cheaperFirst(a: PalHopStop, b: PalHopStop): number {
 
 /**
  * The route. The winner is the cheapest priced pub in view (a tie goes to the
- * name, then the id), or `winnerId` when the map's own bottom card has
- * already named it, so the robin and the card never disagree. Before it the
+ * name, then the id). Before it the
  * robin visits up to three DEARER pints, preferring pubs the map paints as
  * their own pins, spread across the price range and visited dearest first, so
  * every hop lands on a dearer pint than the winner and the walk reads as
@@ -157,13 +148,12 @@ function cheaperFirst(a: PalHopStop, b: PalHopStop): number {
 export function palHopRoute(
   stops: readonly PalHopStop[],
   marks: readonly PalHopPoint[],
-  options: { winnerId?: string | null; maxHops?: number } = {},
+  options: { maxHops?: number } = {},
 ): PalHopRoute | null {
   if (stops.length === 0) return null;
   const maxHops = options.maxHops ?? PAL_HOP_MAX_HOPS;
   const sorted = [...stops].sort(cheaperFirst);
-  const named = options.winnerId ? sorted.find((stop) => stop.id === options.winnerId) : undefined;
-  const winnerStop = named ?? sorted[0]!;
+  const winnerStop = sorted[0]!;
   const winner = { stop: winnerStop, anchor: palHopAnchor(winnerStop, marks) };
   const dearer = sorted
     .filter((stop) => stop.priceGbp > winnerStop.priceGbp)
