@@ -43,6 +43,7 @@ import { offlineCache } from "@/lib/offlineCache";
 import { isVerifiedClosedPub, omitVerifiedClosedPubs } from "@/lib/verifiedClosedPubs";
 import { priceStandingFor, priceStandingFigure } from "@/lib/priceTier";
 import type { PublicPricePresence } from "@/lib/publicPricePresence";
+import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
 
 export const UK_BASE_MANIFEST_PATH = "/data/uk_base/manifest.json";
 export const UK_BASE_SHARD_VERSION = 1;
@@ -420,7 +421,10 @@ export function createUkBaseLoader(options?: {
   async function fetchManifest(): Promise<ShardManifest | null> {
     try {
       if (fairPintDrawPending()) await waitForFairPintDraw();
-      const response = await fetch(UK_BASE_MANIFEST_PATH, { priority: "low" });
+      const requestPath = MAP_DATA_REVISION === "local"
+        ? UK_BASE_MANIFEST_PATH
+        : `${UK_BASE_MANIFEST_PATH}?v=${encodeURIComponent(MAP_DATA_REVISION)}`;
+      const response = await fetch(requestPath, { priority: "low" });
       if (!response.ok) {
         discardBody(response);
         throw new Error(`HTTP ${response.status}`);

@@ -24,7 +24,8 @@ import { venueAreaLabel } from "@/lib/venueDisplay";
 // loaded around the opening viewport, so it is not trusted.
 // v5: preserve venue kinds so an indexed bar or restaurant names itself.
 // v6 carries pint evidence so unloaded pubs use the same ranking as map shards.
-const SEARCH_INDEX_CACHE_KEY = "map-search-index:v6";
+// v7 refreshes the venue identities and locations used to join the base map.
+const SEARCH_INDEX_CACHE_KEY = "map-search-index:v7";
 const SEARCH_INDEX_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 let cachedIndex: MapSearchIndex | null = null;
