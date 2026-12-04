@@ -3,15 +3,18 @@ import { createHash, randomBytes } from "node:crypto";
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { isAbsolute, join } from "node:path";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 
 import { removeSupabaseProjectLeftovers } from "./supabase-project-cleanup.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const shortlistOnly = process.argv[2] === "--shortlist";
-if (process.argv.length !== (shortlistOnly ? 3 : 2)) {
-  throw new Error("Usage: node scripts/e2e/run-disposable-plan-auth.mjs [--shortlist]");
+const mode = process.argv[2] ?? "plan";
+const modes = new Set(["plan", "--shortlist", "--perf-budget", "--perf-ux", "--perf-ab", "--perf-setup-check", "--cwv-record", "--cwv-sweep"]);
+if (process.argv.length > 3 || !modes.has(mode)) {
+  throw new Error("Unknown disposable browser run mode.");
 }
+const shortlistOnly = mode === "--shortlist";
 const dockerHost = process.env.DOCKER_HOST;
 if (!dockerHost?.startsWith("unix://") || !isAbsolute(dockerHost.slice(7)) || !existsSync(dockerHost.slice(7))
   || ["DOCKER_CONTEXT", "DOCKER_TLS", "DOCKER_TLS_VERIFY", "DOCKER_CERT_PATH"].some((key) => process.env[key]?.trim())) {
@@ -90,7 +93,7 @@ const interrupt = () => {
 
 function isolatedPlaywrightEnv() {
   const env = {};
-  for (const key of ["PATH", "HOME", "TMPDIR", "TMP", "TEMP", "USER", "LOGNAME", "LANG", "LC_ALL", "SHELL", "PLAYWRIGHT_BROWSERS_PATH", "PW_SHORTLIST_EVIDENCE"]) {
+  for (const key of ["PATH", "HOME", "TMPDIR", "TMP", "TEMP", "USER", "LOGNAME", "LANG", "LC_ALL", "SHELL", "PLAYWRIGHT_BROWSERS_PATH", "PW_SHORTLIST_EVIDENCE", "CI", "PUBMAX_CI_SKIP_BUILD_TYPECHECK", "BUDGET_BASE_BRANCH", "PUBMAX_PERF_AB_JOB_STARTED_MS", "PUBMAX_PERF_AB_JOB_WALL_MS", "PUBMAX_CWV_RUNS", "PUBMAX_CWV_DEVICES"]) {
     if (process.env[key] !== undefined) env[key] = process.env[key];
   }
   for (const name of [".env", ".env.local", ".env.production", ".env.production.local"]) {
@@ -106,7 +109,8 @@ function isolatedPlaywrightEnv() {
 
 async function runDisposableProject(shortlistProject) {
   const projectId = `pubmax-auth-${randomBytes(6).toString("hex")}`;
-  const workdir = mkdtempSync(join(ROOT, ".plan-auth-"));
+  const performanceMode = mode.startsWith("--perf-") || mode.startsWith("--cwv-");
+  const workdir = mkdtempSync(join(performanceMode ? tmpdir() : ROOT, ".plan-auth-"));
   const dist = `.next-${projectId}`;
   // A production build starts email sign-in on pubmaxxing.com and its CSP keeps
   // the browser off a local GoTrue, so the emailed-link journey runs on next dev.
@@ -175,7 +179,7 @@ async function runDisposableProject(shortlistProject) {
     url.hostname = "127.0.0.1";
     const env = isolatedPlaywrightEnv();
     Object.assign(env, {
-      NODE_OPTIONS: "--max-old-space-size=4096",
+      NODE_OPTIONS: mode === "plan" || shortlistOnly ? "--max-old-space-size=4096" : (process.env.NODE_OPTIONS ?? "--max-old-space-size=6144"),
       ANTHROPIC_API_KEY: "", ELEVENLABS_API_KEY: "", AI_GATEWAY_API_KEY: "", VERCEL_OIDC_TOKEN: "",
       PW_DISPOSABLE_PLAN_DB: "1", PW_DISPOSABLE_PLAN_AUTH: "1",
       PW_DISPOSABLE_PLAN_SIGNING_SECRET: randomBytes(32).toString("base64url"),
@@ -198,6 +202,19 @@ async function runDisposableProject(shortlistProject) {
         join(ROOT, "node_modules/@playwright/test/cli.js"), "test", "e2e/plan-shortlist.spec.ts", "e2e/plan-shortlist-disposable.spec.ts",
         `--project=${shortlistProject}`, `--output=test-results/${shortlistProject}`, "--workers=1", "--trace=off",
       ], { env: { ...env, PW_DISPOSABLE_PLAN_SHORTLIST: "1" } });
+    } else if (mode === "--perf-budget" || mode === "--perf-ux") {
+      const spec = mode === "--perf-budget" ? "e2e/performance-budget.spec.ts" : "e2e/ux-lane-perf-verification.spec.ts";
+      await playwright([spec], ".*", { PUBMAX_PERF_BUDGET: "1" });
+    } else if (mode === "--perf-setup-check") {
+      const health = await fetch(new URL("/auth/v1/health", url.origin), { headers: { apikey: status.ANON_KEY } });
+      if (!health.ok) throw new Error(`Disposable Auth health check failed (${health.status}).`);
+      console.log("Disposable performance Auth and migrations are ready.");
+    } else if (mode === "--perf-ab") {
+      await command(process.execPath, [join(ROOT, "scripts/perf-ab.mjs")], { env });
+    } else if (mode === "--cwv-record" || mode === "--cwv-sweep") {
+      await command(process.execPath, [join(ROOT, "node_modules/@playwright/test/cli.js"), "test", "e2e/cwv-baseline.spec.ts", "--project=chromium-cwv", "--workers=1", "--trace=off"], {
+        env: { ...env, ...(mode === "--cwv-record" ? { PUBMAX_CWV_RECORD: "1" } : { PUBMAX_CWV_SWEEP: "1" }) },
+      });
     } else {
       await playwright(["e2e/plan-capability-recovery.spec.ts"], "Plan capability recovery", {});
       await playwright(["e2e/log-intent-composer.spec.ts"], "new phone account", {

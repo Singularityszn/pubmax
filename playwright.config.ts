@@ -33,6 +33,16 @@ const DISPOSABLE_DEV_SERVER = DISPOSABLE_PLAN_DB && process.env.PW_DEV_SERVER ==
 const DISPOSABLE_SUPABASE_URL = process.env.PW_DISPOSABLE_SUPABASE_URL;
 const DISPOSABLE_SERVICE_ROLE_KEY = process.env.PW_DISPOSABLE_SERVICE_ROLE_KEY;
 const DISPOSABLE_PLAN_AUTH = process.env.PW_DISPOSABLE_PLAN_AUTH === "1";
+const DISPOSABLE_PERF_AB = process.env.PUBMAX_PERF_AB === "1" && [
+  process.env.PUBMAX_PERF_AB_BRANCH_URL, process.env.PUBMAX_PERF_AB_BASE_URL,
+].every((value) => {
+  if (!value) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" && ["localhost", "127.0.0.1"].includes(url.hostname) &&
+      url.pathname === "/" && !url.search && !url.hash && !url.username && !url.password;
+  } catch { return false; }
+});
 const DISPOSABLE_PUBLISHABLE_KEY = process.env.PW_DISPOSABLE_PUBLISHABLE_KEY;
 if (DISPOSABLE_PLAN_AUTH && (!DISPOSABLE_PLAN_DB || !DISPOSABLE_PUBLISHABLE_KEY)) {
   throw new Error("Real Plan authentication requires the disposable database and its public key.");
@@ -41,7 +51,7 @@ if (DISPOSABLE_PLAN_DB) {
   const url = DISPOSABLE_SUPABASE_URL && new URL(DISPOSABLE_SUPABASE_URL);
   if (!url || url.protocol !== "http:" || url.hostname !== "127.0.0.1" ||
     url.pathname !== "/" || url.search || url.hash || url.username || url.password ||
-    !DISPOSABLE_SERVICE_ROLE_KEY || !SKIP_KEYLESS_WEBSERVER || SKIP_WEBSERVER ||
+    !DISPOSABLE_SERVICE_ROLE_KEY || !SKIP_KEYLESS_WEBSERVER || (SKIP_WEBSERVER && !DISPOSABLE_PERF_AB) ||
     process.env.PW_SCREENSHOTS || process.env.PUBMAX_E2E_LOGIN === "1") {
     throw new Error("Disposable Plan browser needs loopback PostgREST, a private service key, and its owned Playwright server only.");
   }

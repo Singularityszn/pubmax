@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 
 import { expect, type CDPSession, type Page } from "@playwright/test";
 
@@ -225,44 +224,6 @@ export async function coolBrowser(page: Page): Promise<void> {
   } catch {
     // about:blank has no storage to clear.
   }
-}
-
-/** The shipped cold-open script, and the arm every ordinary run measures. */
-export const SHIPPED_MAP_INIT_SCRIPT = "public/map-first-paint-init.js";
-
-/**
- * Serves the map's cold-open init script for this page from a named file.
- *
- * A before-and-after table needs both arms, and the obvious way to get the
- * "before" one - reverting the file in the working tree - means the fix sits
- * uncommitted for as long as the measuring takes, and it silently rewrites what
- * an already-running server is handing out. So the arm is chosen at the wire
- * instead: the tree always holds the shipped script, and a run that wants the
- * previous behaviour names a file to serve in its place.
- *
- * EVERY run goes through this interception, including the one measuring the
- * shipped script, and that is the whole point rather than tidiness. Playwright
- * fulfils an intercepted request from the harness rather than from the browser
- * cache, so an intercepted route is measured cold on every load while an
- * un-intercepted one is not: the first paired run read `/map` warm at 6392 ms
- * with interception against 2156 ms without it, on one build. Comparing an
- * intercepted arm against an un-intercepted one would have credited the fix
- * with the whole of that difference.
- */
-export async function serveMapInitScript(page: Page, filePath: string): Promise<void> {
-  const body = readFileSync(filePath, "utf8");
-  await page.route("**/map-first-paint-init.js*", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/javascript; charset=UTF-8",
-      // The shipped headers, so an intercepted load and a served one differ in
-      // the script's text and in nothing else a browser can see.
-      headers: {
-        "cache-control": "public, max-age=3600, s-maxage=31536000, stale-while-revalidate=604800",
-      },
-      body,
-    }),
-  );
 }
 
 /** Reads the probe. A page that never installed it reads as unmeasured. */

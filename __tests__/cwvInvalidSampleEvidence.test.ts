@@ -31,6 +31,7 @@ vi.mock("@playwright/test", async () => {
       describe: (_name: string, register: () => void) => register(),
       setTimeout: vi.fn(),
       skip: vi.fn(),
+      afterEach: vi.fn(),
     }),
     expect: (value: unknown, message?: string) => {
       if (typeof value === "function") return { toPass: value };
@@ -42,7 +43,7 @@ vi.mock("@playwright/test", async () => {
   };
 });
 
-vi.mock("../e2e/helpers/authDoubles", () => ({ installAuthDoubles: vi.fn(), seedSignedIn: vi.fn() }));
+vi.mock("../e2e/helpers/perfRealAuth", () => ({ signInPerfAccount: vi.fn(), cleanupPerfAccounts: vi.fn() }));
 
 vi.mock("../e2e/helpers/webVitals", () => ({
   PRIMARY_INTERACTIONS: {},
@@ -50,14 +51,12 @@ vi.mock("../e2e/helpers/webVitals", () => ({
   VITALS_DEVICES: {
     mobile: { viewport: { width: 390, height: 844 }, cpuThrottleRate: 4, network: { label: "chrome-slow-4g" } },
   },
-  SHIPPED_MAP_INIT_SCRIPT: "public/map-first-paint-init.js",
   applyVitalsDevice: vi.fn(),
   clearSampleResidue: vi.fn(),
   coolBrowser: vi.fn(),
   exercisePrimaryAction: boundary.exercisePrimaryAction,
   installVitalsProbe: vi.fn(),
   readVitals: boundary.readVitals,
-  serveMapInitScript: vi.fn(),
   timeMapUsableVenues: boundary.timeMapUsableVenues,
   timePlanEditable: vi.fn().mockResolvedValue(100),
   timeVenueSheet: vi.fn().mockResolvedValue(100),
