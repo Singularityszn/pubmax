@@ -31,6 +31,23 @@ describe("site harvest ledger", () => {
     expect(cider.category).toBe("beer");
   });
 
+  it("classifies evidenced cider labels across servings and preserves other categories", () => {
+    const labels = [
+      "Strongbow", "Old Mout", "Old Mount Berries & Cherries", "Old Mout Berries & Cherries",
+      "Old Mout Strawberry Apple", "Old Mout Kiwi & Lime", "Old Mout Mango & Passion Fruit",
+      "Bulmers Original", "Stowford Press",
+    ];
+    for (const label of labels) {
+      for (const servingSize of ["pint", "half pint", "500ml"]) {
+        const row = { category: "beer", drinkLabel: label, servingSize, priceGbp: 5, observedAt: "2026-12-03" };
+        expect(normalizeSiteHarvestLedgerRow(row)).toEqual({ ...row, category: "other" });
+        expect(normalizeSiteHarvestLedgerRow({ ...row, category: "alcohol-free" }).category).toBe("alcohol-free");
+        expect(normalizeSiteHarvestLedgerRow({ ...row, drinkLabel: undefined, drinkName: label }).category).toBe("other");
+      }
+    }
+    expect(normalizeSiteHarvestLedgerRow({ category: "beer", drinkLabel: "Strongbow cocktail" }).category).toBe("beer");
+  });
+
   it("keeps unmeasured price columns separate when a later reading replaces one column", () => {
     const first = {
       venueId: "venue-test", category: "whisky", drinkLabel: "Evan Williams Black Label",
