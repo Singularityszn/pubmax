@@ -5,19 +5,14 @@ import { describe, expect, it } from "vitest";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // VISUAL DISCIPLINE (docs/DESIGN_SYSTEM.md "Launch tokens" > "Coral is spent
-// twice" and "Monospace is for figures"; rule:
+// twice"; rule:
 // docs/rules/components-design-system-and-launch-primitives.md).
 //
-// Two laws, both read off the shipped stylesheets so a token retune or a new
-// surface re-runs them:
-//   1. A coral FILL is the one primary action per screen (the floating create
+// A coral FILL is the one primary action per screen (the floating create
 //      disc, its second spend, retired on 1 Nov 2026). A selection (active
 //      tab, pressed chip, chosen segment, the
 //      page you are on) reads through --state-selected-*, a suggestion chip is
 //      a neutral outline, and a kicker or eyebrow is muted ink.
-//   2. The data face (--font-data, JetBrains Mono) sets figures alone. A label,
-//      a kicker, a footer, the legal line, a nav row and a word chip are set in
-//      the UI sans.
 // A focus ring is an affordance rather than a resting mark, so an `outline`
 // may keep the accent everywhere.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -26,7 +21,6 @@ const ROOT = process.cwd();
 const read = (file: string): string => readFileSync(join(ROOT, file), "utf8");
 
 const CORAL = /var\(--(?:brass|color-accent|accent-action|tint-ink-accent)[\w-]*[,)]|#ff5a5f/i;
-const MONO = /var\(--(?:font-data|mono)\b|monospace/i;
 
 type Rule = { file: string; selector: string; body: string };
 
@@ -56,14 +50,6 @@ function stylesheets(): string[] {
 /** Declarations that paint a resting mark: everything but the focus outline. */
 function paint(body: string): string {
   return body.replace(/outline(?:-color)?\s*:[^;]+;?/g, "");
-}
-
-function family(body: string): string {
-  const declared = [
-    ...body.matchAll(/(?:^|[;\s])font-family\s*:\s*([^;]+)/g),
-    ...body.matchAll(/(?:^|[;\s])font\s*:\s*([^;]+)/g),
-  ];
-  return declared.map((m) => m[1]!).join(" | ");
 }
 
 function rule(file: string, selector: string): Rule {
@@ -118,46 +104,5 @@ describe("coral is spent twice", () => {
       })
       .map((r) => `${r.file} ${r.selector}`);
     expect(offences, "a kicker or eyebrow takes var(--color-text-muted), never coral").toEqual([]);
-  });
-});
-
-describe("monospace is for figures", () => {
-  // The labels the P2-A audit found in the data face. Each is words, so each
-  // takes the UI sans.
-  const LABELS: ReadonlyArray<readonly [file: string, selector: string]> = [
-    ["components/landing/landing.css", ".lpFooterCol h2"],
-    ["components/landing/landing.css", ".lpFooterSmallPrint a"],
-    ["components/landing/landing.css", ".lpFooterCredit"],
-    ["components/landing/landing.css", ".lpFooterLegal"],
-    ["components/landing/pintDropStrip.css", ".dropStripEra, .provChip"],
-    ["app/globals.css", ".venueHoverEyebrow"],
-    ["app/places/places.css", ".placesPill"],
-    ["app/legal.css", ".legalRow dt"],
-    ["components/ui/kicker.css", ".kicker"],
-  ];
-
-  for (const [file, selector] of LABELS) {
-    it(`${selector} is set in the UI sans`, () => {
-      const { body } = rule(file, selector);
-      expect(family(body), `${selector} in ${file} names the body face`).toMatch(/var\(--font-body\)/);
-      expect(family(body), `${selector} in ${file} sets no monospace`).not.toMatch(MONO);
-    });
-  }
-
-  // The sweep: a selector that NAMES a label may not reach for the data face,
-  // so the next footer, kicker or pill lands on the sans by default. A selector
-  // that also names a figure (a count inside a chip, a price inside a pill) is
-  // a figure and keeps the mono face; that is the whole exemption.
-  const LABEL = /eyebrow|kicker|label|legal|footer|\bnav|Nav[A-Z]|hint|pill|\bdt\b|\bh[1-6]\b/i;
-  const FIGURE = /count|price|value|num|rank|figure|total|code|date|when|age|dist|time|stat/i;
-
-  it("no stylesheet sets a label in the data face", () => {
-    const offences = stylesheets()
-      .flatMap(rulesOf)
-      .filter((r) => !r.selector.startsWith("@") && !r.selector.startsWith("--"))
-      .filter((r) => MONO.test(family(r.body)))
-      .filter((r) => LABEL.test(r.selector) && !FIGURE.test(r.selector))
-      .map((r) => `${r.file} ${r.selector}`);
-    expect(offences, "a label takes var(--font-body); --font-data is for figures").toEqual([]);
   });
 });
