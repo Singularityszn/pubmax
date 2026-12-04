@@ -197,4 +197,3 @@ export function normalizeRows(data: unknown): SlimVenue[] {
       : {}),
   }));
 }
-

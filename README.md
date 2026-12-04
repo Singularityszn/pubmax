@@ -934,6 +934,7 @@ Useful scripts:
 | `npm run setup` | Enables the optional pre-push hook (`core.hooksPath=.githooks`). See the [verification policy](AGENTS.md#verifying) |
 | `npm run build:slim` | Slim map index + **venue detail artifacts** (`data/generated/`) — also runs in `npm run build` |
 | `npm run build:city-slim` | Regenerates enabled city slim packs, compatibility cores, and manifests |
+| `npm run build:map-search` | Regenerates the map search index from the enabled city slim packs. Run it after rebuilding those packs. |
 
 ### Venue detail index
 
