@@ -292,6 +292,36 @@ describe("durable Social video boundaries", () => {
     expect(removed).not.toContain(`${prefix}/published/poster.jpg`);
   });
 
+  it.each(["claimed", "unclaimed"])("batches expired %s video generations", async (kind) => {
+    const prefix = `social-video/alice/videos/${UPLOAD}`;
+    const batches: string[][] = [];
+    const transport = vi.fn<typeof fetch>(async (input, init) => {
+      const url = String(input);
+      if (url.includes("/rest/v1/social_post_videos")) return Response.json([]);
+      if (url.includes("/rest/v1/social_video_uploads")) {
+        if (init?.method === "PATCH" || init?.method === "DELETE") return new Response(null, { status: 204 });
+        const claimed = url.includes("source_cleanup_due");
+        return Response.json((kind === "claimed") === claimed ? [{ id: UPLOAD, object_key: "source.mp4", owner_profile_id: "alice" }] : []);
+      }
+      if (url.includes("/object/list/")) {
+        const body = JSON.parse(String(init?.body));
+        return Response.json(body.prefix === prefix ? Array.from({ length: 501 }, (_, i) => ({ name: `generation-${i}`, id: null })) : []);
+      }
+      if (init?.method === "DELETE" && url.includes("/storage/v1/object/")) {
+        const keys = JSON.parse(String(init.body)).prefixes as string[];
+        batches.push(keys);
+        return keys.length > 1000 ? new Response("too many", { status: 400 }) : Response.json([]);
+      }
+      return new Response(null, { status: 500 });
+    });
+    vi.stubGlobal("fetch", transport);
+    durable.admin = createClient("https://storage.test", "test-service-key", { global: { fetch: transport }, auth: { persistSession: false, autoRefreshToken: false } });
+    await socialPostVideoStore().sweepExpiredUploads(10);
+    expect(batches.length).toBeGreaterThan(1);
+    expect(batches.every((batch) => batch.length <= 1000)).toBe(true);
+    expect(batches.flat()).toContain(`${prefix}/generation-500/clip.mp4`);
+  });
+
   it("prepares story video without screening frames", async () => {
     const check = vi.spyOn(screening, "checkSocialImage").mockResolvedValue();
     const transport = vi.fn<typeof fetch>(async (input, init) => {

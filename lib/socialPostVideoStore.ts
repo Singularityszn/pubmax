@@ -2,6 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
+import { STORAGE_REMOVE_BATCH } from "@/lib/accountOwnedObjects";
 import { boundedBody, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { prepareSocialPhoto } from "@/lib/socialPostMedia.server";
 import type { SocialPostFields } from "@/lib/socialPosts";
@@ -288,6 +289,14 @@ async function expiredGenerationKeys(
   return keys;
 }
 
+async function removeVideoObjects(admin: ReturnType<typeof requireSupabaseAdmin>, keys: string[]): Promise<void> {
+  const bucket = admin.storage.from(STORAGE_BUCKET);
+  for (let offset = 0; offset < keys.length; offset += STORAGE_REMOVE_BATCH) {
+    const { error } = await bucket.remove(keys.slice(offset, offset + STORAGE_REMOVE_BATCH));
+    if (error) throw error;
+  }
+}
+
 const supabaseSocialPostVideoStore: SocialPostVideoStore = {
   async createUpload(actor, contentType, declaredBytes) {
     return durableOrMemory(async () => {
@@ -370,8 +379,7 @@ const supabaseSocialPostVideoStore: SocialPostVideoStore = {
       if (sources.error) throw sources.error;
       if (sources.data.length) {
         const keys = await Promise.all(sources.data.map((row) => expiredGenerationKeys(admin, row)));
-        const removal = await admin.storage.from(STORAGE_BUCKET).remove([...sources.data.map((row) => row.object_key), ...keys.flat()]);
-        if (removal.error) throw removal.error;
+        await removeVideoObjects(admin, [...sources.data.map((row) => row.object_key), ...keys.flat()]);
         const released = await admin.from("social_video_uploads").update({ source_cleanup_due: false })
           .in("id", sources.data.map((row) => row.id));
         if (released.error) throw released.error;
@@ -389,11 +397,10 @@ const supabaseSocialPostVideoStore: SocialPostVideoStore = {
       // Bytes first: a row whose object is gone is harmless, an object whose
       // row is gone has nothing left that names it.
       const generations = await Promise.all(rows.map((row) => expiredGenerationKeys(admin, row)));
-      const removed = await admin.storage.from(STORAGE_BUCKET).remove([...generations.flat(), ...rows.flatMap((row) => {
+      await removeVideoObjects(admin, [...generations.flat(), ...rows.flatMap((row) => {
         const keys = socialVideoDerivedKeys(row.id);
         return [row.object_key, keys.clip, keys.poster];
       })]);
-      if (removed.error) throw removed.error;
       const deleted = await admin
         .from("social_video_uploads")
         .delete()
