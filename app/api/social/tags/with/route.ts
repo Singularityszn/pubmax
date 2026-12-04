@@ -10,6 +10,7 @@
 import { publicApiError } from "@/lib/apiError";
 import { boundedJson } from "@/lib/boundedRequest.server";
 import { isLimited } from "@/lib/pintDrops";
+import { WITH_TAG_MAX } from "@/lib/pintDropWithTags";
 import {
   MAX_SUMMARY_DROPS,
   pintDropWithTagsStore,
@@ -57,6 +58,7 @@ export async function POST(request: Request): Promise<Response> {
     typeof value.dropId !== "string" ||
     !Array.isArray(value.handles) ||
     value.handles.length === 0 ||
+    value.handles.length > WITH_TAG_MAX ||
     value.handles.some((handle) => typeof handle !== "string" || handle.length > 40)
   ) {
     return publicApiError("Tag request is not valid.", "MALFORMED_REQUEST", 400, { headers: PRIVATE });

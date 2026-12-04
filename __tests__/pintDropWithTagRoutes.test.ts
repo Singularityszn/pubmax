@@ -124,6 +124,7 @@ describe("proposing and reading with tags", () => {
     for (const body of [
       { dropId, handles: [] },
       { dropId, handles: ["sam", 42] },
+      { dropId, handles: ["a", "b", "c", "d", "e", "f", "g"] },
       { dropId, handles: ["sam"], extra: true },
       { dropId: 4, handles: ["sam"] },
     ]) {

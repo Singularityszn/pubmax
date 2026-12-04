@@ -40,6 +40,7 @@ import { findPintDropsByIds } from "@/lib/pintDrops";
 import type { PintDropStatus, Visibility } from "@/lib/pintDropShared";
 import { PINT_DROPS_TABLE } from "@/lib/pintDropTable";
 import {
+  WITH_TAG_MAX,
   type DiaryWithTag,
   type PintDropWithSummary,
   type WithTagState,
@@ -275,7 +276,7 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
     handles: readonly string[],
     revive = false,
   ): Promise<void> {
-    const wanted = [...new Set(handles.map(normalizeHandle).filter(Boolean))];
+    const wanted = [...new Set(handles.map(normalizeHandle).filter(Boolean))].slice(0, WITH_TAG_MAX);
     for (const handle of wanted) {
       if (handle === actorHandle) continue;
       const profile = await deps.claimedProfile(handle);
@@ -370,7 +371,7 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
     async editDiaryTags(actor, entryId, change) {
       const actorHandle = await ownDiaryEntry(actor, entryId);
       const removeIds = [...new Set(change.remove)];
-      if (!removeIds.every(isWithTagId)) {
+      if (removeIds.length > WITH_TAG_MAX || !removeIds.every(isWithTagId)) {
         throw new WithTagError("That tag change is not valid.", "invalid");
       }
       for (const id of removeIds) {
@@ -385,8 +386,10 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
       if (change.add.length === 0) return;
       const live = await deps.rows.listForDiaryEntries([entryId], ["proposed", "approved"]);
       const liveHandles = new Set(live.map((row) => normalizeHandle(row.targetHandle)));
+      const room = Math.max(0, WITH_TAG_MAX - live.length);
       const fresh = [...new Set(change.add.map(normalizeHandle).filter(Boolean))]
-        .filter((handle) => !liveHandles.has(handle));
+        .filter((handle) => !liveHandles.has(handle))
+        .slice(0, room);
       if (fresh.length > 0) {
         await proposeTo(actor, actorHandle, { dropId: null, diaryEntryId: entryId }, fresh, true);
       }

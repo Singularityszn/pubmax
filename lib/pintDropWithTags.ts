@@ -2,6 +2,8 @@
 
 import { normalizeHandle } from "@/lib/handleNormalize";
 
+export const WITH_TAG_MAX = 6;
+
 /** The tag kinds the inbox reads. "photo" is the Social post photo tag. */
 const SOCIAL_TAG_KINDS = ["photo", "with"] as const;
 export type SocialTagKind = (typeof SOCIAL_TAG_KINDS)[number];
@@ -37,7 +39,7 @@ export function splitWithInput(
   const handles: string[] = [];
   const addHandle = (raw: string) => {
     const handle = normalizeHandle(raw);
-    if (handle && !handles.includes(handle)) handles.push(handle);
+    if (handle && !handles.includes(handle) && handles.length < WITH_TAG_MAX) handles.push(handle);
   };
   for (const raw of picked) addHandle(raw);
   for (const part of (typeof value === "string" ? value : "").split(WITH_SEPARATOR_RE)) {
@@ -93,6 +95,7 @@ export function parseDiaryWithTags(value: unknown): DiaryWithTag[] {
     if (typeof row.id !== "string" || !TAG_ID_RE.test(row.id) || !handle) continue;
     if (row.state !== "proposed" && row.state !== "approved") continue;
     out.push({ id: row.id, handle, state: row.state });
+    if (out.length >= WITH_TAG_MAX) break;
   }
   return out;
 }
@@ -102,11 +105,11 @@ export function parseWithSummary(value: unknown): PintDropWithSummary {
   if (!value || typeof value !== "object") return EMPTY_WITH_SUMMARY;
   const raw = value as { approved?: unknown; pending?: unknown };
   const approved = Array.isArray(raw.approved)
-    ? raw.approved.map(normalizeHandle).filter(Boolean)
+    ? raw.approved.map(normalizeHandle).filter(Boolean).slice(0, WITH_TAG_MAX)
     : [];
   const pending =
     typeof raw.pending === "number" && Number.isInteger(raw.pending) && raw.pending > 0
-      ? raw.pending
+      ? Math.min(raw.pending, WITH_TAG_MAX)
       : 0;
   return { approved, pending };
 }

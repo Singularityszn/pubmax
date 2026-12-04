@@ -70,9 +70,9 @@ async function inboxIds(actor: WithTagActor, lane: "proposed" | "approved") {
 }
 
 describe("the With field keeps names and proposes handles", () => {
-  it("splits free-text names and keeps every valid handle", () => {
+  it("splits free-text names from @handles and caps the handles", () => {
     expect(splitWithInput("Jo, @Sam @priya Dan")).toEqual({ names: "Jo, Dan", handles: ["sam", "priya"] });
-    expect(splitWithInput("@a1 @a2 @a3 @a4 @a5 @a6 @a7").handles).toHaveLength(7);
+    expect(splitWithInput("@a1 @a2 @a3 @a4 @a5 @a6 @a7").handles).toHaveLength(6);
   });
 
   it("never folds a handle into the note, so it cannot print before consent", () => {
