@@ -76,7 +76,7 @@ const E2E_TRACKED_OUTPUTS_ALLOWLIST =
 // webServer.env keeps both values out of the command string and process argv.
 const E2E_PLAN_SIGNING_SECRET = DISPOSABLE_PLAN_AUTH
   ? process.env.PW_DISPOSABLE_PLAN_SIGNING_SECRET ?? ""
-  : randomBytes(32).toString("base64url");
+  : process.env.PW_E2E_SOCIAL_SIGNING_SECRET ?? randomBytes(32).toString("base64url");
 process.env.PUBMAX_E2E_SOCIAL_SIGNING_SECRET = E2E_PLAN_SIGNING_SECRET;
 if (DISPOSABLE_PLAN_AUTH && Buffer.byteLength(E2E_PLAN_SIGNING_SECRET, "utf8") < 32) {
   throw new Error("Disposable Plan authentication requires one run-owned signing key.");
@@ -596,7 +596,7 @@ export default defineConfig({
         // fresh process-only signing key via env so it stays out of the command argv.
         env: CHROMIUM_SERVER_ENV,
         url: BASE_URL,
-        reuseExistingServer: !DISPOSABLE_PLAN_DB && !process.env.CI && !SCREENSHOT_RUN,
+        reuseExistingServer: false,
         // Production build can take a while cold; give it room in CI.
         timeout: DISPOSABLE_PLAN_SHORTLIST ? 1_200_000 : 600_000,
         stdout: "pipe",
@@ -609,7 +609,7 @@ export default defineConfig({
             command: buildThenStart(`npm run start -- --port ${KEYLESS_PORT}`),
             env: KEYLESS_SERVER_ENV,
             url: KEYLESS_BASE_URL,
-            reuseExistingServer: !process.env.CI,
+            reuseExistingServer: false,
             timeout: 600_000,
             stdout: "pipe" as const,
             stderr: "pipe" as const,
