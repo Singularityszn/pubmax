@@ -1835,10 +1835,10 @@ export function planLockHint({
   startTimeIsValid: boolean;
 }): string | null {
   if (busy) return null;
+  if (routeStale) return "Refresh the route before locking it in.";
   if (validation) return validation.message;
   if (!distinctStops) return PLAN_DISTINCT_STOPS_ERROR;
   if (stopCountError) return stopCountError;
-  if (routeStale) return "Refresh the route before locking it in.";
   if (!startTimeIsValid) return PLAN_START_TIME_HINT;
   return null;
 }
@@ -3420,6 +3420,11 @@ function PlanComposerForm({
   }
 
   function validatePlanSubmission(): boolean {
+    if (!ownCrawl && (routeSaveRevoked.current || routeStale)) {
+      setError("Refresh the route before locking it in. Your previous preview is still safe.");
+      setRouteStatus(ROUTE_NEEDS_REFRESH_STATUS);
+      return false;
+    }
     const validationError = planLockValidationError({
       title,
       creatorName,
@@ -3440,11 +3445,6 @@ function PlanComposerForm({
     }
     if (stopCountError) {
       setError(stopCountError);
-      return false;
-    }
-    if (!ownCrawl && (routeSaveRevoked.current || routeStale)) {
-      setError("Refresh the route before locking it in. Your previous preview is still safe.");
-      setRouteStatus(ROUTE_NEEDS_REFRESH_STATUS);
       return false;
     }
     if (!ownsAcceptance(requestOwner.current)) {
