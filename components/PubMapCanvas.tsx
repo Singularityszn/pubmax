@@ -1173,9 +1173,9 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
   useEffect(() => {
     onVenueClickRef.current = onVenueClick;
     onUkBasePubClickRef.current = onUkBasePubClick
-      ? (pub) => {
+      ? (pub, fromPin) => {
           ukBaseSelectionRef.current = { id: pub.id, center: [pub.lng, pub.lat] };
-          onUkBasePubClick(pub);
+          onUkBasePubClick(pub, fromPin);
         }
       : undefined;
     onUkBaseRestoreFailedRef.current = onUkBaseRestoreFailed;
