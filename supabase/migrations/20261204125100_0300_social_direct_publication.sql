@@ -221,6 +221,12 @@ begin
     where post_id=v_new.id and media_id is not distinct from v_new.photo_media_id and state='approved';
   end if;
   if v_old.photo_media_id is distinct from v_new.photo_media_id then
+    if v_old.photo_media_id is not null and v_new.photo_media_id is null then
+      update public.social_post_tag_proposals proposal
+      set media_id=null, audience_visibility=v_new.visibility, audience_revision=v_new.revision
+      where proposal.post_id=v_new.id and proposal.media_id=v_old.photo_media_id and proposal.state='approved'
+        and not public.social_interaction_blocked(p_author_profile_id,proposal.target_profile_id);
+    end if;
     insert into public.social_post_tag_events(proposal_id,actor_profile_id,action)
     select id,p_author_profile_id,'cancel' from public.social_post_tag_proposals
     where post_id=v_new.id and media_id is not distinct from v_old.photo_media_id and state in ('proposed','approved');

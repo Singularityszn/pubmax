@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createMemorySocialPostVideoStore, prepareSocialStoryClip, socialPostVideoStore } from "@/lib/socialPostVideoStore";
+import { createDurableShortVideoPost, createMemorySocialPostVideoStore, prepareSocialStoryClip, socialPostVideoStore } from "@/lib/socialPostVideoStore";
 import {
   formatSocialVideoDuration,
   parseSocialVideoDuration,
@@ -13,6 +13,7 @@ import { rangedVideoResponse } from "@/lib/socialVideoRange";
 import { prepareSocialVideo } from "@/lib/socialVideoPreparation.server";
 import * as videoPreparation from "@/lib/socialVideoPreparation.server";
 import * as screening from "@/lib/socialPostModeration";
+import { validateSocialPostCreate } from "@/lib/socialPosts";
 
 const durable = vi.hoisted(() => ({ admin: null as SupabaseClient | null }));
 vi.mock("@/lib/supabase", async (importOriginal) => ({
@@ -206,8 +207,18 @@ describe("durable Social video boundaries", () => {
     vi.spyOn(videoPreparation, "prepareSocialVideo").mockResolvedValue({ bytes: new Uint8Array([1, 2, 3]).buffer, durationSeconds: 1 });
     const stored = new Set<string>();
     let failPoster = failure === "partial upload";
+    let creationAttempts = 0;
+    let publishedKey: string | null = null;
     const transport = vi.fn<typeof fetch>(async (input, init) => {
       const url = String(input);
+      if (url.includes("/rest/v1/rpc/create_social_short_video_post")) {
+        creationAttempts += 1;
+        if (creationAttempts === 1) return Response.json({ message: "Creation unavailable" }, { status: 500 });
+        const args = JSON.parse(String(init?.body));
+        publishedKey = args.p_clip_object_key;
+        if (![...stored].some((key) => key.endsWith(`/${publishedKey}`))) return Response.json({ message: "Missing clip" }, { status: 400 });
+        return Response.json([{ id: "published-post", clip_object_key: publishedKey }]);
+      }
       if (url.includes("/rest/v1/social_video_uploads")) return Response.json({
         object_key: "source.mp4", declared_bytes: mp4.byteLength,
         claimed_post_id: null, source_cleanup_due: false, expires_at: "2099-01-01T00:00:00Z",
@@ -229,15 +240,24 @@ describe("durable Social video boundaries", () => {
       global: { fetch: transport }, auth: { persistSession: false, autoRefreshToken: false },
     });
     const store = socialPostVideoStore();
+    const validation = validateSocialPostCreate({ kind: "standard", visibility: "public", body: "A video", hashtags: [], commentPolicy: "open" });
+    if (!validation.ok) throw new Error(validation.error);
+    const actor = { profileId: "alice", handle: "alice" };
     if (failure === "partial upload") {
       await expect(store.prepareClip({ profileId: "alice" }, UPLOAD, poster)).rejects.toThrow("Video storage is unavailable");
     } else {
-      await store.prepareClip({ profileId: "alice" }, UPLOAD, poster);
+      const first = await store.prepareClip(actor, UPLOAD, poster);
+      await expect(createDurableShortVideoPost(actor, validation.value, { uploadId: UPLOAD, ...first }, {})).rejects.toThrow();
     }
     const earlier = new Set(stored);
     const retry = await store.prepareClip({ profileId: "alice" }, UPLOAD, poster);
     expect(retry.objectKey).toBeTruthy();
     expect([...stored].filter((key) => !earlier.has(key))).toHaveLength(2);
+    if (failure === "failed post creation") {
+      const post = await createDurableShortVideoPost(actor, validation.value, { uploadId: UPLOAD, ...retry }, {});
+      expect(post).toMatchObject({ id: "published-post", clip_object_key: retry.objectKey });
+      expect(publishedKey).toBe(retry.objectKey);
+    }
   });
 
   it("prepares story video without screening frames", async () => {
