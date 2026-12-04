@@ -96,6 +96,12 @@ const LONDON_PLACE_LAYERS = ["coffee-pilot-point", "london-restaurant-point"] as
 const CLUSTER_LAYER = "clusters";
 const PIN_PROBE_OVERVIEW_ZOOM = 12;
 
+function markPrice(feature: maplibregl.MapGeoJSONFeature, kind: PaintedMapTapPoint["kind"]) {
+  const price = kind === "cluster" ? readMinPrice(feature.properties)
+    : feature.properties?.clusterPrice ?? feature.properties?.listedPriceGbp;
+  return typeof price === "number" && price > 0 ? { priceGbp: price } : {};
+}
+
 function mapCanvasReceivesTap(
   ownerDocument: Document,
   canvas: HTMLCanvasElement,
@@ -206,9 +212,8 @@ export function paintedMapTapPoints(
         if (pinTargetId(target) !== id) continue;
       }
 
-      const price = kind === "cluster" ? readMinPrice(feature.properties) : feature.properties?.clusterPrice;
       const freshPrice = hasFreshPrice(kind, target);
-      points.push({ kind, id, x, y, lng, lat, ...(typeof price === "number" && price > 0 ? { priceGbp: price } : {}), ...(freshPrice ? { freshPrice } : {}) });
+      points.push({ kind, id, x, y, lng, lat, ...markPrice(feature, kind), ...(freshPrice ? { freshPrice } : {}) });
       if (firstOnly) return;
     }
   };

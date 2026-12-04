@@ -3079,9 +3079,7 @@ export default function PubMap({
     },
     [cityId, mapViewport.center, renderedBasePubs, visibleVenueState],
   );
-  // The restaurant pins the canvas has in view, as List view rows: the canvas
-  // symbols have no DOM, so this is how a keyboard or screen-reader user
-  // reaches a restaurant.
+  // The list makes visible restaurant pins reachable without the canvas.
   const londonRestaurantListModel = useMemo(() => {
     if (visibleVenueState?.cityId !== cityId) {
       return buildLondonRestaurantListModel([], mapViewport.center);
@@ -6336,6 +6334,7 @@ export default function PubMap({
         lensPrices={activeLensPrices}
         priceStandings={pinPriceStandings}
         ukBaseSuspended={mapFiltersSuspendUkBasePubs(effectiveMapFilters)}
+        maxUkBasePrice={hasPintPriceCap(effectiveMapFilters.maxPrice) ? effectiveMapFilters.maxPrice : null}
         spoonsValue={spoonsValueLane}
         lensNoun={activeLensNoun?.toLowerCase() ?? null}
         lensIndexStatus={drinkIndexStatus}

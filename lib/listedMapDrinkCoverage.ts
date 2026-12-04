@@ -1,13 +1,14 @@
 import { LISTED_MAX_AGE_DAYS } from "@/lib/priceTier";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
-import { namedNonBeerBundleUpdates } from "@/lib/venuePriceUpdates";
+import { namedBundleMenuUpdates } from "@/lib/venuePriceUpdates";
 
 export type ListedMapDrinkCoverageRow = { venueId: string; category: "coffee" | "alcohol-free"; observedAt: string };
 
 /** A compact listing index keeps menu claims separate from drinker confirmation. */
 export function listedMapDrinkCoverageRows(rows: readonly UkPriceBundleRow[], now = Date.now()): ListedMapDrinkCoverageRow[] {
   const byPubAndCategory = new Map<string, ListedMapDrinkCoverageRow>();
-  for (const row of namedNonBeerBundleUpdates(rows, now)) {
+  const eligible = rows.filter((row) => row.category === "coffee" || row.category === "alcohol-free");
+  for (const row of namedBundleMenuUpdates(eligible, now)) {
     const key = `${row.venueKey}:${row.category}`;
     const held = byPubAndCategory.get(key);
     if (!held || row.observedAt > held.observedAt) {
