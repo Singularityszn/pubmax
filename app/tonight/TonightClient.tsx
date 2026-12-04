@@ -32,7 +32,6 @@ import PriceBadge from "@/components/PriceBadge";
 import { Button } from "@/components/ui/button";
 import { RowList, RowListItem } from "@/components/ui/row-list";
 import Screen from "@/components/ui/screen";
-import PreparedBriefStamp from "@/components/seo/PreparedBriefStamp";
 import type { WhatsOnTonight } from "@/components/map/useWhatsOnTonight";
 import { usePublicTonightListings } from "@/components/out/usePublicTonightListings";
 import EditorialRail from "@/components/out/EditorialRail";
