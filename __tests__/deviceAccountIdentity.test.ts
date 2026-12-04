@@ -21,7 +21,7 @@ import { OPTIMISTIC_SPILL_STORAGE_KEY } from "@/lib/optimisticSpillPost";
 import { NIGHT_PROFILE_DEVICE_KEY } from "@/lib/nightProfileDeviceProvenance";
 import { markDeviceRsvpCommitted, readDeviceRsvpCommitment } from "@/lib/planInvite";
 import { readLegRouteOnMap, showLegRouteOnMap } from "@/lib/legRouteOnMap";
-import { bindPlanActionToSavedPlan, consumePlanActionReturn, finishPlanActionShare, keepGuestPlanForSignIn, planActionDefersHandleClaim, PLAN_ACTION_RETURN_PARAM, PLAN_SIGN_IN_KEY, preparePlanActionReturn, safePlanActionReturnTo, subscribePlanAction } from "@/lib/planSignIn";
+import { bindPlanActionToSavedPlan, consumePlanActionReturn, finishPlanActionShare, keepGuestPlanForSignIn, ownedPlanActionReturn, planActionDefersHandleClaim, PLAN_ACTION_RETURN_PARAM, PLAN_SIGN_IN_KEY, preparePlanActionReturn, safePlanActionReturnTo, subscribePlanAction } from "@/lib/planSignIn";
 
 function fakeStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
@@ -138,6 +138,25 @@ describe("device account identity", () => {
     expect(consumePlanActionReturn(session, "new-account", "/plan", "unrelated")).toBe(false);
     expect(consumePlanActionReturn(session, "new-account", "/plan", id)).toBe(true);
     expect(consumePlanActionReturn(session, "new-account", "/plan", id)).toBe(false);
+  });
+
+  it("sends only the tapping tab back to its Plan when the emailed link signs in from a new tab", () => {
+    const local = fakeStorage({ [DEVICE_ACCOUNT_OWNER_KEY]: "user-a", "pubmax:plan-route-draft:v2": "private route" });
+    const original = fakeStorage({ "pubmax:plan-draft:v2": "private request" });
+    const from = preparePlanActionReturn(local, original, new URL("https://pubmaxxing.com/plan#share"))!;
+    const fresh = fakeStorage();
+    bindDeviceAccountOwner("user-a", local, fresh);
+    bindDeviceAccountOwner("user-a", local, original);
+
+    expect(ownedPlanActionReturn(fresh, "user-a", from)).toBeNull();
+    expect(ownedPlanActionReturn(original, "user-b", from)).toBeNull();
+    expect(ownedPlanActionReturn(original, "user-a", from.replace(/resumePlanAction=[^&#]+/, `resumePlanAction=${crypto.randomUUID()}`))).toBeNull();
+    expect(ownedPlanActionReturn(original, "user-a", from)).toBe(from);
+    expect(local.getItem("pubmax:plan-route-draft:v2")).toBe("private route");
+    expect(original.getItem("pubmax:plan-draft:v2")).toBe("private request");
+    const id = new URL(from, "https://pubmaxxing.com").searchParams.get(PLAN_ACTION_RETURN_PARAM)!;
+    expect(consumePlanActionReturn(original, "user-a", "/plan", id)).toBe(true);
+    expect(ownedPlanActionReturn(original, "user-a", from)).toBeNull();
   });
 
   it.each(["same", "different"])("handles an expired session returning as the %s account", (account) => {

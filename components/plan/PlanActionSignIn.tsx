@@ -1,6 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import type { Route } from "next";
+import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 
@@ -123,8 +125,23 @@ function PlanActionReturn({ userId, onReturn }: { userId: string; onReturn: () =
   return null;
 }
 
+function PlanActionElsewhere() {
+  const path = usePathname();
+  const id = useSearchParams()?.get(PLAN_ACTION_RETURN_PARAM);
+  if (!path || !id) return null;
+  return (
+    <p role="status">
+      You&apos;re signed in. <Link<string> href={path as Route} prefetch={false}>Go back to your plan</Link>
+    </p>
+  );
+}
+
 export function ResumePlanAction({ ready, onReturn }: { ready: boolean; onReturn: () => void }) {
   const { user } = useAuth();
-  if (!ready || !user || !planActionDefersHandleClaim(safeSessionStorage(), user.id)) return null;
+  if (!user) return null;
+  if (!planActionDefersHandleClaim(safeSessionStorage(), user.id)) {
+    return <Suspense fallback={null}><PlanActionElsewhere /></Suspense>;
+  }
+  if (!ready) return null;
   return <Suspense fallback={null}><PlanActionReturn userId={user.id} onReturn={onReturn} /></Suspense>;
 }

@@ -128,6 +128,18 @@ export function subscribePlanAction(session: DraftStorage | null, userId: string
   };
 }
 
+/**
+ * An emailed link opened in another tab signs this account in everywhere, but only
+ * the tab that tapped Save or Send holds the Plan. That tab goes back to it.
+ */
+export function ownedPlanActionReturn(session: DraftStorage | null, userId: string, from: string | null): string | null {
+  const next = safePlanActionReturnTo(from);
+  const action = ownedPlanAction(session, userId);
+  if (!next || !action?.id) return null;
+  const url = new URL(next, "https://pubmax.invalid");
+  return action.path === url.pathname && action.id === url.searchParams.get(PLAN_ACTION_RETURN_PARAM) ? next : null;
+}
+
 /** Only the tab that asked to save/send can spend its return ticket, once. */
 export function consumePlanActionReturn(session: DraftStorage | null, userId: string, path: string, id: string): boolean {
   const action = ownedPlanAction(session, userId);
