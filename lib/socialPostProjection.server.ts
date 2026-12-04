@@ -9,7 +9,7 @@ import { socialPostVideoStore } from "@/lib/socialPostVideoStore";
 import { enrichSocialPostAuthors, type SocialPostDTO } from "@/lib/socialPosts";
 
 // Photos 2 to 4 ride a post the viewer may read: approved, or the viewer's own.
-async function withExtraPhotos(posts: SocialPostDTO[], viewer: { profileId: string }): Promise<SocialPostDTO[]> {
+export async function withExtraPhotos(posts: SocialPostDTO[], viewer: { profileId: string }): Promise<SocialPostDTO[]> {
   if (posts.length === 0) return posts;
   const extras = await socialPostExtraPhotoStore().forPosts(posts.map((post) => post.id), viewer);
   return extras.size === 0 ? posts : posts.map((post) => {

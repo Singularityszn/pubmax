@@ -83,12 +83,12 @@ function PostMedia({ post, onOpenVideo, onPhotoCheer }: {
 
   return (
     <>
-      {post.photo && post.extraPhotos && post.extraPhotos.length > 0 ? (
+      {post.extraPhotos && post.extraPhotos.length > 0 ? (
         <SocialPostCarousel
-          caption={post.photo.tags && post.photo.tags.length > 0 ? post.photo.tags.map((tag) => `@${tag.handle}`).join(" ") : undefined}
+          caption={post.photo?.tags && post.photo.tags.length > 0 ? post.photo.tags.map((tag) => `@${tag.handle}`).join(" ") : undefined}
           onPhotoClick={onPhotoClick}
           photos={[
-            { key: post.photo.mediaId, src: mediaHeld ? undefined : `/api/social/media/${post.photo.mediaId}`, altText: post.photo.altText },
+            ...(post.photo ? [{ key: post.photo.mediaId, src: mediaHeld ? undefined : `/api/social/media/${post.photo.mediaId}`, altText: post.photo.altText }] : []),
             ...post.extraPhotos.map((extra) => ({
               key: extra.mediaId,
               src: extra.url,
