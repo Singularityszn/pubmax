@@ -335,6 +335,11 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     expect(db.expectRefusal(asServiceRole(`select public.remove_reported_social_content_admin('${bob}','${report}','terrorism');`))).toMatch(/staff required/);
     expect(service(`select public.read_reported_content_evidence_admin('${staff}','${report}') -> 'media' -> 0 ->> 'objectKey';`))
       .toBe(`social-video/${alice}/videos/${upload}/00000000-0000-4000-8000-000000000001/clip.mp4`);
+    db.applyFile(rollback);
+    try {
+      expect(service(`select public.read_reported_content_evidence_admin('${staff}','${report}') -> 'media' -> 0 ->> 'objectKey';`))
+        .toBe(`social-video/${alice}/videos/${upload}/00000000-0000-4000-8000-000000000001/clip.mp4`);
+    } finally { db.applyFile(forward); }
     expect(service(remove)).toBe("t");
     expect(db.sql(`select illegal_content_category from public.social_content_reports where id='${report}';`)).toBe("terrorism");
     expect(service(remove)).toBe("f");
