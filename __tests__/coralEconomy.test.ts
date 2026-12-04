@@ -9,9 +9,7 @@ import { describe, expect, it } from "vitest";
 //
 // Coral is spent on the ONE primary action per screen. The floating create
 // disc that was its second spend left with the five-tab dock (captain, 1 Nov
-// 2026), and its allowance went with it. __tests__/visualDiscipline.test.ts
-// pins the selections, suggestion
-// chips and kickers by name, and __tests__/mapCoralEconomy.test.ts pins the
+// 2026), and its allowance went with it. __tests__/mapCoralEconomy.test.ts pins the
 // map. This file holds the rest of the tree to a COUNT: every declaration in
 // app/ and components/ CSS that paints coral, outside the allowlist below.
 //
@@ -84,7 +82,6 @@ function restingCoral(file: string): Mark[] {
     for (const raw of m[2]!.split(";")) {
       const declaration = raw.trim().replace(/\s+/g, " ");
       if (!declaration || !CORAL.test(declaration)) continue;
-      // A focus outline keeps the accent everywhere (visualDiscipline.test.ts).
       if (/^outline(?:-color)?\s*:/.test(declaration)) continue;
       marks.push({ file, selector, declaration });
     }

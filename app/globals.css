@@ -219,8 +219,7 @@
      chosen segment say so in ink: a quiet ink tint, an ink edge and the page's
      own ink, never coral. Coral FILL is spent on the one primary action per
      screen and the floating create disc (docs/DESIGN_SYSTEM.md "Coral is
-     spent twice"); a selection painted in it read as a second primary.
-     __tests__/visualDiscipline.test.ts holds the selection rules to these. */
+     spent twice"); a selection painted in it read as a second primary. */
   --state-selected-surface: color-mix(in srgb, var(--ink) 9%, var(--panel-raised));
   --state-selected-border: color-mix(in srgb, var(--ink) 55%, var(--line));
   --state-selected-ink: var(--ink);
