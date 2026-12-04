@@ -114,6 +114,10 @@ export async function publishStagedDirectory({
     hash.update(body);
     shardBytes += body.byteLength;
   }
+  for (const file of [...extraFiles].sort()) {
+    hash.update(file);
+    hash.update(await readFile(path.join(stagedDir, file)));
+  }
   const generation = hash.digest("hex").slice(0, 16);
   const packRoot = path.join(targetDir, "packs");
   const generationDir = path.join(packRoot, generation);
@@ -127,6 +131,11 @@ export async function publishStagedDirectory({
           url: `${publicPrefix}${shardFiles[index]}`,
         })),
       };
+  if (extraFiles.includes("curated-reviewed-keys.json")) {
+    nextManifest.curatedReviewedKeysHash = createHash("sha256")
+      .update(await readFile(path.join(stagedDir, "curated-reviewed-keys.json")))
+      .digest("hex");
+  }
   const nextManifestText = JSON.stringify(nextManifest);
   const manifestBytes = Buffer.byteLength(nextManifestText);
   const totalBytes = manifestBytes + shardBytes;

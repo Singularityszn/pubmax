@@ -68,6 +68,8 @@ describe("publishStagedDirectory", () => {
     expect(await fs.readFile(path.join(target, "manifest.json"), "utf8")).toBe(oldManifest);
     await fs.writeFile(path.join(staged, "curated-reviewed-keys.json"), '{"venue-a":["venue-uk-1"]}');
     await publishStagedDirectory(options);
+    const manifest = JSON.parse(await fs.readFile(path.join(target, "manifest.json"), "utf8"));
+    expect(manifest.curatedReviewedKeysHash).toBe("799bcd9830ad452835bf186adcac818034ba30d21467f71adb883e9858dab782");
     expect(JSON.parse(await fs.readFile(path.join(target, "curated-reviewed-keys.json"), "utf8")))
       .toEqual({ "venue-a": ["venue-uk-1"] });
   });

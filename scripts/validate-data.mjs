@@ -2378,12 +2378,21 @@ function validateUkBaseShards() {
     urlPrefix,
   } = validateUkBaseManifestShape(manifest);
   addUkBaseErrors(errs, manifestErrors);
+  try {
+    const lookup = readFileSync(join(UK_BASE_DIR, "curated-reviewed-keys.json"));
+    const digest = createHash("sha256").update(lookup).digest("hex");
+    if (manifest.curatedReviewedKeysHash !== digest) {
+      errs.add("curated reviewed lookup does not match the manifest");
+    }
+  } catch (e) {
+    errs.add(`curated reviewed lookup could not be read (${e.message})`);
+  }
 
   // Files on disk must match the manifest exactly: an orphan is dead weight in
   // the repo, and a missing one is a 404 mid-pan.
   const jsonFiles = listUkBaseJsonFiles(UK_BASE_DIR);
   const shardJsonFiles = jsonFiles.filter(
-    (file) => file !== UK_PLACE_INDEX_FILE && file !== UK_BASE_OVERVIEW_FILE,
+    (file) => file !== UK_PLACE_INDEX_FILE && file !== UK_BASE_OVERVIEW_FILE && file !== "curated-reviewed-keys.json",
   );
   const onDisk = new Set(
     shardJsonFiles.filter((file) => file !== "manifest.json"),

@@ -1,6 +1,7 @@
 // Run the validator against temporary bundled data (E2 of docs/PRD_ALL_DRINKS.md).
 import { describe, it, expect, afterAll, beforeAll } from "vitest";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdtempSync,
@@ -634,6 +635,21 @@ describe("validate-data.mjs drink-price-update extension", () => {
     const { code, stdout } = runValidate(scriptsDir);
     expect(code).toBe(1);
     expect(stdout).toContain("could not read/parse");
+  });
+});
+
+describe("validate-data.mjs UK base lookup generation", () => {
+  it("rejects a lookup from a different publication", () => {
+    const scriptsDir = setupScratch({});
+    const lookupPath = join(scriptsDir, "..", "public", "data", "uk_base", "curated-reviewed-keys.json");
+    const manifestPath = join(scriptsDir, "..", "public", "data", "uk_base", "manifest.json");
+    const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+    manifest.curatedReviewedKeysHash = createHash("sha256").update(readFileSync(lookupPath)).digest("hex");
+    writeScratchFile(manifestPath, JSON.stringify(manifest), "utf8");
+    writeScratchFile(lookupPath, JSON.stringify({ "venue-other": ["venue-uk-other"] }), "utf8");
+    const { code, stdout } = runValidate(scriptsDir);
+    expect(code).toBe(1);
+    expect(stdout).toContain("curated reviewed lookup does not match the manifest");
   });
 });
 
