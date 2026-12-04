@@ -10,7 +10,8 @@ const PAGE = 500;
 export type PlanActivityDates = { hosted: string[]; joined: string[] };
 
 /** When the person created each Plan they hosted, and joined each Plan they did not host, for Plans that got going. */
-export async function readPlanActivityDates(userId: string): Promise<PlanActivityDates> {
+export async function readPlanActivityDates(userId: string, scope: "self" | "mutual" | "other" = "self"): Promise<PlanActivityDates> {
+  if (scope !== "self") return { hosted: [], joined: [] };
   if (!isSupabaseConfigured()) {
     const hosted: string[] = [];
     const joined: string[] = [];

@@ -59,7 +59,7 @@ export type PointsDeps = Pick<
   pubReviews(ownerHandle: string): Promise<number>;
   /** When each approved memory was posted. */
   memories(profileId: string, scope: MemoryScope): Promise<string[]>;
-  planActivity(userId: string): Promise<PlanActivityDates>;
+  planActivity(userId: string, scope: MemoryScope): Promise<PlanActivityDates>;
   /** The pubs we list in each London postcode district. */
   londonDistricts(): Promise<ReadonlyMap<string, readonly string[]>>;
   /** Every challenge's targets, from the pubs we list in London. */
@@ -156,7 +156,7 @@ async function readPointsRecords(
     readAwards ? readDrops.then(() => settle(readAwards, null)) : none(null),
     handle ? settle(() => deps.pubReviews(handle), 0) : none(0),
     owner.id ? settle(() => deps.memories(owner.id!, scope), [] as string[]) : none([] as string[]),
-    userId ? settle(() => deps.planActivity(userId), noPlans) : none(noPlans),
+    userId ? settle(() => deps.planActivity(userId, scope), noPlans) : none(noPlans),
   ]);
 
   // Client location claims cannot establish presence, including previously stored check-ins.

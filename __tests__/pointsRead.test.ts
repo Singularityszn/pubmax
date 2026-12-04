@@ -10,6 +10,8 @@ import { readPointsBreakdown, readPointsStanding, readProfilePoints, type Points
 import type { ProfileRecord } from "@/lib/profileStore";
 import { resetVenueAliasesForTests } from "@/lib/venueAliases";
 import * as venueIndex from "@/lib/venueIndex";
+import { readPlanActivityDates } from "@/lib/planPoints.server";
+import { memoryPlans } from "@/lib/planMemory.server";
 
 const OWNER = { id: "p-owner", handle: "owner", userId: "u-owner", visibility: "public" } as ProfileRecord;
 const OTHER = { id: "p-other", handle: "other", userId: "u-other", visibility: "public" } as ProfileRecord;
@@ -359,6 +361,24 @@ describe("readPointsBreakdown", () => {
 });
 
 describe("readPointsStanding", () => {
+  it("keeps private Plan points in the owner's standing only", async () => {
+    const id = "points-privacy-test";
+    memoryPlans.set(id, {
+      plan: { id, status: "active", createdAt: "2026-11-01T18:00:00Z" },
+      ownerUserId: "u-owner", crew: [],
+    } as unknown as (typeof memoryPlans extends Map<string, infer T> ? T : never));
+    try {
+      const records = deps("u-owner", {
+        planActivity: readPlanActivityDates, drops: async () => [],
+        addedPubs: async () => 0, fixedPubs: async () => 0, drinkReviews: async () => 0,
+      });
+      expect((await readPointsStanding(OWNER, records, "self")).total).toBe(3);
+      expect((await readPointsStanding(OWNER, records, "mutual")).total).toBe(2);
+      expect((await readPointsStanding(OWNER, records, "other")).total).toBe(2);
+    } finally {
+      memoryPlans.delete(id);
+    }
+  });
   it("ranks all records with the existing points and level", async () => {
     const standing = await readPointsStanding(OWNER, deps("u-owner"));
     expect(standing).toEqual({ status: "ready", total: 1132, level: 6 });

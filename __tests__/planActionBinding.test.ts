@@ -49,6 +49,10 @@ it("dates a hosted Plan apart from joined Plans, and only once the Plan gets goi
   const host = await readPlanActivityDates("host-user");
   const guest = await readPlanActivityDates("guest-user");
   expect([host.hosted.length, host.joined.length, guest.hosted.length, guest.joined.length]).toEqual([1, 0, 0, 1]);
+  for (const scope of ["mutual", "other"] as const) {
+    expect(await readPlanActivityDates("host-user", scope)).toEqual({ hosted: [], joined: [] });
+    expect(await readPlanActivityDates("guest-user", scope)).toEqual({ hosted: [], joined: [] });
+  }
   expect(await readPlanActivityDates("other-user")).toEqual({ hosted: [], joined: [] });
 });
 
