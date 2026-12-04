@@ -117,6 +117,7 @@ describe("one guest capability through the host's classic link", () => {
     const secondBody = await second.json() as { memberToken: string };
     const firstMember = await planMemberIdentity(planId, firstBody.memberToken);
     const secondMember = await planMemberIdentity(planId, secondBody.memberToken);
+    expect(firstMember?.memberId).toBeTruthy();
     expect(secondMember?.memberId).toBe(firstMember?.memberId);
     expect((await memoryPlanStore.get(planId))?.crew).toHaveLength(2);
   });
@@ -138,8 +139,10 @@ describe("one guest capability through the host's classic link", () => {
     expect(body.isUpdate).toBe(false);
     expect((await memoryPlanStore.get(planId))?.crew).toHaveLength(status === "going" ? 2 : 1);
     if (status === "going") {
+      const joinedMember = await planMemberIdentity(planId, memberToken);
+      expect(joinedMember?.memberId).toBeTruthy();
       expect((await planMemberIdentity(planId, body.memberToken))?.memberId)
-        .toBe((await planMemberIdentity(planId, memberToken))?.memberId);
+        .toBe(joinedMember?.memberId);
     }
   });
 
@@ -200,15 +203,17 @@ describe("one guest capability through the host's classic link", () => {
       collaborationAuthorized: true, idempotencyKey: "account-transition-join",
     });
     expect(anonymous.ok).toBe(true);
+    if (!anonymous.ok) return;
+    const anonymousMember = await planMemberIdentity(planId, anonymous.memberToken);
+    expect(anonymousMember?.memberId).toBeTruthy();
     const options = { collaborationAuthorized: true, idempotencyKey: "account-transition-join", userId: "user-transition" };
     const claimed = await memoryPlanStore.join(planId, "Guest", options);
     const replay = await memoryPlanStore.join(planId, "Guest", options);
     expect(claimed.ok).toBe(true);
     expect(replay.ok).toBe(true);
     if (!claimed.ok || !replay.ok) return;
-    expect((await planMemberIdentity(planId, claimed.memberToken))?.memberId).toBe(
-      (await planMemberIdentity(planId, replay.memberToken))?.memberId,
-    );
+    expect((await planMemberIdentity(planId, claimed.memberToken))?.memberId).toBe(anonymousMember?.memberId);
+    expect((await planMemberIdentity(planId, replay.memberToken))?.memberId).toBe(anonymousMember?.memberId);
     expect((await memoryPlanStore.get(planId))?.crew).toHaveLength(2);
   });
 
