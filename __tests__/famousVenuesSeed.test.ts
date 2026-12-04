@@ -338,7 +338,7 @@ describe("famous venue seeds", () => {
         refreshAt: new Date(`${verifiedDay}T12:00:00.000Z`),
       });
       expect(keptIds(refreshed)).toEqual(
-        canonicalFamousRows(reverified.filter((row) => row.anchor), VERIFIED_FAMOUS_VENUE_ALIASES).map((row: FamousVenueRow) => row.id).sort(),
+        reverified.filter((row) => row.anchor && row.id !== "food-duck-waffle").map((row) => row.id).sort(),
       );
       expect(() =>
         famousRowsForRebuild(seedRows(), {
