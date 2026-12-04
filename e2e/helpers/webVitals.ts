@@ -205,22 +205,31 @@ export async function applyVitalsDevice(page: Page, device: VitalsDevice): Promi
 }
 
 /**
- * Puts the browser back to a COLD state: no HTTP cache, no cookies, no storage.
+ * Puts the browser back to a COLD state: no HTTP cache, cookies or storage,
+ * except the credentials needed to measure a signed-in visitor.
  *
  * A warm run is then simply a later load of the same URL in the same context,
  * which is what a returning drinker gets. The two are recorded apart because
  * they answer different questions, and a table reporting only one of them can
  * be read as either.
  */
-export async function coolBrowser(page: Page): Promise<void> {
+export async function coolBrowser(page: Page, preserveAccount = false): Promise<void> {
   const session = await vitalsSession(page);
   await session.send("Network.clearBrowserCache");
+  const accountCookies = preserveAccount
+    ? (await page.context().cookies()).filter((cookie) => ["pubmax_session_resume", "pubmax_session_read"].includes(cookie.name))
+    : [];
   await page.context().clearCookies();
+  if (accountCookies.length) await page.context().addCookies(accountCookies);
   try {
-    await page.evaluate(() => {
+    await page.evaluate((keepAccount) => {
+      const saved = keepAccount
+        ? Object.entries(window.localStorage).filter(([key]) => /^sb-.*-auth-token$/.test(key) || key === "pubmax:resume-persisted:v2")
+        : [];
       window.localStorage.clear();
       window.sessionStorage.clear();
-    });
+      for (const [key, value] of saved) window.localStorage.setItem(key, value);
+    }, preserveAccount);
   } catch {
     // about:blank has no storage to clear.
   }

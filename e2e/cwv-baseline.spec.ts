@@ -172,7 +172,7 @@ async function sampleRoute(
   temperature: VitalsTemperature,
 ): Promise<RouteVitalsSample> {
   if (temperature === "cold") {
-    await coolBrowser(page);
+    await coolBrowser(page, ACCOUNT_ROUTES.has(routePath));
     if (ACCOUNT_ROUTES.has(routePath)) {
       await signInPerfAccount(page);
       // Signing in loads a page, so empty the cache it filled.
