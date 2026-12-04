@@ -246,7 +246,7 @@ it("drops a reaction when the account changes before the response", async () => 
   const invite = () => createElement(PlanInviteRsvp, {
     token,
     planId: "plan-1",
-    initialRsvp: { counts: { going: 0, maybe: 0, declined: 0 }, guests: [] },
+    initialRsvp: { counts: { going: 0, maybe: 0 }, guests: [] },
     initialReactions: { counts: {}, mine: [] },
     venueIds: [],
   });
