@@ -15,7 +15,7 @@ import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
 const PlanTuneSheet = dynamic(() => import("@/components/plan/PlanTuneSheet"), { ssr: false });
 
-export function usePlanActionSignIn(action: "save" | "send", onBlocked: (message: string) => void) {
+export function usePlanActionSignIn(action: "save" | "send", onBlocked: (message: string) => void, allowRecovery = false) {
   const { socialProviders = NO_SOCIAL_AUTH_PROVIDERS, socialProvidersResolved, signInWithApple, signInWithGoogle, cancelAuthAttempt } = useAuth();
   const { signedOut } = useViewerSession();
   const [open, setOpen] = useState(false);
@@ -56,7 +56,7 @@ export function usePlanActionSignIn(action: "save" | "send", onBlocked: (message
       openLogin();
     }
   }, [openLogin, socialProviders, socialProvidersResolved]);
-  const requireAccount = usePlanActionAccount(onBlocked, prompt);
+  const requireAccount = usePlanActionAccount(onBlocked, prompt, allowRecovery);
 
   const start = async (provider: "apple" | "google") => {
     if (starting.current) return;
@@ -89,7 +89,7 @@ export function usePlanActionSignIn(action: "save" | "send", onBlocked: (message
     setOpen(false);
   }
 
-  const dialog = open && signedOut ? (
+  const dialog = open && (signedOut || allowRecovery) ? (
     <PlanTuneSheet open title={action === "save" ? "Sign in to save" : "Sign in to send"} onClose={close}>
       <div className="authOptions">
         <SocialSignInButtons
