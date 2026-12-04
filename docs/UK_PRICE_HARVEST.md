@@ -17,6 +17,12 @@ npm run build:uk-base                # refresh the UK base map shards
 npm run validate-data                # refuse a row nobody could check
 ```
 
+The price bundle and slim index use the current time unless `SOURCE_DATE_EPOCH`
+sets a Unix timestamp in seconds. For `validate-data` rebuilds, an unset
+`SOURCE_DATE_EPOCH` uses the committed price manifest's `sourceDateEpoch` when
+available. Validation also uses the committed slim manifest's revision when no
+data revision is set in the environment.
+
 `npm run tavily:nightly` is a separate pass. It queues Listed evidence for a curator and does not write this bundle. The command and the two ways to schedule it are in [`docs/TAVILY_NIGHTLY_PASS.md`](./TAVILY_NIGHTLY_PASS.md).
 
 The OSM menu-tag pass reads each pub's `website:menu` tag from the committed OSM chunks.
