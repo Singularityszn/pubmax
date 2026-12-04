@@ -743,7 +743,7 @@ describe("legal content pages", () => {
     expect(privacy).toMatch(/Full name, gender and sex are optional/);
     expect(privacy).not.toMatch(/must provide date of birth/i);
     expect(privacy).toMatch(/only identity shown with contributions/);
-    expect(privacy).toMatch(
+    expect(privacyText).toMatch(
       /date of birth[\s\S]*full name[\s\S]*sex[\s\S]*existing\s+account tools[\s\S]*We do not show these details on prices/i,
     );
     expect(privacy).toMatch(
@@ -760,7 +760,7 @@ describe("legal content pages", () => {
     );
     expect(terms).toMatch(/Date of birth is optional\./);
     expect(terms).not.toMatch(/date of birth is needed to finish signup/i);
-    expect(terms).toMatch(
+    expect(termsText).toMatch(
       /date of birth[\s\S]*full name[\s\S]*sex[\s\S]*existing\s+account tools[\s\S]*Only your handle is public/i,
     );
     expect(terms).toMatch(/date of birth[\s\S]*until you delete your profile/i);
