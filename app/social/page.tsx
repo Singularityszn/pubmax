@@ -70,7 +70,7 @@ export async function generateMetadata(
     title: surface,
     description,
     alternates: { canonical: url },
-    robots: { index: false, follow: false },
+    robots: { index: discover, follow: discover },
     openGraph: {
       title: appPageTitle(surface),
       description,

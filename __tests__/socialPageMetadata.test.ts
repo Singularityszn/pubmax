@@ -16,6 +16,12 @@ describe("/social generateMetadata indexing", () => {
       const metadata = await generateMetadata({ searchParams: Promise.resolve({}) });
       expect(metadata.robots).toEqual({ index: false, follow: false });
     });
+
+    it(`indexes public discovery with the friends launch flag ${flag ? "on" : "off"}`, async () => {
+      vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", flag);
+      const metadata = await generateMetadata({ searchParams: Promise.resolve({ tab: "discover" }) });
+      expect(metadata.robots).toEqual({ index: true, follow: true });
+    });
   }
 });
 
@@ -42,5 +48,6 @@ describe("/social generateMetadata follows the tab", () => {
   it("titles an invalid query as /social, where the page sends it", async () => {
     const metadata = await generateMetadata(params({ tab: "nonsense" }));
     expect(metadata.alternates?.canonical).toBe("/social");
+    expect(metadata.robots).toEqual({ index: false, follow: false });
   });
 });
