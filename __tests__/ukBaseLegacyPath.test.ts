@@ -26,7 +26,7 @@ const ACTIVE_MANIFEST = JSON.parse(
 // (#1425). It is a routing rule with no per-request input, so it is a
 // build-time rewrite now and the packs stay on the edge.
 describe("UK base generation compatibility", () => {
-  it("rewrites requests for the removed Llandudno generation to active shards", async () => {
+  it.each(["e229e760f3e7a2fd", "ac5c2f9df58b1e55", "ff603943b50329e4"])("rewrites requests for generation %s to active shards", async (generation) => {
     const activeGeneration =
       ACTIVE_MANIFEST.urlPrefix.match(/packs\/([a-f0-9]{16})\//)?.[1] ?? "";
     expect(activeGeneration).toMatch(/^[a-f0-9]{16}$/);
@@ -34,7 +34,7 @@ describe("UK base generation compatibility", () => {
     const rewrites = await nextConfig.rewrites!();
     if (Array.isArray(rewrites)) throw new Error("rewrites() lost its phases");
     const rule = (rewrites.beforeFiles ?? []).find((entry) =>
-      entry.source.startsWith("/data/uk_base/packs/e229e760f3e7a2fd/"),
+      entry.source.startsWith(`/data/uk_base/packs/${generation}/`),
     );
 
     expect(rule).toBeDefined();
