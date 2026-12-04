@@ -97,6 +97,27 @@ it.each(["going", "maybe", "declined"] as const)("keeps a failed %s reply for a 
   expect(peekPendingPlanInviteRsvp(window.location.search, token, localStorage, Date.now())).toBe(status);
 });
 
+it("clears a failed replay when a different reply succeeds", async () => {
+  window.history.replaceState(null, "", `/invite/${token}?rsvp=going`);
+  markPlanInviteRsvpDoorTaken(localStorage, token, "going", Date.now());
+  const pending = installFetch();
+  const invite = () => createElement(PlanInviteRsvp, { token, planId: "plan-1", initialRsvp: { counts: { going: 0, maybe: 0, declined: 0 }, guests: [] }, initialReactions: { counts: {}, mine: [] }, venueIds: [] } as never);
+  await render(invite());
+  await act(async () => pending.find((call) => call.method === "POST")!.resolve(json({}, 500)));
+  expect(window.location.search).toBe("?rsvp=going");
+  await act(async () => [...container!.querySelectorAll("button")].find((button) => button.textContent === "Maybe")!.click());
+  await act(async () => container!.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+  const posts = pending.filter((call) => call.method === "POST");
+  expect(posts).toHaveLength(2);
+  await act(async () => posts[1]!.resolve(json({ summary: { counts: { going: 0, maybe: 1 }, guests: [] } })));
+  expect(window.location.search).toBe("");
+  expect(peekPendingPlanInviteRsvp("?rsvp=going", token, localStorage, Date.now())).toBeNull();
+  await act(async () => root!.unmount());
+  root = createRoot(container!);
+  await act(async () => root!.render(invite()));
+  expect(pending.filter((call) => call.method === "POST")).toHaveLength(2);
+});
+
 async function render(node: ReturnType<typeof createElement>) {
   container = document.createElement("div");
   document.body.append(container);
