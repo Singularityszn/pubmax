@@ -152,6 +152,10 @@ function MissingCrewNotice() {
   );
 }
 
+function crewJoinReturnQuery(invitationId: string | null, accessQuery: string, share: string | null): string {
+  return invitationId ? accessQuery.slice(1) : `there=1${share ? `&share=${share}` : ""}`;
+}
+
 export default function PublicCrewRouteClient({
   crewId,
   invitationId,
@@ -171,7 +175,7 @@ export default function PublicCrewRouteClient({
   const scope = crewAuthScope(crewId, String(accountRevision), identityResolved);
   const apiPath = `/api/social/crews/${encodeURIComponent(crewId)}`;
   const { shareQuery, accessQuery } = crewAccessQueries(invitationId, share);
-  const joinReturnQuery = invitationId ? accessQuery.slice(1) : `there=1${share ? `&share=${share}` : ""}`;
+  const joinReturnQuery = crewJoinReturnQuery(invitationId, accessQuery, share);
   const [publicRevision, setPublicRevision] = useState(0);
   const [privateRevision, setPrivateRevision] = useState(0);
   const [publicState, setPublicState] = useState<LoadState>("idle");

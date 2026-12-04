@@ -82,7 +82,8 @@ export default function SocialAccountGate({
     try {
       const state = window.history.state;
       if (state?.[RELOADED_AT_KEY]) {
-        const { [RELOADED_AT_KEY]: _guard, ...rest } = state;
+        const rest = { ...state };
+        delete rest[RELOADED_AT_KEY];
         window.history.replaceState(rest, "");
       }
     } catch {}

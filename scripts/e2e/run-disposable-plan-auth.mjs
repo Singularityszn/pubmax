@@ -111,6 +111,41 @@ function isolatedPlaywrightEnv() {
   return env;
 }
 
+function writeSupabaseConfig(configPath, workdir, projectId, settings) {
+  if (existsSync(configPath)) {
+    let config = readFileSync(configPath, "utf8").replace(/^project_id = .*$/m, `project_id = "${projectId}"`);
+    for (const [section, key, value] of settings) config = configure(config, section, key, value);
+    writeFileSync(configPath, config);
+  } else {
+    const config = { project_id: projectId };
+    for (const [section, key, value] of settings) {
+      let block = config;
+      for (const name of section.split(".")) block = (block[name] ??= {});
+      block[key] = typeof value === "string" ? JSON.parse(value) : value;
+    }
+    writeFileSync(join(workdir, "supabase/config.jsonc"), JSON.stringify(config, null, 2));
+  }
+}
+
+async function copyCommittedMigrations(workdir) {
+  const admittedMigrations = new Set();
+  const migrationTree = await command("git", ["ls-tree", "-rz", "HEAD", "--", "supabase/migrations"], { capture: true });
+  for (const entry of migrationTree.split("\0").filter(Boolean)) {
+    const match = /^100644 blob ([a-f0-9]{40})\tsupabase\/migrations\/([0-9]{14}_[a-z0-9_]+\.sql)$/.exec(entry);
+    if (!match) continue;
+    const bytes = readFileSync(join(ROOT, "supabase/migrations", match[2]));
+    const blob = createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
+    if (blob !== match[1]) throw new Error("Disposable migration inventory differs from its committed source.");
+    admittedMigrations.add(match[2]);
+  }
+  if (!admittedMigrations.size) throw new Error("Disposable committed migration inventory is empty.");
+  const localNames = readdirSync(join(ROOT, "supabase/migrations")).filter((name) => name.endsWith(".sql"));
+  if (localNames.length !== admittedMigrations.size || localNames.some((name) => !admittedMigrations.has(name))) {
+    throw new Error("Disposable migration inventory differs from its committed source.");
+  }
+  cpSync(join(ROOT, "supabase/migrations"), join(workdir, "supabase/migrations"), { recursive: true });
+}
+
 async function runDisposableProject(shortlistProject) {
   const projectId = `pubmax-auth-${randomBytes(6).toString("hex")}`;
   const performanceMode = mode.startsWith("--perf-") || mode.startsWith("--cwv-");
@@ -119,7 +154,6 @@ async function runDisposableProject(shortlistProject) {
   // A production build starts email sign-in on pubmaxxing.com and its CSP keeps
   // the browser off a local GoTrue, so the emailed-link journey runs on next dev.
   const devDist = `.next-${projectId}-dev`;
-  const admittedMigrations = new Set();
   let started = false;
   try {
     await command("docker", ["info"], { capture: true });
@@ -145,34 +179,8 @@ async function runDisposableProject(shortlistProject) {
       ["edge_runtime", "enabled", false],
       ["analytics", "enabled", false],
     ];
-    if (existsSync(configPath)) {
-      let config = readFileSync(configPath, "utf8").replace(/^project_id = .*$/m, `project_id = "${projectId}"`);
-      for (const [section, key, value] of settings) config = configure(config, section, key, value);
-      writeFileSync(configPath, config);
-    } else {
-      const config = { project_id: projectId };
-      for (const [section, key, value] of settings) {
-        let block = config;
-        for (const name of section.split(".")) block = (block[name] ??= {});
-        block[key] = typeof value === "string" ? JSON.parse(value) : value;
-      }
-      writeFileSync(join(workdir, "supabase/config.jsonc"), JSON.stringify(config, null, 2));
-    }
-    const migrationTree = await command("git", ["ls-tree", "-rz", "HEAD", "--", "supabase/migrations"], { capture: true });
-    for (const entry of migrationTree.split("\0").filter(Boolean)) {
-      const match = /^100644 blob ([a-f0-9]{40})\tsupabase\/migrations\/([0-9]{14}_[a-z0-9_]+\.sql)$/.exec(entry);
-      if (!match) continue;
-      const bytes = readFileSync(join(ROOT, "supabase/migrations", match[2]));
-      const blob = createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
-      if (blob !== match[1]) throw new Error("Disposable migration inventory differs from its committed source.");
-      admittedMigrations.add(match[2]);
-    }
-    if (!admittedMigrations.size) throw new Error("Disposable committed migration inventory is empty.");
-    const localNames = readdirSync(join(ROOT, "supabase/migrations")).filter((name) => name.endsWith(".sql"));
-    if (localNames.length !== admittedMigrations.size || localNames.some((name) => !admittedMigrations.has(name))) {
-      throw new Error("Disposable migration inventory differs from its committed source.");
-    }
-    cpSync(join(ROOT, "supabase/migrations"), join(workdir, "supabase/migrations"), { recursive: true });
+    writeSupabaseConfig(configPath, workdir, projectId, settings);
+    await copyCommittedMigrations(workdir);
     started = true;
     await command("supabase", ["start", "--output-format", "stream-json", "--workdir", workdir, "--exclude", "realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor"], { capture: true });
     await command("supabase", ["migration", "up", "--local", "--workdir", workdir], { capture: true });
