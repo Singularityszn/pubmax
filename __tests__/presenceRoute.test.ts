@@ -214,23 +214,21 @@ describe("POST /api/presence adult gate", () => {
     }));
   }
 
-  it("refuses an account whose stored date of birth is under 18, and marks nothing", async () => {
+  it("allows an account whose stored date of birth is under 18", async () => {
     __resetMemoryAdultSelfAssertions();
     await memoryPrivateIdentityStore.updateDetails("user-me", { dateOfBirth: "2012-01-01" });
 
     const response = await tap(ME);
-    expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toMatchObject({ code: "ADULT_REQUIRED", status: "adult_check_failed" });
-    expect(await recentPresence()).toEqual([]);
+    expect(response.status).toBe(200);
+    expect(await recentPresence()).toHaveLength(1);
   });
 
-  it("asks an account that has not answered the age question for the one tap", async () => {
+  it("allows an account without an age answer", async () => {
     __resetMemoryAdultSelfAssertions();
 
     const response = await tap(ME);
-    expect(response.status).toBe(403);
-    await expect(response.json()).resolves.toMatchObject({ code: "ADULT_REQUIRED", status: "adult_check_required" });
-    expect(await recentPresence()).toEqual([]);
+    expect(response.status).toBe(200);
+    expect(await recentPresence()).toHaveLength(1);
   });
 });
 

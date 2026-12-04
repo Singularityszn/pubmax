@@ -163,6 +163,12 @@ afterEach(() => {
 });
 
 describe("posting a london photo to the drink wall", () => {
+  it("allows a person without an age answer to post a photo", async () => {
+    dobState.dateOfBirth = null;
+    deps();
+    const response = await POST(upload(await jpeg(), { wallCategory: "london", placeLabel: "South Bank" }));
+    expect(response.status).toBe(201);
+  });
   it.each(["pub", "pint", "dog", "london"])("refuses a closed venue on the %s wall before counting or uploading", async (wallCategory) => {
     const storage = deps();
     const count = vi.spyOn(venuePhotoStore(), "countForAuthorAtVenue");

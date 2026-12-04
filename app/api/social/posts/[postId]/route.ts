@@ -32,8 +32,8 @@ function accessError(access: Exclude<Awaited<ReturnType<typeof requireVerifiedSo
 }
 
 function storeError(error: unknown): Response {
-  if (error instanceof Error && /invalid Social tags/i.test(error.message)) {
-    return publicApiError("Photo tags are not valid.", "INVALID_TAGS", 400, { headers: { "Cache-Control": "private, no-store" } });
+  if (error !== null && typeof error === "object" && "message" in error && typeof error.message === "string" && /invalid Social tags/i.test(error.message)) {
+    return publicApiError("Tags are not valid.", "INVALID_TAGS", 400, { headers: { "Cache-Control": "private, no-store" } });
   }
   if (error instanceof SocialPostStoreError) {
     const status = error.code === "FORBIDDEN" ? 403

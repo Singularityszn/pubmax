@@ -220,7 +220,7 @@ describe("adding a cover", () => {
   it("publishes a gallery cover without a content check", async () => {
     __setProfileCoverPhotosRouteDepsForTest({ storage, moderation: () => { throw new Error("unexpected scan"); } });
     const response = await addCover(multipart(await wideImage()), params);
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(201);
     const profile = await profileStore().getByHandle(HANDLE);
     expect(await profileCoverPhotoStore().listApproved(profile!.id)).toHaveLength(1);
   });

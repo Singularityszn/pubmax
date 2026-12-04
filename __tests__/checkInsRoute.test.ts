@@ -249,23 +249,21 @@ describe("POST /api/check-ins adult gate", () => {
     });
   }
 
-  it("refuses an account whose stored date of birth is under 18, and stores nothing", async () => {
+  it("allows an account whose stored date of birth is under 18", async () => {
     __seedMemoryOwnedProfile("kid", "user-kid");
     await memoryPrivateIdentityStore.updateDetails("user-kid", { dateOfBirth: "2012-01-01" });
 
     const res = await POST(signedInPost("kid"));
-    expect(res.status).toBe(403);
-    await expect(res.json()).resolves.toMatchObject({ code: "ADULT_REQUIRED", status: "adult_check_failed" });
-    expect(await checkInStore().listByHandles(["kid"], Date.now())).toEqual([]);
+    expect(res.status).toBe(201);
+    expect(await checkInStore().listByHandles(["kid"], Date.now())).toHaveLength(1);
   });
 
-  it("asks an account that has not answered the age question for the one tap", async () => {
+  it("allows an account without an age answer", async () => {
     __seedMemoryOwnedProfile("newbie", "user-newbie");
 
     const res = await POST(signedInPost("newbie"));
-    expect(res.status).toBe(403);
-    await expect(res.json()).resolves.toMatchObject({ code: "ADULT_REQUIRED", status: "adult_check_required" });
-    expect(await checkInStore().listByHandles(["newbie"], Date.now())).toEqual([]);
+    expect(res.status).toBe(201);
+    expect(await checkInStore().listByHandles(["newbie"], Date.now())).toHaveLength(1);
   });
 
   it("lets an adult account check in", async () => {

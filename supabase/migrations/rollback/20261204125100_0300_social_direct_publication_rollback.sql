@@ -1,5 +1,6 @@
 -- Previously published content and illegal-content report decisions remain. Restore the hashtag bound on new writes.
 begin;
+drop index if exists public.profile_cover_illegal_evidence_decided_by_idx;
 
 create or replace function public.guard_social_post_tag_proposal()
 returns trigger

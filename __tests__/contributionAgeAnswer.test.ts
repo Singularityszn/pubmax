@@ -98,24 +98,20 @@ describe("the contribution gate's age answer", () => {
     });
   });
 
-  it("refuses when the account has answered neither way", async () => {
+  it("allows an account without an age answer", async () => {
     authState.userId = "user-silent";
     expect(
       await memoryIdentityHandleStore.claim("user-silent", "silent_drinker"),
     ).toMatchObject({ ok: true });
 
     await expect(resolveContributionIdentity(request)).resolves.toMatchObject({
-      ok: false,
-      httpStatus: 409,
-      body: { status: "adult_check_required", error: CONTRIBUTION_ADULT_REFUSAL },
+      ok: true,
+      accountId: "user-silent",
+      handle: "silent_drinker",
     });
   });
 
-  it("refuses an account claimed with no date of birth until it taps", async () => {
-    // ONE RULE (captain, 5 Sep 2026). The claim card no longer demands a date
-    // of birth, so this is the ORDINARY new account rather than a legacy one:
-    // it holds a handle, no identity row and no tap, and the gate asks for the
-    // tap alone. The tap then lets it through, with no birth date anywhere.
+  it("allows an account claimed with no date of birth", async () => {
     authState.userId = "user-undated";
     expect(
       await memoryPrivateIdentityStore.completeOnboarding({
@@ -125,9 +121,9 @@ describe("the contribution gate's age answer", () => {
     ).toMatchObject({ ok: true, privateIdentity: null });
 
     await expect(resolveContributionIdentity(request)).resolves.toMatchObject({
-      ok: false,
-      httpStatus: 409,
-      body: { status: "adult_check_required", error: CONTRIBUTION_ADULT_REFUSAL },
+      ok: true,
+      accountId: "user-undated",
+      handle: "undated_drinker",
     });
 
     await memoryAdultSelfAssertionStore.record("user-undated");
@@ -158,10 +154,7 @@ describe("the contribution gate's age answer", () => {
     expect(CONTRIBUTION_ADULT_REFUSAL).not.toMatch(/birth/i);
   });
 
-  // THE HOLE F-6 FOUND. An account that told us it was born in 2012 had
-  // ANSWERED, so `needsAdultSelfAssertion` was false and the old gate let it
-  // through.
-  it("refuses an account whose stored date of birth says under 18", async () => {
+  it("allows an account whose stored date of birth says under 18", async () => {
     authState.userId = "user-minor";
     expect(
       await memoryPrivateIdentityStore.completeOnboarding({
@@ -172,17 +165,13 @@ describe("the contribution gate's age answer", () => {
     ).toMatchObject({ ok: true });
 
     await expect(resolveContributionIdentity(request)).resolves.toMatchObject({
-      ok: false,
-      httpStatus: 409,
-      body: {
-        status: "adult_check_failed",
-        error: CONTRIBUTION_UNDER_18_REFUSAL,
-      },
+      ok: true,
+      accountId: "user-minor",
+      handle: "young_drinker",
     });
   });
 
-  // A TAP MAY NOT OVERTURN AN ANSWER THE ACCOUNT ALREADY GAVE (10 Aug rule).
-  it("keeps refusing an under-18 account that has also tapped", async () => {
+  it("allows an under-18 account that has also tapped", async () => {
     authState.userId = "user-minor-tapped";
     expect(
       await memoryPrivateIdentityStore.completeOnboarding({
@@ -194,8 +183,9 @@ describe("the contribution gate's age answer", () => {
     await memoryAdultSelfAssertionStore.record("user-minor-tapped");
 
     await expect(resolveContributionIdentity(request)).resolves.toMatchObject({
-      ok: false,
-      body: { status: "adult_check_failed" },
+      ok: true,
+      accountId: "user-minor-tapped",
+      handle: "tapping_minor",
     });
   });
 

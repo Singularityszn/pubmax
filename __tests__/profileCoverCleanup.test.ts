@@ -7,7 +7,10 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/supabase", () => ({ isSupabaseConfigured: () => true }));
-vi.mock("@/lib/storeBackend", () => ({ admin: () => ({ rpc: state.rpc }) }));
+vi.mock("@/lib/storeBackend", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/storeBackend")>(),
+  admin: () => ({ rpc: state.rpc }),
+}));
 vi.mock("@/lib/profileStore", () => ({
   profileStore: () => ({ getById: state.getById, getByHandle: state.getByHandle }),
 }));

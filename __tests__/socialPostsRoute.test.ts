@@ -20,8 +20,8 @@ const state = vi.hoisted(() => ({
     venue: { id: "venue-canonical", name: "The Venue", borough: "Camden", lat: 0, lng: 0, kind: "pub" },
   } as unknown,
   removedObjects: [] as string[],
-  createError: null as Error | null,
-  editError: null as Error | null,
+  createError: null as unknown,
+  editError: null as unknown,
   removeError: null as Error | null,
   createRequestReads: 0,
   createWinnerMediaId: null as string | null,
@@ -273,6 +273,14 @@ describe("/api/social/posts", () => {
     expect(forged.status).toBe(400);
     expect(state.calls).toHaveLength(1);
   });
+  it("reports unknown handles as invalid tags on create", async () => {
+    state.createError = { message: "invalid Social tags" };
+    const response = await POST(request("/api/social/posts", "POST", {
+      kind: "standard", visibility: "public", body: "Hello", commentPolicy: "open", tagHandles: ["missing"],
+    }));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ code: "INVALID_TAGS" });
+  });
   it("rejects caller-supplied media references", async () => {
     const response = await POST(request("/api/social/posts", "POST", {
       kind: "standard",
@@ -389,7 +397,7 @@ describe("/api/social/posts", () => {
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toEqual({
       code: "INVALID_TAGS",
-      error: "Photo tags are not valid.",
+      error: "Tags are not valid.",
       retryable: false,
     });
     expect(state.removedObjects).toHaveLength(1);
@@ -605,6 +613,14 @@ describe("/api/social/posts/[postId]", () => {
       args: [postId, actor, 4, { body: "Changed" }, true],
     });
   });
+  it("reports unknown handles as invalid tags on edit", async () => {
+    state.editError = { message: "invalid Social tags" };
+    const response = await PATCH(request("/api/social/posts/post-1", "PATCH", {
+      expectedMutationVersion: 4, tagHandles: ["missing"],
+    }), context);
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ code: "INVALID_TAGS" });
+  });
 
   it("edits existing photo alt text without accepting a client media reference", async () => {
     const response = await PATCH(request("/api/social/posts/post-1", "PATCH", {
@@ -627,7 +643,7 @@ describe("/api/social/posts/[postId]", () => {
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toEqual({
       code: "INVALID_TAGS",
-      error: "Photo tags are not valid.",
+      error: "Tags are not valid.",
       retryable: false,
     });
     expect(state.removedObjects).toHaveLength(1);

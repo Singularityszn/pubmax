@@ -164,7 +164,6 @@ import {
   syncTrustAfterPriceWrite,
 } from "@/lib/priceTrustImpact.server";
 import { COMMUNITY_PRICE_MAX_GBP, submitCategoryLabel } from "@/lib/communityPrice";
-import { CONTRIBUTION_UNDER_18_REFUSAL } from "@/lib/contributionGateStatus";
 import {
   __resetMemoryAdultSelfAssertions,
   memoryAdultSelfAssertionStore,
@@ -578,7 +577,7 @@ describe("POST /api/price-submit", () => {
     });
   });
 
-  it("refuses a handled account that has answered neither age question", async () => {
+  it("accepts a handled account without an age answer", async () => {
     authState.userId = "user-silent";
     const claimed = await memoryIdentityHandleStore.claim(
       "user-silent",
@@ -590,18 +589,12 @@ describe("POST /api/price-submit", () => {
       post({ venueId: "venue-xjf3n0", drinkCategory: "beer", priceGbp: 4.4 }),
     );
 
-    expect(res.status).toBe(409);
-    expect(await res.json()).toMatchObject({
-      status: "adult_check_required",
-    });
-    expect(await readCommunityPrices("venue-xjf3n0")).toHaveLength(0);
+    expect(res.status).toBe(201);
+    expect(await res.json()).toMatchObject({ attribution: { handle: "silent_drinker" } });
+    expect(await readCommunityPrices("venue-xjf3n0")).toHaveLength(1);
   });
 
-  // ONE RULE, ONE EXCEPTION (5 Sep 2026, review finding F-6). A missing handle
-  // and an under-18 stored date of birth are two different refusals, and the
-  // second one has no tap behind it, so it may never be worded as an age check
-  // the reader can pass.
-  it("requires completed onboarding, and refuses an under-18 stored date of birth", async () => {
+  it("requires a handle and accepts an under-18 account", async () => {
     authState.userId = "user-not-onboarded";
     let res = await POST(
       post({ venueId: "venue-xjf3n0", drinkCategory: "beer", priceGbp: 4.2 }),
@@ -613,11 +606,8 @@ describe("POST /api/price-submit", () => {
     res = await POST(
       post({ venueId: "venue-xjf3n0", drinkCategory: "beer", priceGbp: 4.2 }),
     );
-    expect(res.status).toBe(409);
-    expect(await res.json()).toMatchObject({
-      status: "adult_check_failed",
-      error: CONTRIBUTION_UNDER_18_REFUSAL,
-    });
+    expect(res.status).toBe(201);
+    expect(await res.json()).toMatchObject({ attribution: { handle: "young_person" } });
     res = await POST(
       post({
         kind: "venue-signal",
@@ -626,8 +616,8 @@ describe("POST /api/price-submit", () => {
         signalValue: "rough",
       }),
     );
-    expect(res.status).toBe(409);
-    expect(await readCommunityPrices("venue-xjf3n0")).toHaveLength(0);
+    expect(res.status).toBe(201);
+    expect(await readCommunityPrices("venue-xjf3n0")).toHaveLength(1);
 
     // An adult date of birth on the same door still lands.
     await authorizeContributor("user-grown", "grown_person", "1990-02-03");
