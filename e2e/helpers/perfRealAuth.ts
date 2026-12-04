@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "../../types/database";
 import type { Page } from "@playwright/test";
 
 type PerfAccount = {
@@ -8,7 +9,8 @@ type PerfAccount = {
   password: string;
   url: string;
   publicKey: string;
-  admin: ReturnType<typeof createClient>;
+  admin: SupabaseClient<Database>;
+  session?: Session;
 };
 
 const accounts = new Map<Page, PerfAccount>();
@@ -25,7 +27,7 @@ async function createPerfAccount(): Promise<PerfAccount> {
   if (target.protocol !== "http:" || target.hostname !== "127.0.0.1" || target.pathname !== "/" || target.search || target.hash || target.username || target.password) {
     throw new Error("Performance Auth must use a disposable loopback Supabase instance.");
   }
-  const admin = createClient(url, serviceKey, options);
+  const admin = createClient<Database>(url, serviceKey, options);
   const nonce = randomBytes(12).toString("hex");
   const email = `perf-${nonce}@example.test`;
   const password = randomBytes(32).toString("base64url");
@@ -35,7 +37,9 @@ async function createPerfAccount(): Promise<PerfAccount> {
   try {
     const claim = await admin.rpc("claim_pubmaxx_handle", { p_user_id: userId, p_handle: `perf_${nonce}` });
     const row = Array.isArray(claim.data) ? claim.data[0] : claim.data;
-    if (claim.error || !row?.ok) throw new Error("Disposable performance handle claim failed.");
+    if (claim.error || !row || typeof row !== "object" || Array.isArray(row) || row.ok !== true) {
+      throw new Error("Disposable performance handle claim failed.");
+    }
     return { userId, email, password, url, publicKey, admin };
   } catch (error) {
     await admin.auth.admin.deleteUser(userId);
@@ -49,16 +53,23 @@ export async function signInPerfAccount(page: Page): Promise<void> {
     account = await createPerfAccount();
     accounts.set(page, account);
   }
-  const client = createClient(account.url, account.publicKey, options);
-  const result = await client.auth.signInWithPassword({ email: account.email, password: account.password });
-  if (result.error || !result.data.session) throw new Error("Disposable performance sign-in failed.");
-  const session = result.data.session;
+  if (!account.session || (account.session.expires_at ?? 0) <= Date.now() / 1000 + 60) {
+    const client = createClient(account.url, account.publicKey, options);
+    const result = await client.auth.signInWithPassword({ email: account.email, password: account.password });
+    if (result.error || !result.data.session) throw new Error("Disposable performance sign-in failed.");
+    account.session = result.data.session;
+  }
+  const session = account.session;
   await page.goto("/");
-  const origin = new URL(page.url()).origin;
+  const app = new URL(page.url());
+  if (app.protocol !== "http:" || !["localhost", "127.0.0.1"].includes(app.hostname)) {
+    throw new Error("Performance Auth requires a loopback app server.");
+  }
+  const origin = app.origin;
   const persisted = await page.context().request.post(`${origin}/api/auth/session`, {
     headers: { authorization: `Bearer ${session.access_token}`, origin },
     data: { action: "persist", refreshToken: session.refresh_token },
-  });
+  }).catch(() => { throw new Error("Disposable performance session request failed."); });
   if (!persisted.ok()) throw new Error(`Disposable performance session persistence failed (${persisted.status()}).`);
   const storageKey = `sb-${new URL(account.url).hostname.split(".")[0]}-auth-token`;
   await page.evaluate(({ storageKey, session }) => localStorage.setItem(storageKey, JSON.stringify(session)), { storageKey, session });
