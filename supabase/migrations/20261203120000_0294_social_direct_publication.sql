@@ -665,11 +665,15 @@ begin
 end;
 $$;
 
-update public.social_posts
+update public.social_posts post
 set moderation_state = 'approved', moderated_at = now()
-where status = 'visible'
-  and (moderation_state = 'pending'
-    or (moderation_state = 'needs_review' and (photo_media_id is null or btrim(body) <> '')));
+where post.status = 'visible'
+  and (post.moderation_state = 'pending'
+    or (post.moderation_state = 'needs_review' and (post.photo_media_id is null or btrim(post.body) <> ''
+      or exists (select 1 from public.social_post_media media
+        where media.id = post.photo_media_id and media.moderation_state in ('pending', 'approved'))
+      or exists (select 1 from public.social_post_extra_photos photo
+        where photo.post_id = post.id and photo.moderation_state in ('pending', 'approved')))));
 
 update public.social_post_media set moderation_state = 'approved' where moderation_state = 'pending';
 update public.social_post_extra_photos set moderation_state = 'approved' where moderation_state = 'pending';
