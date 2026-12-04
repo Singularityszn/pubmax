@@ -10,7 +10,6 @@ import { expectHydrated } from "./helpers/streamedPage";
 const id = "60000000-0000-4000-8000-000000000081";
 const socialRoutes = [
   { path: "/social?feed=nearby&area=camden", name: "Social" },
-  { path: "/social?tab=discover", name: "Pubs and pints" },
   { path: `/social?post=${id}`, name: "Shared post" },
   { path: "/activity", name: "Activity" },
   { path: "/messages", name: "Messages" },
@@ -36,6 +35,18 @@ for (const { path } of socialRoutes) {
     expect((await signIn.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   });
 }
+
+test("signed-out visitors can open pub discovery", async ({ page }) => {
+  await page.goto("/social?tab=discover");
+  await expect(page.getByRole("main").getByRole("heading", { name: "Pubs and pints", exact: true })).toBeVisible();
+});
+
+test("claimed accounts can open pub discovery", async ({ page }) => {
+  await installAuthDoubles(page);
+  await seedSignedIn(page, "A");
+  await page.goto("/social?tab=discover");
+  await expect(page.getByRole("main").getByRole("heading", { name: "Pubs and pints", exact: true })).toBeVisible();
+});
 
 for (const { path, name, role = "heading" } of socialRoutes) {
   test(`claimed account can open ${path}`, async ({ page }) => {
