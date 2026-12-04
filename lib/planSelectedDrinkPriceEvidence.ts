@@ -45,5 +45,5 @@ export function selectedDrinkPriceEvidenceForPrice(
 
 export function selectedDrinkPriceDescription(evidence: SelectedDrinkPriceEvidence | undefined): string | null {
   if (!evidence) return null;
-  return `${categoryLabel(evidence.category)} £${(evidence.pence / 100).toFixed(2)}. Serving size not recorded.`;
+  return `${categoryLabel(evidence.category)} £${(evidence.pence / 100).toFixed(2)}.`;
 }

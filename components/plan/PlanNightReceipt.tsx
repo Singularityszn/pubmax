@@ -161,7 +161,7 @@ function Receipt({ receipt, headingRef }: { receipt: NightReceipt; headingRef: R
                   <span className="planNightReceipt__price">
                     <PriceBadge variant="neutral">{formatPence(stop.price.pence)}</PriceBadge>
                     <span className="planNightReceipt__source">
-                      {stop.price.drink} · Serving size not recorded
+                      {stop.price.drink}
                     </span>
                   </span>
                 ) : (
