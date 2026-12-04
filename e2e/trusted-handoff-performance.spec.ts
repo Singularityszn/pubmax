@@ -19,7 +19,7 @@ const SAMPLES = Math.max(1, Math.trunc(Number(process.env.PUBMAX_PERF_SAMPLES ??
 const SURFACES = [
   { path: "/near", label: "Near acceptance", planner: false, usefulSelector: "main" },
   // The composer opens for an account with a handle.
-  { path: "/plan", label: "Plan composer", planner: true, usefulSelector: 'main h1:has-text("Plan a pub crawl")' },
+  { path: "/plan", label: "Plan composer", planner: true, usefulSelector: 'role=heading[name="Plan a pub crawl"][level=1]' },
 ] as const;
 
 function median(nums: number[]): number {
