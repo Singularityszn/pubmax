@@ -1,0 +1,152 @@
+// @vitest-environment jsdom
+
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, expect, it, vi } from "vitest";
+
+const auth = vi.hoisted(() => ({ userId: "account-a", handle: "alder" }));
+const fetches = vi.hoisted(() => ({ authedActionFetch: vi.fn() }));
+
+vi.mock("@/components/auth/authContext", () => ({
+  useAuth: () => ({
+    user: { id: auth.userId },
+    handle: auth.handle,
+    identityResolved: true,
+    identityUnavailable: false,
+  }),
+}));
+vi.mock("@/components/auth/useViewerSession", () => ({
+  useViewerSession: () => ({ signedIn: true, signedOut: false }),
+}));
+vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
+vi.mock("@/lib/planSessionCapability", () => ({
+  planCapabilityEvent: () => "capability",
+  readPlanCapabilitySnapshot: () => "|0|",
+  parsePlanCapabilitySnapshot: () => ({ token: "", role: null }),
+  restorePlanCapability: async () => null,
+  clearPlanCapability: vi.fn(),
+  writePlanCapability: vi.fn(),
+}));
+vi.mock("@/components/plan/InviteMapLink", () => ({ default: () => null }));
+vi.mock("@/lib/authedFetch", () => ({
+  authedActionFetch: (...args: unknown[]) => fetches.authedActionFetch(...args),
+  AuthActionSessionError: class AuthActionSessionError extends Error {},
+}));
+
+import PlanInviteRsvp from "@/components/plan/PlanInviteRsvp";
+import PlanShortlistGuest from "@/components/plan/PlanShortlistGuest";
+import type { ShortlistView } from "@/lib/planShortlist";
+
+(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const token = "0123456789abcdef0123456789abcdef";
+const option = {
+  venueId: "pub-a", venueName: "Pub A", lat: 51.5, lng: -0.1, listedPint: null, reasons: ["Quiet"],
+};
+const view: ShortlistView = {
+  options: [option], counts: { "pub-a": 0 }, myVote: null, confirmed: null, expiresAt: "2099-01-08T00:00:00Z",
+};
+
+type Pending = { method: string; settled: boolean; resolve: (response: Response) => void };
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+}
+
+function installFetch() {
+  const pending: Pending[] = [];
+  fetches.authedActionFetch.mockImplementation((_input: unknown, init?: { method?: string }) => new Promise<Response>((resolve) => {
+    const call: Pending = {
+      method: init?.method ?? "GET",
+      settled: false,
+      resolve: (response) => {
+        call.settled = true;
+        resolve(response);
+      },
+    };
+    pending.push(call);
+  }));
+  return pending;
+}
+
+let root: Root | null = null;
+let container: HTMLDivElement | null = null;
+
+afterEach(async () => {
+  if (root) await act(async () => root!.unmount());
+  container?.remove();
+  root = null;
+  container = null;
+  auth.userId = "account-a";
+  fetches.authedActionFetch.mockReset();
+});
+
+async function render(node: ReturnType<typeof createElement>) {
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+  await act(async () => root!.render(node));
+}
+
+it("drops a shortlist vote when the account changes before the response", async () => {
+  const pending = installFetch();
+  const guest = () => createElement(PlanShortlistGuest, { initial: view, title: "Group night", token, planId: "plan-1" });
+  await render(guest());
+  await act(async () => {
+    pending.filter((call) => call.method === "GET" && !call.settled).forEach((call) => call.resolve(json({ shortlist: view })));
+  });
+
+  const vote = [...container!.querySelectorAll("button")].find((button) => button.textContent === "Vote for Pub A");
+  expect(vote).toBeTruthy();
+  await act(async () => vote!.click());
+  const post = pending.filter((call) => call.method === "POST" && !call.settled);
+  expect(post).toHaveLength(1);
+
+  auth.userId = "account-b";
+  await act(async () => root!.render(guest()));
+  await act(async () => {
+    post[0]!.resolve(json({ shortlist: { ...view, myVote: "pub-a", counts: { "pub-a": 1 } }, changed: true }));
+  });
+
+  const current = {
+    ...view,
+    options: [{ ...option, venueId: "pub-b", venueName: "Pub B" }],
+    counts: { "pub-b": 0 },
+  };
+  await act(async () => {
+    pending.filter((call) => call.method === "GET" && !call.settled).forEach((call) => call.resolve(json({ shortlist: current })));
+  });
+
+  expect(container!.textContent).not.toContain("Vote saved");
+  expect(container!.textContent).toContain("Pub B");
+  expect(container!.querySelector('[aria-pressed="true"]')).toBeNull();
+});
+
+it("drops a reaction when the account changes before the response", async () => {
+  const pending = installFetch();
+  const invite = () => createElement(PlanInviteRsvp, {
+    token,
+    planId: "plan-1",
+    initialRsvp: { counts: { going: 0, maybe: 0, declined: 0 }, guests: [] },
+    initialReactions: { counts: {}, mine: [] },
+    venueIds: [],
+  });
+  await render(invite());
+  await act(async () => {
+    pending.filter((call) => call.method === "GET" && !call.settled).forEach((call) => call.resolve(json({ summary: { counts: {}, mine: [] } })));
+  });
+
+  const cheers = container!.querySelector('button[aria-label="Cheers"]');
+  expect(cheers).toBeTruthy();
+  await act(async () => (cheers as HTMLButtonElement).click());
+  const post = pending.filter((call) => call.method === "POST" && !call.settled);
+  expect(post).toHaveLength(1);
+
+  auth.userId = "account-b";
+  await act(async () => root!.render(invite()));
+  await act(async () => {
+    post[0]!.resolve(json({ summary: { counts: { cheers: 1 }, mine: ["cheers"] } }));
+  });
+
+  expect(container!.querySelector('button[aria-label="Cheers"]')?.getAttribute("aria-pressed")).toBe("false");
+});
