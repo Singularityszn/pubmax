@@ -40,6 +40,18 @@ const GLOBAL_RATE_LIMIT_MAX = 300;
 const GLOBAL_LIMITER_KEY = "push-tokens:global";
 const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000; // 1 hour
 
+export async function GET(request: Request): Promise<Response> {
+  const userId = await callerUserId(request);
+  if (!userId || !messageNotificationSessionId(request, userId)) return publicApiError("Sign in to manage Plan alerts.", "UNAUTHENTICATED", 401);
+  try {
+    const store = messageNotificationStore();
+    const [off, targets] = await Promise.all([store.planAlertsOff(userId), store.followerTargets(userId)]);
+    return jsonNoStore({ off, messageEnabled: targets.length > 0 });
+  } catch {
+    return publicApiError("Could not load Plan alerts.", "STORE_UNAVAILABLE", 503, { retryable: true });
+  }
+}
+
 export async function POST(request: Request): Promise<Response> {
   const addressKey = `push-tokens-admission:${hashIp(clientIp(request))}`;
   if (await isLimited(addressKey, addressKey, 120, 60_000)) {
@@ -84,7 +96,7 @@ export async function POST(request: Request): Promise<Response> {
     if (owner) {
       const result = await pushTokenStore().writePlanOwner(validation.input, owner.userId, owner.sequence, owner.sessionId, undefined, owner.generation);
       if (!result.applied) return publicApiError("Device ownership changed. Sign in again.", "CONFLICT", 409);
-      await messageNotificationStore().setPlanAlertsOff(owner.userId, false).catch(() => undefined);
+      if (body.optIn === true) await messageNotificationStore().setPlanAlertsOff(owner.userId, false);
       return jsonNoStore({ ok: true, generation: result.generation }, { status: 200 });
     } else await pushTokenStore().save(validation.input);
   } catch {
@@ -137,6 +149,12 @@ export async function PATCH(request: Request): Promise<Response> {
   if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many requests.", "RATE_LIMITED", 429);
   try {
     const body = await boundedJson(request) as Record<string, unknown>;
+    if (body.optOut === true && body.token === undefined) {
+      const userId = await callerUserId(request);
+      if (!userId || !messageNotificationSessionId(request, userId)) return publicApiError("Sign in to manage Plan alerts.", "UNAUTHENTICATED", 401);
+      await messageNotificationStore().setPlanAlertsOff(userId, true);
+      return jsonNoStore({ ok: true });
+    }
     const validation = validatePushToken(body);
     if (!validation.ok || !Number.isSafeInteger(body.sequence) || (body.sequence as number) < 1 || typeof body.expectedUserId !== "string" || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(body.expectedUserId) || typeof body.expectedSessionId !== "string" || !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(body.expectedSessionId)) return publicApiError("Invalid request.", "INVALID_REQUEST", 400);
     const userId = await callerUserId(request);

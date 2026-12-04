@@ -151,7 +151,7 @@ async function detachForReplacement(binding: Binding, userId: string, signal?: A
 function canUseBinding(binding: Binding, userId: string, sessionId: string, token: string): boolean {
   return binding.userId === userId && binding.sessionId === sessionId && (binding.token === token || !binding.enabled);
 }
-export async function enablePlanPush(token: string, platform: PushPlatform, userId: string, signal?: AbortSignal): Promise<boolean> {
+export async function enablePlanPush(token: string, platform: PushPlatform, userId: string, signal?: AbortSignal, optIn = false): Promise<boolean> {
   if (signal?.aborted) return false;
   if (departures > 0 || !providerOwnsSession("supabase", userId) || deviceAccountOwner(storage()) !== userId) throw new Error("Account is changing. Try again.");
   if (sessionUser !== userId || !currentSessionId || !sessionGenerations) throw new Error("Account session is not ready. Try again.");
@@ -165,7 +165,7 @@ export async function enablePlanPush(token: string, platform: PushPlatform, user
   try {
     const response = await authedActionFetch("/api/push-tokens", {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ token, platform, planUpdates: true, sequence, generation }), signal,
+      body: JSON.stringify({ token, platform, planUpdates: true, sequence, generation, ...(optIn ? { optIn: true } : {}) }), signal,
     }, { requiresIdentity: true });
     const status = response.status;
     if (!response.ok) {
@@ -190,7 +190,14 @@ export async function enablePlanPush(token: string, platform: PushPlatform, user
 }
 export async function releasePlanPush(expectedUserId?: string, incomingBearer?: string, optOut = false): Promise<void> {
   const binding = readBinding();
-  if (!binding || (expectedUserId && binding.userId !== expectedUserId)) return;
+  if (!binding || (expectedUserId && binding.userId !== expectedUserId)) {
+    if (optOut && expectedUserId) {
+      const response = await authedActionFetch("/api/push-tokens", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ optOut: true }) }, { requiresIdentity: true });
+      if (!response.ok) { discardBody(response); throw new Error("Could not turn off Plan alerts. Try again."); }
+      discardBody(response);
+    }
+    return;
+  }
   const sequence = nextSequence();
   writeBinding({ ...binding, sequence });
   const controller = new AbortController();

@@ -328,23 +328,45 @@ function messageBoundTarget(token: string): PushTokenInput | null {
  * bindings plus message-bound devices of people who have not turned Plan
  * alerts off. One device that sits in both registries gets one alert.
  */
+type SocialPushTarget = PushTokenInput & { planTokens: string[]; messageTokens: Array<{ userId: string; token: string }> };
+
 async function resolveSocialPushTargets(
   userIds: readonly string[],
   planAlertTargets: (userIds: string[]) => Promise<PushTokenInput[]> = (ids) => pushTokenStore().accountTargets(ids),
-): Promise<PushTokenInput[]> {
+  eligibleMessageUsers?: (userIds: string[]) => Promise<string[]>,
+): Promise<SocialPushTarget[]> {
   const unique = [...new Set(userIds)];
   if (unique.length === 0) return [];
   const store = messageNotificationStore();
-  const [planBound, messageBound] = await Promise.all([
+  const [planBound, messageUsers] = await Promise.all([
     planAlertTargets(unique),
-    Promise.all(unique.map((userId) => store.planAlertTargets(userId).catch(() => []))),
+    eligibleMessageUsers ? eligibleMessageUsers(unique) : Promise.resolve(unique),
   ]);
-  const devices = new Map<string, PushTokenInput>();
-  for (const target of [...planBound, ...messageBound.flat().flatMap((token) => messageBoundTarget(token) ?? [])]) {
+  const messageBound = await Promise.all(messageUsers.map(async userId => ({ userId, tokens: await store.planAlertTargets(userId).catch(() => []) })));
+  const devices = new Map<string, SocialPushTarget>();
+  for (const target of planBound) {
     const key = socialPushDeviceKey(target);
-    if (!devices.has(key)) devices.set(key, target);
+    const device = devices.get(key) ?? { ...target, planTokens: [], messageTokens: [] };
+    device.planTokens.push(target.token);
+    devices.set(key, device);
+  }
+  for (const { userId, tokens } of messageBound) for (const token of tokens) {
+    const target = messageBoundTarget(token);
+    if (!target) continue;
+    const key = socialPushDeviceKey(target);
+    const device = devices.get(key) ?? { ...target, planTokens: [], messageTokens: [] };
+    device.messageTokens.push({ userId, token });
+    devices.set(key, device);
   }
   return [...devices.values()];
+}
+
+async function invalidateSocialTarget(target: PushTokenInput): Promise<void> {
+  const social = target as SocialPushTarget;
+  await Promise.all([
+    ...social.planTokens.map(token => pushTokenStore().invalidate(token)),
+    ...social.messageTokens.map(({ userId, token }) => messageNotificationStore().removeToken(userId, token)),
+  ]);
 }
 
 export async function notifyAccount(
@@ -355,8 +377,8 @@ export async function notifyAccount(
   const targets = await resolveSocialPushTargets([userId]);
   if (targets.length === 0 || (beforeDelivery && !await beforeDelivery())) return { ...EMPTY_SUMMARY };
   return combineSummaries(...await Promise.all([
-    sendPushToTokens(targets.filter(({ platform }) => platform === "web"), payloads.web),
-    sendPushToTokens(targets.filter(({ platform }) => platform !== "web"), payloads.native),
+    sendPushToTokens(targets.filter(({ platform }) => platform === "web"), payloads.web, invalidateSocialTarget),
+    sendPushToTokens(targets.filter(({ platform }) => platform !== "web"), payloads.native, invalidateSocialTarget),
   ]));
 }
 
@@ -368,7 +390,12 @@ async function resolvePlanTokens(
   const members = await planCrewUserIds(planId);
   if (!members.ok) return [];
   const userIds = members.value.map(member => member.userId);
-  return resolveSocialPushTargets(await recipients(userIds), (ids) => pushTokenStore().planTargets(planId, ids));
+  return resolveSocialPushTargets(await recipients(userIds), (ids) => pushTokenStore().planTargets(planId, ids), async ids => {
+    const current = await planCrewUserIds(planId);
+    if (!current.ok) return [];
+    const active = new Set(current.value.map(member => member.userId));
+    return ids.filter(id => active.has(id));
+  });
 }
 
 export async function notifyHostRsvpPush(
@@ -399,7 +426,7 @@ export async function notifyPlanUpdate(
     body: payload.useCallerCopy ? payload.body : "Open your Plans to see what changed.",
     threadId: "plans",
     data: { kind: "plan_update", url: payload.reason === "start_changed" ? `/plan/${encodeURIComponent(payload.planId)}` : "/plan" },
-  });
+  }, recipients ? invalidateSocialTarget : undefined);
 }
 
 /**

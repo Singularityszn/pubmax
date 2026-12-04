@@ -33,7 +33,7 @@ vi.mock("@/lib/pintDrops", async (importOriginal) => {
   return { ...actual, isLimited: isLimitedMock };
 });
 
-import { DELETE, PATCH, POST } from "@/app/api/push-tokens/route";
+import { DELETE, GET, PATCH, POST } from "@/app/api/push-tokens/route";
 import { memoryMessageNotificationStore } from "@/lib/messageNotificationStore";
 import { __listMemoryPushTokens, __resetMemoryPushTokens, memoryPushTokenStore } from "@/lib/pushTokenStore";
 import { encodeWebPushSubscription } from "@/lib/webPushSubscription";
@@ -301,6 +301,34 @@ describe("Plan push ordering", () => {
     expect((await detach(4, true)).status).toBe(200);
     expect(await memoryMessageNotificationStore.planAlertsOff(user)).toBe(true);
     expect((await post({ ...device, planUpdates: true, sequence: 5, generation: 2 }, headers)).status).toBe(200);
+    expect(await memoryMessageNotificationStore.planAlertsOff(user)).toBe(true);
+    expect((await post({ ...device, planUpdates: true, sequence: 6, generation: 2, optIn: true }, headers)).status).toBe(200);
     expect(await memoryMessageNotificationStore.planAlertsOff(user)).toBe(false);
   });
+});
+
+it("lets a message-only account turn Plan alerts off", async () => {
+  const user = "77777777-7777-4777-8777-777777777777";
+  const session = "88888888-8888-4888-8888-888888888888";
+  const payload = Buffer.from(JSON.stringify({ sub: user, session_id: session })).toString("base64url");
+  const headers = { "content-type": "application/json", "x-user": user, authorization: `Bearer fake.${payload}.fake` };
+  await memoryMessageNotificationStore.savePreferences(user, { enabled: true, preview: false });
+  await memoryMessageNotificationStore.saveToken(user, "ios:abcd", session, 1);
+  expect(await (await GET(new Request(URL_BASE, { headers }))).json()).toEqual({ off: false, messageEnabled: true });
+  expect((await PATCH(new Request(URL_BASE, { method: "PATCH", headers, body: JSON.stringify({ optOut: true }) }))).status).toBe(200);
+  expect(await memoryMessageNotificationStore.planAlertTargets(user)).toEqual([]);
+});
+
+it("returns an error when an explicit opt-in cannot save consent", async () => {
+  const user = "99999999-9999-4999-8999-999999999999";
+  const session = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const payload = Buffer.from(JSON.stringify({ sub: user, session_id: session })).toString("base64url");
+  const headers = { "x-user": user, authorization: `Bearer fake.${payload}.fake` };
+  await memoryMessageNotificationStore.setPlanAlertsOff(user, true);
+  const failure = vi.spyOn(memoryMessageNotificationStore, "setPlanAlertsOff").mockRejectedValueOnce(new Error("unavailable"));
+  try {
+    const response = await post({ token: "failure-device", platform: "ios", planUpdates: true, sequence: 1, generation: 0, optIn: true }, headers);
+    expect(response.status).toBe(503);
+    expect(await memoryMessageNotificationStore.planAlertsOff(user)).toBe(true);
+  } finally { failure.mockRestore(); }
 });

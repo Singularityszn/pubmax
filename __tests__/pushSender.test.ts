@@ -425,3 +425,33 @@ describe("social alert targets", () => {
     expect((await notifyAccount("social-alerts-off", payloads)).targeted).toBe(0);
   });
 });
+
+it("prunes an invalid message token from both registries", async () => {
+  const user = "prune-message";
+  const session = "10000000-0000-4000-8000-000000000009";
+  await memoryMessageNotificationStore.savePreferences(user, { enabled: true, preview: false });
+  await memoryMessageNotificationStore.saveToken(user, "ios:abcdef", session, 1);
+  await memoryPushTokenStore.writePlanOwner({ token: "abcdef", platform: "ios" }, user, 1, undefined, undefined, 0);
+  sendMock.mockResolvedValueOnce([{ token: "abcdef", status: "invalid", reason: "BadDeviceToken" }]);
+  const payload = { title: "Crew", body: "Invite" };
+  expect((await notifyAccount(user, { web: payload, native: payload })).pruned).toBe(1);
+  expect(await memoryMessageNotificationStore.tokens(user)).toEqual([]);
+  expect(await memoryPushTokenStore.accountTargets([user])).toEqual([]);
+});
+
+it("does not send a start change to a member removed during recipient selection", async () => {
+  const created = await memoryPlanStore.create({ title: "Plan", startTime: new Date(Date.now() + 3600000).toISOString(), creatorName: "Host", stops: [{ venueId: "pub", venueName: "Pub", position: 0 }] });
+  if (!created.ok) throw new Error("Plan setup failed");
+  const id = created.plan.plan.id;
+  const joined = await memoryPlanStore.join(id, "Guest", { userId: "removed-message-user", collaborationAuthorized: true });
+  if (!joined.ok) throw new Error("Guest setup failed");
+  const seat = joined.plan.crew.find(member => member.name === "Guest")!;
+  await memoryMessageNotificationStore.savePreferences("removed-message-user", { enabled: true, preview: false });
+  await memoryMessageNotificationStore.saveToken("removed-message-user", "ios:abcdef12", "10000000-0000-4000-8000-000000000009", 1);
+  const result = await notifyPlanUpdate({ planId: id, reason: "start_changed", title: "Plan", body: "Changed the start" }, async () => {
+    removeMemoryPlanInviteRsvpMember(id, seat.id);
+    return ["removed-message-user"];
+  });
+  expect(result.targeted).toBe(0);
+  expect(sendMock).not.toHaveBeenCalled();
+});
