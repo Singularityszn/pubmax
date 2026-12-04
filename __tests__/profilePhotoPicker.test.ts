@@ -206,14 +206,6 @@ describe("the crop step feeds the upload, and the upload is unchanged", () => {
     expect(covers).not.toContain("getAccessToken");
   });
 
-  it("leaves the safety scan on the upload path exactly where it was", () => {
-    // The scan is ADVISORY now (`lib/uploadedImageScan.server.ts` decides what
-    // counts as a verdict), but it still runs on every upload: widening the
-    // picker may never take the scan off the path.
-    expect(read("lib/profileImageRoute.server.ts")).toContain("scanUploadedImage");
-    expect(read("lib/profileCoverPhotoRoute.server.ts")).toContain("scanUploadedImage");
-    expect(read("lib/uploadedImageScan.server.ts")).toContain("moderate");
-  });
 });
 
 describe("the crop step a person sees", () => {

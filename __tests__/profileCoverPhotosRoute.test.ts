@@ -2,7 +2,7 @@
 // order, remove, cap, serve, and the reader flag lane.
 //
 // Every photo takes the SAME journey the single cover already takes - private
-// staging, a scan that can refuse it, promotion only when it did not, and a
+// staging, promotion, and a
 // write that proves itself by reading its own serving key back - so this walks
 // that journey five times rather than restating it.
 
@@ -217,20 +217,12 @@ describe("adding a cover", () => {
     );
   });
 
-  it("refuses a flagged cover, deletes staging, and adds no row", async () => {
-    const deps = {
-      storage,
-      moderation: () => ({ moderate: async () => ({ decision: "needs_review" as const }) }),
-    };
-    __setProfileCoverPhotosRouteDepsForTest(deps);
-
+  it("publishes a gallery cover without a content check", async () => {
+    __setProfileCoverPhotosRouteDepsForTest({ storage, moderation: () => { throw new Error("unexpected scan"); } });
     const response = await addCover(multipart(await wideImage()), params);
-    expect(response.status).toBe(400);
-    expect((await response.json()).code).toBe("PHOTO_REFUSED");
-    expect(storage.uploads.some((u) => u.path.endsWith("/cover.jpg"))).toBe(false);
-    expect(storage.removed.flat().some((k) => k.endsWith("/staging.jpg"))).toBe(true);
+    expect(response.status).toBe(200);
     const profile = await profileStore().getByHandle(HANDLE);
-    expect(await profileCoverPhotoStore().listApproved(profile!.id)).toEqual([]);
+    expect(await profileCoverPhotoStore().listApproved(profile!.id)).toHaveLength(1);
   });
 
   // A scanner we cannot reach says nothing about the photo, so it never costs

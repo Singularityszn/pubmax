@@ -377,24 +377,13 @@ describe("posting a photo to a wall", () => {
 });
 
 describe("a photo the safety scan refuses", () => {
-  it("never reaches the serving key, the wall, or the count", async () => {
+  it("publishes a photo without a content check", async () => {
     const storage = deps("needs_review");
     const response = await POST(upload(await jpeg()));
-
-    expect(response.status).toBe(400);
-    const body = await response.json();
-    expect(body.code).toBe("PHOTO_REFUSED");
-    expect(body.error).toMatch(/did not pass our checks/i);
-    // Honest friction: it says what happened and hands back the next move.
-    expect(body.error).toMatch(/Choose another/i);
-    expect(body.error).not.toMatch(/moderation|adapter|openai|scan failed/i);
-
-    expect(storage.keys()).toEqual([]);
+    expect(response.status).toBe(201);
     const page = await (await GET(wall())).json();
-    expect(page.photos).toEqual([]);
-    expect(
-      await venuePhotoStore().countForAuthorAtVenue(identityState.profileId, VENUE),
-    ).toBe(0);
+    expect(page.photos).toHaveLength(1);
+    expect(storage.keys()).toHaveLength(1);
   });
 
   // Only a real negative verdict refuses. A scanner nobody configured, or one

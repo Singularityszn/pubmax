@@ -2,17 +2,6 @@ import "server-only";
 
 // The owner's upload/remove handlers for one profile image slot.
 //
-// The face and the backdrop take the SAME journey — own the handle, stay inside
-// the per-actor budget, strip metadata, stage the bytes privately, sign a
-// short-lived URL, let the moderation adapter look at it, promote unless it
-// REFUSED. Writing that twice is how the
-// two slots drift, so `/api/profiles/[handle]/avatar` and
-// `/api/profiles/[handle]/cover` are both thin route files over this one pair.
-//
-// The scan is advisory (`lib/uploadedImageScan.server.ts`): a refusal refuses,
-// but a scanner we cannot reach is a fact about us, not about the photo, so it
-// never costs an owner their own face.
-
 import { replaceOwnerCover } from "@/lib/profileCoverCleanup.server";
 import { publicApiError, publicApiErrorFromStatus } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
@@ -30,7 +19,6 @@ import {
   ProfileImageError,
   promoteStagedProfileImage,
   purgeProfileImageObjects,
-  signProfileImageObject,
   stagePreparedProfileImage,
   supabaseProfileImageStorage,
   type ProfileImageStorage,
@@ -44,7 +32,6 @@ import {
   createProfileAvatarModerationAdapter,
   type ProfileAvatarModerationAdapter,
 } from "@/lib/profileAvatarModeration";
-import { scanUploadedImage } from "@/lib/uploadedImageScan.server";
 import {
   isProfileTombstoned,
   profileImageState,
@@ -204,30 +191,13 @@ export async function handleProfileImageUpload(
     return photoError(error, slot);
   }
 
-  const { storage, moderation } = deps;
+  const { storage } = deps;
   let staged: Awaited<ReturnType<typeof stagePreparedProfileImage>> | null = null;
   const previousKeys = priorKeys(owned.profile, slot);
 
   try {
     const prepared = await prepareProfileImage(photo, slot);
     staged = await stagePreparedProfileImage(slot, owned.profile.id, prepared, storage);
-
-    const signedUrl = await signProfileImageObject(staged.stagingKey, storage);
-    const scan = await scanUploadedImage({
-      surface: slot === "avatar" ? "profile-avatar" : "profile-cover",
-      signedUrl,
-      adapter: moderation,
-    });
-
-    if (scan.verdict === "refused") {
-      await discardStagedProfileImage(staged, storage);
-      staged = null;
-      return publicApiError(
-        `That ${spec.nounLower} did not pass our checks. Choose another.`,
-        "PHOTO_REFUSED",
-        400,
-      );
-    }
 
     const promoted = await promoteStagedProfileImage(staged, storage);
     staged = null;

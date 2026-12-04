@@ -181,13 +181,8 @@ export default function TermsPage() {
         <h2 id="posts" className="legalH2">What you post</h2>
         <p className="legalBody">
           Social photos, videos, text, captions, comments and tags publish without
-          automated content screening. Profile pictures, primary and gallery
-          covers, private-message photos, venue photos and drink-wall photos use
-          an advisory OpenAI moderation check. When OpenAI is not set up, an AI
-          model performs the check. If the check refuses a profile picture,
-          we refuse the upload and keep your previous picture. If the
-          check cannot run or gives no usable decision, the upload can proceed
-          without scan approval. Readers may report a profile picture; only a
+          automated content screening. Other uploaded photos also publish without
+          automated content screening. Readers may report a profile picture; only a
           named staff member may hide or restore it, and hiding never deletes
           the stored file. The person tagged in a photo can remove the tag.
           Staff can remove reported illegal content. Signed photo links expire.

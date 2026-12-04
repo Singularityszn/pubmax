@@ -34,12 +34,10 @@ import { socialFreezeResponse } from "@/lib/opsFreeze";
 import { isLimited } from "@/lib/pintDrops";
 import { clientIp, hashActor, hashIp } from "@/lib/supabase";
 import { readString } from "@/lib/textClean";
-import { scanUploadedImage } from "@/lib/uploadedImageScan.server";
 import {
   discardStagedVenuePhoto,
   prepareVenuePhoto,
   promoteStagedVenuePhoto,
-  signVenuePhotoObject,
   stagePreparedWallPhoto,
   VENUE_PHOTO_MAX_BYTES,
   VenuePhotoError,
@@ -51,7 +49,6 @@ import {
 } from "@/lib/venuePhotoStore";
 import {
   validateVenuePhotoSubmission,
-  VENUE_PHOTO_REFUSED_LINE,
   photoServePath,
   photoStagingKey,
   venuePhotoCapLine,
@@ -294,26 +291,11 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const photoId = crypto.randomUUID();
-  const { storage, moderation, crosspost: crosspostToFeed } = venuePhotoRouteDeps();
+  const { storage, crosspost: crosspostToFeed } = venuePhotoRouteDeps();
   let staged: StagedVenuePhoto | null = null;
   try {
     const prepared = await prepareVenuePhoto(submitted.photo);
     staged = await stagePreparedWallPhoto(submission.venueId, photoId, prepared, storage);
-
-    const signedUrl = await signVenuePhotoObject(staged.stagingKey, storage);
-    const scan = await scanUploadedImage({
-      surface: "venue-photo",
-      signedUrl,
-      adapter: moderation,
-    });
-
-    if (scan.verdict === "refused") {
-      // Refused bytes never reach the serving key, so nothing public was ever
-      // one request away from existing.
-      await discardStagedVenuePhoto(staged, storage);
-      staged = null;
-      return publicApiError(VENUE_PHOTO_REFUSED_LINE, "PHOTO_REFUSED", 400);
-    }
 
     const promoted = await promoteStagedVenuePhoto(staged, storage);
     staged = null;

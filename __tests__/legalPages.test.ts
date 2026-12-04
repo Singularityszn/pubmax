@@ -150,15 +150,7 @@ describe("legal content pages", () => {
       const processorText = openAiRow?.textContent?.replace(/\s+/g, " ").trim();
       expect(processorText).toMatch(/We do not send Social photos, videos, text, captions, comments or tags to OpenAI for content screening\./);
       expect(processorText).not.toMatch(/queue|held|signed links/i);
-      for (const disclosure of [
-        privacyDom.window.document.querySelector('[aria-labelledby="collect"]'),
-        openAiRow,
-        termsDom.window.document.querySelector('[aria-labelledby="posts"]'),
-      ]) {
-        const text = disclosure?.textContent?.replace(/\s+/g, " ").trim();
-        expect(text).toMatch(/Profile pictures, primary and gallery covers, private-message photos, venue photos and drink-wall photos use an advisory OpenAI moderation check\./i);
-        expect(text).toMatch(/When OpenAI is not set up, an AI model performs (the|that) check\./);
-      }
+      expect(processorText).toMatch(/We do not send uploaded photos to OpenAI for content screening/);
     } finally {
       privacyDom.window.close();
       termsDom.window.close();
@@ -169,11 +161,7 @@ describe("legal content pages", () => {
     expect(privacyText).toMatch(/Removing the picture yourself[^]*removes the stored file/i);
     expect(termsText).toMatch(/Readers may report a profile picture; only a named staff member may hide or restore it/i);
     expect(termsText).toMatch(/hiding never deletes the stored file/i);
-    for (const text of [privacyText, termsText]) {
-      expect(text).toMatch(/refuses[^.]*picture, we refuse the upload/i);
-      expect(text).toMatch(/cannot run or gives no usable decision, the upload can proceed without scan approval/i);
-    }
-    expect(privacyText).not.toMatch(/no usable decision, we refuse the upload/i);
+
   });
 
   it("discloses Social interactions, private saves, governance and publication", () => {

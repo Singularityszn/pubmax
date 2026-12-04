@@ -34,12 +34,10 @@ import {
   socialSurfaceName,
 } from "@/lib/socialLaunch";
 import { clientIp, hashActor, hashIp } from "@/lib/supabase";
-import { scanUploadedImage } from "@/lib/uploadedImageScan.server";
 import {
   discardStagedVenuePhoto,
   prepareVenuePhoto,
   promoteStagedVenuePhoto,
-  signVenuePhotoObject,
   stagePreparedWallPhoto,
   VENUE_PHOTO_MAX_BYTES,
   VenuePhotoError,
@@ -53,7 +51,6 @@ import {
   isDrinkWallCategory,
   isVenuePhotoVenueId,
   photoServePath,
-  VENUE_PHOTO_REFUSED_LINE,
   venuePhotoCapLine,
 } from "@/lib/venuePhotos";
 
@@ -207,24 +204,11 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const photoId = crypto.randomUUID();
-  const { storage, moderation } = venuePhotoRouteDeps();
+  const { storage } = venuePhotoRouteDeps();
   let staged: StagedVenuePhoto | null = null;
   try {
     const prepared = await prepareVenuePhoto(submitted.photo);
     staged = await stagePreparedWallPhoto(submission.venueId, photoId, prepared, storage);
-
-    const signedUrl = await signVenuePhotoObject(staged.stagingKey, storage);
-    const scan = await scanUploadedImage({
-      surface: "drink-wall",
-      signedUrl,
-      adapter: moderation,
-    });
-
-    if (scan.verdict === "refused") {
-      await discardStagedVenuePhoto(staged, storage);
-      staged = null;
-      return publicApiError(VENUE_PHOTO_REFUSED_LINE, "PHOTO_REFUSED", 400);
-    }
 
     const promoted = await promoteStagedVenuePhoto(staged, storage);
     staged = null;

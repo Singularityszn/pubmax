@@ -151,11 +151,7 @@ export default function PrivacyPage() {
           Your public profile may also contain a display name, home city and
           short bio. A profile picture is an optional upload you choose: we
           store the normalised JPEG under our own private storage (not a
-          hotlinked URL), strip embedded metadata before it is saved, and scan
-          a short-lived signed copy before the picture is publicly addressable. If the check
-          refuses the picture, we refuse the upload and keep your previous
-          picture (or none). If the check cannot run or gives no usable
-          decision, the upload can proceed without scan approval. Readers may
+          hotlinked URL) and strip embedded metadata before it is saved. Readers may
           report a profile picture; a report joins a private review queue and
           does not hide the picture on its own. A named staff member must hide or restore it, and that
           decision keeps a private audit record. Hiding stops public delivery
@@ -164,11 +160,6 @@ export default function PrivacyPage() {
           file from our storage. If you connect an external social profile (X,
           Instagram, TikTok) we store the account details you connected and any
           provider tokens encrypted at rest.
-        </p>
-        <p className="legalBody">
-          Profile pictures, primary and gallery covers, private-message photos,
-          venue photos and drink-wall photos use an advisory OpenAI moderation check.
-          When OpenAI is not set up, an AI model performs the check.
         </p>
 
         <h3 className="legalH3">If you use an invite link</h3>
@@ -785,10 +776,7 @@ export default function PrivacyPage() {
             <dd>
               We do not send Social photos, videos, text, captions, comments or
               tags to OpenAI for content screening.
-              Profile pictures, primary and gallery covers, private-message
-              photos, venue photos and drink-wall photos use an advisory OpenAI
-              moderation check. When OpenAI is not set up, an AI model performs
-              that check.
+              We do not send uploaded photos to OpenAI for content screening.
             </dd>
           </div>
           <div className="legalRow">
@@ -937,8 +925,7 @@ export default function PrivacyPage() {
               and the free text a planning ask carries. Traces go to{" "}
               <code>otlp.arize.com</code> in the United States. Email addresses
               and @handles are replaced before a trace leaves our server;
-              nothing else in the text is. The moderation calls named above
-              send Arize no text and no picture. A trace carries no IP address,
+              nothing else in the text is. A trace carries no IP address,
               no account ID and no handle of its own, and nothing is sent at
               all unless both Arize keys are set on the deployment.
             </dd>

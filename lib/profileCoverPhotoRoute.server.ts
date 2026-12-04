@@ -34,7 +34,6 @@ import {
   moveCoverPosition,
   profileCoverCapLine,
   PROFILE_COVER_PHOTO_CAP,
-  PROFILE_COVER_REFUSED_LINE,
   type CoverMoveDirection,
   type ProfileCoverPhoto,
   type ProfileCoverPhotoDTO,
@@ -50,7 +49,6 @@ import {
   PROFILE_IMAGE_MAX_BYTES,
   ProfileImageError,
   promoteStagedProfileImage,
-  signProfileImageObject,
   stagePreparedProfileImage,
   supabaseProfileImageStorage,
   type ProfileImageStorage,
@@ -64,7 +62,6 @@ import {
   createProfileAvatarModerationAdapter,
   type ProfileAvatarModerationAdapter,
 } from "@/lib/profileAvatarModeration";
-import { scanUploadedImage } from "@/lib/uploadedImageScan.server";
 import {
   isProfileTombstoned,
   profileStore,
@@ -308,27 +305,12 @@ export async function handleProfileCoverPhotoUpload(
     return photoError(error);
   }
 
-  const { storage, moderation } = deps;
+  const { storage } = deps;
   let staged: Awaited<ReturnType<typeof stagePreparedProfileImage>> | null = null;
 
   try {
     const prepared = await prepareProfileImage(photo, "cover");
     staged = await stagePreparedProfileImage("cover", owned.profile.id, prepared, storage);
-
-    const signedUrl = await signProfileImageObject(staged.stagingKey, storage);
-    const scan = await scanUploadedImage({
-      surface: "profile-cover",
-      signedUrl,
-      adapter: moderation,
-    });
-
-    if (scan.verdict === "refused") {
-      // Refused bytes never reach the serving key, so nothing public was ever
-      // one request away from existing.
-      await discardStagedProfileImage(staged, storage);
-      staged = null;
-      return publicApiError(PROFILE_COVER_REFUSED_LINE, "PHOTO_REFUSED", 400);
-    }
 
     const promoted = await promoteStagedProfileImage(staged, storage);
     staged = null;

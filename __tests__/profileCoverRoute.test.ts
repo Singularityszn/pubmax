@@ -1,5 +1,5 @@
 // The cover photo takes the SAME journey as the face: private staging, an
-// image scan that can refuse it, promotion only on an approval, a reader-flag
+// promotion, a reader-flag
 // lane a moderator alone can act on, and deletion of every object when the
 // account leaves. This walks that journey through the real route and the real
 // store, and pins the two things the slot must never share with the face - its
@@ -214,25 +214,13 @@ describe("profile cover upload route", () => {
     expect(prepared.height).toBe(533);
   });
 
-  it("refuses a flagged cover, deletes staging, and leaves the profile unchanged", async () => {
+  it("publishes a cover without a content check", async () => {
     const storage = memoryStorage();
-    __setProfileCoverRouteDepsForTest({
-      storage,
-      moderation: () => ({ moderate: async () => ({ decision: "needs_review" as const }) }),
-    });
+    __setProfileCoverRouteDepsForTest({ storage, moderation: () => { throw new Error("unexpected scan"); } });
     authState.userId = "user-alice";
-
     const response = await POST(multipart(await wideImage()), params);
-    expect(response.status).toBe(400);
-    const body = await response.json();
-    expect(body.code).toBe("PHOTO_REFUSED");
-    expect(body.error).toMatch(/cover photo did not pass/i);
-
-    const profile = await profileStore().getByHandle("alice");
-    expect(profile?.coverObjectKey).toBeUndefined();
-    expect(storage.uploads.every((u) => u.path.endsWith("/staging.jpg"))).toBe(true);
-    expect(storage.uploads.some((u) => u.path.endsWith("/cover.jpg"))).toBe(false);
-    expect(storage.removed.flat().some((k) => k.endsWith("/staging.jpg"))).toBe(true);
+    expect(response.status).toBe(200);
+    expect((await profileStore().getByHandle("alice"))?.coverObjectKey).toBeTruthy();
   });
 
   // A scanner we cannot reach says nothing about the photo, so it never costs
