@@ -198,6 +198,10 @@ function shippedFamousVenueIds(payload) {
  * data/famous_venues/removed.json, fails before a shorter index is written.
  * A shipped seed row whose anchor was removed is withheld, not a failure.
  */
+function canonicalFamousRows(rows, aliases) {
+  return rows.filter((row) => !aliases[row.id]);
+}
+
 function famousRowsForRebuild(seedRows, { lastSlim, removedIds, refreshAt }) {
   let at = refreshAt;
   if (!at) {
@@ -945,11 +949,13 @@ async function main() {
   } catch (error) {
     if (error?.code !== "ENOENT") throw error;
   }
-  const { builtAt, rows: famousRows } = famousRowsForRebuild(famousSeedRows, {
+  const { builtAt, rows: admittedFamousRows } = famousRowsForRebuild(famousSeedRows, {
     lastSlim,
     removedIds: JSON.parse(await readFile(FAMOUS_VENUE_REMOVED_PATH, "utf8")),
     refreshAt: process.argv.includes("--refresh") ? new Date() : null,
   });
+  const venueAliases = JSON.parse(await readFile(path.join(ROOT, "public/data/venue_id_aliases.json"), "utf8")).aliases;
+  const famousRows = canonicalFamousRows(admittedFamousRows, venueAliases);
   const famousPriceBands = typeRelativePriceBands(famousRows);
 
   const slim = [];
@@ -1071,7 +1077,7 @@ async function main() {
     JSON.parse(await readFile(path.join(ROOT, "data/osm/facts/london_pub_facts.json"), "utf8")).rows,
     Object.values(readPlacesEnrichmentPacks(ROOT)).flatMap((pack) => pack.venues),
     JSON.parse(await readFile(path.join(ROOT, "data/amenities/london_pub_website_hours_dogs.json"), "utf8")).rows,
-    JSON.parse(await readFile(path.join(ROOT, "public/data/venue_id_aliases.json"), "utf8")).aliases,
+    venueAliases,
   );
   for (const venue of slim) {
     // Omit the legacy false sport bit to fit dated source tuples within the
@@ -1233,6 +1239,7 @@ async function main() {
 export {
   assertCurrentFamousVenueRows,
   famousRowsForRebuild,
+  canonicalFamousRows,
   buildDrinkHints,
   buildCurationHints,
   typeRelativePriceBands,

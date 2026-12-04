@@ -262,10 +262,10 @@ const VERIFIED_FAR_VENUE_ALIASES = {
   "venue-1brmot5": "venue-whwqzo", // Queens Head Winchmore Hill -> The Queens Head, 41-43 Station Rd N21
 };
 const VERIFIED_FAR_MERGE_METERS = 100;
-// Deliberately NOT merged (2026-10-17): The Millers Well (venue-10paqy, E6 2JX)
-// and its OSM twin The Miller's Well (venue-1i5w333). The twin still carries
-// the Wetherspoon website for a pub the chain left in 2023, so a merge would
-// label it a Wetherspoon again. Merge once an OSM refresh drops that tag.
+// These curated records describe the same restaurant at 110 Bishopsgate.
+export const VERIFIED_FAMOUS_VENUE_ALIASES = Object.freeze({
+  "food-duck-waffle": "restaurant-duck-and-waffle",
+});
 
 // Geocoding errors can place a record too far from its pub for a normal merge.
 // A misspelt name can also prevent a match. Each entry is a verified id pair.
@@ -315,6 +315,10 @@ export const VERIFIED_MISPLACED_RECORDS = Object.freeze([
   // there. The record kept is the one at OpenStreetMap's point, or the one
   // with a street address when neither is.
   ...[
+    // The Elgin, 255 Elgin Avenue W9. The other record names the postcode.
+    ["venue-1qxsjqv", "venue-1tmmi9v"],
+    // Both records name 419-423 Barking Road E6.
+    ["venue-1i5w333", "venue-10paqy"],
     // 1 Beckton Road, E16: pint-prices.com geocode 156 m from OSM way/826625488.
     ["venue-he1oc9", "venue-d19odz"],
     // The Old Brewery, Old Royal Naval College SE10: OSM way/1095646248.
@@ -760,7 +764,11 @@ export function canonicalizeDataset(rows, options = {}) {
   const newRows = rows.map((row, idx) => {
     const rw = rewriteByRowIdx.get(idx);
     const rewritten = rw ? { ...row, ...rw } : row;
-    const cleaned = withoutBorrowedWebsite(rewritten);
+    const withoutFormerOperator = row.pub_key === "056d728c33c8" &&
+      normalisedSite(row.website) === "jdwetherspoon.com/pubs/all-pubs/england/london/the-millers-well-east-ham"
+      ? { ...rewritten, website: "" }
+      : rewritten;
+    const cleaned = withoutBorrowedWebsite(withoutFormerOperator);
     if (cleaned !== rewritten) borrowedWebsitesCleared += 1;
     return cleaned;
   });
