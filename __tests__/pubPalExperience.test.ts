@@ -296,12 +296,12 @@ describe("Pub Pal setup for a signed-in account", () => {
     vi.spyOn(window, "scrollTo").mockImplementation(() => undefined);
   });
 
-  async function renderSignedIn(): Promise<void> {
+  async function renderSignedIn(under18?: boolean): Promise<void> {
     await act(async () => root?.unmount());
     authState.current = { user: { id: ownerId }, loading: false, configured: true };
     transport.request.mockImplementation(async (input, init) => {
       if (input === "/api/pub-pal" && init?.method === "POST") return Response.json({ pal }, { status: 201 });
-      if (input === "/api/pub-pal") return Response.json({ pal: null });
+      if (input === "/api/pub-pal") return Response.json({ pal: null, ...(under18 === undefined ? {} : { under18 }) });
       if (input === "/api/pub-pal/memories") return Response.json({ memories: [] });
       throw new Error(`Unexpected Pal request: ${String(input)}`);
     });
@@ -322,14 +322,30 @@ describe("Pub Pal setup for a signed-in account", () => {
     expect(buttonContaining("Meet your Pub Pal").closest("[data-primary-action]")).toBeNull();
   });
 
-  it("puts the chat first for a signed-in account, before setup", async () => {
-    await renderSignedIn();
+  it.each([
+    ["an account with no stored date of birth", false],
+    ["an account whose age answer is unknown", undefined],
+  ] as const)("puts the chat first for %s, before setup", async (_label, under18) => {
+    await renderSignedIn(under18);
     expect(writtenAskDoor()?.textContent).toBe("Ask in writing");
     expect(container.textContent).not.toContain("Skip Pal");
 
     await act(async () => buttonContaining("Back").click());
     await settle();
     expect(chatBox()).not.toBeNull();
+  });
+
+  it("keeps an account known to be under 18 out of the chat, but lets it set up a Pal", async () => {
+    await renderSignedIn(true);
+
+    expect(container.textContent).toContain("Choose your Pub Pal");
+    expect(writtenAskDoor()).toBeNull();
+    expect(container.textContent).toContain("Skip Pal");
+    await act(async () => buttonContaining("Back").click());
+    await settle();
+    expect(writtenAskDoor()).toBeNull();
+    expect(chatBox()).toBeNull();
+    expect(buttonContaining("Meet your Pub Pal").closest("[data-primary-action]")).not.toBeNull();
   });
 
   it("starts setup at the Pal, and counts four steps, with no age question", async () => {

@@ -26,6 +26,7 @@ import { palGenomeFor } from "@/lib/palGenome";
 import { parseCityId } from "@/lib/cities";
 import { readPalVoiceHost, requestPalVoiceStart, resumePalVoiceStart, subscribePalVoiceHost } from "@/lib/palVoiceHost";
 import { usePalVoiceAvailability } from "./usePalVoiceAvailability";
+import { usePalVoiceEligibility } from "./usePalVoiceEligibility";
 import { playPalVoiceSound } from "./palVoiceSounds";
 
 /** How long the chip celebrates a moment before it goes back to its offer. */
@@ -141,7 +142,9 @@ const noVoiceTap = () => null;
 
 /**
  * On the map, a tap starts voice where the person is, and the call draws as
- * the voice bar. A tap never leaves the map while the deployment's voice answer is still coming. An unavailable
+ * the voice bar. The chip shows only once the server says the account may
+ * have voice (no under-18 date of birth), and a tap never leaves the map
+ * while the deployment's voice answer is still coming. An unavailable
  * answer, a failed probe, or a timeout keeps the link to the Pal page.
  */
 function MapPalTalk({ ownerId, pal, genome, cheer, line }: {
@@ -152,13 +155,15 @@ function MapPalTalk({ ownerId, pal, genome, cheer, line }: {
   line: string;
 }) {
   const availability = usePalVoiceAvailability();
+  const eligibility = usePalVoiceEligibility(ownerId);
   // Until the voice bar draws, the chip says the tap was taken, or that it failed.
   const tap = useSyncExternalStore(subscribePalVoiceHost, readVoiceTap, noVoiceTap);
   useEffect(() => {
-    if (availability === "available") {
+    if (eligibility === "eligible" && availability === "available") {
       resumePalVoiceStart(ownerId, { palName: pal.name, appearance: pal.appearance, genome });
     }
-  }, [availability, ownerId, pal.name, pal.appearance, genome]);
+  }, [eligibility, availability, ownerId, pal.name, pal.appearance, genome]);
+  if (eligibility !== "eligible") return null;
   const said = tap === "failed" ? PAL_SUMMON_LOAD_FAILED_LINE : tap === ownerId ? PAL_SUMMON_WARMING_LINE : line;
   const face = <PubPalAvatar appearance={pal.appearance} name={pal.name} compact genome={genome}/>;
   const words = <span><strong>{pal.name}</strong><small role="status">{said}</small></span>;
