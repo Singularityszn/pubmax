@@ -31,7 +31,7 @@ describe("saved Plan route price display", () => {
       stops={[base]}
     />);
 
-    expect(html).not.toContain("community report");
+    expect(html).not.toMatch(/£\s*\d/);
   });
 
   it("does not show a malformed stored drink claim", () => {
@@ -43,6 +43,6 @@ describe("saved Plan route price display", () => {
       } }]}
     />);
 
-    expect(html).not.toContain("community report");
+    expect(html).not.toMatch(/£\s*\d/);
   });
 });
