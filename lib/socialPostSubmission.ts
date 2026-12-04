@@ -73,7 +73,7 @@ function cleanAlt(value: unknown): string | null {
 
 function tags(value: unknown): string[] | null {
   if (value === undefined) return [];
-  if (!Array.isArray(value) || value.length > 50) return null;
+  if (!Array.isArray(value)) return null;
   const result: string[] = [];
   const seen = new Set<string>();
   for (const candidate of value) {

@@ -36,16 +36,13 @@ function state(id: string): string {
   return db.sql(`select moderation_state from public.social_posts where id='${id}';`);
 }
 describe.skipIf(skipReason !== null)("Social direct publication", () => {
-  it("accepts 50 person tags and refuses 51 on create and edit", () => {
-    db.sql("insert into public.profiles(id,handle) select gen_random_uuid(), 'limitperson' || n from generate_series(1,51) n;");
-    const handles = (count: number) => `array[${Array.from({ length: count }, (_, i) => `'limitperson${i + 1}'`).join(",")}]::text[]`;
-    const create = (count: number) => `select id from public.create_social_post('${alice}','pubalice','standard','public','Limit',null,null,'{}','open',null,null,null,null,null,null,null,${handles(count)});`;
-    const post = service(create(50));
-    expect(db.sql(`select count(*) from public.social_post_tag_proposals where post_id='${post}';`)).toBe("50");
-    expect(db.expectRefusal(asServiceRole(create(51)))).toMatch(/invalid Social tags/);
-    const edit = `select id from public.edit_social_post_with_tags('${post}','${alice}',0,'standard','public','Updated',null,null,'{}','open',null,null,true,${handles(51)});`;
-    expect(db.expectRefusal(asServiceRole(edit))).toMatch(/invalid Social tags/);
-    expect(db.sql(`select count(*) from public.social_post_tag_proposals where post_id='${post}';`)).toBe("50");
+  it("publishes and edits a post with 60 person tags", () => {
+    db.sql("insert into public.profiles(id,handle) select gen_random_uuid(), 'limitperson' || n from generate_series(1,60) n;");
+    const handles = `array[${Array.from({ length: 60 }, (_, i) => `'limitperson${i + 1}'`).join(",")}]::text[]`;
+    const post = service(`select id from public.create_social_post('${alice}','pubalice','standard','public','Tags',null,null,'{}','open',null,null,null,null,null,null,null,${handles});`);
+    expect(db.sql(`select count(*) from public.social_post_tag_proposals where post_id='${post}' and state='approved';`)).toBe("60");
+    expect(service(`select id from public.edit_social_post_with_tags('${post}','${alice}',0,'standard','public','Updated',null,null,'{}','open',null,null,true,${handles});`)).toBe(post);
+    expect(db.sql(`select count(*) from public.social_post_tag_proposals where post_id='${post}' and state='approved';`)).toBe("60");
   });
   it("publishes the fresh clip after a failed video creation", () => {
     const upload = service(`select upload_id from public.create_social_video_upload('${alice}','video/mp4',100);`);

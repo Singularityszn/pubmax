@@ -7,12 +7,11 @@ import {
 } from "@/lib/socialPostSubmission";
 
 describe("Social post submission boundary", () => {
-  it("accepts 50 tags and rejects 51 on creation and edit", () => {
-    const handles = Array.from({ length: 51 }, (_, i) => `person${i}`);
+  it("accepts 60 person tags on creation and edit", () => {
+    const handles = Array.from({ length: 60 }, (_, i) => `person${i}`);
     const post = { kind: "standard", visibility: "friends", body: "Words", commentPolicy: "friends" };
-    expect(parseSocialCreateSubmission({ ...post, tagHandles: handles.slice(0, 50) }, false)).toMatchObject({ ok: true });
-    expect(parseSocialCreateSubmission({ ...post, tagHandles: handles }, false)).toMatchObject({ ok: false, code: "INVALID_TAGS" });
-    expect(parseSocialEditSubmission({ expectedMutationVersion: 1, tagHandles: handles }, false)).toMatchObject({ ok: false, code: "INVALID_TAGS" });
+    expect(parseSocialCreateSubmission({ ...post, tagHandles: handles }, false)).toMatchObject({ ok: true, tagHandles: handles });
+    expect(parseSocialEditSubmission({ expectedMutationVersion: 1, tagHandles: handles }, false)).toMatchObject({ ok: true, tagHandles: handles });
   });
   it("accepts one server-owned photo with required alt text and normalised tag proposals", () => {
     expect(parseSocialCreateSubmission({

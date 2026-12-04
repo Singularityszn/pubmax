@@ -118,7 +118,7 @@ begin
     where lower(profile.handle) = any(p_tag_handles)
       and profile.id <> p_author_profile_id
       and not public.social_interaction_blocked(p_author_profile_id, profile.id);
-    if cardinality(p_tag_handles) > 50 or v_tag_count <> cardinality(p_tag_handles)
+    if v_tag_count <> cardinality(p_tag_handles)
       or exists (select 1 from unnest(p_tag_handles) handle where handle !~ '^[a-z0-9_]{1,30}$')
     then raise exception 'invalid Social tags';
     end if;
@@ -264,7 +264,7 @@ begin
   select count(distinct profile.id)::integer into v_count from public.profiles profile
     where lower(profile.handle)=any(p_tag_handles) and profile.id<>p_author_profile_id
       and not public.social_interaction_blocked(p_author_profile_id,profile.id);
-  if cardinality(p_tag_handles)>50 or v_count<>cardinality(p_tag_handles)
+  if v_count<>cardinality(p_tag_handles)
     or exists (select 1 from unnest(p_tag_handles) handle where handle !~ '^[a-z0-9_]{1,30}$')
   then raise exception 'invalid Social tags'; end if;
   select coalesce(array_agg(lower(profile.handle) order by lower(profile.handle)), '{}'::text[])
@@ -446,7 +446,6 @@ create or replace function public.edit_social_post_with_media(
 returns setof public.social_posts language plpgsql security definer set search_path=public as $$
 declare v_post public.social_posts; v_target record; v_upload public.social_post_media_uploads; v_targets uuid[];
 begin
-  if cardinality(coalesce(p_tag_handles, '{}')) > 50 then raise exception 'invalid Social tags'; end if;
   if p_photo_media_id is null or p_object_key is null or p_sha256 is null
     or p_width is null or p_height is null or p_byte_size is null or p_photo_alt_text is null then raise exception 'invalid Social photo edit'; end if;
   select * into v_post from public.social_posts post
@@ -640,7 +639,7 @@ begin
     where lower(profile.handle) = any(coalesce(p_tag_handles, '{}'))
       and profile.id <> p_author_profile_id
       and not public.social_interaction_blocked(p_author_profile_id, profile.id);
-  if cardinality(coalesce(p_tag_handles, '{}')) > 50 or v_tag_count <> cardinality(coalesce(p_tag_handles, '{}'))
+  if v_tag_count <> cardinality(coalesce(p_tag_handles, '{}'))
     or exists (select 1 from unnest(p_tag_handles) handle where handle !~ '^[a-z0-9_]{1,30}$')
   then raise exception 'invalid Social tags'; end if;
   for v_target in select profile.id from public.profiles profile where lower(profile.handle) = any(p_tag_handles) loop
