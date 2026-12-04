@@ -108,6 +108,25 @@ export function planActionDefersHandleClaim(session: DraftStorage | null, userId
   return ownedPlanAction(session, userId) !== null;
 }
 
+export function subscribePlanAction(session: DraftStorage | null, userId: string, onChange: () => void): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const update = () => {
+    clearTimeout(timer);
+    const action = ownedPlanAction(session, userId);
+    if (action) timer = setTimeout(update, action.at + MAX_AGE - Date.now() + 1);
+    onChange();
+  };
+  const action = ownedPlanAction(session, userId);
+  if (action) timer = setTimeout(update, action.at + MAX_AGE - Date.now() + 1);
+  window.addEventListener(PLAN_ACTION_SHARE_OPENED, update);
+  window.addEventListener("focus", update);
+  return () => {
+    clearTimeout(timer);
+    window.removeEventListener(PLAN_ACTION_SHARE_OPENED, update);
+    window.removeEventListener("focus", update);
+  };
+}
+
 /** Only the tab that asked to save/send can spend its return ticket, once. */
 export function consumePlanActionReturn(session: DraftStorage | null, userId: string, path: string, id: string): boolean {
   const action = ownedPlanAction(session, userId);

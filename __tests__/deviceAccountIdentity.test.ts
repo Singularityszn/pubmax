@@ -20,7 +20,7 @@ import { LOCAL_PAL_KEY } from "@/lib/localPal";
 import { OPTIMISTIC_SPILL_STORAGE_KEY } from "@/lib/optimisticSpillPost";
 import { NIGHT_PROFILE_DEVICE_KEY } from "@/lib/nightProfileDeviceProvenance";
 import { readLegRouteOnMap, showLegRouteOnMap } from "@/lib/legRouteOnMap";
-import { bindPlanActionToSavedPlan, consumePlanActionReturn, finishPlanActionShare, keepGuestPlanForSignIn, planActionDefersHandleClaim, PLAN_ACTION_RETURN_PARAM, PLAN_SIGN_IN_KEY, preparePlanActionReturn, safePlanActionReturnTo } from "@/lib/planSignIn";
+import { bindPlanActionToSavedPlan, consumePlanActionReturn, finishPlanActionShare, keepGuestPlanForSignIn, planActionDefersHandleClaim, PLAN_ACTION_RETURN_PARAM, PLAN_SIGN_IN_KEY, preparePlanActionReturn, safePlanActionReturnTo, subscribePlanAction } from "@/lib/planSignIn";
 
 function fakeStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
@@ -169,6 +169,27 @@ describe("device account identity", () => {
       expect(finishPlanActionShare(session, "new-account", planId)).toBe(false);
       expect(planActionDefersHandleClaim(session, "new-account")).toBe(false);
     } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("notifies an open tab when its pending action expires", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("window", new EventTarget());
+    try {
+      const local = fakeStorage();
+      const session = fakeStorage();
+      preparePlanActionReturn(local, session, new URL("https://pubmaxxing.com/plan"));
+      bindDeviceAccountOwner("new-account", local, session);
+      const changes: boolean[] = [];
+      const unsubscribe = subscribePlanAction(session, "new-account", () => {
+        changes.push(planActionDefersHandleClaim(session, "new-account"));
+      });
+      vi.advanceTimersByTime(30 * 60_000 + 1);
+      expect(changes).toEqual([false]);
+      unsubscribe();
+    } finally {
+      vi.unstubAllGlobals();
       vi.useRealTimers();
     }
   });
