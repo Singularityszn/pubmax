@@ -6,6 +6,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { trackEvent } from "@/lib/analytics";
 import { authedActionFetch } from "@/lib/authedFetch";
+import { readProviderAccountRevision } from "@/lib/authProviderRevision";
 import type { CrewMemberDTO, CrewPresenceStatus } from "@/lib/crew";
 import { trackCrewArrivedReceipts } from "@/lib/hostLoopAnalytics";
 import { subscribeToPlanCrew } from "@/lib/crewRealtime";
@@ -317,8 +318,10 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
     setPending(true);
     setError("");
     try {
+      const revision = readProviderAccountRevision();
       const operationScope = `join:${planId}`;
       const operationKey = await persistentPlanMutationKey(operationScope, { inviteToken, userId });
+      if (revision !== readProviderAccountRevision()) return;
       const response = await authedActionFetch(`/api/plans/${planId}/join`, {
         method: "POST",
         headers: { "content-type": "application/json", "idempotency-key": operationKey },
