@@ -66,7 +66,7 @@ async function readReportEvidence(rpc: SocialSafetyRpc, staffRoleId: string, rep
   for (const media of row.media) {
     const pattern = media?.kind === "photo"
       ? new RegExp(`^(social/${uuid}/${uuid}|social-extra/${uuid})/image\\.jpg$`)
-      : media?.kind === "video" ? new RegExp(`^social-video/${uuid}/(video\\.(mp4|webm|mov)|clip\\.mp4)$`) : null;
+      : media?.kind === "video" ? new RegExp(`^social-video/${uuid}/(?:video\\.(?:mp4|webm|mov)|clip\\.mp4|${uuid}/clip\\.mp4|videos/${uuid}/${uuid}/clip\\.mp4)$`) : null;
     if (!pattern || typeof media.objectKey !== "string" || !pattern.test(media.objectKey)) {
       throw new SocialSafetyStoreError("Evidence answer is malformed.");
     }

@@ -326,6 +326,17 @@ describe("reported content evidence", () => {
     expect(rpc).toHaveBeenCalledWith("read_reported_content_evidence_admin", { p_staff_role_id: STAFF_ROLE, p_report_id: REPORT });
   });
 
+  it.each([
+    `social-video/${MESSAGE}/${REPORT}/clip.mp4`,
+    `social-video/${PROFILE}/videos/${MESSAGE}/${REPORT}/clip.mp4`,
+  ])("signs a reported video generation key", async (key) => {
+    rpc.mockResolvedValue({ data: { reportId: REPORT, kind: "post", contentId: PROFILE, body,
+      media: [{ kind: "video", objectKey: key }] }, error: null });
+    sign.mockResolvedValue({ data: { signedUrl: "https://storage.example/signed?token=video" }, error: null });
+    expect((await post(input)).status).toBe(200);
+    expect(sign).toHaveBeenCalledWith(key, 180);
+  });
+
   it.each(["post", "comment", "quote"] as const)("returns only the reported %s text without signing", async (kind) => {
     rpc.mockResolvedValue({ data: { reportId: REPORT, kind, contentId: PROFILE, body, media: [] }, error: null });
     const response = await post(input);
@@ -342,6 +353,7 @@ describe("reported content evidence", () => {
     [{ reportId: REPORT, kind: "quote", contentId: PROFILE, body, media: [{ kind: "photo", objectKey: photo }] }, null, 503],
     [{ reportId: MESSAGE, kind: "post", contentId: PROFILE, body, media: [] }, null, 503],
     [{ reportId: REPORT, kind: "post", contentId: PROFILE, body, media: [{ kind: "photo", objectKey: "private/other.jpg" }] }, null, 503],
+    [{ reportId: REPORT, kind: "post", contentId: PROFILE, body, media: [{ kind: "video", objectKey: `social-video/${PROFILE}/videos/${MESSAGE}/../clip.mp4` }] }, null, 503],
     [{ reportId: REPORT, kind: "post", contentId: PROFILE, body, media: [{ kind: "photo", objectKey: `social-extra/${MESSAGE}/other.jpg` }] }, null, 503],
     [{ reportId: REPORT, kind: "post", contentId: PROFILE, body, media: Array.from({ length: 6 }, () => ({ kind: "photo", objectKey: photo })) }, null, 503],
   ])("refuses unavailable or mismatched evidence without signing", async (data, error, status) => {
