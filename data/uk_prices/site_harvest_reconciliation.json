@@ -14197,6 +14197,22 @@
         "rowCount": 55338,
         "siteHarvestRows": 13154
       }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-04-white-eagle-co-uk-wine-menu.json",
+      "sourceEvidenceSha256": "8d8527f1c2b5cb26fed33564e23b5c55c00aca14e71014aeb04ddcc3e78229e1",
+      "sourceUrl": "https://www.white-eagle.co.uk/wine-menu/",
+      "sourceObservedAt": "2026-12-04T08:13:34.965Z",
+      "addedRows": 7,
+      "currentLedger": {
+        "sha256": "4560950193a8fa3b3d875813dc950cdaa0e5b569094210882eaf59b0ceaa5f12",
+        "rowCount": 13482,
+        "rowIdentitySetSha256": "5b1f701801793adbcf414a34be5b5abdaa8aa52873fa7b7c516ff82b2f8038d7"
+      },
+      "currentBundle": {
+        "rowCount": 55345,
+        "siteHarvestRows": 13161
+      }
     }
   ],
   "bundleWithdrawals": [
