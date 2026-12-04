@@ -768,6 +768,18 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     expect(state.actionCalls.filter((call) => call === `POST /api/social/crews/${CREW_A}/join-requests`)).toHaveLength(1);
   });
 
+  it("retains a pending join through handle claim", async () => {
+    state.hasHandle = false;
+    markDoorTaken(localStorage, stillTrueDoorKey(CREW_A), Date.now());
+    window.history.replaceState({}, "", `/social/crews/${CREW_A}?there=1`);
+    await renderCrew();
+    await settle();
+
+    expect(navigation.push).toHaveBeenCalledWith(`/u/you?returnTo=${encodeURIComponent(`/social/crews/${CREW_A}?there=1`)}`);
+    expect(localStorage.getItem(stillTrueDoorKey(CREW_A) ?? "")).not.toBeNull();
+    expect(state.actionCalls.filter((call) => call.includes("join-requests"))).toHaveLength(0);
+  });
+
   it("sends nothing for a shared return link this device never tapped", async () => {
     state.stillTrue = { saidYes: 1, markedHere: 0, listedPint: null };
     markDoorTaken(localStorage, stillTrueDoorKey(CREW_B), Date.now());
