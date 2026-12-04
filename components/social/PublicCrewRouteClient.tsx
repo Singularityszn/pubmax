@@ -433,7 +433,8 @@ export default function PublicCrewRouteClient({
 
   function askToJoin(): void {
     if (signedIn && identityResolved && !handle) {
-      router.push<string>(socialHandleClaimHref(`/social/crews/${crewId}${accessQuery}`));
+      markDoorTaken(safeLocalStorage(), stillTrueDoorKey(crewId), Date.now());
+      router.push<string>(socialHandleClaimHref(`/social/crews/${crewId}?there=1${share ? `&share=${share}` : ""}`));
       return;
     }
     void changeJoinRequest("request");
