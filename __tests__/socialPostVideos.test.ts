@@ -197,9 +197,47 @@ describe("durable Social video boundaries", () => {
     await secondStarted;
     const published = new Map(stored);
     release();
-    await expect(second).rejects.toThrow("Video storage is unavailable");
-    expect(stored).toEqual(published);
-    expect(stored.size).toBe(2);
+    await expect(second).resolves.toBeDefined();
+    for (const [key, value] of published) expect(stored.get(key)).toEqual(value);
+    expect(stored.size).toBe(4);
+  });
+
+  it.each(["partial upload", "failed post creation"])("retries after %s without reusing objects", async (failure) => {
+    vi.spyOn(videoPreparation, "prepareSocialVideo").mockResolvedValue({ bytes: new Uint8Array([1, 2, 3]).buffer, durationSeconds: 1 });
+    const stored = new Set<string>();
+    let failPoster = failure === "partial upload";
+    const transport = vi.fn<typeof fetch>(async (input, init) => {
+      const url = String(input);
+      if (url.includes("/rest/v1/social_video_uploads")) return Response.json({
+        object_key: "source.mp4", declared_bytes: mp4.byteLength,
+        claimed_post_id: null, source_cleanup_due: false, expires_at: "2099-01-01T00:00:00Z",
+      });
+      if (init?.method === "POST" && url.includes("/object/sign/")) return Response.json({ signedURL: "/object/sign/source.mp4?token=test" });
+      if (init?.method === "POST" && url.includes("/storage/v1/object/")) {
+        if (failPoster && url.endsWith("poster.jpg")) {
+          failPoster = false;
+          return Response.json({ message: "Unavailable" }, { status: 500 });
+        }
+        if (stored.has(url)) return Response.json({ message: "Duplicate" }, { status: 409 });
+        stored.add(url);
+        return Response.json({ Key: "stored" });
+      }
+      return new Response(mp4);
+    });
+    vi.stubGlobal("fetch", transport);
+    durable.admin = createClient("https://storage.test", "test-service-key", {
+      global: { fetch: transport }, auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const store = socialPostVideoStore();
+    if (failure === "partial upload") {
+      await expect(store.prepareClip({ profileId: "alice" }, UPLOAD, poster)).rejects.toThrow("Video storage is unavailable");
+    } else {
+      await store.prepareClip({ profileId: "alice" }, UPLOAD, poster);
+    }
+    const earlier = new Set(stored);
+    const retry = await store.prepareClip({ profileId: "alice" }, UPLOAD, poster);
+    expect(retry.objectKey).toBeTruthy();
+    expect([...stored].filter((key) => !earlier.has(key))).toHaveLength(2);
   });
 
   it("prepares story video without screening frames", async () => {

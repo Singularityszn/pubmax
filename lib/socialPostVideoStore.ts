@@ -43,7 +43,7 @@ type SocialVideoUploadTicket = {
   uploadUrl: string;
 };
 
-type SocialVideoClip = { sourceBytes: number; byteSize: number; durationSeconds: number };
+type SocialVideoClip = { sourceBytes: number; byteSize: number; durationSeconds: number; objectKey?: string };
 export type SocialVideoPublication = SocialVideoClip & { uploadId: string };
 type StoredSocialVideoClip = SocialVideoClip & { bytes: Uint8Array<ArrayBuffer>; poster: ArrayBuffer };
 
@@ -284,16 +284,16 @@ const supabaseSocialPostVideoStore: SocialPostVideoStore = {
       const admin = requireSupabaseAdmin();
       const bucket = admin.storage.from(STORAGE_BUCKET);
       const data = await readVideoUpload(actor, uploadId);
-      const keys = socialVideoDerivedKeys(uploadId);
       if (data.claimed_post_id) {
         const { data: video, error: lookupError } = await admin
-          .from("social_post_videos").select("byte_size,duration_seconds")
-          .eq("post_id", data.claimed_post_id).eq("object_key", keys.clip).maybeSingle();
+          .from("social_post_videos").select("byte_size,duration_seconds,object_key")
+          .eq("post_id", data.claimed_post_id).eq("upload_id", uploadId).maybeSingle();
         if (lookupError) throw lookupError;
         if (!video?.duration_seconds) throw missingUpload();
-        return { sourceBytes: Number(data.declared_bytes), byteSize: Number(video.byte_size), durationSeconds: Number(video.duration_seconds) };
+        return { sourceBytes: Number(data.declared_bytes), byteSize: Number(video.byte_size), durationSeconds: Number(video.duration_seconds), objectKey: video.object_key };
       }
       const clip = await prepareClipBytes(await readVideoUploadBytes(data), poster);
+      const keys = socialVideoDerivedKeys(`${uploadId}/${randomUUID()}`);
       const [videoWrite, photoWrite] = await Promise.all([
         bucket.upload(keys.clip, new Blob([clip.bytes], { type: "video/mp4" }), { contentType: "video/mp4", upsert: false }),
         uploadUploadedImageObject(keys.poster, Buffer.from(clip.poster), "image/jpeg", { upsert: false }),
@@ -301,7 +301,7 @@ const supabaseSocialPostVideoStore: SocialPostVideoStore = {
       if (videoWrite.error || photoWrite) {
         throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video storage is unavailable right now.");
       }
-      return { sourceBytes: clip.sourceBytes, byteSize: clip.byteSize, durationSeconds: clip.durationSeconds };
+      return { sourceBytes: clip.sourceBytes, byteSize: clip.byteSize, durationSeconds: clip.durationSeconds, objectKey: keys.clip };
     }, () => memorySocialPostVideoStore.prepareClip(actor, uploadId, poster), true);
   },
   async forPosts(postIds, viewer) {
@@ -408,6 +408,7 @@ export async function createDurableShortVideoPost(
     p_upload_id: video.uploadId,
     p_source_bytes: video.sourceBytes,
     p_clip_bytes: video.byteSize,
+    p_clip_object_key: video.objectKey ?? null,
     p_duration_seconds: video.durationSeconds,
     p_tag_handles: request.tagHandles ?? [],
   };

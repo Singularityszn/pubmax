@@ -104,6 +104,9 @@ export function ownedObjectKeysFromRows(
     const trimmed = typeof key === "string" ? key.trim() : "";
     if (!trimmed) continue;
     out.add(trimmed);
+    if (/^social-video\/[a-f0-9-]{36}\/(?:[a-f0-9-]{36}\/)?clip\.mp4$/.test(trimmed)) {
+      out.add(trimmed.replace(/clip\.mp4$/, "poster.jpg"));
+    }
     const videoUploadId = socialVideoSourceUploadId(trimmed);
     if (videoUploadId) {
       const { clip, poster } = socialVideoDerivedKeys(videoUploadId);

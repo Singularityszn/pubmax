@@ -580,7 +580,7 @@ create function public.create_social_short_video_post(
   p_author_profile_id uuid, p_author_handle text, p_kind text, p_visibility text, p_body text,
   p_area_slug text, p_venue_id text, p_hashtags text[], p_comment_policy text, p_name_hidden boolean,
   p_idempotency_key text, p_request_digest text, p_upload_id uuid, p_source_bytes bigint,
-  p_clip_bytes bigint, p_duration_seconds numeric, p_tag_handles text[] default '{}'
+  p_clip_bytes bigint, p_duration_seconds numeric, p_clip_object_key text, p_tag_handles text[] default '{}'
 )
 returns setof public.social_posts
 language plpgsql
@@ -604,12 +604,14 @@ begin
     if v_request.request_digest <> p_request_digest or not exists (
       select 1 from public.social_post_videos
       where post_id = v_request.post_id and upload_id = p_upload_id
-        and object_key = 'social-video/' || p_upload_id || '/clip.mp4'
     ) then raise exception 'idempotency conflict'; end if;
     return query select * from public.social_posts where id = v_request.post_id;
     return;
   end if;
 
+  if p_clip_object_key is null or p_clip_object_key !~ ('^social-video/' || p_upload_id::text || '/[0-9a-f-]{36}/clip[.]mp4$') then
+    raise exception 'invalid Social video key';
+  end if;
   if p_source_bytes is null or p_source_bytes not between 1 and 45000000
     or p_clip_bytes is null or p_clip_bytes not between 1 and 45000000
     or p_duration_seconds is null or p_duration_seconds not between 0.01 and 60
@@ -651,7 +653,7 @@ begin
     v_post.id, p_author_profile_id, p_upload_id, p_source_bytes, p_duration_seconds
   );
   update public.social_post_videos
-    set object_key = 'social-video/' || p_upload_id || '/clip.mp4',
+    set object_key = p_clip_object_key,
       content_type = 'video/mp4', byte_size = p_clip_bytes
     where post_id = v_post.id;
   update public.social_video_uploads set source_cleanup_due = true where id = p_upload_id;
@@ -661,8 +663,8 @@ begin
 end;
 $$;
 
-revoke all on function public.create_social_short_video_post(uuid,text,text,text,text,text,text,text[],text,boolean,text,text,uuid,bigint,bigint,numeric,text[]) from public, anon, authenticated;
-grant execute on function public.create_social_short_video_post(uuid,text,text,text,text,text,text,text[],text,boolean,text,text,uuid,bigint,bigint,numeric,text[]) to service_role;
+revoke all on function public.create_social_short_video_post(uuid,text,text,text,text,text,text,text[],text,boolean,text,text,uuid,bigint,bigint,numeric,text,text[]) from public, anon, authenticated;
+grant execute on function public.create_social_short_video_post(uuid,text,text,text,text,text,text,text[],text,boolean,text,text,uuid,bigint,bigint,numeric,text,text[]) to service_role;
 
 create or replace function public.attach_social_post_extra_photo(
   p_post_id uuid, p_owner_profile_id uuid, p_media_id uuid, p_position integer,
@@ -847,7 +849,7 @@ begin
       from public.social_post_videos video
       join public.social_video_uploads upload on upload.id = video.upload_id
         and upload.claimed_post_id = v_post.id
-        and (upload.object_key = video.object_key or video.object_key = 'social-video/' || upload.id || '/clip.mp4')
+        and (upload.object_key = video.object_key or video.object_key = 'social-video/' || upload.id || '/clip.mp4' or video.object_key ~ ('^social-video/' || upload.id::text || '/[0-9a-f-]{36}/clip[.]mp4$'))
       where video.post_id = v_post.id and video.author_profile_id = v_post.author_profile_id
     ) item;
     v_body := v_post.body;

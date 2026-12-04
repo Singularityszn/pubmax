@@ -451,7 +451,7 @@ alter table public.social_post_media_uploads drop column screened;
 
 drop function public.remove_reported_social_content_admin(uuid,uuid,text);
 
-drop function public.create_social_short_video_post(uuid,text,text,text,text,text,text,text[],text,boolean,text,text,uuid,bigint,bigint,numeric,text[]);
+drop function public.create_social_short_video_post(uuid,text,text,text,text,text,text,text[],text,boolean,text,text,uuid,bigint,bigint,numeric,text,text[]);
 
 create function public.create_social_short_video_post(
   p_author_profile_id uuid, p_author_handle text, p_kind text, p_visibility text, p_body text,

@@ -9922,6 +9922,7 @@ export type Database = {
           p_upload_id: string | null;
           p_source_bytes: number | null;
           p_clip_bytes: number | null;
+          p_clip_object_key: string | null;
           p_duration_seconds: number | null;
           p_tag_handles?: string[] | null;
         };
