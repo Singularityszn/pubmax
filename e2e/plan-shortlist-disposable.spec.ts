@@ -104,6 +104,9 @@ test("expired evidence drops its budget claim and expired links reject reads and
   const context = await browser.newContext({ ...testInfo.project.use });
   try {
     const guest = await context.newPage();
+    const guestAccount = await seedRealPlanHost(guest);
+    try {
+    await completeRealPlanHostOnboarding(guest);
     await guest.goto(invite);
     await expect(guest.getByRole("link", { name: "Disposable menu" })).toHaveCount(2);
     await expect(guest.getByText("Listed pint meets the per-pint limit", { exact: true })).toHaveCount(2);
@@ -114,7 +117,9 @@ test("expired evidence drops its budget claim and expired links reject reads and
     await expect(guest.getByText("No current listed pint price", { exact: true })).toHaveCount(2);
     await expect(guest.getByText("No current listed pint to check against the limit", { exact: true })).toHaveCount(2);
     if (process.env.PW_SHORTLIST_EVIDENCE) await guest.screenshot({ path: join(process.env.PW_SHORTLIST_EVIDENCE, `${testInfo.project.name}-aged-price.png`) });
-    const vote = await guest.request.post(`/api/invite/${host.token}/vote`, { headers: { "x-invite-voter": crypto.randomUUID() }, data: { venueId: options[0].venueId } });
+    const voteResponse = guest.waitForResponse((response) => response.url().endsWith(`/api/invite/${host.token}/vote`) && response.request().method() === "POST");
+    await guest.getByRole("button", { name: `Vote for ${options[0].venueName}` }).click();
+    const vote = await voteResponse;
     expect(vote.status()).toBe(200);
     expect((await vote.json()).shortlist.options.every((option: { listedPint: unknown }) => option.listedPint === null)).toBe(true);
     const replay = await page.request.post("/api/plans", { headers: { "idempotency-key": key }, data: body });
@@ -125,9 +130,12 @@ test("expired evidence drops its budget claim and expired links reject reads and
     expect((await db.from("plan_shortlists").update({ expires_at: "2020-01-01T00:00:00Z" }).eq("plan_id", planId)).error).toBeNull();
     await guest.reload();
     await expect(guest.getByText(/invite link has expired/i)).toBeVisible();
-    const expired = await guest.request.post(`/api/invite/${host.token}/vote`, { headers: { "x-invite-voter": crypto.randomUUID() }, data: { venueId: options[0].venueId } });
+    const authorization = await vote.request().headerValue("authorization");
+    expect(authorization).toBeTruthy();
+    const expired = await guest.request.post(`/api/invite/${host.token}/vote`, { headers: { authorization: authorization! }, data: { venueId: options[0].venueId } });
     expect(expired.status()).toBe(410);
     if (process.env.PW_SHORTLIST_EVIDENCE) await guest.screenshot({ path: join(process.env.PW_SHORTLIST_EVIDENCE, `${testInfo.project.name}-expired.png`) });
+    } finally { await guestAccount.cleanup(); }
   } finally { await context.close(); }
 });
 
