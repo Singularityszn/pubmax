@@ -1,9 +1,9 @@
+import { cleanupPerfAccounts, signInPerfAccount } from "./helpers/perfRealAuth";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { expect, test, type Page } from "@playwright/test";
 
-import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { COMMUNITY_SHEET_FIXTURE_MAP_PATH } from "./helpers/communitySheetFixture";
 
 import {
@@ -39,8 +39,6 @@ import {
   exercisePrimaryAction,
   installVitalsProbe,
   readVitals,
-  SHIPPED_MAP_INIT_SCRIPT,
-  serveMapInitScript,
   timeMapUsableVenues,
   timePlanEditable,
   timeVenueSheet,
@@ -81,17 +79,6 @@ import {
 const RECORD = !!process.env.PUBMAX_CWV_RECORD;
 const SWEEP = !!process.env.PUBMAX_CWV_SWEEP;
 const RUNS = Number(process.env.PUBMAX_CWV_RUNS ?? 5);
-/**
- * Which copy of the map's cold-open init script this run measures.
- *
- * This is how the "before" half of a before-and-after table is taken without
- * reverting the working tree: the shipped script stays committed and the arm is
- * chosen at the wire. It names a file, so a run says in its own command line
- * which arm it measured, and it DEFAULTS to the shipped one rather than to no
- * interception at all - see serveMapInitScript for why an un-intercepted arm is
- * not comparable to an intercepted one.
- */
-const MAP_INIT_SCRIPT = process.env.PUBMAX_CWV_LEGACY_MAP_INIT?.trim() || SHIPPED_MAP_INIT_SCRIPT;
 const DEVICES: VitalsDevice[] = (process.env.PUBMAX_CWV_DEVICES ?? "mobile,desktop")
   .split(",")
   .map((value) => value.trim())
@@ -186,14 +173,14 @@ async function sampleRoute(
   if (temperature === "cold") {
     await coolBrowser(page);
     if (ACCOUNT_ROUTES.has(routePath)) {
-      await signInClaimedAccount(page);
+      await signInPerfAccount(page);
       // Signing in loads a page, so empty the cache it filled.
       const session = await page.context().newCDPSession(page);
       await session.send("Network.clearBrowserCache");
       await session.detach();
     }
   } else {
-    if (ACCOUNT_ROUTES.has(routePath)) await signInClaimedAccount(page);
+    if (ACCOUNT_ROUTES.has(routePath)) await signInPerfAccount(page);
     // Warm means the browser has already had this route once. The priming load
     // is not measured; it is what fills the cache the measured load reads.
     await clearSampleResidue(page, routePath);
@@ -208,20 +195,6 @@ async function sampleRoute(
 }
 
 /**
- * Vibes and the plan save need a claimed account, so they sign in through the
- * auth doubles. Every other route is measured signed out: each cold sample
- * clears the cookies and storage that hold the session.
- */
-const signedInHosts = new WeakSet<Page>();
-async function signInClaimedAccount(page: Page): Promise<void> {
-  if (!signedInHosts.has(page)) {
-    await installAuthDoubles(page);
-    signedInHosts.add(page);
-  }
-  await seedSignedIn(page, "A");
-}
-
-/**
  * The one interaction the sweep cannot suppress: a save that must really be
  * written, because the number is the acknowledgement rather than the tap.
  *
@@ -232,7 +205,7 @@ async function signInClaimedAccount(page: Page): Promise<void> {
  * adding the two together would report neither.
  */
 async function timeAcknowledgedSave(page: Page): Promise<number> {
-  await signInClaimedAccount(page);
+  await signInPerfAccount(page);
   await page.goto("/plan", { waitUntil: "load" });
   const query = page.locator("#plan-describe-first-query");
   await expect(query).toBeEditable({ timeout: PRODUCT_TIMING_CEILING_MS });
@@ -267,6 +240,8 @@ async function timeAcknowledgedSave(page: Page): Promise<number> {
   return Date.now() - startedAt;
 }
 
+test.afterEach(async () => { await cleanupPerfAccounts(); });
+
 test.describe("Core Web Vitals baseline", () => {
   test.skip(!RECORD && !SWEEP, "Spent by hand: npm run perf:cwv-sweep or perf:cwv-record.");
   // Six routes, two temperatures, five runs, under a CPU throttle. It is one
@@ -277,8 +252,9 @@ test.describe("Core Web Vitals baseline", () => {
     page,
   }, testInfo) => {
     await installVitalsProbe(page);
-    await serveMapInitScript(page, MAP_INIT_SCRIPT);
-    console.log(`[cwv] map cold-open script served from ${MAP_INIT_SCRIPT}`);
+    if (process.env.PUBMAX_CWV_LEGACY_MAP_INIT) {
+      throw new Error("Legacy map script interception disables the browser cache. Measure the shipped script instead.");
+    }
 
     // THE FIRST NAVIGATION OF A FRESH CONTEXT REPORTS NO PAINT TIMINGS AT ALL.
     // Measured on this harness: a context whose first load is `/pal` reports an

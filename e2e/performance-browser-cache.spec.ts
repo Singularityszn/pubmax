@@ -1,0 +1,37 @@
+import { createServer } from "node:http";
+import { once } from "node:events";
+import { expect, test } from "@playwright/test";
+
+import { preparePerfPage } from "./helpers/perfMeasurement";
+import { PERFORMANCE_BUDGETS } from "../lib/performanceBudgets";
+
+test("the performance page keeps the browser cache when the route list includes account pages", async ({ page }) => {
+  let assetRequests = 0;
+  const server = createServer((request, response) => {
+    if (request.url === "/asset.js") {
+      assetRequests += 1;
+      response.writeHead(200, { "content-type": "application/javascript", "cache-control": "public, max-age=3600" });
+      response.end("window.cacheProof = true;");
+      return;
+    }
+    response.writeHead(200, { "content-type": "text/html", "cache-control": "no-store" });
+    response.end('<main>Ready</main><script src="/asset.js"></script>');
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("Local cache server did not start");
+  const origin = `http://127.0.0.1:${address.port}`;
+  try {
+    await preparePerfPage(page, origin, { ...PERFORMANCE_BUDGETS.method, thirdPartyBlocked: false, cpuThrottleRate: 1, network: undefined }, [
+      { path: "/", readySelector: "main" },
+      { path: "/today", readySelector: "main", account: "claimed" },
+    ]);
+    await page.goto(origin);
+    await page.reload();
+    expect(assetRequests).toBe(1);
+  } finally {
+    server.close();
+    await once(server, "close");
+  }
+});

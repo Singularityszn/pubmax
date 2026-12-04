@@ -1,0 +1,79 @@
+import { randomBytes } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+import type { Page } from "@playwright/test";
+
+type PerfAccount = {
+  userId: string;
+  email: string;
+  password: string;
+  url: string;
+  publicKey: string;
+  admin: ReturnType<typeof createClient>;
+};
+
+const accounts = new Map<Page, PerfAccount>();
+const options = { auth: { persistSession: false, autoRefreshToken: false } };
+
+async function createPerfAccount(): Promise<PerfAccount> {
+  const url = process.env.PW_DISPOSABLE_SUPABASE_URL;
+  const publicKey = process.env.PW_DISPOSABLE_PUBLISHABLE_KEY;
+  const serviceKey = process.env.PW_DISPOSABLE_SERVICE_ROLE_KEY;
+  if (process.env.PW_DISPOSABLE_PLAN_AUTH !== "1" || !url || !publicKey || !serviceKey) {
+    throw new Error("Signed-in performance measurements require the disposable local Auth runner.");
+  }
+  const target = new URL(url);
+  if (target.protocol !== "http:" || target.hostname !== "127.0.0.1" || target.pathname !== "/" || target.search || target.hash || target.username || target.password) {
+    throw new Error("Performance Auth must use a disposable loopback Supabase instance.");
+  }
+  const admin = createClient(url, serviceKey, options);
+  const nonce = randomBytes(12).toString("hex");
+  const email = `perf-${nonce}@example.test`;
+  const password = randomBytes(32).toString("base64url");
+  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  if (created.error || !created.data.user) throw new Error("Disposable performance account creation failed.");
+  const userId = created.data.user.id;
+  try {
+    const claim = await admin.rpc("claim_pubmaxx_handle", { p_user_id: userId, p_handle: `perf_${nonce}` });
+    const row = Array.isArray(claim.data) ? claim.data[0] : claim.data;
+    if (claim.error || !row?.ok) throw new Error("Disposable performance handle claim failed.");
+    return { userId, email, password, url, publicKey, admin };
+  } catch (error) {
+    await admin.auth.admin.deleteUser(userId);
+    throw error;
+  }
+}
+
+export async function signInPerfAccount(page: Page): Promise<void> {
+  let account = accounts.get(page);
+  if (!account) {
+    account = await createPerfAccount();
+    accounts.set(page, account);
+  }
+  const client = createClient(account.url, account.publicKey, options);
+  const result = await client.auth.signInWithPassword({ email: account.email, password: account.password });
+  if (result.error || !result.data.session) throw new Error("Disposable performance sign-in failed.");
+  const session = result.data.session;
+  await page.goto("/");
+  const origin = new URL(page.url()).origin;
+  const persisted = await page.context().request.post(`${origin}/api/auth/session`, {
+    headers: { authorization: `Bearer ${session.access_token}`, origin },
+    data: { action: "persist", refreshToken: session.refresh_token },
+  });
+  if (!persisted.ok()) throw new Error(`Disposable performance session persistence failed (${persisted.status()}).`);
+  const storageKey = `sb-${new URL(account.url).hostname.split(".")[0]}-auth-token`;
+  await page.evaluate(({ storageKey, session }) => localStorage.setItem(storageKey, JSON.stringify(session)), { storageKey, session });
+}
+
+export async function cleanupPerfAccount(page: Page): Promise<void> {
+  const account = accounts.get(page);
+  if (!account) return;
+  const profile = await account.admin.from("profiles").delete().eq("user_id", account.userId);
+  if (profile.error) throw new Error("Disposable performance profile cleanup failed.");
+  const result = await account.admin.auth.admin.deleteUser(account.userId);
+  if (result.error) throw new Error("Disposable performance account cleanup failed.");
+  accounts.delete(page);
+}
+
+export async function cleanupPerfAccounts(): Promise<void> {
+  for (const page of accounts.keys()) await cleanupPerfAccount(page);
+}
