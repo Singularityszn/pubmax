@@ -552,6 +552,7 @@ function VenuePriceSummary({
   if (lane?.lane === "anchor") {
     return (
       <div className="contributorPrice">
+        {venue.anchorLabel ? <span>{venue.anchorLabel} </span> : null}
         {/* NO BAND. An anchor is a cocktail or a course, not a pint, and the
             pint terciles say nothing about it. */}
         <PriceBadge variant="current">
@@ -1112,6 +1113,7 @@ export default function VenueOverviewTab({
         foldKey="price"
         present={priceFoldPresent}
         compact={phonePrice}
+        hint={pub ? undefined : "Prices here"}
       >
         {/* Tonight's community prices sit ATOP the price on record, never
             instead of it: their own rows, their own dated badges, and the

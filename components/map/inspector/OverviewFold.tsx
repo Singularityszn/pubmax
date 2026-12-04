@@ -23,12 +23,14 @@ export default function OverviewFold({
   present = true,
   openOnMount = false,
   compact = false,
+  hint,
   children,
 }: {
   foldKey: OverviewFoldKey;
   present?: boolean;
   openOnMount?: boolean;
   compact?: boolean;
+  hint?: string;
   children: ReactNode;
 }) {
   const fold = overviewFold(foldKey);
@@ -44,7 +46,7 @@ export default function OverviewFold({
     >
       <summary className="venueOverviewFoldSummary">
         <span className="venueOverviewFoldLabel">{compact && foldKey === "price" ? "Price details" : fold.label}</span>
-        {!compact ? <span className="venueOverviewFoldHint">{fold.hint}</span> : null}
+        {!compact ? <span className="venueOverviewFoldHint">{hint ?? fold.hint}</span> : null}
       </summary>
       <div className="venueOverviewFoldBody">{children}</div>
     </details>
