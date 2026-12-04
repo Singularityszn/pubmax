@@ -1,6 +1,13 @@
 import type { Venue } from "@/lib/venues";
 import type { VenueBundlePrices } from "@/lib/venuePriceLane";
 
+// Only the slim payload knows whether the price bundle records a pint here.
+function recordedPintStamp(pin: Venue, detail: Venue): Pick<Venue, "hasRecordedPrice"> | null {
+  return detail.hasRecordedPrice === undefined && pin.hasRecordedPrice !== undefined
+    ? { hasRecordedPrice: pin.hasRecordedPrice }
+    : null;
+}
+
 export function mergeLazyDetailPins(slimPins: Venue[], detailById: Map<string, Venue>): Venue[] {
   const seen = new Set<string>();
   const merged = slimPins.map((pin) => {
@@ -34,8 +41,9 @@ export function mergeLazyDetailPins(slimPins: Venue[], detailById: Map<string, V
     const expired = pin.oldListedPrice && detail.cheapestPrice === pin.oldListedPrice.priceGbp
       ? { cheapestPrice: null, oldListedPrice: pin.oldListedPrice }
       : null;
-    const carried: Partial<Pick<Venue, "zone" | "cheapestPrice" | "cheapestPint" | "measure" | "priceSource" | "priceObservedAt" | "filterHints" | "fairPint" | "oldListedPrice">> = {
+    const carried: Partial<Pick<Venue, "zone" | "cheapestPrice" | "cheapestPint" | "measure" | "priceSource" | "priceObservedAt" | "filterHints" | "fairPint" | "oldListedPrice" | "hasRecordedPrice">> = {
       ...(pin.fairPint ? { fairPint: pin.fairPint } : {}),
+      ...recordedPintStamp(pin, detail),
       ...(featureHints ? { filterHints: featureHints } : {}),
       ...(detail.zone === undefined && pin.zone !== undefined ? { zone: pin.zone } : {}),
       ...(detail.priceObservedAt === undefined && pin.priceObservedAt !== undefined

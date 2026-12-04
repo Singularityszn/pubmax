@@ -182,6 +182,73 @@ describe("mergeCommunityPriceSignals", () => {
 describe("mergeCommunityPriceSignals trust gate", () => {
   const baseline: PricedVenueSignal = { hasPintDrops: false, latestContributorPrice: null };
 
+  it("uses a signed-in drinker's freshest recent report when the pub has only an estimate", () => {
+    const observation = { ...price("v1", 4.2, NOW - MINUTE, "beer", 1), accountVerified: true as const };
+    const merged = mergeCommunityPriceSignals(
+      signals([["v1", baseline]]),
+      new Map([["v1", observation]]),
+      NOW,
+      [{ id: "v1", cheapestPrice: null, hasRecordedPrice: false }],
+    );
+    expect(merged.get("v1")?.latestContributorPrice).toBe(4.2);
+    expect(merged.get("v1")?.latestContributorAt).toBe(NOW - MINUTE);
+  });
+
+  it("paints an account report stamped by a server clock ahead of the device", () => {
+    const observation = { ...price("v1", 4.2, NOW + MINUTE, "beer", 1), accountVerified: true as const };
+    const merged = mergeCommunityPriceSignals(
+      signals([["v1", baseline]]),
+      new Map([["v1", observation]]),
+      NOW,
+      [{ id: "v1", cheapestPrice: null, hasRecordedPrice: false }],
+    );
+    expect(merged.get("v1")?.latestContributorPrice).toBe(4.2);
+  });
+
+  it("keeps a source-listed price behind the existing corroboration gate", () => {
+    const observation = { ...price("v1", 4.2, NOW - MINUTE, "beer", 1), accountVerified: true as const };
+    const merged = mergeCommunityPriceSignals(
+      signals([["v1", baseline]]),
+      new Map([["v1", observation]]),
+      NOW,
+      [{ id: "v1", cheapestPrice: 5.1, priceSource: "Listed menu" }],
+    );
+    expect(merged.get("v1")?.latestContributorPrice).toBeNull();
+  });
+
+  it("keeps a lone account report off a pub whose listed price has expired", () => {
+    const observation = { ...price("v1", 4.2, NOW - MINUTE, "beer", 1), accountVerified: true as const };
+    const oldListedPrice = { priceGbp: 5.1, observedAt: "2025-01-10", publisher: "Listed menu" };
+    const merged = mergeCommunityPriceSignals(
+      signals([["v1", baseline]]),
+      new Map([["v1", observation]]),
+      NOW,
+      [{ id: "v1", cheapestPrice: null, hasRecordedPrice: false, oldListedPrice }],
+    );
+    expect(merged.get("v1")?.latestContributorPrice).toBeNull();
+  });
+
+  it("does not use an anonymous or expired report as the estimate's replacement", () => {
+    const venue = [{ id: "v1", cheapestPrice: null, hasRecordedPrice: false }];
+    const anonymous = price("v1", 4.2, NOW - MINUTE, "beer", 1);
+    const expired = { ...price("v1", 4.2, NOW - 31 * DAY, "beer", 1), accountVerified: true as const };
+    for (const observation of [anonymous, expired]) {
+      const merged = mergeCommunityPriceSignals(signals([["v1", baseline]]), new Map([["v1", observation]]), NOW, venue);
+      expect(merged.get("v1")?.latestContributorPrice).toBeNull();
+    }
+  });
+
+  it("keeps a lone account report off a pub whose bundle pint is listed or unknown", () => {
+    const observation = { ...price("v1", 4.2, NOW - MINUTE, "beer", 1), accountVerified: true as const };
+    const paint = (venue: { id: string; cheapestPrice: null; hasRecordedPrice?: boolean }, recordedPintVenueIds?: string[]) =>
+      mergeCommunityPriceSignals(signals([["v1", baseline]]), new Map([["v1", observation]]), NOW, [venue],
+        recordedPintVenueIds ? { recordedPintVenueIds } : null).get("v1")?.latestContributorPrice;
+    expect(paint({ id: "v1", cheapestPrice: null })).toBeNull();
+    expect(paint({ id: "v1", cheapestPrice: null }, ["v1"])).toBeNull();
+    expect(paint({ id: "v1", cheapestPrice: null, hasRecordedPrice: true })).toBeNull();
+    expect(paint({ id: "v1", cheapestPrice: null }, ["v2"])).toBe(4.2);
+  });
+
   it("does NOT restamp a pin from a single uncorroborated report", () => {
     const merged = merge(signals([["v1", baseline]]), [
       ["v1", price("v1", 4.2, NOW - MINUTE, "beer", 1)],
@@ -385,6 +452,45 @@ describe("provisionalCommunityPriceVenueIds", () => {
       corroborations: 3,
     });
     expect([...pending([["v1", revived]])]).toEqual(["v1"]);
+  });
+
+  it("does not mark a pub whose lone account pint paints the pin, and marks one with a listed price", () => {
+    const account = { ...price("v1", 4.2, NOW - MINUTE, "beer", 1), accountVerified: true as const };
+    const mark = (venue: { id: string; cheapestPrice: number | null; hasRecordedPrice?: boolean; priceSource?: string }) =>
+      provisionalCommunityPriceVenueIds(new Map([["v1", account]]), NOW, new Map(), [venue]);
+    expect(mark({ id: "v1", cheapestPrice: null, hasRecordedPrice: false }).size).toBe(0);
+    expect([...mark({ id: "v1", cheapestPrice: 5.1, priceSource: "Listed menu" })]).toEqual(["v1"]);
+    expect([...mark({ id: "v1", cheapestPrice: null })]).toEqual(["v1"]);
+  });
+
+  it("neither marks nor paints a pending submit until the server answers for it", () => {
+    const unpriced = [{ id: "v1", cheapestPrice: null, hasRecordedPrice: false }];
+    const listed = [{ id: "v1", cheapestPrice: 5.1, priceSource: "Listed menu" }];
+    const optimistic = { ...price("v1", 4.2, NOW - MINUTE, "beer", 1), pending: true as const };
+    const input = signals([["v1", { hasPintDrops: false, latestContributorPrice: null }]]);
+    for (const venues of [unpriced, listed]) {
+      expect(provisionalCommunityPriceVenueIds(new Map([["v1", optimistic]]), NOW, input, venues).size).toBe(0);
+      expect(mergeCommunityPriceSignals(input, new Map([["v1", optimistic]]), NOW, venues)).toBe(input);
+    }
+  });
+
+  it("keeps the confirmed pin figure and mark while a submit covers it", () => {
+    const unpriced = [{ id: "v1", cheapestPrice: null, hasRecordedPrice: false }];
+    const listed = [{ id: "v1", cheapestPrice: 5.1, priceSource: "Listed menu" }];
+    const input = signals([["v1", { hasPintDrops: false, latestContributorPrice: null }]]);
+    const confirmed = { ...price("v1", 5, NOW - 2 * MINUTE, "beer", 1), accountVerified: true as const };
+    const covering = {
+      ...price("v1", 4.6, NOW - MINUTE, "beer", 1),
+      pending: true as const,
+      confirmed,
+    };
+    const before = freshestPintByVenue(new Map([["v1", [confirmed]]]));
+    const during = freshestPintByVenue(new Map([["v1", [covering]]]), before);
+    expect(during).toBe(before);
+    expect(mergeCommunityPriceSignals(input, during, NOW, unpriced).get("v1")?.latestContributorPrice).toBe(5);
+    expect([...provisionalCommunityPriceVenueIds(during, NOW, input, listed)]).toEqual(["v1"]);
+    const firstReport = { ...covering, confirmed: undefined };
+    expect(freshestPintByVenue(new Map([["v1", [firstReport]]])).has("v1")).toBe(false);
   });
 
   it("returns one stable identity for 'nothing pending', so renders don't churn", () => {

@@ -63,6 +63,7 @@ import VenueDrinkPrices, { VenueDrinkAbsence } from "@/components/map/VenueDrink
 import { VenueDealPricesView } from "@/components/map/VenueDealPrices";
 import { useDealPrices } from "@/components/map/useDealPrices";
 import VenuePriceEntryPanel from "./VenuePriceEntryPanel";
+import { canReplaceEstimate } from "@/lib/communityPrice";
 import VenueSpoonsValueRow from "./VenueSpoonsValueRow";
 import OverviewFold from "./OverviewFold";
 import VenueCorrectionDoor from "./VenueCorrectionDoor";
@@ -112,7 +113,7 @@ import {
 } from "@/lib/mapExperienceLens";
 import { drinkLaneNoun, venueDrinkPriceView } from "@/lib/drinkLanes";
 import { type DrinkCategory } from "@/lib/drinks";
-import { overviewDisplayablePintGbp } from "@/lib/overviewDisplayablePint";
+import { mapPaintedPint, overviewDisplayablePintGbp } from "@/lib/overviewDisplayablePint";
 import { confirmPintActionName } from "@/lib/pintDropSecondDrinker";
 import type { ZonePintIndex } from "@/lib/zones";
 import { zoneEstimateBasisNote } from "@/lib/zonePriceEstimate";
@@ -439,8 +440,10 @@ function UnpricedPubBlock({
   hasDeals,
   door,
   oldListed,
+  replacesEstimate,
 }: {
   venue: Venue;
+  replacesEstimate: boolean;
   dropReadStatus?: VenueDropReadStatus;
   hasDeals: boolean | null;
   door: ReactNode;
@@ -457,7 +460,7 @@ function UnpricedPubBlock({
     );
   }
   if (firstDropNudgeMayClaimAbsence(dropReadStatus) && hasDeals === false) {
-    return <FirstDropNudge venueId={venue.id}>{door}</FirstDropNudge>;
+    return <FirstDropNudge venueId={venue.id} replacesEstimate={replacesEstimate}>{door}</FirstDropNudge>;
   }
   return (
     <div className="firstDropNudge" role="note">
@@ -483,8 +486,14 @@ function VenuePriceSummary({
   onConfirmPrice,
   hideLogDoor,
   priceRevealMotionClass = "",
+  replacesEstimate,
+  paintedPint,
 }: {
   venue: Venue;
+  /** The figure the pin paints and when it was observed, from `mapPaintedPint`. */
+  paintedPint: ReturnType<typeof mapPaintedPint>;
+  /** `canReplaceEstimate` for this venue, the same input the map merge uses. */
+  replacesEstimate: boolean;
   /** The decided lane, taken once by the tab and never re-decided here, so the
    *  block above and this row cannot answer from two readings of one pub. */
   lane: VenuePriceLane | null;
@@ -558,7 +567,7 @@ function VenuePriceSummary({
         <PriceBadge
           variant="current"
           band={priceBand(lane.contributorPrice, bandArea)}
-          aging={priceAgeFor("drinker", venue.latestContributorAt) === "aging"}
+          aging={priceAgeFor("drinker", paintedPint?.observedAt ?? venue.latestContributorAt) === "aging"}
         >
           {formatPrice(lane.contributorPrice)}
         </PriceBadge>
@@ -647,7 +656,7 @@ function VenuePriceSummary({
   }
 
   return isPubVenue(venue) ? (
-    <UnpricedPubBlock venue={venue} dropReadStatus={dropReadStatus} hasDeals={hasDeals} door={door} oldListed={oldListed} />
+    <UnpricedPubBlock venue={venue} dropReadStatus={dropReadStatus} hasDeals={hasDeals} door={door} oldListed={oldListed} replacesEstimate={replacesEstimate} />
   ) : null;
 }
 
@@ -1001,12 +1010,18 @@ export default function VenueOverviewTab({
       ? NO_ALCOHOL_LENS_PRICE_NOUN
       : drinkLaneNoun(leadLane);
 
-  const overviewPintGbp = overviewDisplayablePintGbp({
-    cheapestPrice: venue.cheapestPrice,
+  const replacesEstimate = canReplaceEstimate(venue, latestContributorPrice, zoneIndex);
+  const paintedPint = {
     latestContributorPrice,
     latestPintDropAt,
     communityRows: communityRows,
+    replacesEstimate,
+  };
+  const overviewPintGbp = overviewDisplayablePintGbp({
+    cheapestPrice: venue.cheapestPrice,
+    ...paintedPint,
   });
+  const lanePint = mapPaintedPint(paintedPint);
 
   // Sourced attribution from mergePriceUpdates (optional field on the runtime
   // venue object). Absent when community is fresher or no refresh exists.
@@ -1017,7 +1032,7 @@ export default function VenueOverviewTab({
   // behind and the two blocks below cannot read one pub two ways.
   const priceLane = venuePriceLane(
     venue,
-    latestContributorPrice,
+    lanePint?.priceGbp,
     sourcedPrice,
     venueBundlePrices(venue, zoneIndex),
     provisionalPrice,
@@ -1057,6 +1072,7 @@ export default function VenueOverviewTab({
       showSignInGate={priceSignInRequested}
       authLoading={priceAuthLoading}
       baselinePriceGbp={latestContributorPrice ?? venue.cheapestPrice}
+      replaceEstimate={replacesEstimate}
       latestPintDropAt={latestPintDropAt}
       focusRequest={priceFocusRequest}
       includeSignals={false}
@@ -1143,6 +1159,8 @@ export default function VenueOverviewTab({
             onLogTonightPrice={logTonightPrice}
             onConfirmPrice={onConfirmPrice}
             hideLogDoor={phonePrice}
+            replacesEstimate={replacesEstimate}
+            paintedPint={lanePint}
             priceRevealMotionClass={
               drinkPriceRows?.length ? "" : priceRevealMotionClass
             }

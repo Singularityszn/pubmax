@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { canReplaceEstimate } from "@/lib/communityPrice";
 import { mergeLazyDetailPins } from "@/lib/lazyVenueDetail";
 import type { Venue } from "@/lib/venues";
 import { pubsToGeoJSON } from "@/components/map/canvas/geojson";
@@ -61,6 +62,15 @@ describe("mergeLazyDetailPins", () => {
       priceSource: "Pub menu", priceObservedAt: "2026-11-08" };
 
     expect(mergeLazyDetailPins([slim], new Map([[detail.id, detail]]))).toEqual([detail]);
+  });
+
+  it("keeps an opened estimate-only pub replaceable when its detail record cannot say whether a pint is recorded", () => {
+    const slim = { ...venue("venue-bat-a1", "Slim A"), cheapestPrice: null, hasRecordedPrice: false };
+    const detail = { ...venue("venue-bat-a1", "Detail A"), cheapestPrice: null };
+
+    const [merged] = mergeLazyDetailPins([slim], new Map([[detail.id, detail]]));
+
+    expect(merged && canReplaceEstimate(merged, null)).toBe(true);
   });
 
   it("carries the complete pin evidence over an unpriced detail record", () => {

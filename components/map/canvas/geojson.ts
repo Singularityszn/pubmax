@@ -108,17 +108,10 @@ function pinPriceTag(
  * their type-relative band still paints. The shared price contract lives in
  * docs/rules/lib-venues-areas-listings-and-nights.md.
  *
- * A PROVISIONAL report cannot reach either read: an uncorroborated community
- * submission never becomes `latestContributorPrice` (the gate is
- * mergeCommunityPriceSignals), and an uncorroborated Pint Drop never becomes
- * `latestContributorPrice` OR `venue.cheapestPrice` either (the gate is
- * corroboratedPriceDrop in lib/venues.ts, applied by both mergeVenueDrops and
- * usePintDrops.venueSignals). So the rule the `provisional` prop states — a
- * mark, never a figure — holds for the label too, with no gate here to keep
- * in sync. Where such a pub ALSO carries a curated sourced price, that curated
- * figure still shows: it is the same price the bucket is already painting, and
- * hiding it because someone filed an unconfirmed report would be the map lying
- * about what it knows.
+ * `latestContributorPrice` holds a community figure only through `mapPintOf`
+ * (lib/communityPrice.ts): a corroborated price, or the freshest account
+ * report at a pub with only an estimate. Other uncorroborated reports never
+ * reach it.
  */
 function pinPriceStack(
   venue: Venue,
@@ -381,9 +374,8 @@ export function pubsToGeoJSON(
           story: venue.hasStory,
           drops:
             !lensActive && Boolean(signals?.hasPintDrops),
-          // Someone logged a pint price here and it is still one report short
-          // of moving the map. A mark, never a figure — the pin's colour is
-          // still `bucket`, derived from the price stack above.
+          // Someone logged a pint price here and no second drinker has
+          // confirmed it. The mark itself adds no figure.
           provisional:
             !lensActive &&
             Boolean(provisionalVenueIds?.has(venue.id)),

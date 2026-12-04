@@ -840,7 +840,7 @@ export function bundleSlimHints(bundle) {
   return { softDrinkSubtypes, recordedPintVenueIds };
 }
 
-function slimBundlePriceCoverage(slim, recordedPintVenueIds) {
+export function slimBundlePriceCoverage(slim, recordedPintVenueIds) {
   if (recordedPintVenueIds === null) return {};
   return {
     bundlePricesChecked: true,

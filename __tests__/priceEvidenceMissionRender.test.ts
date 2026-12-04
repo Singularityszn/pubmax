@@ -6,7 +6,11 @@ import VenuePriceSubmit from "@/components/map/VenuePriceSubmit";
 import VenuePriceEntryPanel from "@/components/map/inspector/VenuePriceEntryPanel";
 import PriceEvidenceMissionSlot from "@/components/nearme/PriceEvidenceMissionSlot";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
-import { SUBMITTABLE_DRINK_CATEGORIES, submitCategoryLabel } from "@/lib/communityPrice";
+import {
+  SUBMITTABLE_DRINK_CATEGORIES,
+  submitCategoryLabel,
+  type CommunityPrice,
+} from "@/lib/communityPrice";
 import type { PriceEvidenceMission } from "@/lib/priceEvidenceMissions";
 
 vi.mock("@/components/auth/AuthProvider", () => ({
@@ -54,6 +58,7 @@ describe("price evidence mission render", () => {
         venueName: "The Crown",
         surface: "near",
         communityPrices,
+        replaceEstimate: false,
         onDismiss: () => undefined,
       }),
     );
@@ -195,5 +200,41 @@ describe("price evidence mission render", () => {
     expect(html).toContain("venuePriceSubmit");
     expect(html).toContain("Log it");
     expect(html).toContain("Not now");
+  });
+
+  it("promises the map only while no corroborated community pint holds the pin", () => {
+    const estimateNote = "Your price goes on the map.";
+    const secondNote = "It moves the map once a second drinker reports a similar price.";
+    const pint = (row: Partial<CommunityPrice>): CommunityPrice => ({
+      venueId: "venue-estimate",
+      drinkCategory: "beer",
+      priceGbp: 4.2,
+      submittedAt: Date.now() - 60_000,
+      source: "community",
+      ...row,
+    });
+    const render = (rows: CommunityPrice[], replaceEstimate = true, mapReach: "paint" | "mark" = "paint") =>
+      renderToStaticMarkup(
+        createElement(VenuePriceSubmit, {
+          venueId: "venue-estimate",
+          venueName: "The Crown",
+          communityPrices: {
+            ...communityPrices,
+            byVenueId: new Map([["venue-estimate", rows]]),
+          } as CommunityPricesState,
+          replaceEstimate,
+          mapReach,
+          laneCategory: "beer",
+        }),
+      );
+
+    expect(render([])).toContain(estimateNote);
+    expect(render([pint({ corroborations: 1, accountVerified: true })])).toContain(estimateNote);
+    expect(render([pint({ corroborations: 1, accountVerified: true })])).not.toContain(secondNote);
+    expect(render([pint({ corroborations: 1 })])).toContain(estimateNote);
+    expect(render([pint({ corroborations: 2 })])).toContain(secondNote);
+    expect(render([pint({ corroborations: 2 })])).not.toContain(estimateNote);
+    expect(render([], false)).toContain(secondNote);
+    expect(render([], true, "mark")).not.toContain(estimateNote);
   });
 });
