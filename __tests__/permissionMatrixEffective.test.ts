@@ -3709,7 +3709,7 @@ describe("Open crawl: Open it up (0208)", () => {
       const body = { kind: "standard", visibility: "public", body: "See you at the first pub.", commentPolicy: "open", hashtags: [] };
       const response = await (await import("@/app/api/social/posts/route")).POST(request("/api/social/posts", { bearer: BEARER_ALICE, key: "permission-matrix-post-without-age", body }));
       expect(response.status, await response.clone().text()).toBe(201);
-      await expect(response.json()).resolves.toMatchObject({ post: { body: body.body, author: { handle: "alicepm" }, moderationState: "approved" } });
+      await expect(response.json()).resolves.toMatchObject({ post: { body: body.body, author: { handle: "alicepm" }, moderationState: "pending" } });
     });
   });
 

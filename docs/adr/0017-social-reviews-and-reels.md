@@ -54,14 +54,15 @@ score, never a blocked author. It is answered to that reader alone, writes
 nothing, and no venue rating, price, map layer or feed order reads it. A
 city-wide or public "top rated" list stays out.
 
-### 3. One video per post
+### 3. One video per post, held until a person watches it
 
 Video uploads go directly to Storage because phone clips can exceed the
 serverless request-body limit. The server validates and remuxes each clip
 before publication. Copying the accepted tracks avoids transcoding and removes
 container metadata from the published MP4.
 
-The [Social publication rules](../rules/lib-images-uploads-and-photo-walls.md#social-image-checks) supersede the original requirement for human review.
+Human review remains necessary because the text and photo moderation pipeline
+does not screen the whole clip. Moderators inspect both the cover and the clip.
 
 The [video upload contract](../WRITE_SURFACE_CERTIFICATION.md#appapisocialvideosuploads---social-video-upload-intents-route-96)
 owns validation, publication, access and cleanup rules. The
@@ -87,9 +88,11 @@ own lane.
 
 ### 4. Up to four photos, each screened on its own
 
-Photos 2 to 4 live in `social_post_extra_photos` (migration `0185`).
-Each uses a separate request and the same normalising pipeline.
-The [Social image rules](../rules/lib-images-uploads-and-photo-walls.md#social-image-checks) own the upload check and publication outcome.
+The first photo keeps every rule 0074 gave it. Photos 2 to 4 live in
+`social_post_extra_photos` (migration `0185`): one request each (so none
+nears a serverless body limit), the same normalising pipeline, and their own
+model check drained by the Social post cron. A pending or flagged photo is
+shown to its author only; the post and its other photos stay up.
 
 ### 5. The card is photo-first, the feed is not ranked
 
@@ -122,8 +125,8 @@ a public rating.
   rollback. The [video upload contract](../WRITE_SURFACE_CERTIFICATION.md#appapisocialvideosuploads---social-video-upload-intents-route-96)
   lists the additional migration for short-video publication. Migrations need
   the captain's separate approval.
-- The [Social publication rules](../rules/lib-images-uploads-and-photo-walls.md#social-image-checks)
-  own video publication and photo-check failures.
+- The video lane adds a moderation queue someone has to watch. Until they do,
+  a video stays with its author, which is the safe failure.
 - Signed playback URLs live for two minutes. A copied URL outlives a block or
   an audience change by at most that long; photos keep their stricter
   same-origin byte path.

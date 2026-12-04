@@ -32,11 +32,12 @@ afterEach(() => {
   push.mockReset();
 });
 
-function mount() {
+function mount(chatFirst = true) {
   act(() => {
     root.render(createElement(PalMeetingScreen, {
       appearance: DEFAULT_PAL_DRAFT.appearance,
       onMeet: () => undefined,
+      chatFirst,
     }));
   });
 }
@@ -79,5 +80,11 @@ describe("/pal answers its own question (#3363)", () => {
     type("   ");
     act(() => field().form!.requestSubmit());
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it("asks no question it gives no way to answer when the written ask is off", () => {
+    mount(false);
+    expect(container.querySelector("form input")).toBeNull();
+    expect(container.textContent).not.toContain("What kind of night are we making?");
   });
 });

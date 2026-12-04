@@ -133,7 +133,7 @@ Social ships behind one server-checked launch switch:
 **Live-state verification (captain act):**
 
 1. Confirm `PUBMAX_SOCIAL_FRIENDS_LAUNCH` is unset, empty, `1`, or `true` in Vercel **Production** environment variables.
-2. Confirm `OPENAI_API_KEY`, `SUPABASE_*`, `ADMIN_TOKEN`, and `RATE_LIMIT_SALT` are already set (avatar scan and Social photo screening).
+2. Confirm `OPENAI_API_KEY`, `SUPABASE_*`, `ADMIN_TOKEN`, and `RATE_LIMIT_SALT` are already set (avatar scan + moderation queue).
 3. Follow the [gated API deploy](DEPLOYMENT.md#gated-api-deploy) to release the environment change.
 4. Run the captain demo script below on the production host (or a staging env with the same flag and secrets).
 5. Follow the [freeze runbook](OPS_FREEZE_RUNBOOK.md) for write and public-lane availability.
@@ -264,8 +264,7 @@ Only the captain applies it after explicitly saying `apply 0224`.
 1. Open `/admin` and find **Reports from people** or **Flagged DMs**.
 2. Use **View reported post**, **View reported comment**, **View reported quote**, or **View reported attachment** to inspect the reported item.
 3. Use **Suspend** with a reason when an account needs suspension. A suspended account's card offers **Reinstate** with a reason.
-4. Use **Remove reported content** for reported illegal posts, comments, or quotes. Use **Remove story** for an illegal story.
-5. Use **Close report** or **Mark reviewed** when the content can stay public.
+4. Use **Close report** or **Mark reviewed** when review is complete. These controls clear queue entries without removing the reported content.
 
 The [permission matrix](security/PERMISSION_MATRIX.md) owns the evidence-access
 and audit limits. The historical

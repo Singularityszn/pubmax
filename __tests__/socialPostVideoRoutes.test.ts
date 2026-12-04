@@ -55,7 +55,7 @@ function videoRequest(uploadId: string): Request {
   });
 }
 
-it("publishes a valid clip at once and keeps media behind post access", async () => {
+it("publishes one checked clip and keeps its cover and shared post behind access and approval", async () => {
   state.actor = author;
   const store = memoryVideoUploadReceiver();
   if (!store) throw new Error("Missing keyless video store.");
@@ -71,7 +71,7 @@ it("publishes a valid clip at once and keeps media behind post access", async ()
   expect(posted.status).toBe(201);
   const { post } = await posted.json();
   expect(post.body).toBe("");
-  expect(post.video).toMatchObject({ reviewState: "approved", posterUrl: `/api/social/videos/${post.id}?asset=poster` });
+  expect(post.video).toMatchObject({ reviewState: "held", posterUrl: `/api/social/videos/${post.id}?asset=poster` });
   expect(post.video.durationSeconds).toBeCloseTo(1, 1);
   expect((await (await publish(videoRequest(upload.uploadId))).json()).post.id).toBe(post.id);
 
@@ -81,33 +81,40 @@ it("publishes a valid clip at once and keeps media behind post access", async ()
   const outbox = await getOutbox(request("/api/social/outbox"));
   expect(outbox.status).toBe(200);
   const { posts: [owned] } = await outbox.json();
-  expect(owned).toMatchObject({ body: "", video: { reviewState: "approved", posterUrl: post.video.posterUrl } });
+  expect(owned).toMatchObject({ body: "", video: { reviewState: "held", posterUrl: post.video.posterUrl } });
   state.outbox = [{ ...post, video: undefined, moderationState: "needs_review", status: "removed" } as SocialPostDTO];
   expect((await (await getOutbox(request("/api/social/outbox"))).json()).posts[0])
-    .toMatchObject({ status: "removed", video: { reviewState: "approved" } });
+    .toMatchObject({ status: "removed", video: { reviewState: "held" } });
   const edited = await editPost(new Request(`http://localhost/api/social/posts/${post.id}`, {
     method: "PATCH", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ expectedMutationVersion: owned.mutationVersion, body: "", visibility: "public" }),
   }), context);
   expect(edited.status).toBe(200);
   const { post: editedPost } = await edited.json();
-  expect(editedPost).toMatchObject({ body: "", visibility: "public", video: { reviewState: "approved" } });
+  expect(editedPost).toMatchObject({ body: "", visibility: "public", video: { reviewState: "held" } });
 
   const cover = () => getVideoAsset(request(post.video.posterUrl), context);
   expect((await cover()).status).toBe(404);
   state.readable = { ...editedPost, video: undefined, moderationState: "approved" };
   expect((await cover()).headers.get("Content-Type")).toBe("image/jpeg");
   const own = await getPost(request(`/api/social/posts/${post.id}`), context);
-  expect((await own.json()).post.video).toMatchObject({ reviewState: "approved", posterUrl: post.video.posterUrl });
+  expect((await own.json()).post.video).toMatchObject({ reviewState: "held", posterUrl: post.video.posterUrl });
 
   state.actor = reader;
-  const shared = await getPost(request(`/api/social/posts/${post.id}?view=shared`), context);
-  expect(shared.status).toBe(200);
-  expect((await shared.json()).post.video).toMatchObject({ reviewState: "approved", posterUrl: post.video.posterUrl });
-  expect((await cover()).headers.get("Content-Type")).toBe("image/jpeg");
+  expect((await cover()).status).toBe(404);
+  const shared = () => getPost(request(`/api/social/posts/${post.id}?view=shared`), context);
+  expect((await shared()).status).toBe(404);
+  const review = await reviewVideo(new Request("http://localhost/api/admin/social-videos", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ postId: post.id, decision: "approved" }),
+  }));
+  expect(review.status).toBe(200);
+  const approved = await shared();
+  expect(approved.status).toBe(200);
+  expect((await approved.json()).post.video).toMatchObject({ reviewState: "approved", posterUrl: post.video.posterUrl });
 });
 
-it("requires the report revision for story takedown decisions", async () => {
+it("requires a reviewed revision only for story moderation decisions", async () => {
   for (const decision of ["approved", "rejected"]) {
     for (const expectedRevision of [undefined, null, -1, 1.5, "0"]) {
       const response = await reviewVideo(new Request("http://localhost/api/admin/social-videos", {

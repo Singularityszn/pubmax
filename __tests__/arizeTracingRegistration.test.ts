@@ -28,7 +28,7 @@ import {
   traceArizeModelCall,
   traceArizeModelLoop,
 } from "@/lib/observability/arize";
-import { checkSocialImage } from "@/lib/socialPostModeration";
+import { OpenAISocialPostModerationAdapter } from "@/lib/socialPostModeration";
 
 class CapturingExporter implements SpanExporter {
   readonly spans: ReadableSpan[] = [];
@@ -292,16 +292,23 @@ describe("Arize tracing registers with keys present", () => {
     expect(exporter.spans.length).toBe(before);
   });
 
-  it("records no image bytes on a Social screening span", async () => {
-    const photo = Buffer.from("private image bytes");
-    await expect(
-      checkSocialImage(photo, {
-        apiKey: "test-openai-key",
-        fetcher: async () => Response.json({
-          results: [{ categories: { sexual: false, "violence/graphic": false } }],
+  it("records no input on a social-post moderation span", async () => {
+    const adapter = new OpenAISocialPostModerationAdapter({
+      apiKey: "test-openai-key",
+      fetcher: async () =>
+        new Response(JSON.stringify({ results: [{ flagged: false }] }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
         }),
+    });
+
+    await expect(
+      adapter.moderate({
+        postId: "post-1",
+        text: "held post text from Sam at 07700 900123",
+        imageUrl: "https://example.supabase.co/signed/photo.jpg?token=abc",
       }),
-    ).resolves.toBeUndefined();
+    ).resolves.toEqual({ decision: "approved" });
 
     await flushArizeTracing();
     const span = exporter.spans.find(
@@ -309,7 +316,8 @@ describe("Arize tracing registers with keys present", () => {
     );
     expect(span).toBeDefined();
     expect(span!.attributes["input.value"]).toBeUndefined();
-    expect(JSON.stringify(span!.attributes)).not.toContain(photo.toString("base64"));
+    expect(JSON.stringify(span!.attributes)).not.toContain("07700 900123");
+    expect(JSON.stringify(span!.attributes)).not.toContain("signed/photo.jpg");
     expect(span!.status.code).toBe(STATUS_OK);
   });
 

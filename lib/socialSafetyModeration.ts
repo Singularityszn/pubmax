@@ -57,7 +57,6 @@ export type SafetyQueues = {
 
 export type SafetyModerationAction =
   | { action: "resolve_report"; reportId: string }
-  | { action: "remove_reported_content"; reportId: string }
   | { action: "review_message"; messageId: string }
   | { action: "view_message_evidence"; messageId: string }
   | { action: "view_report_evidence"; reportId: string }
@@ -204,7 +203,7 @@ export function parseSafetyModerationAction(value: unknown): SafetyModerationAct
   const row = record(value);
   if (!row) return null;
   const keys = Object.keys(row).sort().join(",");
-  if (row.action === "resolve_report" || row.action === "remove_reported_content" || row.action === "view_report_evidence") {
+  if (row.action === "resolve_report" || row.action === "view_report_evidence") {
     return keys === "action,reportId" && isUuid(row.reportId)
       ? { action: row.action, reportId: row.reportId }
       : null;

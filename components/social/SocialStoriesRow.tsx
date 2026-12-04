@@ -139,7 +139,7 @@ export default function SocialStoriesRow({ viewerHandle }: { viewerHandle: strin
       {composing ? <StoryComposer onClose={() => setComposing(false)} onPublish={(story) => {
         read.current?.abort();
         setStories((items) => [story, ...items.filter(({ id }) => id !== story.id)]);
-        setNotice("Story posted.");
+        setNotice(story.state === "pending" ? "Story in review." : "Story posted.");
         setComposing(false);
       }} /> : null}
       {active ? <StoryViewer story={active} segments={segments} hasPrevious={activeIndex > 0} viewerHandle={viewerHandle} returnFocus={returnFocus}

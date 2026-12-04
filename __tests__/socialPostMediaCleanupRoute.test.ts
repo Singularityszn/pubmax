@@ -26,11 +26,11 @@ describe("Social photo cleanup worker", () => {
       headers: { Authorization: "Bearer cron-secret" },
     }));
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({ ok: true, stories: 0, expiredVideoUploads: 0, detached: 3, orphaned: 2 });
+    await expect(response.json()).resolves.toEqual({ ok: true, detached: 3, orphaned: 2 });
     expect(state).toEqual({ detached: 1, orphaned: 1 });
   });
 
-  it("still cleans up expired stories during emergency rollback", async () => {
+  it("skips cleanup during emergency rollback", async () => {
     vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "0");
 
     const response = await GET(new Request("http://localhost/api/cron/purge-social-media", {
@@ -38,7 +38,7 @@ describe("Social photo cleanup worker", () => {
     }));
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ok: true, stories: 0, skipped: "social_rollback" });
+    expect(await response.json()).toEqual({ ok: true, skipped: "social_rollback" });
     expect(state).toEqual({ detached: 0, orphaned: 0 });
   });
 

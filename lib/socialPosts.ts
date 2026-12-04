@@ -88,7 +88,7 @@ export type SocialPostDTO = Omit<
   venueProjected: boolean;
   /** The author's own score for the pub, shown only beside a projected venue. */
   review?: SocialPostReview | null;
-  /** One video, published immediately within the post audience. */
+  /** One video, held for review: its author sees it at once, others once approved. */
   video?: SocialPostVideo | null;
   /** Photos 2 to 4, each screened on its own (0185). */
   extraPhotos?: SocialPostExtraPhoto[];

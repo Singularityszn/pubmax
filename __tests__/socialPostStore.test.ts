@@ -72,7 +72,7 @@ describe("Social post store visibility and feeds", () => {
       .toThrow("Choose photos or one video.");
   });
 
-  it("fences keyless removal by mutation version and request key, then removes the post", async () => {
+  it("fences keyless removal by mutation version and request key, then cancels moderation", async () => {
     const store = createMemorySocialPostStore();
     const first = await store.create(alice, fields({ body: "First" }));
     const second = await store.create(alice, fields({ body: "Second" }));
@@ -80,23 +80,80 @@ describe("Social post store visibility and feeds", () => {
     await expect(store.remove(first.id, alice, 0, "remove-key-123456")).resolves.toBe(true);
     await expect(store.remove(second.id, alice, 0, "remove-key-123456"))
       .rejects.toMatchObject({ code: "IDEMPOTENCY_CONFLICT" });
-    await expect(store.read(first.id, alice)).resolves.toBeNull();
-    await expect(store.read(second.id, bob)).resolves.toMatchObject({ id: second.id });
+    const claims: string[] = [];
+    await store.processModerationQueue({
+      moderate: async ({ postId }) => { claims.push(postId); return { decision: "approved" }; },
+    });
+    expect(claims).toEqual([second.id]);
   });
 
-  it("publishes text and edits without waiting for screening", async () => {
+  it("holds durable submissions until deterministic moderation approves them", async () => {
     const store = createMemorySocialPostStore();
     const post = await store.create(alice, fields({ hashtags: ["#Camden", "Night_Out"] }));
+    const claims: string[] = [];
 
-    await expect(store.read(post.id, bob)).resolves.toMatchObject({ id: post.id, body: "A post" });
-    await store.edit(post.id, alice, post.mutationVersion, { body: "Edited" }, true);
-    await expect(store.read(post.id, bob)).resolves.toMatchObject({ id: post.id, body: "Edited" });
-    await expect(store.processModerationQueue({ moderate: async () => ({ decision: "needs_review" }) }))
-      .resolves.toMatchObject({ processed: 0 });
+    expect(post.moderationState).toBe("pending");
+    await expect(store.read(post.id, bob)).resolves.toBeNull();
+    expect(await store.processModerationQueue({
+      moderate: async ({ text }) => {
+        claims.push(text);
+        return { decision: "approved" };
+      },
+    })).toEqual({ processed: 1, approved: 1, needsReview: 0, retried: 0, terminalErrors: 0 });
+    expect(claims).toEqual(["A post\n\n#camden #night_out"]);
+    await expect(store.read(post.id, bob)).resolves.toMatchObject({
+      id: post.id,
+      author: { handle: "alice" },
+    });
   });
 
+  it("lets only the owner directly read visible pending and held posts", async () => {
+    const store = createMemorySocialPostStore();
+    const post = await store.create(alice, fields({ visibility: "private" }));
 
+    await expect(store.readOwned(post.id, alice)).resolves.toMatchObject({
+      id: post.id,
+      moderationState: "pending",
+      ownedByViewer: true,
+    });
+    await expect(store.read(post.id, bob)).resolves.toBeNull();
 
+    await store.processModerationQueue({
+      moderate: async () => ({ decision: "needs_review" }),
+    });
+    await expect(store.readOwned(post.id, alice)).resolves.toMatchObject({
+      id: post.id,
+      moderationState: "needs_review",
+      ownedByViewer: true,
+    });
+    await expect(store.read(post.id, bob)).resolves.toBeNull();
+  });
+
+  it("keeps moderation outages queued and never treats them as clean", async () => {
+    const store = createMemorySocialPostStore();
+    const post = await store.create(alice, fields());
+
+    expect(await store.processModerationQueue({
+      moderate: async () => { throw new Error("offline"); },
+    })).toEqual({ processed: 1, approved: 0, needsReview: 0, retried: 1, terminalErrors: 0 });
+    await expect(store.read(post.id, bob)).resolves.toBeNull();
+  });
+
+  it("keeps non-retryable provider failures held without a hot retry loop", async () => {
+    const store = createMemorySocialPostStore();
+    const post = await store.create(alice, fields());
+    const error = Object.assign(new Error("bad credentials"), { retryable: false });
+    expect(await store.processModerationQueue({
+      moderate: async () => { throw error; },
+    })).toEqual({ processed: 1, approved: 0, needsReview: 0, retried: 0, terminalErrors: 1 });
+    await expect(store.read(post.id, bob)).resolves.toBeNull();
+    expect(await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) }))
+      .toEqual({ processed: 0, approved: 0, needsReview: 0, retried: 0, terminalErrors: 0 });
+    await expect(store.requeueTerminalModeration()).resolves.toBe(1);
+    await expect(store.read(post.id, bob)).resolves.toBeNull();
+    expect(await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) }))
+      .toEqual({ processed: 1, approved: 1, needsReview: 0, retried: 0, terminalErrors: 0 });
+  });
 
   it("applies public, mutual-friend, private, hidden, and removed gates on direct reads", async () => {
     const store = createMemorySocialPostStore({
@@ -225,7 +282,7 @@ describe("Social post store visibility and feeds", () => {
     await expect(store.read(muted.id, bob)).resolves.toMatchObject({ id: muted.id });
   });
 
-  it("uses mutation_version compare-and-swap for every reader-visible edit and publishes content edits immediately", async () => {
+  it("uses mutation_version compare-and-swap for every reader-visible edit and moderates only sensitive changes", async () => {
     const store = createMemorySocialPostStore();
     const post = await store.create(alice, fields());
     await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
@@ -243,7 +300,7 @@ describe("Social post store visibility and feeds", () => {
 
     const edited = await store.edit(post.id, alice, 1, { body: "Changed" }, true);
 
-    expect(edited).toMatchObject({ body: "Changed", revision: 1, mutationVersion: 2, moderationState: "approved" });
+    expect(edited).toMatchObject({ body: "Changed", revision: 1, mutationVersion: 2, moderationState: "pending" });
     expect(JSON.stringify(edited)).not.toContain(alice.accountId);
     await expect(store.read(post.id, bob)).resolves.toBeNull();
   });
@@ -263,7 +320,7 @@ describe("Social post store visibility and feeds", () => {
     await expect(store.read(post.id, bob)).resolves.not.toBeNull();
   });
 
-  it("edits an existing photo description through CAS", async () => {
+  it("edits an existing photo description through CAS and moderation", async () => {
     const store = createMemorySocialPostStore();
     const post = await store.create(alice, {
       ...fields(),
@@ -271,10 +328,53 @@ describe("Social post store visibility and feeds", () => {
     });
     await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
     const edited = await store.edit(post.id, alice, 0, {}, true, { existingPhotoAltText: "Corrected description" });
-    expect(edited).toMatchObject({ photo: { altText: "Corrected description" }, revision: 1, mutationVersion: 1, moderationState: "approved" });
+    expect(edited).toMatchObject({ photo: { altText: "Corrected description" }, revision: 1, mutationVersion: 1, moderationState: "pending" });
   });
 
+  it("cannot approve a newer edit with an older in-flight moderation result", async () => {
+    const store = createMemorySocialPostStore();
+    const post = await store.create(alice, fields({ body: "First version" }));
+    let release: (() => void) | undefined;
+    const moderation = store.processModerationQueue({
+      moderate: () => new Promise((resolve) => {
+        release = () => resolve({ decision: "approved" });
+      }),
+    });
+    while (!release) await Promise.resolve();
+    await store.edit(post.id, alice, 0, { body: "Second version" }, true);
+    release();
+    await moderation;
 
+    await expect(store.read(post.id, bob)).resolves.toBeNull();
+    expect(await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) }))
+      .toMatchObject({ approved: 1 });
+    await expect(store.read(post.id, bob)).resolves.toMatchObject({ body: "Second version" });
+  });
+
+  it("isolates leased moderation items so one held request cannot block the next", async () => {
+    const store = createMemorySocialPostStore();
+    await store.create(alice, fields({ body: "Held first" }));
+    await store.create(alice, fields({ body: "Starts second" }));
+    let releaseFirst: (() => void) | undefined;
+    let secondStarted = false;
+    const processing = store.processModerationQueue({
+      moderate: ({ text }) => text.startsWith("Held first")
+        ? new Promise((resolve) => {
+            releaseFirst = () => resolve({ decision: "approved" });
+          })
+        : Promise.resolve().then(() => {
+            secondStarted = true;
+            return { decision: "approved" as const };
+          }),
+    });
+    while (!releaseFirst) await Promise.resolve();
+    await Promise.resolve();
+    const startedBeforeRelease = secondStarted;
+    releaseFirst();
+    await processing;
+
+    expect(startedBeforeRelease).toBe(true);
+  });
 });
 
 describe("Social post backend selection", () => {

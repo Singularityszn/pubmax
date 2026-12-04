@@ -58,21 +58,8 @@ Moved from [`lib/AGENTS.md`](../../lib/AGENTS.md). Authoritative policy detail l
   The Claude avatar adapter uses `lib/claudeJson.server.ts`, whose deadline also covers the body.
   Timeouts and HTTP 408, 429 and 5xx failures remain retryable.
   Completed malformed JSON remains non-retryable.
-  Social checks follow the [Social image rules](#social-image-checks).
+  Social provider failures follow the [held-content policy](../CRON_PLANE_RUNBOOK.md#failure-posture-never-fake-success).
   Regression coverage: `__tests__/profileAvatarModeration.test.ts` and `__tests__/socialPostModeration.test.ts`.
-
-<a id="social-image-checks"></a>
-
-- **Social images use a synchronous check.** `checkSocialImage` in `lib/socialPostModeration.ts` checks prepared JPEG bytes before Social post, carousel or story publication.
-  It sends a data URL to OpenAI with no text, caption or account identifier.
-  Only the `sexual` and `violence/graphic` categories refuse an image.
-  A refusal returns `IMAGE_REFUSED`. A missing key, failed request or unusable response returns `IMAGE_CHECK_UNAVAILABLE`.
-  Neither outcome publishes the photo. Accepted photos publish immediately.
-  Videos receive no automatic content check or staff approval.
-  Text, captions, comments and tags receive no content screening. There is no scheduled Social moderation queue.
-
-  The [permission matrix](../security/PERMISSION_MATRIX.md) owns reported-content access and removal authority.
-  Regression coverage: `__tests__/socialPostModeration.test.ts` and `__tests__/socialPostsRoute.test.ts`.
 
 <a id="a-pub-photo-wall-is-a-photo-wall-and-a-crosspost-is-a-promise"></a>
 

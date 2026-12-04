@@ -152,7 +152,6 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | Read Social reports or flagged DMs, resolve a report, review a DM, suspend or reinstate (`/api/admin/social-safety`) | 403 | 403 | 403 | Both an admin credential (`ADMIN_TOKEN` header or admin session) and an active moderator staff role are required. Suspension and reinstatement require a reason. Each state change writes its audit row in the same transaction. |
 | View a flagged DM attachment (`POST /api/admin/social-safety`, `view_message_evidence`) | 403 | 403 | 403 | Moderator access only. Reported content remains available after an unsend. Each read covers one flagged message and records an audit row. Photo URLs expire after 180 seconds. |
 | View reported content (`POST /api/admin/social-safety`, `view_report_evidence`) | 403 | 403 | 403 | Moderator access only. Only the post, comment or quote named by an open report is available. Evidence includes its full text and, for posts, the primary photo, every carousel photo and video. Parent threads and other items by the author are excluded. Every read writes an audit row. Media URLs expire after 180 seconds. |
-| Remove reported Social content (`POST /api/admin/social-safety`, `remove_reported_content`) | 403 | 403 | 403 | An active named moderator can hide the post, comment or quote named by an open report. The same transaction records the decision and closes the report. |
 | `social_report_evidence_audit` at the table | denied | denied | denied | RLS on with no policy or browser grant; service role can only select and insert |
 | `message_flag_reviews`, `message_flag_evidence_audit`, `social_account_moderation_audit` at the table | denied | denied | denied | RLS is on with no policy or browser grant. The service role can only select and insert. |
 | Moderator confirm, restore, review lanes, hide a price | 403 | 403 | 403 | `ADMIN_TOKEN` only |
@@ -414,7 +413,7 @@ their functions. Story routes require a verified Social account. A follower or
 current crew mate can read a public profile's approved stories. A private profile
 requires a mutual follow. Blocks, the viewer's mutes and hides, and expiry also
 apply to media requests. Only the author reads the viewer list or deletes a story.
-Only moderators review reported stories. The story reply uses the
+Only moderators review held or reported stories. The story reply uses the
 existing messaging gates. See `__tests__/socialStoriesMigrationEffective.test.ts`.
 
 ## The URL allow-list

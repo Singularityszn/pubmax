@@ -1,4 +1,3 @@
-import { checkSocialImage, SocialImageScreeningError } from "@/lib/socialPostModeration";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { publicApiError } from "@/lib/apiError";
 import { isLimited } from "@/lib/pintDrops";
@@ -158,8 +157,7 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
     }
     if (photo) {
       const prepared = await prepareSocialPhoto(photo);
-      await checkSocialImage(prepared.bytes);
-      reserved = await reserveSocialPhotoUpload(access.actor.profileId, prepared, undefined, true);
+      reserved = await reserveSocialPhotoUpload(access.actor.profileId, prepared);
       uploaded = await uploadPreparedSocialPhoto(
         access.actor.profileId,
         prepared,
@@ -187,12 +185,6 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
   } catch (error) {
     if (reserved) {
       await reconcileSocialPhotoUpload(access.actor.profileId, reserved.mediaId, reserved.generation).catch(() => false);
-    }
-    if (error instanceof SocialImageScreeningError) {
-      const unavailable = error.code === "IMAGE_CHECK_UNAVAILABLE";
-      return publicApiError(error.message, error.code, unavailable ? 503 : 422, {
-        retryable: unavailable, headers: { "Cache-Control": "private, no-store" },
-      });
     }
     if (error instanceof SocialPhotoError) {
       return publicApiError(error.message, error.code, error.code === "STORAGE_UNAVAILABLE" ? 503 : 400, { headers: { "Cache-Control": "private, no-store" } });

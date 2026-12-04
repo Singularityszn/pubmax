@@ -17,11 +17,12 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-it("refreshes a stale story report before closing it", async () => {
+it("refreshes a stale story review and uses the new revision while retaining two-field post decisions", async () => {
   // The HTTP contract supplies the revision reviewed by the moderator, then refuses an outdated decision.
   let changed = false;
   let storyApproved = false;
-  vi.stubGlobal("fetch", async (_url: string, init?: RequestInit) => {
+  let videoApproved = false;
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     if (init?.method === "POST") {
       const body = JSON.parse(String(init.body)) as Record<string, unknown>;
       if (body.storyId === "story-a") {
@@ -34,11 +35,18 @@ it("refreshes a stale story report before closing it", async () => {
           return Response.json({ ok: true });
         }
       }
+      if (body.postId === "post-a" && body.decision === "approved" && Object.keys(body).length === 2) {
+        videoApproved = true;
+        return Response.json({ ok: true });
+      }
       return Response.json({ code: "INVALID_REQUEST" }, { status: 400 });
     }
-    return Response.json({ stories: storyApproved ? [] : [{
+    if (url.endsWith("?queue=stories")) return Response.json({ stories: storyApproved ? [] : [{
       id: "story-a", kind: "photo", caption: "A pub story", created_at: "2026-12-02T00:00:00Z",
-      review_revision: changed ? 2 : 0,
+      reported: changed, review_revision: changed ? 2 : 0,
+    }] });
+    return Response.json({ videos: videoApproved ? [] : [{
+      postId: "post-a", contentType: "video/mp4", byteSize: 1024, createdAt: "2026-12-02T00:00:00Z", hasPoster: false,
     }] });
   });
   host = document.createElement("div");
@@ -47,13 +55,16 @@ it("refreshes a stale story report before closing it", async () => {
   await act(async () => root!.render(createElement(SocialVideoModeration)));
   const approve = async (id: string) => {
     const card = [...host!.querySelectorAll("article")].find((article) => article.textContent?.includes(id));
-    const button = [...(card?.querySelectorAll("button") ?? [])].find((control) => control.textContent === "Close report");
+    const button = [...(card?.querySelectorAll("button") ?? [])].find((control) => control.textContent === "Approve");
     expect(button).toBeDefined();
     await act(async () => button!.click());
   };
   await approve("story-a");
   expect(host.textContent).toContain("Reported");
   expect(host.querySelector('[role="alert"]')?.textContent).toContain("changed");
+  expect(host.textContent).toContain("Post post-a");
   await approve("story-a");
-  expect(host.textContent).toContain("No reported Social stories");
+  expect(host.textContent).toContain("No Social stories awaiting review");
+  await approve("post-a");
+  expect(host.textContent).toContain("No Social videos awaiting review");
 });

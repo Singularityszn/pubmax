@@ -1,8 +1,6 @@
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { assertCronRequest } from "@/lib/cronAuth";
-import { socialPostVideoStore } from "@/lib/socialPostVideoStore";
-import { purgeSocialStories } from "@/lib/socialStoryStore.server";
 import {
   purgeDetachedSocialPhotos,
   purgeOrphanedSocialPhotoUploads,
@@ -19,19 +17,17 @@ export const maxDuration = 30;
 export async function GET(request: Request): Promise<Response> {
   const denied = assertCronRequest(request);
   if (denied) return denied;
+  if (!isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV])) {
+    return jsonNoStore({ ok: true, skipped: "social_rollback" });
+  }
   try {
-    const stories = await purgeSocialStories();
-    if (!isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV])) {
-      return jsonNoStore({ ok: true, stories, skipped: "social_rollback" });
-    }
-    const [detached, orphaned, expiredVideoUploads] = await Promise.all([
+    const [detached, orphaned] = await Promise.all([
       purgeDetachedSocialPhotos(50),
       purgeOrphanedSocialPhotoUploads(50),
-      socialPostVideoStore().sweepExpiredUploads(20),
     ]);
-    return jsonNoStore({ ok: true, stories, detached, orphaned, expiredVideoUploads });
+    return jsonNoStore({ ok: true, detached, orphaned });
   } catch {
-    return publicApiError("Social media cleanup is unavailable.", "UNAVAILABLE", 503, {
+    return publicApiError("Social photo cleanup is unavailable.", "UNAVAILABLE", 503, {
       retryable: true,
       compatibilityFields: { ok: false },
     });

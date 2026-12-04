@@ -26,7 +26,7 @@ type SocialPostTagProposal = {
   audienceAtApproval: {
     visibility: SocialPostVisibility;
     revision: number;
-    shownAt: string | null;
+    shownAt: string;
   } | null;
   createdAt: string;
 };
@@ -197,7 +197,7 @@ function rows(value: unknown): Record<string, unknown>[] {
 
 export type SocialPostConsentStore = {
   /**
-   * Active photo tags for each post's current audience,
+   * The photo tags the tagged person approved for each post's current audience,
    * as `viewer` may read them. A null viewer is NOBODY, the signed-out London
    * lane's reader: SQL null matches no author, no tagged person and no block,
    * so only approved tags on public posts come back.
@@ -278,7 +278,7 @@ export function createSocialPostConsentStore(): SocialPostConsentStore {
         }
         if (hasAudience && (
           (item.audience_visibility !== "public" && item.audience_visibility !== "friends" && item.audience_visibility !== "private") ||
-          !Number.isInteger(item.audience_revision) || (item.audience_shown_at !== null && typeof item.audience_shown_at !== "string")
+          !Number.isInteger(item.audience_revision) || typeof item.audience_shown_at !== "string"
         )) throw new SocialPostConsentStoreError("Social consent data is unavailable.");
         return {
           id: item.proposal_id,
@@ -292,7 +292,7 @@ export function createSocialPostConsentStore(): SocialPostConsentStore {
           audienceAtApproval: hasAudience ? {
             visibility: item.audience_visibility as SocialPostVisibility,
             revision: Number(item.audience_revision),
-            shownAt: item.audience_shown_at as string | null,
+            shownAt: String(item.audience_shown_at),
           } : null,
           createdAt: item.created_at,
         };

@@ -22,7 +22,7 @@ export type DiaryDraftInput = {
   review: string;
   /** "Your usual here", private. */
   usualDrink?: string;
-  /** The raw "With" field: names and tags stay in the diary. */
+  /** The raw "With" field: names stay private, each `@handle` is asked first. */
   withWho?: string;
   /** "Tell your lot": sent only when the owner turned it on for this log. */
   shareToLot?: boolean;

@@ -53,9 +53,7 @@ beforeAll(async () => {
     if (n === 5) continue;
     const upload = db().sql(asServiceRole(`select upload_id from public.create_social_video_upload('${author}', 'video/mp4', 100);`));
     db().sql(asServiceRole(`select * from public.attach_social_post_video('${postId}', '${author}', '${upload}', 100, 1);`));
-    if (!approved) {
-      db().sql(`update public.social_post_videos set review_state='held', reviewed_at=null where post_id='${postId}';`);
-    }
+    if (approved) db().sql(asServiceRole(`select public.review_social_post_video('${postId}', 'approved');`));
   }
   for (const [number, moderation] of [[6, "approved"], [7, "pending"]] as const) {
     const mediaId = id(20 + number);

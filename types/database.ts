@@ -6823,7 +6823,6 @@ export type Database = {
           cleanup_token: string | null;
           cleanup_lease_until: string | null;
           created_at: string;
-          screened: boolean;
         };
         Insert: {
           media_id: string;
@@ -6838,7 +6837,6 @@ export type Database = {
           cleanup_token?: string | null;
           cleanup_lease_until?: string | null;
           created_at?: string;
-          screened?: boolean;
         };
         Update: {
           media_id?: string;
@@ -6853,7 +6851,6 @@ export type Database = {
           cleanup_token?: string | null;
           cleanup_lease_until?: string | null;
           created_at?: string;
-          screened?: boolean;
         };
         Relationships: [
           {
@@ -11499,13 +11496,6 @@ export type Database = {
           p_rsvp_id: string | null;
         };
         Returns: string;
-      };
-      remove_reported_social_content_admin: {
-        Args: {
-          p_staff_role_id: string | null;
-          p_report_id: string | null;
-        };
-        Returns: boolean;
       };
       remove_social_comment: {
         Args: {

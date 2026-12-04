@@ -7,7 +7,8 @@ import "server-only";
 // backend (keyless dev and tests) and the Supabase backend cannot answer the
 // same question two ways.
 //
-// (1) ONLY THE AUTHOR TAGS. The drop's stored handle must be a handle the
+// FOUR RULES, each the photo tags' rule (migration 0074) restated for a drop.
+// (1) ONLY THE AUTHOR PROPOSES. The drop's stored handle must be a handle the
 //     verified actor's ACCOUNT holds or once held, so a rename keeps the
 //     author the author; an anonymous drop takes no tags, because the inbox
 //     would name its author to the person tagged.
@@ -16,8 +17,11 @@ import "server-only";
 // (3) A BLOCK REFUSES SILENTLY. If either of the pair has blocked the other,
 //     or the relationship cannot be read, nothing is written and the answer is
 //     the same as for a tag that was written, so the tagger learns nothing.
-// (4) TAGS APPEAR IMMEDIATELY. The tagged person can withdraw the tag and the
-//     author can cancel it. The store retains these decisions as row states.
+// (4) CONSENT DECIDES. The person tagged approves or declines; they may later
+//     withdraw an approval; the tagger may cancel. Every one of those is a
+//     state on the row rather than a delete, so a declined pair cannot be
+//     proposed again. Readers see an approved handle and a count of proposals,
+//     never a proposed handle.
 //
 // A HANDLE IS READ, NEVER KEPT. A row keys both people on their profile id.
 // The handle columns record what was typed at tag time and are never printed:
@@ -193,7 +197,7 @@ export type PintDropWithTagsStore = {
   diaryTagList(ownerUserId: string, entryIds: readonly string[]): Promise<Map<string, DiaryWithTag[]>>;
   /**
    * Change who is tagged on a diary entry after it was saved. A new handle is
-   * added exactly as at creation (rules 2 to 4); a removed tag is the
+   * proposed exactly as at creation (rules 2 to 4); a removed tag is the
    * tagger's own cancel. A pair the owner cancelled may be asked again; a
    * declined one may not.
    */
@@ -291,15 +295,15 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
         taggerHandle: actorHandle,
         targetProfileId: profile.id,
         targetHandle: normalizeHandle(profile.handle),
-        state: "approved",
+        state: "proposed",
         createdAt: deps.now().toISOString(),
-        decidedAt: deps.now().toISOString(),
+        decidedAt: null,
       });
       if (written || !revive || !subject.diaryEntryId) continue;
       const [cancelled] = (await deps.rows.listForDiaryEntries([subject.diaryEntryId], ["cancelled"])).filter(
         (row) => row.targetProfileId === profile.id && row.taggerProfileId === actor.profileId,
       );
-      if (cancelled) await deps.rows.setState(cancelled.id, ["cancelled"], "approved", deps.now().toISOString());
+      if (cancelled) await deps.rows.setState(cancelled.id, ["cancelled"], "proposed", deps.now().toISOString());
     }
   }
 
@@ -328,7 +332,7 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
     const hidden = await deps.hiddenHandles([...current.values()]);
     for (const row of rows) {
       const key = keyOf(row);
-      if (!key || await deps.blocked(row.taggerProfileId, row.targetProfileId)) continue;
+      if (!key) continue;
       const summary = out.get(key) ?? { approved: [], pending: 0 };
       if (row.state === "proposed") {
         summary.pending += 1;
@@ -384,6 +388,8 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
         await deps.rows.setState(row.id, step.from, step.to, deps.now().toISOString());
       }
       if (change.add.length === 0) return;
+      // An entry holds at most WITH_TAG_MAX live tags, however many edits
+      // it has seen. A handle already tagged costs nothing.
       const live = await deps.rows.listForDiaryEntries([entryId], ["proposed", "approved"]);
       const liveHandles = new Set(live.map((row) => normalizeHandle(row.targetHandle)));
       const room = Math.max(0, WITH_TAG_MAX - live.length);

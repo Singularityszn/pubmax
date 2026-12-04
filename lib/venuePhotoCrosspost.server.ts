@@ -1,12 +1,19 @@
 import "server-only";
 
-import { checkSocialImage, SocialImageScreeningError } from "@/lib/socialPostModeration";
-
 // "Also share to your feed", and the honest answer to it.
 //
-// A crosspost needs separate Social authority and its synchronous image check.
-// Reusing the post flow preserves media reservations, cleanup, idempotency and
-// venue projection. A wall scan cannot replace Social's stricter image check.
+// A crosspost is a SECOND write to a different product with its own gate. The
+// wall takes any signed-in account with a claimed handle; the friends-launch
+// Social feed takes a VERIFIED Social actor, which is a narrower set. So the
+// checkbox is a request, never a guarantee, and this module returns which of
+// the three things really happened (`VenuePhotoCrosspostState`).
+//
+// WHY IT REUSES THE SOCIAL POST MACHINERY WHOLE: a photo on a feed has to carry
+// that feed's moderation queue, its media reservation and cleanup, its
+// idempotency and its venue projection. Writing a shortcut row would give the
+// wall a lane through Social's safety work, which is the one thing a second
+// path must never buy. The wall's own scan has already passed here; the feed
+// still runs its own, because they answer to different moderators.
 //
 // A CROSSPOST FAILURE NEVER FAILS THE WALL. The photo is already approved and
 // stored; taking the whole request down because a feed was unavailable would
@@ -98,8 +105,7 @@ export async function crosspostVenuePhotoToFeed(
     };
     const requestDigest = socialPostRequestDigest(fields, prepared.sha256, []);
 
-    await checkSocialImage(prepared.bytes);
-    reserved = await reserveSocialPhotoUpload(access.actor.profileId, prepared, mediaId, true);
+    reserved = await reserveSocialPhotoUpload(access.actor.profileId, prepared, mediaId);
     const uploaded = await uploadPreparedSocialPhoto(
       access.actor.profileId,
       prepared,
@@ -131,7 +137,6 @@ export async function crosspostVenuePhotoToFeed(
         reserved.generation,
       ).catch(() => false);
     }
-    if (error instanceof SocialImageScreeningError && error.code === "IMAGE_REFUSED") return { state: "unavailable" };
     log("error", "venue_photo.crosspost_failed", {
       route: "POST /api/venue-photos",
       error: error instanceof Error ? error.message : String(error),

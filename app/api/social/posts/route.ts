@@ -1,4 +1,3 @@
-import { checkSocialImage, SocialImageScreeningError } from "@/lib/socialPostModeration";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { publicApiError } from "@/lib/apiError";
 import { isLimited } from "@/lib/pintDrops";
@@ -102,7 +101,7 @@ function storeError(error: unknown): Response {
  * It is decided BEFORE identity and reads none: the answer is the same for
  * every caller, a bearer included, so nothing in it can describe the reader.
  * The store owns which posts are in it (`londonLane`); this route adds the
- * active photo tags read for nobody, drops withdrawn authors without adding
+ * consented photo tags read for nobody, drops withdrawn authors without adding
  * a face, and copies each post onto the allow-listed stranger's shape.
  *
  * It answers no-store like every Social read: the posts come from a store that
@@ -305,8 +304,7 @@ export async function POST(request: Request): Promise<Response> {
       if (prior && prior.digest !== digest) throw new SocialPostStoreError("IDEMPOTENCY_CONFLICT", "That post request key was already used for different content.");
       replayExistingMedia = prior !== null;
       if (!prior) {
-        await checkSocialImage(prepared.bytes);
-        reserved = await reserveSocialPhotoUpload(access.actor.profileId, prepared, mediaId, true);
+        reserved = await reserveSocialPhotoUpload(access.actor.profileId, prepared, mediaId);
         uploaded = await uploadPreparedSocialPhoto(
           access.actor.profileId,
           prepared,
@@ -351,12 +349,6 @@ export async function POST(request: Request): Promise<Response> {
     if (error instanceof SocialPostVideoError) return videoError(error);
     if (error instanceof SocialPostReviewError) {
       return publicApiError("That score could not be saved. Your post is up without it.", "REVIEW_NOT_SAVED", 409, { headers: { "Cache-Control": "private, no-store" } });
-    }
-    if (error instanceof SocialImageScreeningError) {
-      const unavailable = error.code === "IMAGE_CHECK_UNAVAILABLE";
-      return publicApiError(error.message, error.code, unavailable ? 503 : 422, {
-        retryable: unavailable, headers: { "Cache-Control": "private, no-store" },
-      });
     }
     if (error instanceof SocialPhotoError) {
       const unavailable = error.code === "STORAGE_UNAVAILABLE";

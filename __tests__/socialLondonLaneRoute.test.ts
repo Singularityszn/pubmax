@@ -99,13 +99,19 @@ beforeAll(async () => {
   await post("no area public", pub, { area: null });
   await post("london mutuals only", pub, { visibility: "friends" });
   await post("london only me", pub, { visibility: "private" });
+  await post("london held for review", pub, {});
   await post("london removed", pub, {});
   await post("london private account", shy, {});
   await post("london withdrawn author", gone, {});
   await post("london withdrawn hidden name", gone, { nameHidden: true });
   await post("london no profile row", ghost, {});
 
+  await socialPostStore().processModerationQueue({
+    moderate: async ({ text }) => ({ decision: text.includes("held") ? "needs_review" : "approved" }),
+  }, 50);
   await socialPostStore().remove(posts["london removed"]!, pub, 0, "remove-london-removed");
+  // Never moderated: still pending when the lane is read.
+  await post("london pending", pub, {});
 
   __setMemoryProfileWithdrawn(gone.profileId, true);
 });
@@ -133,18 +139,20 @@ async function lanePosts(query = ""): Promise<SocialLondonLanePost[]> {
 }
 
 describe("GET /api/social/posts?lane=london (signed out)", () => {
-  it("returns public London posts from public accounts only", async () => {
+  it("returns public, moderated, London posts from public accounts only", async () => {
     const bodies = (await lanePosts()).map((item) => item.body).sort();
     expect(bodies).toEqual(["london hidden name", "london photo at the lamb", "london public"]);
   });
 
-  it("never returns a private account, a mutuals or private post, a removed post, or a withdrawn author", async () => {
+  it("never returns a private account, a mutuals or private post, a held, pending or removed post, or a withdrawn author", async () => {
     const bodies = (await lanePosts()).map((item) => item.body);
     for (const excluded of [
       "london private account",
       "london no profile row",
       "london mutuals only",
       "london only me",
+      "london held for review",
+      "london pending",
       "london removed",
       "london withdrawn author",
       "london withdrawn hidden name",

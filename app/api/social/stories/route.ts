@@ -4,7 +4,7 @@ import { socialFreezeResponse } from "@/lib/opsFreeze";
 import { isLimited } from "@/lib/pintDrops";
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
 import { SocialPhotoError } from "@/lib/socialPostMedia.server";
-import { SocialImageScreeningError } from "@/lib/socialPostModeration";
+import { OpenAISocialPostModerationAdapter } from "@/lib/socialPostModeration";
 import { isSocialPostId } from "@/lib/socialPostPermalink";
 import { SocialPostVideoError } from "@/lib/socialPostVideoStore";
 import { SOCIAL_STORY_CAPTION_MAX } from "@/lib/socialStories";
@@ -103,17 +103,14 @@ async function publish(request: Request, actor: Parameters<typeof createSocialSt
     const media = photo instanceof File && uploadId === null ? { photo, uploadId: null }
       : photo === null && isSocialPostId(uploadId) ? { photo: null, uploadId } : null;
     if (!media) return invalid();
-    const story = await createSocialStory(actor, { id, caption: caption.trim(), venueId, ...media });
+    const story = await createSocialStory(actor, { id, caption: caption.trim(), venueId, ...media },
+      (input) => new OpenAISocialPostModerationAdapter().moderate(input));
     return story ? Response.json({ story }, { status: 201, headers }) : missing();
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError) return publicApiError("That photo is too large.", "PAYLOAD_TOO_LARGE", 413, { headers });
     if (error instanceof StoryWriteError) {
       if (error.code === "NOT_FOUND") return missing();
       return publicApiError(error.message, error.code, error.code === "IDEMPOTENCY_CONFLICT" ? 409 : 400, { headers });
-    }
-    if (error instanceof SocialImageScreeningError) {
-      const unavailable = error.code === "IMAGE_CHECK_UNAVAILABLE";
-      return publicApiError(error.message, error.code, unavailable ? 503 : 422, { retryable: unavailable, headers });
     }
     if (error instanceof SocialPhotoError && error.code !== "STORAGE_UNAVAILABLE") {
       return publicApiError(error.message, error.code, 400, { headers });

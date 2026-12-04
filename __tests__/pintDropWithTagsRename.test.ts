@@ -114,14 +114,15 @@ describe("a rename keeps the author's own tag checks true", () => {
     await expect(store.propose(aliceNow, DROP, ["priya"])).resolves.toBeUndefined();
 
     // The tagged account still decides its own tag, by profile id.
-    const inbox = await store.inbox(samNow, { lane: "approved", limit: 10 });
+    const inbox = await store.inbox(samNow, { lane: "proposed", limit: 10 });
     expect(inbox.proposals).toHaveLength(1);
     expect(inbox.proposals[0]!.taggerHandle).toBe("alice_new");
+    await store.act(samNow, inbox.proposals[0]!.id, "approve");
 
     // Check two: the author still reads her own non-public drop's tags, under
     // the tagged person's CURRENT handle.
     const summary = (await store.summaries([DROP], aliceNow)).get(DROP);
-    expect(summary).toEqual({ approved: ["priya", "sam_new"], pending: 0 });
+    expect(summary).toEqual({ approved: ["sam_new"], pending: 1 });
   });
 
   it("does not let somebody who now holds no handle of the drop act as its author", async () => {
@@ -140,25 +141,26 @@ describe("a rename keeps the author's own tag checks true", () => {
 });
 
 describe("editing a diary entry's tags after it was saved", () => {
-  it("publishes a newly added handle and takes a removed one off", async () => {
+  it("asks a newly added handle first and takes a removed one off", async () => {
     const store = createPintDropWithTagsStore(deps());
     await store.proposeOnDiary(actor(alice), ENTRY, ["sam"]);
     const [samTag] = (await store.diaryTagList(alice.authUserId, [ENTRY])).get(ENTRY)!;
-    expect(samTag).toMatchObject({ handle: "sam", state: "approved" });
+    expect(samTag).toMatchObject({ handle: "sam", state: "proposed" });
 
     await store.editDiaryTags(actor(alice), ENTRY, { add: ["priya"], remove: [samTag!.id] });
 
-    // Priya's tag appears. Sam's tag has left his inbox.
-    const priyaInbox = await store.inbox(actor(priya), { lane: "approved", limit: 10 });
+    // Priya has the consent item; Sam's proposal has left his inbox.
+    const priyaInbox = await store.inbox(actor(priya), { lane: "proposed", limit: 10 });
     expect(priyaInbox.proposals.map((item) => item.subject)).toEqual(["diary"]);
-    expect((await store.inbox(actor(sam), { lane: "approved", limit: 10 })).proposals).toEqual([]);
-    expect((await store.diarySummaries(alice.authUserId, [ENTRY])).get(ENTRY)).toEqual({ approved: ["priya"], pending: 0 });
+    expect((await store.inbox(actor(sam), { lane: "proposed", limit: 10 })).proposals).toEqual([]);
+    expect((await store.diarySummaries(alice.authUserId, [ENTRY])).get(ENTRY)).toEqual({ approved: [], pending: 1 });
   });
 
   it("withdraws an approved tag the owner takes off, so the handle stops printing", async () => {
     const store = createPintDropWithTagsStore(deps());
     await store.proposeOnDiary(actor(alice), ENTRY, ["sam"]);
-    const [item] = (await store.inbox(actor(sam), { lane: "approved", limit: 10 })).proposals;
+    const [item] = (await store.inbox(actor(sam), { lane: "proposed", limit: 10 })).proposals;
+    await store.act(actor(sam), item!.id, "approve");
     expect((await store.diarySummaries(alice.authUserId, [ENTRY])).get(ENTRY)).toEqual({ approved: ["sam"], pending: 0 });
 
     await store.editDiaryTags(actor(alice), ENTRY, { add: [], remove: [item!.id] });
@@ -166,18 +168,18 @@ describe("editing a diary entry's tags after it was saved", () => {
     expect((await store.inbox(actor(sam), { lane: "approved", limit: 10 })).proposals).toEqual([]);
   });
 
-  it("allows a tag again after its author removes it and honours the recipient’s removal", async () => {
+  it("asks again after the owner's own untag, and never after the person said no", async () => {
     const store = createPintDropWithTagsStore(deps());
     await store.proposeOnDiary(actor(alice), ENTRY, ["sam", "priya"]);
     const list = (await store.diaryTagList(alice.authUserId, [ENTRY])).get(ENTRY)!;
     const samTag = list.find((tag) => tag.handle === "sam")!;
     await store.editDiaryTags(actor(alice), ENTRY, { add: [], remove: [samTag.id] });
-    const [priyaItem] = (await store.inbox(actor(priya), { lane: "approved", limit: 10 })).proposals;
-    await store.act(actor(priya), priyaItem!.id, "withdraw");
+    const [priyaItem] = (await store.inbox(actor(priya), { lane: "proposed", limit: 10 })).proposals;
+    await store.act(actor(priya), priyaItem!.id, "decline");
 
     await store.editDiaryTags(actor(alice), ENTRY, { add: ["sam", "priya"], remove: [] });
-    expect((await store.inbox(actor(sam), { lane: "approved", limit: 10 })).proposals).toHaveLength(1);
-    expect((await store.inbox(actor(priya), { lane: "approved", limit: 10 })).proposals).toEqual([]);
+    expect((await store.inbox(actor(sam), { lane: "proposed", limit: 10 })).proposals).toHaveLength(1);
+    expect((await store.inbox(actor(priya), { lane: "proposed", limit: 10 })).proposals).toEqual([]);
   });
 
   it("refuses an entry the actor does not own, and leaves another entry's tag alone", async () => {

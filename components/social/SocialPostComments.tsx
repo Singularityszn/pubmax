@@ -132,6 +132,7 @@ function CommentItem({ postId, comment, canReply, writable, onRemove }: {
     <li>
       <strong>@{comment.author.handle}</strong> {comment.body}
       {time ? <time dateTime={comment.createdAt}>{time}</time> : null}
+      {!approved ? <span className="socialPostComments__meta">In review</span> : null}
       <div className="socialPostComments__actions">
         {approved && canReply ? (
           <button type="button" aria-expanded={threadOpen} aria-controls={threadId} onClick={() => setThreadOpen(!threadOpen)}>Replies</button>

@@ -7,7 +7,7 @@
 //                                             -> 201 { entry, shared, tagsSent? }
 //   POST { action: "update", id, visitedOn?, rating?, review?, usualDrink?, withAdd?, withRemove? }
 //                                             -> 200 { entry, tagsSent? } (the owner's own entry, corrected;
-//                                                `withAdd` is a raw field whose @handles become tags,
+//                                                `withAdd` is a raw field whose @handles are proposed,
 //                                                `withRemove` the ids of tags the owner takes off)
 //   POST { action: "delete", id }             -> 200 { ok: true } (the owner's own entry, removed)
 //
@@ -26,7 +26,7 @@
 // way, and `shared` says whether the post was written.
 //
 // "With" (0207): `withWho` is the raw field. Its free-text names are kept on
-// the entry; each `@handle` becomes an active tag in that person's tag inbox
+// the entry; each `@handle` becomes a PROPOSAL in that person's tag inbox
 // (lib/pintDropWithTagsStore.ts), made in the name of the same verified Social
 // account and refused silently across a block. `tagsSent` is false only when
 // this account has no verified Social account to ask from, or the tag store is
@@ -144,8 +144,8 @@ function readWithRemove(value: unknown): string[] | null {
   return value.every((id) => typeof id === "string" && DIARY_ENTRY_ID.test(id)) ? (value as string[]) : null;
 }
 
-// "With" edits use the shared tag store. Removal is the owner's cancel.
-// The tags use the authority
+// "With" on an edit: each new `@handle` is a proposal through the one consent
+// path, each removed tag is the owner's cancel. The tags are asked in the name
 // of the session's own Social account, checked against the diary's owner, as
 // at creation. False when there is no such account or the store is down.
 async function editTags(

@@ -407,12 +407,19 @@ export function createMemorySocialInteractionStore(options: {
         body,
         author: { handle: actor.handle },
         authorProfileId: actor.profileId,
-        moderationState: "approved",
+        moderationState: "pending",
         status: "visible",
         createdAt: now().toISOString(),
       };
       comments.set(id, row);
-      addNotification(source.authorProfileId, actor.profileId, "comment", postId);
+      jobs.set(`comment:${id}`, {
+        kind: "comment",
+        id,
+        text: body,
+        sourceAuthorProfileId: source.authorProfileId,
+        attempts: 0,
+        nextAttemptAt: now().getTime(),
+      });
       return commentDTO(row, actor);
     },
 
@@ -463,12 +470,19 @@ export function createMemorySocialInteractionStore(options: {
         visibility: input.visibility,
         author: { handle: actor.handle },
         authorProfileId: actor.profileId,
-        moderationState: "approved",
+        moderationState: "pending",
         status: "visible",
         createdAt: now().toISOString(),
       };
       quotes.set(id, row);
-      addNotification(source.authorProfileId, actor.profileId, "quote", postId);
+      jobs.set(`quote:${id}`, {
+        kind: "quote",
+        id,
+        text: body,
+        sourceAuthorProfileId: source.authorProfileId,
+        attempts: 0,
+        nextAttemptAt: now().getTime(),
+      });
       return row;
     },
 

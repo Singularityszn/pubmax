@@ -12,7 +12,6 @@
 import Link from "next/link";
 
 import EmptyState from "@/components/ui/empty-state";
-import { HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
 import type { ContributionDoorStatus } from "@/lib/contributionGateStatus";
 
 type ContributionGateDoorProps = {
@@ -28,7 +27,7 @@ export default function ContributionGateDoor({
     <div className="contributionGateDoor" role="status">
       <EmptyState
         title={`Choose a handle to ${subject}.`}
-        action={<Link href={HANDLE_CLAIM_NEXT}>Choose a handle</Link>}
+        action={<Link href="/u/you">Choose a handle</Link>}
       />
     </div>
   );

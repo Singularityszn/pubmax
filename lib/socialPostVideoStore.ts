@@ -156,7 +156,7 @@ export function createMemorySocialPostVideoStore(options: { now?: () => Date } =
       if (upload.clip) upload.bytes = null;
       const video: MemoryVideo = {
         postId, author: actor.profileId, uploadId, contentType: upload.clip ? "video/mp4" : upload.contentType,
-        byteSize: upload.clip?.byteSize ?? byteSize, durationSeconds, reviewState: "approved", createdAt: now().toISOString(),
+        byteSize: upload.clip?.byteSize ?? byteSize, durationSeconds, reviewState: "held", createdAt: now().toISOString(),
       };
       videos.set(postId, video);
       return ownDTO(video);

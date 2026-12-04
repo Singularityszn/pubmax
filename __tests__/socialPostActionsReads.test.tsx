@@ -124,16 +124,16 @@ const heldPhotoPost: SocialPostDTO = {
   createdAt: "2026-11-20T18:00:00.000Z", updatedAt: "2026-11-20T18:00:00.000Z",
 };
 
-it.each(["pending", "needs_review"] as const)("replaces a held primary photo with an unpublished status in the grid and gallery (%s)", async (moderationState) => {
+it.each(["pending", "needs_review"] as const)("replaces a held primary photo with a review status in the grid and gallery (%s)", async (moderationState) => {
   const post = { ...heldPhotoPost, moderationState };
   await act(async () => root.render(createElement(SocialMediaTiles, { posts: [post] })));
   expect(host.querySelector('img[src="/api/social/media/held-photo"]')).toBeNull();
-  expect(host.querySelector('[role="status"]')).not.toBeNull();
+  expect(host.querySelector('[role="status"]')?.textContent).toMatch(/review/i);
   expect(host.querySelector('a')?.getAttribute("href")).toBe(`/social?post=${post.id}&view=gallery`);
 
   await act(async () => root.render(createElement(SocialPostCard, { post })));
   expect(host.querySelector('img[src="/api/social/media/held-photo"]')).toBeNull();
-  expect(host.querySelector('[role="status"]')).not.toBeNull();
+  expect(host.querySelector('[role="status"]')?.textContent).toMatch(/review/i);
   expect(host.textContent).toContain(post.body);
 
   await act(async () => root.render(createElement(SocialPostCard, { post: { ...post, moderationState: "approved" } })));
@@ -150,7 +150,7 @@ it("withholds a held primary carousel photo while retaining independently approv
   }] };
   await act(async () => root.render(createElement(SocialPostCard, { post })));
   expect(host.querySelector('img[src="/api/social/media/held-photo"]')).toBeNull();
-  expect(host.querySelector('[role="status"]')).not.toBeNull();
+  expect(host.querySelector('[role="status"]')?.textContent).toMatch(/review/i);
   expect(host.querySelector('img[alt="Pub garden"]')?.getAttribute("src")).toBe("/api/social/extra-photos/approved-extra");
 });
 
@@ -165,13 +165,13 @@ it.each(["pending", "needs_review"] as const)("withholds held video media and pl
   const onOpenVideo = vi.fn();
   await act(async () => root.render(createElement(SocialMediaTiles, { posts: [post] })));
   expect(host.querySelector("img, video, svg")).toBeNull();
-  expect(host.querySelector('[role="status"]')?.textContent).toMatch(/video.*unpublished/i);
+  expect(host.querySelector('[role="status"]')?.textContent).toMatch(/video.*review/i);
   expect(host.querySelector("a")?.getAttribute("href")).toBe(`/social?post=${post.id}&view=gallery`);
 
   await act(async () => root.render(createElement(SocialPostCard, { post, onOpenVideo })));
   expect(host.querySelector("video, [aria-label='Watch full screen']")).toBeNull();
   expect(host.querySelector(`img[src="${post.video!.posterUrl}"]`)).toBeNull();
-  expect(host.querySelector('[role="status"]')?.textContent).toMatch(/video.*unpublished/i);
+  expect(host.querySelector('[role="status"]')?.textContent).toMatch(/video.*review/i);
   expect(host.textContent).toContain(post.body);
 
   const approved = { ...post, moderationState: "approved" as const };

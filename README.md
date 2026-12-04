@@ -612,7 +612,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   Choose **Delete** below your own comment, then **Delete comment** to confirm. Deleting a root comment also hides its replies. Choose **Report comment** below another person's approved comment to select a reason.
 
-  Comments, replies and quotes publish immediately. They follow the post’s visibility and block rules.
+  New comments and replies appear to you as **In review**. Other readers see them only after automated moderation approves them. Quote posts also require approval. Flagged text stays hidden from other readers without a manual-review queue. Approved text follows the post's visibility rules. The [Social interaction contract](docs/WRITE_SURFACE_CERTIFICATION.md#appapisocialinteractions---verified-social-interactions-and-governance-route-80) describes feature-request status and staff history.
 
   On profiles, **Posts** offers **Grid** and **List** when the loaded posts include photos or videos. **Grid** shows media posts in three square columns, with a play marker on videos from approved posts. **List** also shows text-only posts. The section follows profile privacy and each post's audience.
 
@@ -620,11 +620,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   On a pub page, **Tagged here** shows a sideways strip of media posts you can read with permission to see that pub tag. The strip stays hidden when no media is available. Select a profile or pub tile to open the post. Videos from approved posts offer **Watch full screen**.
 
-  Social text, captions, comments and tags publish without automatic content filtering. Videos publish immediately without a content check or staff approval.
-
-  Photos receive an instant check for explicit sexual content and graphic violence. A refused photo shows **Choose a different image.** If the check is unavailable, the photo does not publish. Try again when prompted.
-
-  You can report content and block or mute people. Staff can remove reported illegal content.
+  While a post awaits review, its primary photo shows **Photo awaiting review.** instead of the image. Its video shows **Video awaiting review.** without a poster or playback controls. Approved extra photos can remain visible in the same post.
 
   Choose **Share post** on an approved public or friends-only post. **Share via…** opens your device's sharing options when available. **Copy link** copies its `/social?post=<postId>` link. **Send to chat** lets you select an existing conversation, then choose **Send link**. Sharing keeps the post's audience restrictions.
 
@@ -676,7 +672,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
   2. Add an optional caption and pub tag.
   3. Choose **Post story**.
 
-  Videos use the [post-video formats and limits](#social-video-posts). Stories expire after 24 hours. Photos receive an upload check. Videos publish immediately.
+  Videos use the [post-video formats and limits](#social-video-posts). Stories expire after 24 hours. A story marked **In review** stays visible only to you until approval. Photos receive an automated check. Videos require a moderator.
 
   Open a person's story ring to watch. Tap the left or right side, or use the arrow keys, to change stories. Hold the story to pause it, or choose **Pause story**. Videos start without sound. With reduced motion enabled, choose **Play story** to start. Swipe down, press Escape, or choose **Close story** to return to Social.
 
@@ -686,7 +682,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   Choose **Add video** in a new post to select one MP4 or MOV clip. Clips can be up to 60 seconds and 45 MB. The clip needs H.264 video and, if it has sound, AAC audio. A video post cannot also contain photos.
 
-  The app creates the cover image automatically. A caption is optional. Choose **Post** to publish the video to your chosen audience.
+  The app creates the cover image automatically. A caption is optional. Choose **Post** to submit the video. Your video and cover stay visible only to you until a moderator approves the video. Approval keeps your chosen audience restrictions.
 
   Choose **Watch full screen** to open a reel. Tap the video to pause or play it. Sound starts off. The sound control changes sound for all reels in the viewer. Swipe vertically to change reels. Only the reel in view plays.
 

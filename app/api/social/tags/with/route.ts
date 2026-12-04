@@ -1,7 +1,8 @@
 // "With" handle tags on a Pint Drop (lib/pintDropWithTagsStore.ts).
 //
-// POST adds tags through the shared Pint Drop tag store. A blocked pair is
-// refused silently, so the answer is the
+// POST proposes: the drop's author names up to six claimed handles. Each one
+// becomes a proposal in that person's tag inbox, never a fact on the drop. A
+// pair with a block between them is refused silently, so the answer is the
 // same `{ ok: true }` whether the tag was written or not.
 //
 // GET reads what a drop may print: approved handles and a count of the rest.

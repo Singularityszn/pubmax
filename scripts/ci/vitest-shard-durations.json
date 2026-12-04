@@ -51,6 +51,7 @@
   "__tests__/adminSessionClient.test.ts": 110,
   "__tests__/adminSessionRoute.test.ts": 313,
   "__tests__/adminSocialModeration.test.tsx": 1090,
+  "__tests__/adultOnFile.test.ts": 20,
   "__tests__/adultSelfAssertionMigration.test.ts": 11,
   "__tests__/adultSelfAssertionRoute.test.ts": 58,
   "__tests__/agentsMdPointers.test.ts": 195,

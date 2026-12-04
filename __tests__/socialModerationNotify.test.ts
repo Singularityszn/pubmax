@@ -188,16 +188,34 @@ describe("social moderation operator alert", () => {
     ).toBe(true);
   });
 
-  it("new text posts leave no moderation backlog", async () => {
+  it("inspectModerationBacklog counts stranded terminal jobs in memory", async () => {
     const store = createMemorySocialPostStore({
       now: () => new Date("2026-08-08T12:00:00.000Z"),
     });
     await store.create(actor, baseFields("held one"));
     await store.create(actor, baseFields("held two"));
 
-    const at = Date.parse("2026-08-08T12:45:00.000Z");
-    const backlog = await store.inspectModerationBacklog(at);
-    expect(backlog).toMatchObject({ pending: 0, strandedTerminal: 0 });
-    expect(evaluateSocialModerationFindings(backlog).findings).toEqual([]);
+    // Non-retryable failures strand immediately (exhausted / terminal hold).
+    const failing = {
+      moderate: async () => {
+        throw Object.assign(new Error("OpenAI down"), { retryable: false });
+      },
+    };
+    const drain = await store.processModerationQueue(failing, 20);
+    expect(drain.terminalErrors).toBe(2);
+
+    const backlog = await store.inspectModerationBacklog(
+      Date.parse("2026-08-08T12:45:00.000Z"),
+    );
+    expect(backlog.pending).toBe(2);
+    expect(backlog.strandedTerminal).toBe(2);
+    expect(backlog.oldestPendingAgeMs).toBeGreaterThan(0);
+
+    const { findings } = evaluateSocialModerationFindings(backlog, {
+      terminalErrors: 2,
+      retried: 0,
+    });
+    expect(findings.some((f) => f.kind === "stranded_terminal")).toBe(true);
+    expect(findings.some((f) => f.kind === "repeated_failures")).toBe(true);
   });
 });

@@ -172,7 +172,6 @@ export async function reserveSocialPhotoUpload(
   ownerProfileId: string,
   prepared: PreparedSocialPhoto,
   requestedMediaId?: string,
-  screened = false,
 ): Promise<UploadedSocialPhoto> {
   const mediaId = requestedMediaId ?? randomUUID();
   const generation = randomUUID();
@@ -190,14 +189,6 @@ export async function reserveSocialPhotoUpload(
   if (error || !row || typeof row.media_id !== "string" || typeof row.generation !== "string" ||
     typeof row.object_key !== "string") {
     throw new SocialPhotoError("STORAGE_UNAVAILABLE", "Photo storage is unavailable.");
-  }
-  if (screened) {
-    const { data: marked, error: markError } = await requireSupabaseAdmin()
-      .from("social_post_media_uploads").update({ screened: true })
-      .eq("media_id", row.media_id).eq("generation", row.generation)
-      .eq("owner_profile_id", ownerProfileId).eq("sha256", prepared.sha256)
-      .eq("state", "staged").select("media_id").maybeSingle();
-    if (markError || !marked) throw new SocialPhotoError("STORAGE_UNAVAILABLE", "Photo storage is unavailable.");
   }
   return { ...prepared, mediaId: row.media_id, generation: row.generation, objectKey: row.object_key };
 }

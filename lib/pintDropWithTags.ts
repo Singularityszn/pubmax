@@ -1,7 +1,21 @@
-// Split the Pint Drop “With” field into names and account tags.
+// "With" on a Pint Drop: free text for people who are not on PUBMAXX, and
+// consented handle tags for people who are (WEEK1_HYGIENE_BUILD round 2, "Tag
+// who you went with"). This leaf is the reading rule both halves share, and it
+// is browser-safe: the composer, the preview card and the server all ask here.
+//
+// A HANDLE APPEARS ONLY AFTER CONSENT. A tagged handle is a proposal, never a
+// fact. It goes to that person's tag inbox (app/social/SocialTagInbox.tsx) as
+// the tag kind "with". Until they approve it the drop says "with 1 person" and
+// never the handle; after approval it says "with @sam" and links to them; a
+// decline, a withdrawal or the tagger's cancel take it off the drop. So no
+// `@token` the writer typed may ever reach the drop's note: `splitWithInput`
+// takes every one of them out of the free text, whether or not it names a
+// real account, because a typed handle that happened to be blocked or private
+// would otherwise print anyway.
 
 import { normalizeHandle } from "@/lib/handleNormalize";
 
+/** The most handles one drop may propose, the same cap as the free text. */
 export const WITH_TAG_MAX = 6;
 
 /** The tag kinds the inbox reads. "photo" is the Social post photo tag. */
@@ -27,7 +41,7 @@ const WITH_SEPARATOR_RE = /[,\s]+/;
 
 /**
  * Split the "With" field into the free-text names it keeps and the handles it
- * collects. A token that starts with `@` is a handle; everything else is a
+ * proposes. A token that starts with `@` is a handle; everything else is a
  * name and stays in the note exactly as it did before tags existed. Picked
  * handles (from the search) are added by the caller and merged here.
  */

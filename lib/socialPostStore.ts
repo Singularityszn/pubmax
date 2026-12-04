@@ -442,9 +442,9 @@ const LONDON_LANE_CURSOR_SCOPE = "signed-out:london";
 /**
  * THE LONDON LANE'S RULE, in one place for both backends and the photo door.
  *
- *   1. The Across-town rule read for nobody (`feedAllows`): visible, public,
- *      and in the approved state. Hidden, removed, unpublished, friends-only
- *      and private posts stay out.
+ *   1. The Across-town rule read for nobody (`feedAllows`): visible, approved
+ *      by moderation, public. A hidden or removed post, one still in review,
+ *      and every friends-only or private post stay out.
  *   2. London: an area tag from London's patches (`isLondonLaneArea`).
  *   3. The author's ACCOUNT is public (`lib/accountVisibility.ts`). An account
  *      the store cannot find answers absent and stays out: an account that
@@ -570,14 +570,14 @@ export function createMemorySocialPostStore(options: {
         ...fields,
         ...(video ? { hasVideo: true } : {}),
         status: "visible",
-        moderationState: "approved",
+        moderationState: "pending",
         featureRequest: fields.kind === "feature_request"
           ? { status: "submitted", staffResponse: null }
           : null,
         revision: 0,
         mutationVersion: 0,
         editedAt: null,
-        moderatedAt: timestamp,
+        moderatedAt: null,
         createdAt: timestamp,
         updatedAt: timestamp,
       };
@@ -588,6 +588,14 @@ export function createMemorySocialPostStore(options: {
         videoRequests.set(requestKey, { postId: post.id, digest: requestDigest });
       }
       rows.set(post.id, post);
+      jobs.set(post.id, {
+        postId: post.id,
+        revision: 0,
+        mediaId: fields.photo?.mediaId ?? null,
+        objectKey: createOptions.media?.objectKey ?? null,
+        nextAttemptAt: 0,
+        attempts: 0,
+      });
       return socialPostDTO(post, { exactVenue: true, viewerProfileId: actor.profileId });
     },
     async edit(id, actor, expectedMutationVersion, changes, moderationSensitive, editOptions) {
@@ -612,9 +620,21 @@ export function createMemorySocialPostStore(options: {
         revision: actualContentChange ? current.revision + 1 : current.revision,
         mutationVersion: current.mutationVersion + 1,
         editedAt: actualContentChange ? timestamp : current.editedAt,
+        moderationState: actualContentChange ? "pending" : current.moderationState,
+        moderatedAt: actualContentChange ? null : current.moderatedAt,
         updatedAt: timestamp,
       };
       rows.set(id, post);
+      if (actualContentChange) {
+        jobs.set(id, {
+          postId: id,
+          revision: post.revision,
+          mediaId: post.photo?.mediaId ?? null,
+          objectKey: null,
+          nextAttemptAt: 0,
+          attempts: 0,
+        });
+      }
       return socialPostDTO(post, { exactVenue: true, viewerProfileId: actor.profileId });
     },
     async remove(id, actor, expectedMutationVersion, idempotencyKey) {
@@ -1397,9 +1417,9 @@ export function socialPostStore(): SocialPostStore {
  * A card the server writes for its author on their say-so ("Tell your lot"):
  * "@sam was at the Lamb", "@sam ranked the Lamb above the Harp". It is an
  * ordinary post in every way that matters: mutuals only, carries the venue,
- * publishes immediately, and its author edits or deletes it like any other.
- * Only the words are the server's, so no tag, no photo, no hashtag and never
- * a hidden name. The caller decides consent and
+ * starts `pending` in the same moderation queue, and its author edits or
+ * deletes it like any other. Only the words are the server's, so no tag, no
+ * photo, no hashtag and never a hidden name. The caller decides consent and
  * verifies the actor; this writes exactly one post.
  */
 export async function createSystemSocialPostCard(

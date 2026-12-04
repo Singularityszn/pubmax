@@ -327,16 +327,6 @@ export default function SocialSafetyModeration() {
                   <AccountBadge state={report.targetAccountState} />
                 </div>
                 <div className="admin-actions">
-                  {report.kind !== "profile" ? (
-                    <button
-                      type="button"
-                      className="admin-btn admin-keep"
-                      disabled={busy}
-                      onClick={() => void post(report.reportId, { action: "remove_reported_content", reportId: report.reportId })}
-                    >
-                      Remove reported content
-                    </button>
-                  ) : null}
                   <button
                     type="button"
                     className="admin-btn"

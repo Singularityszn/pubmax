@@ -53,10 +53,11 @@ async function postTags(dropId: string, handles: readonly string[]): Promise<{ o
 }
 
 /**
- * Add the "With" tags once the drop has an id. Fail-soft:
+ * Send the "With" handles to the tag inbox once the drop has an id. Fail-soft:
  * the drop has already landed, and a tag that did not send leaves it saying
- * nothing about that person. A transient failure is tried once more.
- * A handle already sent for this drop is skipped.
+ * nothing about that person, which is the consented default anyway. A
+ * transient failure is tried once more; a handle already sent for this drop
+ * is skipped.
  */
 export async function proposeWithTags(dropId: string, handles: readonly unknown[]): Promise<boolean> {
   if (!dropId || !Array.isArray(handles)) return false;

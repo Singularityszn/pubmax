@@ -12,7 +12,7 @@ type Props = {
   onChange: (value: string) => void;
   /** An anonymous drop takes no tags, so the search is not offered. */
   tagsAllowed: boolean;
-  /** The subject named in the tag-publication guidance. */
+  /** What the tags sit on, for the line that says what shows until consent. */
   subject?: "drop" | "diary";
 };
 
@@ -31,6 +31,13 @@ export function pickWithHandle(value: string, handle: string): string {
   return `${head}@${handle}, `;
 }
 
+/**
+ * The "With" field. Free text for people who are not on PUBMAXX stays exactly
+ * as it was. Typing `@` searches claimed handles (the same search the message
+ * recipient picker uses), and a picked handle is a PROPOSAL: it is sent to
+ * that person's tag inbox after the drop is saved, and until they approve it
+ * the drop says "with 1 person" (lib/pintDropWithTags.ts).
+ */
 export default function WithTagField({ value, onChange, tagsAllowed, subject = "drop" }: Props) {
   const inputId = useId();
   const hintId = useId();
@@ -64,8 +71,8 @@ export default function WithTagField({ value, onChange, tagsAllowed, subject = "
         {!tagsAllowed
           ? "Anonymous drops can't tag anyone. Names still show."
           : subject === "diary"
-            ? "Tags appear when you save your diary entry."
-            : "Tags appear when you post your drop."}
+            ? "Anyone you tag gets asked first. Until they say yes, your diary says “with 1 person”."
+            : "Anyone you tag gets asked first. Until they say yes, the drop says “with 1 person”."}
       </p>
       {searching ? (
         <div id={listId} className="withTagMatches" role="group" aria-label="People on PUBMAXX">
@@ -93,7 +100,7 @@ export default function WithTagField({ value, onChange, tagsAllowed, subject = "
       ) : null}
       {tagsAllowed && handles.length > 0 ? (
         <p className="withTagHint" role="status">
-          {`Tagging ${handles.map((handle) => `@${handle}`).join(", ")}.`}
+          {`Asking ${handles.map((handle) => `@${handle}`).join(", ")} first.`}
         </p>
       ) : null}
     </div>

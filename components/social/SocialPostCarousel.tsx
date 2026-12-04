@@ -62,7 +62,7 @@ export default function SocialPostCarousel({ photos, caption, onPhotoClick }: {
                 onClick={onPhotoClick}
               />
             ) : <SocialMediaReview />}
-            {photo.held ? <span className="socialPostCarousel__held">Only you can see this unpublished photo.</span> : null}
+            {photo.held ? <span className="socialPostCarousel__held">Only you see this photo until it is checked.</span> : null}
           </div>
         ))}
       </div>

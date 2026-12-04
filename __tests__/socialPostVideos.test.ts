@@ -69,7 +69,7 @@ describe("Social video rules", () => {
 });
 
 describe("memory Social video store", () => {
-  it("receives only the owner's bytes, binds once, and makes the video immediately readable", async () => {
+  it("receives only the owner's bytes, binds once, and holds the video from everybody but its author", async () => {
     const store = createMemorySocialPostVideoStore();
     const alice = { profileId: "alice" };
     const bob = { profileId: "bob" };
@@ -85,12 +85,20 @@ describe("memory Social video store", () => {
     expect(clip.sourceBytes).toBe(mp4.byteLength);
 
     const video = await store.attach(alice, "post-1", ticket.uploadId, clip.sourceBytes, clip.durationSeconds);
-    expect(video).toMatchObject({ url: "/api/social/videos/post-1", posterUrl: "/api/social/videos/post-1?asset=poster", reviewState: "approved", durationSeconds: clip.durationSeconds });
+    expect(video).toMatchObject({ url: "/api/social/videos/post-1", posterUrl: "/api/social/videos/post-1?asset=poster", reviewState: "held", durationSeconds: clip.durationSeconds });
     expect(() => store.attach(alice, "post-2", ticket.uploadId, 10, null)).toThrow(/expired/);
     // A retried post that lost its answer gets the same video back (Codex review on #2186).
     expect(await store.attach(alice, "post-1", ticket.uploadId, mp4.byteLength, 12)).toMatchObject({ url: "/api/social/videos/post-1" });
     expect((await store.prepareClip(alice, ticket.uploadId, poster)).byteSize).toBe(clip.byteSize);
 
+    expect((await store.forPosts(["post-1"], alice)).get("post-1")?.reviewState).toBe("held");
+    expect((await store.forPosts(["post-1"], bob)).size).toBe(0);
+    expect(await store.playback("post-1", bob)).toBeNull();
+    expect(await store.poster("post-1", bob)).toBeNull();
+    expect(await store.poster("post-1", alice)).not.toBeNull();
+    expect((await store.heldQueue(10)).map((held) => held.postId)).toEqual(["post-1"]);
+
+    expect(await store.review("post-1", "approved")).toBe(true);
     expect((await store.forPosts(["post-1"], bob)).get("post-1")?.reviewState).toBe("approved");
     expect(await store.playback("post-1", bob)).toMatchObject({ contentType: "video/mp4" });
     expect(await store.poster("post-1", bob)).not.toBeNull();

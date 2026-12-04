@@ -66,8 +66,8 @@ export function createMemorySocialPostExtraPhotoStore(): SocialPostExtraPhotoSto
       const owned = [...photos.values()].find((held) => held.postId === postId);
       if (owned && owned.owner !== actor.profileId) throw new SocialExtraPhotoError("PHOTO_NOT_FOUND", "Post not found.");
       const mediaId = randomUUID();
-      photos.set(mediaId, { mediaId, postId, owner: actor.profileId, slot, altText, bytes: photo.bytes, state: "approved" });
-      return dto(mediaId, slot, altText, "approved");
+      photos.set(mediaId, { mediaId, postId, owner: actor.profileId, slot, altText, bytes: photo.bytes, state: "pending" });
+      return dto(mediaId, slot, altText, "pending");
     },
     async forPosts(postIds, viewer) {
       const found = new Map<string, SocialPostExtraPhoto[]>();

@@ -76,7 +76,6 @@ function createClip(uploadId: string, options: { author?: string; duration?: num
 beforeAll(async () => {
   if (skipReason) return;
   database = await startMigratedPostgres({ label: "post-videos", database: "pubmax_post_videos" });
-  database.applyFile(join(process.cwd(), "supabase/migrations/rollback/20261202120000_0293_social_direct_publication_rollback.sql"));
   db().applyFile(STORIES_ROLLBACK);
   db().applyFile(SHORT_VIDEO_ROLLBACK);
   db().sql(`insert into public.profiles (id, handle) values ('${ALICE}', 'alice'), ('${BOB}', 'bob');`);

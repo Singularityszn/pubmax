@@ -29,7 +29,7 @@ export const MAX_DIARY_REVIEW = 280;
 export const MAX_DIARY_USUAL_DRINK = 40;
 /**
  * "With": the free-text names of people who are not on PUBMAXX. A handle is
- * never kept here; structured tags enforce removal and blocks (lib/pintDropWithTags.ts).
+ * never kept here; it is a consented tag (lib/pintDropWithTags.ts, 0207).
  */
 const MAX_DIARY_WITH_NAMES = 120;
 const MAX_DIARY_VENUE_ID = 64;
@@ -213,7 +213,7 @@ function validateDiaryUsualDrink(
 
 /**
  * The free-text names of a "With" field. Every `@token` is taken out, whether
- * or not it names an account, so removal and block checks control handle visibility.
+ * or not it names an account, because a handle prints only after consent.
  * Names past the cap are refused rather than cut.
  */
 function validateDiaryWithNames(

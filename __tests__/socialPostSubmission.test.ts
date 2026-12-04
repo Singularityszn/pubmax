@@ -7,18 +7,6 @@ import {
 } from "@/lib/socialPostSubmission";
 
 describe("Social post submission boundary", () => {
-  it("limits photo tags and hashtags on create and edit", () => {
-    const values = Array.from({ length: 11 }, (_, index) => `tag${index}`);
-    const create = { kind: "standard", visibility: "friends", body: "Words", commentPolicy: "friends", photoAltText: "Photo" };
-    const edit = { expectedMutationVersion: 1, body: "Words", photoAltText: "Photo" };
-    for (const field of ["tagHandles", "hashtags"]) {
-      expect(parseSocialCreateSubmission({ ...create, [field]: values.slice(0, 10) }, true).ok).toBe(true);
-      expect(parseSocialCreateSubmission({ ...create, [field]: values }, true).ok).toBe(false);
-      expect(parseSocialEditSubmission({ ...edit, [field]: values.slice(0, 10) }, true).ok).toBe(true);
-      expect(parseSocialEditSubmission({ ...edit, [field]: values }, true).ok).toBe(false);
-    }
-  });
-
   it("accepts one server-owned photo with required alt text and normalised tag proposals", () => {
     expect(parseSocialCreateSubmission({
       kind: "standard",
