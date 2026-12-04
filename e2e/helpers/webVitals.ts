@@ -235,6 +235,18 @@ export async function coolBrowser(page: Page, preserveAccount = false): Promise<
   }
 }
 
+export const SHIPPED_MAP_INIT_SCRIPT = "public/map-first-paint-init.js";
+
+export async function serveMapInitScript(page: Page, filePath: string): Promise<void> {
+  const body = readFileSync(filePath, "utf8");
+  await page.route("**/map-first-paint-init.js*", (route) => route.fulfill({
+    status: 200,
+    contentType: "application/javascript; charset=UTF-8",
+    headers: { "cache-control": "public, max-age=3600, s-maxage=31536000, stale-while-revalidate=604800" },
+    body,
+  }));
+}
+
 /** Reads the probe. A page that never installed it reads as unmeasured. */
 export async function readVitals(page: Page): Promise<VitalsReading> {
   const probe = await page.evaluate(() => {
@@ -506,3 +518,4 @@ export async function timePlanEditable(page: Page): Promise<number> {
   });
   return msFromNavigationStart(page);
 }
+import { readFileSync } from "node:fs";
