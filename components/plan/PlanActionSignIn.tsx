@@ -7,7 +7,7 @@ import { Suspense, useCallback, useEffect, useEffectEvent, useRef, useState } fr
 import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import SocialSignInButtons from "@/components/auth/SocialSignInButtons";
-import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
+import { usePlanActionAccount, usePlanActionRecovery } from "@/components/plan/usePlanActionAccount";
 import { trackEvent } from "@/lib/analytics";
 import { NO_SOCIAL_AUTH_PROVIDERS } from "@/lib/authProviderAvailability";
 import { PLAN_ACTION_RETURN_PARAM, consumePlanActionReturn, openPlanSignIn, planActionDefersHandleClaim, preparePlanActionReturn } from "@/lib/planSignIn";
@@ -18,6 +18,7 @@ const PlanTuneSheet = dynamic(() => import("@/components/plan/PlanTuneSheet"), {
 export function usePlanActionSignIn(action: "save" | "send", onBlocked: (message: string) => void, allowRecovery = false) {
   const { socialProviders = NO_SOCIAL_AUTH_PROVIDERS, socialProvidersResolved, signInWithApple, signInWithGoogle, cancelAuthAttempt } = useAuth();
   const { signedOut } = useViewerSession();
+  const recoveringOwner = usePlanActionRecovery();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -89,7 +90,7 @@ export function usePlanActionSignIn(action: "save" | "send", onBlocked: (message
     setOpen(false);
   }
 
-  const dialog = open && (signedOut || allowRecovery) ? (
+  const dialog = open && (signedOut || allowRecovery || recoveringOwner) ? (
     <PlanTuneSheet open title={action === "save" ? "Sign in to save" : "Sign in to send"} onClose={close}>
       <div className="authOptions">
         <SocialSignInButtons

@@ -21,6 +21,7 @@ import { offlineOrMessage } from "@/lib/apiErrorMessage";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
 import { useViewerSession } from "@/components/auth/useViewerSession";
+import { usePlanActionRecovery } from "@/components/plan/usePlanActionAccount";
 import { useAuth } from "@/components/auth/authContext";
 
 import PlanHostInviteLink, {
@@ -83,6 +84,7 @@ export default function PlanInviteNextStep({
   showSavedLink,
 }: PlanInviteNextStepProps) {
   const { signedIn } = useViewerSession();
+  const recoveringOwner = usePlanActionRecovery();
   const { user } = useAuth();
   const userId = user?.id;
   const [slug, setSlug] = useState(initialVibeSlug);
@@ -242,6 +244,7 @@ export default function PlanInviteNextStep({
           text={text}
           initialVibeSlug={slug}
           inviteToken={inviteToken}
+          allowRecovery={recoveringOwner}
         />
       ) : null}
     </div>

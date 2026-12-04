@@ -115,6 +115,27 @@ afterEach(async () => {
 });
 
 describe("Send on WhatsApp carries the absolute invite page URL", () => {
+  it("opens sign-in when the host session expires on the sharing page", async () => {
+    bindDeviceAccountOwner("host", localStorage, sessionStorage);
+    viewer.socialProviders = { google: true, apple: false, microsoft: false };
+    viewer.user = null;
+    viewer.state = "unavailable";
+    await renderShare();
+    await act(async () => container.querySelector<HTMLAnchorElement>("a.planInviteNext__whatsapp")!.click());
+    expect(container.querySelector('[role="dialog"][aria-label="Sign in to send"]')).not.toBeNull();
+    expect(container.textContent).not.toContain("Still checking your sign-in");
+  });
+
+  it("keeps sign-in blocked when the retained owner changes", async () => {
+    bindDeviceAccountOwner("other", localStorage, sessionStorage);
+    viewer.user = null;
+    viewer.state = "unavailable";
+    await renderShare();
+    await act(async () => container.querySelector<HTMLAnchorElement>("a.planInviteNext__whatsapp")!.click());
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    expect(container.textContent).toContain("Still checking your sign-in");
+  });
+
   it("accepts an authenticated Clerk session without a Supabase user", async () => {
     viewer.user = null;
     viewer.state = "authenticated";
