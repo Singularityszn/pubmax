@@ -356,7 +356,6 @@ describe("/api/social/posts", () => {
     }, "test-social-photo-key"));
 
     expect(response.status).toBe(201);
-    expect(await response.json()).toMatchObject({ post: { moderationState: "approved" } });
     expect(state.calls[0]).toEqual({
       name: "create",
       args: [

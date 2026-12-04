@@ -538,7 +538,7 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     ["video", "held"],
     ["video", "rejected"],
     ["video", "approved"],
-  ])("releases legacy %s holds in %s, publishing text while unchecked photos stay held", (hold, mediaState) => {
+  ])("releases legacy %s holds in %s, keeping flagged photos held", (hold, mediaState) => {
     db.applyFile(rollback);
     const media = db.sql(`select gen_random_uuid();`);
     const key = service(`select object_key from public.reserve_social_post_media_upload(
@@ -574,7 +574,7 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     }
     db.applyFile(forward);
     const flagged = mediaState === "needs_review";
-    const hiddenPhoto = flagged || mediaState === "pending";
+    const hiddenPhoto = flagged;
     const stillHeld = hold === "photo-only";
     expect(state(post)).toBe(stillHeld ? "needs_review" : "approved");
     if (stillHeld) {

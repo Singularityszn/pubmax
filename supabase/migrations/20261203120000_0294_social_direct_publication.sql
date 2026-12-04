@@ -671,6 +671,9 @@ where status = 'visible'
   and (moderation_state = 'pending'
     or (moderation_state = 'needs_review' and (photo_media_id is null or btrim(body) <> '')));
 
+update public.social_post_media set moderation_state = 'approved' where moderation_state = 'pending';
+update public.social_post_extra_photos set moderation_state = 'approved' where moderation_state = 'pending';
+
 update public.social_post_videos video
 set review_state = 'approved', reviewed_at = now()
 from public.social_posts post
