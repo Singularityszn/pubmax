@@ -2177,7 +2177,7 @@ function PlanComposerForm({
   useLayoutEffect(() => {
     if (user?.id) lastOwner.current = user.id;
   }, [user?.id]);
-  const recoveringOwner = !user && providerAuthState === "unavailable" && !!lastOwner.current
+  const recoveringOwner = !user && (providerAuthState === "unavailable" || providerAuthState === "signed-out") && !!lastOwner.current
     && deviceAccountOwner(safeLocalStorage()) === lastOwner.current;
   const accessToken = user?.id === session?.user.id ? session?.access_token : undefined;
   const viewerHandle = useViewerHandle();

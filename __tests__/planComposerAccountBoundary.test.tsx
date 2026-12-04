@@ -697,7 +697,7 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     expect(storedRequest()).toBe(next === "same" ? A_REQUEST : null);
   });
 
-  it("opens sign-in from an expired owner's retained Plan", async () => {
+  it.each(["unavailable", "signed-out"] as const)("opens sign-in from an expired owner's retained Plan when %s", async (state) => {
     authFixture.user = ACCOUNT_A;
     authFixture.handle = "account_a";
     bindDeviceAccountOwner(ACCOUNT_A.id, localStorage, sessionStorage);
@@ -712,11 +712,12 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     await vi.waitFor(() => expect(document.querySelectorAll(".planStop")).toHaveLength(3));
 
     clearDepartedTabSession(sessionStorage, true);
-    setProviderAuthState("supabase", "unavailable");
+    setProviderAuthState("supabase", state);
     setProviderIdentity("supabase", null);
     authFixture.user = null;
-    authFixture.providerAuthState = "unavailable";
+    authFixture.providerAuthState = state;
     await rerender();
+    expect(document.querySelector<HTMLButtonElement>(".planComposer__submit")?.getAttribute("aria-disabled")).toBeNull();
     await act(async () => { document.querySelector<HTMLButtonElement>(".planComposer__submit")!.click(); });
 
     expect(navigation.push).toHaveBeenCalledWith(expect.stringMatching(/^\/login\?from=/));
