@@ -8,7 +8,7 @@ import { safePlanInviteRsvpReturnTo } from "@/lib/planInviteRsvpReturn";
 import { safeTableRequestReturnTo } from "@/lib/tableRequestIntent";
 import { safeLeagueInviteReturnTo } from "@/lib/leagueInvite";
 import { safeSocialPostPermalink } from "@/lib/socialPostPermalink";
-import { safePlanActionReturnTo } from "@/lib/planSignIn";
+import { PLAN_ACTION_RETURN_PARAM, safePlanActionReturnTo } from "@/lib/planSignIn";
 
 const RETURN_ORIGIN = "https://pubmax.invalid";
 
@@ -65,7 +65,7 @@ export function safePlanComposerReturnTo(raw: string | null | undefined): Route 
   }
   try {
     const url = new URL(candidate, RETURN_ORIGIN);
-    if (url.origin !== RETURN_ORIGIN || url.pathname !== "/plan" || url.hash) return null;
+    if (url.origin !== RETURN_ORIGIN || url.pathname !== "/plan" || url.hash || url.searchParams.has(PLAN_ACTION_RETURN_PARAM)) return null;
     return `/plan${url.search}` as Route;
   } catch {
     return null;

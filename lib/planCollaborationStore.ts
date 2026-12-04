@@ -1,5 +1,4 @@
 import "server-only";
-
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 
 import { isPlanTerminal } from "@/lib/planTerminal";

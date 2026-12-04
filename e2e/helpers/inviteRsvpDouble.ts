@@ -14,7 +14,7 @@ import { accountForBearer } from "./authDoubles";
 
 type Guest = { id: string; displayName: string; status: "going" | "maybe" };
 
-export type InviteRsvpPost = { path: string; account: string | null; body: Record<string, unknown> };
+type InviteRsvpPost = { path: string; account: string | null; body: Record<string, unknown> };
 
 export type InviteRsvpDouble = {
   /** Every RSVP write the page sent, in order. */

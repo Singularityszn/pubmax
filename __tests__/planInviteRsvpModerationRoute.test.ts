@@ -171,7 +171,7 @@ describe("DELETE /api/plans/[id]/invite-rsvp", () => {
     const joined = await JOIN(
       new Request(`${PLANS_URL}/${host.plan.plan.id}/join`, {
         method: "POST",
-        headers: { "idempotency-key": "rsvp-mod-guest-join" },
+        headers: { "idempotency-key": "rsvp-mod-guest-join", ...await accountWithHandle("guest") },
         body: JSON.stringify({ name: "Guest", inviteToken: collabInvite.token }),
       }),
       ctx(host.plan.plan.id),
@@ -231,9 +231,10 @@ describe("POST /api/invite/[token]/rsvp", () => {
       const body = (status: string) => JSON.stringify({
         status, submitterId: "same-guest", displayName: "Priya", inviteToken: token,
       });
+      const account = await accountWithHandle("priya");
       const reply = async (status: string) => {
         expect((await RSVP(new Request(`http://localhost/api/invite/${token}/rsvp`, {
-          method: "POST", body: body(status),
+          method: "POST", headers: account, body: body(status),
         }), tokenCtx(token))).status).toBe(200);
       };
       const pushes = async () => {
@@ -247,7 +248,7 @@ describe("POST /api/invite/[token]/rsvp", () => {
       expect(await pushes()).toBe(0);
 
       const going = await RSVP(new Request(`http://localhost/api/invite/${token}/rsvp`, {
-        method: "POST", body: body("going"),
+        method: "POST", headers: account, body: body("going"),
       }), tokenCtx(token));
       expect(going.status).toBe(200);
       const { memberToken } = await going.json() as { memberToken: string };
@@ -256,7 +257,7 @@ describe("POST /api/invite/[token]/rsvp", () => {
       afterPushWindow();
       for (const status of ["going", "maybe"]) {
         const updated = await UPDATE_RSVP(new Request(`${PLANS_URL}/${id}/invite-rsvp`, {
-          method: "POST", headers: { authorization: `Bearer ${memberToken}` }, body: body(status),
+          method: "POST", headers: account, body: JSON.stringify({ status, inviteToken: token, memberToken }),
         }), ctx(id));
         expect(updated.status).toBe(200);
       }
@@ -287,13 +288,14 @@ describe("POST /api/invite/[token]/rsvp", () => {
     }
   });
 
-  it("rejects a missing submitter id", async () => {
+  it("rejects a missing reply status for a signed-in account", async () => {
     const host = await createPlan();
     const inviteToken = await ownInviteToken(host.plan.plan.id, host.memberToken);
     const response = await RSVP(
       new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
         method: "POST",
-        body: JSON.stringify({ displayName: "Sam", status: "going" }),
+        headers: await accountWithHandle("sam"),
+        body: JSON.stringify({}),
       }),
       tokenCtx(inviteToken),
     );
@@ -482,10 +484,12 @@ describe("invite reactions hydrate + toggle", () => {
   it("GET returns mine for the asking device after a toggle", async () => {
     const host = await createPlan();
     const inviteToken = await ownInviteToken(host.plan.plan.id, host.memberToken);
+    const account = await accountWithHandle("reaction_guest");
 
     const toggle = await TOGGLE_REACTION(
       new Request(`http://localhost/api/invite/${inviteToken}/reactions`, {
         method: "POST",
+        headers: account,
         body: JSON.stringify({ reaction: "cheers", submitterId: "device-hydrate" }),
       }),
       tokenCtx(inviteToken),
@@ -493,7 +497,7 @@ describe("invite reactions hydrate + toggle", () => {
     expect(toggle.status).toBe(200);
 
     const hydrate = await GET_REACTIONS(
-      new Request(`http://localhost/api/invite/${inviteToken}/reactions?submitterId=device-hydrate`),
+      new Request(`http://localhost/api/invite/${inviteToken}/reactions?submitterId=device-hydrate`, { headers: account }),
       tokenCtx(inviteToken),
     );
     expect(hydrate.status).toBe(200);

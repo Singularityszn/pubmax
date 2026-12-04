@@ -220,7 +220,7 @@ describe("tab-local private state across account events", () => {
     }
   });
 
-  it("clears recovered Plan inputs on provider sign-out before another account signs in", async () => {
+  it("keeps Plan inputs across session loss and clears them before another account signs in", async () => {
     await act(async () => { h.session = original; h.subscriber?.("SIGNED_IN", original); });
     const planKeys = ["pubmaxx:plan-route-draft:v1", "pubmax:plan-route-draft:v2", "pubmax:plan-intake:v1"];
     for (const key of planKeys) localStorage.setItem(key, "account-a-plan-input");
@@ -234,8 +234,7 @@ describe("tab-local private state across account events", () => {
     };
     for (const [key, value] of Object.entries(retained)) localStorage.setItem(key, value);
     await act(async () => { h.session = null; h.subscriber?.("SIGNED_OUT", null); });
-    for (const key of planKeys) expect(localStorage.getItem(key)).toBeNull();
-    expect(readRememberedPlanHostName(localStorage)).toBe("");
+    for (const key of planKeys) expect(localStorage.getItem(key)).toBe("account-a-plan-input");
     for (const [key, value] of Object.entries(retained)) expect(localStorage.getItem(key)).toBe(value);
     expect(deviceAccountOwner(localStorage)).toBe(original.user.id);
     await act(async () => { h.session = replacement; h.subscriber?.("SIGNED_IN", replacement); });

@@ -12,6 +12,9 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
 });
 vi.mock("@/lib/authServer", () => ({
   callerUserId: async () => auth.userId,
+  verifyCallerAuth: async () => auth.userId
+    ? { status: "verified", identity: { id: auth.userId, email: null, createdAt: null } }
+    : { status: "absent" },
 }));
 vi.mock("@/lib/pintDrops", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/pintDrops")>();
@@ -30,13 +33,17 @@ import {
   planInviteToken,
   recoverMemoryPlanMembership,
 } from "@/lib/planStore";
+import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
 
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 
-beforeEach(() => {
+beforeEach(async () => {
   auth.userId = "11111111-1111-4111-8111-111111111111";
   __resetMemoryPlans();
   __resetPlanCollaboration();
+  __resetMemoryProfiles();
+  await memoryProfileStore.createOwned("first_guest", "11111111-1111-4111-8111-111111111111");
+  await memoryProfileStore.createOwned("second_guest", "22222222-2222-4222-8222-222222222222");
 });
 
 async function createPlan() {
@@ -63,7 +70,7 @@ async function join(planId: string, inviteToken: string, key: string, name: stri
 }
 
 describe("signed-in Plan join account atomicity", () => {
-  it("binds a lost anonymous classic join response to the later account", async () => {
+  it("requires an account before a classic invite can create a seat", async () => {
     const created = await createPlan();
     const invite = await planInviteToken(created.plan.plan.id);
     if (!invite.ok || !invite.inviteToken) throw new Error("missing invite");
@@ -75,8 +82,7 @@ describe("signed-in Plan join account atomicity", () => {
       "anonymous-classic-transition",
       "Guest name",
     );
-    expect(guest.status).toBe(200);
-    const guestBody = await guest.json() as { memberToken: string };
+    expect(guest.status).toBe(401);
 
     auth.userId = "22222222-2222-4222-8222-222222222222";
     const account = await join(
@@ -86,13 +92,13 @@ describe("signed-in Plan join account atomicity", () => {
       "Guest name",
     );
     expect(account.status).toBe(200);
-    expect((await account.json()).memberToken).toBe(guestBody.memberToken);
+    expect((await account.json()).memberToken).toBeTruthy();
     expect(__listMemoryPlanMemberUserIds(created.plan.plan.id)).toEqual([
       expect.objectContaining({ userId: auth.userId }),
     ]);
   });
 
-  it("binds a lost anonymous collaboration redeem response to the later account", async () => {
+  it("requires an account before a one-use invite can be redeemed", async () => {
     const created = await createPlan();
     const invite = await planCollaborationStore().createInvite(
       created.plan.plan.id,
@@ -108,8 +114,7 @@ describe("signed-in Plan join account atomicity", () => {
       "anonymous-redeem-transition",
       "Guest name",
     );
-    expect(guest.status).toBe(200);
-    const guestBody = await guest.json() as { memberToken: string };
+    expect(guest.status).toBe(401);
 
     auth.userId = "22222222-2222-4222-8222-222222222222";
     const account = await join(
@@ -119,7 +124,7 @@ describe("signed-in Plan join account atomicity", () => {
       "Guest name",
     );
     expect(account.status).toBe(200);
-    expect((await account.json()).memberToken).toBe(guestBody.memberToken);
+    expect((await account.json()).memberToken).toBeTruthy();
     expect(__listMemoryPlanMemberUserIds(created.plan.plan.id)).toEqual([
       expect.objectContaining({ userId: auth.userId }),
     ]);
@@ -137,7 +142,7 @@ describe("signed-in Plan join account atomicity", () => {
       "keyless-stale-retry",
       "Guest name",
     );
-    expect(guest.status).toBe(200);
+    expect(guest.status).toBe(401);
     await guest.json();
 
     const userId = "22222222-2222-4222-8222-222222222222";
@@ -163,11 +168,11 @@ describe("signed-in Plan join account atomicity", () => {
       "keyless-stale-retry",
       "Guest name",
     );
-    expect(retry.status).toBe(409);
-    expect(await retry.json()).toMatchObject({ code: "PLAN_IDEMPOTENCY_CONFLICT" });
+    expect(retry.status).toBe(401);
+    expect(await retry.json()).toMatchObject({ code: "UNAUTHENTICATED" });
   });
 
-  it("refuses a second classic-invite seat for the same account", async () => {
+  it("reuses the classic-invite seat for the same account", async () => {
     const created = await createPlan();
     const invite = await planInviteToken(created.plan.plan.id);
     if (!invite.ok || !invite.inviteToken) throw new Error("missing invite");
@@ -186,15 +191,15 @@ describe("signed-in Plan join account atomicity", () => {
       "classic-account-join-two",
       "Second name",
     );
-    expect(second.status).toBe(409);
-    expect(await second.json()).toMatchObject({ code: "PLAN_ACCOUNT_ALREADY_MEMBER" });
+    expect(second.status).toBe(200);
+    expect((await second.json()).memberToken).toBe((await first.json()).memberToken);
     expect((await memoryPlanStore.get(created.plan.plan.id))?.crew).toHaveLength(2);
     expect(__listMemoryPlanMemberUserIds(created.plan.plan.id)).toEqual([
       expect.objectContaining({ userId: auth.userId }),
     ]);
   });
 
-  it("keeps a second collaboration invite unused when the account already joined", async () => {
+  it("redeems a second collaboration invite into the same account seat", async () => {
     const created = await createPlan();
     const store = planCollaborationStore();
     const firstInvite = await store.createInvite(created.plan.plan.id, created.memberToken, {
@@ -220,13 +225,12 @@ describe("signed-in Plan join account atomicity", () => {
       "account-collab-join-two",
       "Second name",
     );
-    expect(second.status).toBe(409);
-    expect(await second.json()).toMatchObject({ code: "PLAN_ACCOUNT_ALREADY_MEMBER" });
+    expect(second.status).toBe(200);
     expect((await memoryPlanStore.get(created.plan.plan.id))?.crew).toHaveLength(2);
 
     const state = await store.list(created.plan.plan.id, created.memberToken);
     if (!state.ok) throw new Error(state.error);
-    expect(state.invites.find((invite) => invite.id === secondInvite.invite.id)?.redeemedAt).toBeNull();
+    expect(state.invites.find((invite) => invite.id === secondInvite.invite.id)?.redeemedAt).not.toBeNull();
   });
 
   it("does not replay one account's member capability to another account", async () => {

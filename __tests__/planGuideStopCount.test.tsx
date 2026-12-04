@@ -12,15 +12,17 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
 vi.mock("server-only", () => ({}));
-
 const saveAccess = vi.hoisted(() => ({ allowed: false }));
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock("@/components/plan/usePlanActionAccount", () => ({
   usePlanActionAccount: () => () => saveAccess.allowed,
+  usePlanActionRecovery: () => false,
 }));
-
+vi.mock("@/components/auth/authContext", () => ({
+  useAuth: () => ({ user: saveAccess.allowed ? { id: "test-host" } : null, session: null, identityResolved: true, providerAuthState: saveAccess.allowed ? "authenticated" : "signed-out" }),
+}));
+vi.mock("@/components/auth/useViewerHandle", () => ({ useViewerHandle: () => saveAccess.allowed ? "test_host" : null }));
 vi.mock("next/link", () => ({
   default: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) =>
     createElement("a", { href: String(href), className }, children),
@@ -47,7 +49,7 @@ vi.mock("@/components/auth/AuthProvider", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/components/auth/AuthProvider")>();
   return {
     ...original,
-    useAuth: () => ({ ...original.useAuth(), user: null, session: null, loading: false, identityResolved: true }),
+    useAuth: () => ({ ...original.useAuth(), user: saveAccess.allowed ? { id: "test-host" } : null, session: null, loading: false, identityResolved: true }),
   };
 });
 
@@ -290,7 +292,6 @@ it("saves an unnamed manual crawl using its first pub as the title", async () =>
     await typeInto(search, name);
     await press(prerequisite(document.querySelector<HTMLButtonElement>(`[aria-label="Add ${name}"]`), name));
   }
-  await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-name"), "host name"), "Test host");
   await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-time"), "start time"), `${new Date().getUTCFullYear() + 1}-01-05T19:00`);
   await press(prerequisite(buttonByText("Save crawl"), "save action"));
   await vi.waitFor(() => {
@@ -330,7 +331,6 @@ it("saves the selected pubs in order through Plan creation", async () => {
   }
   const start = `${new Date().getUTCFullYear() + 1}-01-05T19:00`;
   await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-title"), "crawl name"), "Camden with mates");
-  await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-name"), "host name"), "Test host");
   await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-time"), "start time"), start);
   await press(prerequisite(buttonByText("Save crawl"), "save action"));
 
@@ -338,7 +338,7 @@ it("saves the selected pubs in order through Plan creation", async () => {
     const calls = fetchPlan.mock.calls.filter(([url]) => requestUrl(url) === "/api/plans");
     expect(calls.map(([, init]) => JSON.parse(String(init?.body)))).toEqual([{
       title: "Camden with mates",
-      creatorName: "Test host",
+      creatorName: "@test_host",
       startTime: `${start}:00.000Z`,
       cityId: "london",
       stops: [

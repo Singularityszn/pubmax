@@ -16,7 +16,7 @@ export function isRsvpStatus(value: unknown): value is RsvpStatus {
   return value === "declined" || isPublicRsvpStatus(value);
 }
 
-export const GUEST_DISPLAY_NAME_MAX = 60;
+const GUEST_DISPLAY_NAME_MAX = 60;
 
 /**
  * F10: two separate ceilings. GUEST_LIST_DISPLAY_CAP trims the visible guest

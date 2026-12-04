@@ -232,7 +232,7 @@ describe("plan-join Activity", () => {
 
   it.each([null, "invalid"])("creates no friendship Activity without a verified joiner account (%s)", async (token) => {
     const plan = await createPlan();
-    expect((await join(plan.id, plan.inviteToken, crypto.randomUUID(), token)).status).toBe(200);
+    expect((await join(plan.id, plan.inviteToken, crypto.randomUUID(), token)).status).toBe(401);
     expect(await memoryFollowStore.listMutuals("host")).toEqual([]);
     expect((await inbox("local-host", "host")).body).toEqual({ notifications: [], unread: 0, mapFixes: [], mapFixesComplete: true });
     expect((await inbox("local-guest", "guest")).body).toEqual({ notifications: [], unread: 0, mapFixes: [], mapFixesComplete: true });
@@ -341,7 +341,7 @@ describe("plan-join Activity", () => {
     const responses = await Promise.all([join(plan.id, plan.inviteToken, key), join(plan.id, plan.inviteToken, key)]);
     expect(responses.map((response) => response.status)).toEqual([200, 200]);
     expect((await join(plan.id, plan.inviteToken, key)).status).toBe(200);
-    expect((await join(plan.id, plan.inviteToken)).status).toBe(409);
+    expect((await join(plan.id, plan.inviteToken)).status).toBe(200);
     expect((await inbox("local-host", "host")).body.notifications).toHaveLength(1);
     expect((await inbox("local-guest", "guest")).body.notifications).toHaveLength(1);
   });

@@ -14,6 +14,7 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
 });
 vi.mock("@/lib/authServer", () => ({
   callerUserId: async () => auth.userId,
+  verifyCallerAuth: async (request: Request) => (await import("./helpers/inviteRsvpAccount")).testAccountVerification(request),
 }));
 vi.mock("@/lib/pintDrops", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/pintDrops")>();
@@ -31,6 +32,7 @@ import {
   planInviteToken,
 } from "@/lib/planStore";
 import { verifyAnalyticsDeliveryToken } from "@/lib/verifiedAnalytics.server";
+import { accountWithHandle } from "./helpers/inviteRsvpAccount";
 
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
 
@@ -76,9 +78,12 @@ async function createPlan(title: string) {
 }
 
 async function join(planId: string, inviteToken: string, name: string): Promise<JoinBody> {
+  const handle = name.toLowerCase().replaceAll(" ", "_");
+  const account = await accountWithHandle(handle);
+  auth.userId = `user-${handle}`;
   const response = await JOIN(new Request(`http://localhost/api/plans/${planId}/join`, {
     method: "POST",
-    headers: { "content-type": "application/json", "idempotency-key": `${planId}:${name}` },
+    headers: { "content-type": "application/json", "idempotency-key": `${planId}:${name}`, ...account },
     body: JSON.stringify({ name, inviteToken }),
   }), ctx(planId));
   expect(response.status).toBe(200);

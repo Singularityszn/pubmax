@@ -9,6 +9,10 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
   return { ...actual, isSupabaseConfigured: () => false };
 });
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
+vi.mock("@/lib/authServer", async (original) => ({
+  ...await original<typeof import("@/lib/authServer")>(),
+  verifyCallerAuth: async (request: Request) => (await import("./helpers/inviteRsvpAccount")).testAccountVerification(request),
+}));
 vi.mock("@/lib/pintDrops", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/pintDrops")>();
   return { ...actual, isLimited: async () => false };
@@ -25,6 +29,7 @@ import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { __resetMemoryPlans, memoryPlanStore } from "@/lib/planStore";
 import { mintPlanGroundingProof } from "@/lib/planGrounding.server";
 import type { PlanState } from "@/lib/plan";
+import { accountWithHandle } from "./helpers/inviteRsvpAccount";
 
 const URL = "http://localhost/api/plans";
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
@@ -180,9 +185,11 @@ describe("Plan mutation idempotency", () => {
     }), ctx(id));
     expect(inviteResponse.status).toBe(201);
     const invite = await inviteResponse.json() as { token: string };
-    const request = (name: string) => JOIN(new Request(`${URL}/${id}/join`, {
+    const guest = await accountWithHandle("retry_guest");
+    const other = await accountWithHandle("retry_other");
+    const request = (name: string, account = guest) => JOIN(new Request(`${URL}/${id}/join`, {
       method: "POST",
-      headers: { "idempotency-key": "join-recovery-1" },
+      headers: { "idempotency-key": "join-recovery-1", ...account },
       body: JSON.stringify({ name, inviteToken: invite.token }),
     }), ctx(id));
     const first = await request("Guest");
@@ -192,7 +199,7 @@ describe("Plan mutation idempotency", () => {
     expect(replay.status).toBe(200);
     expect(replayBody.memberToken).toBe(firstBody.memberToken);
     expect(replayBody.plan.crew).toHaveLength(2);
-    const conflict = await request("Another guest");
+    const conflict = await request("Another guest", other);
     expect(conflict.status).toBe(409);
     expect(await conflict.json()).toMatchObject({ code: "PLAN_COLLAB_CONFLICT" });
   });

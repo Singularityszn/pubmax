@@ -725,7 +725,6 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     expect(fetchMock.mock.calls.some(([input, init]) => String(input) === "/api/plans" && init?.method === "POST")).toBe(false);
     expect(storedRequest()).toBe("Three pubs in Soho");
   });
-
   it("keeps the request through a re-render that stays on account A", async () => {
     await accountADrafts();
     authFixture.handle = "account_a";

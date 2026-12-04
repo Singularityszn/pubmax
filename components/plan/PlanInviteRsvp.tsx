@@ -383,6 +383,8 @@ export default function PlanInviteRsvp({
     ? peekPendingPlanInviteRsvp(inviteSearch, token, safeLocalStorage())
     : null;
   const replayMissing = accountReady && hasPendingPlanInviteRsvp(inviteSearch) && !replayTapped;
+  const [missingReplayNotice, setMissingReplayNotice] = useState(false);
+  if (replayMissing && !missingReplayNotice) setMissingReplayNotice(true);
 
   useEffect(() => {
     if (memberToken) return;
@@ -548,10 +550,7 @@ export default function PlanInviteRsvp({
     submitRsvpRef.current = submitRsvp;
   }, [submitRsvp]);
   useEffect(() => {
-    if (replayMissing) {
-      setRsvpError("Pick your reply again and send it.");
-      dropPendingReplyFromAddress();
-    }
+    if (replayMissing) dropPendingReplyFromAddress();
   }, [replayMissing]);
   useEffect(() => {
     if (!accountReady || pendingReplyHandled.current || !replayTapped) return;
@@ -565,6 +564,7 @@ export default function PlanInviteRsvp({
     (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
       if (!isRsvpStatus(status)) return;
+      setMissingReplayNotice(false);
       if (account === "sign-in" || account === "claim") {
         const back = planInviteRsvpReturnPath(token, status) ?? window.location.pathname;
         const saved = markPlanInviteRsvpDoorTaken(safeLocalStorage(), token, status, Date.now());
@@ -695,7 +695,7 @@ export default function PlanInviteRsvp({
         </button>
       </form>
 
-      {rsvpError || replayMissing ? (
+      {rsvpError || missingReplayNotice ? (
         <p className="inviteRsvp__error" role="status">
           {rsvpError ?? "Pick your reply again and send it."}
           {rsvpPlanRecovery ? <> <Link prefetch={false} href={`/plan/${planId}`}>Open the plan</Link></> : null}
