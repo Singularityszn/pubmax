@@ -118,7 +118,7 @@ test("organiser and guest agree on one pub using the same invite link", async ({
     if (evidence) await guest.screenshot({ path: join(evidence, `${testInfo.project.name}-vote.png`) });
     await expect(guest.getByText("1 vote", { exact: true })).toHaveCount(1);
 
-    await page.getByLabel("Pub to confirm").selectOption({ label: names[1] });
+    const [selectedVenueId] = await page.getByLabel("Pub to confirm").selectOption({ label: names[1] });
     await page.getByLabel("Meet at (London time)").fill(londonDateTimeInputFromIso(meeting)!);
     await page.getByRole("button", { name: "Confirm pub and time" }).click();
     await expect(page.getByText("Pub and time confirmed")).toBeVisible();
@@ -133,7 +133,7 @@ test("organiser and guest agree on one pub using the same invite link", async ({
 
     if (evidence) await guest.screenshot({ path: join(evidence, `${testInfo.project.name}-confirmed.png`) });
     const reportUrl = new URL((await logPrice.getAttribute("href"))!, guest.url());
-    expect(reportUrl.searchParams.get("sel")).toBeTruthy();
+    expect(reportUrl.searchParams.get("sel")).toBe(selectedVenueId);
     expect(reportUrl.searchParams.get("log")).toBe("1");
     expect(reportUrl.searchParams.has("price")).toBe(false);
     await expect(async () => {
