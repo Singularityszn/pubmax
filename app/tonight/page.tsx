@@ -22,6 +22,7 @@ import { tonightNightAreas } from "@/lib/tonightNightAreas.server";
 import SocialAccountGate from "@/components/social/SocialAccountGate";
 import { sendsSocialPage } from "@/lib/socialAccountState";
 import { readSocialAccountState } from "@/lib/socialAccountState.server";
+import { safeSocialReturnTo } from "@/lib/accountClaimReturnTo";
 import TonightClient from "./TonightClient";
 import { initialTonightOutAnswer } from "./initialOutAnswer";
 
@@ -61,9 +62,20 @@ function tonightPhotos(hypedVenueIds: readonly (string | null)[]): {
   return { pubPhotos, areaPhotos, londonPhoto: londonPlacePhoto() };
 }
 
-export default async function TonightPage() {
+export default async function TonightPage({ searchParams }: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+} = {}) {
+  const incoming = await searchParams;
+  const query = new URLSearchParams();
+  for (const key of ["day", "occasion", "mode"]) {
+    const value = incoming?.[key];
+    if (typeof value !== "string") continue;
+    const candidate = new URLSearchParams({ [key]: value });
+    if (safeSocialReturnTo(`/tonight?${candidate}`)) query.set(key, value);
+  }
+  const returnTo = query.size ? `/tonight?${query}` : "/tonight";
   const account = await readSocialAccountState();
-  if (!sendsSocialPage(account)) return <SocialAccountGate surface="tonight" returnTo="/tonight" server={account} />;
+  if (!sendsSocialPage(account)) return <SocialAccountGate surface="tonight" returnTo={returnTo} server={account} />;
   const now = new Date();
   const softPlansWindow = isQuietPintWindow(now);
 
@@ -155,5 +167,5 @@ export default async function TonightPage() {
       cheapPints={cheapPints}
     />
   );
-  return <SocialAccountGate surface="tonight" returnTo="/tonight" server={account}>{page}</SocialAccountGate>;
+  return <SocialAccountGate surface="tonight" returnTo={returnTo} server={account}>{page}</SocialAccountGate>;
 }

@@ -45,9 +45,9 @@ function signedInCookie(userId = USER_ID): string {
   return `${AUTH_READ_COOKIE}=${encodeURIComponent(mintAuthReadCredential(userId)!)}; ${AUTH_RESUME_COOKIE}=resume`;
 }
 
-function gate(element: unknown): ReactElement<{ server?: string; children?: unknown }> {
+function gate(element: unknown): ReactElement<{ server?: string; children?: unknown; returnTo?: string }> {
   expect(isValidElement(element)).toBe(true);
-  const gated = element as ReactElement<{ server?: string; children?: unknown }>;
+  const gated = element as ReactElement<{ server?: string; children?: unknown; returnTo?: string }>;
   expect(gated.type).toBe(SocialAccountGate);
   return gated;
 }
@@ -165,6 +165,10 @@ describe("the server's account answer for Vibes and Social", () => {
 });
 
 describe("the account-only pages", () => {
+  it("keeps valid Tonight selections at the account gate", async () => {
+    const page = gate(await TonightPage({ searchParams: Promise.resolve({ day: "weekend", occasion: "coffee", mode: "last-orders", next: "https://evil.test" }) }));
+    expect(page.props.returnTo).toBe("/tonight?day=weekend&occasion=coffee&mode=last-orders");
+  });
   it.each(["social", "discover", "today", "tonight"])("withholds %s from a fabricated resume cookie", async (surface) => {
     request.cookie = `${AUTH_RESUME_COOKIE}=fabricated`;
     const result = surface === "today" ? await TodayPage()
