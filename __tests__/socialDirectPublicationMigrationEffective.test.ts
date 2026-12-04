@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { asBrowserRole, asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
 
 const migrations = join(process.cwd(), "supabase/migrations");
-const name = "20261203120000_0294_social_direct_publication";
+const name = "20261203120000_0297_social_direct_publication";
 const forward = join(migrations, name + ".sql");
 const rollback = join(migrations, "rollback", name + "_rollback.sql");
 const skipReason = postgresSkipReason();

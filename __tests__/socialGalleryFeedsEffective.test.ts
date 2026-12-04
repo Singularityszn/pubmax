@@ -29,7 +29,7 @@ beforeAll(async () => {
   session = await harness.startRlsSession();
   try {
     const migrations = join(process.cwd(), "supabase/migrations");
-    const migration = "20261203120000_0294_social_direct_publication.sql";
+    const migration = "20261203120000_0297_social_direct_publication.sql";
     for (const name of readdirSync(migrations).filter((name) => name.endsWith(".sql") && name > "20260806035204_0070_v1_release_security.sql" && name < migration).sort()) {
       session.sqlFile(join(migrations, name));
     }

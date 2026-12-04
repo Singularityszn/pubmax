@@ -65,7 +65,7 @@ Moved from [`lib/AGENTS.md`](../../lib/AGENTS.md). Authoritative policy detail l
 
 - **Social images use a synchronous check.** `checkSocialImage` in `lib/socialPostModeration.ts` checks prepared JPEG bytes before Social post, carousel or story publication.
   It sends a data URL to OpenAI with no text, caption or account identifier.
-  Only the `sexual` and `violence/graphic` categories refuse an image.
+  Only the `sexual` and violence/graphic categories refuse an image.
   A refusal returns `IMAGE_REFUSED`. A missing key, failed request or unusable response returns `IMAGE_CHECK_UNAVAILABLE`.
   Neither outcome publishes the photo. Accepted photos publish immediately.
   Videos receive no automatic content check or staff approval.
