@@ -71,6 +71,31 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     expect(service(`select handle from public.read_social_post_tags_many('${target}',array['${post}']::uuid[]);`)).toBe(handle);
     expect(db.sql(`select coalesce(photo_media_id::text,'none') from public.social_posts where id='${post}';`)).toBe(media ?? "none");
   });
+  it.each([
+    ["omitted", "null", "pubbob"],
+    ["empty", "'{}'::text[]", ""],
+    ["explicit", "array['pubbob']", "pubbob"],
+  ])("replaces a photo with %s tags", (_case, tags, expected) => {
+    const original = db.sql("select gen_random_uuid();");
+    const originalKey = service(`select object_key from public.reserve_social_post_media_upload(
+      '${alice}','${original}',repeat('a',64),800,800,100
+    );`);
+    db.sql(`update public.social_post_media_uploads set screened=true where media_id='${original}';`);
+    const post = service(`select id from public.create_social_post(
+      '${alice}','pubalice','standard','public','Photo tags',null,null,'{}','open',
+      '${original}','${originalKey}',repeat('a',64),800,800,100,'Original',array['pubbob']
+    );`);
+    const replacement = db.sql("select gen_random_uuid();");
+    const replacementKey = service(`select object_key from public.reserve_social_post_media_upload(
+      '${alice}','${replacement}',repeat('b',64),800,800,100
+    );`);
+    db.sql(`update public.social_post_media_uploads set screened=true where media_id='${replacement}';`);
+    expect(service(`select id from public.edit_social_post_with_media(
+      '${post}','${alice}',0,'standard','public','Photo tags',null,null,'{}','open',
+      '${replacement}','Replacement',true,'${replacementKey}',repeat('b',64),800,800,100,${tags}
+    );`)).toBe(post);
+    expect(service(`select handle from public.read_social_post_tags_many('${bob}',array['${post}']::uuid[]);`)).toBe(expected);
+  });
   it("requires an open report and illegal category for a durable cover takedown", () => {
     const profile = db.sql("select gen_random_uuid();");
     const generation = db.sql("select gen_random_uuid();");

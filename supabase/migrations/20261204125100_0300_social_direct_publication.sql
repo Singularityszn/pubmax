@@ -441,10 +441,19 @@ create or replace function public.edit_social_post_with_media(
   p_height integer, p_byte_size integer, p_tag_handles text[]
 )
 returns setof public.social_posts language plpgsql security definer set search_path=public as $$
-declare v_post public.social_posts; v_target record; v_upload public.social_post_media_uploads;
+declare v_post public.social_posts; v_target record; v_upload public.social_post_media_uploads; v_targets uuid[];
 begin
   if p_photo_media_id is null or p_object_key is null or p_sha256 is null
     or p_width is null or p_height is null or p_byte_size is null or p_photo_alt_text is null then raise exception 'invalid Social photo edit'; end if;
+  select * into v_post from public.social_posts post
+    where post.id=p_post_id and post.author_profile_id=p_author_profile_id
+      and post.status='visible' and post.mutation_version=p_expected_mutation_version for update;
+  if v_post.id is null then raise exception 'edit conflict'; end if;
+  if p_tag_handles is null then
+    select coalesce(array_agg(target_profile_id), '{}'::uuid[]) into v_targets
+    from public.social_post_tag_proposals
+    where post_id=p_post_id and media_id is not distinct from v_post.photo_media_id and state='approved';
+  end if;
   select * into v_upload from public.social_post_media_uploads upload
     where upload.media_id=p_photo_media_id and upload.owner_profile_id=p_author_profile_id
       and upload.object_key=p_object_key and upload.sha256=p_sha256 and upload.width=p_width
@@ -461,8 +470,10 @@ begin
     p_photo_media_id,p_photo_alt_text,p_content_changed);
   if v_post.id is null then raise exception 'edit conflict'; end if;
   for v_target in select profile.id from public.profiles profile
-    where lower(profile.handle)=any(coalesce(p_tag_handles,'{}')) and profile.id<>p_author_profile_id
-      and not public.social_interaction_blocked(p_author_profile_id,profile.id)
+    where (p_tag_handles is null and profile.id=any(v_targets))
+      or (p_tag_handles is not null and lower(profile.handle)=any(p_tag_handles)
+        and profile.id<>p_author_profile_id
+        and not public.social_interaction_blocked(p_author_profile_id,profile.id))
   loop
     insert into public.social_post_tag_proposals(post_id,media_id,author_profile_id,target_profile_id,state,decided_at,audience_visibility,audience_revision)
     values(v_post.id,p_photo_media_id,p_author_profile_id,v_target.id,'approved',now(),v_post.visibility,v_post.revision) returning id,target_profile_id into v_target;
@@ -470,8 +481,8 @@ begin
     insert into public.social_notifications(recipient_profile_id,actor_profile_id,kind,source_post_id,source_content_id)
     values(v_target.target_profile_id,p_author_profile_id,'tag_proposal',v_post.id,v_target.id) on conflict do nothing;
   end loop;
-  if (select count(*) from public.social_post_tag_proposals where post_id=v_post.id and media_id=p_photo_media_id)
-      <> cardinality(coalesce(p_tag_handles,'{}')) then raise exception 'invalid Social tags'; end if;
+  if p_tag_handles is not null and (select count(*) from public.social_post_tag_proposals where post_id=v_post.id and media_id=p_photo_media_id)
+      <> cardinality(p_tag_handles) then raise exception 'invalid Social tags'; end if;
   return next v_post;
 end; $$;
 

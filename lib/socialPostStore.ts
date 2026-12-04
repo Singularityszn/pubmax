@@ -937,7 +937,7 @@ export const supabaseSocialPostStore: SocialPostStore = {
         ...(media ? {
           p_object_key: media.objectKey, p_sha256: media.sha256, p_width: media.width,
           p_height: media.height, p_byte_size: media.byteSize,
-          p_tag_handles: options?.tagHandles ?? [],
+          p_tag_handles: options?.tagHandles ?? null,
         } : {}),
       });
       if (error) {
