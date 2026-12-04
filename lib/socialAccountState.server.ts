@@ -6,7 +6,8 @@ import {
   authReadCredentialFromHeader,
   verifyAuthReadCredential,
 } from "@/lib/authReadCredential.server";
-import { profileStore } from "@/lib/profileStore";
+import { __seedMemoryOwnedProfile, memoryProfileStore, profileStore } from "@/lib/profileStore";
+import { seedE2eClaimProfile } from "@/lib/socialE2eProfileFixture";
 import type { SocialAccountState } from "@/lib/socialAccountState";
 
 export async function readSocialAccountState(): Promise<SocialAccountState> {
@@ -14,7 +15,13 @@ export async function readSocialAccountState(): Promise<SocialAccountState> {
   const userId = verifyAuthReadCredential(authReadCredentialFromHeader(cookie));
   if (!userId) return "signed_out";
   try {
-    return (await profileStore().getByUserId(userId))?.handle ? "ready" : "needs_handle";
+    const store = profileStore();
+    let profile = await store.getByUserId(userId);
+    if (!profile) {
+      seedE2eClaimProfile(userId, store === memoryProfileStore, __seedMemoryOwnedProfile);
+      profile = await store.getByUserId(userId);
+    }
+    return profile?.handle ? "ready" : "needs_handle";
   } catch {
     return "unavailable";
   }

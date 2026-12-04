@@ -1,3 +1,8 @@
+import { randomUUID } from "node:crypto";
+import { mkdtempSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { isValidElement, type ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -119,6 +124,35 @@ describe("the server's account answer for Vibes and Social", () => {
     vi.stubEnv(key, value);
     request.cookie = signedInCookie();
     expect(await readSocialAccountState()).not.toBe("ready");
+  });
+
+  it("only reads an isolated claim fixture in the keyless test environment", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "pubmax-claim-test-"));
+    const userId = randomUUID();
+    const handle = `night_${userId.slice(0, 8)}`;
+    const fixture = join(directory, userId);
+    try {
+      writeFileSync(fixture, handle);
+      vi.stubEnv("PUBMAX_E2E_KEYLESS", "1");
+      vi.stubEnv("PUBMAX_E2E_SOCIAL_FIXTURE", "1");
+      vi.stubEnv("PUBMAX_E2E_SOCIAL_PROFILE_DIR", directory);
+      vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://pubmaxx-e2e.supabase.co");
+      vi.stubEnv("SUPABASE_URL", "");
+      vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+      vi.stubEnv("VERCEL_ENV", "");
+      vi.stubEnv("VERCEL", "");
+      request.cookie = signedInCookie(userId);
+      expect(await readSocialAccountState()).toBe("ready");
+      __resetMemoryProfiles();
+      vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://production.supabase.co");
+      expect(await readSocialAccountState()).toBe("needs_handle");
+      vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://pubmaxx-e2e.supabase.co");
+      vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "production-key");
+      expect(await readSocialAccountState()).toBe("needs_handle");
+    } finally {
+      unlinkSync(fixture);
+      rmdirSync(directory);
+    }
   });
 
   it("says it could not check when the profile read fails", async () => {

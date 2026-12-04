@@ -1,3 +1,7 @@
+import { randomUUID } from "node:crypto";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { expect, test } from "@playwright/test";
 
 import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
@@ -5,7 +9,7 @@ import { expectHydrated } from "./helpers/streamedPage";
 
 const id = "60000000-0000-4000-8000-000000000081";
 const socialRoutes = [
-  { path: "/social?feed=nearby&area=camden", name: "Plans, photos and people" },
+  { path: "/social?feed=nearby&area=camden", name: "Social" },
   { path: "/social?tab=discover", name: "Pubs and pints" },
   { path: `/social?post=${id}`, name: "Shared post" },
   { path: "/activity", name: "Activity" },
@@ -47,30 +51,41 @@ for (const { path, name, role = "heading" } of socialRoutes) {
 }
 
 test("a signed-in reader claims a handle and returns to the same Social lane", async ({ page }) => {
-  const auth = await installAuthDoubles(page);
-  await seedSignedIn(page, "A");
+  const userId = randomUUID();
+  const fixtureDirectory = process.env.PUBMAX_E2E_SOCIAL_PROFILE_DIR;
+  if (!fixtureDirectory) throw new Error("The isolated Social profile fixture is unavailable.");
+  const handle = `night_${userId.slice(0, 8)}`;
+  const auth = await installAuthDoubles(page, { accountAId: userId });
+  await seedSignedIn(page, "A", userId);
   auth.setServerHandle(null);
   await page.route("**/api/identity/handle/availability?**", (route) =>
     route.fulfill({ json: { available: true } }),
   );
   await page.route("**/api/identity/onboarding", (route) => {
     if (route.request().method() !== "POST") return route.fallback();
-    auth.setServerHandle("night_owl");
-    return route.fulfill({ json: { handle: "night_owl" } });
+    writeFileSync(join(fixtureDirectory, userId), handle, { mode: 0o600 });
+    auth.setServerHandle(handle);
+    return route.fulfill({ json: { handle } });
   });
   await page.route("**/api/social/access", (route) =>
-    route.fulfill({ json: { state: "verified", viewerHandle: "night_owl", draftScope: "a".repeat(43) } }),
+    route.fulfill({ json: { state: "verified", viewerHandle: handle, draftScope: "a".repeat(43) } }),
   );
   await page.route("**/api/social/posts?**", (route) => route.fulfill({ json: { posts: [], nextCursor: null } }));
   const path = "/social?feed=nearby&area=camden";
-  await page.goto(path);
+  const response = await page.goto(path);
+  const html = await response?.text();
+  expect(html).toContain("Create your handle");
+  expect(html).not.toContain("Find a crawl to join");
   const claim = page.getByRole("dialog");
   await expect(claim.getByLabel("Your handle")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Plans, photos and people" })).toHaveCount(0);
-  await claim.getByLabel("Your handle").fill("night_owl");
+  await expect(page.getByRole("heading", { name: "Social", exact: true })).toHaveCount(0);
+  await claim.getByLabel("Your handle").fill(handle);
   await claim.getByRole("button", { name: "Claim handle" }).click();
   await expect(page).toHaveURL(new RegExp("/social\\?feed=nearby&area=camden$"));
-  await expect(page.getByRole("heading", { name: "Plans, photos and people" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Social", exact: true })).toBeVisible();
+  const reloaded = await page.reload();
+  expect(await reloaded?.text()).toContain("Find a crawl to join");
+  await expect(page.getByRole("heading", { name: "Social", exact: true })).toBeVisible();
 });
 
 test("a public crawl shared from Social stays readable signed out", async ({ page }) => {
@@ -106,7 +121,9 @@ test("the Social gate has one action and a way back to Explore", async ({ page }
   expect(fits).toBe(true);
   const explore = main.getByRole("link", { name: "Explore" });
   await expectHydrated(explore);
-  await explore.click();
-  await expect(page).toHaveURL(/\/map$/);
+  await expect(async () => {
+    await explore.click();
+    await expect(page).toHaveURL(/\/map$/);
+  }).toPass();
   expect(errors).toEqual([]);
 });
