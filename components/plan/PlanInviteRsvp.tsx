@@ -9,6 +9,7 @@ import InviteMapLink from "@/components/plan/InviteMapLink";
 import { discardBody } from "@/lib/responseBody";
 import { trackEvent } from "@/lib/analytics";
 import { AuthActionSessionError, authedActionFetch } from "@/lib/authedFetch";
+import { readProviderAccountRevision } from "@/lib/authProviderRevision";
 import { displayHandle } from "@/lib/handleDisplay";
 import { planAccountGate, planHandleClaimHref, planSignInHref } from "@/lib/planAccountGate";
 import {
@@ -129,14 +130,16 @@ export async function submitInviteRsvpAtMembershipBoundary(
   input: InviteRsvpMembershipBoundaryInput,
   restore: InviteRsvpRestore = restorePlanCapability,
   request: InviteRsvpRequest = accountRequest,
-): Promise<{ response: Response; capability: InviteRsvpSubmitCapability | null }> {
+): Promise<{ response: Response; capability: InviteRsvpSubmitCapability | null } | null> {
   const { currentToken, currentRole, ...postInput } = input;
+  const revision = readProviderAccountRevision();
   const capability = await resolveInviteRsvpSubmitCapability(
     input.planId,
     currentToken,
     currentRole,
     restore,
   );
+  if (revision !== readProviderAccountRevision()) return null;
   return postInviteRsvp({ ...postInput, capability }, request);
 }
 
@@ -390,6 +393,7 @@ export default function PlanInviteRsvp({
           currentToken: memberToken,
           currentRole: role,
         });
+        if (!submitted) return;
         const res = submitted.response;
         if (!res.ok) {
           const failure = res.status === 403 ? await res.clone().json().catch(() => null) as { code?: unknown } | null : null;

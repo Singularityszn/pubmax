@@ -184,6 +184,22 @@ describe("device RSVP memory", () => {
 });
 
 describe("invite RSVP member capability", () => {
+  it("does not send a reply after the account changes during session restoration", async () => {
+    const { setProviderIdentity } = await import("@/lib/authProviderRevision");
+    setProviderIdentity("supabase", "account-a");
+    let finishRestore!: (value: null) => void;
+    const restore = () => new Promise<null>((resolve) => { finishRestore = resolve; });
+    const request = vi.fn(async () => new Response(null, { status: 200 }));
+    const pending = submitInviteRsvpAtMembershipBoundary({
+      planId: "plan-race", inviteToken: "classic-token", status: "going", currentToken: "", currentRole: null,
+    }, restore, request);
+    setProviderIdentity("supabase", "account-b");
+    finishRestore(null);
+    expect(await pending).toBeNull();
+    expect(request).not.toHaveBeenCalled();
+    setProviderIdentity("supabase", null);
+  });
+
   it("waits for HttpOnly session restoration before choosing the RSVP route", async () => {
     let finishRestore: ((value: { token: string; role: "host"; collaborationAuthorized: true }) => void) | undefined;
     const restore = () => new Promise<{ token: string; role: "host"; collaborationAuthorized: true }>((resolve) => {
