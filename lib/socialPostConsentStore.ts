@@ -16,7 +16,7 @@ type SocialPostTag = { handle: string };
 type SocialPostTagProposal = {
   id: string;
   postId: string;
-  authorHandle: string;
+  authorHandle: string | null;
   state: "proposed" | "approved";
   mediaId: string | null;
   visibility: SocialPostVisibility;
@@ -181,7 +181,7 @@ export function createSocialPostConsentStore(): SocialPostConsentStore {
       })).map((item) => {
         if (
           typeof item.proposal_id !== "string" || typeof item.post_id !== "string" ||
-          (item.media_id !== null && typeof item.media_id !== "string") || typeof item.author_handle !== "string" ||
+          (item.media_id !== null && typeof item.media_id !== "string") || (item.author_handle !== null && typeof item.author_handle !== "string") ||
           (item.state !== "proposed" && item.state !== "approved") ||
           (item.visibility !== "public" && item.visibility !== "friends" && item.visibility !== "private") ||
           (item.photo_alt_text !== null && typeof item.photo_alt_text !== "string") || !Number.isInteger(item.review_revision) ||

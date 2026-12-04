@@ -25,7 +25,7 @@ import { isLondonLaneArea } from "@/lib/socialLondonLane";
 import { compareSocialPostPositions, type SocialPostPage } from "@/lib/socialPostWindow";
 import {
   contentActuallyChanged, createPostRpc, hiddenNameCreateError,
-  mergedEditFields, refuseHiddenNameTags, SocialPostStoreError,
+  mergedEditFields, SocialPostStoreError,
 } from "@/lib/socialPostWriteRules";
 import {
   createDurableShortVideoPost, memoryVideoUploadReceiver, socialPostVideoStore, SocialPostVideoError, type SocialVideoPublication,
@@ -530,7 +530,6 @@ export function createMemorySocialPostStore(options: {
         .map((post) => post.createdAt);
     },
     async create(actor, fields, createOptions = {}) {
-      refuseHiddenNameTags(fields, createOptions.tagHandles);
       const { video, idempotencyKey, requestDigest } = createOptions;
       const requestKey = `${actor.profileId}:${idempotencyKey}`;
       if (video) {

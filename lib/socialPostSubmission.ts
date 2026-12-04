@@ -4,7 +4,6 @@ import {
   validateSocialPostEdit,
   type SocialPostFields,
 } from "@/lib/socialPosts";
-import { HIDDEN_NAME_NO_TAGS_MESSAGE } from "@/lib/socialHiddenName";
 import { parseSocialReviewRating } from "@/lib/socialPostReviews";
 import { parseSocialVideoDuration, SOCIAL_VIDEO_LENGTH_ERROR } from "@/lib/socialPostVideos";
 
@@ -139,18 +138,13 @@ export function parseSocialCreateSubmission(
     commentPolicy: validation.value.commentPolicy,
     nameHidden: validation.value.nameHidden,
   };
-  // A tag shows the tagged person the author's handle, and a pub score needs
-  // a named pub, so neither rides a hidden-name post.
-  if (post.nameHidden && tagHandles.length > 0) {
-    return { ok: false, code: "INVALID_TAGS", error: HIDDEN_NAME_NO_TAGS_MESSAGE };
-  }
   let reviewRating: number | null = null;
   if (raw.reviewRating !== undefined && raw.reviewRating !== null) {
     reviewRating = parseSocialReviewRating(raw.reviewRating);
     if (reviewRating === null) {
       return { ok: false, code: "INVALID_REVIEW", error: "Score the pub from 1 to 5, in half stars." };
     }
-    if (!post.venueId || post.kind !== "standard") {
+    if (!post.venueId || post.kind !== "standard" || post.nameHidden) {
       return { ok: false, code: "INVALID_REVIEW", error: "Pick the pub you are scoring." };
     }
   }

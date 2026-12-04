@@ -27,7 +27,7 @@ type PhotoProposal = {
   id: string;
   postId: string;
   mediaId: string | null;
-  authorHandle: string;
+  authorHandle: string | null;
   state: "proposed" | "approved";
   visibility: SocialPostVisibility;
   photoAltText: string | null;
@@ -256,7 +256,7 @@ export default function SocialTagInbox() {
                   </>
                 ) : (
                   <>
-                    <strong>@{item.authorHandle}</strong>
+                    <strong>{item.authorHandle ? `@${item.authorHandle}` : "a PUBMAXXER"}</strong>
                     {item.mediaId && item.photoAltText ? (
                       <figure>
                         {/* eslint-disable-next-line @next/next/no-img-element -- private tag-photo delivery route. */}

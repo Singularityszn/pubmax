@@ -1,4 +1,4 @@
-import { HIDDEN_NAME_NO_TAGS_MESSAGE, hiddenNamePostRefusal } from "@/lib/socialHiddenName";
+import { hiddenNamePostRefusal } from "@/lib/socialHiddenName";
 import type { SocialPost, SocialPostFields } from "@/lib/socialPosts";
 
 export class SocialPostStoreError extends Error {
@@ -53,9 +53,6 @@ export function mergedEditFields(
   if (merged.kind === "feature_request" && !merged.body) throw new SocialPostStoreError("INVALID_POST", "Add words to a feature request.");
   const hiddenNameRefusal = hiddenNamePostRefusal(merged);
   if (hiddenNameRefusal) throw new SocialPostStoreError("INVALID_POST", hiddenNameRefusal);
-  if (merged.nameHidden && (options?.tagHandles?.length ?? 0) > 0) {
-    throw new SocialPostStoreError("INVALID_POST", HIDDEN_NAME_NO_TAGS_MESSAGE);
-  }
   return merged;
 }
 
@@ -86,21 +83,10 @@ export function hiddenNameCreateError(fields: SocialPostFields, error: { code?: 
  */
 export function createPostRpc(
   fields: SocialPostFields,
-  tagHandles: readonly string[] | undefined,
+  _tagHandles: readonly string[] | undefined,
   idempotent: boolean,
 ): "create_social_post_hidden_name" | "create_social_post_idempotent" | "create_social_post" {
-  refuseHiddenNameTags(fields, tagHandles);
   if (!fields.nameHidden) return idempotent ? "create_social_post_idempotent" : "create_social_post";
   if (!idempotent) throw new SocialPostStoreError("INVALID_POST", "Post request key is not valid.");
   return "create_social_post_hidden_name";
-}
-
-/**
- * Refuse photo tags on a hidden-name post. The tagged person's inbox shows the
- * author's handle, so a tag would undo the choice.
- */
-export function refuseHiddenNameTags(fields: SocialPostFields, tagHandles: readonly string[] | undefined): void {
-  if (fields.nameHidden && (tagHandles?.length ?? 0) > 0) {
-    throw new SocialPostStoreError("INVALID_POST", HIDDEN_NAME_NO_TAGS_MESSAGE);
-  }
 }

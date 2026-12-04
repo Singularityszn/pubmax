@@ -884,4 +884,42 @@ as $$
 $$;
 
 
+alter table public.social_posts drop constraint social_posts_hidden_name_shape;
+alter table public.social_posts add constraint social_posts_hidden_name_shape
+  check (not author_name_hidden or (visibility = 'public' and venue_id is null)) not valid;
+
+create or replace function public.create_social_post_hidden_name(
+  p_author_profile_id uuid,p_author_handle text,p_kind text,p_visibility text,p_body text,
+  p_area_slug text,p_venue_id text,p_hashtags text[],p_comment_policy text,p_media_id uuid,
+  p_object_key text,p_sha256 text,p_width integer,p_height integer,p_byte_size integer,
+  p_photo_alt_text text,p_tag_handles text[],p_idempotency_key text,p_request_digest text
+)
+returns setof public.social_posts
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_post public.social_posts;
+begin
+  if coalesce(cardinality(p_tag_handles), 0) > 0 then
+    raise exception 'hidden name post cannot tag people';
+  end if;
+  if p_visibility <> 'public' or p_venue_id is not null then
+    raise exception 'hidden name post must be public and name no venue';
+  end if;
+  select * into v_post from public.create_social_post_idempotent(
+    p_author_profile_id,p_author_handle,p_kind,p_visibility,p_body,
+    p_area_slug,p_venue_id,p_hashtags,p_comment_policy,p_media_id,
+    p_object_key,p_sha256,p_width,p_height,p_byte_size,
+    p_photo_alt_text,p_tag_handles,p_idempotency_key,p_request_digest);
+  if v_post.id is null then raise exception 'social post was not created'; end if;
+  update public.social_posts set author_name_hidden = true
+    where id = v_post.id
+    returning * into v_post;
+  return next v_post;
+end;
+$$;
+
+
 commit;

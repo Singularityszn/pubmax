@@ -6714,6 +6714,7 @@ export type Database = {
           lease_until: string | null;
           created_at: string;
           legacy_screening_pending: boolean;
+          legacy_screening_cohort: boolean;
         };
         Insert: {
           media_id: string;
@@ -6733,6 +6734,7 @@ export type Database = {
           lease_until?: string | null;
           created_at?: string;
           legacy_screening_pending?: boolean;
+          legacy_screening_cohort?: boolean;
         };
         Update: {
           media_id?: string;
@@ -6752,6 +6754,7 @@ export type Database = {
           lease_until?: string | null;
           created_at?: string;
           legacy_screening_pending?: boolean;
+          legacy_screening_cohort?: boolean;
         };
         Relationships: [
           {
@@ -6789,6 +6792,7 @@ export type Database = {
           created_at: string;
           updated_at: string;
           legacy_screening_pending: boolean;
+          legacy_screening_cohort: boolean;
         };
         Insert: {
           id: string;
@@ -6808,6 +6812,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           legacy_screening_pending?: boolean;
+          legacy_screening_cohort?: boolean;
         };
         Update: {
           id?: string;
@@ -6827,6 +6832,7 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           legacy_screening_pending?: boolean;
+          legacy_screening_cohort?: boolean;
         };
         Relationships: [
           {
@@ -9920,6 +9926,7 @@ export type Database = {
           p_source_bytes: number | null;
           p_clip_bytes: number | null;
           p_duration_seconds: number | null;
+          p_tag_handles?: string[] | null;
         };
         Returns: Database["public"]["Tables"]["social_posts"]["Row"][];
         SetofOptions: {

@@ -228,7 +228,7 @@ export default function PrivacyPage() {
         <p className="legalBody">
           We resize Social photos, convert them to JPEG and strip embedded
           metadata. We send the image and frames captured from Social videos to OpenAI
-          to check for sexual content and graphic violence before publication.
+          to check for sexual content, including child sexual abuse material before publication.
           We refuse the upload if an image or frame is flagged or the check fails.
           Text, captions, comments and tags publish without screening. A person tagged in a photo can remove the
           tag. The browser keeps drafts on this device until you post or clear them.
@@ -238,8 +238,8 @@ export default function PrivacyPage() {
           &ldquo;a PUBMAXXER&rdquo; instead of your handle, with no picture and
           no link to your profile. We still store your account and handle with
           the post. Moderators can see them, and a report on the post reaches
-          your account. A post with your name hidden cannot name a pub or tag
-          anybody.
+          your account. A post with your name hidden can name a pub and tag
+          people without showing your handle.
         </p>
         <p className="legalBody">
           Failed or interrupted Social photo uploads can stay temporarily in
@@ -786,7 +786,7 @@ export default function PrivacyPage() {
             <dt>OpenAI</dt>
             <dd>
               Normalised Social photos and frames captured from Social videos go to OpenAI
-              as inline image data to check for sexual content and graphic violence
+              as inline image data to check for sexual content, including child sexual abuse material
               before publication. We refuse the upload if an image or frame is flagged
               or the check fails. We do not send Social videos, text, captions,
               comments or tags for screening. We do not

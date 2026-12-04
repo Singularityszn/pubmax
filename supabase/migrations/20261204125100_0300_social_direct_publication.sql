@@ -261,7 +261,7 @@ begin
   select count(distinct profile.id)::integer into v_count from public.profiles profile
     where lower(profile.handle)=any(p_tag_handles) and profile.id<>p_author_profile_id
       and not public.social_interaction_blocked(p_author_profile_id,profile.id);
-  if v_count<>cardinality(p_tag_handles) or (v_old.author_name_hidden and v_count>0)
+  if v_count<>cardinality(p_tag_handles)
     or exists (select 1 from unnest(p_tag_handles) handle where handle !~ '^[a-z0-9_]{1,30}$')
   then raise exception 'invalid Social tags'; end if;
   select coalesce(array_agg(lower(profile.handle) order by lower(profile.handle)), '{}'::text[])
@@ -348,6 +348,89 @@ as $$
     and not public.social_interaction_blocked(p_viewer,post.author_profile_id)
     and not public.social_interaction_blocked(p_viewer,proposal.target_profile_id)
     and not public.social_interaction_blocked(post.author_profile_id,proposal.target_profile_id);
+$$;
+
+alter table public.social_posts drop constraint social_posts_hidden_name_shape;
+alter table public.social_posts add constraint social_posts_hidden_name_shape
+  check (not author_name_hidden or visibility = 'public');
+
+create or replace function public.create_social_post_hidden_name(
+  p_author_profile_id uuid,p_author_handle text,p_kind text,p_visibility text,p_body text,
+  p_area_slug text,p_venue_id text,p_hashtags text[],p_comment_policy text,p_media_id uuid,
+  p_object_key text,p_sha256 text,p_width integer,p_height integer,p_byte_size integer,
+  p_photo_alt_text text,p_tag_handles text[],p_idempotency_key text,p_request_digest text
+)
+returns setof public.social_posts
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_post public.social_posts;
+begin
+  if p_visibility <> 'public' then
+    raise exception 'hidden name post must be public';
+  end if;
+  select * into v_post from public.create_social_post_idempotent(
+    p_author_profile_id,p_author_handle,p_kind,p_visibility,p_body,
+    p_area_slug,p_venue_id,p_hashtags,p_comment_policy,p_media_id,
+    p_object_key,p_sha256,p_width,p_height,p_byte_size,
+    p_photo_alt_text,p_tag_handles,p_idempotency_key,p_request_digest);
+  if v_post.id is null then raise exception 'social post was not created'; end if;
+  update public.social_posts set author_name_hidden = true
+    where id = v_post.id
+    returning * into v_post;
+  return next v_post;
+end;
+$$;
+
+create or replace function public.read_social_tag_inbox(
+  p_viewer uuid,p_lane text,p_before_created_at timestamptz default null,
+  p_before_id uuid default null,p_limit integer default 20
+)
+returns table(
+  proposal_id uuid,post_id uuid,media_id uuid,author_handle text,state text,
+  visibility text,photo_alt_text text,audience_visibility text,
+  review_revision integer,audience_revision integer,audience_shown_at timestamptz,created_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if p_lane not in ('proposed','approved') or p_limit<1 or p_limit>51
+    or ((p_before_created_at is null) <> (p_before_id is null))
+  then raise exception 'invalid tag inbox request'; end if;
+  return query select proposal.id,proposal.post_id,
+    case when post.status='visible' and post.moderation_state='approved'
+      and not public.social_interaction_blocked(p_viewer,post.author_profile_id)
+      and post.photo_media_id=proposal.media_id
+      and media.moderation_state='approved' and media.attachment_state='active'
+      then proposal.media_id else null end,
+    case when post.author_name_hidden then null else author.handle end,proposal.state,
+    case when proposal.state='approved' then proposal.audience_visibility else post.visibility end,
+    case when post.status='visible' and post.moderation_state='approved'
+      and not public.social_interaction_blocked(p_viewer,post.author_profile_id)
+      and post.photo_media_id=proposal.media_id
+      and media.moderation_state='approved' and media.attachment_state='active'
+      then post.photo_alt_text else null end,
+    proposal.audience_visibility,
+    post.revision,proposal.audience_revision,proposal.audience_shown_at,proposal.created_at
+  from public.social_post_tag_proposals proposal
+  join public.social_posts post on post.id=proposal.post_id
+  join public.profiles author on author.id=proposal.author_profile_id
+  left join public.social_post_media media on media.id=proposal.media_id
+  where proposal.target_profile_id=p_viewer and proposal.state=p_lane
+    and (p_before_created_at is null or (proposal.created_at,proposal.id)<(p_before_created_at,p_before_id))
+    and (p_lane='approved' or (
+      post.status='visible' and post.moderation_state='approved'
+      and media.moderation_state='approved' and media.attachment_state='active'
+      and post.photo_media_id=proposal.media_id
+      and not public.social_interaction_blocked(p_viewer,post.author_profile_id)
+    ))
+  order by proposal.created_at desc,proposal.id desc limit p_limit;
+end;
 $$;
 
 create or replace function public.edit_social_post_with_media(
@@ -543,7 +626,6 @@ begin
       and profile.id <> p_author_profile_id
       and not public.social_interaction_blocked(p_author_profile_id, profile.id);
   if v_tag_count <> cardinality(coalesce(p_tag_handles, '{}'))
-    or (p_name_hidden and v_tag_count > 0)
     or exists (select 1 from unnest(p_tag_handles) handle where handle !~ '^[a-z0-9_]{1,30}$')
   then raise exception 'invalid Social tags'; end if;
   for v_target in select profile.id from public.profiles profile where lower(profile.handle) = any(p_tag_handles) loop

@@ -84,6 +84,11 @@ vi.mock("@/lib/supabase", () => ({
           error: null,
         };
       }
+      if (name === "read_social_notifications") return { data: [{
+        id: "notification-1", kind: "tag_proposal", source_post_id: state.postRow.id,
+        actor_profile_id: "hidden-author-id", recipient_profile_id: viewer.profileId,
+        read_at: null, created_at: state.postRow.created_at,
+      }], error: null };
       if (name === "read_social_feature_queue") return { data: [state.postRow], error: null };
       if (name === "read_social_feature_history") return { data: [], error: null };
       if (name === "read_social_feature_status") return { data: [], error: null };
@@ -103,6 +108,13 @@ beforeEach(() => {
 });
 
 describe("durable Social interaction projections", () => {
+  it("does not expose the author on a hidden-name tag notification", async () => {
+    const page = await supabaseSocialInteractionStore.notifications(viewer, { limit: 20 });
+    expect(page.items).toMatchObject([{ kind: "tag_proposal", sourcePostId: state.postRow.id }]);
+    expect(JSON.stringify(page)).not.toContain("hidden-author-id");
+    expect(page.items[0]).not.toHaveProperty("actorProfileId");
+  });
+
   it("hydrates saved, derivative, and feature pages without per-post reads", async () => {
     await expect(supabaseSocialInteractionStore.listSaved(viewer, { limit: 20 }))
       .resolves.toMatchObject({ items: [{ post: { id: state.postRow.id } }] });

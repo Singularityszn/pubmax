@@ -25,6 +25,15 @@ beforeEach(() => {
 });
 
 describe("Social post consent and private read store", () => {
+  it("keeps the author absent in the tagged person's hidden-name view", async () => {
+    state.rows.set("read_social_tag_inbox", [{ proposal_id: "proposal", post_id: "post", media_id: null,
+      author_handle: null, state: "approved", visibility: "public", photo_alt_text: null,
+      review_revision: 0, audience_visibility: "public", audience_revision: 0,
+      audience_shown_at: null, created_at: "2026-08-05T09:00:00.000Z" }]);
+    const page = await createSocialPostConsentStore().tagInbox(viewer, { lane: "approved", limit: 20 });
+    expect(page.proposals[0]).toMatchObject({ authorHandle: null, postId: "post" });
+  });
+
   it("batches only approved current-handle tags by visible post", async () => {
     state.rows.set("read_social_post_tags_many", [
       { post_id: "post-a", proposal_id: "proposal-a", handle: "bob_new" },

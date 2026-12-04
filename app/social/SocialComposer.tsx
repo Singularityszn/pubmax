@@ -394,7 +394,7 @@ function HiddenNameField({ draft, onDraft }: { draft: Draft; onDraft: (draft: Dr
           onChange={(event) => {
             const nameHidden = event.currentTarget.checked;
             onDraft(nameHidden
-              ? { ...draft, nameHidden, visibility: "public", venueId: null, venueName: "", rating: null, tagHandles: "" }
+              ? { ...draft, nameHidden, visibility: "public", rating: null }
               : { ...draft, nameHidden });
           }}
         />
@@ -406,8 +406,7 @@ function HiddenNameField({ draft, onDraft }: { draft: Draft; onDraft: (draft: Dr
 }
 
 /**
- * Who the post names: the hidden-name switch on a new post, then the pub and
- * its score, which a hidden-name post cannot carry.
+ * The hidden-name switch, pub and optional score.
  */
 function PlaceFields({ editing, nameHidden, draft, onDraft, venueEditor }: {
   editing: boolean;
@@ -421,7 +420,7 @@ function PlaceFields({ editing, nameHidden, draft, onDraft, venueEditor }: {
       {editing
         ? nameHidden ? <p className="socialHiddenName__hint">{HIDDEN_NAME_OWN_LINE}</p> : null
         : <HiddenNameField draft={draft} onDraft={onDraft} />}
-      {nameHidden ? null : venueEditor}
+      {venueEditor}
       {!editing && !nameHidden && draft.venueId && draft.kind === "standard"
         ? <ReviewEditor draft={draft} onDraft={onDraft} />
         : null}
@@ -429,11 +428,11 @@ function PlaceFields({ editing, nameHidden, draft, onDraft, venueEditor }: {
   );
 }
 
-function PolicyFields({ draft, nameHidden, canTag, onDraft }: { draft: Draft; nameHidden: boolean; canTag: boolean; onDraft: (draft: Draft) => void }) {
+function PolicyFields({ draft, canTag, onDraft }: { draft: Draft; canTag: boolean; onDraft: (draft: Draft) => void }) {
   return (
     <>
       <label>Hashtags<input value={draft.hashtags} onChange={(event) => onDraft({ ...draft, hashtags: event.currentTarget.value })} /></label>
-      {canTag && !nameHidden ? <label>Person tags<input value={draft.tagHandles} onChange={(event) => onDraft({ ...draft, tagHandles: event.currentTarget.value })} /></label> : null}
+      {canTag ? <label>Person tags<input value={draft.tagHandles} onChange={(event) => onDraft({ ...draft, tagHandles: event.currentTarget.value })} /></label> : null}
       <label>Post type<select value={draft.kind} onChange={(event) => onDraft({ ...draft, kind: event.currentTarget.value as Draft["kind"] })}><option value="standard">Post</option><option value="feature_request">Feature request</option></select></label>
     </>
   );
@@ -1003,7 +1002,7 @@ export default function SocialComposer({
               )}
             />
 
-            <PolicyFields draft={draft} nameHidden={nameHidden} canTag onDraft={setDraft} />
+            <PolicyFields draft={draft} canTag onDraft={setDraft} />
 
             {concurrent ? (
               <p className="socialComposerConcurrent" role="status">
