@@ -109,7 +109,7 @@ export default async function SocialPage({
   if (!sendsSocialPage(account)) return <SocialAccountGate returnTo={returnTo} server={account} />;
 
   const [rivalry, heritageCrawls] =
-    friendsLaunchEnabled && state.tab === "discover"
+    state.tab === "discover"
       ? await Promise.all([buildCityRivalrySnapshot(), loadHeritageCrawls()])
       : [[], []];
   const posts = friendsLaunchEnabled && state.tab === "posts";

@@ -78,12 +78,12 @@ async function renderPage(search: Record<string, string> = {}): Promise<string> 
 }
 
 describe("Social server rollback boundary", () => {
-  it("does not load discover data when rollback is active", async () => {
+  it("loads public discovery data when rollback is active", async () => {
     const html = await renderPage({ tab: "discover" });
 
-    expect(reads.rivalry).not.toHaveBeenCalled();
-    expect(reads.heritage).not.toHaveBeenCalled();
-    expect(html).toContain("{&quot;rivalry&quot;:[],&quot;heritageCrawls&quot;:[]}");
+    expect(html).toContain("London");
+    expect(html).toContain("crawl-1");
+    expect(html).not.toContain("Sign in to use Social");
   });
 });
 
