@@ -1,7 +1,7 @@
 import { formatGbp } from "@/lib/formatGbp";
 import { haversineKm } from "@/lib/haversine";
 import type { CategoryPriceIndexStatus, MapLensPrice } from "@/lib/mapExperienceLens";
-import { mapVenueListCheapest, mapVenueListLensPrice } from "@/lib/mapVenueList";
+import { mapVenueListCheapest, mapVenueListLensPrice, mapVenueListPintAnchor } from "@/lib/mapVenueList";
 import { compactVenueAnchor, type CompactVenueAnchor } from "@/lib/venueAnchorPresentation";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 import type { Venue } from "@/lib/venues";
@@ -142,7 +142,7 @@ export function buildMapPeek(input: {
   }
   const { venue, priceGbp } = cheapest;
   const lensPrice = input.lensPrices?.get(venue.id) ?? null;
-  const anchor = compactVenueAnchor(venue);
+  const anchor = lensPrice ? compactVenueAnchor(venue) : mapVenueListPintAnchor(venue, input.venueSignals ?? null);
   const price = lensPrice
     ? mapVenueListLensPrice(lensPrice, anchor)
     : { priceLabel: formatGbp(priceGbp), anchor };

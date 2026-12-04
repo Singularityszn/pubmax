@@ -1,4 +1,4 @@
-import { buildMapVenueListModel, type MapVenueListModel } from "@/lib/mapVenueList";
+import { buildMapVenueListModel, mapVenueListSortPrice, type MapVenueListModel } from "@/lib/mapVenueList";
 import { mapVenueListPriceEvidence } from "@/lib/mapVenueListPrice";
 
 export function buildPhoneMapVenueListModel(...input: Parameters<typeof buildMapVenueListModel>): MapVenueListModel {
@@ -11,10 +11,15 @@ export function buildPhoneMapVenueListModel(...input: Parameters<typeof buildMap
   }));
   if (sortMode === "cheapest") {
     rows.sort((left, right) => {
-      const leftPrice = left.priceEvidence?.priceGbp;
-      const rightPrice = right.priceEvidence?.priceGbp;
-      if (leftPrice === undefined) return rightPrice === undefined ? 0 : 1;
-      if (rightPrice === undefined) return -1;
+      const leftPrice = mapVenueListSortPrice(byId.get(left.id)!, lensPrices, signals, zoneIndex, maxPrice);
+      const rightPrice = mapVenueListSortPrice(byId.get(right.id)!, lensPrices, signals, zoneIndex, maxPrice);
+      if (leftPrice === null && rightPrice !== null) return 1;
+      if (rightPrice === null && leftPrice !== null) return -1;
+      if (leftPrice === null || rightPrice === null) {
+        return Number(!left.priceEvidence) - Number(!right.priceEvidence) ||
+          (left.distanceKm ?? Number.POSITIVE_INFINITY) - (right.distanceKm ?? Number.POSITIVE_INFINITY) ||
+          left.name.localeCompare(right.name) || left.id.localeCompare(right.id);
+      }
       return leftPrice - rightPrice ||
         (left.distanceKm ?? Number.POSITIVE_INFINITY) - (right.distanceKm ?? Number.POSITIVE_INFINITY) ||
         left.name.localeCompare(right.name) || left.id.localeCompare(right.id);

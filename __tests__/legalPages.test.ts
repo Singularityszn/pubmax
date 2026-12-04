@@ -785,14 +785,14 @@ describe("legal content pages", () => {
     // current-price system. A terms page that still says prices come from two
     // places would be describing a product that no longer exists, so the count
     // and the "not tonight's price" fence are both pinned here.
-    expect(terms).toMatch(/Prices\s+come\s+from\s+three\s+places/);
-    expect(terms).toMatch(/never\s+a\s+price\s+for\s+tonight/);
-    expect(terms).toMatch(/dated\s+record\s+of\s+the\s+past/);
-    expect(terms).not.toMatch(/Prices\s+come\s+from\s+two\s+places/);
+    expect(termsText).toMatch(/Prices\s+come\s+from\s+three\s+places/);
+    expect(termsText).toMatch(/never\s+a\s+price\s+for\s+tonight/);
+    expect(termsText).toMatch(/dated\s+record\s+of\s+the\s+past/);
+    expect(termsText).not.toMatch(/Prices\s+come\s+from\s+two\s+places/);
     expect(termsText).toContain("A price shows the figure only.");
     expect(termsText).not.toMatch(/names and links its publisher|no publisher is recorded|publisher when one is recorded/);
-    expect(terms).not.toMatch(/Every current price names where it came from/);
-    expect(terms).not.toMatch(
+    expect(termsText).not.toMatch(/Every current price names where it came from/);
+    expect(termsText).not.toMatch(
       /Every price on PUBMAXX is what someone saw, on a date we show you/,
     );
   });
