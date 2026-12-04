@@ -38,7 +38,10 @@ async function sendPlanEditNotice(planId: string): Promise<void> {
     .update(`${canonicalBundledVenueId(start.venueId)}\n${state.plan.plan.startTime}`)
     .digest("hex");
   if (!await pushTokenStore().claimPlanStartAlert(planId, contentHash, start.venueId, state.plan.plan.startTime)) return;
-  if (await alertPushLimited(`plan-edit-push:${planId}`, PLAN_EDIT_PUSH_LIMIT, PLAN_EDIT_PUSH_WINDOW_MS)) return;
+  if (await alertPushLimited(`plan-edit-push:${planId}`, PLAN_EDIT_PUSH_LIMIT, PLAN_EDIT_PUSH_WINDOW_MS)) {
+    await pushTokenStore().releasePlanStartAlert(planId, contentHash);
+    return;
+  }
 
   const result = await notifyPlanUpdate(
     { planId, reason: "start_changed", title, body, useCallerCopy: true },

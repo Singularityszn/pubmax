@@ -672,6 +672,30 @@ describe("Plan public HTTP contract", () => {
     expect(planEffects.send.mock.calls[0]![0]).toEqual([guest.handle]);
   });
 
+  it("releases a rate-limited start so it can be sent later", async () => {
+    const { body } = await createPlan();
+    const id = body.plan.plan.id;
+    __seedMemoryOwnedProfile("plan_host", "plan-host-user");
+    const guest = __seedMemoryOwnedProfile("plan_guest", "plan-guest-user");
+    __setMemoryPlanOwnerUserId(id, "plan-host-user");
+    await memoryPlanStore.join(id, guest.handle, { userId: guest.userId! });
+    await memoryPushTokenStore.writePlanOwner({ token: guest.handle, platform: "web" }, guest.userId!, 1, guest.handle, undefined, 0);
+    const venues = ["venue-1f5ygjb", "venue-3h52h", "venue-xjf3n0", "venue-16pnwmm", "venue-1f5ygjb", "venue-3h52h"];
+    for (const [index, venueId] of venues.entries()) {
+      const response = await PATCH(new Request(`${URL}/${id}`, {
+        method: "PATCH", headers: { authorization: `Bearer ${body.memberToken}` },
+        body: JSON.stringify({ expectedRouteRevision: index + 1, stops: [{ venueId }] }),
+      }), ctx(id));
+      expect(response.status).toBe(200);
+      await finishPlanAlerts();
+    }
+    expect(planEffects.send).toHaveBeenCalledTimes(5);
+    __resetPintDrops();
+    deferPlanEditNotice(id);
+    await finishPlanAlerts();
+    expect(planEffects.send).toHaveBeenCalledTimes(6);
+  });
+
   it("drops a claimed start alert when the start changes before delivery", async () => {
     const { body } = await createPlan();
     const id = body.plan.plan.id;

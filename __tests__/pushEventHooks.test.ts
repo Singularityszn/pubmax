@@ -11,16 +11,22 @@ const { send, maybeBroadcast, notice, decide, update, state } = vi.hoisted(() =>
 vi.mock("@/lib/pushProvider", async original => ({ ...await original<typeof import("@/lib/pushProvider")>(), selectPushProvider: () => ({ send }) }));
 vi.mock("@/lib/planCrewIdentity", () => ({ planCrewUserIds: async () => ({ ok: true, value: [{ memberId: "fake-member", userId: "fake-user" }] }) }));
 vi.mock("@/lib/planCollaborationStore", () => ({ planCollaborationStore: () => ({ decideProposal: decide }) }));
-vi.mock("@/lib/planStore", () => ({ planStore: () => ({ update }), planStateResult: state }));
+vi.mock("@/lib/planStore", async original => ({ ...await original<typeof import("@/lib/planStore")>(), planStore: () => ({ update }), planStateResult: state }));
 vi.mock("@/lib/planCrewAlerts.server", () => ({ deferPlanEditNotice: notice }));
 vi.mock("@/lib/pushSender", async original => ({ ...await original<typeof import("@/lib/pushSender")>(), maybeBroadcastNightSignalLive: maybeBroadcast }));
 
 import { POST } from "@/app/api/plans/[id]/proposals/[proposalId]/decision/route";
 import { GET } from "@/app/api/night-signals/route";
 import { __resetMemoryPushTokens, memoryPushTokenStore } from "@/lib/pushTokenStore";
+import { __resetMemoryPlans, __setMemoryPlanOwnerUserId, memoryPlanStore } from "@/lib/planStore";
 
-const planId = "11111111-1111-4111-8111-111111111111";
-beforeEach(() => {
+let planId: string;
+beforeEach(async () => {
+  __resetMemoryPlans();
+  const created = await memoryPlanStore.create({ title: "Test night", startTime: "2026-07-11T17:30:00.000Z", creatorName: "Host", stops: [{ venueId: "venue-xjf3n0", venueName: "Arnos Arms", position: 0 }] });
+  if (!created.ok) throw new Error("Could not create the test Plan");
+  planId = created.plan.plan.id;
+  __setMemoryPlanOwnerUserId(planId, "fake-user");
   __resetMemoryPushTokens(); send.mockClear(); maybeBroadcast.mockClear(); notice.mockClear();
   let current = "old";
   state.mockImplementation(async () => ({ ok: true, plan: { stops: [{ venueId: current }] } }));
