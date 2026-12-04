@@ -464,10 +464,10 @@ export function spoonsValueLede(
 
 /** The linked name in the credit wherever an imported figure is printed. */
 export function spoonsValueCreditLine(credit: SpoonsValueCredit): string {
-  return `${credit.publisher} (${credit.author})`;
+  return `${credit.publisher} by ${credit.author}`;
 }
 
-export const SPOONS_VALUE_CREDIT_LEAD = "Ranking method: ";
+export const SPOONS_VALUE_CREDIT_LEAD = "Ranking method after ";
 
 export const SPOONS_VALUE_NOT_AFFILIATED_LINE = "Not connected to J D Wetherspoon plc.";
 

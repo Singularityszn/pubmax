@@ -1,20 +1,3 @@
-// Two questions, two short sentences each at most, in the words a person
-// would use at the bar (docs/VOICE.md).
-//
-// Captain 7 Sep 2026: "There should be an FAQ section where people understand
-// how the app works and everything." The UX audit (16 Oct 2026) cut it from six
-// to the ones a stranger needs before a first tap: how it works and how to log
-// a price. Every answer states a fact the code or
-// the dataset already backs, and the log answer names the button by the label
-// the venue sheet really prints (`LOG_PRICE_DOOR_LABEL`, lib/pintTrust.ts), so
-// the two cannot drift apart. __tests__/landingFaq.test.ts holds the count at
-// two and the copy to the voice rules. The landing ships no FAQPage JSON-LD,
-// so there is no second copy of these questions to keep in step.
-//
-// NOTHING HERE IS FOR SALE. First revenue comes from venues, never drinkers
-// (AGENTS.md anti-goals), so the front door names no price a drinker would pay
-// and collects no address for one.
-
 import { BRAND_NAME } from "@/lib/brandNaming";
 import { OPTIONAL_BILL_LINE } from "@/lib/pintDropReceipt";
 import { LOG_PRICE_DOOR_LABEL } from "@/lib/pintTrust";

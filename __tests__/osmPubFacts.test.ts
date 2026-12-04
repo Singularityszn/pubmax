@@ -187,13 +187,11 @@ describe("osmPubFactsView", () => {
     expect(osmPubFactsView({ ...base, realAle: "yes" })?.chips).toEqual([{ label: "Real ale", absent: false }]);
   });
 
-  it("credits a mapper's check date as checked, and the extract day as read", () => {
-    expect(osmPubFactsView({ ...base, dog: "yes" })?.credit).toBe("OpenStreetMap, read 5 Oct 2026");
-    expect(osmPubFactsView({ ...base, dog: "yes", checkDate: "2024-05-03" })?.credit).toBe("OpenStreetMap, checked 3 May 2024");
-    expect(osmPubFactsView({ ...base, dog: "yes", checkDate: "2024-05" })?.credit).toBe("OpenStreetMap, checked May 2024");
+  it("credits OpenStreetMap without a checked or read date", () => {
+    expect(osmPubFactsView({ ...base, dog: "yes" })?.credit).toBe("OpenStreetMap");
+    expect(osmPubFactsView({ ...base, dog: "yes", checkDate: "2024-05-03" })?.credit).toBe("OpenStreetMap");
     expect(osmPubFactsView({ ...base, openingHours: "Mo 12:00-23:00", checkDate: "2023-01-01", hoursCheckDate: "2025-06-30" })?.hoursCredit)
-      .toBe("OpenStreetMap hours, checked 30 Jun 2025");
-    expect(osmPubFactsView({ ...base, openingHours: "Mo 12:00-23:00" })?.hoursCredit).toBe("OpenStreetMap hours, read 5 Oct 2026");
+      .toBe("OpenStreetMap hours");
   });
 
   it("prints hours per day when they read cleanly and as written when they do not", () => {

@@ -318,6 +318,13 @@ describe("paintsMap", () => {
     expect(paintsMap(beer({ corroborations: 1 }), null, now)).toBe(false);
     expect(paintsMap(beer({ submittedAt: now - 31 * 86_400_000 }), null, now)).toBe(false);
   });
+
+  it("claims the map for a lone account report only where it replaces an estimate", () => {
+    const account = beer({ corroborations: 1, accountVerified: true });
+    expect(paintsMap(account, null, now, true)).toBe(true);
+    expect(paintsMap(account, null, now, false)).toBe(false);
+    expect(paintsMap(beer({ corroborations: 1 }), null, now, true)).toBe(false);
+  });
 });
 
 describe("communityReachNote", () => {

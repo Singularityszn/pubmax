@@ -5,7 +5,7 @@ import { test, expect, type Page } from "@playwright/test";
 // edge, so nothing here depends on what London actually has on tonight.
 //
 //   ready                    cards, no talk about the read
-//   refreshing               the rows already on screen STAY, dated
+//   refreshing               the rows already on screen STAY
 //   genuinely_empty          an event-scoped empty answer plus two non-event doors
 //   temporarily_unavailable  what happened to us, a retry, the same two doors,
 //                            and never the empty-city sentence
@@ -225,6 +225,9 @@ test.describe("Tonight picks states", () => {
     await expect(
       page.locator('[data-tonight-listings-note="refreshing"]'),
     ).toBeVisible();
+    await expect(
+      page.locator('[data-tonight-listings-note="refreshing"]'),
+    ).not.toContainText("Checked");
 
     // The section never claims a quiet city while it is holding real rows.
     await expect(

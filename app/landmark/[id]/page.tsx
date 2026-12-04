@@ -1,7 +1,6 @@
 import type { Route } from "next";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ExternalLink } from "lucide-react";
 import { notFound } from "next/navigation";
 
 import SiteNav from "@/components/nav/SiteNav";
@@ -101,15 +100,6 @@ export default async function LandmarkChapterPage({ params }: PageProps) {
       ) : null}
 
       <p className="landmarkChapterHistory">{landmark.history}</p>
-      <a
-        className="landmarkChapterSource"
-        href={landmark.source.url}
-        target="_blank"
-        rel="noreferrer"
-      >
-        Source: {landmark.source.label}
-        <ExternalLink size={14} aria-hidden="true" />
-      </a>
 
       {nearby.length > 0 ? (
         <section aria-labelledby="landmarkNearbyHeading">

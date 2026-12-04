@@ -37,6 +37,7 @@ import { cityVenueIdForPub as sharedCityVenueIdForPub } from "../lib/cityVenueId
 import { mergeCityVenueSources } from "./lib/parallelVenueDiscovery.mjs";
 import { indexUkBeerEstimates } from "./lib/ukEstimateProjection.mjs";
 import { isBirminghamMembersClub } from "./lib/birminghamMemberClubs.mjs";
+import { bundleSlimHints, slimBundlePriceCoverage } from "./build_slim_index.mjs";
 
 export { isBirminghamMembersClub } from "./lib/birminghamMemberClubs.mjs";
 
@@ -190,11 +191,12 @@ async function buildCity(city) {
   }
   const bundleRows = JSON.parse(await readFile(path.join(ROOT, "public/data/uk_prices/rows.json"), "utf8"));
   const { slim, droppedOob, droppedDup } = buildCitySlim(city, pack, bundleRows);
+  const coverage = slimBundlePriceCoverage(slim, bundleSlimHints(bundleRows).recordedPintVenueIds);
 
   await mkdir(outDir, { recursive: true });
-  const text = JSON.stringify(buildShardPayload(slim));
+  const text = JSON.stringify({ ...buildShardPayload(slim), ...coverage });
   await writeFile(outPath, text);
-  await writeFile(path.join(outDir, CORE_FILE), JSON.stringify(buildShardPayload(slim)));
+  await writeFile(path.join(outDir, CORE_FILE), text);
   await writeFile(
     path.join(outDir, MANIFEST_FILE),
     JSON.stringify({

@@ -183,6 +183,3 @@ export function answerEvidenceFor(
   );
   return { publisher, standing, observedOn };
 }
-
-/** The visible introduction stays independent of metadata and link-preview copy. */
-export const LANDING_INTRO = "Tell your Pub Pal what you fancy. Pick a London pub and make a Plan your friends can join.";

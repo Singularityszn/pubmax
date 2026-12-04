@@ -107,7 +107,7 @@ describe("messages friction voice", () => {
     await render(surface);
     expect(host.textContent).toContain(LOADING_LINE);
     expect(host.querySelector('[role="alert"]')).toBeNull();
-    expect(host.textContent).not.toContain("Your messages start here");
+    expect(host.textContent).not.toContain("No messages yet");
   });
 
   it("renders unreachable thread with plain failure and both exits", async () => {
@@ -131,14 +131,13 @@ describe("messages friction voice", () => {
     await render(MessagesInboxClient);
     const alert = host.querySelector('[role="alert"]');
     expect(alert?.textContent).toContain("Couldn’t load your conversations.");
-    expect(host.textContent).not.toContain("Your messages start here");
+    expect(host.textContent).not.toContain("No messages yet");
     expect(host.textContent).not.toContain(LOADING_LINE);
     assertPlainFailure(alert!.textContent ?? "");
     fetchState.request.mockResolvedValue(Response.json({ conversations: [] }));
     await act(async () => retryButton().click());
     expect(host.querySelector('[role="alert"]')).toBeNull();
-    expect(host.textContent).toContain("Your messages start here");
-    expect(host.textContent).toContain("Tap New message to find a person or start a group");
+    expect(host.textContent).toContain("No messages yet");
     expect(host.querySelector('button[aria-label="New message"]')).not.toBeNull();
     expect(host.textContent).not.toContain("Nobody in here yet.");
   });
@@ -154,7 +153,7 @@ describe("messages friction voice", () => {
     expect(notice?.textContent).toContain("Couldn’t refresh this list. It shows what loaded last.");
     assertPlainFailure(notice!.textContent ?? "");
     expect(host.textContent).toContain(conversation.lastBody);
-    expect(host.textContent).not.toContain("Your messages start here");
+    expect(host.textContent).not.toContain("No messages yet");
     let release!: (response: Response) => void;
     fetchState.request.mockImplementation(() => new Promise<Response>((resolve) => { release = resolve; }));
     const button = retryButton();

@@ -116,7 +116,7 @@ for (const width of [1280, 390]) {
           items: body.text?.includes("\n") ? items : items.slice(0, 1) } });
     });
     await page.goto("/plan");
-    const door = page.getByRole("button", { name: "Import a pub list", exact: true });
+    const door = page.getByRole("button", { name: "Import pub list", exact: true });
     await expect(async () => {
       await door.click();
       await expect(page.getByRole("dialog", { name: "Import a pub list" })).toBeVisible({ timeout: 1000 });

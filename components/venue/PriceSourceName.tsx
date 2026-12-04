@@ -1,6 +1,6 @@
 import type { AnchorHTMLAttributes } from "react";
 
-import { LINK_UNAVAILABLE, priceSourceOf } from "@/lib/priceSourceLink";
+import { LINK_UNAVAILABLE, safePriceSourceHref } from "@/lib/priceSourceLink";
 
 type LinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href" | "children" | "target" | "rel">;
 
@@ -13,8 +13,8 @@ export default function PriceSourceName({ label, url, ...link }: LinkProps & {
   label: string | null | undefined;
   url: unknown;
 }) {
-  const source = priceSourceOf(label, url);
-  if (source.kind === "missing") return <>Publisher not recorded</>;
-  if (source.kind === "refused") return <>{source.label}. {LINK_UNAVAILABLE}</>;
-  return <a {...link} href={source.href} target="_blank" rel="noopener noreferrer">{source.label}</a>;
+  if (!label?.trim()) return <>Publisher not recorded</>;
+  const href = safePriceSourceHref(url);
+  if (!href) return <>{label}. {LINK_UNAVAILABLE}</>;
+  return <a {...link} href={href} target="_blank" rel="noopener noreferrer">{label}</a>;
 }

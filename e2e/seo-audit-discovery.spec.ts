@@ -5,28 +5,26 @@ import { openHeaderThemeControl } from "./helpers/headerThemeControl";
 test.describe("prepared briefs after hydration", () => {
   test.use({ timezoneId: "America/New_York" });
 
-  for (const route of ["/today", "/tonight"]) {
-    test(`${route} keeps its serialized London preparation label after hydration`, async ({ page }) => {
-      const errors: string[] = [];
-      page.on("pageerror", (error) => errors.push(error.message));
-      const response = await page.goto(route);
-      const html = await response!.text();
-      const serialized = await page.evaluate((documentHtml) =>
-        new DOMParser().parseFromString(documentHtml, "text/html")
-          .querySelector('[data-testid="brief-prepared-at"] time')?.textContent,
-      html);
-      expect(serialized).toMatch(/ (?:GMT|BST)$/);
+  test("/today keeps its serialized London preparation label after hydration", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    const response = await page.goto("/today");
+    const html = await response!.text();
+    const serialized = await page.evaluate((documentHtml) =>
+      new DOMParser().parseFromString(documentHtml, "text/html")
+        .querySelector('[data-testid="brief-prepared-at"] time')?.textContent,
+    html);
+    expect(serialized).toMatch(/ (?:GMT|BST)$/);
 
-      // A successful theme toggle proves the client has attached before comparing.
-      const initialTheme = await page.locator("html").getAttribute("data-theme");
-      await expect(async () => {
-        await (await openHeaderThemeControl(page)).click();
-        await expect(page.locator("html")).toHaveAttribute("data-theme", initialTheme === "dark" ? "light" : "dark", { timeout: 1_000 });
-      }).toPass({ timeout: 20_000 });
-      await expect(page.getByTestId("brief-prepared-at").locator("time")).toHaveText(serialized!);
-      expect(errors).toEqual([]);
-    });
-  }
+    // A successful theme toggle proves the client has attached before comparing.
+    const initialTheme = await page.locator("html").getAttribute("data-theme");
+    await expect(async () => {
+      await (await openHeaderThemeControl(page)).click();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", initialTheme === "dark" ? "light" : "dark", { timeout: 1_000 });
+    }).toPass({ timeout: 20_000 });
+    await expect(page.getByTestId("brief-prepared-at").locator("time")).toHaveText(serialized!);
+    expect(errors).toEqual([]);
+  });
 });
 
 for (const width of [390, 1440]) {
@@ -205,8 +203,6 @@ test.describe("completed public discovery documents without JavaScript", () => {
     // Recommendations can expire. The keyless listing availability answer
     // must remain readable even when no recommendation clears its age limit.
     await expect(page.locator('[data-testid="tonight-lede"]')).toBeVisible();
-    await expect(page.getByTestId("brief-prepared-at")).toContainText("Source dates can be older");
-    await expect(page.getByTestId("brief-prepared-at").locator("time")).toHaveAttribute("datetime", /T.*Z$/);
     await expect(page.locator('[data-testid="tonight-lede"]')).not.toContainText("Loading listings");
     await expect(page.locator('[data-testid="tonight-lede"]')).toContainText(/not available|No confirmed|not set up|not configured|couldn.t|unavailable|Nothing confirmed/i);
   });

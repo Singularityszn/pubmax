@@ -91,7 +91,7 @@ function stopKeyHints(
 type FinderOption = { value: string; venue: PlanVenueOption };
 
 function placeOf(venue: PlanVenueOption): string | undefined {
-  return venue.address ?? venue.borough;
+  return venue.address ?? venue.locality ?? venue.borough;
 }
 
 function straightWalkMinutes(from?: PlanVenueOption, to?: PlanVenueOption): number | null {

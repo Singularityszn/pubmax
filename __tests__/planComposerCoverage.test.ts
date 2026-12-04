@@ -13,7 +13,6 @@ import {
   isMatchingAnchorOnlyPlan,
   isGroundedGeneratedRoute,
   nightAreaCoverageSummary,
-  nightAreaCoverageMeta,
   nightAreaMapHref,
   nightContextChanged,
   parsePlanRouteDraft,
@@ -479,20 +478,6 @@ describe("PlanComposer Night Area coverage states", () => {
       district: { id: "chiswick" },
     }, "fallback")).toBe(
       "Chiswick is not ready for route planning yet. We're still checking this area before planning a crawl. Choose another area to continue.",
-    );
-  });
-
-  it("does not invent review windows", () => {
-    const now = new Date("2026-07-13T12:00:00.000Z");
-
-    expect(nightAreaCoverageMeta(getNightArea("clapham"), now)).toBe(
-      "Not checked yet.",
-    );
-    expect(nightAreaCoverageMeta(getNightArea("shoreditch"), now)).toBe(
-      "Not checked yet.",
-    );
-    expect(nightAreaCoverageMeta(getNightArea("richmond"), now)).toBe(
-      "Not checked yet.",
     );
   });
 

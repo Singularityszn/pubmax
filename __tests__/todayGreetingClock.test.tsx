@@ -145,7 +145,8 @@ it("ages cached weather and derives quietness from the same Sunday clock as the 
   expect(screen.getByTestId("today-greeting").textContent).toContain("Sunday 15 Nov");
   expect(document.body.textContent).toContain("Usually quiet on a Sunday");
   expect(document.body.textContent).not.toContain("Usually quiet on a Saturday");
-  expect(screen.getByTestId("today-weather").textContent).toContain("Last checked yesterday");
+  expect(screen.getByTestId("today-weather").textContent).toContain("Conditions may have changed.");
+  expect(screen.getByTestId("today-weather").textContent).not.toContain("Last checked");
   expect(screen.getByTestId("today-weather").textContent).not.toMatch(/\bnight\b|Checked 40 minutes ago/);
   expect(screen.getByTestId("today-freshness-notice")).not.toBeNull();
   act(() => { vi.setSystemTime(new Date("2026-11-15T20:00:00Z")); vi.advanceTimersByTime(60_000); });

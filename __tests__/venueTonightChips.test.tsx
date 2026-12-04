@@ -13,13 +13,9 @@ vi.mock("@/lib/surfaceDataCache", () => ({
   loadSurfaceJson: (
     _url: string,
     _options: unknown,
-    onData: (body: { kindObservedAt: Record<string, string>; rows: unknown[] }) => void,
+    onData: (body: { rows: unknown[] }) => void,
   ) => {
     onData({
-      kindObservedAt: {
-        quiz: "2026-08-25T09:00:00.000Z",
-        sport: "2026-08-25T09:00:00.000Z",
-      },
       rows: [
         {
           id: "quiz-1",
@@ -61,7 +57,7 @@ afterEach(() => {
 });
 
 describe("VenueTonightChips reveal", () => {
-  it("reveals dated tonight chips with the checked stamp", async () => {
+  it("reveals tonight chips without a checked stamp", async () => {
     container = document.createElement("div");
     document.body.append(container);
     await act(async () => {
@@ -72,7 +68,7 @@ describe("VenueTonightChips reveal", () => {
           name: "The Test Arms",
           latitude: 51.5,
           longitude: -0.1,
-          revealChecked: true,
+          revealRecord: true,
         }),
       );
       await Promise.resolve();
@@ -83,9 +79,7 @@ describe("VenueTonightChips reveal", () => {
     expect(chips).toHaveLength(2);
     expect(chips.every((chip) => chip.classList.contains("venueRevealRecord"))).toBe(true);
     expect(chips.every((chip) => chip.getAttribute("data-reveal-delay") === "2")).toBe(true);
-    expect(
-      container.querySelector(".venueTonightChecked")?.classList.contains("venueRevealRecord"),
-    ).toBe(true);
+    expect(container.textContent).not.toMatch(/checked|No date/i);
   });
 
   it("reveals late tonight data without replaying the entrance delay", async () => {
@@ -99,8 +93,8 @@ describe("VenueTonightChips reveal", () => {
           name: "The Test Arms",
           latitude: 51.5,
           longitude: -0.1,
-          revealChecked: true,
-          revealCheckedLate: true,
+          revealRecord: true,
+          revealRecordLate: true,
         }),
       );
       await Promise.resolve();
@@ -111,6 +105,5 @@ describe("VenueTonightChips reveal", () => {
     expect(chips).toHaveLength(2);
     expect(chips.every((chip) => chip.classList.contains("venueRevealRecord"))).toBe(true);
     expect(chips.every((chip) => chip.getAttribute("data-reveal-delay") === null)).toBe(true);
-    expect(container.querySelector(".venueTonightChecked")?.getAttribute("data-reveal-delay")).toBeNull();
   });
 });

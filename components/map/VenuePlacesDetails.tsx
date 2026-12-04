@@ -54,10 +54,10 @@ export default function VenuePlacesDetails({ venue, links = false, websiteLink =
   const list = copied.length > 1 ? `${copied.slice(0, -1).join(", ")} and ${copied.at(-1)}` : copied[0];
   return (
     <div className="venuePlacesDetails">
-      {rating ? <p>Google rating: {rating.value.toFixed(1)} / 5{count ? ` · ${count.value.toLocaleString("en-GB")} ratings` : ""}
+      {rating ? <p>Google rating: {rating.value.toFixed(1)} / 5{count?.observedAt === rating.observedAt ? ` · ${count.value.toLocaleString("en-GB")} ratings` : ""}
         <small className="venuePlacesDetailsCredit">Google Places</small>
       </p> : null}
-      {count && !rating ? <p>{count.value.toLocaleString("en-GB")} ratings
+      {count && count.observedAt !== rating?.observedAt ? <p>{count.value.toLocaleString("en-GB")} ratings
         <small className="venuePlacesDetailsCredit">Google Places</small>
       </p> : null}
       {price ? <p>Price level: {PLACES_PRICE_LABELS[price.value]}
@@ -83,7 +83,7 @@ export default function VenuePlacesDetails({ venue, links = false, websiteLink =
         {phoneHref ? <a href={phoneHref}>Call {venue.name}</a> : null}
         {websiteHref ? <a href={websiteHref} target="_blank" rel="noopener noreferrer">Pub website</a> : null}
       </div> : null}
-      {list ? <small className="venuePlacesDetailsCredit">
+      {copied[0] && list ? <small className="venuePlacesDetailsCredit">
         {list.charAt(0).toUpperCase()}{list.slice(1)}: Google Places
       </small> : null}
       {hours ? <details>

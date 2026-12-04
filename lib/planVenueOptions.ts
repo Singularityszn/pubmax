@@ -1,6 +1,9 @@
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
+import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
+import { haversineKm } from "@/lib/haversine";
 import { isVenueKind, type VenueKind } from "@/lib/venues";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
+import { normalizeSearchText } from "@/lib/textSlug";
 import { toZoneId } from "@/lib/zones";
 
 type PlanVenueListedPint = {
@@ -15,6 +18,7 @@ export type PlanVenueOption = {
   name: string;
   address?: string;
   borough?: string;
+  locality?: string;
   lat?: number;
   lng?: number;
   /** Nearest-station fare zone, for the stop card's zone estimate. */
@@ -54,6 +58,8 @@ export function planVenueOptions(value: unknown): PlanVenueOption[] {
       typeof row.address === "string" ? row.address.trim() : "";
     const borough =
       typeof row.borough === "string" ? row.borough.trim() : "";
+    const locality =
+      typeof row.locality === "string" ? row.locality.trim() : "";
     const coordinates = typeof row.lat === "number" && typeof row.lng === "number"
       && Number.isFinite(row.lat) && Number.isFinite(row.lng)
       && Math.abs(row.lat) <= 90 && Math.abs(row.lng) <= 180
@@ -66,9 +72,44 @@ export function planVenueOptions(value: unknown): PlanVenueOption[] {
     const listedPint = listedPintFromRow(row);
     return [{
       id, name, ...(address ? { address } : {}), ...(borough ? { borough } : {}), ...coordinates,
+      ...(locality ? { locality } : {}),
       ...(zone !== null ? { zone } : {}),
       ...(hasRecordedPrice !== undefined ? { hasRecordedPrice } : {}),
       ...(listedPint ? { listedPint } : {}),
     }];
   });
+}
+
+export function isSearchablePlanQuery(query: string): boolean {
+  return normalizeSearchText(query).length >= 2;
+}
+
+export function searchPlanVenueOptions(
+  pubs: readonly PlanVenueOption[],
+  query: string,
+  selected: ReadonlySet<string>,
+  lastStop?: PlanVenueOption,
+): PlanVenueOption[] {
+  if (!isSearchablePlanQuery(query)) return [];
+  const search = normalizeSearchText(query);
+  const terms = search.split(/\s+/);
+  const nameQuery = search.replace(/^the /, "");
+  const selectedIds = new Set([...selected].map(canonicalBundledVenueId));
+  return pubs.flatMap((pub) => {
+    if (selectedIds.has(canonicalBundledVenueId(pub.id))) return [];
+    const name = normalizeSearchText(pub.name).replace(/^the /, "");
+    const rank = name === nameQuery ? 0 : name.startsWith(nameQuery) ? 1 : 2;
+    if (rank === 2) {
+      const text = normalizeSearchText([pub.name, pub.address, pub.locality, pub.borough].filter(Boolean).join(" "));
+      if (!terms.every((term) => text.includes(term))) return [];
+    }
+    const distance = lastStop?.lat !== undefined && lastStop.lng !== undefined
+      && pub.lat !== undefined && pub.lng !== undefined
+      ? haversineKm([lastStop.lng, lastStop.lat], [pub.lng, pub.lat])
+      : Number.MAX_VALUE;
+    return [{ pub, rank, distance }];
+  }).sort((left, right) =>
+    left.rank - right.rank || left.distance - right.distance || left.pub.name.localeCompare(right.pub.name))
+    .slice(0, 5)
+    .map(({ pub }) => pub);
 }

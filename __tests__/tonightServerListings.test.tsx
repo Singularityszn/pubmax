@@ -117,7 +117,6 @@ describe("Tonight's server listing composition", () => {
     expect(loadOutVenueMatchIndex).toHaveBeenCalledWith("london");
     const html = documentFor(answer);
     expect(html).toContain("Friday pub quiz");
-    expect(html).toContain("via The Fixture Arms");
     expect(html).not.toContain("Theatre quiz");
   });
 
@@ -295,6 +294,27 @@ describe("Tonight's server listing composition", () => {
 });
 
 describe("Tonight's completed server document", () => {
+  it("credits only the football-data.org fixture among the lane rows", () => {
+    const render = (id: string, label: string, url: string) => renderToStaticMarkup(createElement(TonightClient, {
+      initialListings: {
+        whatsOn: { ...whatsOn, rows: [independent, {
+          ...independent, id, kind: "sport" as const, title: `Fixture ${id}`, source: { label, url }, confidence: "derived" as const,
+        }] },
+        out, renderedAt: NOW,
+      },
+      mapSelectableVenueIds: ["venue-quiz"],
+    }));
+    const footballData = render("sport-fixture-fd-1", "football-data.org", "https://www.football-data.org/");
+    const openFootball = render("sport-fixture-of-1", "OpenFootball", "https://github.com/openfootball/football.json");
+
+    expect(footballData).toContain("Fixture sport-fixture-fd-1");
+    expect(footballData.match(/Football data provided by the Football-Data\.org API/g)).toHaveLength(1);
+    expect(openFootball).toContain("Fixture sport-fixture-of-1");
+    expect(openFootball).not.toContain("Football data provided");
+    expect(openFootball).not.toContain("OpenFootball");
+    for (const html of [footballData, openFootball]) expect(html).not.toContain("via The Fixture Arms");
+  });
+
   it("acknowledges a pub-matched gig when ticket-platform listings stay outside the primary list", () => {
     const gig = {
       ...independent,
@@ -316,9 +336,9 @@ describe("Tonight's completed server document", () => {
       mapSelectableVenueIds: ["venue-quiz"],
     }));
 
-    expect(html).toContain("1 sourced live music listing below.");
+    expect(html).toContain("1 live music listing below.");
     expect(html).toContain("REALLY GOOD TIME");
-    expect(html).toContain("1 listing via Ticketmaster");
+    expect(html).not.toContain("1 listing via Ticketmaster");
     expect(html).not.toContain("No confirmed events");
     expect(html).not.toContain("No events listed");
     expect(html).not.toContain("Quiet night");
@@ -329,11 +349,10 @@ describe("Tonight's completed server document", () => {
     expect(documentFor(whatsOn)).not.toContain("Loading picks");
   });
 
-  it("contains approved listings and their real source before browser reads run", () => {
+  it("contains approved listings before browser reads run", () => {
     const html = documentFor(whatsOn);
     expect(html).toContain("Friday pub quiz");
     expect(html).toContain("The Fixture Arms");
-    expect(html).toContain("via The Fixture Arms");
     expect(html).toContain("7:00 pm");
     expect(html).toContain("data-listings-status=\"ready\"");
     expect(html).not.toContain("Loading listings");

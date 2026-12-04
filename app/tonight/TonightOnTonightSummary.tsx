@@ -65,7 +65,6 @@ export default function TonightOnTonightSummary({
   // saved-money figure rides here, because no row can prove one.
   const endingSoon = dealsEndingSoon(primaryRows, now);
   const topTitles = primaryRows.slice(0, TOP_TITLE_LIMIT);
-  const facetKinds = new Set<WhatsOnKind>(primaryFacets.map((facet) => facet.kind));
   const headlineKinds = primaryFacets
     .filter((facet) => facet.kind === "music" || facet.kind === "deal")
     .map((facet) => facetLine(facet));
@@ -110,11 +109,6 @@ export default function TonightOnTonightSummary({
             <li key={row.id}>{row.title}</li>
           ))}
         </ul>
-      ) : null}
-      {facetKinds.has("music") || facetKinds.has("deal") ? (
-        <p className="tonightOnTonightSummaryNote">
-          Full cards, dates and sources sit in the main list.
-        </p>
       ) : null}
       <Link className="tonightOnTonightSummaryLink pressable" href="#tonight-list">
         See tonight&apos;s listings

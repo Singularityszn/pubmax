@@ -840,10 +840,10 @@ describe("price actions beside the Overview", () => {
 
   it("the first-drop nudge adds no price action beside the supplied door", () => {
     const view = document.createElement("div");
-    view.innerHTML = renderToStaticMarkup(createElement(FirstDropNudge, { venueId: VENUE_ID }));
+    view.innerHTML = renderToStaticMarkup(createElement(FirstDropNudge, { venueId: VENUE_ID, replacesEstimate: true }));
     expect(view.querySelectorAll("button, a, [data-price-door]")).toHaveLength(0);
     expect(view.textContent).toContain(firstDropNudgeCopy(VENUE_ID).line);
-    view.innerHTML = renderToStaticMarkup(createElement(FirstDropNudge, { venueId: VENUE_ID },
+    view.innerHTML = renderToStaticMarkup(createElement(FirstDropNudge, { venueId: VENUE_ID, replacesEstimate: true },
       createElement("button", { "data-price-door": "log" }, "Log tonight's price"),
     ));
     expect(view.querySelectorAll("button, a")).toHaveLength(1);

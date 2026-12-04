@@ -46,7 +46,7 @@
   }
 
   /* List panel owns this lane until it closes; the story notice then returns. */
-  .mapStage:has(.mapVenueList--open) .bandOnboardingChip {
+  body:has(.mobileSheetPortal[data-sheet-kind="venue-list"]) .bandOnboardingChip {
     display: none;
   }
 }

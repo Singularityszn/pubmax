@@ -88,10 +88,6 @@ export function editorialStaleLine(
   return day ? `${EDITORIAL_STALE_LINE} Last checked ${day}.` : EDITORIAL_STALE_LINE;
 }
 
-export function editorialViaChip(label: string): string {
-  return `via ${label}`;
-}
-
 export function editorialOglMark(licence: string): "OGL" | null {
   return licence === "ogl" ? "OGL" : null;
 }

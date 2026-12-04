@@ -53,7 +53,6 @@ export default function PlanClueHunt({ planId, clues, onDisable }: PlanClueHuntP
               <div id={answerId} hidden={state !== "revealed"}>
                 <p><strong>{clue.answer}</strong></p>
                 <p>{clue.fact}</p>
-                <p className="planClues__note">Source: <a href={clue.source.url} target="_blank" rel="noopener noreferrer">{clue.source.label}</a></p>
               </div>
             </li>
           );

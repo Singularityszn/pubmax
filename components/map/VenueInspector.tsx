@@ -489,8 +489,8 @@ export default function VenueInspector({
         onGrabDragEnd={onGrabDragEnd}
         onTabStripScroll={onInterruptReveal}
         revealBloom={Boolean(revealVenueId)}
-        revealChecked={revealRecord}
-        revealCheckedLate={revealRecordLate}
+        revealRecord={revealRecord}
+        revealRecordLate={revealRecordLate}
       />
 
       {/* Overview — identity, latest price, "I'm here tonight". */}

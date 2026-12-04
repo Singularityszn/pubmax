@@ -322,7 +322,6 @@ describe("desk card projection", () => {
     expect(card?.amenityLines).toEqual(["Wifi: yes", "Laptops: allowed"]);
     expect(card?.hoursCaption).toBe("Open until 17:00");
     expect(card?.hoursRaw).toBe("Mo-Fr 08:00-17:00");
-    expect(card?.checkedCaption).toMatch(/^Checked /);
   });
 
   it("reads one clock for the open-now key and the hours line", () => {

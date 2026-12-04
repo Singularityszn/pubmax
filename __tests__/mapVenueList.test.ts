@@ -794,7 +794,7 @@ describe("phone list price evidence", () => {
     const row = phoneRow([pub], null);
     expect(row?.priceEvidence).toEqual({ priceGbp: 6.45, priceLabel: "£6.45" });
     expect(row?.priceLabel).toBe("£6.45");
-    const [pin] = pubsToGeoJSON([{ ...pub, amenities: {} } as Venue], new Map(), null).features;
+    const [pin] = pubsToGeoJSON([{ ...pub, amenities: { food: false, cocktails: false, beerGarden: false, liveSports: false, liveMusic: false, pubQuiz: false, darts: false, pool: false, happyHour: false, karaoke: false, nonAlcoholic: false } }], new Map(), null).features;
     expect(pin?.properties?.priceLabel).toBe("£6.45");
     const cheaper = venue({ id: "cheaper", cheapestPrice: 5 });
     const sorted = buildPhoneMapVenueListModel([pub, cheaper], null, undefined, null, "this view", "ready", "cheapest");

@@ -85,7 +85,6 @@ describe("stopEventChips", () => {
     const chip = chips.get("venue-1");
     expect(chip?.label).toBe("Quiz night · 8:00 pm · £2.00");
     expect(chip?.timeLabel).toBe("8:00 pm");
-    expect(chip?.sourceLabel).toBe("Question One");
     expect(chip?.confidence).toBe("listed");
   });
 

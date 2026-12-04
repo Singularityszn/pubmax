@@ -14,7 +14,6 @@ import type { LandingCtaTarget } from "@/lib/analyticsEvents";
 import {
   answerKicker,
   HERO_RAIL_SIZE,
-  LANDING_INTRO,
   LANDING_PRIMARY_HREF,
   LANDING_PRIMARY_LABEL,
   LANDING_QUIET_DOORS,
@@ -134,9 +133,8 @@ export default function LandingHero({
   return (
     <Screen
       className="lpHero"
-      title="Plan the night. See the pint prices."
+      title="Find your next pub"
       titleId="hero-title"
-      lede={LANDING_INTRO}
       primary={primary}
       secondary={
         <>

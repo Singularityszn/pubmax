@@ -74,7 +74,7 @@ const PRICE_SOURCE_HREF_SYNTAX = [
   {
     selector:
       "JSXAttribute[name.name='href'] > JSXExpressionContainer :matches(JSXExpressionContainer > MemberExpression, ChainExpression > MemberExpression):matches([object.name='publisher'], [object.property.name='publisher'], [object.property.name='sourcedPrice'], [object.property.name='listed'])",
-    message: "Render a price publisher link with components/venue/PriceSourceName, or check it with safePriceSourceHref.",
+    message: "Check a price publisher link with safePriceSourceHref.",
   },
 ];
 

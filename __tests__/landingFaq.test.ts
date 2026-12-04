@@ -6,11 +6,6 @@ import LandingFaq, { LANDING_FAQ } from "@/components/landing/LandingFaq";
 import { OPTIONAL_BILL_LINE } from "@/lib/pintDropReceipt";
 import { LOG_PRICE_DOOR_LABEL } from "@/lib/pintTrust";
 
-// The captain asked for an FAQ "where people understand how the app works and
-// everything" (7 Sep 2026). The UX audit (16 Oct 2026) cut it to a few
-// questions, two short sentences each at most, in the house voice, and nothing
-// a drinker is asked to buy.
-
 /** docs/VOICE.md's own list, the ones a marketing template reaches for. */
 const BANNED = [
   "experience",
@@ -48,7 +43,7 @@ describe("the landing FAQ", () => {
     expect(new Set(LANDING_FAQ.map((entry) => entry.id)).size).toBe(2);
   });
 
-  it("covers the two things a stranger needs before a first tap", () => {
+  it("covers using the app and logging a price", () => {
     expect(LANDING_FAQ.map((entry) => entry.id)).toEqual([
       "how-it-works",
       "log-a-price",

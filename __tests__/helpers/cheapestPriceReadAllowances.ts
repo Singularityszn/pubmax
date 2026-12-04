@@ -3,6 +3,9 @@ import type { PriceReadAllowance } from "./cheapestPriceReadFence";
 // Reviewed function allowances for the explicit A1 raw-read contract.
 // Counts are local to each function. A policy import never grants an allowance.
 export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]> = {
+  "lib/communityPrice.ts": [
+    {"owner": "canReplaceEstimate", "count": 1, "reason": "Requires an absent recorded price before an account report can replace an estimate."},
+  ],
   "lib/mapOpeningPreview.server.ts": [
     {"owner": "loadOpeningPricedVenues", "count": 4, "reason": "Joins a map pin's own figure to its matching versioned detail row and refuses missing or mismatched evidence."},
   ],

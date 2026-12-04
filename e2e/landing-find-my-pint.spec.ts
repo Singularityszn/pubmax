@@ -43,7 +43,7 @@ async function openLanding(page: Page, viewport: { width: number; height: number
   expect(response?.status()).toBe(200);
   await expect(
     page.getByRole("heading", {
-      name: "Plan the night. See the pint prices.",
+      name: "Find your next pub",
       exact: true,
     }),
   ).toBeVisible();
@@ -308,10 +308,11 @@ test.describe("landing hierarchy", () => {
     });
   }
 
-  test("reads heading, line, primary, quiet row and pub card at 390px", async ({ page }) => {
+  test("reads heading, primary, quiet row and pub card at 390px", async ({ page }) => {
     await openLanding(page, { width: 390, height: 844 });
+    await expect(page.locator(".lpHero .screenLede")).toHaveCount(0);
     const tops = await page.evaluate(() =>
-      ["#hero-title", ".lpHero .screenLede", ".lpHero [data-primary-action]", ".lpHero .screenSecondary", ".lpHero .lpPubCard"].map(
+      ["#hero-title", ".lpHero [data-primary-action]", ".lpHero .screenSecondary", ".lpHero .lpPubCard"].map(
         (selector) => document.querySelector(selector)?.getBoundingClientRect().top ?? Number.NaN,
       ),
     );
@@ -488,9 +489,10 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }
       .toBeCloseTo(normalFontSize * 2, 1);
 
     // Larger text may move the action below the first screen. It must remain
-    // reachable and readable when the reader scrolls to it.
-    await primary.evaluate((link) => link.scrollIntoView({ block: "center", behavior: "instant" }));
+    // reachable and readable when the reader scrolls away and back to it.
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    await primary.evaluate((link) => link.scrollIntoView({ block: "center", behavior: "instant" }));
     await expect(page.locator(".createFabRoot")).toHaveCount(0);
     await expectLandingPrimaryClear(page, viewport);
 

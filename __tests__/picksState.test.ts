@@ -29,7 +29,6 @@ import {
   PICKS_RETRY_LABEL,
   PICKS_UNAVAILABLE_LINE,
   picksAlternativeWays,
-  picksCheckedLabel,
   picksState,
   picksStateOffersAlternative,
   picksStateOffersRetry,
@@ -44,7 +43,6 @@ import {
 import { parsePlanOccasionIdFromSearch } from "@/lib/planOccasion";
 
 const NOW = new Date("2026-09-05T21:00:00.000Z");
-const OBSERVED = "2026-09-05T17:30:00.000Z";
 
 // The apostrophes in the shipped copy are HTML-escaped by the renderer, so the
 // markup is decoded before it is read as the sentence a person sees.
@@ -91,16 +89,14 @@ describe("picksState", () => {
     expect(state.kind).not.toBe("genuinely_empty");
   });
 
-  it("carries the reason and the checked-at instant with the state", () => {
+  it("carries the reason with the state", () => {
     const state = picksState({
       visibleCount: 0,
       inFlight: false,
       unreadable: true,
       reason: "Some listings could not be checked.",
-      checkedAt: OBSERVED,
     });
     expect(state.reason).toBe("Some listings could not be checked.");
-    expect(state.checkedAt).toBe(OBSERVED);
   });
 
   it("drops a reason from a genuinely empty night, which has none", () => {
@@ -115,11 +111,11 @@ describe("picksState", () => {
   });
 
   it("shows rows only where rows exist and the state may paint them", () => {
-    const held: PicksState = { kind: "refreshing", reason: null, checkedAt: OBSERVED, retryable: true };
+    const held: PicksState = { kind: "refreshing", reason: null, retryable: true };
     expect(picksStateShowsRows(held, 3)).toBe(true);
     expect(picksStateShowsRows(held, 0)).toBe(false);
     expect(
-      picksStateShowsRows({ kind: "genuinely_empty", reason: null, checkedAt: null, retryable: false }, 3),
+      picksStateShowsRows({ kind: "genuinely_empty", reason: null, retryable: false }, 3),
     ).toBe(false);
   });
 
@@ -131,7 +127,7 @@ describe("picksState", () => {
       "temporarily_unavailable",
     ];
     const offering = kinds.filter((kind) =>
-      picksStateOffersAlternative({ kind, reason: null, checkedAt: null, retryable: true }),
+      picksStateOffersAlternative({ kind, reason: null, retryable: true }),
     );
     expect(offering).toEqual(["genuinely_empty", "temporarily_unavailable"]);
   });
@@ -141,7 +137,6 @@ describe("picksState", () => {
       picksStateOffersRetry({
         kind: "temporarily_unavailable",
         reason: null,
-        checkedAt: null,
         retryable: true,
       }),
     ).toBe(true);
@@ -149,7 +144,6 @@ describe("picksState", () => {
       picksStateOffersRetry({
         kind: "genuinely_empty",
         reason: null,
-        checkedAt: null,
         retryable: false,
       }),
     ).toBe(false);
@@ -180,17 +174,6 @@ describe("picksState", () => {
     });
     expect(picksStateOffersAlternative(state)).toBe(true);
     expect(picksStateOffersRetry(state)).toBe(false);
-  });
-});
-
-describe("picksCheckedLabel", () => {
-  it("dates a held answer by the day its evidence was observed", () => {
-    expect(picksCheckedLabel(OBSERVED)).toBe("Checked 5 Sept");
-  });
-
-  it("prints nothing rather than a date it cannot read", () => {
-    expect(picksCheckedLabel(null)).toBeNull();
-    expect(picksCheckedLabel("not a date")).toBeNull();
   });
 });
 
@@ -290,7 +273,7 @@ function renderTonight(
 describe("Tonight listings notice, one render per state", () => {
   it("ready says nothing about its own read", () => {
     const markup = renderTonight(
-      { kind: "ready", reason: null, checkedAt: OBSERVED, retryable: true },
+      { kind: "ready", reason: null, retryable: true },
       { heldRowCount: 3 },
     );
     expect(markup).not.toContain(PICKS_ALTERNATIVE_LABEL);
@@ -298,13 +281,13 @@ describe("Tonight listings notice, one render per state", () => {
     expect(markup).not.toContain("quiet one tonight");
   });
 
-  it("refreshing over held rows keeps them and dates them", () => {
+  it("refreshing over held rows keeps them without a checked date", () => {
     const markup = renderTonight(
-      { kind: "refreshing", reason: null, checkedAt: OBSERVED, retryable: true },
+      { kind: "refreshing", reason: null, retryable: true },
       { heldRowCount: 3 },
     );
     expect(markup).toContain(PICKS_REFRESHING_LINE);
-    expect(markup).toContain("Checked 5 Sept");
+    expect(markup).not.toContain("Checked");
     // The rows are still the answer, so the section owes no way out of itself.
     expect(markup).not.toContain(PICKS_ALTERNATIVE_LABEL);
     expect(markup).not.toContain("listingsSkeleton");
@@ -312,7 +295,7 @@ describe("Tonight listings notice, one render per state", () => {
 
   it("a first load is a skeleton and says nothing about the city", () => {
     const markup = renderTonight(
-      { kind: "refreshing", reason: null, checkedAt: null, retryable: true },
+      { kind: "refreshing", reason: null, retryable: true },
       { heldRowCount: 0 },
     );
     expect(markup).toContain("listingsSkeleton");
@@ -326,7 +309,6 @@ describe("Tonight listings notice, one render per state", () => {
     const markup = renderTonight({
       kind: "genuinely_empty",
       reason: null,
-      checkedAt: OBSERVED,
       retryable: false,
     });
     expect(markup).toContain("quiet one tonight");
@@ -340,7 +322,6 @@ describe("Tonight listings notice, one render per state", () => {
     const markup = renderTonight({
       kind: "temporarily_unavailable",
       reason: null,
-      checkedAt: null,
       retryable: true,
     });
     expect(markup).toContain(PICKS_UNAVAILABLE_LINE);
@@ -354,7 +335,6 @@ describe("Tonight listings notice, one render per state", () => {
     const markup = renderTonight({
       kind: "temporarily_unavailable",
       reason: "Some listings could not be checked.",
-      checkedAt: null,
       retryable: true,
     });
     expect(markup).toContain("Some listings could not be checked.");
@@ -362,7 +342,7 @@ describe("Tonight listings notice, one render per state", () => {
 
   it("carries the selected area and occasion into both doors", () => {
     const markup = renderTonight(
-      { kind: "genuinely_empty", reason: null, checkedAt: null, retryable: false },
+      { kind: "genuinely_empty", reason: null, retryable: false },
       { context: { patchId: "soho", occasion: "coffee" } },
     );
     expect(markup).toContain('href="/near?patch=soho"');

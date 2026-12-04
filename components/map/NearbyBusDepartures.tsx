@@ -53,12 +53,6 @@ function clockLabel(iso: string): string {
   }).format(at);
 }
 
-function checkedAgo(ageMinutes: number | null): string {
-  if (ageMinutes === null) return "";
-  if (ageMinutes <= 1) return "Checked about a minute ago.";
-  return `Checked about ${ageMinutes} minutes ago.`;
-}
-
 const BUS_DEPARTURES_UNAVAILABLE_COPY =
   "Couldn't check nearby buses just now.";
 const BUS_DEPARTURES_CHECKING_COPY = "Checking live departures.";
@@ -137,15 +131,9 @@ export function NearbyBusDeparturesView({
 
   return (
     <>
-      {freshness.state === "ageing" ? (
-        <p className="nearbyBusDeparturesNote nearbyBusFreshness">
-          {checkedAgo(freshness.ageMinutes)}
-        </p>
-      ) : null}
       {outOfDate ? (
         <p className="nearbyBusDeparturesNote nearbyBusFreshness">
-          These times are out of date. {checkedAgo(freshness.ageMinutes)} They
-          are what was predicted then, so check the stop display before you set
+          These times are out of date, so check the stop display before you set
           off.
         </p>
       ) : null}

@@ -248,8 +248,8 @@ describe("the ranking page", () => {
     expect(sourceLinks).toHaveLength(1);
     const link = sourceLinks[0]!;
     const credit = link.closest("p");
-    expect(link.textContent).toBe("SpoonMe (Oliver Clegg)");
-    expect(credit?.textContent).toBe("Ranking method: SpoonMe (Oliver Clegg). Not connected to J D Wetherspoon plc.");
+    expect(link.textContent).toBe("SpoonMe by Oliver Clegg");
+    expect(credit?.textContent).toBe("Ranking method after SpoonMe by Oliver Clegg. Not connected to J D Wetherspoon plc.");
     expect(page.textContent).toMatch(/\d+ of these pubs open on our map\./);
     expect(credit?.textContent).not.toMatch(/published|2026-08-30|publishes no drink prices|re-costed/);
     expect(page.textContent).not.toMatch(/most drunk|get you drunk|drink more|hammered/i);
@@ -357,8 +357,8 @@ describe("Spoons figures in the real venue sheets", () => {
       expect(round!.textContent).toContain("£9.96");
       expect(round!.textContent).toContain("Sandford Orchards The General");
       const credit = round!.querySelector<HTMLAnchorElement>('a[href="https://spoonme.vercel.app/report"]');
-      expect(credit?.textContent).toBe("SpoonMe (Oliver Clegg)");
-      expect(credit?.parentElement?.textContent).toContain("Ranking method: SpoonMe (Oliver Clegg).");
+      expect(credit?.textContent).toBe("SpoonMe by Oliver Clegg");
+      expect(credit?.parentElement?.textContent).toContain("Ranking method after SpoonMe by Oliver Clegg.");
       expect(round!.textContent).not.toMatch(/most drunk|get you drunk|drink more|hammered/i);
       expect(round!.querySelector('a[href="/spoons-value"]')?.textContent).toBe("See the whole ranking");
       const requests = fetchMock.mock.calls.map(([url]) => String(url));

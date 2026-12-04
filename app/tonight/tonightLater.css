@@ -100,13 +100,6 @@ html[data-text-scale="large"] .outDayChip {
   color: color-mix(in srgb, var(--ink-soft) 82%, transparent);
 }
 
-.outListingUnmatchedCredit {
-  margin: 14px 0 6px;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-  line-height: 1.45;
-}
-
 /* Listings at no pub of ours follow under their own quieter heading, after the
    listings at our pubs and after the honest line. */
 .outUnmatchedBlock {
@@ -121,12 +114,6 @@ html[data-text-scale="large"] .outDayChip {
   font-size: var(--text-base);
   font-weight: 700;
   color: var(--ink-soft);
-}
-
-.outListingUnmatchedCredit a {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 .outCard {

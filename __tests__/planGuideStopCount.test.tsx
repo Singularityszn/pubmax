@@ -242,7 +242,7 @@ it("starts an empty crawl and finds a pub by area without location or generation
       : fetchIndex(input, init),
   ));
   await mountComposer();
-  await press(prerequisite(buttonByText("Make your own crawl"), "manual crawl action"));
+  await press(prerequisite(buttonByText("Build a crawl"), "manual crawl action"));
   const search = prerequisite(document.querySelector<HTMLInputElement>('input[type="search"]'), "pub search");
   expect(document.querySelector('[aria-label="Stops, in walking order"] li')).toBeNull();
   await typeInto(search, "Camden");
@@ -285,7 +285,7 @@ it("saves the selected pubs in order through Plan creation", async () => {
   });
   vi.stubGlobal("fetch", fetchPlan);
   await mountComposer();
-  await press(prerequisite(buttonByText("Make your own crawl"), "manual crawl action"));
+  await press(prerequisite(buttonByText("Build a crawl"), "manual crawl action"));
   const search = prerequisite(document.querySelector<HTMLInputElement>("#plan-own-crawl-search"), "pub search");
   for (const name of ["The Anchor", "The Crown"]) {
     await typeInto(search, name);
