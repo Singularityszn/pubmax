@@ -93,7 +93,7 @@ export function londonLanePost(post: SocialPostDTO): SocialLondonLanePost {
     body: post.body,
     area: post.area,
     hashtags: [...post.hashtags],
-    ...(post.tags?.length ? { tags: post.tags.map((tag) => ({ handle: tag.handle })) } : {}),
+    ...(!post.photo && post.tags?.length ? { tags: post.tags.map((tag) => ({ handle: tag.handle })) } : {}),
     photo: post.photo
       ? {
           mediaId: post.photo.mediaId,

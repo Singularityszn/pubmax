@@ -235,7 +235,7 @@ describe("profileStore.softDeleteForCaller + getHandleByUserId", () => {
         "reporter-one",
       ),
     ).toBe(true);
-    expect(await memoryProfileStore.moderateOwnedImage("ken", "cover", "hide")).toBe(
+    expect(await memoryProfileStore.moderateOwnedImage("ken", "cover", "hide", "terrorism")).toBe(
       true,
     );
 

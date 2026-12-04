@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
-
 const state = vi.hoisted(() => ({
   access: {
     ok: true,
@@ -72,7 +70,6 @@ vi.mock("@/lib/socialPostModeration", async (original) => {
     }),
   };
 });
-
 vi.mock("@/lib/socialPostMedia.server", () => ({
   prepareSocialPhoto: async () => ({
     bytes: Buffer.from("normalised"), contentType: "image/jpeg",
@@ -99,7 +96,6 @@ vi.mock("@/lib/socialPostMedia.server", () => ({
   },
   SOCIAL_PHOTO_MAX_BYTES: 10 * 1024 * 1024,
 }));
-
 vi.mock("@/lib/socialPostCreateRequest.server", () => ({
   readSocialPostCreateRequest: async () => {
     state.createRequestReads += 1;
@@ -109,13 +105,11 @@ vi.mock("@/lib/socialPostCreateRequest.server", () => ({
       : null;
   },
 }));
-
 vi.mock("@/lib/socialPostConsentStore", () => ({
   socialPostConsentStore: {
     approvedTags: async () => state.approvedTags,
   },
 }));
-
 vi.mock("@/lib/socialPostStore", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/lib/socialPostStore")>();
   return {
@@ -159,16 +153,13 @@ vi.mock("@/lib/socialPostStore", async (importOriginal) => {
     }),
   };
 });
-
 import { GET as list, POST } from "@/app/api/social/posts/route";
 import { GET as read, PATCH } from "@/app/api/social/posts/[postId]/route";
 import { SocialPostStoreError } from "@/lib/socialPostStore";
 import { socialPhotoMediaId, socialPostRequestDigest } from "@/lib/socialPostIdempotency.server";
 import { __resetMemoryProfiles, __seedMemoryOwnedProfile } from "@/lib/profileStore";
 import { __resetMemoryProfileWithdrawals, __setMemoryProfileWithdrawn } from "@/lib/accountPublicAccess.server";
-
 const actor = { accountId: "account-a", profileId: "profile-a", handle: "alice" };
-
 function request(path: string, method = "GET", body?: unknown): Request {
   return new Request(`http://localhost${path}`, {
     method,
@@ -178,7 +169,6 @@ function request(path: string, method = "GET", body?: unknown): Request {
     }),
   });
 }
-
 function photoCreateRequest(post: unknown, key: string, method = "POST"): Request {
   const form = new FormData();
   form.set("post", JSON.stringify(post));
