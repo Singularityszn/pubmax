@@ -26,9 +26,6 @@ function PlanPushSettings({ userId }: { userId: string }): React.JSX.Element {
   useEffect(() => () => actionRef.current?.abort(), [userId]);
   useEffect(() => {
     const controller = new AbortController();
-    setAccount(null);
-    setLoadFailed(false);
-    setNotice("");
     void authedActionFetch("/api/push-tokens", { signal: controller.signal }, { requiresIdentity: true })
       .then(async response => { if (!response.ok) throw new Error(); return response.json(); })
       .then(value => { if (!controller.signal.aborted) setAccount({ off: value.off, userId }); })
@@ -91,7 +88,7 @@ function PlanPushSettings({ userId }: { userId: string }): React.JSX.Element {
     <div className="accountHubActions">
       <Button type="button" variant="secondary" disabled={busy || !currentAccount} onClick={() => void updateAccount()}>{currentAccount?.off ? "Turn on Plan alerts" : "Turn off Plan alerts"}</Button>
       <Button type="button" variant="secondary" disabled={busy} onClick={() => void updateDevice()}>{deviceEnabled ? `Remove this ${device} from Plan alerts` : `Add this ${device} to Plan alerts`}</Button>
-      {loadFailed ? <Button type="button" variant="secondary" onClick={() => setLoadVersion(value => value + 1)}>Try again</Button> : null}
+      {loadFailed ? <Button type="button" variant="secondary" onClick={() => { setLoadFailed(false); setNotice(""); setLoadVersion(value => value + 1); }}>Try again</Button> : null}
     </div>
     <p>Phones with message alerts on also get Plan alerts. Use the Plan alerts switch to stop them everywhere.</p>
     {notice ? <p role="status">{notice}</p> : null}
