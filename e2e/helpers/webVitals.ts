@@ -381,6 +381,14 @@ export async function clearSampleResidue(page: Page, routePath: string): Promise
   await page.evaluate(clear, input);
 }
 
+/** Close the map controls only after its interaction has been measured. */
+export async function closeMapControlsAfterMeasurement(page: Page): Promise<void> {
+  const dialog = page.getByRole("dialog", { name: "Map controls" });
+  if (!(await dialog.isVisible())) return;
+  await dialog.getByRole("button", { name: "Close Map controls" }).click();
+  await expect(dialog).toBeHidden();
+}
+
 /** Runs one route's primary interaction, so the probe has an INP to report. */
 export async function exercisePrimaryAction(page: Page, routePath: string): Promise<boolean> {
   const actualPath = new URL(page.url()).pathname;

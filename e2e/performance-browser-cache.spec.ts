@@ -37,7 +37,7 @@ test("the performance page keeps the browser cache when the route list includes 
 });
 
 test("the home measurement uses the map control after a redirect", async ({ page }) => {
-  const { exercisePrimaryAction } = await import("./helpers/webVitals");
+  const { exercisePrimaryAction, closeMapControlsAfterMeasurement } = await import("./helpers/webVitals");
   const server = createServer((request, response) => {
     if (request.url === "/") {
       response.writeHead(302, { location: "/map" });
@@ -45,7 +45,8 @@ test("the home measurement uses the map control after a redirect", async ({ page
       return;
     }
     response.writeHead(200, { "content-type": "text/html" });
-    response.end('<main><button class="mapLayersFab">Layers</button></main>');
+    response.end(`<main><button class="mapLayersFab" onclick="document.querySelector('dialog').showModal()">Layers</button>
+      <dialog aria-label="Map controls"><button onclick="this.parentElement.close()">Close Map controls</button></dialog></main>`);
   });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -55,6 +56,10 @@ test("the home measurement uses the map control after a redirect", async ({ page
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`http://127.0.0.1:${address.port}/`);
     expect(await exercisePrimaryAction(page, "/")).toBe(true);
+    const dialog = page.getByRole("dialog", { name: "Map controls" });
+    await expect(dialog).toBeVisible();
+    await closeMapControlsAfterMeasurement(page);
+    await expect(dialog).toBeHidden();
   } finally {
     server.close();
     await once(server, "close");
