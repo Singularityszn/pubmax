@@ -6,12 +6,12 @@ import { openHeaderThemeControl } from "./helpers/headerThemeControl";
 test.describe("prepared briefs after hydration", () => {
   test.use({ timezoneId: "America/New_York" });
 
-  test("/today keeps its serialized London preparation label after hydration", async ({ page }) => {
+  for (const path of ["/today", "/tonight"]) test(`${path} keeps its serialized London preparation label after hydration`, async ({ page }) => {
     await installAuthDoubles(page);
     await seedSignedIn(page, "A");
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    const response = await page.goto("/today");
+    const response = await page.goto(path);
     const html = await response!.text();
     const serialized = await page.evaluate((documentHtml) =>
       new DOMParser().parseFromString(documentHtml, "text/html")
