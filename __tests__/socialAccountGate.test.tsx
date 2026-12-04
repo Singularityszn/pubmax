@@ -154,3 +154,31 @@ it("clears the recovery guard when the server sends the page", async () => {
   await act(async () => root.unmount());
   host.remove();
 });
+
+it("bounds recovery when session storage cannot be used", async () => {
+  Object.assign(viewer, { signedIn: true, identityResolved: true, handle: "alice" });
+  persist.mockResolvedValue(true);
+  const getItem = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("blocked"); });
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  window.history.replaceState(null, "");
+  try {
+    await act(async () => {
+      root.render(createElement(SocialAccountGate, { returnTo: "/today", server: "signed_out" }));
+    });
+    expect(host.textContent).toContain("Checking your account");
+    expect(window.history.state["pubmax:account-gate-reloaded-at"]).toEqual(expect.any(Number));
+    await act(async () => root.unmount());
+    const second = createRoot(host);
+    await act(async () => {
+      second.render(createElement(SocialAccountGate, { returnTo: "/today", server: "signed_out" }));
+    });
+    expect(host.textContent).toContain("We couldn't check your account.");
+    await act(async () => second.unmount());
+  } finally {
+    getItem.mockRestore();
+    window.history.replaceState(null, "");
+    host.remove();
+  }
+});

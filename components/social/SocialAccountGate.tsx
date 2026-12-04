@@ -30,12 +30,19 @@ function storage(kind: "localStorage" | "sessionStorage"): Storage | null {
 
 /** One reload per guard window, so a cookie the server never sees cannot loop. */
 function reloadOnce(): boolean {
-  const tab = storage("sessionStorage");
-  if (!tab || Date.now() - Number(tab.getItem(RELOADED_AT_KEY)) < RELOAD_GUARD_MS) return false;
   try {
+    const tab = storage("sessionStorage");
+    if (!tab) throw new Error("Storage unavailable");
+    if (Date.now() - Number(tab.getItem(RELOADED_AT_KEY)) < RELOAD_GUARD_MS) return false;
     tab.setItem(RELOADED_AT_KEY, String(Date.now()));
   } catch {
-    return false;
+    try {
+      const state = window.history.state;
+      if (Date.now() - Number(state?.[RELOADED_AT_KEY]) < RELOAD_GUARD_MS) return false;
+      window.history.replaceState({ ...state, [RELOADED_AT_KEY]: Date.now() }, "");
+    } catch {
+      return false;
+    }
   }
   window.location.reload();
   return true;
@@ -71,6 +78,13 @@ export default function SocialAccountGate({
     if (server !== "ready") return;
     try {
       storage("sessionStorage")?.removeItem(RELOADED_AT_KEY);
+    } catch {}
+    try {
+      const state = window.history.state;
+      if (state?.[RELOADED_AT_KEY]) {
+        const { [RELOADED_AT_KEY]: _guard, ...rest } = state;
+        window.history.replaceState(rest, "");
+      }
     } catch {}
   }, [server]);
 

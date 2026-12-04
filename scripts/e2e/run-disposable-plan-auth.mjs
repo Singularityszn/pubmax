@@ -104,6 +104,9 @@ function isolatedPlaywrightEnv() {
       if (match) env[match[1]] = "";
     }
   }
+  if (process.env.PUBMAX_CWV_LEGACY_MAP_INIT !== undefined) {
+    env.PUBMAX_CWV_LEGACY_MAP_INIT = process.env.PUBMAX_CWV_LEGACY_MAP_INIT;
+  }
   return env;
 }
 
