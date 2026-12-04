@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { isFoodCategory } from "@/lib/food";
 import { nightOutPlaceRowValidationErrors } from "@/lib/nightOutPlaceContract.mjs";
-import { famousRowsForRebuild } from "@/scripts/build_slim_index.mjs";
+import { famousRowsForRebuild, canonicalFamousRows } from "@/scripts/build_slim_index.mjs";
+import { VERIFIED_FAMOUS_VENUE_ALIASES } from "@/scripts/lib/venueCanonicalization.mjs";
 import { isCurrentFamousVenue } from "@/scripts/lib/currentFamousVenue.mjs";
 import { applyVerification } from "@/scripts/verify_famous_venues.mjs";
 import { famousSeedLapsedAt } from "./helpers/currentFamousVenues";
@@ -72,6 +73,37 @@ const PACKS = [
 ] as const;
 
 describe("famous venue seeds", () => {
+  it("emits one Duck & Waffle pin while resolving the former id", () => {
+    const rows = [...loadSeed("late_food.json"), ...loadSeed("restaurants.json")];
+    const selected = canonicalFamousRows(rows, VERIFIED_FAMOUS_VENUE_ALIASES);
+    expect(selected.filter((row: FamousVenueRow) => row.name === "Duck & Waffle").map((row: FamousVenueRow) => row.id))
+      .toEqual(["restaurant-duck-and-waffle"]);
+  });
+  it("keeps the canonical identity when only the anchored alias is current", () => {
+    const rows = [...loadSeed("late_food.json"), ...loadSeed("restaurants.json")];
+    const alias = rows.find((row) => row.id === "food-duck-waffle")!;
+    const canonical = rows.find((row) => row.id === "restaurant-duck-and-waffle")!;
+    const selected = canonicalFamousRows(
+      [alias, { ...canonical, anchor: undefined }].filter((row) => isCurrentFamousVenue(row, new Date(alias.observedAt))),
+      VERIFIED_FAMOUS_VENUE_ALIASES,
+    );
+    expect(selected).toEqual([{ ...alias, id: "restaurant-duck-and-waffle" }]);
+  });
+  it("admits a current alias when the shipped canonical row has lapsed", () => {
+    const rows = [...loadSeed("late_food.json"), ...loadSeed("restaurants.json")];
+    const alias = rows.find((row) => row.id === "food-duck-waffle")!;
+    const canonical = rows.find((row) => row.id === "restaurant-duck-and-waffle")!;
+    const refreshAt = new Date("2026-11-23T00:00:00Z");
+    const expired = { ...canonical, observedAt: "2026-11-21", expiresAt: "2026-11-22" };
+    const result = famousRowsForRebuild([alias, expired], {
+      lastSlim: { rows: [{ id: canonical.id, kind: canonical.kind, anchorLabel: "dish" }] },
+      removedIds: [],
+      refreshAt,
+      aliases: VERIFIED_FAMOUS_VENUE_ALIASES,
+    });
+    expect(canonicalFamousRows(result.rows, VERIFIED_FAMOUS_VENUE_ALIASES))
+      .toEqual([{ ...alias, id: canonical.id }]);
+  });
   it("retains the full history of withheld venues without recommending or declaring them closed", () => {
     type Audit = { rows: Array<{
       status: string;
@@ -265,7 +297,7 @@ describe("famous venue seeds", () => {
         .map((row) => row.id)
         .sort();
     const keptIds = (result: { rows: { id: string }[] }) =>
-      result.rows.map((row) => row.id).sort();
+      canonicalFamousRows(result.rows, VERIFIED_FAMOUS_VENUE_ALIASES).map((row: { id: string }) => row.id).sort();
     const seedRows = () => PACKS.flatMap(([file]) => loadSeed(file));
 
     afterEach(() => {
@@ -331,7 +363,7 @@ describe("famous venue seeds", () => {
         refreshAt: new Date(`${verifiedDay}T12:00:00.000Z`),
       });
       expect(keptIds(refreshed)).toEqual(
-        reverified.filter((row) => row.anchor).map((row) => row.id).sort(),
+        reverified.filter((row) => row.anchor && row.id !== "food-duck-waffle").map((row) => row.id).sort(),
       );
       expect(() =>
         famousRowsForRebuild(seedRows(), {

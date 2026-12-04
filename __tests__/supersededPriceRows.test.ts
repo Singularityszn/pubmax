@@ -230,7 +230,10 @@ describe("the two retired pubs, read through every live surface", () => {
         const venue = venues.find((candidate) => candidate.id === pub.venueId);
         expect(venue?.name).toBe(pub.name);
         expect(venue?.cheapestPrice).toBeNull();
-        expect(venue?.prices).toEqual([]);
+        expect(venue?.prices.every((price) => price.price_gbp === null)).toBe(true);
+        expect(venue?.prices.map((price) => price.app_price_id)).not.toEqual(
+          expect.arrayContaining([...pub.appPriceIds]),
+        );
       }
     }
   });

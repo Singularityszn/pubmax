@@ -43,6 +43,15 @@ describe("UK base generation compatibility", () => {
     );
   });
 
+  it("rewrites the previous generation to the current shards", async () => {
+    const rewrites = await nextConfig.rewrites!();
+    if (Array.isArray(rewrites)) throw new Error("rewrites() lost its phases");
+    const rule = (rewrites.beforeFiles ?? []).find((entry) =>
+      entry.source.startsWith("/data/uk_base/packs/1312bc897c8c1f9c/"),
+    );
+    expect(rule?.destination).toBe(`${ACTIVE_MANIFEST.urlPrefix}:shard`);
+  });
+
   it("takes only a shard filename, never a traversal", () => {
     const source = "/data/uk_base/packs/e229e760f3e7a2fd/:shard(\\d+\\.\\d+_-?\\d+\\.\\d+\\.json)";
     const shardPattern = /^\d+\.\d+_-?\d+\.\d+\.json$/;

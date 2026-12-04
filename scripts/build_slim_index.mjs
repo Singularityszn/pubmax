@@ -1,16 +1,3 @@
-// Build the SLIM venue index the map needs to render pins + labels + price
-// colour + neighbourhood, WITHOUT shipping the ~6 MB raw price dataset to every visitor.
-//
-// The map only needs, per venue: a stable id (to deep-link + fetch heavy detail
-// on open), name, lat/lng, the cheapest numeric price (for the label + colour),
-// and a borough plus any existing locality. This script groups the raw rows the SAME way
-// lib/venues.ts#groupVenuePrices does — same FNV-1a stable id, same grouping
-// key — so every slim id is byte-identical to the "venue-…" id the rest of the
-// app links by. The heavy detail (all prices, amenities, curation) is fetched
-// lazily per-id via /api/venue/[id].
-//
-// Run once at build/refresh:  node scripts/build_slim_index.mjs
-//
 // The grouping/id logic below is a plain-JS MIRROR of lib/venues.ts (importing
 // TS from a .mjs is awkward); __tests__/venuesSlim.test.ts asserts a sample of
 // the ids this produces equals stableVenueIdFromKey(venueGroupingKey(...)) from
@@ -36,7 +23,7 @@ import {
   spatialShardFile,
 } from "./lib/slimShards.mjs";
 import { loadStationZones, nearestStationZone } from "./lib/stationZones.mjs";
-import { isCurrentFamousVenue } from "./lib/currentFamousVenue.mjs";
+import { canonicalFamousRows, isCurrentFamousVenue } from "./lib/currentFamousVenue.mjs";
 import { nightOutPlaceRowValidationErrors } from "../lib/nightOutPlaceContract.mjs";
 import { legacyCheapestPriceEvidence, legacyCheapestPriceReadDay } from "../lib/legacyPriceEvidence.mjs";
 import { isComparablePintServing } from "../lib/comparablePint.mjs";
@@ -198,7 +185,7 @@ function shippedFamousVenueIds(payload) {
  * data/famous_venues/removed.json, fails before a shorter index is written.
  * A shipped seed row whose anchor was removed is withheld, not a failure.
  */
-function famousRowsForRebuild(seedRows, { lastSlim, removedIds, refreshAt }) {
+function famousRowsForRebuild(seedRows, { lastSlim, removedIds, refreshAt, aliases = {} }) {
   let at = refreshAt;
   if (!at) {
     const stampedAt = Date.parse(lastSlim?.generatedAt);
@@ -221,13 +208,13 @@ function famousRowsForRebuild(seedRows, { lastSlim, removedIds, refreshAt }) {
     }
   }
   const kept = assertCurrentFamousVenueRows(seedRows, builtAt);
-  const keptIds = new Set(kept.map((row) => row.id));
+  const keptIds = new Set(kept.map((row) => aliases[row.id] ?? row.id));
   const seedById = new Map(seedRows.map((row) => [row.id, row]));
   const allowedRemovals = new Set(removedIds);
   const lapsed = [];
   const removed = [];
   for (const id of shippedFamousVenueIds(lastSlim)) {
-    if (keptIds.has(id)) continue;
+    if (keptIds.has(aliases[id] ?? id)) continue;
     const seedRow = seedById.get(id);
     // A curator who removes a row's anchor withholds it on purpose.
     if (seedRow) {
@@ -945,11 +932,14 @@ async function main() {
   } catch (error) {
     if (error?.code !== "ENOENT") throw error;
   }
-  const { builtAt, rows: famousRows } = famousRowsForRebuild(famousSeedRows, {
+  const venueAliases = JSON.parse(await readFile(path.join(ROOT, "public/data/venue_id_aliases.json"), "utf8")).aliases;
+  const { builtAt, rows: admittedFamousRows } = famousRowsForRebuild(famousSeedRows, {
     lastSlim,
     removedIds: JSON.parse(await readFile(FAMOUS_VENUE_REMOVED_PATH, "utf8")),
     refreshAt: process.argv.includes("--refresh") ? new Date() : null,
+    aliases: venueAliases,
   });
+  const famousRows = canonicalFamousRows(admittedFamousRows, venueAliases);
   const famousPriceBands = typeRelativePriceBands(famousRows);
 
   const slim = [];
@@ -1071,7 +1061,7 @@ async function main() {
     JSON.parse(await readFile(path.join(ROOT, "data/osm/facts/london_pub_facts.json"), "utf8")).rows,
     Object.values(readPlacesEnrichmentPacks(ROOT)).flatMap((pack) => pack.venues),
     JSON.parse(await readFile(path.join(ROOT, "data/amenities/london_pub_website_hours_dogs.json"), "utf8")).rows,
-    JSON.parse(await readFile(path.join(ROOT, "public/data/venue_id_aliases.json"), "utf8")).aliases,
+    venueAliases,
   );
   for (const venue of slim) {
     // Omit the legacy false sport bit to fit dated source tuples within the
@@ -1233,6 +1223,7 @@ async function main() {
 export {
   assertCurrentFamousVenueRows,
   famousRowsForRebuild,
+  canonicalFamousRows,
   buildDrinkHints,
   buildCurationHints,
   typeRelativePriceBands,

@@ -552,6 +552,7 @@ function VenuePriceSummary({
   if (lane?.lane === "anchor") {
     return (
       <div className="contributorPrice">
+        {venue.kind !== "bar" && venue.anchorLabel ? <span>{venue.anchorLabel} </span> : null}
         {/* NO BAND. An anchor is a cocktail or a course, not a pint, and the
             pint terciles say nothing about it. */}
         <PriceBadge variant="current">
@@ -826,6 +827,12 @@ function PubPageLink({ venue }: { venue: Venue }) {
   );
 }
 
+function overviewLeadLaneNoun(experienceLens: MapExperienceLens, leadLane: Parameters<typeof drinkLaneNoun>[0]) {
+  return experienceLens === "no-alcohol"
+    ? NO_ALCOHOL_LENS_PRICE_NOUN
+    : drinkLaneNoun(leadLane);
+}
+
 export default function VenueOverviewTab({
   venue,
   phonePrice = false,
@@ -1005,10 +1012,7 @@ export default function VenueOverviewTab({
   // Which lane leads, and what it is called in a sentence. The no-alcohol view
   // joins two categories, so it keeps its own shared noun rather than naming
   // one of them and hiding the other.
-  const leadLaneNoun =
-    experienceLens === "no-alcohol"
-      ? NO_ALCOHOL_LENS_PRICE_NOUN
-      : drinkLaneNoun(leadLane);
+  const leadLaneNoun = overviewLeadLaneNoun(experienceLens, leadLane);
 
   const replacesEstimate = canReplaceEstimate(venue, latestContributorPrice, zoneIndex);
   const paintedPint = {
@@ -1112,6 +1116,7 @@ export default function VenueOverviewTab({
         foldKey="price"
         present={priceFoldPresent}
         compact={phonePrice}
+        hint={pub ? undefined : "Prices here"}
       >
         {/* Tonight's community prices sit ATOP the price on record, never
             instead of it: their own rows, their own dated badges, and the
