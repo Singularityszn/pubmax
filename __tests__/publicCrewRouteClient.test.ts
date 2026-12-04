@@ -692,9 +692,10 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     expect(container.textContent).not.toContain("Pending");
   });
 
-  it("sends a signed-in account without a handle to claim one instead of requesting", async () => {
+  it.each([null, "a".repeat(32)])("replays a join after handle claim with share %s", async (share) => {
     state.hasHandle = false;
-    await renderCrew();
+    state.shared = Boolean(share);
+    await act(async () => root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null, share })));
     await settle();
     const ask = Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find(
       (button) => button.textContent?.trim() === "Request to join",
@@ -702,8 +703,18 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     expect(ask).not.toBeUndefined();
     await act(async () => ask?.click());
 
-    expect(navigation.push).toHaveBeenCalledWith(`/u/you?returnTo=${encodeURIComponent(`/social/crews/${CREW_A}`)}`);
+    const returnTo = `/social/crews/${CREW_A}?there=1${share ? `&share=${share}` : ""}`;
+    expect(navigation.push).toHaveBeenCalledWith(`/u/you?returnTo=${encodeURIComponent(returnTo)}`);
     expect(state.actionCalls).toHaveLength(0);
+    window.history.replaceState({}, "", returnTo);
+    state.hasHandle = true;
+    state.accountRevision += 1;
+    await act(async () => root.render(createElement(PublicCrewRouteClient, { key: "claimed", crewId: CREW_A, invitationId: null, share })));
+    await settle();
+    expect(state.actionCalls.filter((call) => call === `POST /api/social/crews/${CREW_A}/join-requests${share ? `?share=${share}` : ""}`)).toHaveLength(1);
+    expect(window.location.search).not.toContain("there");
+    await act(async () => state.deferredJoin[0]?.(Response.json({ code: "requested", replayed: false })));
+    expect(container.textContent).toContain("Pending");
   });
 
   it("opens the email door only after I'll be there", async () => {
