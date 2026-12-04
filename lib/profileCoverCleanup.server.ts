@@ -15,11 +15,12 @@ export async function replaceOwnerCover(profile: ProfileRecord, image: CoverRepl
     });
     if (error) throw new Error(error.message);
     if (!data) return null;
-    const updated = await profileStore().getByHandle(profile.handle);
-    return updated ? { profile: updated, preserveObject: data.preserve_object === true } : null;
+    const updated = await profileStore().getById(profile.id);
+    if (!updated) throw new Error("Profile unavailable after cover replacement");
+    return { profile: updated, preserveObject: data.preserve_object === true };
   }
   const current = await profileStore().getByHandle(profile.handle);
-  if (!current || current.coverGeneration !== profile.coverGeneration) return null;
+  if (!current || current.id !== profile.id || current.coverGeneration !== profile.coverGeneration) return null;
   const updated = await profileStore().setOwnedImage(profile.handle, "cover", image);
   if (!updated) return null;
   const rows = await profileCoverPhotoStore().listForOwner(profile.id);
