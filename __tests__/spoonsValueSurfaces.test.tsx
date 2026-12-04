@@ -7,6 +7,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import SpoonsValueLensControl from "@/components/map/SpoonsValueLensControl";
 import SpoonsValueTable from "@/app/spoons-value/SpoonsValueTable";
+import SpoonsValueFilters from "@/app/spoons-value/SpoonsValueFilters";
 import SpoonsValuePage, { metadata } from "@/app/spoons-value/page";
 import VenueOverviewTab from "@/components/map/inspector/VenueOverviewTab";
 import UnverifiedPubSheet from "@/components/map/UnverifiedPubSheet";
@@ -25,9 +26,10 @@ import {
 import { defined } from "@/__tests__/helpers/defined";
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+const replace = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", async (importOriginal) => ({
   ...await importOriginal<typeof import("next/navigation")>(),
-  useRouter: () => ({ replace: vi.fn() }),
+  useRouter: () => ({ replace }),
 }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 
@@ -40,6 +42,79 @@ function rendered(html: string): HTMLDivElement {
 function renderLens(props: Parameters<typeof SpoonsValueLensControl>[0]) {
   return renderToStaticMarkup(createElement(SpoonsValueLensControl, props));
 }
+
+describe("ranking filters", () => {
+  const cuts = [{ id: "all", label: "Everywhere", count: 2 }, { id: "country:Scotland", label: "Scotland", count: 1 }] as const;
+
+  it("resets the controls when navigation clears the URL filters", async () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const view = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(view);
+    try {
+      await act(async () => root.render(createElement(SpoonsValueFilters, { cuts, cut: "country:Scotland", query: "Glasgow" })));
+      await act(async () => root.render(createElement(SpoonsValueFilters, { cuts, cut: "all", query: "" })));
+      expect(view.querySelector("input")?.value).toBe("");
+      expect(view.querySelectorAll('button[aria-pressed="true"]')[0]?.textContent).toContain("Everywhere");
+    } finally {
+      await act(async () => root.unmount());
+      view.remove();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("keeps newer typing when an earlier search navigation completes", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    replace.mockClear();
+    const view = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(view);
+    try {
+      await act(async () => root.render(createElement(SpoonsValueFilters, { cuts, cut: "all", query: "" })));
+      const input = defined(view.querySelector("input") ?? undefined);
+      const type = async (value: string) => act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      await type("Lon");
+      await act(async () => { vi.runOnlyPendingTimers(); });
+      await type("London");
+      await act(async () => root.render(createElement(SpoonsValueFilters, { cuts, cut: "all", query: "Lon" })));
+      expect(input.value).toBe("London");
+      await act(async () => { vi.runOnlyPendingTimers(); });
+      expect(replace).toHaveBeenLastCalledWith("/spoons-value?q=London", { scroll: false });
+    } finally {
+      await act(async () => root.unmount());
+      view.remove();
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("cancels a pending search when navigation clears the filters", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    replace.mockClear();
+    const view = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(view);
+    try {
+      await act(async () => root.render(createElement(SpoonsValueFilters, { cuts, cut: "country:Scotland", query: "Glasgow" })));
+      const input = defined(view.querySelector("input") ?? undefined);
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "Glasgows");
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      await act(async () => root.render(createElement(SpoonsValueFilters, { cuts, cut: "all", query: "" })));
+      await act(async () => { vi.runOnlyPendingTimers(); });
+      expect(input.value).toBe("");
+      expect(replace).not.toHaveBeenCalled();
+    } finally {
+      await act(async () => root.unmount());
+      view.remove();
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+});
 
 describe("the lens control", () => {
   it("is off by default and offers the ranking either way", () => {
