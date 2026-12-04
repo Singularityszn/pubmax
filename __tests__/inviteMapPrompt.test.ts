@@ -269,9 +269,25 @@ describe("invite RSVP member capability", () => {
       { status: "going", inviteToken: "classic-token", memberToken: "stale-guest-token" },
       { status: "going" },
     ]);
-    expect(result.capability).toBeNull();
+    expect(result?.capability).toBeNull();
     expect(readPlanCapabilitySnapshot("plan-stale-guest")).toBe("|0|");
     delete (globalThis as { window?: unknown }).window;
+  });
+
+  it("does not retry a revoked RSVP after the account changes while reading the error", async () => {
+    const { setProviderIdentity } = await import("@/lib/authProviderRevision");
+    setProviderIdentity("supabase", "account-a");
+    let finish!: (value: unknown) => void;
+    const response = new Response(null, { status: 403 });
+    vi.spyOn(response, "clone").mockReturnValue({ json: () => new Promise((resolve) => { finish = resolve; }) } as Response);
+    const request = vi.fn(async () => response);
+    const pending = postInviteRsvp({ planId: "plan-race", inviteToken: "classic-token", status: "going", capability: { token: "guest", role: "guest" } }, request);
+    await Promise.resolve();
+    setProviderIdentity("supabase", "account-b");
+    finish({ code: "PLAN_MEMBER_SESSION_REVOKED" });
+    expect(await pending).toBeNull();
+    expect(request).toHaveBeenCalledTimes(1);
+    setProviderIdentity("supabase", null);
   });
 
   it("stores a Going guest capability without replacing an existing host", () => {

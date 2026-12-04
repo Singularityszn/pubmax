@@ -25,6 +25,7 @@ import {
   markPlanInviteRsvpDoorTaken,
   planInviteRsvpReturnPath,
   takePendingPlanInviteRsvp,
+  peekPendingPlanInviteRsvp,
   withoutPlanInviteRsvp,
 } from "@/lib/planInviteRsvpReturn";
 import {
@@ -92,7 +93,8 @@ const accountRequest: InviteRsvpRequest = (input, init) =>
 export async function postInviteRsvp(
   input: InviteRsvpPostInput,
   request: InviteRsvpRequest = accountRequest,
-): Promise<{ response: Response; capability: InviteRsvpSubmitCapability | null }> {
+): Promise<{ response: Response; capability: InviteRsvpSubmitCapability | null } | null> {
+  const revision = readProviderAccountRevision();
   const send = (capability: InviteRsvpSubmitCapability | null) => request(
     capability
       ? `/api/plans/${input.planId}/invite-rsvp`
@@ -112,6 +114,10 @@ export async function postInviteRsvp(
     return { response, capability: input.capability };
   }
   const error = await response.clone().json().catch(() => null) as { code?: unknown } | null;
+  if (revision !== readProviderAccountRevision()) {
+    discardBody(response);
+    return null;
+  }
   if (error?.code !== "PLAN_MEMBER_SESSION_REVOKED") {
     return { response, capability: input.capability };
   }
@@ -435,6 +441,10 @@ export default function PlanInviteRsvp({
           setRsvp(data.summary);
           setCommittedStatus(chosen);
           markDeviceRsvpCommitted(planId, deviceStorage(), chosen);
+          if (peekPendingPlanInviteRsvp(window.location.search, token, safeLocalStorage(), Date.now()) === chosen) {
+            takePendingPlanInviteRsvp(window.location.search, token, safeLocalStorage(), Date.now());
+            dropPendingReplyFromAddress();
+          }
           if (chosen !== "declined") trackEvent("invite_rsvp_submitted", { status: chosen, isUpdate: data.isUpdate === true });
           // The night, not the RSVP, is the unit: the server hands back a
           // receipt only for the seat that first takes the roster to the
@@ -471,8 +481,7 @@ export default function PlanInviteRsvp({
     const { search } = window.location;
     if (!hasPendingPlanInviteRsvp(search)) return;
     pendingReplyHandled.current = true;
-    const tapped = takePendingPlanInviteRsvp(search, token, safeLocalStorage(), Date.now());
-    dropPendingReplyFromAddress();
+    const tapped = peekPendingPlanInviteRsvp(search, token, safeLocalStorage(), Date.now());
     if (tapped) void submitRsvpRef.current(tapped);
     else setRsvpError("Pick your reply again and send it.");
   }, [accountReady, token]);
