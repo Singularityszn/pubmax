@@ -297,14 +297,32 @@ export function __resetNightSignalBroadcasts(): void {
   broadcastedVersions.clear();
 }
 
-export async function notifyAccountOnWeb(
+/** Browsers get the full alert copy. Phones show `native` on the lock screen,
+ * so it names only the sender or the Plan. */
+export type AccountPushPayloads = { web: PushPayload; native: PushPayload };
+
+function combineSummaries(...summaries: PushDispatchSummary[]): PushDispatchSummary {
+  return {
+    targeted: summaries.reduce((total, summary) => total + summary.targeted, 0),
+    sent: summaries.reduce((total, summary) => total + summary.sent, 0),
+    skipped: summaries.reduce((total, summary) => total + summary.skipped, 0),
+    pruned: summaries.reduce((total, summary) => total + summary.pruned, 0),
+    errors: summaries.reduce((total, summary) => total + summary.errors, 0),
+    results: summaries.flatMap((summary) => summary.results),
+  };
+}
+
+export async function notifyAccount(
   userId: string,
-  payload: PushPayload,
+  payloads: AccountPushPayloads,
   beforeDelivery?: () => Promise<boolean>,
 ): Promise<PushDispatchSummary> {
-  const targets = (await pushTokenStore().accountTargets([userId])).filter(({ platform }) => platform === "web");
+  const targets = await pushTokenStore().accountTargets([userId]);
   if (targets.length === 0 || (beforeDelivery && !await beforeDelivery())) return { ...EMPTY_SUMMARY };
-  return sendPushToTokens(targets, payload);
+  return combineSummaries(...await Promise.all([
+    sendPushToTokens(targets.filter(({ platform }) => platform === "web"), payloads.web),
+    sendPushToTokens(targets.filter(({ platform }) => platform !== "web"), payloads.native),
+  ]));
 }
 
 async function resolvePlanTokens(
@@ -322,17 +340,15 @@ export async function notifyHostRsvpPush(
   hostUserId: string,
   subject: string,
   url: string,
+  planName: string,
 ): Promise<PushDispatchSummary> {
-  const targets = await pushTokenStore().planWebTargetsForAccount(hostUserId);
-  if (targets.length === 0) return { ...EMPTY_SUMMARY };
   const bucket = `host-rsvp:${subject}:${hostUserId}`;
-  if (await isLimited(bucket, bucket, 1, 3 * 60_000, { failClosed: true })) return { ...EMPTY_SUMMARY };
-  return sendPushToTokens(targets, {
-    title: "New RSVP",
-    body: "Open your crawl to see the reply.",
-    threadId: `host-rsvp:${subject}`,
-    data: { kind: "host_rsvp", url },
-  });
+  const threadId = `host-rsvp:${subject}`;
+  const data = { kind: "host_rsvp", url };
+  return notifyAccount(hostUserId, {
+    web: { title: "New RSVP", body: "Open your crawl to see the reply.", threadId, data },
+    native: { title: planName, body: "New RSVP", threadId, data },
+  }, async () => !await isLimited(bucket, bucket, 1, 3 * 60_000, { failClosed: true }));
 }
 
 export async function notifyPlanUpdate(

@@ -252,8 +252,8 @@ proposal decision targets only active account-linked members with an enabled
 device and an active sign-in session. A first-stop edit, an accepted route
 proposal that changes the first stop, or confirmation of a changed start pub
 or time can alert the other members.
-Crew invitations and join requests use the same opt-in for web pushes to the
-invitee or host. These host-edit and Crew pushes
+Crew invitations and join requests use the same opt-in for pushes to the
+invitee's or host's browsers and phones. A phone alert shows only the person who acted. These host-edit and Crew pushes
 use the message block and mute rule when both profiles are available. A host
 edit push names the host when their profile is available, the start pub and
 the start time. A Plan skips a push whose start pub ID and start time repeat
@@ -269,10 +269,11 @@ A session keeps the generation from its start, so a stale tab cannot restore its
 owner even if it issues a later request. Failed detach blocks the account transition until retry.
 A decision is claimed once before delivery. Migration 0278 is required and has
 a rollback. Applying it and deploying require separate captain instructions.
-A guest reply that becomes Going also alerts the host on web Plan alert devices
-only. The [permission matrix](security/PERMISSION_MATRIX.md) owns that rule.
-Migration 0294 adds the reply status check and the host target read, and has
-a rollback. Without it, the reply saves and the host gets no alert.
+A guest reply that becomes Going also alerts the host on their Plan alert
+browsers and phones. A phone alert shows only the Plan name and opens the Plan.
+The [permission matrix](security/PERMISSION_MATRIX.md) owns that rule.
+Migration 0294 adds the reply status check, and migration 0298 adds the host
+target read. Without both, the reply saves and the host gets no alert.
 Migration 0282 stores the device binding. Migration 0298 adds the account target read for host-edit
 and Crew pushes, and stores the last host-edit push of each Plan. Both migrations have
 rollbacks. Applying a migration and deploying require separate captain
