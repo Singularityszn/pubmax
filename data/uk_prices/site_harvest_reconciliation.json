@@ -15829,6 +15829,22 @@
         "rowCount": 50984,
         "siteHarvestRows": 8800
       }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-clissoldparktavern-com-wp-content-uploads-2026-06-cpt-menu-june-2026-x-200-pdf.json",
+      "sourceEvidenceSha256": "46e4e3e994b274e59330d75dd5901cf069bf92655ef33fc6bed180f295dac1e8",
+      "sourceUrl": "https://clissoldparktavern.com/wp-content/uploads/2026/06/CPT-Menu-June-2026-x-200.pdf",
+      "sourceObservedAt": "2026-12-03T11:29:04.291Z",
+      "addedRows": 1,
+      "currentLedger": {
+        "sha256": "851a6a0b0fe3394f808e98cd0d84d160eba94e979b59714fd14b2161be35db04",
+        "rowCount": 15317,
+        "rowIdentitySetSha256": "7239e7dbdf07659da08f018bc8575b3e69aeb9f7205e147e6c0b9d3db0e7ac05"
+      },
+      "currentBundle": {
+        "rowCount": 57181,
+        "siteHarvestRows": 14998
+      }
     }
   ],
   "bundleWithdrawals": [
@@ -17657,6 +17673,24 @@
           "observedAt": "2026-07-26T07:12:24.229Z"
         }
       ]
+    },
+    {
+      "afterLaterPublications": 420,
+      "afterBundleWithdrawals": 13,
+      "currentLedger": {
+        "sha256": "851a6a0b0fe3394f808e98cd0d84d160eba94e979b59714fd14b2161be35db04",
+        "rowCount": 15317,
+        "rowIdentitySetSha256": "7239e7dbdf07659da08f018bc8575b3e69aeb9f7205e147e6c0b9d3db0e7ac05"
+      },
+      "previousBundle": {
+        "rowCount": 57181,
+        "siteHarvestRows": 14998
+      },
+      "currentBundle": {
+        "rowCount": 57181,
+        "siteHarvestRows": 14998
+      },
+      "bundleSha256": "31aa1ff95722c96a34627ee635711335930567db9f0ec1b8a4df0d6598bcd2a2"
     }
   ]
 }

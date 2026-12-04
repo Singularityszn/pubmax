@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "sourceUrl": "https://clissoldparktavern.com/wp-content/uploads/2026/06/CPT-Menu-June-2026-x-200.pdf",
+  "observedAt": "2026-12-03T11:29:04.291Z",
+  "evidence": "re-read: no recorded figure is on the page now",
+  "evidenceReadAt": "2026-12-04T19:54:32.281Z",
+  "reader": "Codex Firecrawl app capture of the June 2026 menu PDF (saved capture sha256 a4a17427 in the 2026-12-03 codex-e1ba348b publication); HOUSE LAGER 4.0% 5.0 is the first figure of the printed DRAUGHT column under 'PRICES ARE FOR A PINT'",
+  "priceEvidence": [
+    {
+      "drinkLabel": "HOUSE LAGER",
+      "category": "beer",
+      "servingSize": "pint",
+      "priceGbp": 5,
+      "quote": "## DRAUGHT\n\nPRICES ARE FOR A PINT (HALF PINTS ARE ALSO AVAILABLE)\n\n**HOUSE LAGER**\n**LANTERNA  LAGER**\n**CAMDEN HELLS**\n**MAHOU**\n**MODELLO ESPECIAL**\n**MENABREA**\n**STELLA ARTOIS**\n\n4.0% 5.0\n4.0% 6.6\n4.6% 7. 3\n4.8% 7. 4\n4.5% 7. 4\n4.8% 7. 4\n4.6% 6.9",
+      "reading": "The column lists seven draught names and seven figures in the same order; HOUSE LAGER is first and 4.0% 5.0 is first."
+    }
+  ],
+  "sourceCapture": {
+    "path": "data/uk_prices/later_publications/2026-12-03-clissoldparktavern-com-wp-content-uploads-2026-06-cpt-menu-june-2026-x-200-pdf-codex-e1ba348b.json",
+    "sha256": "a4a17427cee830dbab27cf07cc81c9b6efff55b8086c481be7028cf1e0860a0f",
+    "observedAt": "2026-12-03T11:29:04.291Z"
+  },
+  "rows": [
+    {
+      "host": "clissoldparktavern.com",
+      "venueId": "venue-uk-w230259989",
+      "osmId": "way/230259989",
+      "name": "Clissold Park Tavern",
+      "postcode": "N16 9DB",
+      "lat": 51.5578332,
+      "lng": -0.0907844,
+      "drinkLabel": "HOUSE LAGER",
+      "category": "beer",
+      "priceGbp": 5,
+      "servingSize": "pint",
+      "sourceUrl": "https://clissoldparktavern.com/wp-content/uploads/2026/06/CPT-Menu-June-2026-x-200.pdf",
+      "observedAt": "2026-12-03T11:29:04.291Z",
+      "pubsOnHost": 1,
+      "linesOnPage": 4
+    }
+  ]
+}
