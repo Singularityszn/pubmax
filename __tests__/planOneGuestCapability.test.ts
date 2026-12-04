@@ -143,6 +143,41 @@ describe("one guest capability through the host's classic link", () => {
     }
   });
 
+  it.each(["going", "maybe", "declined"] as const)("updates an earlier reply to %s after joining", async (status) => {
+    const { planId, inviteToken } = await hostWithClassicLink();
+    const headers = await accountWithHandle("existing_reply_guest");
+    const first = await PUBLIC_RSVP(new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
+      method: "POST", headers, body: JSON.stringify({ status: "maybe" }),
+    }), tokenCtx(inviteToken));
+    expect(first.status).toBe(200);
+    const joined = await JOIN(new Request(`${URL}/${planId}/join`, {
+      method: "POST", headers: { ...headers, "idempotency-key": `existing-reply-${crypto.randomUUID()}` },
+      body: JSON.stringify({ inviteToken }),
+    }), ctx(planId));
+    const { memberToken } = await joined.json() as { memberToken: string };
+    expect(joined.status).toBe(200);
+    const response = await MEMBER_RSVP(new Request(`${URL}/${planId}/invite-rsvp`, {
+      method: "POST", headers, body: JSON.stringify({ inviteToken, memberToken, status }),
+    }), ctx(planId));
+    expect(response.status).toBe(200);
+    expect((await memoryPlanStore.get(planId))?.crew).toHaveLength(status === "going" ? 2 : 1);
+  });
+
+  it.each(["maybe", "declined"] as const)("removes the account seat for %s without a capability", async (status) => {
+    const { planId, inviteToken } = await hostWithClassicLink();
+    const headers = await accountWithHandle("public_reply_guest");
+    const joined = await JOIN(new Request(`${URL}/${planId}/join`, {
+      method: "POST", headers: { ...headers, "idempotency-key": `public-reply-${crypto.randomUUID()}` },
+      body: JSON.stringify({ inviteToken }),
+    }), ctx(planId));
+    expect(joined.status).toBe(200);
+    const response = await PUBLIC_RSVP(new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
+      method: "POST", headers, body: JSON.stringify({ status }),
+    }), tokenCtx(inviteToken));
+    expect(response.status).toBe(200);
+    expect((await memoryPlanStore.get(planId))?.crew).toHaveLength(1);
+  });
+
   it("keeps one account seat when two joins arrive together", async () => {
     const { planId, inviteToken } = await hostWithClassicLink();
     const headers = await accountWithHandle("concurrent_guest");

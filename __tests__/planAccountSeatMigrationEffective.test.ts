@@ -72,6 +72,24 @@ describe.skipIf(skip !== null)("account RSVP and Join share a seat", () => {
     }
   });
 
+  it.each(["going", "maybe", "declined"] as const)("updates an earlier reply to %s after joining", (status) => {
+    expect(JSON.parse(session.sql(reply().replace("'going'", "'maybe'"))).outcome).toBe("saved");
+    expect(session.sql(joinSql(joined, "1"))).toBe("joined");
+    const result = JSON.parse(session.sql(`select public.save_plan_account_invite_reply(
+      '${plan}',repeat('b',64),'Guest','${status}','${guest}','${joined}',
+      'Guest',repeat('c',64),repeat('d',64),repeat('e',64),now(),200,'${user}')`));
+    expect(result.outcome).toBe("saved");
+    expect(session.sql(`select status from public.plan_invite_rsvps where plan_id='${plan}'`)).toBe(status);
+    expect(seats()).toBe(status === "going" ? "1" : "0");
+  });
+
+  it.each(["maybe", "declined"] as const)("removes the account seat for %s without a capability", (status) => {
+    expect(session.sql(joinSql(joined, "1"))).toBe("joined");
+    expect(JSON.parse(session.sql(reply().replace("'going'", `'${status}'`))).outcome).toBe("saved");
+    expect(seats()).toBe("0");
+    expect(session.sql(`select status from public.plan_invite_rsvps where plan_id='${plan}'`)).toBe(status);
+  });
+
   it("serializes concurrent joins and rejects changed replays", async () => {
     const results = await session.concurrentResults([joinSql(guest, "1"), joinSql(joined, "2")]);
     expect(results).toEqual(["joined", "joined"]);

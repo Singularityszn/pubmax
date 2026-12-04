@@ -25,6 +25,7 @@ import {
   grantMemoryPlanCollaboration,
   hashPlanMemberToken,
   joinMemoryPlanInviteRsvpMember,
+  memoryPlanCrewUserIds,
   planAccountMemberToken,
   planIdempotencyDigest,
   planIdempotentUuid,
@@ -251,8 +252,12 @@ const memoryRsvpStore: PlanInviteRsvpStore = {
     const byPlan = memoryRsvps.get(planId) ?? new Map();
     memoryRsvps.set(planId, byPlan);
     const existing = byPlan.get(submitterHash);
+    const accountMemberId = userId
+      ? memoryPlanCrewUserIds(planId).find((member) => member.userId === userId)?.memberId
+      : undefined;
     if (existingMembership && (existing
       ? existing.memberId !== existingMembership.identity.memberId
+        && !(accountMemberId === existingMembership.identity.memberId && !existing.memberId)
       : !userId || existingMembership.memberToken !== planAccountMemberToken(planId, userId))) {
       throw new PlanInviteMembershipMismatchError(planId);
     }
@@ -266,7 +271,7 @@ const memoryRsvpStore: PlanInviteRsvpStore = {
       if (joinedMembership.error === "full") throw new PlanCrewFullError(planId);
       throw new Error(`Could not create RSVP membership: ${joinedMembership.error}`);
     }
-    const departingMemberId = existing?.memberId ?? (!existing ? existingMembership?.identity.memberId : undefined);
+    const departingMemberId = accountMemberId ?? existing?.memberId ?? existingMembership?.identity.memberId;
     if (status !== "going" && departingMemberId) {
       if (!removeMemoryPlanInviteRsvpMember(planId, departingMemberId)) {
         throw new Error("Refused to remove the host membership from an RSVP");
