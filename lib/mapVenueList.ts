@@ -190,7 +190,7 @@ export function mapVenueListPintFigure(
   const price = mapVenueListPintPrice(venue, venueSignals);
   const signal = venueSignals?.get(venue.id);
   const lane = mapVenuePintLane(venue, venueSignals, zoneIndex);
-  if (lane && (lane.lane === "listed" || lane.lane === "sourced" || lane.lane === "contributor")) return venuePriceLaneObservedGbp(lane);
+  if (lane && (lane.lane === "listed" || lane.lane === "sourced" || lane.lane === "contributor" || lane.lane === "old")) return venuePriceLaneObservedGbp(lane);
   if (!isPubVenueKind(venue.kind)) return price;
   if (price !== null || hasPintPriceCap(maxPrice)) return price;
   if (lane && lane.lane !== "estimate") return venuePriceLaneObservedGbp(lane);

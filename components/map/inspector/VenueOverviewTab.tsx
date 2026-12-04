@@ -619,6 +619,17 @@ function VenuePriceSummary({
     );
   }
 
+  if (lane?.lane === "old") {
+    return (
+      <div className="contributorPrice">
+        <PriceBadge band={priceBand(lane.old.priceGbp, bandArea)}>
+          {formatPrice(lane.old.priceGbp)}
+        </PriceBadge>
+        {door}
+      </div>
+    );
+  }
+
   if (lane?.lane === "estimate") {
     return (
       <div className="contributorPrice">

@@ -41,7 +41,8 @@ export type VenuePriceLaneName =
   | "disputed"
   | "baseline"
   | "aged"
-  | "estimate";
+  | "estimate"
+  | "old";
 
 /**
  * A pint report that is in window but has NOT earned the map, as
@@ -151,7 +152,8 @@ export type VenuePriceLane =
       /** Present when this report is unchecked (see `ProvisionalPriceInput`). */
       uncheckedBy?: string;
     }
-  | { lane: "estimate"; estimate: EstimatedPriceInput };
+  | { lane: "estimate"; estimate: EstimatedPriceInput }
+  | { lane: "old"; old: OldListedPrice };
 
 /** Hold an estimate or an absence until the pub's price reads settle. */
 export function venuePriceFallbackPending(
@@ -176,7 +178,7 @@ export function venuePriceFallbackPending(
  */
 export function venuePriceLane(
   venue: Pick<Venue, "cheapestPrice"> &
-    Partial<Pick<Venue, "kind" | "anchorLabel" | "prices" | "priceSource" | "priceObservedAt">>,
+    Partial<Pick<Venue, "kind" | "anchorLabel" | "prices" | "priceSource" | "priceObservedAt" | "oldListedPrice">>,
   latestContributorPrice: number | null | undefined,
   sourcedPrice: PricedVenue["sourcedPrice"],
   bundle: VenueBundlePrices = {},
@@ -257,7 +259,11 @@ export function venuePriceLane(
   // AND A MODELLED FIGURE IS LAST, below every price somebody observed. It is
   // still a lane rather than nothing, because a pub we can say something honest
   // about is better than a blank.
-  if (bundle.estimate) return { lane: "estimate", estimate: bundle.estimate };
+  if (bundle.estimate) {
+    const old = venueOldListedPrice(venue, bundle, now);
+    if (old) return { lane: "old", old };
+    return { lane: "estimate", estimate: bundle.estimate };
+  }
   return null;
 }
 
@@ -376,6 +382,8 @@ export function venuePriceLaneObservedGbp(lane: VenuePriceLane): number | null {
       return lane.cheapestPrice;
     case "aged":
       return lane.agedPrice;
+    case "old":
+      return lane.old.priceGbp;
     case "estimate":
       return null;
   }
