@@ -96,6 +96,32 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     );`)).toBe(post);
     expect(service(`select handle from public.read_social_post_tags_many('${bob}',array['${post}']::uuid[]);`)).toBe(expected);
   });
+  it.each(["author", "target"])("replaces a photo after the %s blocks the other person", (blocker) => {
+    const author = db.sql("select gen_random_uuid();");
+    const blocked = db.sql("select gen_random_uuid();");
+    const kept = db.sql("select gen_random_uuid();");
+    const suffix = blocker === "author" ? "a" : "t";
+    db.sql(`insert into public.profiles(id, handle) values
+      ('${author}', 'replaceauthor${suffix}'), ('${blocked}', 'replaceblocked${suffix}'), ('${kept}', 'replacekept${suffix}');`);
+    const original = db.sql("select gen_random_uuid();");
+    const originalKey = service(`select object_key from public.reserve_social_post_media_upload('${author}','${original}',repeat('a',64),800,800,100);`);
+    db.sql(`update public.social_post_media_uploads set screened=true where media_id='${original}';`);
+    const post = service(`select id from public.create_social_post(
+      '${author}','replaceauthor${suffix}','standard','public','Photo tags',null,null,'{}','open',
+      '${original}','${originalKey}',repeat('a',64),800,800,100,'Original',array['replaceblocked${suffix}','replacekept${suffix}']
+    );`);
+    service(`select public.set_social_block('${blocker === "author" ? author : blocked}','${blocker === "author" ? blocked : author}',true);`);
+    const replacement = db.sql("select gen_random_uuid();");
+    const replacementKey = service(`select object_key from public.reserve_social_post_media_upload('${author}','${replacement}',repeat('b',64),800,800,100);`);
+    db.sql(`update public.social_post_media_uploads set screened=true where media_id='${replacement}';`);
+    expect(service(`select id from public.edit_social_post_with_media(
+      '${post}','${author}',0,'standard','public','Photo tags',null,null,'{}','open',
+      '${replacement}','Replacement',true,'${replacementKey}',repeat('b',64),800,800,100,null
+    );`)).toBe(post);
+    expect(db.sql(`select coalesce(string_agg(profile.handle, ',' order by profile.handle), '')
+      from public.social_post_tag_proposals proposal join public.profiles profile on profile.id=proposal.target_profile_id
+      where proposal.post_id='${post}' and proposal.media_id='${replacement}' and proposal.state='approved';`)).toBe(`replacekept${suffix}`);
+  });
   it("requires an open report and illegal category for a durable cover takedown", () => {
     const profile = db.sql("select gen_random_uuid();");
     const generation = db.sql("select gen_random_uuid();");

@@ -470,7 +470,8 @@ begin
     p_photo_media_id,p_photo_alt_text,p_content_changed);
   if v_post.id is null then raise exception 'edit conflict'; end if;
   for v_target in select profile.id from public.profiles profile
-    where (p_tag_handles is null and profile.id=any(v_targets))
+    where (p_tag_handles is null and profile.id=any(v_targets)
+        and not public.social_interaction_blocked(p_author_profile_id,profile.id))
       or (p_tag_handles is not null and lower(profile.handle)=any(p_tag_handles)
         and profile.id<>p_author_profile_id
         and not public.social_interaction_blocked(p_author_profile_id,profile.id))
