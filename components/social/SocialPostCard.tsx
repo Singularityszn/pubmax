@@ -68,6 +68,7 @@ function PostMedia({ post, onOpenVideo, onPhotoCheer }: {
 }) {
   const firstTap = useRef<{ image: HTMLImageElement; time: number; x: number; y: number } | null>(null);
   const mediaHeld = post.moderationState !== undefined && post.moderationState !== "approved";
+  const photoHeld = mediaHeld || (post.photo?.moderationState !== undefined && post.photo.moderationState !== "approved");
   const onPhotoClick: MouseEventHandler<HTMLImageElement> | undefined = onPhotoCheer ? (event) => {
     if (event.detail === 0) return;
     const tap = { image: event.currentTarget, time: event.timeStamp, x: event.clientX, y: event.clientY };
@@ -83,12 +84,12 @@ function PostMedia({ post, onOpenVideo, onPhotoCheer }: {
 
   return (
     <>
-      {post.photo && post.extraPhotos && post.extraPhotos.length > 0 ? (
+      {post.extraPhotos && post.extraPhotos.length > 0 ? (
         <SocialPostCarousel
-          caption={post.photo.tags && post.photo.tags.length > 0 ? post.photo.tags.map((tag) => `@${tag.handle}`).join(" ") : undefined}
+          caption={post.photo?.tags && post.photo.tags.length > 0 ? post.photo.tags.map((tag) => `@${tag.handle}`).join(" ") : undefined}
           onPhotoClick={onPhotoClick}
           photos={[
-            { key: post.photo.mediaId, src: mediaHeld ? undefined : `/api/social/media/${post.photo.mediaId}`, altText: post.photo.altText },
+            ...(post.photo ? [{ key: post.photo.mediaId, src: photoHeld ? undefined : `/api/social/media/${post.photo.mediaId}`, altText: post.photo.altText, held: photoHeld }] : []),
             ...post.extraPhotos.map((extra) => ({
               key: extra.mediaId,
               src: extra.url,
@@ -99,7 +100,7 @@ function PostMedia({ post, onOpenVideo, onPhotoCheer }: {
         />
       ) : post.photo ? (
         <figure className="socialPostPhoto">
-          {mediaHeld ? <SocialMediaReview /> : (
+          {photoHeld ? <SocialMediaReview /> : (
             // eslint-disable-next-line @next/next/no-img-element -- private signed delivery route.
             <img
               src={`/api/social/media/${post.photo.mediaId}`}

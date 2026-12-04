@@ -24,7 +24,6 @@ type Options = {
   refresh: () => Promise<void>;
   onStored: (message: MessageDTO) => void;
   onSignedOut: () => void;
-  fromRefusal: (body: unknown) => boolean;
 };
 
 function sendBody(post: object, attachment: PendingMessageAttachment | null): BodyInit {
@@ -48,7 +47,7 @@ function postMessage(address: string, post: object, attachment: PendingMessageAt
 }
 
 export function useMessageComposer(options: Options) {
-  const { conversationId, accountRevision, user, authHandle, refresh, onStored, onSignedOut, fromRefusal } = options;
+  const { conversationId, accountRevision, user, authHandle, refresh, onStored, onSignedOut } = options;
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState<PendingMessageAttachment | null>(null);
   const [outbox, setOutbox] = useState<OutboxMessage[]>([]);
@@ -245,7 +244,7 @@ export function useMessageComposer(options: Options) {
         if (!current()) return;
         if (!response.ok) {
           takeBack();
-          if (!fromRefusal(result)) setError(offlineOrMessage(errorMessageFrom(result, attachment ? MESSAGE_PHOTO_FAILED_LINE : "Could not send that message. Try again.")));
+          setError(offlineOrMessage(errorMessageFrom(result, attachment ? MESSAGE_PHOTO_FAILED_LINE : "Could not send that message. Try again.")));
           return;
         }
         const stored = (result as { message?: MessageDTO } | null)?.message;
@@ -265,7 +264,7 @@ export function useMessageComposer(options: Options) {
     } finally {
       if (revision === scope.current) { inFlight.current = false; dispatch({ type: "finish", scope: owner }); }
     }
-  }, [conversationId, authHandle, draft, pending, preparing, user, refresh, acknowledge, onSignedOut, fromRefusal, owner, setError]);
+  }, [conversationId, authHandle, draft, pending, preparing, user, refresh, acknowledge, onSignedOut, owner, setError]);
 
   const releaseSentPhoto = useCallback((id: string, previewUrl?: string) => {
     setSentPhotos(value => {

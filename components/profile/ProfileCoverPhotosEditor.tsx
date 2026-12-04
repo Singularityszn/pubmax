@@ -291,13 +291,13 @@ export default function ProfileCoverPhotosEditor({
           {covers.map((cover, index) => (
             <li key={cover.id} className="profileEditorCoverItem">
               <div className="profileEditorCoverStage">
-                <ProfileCoverImage
+                {cover.removed ? <span>Removed</span> : <ProfileCoverImage
                   className="profileEditorCoverPreview"
                   src={cover.url}
                   alt={profileCoverThumbnailLabel(index + 1)}
                   width={BOX.width}
                   height={BOX.height}
-                />
+                />}
               </div>
               <div className="profileEditorCoverItemActions">
                 <span className="profileEditorCoverPosition">
@@ -306,7 +306,7 @@ export default function ProfileCoverPhotosEditor({
                 <button
                   type="button"
                   className="profileEditorAvatarUpload"
-                  disabled={working || index === 0}
+                  disabled={working || Boolean(cover.removed) || index === 0}
                   onClick={() => void move(cover.id, "up")}
                 >
                   {PROFILE_COVER_MOVE_UP_LABEL}
@@ -314,7 +314,7 @@ export default function ProfileCoverPhotosEditor({
                 <button
                   type="button"
                   className="profileEditorAvatarUpload"
-                  disabled={working || index === covers.length - 1}
+                  disabled={working || Boolean(cover.removed) || index === covers.length - 1}
                   onClick={() => void move(cover.id, "down")}
                 >
                   {PROFILE_COVER_MOVE_DOWN_LABEL}

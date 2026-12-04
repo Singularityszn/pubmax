@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createMemorySocialPostVideoStore, socialPostVideoStore } from "@/lib/socialPostVideoStore";
+import { createMemorySocialPostVideoStore, prepareSocialStoryClip, socialPostVideoStore } from "@/lib/socialPostVideoStore";
 import {
   formatSocialVideoDuration,
   parseSocialVideoDuration,
@@ -12,6 +12,8 @@ import { parseSocialCreateSubmission } from "@/lib/socialPostSubmission";
 import { rangedVideoResponse } from "@/lib/socialVideoRange";
 import { prepareSocialVideo } from "@/lib/socialVideoPreparation.server";
 import * as videoPreparation from "@/lib/socialVideoPreparation.server";
+import * as screening from "@/lib/socialPostModeration";
+import * as videoScreening from "@/lib/socialVideoScreening.server";
 
 const durable = vi.hoisted(() => ({ admin: null as SupabaseClient | null }));
 vi.mock("@/lib/supabase", async (importOriginal) => ({
@@ -33,6 +35,7 @@ const UPLOAD = "33333333-3333-4333-8333-333333333333";
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/social-video/${name}`, import.meta.url));
 const mp4 = fixture("tagged.mp4");
 const poster = new File([fixture("poster.jpg")], "poster.jpg", { type: "image/jpeg" });
+const frames = [poster, poster, poster, poster];
 
 describe("Social video rules", () => {
   it("removes location metadata from an AVC clip and rejects a long or forged clip", async () => {
@@ -69,43 +72,65 @@ describe("Social video rules", () => {
 });
 
 describe("memory Social video store", () => {
-  it("receives only the owner's bytes, binds once, and holds the video from everybody but its author", async () => {
+  it("checks the poster and submitted video frames before preparing a clip", async () => {
+    const check = vi.spyOn(screening, "checkSocialImage").mockResolvedValue();
+    const store = createMemorySocialPostVideoStore();
+    const actor = { profileId: "alice" };
+    const ticket = await store.createUpload(actor, "video/mp4", mp4.byteLength);
+    await store.receiveUpload(actor, ticket.uploadId, mp4);
+    await store.prepareClip(actor, ticket.uploadId, poster, frames);
+    expect(check).toHaveBeenCalledTimes(5);
+    for (const [image] of check.mock.calls) expect(image.subarray(0, 3)).toEqual(Buffer.from([255, 216, 255]));
+  });
+
+  it("starts all video frame checks without waiting for another check to finish", async () => {
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => { release = resolve; });
+    const check = vi.spyOn(screening, "checkSocialImage").mockImplementation(() => pending);
+    const result = videoScreening.checkSocialVideo([poster, ...frames]);
+    try {
+      await vi.waitFor(() => expect(check).toHaveBeenCalledTimes(5));
+    } finally {
+      release();
+      await result;
+    }
+  });
+
+  it("rejects a clip when a submitted frame fails the image check", async () => {
+    vi.spyOn(screening, "checkSocialImage").mockResolvedValueOnce().mockRejectedValueOnce(new screening.SocialImageScreeningError("IMAGE_REFUSED"));
+    const store = createMemorySocialPostVideoStore();
+    const actor = { profileId: "alice" };
+    const ticket = await store.createUpload(actor, "video/mp4", mp4.byteLength);
+    await store.receiveUpload(actor, ticket.uploadId, mp4);
+    await expect(store.prepareClip(actor, ticket.uploadId, poster, frames)).rejects.toMatchObject({ code: "IMAGE_REFUSED" });
+  });
+
+  it("receives only the owner's bytes, binds once, and makes the video immediately readable", async () => {
+    vi.spyOn(screening, "checkSocialImage").mockResolvedValue();
     const store = createMemorySocialPostVideoStore();
     const alice = { profileId: "alice" };
     const bob = { profileId: "bob" };
     const ticket = await store.createUpload(alice, "video/mp4", mp4.byteLength);
     expect(ticket.uploadUrl).toBe(`/api/social/videos/uploads/${ticket.uploadId}`);
     expect(await store.receiveUpload(bob, ticket.uploadId, mp4)).toBe(false);
-    await expect(store.prepareClip(alice, ticket.uploadId, poster)).rejects.toThrow(/not finished/);
+    await expect(store.prepareClip(alice, ticket.uploadId, poster, frames)).rejects.toThrow(/not finished/);
     expect(await store.receiveUpload(alice, ticket.uploadId, new Uint8Array(mp4.byteLength + 1))).toBe(false);
     expect(await store.receiveUpload(alice, ticket.uploadId, mp4)).toBe(true);
     expect(await store.receiveUpload(alice, ticket.uploadId, mp4)).toBe(false);
-    await expect(store.prepareClip(bob, ticket.uploadId, poster)).rejects.toThrow(/not finished/);
-    const clip = await store.prepareClip(alice, ticket.uploadId, poster);
+    await expect(store.prepareClip(bob, ticket.uploadId, poster, frames)).rejects.toThrow(/not finished/);
+    const clip = await store.prepareClip(alice, ticket.uploadId, poster, frames);
     expect(clip.sourceBytes).toBe(mp4.byteLength);
 
     const video = await store.attach(alice, "post-1", ticket.uploadId, clip.sourceBytes, clip.durationSeconds);
-    expect(video).toMatchObject({ url: "/api/social/videos/post-1", posterUrl: "/api/social/videos/post-1?asset=poster", reviewState: "held", durationSeconds: clip.durationSeconds });
+    expect(video).toMatchObject({ url: "/api/social/videos/post-1", posterUrl: "/api/social/videos/post-1?asset=poster", reviewState: "approved", durationSeconds: clip.durationSeconds });
     expect(() => store.attach(alice, "post-2", ticket.uploadId, 10, null)).toThrow(/expired/);
     // A retried post that lost its answer gets the same video back (Codex review on #2186).
     expect(await store.attach(alice, "post-1", ticket.uploadId, mp4.byteLength, 12)).toMatchObject({ url: "/api/social/videos/post-1" });
-    expect((await store.prepareClip(alice, ticket.uploadId, poster)).byteSize).toBe(clip.byteSize);
+    expect((await store.prepareClip(alice, ticket.uploadId, poster, frames)).byteSize).toBe(clip.byteSize);
 
-    expect((await store.forPosts(["post-1"], alice)).get("post-1")?.reviewState).toBe("held");
-    expect((await store.forPosts(["post-1"], bob)).size).toBe(0);
-    expect(await store.playback("post-1", bob)).toBeNull();
-    expect(await store.poster("post-1", bob)).toBeNull();
-    expect(await store.poster("post-1", alice)).not.toBeNull();
-    expect((await store.heldQueue(10)).map((held) => held.postId)).toEqual(["post-1"]);
-
-    expect(await store.review("post-1", "approved")).toBe(true);
     expect((await store.forPosts(["post-1"], bob)).get("post-1")?.reviewState).toBe("approved");
     expect(await store.playback("post-1", bob)).toMatchObject({ contentType: "video/mp4" });
     expect(await store.poster("post-1", bob)).not.toBeNull();
-    expect(await store.heldQueue(10)).toEqual([]);
-    // A stale moderator tab cannot overturn the decision.
-    expect(await store.review("post-1", "rejected")).toBe(false);
-    expect((await store.forPosts(["post-1"], bob)).get("post-1")?.reviewState).toBe("approved");
   });
 
   it("sweeps uploads that expired without a post, and keeps the ones that were posted", async () => {
@@ -113,8 +138,10 @@ describe("memory Social video store", () => {
     const store = createMemorySocialPostVideoStore({ now: () => new Date(clock) });
     const dave = { profileId: "dave" };
     const abandoned = await store.createUpload(dave, "video/mp4", mp4.byteLength);
+    vi.spyOn(screening, "checkSocialImage").mockResolvedValue();
     const posted = await store.createUpload(dave, "video/mp4", mp4.byteLength);
     await store.receiveUpload(dave, posted.uploadId, mp4);
+    await store.prepareClip(dave, posted.uploadId, poster, frames);
     await store.attach(dave, "post-d", posted.uploadId, mp4.byteLength, null);
     expect(await store.sweepExpiredUploads(10)).toBe(0);
     clock += 3 * 60 * 60 * 1000;
@@ -155,7 +182,29 @@ describe("ranged video answers", () => {
 
 
 describe("durable Social video boundaries", () => {
+  it("checks submitted story frames and rejects a failed frame", async () => {
+    const check = vi.spyOn(screening, "checkSocialImage").mockResolvedValue();
+    const transport = vi.fn<typeof fetch>(async (input, init) => {
+      const url = String(input);
+      if (url.includes("/rest/v1/social_video_uploads")) {
+        return Response.json({ object_key: "source.mp4", declared_bytes: mp4.byteLength,
+          claimed_post_id: null, source_cleanup_due: false, expires_at: "2099-01-01T00:00:00Z" });
+      }
+      if (init?.method === "POST" && url.includes("/object/sign/")) return Response.json({ signedURL: "/object/sign/source.mp4?token=test" });
+      return new Response(mp4);
+    });
+    vi.stubGlobal("fetch", transport);
+    durable.admin = createClient("https://storage.test", "test-service-key", {
+      global: { fetch: transport }, auth: { persistSession: false, autoRefreshToken: false },
+    });
+    expect((await prepareSocialStoryClip({ profileId: "alice" }, UPLOAD, [poster, ...frames])).durationSeconds).toBeCloseTo(1, 1);
+    expect(check).toHaveBeenCalledTimes(5);
+    check.mockRejectedValueOnce(new screening.SocialImageScreeningError("IMAGE_REFUSED"));
+    await expect(prepareSocialStoryClip({ profileId: "alice" }, UPLOAD, [poster, ...frames])).rejects.toMatchObject({ code: "IMAGE_REFUSED" });
+  });
+
   it("sends validated binary bytes through the real storage client's multipart upload", async () => {
+    vi.spyOn(videoScreening, "checkSocialVideo").mockResolvedValue();
     const validatedBytes = new Uint8Array([0, 255, 128, 254, 1]);
     vi.spyOn(videoPreparation, "prepareSocialVideo").mockResolvedValueOnce({
       bytes: validatedBytes.buffer, durationSeconds: 1,
@@ -164,6 +213,7 @@ describe("durable Social video boundaries", () => {
     const transport = vi.fn<typeof fetch>(async (input, init) => {
       const url = String(input);
       if (url.includes("/rest/v1/social_video_uploads")) {
+        if (init?.method === "PATCH") return Response.json({ id: UPLOAD });
         return Response.json({ object_key: "source.mp4", declared_bytes: mp4.byteLength,
           claimed_post_id: null, expires_at: "2099-01-01T00:00:00Z" });
       }
@@ -185,26 +235,10 @@ describe("durable Social video boundaries", () => {
     durable.admin = createClient("https://storage.test", "test-service-key", {
       global: { fetch: transport }, auth: { persistSession: false, autoRefreshToken: false },
     });
-    const clip = await socialPostVideoStore().prepareClip({ profileId: "alice" }, UPLOAD, poster);
+    const clip = await socialPostVideoStore().prepareClip({ profileId: "alice" }, UPLOAD, poster, frames);
     expect(clip.byteSize).toBe(5);
     expect(stored.get("clip")).toEqual({ bytes: validatedBytes, contentType: "video/mp4" });
     expect(stored.get("poster")?.contentType).toBe("image/jpeg");
     expect([...stored.get("poster")!.bytes.subarray(0, 3)]).toEqual([255, 216, 255]);
-  });
-
-  it("reads the bounded moderation queue through the service-role RPC and retains cover metadata", async () => {
-    const transport = vi.fn<typeof fetch>(async (input, init) => {
-      expect(String(input)).toBe("https://storage.test/rest/v1/rpc/read_held_social_post_videos");
-      expect(JSON.parse(String(init?.body))).toEqual({ p_limit: 10 });
-      return Response.json([{ post_id: "live", author_profile_id: "alice", content_type: "video/mp4",
-        byte_size: 5, created_at: "2026-12-01T00:00:00Z", object_key: `social-video/${UPLOAD}/clip.mp4` }]);
-    });
-    durable.admin = createClient("https://storage.test", "test-service-key", {
-      global: { fetch: transport }, auth: { persistSession: false, autoRefreshToken: false },
-    });
-    expect(await socialPostVideoStore().heldQueue(10)).toEqual([{
-      postId: "live", authorProfileId: "alice", contentType: "video/mp4", byteSize: 5,
-      createdAt: "2026-12-01T00:00:00Z", hasPoster: true,
-    }]);
   });
 });

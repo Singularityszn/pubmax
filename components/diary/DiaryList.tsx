@@ -370,7 +370,7 @@ export function DiaryEntryRow({
                 placeholder="@handle"
                 autoComplete="off"
               />
-              <small>Each person is asked first. Their handle shows once they say yes.</small>
+              <small>Tags appear when you save your changes.</small>
             </label>
           </fieldset>
           <div className="diaryRow__actions">
@@ -412,7 +412,6 @@ export function DiaryEntryRow({
               With {entry.withNames}
             </p>
           ) : null}
-          {/* Handles only after consent; a proposal is a count. */}
           <PintDropWithLine summary={parseWithSummary(entry.withTags)} className="diaryRow__usual" />
           <div className="diaryRow__actions">
             <button

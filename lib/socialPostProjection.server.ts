@@ -9,10 +9,9 @@ import { socialPostVideoStore } from "@/lib/socialPostVideoStore";
 import { enrichSocialPostAuthors, type SocialPostDTO } from "@/lib/socialPosts";
 
 // Photos 2 to 4 ride a post the viewer may read: approved, or the viewer's own.
-async function withExtraPhotos(posts: SocialPostDTO[], viewer: { profileId: string }): Promise<SocialPostDTO[]> {
-  const withFirst = posts.filter((post) => post.photo).map((post) => post.id);
-  if (withFirst.length === 0) return posts;
-  const extras = await socialPostExtraPhotoStore().forPosts(withFirst, viewer);
+export async function withExtraPhotos(posts: SocialPostDTO[], viewer: { profileId: string }): Promise<SocialPostDTO[]> {
+  if (posts.length === 0) return posts;
+  const extras = await socialPostExtraPhotoStore().forPosts(posts.map((post) => post.id), viewer);
   return extras.size === 0 ? posts : posts.map((post) => {
     const photos = extras.get(post.id);
     return photos ? { ...post, extraPhotos: photos } : post;
@@ -25,7 +24,7 @@ export async function projectSocialPostVideos(posts: SocialPostDTO[], viewer: { 
   const videos = await socialPostVideoStore().forPosts(posts.map((post) => post.id), viewer);
   return posts.flatMap((post) => {
     const video = videos.get(post.id);
-    return video ? [{ ...post, video }] : post.body || post.photo ? [post] : [];
+    return video ? [{ ...post, video }] : post.ownedByViewer || post.body || post.photo || post.extraPhotos?.some((photo) => photo.moderationState === "approved") ? [post] : [];
   });
 }
 
@@ -61,7 +60,7 @@ export async function withApprovedTags(posts: SocialPostDTO[], viewer: SocialPos
 
 /** Everything a page of posts carries beyond the row, the same for every read. */
 export async function projectSocialPostPage(posts: SocialPostDTO[], viewer: SocialPostActor): Promise<SocialPostDTO[]> {
-  return withExtraPhotos(await projectSocialPostVideos(await withReviews(await enrichSocialPostAuthors(
+  return projectSocialPostVideos(await withExtraPhotos(await withReviews(await enrichSocialPostAuthors(
     await projectSocialVenueNames(await withApprovedTags(posts, viewer)),
   )), viewer), viewer);
 }

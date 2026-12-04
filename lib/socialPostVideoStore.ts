@@ -17,11 +17,13 @@ import {
 } from "@/lib/socialPostVideos";
 import { SocialPostStoreError } from "@/lib/socialPostWriteRules";
 import { InvalidSocialVideo, prepareSocialVideo } from "@/lib/socialVideoPreparation.server";
+import { checkSocialVideo } from "@/lib/socialVideoScreening.server";
 import { isMissingTableSchema, onMissingDurableWrite, selectStore } from "@/lib/storeBackend";
 import { requireSupabaseAdmin, requiresSupabaseStore, STORAGE_BUCKET } from "@/lib/supabase";
 import { uploadUploadedImageObject } from "@/lib/uploadedImage.server";
 
 type VideoActor = { profileId: string };
+type VideoViewer = { profileId: string | null };
 
 const UPLOAD_URL_TTL_SECONDS = 2 * 60 * 60;
 const PLAYBACK_URL_TTL_SECONDS = 120;
@@ -46,21 +48,14 @@ type SocialVideoClip = { sourceBytes: number; byteSize: number; durationSeconds:
 export type SocialVideoPublication = SocialVideoClip & { uploadId: string };
 type StoredSocialVideoClip = SocialVideoClip & { bytes: Uint8Array<ArrayBuffer>; poster: ArrayBuffer };
 
-type HeldSocialVideo = { postId: string; authorProfileId: string; contentType: SocialVideoType; byteSize: number; createdAt: string; hasPoster: boolean };
-
 export type SocialPostVideoStore = {
   createUpload(actor: VideoActor, contentType: SocialVideoUploadType, declaredBytes: number): Promise<SocialVideoUploadTicket>;
-  prepareClip(actor: VideoActor, uploadId: string, poster: File): Promise<SocialVideoClip>;
+  prepareClip(actor: VideoActor, uploadId: string, poster: File, frames: File[]): Promise<SocialVideoClip>;
   /** Videos on posts the viewer may already read: approved, or the viewer's own. */
-  forPosts(postIds: readonly string[], viewer: VideoActor): Promise<Map<string, SocialPostVideo>>;
+  forPosts(postIds: readonly string[], viewer: VideoViewer): Promise<Map<string, SocialPostVideo>>;
   /** Where the bytes of a readable video can be fetched from right now. */
-  playback(postId: string, viewer: VideoActor): Promise<{ redirect: string } | { bytes: Uint8Array; contentType: SocialVideoType } | null>;
-  poster(postId: string, viewer: VideoActor): Promise<{ redirect: string } | { bytes: ArrayBuffer } | null>;
-  heldQueue(limit: number): Promise<HeldSocialVideo[]>;
-  review(postId: string, decision: Exclude<SocialVideoReviewState, "held">): Promise<boolean>;
-  /** Moderator playback: any state. */
-  moderatorPlayback(postId: string): Promise<{ redirect: string } | { bytes: Uint8Array; contentType: SocialVideoType } | null>;
-  moderatorPoster(postId: string): Promise<{ redirect: string } | { bytes: ArrayBuffer } | null>;
+  playback(postId: string, viewer: VideoViewer): Promise<{ redirect: string } | { bytes: Uint8Array; contentType: SocialVideoType } | null>;
+  poster(postId: string, viewer: VideoViewer): Promise<{ redirect: string } | { bytes: ArrayBuffer } | null>;
   /**
    * Remove expired unclaimed uploads and their derived files. The durable
    * sweep also removes claimed sources after their signed upload URLs expire.
@@ -78,9 +73,10 @@ function missingUpload(): SocialPostVideoError {
   return new SocialPostVideoError("VIDEO_NOT_FOUND", "That video has not finished uploading or has expired.");
 }
 
-async function prepareClipBytes(bytes: Uint8Array<ArrayBuffer>, poster: File): Promise<StoredSocialVideoClip> {
+async function prepareClipBytes(bytes: Uint8Array<ArrayBuffer>, poster: File, frames: File[]): Promise<StoredSocialVideoClip> {
   try {
     const [clip, image] = await Promise.all([prepareSocialVideo(new Blob([bytes])), prepareSocialPhoto(poster)]);
+    await checkSocialVideo([poster, ...frames]);
     return {
       bytes: new Uint8Array(clip.bytes),
       poster: new Uint8Array(image.bytes).buffer,
@@ -117,7 +113,7 @@ export function createMemorySocialPostVideoStore(options: { now?: () => Date } =
     return video && bytes ? { bytes, contentType: video.contentType } : null;
   };
   const ownDTO = (video: MemoryVideo) => dto(video.postId, video.contentType, video.durationSeconds, video.reviewState, Boolean(uploads.get(video.uploadId)?.clip));
-  const readable = (postId: string, viewer: VideoActor) => {
+  const readable = (postId: string, viewer: VideoViewer) => {
     const video = videos.get(postId);
     return video && (video.reviewState === "approved" || video.author === viewer.profileId) ? video : undefined;
   };
@@ -136,19 +132,19 @@ export function createMemorySocialPostVideoStore(options: { now?: () => Date } =
       upload.bytes = new Uint8Array(bytes);
       return true;
     },
-    async prepareClip(actor, uploadId, poster) {
+    async prepareClip(actor, uploadId, poster, frames) {
       const upload = uploads.get(uploadId);
       if (!upload || upload.owner !== actor.profileId || (!upload.claimedPostId && upload.expiresAt <= now().getTime())) throw missingUpload();
       if (upload.clip) return upload.clip;
       if (!upload.bytes) throw missingUpload();
-      const clip = await prepareClipBytes(upload.bytes, poster);
+      const clip = await prepareClipBytes(upload.bytes, poster, frames);
       return upload.clip ??= clip;
     },
     attach(actor, postId, uploadId, byteSize, durationSeconds) {
       const upload = uploads.get(uploadId);
       const already = upload && upload.owner === actor.profileId && upload.claimedPostId === postId ? videos.get(postId) : undefined;
       if (already) return ownDTO(already);
-      if (!upload || upload.owner !== actor.profileId || upload.claimedPostId || upload.expiresAt <= now().getTime()) {
+      if (!upload || !upload.clip || upload.owner !== actor.profileId || upload.claimedPostId || upload.expiresAt <= now().getTime()) {
         throw new SocialPostVideoError("VIDEO_NOT_FOUND", "That video upload has expired. Choose it again.");
       }
       if (byteSize > upload.declaredBytes) throw new SocialPostVideoError("INVALID_VIDEO", "That video is too large.");
@@ -156,7 +152,7 @@ export function createMemorySocialPostVideoStore(options: { now?: () => Date } =
       if (upload.clip) upload.bytes = null;
       const video: MemoryVideo = {
         postId, author: actor.profileId, uploadId, contentType: upload.clip ? "video/mp4" : upload.contentType,
-        byteSize: upload.clip?.byteSize ?? byteSize, durationSeconds, reviewState: "held", createdAt: now().toISOString(),
+        byteSize: upload.clip?.byteSize ?? byteSize, durationSeconds, reviewState: "approved", createdAt: now().toISOString(),
       };
       videos.set(postId, video);
       return ownDTO(video);
@@ -174,27 +170,6 @@ export function createMemorySocialPostVideoStore(options: { now?: () => Date } =
     },
     async poster(postId, viewer) {
       const video = readable(postId, viewer);
-      const bytes = video ? uploads.get(video.uploadId)?.clip?.poster : undefined;
-      return bytes ? { bytes } : null;
-    },
-    async heldQueue(limit) {
-      return [...videos.values()]
-        .filter((video) => video.reviewState === "held")
-        .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-        .slice(0, limit)
-        .map((video) => ({ postId: video.postId, authorProfileId: video.author, contentType: video.contentType, byteSize: video.byteSize, createdAt: video.createdAt, hasPoster: Boolean(uploads.get(video.uploadId)?.clip) }));
-    },
-    async review(postId, decision) {
-      const video = videos.get(postId);
-      if (!video || video.reviewState !== "held") return false;
-      video.reviewState = decision;
-      return true;
-    },
-    async moderatorPlayback(postId) {
-      return play(videos.get(postId));
-    },
-    async moderatorPoster(postId) {
-      const video = videos.get(postId);
       const bytes = video ? uploads.get(video.uploadId)?.clip?.poster : undefined;
       return bytes ? { bytes } : null;
     },
@@ -264,11 +239,23 @@ async function readVideoUploadBytes(upload: Awaited<ReturnType<typeof readVideoU
   }
 }
 
-export async function prepareSocialStoryClip(actor: VideoActor, uploadId: string) {
+export async function markSocialVideoScreened(actor: VideoActor, uploadId: string): Promise<void> {
+  const { data, error } = await requireSupabaseAdmin().from("social_video_uploads")
+    .update({ video_screened_at: new Date().toISOString() })
+    .eq("id", uploadId).eq("owner_profile_id", actor.profileId)
+    .is("claimed_post_id", null).eq("source_cleanup_due", false)
+    .gt("expires_at", new Date().toISOString()).select("id").maybeSingle();
+  if (error) throw error;
+  if (!data) throw missingUpload();
+}
+
+export async function prepareSocialStoryClip(actor: VideoActor, uploadId: string, frames: File[]) {
   const upload = await readVideoUpload(actor, uploadId);
   if (upload.claimed_post_id) throw missingUpload();
   try {
-    return await prepareSocialVideo(new Blob([await readVideoUploadBytes(upload)]));
+    const clip = await prepareSocialVideo(new Blob([await readVideoUploadBytes(upload)]));
+    await checkSocialVideo(frames);
+    return clip;
   } catch (error) {
     if (error instanceof InvalidSocialVideo) throw new SocialPostVideoError("INVALID_VIDEO", error.message);
     throw error;
@@ -279,7 +266,7 @@ function posterKeyForClip(objectKey: string): string | null {
   return objectKey.endsWith("/clip.mp4") ? objectKey.replace(/clip\.mp4$/, "poster.jpg") : null;
 }
 
-async function readVideoRow(postId: string, viewer: VideoActor) {
+async function readVideoRow(postId: string, viewer: VideoViewer) {
   const { data, error } = await requireSupabaseAdmin().rpc("read_social_post_videos", {
     p_post_ids: [postId],
     p_viewer_profile_id: viewer.profileId,
@@ -305,7 +292,7 @@ const supabaseSocialPostVideoStore: SocialPostVideoStore = {
       return { uploadId: row.upload_id, uploadUrl: signed.data.signedUrl };
     }, () => memorySocialPostVideoStore.createUpload(actor, contentType, declaredBytes), true);
   },
-  async prepareClip(actor, uploadId, poster) {
+  async prepareClip(actor, uploadId, poster, frames) {
     return durableOrMemory(async () => {
       const admin = requireSupabaseAdmin();
       const bucket = admin.storage.from(STORAGE_BUCKET);
@@ -319,17 +306,17 @@ const supabaseSocialPostVideoStore: SocialPostVideoStore = {
         if (!video?.duration_seconds) throw missingUpload();
         return { sourceBytes: Number(data.declared_bytes), byteSize: Number(video.byte_size), durationSeconds: Number(video.duration_seconds) };
       }
-      const clip = await prepareClipBytes(await readVideoUploadBytes(data), poster);
+      const clip = await prepareClipBytes(await readVideoUploadBytes(data), poster, frames);
       const [videoWrite, photoWrite] = await Promise.all([
-        bucket.upload(keys.clip, new Blob([clip.bytes], { type: "video/mp4" }), { contentType: "video/mp4", upsert: false }),
-        uploadUploadedImageObject(keys.poster, Buffer.from(clip.poster), "image/jpeg", { upsert: false }),
+        bucket.upload(keys.clip, new Blob([clip.bytes], { type: "video/mp4" }), { contentType: "video/mp4", upsert: true }),
+        uploadUploadedImageObject(keys.poster, Buffer.from(clip.poster), "image/jpeg", { upsert: true }),
       ]);
-      if ((videoWrite.error && !(await bucket.exists(keys.clip)).data) ||
-          (photoWrite && !(await bucket.exists(keys.poster)).data)) {
+      if (videoWrite.error || photoWrite) {
         throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video storage is unavailable right now.");
       }
+      await markSocialVideoScreened(actor, uploadId);
       return { sourceBytes: clip.sourceBytes, byteSize: clip.byteSize, durationSeconds: clip.durationSeconds };
-    }, () => memorySocialPostVideoStore.prepareClip(actor, uploadId, poster), true);
+    }, () => memorySocialPostVideoStore.prepareClip(actor, uploadId, poster, frames), true);
   },
   async forPosts(postIds, viewer) {
     if (postIds.length === 0) return new Map();
@@ -357,29 +344,6 @@ const supabaseSocialPostVideoStore: SocialPostVideoStore = {
       const key = row ? posterKeyForClip(row.object_key) : null;
       return key ? signedPlayback(key) : null;
     }, () => memorySocialPostVideoStore.poster(postId, viewer), false);
-  },
-  async heldQueue(limit) {
-    return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin().rpc("read_held_social_post_videos", {
-        p_limit: Math.max(1, Math.min(100, limit)),
-      });
-      if (error) throw error;
-      return (data ?? []).map((row) => ({
-        postId: row.post_id,
-        authorProfileId: row.author_profile_id,
-        contentType: row.content_type as SocialVideoType,
-        byteSize: Number(row.byte_size),
-        createdAt: row.created_at,
-        hasPoster: Boolean(posterKeyForClip(row.object_key)),
-      }));
-    }, () => memorySocialPostVideoStore.heldQueue(limit), false);
-  },
-  async review(postId, decision) {
-    return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin().rpc("review_social_post_video", { p_post_id: postId, p_decision: decision });
-      if (error) mapError(error);
-      return data === true;
-    }, () => memorySocialPostVideoStore.review(postId, decision), true);
   },
   async sweepExpiredUploads(limit) {
     return durableOrMemory(async () => {
@@ -424,26 +388,6 @@ const supabaseSocialPostVideoStore: SocialPostVideoStore = {
       if (deleted.error) throw deleted.error;
       return rows.length;
     }, () => memorySocialPostVideoStore.sweepExpiredUploads(limit), false);
-  },
-  async moderatorPlayback(postId) {
-    return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin()
-        .from("social_post_videos")
-        .select("object_key")
-        .eq("post_id", postId)
-        .maybeSingle();
-      if (error) throw error;
-      return data ? signedPlayback(data.object_key) : null;
-    }, () => memorySocialPostVideoStore.moderatorPlayback(postId), false);
-  },
-  async moderatorPoster(postId) {
-    return durableOrMemory(async () => {
-      const { data, error } = await requireSupabaseAdmin().from("social_post_videos")
-        .select("object_key").eq("post_id", postId).maybeSingle();
-      if (error) throw error;
-      const key = data ? posterKeyForClip(data.object_key) : null;
-      return key ? signedPlayback(key) : null;
-    }, () => memorySocialPostVideoStore.moderatorPoster(postId), false);
   },
 };
 

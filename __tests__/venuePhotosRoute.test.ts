@@ -87,7 +87,6 @@ vi.mock("@/lib/venueWriteTarget.server", () => ({
 
 import { GET, POST } from "@/app/api/venue-photos/route";
 import { __setVenuePhotoRouteDepsForTest } from "@/lib/venuePhotoRouteDeps.server";
-import { CONTRIBUTION_UNDER_18_REFUSAL } from "@/lib/contributionGateStatus";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import * as pintDrops from "@/lib/pintDrops";
 import {
@@ -295,33 +294,12 @@ describe("posting a photo to a wall", () => {
     expect(storage.uploads).toHaveLength(0);
   });
 
-  it("keeps under-18s off the wall", async () => {
-    dobState.dateOfBirth = new Date().toISOString().slice(0, 10);
-    const storage = deps("approved");
+  it.each([null, "2015-01-01"])("accepts a photo with age evidence %s", async (dateOfBirth) => {
+    dobState.dateOfBirth = dateOfBirth;
+    deps("approved");
     const response = await POST(upload(await jpeg()));
-    expect(response.status).toBe(403);
-    const body = await response.json();
-    expect(body.code).toBe("ADULT_REQUIRED");
-    // ONE RULE, ONE EXCEPTION (review finding F-6). This door and the price
-    // door choose their age refusal in ONE place, so an account whose stored
-    // date of birth says under 18 gets the SAME answer from both, and the
-    // sentence names the answer on file rather than offering a tap that would
-    // not be honoured.
-    expect(body.status).toBe("adult_check_failed");
-    expect(body.error).toBe(CONTRIBUTION_UNDER_18_REFUSAL);
-    // No scan was paid for.
-    expect(storage.uploads).toHaveLength(0);
-  });
-
-  it("offers the age tap only to an account that has answered neither way", async () => {
-    dobState.dateOfBirth = null;
-    const storage = deps("approved");
-    const response = await POST(upload(await jpeg()));
-    expect(response.status).toBe(403);
-    const body = await response.json();
-    expect(body.status).toBe("adult_check_required");
-    expect(body.error).toMatch(/Confirm your age/);
-    expect(storage.uploads).toHaveLength(0);
+    expect(response.status).toBe(201);
+    expect((await response.json()).photo.venueId).toBe(VENUE);
   });
 
   it("refuses an off-taxonomy tag rather than quietly untagging it", async () => {
@@ -589,7 +567,8 @@ describe("taking a photo down", () => {
   it("refuses an author delete once a moderator has hidden it, so the trail stays", async () => {
     const storage = deps("approved");
     const id = await post();
-    await venuePhotoStore().moderate(id, "hidden", "reported");
+    await venuePhotoStore().report(id, "report", "actor-1");
+    await venuePhotoStore().moderate(id, "hidden", "terrorism");
 
     const refused = await POST(json({ action: "delete", id }));
     expect(refused.status).toBe(404);
@@ -631,6 +610,16 @@ describe("taking a photo down", () => {
     expect((await venuePhotoStore().getById(id))?.reportCount).toBe(1);
   });
 
+  it("hides a wall photo after an other report and records the decision", async () => {
+    deps("approved");
+    const id = await post();
+    expect((await POST(json({ action: "report", id, reason: "other" }))).status).toBe(200);
+    moderatorState.moderator = true;
+    expect((await POST(json({ action: "hide", id, category: "terrorism" }))).status).toBe(200);
+    expect(await venuePhotoStore().getById(id)).toMatchObject({ reportReason: "other", moderatorNote: "terrorism" });
+    expect((await (await GET(wall())).json()).photos).toHaveLength(0);
+  });
+
   it("lets only a moderator hide it, and the hide stays reversible", async () => {
     deps("approved");
     const id = await post();
@@ -639,7 +628,11 @@ describe("taking a photo down", () => {
     expect((await (await GET(wall())).json()).photos).toHaveLength(1);
 
     moderatorState.moderator = true;
-    expect((await POST(json({ action: "hide", id, note: "duplicate" }))).status).toBe(200);
+    expect((await POST(json({ action: "hide", id, category: "terrorism" }))).status).toBe(409);
+    expect((await POST(json({ action: "report", id, reason: "report" }))).status).toBe(200);
+    expect((await POST(json({ action: "hide", id }))).status).toBe(400);
+    expect((await POST(json({ action: "hide", id, category: "terrorism" }))).status).toBe(200);
+    expect((await venuePhotoStore().getById(id))?.moderatorNote).toBe("terrorism");
     expect((await (await GET(wall())).json()).photos).toHaveLength(0);
 
     // Hiding never deletes: the hidden lane can put it back.

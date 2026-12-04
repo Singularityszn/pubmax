@@ -32,6 +32,7 @@ vi.mock("@/lib/pintDrops", async (importOriginal) => {
 
 const { devGate } = vi.hoisted(() => ({ devGate: { open: true } }));
 vi.mock("@/lib/adminAuth", () => ({
+  moderatorStaffRoleId: () => null,
   isModerator: (request: Request): boolean => {
     const expected = process.env.ADMIN_TOKEN;
     const provided = request.headers.get("x-admin-token") ?? undefined;
@@ -163,6 +164,7 @@ describe("profile avatar moderation (memory backend)", () => {
       handle: "rotation",
       slot: "cover",
       coverId,
+      category: "terrorism",
     });
     expect(hidden.status).toBe(200);
     expect(await profileCoverPhotoStore().listApproved(profile!.id)).toEqual([]);
@@ -176,6 +178,26 @@ describe("profile avatar moderation (memory backend)", () => {
     });
     expect(restored.status).toBe(200);
     expect((await profileCoverPhotoStore().listApproved(profile!.id))[0]?.id).toBe(coverId);
+  });
+
+  it("hides only the reported mirrored cover and permits another upload", async () => {
+    const profile = await seedApprovedCover("twocovers");
+    const first = "77777777-7777-4777-8777-777777777771";
+    const second = "77777777-7777-4777-8777-777777777772";
+    const firstGeneration = profile.coverGeneration!;
+    const secondGeneration = "55555555-5555-4555-8555-555555555555";
+    for (const [id, generation] of [[first, firstGeneration], [second, secondGeneration]] as const) {
+      await memoryProfileCoverPhotoStore.create({ id, profileId: profile.id, generation, objectKey: profileImageServingKey("cover", profile.id, generation) });
+    }
+    await memoryProfileCoverPhotoStore.report(first, "report", "reporter");
+    const queue = await (await adminGET(new Request(`${ADMIN_URL}?status=reported&slot=cover`))).json();
+    expect(queue.rotationCovers[0].id).toBe(first);
+    expect((await adminPost({ action: "hide", handle: "twocovers", slot: "cover", coverId: first, category: "terrorism" })).status).toBe(200);
+    expect((await memoryProfileCoverPhotoStore.listApproved(profile.id)).map((photo) => photo.id)).toEqual([second]);
+    expect((await profileStore().getByHandle("twocovers"))?.coverModerationState).toBe("hidden");
+    const generation = "66666666-6666-4666-8666-666666666666";
+    await memoryProfileCoverPhotoStore.create({ id: "77777777-7777-4777-8777-777777777773", profileId: profile.id, generation, objectKey: profileImageServingKey("cover", profile.id, generation) });
+    expect(await memoryProfileCoverPhotoStore.listApproved(profile.id)).toHaveLength(2);
   });
 
   it("keeps mirror covers in the profile queue and restores them without a cover id", async () => {
@@ -224,10 +246,10 @@ describe("profile avatar moderation (memory backend)", () => {
     };
     expect(reportedBody.avatars).toHaveLength(1);
     expect(reportedBody.avatars[0]).toMatchObject({ handle: "mirror", reportCount: 1 });
-    expect(reportedBody.rotationCovers).toEqual([]);
+    expect(reportedBody.rotationCovers[0]).toMatchObject({ id: rotationId });
 
     expect(
-      (await adminPost({ action: "hide", handle: "mirror", slot: "cover" })).status,
+      (await adminPost({ action: "hide", handle: "mirror", slot: "cover", coverId: rotationId, category: "terrorism" })).status,
     ).toBe(200);
     const hidden = await adminGET(new Request(`${ADMIN_URL}?status=hidden&slot=cover`));
     const hiddenBody = (await hidden.json()) as {
@@ -236,10 +258,10 @@ describe("profile avatar moderation (memory backend)", () => {
     };
     expect(hiddenBody.avatars).toHaveLength(1);
     expect(hiddenBody.avatars[0]).toMatchObject({ handle: "mirror", moderationState: "hidden" });
-    expect(hiddenBody.rotationCovers).toEqual([]);
+    expect(hiddenBody.rotationCovers[0]).toMatchObject({ id: rotationId });
 
     expect(
-      (await adminPost({ action: "restore", handle: "mirror", slot: "cover" })).status,
+      (await adminPost({ action: "restore", handle: "mirror", slot: "cover", coverId: rotationId })).status,
     ).toBe(200);
     expect(
       publicOwnedImageUrl((await profileStore().getByHandle("mirror"))!, "cover"),
@@ -255,15 +277,16 @@ describe("profile avatar moderation (memory backend)", () => {
     });
     expect(cover?.coverModerationState).toBe("approved");
     const sync = vi
-      .spyOn(memoryProfileCoverPhotoStore, "moderateAllForProfile")
+      .spyOn(memoryProfileCoverPhotoStore, "listApproved")
       .mockRejectedValueOnce(new Error("rotation store unavailable"));
 
-    const response = await adminPost({ action: "hide", handle: "sync-failure", slot: "cover" });
+    await reportProfileImage("sync-failure", "cover", "report", "actor-1");
+    const response = await adminPost({ action: "hide", handle: "sync-failure", slot: "cover", category: "terrorism" });
 
     expect(response.status).toBe(503);
     expect(await response.json()).toMatchObject({ code: "UNAVAILABLE" });
     expect((await profileStore().getByHandle("sync-failure"))?.coverModerationState).toBe(
-      "hidden",
+      "approved",
     );
     sync.mockRestore();
   });
@@ -277,7 +300,8 @@ describe("profile avatar moderation (memory backend)", () => {
     const profile = await seedApprovedAvatar("alice");
     expect(publicOwnedImageUrl(profile, "avatar")).toBeTruthy();
 
-    expect(await moderateProfileImage("alice", "avatar", "hide", "not their face")).toBe(true);
+    await reportProfileImage("alice", "avatar", "report", "actor-1");
+    expect(await moderateProfileImage("alice", "avatar", "hide", "terrorism")).toBe(true);
     const hidden = await profileStore().getByHandle("alice");
     expect(hidden?.avatarModerationState).toBe("hidden");
     expect(publicOwnedImageUrl(hidden!, "avatar")).toBeUndefined();
@@ -346,7 +370,7 @@ describe("profile avatar moderation (memory backend)", () => {
     await reportProfileImage("frank", "avatar", "abuse", "actor-1");
     expect(await listReportedProfileImages("avatar")).toHaveLength(1);
 
-    expect(await moderateProfileImage("frank", "avatar", "hide")).toBe(true);
+    expect(await moderateProfileImage("frank", "avatar", "hide", "terrorism")).toBe(true);
     expect(await listReportedProfileImages("avatar")).toEqual([]);
     expect(await listHiddenProfileImages("avatar")).toHaveLength(1);
     expect((await listHiddenProfileImages("avatar"))[0]?.handle).toBe("frank");
@@ -396,15 +420,34 @@ describe("profile avatar moderation (memory backend)", () => {
   });
 
   describe("POST /api/admin/profile-avatars", () => {
+    it("refuses to hide an image without a report and an illegal-content decision", async () => {
+      await seedApprovedAvatar("illegal-check");
+      expect((await adminPost({ action: "hide", handle: "illegal-check", category: "terrorism" })).status).toBe(409);
+      await reportProfileImage("illegal-check", "avatar", "report", "actor-1");
+      expect((await adminPost({ action: "hide", handle: "illegal-check" })).status).toBe(400);
+      expect(publicOwnedImageUrl((await profileStore().getByHandle("illegal-check"))!, "avatar")).toBeTruthy();
+      expect((await adminPost({ action: "hide", handle: "illegal-check", category: "terrorism" })).status).toBe(200);
+      expect((await profileStore().getByHandle("illegal-check"))?.avatarModeratorNote).toBe("terrorism");
+    });
+    it("hides an avatar reported as spam when the moderator identifies illegal content", async () => {
+      await seedApprovedAvatar("spam-check");
+      await reportProfileImage("spam-check", "avatar", "spam", "actor-1");
+      expect((await adminPost({ action: "hide", handle: "spam-check", category: "terrorism" })).status).toBe(200);
+      const profile = (await profileStore().getByHandle("spam-check"))!;
+      expect(publicOwnedImageUrl(profile, "avatar")).toBeUndefined();
+      expect(profile.avatarModeratorNote).toBe("terrorism");
+    });
+
     it("hides an avatar for a moderator and 404s an unknown handle", async () => {
       await seedApprovedAvatar("helen");
 
-      const res = await adminPost({ action: "hide", handle: "helen", note: "impersonation" });
+      await reportProfileImage("helen", "avatar", "report", "actor-1");
+      const res = await adminPost({ action: "hide", handle: "helen", category: "terrorism" });
       expect(res.status).toBe(200);
       expect(res.headers.get("Cache-Control")).toBe("no-store");
       expect(publicOwnedImageUrl((await profileStore().getByHandle("helen"))!, "avatar")).toBeUndefined();
 
-      expect((await adminPost({ action: "hide", handle: "nope" })).status).toBe(404);
+      expect((await adminPost({ action: "hide", handle: "nope", category: "terrorism" })).status).toBe(404);
     });
 
     it("rate limits cover moderation writes before parsing or mutating", async () => {
@@ -426,7 +469,8 @@ describe("profile avatar moderation (memory backend)", () => {
 
     it("restores a hidden avatar", async () => {
       await seedApprovedAvatar("ivan");
-      await adminPost({ action: "hide", handle: "ivan" });
+      await reportProfileImage("ivan", "avatar", "report", "actor-1");
+      await adminPost({ action: "hide", handle: "ivan", category: "terrorism" });
       expect((await adminPost({ action: "restore", handle: "ivan" })).status).toBe(200);
       expect(publicOwnedImageUrl((await profileStore().getByHandle("ivan"))!, "avatar")).toBeTruthy();
     });
@@ -449,8 +493,9 @@ describe("profile avatar moderation (memory backend)", () => {
 
       expect(publicOwnedImageUrl((await profileStore().getByHandle("kate"))!, "avatar")).toBeTruthy();
 
+      await reportProfileImage("kate", "avatar", "report", "actor-1");
       const allowed = await adminPost(
-        { action: "hide", handle: "kate" },
+        { action: "hide", handle: "kate", category: "terrorism" },
         { "x-admin-token": "s3cret" },
       );
       expect(allowed.status).toBe(200);
@@ -468,7 +513,7 @@ describe("profile avatar moderation (memory backend)", () => {
       expect(reportedBody.avatars.map((row) => row.handle)).toEqual(["leo"]);
       expect(reportedBody.avatars[0]?.reportCount).toBe(1);
 
-      await adminPost({ action: "hide", handle: "leo" });
+      await adminPost({ action: "hide", handle: "leo", category: "terrorism" });
       const hidden = await adminGET(new Request(`${ADMIN_URL}?status=hidden`));
       expect(hidden.status).toBe(200);
       const hiddenBody = (await hidden.json()) as { avatars: Array<{ handle: string }> };

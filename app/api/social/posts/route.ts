@@ -1,3 +1,4 @@
+import { checkSocialImage, SocialImageScreeningError } from "@/lib/socialPostModeration";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { publicApiError } from "@/lib/apiError";
 import { isLimited } from "@/lib/pintDrops";
@@ -50,22 +51,25 @@ async function submissionBody(request: Request): Promise<{
   input: unknown;
   photo: File | null;
   poster: File | null;
+  frames: File[];
 } | null> {
   try {
     const contentType = request.headers.get("Content-Type") ?? "";
     if (!contentType.toLowerCase().startsWith("multipart/form-data")) {
-      return { input: await boundedJson(request), photo: null, poster: null };
+      return { input: await boundedJson(request), photo: null, poster: null, frames: [] };
     }
     const form = await boundedFormData(request, SOCIAL_PHOTO_MAX_BYTES + 64 * 1024);
-    if ([...form.keys()].some((key) => key !== "post" && key !== "photo" && key !== "poster")) return null;
+    if ([...form.keys()].some((key) => key !== "post" && key !== "photo" && key !== "poster" && key !== "frame")) return null;
     const postParts = form.getAll("post");
     const photoParts = form.getAll("photo");
     const posterParts = form.getAll("poster");
+    const frameParts = form.getAll("frame");
+    if (frameParts.length > 4 || frameParts.some((frame) => !(frame instanceof File) || frame.size > 600_000)) return null;
     if (postParts.length !== 1 || typeof postParts[0] !== "string" || photoParts.length > 1 || posterParts.length > 1) return null;
     const photo = photoParts[0] ?? null;
     const poster = posterParts[0] ?? null;
     if ((photo !== null && !(photo instanceof File)) || (poster !== null && !(poster instanceof File))) return null;
-    return { input: JSON.parse(postParts[0]), photo, poster };
+    return { input: JSON.parse(postParts[0]), photo, poster, frames: frameParts as File[] };
   } catch {
     return null;
   }
@@ -101,7 +105,7 @@ function storeError(error: unknown): Response {
  * It is decided BEFORE identity and reads none: the answer is the same for
  * every caller, a bearer included, so nothing in it can describe the reader.
  * The store owns which posts are in it (`londonLane`); this route adds the
- * consented photo tags read for nobody, drops withdrawn authors without adding
+ * active photo tags read for nobody, drops withdrawn authors without adding
  * a face, and copies each post onto the allow-listed stranger's shape.
  *
  * It answers no-store like every Social read: the posts come from a store that
@@ -264,7 +268,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!validation.ok) {
     return publicApiError(validation.error, validation.code, 400, { headers: { "Cache-Control": "private, no-store" } });
   }
-  if (Boolean(validation.video) !== Boolean(submitted.poster)) {
+  if (Boolean(validation.video) !== Boolean(submitted.poster) || (validation.video ? submitted.frames.length !== 4 : submitted.frames.length !== 0)) {
     return publicApiError("A video needs a cover image.", "INVALID_VIDEO", 400, { headers: { "Cache-Control": "private, no-store" } });
   }
   const limitKey = `social-post-create:${hashActor(access.actor.profileId)}`;
@@ -289,7 +293,7 @@ export async function POST(request: Request): Promise<Response> {
   let requestDigest = socialPostRequestDigest(fields, null, [], validation.video?.uploadId);
   try {
     const video = validation.video && submitted.poster
-      ? { uploadId: validation.video.uploadId, ...await socialPostVideoStore().prepareClip(access.actor, validation.video.uploadId, submitted.poster) }
+      ? { uploadId: validation.video.uploadId, ...await socialPostVideoStore().prepareClip(access.actor, validation.video.uploadId, submitted.poster, submitted.frames) }
       : undefined;
     if (submitted.photo) {
       const prepared = await prepareSocialPhoto(submitted.photo);
@@ -304,7 +308,8 @@ export async function POST(request: Request): Promise<Response> {
       if (prior && prior.digest !== digest) throw new SocialPostStoreError("IDEMPOTENCY_CONFLICT", "That post request key was already used for different content.");
       replayExistingMedia = prior !== null;
       if (!prior) {
-        reserved = await reserveSocialPhotoUpload(access.actor.profileId, prepared, mediaId);
+        await checkSocialImage(prepared.bytes);
+        reserved = await reserveSocialPhotoUpload(access.actor.profileId, prepared, mediaId, true);
         uploaded = await uploadPreparedSocialPhoto(
           access.actor.profileId,
           prepared,
@@ -349,6 +354,12 @@ export async function POST(request: Request): Promise<Response> {
     if (error instanceof SocialPostVideoError) return videoError(error);
     if (error instanceof SocialPostReviewError) {
       return publicApiError("That score could not be saved. Your post is up without it.", "REVIEW_NOT_SAVED", 409, { headers: { "Cache-Control": "private, no-store" } });
+    }
+    if (error instanceof SocialImageScreeningError) {
+      const unavailable = error.code === "IMAGE_CHECK_UNAVAILABLE";
+      return publicApiError(error.message, error.code, unavailable ? 503 : 422, {
+        retryable: unavailable, headers: { "Cache-Control": "private, no-store" },
+      });
     }
     if (error instanceof SocialPhotoError) {
       const unavailable = error.code === "STORAGE_UNAVAILABLE";

@@ -3,7 +3,7 @@
 import { useId } from "react";
 
 import { useMessageRecipientSearch } from "@/components/messages/useMessageRecipientSearch";
-import { splitWithInput, WITH_TAG_MAX } from "@/lib/pintDropWithTags";
+import { splitWithInput } from "@/lib/pintDropWithTags";
 
 import "./withTagField.css";
 
@@ -12,7 +12,7 @@ type Props = {
   onChange: (value: string) => void;
   /** An anonymous drop takes no tags, so the search is not offered. */
   tagsAllowed: boolean;
-  /** What the tags sit on, for the line that says what shows until consent. */
+  /** The subject named in the tag-publication guidance. */
   subject?: "drop" | "diary";
 };
 
@@ -31,13 +31,6 @@ export function pickWithHandle(value: string, handle: string): string {
   return `${head}@${handle}, `;
 }
 
-/**
- * The "With" field. Free text for people who are not on PUBMAXX stays exactly
- * as it was. Typing `@` searches claimed handles (the same search the message
- * recipient picker uses), and a picked handle is a PROPOSAL: it is sent to
- * that person's tag inbox after the drop is saved, and until they approve it
- * the drop says "with 1 person" (lib/pintDropWithTags.ts).
- */
 export default function WithTagField({ value, onChange, tagsAllowed, subject = "drop" }: Props) {
   const inputId = useId();
   const hintId = useId();
@@ -46,7 +39,6 @@ export default function WithTagField({ value, onChange, tagsAllowed, subject = "
   const token = currentWithToken(value);
   const searching = tagsAllowed && token.startsWith("@") && search.status !== "idle";
   const { handles } = splitWithInput(value);
-  const full = handles.length >= WITH_TAG_MAX;
 
   return (
     <div className="spillTextField withTagField">
@@ -71,8 +63,8 @@ export default function WithTagField({ value, onChange, tagsAllowed, subject = "
         {!tagsAllowed
           ? "Anonymous drops can't tag anyone. Names still show."
           : subject === "diary"
-            ? "Anyone you tag gets asked first. Until they say yes, your diary says “with 1 person”."
-            : "Anyone you tag gets asked first. Until they say yes, the drop says “with 1 person”."}
+            ? "Tags appear when you save your diary entry."
+            : "Tags appear when you post your drop."}
       </p>
       {searching ? (
         <div id={listId} className="withTagMatches" role="group" aria-label="People on PUBMAXX">
@@ -86,7 +78,7 @@ export default function WithTagField({ value, onChange, tagsAllowed, subject = "
               key={match.handle}
               type="button"
               className="withTagMatch"
-              disabled={full || handles.includes(match.handle)}
+              disabled={handles.includes(match.handle)}
               onClick={() => {
                 onChange(pickWithHandle(value, match.handle));
                 search.changeQuery("");
@@ -100,7 +92,7 @@ export default function WithTagField({ value, onChange, tagsAllowed, subject = "
       ) : null}
       {tagsAllowed && handles.length > 0 ? (
         <p className="withTagHint" role="status">
-          {`Asking ${handles.map((handle) => `@${handle}`).join(", ")} first.`}
+          {`Tagging ${handles.map((handle) => `@${handle}`).join(", ")}.`}
         </p>
       ) : null}
     </div>

@@ -224,8 +224,8 @@ describe("a retried save resends its tags and never doubles them", () => {
     const store = createPintDropWithTagsStore(deps());
     await store.propose(ALICE, DROP, ["sam"]);
     await store.propose(ALICE, DROP, ["sam"]);
-    expect((await store.summaries([DROP])).get(DROP)).toEqual({ approved: [], pending: 1 });
-    expect((await store.inbox(SAM, { lane: "proposed", limit: 20 })).proposals).toHaveLength(1);
+    expect((await store.summaries([DROP])).get(DROP)).toEqual({ approved: ["sam"], pending: 0 });
+    expect((await store.inbox(SAM, { lane: "approved", limit: 20 })).proposals).toHaveLength(1);
   });
 });
 
@@ -233,8 +233,6 @@ describe("a tag follows its account through a rename", () => {
   it("prints the current handle, and never an old one somebody else claims", async () => {
     const store = createPintDropWithTagsStore(deps());
     await store.propose(ALICE, DROP, ["sam"]);
-    const [proposal] = (await store.inbox(SAM, { lane: "proposed", limit: 20 })).proposals;
-    await store.act(SAM, proposal?.id ?? "", "approve");
 
     handles.set(SAM.profileId, "samuel");
     expect((await store.summaries([DROP])).get(DROP)).toEqual({ approved: ["samuel"], pending: 0 });
@@ -251,29 +249,27 @@ describe("a tag follows its account through a rename", () => {
 });
 
 describe("With tags on a diary entry", () => {
-  it("proposes to the inbox, prints a count, then the handle after approval", async () => {
+  it("publishes tags in the inbox and diary immediately", async () => {
     const store = createPintDropWithTagsStore(deps());
     await store.proposeOnDiary(ALICE, ENTRY, ["sam", "priya"]);
 
-    const [proposal] = (await store.inbox(SAM, { lane: "proposed", limit: 20 })).proposals;
+    const [proposal] = (await store.inbox(SAM, { lane: "approved", limit: 20 })).proposals;
     expect(proposal).toEqual(
       expect.objectContaining({ kind: "with", subject: "diary", dropId: null, taggerHandle: "alice", venueName: "The Dove" }),
     );
     expect(JSON.stringify(proposal)).not.toContain(ENTRY);
-    expect((await store.diarySummaries("acct-alice", [ENTRY])).get(ENTRY)).toEqual({ approved: [], pending: 2 });
+    expect((await store.diarySummaries("acct-alice", [ENTRY])).get(ENTRY)).toEqual({ approved: ["priya", "sam"], pending: 0 });
 
-    await store.act(SAM, proposal?.id ?? "", "approve");
-    expect((await store.diarySummaries("acct-alice", [ENTRY])).get(ENTRY)).toEqual({ approved: ["sam"], pending: 1 });
   });
 
-  it("a decline takes it off, and the pair cannot be proposed again", async () => {
+  it("removal prevents the same person from tagging again", async () => {
     const store = createPintDropWithTagsStore(deps());
     await store.proposeOnDiary(ALICE, ENTRY, ["sam"]);
-    const [proposal] = (await store.inbox(SAM, { lane: "proposed", limit: 20 })).proposals;
-    await store.act(SAM, proposal?.id ?? "", "decline");
+    const [proposal] = (await store.inbox(SAM, { lane: "approved", limit: 20 })).proposals;
+    await store.act(SAM, proposal?.id ?? "", "withdraw");
     expect((await store.diarySummaries("acct-alice", [ENTRY])).get(ENTRY)).toBeUndefined();
     await store.proposeOnDiary(ALICE, ENTRY, ["sam"]);
-    expect((await store.inbox(SAM, { lane: "proposed", limit: 20 })).proposals).toEqual([]);
+    expect((await store.inbox(SAM, { lane: "approved", limit: 20 })).proposals).toEqual([]);
   });
 
   it("only the owner tags, only the owner reads, and a block refuses silently", async () => {
@@ -285,7 +281,7 @@ describe("With tags on a diary entry", () => {
 
     blocks.add(`${SAM.profileId}:${ALICE.profileId}`);
     await expect(store.proposeOnDiary(ALICE, ENTRY, ["sam"])).resolves.toBeUndefined();
-    expect((await store.inbox(SAM, { lane: "proposed", limit: 20 })).proposals).toEqual([]);
+    expect((await store.inbox(SAM, { lane: "approved", limit: 20 })).proposals).toEqual([]);
 
     await store.proposeOnDiary(ALICE, ENTRY, ["priya"]);
     expect((await store.diarySummaries("acct-sam", [ENTRY])).size).toBe(0);

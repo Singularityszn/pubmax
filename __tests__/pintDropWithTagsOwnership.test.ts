@@ -23,7 +23,6 @@ vi.mock("@/lib/socialAccessServer", async (importOriginal) => {
   const { profileStore } = await import("@/lib/profileStore");
   const dependencies: import("@/lib/socialAccessServer").SocialAccessServerDependencies = {
     friendsLaunchEnabled: true,
-    now: () => new Date(Date.UTC(2026, 9, 30, 21, 0, 0)),
     verifySupabaseSession: async (request?: Request) => {
       const userId = request?.headers.get("x-test-auth-user") ?? "";
       return userId ? { status: "verified", userId } : { status: "absent" };
@@ -117,12 +116,12 @@ describe("With tag ownership binds to the verified auth owner", () => {
     expect(alice.authUserId).not.toBe(alice.socialAccountId);
   });
 
-  it("lets the author propose a With tag through the route", async () => {
+  it("lets the author publish a With tag through the route", async () => {
     const response = await proposeAs(alice, ["sam"]);
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({ ok: true });
-    const pending = await memoryWithTagRows.listForTarget(sam.profileId, "proposed", null, 10);
-    expect(pending.map((row) => row.dropId)).toEqual([DROP]);
+    const tags = await memoryWithTagRows.listForTarget(sam.profileId, "approved", null, 10);
+    expect(tags.map((row) => row.dropId)).toEqual([DROP]);
   });
 
   it("lets the author read the tags on her own non-public drop", async () => {
@@ -148,7 +147,7 @@ describe("With tag ownership binds to the verified auth owner", () => {
     expect(renamed.ok).toBe(true);
     const response = await proposeAs(alice, ["sam"]);
     expect(response.status).toBe(200);
-    expect(await summaryAs(alice)).toEqual({ [DROP]: { approved: [], pending: 1 } });
+    expect(await summaryAs(alice)).toEqual({ [DROP]: { approved: ["sam"], pending: 0 } });
   });
 
   it("refuses an account that never held the drop's handle", async () => {

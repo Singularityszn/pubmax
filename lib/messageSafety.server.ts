@@ -1,22 +1,16 @@
 import "server-only";
 
 import { isHandleAccountWithdrawn } from "@/lib/accountPublicAccess.server";
-import { accountIsAdult, needsAdultSelfAssertion } from "@/lib/adultGate";
-import { adultSelfAssertionStore } from "@/lib/adultSelfAssertionStore";
 import { publicApiError } from "@/lib/apiError";
-import { contributionAdultRefusal } from "@/lib/contributionGateStatus";
 import { isMutual, resolveFollowRelation } from "@/lib/followRelation";
 import { followStore } from "@/lib/followStore";
 import { messagesStore } from "@/lib/messagesStore";
 import {
-  MESSAGE_ADULT_REFUSAL,
   MESSAGE_BLOCKED_LINE,
   MESSAGE_MATES_ONLY,
   MESSAGE_MATES_ONLY_LINE,
   MESSAGE_SUSPENDED_REFUSAL,
-  MESSAGE_UNDER_18_REFUSAL,
 } from "@/lib/messageSafety";
-import { privateIdentityStore } from "@/lib/privateIdentityStore";
 import { profileStore } from "@/lib/profileStore";
 import { socialMemoryBlocked } from "@/lib/socialBlockMemory";
 import { isMissingTableSchema } from "@/lib/storeBackend";
@@ -35,48 +29,6 @@ export async function messageSuspendedRefusal(
     });
   }
   return withdrawn ? publicApiError(MESSAGE_SUSPENDED_REFUSAL, "ACCOUNT_SUSPENDED", 403) : null;
-}
-
-/**
- * THE MESSAGE DOORS ASK THE ONE ADULT GATE. Opening a conversation and sending
- * into one are social writes between people, so they ask the same question
- * every contribution door asks (`accountIsAdult`), and the refusal carries the
- * same `status` vocabulary (`lib/contributionGateStatus.ts`), so the shared
- * ContributionGateDialog can offer the one tap.
- *
- * A store we cannot read refuses with a retryable 503 rather than admitting:
- * this is an age check, and an outage is not an answer.
- */
-export async function messageAdultRefusal(userId: string): Promise<Response | null> {
-  let refusal: ReturnType<typeof contributionAdultRefusal>;
-  try {
-    const [identity, assertedAt] = await Promise.all([
-      privateIdentityStore().read(userId),
-      adultSelfAssertionStore().read(userId),
-    ]);
-    const evidence = {
-      dateOfBirth: identity?.dateOfBirth ?? null,
-      adultSelfAssertedAt: assertedAt,
-    };
-    refusal = contributionAdultRefusal({
-      isAdult: accountIsAdult(evidence),
-      needsSelfAssertion: needsAdultSelfAssertion(evidence),
-    });
-  } catch {
-    return publicApiError(
-      "We could not check your account just now. Try again.",
-      "IDENTITY_UNAVAILABLE",
-      503,
-      { retryable: true },
-    );
-  }
-  if (!refusal) return null;
-  return publicApiError(
-    refusal.status === "adult_check_required" ? MESSAGE_ADULT_REFUSAL : MESSAGE_UNDER_18_REFUSAL,
-    "ADULT_REQUIRED",
-    403,
-    { compatibilityFields: { status: refusal.status } },
-  );
 }
 
 /**

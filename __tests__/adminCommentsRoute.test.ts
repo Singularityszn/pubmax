@@ -85,6 +85,13 @@ describe("GET /api/admin/comments — hidden queue", () => {
 });
 
 describe("POST /api/admin/comments — moderation", () => {
+  it("does not hide a visible comment without a report decision", async () => {
+    const store = (await import("@/lib/commentsStore")).commentsStore();
+    const target = await store.addComment({ pintDropId: "drop-open", handle: "ale", body: "visible", actorHash: "h" });
+    expect((await post({ action: "keep_hidden", id: target.id })).status).toBe(404);
+    expect(await store.listComments("drop-open")).toEqual([target]);
+  });
+
   it("restores a hidden comment", async () => {
     __addMemoryCommentForTest("drop-1", {
       handle: "ale",

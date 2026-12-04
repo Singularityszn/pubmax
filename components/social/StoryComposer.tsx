@@ -7,6 +7,7 @@ import MessageVenuePicker, { type PickedVenue } from "@/components/messages/Mess
 import { Button } from "@/components/ui/button";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { authedActionJson } from "@/lib/authedFetch";
+import { captureSocialVideoFrames } from "@/lib/captureSocialVideoPoster";
 import { preparePhotoUpload } from "@/lib/preparePhotoUpload";
 import { isSocialVideoUploadType, SOCIAL_VIDEO_FORMAT_ERROR, SOCIAL_VIDEO_MAX_BYTES, SOCIAL_VIDEO_SIZE_ERROR } from "@/lib/socialPostVideos";
 import { SOCIAL_STORIES_PATH, SOCIAL_STORY_CAPTION_MAX, type SocialStory } from "@/lib/socialStories";
@@ -57,6 +58,7 @@ export default function StoryComposer({ onClose, onPublish }: {
       if (media.video) {
         request.uploadId ??= await uploadSocialVideo(media.file, controller.signal);
         form.set("uploadId", request.uploadId);
+        for (const frame of await captureSocialVideoFrames(media.file)) form.append("frame", frame);
       } else {
         form.set("photo", (await preparePhotoUpload(media.file)).file);
       }

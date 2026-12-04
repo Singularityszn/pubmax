@@ -21,6 +21,8 @@ const GHOST = "a0000000-0000-4000-8000-000000000004";
 const state = {
   feedBodies: [] as Array<Record<string, unknown>>,
   feedRows: [] as Array<Record<string, unknown>>,
+  extraRows: [] as Array<Record<string, unknown>>,
+  videoRows: [] as Array<Record<string, unknown>>,
   profilesFail: false,
   paths: [] as string[],
 };
@@ -65,6 +67,9 @@ const fixtureFetch: typeof fetch = async (input, init) => {
     state.feedBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
     return json(state.feedRows);
   }
+  if (url.pathname === "/rest/v1/social_posts") return json([]);
+  if (url.pathname === "/rest/v1/rpc/read_social_post_extra_photos") return json(state.extraRows);
+  if (url.pathname === "/rest/v1/rpc/read_social_post_videos") return json(state.videoRows);
   if (url.pathname === "/rest/v1/profiles") {
     if (state.profilesFail) return json({ message: "profiles unavailable" }, 500);
     const ids = (url.searchParams.get("id") ?? "").replace(/^in\.\(|\)$/g, "").split(",");
@@ -79,6 +84,8 @@ const fixtureFetch: typeof fetch = async (input, init) => {
 beforeEach(() => {
   state.feedBodies = [];
   state.feedRows = [];
+  state.extraRows = [];
+  state.videoRows = [];
   state.profilesFail = false;
   state.paths = [];
   __resetMemoryProfileWithdrawals();
@@ -97,6 +104,18 @@ afterEach(() => {
 });
 
 describe("supabaseSocialPostStore.londonLane", () => {
+  it("includes approved gallery-only and video-only posts for signed-out readers", async () => {
+    const gallery = row("");
+    const video = row("");
+    state.feedRows = [gallery, video];
+    state.extraRows = [{ post_id: gallery.id, media_id: "b0000000-0000-4000-8000-000000000090", slot: 2, alt_text: "The pub", moderation_state: "approved" }];
+    state.videoRows = [{ post_id: video.id, object_key: "social-video/test/clip.mp4", content_type: "video/mp4", duration_seconds: 1, review_state: "approved" }];
+    const page = await supabaseSocialPostStore.londonLane({ limit: 20 });
+    expect(page.posts.map((post) => post.id)).toEqual([gallery.id, video.id]);
+    expect(page.posts[0]?.extraPhotos?.[0]?.altText).toBe("The pub");
+    expect(page.posts[1]?.video?.reviewState).toBe("approved");
+  });
+
   it("reads the Across-town lane for nobody", async () => {
     state.feedRows = [row("london public")];
     await supabaseSocialPostStore.londonLane({ limit: 20 });

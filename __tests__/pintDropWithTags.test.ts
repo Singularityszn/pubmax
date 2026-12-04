@@ -23,10 +23,6 @@ import {
 import { appendWithSuffix } from "@/lib/spill";
 import { buildSpillPreview } from "@/lib/spillPreview";
 
-// "With" on a Pint Drop as consented handle tags (WEEK1_HYGIENE_BUILD round 2,
-// "Tag who you went with"). A handle is a proposal until the person tagged
-// approves it, and a reader sees "with 1 person" until then.
-
 const DROP = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const ALICE: WithTagActor = { profileId: "11111111-1111-4111-8111-111111111111", handle: "alice" };
 const SAM: WithTagActor = { profileId: "22222222-2222-4222-8222-222222222222", handle: "sam" };
@@ -74,9 +70,9 @@ async function inboxIds(actor: WithTagActor, lane: "proposed" | "approved") {
 }
 
 describe("the With field keeps names and proposes handles", () => {
-  it("splits free-text names from @handles and caps the handles", () => {
+  it("splits free-text names and keeps every valid handle", () => {
     expect(splitWithInput("Jo, @Sam @priya Dan")).toEqual({ names: "Jo, Dan", handles: ["sam", "priya"] });
-    expect(splitWithInput("@a1 @a2 @a3 @a4 @a5 @a6 @a7").handles).toHaveLength(6);
+    expect(splitWithInput("@a1 @a2 @a3 @a4 @a5 @a6 @a7").handles).toHaveLength(7);
   });
 
   it("never folds a handle into the note, so it cannot print before consent", () => {
@@ -84,13 +80,13 @@ describe("the With field keeps names and proposes handles", () => {
     expect(appendWithSuffix("", "@sam")).toBe("");
   });
 
-  it("the composer preview says 'with 1 person' and never the handle", () => {
+  it("the composer preview shows the typed tag separately from the note", () => {
     const preview = buildSpillPreview({
       handle: "alice", price: "", note: "Cracking", withWho: "@sam", drink: "", era: "",
       visibility: "public", venueName: "The Seven Stars", hasPhoto: false,
     });
-    expect(preview.withLine).toBe("with 1 person");
-    expect(`${preview.note} ${preview.withLine}`).not.toContain("@sam");
+    expect(preview.withLine).toBe("with @sam");
+    expect(preview.note).not.toContain("@sam");
   });
 
   it("an anonymous drop proposes nothing", () => {
@@ -118,29 +114,11 @@ describe("the with line", () => {
   });
 });
 
-describe("with-tag consent", () => {
-  it("a proposal lands in the tagged person's inbox and the drop shows a count, never the handle", async () => {
+describe("Pint Drop tags", () => {
+  it("publishing prints the handle and links it to their profile", async () => {
     const store = createPintDropWithTagsStore(deps());
     await store.propose(ALICE, DROP, ["sam"]);
-
-    const page = await store.inbox(SAM, { lane: "proposed", limit: 20 });
-    expect(page.proposals).toEqual([
-      expect.objectContaining({ kind: "with", dropId: DROP, taggerHandle: "alice", venueName: "The Seven Stars" }),
-    ]);
-    expect(await inboxIds(ALICE, "proposed")).toEqual([]);
-
-    const summary = (await store.summaries([DROP])).get(DROP);
-    expect(summary).toEqual({ approved: [], pending: 1 });
-    const html = renderToStaticMarkup(createElement(PintDropWithLine, { summary: summary ?? EMPTY_WITH_SUMMARY }));
-    expect(html).toContain("with 1 person");
-    expect(html).not.toContain("sam");
-  });
-
-  it("approval prints the handle and links it to their profile", async () => {
-    const store = createPintDropWithTagsStore(deps());
-    await store.propose(ALICE, DROP, ["sam"]);
-    const [proposal] = (await store.inbox(SAM, { lane: "proposed", limit: 20 })).proposals;
-    await store.act(SAM, proposal?.id ?? "", "approve");
+    const [proposal] = (await store.inbox(SAM, { lane: "approved", limit: 20 })).proposals;
 
     const summary = (await store.summaries([DROP])).get(DROP);
     expect(summary).toEqual({ approved: ["sam"], pending: 0 });
@@ -150,29 +128,17 @@ describe("with-tag consent", () => {
     expect(await inboxIds(SAM, "approved")).toEqual([proposal?.id]);
   });
 
-  it("a decline removes it, and the pair cannot be proposed again", async () => {
-    const store = createPintDropWithTagsStore(deps());
-    await store.propose(ALICE, DROP, ["sam"]);
-    const [proposal] = (await store.inbox(SAM, { lane: "proposed", limit: 20 })).proposals;
-    await store.act(SAM, proposal?.id ?? "", "decline");
-
-    expect((await store.summaries([DROP])).get(DROP)).toBeUndefined();
-    await store.propose(ALICE, DROP, ["sam"]);
-    expect(await inboxIds(SAM, "proposed")).toEqual([]);
-  });
-
   it("withdrawal takes an approved tag off the drop, the same as a photo tag", async () => {
     const store = createPintDropWithTagsStore(deps());
     await store.propose(ALICE, DROP, ["sam", "priya"]);
-    const [samTag] = (await store.inbox(SAM, { lane: "proposed", limit: 20 })).proposals;
-    await store.act(SAM, samTag?.id ?? "", "approve");
+    const [samTag] = (await store.inbox(SAM, { lane: "approved", limit: 20 })).proposals;
     await store.act(SAM, samTag?.id ?? "", "withdraw");
 
-    expect((await store.summaries([DROP])).get(DROP)).toEqual({ approved: [], pending: 1 });
+    expect((await store.summaries([DROP])).get(DROP)).toEqual({ approved: ["priya"], pending: 0 });
     expect(await inboxIds(SAM, "approved")).toEqual([]);
     // A repeated withdrawal is idempotent; a stranger cannot act at all.
     await expect(store.act(SAM, samTag?.id ?? "", "withdraw")).resolves.toBeUndefined();
-    const [priyaTag] = (await store.inbox(PRIYA, { lane: "proposed", limit: 20 })).proposals;
+    const [priyaTag] = (await store.inbox(PRIYA, { lane: "approved", limit: 20 })).proposals;
     await expect(store.act(STRANGER, priyaTag?.id ?? "", "approve")).rejects.toBeInstanceOf(WithTagError);
     // The tagger cancels instead of the tagged person.
     await store.act(ALICE, priyaTag?.id ?? "", "cancel");
@@ -201,13 +167,49 @@ describe("with-tag consent", () => {
     expect((await store.summaries([DROP])).get(DROP)).toBeUndefined();
   });
 
-  it("a block made after the proposal stops the approval and hides it from the inbox", async () => {
+  it("a block made after tagging removes the tag from the summary and inbox", async () => {
     const store = createPintDropWithTagsStore(deps());
     await store.propose(ALICE, DROP, ["sam"]);
-    const [proposal] = (await store.inbox(SAM, { lane: "proposed", limit: 20 })).proposals;
     blocks.add(`${ALICE.profileId}:${SAM.profileId}`);
-    await expect(store.act(SAM, proposal?.id ?? "", "approve")).rejects.toBeInstanceOf(WithTagError);
-    expect(await inboxIds(SAM, "proposed")).toEqual([]);
+    expect(await inboxIds(SAM, "approved")).toEqual([]);
+    expect((await store.summaries([DROP])).get(DROP)).toBeUndefined();
+  });
+
+  it("reads blocks for a crowded drop at most eight at a time and still hides an unreadable pair", async () => {
+    const mate = (index: number) => ({
+      profileId: `5555${String(index).padStart(4, "0")}-5555-4555-8555-555555555555`,
+      handle: `mate${index}`,
+    });
+    const crowd = Array.from({ length: 20 }, (_, index) => mate(index));
+    const unreadable = mate(14);
+    let inFlight = 0;
+    let peak = 0;
+    let readFails = false;
+    const base = deps();
+    const store = createPintDropWithTagsStore({
+      ...base,
+      claimedProfile: async (handle) => {
+        const actor = crowd.find((person) => person.handle === handle);
+        return actor ? { id: actor.profileId, handle: actor.handle } : null;
+      },
+      currentHandles: async (ids) =>
+        new Map(crowd.filter((person) => ids.includes(person.profileId)).map((person) => [person.profileId, person.handle])),
+      blocked: async (first, second) => {
+        inFlight += 1;
+        peak = Math.max(peak, inFlight);
+        await Promise.resolve();
+        inFlight -= 1;
+        return readFails && (first === unreadable.profileId || second === unreadable.profileId);
+      },
+    });
+    await store.propose(ALICE, DROP, crowd.map((person) => person.handle));
+    readFails = true;
+    peak = 0;
+    const summary = (await store.summaries([DROP])).get(DROP);
+    expect(peak).toBeGreaterThan(0);
+    expect(peak).toBeLessThanOrEqual(8);
+    expect(summary?.approved).toHaveLength(19);
+    expect(summary?.approved).not.toContain(unreadable.handle);
   });
 
   it("answers summaries only for drops a stranger may read, plus the author's own", async () => {
@@ -215,6 +217,6 @@ describe("with-tag consent", () => {
     await store.propose(ALICE, DROP, ["sam"]);
     drops.set(DROP, { handle: "alice", visibility: "friends", status: "visible", venueId: "venue-1" });
     expect((await store.summaries([DROP])).get(DROP)).toBeUndefined();
-    expect((await store.summaries([DROP], ALICE)).get(DROP)).toEqual({ approved: [], pending: 1 });
+    expect((await store.summaries([DROP], ALICE)).get(DROP)).toEqual({ approved: ["sam"], pending: 0 });
   });
 });

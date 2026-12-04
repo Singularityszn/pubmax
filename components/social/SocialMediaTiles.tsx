@@ -17,11 +17,13 @@ export default function SocialMediaTiles({
   return (
     <ul className={strip ? styles.strip : styles.grid}>
       {posts.map((post) => {
-        if (!post.photo && !post.video) return null;
-        const photo = post.photo ? `/api/social/media/${post.photo.mediaId}` : undefined;
+        const extra = post.extraPhotos?.find((item) => item.moderationState === "approved");
+        if (!post.photo && !post.video && !extra) return null;
+        const primaryHeld = post.photo?.moderationState !== undefined && post.photo.moderationState !== "approved";
+        const photo = post.photo && !primaryHeld ? `/api/social/media/${post.photo.mediaId}` : extra?.url;
         const source = post.video ? post.video.posterUrl : photo;
-        const label = post.body || post.photo?.altText || "Open video";
-        const mediaHeld = post.moderationState !== "approved";
+        const label = post.body || (photo === extra?.url ? extra?.altText : post.photo?.altText) || "Open video";
+        const mediaHeld = post.moderationState !== "approved" || (!post.video && !photo);
         return (
           <li key={post.id}>
             <Link<string> href={socialPostPermalink(post.id, "gallery")} prefetch={false} className={styles.tile} aria-label={label}>

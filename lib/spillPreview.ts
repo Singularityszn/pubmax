@@ -158,8 +158,7 @@ export type SpillPreviewModel = {
   /** The note with the free-text "with Jo" names folded in, exactly as submitted. */
   note: string;
   /**
-   * The tag line a reader will see before anyone approves: "with 1 person",
-   * never a handle (lib/pintDropWithTags.ts). "" when nobody is tagged.
+   * The draft tag line from lib/pintDropWithTags.ts. "" when nobody is tagged.
    */
   withLine: string;
   provenance: Provenance;
@@ -206,7 +205,7 @@ export function buildSpillPreview(input: SpillPreviewInput): SpillPreviewModel {
     // An anonymous drop takes no tags: the inbox would name its author.
     withLine: anonymous
       ? ""
-      : formatWithLine({ approved: [], pending: splitWithInput(input.withWho).handles.length }),
+      : formatWithLine({ approved: splitWithInput(input.withWho).handles, pending: 0 }),
     provenance,
     provenanceLabel: PROVENANCE_LABEL[provenance],
     venueName: input.venueName,

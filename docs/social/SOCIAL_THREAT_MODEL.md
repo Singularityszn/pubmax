@@ -2,7 +2,7 @@
 
 Status: Retired pre-implementation security model for the Clerk and Yoti
 Verified Social Night Loop. It is retained as historical context. The shipped
-Social access path uses Supabase identity and the adult-answer policy in
+Social access path uses Supabase identity and the active account and handle policy in
 `lib/socialAccessServer.ts` and `lib/socialLaunch.ts`; rollout policy lives in
 [`docs/SOFT_LAUNCH_RUNBOOK.md`](../SOFT_LAUNCH_RUNBOOK.md).
 
@@ -127,9 +127,9 @@ Controls:
 
 - Validate file type from bytes, size, dimensions, ownership, and moderation state before use.
 - Store originals privately, strip unsafe metadata from published derivatives, and deliver through short-lived grants.
-- Keep tag proposals private until the named product owner approves.
-- Removing approval removes the identity link from every derivative surface.
-- Hold media from publication while moderation is unavailable or unresolved.
+- Publish tags immediately.
+- Check photos and client-captured video frames before publication. Client-supplied frames can omit or misrepresent the video. Reports allow staff to remove reported illegal content.
+- Refuse media publication when the automatic check is unavailable.
 - Revoke delivery and queue durable deletion when content or account is erased.
 - Escalate non-consensual intimate media and child-safety reports immediately.
 

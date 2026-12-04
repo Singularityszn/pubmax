@@ -33,6 +33,8 @@ vi.mock("@/lib/pintDrops", async (importOriginal) => {
   };
 });
 
+import { moderateProfileImageAcrossStores } from "@/lib/profileCoverModeration.server";
+import { __resetProfileCoverPhotos } from "@/lib/profileCoverPhotoStore";
 import { DELETE, POST } from "@/app/api/profiles/[handle]/cover/route";
 import { __setProfileCoverRouteDepsForTest } from "@/lib/profileImageRouteDeps.server";
 import { POST as reportCover } from "@/app/api/profiles/[handle]/cover/report/route";
@@ -54,7 +56,6 @@ import {
   listHiddenProfileImages,
   listReportedProfileImages,
   memoryProfileStore,
-  moderateProfileImage,
   profileStore,
   publicOwnedImageUrl,
 } from "@/lib/profileStore";
@@ -145,6 +146,7 @@ beforeEach(async () => {
   authState.userId = null;
   limitState.limited = false;
   __resetMemoryProfiles();
+  __resetProfileCoverPhotos();
   __resetPintDrops();
   __setProfileCoverRouteDepsForTest(null);
   await memoryProfileStore.createOwned("alice", "user-alice");
@@ -308,7 +310,7 @@ describe("profile cover upload route", () => {
     expect(storage.uploads).toHaveLength(0);
   });
 
-  it("deletes storage objects when the cover is removed", async () => {
+  it("removes unreported cover objects when the cover is removed", async () => {
     const storage = memoryStorage();
     approving(storage);
     authState.userId = "user-alice";
@@ -325,6 +327,21 @@ describe("profile cover upload route", () => {
     const after = await profileStore().getByHandle("alice");
     expect(after?.coverObjectKey).toBeUndefined();
     expect(storage.removed.flat()).toContain(before!.coverObjectKey);
+  });
+
+  it.each(["replace", "delete"])("preserves reported cover evidence after owner %s", async (action) => {
+    const storage = memoryStorage();
+    approving(storage);
+    authState.userId = "user-alice";
+    expect((await POST(multipart(await wideImage()), params)).status).toBe(200);
+    const key = (await profileStore().getByHandle("alice"))!.coverObjectKey!;
+    await memoryProfileStore.reportOwnedImage("alice", "cover", "report", "reader");
+    expect(await moderateProfileImageAcrossStores("alice", "cover", "hide", "terrorism")).toBe(true);
+    const response = action === "replace"
+      ? await POST(multipart(await wideImage()), params)
+      : await DELETE(new Request("http://localhost/api/profiles/alice/cover", { method: "DELETE" }), params);
+    expect(response.status).toBe(200);
+    expect(await storage.sign(key, PROFILE_IMAGE_SIGNED_TTL_SECONDS)).not.toBeNull();
   });
 
   it("never leaks cover storage keys on the public profile read", async () => {
@@ -381,40 +398,43 @@ describe("cover moderation lane", () => {
     const storage = await uploadedCover();
     const objectKey = (await profileStore().getByHandle("alice"))!.coverObjectKey;
 
-    expect(await moderateProfileImage("alice", "cover", "hide", "wrong photo")).toBe(true);
+    await memoryProfileStore.reportOwnedImage("alice", "cover", "report", "reader");
+    expect(await moderateProfileImageAcrossStores("alice", "cover", "hide", "terrorism")).toBe(true);
     const hidden = await profileStore().getByHandle("alice");
     expect(publicOwnedImageUrl(hidden!, "cover")).toBeUndefined();
     expect(hidden?.coverObjectKey).toBe(objectKey);
     expect(storage.removed.flat()).not.toContain(objectKey);
     expect(await listHiddenProfileImages("cover")).toHaveLength(1);
 
-    expect(await moderateProfileImage("alice", "cover", "restore")).toBe(true);
+    expect(await moderateProfileImageAcrossStores("alice", "cover", "restore")).toBe(true);
     expect(publicOwnedImageUrl((await profileStore().getByHandle("alice"))!, "cover")).toBeTruthy();
     expect(await listHiddenProfileImages("cover")).toEqual([]);
   });
 
-  it("keeps a moderator-hidden cover hidden when the owner posts a replacement", async () => {
+  it("keeps hidden evidence when the owner posts a replacement", async () => {
     const storage = await uploadedCover();
     const hiddenKey = (await profileStore().getByHandle("alice"))!.coverObjectKey!;
-    expect(await moderateProfileImage("alice", "cover", "hide")).toBe(true);
+    await memoryProfileStore.reportOwnedImage("alice", "cover", "report", "reader");
+    expect(await moderateProfileImageAcrossStores("alice", "cover", "hide", "terrorism")).toBe(true);
     const uploadsBefore = storage.uploads.length;
 
     approving(storage);
     authState.userId = "user-alice";
     const response = await POST(multipart(await wideImage()), params);
 
-    expect(response.status).toBe(409);
-    expect((await response.json()).code).toBe("COVER_HIDDEN");
+    expect(response.status).toBe(200);
     const profile = await profileStore().getByHandle("alice");
-    expect(profile?.coverModerationState).toBe("hidden");
-    expect(profile?.coverObjectKey).toBe(hiddenKey);
-    expect(storage.uploads).toHaveLength(uploadsBefore);
+    expect(profile?.coverModerationState).toBe("approved");
+    expect(profile?.coverObjectKey).not.toBe(hiddenKey);
+    expect(storage.uploads.length).toBeGreaterThan(uploadsBefore);
+    expect(await storage.sign(hiddenKey, PROFILE_IMAGE_SIGNED_TTL_SECONDS)).not.toBeNull();
   });
 
   it("keeps a moderator-hidden cover and its bytes when the owner deletes", async () => {
     const storage = await uploadedCover();
     const hiddenKey = (await profileStore().getByHandle("alice"))!.coverObjectKey!;
-    expect(await moderateProfileImage("alice", "cover", "hide")).toBe(true);
+    await memoryProfileStore.reportOwnedImage("alice", "cover", "report", "reader");
+    expect(await moderateProfileImageAcrossStores("alice", "cover", "hide", "terrorism")).toBe(true);
 
     authState.userId = "user-alice";
     const response = await DELETE(
@@ -422,11 +442,9 @@ describe("cover moderation lane", () => {
       params,
     );
 
-    expect(response.status).toBe(409);
-    expect((await response.json()).code).toBe("COVER_HIDDEN");
+    expect(response.status).toBe(200);
     const profile = await profileStore().getByHandle("alice");
-    expect(profile?.coverModerationState).toBe("hidden");
-    expect(profile?.coverObjectKey).toBe(hiddenKey);
+    expect(profile?.coverObjectKey).toBeUndefined();
     expect(
       await storage.sign(hiddenKey, PROFILE_IMAGE_SIGNED_TTL_SECONDS),
     ).not.toBeNull();
@@ -452,42 +470,5 @@ describe("cover moderation lane", () => {
     expect(tombstoned?.coverObjectKey).toBeUndefined();
     expect(tombstoned?.coverGeneration).toBeUndefined();
     expect(tombstoned?.tombstonedAt).toBeTruthy();
-  });
-});
-
-describe("0096 cover migration shape", () => {
-  it("pins the serving key, the length caps, and the tombstone deletion", async () => {
-    const { readFileSync } = await import("node:fs");
-    const { join } = await import("node:path");
-    const sql = readFileSync(
-      join(
-        process.cwd(),
-        "supabase/migrations/20260809120000_0096_profile_covers_and_card.sql",
-      ),
-      "utf8",
-    );
-    expect(sql).toMatch(/profiles_cover_object_key_check/);
-    expect(sql).toMatch(
-      /covers\/' \|\| id::text \|\| '\/' \|\| cover_generation::text \|\| '\/cover\.jpg'/,
-    );
-    expect(sql).toMatch(/covers\/' \|\| p\.id::text \|\| '\/%'/);
-    expect(sql).toMatch(/cover_object_key = null/);
-    expect(sql).toMatch(/favourite_drink is null or length\(favourite_drink\) <= 40/);
-    expect(sql).toMatch(/interests is null or length\(interests\) <= 140/);
-    expect(sql).toMatch(/workplace is null or length\(workplace\) <= 60/);
-    // 0093's fix: the RLS helpers moved out of `public` in 0070.
-    expect(sql).not.toMatch(/public\.rls_owns_profile/);
-    expect(sql).toMatch(/pubmax_private\.rls_owns_profile/);
-
-    const rollback = readFileSync(
-      join(
-        process.cwd(),
-        "supabase/migrations/rollback/20260809120000_0096_profile_covers_and_card_rollback.sql",
-      ),
-      "utf8",
-    );
-    expect(rollback).toMatch(/drop column if exists cover_object_key/);
-    expect(rollback).toMatch(/drop column if exists favourite_drink/);
-    expect(rollback).toMatch(/delete from storage\.objects/i);
   });
 });

@@ -5,7 +5,7 @@ import "server-only";
 // The face and the backdrop take the SAME journey — own the handle, stay inside
 // the per-actor budget, strip metadata, stage the bytes privately, sign a
 // short-lived URL, let the moderation adapter look at it, promote unless it
-// REFUSED, and delete every earlier generation. Writing that twice is how the
+// REFUSED. Writing that twice is how the
 // two slots drift, so `/api/profiles/[handle]/avatar` and
 // `/api/profiles/[handle]/cover` are both thin route files over this one pair.
 //
@@ -13,6 +13,7 @@ import "server-only";
 // but a scanner we cannot reach is a fact about us, not about the photo, so it
 // never costs an owner their own face.
 
+import { replaceOwnerCover } from "@/lib/profileCoverCleanup.server";
 import { publicApiError, publicApiErrorFromStatus } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedFormData, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
@@ -46,9 +47,7 @@ import {
 import { scanUploadedImage } from "@/lib/uploadedImageScan.server";
 import {
   isProfileTombstoned,
-  PROFILE_COVER_OWNER_WRITE_BLOCKED_LINE,
   profileImageState,
-  profileOwnerImageWriteBlocked,
   profileStore,
   publicProfileFromRecord,
   reportProfileImage,
@@ -63,14 +62,6 @@ import {
 } from "@/lib/supabase";
 import { readString } from "@/lib/textClean";
 import { UPLOAD_PHOTO_MAX_LABEL } from "@/lib/uploadBodyLimit";
-
-function hiddenCoverOwnerWriteRefusal(): Response {
-  return publicApiError(
-    PROFILE_COVER_OWNER_WRITE_BLOCKED_LINE,
-    "COVER_HIDDEN",
-    409,
-  );
-}
 
 export type ProfileImageRouteDeps = {
   storage: ProfileImageStorage;
@@ -178,9 +169,6 @@ export async function handleProfileImageUpload(
     });
   }
   if (!owned.ok) return owned.response;
-  if (profileOwnerImageWriteBlocked(owned.profile, slot)) {
-    return hiddenCoverOwnerWriteRefusal();
-  }
 
   const limiterKey = `profile-${slot}:${hashActor(owned.callerUserId)}`;
   if (
@@ -244,11 +232,9 @@ export async function handleProfileImageUpload(
     const promoted = await promoteStagedProfileImage(staged, storage);
     staged = null;
 
-    const updated = await profileStore().setOwnedImage(handle, slot, {
-      objectKey: promoted.objectKey,
-      generation: promoted.generation,
-      moderationState: "approved",
-    });
+    const image = { objectKey: promoted.objectKey, generation: promoted.generation, moderationState: "approved" as const };
+    const coverResult = slot === "cover" ? await replaceOwnerCover(owned.profile, image) : null;
+    const updated = slot === "cover" ? coverResult?.profile : await profileStore().setOwnedImage(handle, slot, image);
     if (!updated) {
       await storage.remove([promoted.objectKey]);
       return publicApiError("Profile storage is unavailable.", "STORE_UNAVAILABLE", 503, {
@@ -256,9 +242,11 @@ export async function handleProfileImageUpload(
       });
     }
 
-    if (previousKeys.length > 0) {
+    const cleanupKeys = slot === "cover" && coverResult?.preserveObject
+      ? previousKeys.filter((key) => key !== owned.profile.coverObjectKey) : previousKeys;
+    if (cleanupKeys.length > 0) {
       try {
-        await storage.remove(previousKeys);
+        await storage.remove(cleanupKeys);
       } catch (error) {
         // The new image is live; old-generation cleanup is best-effort.
         log("warn", "profile_image.cleanup_failed", {
@@ -321,9 +309,6 @@ export async function handleProfileImageDelete(
     });
   }
   if (!owned.ok) return owned.response;
-  if (profileOwnerImageWriteBlocked(owned.profile, slot)) {
-    return hiddenCoverOwnerWriteRefusal();
-  }
 
   const limiterKey = `profile-${slot}-delete:${hashActor(owned.callerUserId)}`;
   if (
@@ -338,19 +323,20 @@ export async function handleProfileImageDelete(
 
   const { storage } = deps;
   try {
-    const updated = await profileStore().setOwnedImage(handle, slot, null);
+    const coverResult = slot === "cover" ? await replaceOwnerCover(owned.profile, null) : null;
+    const updated = slot === "cover" ? coverResult?.profile : await profileStore().setOwnedImage(handle, slot, null);
     if (!updated) {
       return publicApiError("Profile storage is unavailable.", "STORE_UNAVAILABLE", 503, {
         retryable: true,
       });
     }
     try {
-      await purgeProfileImageObjects(
-        slot,
-        owned.profile.id,
-        storage,
-        priorKeys(owned.profile, slot),
-      );
+      if (slot === "avatar") {
+        await purgeProfileImageObjects(slot, owned.profile.id, storage, priorKeys(owned.profile, slot));
+      } else {
+        const keys = priorKeys(owned.profile, slot).filter((key) => !coverResult?.preserveObject || key !== owned.profile.coverObjectKey);
+        if (keys.length > 0) await storage.remove(keys);
+      }
     } catch {}
     return jsonNoStore({ profile: publicProfileFromRecord(updated) }, { status: 200 });
   } catch (error) {

@@ -1,22 +1,6 @@
-// "With" on a Pint Drop: free text for people who are not on PUBMAXX, and
-// consented handle tags for people who are (WEEK1_HYGIENE_BUILD round 2, "Tag
-// who you went with"). This leaf is the reading rule both halves share, and it
-// is browser-safe: the composer, the preview card and the server all ask here.
-//
-// A HANDLE APPEARS ONLY AFTER CONSENT. A tagged handle is a proposal, never a
-// fact. It goes to that person's tag inbox (app/social/SocialTagInbox.tsx) as
-// the tag kind "with". Until they approve it the drop says "with 1 person" and
-// never the handle; after approval it says "with @sam" and links to them; a
-// decline, a withdrawal or the tagger's cancel take it off the drop. So no
-// `@token` the writer typed may ever reach the drop's note: `splitWithInput`
-// takes every one of them out of the free text, whether or not it names a
-// real account, because a typed handle that happened to be blocked or private
-// would otherwise print anyway.
+// Split the Pint Drop “With” field into names and account tags.
 
 import { normalizeHandle } from "@/lib/handleNormalize";
-
-/** The most handles one drop may propose, the same cap as the free text. */
-export const WITH_TAG_MAX = 6;
 
 /** The tag kinds the inbox reads. "photo" is the Social post photo tag. */
 const SOCIAL_TAG_KINDS = ["photo", "with"] as const;
@@ -41,7 +25,7 @@ const WITH_SEPARATOR_RE = /[,\s]+/;
 
 /**
  * Split the "With" field into the free-text names it keeps and the handles it
- * proposes. A token that starts with `@` is a handle; everything else is a
+ * collects. A token that starts with `@` is a handle; everything else is a
  * name and stays in the note exactly as it did before tags existed. Picked
  * handles (from the search) are added by the caller and merged here.
  */
@@ -53,7 +37,7 @@ export function splitWithInput(
   const handles: string[] = [];
   const addHandle = (raw: string) => {
     const handle = normalizeHandle(raw);
-    if (handle && !handles.includes(handle) && handles.length < WITH_TAG_MAX) handles.push(handle);
+    if (handle && !handles.includes(handle)) handles.push(handle);
   };
   for (const raw of picked) addHandle(raw);
   for (const part of (typeof value === "string" ? value : "").split(WITH_SEPARATOR_RE)) {
@@ -109,7 +93,6 @@ export function parseDiaryWithTags(value: unknown): DiaryWithTag[] {
     if (typeof row.id !== "string" || !TAG_ID_RE.test(row.id) || !handle) continue;
     if (row.state !== "proposed" && row.state !== "approved") continue;
     out.push({ id: row.id, handle, state: row.state });
-    if (out.length >= WITH_TAG_MAX) break;
   }
   return out;
 }
@@ -119,11 +102,11 @@ export function parseWithSummary(value: unknown): PintDropWithSummary {
   if (!value || typeof value !== "object") return EMPTY_WITH_SUMMARY;
   const raw = value as { approved?: unknown; pending?: unknown };
   const approved = Array.isArray(raw.approved)
-    ? raw.approved.map(normalizeHandle).filter(Boolean).slice(0, WITH_TAG_MAX)
+    ? raw.approved.map(normalizeHandle).filter(Boolean)
     : [];
   const pending =
     typeof raw.pending === "number" && Number.isInteger(raw.pending) && raw.pending > 0
-      ? Math.min(raw.pending, WITH_TAG_MAX)
+      ? raw.pending
       : 0;
   return { approved, pending };
 }

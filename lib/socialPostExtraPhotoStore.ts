@@ -8,14 +8,12 @@ import {
   type SocialPostExtraPhoto,
   type SocialPostExtraSlot,
 } from "@/lib/socialPostPhotos";
-import type { SocialPostModerationAdapter } from "@/lib/socialPostStore";
 import { isMissingTableSchema, onMissingDurableWrite, selectStore } from "@/lib/storeBackend";
 import { requireSupabaseAdmin, requiresSupabaseStore, STORAGE_BUCKET } from "@/lib/supabase";
 import { downloadUploadedImageObject, uploadUploadedImageObject } from "@/lib/uploadedImage.server";
 
 type PhotoActor = { profileId: string };
-
-const SIGNED_MODERATION_URL_TTL_SECONDS = 180;
+type PhotoViewer = { profileId: string | null };
 
 export class SocialExtraPhotoError extends Error {
   constructor(
@@ -31,11 +29,10 @@ export type SocialPostExtraPhotoStore = {
   /** Adds a photo at a slot of the actor's own post that already has a first photo. */
   attach(actor: PhotoActor, postId: string, slot: SocialPostExtraSlot, photo: PreparedSocialPhoto, altText: string): Promise<SocialPostExtraPhoto>;
   /** Photos 2 to 4 of posts the viewer may read: approved, or the viewer's own. */
-  forPosts(postIds: readonly string[], viewer: PhotoActor): Promise<Map<string, SocialPostExtraPhoto[]>>;
+  forPosts(postIds: readonly string[], viewer: PhotoViewer): Promise<Map<string, SocialPostExtraPhoto[]>>;
+  approvedPostId(mediaId: string): Promise<string | null>;
   /** The bytes behind one photo the viewer may see, or null. */
-  read(viewer: PhotoActor, mediaId: string): Promise<{ bytes: Buffer; contentType: string } | null>;
-  /** One pass of the per-photo model check; answers how many it decided. */
-  processModeration(adapter: SocialPostModerationAdapter, limit?: number): Promise<{ processed: number; approved: number; needsReview: number; retried: number }>;
+  read(viewer: PhotoViewer, mediaId: string): Promise<{ bytes: Buffer; contentType: string } | null>;
 };
 
 function dto(mediaId: string, slot: number, altText: string, moderationState: string): SocialPostExtraPhoto {
@@ -57,7 +54,7 @@ type MemoryPhoto = { mediaId: string; postId: string; owner: string; slot: numbe
 
 export function createMemorySocialPostExtraPhotoStore(): SocialPostExtraPhotoStore {
   const photos = new Map<string, MemoryPhoto>();
-  const visibleTo = (photo: MemoryPhoto, viewer: PhotoActor) => photo.owner === viewer.profileId || photo.state === "approved";
+  const visibleTo = (photo: MemoryPhoto, viewer: PhotoViewer) => photo.owner === viewer.profileId || photo.state === "approved";
   return {
     async attach(actor, postId, slot, photo, altText) {
       if ([...photos.values()].some((held) => held.postId === postId && held.slot === slot)) {
@@ -66,8 +63,8 @@ export function createMemorySocialPostExtraPhotoStore(): SocialPostExtraPhotoSto
       const owned = [...photos.values()].find((held) => held.postId === postId);
       if (owned && owned.owner !== actor.profileId) throw new SocialExtraPhotoError("PHOTO_NOT_FOUND", "Post not found.");
       const mediaId = randomUUID();
-      photos.set(mediaId, { mediaId, postId, owner: actor.profileId, slot, altText, bytes: photo.bytes, state: "pending" });
-      return dto(mediaId, slot, altText, "pending");
+      photos.set(mediaId, { mediaId, postId, owner: actor.profileId, slot, altText, bytes: photo.bytes, state: "approved" });
+      return dto(mediaId, slot, altText, "approved");
     },
     async forPosts(postIds, viewer) {
       const found = new Map<string, SocialPostExtraPhoto[]>();
@@ -77,24 +74,13 @@ export function createMemorySocialPostExtraPhotoStore(): SocialPostExtraPhotoSto
       }
       return found;
     },
+    async approvedPostId(mediaId) {
+      const photo = photos.get(mediaId);
+      return photo?.state === "approved" ? photo.postId : null;
+    },
     async read(viewer, mediaId) {
       const photo = photos.get(mediaId);
       return photo && visibleTo(photo, viewer) ? { bytes: photo.bytes, contentType: "image/jpeg" } : null;
-    },
-    async processModeration(adapter, limit = 20) {
-      const result = { processed: 0, approved: 0, needsReview: 0, retried: 0 };
-      for (const photo of [...photos.values()].filter((held) => held.state === "pending").slice(0, limit)) {
-        try {
-          const { decision } = await adapter.moderate({ postId: photo.postId, text: `Photo: ${photo.altText}` });
-          photo.state = decision;
-          result.processed += 1;
-          if (decision === "approved") result.approved += 1;
-          else result.needsReview += 1;
-        } catch {
-          result.retried += 1;
-        }
-      }
-      return result;
     },
   };
 }
@@ -162,6 +148,14 @@ const supabaseSocialPostExtraPhotoStore: SocialPostExtraPhotoStore = {
       return found;
     }, () => memorySocialPostExtraPhotoStore.forPosts(postIds, viewer), false);
   },
+  async approvedPostId(mediaId) {
+    return durableOrMemory(async () => {
+      const { data, error } = await requireSupabaseAdmin().from("social_post_extra_photos")
+        .select("post_id").eq("media_id", mediaId).eq("moderation_state", "approved").maybeSingle();
+      if (error) throw error;
+      return data?.post_id ?? null;
+    }, () => memorySocialPostExtraPhotoStore.approvedPostId(mediaId), false);
+  },
   async read(viewer, mediaId) {
     return durableOrMemory(async () => {
       const { data, error } = await requireSupabaseAdmin().rpc("read_social_post_extra_photo_object", {
@@ -174,39 +168,6 @@ const supabaseSocialPostExtraPhotoStore: SocialPostExtraPhotoStore = {
       const image = await downloadUploadedImageObject(row.object_key);
       return image ? { bytes: Buffer.from(image.bytes), contentType: image.contentType } : null;
     }, () => memorySocialPostExtraPhotoStore.read(viewer, mediaId), false);
-  },
-  async processModeration(adapter, limit = 20) {
-    return durableOrMemory(async () => {
-      const admin = requireSupabaseAdmin();
-      const result = { processed: 0, approved: 0, needsReview: 0, retried: 0 };
-      const { data, error } = await admin.rpc("claim_social_extra_photo_moderation", { p_limit: Math.min(Math.max(limit, 1), 50) });
-      if (error) throw error;
-      for (const job of data ?? []) {
-        let decision: "approved" | "needs_review" | null = null;
-        try {
-          const signed = await admin.storage.from(STORAGE_BUCKET).createSignedUrl(job.object_key, SIGNED_MODERATION_URL_TTL_SECONDS);
-          if (signed.error || !signed.data?.signedUrl) throw new Error("unsigned");
-          decision = (await adapter.moderate({ postId: job.post_id, text: `Photo: ${job.alt_text}`, imageUrl: signed.data.signedUrl })).decision;
-        } catch {
-          decision = null;
-        }
-        const retryAt = decision === null ? new Date(Date.now() + Math.min(2 ** job.attempts, 64) * 60_000).toISOString() : null;
-        const { error: completeError } = await admin.rpc("complete_social_extra_photo_moderation", {
-          p_media_id: job.media_id,
-          p_lease_token: job.lease_token,
-          p_decision: decision,
-          p_retry_at: retryAt,
-        });
-        if (completeError) continue;
-        if (decision === null) result.retried += 1;
-        else {
-          result.processed += 1;
-          if (decision === "approved") result.approved += 1;
-          else result.needsReview += 1;
-        }
-      }
-      return result;
-    }, () => memorySocialPostExtraPhotoStore.processModeration(adapter, limit), true);
   },
 };
 

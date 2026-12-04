@@ -41,8 +41,8 @@ function mergeItems(
 }
 
 function stateLabel(item: OutboxItem): string {
-  if (item.moderationState === "needs_review") return "Held for review";
-  if (item.moderationState === "pending") return "Moderation pending";
+  if (item.moderationState === "needs_review") return "Unpublished";
+  if (item.moderationState === "pending") return "Unpublished";
   if (!isPost(item)) return "Moderation approved";
   return {
     private: "Private",

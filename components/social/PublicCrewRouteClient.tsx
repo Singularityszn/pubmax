@@ -45,7 +45,7 @@ async function protectedCrewResponse(response: Response): Promise<SocialCrewRead
   }
   if (response.status === 403) {
     const refusal = await response.json().catch(() => null) as { code?: unknown } | null;
-    if (refusal?.code === "SOCIAL_ADULT_VERIFICATION_REQUIRED") return "setup_required";
+    if (refusal?.code === "SOCIAL_ONBOARDING_REQUIRED") return "setup_required";
     throw new Error("Protected crew unavailable");
   }
   if (!response.ok) {
@@ -160,10 +160,10 @@ export default function PublicCrewRouteClient({
   planId?: string | null;
 }) {
   const router = useRouter();
-  const { accountRevision, identityResolved } = useAuth();
+  const { accountRevision, handle, identityResolved } = useAuth();
   const { signedIn, signedOut, unresolved } = useViewerSession();
   const friendsLaunchEnabled = useSocialFriendsLaunch();
-  const scope = crewAuthScope(crewId, String(accountRevision), identityResolved);
+  const scope = crewAuthScope(crewId, `${accountRevision}:${handle ?? ""}`, identityResolved);
   const apiPath = `/api/social/crews/${encodeURIComponent(crewId)}`;
   const { shareQuery, accessQuery } = crewAccessQueries(invitationId, share);
   const [publicRevision, setPublicRevision] = useState(0);
@@ -500,7 +500,7 @@ export default function PublicCrewRouteClient({
     return (
       <Shell>
         <section className="crews__notice" role="status">
-          <h1>{socialBoundaryCopy("age_verification_required")}</h1>
+          <h1>{socialBoundaryCopy("onboarding_required")}</h1>
           <Link className="crews__button" href="/social">Set up Social</Link>
         </section>
       </Shell>

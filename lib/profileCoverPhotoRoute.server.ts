@@ -42,7 +42,6 @@ import {
 import {
   mirrorFirstCoverOntoProfile,
   ProfileCoverCapReachedError,
-  ProfileCoverUploadBlockedError,
   profileCoverPhotoStore,
 } from "@/lib/profileCoverPhotoStore";
 import {
@@ -68,8 +67,6 @@ import {
 import { scanUploadedImage } from "@/lib/uploadedImageScan.server";
 import {
   isProfileTombstoned,
-  PROFILE_COVER_OWNER_WRITE_BLOCKED_LINE,
-  profileOwnerImageWriteBlocked,
   profileStore,
   publicProfileFromRecord,
   type ProfileRecord,
@@ -120,14 +117,6 @@ function unavailable(): Response {
   });
 }
 
-function hiddenCoverUploadRefusal(): Response {
-  return publicApiError(
-    PROFILE_COVER_OWNER_WRITE_BLOCKED_LINE,
-    "COVER_HIDDEN",
-    409,
-  );
-}
-
 async function requireOwnedProfile(
   request: Request,
   handle: string,
@@ -174,7 +163,8 @@ function coverPhotoDTOs(
   return covers.map((cover) => ({
     id: cover.id,
     position: cover.position,
-    url: profileImageServePath("cover", cover.profileId, cover.generation),
+    url: cover.moderationState === "approved" ? profileImageServePath("cover", cover.profileId, cover.generation) : "",
+    ...(cover.moderationState === "hidden" ? { removed: true } : {}),
   }));
 }
 
@@ -190,10 +180,10 @@ async function settledReply(
 ): Promise<Response> {
   await mirrorFirstCoverOntoProfile(handle, covers);
   const record = await profileStore().getByHandle(handle);
-  const dtos = coverPhotoDTOs(covers);
+  const dtos = coverPhotoDTOs(await profileCoverPhotoStore().listForOwner(record!.id));
   return jsonNoStore(
     {
-      profile: publicProfileFromRecord(record, { coverUrls: dtos.map((cover) => cover.url) }),
+      profile: publicProfileFromRecord(record, { coverUrls: dtos.filter((cover) => !cover.removed).map((cover) => cover.url) }),
       covers: dtos,
       status: "ready",
     },
@@ -240,7 +230,7 @@ export async function handleProfileCoverPhotoList(
   if (!owned.ok) return owned.response;
 
   try {
-    const covers = await profileCoverPhotoStore().listApproved(owned.profile.id);
+    const covers = await profileCoverPhotoStore().listForOwner(owned.profile.id);
     return jsonNoStore({ status: "ready", covers: coverPhotoDTOs(covers) }, { status: 200 });
   } catch (error) {
     log("warn", "profile_cover.list_failed", {
@@ -269,9 +259,6 @@ export async function handleProfileCoverPhotoUpload(
     return unavailable();
   }
   if (!owned.ok) return owned.response;
-  if (profileOwnerImageWriteBlocked(owned.profile, "cover")) {
-    return hiddenCoverUploadRefusal();
-  }
 
   // Every upload costs a safety scan, which anyone with an Add button can
   // spend, so the budget fails CLOSED.
@@ -387,9 +374,6 @@ export async function handleProfileCoverPhotoUpload(
     if (error instanceof ProfileImageError || error instanceof RequestBodyTooLargeError) {
       return photoError(error);
     }
-    if (error instanceof ProfileCoverUploadBlockedError) {
-      return hiddenCoverUploadRefusal();
-    }
     if (error instanceof ProfileCoverCapReachedError) {
       return publicApiError(profileCoverCapLine(), "COVER_CAP_REACHED", 409);
     }
@@ -433,11 +417,9 @@ export async function handleProfileCoverPhotoDelete(
     if (!removed) {
       return publicApiError(`${SPEC.noun} not found.`, "NOT_FOUND", 404);
     }
-    // Both keys go: the serving object and any staging bytes an earlier
-    // attempt on the same generation left behind.
     try {
       await deps.storage.remove([
-        removed.objectKey,
+        ...(removed.preserveObject ? [] : [removed.objectKey]),
         profileImageStagingKey("cover", owned.profile.id, removed.generation),
       ]);
     } catch (cleanupError) {
@@ -446,7 +428,7 @@ export async function handleProfileCoverPhotoDelete(
       log("warn", "profile_cover.cleanup_failed", {
         handle,
         objectPaths: [
-          removed.objectKey,
+          ...(removed.preserveObject ? [] : [removed.objectKey]),
           profileImageStagingKey("cover", owned.profile.id, removed.generation),
         ],
         error: cleanupError instanceof Error ? cleanupError.message : String(cleanupError),

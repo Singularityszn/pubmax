@@ -289,11 +289,9 @@ const supabaseCommentsStore: CommentsStore = {
   },
 
   async moderate(id, status) {
-    const { data, error } = await admin()
-      .from(TABLE)
-      .update({ status, updated_at: new Date().toISOString() })
-      .eq("id", id)
-      .select("id");
+    let query = admin().from(TABLE).update({ status, updated_at: new Date().toISOString() }).eq("id", id);
+    if (status === "hidden") query = query.neq("status", "visible");
+    const { data, error } = await query.select("id");
     if (error) throw new Error(error.message);
     return (data ?? []).length > 0;
   },
@@ -381,6 +379,7 @@ export const memoryCommentsStore: CommentsStore = {
     for (const rows of memoryRows.values()) {
       const hit = rows.find((r) => r.id === id);
       if (hit) {
+        if (status === "hidden" && hit.status === "visible") return false;
         hit.status = status;
         return true;
       }

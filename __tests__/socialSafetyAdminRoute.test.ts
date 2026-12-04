@@ -113,6 +113,20 @@ describe("GET /api/admin/social-safety", () => {
 });
 
 describe("POST /api/admin/social-safety", () => {
+  it("requires an illegal-content decision before removal", async () => {
+    for (const category of [undefined, "spam", "other"]) {
+      const response = await post({ action: "remove_reported_content", reportId: REPORT, category });
+      expect(response.status).toBe(400);
+      expect(rpc).not.toHaveBeenCalled();
+    }
+    rpc.mockResolvedValue({ data: true, error: null });
+    const response = await post({ action: "remove_reported_content", reportId: REPORT, category: "terrorism" });
+    expect(response.status).toBe(200);
+    expect(rpc).toHaveBeenCalledWith("remove_reported_social_content_admin", {
+      p_staff_role_id: STAFF_ROLE, p_report_id: REPORT, p_category: "terrorism",
+    });
+  });
+
   it("refuses a request without the moderator token and changes nothing", async () => {
     const response = await post({ action: "suspend", profileId: PROFILE, reason: "Threats", reportId: null }, {});
     expect(response.status).toBe(403);

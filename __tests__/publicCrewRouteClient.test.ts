@@ -27,6 +27,7 @@ const state = vi.hoisted(() => ({
     | "unavailable",
   socialLaunchEnabled: true,
   accountRevision: 1,
+  handle: "reader" as string | null,
   privateState: "none" as "none" | "pending" | "member",
   privateStatus: 200,
   privateCode: "not_found",
@@ -135,6 +136,7 @@ vi.mock("@/components/auth/AuthProvider", () => ({
     identityResolved: state.identityResolved,
     providerAuthState: state.providerAuthState,
     accountRevision: state.accountRevision,
+    handle: state.handle,
     session:
       state.provider === "supabase" && state.providerUserId
         ? { user: { id: state.providerUserId } }
@@ -211,6 +213,7 @@ beforeEach(() => {
   state.providerUserId = "clerk-actor-a";
   state.providerAuthState = "authenticated";
   state.accountRevision = 1;
+  state.handle = "reader";
   state.privateState = "none";
   state.privateStatus = 200;
   state.privateCode = "not_found";
@@ -351,12 +354,12 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     },
   );
 
-  it.each([200, 404])("recovers from adult verification with public status %i without showing crawl data", async (publicStatus) => {
+  it.each([200, 404])("recovers after handle setup with public status %i without showing crawl data", async (publicStatus) => {
     state.publicStatus = publicStatus;
     state.privateStatus = 403;
-    state.privateCode = "SOCIAL_ADULT_VERIFICATION_REQUIRED";
+    state.privateCode = "SOCIAL_ONBOARDING_REQUIRED";
     await act(async () => root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null })));
-    expect(container.textContent).toContain("Adult check needed for Social.");
+    expect(container.textContent).toContain("Choose a handle to use Social.");
     expect(container.querySelector('a.crews__button[href="/social"]')?.textContent).toBe("Set up Social");
     expect(container.textContent).not.toContain("Friday in Camden");
     expect(container.textContent).not.toContain("Request to join");
@@ -367,6 +370,22 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     await act(async () => root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null })));
     expect(container.textContent).toContain(publicStatus === 200 ? "Friday in Camden" : `Member detail ${CREW_A}`);
     expect(container.textContent).not.toContain("Set up Social");
+  });
+
+  it("re-reads the crawl when a handle is claimed in the account sheet", async () => {
+    state.handle = null;
+    state.privateStatus = 403;
+    state.privateCode = "SOCIAL_ONBOARDING_REQUIRED";
+    await act(async () => root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null })));
+    await settle();
+    expect(container.textContent).toContain("Choose a handle to use Social.");
+
+    state.privateStatus = 200;
+    state.handle = "newpal";
+    await act(async () => root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null })));
+    await settle();
+    expect(container.textContent).toContain("Friday in Camden");
+    expect(container.textContent).not.toContain("Choose a handle to use Social.");
   });
 
   it("keeps a failed cancellation pending and retries with the same command key", async () => {

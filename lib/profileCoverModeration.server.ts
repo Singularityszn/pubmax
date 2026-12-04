@@ -1,24 +1,9 @@
 import "server-only";
 
-// A cover takedown crosses TWO stores, and this module is the one place that
-// knows it. `profiles.cover_*` is the back-compat mirror the admin console
-// writes; `profile_cover_photos` is the five-photo rotation the serve route also
-// reads. The admin lane used to write only the mirror, so a hidden cover kept
-// being served out of the rotation whose own row was still `approved`.
-//
-// The serve route already refuses terminally on a moderation decision
-// (`lib/profileImageServe.server.ts`), so the bytes stop travelling either way.
-// This mirror is what stops the ROTATION from disagreeing: `listApproved` feeds
-// the public carousel, so without it a hidden backdrop would still be named on
-// the profile card and paint five broken frames.
-//
-// Profile-level cover decisions remain whole-profile. The named rotation-row
-// helper below handles per-photo reports when no mirror exists.
-
-import { log } from "@/lib/log";
 import {
   moderateDurableProfileCoverAcrossStores,
   profileCoverPhotoStore,
+  recordMirrorCoverEvidence,
 } from "@/lib/profileCoverPhotoStore";
 import type { ProfileImageSlot } from "@/lib/profileImageSlots";
 import {
@@ -27,74 +12,63 @@ import {
   profileStore,
 } from "@/lib/profileStore";
 
-/**
- * Apply a moderator decision to an owned image, and for the cover apply the SAME
- * decision to every photo in that profile's rotation. Returns whether the image
- * itself moved or the rotation moved: rotation-only covers have no mirror row
- * but still earn a takedown on every rotation photograph. A rotation sync
- * failure is logged and propagated so the API never reports a partial success.
- */
 export async function moderateProfileImageAcrossStores(
   handle: string,
   slot: ProfileImageSlot,
   action: "hide" | "restore",
   note?: string,
+  staffRoleId?: string | null,
 ): Promise<boolean> {
+  const profile = await profileStore().getByHandle(handle);
+  if (!profile) return false;
+  const image = profileImageState(profile, slot);
+  if (action === "hide") {
+    if (note !== "child_abuse_imagery" && note !== "terrorism") return false;
+    if (!image.reportCount || image.moderatedAt) return false;
+  }
   if (slot === "cover") {
     const durable = await moderateDurableProfileCoverAcrossStores(
       handle,
       action === "hide" ? "hidden" : "approved",
       note,
+      undefined,
+      staffRoleId,
     );
     if (durable !== null) return durable;
   }
+  if (slot !== "cover") return moderateProfileImage(handle, slot, action, note);
+  const mirror = profileImageState(profile, "cover");
+  const rows = action === "hide"
+    ? await profileCoverPhotoStore().listApproved(profile.id)
+    : await profileCoverPhotoStore().listHidden();
+  const matching = rows.find((row) => row.profileId === profile.id && row.generation === mirror.generation);
+  if (!matching && (!mirror.objectKey || !mirror.generation)) return false;
   const ok = await moderateProfileImage(handle, slot, action, note);
-  if (slot !== "cover") return ok;
-
-  let rotationMoved = 0;
-  try {
-    const profile = await profileStore().getByHandle(handle);
-    if (!profile) {
-      if (!ok) return false;
-      throw new Error("Profile cover sync target is missing.");
-    }
-    // A restore with no mirror image left nothing to put back on the profile row.
-    if (action === "restore" && !ok) return false;
-    rotationMoved = await profileCoverPhotoStore().moderateAllForProfile(
-      profile.id,
-      action === "hide" ? "hidden" : "approved",
-      note,
-    );
-  } catch (error) {
-    log("warn", "profile_cover.moderation_sync_failed", {
-      handle,
-      action,
-      reason: error instanceof Error ? error.message : String(error),
-    });
-    throw error;
-  }
-  return ok || rotationMoved > 0;
+  if (ok && matching) await profileCoverPhotoStore().moderate(matching.id, action === "hide" ? "hidden" : "approved", note);
+  if (ok && !matching && action === "hide" && note) recordMirrorCoverEvidence(profile, note);
+  return ok;
 }
 
-/** Apply a moderator decision to one rotation row. Rows reported through the
- * carousel have no profile-mirror handle when mirroring failed, so the admin
- * lane must address the row by id. When the row is the current mirror, retain
- * the whole-profile decision so the two cover stores cannot disagree. */
 export async function moderateProfileCoverPhotoAcrossStores(
   handle: string,
   coverId: string,
   action: "hide" | "restore",
   note?: string,
+  staffRoleId?: string | null,
 ): Promise<boolean> {
   const profile = await profileStore().getByHandle(handle);
   if (!profile) return false;
 
   const cover = await profileCoverPhotoStore().getById(coverId);
   if (!cover || cover.profileId !== profile.id) return false;
+  if (action === "hide" && (note !== "child_abuse_imagery" && note !== "terrorism"
+    || !cover.reportCount || cover.moderatedAt)) return false;
 
+  const durable = await moderateDurableProfileCoverAcrossStores(handle, action === "hide" ? "hidden" : "approved", note, coverId, staffRoleId);
+  if (durable !== null) return durable;
   const mirror = profileImageState(profile, "cover");
   if (mirror.objectKey && mirror.generation === cover.generation) {
-    return moderateProfileImageAcrossStores(handle, "cover", action, note);
+    await profileStore().moderateOwnedImage(handle, "cover", action, note, cover.generation);
   }
 
   return profileCoverPhotoStore().moderate(

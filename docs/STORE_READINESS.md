@@ -208,7 +208,7 @@ Answer as follows. Everything not listed is None / No.
 | **Capability: Messaging and Chat** | **Yes** (`/messages`, a one-to-one thread with photo and pub attachments) |
 | **Capability: Advertising** | No |
 | In-app control: Parental Controls | None |
-| In-app control: Age Assurance | The app takes every account to be an adult on one recorded tap (`accountIsAdult`, `lib/socialLaunch.ts`). Declare it as the self-assertion it is, not as verification. |
+| In-app control: Age Assurance | Sign-up, Social and messaging have no age check or age-confirmation step. An 18+ self-confirmation remains for price submissions, photo walls, check-ins, table requests and Pal creation. |
 | Made for Kids | No |
 
 **Expected result: 18+.** Frequent alcohol references alone produce 18+.
@@ -221,6 +221,12 @@ moderation, blocking, account deletion and a public support contact. All five
 exist (`lib/siteContact.mjs` owns the address); make sure a reviewer can reach
 each one without an account where the surface allows it. The support mailbox
 itself must answer before submission: see section 8, "Before either store".
+
+For Apple 1.2, Social checks uploaded images for sexual content and graphic
+violence before publishing. It sends the image to OpenAI without the post text,
+caption, alt text or tags. A flagged image is refused. Social videos publish
+without screening. Users can report content
+and block accounts in the app. Staff can remove reported content.
 
 ### Google Play (IARC questionnaire)
 

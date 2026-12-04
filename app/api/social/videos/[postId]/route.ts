@@ -1,10 +1,11 @@
 import { publicApiError } from "@/lib/apiError";
 import { isLimited } from "@/lib/pintDrops";
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
-import { socialPostStore } from "@/lib/socialPostStore";
+import { SIGNED_OUT_MEDIA_READER, socialPostStore } from "@/lib/socialPostStore";
+import { socialLondonLaneOpen } from "@/lib/socialLondonLane.server";
 import { socialPostVideoStore } from "@/lib/socialPostVideoStore";
 import { rangedVideoResponse } from "@/lib/socialVideoRange";
-import { hashActor } from "@/lib/supabase";
+import { clientIp, hashActor, hashIp } from "@/lib/supabase";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,23 +33,25 @@ async function serve(
   access: Awaited<ReturnType<typeof requireVerifiedSocialActor>>,
   context: Context,
 ): Promise<Response> {
-  if (!access.ok) return missing();
   const { postId } = await context.params;
   if (!UUID.test(postId)) return missing();
-  const key = `social-video-play:${hashActor(access.actor.profileId)}`;
+  if (!access.ok && !socialLondonLaneOpen()) return missing();
+  const viewer = access.ok ? access.actor : SIGNED_OUT_MEDIA_READER;
+  const key = access.ok ? `social-video-play:${hashActor(access.actor.profileId)}` : `social-london-video:${hashIp(clientIp(request))}`;
   if (await isLimited(key, key, 240, 60_000)) return missing();
   try {
-    const post = await socialPostStore().read(postId, access.actor);
-    if (!post) return missing();
+    if (access.ok) {
+      if (!(await socialPostStore().read(postId, access.actor))) return missing();
+    } else if (!(await socialPostStore().londonLaneHasPost(postId))) return missing();
     if (new URL(request.url).searchParams.get("asset") === "poster") {
-      const poster = await socialPostVideoStore().poster(postId, access.actor);
+      const poster = await socialPostVideoStore().poster(postId, viewer);
       if (!poster) return missing();
       const headers = { "Cache-Control": "private, no-store" };
       return "redirect" in poster
         ? new Response(null, { status: 302, headers: { ...headers, Location: poster.redirect } })
         : new Response(poster.bytes, { headers: { ...headers, "Content-Type": "image/jpeg", "X-Content-Type-Options": "nosniff" } });
     }
-    const playback = await socialPostVideoStore().playback(postId, access.actor);
+    const playback = await socialPostVideoStore().playback(postId, viewer);
     if (!playback) return missing();
     if ("redirect" in playback) {
       return new Response(null, { status: 302, headers: { Location: playback.redirect, "Cache-Control": "private, no-store" } });

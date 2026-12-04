@@ -88,6 +88,7 @@ export type ProfileCoverPhoto = {
   reportReason?: string;
   moderatedAt?: string;
   moderatorNote?: string;
+  preserveObject?: boolean;
 };
 
 /** What the owner's own editor reads for one cover. No storage key, ever. */
@@ -95,6 +96,7 @@ export type ProfileCoverPhotoDTO = {
   id: string;
   position: number;
   url: string;
+  removed?: boolean;
 };
 
 /** The fields a writer supplies. `position` is derived, never client-supplied. */

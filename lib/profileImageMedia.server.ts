@@ -241,8 +241,12 @@ export async function purgeProfileImageObjects(
   storage: ProfileImageStorage = supabaseProfileImageStorage,
   knownKeys: string[] = [],
 ): Promise<string[]> {
+  const evidence = slot === "cover"
+    ? await (await import("@/lib/profileCoverCleanup.server")).detachCoversForPurge(profileId)
+    : [];
   const listed = storage.listImageKeys ? await storage.listImageKeys(slot, profileId) : [];
-  const keys = Array.from(new Set([...knownKeys, ...listed].filter(Boolean)));
+  const retained = new Set(evidence);
+  const keys = Array.from(new Set([...knownKeys, ...listed].filter((key) => Boolean(key) && !retained.has(key))));
   if (keys.length === 0) return [];
   await storage.remove(keys);
   return keys;

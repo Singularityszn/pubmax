@@ -205,14 +205,15 @@ describe("moderation writes with session credentials", () => {
     const cookie = await loginCookie();
     const { ADMIN_SESSION_MAX_AGE_SEC } = await import("@/lib/adminAuth");
     const { POST: moderate } = await import("@/app/api/admin/comments/route");
-    const { commentsStore } = await import("@/lib/commentsStore");
+    const { commentsStore, __addMemoryCommentForTest } = await import("@/lib/commentsStore");
     const store = commentsStore();
-    const comment = await store.addComment({
-      pintDropId: "session-expiry-drop",
+    __addMemoryCommentForTest("session-expiry-drop", {
       handle: "Moderator test",
       body: "Moderated row",
       actorHash: "session-expiry-actor",
+      status: "hidden",
     });
+    const comment = (await store.listForReview("hidden")).find((row) => row.pintDropId === "session-expiry-drop")!;
     const decision = (
       action: "restore" | "keep_hidden",
       headerToken?: string,
@@ -236,7 +237,7 @@ describe("moderation writes with session credentials", () => {
     expect(await store.listForReview("hidden")).toEqual([expect.objectContaining({ id: comment.id })]);
 
     expect((await moderate(decision("restore", "test-admin-secret"))).status).toBe(200);
-    expect(await store.listComments("session-expiry-drop")).toEqual([comment]);
+    expect(await store.listComments("session-expiry-drop")).toEqual([expect.objectContaining({ id: comment.id, body: comment.body })]);
     expect(await store.listForReview("hidden")).toEqual([]);
   });
 });
