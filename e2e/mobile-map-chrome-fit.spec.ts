@@ -1407,7 +1407,7 @@ for (const width of [641, 1440]) {
       if (expanded) await expect(credit).toContainText("Pub data © OpenStreetMap contributors (ODbL)");
     }
     await page.goto("/map/london?sel=venue-xjf3n0");
-    const share = page.locator('.mapDrawer.right').getByRole("button", { name: /^Share / });
+    const share = page.locator('.mapDrawer.right [data-venue-share]');
     await expect(share).toBeVisible({ timeout: 45_000 });
     await expect.poll(() => ownsHit(share)).toBe(true);
   });
