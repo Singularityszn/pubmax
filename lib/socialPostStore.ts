@@ -143,7 +143,7 @@ type Cursor = {
 
 export type SocialPostStore = {
   /** When each of the author's approved, visible memories was posted. */
-  approvedMemoryDates(profileId: string): Promise<string[]>;
+  approvedMemoryDates(profileId: string, scope?: "self" | "mutual" | "other"): Promise<string[]>;
   create(actor: SocialPostActor, fields: SocialPostFields, options?: SocialPostCreateOptions): Promise<SocialPostDTO>;
   edit(
     id: string,
@@ -547,9 +547,9 @@ export function createMemorySocialPostStore(options: {
   const relationships = options.relationships ?? defaultRelationships;
 
   return {
-    async approvedMemoryDates(profileId) {
+    async approvedMemoryDates(profileId, scope = "self") {
       return [...rows.values()]
-        .filter((post) => post.authorProfileId === profileId && post.kind === "standard" && post.status === "visible" && post.moderationState === "approved")
+        .filter((post) => post.authorProfileId === profileId && post.kind === "standard" && post.status === "visible" && post.moderationState === "approved" && (scope === "self" || (!post.nameHidden && (post.visibility === "public" || (scope === "mutual" && post.visibility === "friends")))))
         .map((post) => post.createdAt);
     },
     async create(actor, fields, createOptions = {}) {
@@ -947,20 +947,22 @@ async function taggedDiscoverPage(
 }
 
 export const supabaseSocialPostStore: SocialPostStore = {
-  async approvedMemoryDates(profileId) {
+  async approvedMemoryDates(profileId, scope = "self") {
     return durableOrMemory(async () => {
       const dates: string[] = [];
       for (let start = 0; ; start += 500) {
-        const { data, error } = await requireSupabaseAdmin().from("social_posts")
+        let query = requireSupabaseAdmin().from("social_posts")
           .select("created_at")
-          .eq("author_profile_id", profileId).eq("kind", "standard").eq("status", "visible").eq("moderation_state", "approved")
+          .eq("author_profile_id", profileId).eq("kind", "standard").eq("status", "visible").eq("moderation_state", "approved");
+        if (scope !== "self") query = query.eq("author_name_hidden", false).in("visibility", scope === "mutual" ? ["public", "friends"] : ["public"]);
+        const { data, error } = await query
           .order("created_at", { ascending: false }).order("id", { ascending: false })
           .range(start, start + 499);
         if (error || !data) throw error ?? new Error("Memory dates unavailable");
         dates.push(...data.map((row) => row.created_at));
         if (data.length < 500) return dates;
       }
-    }, () => memorySocialPostStore.approvedMemoryDates(profileId), false);
+    }, () => memorySocialPostStore.approvedMemoryDates(profileId, scope), false);
   },
   async create(actor, fields, createOptions = {}) {
     if (createOptions.video) {

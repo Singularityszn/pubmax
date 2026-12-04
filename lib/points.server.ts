@@ -58,13 +58,15 @@ export type PointsDeps = Pick<
   drinkReviews(ownerHandle: string): Promise<number>;
   pubReviews(ownerHandle: string): Promise<number>;
   /** When each approved memory was posted. */
-  memories(profileId: string): Promise<string[]>;
+  memories(profileId: string, scope: MemoryScope): Promise<string[]>;
   planActivity(userId: string): Promise<PlanActivityDates>;
   /** The pubs we list in each London postcode district. */
   londonDistricts(): Promise<ReadonlyMap<string, readonly string[]>>;
   /** Every challenge's targets, from the pubs we list in London. */
   challenges(): Promise<ChallengeSet>;
 };
+
+export type MemoryScope = "self" | "mutual" | "other";
 
 type PointsOwner = Pick<ProfileRecord, "handle"> & Partial<ProfileRecord>;
 
@@ -112,8 +114,9 @@ export type PointsStandingWithVisits = PointsStanding & { visited: ReadonlySet<s
 export async function readPointsStandingWithVisits(
   owner: PointsOwner,
   deps: PointsDeps = defaultPointsDeps(),
+  scope: MemoryScope = "self",
 ): Promise<PointsStandingWithVisits> {
-  const { breakdown, visited } = await readPointsRecords(owner, deps);
+  const { breakdown, visited } = await readPointsRecords(owner, deps, scope);
   return { status: breakdown.status, total: breakdown.total, level: breakdown.level, visited };
 }
 
@@ -135,6 +138,7 @@ function profilePoints(owner: PointsOwner, userId: string, handle: string) {
 async function readPointsRecords(
   owner: PointsOwner,
   deps: PointsDeps,
+  scope: MemoryScope = "self",
 ): Promise<{ breakdown: PointsBreakdown; visited: ReadonlySet<string> }> {
   const handle = normalizeHandle(owner.handle);
   const userId = owner.userId?.trim() || "";
@@ -151,7 +155,7 @@ async function readPointsRecords(
     settle(() => deps.venueAliases(), (venueId: string) => venueId),
     readAwards ? readDrops.then(() => settle(readAwards, null)) : none(null),
     handle ? settle(() => deps.pubReviews(handle), 0) : none(0),
-    owner.id ? settle(() => deps.memories(owner.id!), [] as string[]) : none([] as string[]),
+    owner.id ? settle(() => deps.memories(owner.id!, scope), [] as string[]) : none([] as string[]),
     userId ? settle(() => deps.planActivity(userId), noPlans) : none(noPlans),
   ]);
 
@@ -202,8 +206,9 @@ async function readPointsRecords(
 export async function readPointsStanding(
   owner: PointsOwner,
   deps: PointsDeps = defaultPointsDeps(),
+  scope: MemoryScope = "self",
 ): Promise<PointsStanding> {
-  const { status, total, level } = await readPointsBreakdown(owner, deps);
+  const { breakdown: { status, total, level } } = await readPointsRecords(owner, deps, scope);
   return { status, total, level };
 }
 
@@ -305,7 +310,7 @@ function defaultPointsDeps(): PointsDeps {
     fixedPubs: (ownerUserId) => venueCorrectionsStore().countResolvedForOwner(ownerUserId),
     drinkReviews: (ownerHandle) => ratingsStore().countDrinkReviews(ownerHandle),
     pubReviews: (ownerHandle) => ratingsStore().countPubReviews(ownerHandle),
-    memories: (profileId) => socialPostStore().approvedMemoryDates(profileId),
+    memories: (profileId, scope) => socialPostStore().approvedMemoryDates(profileId, scope),
     planActivity: readPlanActivityDates,
     londonDistricts: readLondonDistrictPubs,
     challenges: readChallengeSet,
