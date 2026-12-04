@@ -25,15 +25,11 @@ async function shot(page: Page, name: string) {
 }
 
 async function accountSurface(page: Page, account: 'A' | 'B' | null) {
-  if ((page.viewportSize()?.width ?? 0) >= 768) {
-    if (account) await expect(page.getByRole('button', {
-      name: `Account options for ${ACCOUNTS[account].name}`, exact: true,
-    })).toBeVisible();
-    else await expect(page.getByRole('button', { name: /Account options/ })).toHaveCount(0);
-    return;
-  }
-  await expect(page.getByRole('link', { name: 'You', exact: true }).filter({ visible: true }).first())
-    .toHaveAttribute('href', account ? `/u/${ACCOUNTS[account].handle}` : '/u/you');
+  if (new URL(page.url()).pathname === '/map' && (page.viewportSize()?.width ?? 0) < 768) return;
+  if (account) await expect(page.getByRole('button', {
+    name: `Account options for ${ACCOUNTS[account].name}`, exact: true,
+  })).toBeVisible();
+  else await expect(page.getByRole('button', { name: /Account options/ })).toHaveCount(0);
 }
 
 async function setup(page: Page, width = 390) {

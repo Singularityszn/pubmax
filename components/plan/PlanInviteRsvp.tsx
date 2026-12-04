@@ -548,6 +548,12 @@ export default function PlanInviteRsvp({
     submitRsvpRef.current = submitRsvp;
   }, [submitRsvp]);
   useEffect(() => {
+    if (replayMissing) {
+      setRsvpError("Pick your reply again and send it.");
+      dropPendingReplyFromAddress();
+    }
+  }, [replayMissing]);
+  useEffect(() => {
     if (!accountReady || pendingReplyHandled.current || !replayTapped) return;
     const replay = captureInviteAccount(() => viewerId.current);
     if (!replay.same()) return;
