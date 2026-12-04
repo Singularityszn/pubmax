@@ -383,9 +383,11 @@ export async function clearSampleResidue(page: Page, routePath: string): Promise
 
 /** Runs one route's primary interaction, so the probe has an INP to report. */
 export async function exercisePrimaryAction(page: Page, routePath: string): Promise<boolean> {
-  const interaction = PRIMARY_INTERACTIONS[routePath];
+  const actualPath = new URL(page.url()).pathname;
+  const interactionPath = routePath === "/" && actualPath === "/map" ? "/map" : routePath;
+  const interaction = PRIMARY_INTERACTIONS[interactionPath];
   if (!interaction) return false;
-  const phoneMap = routePath === "/map" && page.viewportSize()?.width === VITALS_DEVICES.mobile.viewport.width;
+  const phoneMap = interactionPath === "/map" && page.viewportSize()?.width === VITALS_DEVICES.mobile.viewport.width;
   const control = phoneMap
     ? await mobileMapShellControl(page, "more")
     : page.locator(interaction.selector).first();
