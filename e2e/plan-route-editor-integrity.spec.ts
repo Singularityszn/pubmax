@@ -140,8 +140,8 @@ test("My crawls opens a saved crawl from the profile", async ({ page, ownClientI
     ? { id: ACCOUNTS.A.id, handle, name: "Sam" } : null);
   await page.route((url) => url.pathname === "/api/plans", (route) => route.fulfill({
     json: {
-      crawls: [{ id: planId, title: "Route editor integrity", startTime: "2026-12-10T19:00:00Z" }],
-      next: null,
+      plans: [{ id: planId, title: "Route editor integrity", startTime: "2026-12-10T19:00:00Z" }],
+      total: 1,
     },
   }));
 
