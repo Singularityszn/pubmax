@@ -15,7 +15,8 @@ import {
 } from "@/lib/mapExperienceLens";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { compactVenueAnchor, type CompactVenueAnchor } from "@/lib/venueAnchorPresentation";
-import { comparableLensPrice } from "@/lib/comparableVenuePint";
+import { comparableLensPrice, selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
+import { isComparablePintServing } from "@/lib/comparablePint.mjs";
 import { measureNamedInDrinkText } from "@/lib/drinkMeasureText.mjs";
 import { priceStandingFor } from "@/lib/priceTier";
 import { venueBundlePrices, venuePriceLane, venuePriceLaneObservedGbp, venueSourcedPrice } from "@/lib/venuePriceLane";
@@ -234,7 +235,8 @@ export function mapVenueListSortPrice(
       : null;
   }
   const lane = mapVenuePintLane(venue, venueSignals, zoneIndex);
-  return (lane?.lane === "listed" || lane?.lane === "sourced" || lane?.lane === "contributor" || measureNamedInDrinkText(venue.anchorLabel) === null)
+  return (lane?.lane === "listed" || lane?.lane === "sourced" || lane?.lane === "contributor" ||
+    (measureNamedInDrinkText(venue.anchorLabel) === null && isComparablePintServing(selectedVenuePintEvidence(venue))))
     ? mapVenueListPintFigure(venue, venueSignals, zoneIndex, maxPrice)
     : null;
 }
