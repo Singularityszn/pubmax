@@ -23,7 +23,7 @@ test("the performance page keeps the browser cache when the route list includes 
   if (!address || typeof address === "string") throw new Error("Local cache server did not start");
   const origin = `http://127.0.0.1:${address.port}`;
   try {
-    await preparePerfPage(page, origin, { ...PERFORMANCE_BUDGETS.method, thirdPartyBlocked: false, cpuThrottleRate: 1, network: undefined }, [
+    await preparePerfPage(page, origin, { ...PERFORMANCE_BUDGETS.method, thirdPartyBlocked: false, cpuThrottleRate: 1, network: { ...PERFORMANCE_BUDGETS.method.network, profile: "loopback" } }, [
       { path: "/", readySelector: "main" },
       { path: "/today", readySelector: "main", account: "claimed" },
     ]);
