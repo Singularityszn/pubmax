@@ -102,7 +102,7 @@ describe("phone list price evidence", () => {
     expect(mapVenueListCheapest(venues)).toMatchObject({ venue: { id: "pint" }, priceGbp: 5 });
   });
   it("does not attach an anchor to an old listed price", () => {
-    const bar = { ...venue({ id: "old", kind: "bar", cheapestPrice: 3.4, anchorLabel: "Half pint lager", anchorObservedAt: RECENT_READ, anchorSourceUrl: "https://example.com/menu" }), bundlePrices: { listed: {
+    const bar = { ...venue({ id: "old", kind: "bar", cheapestPrice: null, anchorLabel: "Half pint lager", anchorObservedAt: RECENT_READ, anchorSourceUrl: "https://example.com/menu" }), bundlePrices: { listed: {
       priceGbp: 4, sourceUrl: "https://example.com/menu", observedAt: "2020-01-01", servingSize: "pint",
     } } };
     expect(phoneRow([bar], null)?.priceEvidence).toEqual({ priceGbp: 4, priceLabel: "£4.00" });

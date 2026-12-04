@@ -159,11 +159,11 @@ describe("what may win a cheapest line", () => {
   });
 
   it("never lets a row with no publisher or no read day win", () => {
-    expect(bundle([row({ publisher: null, priceGbp: 1.5 })])).toEqual([]);
-    expect(bundle([row({ publisher: "   ", priceGbp: 1.5 })])).toEqual([]);
-    expect(bundle([row({ observedAt: "not a day", priceGbp: 1.5 })])).toEqual([]);
-    expect(bundle([row({ sourceUrl: null, priceGbp: 1.5 })])).toEqual([]);
-    expect(bundle([row({ observedAt: "2024-06-01T10:00:00.000Z", priceGbp: 1.5 })])).toMatchObject([{ priceGbp: 1.5 }]);
+    expect(bundle([row({ publisher: null, priceGbp: 3.5 })])).toEqual([]);
+    expect(bundle([row({ publisher: "   ", priceGbp: 3.5 })])).toEqual([]);
+    expect(bundle([row({ observedAt: "not a day", priceGbp: 3.5 })])).toEqual([]);
+    expect(bundle([row({ sourceUrl: null, priceGbp: 3.5 })])).toEqual([]);
+    expect(bundle([row({ observedAt: "2024-06-01T10:00:00.000Z", priceGbp: 3.5 })])).toMatchObject([{ priceGbp: 3.5 }]);
   });
 
   it("never lets a half, a third or a bottle stand for a pint, and never scales one", () => {
@@ -192,7 +192,7 @@ describe("what may win a cheapest line", () => {
     expect(londonHuntPints([londonVenue("venue-lon9", "Railway Club", 1.1)], NOW)).toEqual([]);
   });
 
-  it("reads the London list the way the landing's pub card does: listed, published and dated", () => {
+  it("reads the London list the way the landing's pub card does: listed, published and dated, however old", () => {
     const pints = londonHuntPints(
       [
         londonVenue("venue-lon1", "The Listed Lion", 2.09),
@@ -217,6 +217,20 @@ describe("what may win a cheapest line", () => {
         standing: "listed",
         lane: "london-list",
         mapHref: "/map?sel=venue-lon1",
+      },
+      {
+        venueId: "venue-lon4",
+        pubName: "The Stale Stag",
+        cityId: "london",
+        placeName: "London",
+        priceGbp: 1.7,
+        drinkLabel: "JAIPUR",
+        servingSize: "pint",
+        publisher: { label: "Pint Prices", url: "https://www.pint-prices.com/pub/x" },
+        observedOn: "2024-01-01",
+        standing: "listed",
+        lane: "london-list",
+        mapHref: "/map?sel=venue-lon4",
       },
     ]);
   });
