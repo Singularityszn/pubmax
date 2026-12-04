@@ -186,7 +186,7 @@ export const DATA_CREDITS: readonly DataCredit[] = [
     name: "SpoonMe",
     sourceUrl: "https://spoonme.vercel.app/report",
     licence: null,
-    attribution: "Oliver Clegg's SpoonMe report, credited and linked wherever its ranking is printed. It states no licence.",
+    attribution: "Oliver Clegg's SpoonMe report. It states no licence.",
     usedFor: "The Spoons value ranking, which is SpoonMe's reading of Wetherspoon menus, never ours.",
     packMarks: [],
   },

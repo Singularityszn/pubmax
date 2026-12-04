@@ -6,9 +6,8 @@
 // it and we could not: our own Wetherspoon directory carries no drink prices,
 // because the chain publishes none on the web (lib/wetherspoons.ts records the
 // probe at length), and the UK price bundle carries no drink name, no serving
-// size and no strength on any of its rows. Units need all three. So this lane
-// is credited and linked wherever it is printed, and it may never wear the
-// authority a price of ours wears.
+// size and no strength on any of its rows. Units need all three. This lane
+// may never wear the authority a price of ours wears.
 //
 // WHAT WE DO OWN IS THE ARITHMETIC. scripts/spoonme/import-report.mjs re-costs
 // every basket from its own lines, re-adds every unit, re-checks the £10
@@ -461,13 +460,6 @@ export function spoonsValueLede(
   const usual = modal === null ? "" : ` Most pubs pour ${formatUnits(modal)}.`;
   return `${swing}${usual} ${SPOONS_VALUE_RESPONSIBLE_LINE}`;
 }
-
-/** The linked name in the credit wherever an imported figure is printed. */
-export function spoonsValueCreditLine(credit: SpoonsValueCredit): string {
-  return `${credit.publisher} by ${credit.author}`;
-}
-
-export const SPOONS_VALUE_CREDIT_LEAD = "Ranking method after ";
 
 export const SPOONS_VALUE_NOT_AFFILIATED_LINE = "Not connected to J D Wetherspoon plc.";
 
