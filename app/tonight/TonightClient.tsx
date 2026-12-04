@@ -323,6 +323,17 @@ function useInitialListings(
   };
 }
 
+function listingsAreUnavailable(
+  liveStatus: Parameters<typeof tonightLiveReadUnavailable>[0],
+  liveOut: Parameters<typeof tonightLiveReadUnavailable>[1],
+  status: Parameters<typeof tonightLiveReadUnavailable>[0],
+  outAnswer: Parameters<typeof tonightLiveReadUnavailable>[1],
+  listingCount: number,
+) {
+  return tonightLiveReadUnavailable(liveStatus, liveOut, listingCount) ||
+    tonightLiveReadUnavailable(status, outAnswer, listingCount);
+}
+
 export default function TonightClient({
   quietPint = null,
   softPlansWindow = false,
@@ -529,8 +540,7 @@ export default function TonightClient({
     row.kind !== "deal" && tonightChainLaneOf(row) !== null
   ));
   const listingCount = primaryListingRows.length + secondaryMusic.length;
-  const listingsUnavailable = tonightLiveReadUnavailable(liveWhatsOn.status, liveOut, listingCount) ||
-    tonightLiveReadUnavailable(status, outAnswer, listingCount);
+  const listingsUnavailable = listingsAreUnavailable(liveWhatsOn.status, liveOut, status, outAnswer, listingCount);
   const creditedGroups = useMemo(() => {
     const music = new Set(secondaryMusic);
     const primary = new Set(grouped.map((group) => group.row));
