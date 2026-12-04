@@ -1,7 +1,7 @@
 import { authedActionFetch } from "@/lib/authedFetch";
 import { normalizeHandle } from "@/lib/handleNormalize";
 import { discardBody } from "@/lib/responseBody";
-import { splitWithInput } from "@/lib/pintDropWithTags";
+import { splitWithInput, WITH_TAG_MAX } from "@/lib/pintDropWithTags";
 import type { Visibility } from "@/lib/spill";
 
 /**
@@ -65,6 +65,7 @@ export async function proposeWithTags(dropId: string, handles: readonly unknown[
     const handle = typeof raw === "string" ? normalizeHandle(raw) : "";
     if (!handle || wanted.includes(handle) || sentPairs.has(pairKey(dropId, handle))) continue;
     wanted.push(handle);
+    if (wanted.length >= WITH_TAG_MAX) break;
   }
   if (wanted.length === 0) return false;
   // Claimed before the first await, so two calls in one task send once.

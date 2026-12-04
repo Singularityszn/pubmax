@@ -3,7 +3,7 @@
 import { useId } from "react";
 
 import { useMessageRecipientSearch } from "@/components/messages/useMessageRecipientSearch";
-import { splitWithInput } from "@/lib/pintDropWithTags";
+import { splitWithInput, WITH_TAG_MAX } from "@/lib/pintDropWithTags";
 
 import "./withTagField.css";
 
@@ -39,6 +39,7 @@ export default function WithTagField({ value, onChange, tagsAllowed, subject = "
   const token = currentWithToken(value);
   const searching = tagsAllowed && token.startsWith("@") && search.status !== "idle";
   const { handles } = splitWithInput(value);
+  const full = handles.length >= WITH_TAG_MAX;
 
   return (
     <div className="spillTextField withTagField">
@@ -78,7 +79,7 @@ export default function WithTagField({ value, onChange, tagsAllowed, subject = "
               key={match.handle}
               type="button"
               className="withTagMatch"
-              disabled={handles.includes(match.handle)}
+              disabled={full || handles.includes(match.handle)}
               onClick={() => {
                 onChange(pickWithHandle(value, match.handle));
                 search.changeQuery("");
