@@ -40,7 +40,7 @@ async function sendPlanEditNotice(planId: string): Promise<void> {
   if (!await pushTokenStore().claimPlanStartAlert(planId, contentHash, start.venueId, state.plan.plan.startTime)) return;
   if (await alertPushLimited(`plan-edit-push:${planId}`, PLAN_EDIT_PUSH_LIMIT, PLAN_EDIT_PUSH_WINDOW_MS)) return;
 
-  await notifyPlanUpdate(
+  const result = await notifyPlanUpdate(
     { planId, reason: "start_changed", title, body, useCallerCopy: true },
     async (userIds) => {
       const allowed = await Promise.all([...new Set(userIds)].map(async (userId) => {
@@ -57,10 +57,10 @@ async function sendPlanEditNotice(planId: string): Promise<void> {
       const matches = Boolean(currentStart && current.ok && current.plan &&
         canonicalBundledVenueId(currentStart.venueId) === canonicalBundledVenueId(start.venueId) &&
         current.plan.plan.startTime === state.plan!.plan.startTime);
-      if (!matches) await pushTokenStore().releasePlanStartAlert(planId, contentHash);
       return matches;
     },
   );
+  if (result.targeted === 0) await pushTokenStore().releasePlanStartAlert(planId, contentHash);
 }
 
 export function deferPlanEditNotice(planId: string): void {
