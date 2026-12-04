@@ -513,7 +513,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   const routeAuthority = pendingAuthority ?? localAuthority;
   const anchoredPlan = Boolean(state.plan.anchorVenueId && state.plan.anchorSource);
   const isHost = Boolean(memberToken && role === "host");
-  const canEditByHand = isHost && !anchoredPlan;
+  const canEditByHand = isHost;
   const canCollaborate = Boolean(memberToken && collaborationAuthorized);
   const canBeginEditing = canBeginPlanRouteEdit({
     hasMemberToken: Boolean(memberToken),
@@ -537,7 +537,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   const canSaveDraft = validRouteDraft(draftStops)
     && hasRouteChanged
     && routeRevision !== null
-    && (!anchoredPlan || routeAuthority !== null);
+    && (!anchoredPlan || draftStops[0]?.venueId === state.plan.anchorVenueId);
   const canonicalRouteStops = canonicalStops.map((stop, index) => ({
     venueId: stop.venueId,
     venueName: stop.venueName,
@@ -768,7 +768,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
         <h3 id="plan-route-editor-title">Route preview</h3>
         <p>{anchoredPlan ? "Review the new route. Stop 1 stays put." : canEditByHand && !showSuggestions ? null : "Swap a stop to try a different pub."} {isHost ? "Nothing changes for the crew until you save." : "The route stays unchanged until the host accepts your proposal."}</p>
         {canEditByHand && !showSuggestions ? (
-          <PlanSavedStopEditor stops={draftStops} disabled={saving || loadingPreview || refreshingRoute}
+          <PlanSavedStopEditor lockedFirstVenueId={state.plan.anchorVenueId} stops={draftStops} disabled={saving || loadingPreview || refreshingRoute}
             cityId={state.context?.nightArea ? tryGetNightArea(state.context.nightArea)?.cityId : undefined}
             allowPintPrices={!state.context || planUsesPintPrices(state.context)}
             onChange={updateManualStops} />

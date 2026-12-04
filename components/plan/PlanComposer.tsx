@@ -3176,6 +3176,8 @@ function PlanComposerForm({
     if (activityRef.current !== "idle") return;
     pendingDraftSave.current = true;
     setStops(next);
+    setGroundingProof(null);
+    setCreateOperationKey(null);
     setRouteStatus(message);
   }
 
@@ -3574,7 +3576,7 @@ function PlanComposerForm({
         cityId: acceptedCityId,
         stops: completeStops,
         groundingProof,
-        planAnchor,
+        planAnchor: groundingProof ? planAnchor : null,
         context: savedContext,
       });
       const attempt = await prepareCreateOperation(createPayload, signal);
@@ -4013,9 +4015,7 @@ function PlanComposerForm({
         </button>
       </div>
       <p className="planResult__summary" data-testid="plan-route-summary">{summaryLine}</p>
-      {!heldVenueId && !planAnchor ? (
-        <Button type="button" variant="secondary" disabled={lockBusy} onClick={editGeneratedStops}>Edit stops</Button>
-      ) : null}
+      <Button type="button" variant="secondary" disabled={lockBusy} onClick={editGeneratedStops}>Edit stops</Button>
       {routeStatusLine}
       {routeStaleNotice}
     </section>
@@ -4054,8 +4054,6 @@ function PlanComposerForm({
 
   function editGeneratedStops() {
     pendingDraftSave.current = true;
-    setGroundingProof(null);
-    setCreateOperationKey(null);
     setRouteSorted(false);
     setRouteStale(false);
     setCultureOpener(null);
@@ -4078,6 +4076,7 @@ function PlanComposerForm({
       <fieldset className="planOwnCrawl__controls" disabled={submitting}>
         <PlanManualStops
           stops={stops}
+          lockedFirstVenueId={heldVenueId ?? planAnchor?.venueId}
           displayStops={priceStops}
           venues={venues}
           measured={measured}

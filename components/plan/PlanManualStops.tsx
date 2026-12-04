@@ -12,9 +12,10 @@ import type { PlanVenueOption } from "@/lib/planVenueOptions";
 type Prices = Pick<PlanStopListProps, "publicPriceAbsent" | "zoneIndex" | "allowPintPrices">;
 
 export default function PlanManualStops({
-  stops, displayStops = stops, venues, measured, onChange, indexStatus, onRetry, prices,
+  stops, displayStops = stops, venues, measured, onChange, indexStatus, onRetry, prices, lockedFirstVenueId,
 }: {
   stops: DraftStop[];
+  lockedFirstVenueId?: string | null;
   displayStops?: readonly DraftStop[];
   venues: readonly PlanVenueOption[];
   measured: PlanStopListProps["measured"];
@@ -53,7 +54,7 @@ export default function PlanManualStops({
         <fieldset className="planComposer__stops">
           <legend>Stops</legend>
           {stops.length > 1 ? <p className="planOwnCrawl__dragHint">Hold and drag to reorder.</p> : null}
-          <PlanStopList stops={displayStops} ownCrawl measured={measured} venues={venues} refreshKey={0} removable {...prices}
+          <PlanStopList stops={displayStops} ownCrawl heldVenueId={lockedFirstVenueId} removeDisabled={(_, index) => Boolean(lockedFirstVenueId && index === 0)} measured={measured} venues={venues} refreshKey={0} removable {...prices}
             onManualSwap={(key) => {
               setReplacementKey(key);
               requestAnimationFrame(() => finder.current?.querySelector("input")?.focus());
@@ -64,7 +65,7 @@ export default function PlanManualStops({
               onChange(stops.filter((stop) => stop.key !== key), `${removed.venueName} removed.`);
               if (key === replacementKey) setReplacementKey(null);
             }}
-            onReorder={(from, to) => onChange(moveItem(stops, from, to), `Stop moved to place ${to + 1}.`)} />
+            onReorder={(from, to) => { if (lockedFirstVenueId && (from === 0 || to === 0)) return; onChange(moveItem(stops, from, to), `Stop moved to place ${to + 1}.`); }} />
         </fieldset>
       ) : null}
     </>

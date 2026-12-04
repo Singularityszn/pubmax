@@ -406,6 +406,28 @@ describe("the route preview ask", () => {
     expect(JSON.parse(generate.mock.calls[0]![1].body)).toMatchObject({ context: { stopCount: 2 } });
   });
 
+  it("keeps the chosen first pub while saving a hand edit", async () => {
+    const initial = memberState(["The George", "The Swan", "The Crown"], 1);
+    const state = { ...initial, plan: { ...initial.plan, anchorVenueId: "v-the-george", anchorSource: "near", outcome: "route" } };
+    const saved = { ...state, plan: { ...state.plan, routeRevision: 2 }, stops: [state.stops[0], state.stops[2]] };
+    const fetchMock = vi.fn<typeof fetch>(async (_input, init) => jsonResponse(init?.method === "PATCH" ? saved : state));
+    vi.stubGlobal("fetch", fetchMock);
+    await mountWithMemberRead(state);
+    await act(async () => editControl().click());
+    await vi.waitFor(() => expect(container.querySelector('button[aria-label="Remove The Swan"]')).not.toBeNull());
+    expect(container.querySelector('button[aria-label="Remove The George"]')).toBeNull();
+    expect(container.querySelector('button[aria-label="Swap The George"]')).toBeNull();
+    const second = container.querySelectorAll<HTMLElement>(".planStop__open")[1]!;
+    await act(async () => second.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", altKey: true, bubbles: true })));
+    expect([...container.querySelectorAll(".planStop__name")].map((node) => node.textContent)).toEqual(["The George", "The Swan", "The Crown"]);
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Remove The Swan"]')!.click());
+    const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route changes")!;
+    await act(async () => save.click());
+    expect(renderedStops()).toEqual(["The George", "The Crown"]);
+    const patch = fetchMock.mock.calls.find(([, init]) => init?.method === "PATCH");
+    expect(JSON.parse(String(patch?.[1]?.body)).stops.map((stop: { venueId: string }) => stop.venueId)).toEqual(["v-the-george", "v-the-crown"]);
+  });
+
   it("lets the host change a saved crawl without generating a new route", async () => {
     const state = memberState(["The George", "The Swan", "The Crown"], 1);
     const fetchMock = vi.fn<typeof fetch>(async () => jsonResponse(state));

@@ -3861,6 +3861,12 @@ describe("an accepted place the venue index has no name for", () => {
       nightContext: { nightArea, stopCount: 3 },
     });
     expect(document.querySelector("#plan-composer [role='alert']")).toBeNull();
+    await click([...document.querySelectorAll("button")].find((node) => node.textContent?.trim() === "Edit stops")!);
+    expect(document.querySelector('button[aria-label="Remove The Held Arms"]')).toBeNull();
+    expect(document.querySelector('button[aria-label="Swap The Held Arms"]')).toBeNull();
+    await vi.waitFor(() => expect(document.querySelector('button[aria-label="Remove Pub B"]')).not.toBeNull());
+    await click(document.querySelector<HTMLButtonElement>('button[aria-label="Remove Pub B"]')!);
+    expect([...document.querySelectorAll(".planStop__name")].map((node) => node.textContent)).toEqual(["The Held Arms", "Pub C"]);
   });
 
   it("asks for an area once when held Arnos Arms is outside every supported London route area", async () => {
