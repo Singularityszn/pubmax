@@ -255,8 +255,8 @@ or time can alert the other members.
 Crew invitations and join requests use the same opt-in for pushes to the
 invitee's or host's browsers and phones. A phone alert shows only the person who acted. These host-edit and Crew pushes
 use the message block and mute rule when both profiles are available. A host
-edit push names the host when their profile is available, the start pub and
-the start time. A Plan skips a push whose start pub ID and start time repeat
+edit push names the host when their profile is available, or else the Plan.
+It leaves out the start pub and time, which show after the app opens. A Plan skips a push whose start pub ID and start time repeat
 the last claimed delivery attempt, so two pubs with the same name still alert.
 If no delivery is attempted, the claim is released. A Plan sends at most five in an hour. A Crew push names the
 person who acted. It goes only to a recipient who passes the Social check
