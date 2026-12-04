@@ -362,6 +362,9 @@ const nextConfig = {
       // before rendering so service-worker navigation receives one destination.
       ...ledgerAliasRedirects,
       { source: "/index", destination: "/", permanent: true },
+      { source: "/contact", destination: "/help", permanent: true },
+      { source: "/faq", destination: "/help", permanent: true },
+      { source: "/safety", destination: "/help", permanent: true },
       { source: "/map/uk", destination: "/map?uk=1", permanent: true },
       { source: "/map/uk/1", destination: "/map?uk=1", permanent: true },
       { source: "/webmcp", destination: "/pal", permanent: true },

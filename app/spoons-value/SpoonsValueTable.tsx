@@ -1,7 +1,5 @@
-"use client";
-
 import Link from "next/link";
-import { useId, useMemo, useState } from "react";
+import SpoonsValueFilters from "./SpoonsValueFilters";
 
 import {
   applySpoonsValueCut,
@@ -15,12 +13,10 @@ import {
 } from "@/lib/spoonsValue";
 
 function RoundCosts({ row }: { row: SpoonsValueTableRow }) {
-  const [open, setOpen] = useState(false);
   return (
-    <details className="spoonsRoundDetails" onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <details className="spoonsRoundDetails">
       <summary>Round costs</summary>
-      {open ? (
-        <>
+      <>
           <ul>
             {row.lines.map((line, index) => (
               <li key={index}>
@@ -32,8 +28,7 @@ function RoundCosts({ row }: { row: SpoonsValueTableRow }) {
           </ul>
           <p>Round total {formatBasketCost(row.pence)} · {formatUnitsLabel(row.milliunits)}</p>
 
-        </>
-      ) : null}
+      </>
     </details>
   );
 }
@@ -56,49 +51,22 @@ function RoundCosts({ row }: { row: SpoonsValueTableRow }) {
 export default function SpoonsValueTable({
   rows,
   cuts,
+  cut = "all",
+  query = "",
 }: {
   rows: readonly SpoonsValueTableRow[];
   cuts: readonly SpoonsValueCut[];
+  cut?: SpoonsValueCutId;
+  query?: string;
 }) {
-  const [cut, setCut] = useState<SpoonsValueCutId>("all");
-  const [query, setQuery] = useState("");
-  const searchId = useId();
-  const shown = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase("en-GB");
-    return applySpoonsValueCut(rows, cut).filter((row) =>
-      [row.name, row.town, row.county, row.postcode].join(" ").toLocaleLowerCase("en-GB").includes(needle),
-    );
-  }, [rows, cut, query]);
+  const needle = query.trim().toLocaleLowerCase("en-GB");
+  const shown = applySpoonsValueCut(rows, cut).filter((row) =>
+    [row.name, row.town, row.county, row.postcode].join(" ").toLocaleLowerCase("en-GB").includes(needle),
+  );
 
   return (
     <>
-      <div className="spoonsSearch">
-        <label htmlFor={searchId}>Find a Spoons</label>
-        <input
-          id={searchId}
-          type="search"
-          placeholder="Pub, town or postcode"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-      </div>
-      <div className="spoonsTableCuts" role="group" aria-label="Narrow the ranking">
-        {cuts.map((option) => {
-          const selected = option.id === cut;
-          return (
-            <button
-              key={option.id}
-              type="button"
-              className={selected ? "spoonsTableCut isSelected" : "spoonsTableCut"}
-              aria-pressed={selected}
-              onClick={() => setCut(option.id)}
-            >
-              {option.label}
-              <span className="spoonsTableCutCount">{option.count}</span>
-            </button>
-          );
-        })}
-      </div>
+      <SpoonsValueFilters cuts={cuts} cut={cut} query={query} />
 
       <div className="spoonsTableScroll">
         <table className="spoonsTable">
@@ -121,7 +89,7 @@ export default function SpoonsValueTable({
             {shown.length === 0 ? (
               <tr><td colSpan={3}>
                 <p>No pubs match this search.</p>
-                <button type="button" className="spoonsTableCut" onClick={() => { setQuery(""); setCut("all"); }}>Show all pubs</button>
+                <a href="/spoons-value" className="spoonsTableCut">Show all pubs</a>
               </td></tr>
             ) : null}
             {shown.slice(0, 24).map((row) => {

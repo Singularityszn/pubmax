@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     description: PAGE_DESCRIPTION,
     url: "https://pubmaxxing.com/privacy",
     siteName: metadataSiteName(),
-    type: "website",
+    type: "website", images: [{ url: "/og.png?v=20260715-coral", width: 1200, height: 630, alt: "PUBMAXX nightlife map and planner" }],
   },
 };
 

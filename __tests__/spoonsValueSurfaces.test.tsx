@@ -25,6 +25,10 @@ import {
 import { defined } from "@/__tests__/helpers/defined";
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...await importOriginal<typeof import("next/navigation")>(),
+  useRouter: () => ({ replace: vi.fn() }),
+}));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 
 function rendered(html: string): HTMLDivElement {
@@ -161,6 +165,15 @@ describe("the ranking table", () => {
     }));
     expect(html).toContain("Pub 24");
     expect(html).not.toContain("Pub 25");
+  });
+
+  it("filters on the server while keeping national ranks", () => {
+    const html = renderToStaticMarkup(createElement(SpoonsValueTable, {
+      rows, cuts: spoonsValueCuts(rows), cut: "airports", query: "alicante",
+    }));
+    expect(html).toContain("The Airport One");
+    expect(html).toContain("805");
+    expect(html).not.toContain("The Best Value");
   });
 
   // Astra's live walk (7 Sep 2026, finding B5a): every door off this page landed
