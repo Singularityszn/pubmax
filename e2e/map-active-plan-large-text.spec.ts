@@ -68,6 +68,22 @@ for (const platform of ["ios", "android"] as const) {
               root.style.fontSize = platform === "android" ? `${scale * 100}%` : "100%";
               if (platform === "ios") root.style.setProperty("--native-text-layout-scale", String(scale));
               else root.style.removeProperty("--native-text-layout-scale");
+              const elements = [node as HTMLElement, ...node.querySelectorAll<HTMLElement>("*")];
+              for (const element of elements) {
+                element.style.removeProperty("font-size");
+                element.style.removeProperty("line-height");
+              }
+              const baseFont = parseFloat(getComputedStyle(node).fontSize);
+              if (platform === "ios") {
+                const typography = elements.map((element) => {
+                  const style = getComputedStyle(element);
+                  return { element, font: parseFloat(style.fontSize), line: parseFloat(style.lineHeight) };
+                });
+                for (const { element, font, line } of typography) {
+                  element.style.fontSize = `${font * scale}px`;
+                  if (Number.isFinite(line)) element.style.lineHeight = `${line * scale}px`;
+                }
+              }
               await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
               node.scrollIntoView({ block: "nearest" });
               const box = node.getBoundingClientRect();
@@ -76,6 +92,8 @@ for (const platform of ["ios", "android"] as const) {
               const text = labels.getBoundingClientRect();
               return {
                 rootFont: parseFloat(getComputedStyle(root).fontSize),
+                font: parseFloat(getComputedStyle(node).fontSize),
+                baseFont,
                 door: { top: box.top, bottom: box.bottom, left: box.left, right: box.right, height: box.height },
                 labels: { top: text.top, bottom: text.bottom, left: text.left, right: text.right },
                 clipped: node.scrollWidth > node.clientWidth + 1 || node.scrollHeight > node.clientHeight + 1,
@@ -84,6 +102,7 @@ for (const platform of ["ios", "android"] as const) {
               };
             }, { scale, platform });
             expect(geometry.rootFont).toBe(16 * (platform === "android" ? scale : 1));
+            expect(geometry.font).toBeCloseTo(geometry.baseFont * (platform === "ios" ? scale : 1));
             expect(geometry.labels.top).toBeGreaterThanOrEqual(geometry.door.top - 0.5);
             expect(geometry.labels.bottom).toBeLessThanOrEqual(geometry.door.bottom + 0.5);
             expect(geometry.labels.left).toBeGreaterThanOrEqual(geometry.door.left - 0.5);
