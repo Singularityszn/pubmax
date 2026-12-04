@@ -2743,7 +2743,7 @@ function PlanComposerForm({
       explicitNightContext,
       routeNight,
       routeRevision,
-      routeStale,
+      routeStale: routeStale || Boolean(ownCrawl && recoveredRouteDraft?.routeStale && !groundingProof && !createOperationKey),
       groundingProof,
       createOperationKey,
       planAnchor,
