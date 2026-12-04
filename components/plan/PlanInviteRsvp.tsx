@@ -274,6 +274,7 @@ export default function PlanInviteRsvp({
   const [selectedStatus, setStatus] = useState<RsvpStatus | null>(null);
   const [submittingRsvp, setSubmittingRsvp] = useState(false);
   const [rsvpError, setRsvpError] = useState<string | null>(null);
+  const [unsavedReply, setUnsavedReply] = useState<RsvpStatus | null>(null);
   const [rsvpPlanRecovery, setRsvpPlanRecovery] = useState(false);
   const [committedStatus, setCommittedStatus] = useState<RsvpStatus | null>(null);
   const [pendingReaction, setPendingReaction] = useState<ReactionKey | null>(null);
@@ -467,6 +468,7 @@ export default function PlanInviteRsvp({
     const tapped = takePendingPlanInviteRsvp(search, token, safeLocalStorage(), Date.now());
     dropPendingReplyFromAddress();
     if (tapped) void submitRsvpRef.current(tapped);
+    else setRsvpError("Pick your reply again and send it.");
   }, [accountReady, token]);
 
   const onSubmit = useCallback(
@@ -475,13 +477,18 @@ export default function PlanInviteRsvp({
       if (!isRsvpStatus(status)) return;
       if (account === "sign-in" || account === "claim") {
         const back = planInviteRsvpReturnPath(token, status) ?? window.location.pathname;
-        markPlanInviteRsvpDoorTaken(safeLocalStorage(), token, status, Date.now());
+        const saved = markPlanInviteRsvpDoorTaken(safeLocalStorage(), token, status, Date.now());
+        if (!saved && unsavedReply !== status) {
+          setUnsavedReply(status);
+          setRsvpError("Your reply cannot be saved yet. After signing in, pick your reply again. Continue to sign in or choose a handle.");
+          return;
+        }
         window.location.assign(account === "sign-in" ? planSignInHref(back) : planHandleClaimHref(back));
         return;
       }
       if (account !== "pending") void submitRsvp(status);
     },
-    [account, status, submitRsvp, token],
+    [account, status, submitRsvp, token, unsavedReply],
   );
 
   const submitLabel = submittingRsvp

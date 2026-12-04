@@ -72,13 +72,15 @@ function doorKey(token: string): string | null {
 }
 
 /** Record that this device tapped a reply for this invite and left to sign in. */
-export function markPlanInviteRsvpDoorTaken(storage: DoorMarkerStorage | null, token: string, status: RsvpStatus, now: number): void {
+export function markPlanInviteRsvpDoorTaken(storage: DoorMarkerStorage | null, token: string, status: RsvpStatus, now: number): boolean {
   const key = doorKey(token);
-  if (!storage || !key) return;
+  if (!storage || !key) return false;
   try {
-    storage.setItem(key, JSON.stringify({ at: now, status }));
+    const marker = JSON.stringify({ at: now, status });
+    storage.setItem(key, marker);
+    return storage.getItem(key) === marker;
   } catch {
-    return;
+    return false;
   }
 }
 
