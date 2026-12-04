@@ -116,23 +116,23 @@ describe("phone list price evidence", () => {
     expect(ids("cheapest")).toEqual(["undated", "cheaper", "near", "far"]);
     expect(ids("nearest")).toEqual(["undated", "near", "far", "cheaper"]);
   });
-  it("ranks zone estimates with listed prices before applying the row limit", () => {
+  it("shows estimates after recorded prices on phone and desktop", () => {
     const pubs = [venue({ id: "listed", cheapestPrice: 5 }),
       venue({ id: "estimate", cheapestPrice: null, zone: 1, publicPricePresence: "absent", hasRecordedPrice: false }),
       venue({ id: "undated", cheapestPrice: 2, priceObservedAt: undefined })];
     const zoneIndex = { rows: [{ zone: 1 as const, medianGbp: 4.5, pricedCount: 50, enough: true }],
       ranked: [], dearest: null, cheapest: null, taxGbp: null, computedAt: "2026-11-10T00:00:00Z" };
-    const model = buildPhoneMapVenueListModel(pubs, null, 2, null, "this view", "ready", "cheapest", null, zoneIndex);
+    const model = buildPhoneMapVenueListModel(pubs, null, 3, null, "this view", "ready", "cheapest", null, zoneIndex);
     expect(model.rows.map((row) => [row.id, row.priceEvidence?.priceLabel])).toEqual([
-      ["undated", "£2.00"], ["estimate", "£4.50"],
+      ["undated", "£2.00"], ["listed", "£5.00"], ["estimate", "£4.50"],
     ]);
-    expect(model.truncated).toBe(true);
-    const desktop = buildMapVenueListModel(pubs, null, 2, null, "this view", "ready", "cheapest", null, zoneIndex);
+    expect(model.truncated).toBe(false);
+    const desktop = buildMapVenueListModel(pubs, null, 3, null, "this view", "ready", "cheapest", null, zoneIndex);
     expect(desktop.rows.map((row) => [row.id, row.priceLabel])).toEqual([
-      ["undated", "£2.00"], ["estimate", "£4.50"],
+      ["undated", "£2.00"], ["listed", "£5.00"], ["estimate", "£4.50"],
     ]);
     expect(mapVenueListCheapest(pubs, null, null, zoneIndex)).toEqual({ venue: pubs[2], priceGbp: 2 });
-    expect(mapVenueListCheapest(pubs.slice(0, 2), null, null, zoneIndex)).toEqual({ venue: pubs[1], priceGbp: 4.5 });
+    expect(mapVenueListCheapest(pubs.slice(0, 2), null, null, zoneIndex)).toEqual({ venue: pubs[0], priceGbp: 5 });
   });
   it.each([
     { lane: "listed", pub: venue({ id: "listed", cheapestPrice: 6.45, prices: [] }), figure: "£6.45" },
