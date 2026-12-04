@@ -10,7 +10,7 @@ import { safeLeagueInviteReturnTo } from "@/lib/leagueInvite";
 import { safeSocialPostPermalink } from "@/lib/socialPostPermalink";
 import { parseSocialShellSearch, socialShellHref } from "@/lib/socialShell";
 import { parseOutDayWindow } from "@/lib/outListings";
-import { parsePlanOccasionIdFromSearch } from "@/lib/planOccasion";
+import { parsePlanOccasionIdFromSearch } from "@/lib/planOccasionIds";
 
 const RETURN_ORIGIN = "https://pubmax.invalid";
 

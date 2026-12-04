@@ -30,6 +30,7 @@ const PLATFORM_OWNED: Record<string, string> = {
   NEXT_DIST_DIR: "Next.js build directory (npm scripts pass it)",
   NEXT_PUBLIC_MAPLIBRE_VERSION: "next.config.mjs env, from the installed maplibre-gl package",
   // Set by the Vercel platform on a deployment.
+  VERCEL: "Vercel platform",
   VERCEL_ENV: "Vercel platform",
   VERCEL_URL: "Vercel platform deployment hostname",
   VERCEL_BRANCH_URL: "Vercel platform branch hostname",
@@ -41,6 +42,8 @@ const PLATFORM_OWNED: Record<string, string> = {
   // Injected by next.config.mjs from lib/analyticsAttribution.mjs at build time.
   PUBMAX_ANALYTICS_ENVIRONMENT: "next.config.mjs env, from lib/analyticsAttribution.mjs",
   // Set by the Playwright harness (playwright.config.ts webServer.env).
+  PUBMAX_E2E_SOCIAL_FIXTURE: "playwright.config.ts webServer.env",
+  PUBMAX_E2E_SOCIAL_PROFILE_DIR: "playwright.config.ts webServer.env",
   PW_NEXT_DIST_DIR: "playwright.config.ts",
   PW_SCREENSHOTS: "playwright.config.ts (screenshot runs)",
   NEXT_PUBLIC_POSTHOG_E2E_ALLOW_BOT: "playwright.config.ts webServer.env",

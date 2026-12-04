@@ -1,5 +1,5 @@
 import type { Route } from "next";
-import { NIGHT_AREA_SLUGS, type NightAreaSlug } from "@/lib/nightAreas";
+import { NIGHT_AREA_SLUGS, type NightAreaSlug } from "@/lib/nightAreaSlugs";
 import { normalizeSocialHashtag } from "@/lib/socialHashtag";
 import { SOCIAL_POST_PAGE_SIZE } from "@/lib/socialPostWindow";
 

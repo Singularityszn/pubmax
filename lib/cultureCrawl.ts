@@ -18,14 +18,8 @@ import { lngLatOf } from "@/lib/geo";
 import { haversineKm } from "@/lib/haversine";
 import { POI_CATEGORIES, POI_CATEGORY_META, type Poi, type PoiCategory } from "@/lib/pois";
 
-/** Closed ids for the shipped Culture Crawl chips. */
-export const CULTURE_CRAWL_CHIP_IDS = [
-  "gallery-pint",
-  "market-kebab",
-  "river-historic",
-  "sights-quiet",
-] as const;
-export type CultureCrawlChipId = (typeof CULTURE_CRAWL_CHIP_IDS)[number];
+import { type CultureCrawlChipId } from "@/lib/cultureCrawlIds";
+export { CULTURE_CRAWL_CHIP_IDS, isCultureCrawlChipId, type CultureCrawlChipId } from "@/lib/cultureCrawlIds";
 
 /**
  * Closed set of free-thing lanes a describe query may ask for. Declaration
@@ -201,10 +195,6 @@ export type CultureOpenerDTO = {
   /** Pub-side costs only. Absent when none were built or they were malformed. */
   costs?: CultureOutingCostsDTO;
 };
-
-export function isCultureCrawlChipId(value: unknown): value is CultureCrawlChipId {
-  return typeof value === "string" && (CULTURE_CRAWL_CHIP_IDS as readonly string[]).includes(value);
-}
 
 export function cultureCrawlChipQuery(id: CultureCrawlChipId): string {
   return CULTURE_CRAWL_CHIPS.find((chip) => chip.id === id)!.query;
