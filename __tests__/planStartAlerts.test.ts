@@ -69,7 +69,7 @@ describe("Plan start alerts", () => {
     };
     const sentBodies = () => planEffects.send.mock.calls.map(([tokens, payload]) => {
       expect(tokens).toEqual([guest.handle]);
-      expect(payload).toMatchObject({ title: "@plan_host", data: { url: "/plan" } });
+      expect(payload).toMatchObject({ title: "@plan_host", data: { url: `/plan/${id}` } });
       return payload.body;
     });
 

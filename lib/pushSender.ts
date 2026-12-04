@@ -363,7 +363,7 @@ export async function notifyPlanUpdate(
     title: payload.useCallerCopy ? payload.title : "Plan update",
     body: payload.useCallerCopy ? payload.body : "Open your Plans to see what changed.",
     threadId: "plans",
-    data: { kind: "plan_update", url: "/plan" },
+    data: { kind: "plan_update", url: payload.reason === "start_changed" ? `/plan/${encodeURIComponent(payload.planId)}` : "/plan" },
   });
 }
 
