@@ -390,7 +390,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
   2. Hold and drag a stop to reorder it. With the keyboard, use Alt and the arrow keys. Use **Remove** to delete a stop.
   3. Enter the crawl name, your name and a future London date and time. Choose **Save crawl** and sign in if prompted.
 
-  Where coordinates are available, matching pubs nearest your last stop appear first, using straight-line distance.
+  Exact and prefix name matches appear first. Within each match tier, pubs nearest your last stop appear first when coordinates are available, using straight-line distance. Results show an address, locality or borough when available.
 
   This flow keeps your chosen pubs without generating suggestions or requesting your location. Draft pubs, order and details return after a reload when browser storage is available. Walking times labelled **About** and **straight line** are estimates that do not follow streets.
 
