@@ -229,9 +229,11 @@ function AccountOnboardingForUser({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const socialState = pathname === "/social" ? parseSocialShellSearch(searchParams.toString()) : null;
+  const gatedRoute = pathname === "/login" || pathname === "/signin" || pathname === "/u/you"
+    || /^\/(?:social|today|tonight|activity|messages)(?:\/|$)/.test(pathname ?? "")
+    || /^\/u\/[^/]+\/people\/(?:followers|following)$/.test(pathname ?? "");
   const claimDeferred = pathname === AUTH_ACCOUNT_BANNED_TERMS_PATH || isCrewPagePath(pathname)
-    || pathname === "/discover" || pathname === "/drinks"
-    || (socialState?.valid === true && socialState.tab === "discover");
+    || (socialState?.valid === true && socialState.tab === "discover") || !gatedRoute;
   const { user, signOut, switchAccount } = useAuth();
   const deviceAccounts = useDeviceAccounts();
   const [status, setStatus] = useState<

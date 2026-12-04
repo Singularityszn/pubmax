@@ -119,7 +119,7 @@ describe("AccountOnboarding cold-open identity race", () => {
     await settleOnboarding();
     expect(container.querySelector('[role="dialog"]')).toBeNull();
 
-    for (const pathname of ["/discover", "/drinks"]) {
+    for (const pathname of ["/", "/map", "/map/london", "/discover", "/drinks", "/places", "/pub/example", "/borough/camden"]) {
       navigationState.pathname = pathname;
       await commit(() => root?.render(createElement(AccountOnboarding)));
       expect(container.querySelector('[role="dialog"]')).toBeNull();
@@ -129,6 +129,12 @@ describe("AccountOnboarding cold-open identity race", () => {
     navigationState.search = "";
     await commit(() => root?.render(createElement(AccountOnboarding)));
     expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+
+    for (const pathname of ["/today", "/tonight", "/messages", "/activity", "/u/you"]) {
+      navigationState.pathname = pathname;
+      await commit(() => root?.render(createElement(AccountOnboarding)));
+      expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+    }
   });
 
   it("claims with the keyboard submit action and returns the search question", async () => {
