@@ -116,6 +116,11 @@ async function collect(log) {
     read += 1;
     if (read % 100 === 0) log(`${read} venue page(s) read (${session.requests} requests so far)`);
   }
+  for (const file of readdirSync(CACHE_DIR)) {
+    if (file !== "progress.json" && file.endsWith(".json") && !venues.has(file.slice(0, -".json".length))) {
+      unlinkSync(path.join(CACHE_DIR, file));
+    }
+  }
   unlinkSync(progressFile);
   return { listed: venues.size, read, missing, requests: session.requests };
 }
