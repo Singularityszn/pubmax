@@ -615,7 +615,7 @@ begin
     return;
   end if;
 
-  if p_clip_object_key is null or p_clip_object_key !~ ('^social-video/' || p_upload_id::text || '/[0-9a-f-]{36}/clip[.]mp4$') then
+  if p_clip_object_key is null or p_clip_object_key !~ ('^social-video/' || p_author_profile_id::text || '/videos/' || p_upload_id::text || '/[0-9a-f-]{36}/clip[.]mp4$') then
     raise exception 'invalid Social video key';
   end if;
   if p_source_bytes is null or p_source_bytes not between 1 and 45000000
@@ -855,7 +855,7 @@ begin
       from public.social_post_videos video
       join public.social_video_uploads upload on upload.id = video.upload_id
         and upload.claimed_post_id = v_post.id
-        and (upload.object_key = video.object_key or video.object_key = 'social-video/' || upload.id || '/clip.mp4' or video.object_key ~ ('^social-video/' || upload.id::text || '/[0-9a-f-]{36}/clip[.]mp4$'))
+        and (upload.object_key = video.object_key or video.object_key = 'social-video/' || upload.id || '/clip.mp4' or video.object_key ~ ('^social-video/' || upload.id::text || '/[0-9a-f-]{36}/clip[.]mp4$') or video.object_key ~ ('^social-video/' || upload.owner_profile_id::text || '/videos/' || upload.id::text || '/[0-9a-f-]{36}/clip[.]mp4$'))
       where video.post_id = v_post.id and video.author_profile_id = v_post.author_profile_id
     ) item;
     v_body := v_post.body;

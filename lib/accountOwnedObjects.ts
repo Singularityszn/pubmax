@@ -67,6 +67,7 @@ export function ownedObjectFolders(input: {
 }): string[] {
   const folders: string[] = [];
   if (input.profileId) {
+    folders.push(`social-video/${input.profileId}/videos`);
     for (const slot of Object.values(PROFILE_IMAGE_SLOT_SPECS)) {
       folders.push(`${slot.prefix}/${input.profileId}`);
     }

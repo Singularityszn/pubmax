@@ -262,6 +262,32 @@ async function readVideoRow(postId: string, viewer: VideoViewer) {
   return data?.[0] ?? null;
 }
 
+async function expiredGenerationKeys(
+  admin: ReturnType<typeof requireSupabaseAdmin>,
+  row: { id: string; owner_profile_id: string },
+): Promise<string[]> {
+  const referenced = await admin.from("social_post_videos").select("object_key").eq("upload_id", row.id);
+  if (referenced.error) throw referenced.error;
+  const protectedKeys = new Set((referenced.data ?? []).flatMap(({ object_key }) => [object_key, posterKeyForClip(object_key)]));
+  const bucket = admin.storage.from(STORAGE_BUCKET);
+  const keys: string[] = [];
+  for (const prefix of [`social-video/${row.owner_profile_id}/videos/${row.id}`, `social-video/${row.id}`]) {
+    for (let offset = 0; ; offset += 1000) {
+      const page = await bucket.list(prefix, { limit: 1000, offset });
+      if (page.error) throw page.error;
+      for (const entry of page.data ?? []) {
+        if (entry.id !== null) continue;
+        for (const name of ["clip.mp4", "poster.jpg"]) {
+          const key = `${prefix}/${entry.name}/${name}`;
+          if (!protectedKeys.has(key)) keys.push(key);
+        }
+      }
+      if ((page.data?.length ?? 0) < 1000) break;
+    }
+  }
+  return keys;
+}
+
 const supabaseSocialPostVideoStore: SocialPostVideoStore = {
   async createUpload(actor, contentType, declaredBytes) {
     return durableOrMemory(async () => {
@@ -293,7 +319,7 @@ const supabaseSocialPostVideoStore: SocialPostVideoStore = {
         return { sourceBytes: Number(data.declared_bytes), byteSize: Number(video.byte_size), durationSeconds: Number(video.duration_seconds), objectKey: video.object_key };
       }
       const clip = await prepareClipBytes(await readVideoUploadBytes(data), poster);
-      const keys = socialVideoDerivedKeys(`${uploadId}/${randomUUID()}`);
+      const keys = socialVideoDerivedKeys(`${actor.profileId}/videos/${uploadId}/${randomUUID()}`);
       const [videoWrite, photoWrite] = await Promise.all([
         bucket.upload(keys.clip, new Blob([clip.bytes], { type: "video/mp4" }), { contentType: "video/mp4", upsert: false }),
         uploadUploadedImageObject(keys.poster, Buffer.from(clip.poster), "image/jpeg", { upsert: false }),
@@ -338,12 +364,13 @@ const supabaseSocialPostVideoStore: SocialPostVideoStore = {
       // never pulled out from under its composer.
       const cutoff = new Date(Date.now() - 60 * 60 * 1000).toISOString();
       // Wait for the signed PUT to expire before removing the raw object.
-      const sources = await admin.from("social_video_uploads").select("id,object_key")
+      const sources = await admin.from("social_video_uploads").select("id,object_key,owner_profile_id")
         .eq("source_cleanup_due", true).not("claimed_post_id", "is", null)
         .lt("expires_at", cutoff).order("expires_at", { ascending: true }).limit(limit);
       if (sources.error) throw sources.error;
       if (sources.data.length) {
-        const removal = await admin.storage.from(STORAGE_BUCKET).remove(sources.data.map((row) => row.object_key));
+        const keys = await Promise.all(sources.data.map((row) => expiredGenerationKeys(admin, row)));
+        const removal = await admin.storage.from(STORAGE_BUCKET).remove([...sources.data.map((row) => row.object_key), ...keys.flat()]);
         if (removal.error) throw removal.error;
         const released = await admin.from("social_video_uploads").update({ source_cleanup_due: false })
           .in("id", sources.data.map((row) => row.id));
@@ -351,7 +378,7 @@ const supabaseSocialPostVideoStore: SocialPostVideoStore = {
       }
       const { data, error } = await admin
         .from("social_video_uploads")
-        .select("id, object_key")
+        .select("id, object_key, owner_profile_id")
         .is("claimed_post_id", null)
         .lt("expires_at", cutoff)
         .order("expires_at", { ascending: true })
@@ -361,10 +388,11 @@ const supabaseSocialPostVideoStore: SocialPostVideoStore = {
       if (rows.length === 0) return 0;
       // Bytes first: a row whose object is gone is harmless, an object whose
       // row is gone has nothing left that names it.
-      const removed = await admin.storage.from(STORAGE_BUCKET).remove(rows.flatMap((row) => {
+      const generations = await Promise.all(rows.map((row) => expiredGenerationKeys(admin, row)));
+      const removed = await admin.storage.from(STORAGE_BUCKET).remove([...generations.flat(), ...rows.flatMap((row) => {
         const keys = socialVideoDerivedKeys(row.id);
         return [row.object_key, keys.clip, keys.poster];
-      }));
+      })]);
       if (removed.error) throw removed.error;
       const deleted = await admin
         .from("social_video_uploads")

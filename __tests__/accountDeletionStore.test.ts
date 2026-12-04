@@ -206,6 +206,15 @@ describe("ownedObjectKeys", () => {
     expect(keys).toContain(extra);
   });
 
+  it("collects abandoned video generations from the profile folder", async () => {
+    const fake = fakeDeps();
+    const clip = `social-video/${PROFILE}/videos/upload/generation/clip.mp4`;
+    const poster = `social-video/${PROFILE}/videos/upload/generation/poster.jpg`;
+    fake.bucket.add(clip);
+    fake.bucket.add(poster);
+    expect(await ownedObjectKeys(USER, fake)).toEqual(expect.arrayContaining([clip, poster]));
+  });
+
   it("walks only the Moment folder for an account that never claimed a handle", async () => {
     const fake = fakeDeps();
     fake.profile = null;

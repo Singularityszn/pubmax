@@ -38,8 +38,8 @@ function state(id: string): string {
 describe.skipIf(skipReason !== null)("Social direct publication", () => {
   it("publishes the fresh clip after a failed video creation", () => {
     const upload = service(`select upload_id from public.create_social_video_upload('${alice}','video/mp4',100);`);
-    const firstKey = `social-video/${upload}/00000000-0000-4000-8000-000000000001/clip.mp4`;
-    const retryKey = `social-video/${upload}/00000000-0000-4000-8000-000000000002/clip.mp4`;
+    const firstKey = `social-video/${alice}/videos/${upload}/00000000-0000-4000-8000-000000000001/clip.mp4`;
+    const retryKey = `social-video/${alice}/videos/${upload}/00000000-0000-4000-8000-000000000002/clip.mp4`;
     const create = (key: string, tags: string) => `select id from public.create_social_short_video_post(
       '${alice}','pubalice','standard','public','Retry video',null,null,'{}','open',false,
       'retry-video-creation',repeat('a',64),'${upload}',100,98,1,'${key}',${tags}
@@ -60,7 +60,7 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     expect(service(`select count(*) from public.read_social_notifications('${target}',null,null,20) where source_post_id='${post}' and kind='tag_proposal';`)).toBe('1');
     expect(service(`select id from public.edit_social_post_with_tags('${post}','${author}',0,'standard','public','Updated',null,'venue-1','{}','open',null,null,true,array['hiddentagtarget']);`)).toBe(post);
     const upload = service(`select upload_id from public.create_social_video_upload('${author}','video/mp4',100);`);
-    const video = service(`select id from public.create_social_short_video_post('${author}','hiddenpubauthor','standard','public','',null,'venue-1','{}','open',true,'hidden-video-key',repeat('e',64),'${upload}',100,98,1,'social-video/' || '${upload}' || '/00000000-0000-4000-8000-000000000001/clip.mp4',array['hiddentagtarget']);`);
+    const video = service(`select id from public.create_social_short_video_post('${author}','hiddenpubauthor','standard','public','',null,'venue-1','{}','open',true,'hidden-video-key',repeat('e',64),'${upload}',100,98,1,'social-video/' || '${author}' || '/videos/' || '${upload}' || '/00000000-0000-4000-8000-000000000001/clip.mp4',array['hiddentagtarget']);`);
     expect(service(`select coalesce(author_handle,'anonymous') from public.read_social_tag_inbox('${target}','approved',null,null,20) where post_id='${video}';`)).toBe('anonymous');
     db.applyFile(rollback);
     try { expect(service(`select coalesce(author_handle,'anonymous') from public.read_social_tag_inbox('${target}','approved',null,null,20) where post_id='${post}';`)).toBe('anonymous'); }
@@ -324,7 +324,7 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     const upload = service(`select upload_id from public.create_social_video_upload('${alice}','video/mp4',100);`);
     const video = service(`select id from public.create_social_short_video_post(
       '${alice}','pubalice','standard','public','',null,null,'{}','open',false,
-      'social-video-proof-key',repeat('a',64),'${upload}',100,98,1,'social-video/' || '${upload}' || '/00000000-0000-4000-8000-000000000001/clip.mp4',array['pubbob']
+      'social-video-proof-key',repeat('a',64),'${upload}',100,98,1,'social-video/' || '${alice}' || '/videos/' || '${upload}' || '/00000000-0000-4000-8000-000000000001/clip.mp4',array['pubbob']
     );`);
     expect(service(`select handle from public.read_social_post_tags_many('${bob}',array['${video}']::uuid[]);`)).toBe('pubbob');
     expect(state(video)).toBe("approved");
@@ -334,7 +334,7 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     expect(db.expectRefusal(asBrowserRole("authenticated", bob, remove))).toMatch(/permission denied/);
     expect(db.expectRefusal(asServiceRole(`select public.remove_reported_social_content_admin('${bob}','${report}','terrorism');`))).toMatch(/staff required/);
     expect(service(`select public.read_reported_content_evidence_admin('${staff}','${report}') -> 'media' -> 0 ->> 'objectKey';`))
-      .toBe(`social-video/${upload}/00000000-0000-4000-8000-000000000001/clip.mp4`);
+      .toBe(`social-video/${alice}/videos/${upload}/00000000-0000-4000-8000-000000000001/clip.mp4`);
     expect(service(remove)).toBe("t");
     expect(db.sql(`select illegal_content_category from public.social_content_reports where id='${report}';`)).toBe("terrorism");
     expect(service(remove)).toBe("f");

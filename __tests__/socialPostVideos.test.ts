@@ -260,6 +260,38 @@ describe("durable Social video boundaries", () => {
     }
   });
 
+  it("removes expired abandoned generations while preserving the published pair", async () => {
+    const prefix = `social-video/alice/videos/${UPLOAD}`;
+    const published = `${prefix}/published/clip.mp4`;
+    let removed: string[] = [];
+    const transport = vi.fn<typeof fetch>(async (input, init) => {
+      const url = String(input);
+      if (url.includes("/rest/v1/social_post_videos")) return Response.json([{ object_key: published }]);
+      if (url.includes("/rest/v1/social_video_uploads")) {
+        if (init?.method === "PATCH") return new Response(null, { status: 204 });
+        if (url.includes("source_cleanup_due")) return Response.json([{ id: UPLOAD, object_key: "source.mp4", owner_profile_id: "alice" }]);
+        return Response.json([]);
+      }
+      if (url.includes("/object/list/")) {
+        const body = JSON.parse(String(init?.body));
+        return Response.json(body.prefix === prefix ? [{ name: "published", id: null }, { name: "abandoned", id: null }] : []);
+      }
+      if (init?.method === "DELETE" && url.includes("/storage/v1/object/")) {
+        removed = JSON.parse(String(init.body)).prefixes;
+        return Response.json([]);
+      }
+      return new Response(null, { status: 500 });
+    });
+    vi.stubGlobal("fetch", transport);
+    durable.admin = createClient("https://storage.test", "test-service-key", {
+      global: { fetch: transport }, auth: { persistSession: false, autoRefreshToken: false },
+    });
+    await socialPostVideoStore().sweepExpiredUploads(10);
+    expect(removed).toEqual(expect.arrayContaining(["source.mp4", `${prefix}/abandoned/clip.mp4`, `${prefix}/abandoned/poster.jpg`]));
+    expect(removed).not.toContain(published);
+    expect(removed).not.toContain(`${prefix}/published/poster.jpg`);
+  });
+
   it("prepares story video without screening frames", async () => {
     const check = vi.spyOn(screening, "checkSocialImage").mockResolvedValue();
     const transport = vi.fn<typeof fetch>(async (input, init) => {
