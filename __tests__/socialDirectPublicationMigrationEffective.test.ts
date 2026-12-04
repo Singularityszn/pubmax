@@ -36,6 +36,20 @@ function state(id: string): string {
   return db.sql(`select moderation_state from public.social_posts where id='${id}';`);
 }
 describe.skipIf(skipReason !== null)("Social direct publication", () => {
+  it("publishes the fresh clip after a failed video creation", () => {
+    const upload = service(`select upload_id from public.create_social_video_upload('${alice}','video/mp4',100);`);
+    const firstKey = `social-video/${upload}/00000000-0000-4000-8000-000000000001/clip.mp4`;
+    const retryKey = `social-video/${upload}/00000000-0000-4000-8000-000000000002/clip.mp4`;
+    const create = (key: string, tags: string) => `select id from public.create_social_short_video_post(
+      '${alice}','pubalice','standard','public','Retry video',null,null,'{}','open',false,
+      'retry-video-creation',repeat('a',64),'${upload}',100,98,1,'${key}',${tags}
+    );`;
+    expect(db.expectRefusal(asServiceRole(create(firstKey, "array['missing_user']")))).toMatch(/invalid Social tags/);
+    expect(db.sql(`select claimed_post_id is null from public.social_video_uploads where id='${upload}';`)).toBe("t");
+    const post = service(create(retryKey, "'{}'::text[]"));
+    expect(service(`select object_key from public.read_social_post_videos(array['${post}']::uuid[],'${alice}');`)).toBe(retryKey);
+    expect(db.sql(`select claimed_post_id from public.social_video_uploads where id='${upload}';`)).toBe(post);
+  });
   it("keeps hidden-name tag notifications anonymous while allowing a pub", () => {
     const author = db.sql("select gen_random_uuid();");
     const target = db.sql("select gen_random_uuid();");
