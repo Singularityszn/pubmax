@@ -3557,37 +3557,7 @@ function PlanComposerForm({
       const attribution = serverPlanCreationAttribution(body);
       if (!attribution) throw new Error("We could not check the route details. Reload the plan before continuing.");
       const { grounded } = attribution;
-      const acceptanceTelemetry = planAcceptanceTelemetry(body, completeStops.length);
-      const draftSavedTelemetry = planDraftSavedTelemetry(body, planAnchor, completeStops);
-      const draftSavedToken = responseEventToken(body, "planDraftSaved");
-      const acceptedToken = responseEventToken(body, "planAccepted");
-      const meaningfulToken = responseEventToken(body, "meaningfulCoreAction");
-      if (draftSavedTelemetry && draftSavedToken) {
-        trackEvent("plan_draft_saved", draftSavedTelemetry, { deliveryToken: draftSavedToken });
-      }
-      // The lock is counted for every plan the server attributed, not only the
-      // ones that carry signed acceptance tokens: those fail closed for a plan
-      // without an anchor, which left the funnel's lock step at zero.
-      const lockTelemetry = crawlLockedTelemetry(body, completeStops.length);
-      if (lockTelemetry) trackEvent("crawl_locked", lockTelemetry);
-      if (acceptanceTelemetry && acceptedToken && meaningfulToken) {
-        trackEvent("plan_accepted", acceptanceTelemetry, { deliveryToken: acceptedToken });
-        trackMeaningfulCoreAction("plan_accepted", meaningfulToken);
-      }
-      // lane_to_plan only counts creations with lane provenance (?src=…, set
-      // by lane surfaces such as the W1 Tonight lane). window.location is read
-      // at submit time — not via useSearchParams — so this client component
-      // needs no Suspense boundary on the server-rendered /plan page. Without
-      // a known src the event stays silent: honest zero > invented signal.
-      const laneSource = laneSourceFromSearch(window.location.search);
-      if (attribution.created && laneSource) {
-        trackEvent("lane_to_plan", { source: laneSource, stops: completeStops.length });
-      }
-      if (attribution.created) trackEvent("plan_created", { count: completeStops.length });
-      // First high-intent action → arm the signed-out account nudge (self-gates
-      // on auth/cooldown; browsing was never gated). In the native shell this
-      // wins over the push prompt, which defers via isIdentityNudgePending().
-      if (attribution.created) recordPlanNudgeTrigger(planId);
+      trackPlanLockEvents(body, attribution, planId, planAnchor, completeStops);
       if (body.memberToken) {
         writePlanCapability(planId, { token: body.memberToken, collaborationAuthorized: true, role: "host" });
         const metadataPatch = createdPlanMetadataPatch(body.plan as PlanState, nightContext);
@@ -4184,6 +4154,48 @@ function PlanComposerForm({
       ) : null}
     </form>
   );
+}
+
+// The lock's analytics, in their original order. The server's attribution
+// decides what was created; signed tokens gate the acceptance events.
+function trackPlanLockEvents(
+  body: Parameters<typeof planAcceptanceTelemetry>[0],
+  attribution: NonNullable<ReturnType<typeof serverPlanCreationAttribution>>,
+  planId: string,
+  planAnchor: Parameters<typeof planDraftSavedTelemetry>[1],
+  completeStops: Parameters<typeof planDraftSavedTelemetry>[2],
+): void {
+  const acceptanceTelemetry = planAcceptanceTelemetry(body, completeStops.length);
+  const draftSavedTelemetry = planDraftSavedTelemetry(body, planAnchor, completeStops);
+  const draftSavedToken = responseEventToken(body, "planDraftSaved");
+  const acceptedToken = responseEventToken(body, "planAccepted");
+  const meaningfulToken = responseEventToken(body, "meaningfulCoreAction");
+  if (draftSavedTelemetry && draftSavedToken) {
+    trackEvent("plan_draft_saved", draftSavedTelemetry, { deliveryToken: draftSavedToken });
+  }
+  // The lock is counted for every plan the server attributed, not only the
+  // ones that carry signed acceptance tokens: those fail closed for a plan
+  // without an anchor, which left the funnel's lock step at zero.
+  const lockTelemetry = crawlLockedTelemetry(body, completeStops.length);
+  if (lockTelemetry) trackEvent("crawl_locked", lockTelemetry);
+  if (acceptanceTelemetry && acceptedToken && meaningfulToken) {
+    trackEvent("plan_accepted", acceptanceTelemetry, { deliveryToken: acceptedToken });
+    trackMeaningfulCoreAction("plan_accepted", meaningfulToken);
+  }
+  // lane_to_plan only counts creations with lane provenance (?src=…, set
+  // by lane surfaces such as the W1 Tonight lane). window.location is read
+  // at submit time — not via useSearchParams — so this client component
+  // needs no Suspense boundary on the server-rendered /plan page. Without
+  // a known src the event stays silent: honest zero > invented signal.
+  const laneSource = laneSourceFromSearch(window.location.search);
+  if (attribution.created && laneSource) {
+    trackEvent("lane_to_plan", { source: laneSource, stops: completeStops.length });
+  }
+  if (attribution.created) trackEvent("plan_created", { count: completeStops.length });
+  // First high-intent action → arm the signed-out account nudge (self-gates
+  // on auth/cooldown; browsing was never gated). In the native shell this
+  // wins over the push prompt, which defers via isIdentityNudgePending().
+  if (attribution.created) recordPlanNudgeTrigger(planId);
 }
 
 // The recovery boundary arbitrates saved drafts before the composer mounts.

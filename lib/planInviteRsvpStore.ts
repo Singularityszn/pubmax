@@ -235,7 +235,7 @@ export const supabaseRsvpStore: PlanInviteRsvpStore = {
 // production build can bundle this module into separate server chunks per
 // route/page, each getting its own top-level state unless it is anchored here.
 type InviteRsvpMemoryState = {
-  rsvps: Map<string, Map<string, { id: string; displayName: string; status: RsvpStatus; createdAt: string; memberId?: string }>>;
+  rsvps: Map<string, Map<string, MemoryRsvpRow>>;
 };
 const inviteRsvpMemoryGlobal = globalThis as typeof globalThis & {
   __pubmaxPlanInviteRsvpMemory?: InviteRsvpMemoryState;
@@ -246,6 +246,48 @@ const inviteRsvpMemory = inviteRsvpMemoryGlobal.__pubmaxPlanInviteRsvpMemory ??=
 inviteRsvpMemory.rsvps ??= new Map();
 const memoryRsvps = inviteRsvpMemory.rsvps;
 
+type MemoryRsvpRow = { id: string; displayName: string; status: RsvpStatus; createdAt: string; memberId?: string };
+type MemoryRsvpJoin = Extract<Awaited<ReturnType<typeof joinMemoryPlanInviteRsvpMember>>, { ok: true }>;
+
+function memoryRsvpMembershipMismatch(
+  planId: string,
+  existing: MemoryRsvpRow | undefined,
+  existingMembership: ExistingPlanInviteMembership | undefined,
+  accountMemberId: string | undefined,
+  userId: string | undefined,
+): boolean {
+  if (!existingMembership) return false;
+  if (!existing) return !userId || existingMembership.memberToken !== planAccountMemberToken(planId, userId);
+  return existing.memberId !== existingMembership.identity.memberId
+    && !(accountMemberId === existingMembership.identity.memberId && !existing.memberId);
+}
+
+function throwMemoryRsvpJoinError(planId: string, error: string): never {
+  if (error === "not_found") throw new UnknownPlanError(planId);
+  if (error === "full") throw new PlanCrewFullError(planId);
+  throw new Error(`Could not create RSVP membership: ${error}`);
+}
+
+function memoryRsvpMembership(
+  planId: string,
+  existingMembership: ExistingPlanInviteMembership | undefined,
+  joinedMembership: MemoryRsvpJoin,
+): PlanInviteRsvpUpsertResult["membership"] {
+  if (existingMembership) {
+    return {
+      memberToken: existingMembership.memberToken,
+      role: existingMembership.identity.role,
+      collaborationAuthorized: existingMembership.identity.collaborationAuthorized
+        || grantMemoryPlanCollaboration(planId, existingMembership.memberToken),
+    };
+  }
+  return {
+    memberToken: joinedMembership.memberToken,
+    role: "guest",
+    collaborationAuthorized: joinedMembership.ok && joinedMembership.collaborationAuthorized,
+  };
+}
+
 const memoryRsvpStore: PlanInviteRsvpStore = {
   async upsert(planId, submitterHash, displayName, status, existingMembership, userId) {
     if (existingMembership?.identity.role === "host") throw new PlanHostCannotRsvpError(planId);
@@ -255,10 +297,7 @@ const memoryRsvpStore: PlanInviteRsvpStore = {
     const accountMemberId = userId
       ? memoryPlanCrewUserIds(planId).find((member) => member.userId === userId)?.memberId
       : undefined;
-    if (existingMembership && (existing
-      ? existing.memberId !== existingMembership.identity.memberId
-        && !(accountMemberId === existingMembership.identity.memberId && !existing.memberId)
-      : !userId || existingMembership.memberToken !== planAccountMemberToken(planId, userId))) {
+    if (memoryRsvpMembershipMismatch(planId, existing, existingMembership, accountMemberId, userId)) {
       throw new PlanInviteMembershipMismatchError(planId);
     }
     if (!existing && byPlan.size >= RSVP_PLAN_CEILING) throw new RsvpCapExceededError(planId);
@@ -266,11 +305,7 @@ const memoryRsvpStore: PlanInviteRsvpStore = {
     const joinedMembership = status === "going" && !existingMembership
       ? await joinMemoryPlanInviteRsvpMember(planId, displayName, membershipKey, userId)
       : null;
-    if (joinedMembership && !joinedMembership.ok) {
-      if (joinedMembership.error === "not_found") throw new UnknownPlanError(planId);
-      if (joinedMembership.error === "full") throw new PlanCrewFullError(planId);
-      throw new Error(`Could not create RSVP membership: ${joinedMembership.error}`);
-    }
+    if (joinedMembership && !joinedMembership.ok) throwMemoryRsvpJoinError(planId, joinedMembership.error);
     const departingMemberId = accountMemberId ?? existing?.memberId ?? existingMembership?.identity.memberId;
     if (status !== "going" && departingMemberId) {
       if (!removeMemoryPlanInviteRsvpMember(planId, departingMemberId)) {
@@ -292,20 +327,7 @@ const memoryRsvpStore: PlanInviteRsvpStore = {
       summary,
       isUpdate: Boolean(previous),
       statusChanged: previous?.status !== status,
-      membership: status === "going"
-        ? existingMembership
-          ? {
-              memberToken: existingMembership.memberToken,
-              role: existingMembership.identity.role,
-              collaborationAuthorized: existingMembership.identity.collaborationAuthorized
-                || grantMemoryPlanCollaboration(planId, existingMembership.memberToken),
-            }
-          : {
-              memberToken: joinedMembership!.memberToken,
-              role: "guest",
-              collaborationAuthorized: joinedMembership!.ok && joinedMembership!.collaborationAuthorized,
-            }
-        : null,
+      membership: status === "going" ? memoryRsvpMembership(planId, existingMembership, joinedMembership!) : null,
     };
   },
   async summarize(planId) {

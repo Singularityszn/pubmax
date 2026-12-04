@@ -3,15 +3,14 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 
-import { useAuth } from "@/components/auth/authContext";
-import { useViewerSession } from "@/components/auth/useViewerSession";
 import InviteMapLink from "@/components/plan/InviteMapLink";
+import { useInviteAccount, useInviteReplay, usePlanCapability } from "@/components/plan/usePlanInviteRsvpState";
 import { discardBody } from "@/lib/responseBody";
 import { trackEvent } from "@/lib/analytics";
 import { AuthActionSessionError, authedActionFetch } from "@/lib/authedFetch";
 import { captureInviteAccount, type InviteAccountGuard } from "@/lib/inviteAccountGuard";
 import { displayHandle } from "@/lib/handleDisplay";
-import { planAccountGate, planHandleClaimHref, planSignInHref } from "@/lib/planAccountGate";
+import { planHandleClaimHref, planSignInHref } from "@/lib/planAccountGate";
 import {
   inviteRsvpDeviceKey,
   isPlanInviteRsvpSummary,
@@ -22,18 +21,13 @@ import {
   type RsvpStatus,
 } from "@/lib/planInvite";
 import {
-  hasPendingPlanInviteRsvp,
   markPlanInviteRsvpDoorTaken,
   planInviteRsvpReturnPath,
   takePendingPlanInviteRsvp,
-  peekPendingPlanInviteRsvp,
   withoutPlanInviteRsvp,
 } from "@/lib/planInviteRsvpReturn";
 import {
   clearPlanCapability,
-  parsePlanCapabilitySnapshot,
-  planCapabilityEvent,
-  readPlanCapabilitySnapshot,
   restorePlanCapability,
   writePlanCapability,
 } from "@/lib/planSessionCapability";
@@ -320,21 +314,7 @@ export default function PlanInviteRsvp({
 }) {
   const [rsvp, setRsvp] = useState(initialRsvp);
   const [reactions, setReactions] = useState<ReactionSummary>({ ...initialReactions, mine: [] });
-  const { user, handle, identityResolved, identityUnavailable } = useAuth();
-  const session = useViewerSession();
-  // A reply goes out under the handle the server read for this account, so the
-  // device's stored handle never stands in for it here.
-  const account = planAccountGate({
-    signedIn: session.signedIn,
-    signedOut: session.signedOut,
-    identityResolved,
-    identityUnavailable,
-    handle,
-    userId: user?.id ?? null,
-    deviceOwner: null,
-    deviceHandle: "",
-  });
-  const accountReady = account === "planner";
+  const { user, handle, account, accountReady } = useInviteAccount();
   const [selectedStatus, setStatus] = useState<RsvpStatus | null>(null);
   const [submittingRsvp, setSubmittingRsvp] = useState(false);
   const [rsvpError, setRsvpError] = useState<string | null>(null);
@@ -352,17 +332,7 @@ export default function PlanInviteRsvp({
   // Host row control only after this browser restores a live host capability
   // for the Plan. Removal hits /api/plans/[id]/invite-rsvp so the path-scoped
   // HttpOnly member cookie authorizes after a hard /invite/[token] open.
-  const tokenEvent = planCapabilityEvent(planId);
-  const capabilitySnapshot = useSyncExternalStore(
-    (onChange) => {
-      window.addEventListener(tokenEvent, onChange);
-      return () => window.removeEventListener(tokenEvent, onChange);
-    },
-    () => readPlanCapabilitySnapshot(planId),
-    () => "|0|",
-  );
-  const { token: memberToken, role } = parsePlanCapabilitySnapshot(capabilitySnapshot);
-  const isHost = Boolean(memberToken && role === "host");
+  const { memberToken, role, isHost } = usePlanCapability(planId);
 
   // A guest's own device is the only record we hold of their answer, so a
   // return visit restores the saved emphasis from it. The server snapshot is
@@ -374,17 +344,7 @@ export default function PlanInviteRsvp({
     () => null,
   );
   const status = selectedStatus ?? (rsvpRemembered === "declined" ? "declined" : null);
-  const inviteSearch = useSyncExternalStore(
-    () => () => {},
-    () => window.location.search,
-    () => "",
-  );
-  const replayTapped = accountReady && hasPendingPlanInviteRsvp(inviteSearch)
-    ? peekPendingPlanInviteRsvp(inviteSearch, token, safeLocalStorage())
-    : null;
-  const replayMissing = accountReady && hasPendingPlanInviteRsvp(inviteSearch) && !replayTapped;
-  const [missingReplayNotice, setMissingReplayNotice] = useState(false);
-  if (replayMissing && !missingReplayNotice) setMissingReplayNotice(true);
+  const { replayTapped, replayMissing, missingReplayNotice, setMissingReplayNotice } = useInviteReplay(token, accountReady);
 
   useEffect(() => {
     if (memberToken) return;
@@ -578,7 +538,7 @@ export default function PlanInviteRsvp({
       }
       if (account !== "pending") void submitRsvp(status);
     },
-    [account, status, submitRsvp, token, unsavedReply],
+    [account, setMissingReplayNotice, status, submitRsvp, token, unsavedReply],
   );
 
   const submitLabel = submittingRsvp
