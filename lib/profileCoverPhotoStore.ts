@@ -57,8 +57,6 @@ const MIGRATION_HINT = "apply migration 0100";
 const REVIEW_LIMIT = 200;
 const REPORT_ACTOR_APPEND_RPC = "append_profile_cover_photo_report_actor";
 
-export class ProfileCoverUploadBlockedError extends Error {}
-
 export class ProfileCoverGuardUnavailableError extends Error {
   constructor() {
     super("Profile cover state is unavailable.");

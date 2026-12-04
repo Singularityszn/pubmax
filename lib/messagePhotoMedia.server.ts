@@ -44,7 +44,6 @@ import {
 } from "@/lib/uploadedImage.server";
 
 export const MESSAGE_PHOTO_MAX_BYTES = UPLOADED_IMAGE_MAX_BYTES;
-const MESSAGE_PHOTO_SIGNED_TTL_SECONDS = 180;
 
 export type PreparedMessagePhoto = PreparedImage;
 
@@ -191,12 +190,6 @@ export async function discardStagedMessagePhoto(
   await storage.remove([staged.stagingKey]);
 }
 
-export async function signMessagePhotoObject(
-  objectKey: string,
-  storage: MessagePhotoStorage = supabaseMessagePhotoStorage,
-): Promise<string | null> {
-  return storage.sign(objectKey, MESSAGE_PHOTO_SIGNED_TTL_SECONDS);
-}
 
 export type DownloadedMessagePhoto = DownloadedUploadedImage;
 

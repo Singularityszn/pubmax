@@ -3,11 +3,9 @@ import "server-only";
 import {
   accountIsAdult,
   isAdultDateOfBirth,
-  needsAdultSelfAssertion,
   type AccountAdultEvidence,
 } from "@/lib/adultGate";
 import { adultSelfAssertionStore } from "@/lib/adultSelfAssertionStore";
-import { contributionAdultRefusal } from "@/lib/contributionGateStatus";
 import { privateIdentityStore } from "@/lib/privateIdentityStore";
 import { publicApiError } from "@/lib/apiError";
 
@@ -15,7 +13,7 @@ const PAL_UNDER_18_REFUSAL =
   "The date of birth on your account is under 18, so a Pub Pal is not open to you.";
 
 /** Read both account answers. Write gates must distinguish a failed read. */
-export async function accountAdultEvidence(
+async function accountAdultEvidence(
   userId: string,
   options?: { strict?: boolean },
 ): Promise<AccountAdultEvidence> {
@@ -33,8 +31,7 @@ export async function accountAdultEvidence(
  * would ask again ("we ask once") reads this first and skips its own question.
  *
  * This helper uses the assertion store's default read policy. Rejected reads
- * return false. Price write gates use accountAdultEvidence with strict reads
- * instead, so a schema failure cannot become an absent durable assertion.
+ * return false.
  */
 export async function accountAdultOnFile(userId: string): Promise<boolean> {
   try {
@@ -42,31 +39,6 @@ export async function accountAdultOnFile(userId: string): Promise<boolean> {
   } catch {
     return false;
   }
-}
-
-/**
- * The adult door for a write that shows a signed-in account to other people,
- * such as "I'm here" or "Out tonight". Null admits. The refusal carries the
- * contribution gate's `status`, so a surface can offer the one tap. A failed
- * read refuses with a retryable 503: an outage is not an age answer.
- */
-export async function accountAdultWriteRefusal(userId: string): Promise<Response | null> {
-  let refusal: ReturnType<typeof contributionAdultRefusal>;
-  try {
-    const evidence = await accountAdultEvidence(userId, { strict: true });
-    refusal = contributionAdultRefusal({
-      isAdult: accountIsAdult(evidence),
-      needsSelfAssertion: needsAdultSelfAssertion(evidence),
-    });
-  } catch {
-    return publicApiError("We could not check your account just now. Try again.", "IDENTITY_UNAVAILABLE", 503, {
-      retryable: true,
-    });
-  }
-  if (!refusal) return null;
-  return publicApiError(refusal.error, "ADULT_REQUIRED", 403, {
-    compatibilityFields: { status: refusal.status },
-  });
 }
 
 /**

@@ -214,12 +214,6 @@ export async function discardStagedProfileImage(
   await storage.remove([staged.stagingKey]);
 }
 
-export async function signProfileImageObject(
-  objectKey: string,
-  storage: ProfileImageStorage = supabaseProfileImageStorage,
-): Promise<string | null> {
-  return storage.sign(objectKey, PROFILE_IMAGE_SIGNED_TTL_SECONDS);
-}
 
 export type DownloadedProfileImage = DownloadedUploadedImage;
 
