@@ -3,6 +3,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import { drinkSubtypeFromText } from "@/lib/drinkSubtypes";
 import {
   bundleRowSupersedes,
   ukPriceBundleCollectKey,
@@ -33,7 +34,7 @@ const MARKDOWN_HEADING_PREFIX = /^\s*#{1,6}\s+/;
 
 const CIDER_LABELS = new Set([
   "aspall cyder", "aspall suffolk cyder", "blush cider", "draught cyder",
-  "inch’s cider", "inch's cider", "lilley’s pina colada cider",
+  "inch’s cider", "inch's cider", "inches", "lilley’s pina colada cider",
   "lilley’s rhubarb cider", "saxby cider", "saxby flavoured cider",
   "strongbow", "old mout", "old mount berries & cherries",
   "old mout berries & cherries", "old mout strawberry apple",
@@ -65,7 +66,11 @@ function withoutHeadingMarks(row: SiteHarvestLedgerRow): SiteHarvestLedgerRow {
 export function normalizeSiteHarvestLedgerRow(input: SiteHarvestLedgerRow): SiteHarvestLedgerRow {
   const unmarked = withoutHeadingMarks(input);
   const label = unmarked.drinkLabel ?? unmarked.drinkName;
-  const row = unmarked.category === "beer" && typeof label === "string" && CIDER_LABELS.has(label.trim().toLowerCase())
+  const cider = unmarked.category === "beer" && typeof label === "string" && (
+    CIDER_LABELS.has(label.trim().toLowerCase()) ||
+    (!/\b(?:cocktail|shandy)\b/i.test(label) && drinkSubtypeFromText(label, "beer")?.id === "beer-cider")
+  );
+  const row = cider
     ? { ...unmarked, category: "other" }
     : unmarked;
   if (row.category !== "wine" || row.servingSize !== undefined) return row;

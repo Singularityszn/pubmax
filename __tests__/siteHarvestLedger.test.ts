@@ -48,6 +48,13 @@ describe("site harvest ledger", () => {
     expect(normalizeSiteHarvestLedgerRow({ category: "beer", drinkLabel: "Strongbow cocktail" }).category).toBe("beer");
   });
 
+  it("classifies known cider brands and the printed Inches spelling", () => {
+    for (const label of ["Inches", "Inch's", "Thatchers Gold", "Rekorderlig Strawberry Lime", "Henry Westons Vintage"]) {
+      expect(normalizeSiteHarvestLedgerRow({ category: "beer", drinkLabel: label }).category).toBe("other");
+    }
+    expect(normalizeSiteHarvestLedgerRow({ category: "beer", drinkLabel: "Strongbow cocktail" }).category).toBe("beer");
+  });
+
   it("keeps unmeasured price columns separate when a later reading replaces one column", () => {
     const first = {
       venueId: "venue-test", category: "whisky", drinkLabel: "Evan Williams Black Label",
