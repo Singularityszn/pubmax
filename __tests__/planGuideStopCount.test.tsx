@@ -284,7 +284,7 @@ it("saves an unnamed manual crawl using its first pub as the title", async () =>
   });
   vi.stubGlobal("fetch", fetchPlan);
   await mountComposer();
-  await press(prerequisite(buttonByText("Make your own crawl"), "manual crawl action"));
+  await press(prerequisite(buttonByText("Build a crawl"), "manual crawl action"));
   const search = prerequisite(document.querySelector<HTMLInputElement>("#plan-own-crawl-search"), "pub search");
   for (const name of ["The Anchor", "The Crown"]) {
     await typeInto(search, name);
