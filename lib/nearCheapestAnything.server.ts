@@ -152,7 +152,7 @@ function cheapestPerMeasure(venueId: string, candidates: readonly MenuCandidate[
       best.set(candidate.measure, candidate);
     }
   }
-  // A bottle read names the size an unsized read of the same drink and price left out.
+  // Suppress an unsized read when a matching bottle read is available.
   const bottled = new Set(
     [...unmeasured.values()]
       .filter((candidate) => candidate.measure === "bottle")
