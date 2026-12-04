@@ -24,6 +24,7 @@ import {
   readDeviceNightProfileProvenance,
 } from "@/lib/nightProfileDeviceProvenance";
 import { PINT_DROP_SIGN_IN_HANDOFF_KEY } from "@/lib/pintDropSignInKeys";
+import { PLAN_INVITE_JOIN_HOLD_PREFIX } from "@/lib/planInviteJoinHold";
 import { PLAN_INVITE_RSVP_DOOR_PREFIX } from "@/lib/planInviteRsvpReturn";
 import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
@@ -180,6 +181,11 @@ export function clearDeviceAccountSessionArtifacts(session: SweepableStorage | n
   for (const listener of [...sessionListeners]) listener();
 }
 
+export function clearDepartedTabSession(session: SweepableStorage | null): void {
+  removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);
+  clearDeviceAccountSessionArtifacts(session);
+}
+
 /**
  * Storage cleanup and mounted forms share this departure condition so private
  * inputs cannot outlive their account. This predicate performs no cleanup.
@@ -211,7 +217,10 @@ export function bindDeviceAccountOwner(
   const previousOwner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);
   if (previousOwner === userId) return false;
   const guestPlan = previousOwner === null ? takeGuestPlanForSignIn(local, session) : null;
-  if (previousOwner !== null) removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX]);
+  if (previousOwner !== null) {
+    removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX]);
+    removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);
+  }
   clearDeviceAccountArtifacts(local, session);
   writeKey(local, DEVICE_ACCOUNT_OWNER_KEY, userId);
   restoreGuestPlanAfterSignIn(guestPlan, local, session, userId);
@@ -229,6 +238,7 @@ export function releaseDeviceAccountOwner(
 ): void {
   removeKey(local, PINT_DROP_SIGN_IN_HANDOFF_KEY);
   removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX]);
+  removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);
   clearDeviceAccountArtifacts(local, session);
   removeKey(local, DEVICE_ACCOUNT_OWNER_KEY);
 }

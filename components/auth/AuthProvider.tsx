@@ -83,7 +83,7 @@ import {
 import { createAuthSessionTransitionTracker } from "@/lib/authSessionTransition";
 import {
   bindDeviceAccountOwner,
-  clearDeviceAccountSessionArtifacts,
+  clearDepartedTabSession,
   emitDeviceIdentityChanged,
   liveAccountDeparted,
   releaseDeviceAccountOwner,
@@ -387,7 +387,7 @@ export function AuthProvider({
         // Keep pubmax-plan-member:*, pubmax-plan-collaboration:* and
         // pubmaxx:plan-creator-token:v1:*: capability restoration removes these.
         // Keep pubmax:identityNudge:planReturnTo:v1: this is a return destination.
-        clearDeviceAccountSessionArtifacts(browserSessionStorage());
+        clearDepartedTabSession(browserSessionStorage());
         try { browserLocalStorage()?.removeItem(PLAN_HOST_NAME_KEY); } catch {}
         if (nextUserId === null) {
           clearPersistedPlanDrafts({ planDraft: browserSessionStorage(), routeDraft: browserLocalStorage() });
