@@ -1,3 +1,4 @@
+import { cleanupPerfAccounts } from "./helpers/perfRealAuth";
 /**
  * UX lane 13: LCP, CLS and decoded JS at 390x844 against perf/route-budgets.json.
  *
@@ -82,6 +83,8 @@ function budgetForPath(path: string | null): number | null {
   const route = PERFORMANCE_BUDGETS.routes.find((entry) => entry.path === path);
   return route?.jsDecodedKB ?? null;
 }
+
+test.afterEach(async () => { await cleanupPerfAccounts(); });
 
 test("UX lane routes report LCP, CLS and JS decoded against route budgets", async ({
   page,
