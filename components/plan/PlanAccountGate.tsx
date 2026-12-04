@@ -57,8 +57,10 @@ export default function PlanAccountGate({ children }: { children: ReactNode }) {
   // An account switch passes through pending. The open planner stays mounted
   // through it, so it sees the account change and drops the old account's work.
   const [opened, setOpened] = useState(false);
+  const [openedOwner, setOpenedOwner] = useState<string | null>(null);
   if (state === "planner" && !opened) setOpened(true);
-  if (state === "planner" || (state === "pending" && opened)) return <>{children}</>;
+  if (state === "planner" && user?.id && openedOwner !== user.id) setOpenedOwner(user.id);
+  if (state === "planner" || (state === "pending" && opened) || (state === "sign-in" && opened && !!openedOwner && openedOwner === deviceOwner)) return <>{children}</>;
   if (state === "pending") return <div className="planAccountGate" aria-busy="true" />;
   return (
     <div className="planAccountGate" role="status">

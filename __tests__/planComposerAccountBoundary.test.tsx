@@ -74,6 +74,7 @@ import PlanComposer from "@/components/plan/PlanComposer";
 import { openPlanSuggestions, settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import {
   bindDeviceAccountOwner,
+  clearDepartedTabSession,
   clearDeviceAccountSessionArtifacts,
   releaseDeviceAccountOwner,
 } from "@/lib/deviceAccountIdentity";
@@ -720,6 +721,28 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     await rerender();
     expect(queryValue()).toBe("");
     expect(storedRequest()).toBeNull();
+  });
+
+  it.each(["same", "different", "sign-out"])("holds an open draft through expiry and handles %s", async (next) => {
+    await accountADrafts();
+    clearDepartedTabSession(sessionStorage, true);
+    setProviderIdentity("supabase", null);
+    authFixture.user = null;
+    await rerender();
+    expect(queryValue()).toBe(A_REQUEST);
+    expect(storedRequest()).toBe(A_REQUEST);
+
+    if (next === "sign-out") {
+      releaseDeviceAccountOwner(localStorage, sessionStorage);
+    } else {
+      const account = next === "same" ? ACCOUNT_A : ACCOUNT_B;
+      bindDeviceAccountOwner(account.id, localStorage, sessionStorage);
+      authFixture.user = account;
+      setProviderIdentity("supabase", account.id);
+    }
+    await rerender();
+    expect(queryValue()).toBe(next === "same" ? A_REQUEST : "");
+    expect(storedRequest()).toBe(next === "same" ? A_REQUEST : null);
   });
 
   it("keeps the request through a re-render that stays on account A", async () => {

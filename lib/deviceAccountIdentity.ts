@@ -173,17 +173,20 @@ export function clearDeviceAccountArtifacts(
 }
 
 /** Clear this tab's private artifacts without changing another tab's shared owner. */
-export function clearDeviceAccountSessionArtifacts(session: SweepableStorage | null): void {
+export function clearDeviceAccountSessionArtifacts(session: SweepableStorage | null, preservePlan = false): void {
   showLegRouteOnMap(null);
-  for (const key of DEVICE_IDENTITY_SESSION_KEYS) removeKey(session, key);
+  for (const key of DEVICE_IDENTITY_SESSION_KEYS) {
+    if (preservePlan && [PUB_IMPORT_REVIEW_KEY, "pubmaxx:plan-draft:v1", "pubmax:plan-draft:v2", PLAN_ONBOARDING_ALTERNATIVE_KEY, "pubmax:ask-plan-draft:v1"].includes(key)) continue;
+    removeKey(session, key);
+  }
   removePrefixed(session, DEVICE_IDENTITY_SESSION_PREFIXES);
   sessionRevision += 1;
   for (const listener of [...sessionListeners]) listener();
 }
 
-export function clearDepartedTabSession(session: SweepableStorage | null): void {
+export function clearDepartedTabSession(session: SweepableStorage | null, preservePlan = false): void {
   removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);
-  clearDeviceAccountSessionArtifacts(session);
+  clearDeviceAccountSessionArtifacts(session, preservePlan);
 }
 
 /**
