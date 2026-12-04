@@ -36,8 +36,9 @@ export function keepGuestPlanForSignIn(
   action?: PendingPlanAction,
 ): boolean {
   try {
-    if (!session || local?.getItem("pubmax_account_owner")) return false;
-    session.setItem(PLAN_SIGN_IN_KEY, JSON.stringify({ at: Date.now(), action }));
+    if (!session) return false;
+    const owner = local?.getItem("pubmax_account_owner") ?? null;
+    session.setItem(PLAN_SIGN_IN_KEY, JSON.stringify({ at: Date.now(), action, owner }));
     return true;
   } catch {
     return false;
@@ -76,12 +77,12 @@ function recent(at: number): boolean {
  * Reads the guest Plan as it stands at sign-in, not as it stood at the tap.
  * A mounted composer may have saved it since, and it must get its own bytes back.
  */
-export function takeGuestPlanForSignIn(local: DraftStorage | null, session: DraftStorage | null): GuestPlan | null {
+export function takeGuestPlanForSignIn(local: DraftStorage | null, session: DraftStorage | null, owner: string | null = null): GuestPlan | null {
   try {
     const raw = session?.getItem(PLAN_SIGN_IN_KEY) ?? null;
     session?.removeItem(PLAN_SIGN_IN_KEY);
     const marker = raw ? JSON.parse(raw) : null;
-    if (!marker || !recent(marker.at)) return null;
+    if (!marker || !recent(marker.at) || (marker.owner ?? null) !== owner) return null;
     return { local: copy(local, LOCAL_KEYS), session: copy(session, SESSION_KEYS), action: marker.action };
   } catch { return null; }
 }

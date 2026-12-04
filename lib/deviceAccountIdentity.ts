@@ -215,7 +215,10 @@ export function bindDeviceAccountOwner(
 ): boolean {
   if (!userId) return false;
   const previousOwner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);
-  if (previousOwner === userId) return false;
+  if (previousOwner === userId) {
+    restoreGuestPlanAfterSignIn(takeGuestPlanForSignIn(local, session, userId), local, session, userId);
+    return false;
+  }
   const guestPlan = previousOwner === null ? takeGuestPlanForSignIn(local, session) : null;
   if (previousOwner !== null) {
     removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX]);

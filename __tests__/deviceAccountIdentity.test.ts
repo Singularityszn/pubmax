@@ -120,6 +120,19 @@ describe("device account identity", () => {
     expect(consumePlanActionReturn(session, "new-account", "/plan", id)).toBe(false);
   });
 
+  it.each(["same", "different"])("handles an expired session returning as the %s account", (account) => {
+    const local = fakeStorage({ [DEVICE_ACCOUNT_OWNER_KEY]: "user-a", "pubmax:plan-route-draft:v2": "private route" });
+    const session = fakeStorage({ "pubmax:plan-draft:v2": "private request" });
+    const result = preparePlanActionReturn(local, session, new URL("https://pubmaxxing.com/plan#share"));
+    expect(result).not.toBeNull();
+    const id = new URL(result!, "https://pubmaxxing.com").searchParams.get(PLAN_ACTION_RETURN_PARAM)!;
+    const userId = account === "same" ? "user-a" : "user-b";
+    bindDeviceAccountOwner(userId, local, session);
+    expect(consumePlanActionReturn(session, userId, "/plan", id)).toBe(account === "same");
+    expect(local.getItem("pubmax:plan-route-draft:v2")).toBe(account === "same" ? "private route" : null);
+    expect(session.getItem("pubmax:plan-draft:v2")).toBe(account === "same" ? "private request" : null);
+  });
+
   it("defers the owned account's handle independently of the consumed resume destination", () => {
     const local = fakeStorage();
     const session = fakeStorage();
