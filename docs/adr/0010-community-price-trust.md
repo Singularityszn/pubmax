@@ -57,10 +57,10 @@ policy answers them apart.
   merges a corroborated, in-window price into the map's `VenueSignal` data.
   It calls `drivesMap` before it merges anything.
 
-A UK base-layer pin (an unpriced pub) can earn the same provisional mark
-through its own read path, but that mark is the only thing a base pin can
-ever earn. It never gets a price band, a cheapest price, a pin label, or a
-place in the Pint Index, no matter how many corroborations arrive.
+A UK base-layer pin can earn the same provisional mark through its own read
+path. Community reports do not give it a price band, a cheapest price, a pin
+label, or a place in the Pint Index. Listed prices follow the
+[base-pub price-read contract](../rules/lib-prices-trust-and-drinks.md#base-pub-price-reads).
 
 The type `CommunityPriceMapReach` (`lib/communityPrice.ts`) names a
 surface's exact promise about a price: `"paint"`, `"mark"`, or `"page"`. No

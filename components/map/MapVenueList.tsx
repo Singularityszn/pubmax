@@ -317,9 +317,9 @@ export default function MapVenueList({
                 </section>
               ))}
               {baseRows.length > 0 ? (
-                <section className="mapVenueListGroup mapVenueListGroup--unverified" aria-label="Other pubs and bars with prices not checked">
-                  <h3 className="mapVenueListGroupTitle">Other pubs and bars · prices not checked</h3>
-                  <ul className="mapVenueListItems" aria-label="Other pubs and bars with prices not checked">
+                <section className="mapVenueListGroup mapVenueListGroup--unverified" aria-label="Other pubs and bars">
+                  <h3 className="mapVenueListGroupTitle">Other pubs and bars</h3>
+                  <ul className="mapVenueListItems" aria-label="Other pubs and bars">
                     {baseRows.map((row) => (
                       <li key={row.id}>
                         <button

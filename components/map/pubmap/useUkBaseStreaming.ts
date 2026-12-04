@@ -7,6 +7,7 @@ import { PIN_MIN_ZOOM as UK_BASE_MIN_ZOOM } from "@/components/map/canvas/buildS
 import { writeSourceData } from "@/components/map/canvas/sourceData";
 import type { SpoonsValuePinLane } from "@/lib/spoonsValue";
 import {
+  activeUkBaseListedPint,
   createUkBaseLoader,
   isUkBaseId,
   parseUkBaseEstimate,
@@ -60,6 +61,9 @@ type Options = {
   provisionalVenueIds?: ReadonlySet<string> | null;
   venueSignals?: ReadonlyMap<string, VenueSignal>;
   showEstimates?: boolean;
+  drinkCategory?: string | null;
+  favoritePint?: string | null;
+  maxListedPrice?: number | null;
   /**
    * A non-null lane means the Spoons value lens owns the map, and THIS layer
    * carries it. Most Wetherspoon pubs in the country are base pins rather than
@@ -250,6 +254,9 @@ export function useUkBaseStreaming({
   provisionalVenueIds = null,
   venueSignals,
   showEstimates = false,
+  drinkCategory = null,
+  favoritePint = null,
+  maxListedPrice = null,
   spoonsValue = null,
   suspended = false,
   held = false,
@@ -259,6 +266,7 @@ export function useUkBaseStreaming({
   onRestorePub,
   onRestoreFailed,
 }: Options): UkBaseStreamState {
+  const showListedPints = !spoonsValue && !favoritePint && (!drinkCategory || drinkCategory === "beer");
   const loaderRef = useRef<UkBaseLoader | null>(null);
   const restoreIdRef = useRef<string | null>(restoreId);
   const restoreHintRef = useRef<UkBaseRestoreHint>(restoreHint);
@@ -282,7 +290,7 @@ export function useUkBaseStreaming({
     const evidence = new Map<string, string>();
     if (showEstimates && !suspended && !spoonsValue && published.scopeKey === scopeKey) {
       for (const pub of published.pubs) {
-        if (!pub.estimate || !published.visibleIds?.has(pub.id)) continue;
+        if (!pub.estimate || activeUkBaseListedPint(pub) || !published.visibleIds?.has(pub.id)) continue;
         ids.push(pub.id);
         evidence.set(pub.id, JSON.stringify([venueSignals?.get(pub.id) ?? null, Boolean(provisionalVenueIds?.has(pub.id))]));
       }
@@ -313,6 +321,8 @@ export function useUkBaseStreaming({
       const drawablePubs = ukBasePubsForDrawableVenues(
         nextPubs,
         drawableVenueIds,
+        maxListedPrice,
+        showListedPints,
       );
       const data =
         drawablePubs.length > 0
@@ -348,8 +358,10 @@ export function useUkBaseStreaming({
       applyToMap,
       drawableVenueIds,
       mapRef,
+      maxListedPrice,
       provisionalVenueIds,
       scopeKey,
+      showListedPints,
       spoonsValue,
       ukBaseDataRef,
     ],

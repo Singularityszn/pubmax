@@ -17,6 +17,7 @@ manifest.json                         # active { version, urlPrefix, grid, gener
 packs/<generation>/<lat>_<lon>.json  # immutable cell: { version, cell, pubs[] }
 places.json                           # lazy chooser search index from pub locality tags
 overview.json                         # zoomed-out counts: [lat, lng, named rows] per shard
+curated-reviewed-keys.json            # reviewed price keys for uniquely matched curated venues
 ```
 
 A shard row is a tuple, not an object:
@@ -25,13 +26,17 @@ states a bar. The shard's optional `estimates` array aligns with `pubs`.
 Each entry is null or a tuple with a price in pence, basis index, sample size
 and area or radius. The basis index reads the shard's `estimateBases` array. A different basis date follows when needed.
 Pub and bar tuples keep their original lengths.
+The optional `listedPints` object maps an OSM reference to a tuple of price in
+pence and observation date. The builder selects current, explicitly measured
+pints from the UK price bundle. The map applies the expiry check when it reads them.
 The shard carries the bundle generation date. The decoder and the `venue-uk-…` id salting live in
 [`lib/ukBasePubs.ts`](../../../lib/ukBasePubs.ts);
 `__tests__/ukBasePubs.test.ts` pins the shape and
 `__tests__/ukBaseBars.test.ts` fences the seed counts and the cell size.
 
-OSM is not a price source. An estimate comes from the UK price bundle, and a
-base pin stays grey. Its estimate label follows the [base-pub price-read contract](../../../docs/rules/lib-prices-trust-and-drinks.md#base-pub-price-reads).
+OSM is not a price source. Listed pints and estimates come from the UK price
+bundle. Estimate pins stay grey. Price display follows the
+[base-pub price-read contract](../../../docs/rules/lib-prices-trust-and-drinks.md#base-pub-price-reads).
 A bar reads as a bar in the
 sheet and in the map list, because a bar called a pub is a claim a reader can
 check on the pavement.
