@@ -86,13 +86,15 @@ const E2E_TRACKED_OUTPUTS_ALLOWLIST =
 // trusted Plan claims never use that storage escape hatch. Give each Playwright
 // invocation a fresh process-only signing key shared by its build/start shell.
 // webServer.env keeps both values out of the command string and process argv.
+// Playwright loads this config again in each worker. A worker reuses its run's
+// key, so the cookies it signs verify on the server that run started.
+function workerRunKey(): string | undefined {
+  return process.env.TEST_WORKER_INDEX === undefined ? undefined : process.env.PUBMAX_E2E_SOCIAL_SIGNING_SECRET;
+}
 const E2E_PLAN_SIGNING_SECRET = DISPOSABLE_PLAN_AUTH
   ? process.env.PW_DISPOSABLE_PLAN_SIGNING_SECRET ?? ""
-  : process.env.PW_E2E_SOCIAL_SIGNING_SECRET ?? randomBytes(32).toString("base64url");
+  : process.env.PW_E2E_SOCIAL_SIGNING_SECRET ?? workerRunKey() ?? randomBytes(32).toString("base64url");
 process.env.PUBMAX_E2E_SOCIAL_SIGNING_SECRET = E2E_PLAN_SIGNING_SECRET;
-// Playwright loads this config again in every worker; hand them this run's key
-// so the cookies they sign verify on the server started with it.
-if (!DISPOSABLE_PLAN_AUTH) process.env.PW_E2E_SOCIAL_SIGNING_SECRET = E2E_PLAN_SIGNING_SECRET;
 const inheritedProfileDirectory = process.env.PUBMAX_E2E_SOCIAL_PROFILE_DIR;
 const E2E_SOCIAL_PROFILE_DIR = inheritedProfileDirectory ?? mkdtempSync(join(tmpdir(), "pubmax-social-profile-"));
 process.env.PUBMAX_E2E_SOCIAL_PROFILE_DIR = E2E_SOCIAL_PROFILE_DIR;
