@@ -1,5 +1,5 @@
 import { jsonNoStore } from "@/lib/apiResponses";
-import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
+import { boundedJson, requireJsonObject, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { publicApiError } from "@/lib/apiError";
 import { log } from "@/lib/log";
 import { callerUserId } from "@/lib/authServer";
@@ -42,7 +42,7 @@ export async function POST(request: Request, context: Context): Promise<Response
   const addressKey = `social-connect-admission:${hashIp(clientIp(request))}`;
   if (await isLimited(addressKey, addressKey, 120, 60_000)) return publicApiError("Too many changes. Try again shortly.", "SOCIAL_CONNECTION_RATE_LIMITED", 429, { retryable: true });
   let body: Record<string, unknown> = {};
-  try { body = (await boundedJson(request)) as Record<string, unknown>; }
+  try { body = requireJsonObject(await boundedJson(request)); }
   catch (error) {
     if (error instanceof RequestBodyTooLargeError) return publicApiError("Request body is too large.", "PAYLOAD_TOO_LARGE", 413);
     return publicApiError("Malformed request body.", "INVALID_JSON", 400);
