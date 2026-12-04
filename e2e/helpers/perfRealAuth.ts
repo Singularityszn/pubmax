@@ -65,12 +65,21 @@ export async function signInPerfAccount(page: Page): Promise<void> {
   if (app.protocol !== "http:" || !["localhost", "127.0.0.1"].includes(app.hostname)) {
     throw new Error("Performance Auth requires a loopback app server.");
   }
-  const origin = app.origin;
-  const persisted = await page.context().request.post(`${origin}/api/auth/session`, {
-    headers: { authorization: `Bearer ${session.access_token}`, origin },
-    data: { action: "persist", refreshToken: session.refresh_token },
-  }).catch(() => { throw new Error("Disposable performance session request failed."); });
-  if (!persisted.ok()) throw new Error(`Disposable performance session persistence failed (${persisted.status()}).`);
+  const persisted = await page.evaluate(async ({ accessToken, refreshToken }) => {
+    const response = await fetch("/api/auth/session", {
+      method: "POST",
+      headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
+      body: JSON.stringify({ action: "persist", refreshToken }),
+    });
+    const body: unknown = await response.json().catch(() => null);
+    const code = body && typeof body === "object" && "code" in body && typeof body.code === "string" ? body.code : "unknown";
+    return { ok: response.ok, status: response.status, code };
+  }, { accessToken: session.access_token, refreshToken: session.refresh_token }).catch(() => {
+    throw new Error("Disposable performance session request failed.");
+  });
+  if (!persisted.ok) {
+    throw new Error(`Disposable performance session persistence failed (${persisted.status}, ${persisted.code}).`);
+  }
   const storageKey = `sb-${new URL(account.url).hostname.split(".")[0]}-auth-token`;
   await page.evaluate(({ storageKey, session }) => localStorage.setItem(storageKey, JSON.stringify(session)), { storageKey, session });
 }
