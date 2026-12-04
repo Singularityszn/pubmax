@@ -15,7 +15,9 @@ export function buildPhoneMapVenueListModel(...input: Parameters<typeof buildMap
       const rightPrice = right.priceEvidence?.priceGbp;
       if (leftPrice === undefined) return rightPrice === undefined ? 0 : 1;
       if (rightPrice === undefined) return -1;
-      return leftPrice - rightPrice || left.name.localeCompare(right.name) || left.id.localeCompare(right.id);
+      return leftPrice - rightPrice ||
+        (left.distanceKm ?? Number.POSITIVE_INFINITY) - (right.distanceKm ?? Number.POSITIVE_INFINITY) ||
+        left.name.localeCompare(right.name) || left.id.localeCompare(right.id);
     });
   }
   const limitedRows = sortMode === "cheapest" && limit !== undefined
