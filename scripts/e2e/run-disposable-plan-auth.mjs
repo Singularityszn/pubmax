@@ -10,7 +10,7 @@ import { removeSupabaseProjectLeftovers } from "./supabase-project-cleanup.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const mode = process.argv[2] ?? "plan";
-const modes = new Set(["plan", "--shortlist", "--perf-budget", "--perf-ux", "--perf-ab", "--perf-setup-check", "--cwv-record", "--cwv-sweep"]);
+const modes = new Set(["plan", "--shortlist", "--perf-budget", "--perf-ux", "--perf-gate-z", "--perf-ab", "--perf-setup-check", "--cwv-record", "--cwv-sweep"]);
 if (process.argv.length > 3 || !modes.has(mode)) {
   throw new Error("Unknown disposable browser run mode.");
 }
@@ -202,9 +202,9 @@ async function runDisposableProject(shortlistProject) {
         join(ROOT, "node_modules/@playwright/test/cli.js"), "test", "e2e/plan-shortlist.spec.ts", "e2e/plan-shortlist-disposable.spec.ts",
         `--project=${shortlistProject}`, `--output=test-results/${shortlistProject}`, "--workers=1", "--trace=off",
       ], { env: { ...env, PW_DISPOSABLE_PLAN_SHORTLIST: "1" } });
-    } else if (mode === "--perf-budget" || mode === "--perf-ux") {
-      const spec = mode === "--perf-budget" ? "e2e/performance-budget.spec.ts" : "e2e/ux-lane-perf-verification.spec.ts";
-      await playwright([spec], ".*", { PUBMAX_PERF_BUDGET: "1" });
+    } else if (mode === "--perf-budget" || mode === "--perf-ux" || mode === "--perf-gate-z") {
+      const spec = mode === "--perf-budget" ? "e2e/performance-budget.spec.ts" : mode === "--perf-ux" ? "e2e/ux-lane-perf-verification.spec.ts" : "e2e/gate-z-performance.spec.ts";
+      await playwright([spec], ".*", { PUBMAX_PERF_BUDGET: "1", PUBMAX_GATE_Z_PERF: mode === "--perf-gate-z" ? "1" : "" });
     } else if (mode === "--perf-setup-check") {
       const health = await fetch(new URL("/auth/v1/health", url.origin), { headers: { apikey: status.ANON_KEY } });
       if (!health.ok) throw new Error(`Disposable Auth health check failed (${health.status}).`);
