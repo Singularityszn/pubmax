@@ -17,9 +17,9 @@ import { signInForPlanner } from "./helpers/authDoubles";
 const SAMPLES = Math.max(1, Math.trunc(Number(process.env.PUBMAX_PERF_SAMPLES ?? 3)) || 3);
 
 const SURFACES = [
-  { path: "/near", label: "Near acceptance", planner: false },
+  { path: "/near", label: "Near acceptance", planner: false, usefulSelector: "main" },
   // The composer opens for an account with a handle.
-  { path: "/plan", label: "Plan composer", planner: true },
+  { path: "/plan", label: "Plan composer", planner: true, usefulSelector: 'main h1:has-text("Plan a pub crawl")' },
 ] as const;
 
 function median(nums: number[]): number {
@@ -34,7 +34,7 @@ for (const surface of SURFACES) {
       context,
       url: surface.path,
       samples: SAMPLES,
-      usefulSelector: "main",
+      usefulSelector: surface.usefulSelector,
       preparePage: surface.planner ? (page) => signInForPlanner(page) : undefined,
     });
     expect(samples).toHaveLength(SAMPLES);
@@ -48,7 +48,7 @@ for (const surface of SURFACES) {
     // Generous LCP ceiling on the local production build: catches gross
     // regressions without flaking on cold first-render variance.
     expect(lcpMedian, `${surface.path} median LCP (ms)`).toBeLessThan(4_000);
-    // Main content is reachable promptly.
+    // The useful surface is reachable promptly.
     expect(usefulMedian, `${surface.path} median useful-state (ms)`).toBeLessThan(4_000);
   });
 }
