@@ -1,8 +1,6 @@
 import "server-only";
 
 // Collect object keys before account deletion clears the rows that name them.
-// Detaching covers under the profile lock preserves reported illegal evidence.
-// Storage failures leave the auth account available for a retry.
 
 import { type AccountDeletionOutcome } from "@/lib/accountDeletion";
 import {
@@ -114,7 +112,7 @@ export type AccountDeletionDeps = {
    * Throws on a read it could not run, before any account deletion starts.
    */
   socialMediaKeys(profileId: string): Promise<string[]>;
-  detachCoverEvidence(profileId: string): Promise<string[]>;
+  evidenceCoverKeys(profileId: string): Promise<string[]>;
   /** Remove these objects through the Storage API. Throws when the API refused. */
   removeObjects(keys: readonly string[]): Promise<void>;
   /** GoTrue's admin delete of the auth row. */
@@ -247,9 +245,9 @@ function supabaseDeps(): AccountDeletionDeps {
       }
       return keys;
     },
-    async detachCoverEvidence(profileId) {
-      const { detachCoversForPurge } = await import("@/lib/profileCoverCleanup.server");
-      return detachCoversForPurge(profileId);
+    async evidenceCoverKeys(profileId) {
+      const { evidenceCoverKeys } = await import("@/lib/profileCoverCleanup.server");
+      return evidenceCoverKeys(profileId);
     },
     async removeObjects(keys) {
       const { error } = await bucket().remove([...keys]);
@@ -333,7 +331,7 @@ export async function ownedObjectKeys(userId: string, deps: AccountDeletionDeps)
   return collectOwnedObjectKeys(userId, deps, await deps.profileForUser(userId));
 }
 
-/** Delete the account, retaining reported cover evidence and allowing storage retries. */
+/** Delete the account and retain reported cover evidence during storage cleanup. */
 export async function deleteOwnAccount(
   userId: string,
   deps: AccountDeletionDeps = supabaseDeps(),
@@ -347,29 +345,11 @@ export async function deleteOwnAccount(
   try {
     profile = await deps.profileForUser(id);
     keys = await collectOwnedObjectKeys(id, deps, profile);
-    if (profile) {
-      const evidence = new Set(await deps.detachCoverEvidence(profile.id));
-      keys = keys.filter((key) => !evidence.has(key));
-    }
   } catch (err) {
     log("error", "account.delete_failed", { stage: "objects_unreadable", reason: failureReason(err) });
     return "unavailable";
   }
   const hasApple = await appleIdentityBeforeDelete(id, deps);
-
-  const batches = removalBatches(keys);
-  for (const [index, batch] of batches.entries()) {
-    try {
-      await deps.removeObjects(batch);
-    } catch (err) {
-      log("error", "account.delete_objects_orphaned", {
-        stage: "objects_not_removed",
-        objectPaths: batches.slice(index).flat(),
-        reason: failureReason(err),
-      });
-      return "unavailable";
-    }
-  }
 
   let outcome: AccountDeletionOutcome;
   try {
@@ -386,6 +366,32 @@ export async function deleteOwnAccount(
       log("error", "account.delete_failed", { stage: "auth", reason: failureReason(err) });
       return "unavailable";
     }
+  }
+
+  try {
+    if (profile) {
+      const evidence = new Set(await deps.evidenceCoverKeys(profile.id));
+      keys = keys.filter((key) => !evidence.has(key));
+    }
+    const batches = removalBatches(keys);
+    for (const [index, batch] of batches.entries()) {
+      try {
+        await deps.removeObjects(batch);
+      } catch (err) {
+        log("error", "account.delete_objects_orphaned", {
+          stage: "objects_not_removed",
+          objectPaths: batches.slice(index).flat(),
+          reason: failureReason(err),
+        });
+        break;
+      }
+    }
+  } catch (err) {
+    log("error", "account.delete_objects_orphaned", {
+      stage: "evidence_unreadable",
+      objectPaths: keys,
+      reason: failureReason(err),
+    });
   }
 
   if (outcome === "deleted" && hasApple) await revokeAppleAfterDelete(options.appleToken ?? null, deps);

@@ -125,7 +125,7 @@ function fakeDeps(): Fake {
       if (fake.rowsThrow) throw new Error("social media unreadable");
       return fake.socialKeys;
     },
-    async detachCoverEvidence() {
+    async evidenceCoverKeys() {
       if (fake.evidenceThrows) throw new Error("evidence unavailable");
       return fake.evidenceKeys;
     },
@@ -222,10 +222,10 @@ describe("deleteOwnAccount", () => {
     const fake = fakeDeps();
     const owned = seedPhotos(fake);
     const evidence = owned[1]!;
-    const detachCoverEvidence = fake.detachCoverEvidence;
-    fake.detachCoverEvidence = async (profileId) => {
+    const deleteAuthUser = fake.deleteAuthUser;
+    fake.deleteAuthUser = async (userId) => {
       fake.evidenceKeys.push(evidence);
-      return detachCoverEvidence(profileId);
+      return deleteAuthUser(userId);
     };
 
     expect(await deleteOwnAccount(USER, fake)).toBe("deleted");
@@ -234,23 +234,23 @@ describe("deleteOwnAccount", () => {
     expect(fake.bucket.has(owned[2]!)).toBe(false);
   });
 
-  it("keeps the account and its photos if evidence cannot be read", async () => {
+  it("keeps photos if evidence cannot be read after account deletion", async () => {
     const fake = fakeDeps();
     const owned = seedPhotos(fake);
     fake.evidenceThrows = true;
 
-    expect(await deleteOwnAccount(USER, fake)).toBe("unavailable");
-    expect(fake.authDeleted).toEqual([]);
+    expect(await deleteOwnAccount(USER, fake)).toBe("deleted");
+    expect(fake.authDeleted).toEqual([USER]);
     expect(fake.removed).toEqual([]);
     expect(owned.every((key) => fake.bucket.has(key))).toBe(true);
   });
 
-  it("removes non-evidence objects before deleting the auth row", async () => {
+  it("removes non-evidence objects after deleting the auth row", async () => {
     const fake = fakeDeps();
     const owned = seedPhotos(fake);
     const removeObjects = fake.removeObjects;
     fake.removeObjects = async (keys) => {
-      expect(fake.authDeleted).toEqual([]);
+      expect(fake.authDeleted).toEqual([USER]);
       await removeObjects(keys);
     };
 
@@ -317,13 +317,14 @@ describe("deleteOwnAccount", () => {
     expect(fake.authDeleted).toEqual([]);
   });
 
-  it("returns unavailable when the auth delete fails after storage cleanup", async () => {
+  it("preserves photos when the auth delete fails", async () => {
     const fake = fakeDeps();
     const owned = seedPhotos(fake);
     fake.authError = { status: 500, message: "database unavailable" };
 
     expect(await deleteOwnAccount(USER, fake)).toBe("unavailable");
-    expect(owned.every((key) => !fake.bucket.has(key))).toBe(true);
+    expect(owned.every((key) => fake.bucket.has(key))).toBe(true);
+    expect(fake.removed).toEqual([]);
     expect(logged.events).toEqual([{ event: "account.delete_failed", stage: "auth" }]);
   });
 
@@ -336,24 +337,19 @@ describe("deleteOwnAccount", () => {
     expect(logged.events).toEqual([{ event: "account.delete_failed", stage: "auth" }]);
   });
 
-  it("keeps auth and logs remaining paths when storage fails, then permits a retry", async () => {
+  it("logs remaining paths when storage fails after auth deletion", async () => {
     const fake = fakeDeps();
     const owned = seedPhotos(fake);
     fake.removeThrows = true;
 
-    expect(await deleteOwnAccount(USER, fake)).toBe("unavailable");
-    expect(fake.authDeleted).toEqual([]);
+    expect(await deleteOwnAccount(USER, fake)).toBe("deleted");
+    expect(fake.authDeleted).toEqual([USER]);
     expect(owned.every((key) => fake.bucket.has(key))).toBe(true);
     expect(logged.lines).toContainEqual(expect.objectContaining({
       level: "error",
       event: "account.delete_objects_orphaned",
       context: expect.objectContaining({ objectPaths: expect.arrayContaining(owned) }),
     }));
-
-    fake.removeThrows = false;
-    expect(await deleteOwnAccount(USER, fake)).toBe("deleted");
-    expect(fake.authDeleted).toEqual([USER]);
-    expect(owned.every((key) => !fake.bucket.has(key))).toBe(true);
   });
 
   it("frees the deleted account's crew places once the auth row is gone, and again on a repeated delete", async () => {
