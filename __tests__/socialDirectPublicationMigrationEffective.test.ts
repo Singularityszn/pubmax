@@ -326,8 +326,9 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     service(`update public.social_video_uploads set video_screened_at = now() where id = '${upload}';`);
     const video = service(`select id from public.create_social_short_video_post(
       '${alice}','pubalice','standard','public','',null,null,'{}','open',false,
-      'social-video-proof-key',repeat('a',64),'${upload}',100,98,1
+      'social-video-proof-key',repeat('a',64),'${upload}',100,98,1,array['pubbob']
     );`);
+    expect(service(`select handle from public.read_social_post_tags_many('${bob}',array['${video}']::uuid[]);`)).toBe('pubbob');
     expect(state(video)).toBe("approved");
     expect(service(`select review_state from public.read_social_post_videos(array['${video}']::uuid[],'${bob}');`)).toBe("approved");
 

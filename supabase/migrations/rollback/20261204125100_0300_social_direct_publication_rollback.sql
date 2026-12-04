@@ -451,7 +451,9 @@ alter table public.social_post_media_uploads drop column screened;
 
 drop function public.remove_reported_social_content_admin(uuid,uuid,text);
 
-create or replace function public.create_social_short_video_post(
+drop function public.create_social_short_video_post(uuid,text,text,text,text,text,text,text[],text,boolean,text,text,uuid,bigint,bigint,numeric,text[]);
+
+create function public.create_social_short_video_post(
   p_author_profile_id uuid, p_author_handle text, p_kind text, p_visibility text, p_body text,
   p_area_slug text, p_venue_id text, p_hashtags text[], p_comment_policy text, p_name_hidden boolean,
   p_idempotency_key text, p_request_digest text, p_upload_id uuid, p_source_bytes bigint,
@@ -831,6 +833,11 @@ begin
 end;
 $$;
 
+revoke all on function public.create_social_short_video_post(uuid,text,text,text,text,text,text,text[],text,boolean,text,text,uuid,bigint,bigint,numeric) from public, anon, authenticated;
+grant execute on function public.create_social_short_video_post(uuid,text,text,text,text,text,text,text[],text,boolean,text,text,uuid,bigint,bigint,numeric) to service_role;
+
+alter table public.social_post_media drop column if exists legacy_screening_cohort;
+alter table public.social_post_extra_photos drop column if exists legacy_screening_cohort;
 alter table public.social_post_media drop column if exists legacy_screening_pending;
 alter table public.social_post_extra_photos drop column if exists legacy_screening_pending;
 alter table public.social_video_uploads drop column if exists video_screened_at;

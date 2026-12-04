@@ -4,7 +4,7 @@ import { SocialImageScreeningError, checkSocialImage } from "@/lib/socialPostMod
 import { requireSupabaseAdmin } from "@/lib/supabase";
 import { downloadUploadedImageObject } from "@/lib/uploadedImage.server";
 
-type LegacyPhoto = { kind: "primary" | "gallery"; id: string; objectKey: string; sha256: string };
+type LegacyPhoto = { kind: "primary" | "gallery"; id: string; objectKey: string; sha256: string; pending: boolean; approved: boolean };
 type Dependencies = {
   list(): Promise<LegacyPhoto[]>;
   download(photo: LegacyPhoto): Promise<Buffer>;
@@ -14,7 +14,10 @@ type Dependencies = {
 
 export async function screenLegacyPhotos(deps: Dependencies, dryRun: boolean) {
   const counts = { checked: 0, failed: 0, published: 0, hidden: 0, errors: [] as { kind: LegacyPhoto["kind"]; id: string; message: string }[] };
-  for (const photo of await deps.list()) {
+  const photos = await deps.list();
+  counts.published = photos.filter((photo) => photo.approved).length;
+  counts.failed = photos.filter((photo) => !photo.approved && !photo.pending).length;
+  for (const photo of photos.filter((item) => item.pending && item.approved)) {
     try {
       const bytes = await deps.download(photo);
       let outcome: "passed" | "hidden" = "passed";
@@ -23,13 +26,12 @@ export async function screenLegacyPhotos(deps: Dependencies, dryRun: boolean) {
       } catch (error) {
         if (!(error instanceof SocialImageScreeningError) || error.code !== "IMAGE_REFUSED") throw error;
         outcome = "hidden";
-        counts.failed += 1;
+        if (dryRun) counts.failed += 1;
       }
       counts.checked += 1;
       if (!dryRun) {
         if (!await deps.finish(photo, outcome)) throw new Error("Photo changed before update");
-        if (outcome === "passed") counts.published += 1;
-        else counts.hidden += 1;
+        if (outcome === "hidden") { counts.published -= 1; counts.failed += 1; counts.hidden += 1; }
       }
     } catch (error) {
       counts.errors.push({ kind: photo.kind, id: photo.id, message: error instanceof Error ? error.message : "Photo check failed" });
@@ -47,12 +49,13 @@ function productionDependencies(): Dependencies {
         const table = kind === "primary" ? "social_post_media" : "social_post_extra_photos";
         const id = kind === "primary" ? "id" : "media_id";
         for (let offset = 0; ; offset += 500) {
-          const { data, error } = await db.from(table).select("*").eq("legacy_screening_pending", true)
+          const { data, error } = await db.from(table).select("*").eq("legacy_screening_cohort", true)
             .order(id).range(offset, offset + 499);
           if (error) throw error;
           for (const row of data ?? []) {
             const mediaId = "id" in row ? row.id : row.media_id;
-            photos.push({ kind, id: mediaId, objectKey: row.object_key, sha256: row.sha256 });
+            const legacy = row as typeof row & { legacy_screening_pending: boolean };
+            photos.push({ kind, id: mediaId, objectKey: row.object_key, sha256: row.sha256, pending: legacy.legacy_screening_pending, approved: row.moderation_state === "approved" });
           }
           if (!data || data.length < 500) break;
         }

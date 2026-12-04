@@ -404,9 +404,9 @@ export async function createDurableShortVideoPost(
   actor: VideoActor & { handle: string },
   fields: SocialPostFields,
   video: SocialVideoPublication,
-  request: { idempotencyKey?: string; requestDigest?: string },
+  request: { idempotencyKey?: string; requestDigest?: string; tagHandles?: string[] },
 ) {
-  const { data, error } = await requireSupabaseAdmin().rpc("create_social_short_video_post", {
+  const args = {
     p_author_profile_id: actor.profileId,
     p_author_handle: actor.handle,
     p_kind: fields.kind,
@@ -423,7 +423,9 @@ export async function createDurableShortVideoPost(
     p_source_bytes: video.sourceBytes,
     p_clip_bytes: video.byteSize,
     p_duration_seconds: video.durationSeconds,
-  });
+    p_tag_handles: request.tagHandles ?? [],
+  };
+  const { data, error } = await requireSupabaseAdmin().rpc("create_social_short_video_post", args);
   if (error?.message.includes("idempotency conflict")) {
     throw new SocialPostStoreError("IDEMPOTENCY_CONFLICT", "That post request key was already used for different content.");
   }

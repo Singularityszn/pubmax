@@ -479,11 +479,14 @@ $$;
 
 alter table public.social_video_uploads add column if not exists video_screened_at timestamptz;
 
-create or replace function public.create_social_short_video_post(
+drop function if exists public.create_social_short_video_post(uuid,text,text,text,text,text,text,text[],text,boolean,text,text,uuid,bigint,bigint,numeric);
+drop function if exists public.create_social_short_video_post(uuid,text,text,text,text,text,text,text[],text,boolean,text,text,uuid,bigint,bigint,numeric,text[]);
+
+create function public.create_social_short_video_post(
   p_author_profile_id uuid, p_author_handle text, p_kind text, p_visibility text, p_body text,
   p_area_slug text, p_venue_id text, p_hashtags text[], p_comment_policy text, p_name_hidden boolean,
   p_idempotency_key text, p_request_digest text, p_upload_id uuid, p_source_bytes bigint,
-  p_clip_bytes bigint, p_duration_seconds numeric
+  p_clip_bytes bigint, p_duration_seconds numeric, p_tag_handles text[] default '{}'
 )
 returns setof public.social_posts
 language plpgsql
@@ -494,6 +497,8 @@ declare
   v_request public.social_post_create_requests;
   v_post public.social_posts;
   v_upload public.social_video_uploads;
+  v_target record;
+  v_tag_count integer;
 begin
   if p_idempotency_key is null or p_idempotency_key !~ '^[A-Za-z0-9._:-]{16,128}$'
     or p_request_digest is null or p_request_digest !~ '^[0-9a-f]{64}$'
@@ -532,6 +537,24 @@ begin
     coalesce(p_hashtags, '{}'), p_comment_policy, p_name_hidden, true,
     case when p_kind = 'feature_request' then 'submitted' else null end, 'approved', now()
   ) returning * into v_post;
+  select count(distinct profile.id)::integer into v_tag_count
+    from public.profiles profile
+    where lower(profile.handle) = any(coalesce(p_tag_handles, '{}'))
+      and profile.id <> p_author_profile_id
+      and not public.social_interaction_blocked(p_author_profile_id, profile.id);
+  if v_tag_count <> cardinality(coalesce(p_tag_handles, '{}'))
+    or (p_name_hidden and v_tag_count > 0)
+    or exists (select 1 from unnest(p_tag_handles) handle where handle !~ '^[a-z0-9_]{1,30}$')
+  then raise exception 'invalid Social tags'; end if;
+  for v_target in select profile.id from public.profiles profile where lower(profile.handle) = any(p_tag_handles) loop
+    insert into public.social_post_tag_proposals(post_id,media_id,author_profile_id,target_profile_id,state,decided_at,audience_visibility,audience_revision)
+    values (v_post.id,null,p_author_profile_id,v_target.id,'approved',now(),v_post.visibility,v_post.revision);
+  end loop;
+  for v_target in select proposal.id, proposal.target_profile_id from public.social_post_tag_proposals proposal where proposal.post_id=v_post.id loop
+    insert into public.social_post_tag_events(proposal_id,actor_profile_id,action) values (v_target.id,p_author_profile_id,'propose');
+    insert into public.social_notifications(recipient_profile_id,actor_profile_id,kind,source_post_id,source_content_id)
+    values (v_target.target_profile_id,p_author_profile_id,'tag_proposal',v_post.id,v_target.id) on conflict do nothing;
+  end loop;
   perform public.attach_social_post_video(
     v_post.id, p_author_profile_id, p_upload_id, p_source_bytes, p_duration_seconds
   );
@@ -545,6 +568,9 @@ begin
   return next v_post;
 end;
 $$;
+
+revoke all on function public.create_social_short_video_post(uuid,text,text,text,text,text,text,text[],text,boolean,text,text,uuid,bigint,bigint,numeric,text[]) from public, anon, authenticated;
+grant execute on function public.create_social_short_video_post(uuid,text,text,text,text,text,text,text[],text,boolean,text,text,uuid,bigint,bigint,numeric,text[]) to service_role;
 
 create or replace function public.attach_social_post_extra_photo(
   p_post_id uuid, p_owner_profile_id uuid, p_media_id uuid, p_position integer,
@@ -1208,9 +1234,11 @@ begin
     and table_name = 'social_post_media' and column_name = 'legacy_screening_pending') then
     alter table public.social_post_media add column legacy_screening_pending boolean not null default false;
     alter table public.social_post_extra_photos add column legacy_screening_pending boolean not null default false;
-    update public.social_post_media set legacy_screening_pending = true, moderation_state = 'approved'
+    alter table public.social_post_media add column legacy_screening_cohort boolean not null default false;
+    alter table public.social_post_extra_photos add column legacy_screening_cohort boolean not null default false;
+    update public.social_post_media set legacy_screening_pending = true, legacy_screening_cohort = true, moderation_state = 'approved'
       where attachment_state = 'active' and moderation_state in ('pending', 'needs_review');
-    update public.social_post_extra_photos set legacy_screening_pending = true, moderation_state = 'approved'
+    update public.social_post_extra_photos set legacy_screening_pending = true, legacy_screening_cohort = true, moderation_state = 'approved'
       where moderation_state in ('pending', 'needs_review');
   end if;
 end;

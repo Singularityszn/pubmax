@@ -41,9 +41,9 @@ describe("Social image screening", () => {
     }
   });
 
-  it("accepts a clear result without text-only categories", async () => {
+  it("rejects a result without the minors decision", async () => {
     const fetcher = async () => Response.json({ results: [{ categories: { sexual: false } }] });
-    await expect(checkSocialImage(photo, { apiKey, fetcher })).resolves.toBeUndefined();
+    await expect(checkSocialImage(photo, { apiKey, fetcher })).rejects.toMatchObject({ code: "IMAGE_CHECK_UNAVAILABLE" });
   });
 
   it.each(["sexual", "sexual/minors"])("rejects a malformed %s category", async (category) => {

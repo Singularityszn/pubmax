@@ -44,8 +44,7 @@ export async function checkSocialImage(
       );
       const result = payload as { results?: { categories?: Record<string, unknown> }[] } | null;
       const categories = result?.results?.[0]?.categories;
-      if (typeof categories?.sexual !== "boolean"
-        || BLOCKED_IMAGE_CATEGORIES.some((category) => category in (categories ?? {}) && typeof categories?.[category] !== "boolean")) throw unavailable();
+      if (BLOCKED_IMAGE_CATEGORIES.some((category) => typeof categories?.[category] !== "boolean")) throw unavailable();
       const flagged = BLOCKED_IMAGE_CATEGORIES.some((category) => categories?.[category] === true);
       span?.setOutput(JSON.stringify({ flagged }));
       if (flagged) throw new SocialImageScreeningError("IMAGE_REFUSED");
