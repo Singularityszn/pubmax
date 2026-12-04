@@ -79,6 +79,16 @@ describe("famous venue seeds", () => {
     expect(selected.filter((row: FamousVenueRow) => row.name === "Duck & Waffle").map((row: FamousVenueRow) => row.id))
       .toEqual(["restaurant-duck-and-waffle"]);
   });
+  it("keeps the canonical identity when only the anchored alias is current", () => {
+    const rows = [...loadSeed("late_food.json"), ...loadSeed("restaurants.json")];
+    const alias = rows.find((row) => row.id === "food-duck-waffle")!;
+    const canonical = rows.find((row) => row.id === "restaurant-duck-and-waffle")!;
+    const selected = canonicalFamousRows(
+      [alias, { ...canonical, anchor: undefined }].filter((row) => isCurrentFamousVenue(row, new Date(alias.observedAt))),
+      VERIFIED_FAMOUS_VENUE_ALIASES,
+    );
+    expect(selected).toEqual([{ ...alias, id: "restaurant-duck-and-waffle" }]);
+  });
   it("retains the full history of withheld venues without recommending or declaring them closed", () => {
     type Audit = { rows: Array<{
       status: string;
