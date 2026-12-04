@@ -31,6 +31,7 @@ import {
   broadcastDailyBrief,
   maybeBroadcastNightSignalLive,
   notifyPlanUpdate,
+  notifyAccountOnWeb,
   notifyHostRsvpPush,
   __resetNightSignalBroadcasts,
 } from "@/lib/pushSender";
@@ -300,6 +301,7 @@ it("sends Plan updates only to opted-in current members", async () => {
   const payload = { planId: id, reason: "proposal_accepted" as const, title: "Plan", body: "Updated" };
   expect((await notifyPlanUpdate(payload)).targeted).toBe(2);
   expect(sendMock.mock.calls[0]?.[0]).toEqual(["fake-host-device", "fake-guest-device"]);
+  expect(sendMock.mock.calls[0]?.[1]).toMatchObject({ title: "Plan update", body: "Open your Plans to see what changed." });
   const guestSeat = guest.plan.crew.find(member => member.name === "Guest");
   if (!guestSeat) throw new Error("Guest seat missing");
   removeMemoryPlanInviteRsvpMember(id, guestSeat.id);
@@ -309,6 +311,34 @@ it("sends Plan updates only to opted-in current members", async () => {
   sendMock.mockResolvedValueOnce([{ token: "fake-host-device", status: "invalid", reason: "BadDeviceToken" }]);
   expect((await notifyPlanUpdate(payload)).pruned).toBe(1);
   expect((await notifyPlanUpdate(payload)).targeted).toBe(0);
+});
+
+it("excludes removed and blocked members from a start-change push", async () => {
+  const created = await memoryPlanStore.create({ title: "Plan", startTime: new Date(Date.now() + 3600000).toISOString(), creatorName: "Host", stops: [{ venueId: "pub", venueName: "Pub", position: 0 }] });
+  if (!created.ok) throw new Error("Plan setup failed");
+  const id = created.plan.plan.id;
+  __setMemoryPlanOwnerUserId(id, "host");
+  let removedSeat = "";
+  for (const userId of ["removed", "blocked", "allowed"]) {
+    const joined = await memoryPlanStore.join(id, userId, { userId, collaborationAuthorized: true });
+    if (!joined.ok) throw new Error("Guest setup failed");
+    if (userId === "removed") removedSeat = joined.plan.crew.find(member => member.name === userId)!.id;
+    await memoryPushTokenStore.writePlanOwner({ token: `${userId}-device`, platform: "ios" }, userId, 1, undefined, undefined, 0);
+  }
+  const currentTargets = vi.spyOn(memoryPushTokenStore, "planTargets");
+  try {
+    const result = await notifyPlanUpdate(
+      { planId: id, reason: "start_changed", title: "Host", body: "Start moved" },
+      async () => {
+        removeMemoryPlanInviteRsvpMember(id, removedSeat);
+        return ["removed", "allowed"];
+      },
+    );
+    expect(result.targeted).toBe(1);
+    expect(sendMock.mock.calls[0]?.[0]).toEqual(["allowed-device"]);
+  } finally {
+    currentTargets.mockRestore();
+  }
 });
 
 describe("notifyHostRsvpPush", () => {
@@ -335,3 +365,14 @@ describe("notifyHostRsvpPush", () => {
     }));
   });
 });
+
+  it("reserves a web alert only when an eligible target exists", async () => {
+    const reserve = vi.fn(async () => true);
+    const payload = { title: "Join request", body: "Open your crawl" };
+    await memoryPushTokenStore.writePlanOwner({ token: "native", platform: "ios" }, "crew-user", 1, undefined, undefined, 0);
+    expect((await notifyAccountOnWeb("crew-user", payload, reserve)).targeted).toBe(0);
+    expect(reserve).not.toHaveBeenCalled();
+    await memoryPushTokenStore.writePlanOwner({ token: "web", platform: "web" }, "crew-user", 1, undefined, undefined, 0);
+    expect((await notifyAccountOnWeb("crew-user", payload, reserve)).targeted).toBe(1);
+    expect(sendMock.mock.calls[0]?.[0]).toEqual(["web"]);
+  });

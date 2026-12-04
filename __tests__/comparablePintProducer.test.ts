@@ -94,6 +94,30 @@ describe("selected serving evidence in the published price packs", () => {
     }
   });
 
+  it("paints the freshest reading when two lanes price one pub", () => {
+    const older = { ...listing, priceGbp: 5.5, observedAt: "2026-07-01T12:00:00.000Z" };
+    const newer = {
+      ...listing, lane: "site-harvest" as const, sourceUrl: "https://pub.example/menu",
+      publisher: "Pub menu", priceGbp: 6.2, observedAt: "2026-11-07T12:00:00.000Z",
+    };
+    for (const rows of [[older, newer], [newer, older]]) {
+      const row = unpriced();
+      applySlimListingPrices([row], rows, listingNow);
+      expect(row).toMatchObject({ cheapestPrice: 6.2, priceSource: "Pub menu", priceObservedAt: "2026-11-07" });
+    }
+  });
+
+  it("paints an unpriced London pub with an explicitly measured first-party pint", () => {
+    const row = unpriced();
+    applySlimListingPrices([row], [{
+      ...listing, lane: "site-harvest", sourceUrl: "https://pub.example/menu",
+      publisher: "Pub menu", drinkLabel: "Neck Oil", servingSize: "568 ml", priceGbp: 5.65,
+    }], listingNow);
+    const pin = slimVenueToPin(row);
+    expect(comparableVenuePint(pin, null, false, listingNow)).toBe(5.65);
+    expect(pin).toMatchObject({ cheapestPint: "Neck Oil", priceSource: "Pub menu" });
+  });
+
   it("keeps the first equal-price row in the actual generated detail artifact", () => {
     // Two pint-prices listings of one pub state the same cheapest pint.
     const id = "venue-1dydno";

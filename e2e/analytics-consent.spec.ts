@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Request } from "@playwright/test";
 
+import { openPlanFromMobileMap } from "./helpers/mobileMapShell";
 import { parsePosthogIngest } from "./helpers/posthogIngest";
 
 const CONSENT_KEY = "pubmaxx:analytics-consent:v1";
@@ -198,10 +199,10 @@ test("desktop map shows the one-line row", async ({ page }) => {
   expect(Math.min(allow!.x, decline!.x)).toBeGreaterThanOrEqual(sentence!.x + sentence!.width - 1);
 });
 
-// ON THE PHONE MAP THE CARD TAKES THE OUTING PILL'S SLOT
-// (components/mobile/mobileMapShell.css): one element at the foot, never a
-// stack, and the planning control comes back the moment the choice is made.
-test("the phone map card takes the outing pill's slot until the choice is made", async ({ page }) => {
+// ON THE PHONE MAP THE EXPLORE DOCK RISES ABOVE THE CARD
+// (components/mobile/exploreMapDock.css): the two never overlap, and Plan
+// stays reachable from the dock once the choice is made.
+test("the phone map card sits clear of the Explore dock until the choice is made", async ({ page }) => {
   test.setTimeout(60_000);
   await prepareFirstVisit(page);
   // The map's first-visit arrival holds interruptive prompts while it is up
@@ -212,16 +213,18 @@ test("the phone map card takes the outing pill's slot until the choice is made",
   await page.goto("/map", { waitUntil: "domcontentloaded" });
 
   const prompt = page.getByLabel("Anonymous analytics choice");
-  const pill = page.locator(".mobilePlanActivation");
+  const dock = page.locator(".exploreMapDock");
   await expect(prompt).toBeVisible({ timeout: 30_000 });
-  await expect(pill).toHaveCount(1, { timeout: 30_000 });
-  await expect(pill).toBeHidden();
+  await expect(dock).toBeVisible({ timeout: 30_000 });
+  await expect(async () => {
+    const card = await prompt.boundingBox();
+    const controls = await dock.boundingBox();
+    expect(card && controls).toBeTruthy();
+    expect(controls!.y + controls!.height).toBeLessThanOrEqual(card!.y + 0.5);
+  }).toPass({ timeout: 10_000 });
 
   await prompt.getByRole("button", { name: "No thanks", exact: true }).click();
   await expect(prompt).toHaveCount(0);
-  const planControl = page.getByRole("button", { name: "Plan a pub crawl" });
-  await expect(planControl).toBeVisible();
-
-  await planControl.click();
+  await openPlanFromMobileMap(page);
   await expect(page.getByRole("heading", { name: "Plan a pub crawl" })).toBeVisible();
 });

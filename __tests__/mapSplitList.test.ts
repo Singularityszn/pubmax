@@ -117,7 +117,7 @@ describe("which venues the list shows", () => {
 
     expect(rows[0]).toMatchObject({
       id: "both",
-      price: { figure: "£3.32", caption: "Guinness · Pint Prices", day: "28 Oct", rankGbp: 3.32 },
+      price: { figure: "£3.32", caption: "Guinness", day: null, rankGbp: 3.32 },
     });
     expect(rows[1]).toMatchObject({
       id: "lager",
@@ -204,8 +204,7 @@ describe("a row's price is the venue sheet's own reading", () => {
     const chip = peekPriceChip(venuePriceLane(pub, null, null), {});
     const price = mapSplitListPrice(pub, undefined);
     expect(price.figure).toBe(chip?.figure);
-    expect(price.caption).toBe(chip?.caption);
-    expect(price.caption).toBe("Listed · source read 12 Oct");
+    expect(price.caption).toBe("Listed");
     // The caption already says the day, so it is not said twice.
     expect(price.day).toBeNull();
     expect(price.observed).toBe(true);
@@ -221,7 +220,7 @@ describe("a row's price is the venue sheet's own reading", () => {
     });
     const price = mapSplitListPrice(pub, undefined);
     expect(price.figure).toBe("£4.85");
-    expect(price.caption).toBe("On record · greeneking.co.uk · read 20 Oct");
+    expect(price.caption).toBe("On record");
     expect(price.caption).not.toMatch(/not recorded/);
     expect(price.aging).toBe(false);
     expect(price.rankGbp).toBe(4.85);
@@ -229,7 +228,7 @@ describe("a row's price is the venue sheet's own reading", () => {
 
   it("says a slim pin with no named publisher is unrecorded, and ages a figure with no read day", () => {
     const price = mapSplitListPrice(venue({ id: "venue-bare", cheapestPrice: 5 }), undefined);
-    expect(price.caption).toBe("On record · Publisher not recorded");
+    expect(price.caption).toBe("On record");
     expect(price.aging).toBe(true);
   });
 

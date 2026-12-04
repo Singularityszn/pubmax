@@ -612,7 +612,7 @@ on a near-black rail. It is the bar-mat tactility spent on structure, never a
 second stamp: no tilt, no coral at rest. The well's radius is the rail's minus
 `--tab-inset`, so the two curves stay concentric at every width; glyphs are
 20px in a 22px box over the 11px label floor, idle words at 600 and the
-current page at 750. The [primary row rule](rules/components-sheets-chrome-and-navigation.md#the-primary-row-is-five-doors-and-the-header-carries-only-what-has-something-beh) owns dock composition and foot clearance. The [Pal door rule](rules/components-sheets-chrome-and-navigation.md#the-pub-pal-is-a-door-in-the-top-bar-and-on-the-map-edge-never-a-tab) owns the Pal's location.
+current page at 750. The [primary row rule](rules/components-sheets-chrome-and-navigation.md#the-primary-row-is-five-doors-and-the-header-carries-only-what-has-something-beh) owns dock composition and foot clearance. The [Pal door rule](rules/components-sheets-chrome-and-navigation.md#the-pub-pal-is-a-door-in-the-top-bar-and-in-more-map-controls-never-a-tab) owns the Pal's location.
 [Historical before and after captures](https://github.com/Singularityszn/pubmax/tree/9ca837207f9bca5e8bba45dc967656d9d1bc7384/docs/proof/tab-bar-pressed-rail/).
 
 `__tests__/tablistKeyboard.test.tsx` sweeps every `role="tab"` under `app/`
@@ -696,7 +696,7 @@ The price stamp, provenance chips, and vibe tags should feel like something
 badge. `app/globals.css` owns the utility and plaque roles.
 
 `components/PriceBadge.tsx` owns the DOM price signature. Feed, borough,
-venue, mobile peek, and recap surfaces compose that component instead of
+venue and recap surfaces compose that component instead of
 restating its border, surface, type, or tilt. MapLibre cannot render the DOM
 component, so `components/map/canvas/tokens.ts` resolves the same plaque roles
 and `buildScene.ts` applies them inside the existing collision-indexed symbol

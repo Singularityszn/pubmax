@@ -59,6 +59,7 @@ function buildBaseScratch(): string {
   // Copy the real script (unmodified) and the real bundled datasets it also
   // validates, so the run reflects production data validation end-to-end.
   cpSync(SCRIPT, join(scratchScripts, "validate-data.mjs"));
+  cpSync(join(ROOT, "scripts", "lib", "validateCuratedReviewedLookup.mjs"), join(scratchScripts, "lib", "validateCuratedReviewedLookup.mjs"));
   cpSync(join(ROOT, "scripts", "lib", "priceDatasetValidation.mjs"), join(scratchScripts, "lib", "priceDatasetValidation.mjs"));
   cpSync(
     join(ROOT, "scripts", "lib", "validateLateFoodEvidence.mjs"),
@@ -130,7 +131,7 @@ function buildBaseScratch(): string {
     join(scratchLib, "whatsOnRowShape.mjs"),
   );
   cpSync(join(ROOT, "lib", "httpUrl.mjs"), join(scratchLib, "httpUrl.mjs"));
-  for (const file of ["slimListingPrices.mjs", "comparablePint.mjs", "drinkMeasureText.mjs", "nonDrinkMenuItem.mjs", "priceReadDay.mjs", "legacyPriceEvidence.mjs"]) {
+  for (const file of ["slimListingPrices.mjs", "comparablePint.mjs", "drinkMeasureText.mjs", "nonDrinkMenuItem.mjs", "priceReadDay.mjs", "legacyPriceEvidence.mjs", "ukBaseListedPrice.mjs"]) {
     cpSync(join(ROOT, "lib", file), join(scratchLib, file));
   }
   cpSync(join(ROOT, "lib", "legacyOsmVenueKind.mjs"), join(scratchLib, "legacyOsmVenueKind.mjs"));
@@ -274,10 +275,9 @@ function buildBaseScratch(): string {
 
 /**
  * Directories no case ever writes inside, symlinked whole rather than walked. The
- * UK base layer alone is 652 shards, and linking them one by one per case costs
- * more system time than the validation the case is there to run.
+ * City packs are never changed by these cases.
  */
-const SHARED_SCRATCH_DIRECTORIES = new Set(["uk_base", "cities"]);
+const SHARED_SCRATCH_DIRECTORIES = new Set(["cities"]);
 
 /** Recreate `from` under `to` as directories plus hard links to the same bytes. */
 function linkTree(from: string, to: string): void {

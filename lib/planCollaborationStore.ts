@@ -77,9 +77,9 @@ export type PlanRouteProposal = {
   grounded?: boolean;
 };
 
-type StoredPlanRouteProposal = PlanRouteProposal & { grounding?: ProposalGrounding | null };
+type StoredPlanRouteProposal = PlanRouteProposal & { grounding?: ProposalGrounding | null; baselineStartTime?: string; baselineFirstStopId?: string | null };
 
-export type PlanCollaborationError = "invalid" | "not_found" | "forbidden" | "expired" | "revoked" | "replayed" | "conflict" | "account_conflict" | "constraints_unresolved" | "error";
+export type PlanCollaborationError = "invalid" | "not_found" | "forbidden" | "expired" | "revoked" | "replayed" | "conflict" | "account_conflict" | "constraints_unresolved" | "start_changed" | "error";
 type Failure = { ok: false; error: PlanCollaborationError };
 type StoredInvite = PlanInvite & { tokenHash: string };
 
@@ -131,8 +131,8 @@ function publicInvite(invite: StoredInvite): PlanInvite {
 }
 
 async function cloneProposal(proposal: StoredPlanRouteProposal): Promise<PlanRouteProposal> {
-  const { grounding: _grounding, ...publicProposal } = proposal;
-  void _grounding;
+  const { grounding: _grounding, baselineStartTime: _start, baselineFirstStopId: _first, ...publicProposal } = proposal;
+  void _grounding; void _start; void _first;
   return {
     ...publicProposal,
     stops: await revalidateSavedDrinkEvidence(proposal.stops.map((stop) => ({ ...stop }))),
@@ -487,6 +487,7 @@ const memoryStore: PlanCollaborationStore = {
       ...(checked.grounding ? { grounding: checked.grounding, grounded: true } : {}),
       id: randomUUID(), planId, proposedByMemberId: identity.memberId,
       expectedRouteRevision: input.expectedRouteRevision,
+      baselineStartTime: planLookup.plan.plan.startTime, baselineFirstStopId: planLookup.plan.stops[0]?.venueId ?? null,
       stops: pricedStops.map((stop, position) => ({ ...stop, position })), reason,
       resolvedConstraintIds: resolved,
       unresolvedConstraintIds: activeConstraints.filter((constraint) => constraint.priority === "required" && !resolved.includes(constraint.id)).map((constraint) => constraint.id),
@@ -563,6 +564,7 @@ const memoryStore: PlanCollaborationStore = {
       const current = await planStateResult(planId);
       if (!current.ok) return { ok: false, error: "error" };
       if (!current.plan) return { ok: false, error: "not_found" };
+      if (proposal.baselineStartTime !== undefined && (new Date(proposal.baselineStartTime).getTime() !== new Date(current.plan.plan.startTime).getTime() || proposal.baselineFirstStopId !== (current.plan.stops[0]?.venueId ?? null))) return { ok: false, error: "start_changed" };
       if (Number(current.plan.plan.routeRevision ?? 1) !== proposal.expectedRouteRevision) return { ok: false, error: "conflict" };
       const checked = checkProposalGrounding(current.plan, proposal.stops, proposal.grounding?.proof, proposal.grounding?.operationKey, now.getTime());
       if (!checked.ok) return checked;
@@ -894,6 +896,7 @@ const supabaseStore: PlanCollaborationStore = {
         const current = await planStateResult(planId);
         if (!current.ok) return { ok: false, error: "error" };
         if (!current.plan) return { ok: false, error: "not_found" };
+        if (typeof row.baseline_start_time === "string" && (new Date(row.baseline_start_time).getTime() !== new Date(current.plan.plan.startTime).getTime() || (row.baseline_first_stop_id ?? null) !== (current.plan.stops[0]?.venueId ?? null))) return { ok: false, error: "start_changed" };
         const checked = checkProposalGrounding(current.plan, proposalFromRow(row).stops, row.grounding_proof, row.grounding_operation_key, now.getTime());
         if (!checked.ok) return checked;
       }
@@ -911,6 +914,7 @@ const supabaseStore: PlanCollaborationStore = {
     if (data === "forbidden") return { ok: false, error: "forbidden" };
     if (data === "not_found") return { ok: false, error: "not_found" };
     if (data === "constraints_unresolved") return { ok: false, error: "constraints_unresolved" };
+    if (data === "start_changed") return { ok: false, error: "start_changed" };
     if (data === "expired") return { ok: false, error: "expired" };
     if (data === "invalid") return { ok: false, error: "invalid" };
     if (data !== "decided" && data !== "already_decided") return { ok: false, error: "conflict" };

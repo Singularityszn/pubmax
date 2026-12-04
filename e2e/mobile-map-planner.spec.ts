@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { openPlanFromMobileMap } from "./helpers/mobileMapShell";
+
 test("mobile planner maps and hides its route from the bottom sheet", async ({ page }) => {
   // Full mobile route lifecycle: map the line, close to the map, reopen, hide.
   // It legitimately crosses hydration + route recomputation on headless CI, and
@@ -19,12 +21,11 @@ test("mobile planner maps and hides its route from the bottom sheet", async ({ p
 
   await expect(page.locator(".mapCanvasWrap")).toBeVisible({ timeout: 20_000 });
 
-  await expect(page.getByRole("button", { name: "Plan a pub crawl" })).toBeVisible();
-  await page.getByRole("button", { name: "Plan a pub crawl" }).click();
+  await openPlanFromMobileMap(page);
   const planner = page.locator(".mapDrawer.left");
   await expect(planner).toHaveClass(/open/);
   await expect(planner).toHaveClass(/sheet-half/);
-  await expect(planner.getByRole("heading", { name: "Plan a pub crawl" })).toBeVisible();
+  await expect(planner.getByRole("heading", { name: "Plan a pub crawl", level: 2 })).toBeVisible();
   await expect(planner.locator(".controlRail")).toHaveCount(0);
   await expect(planner.getByRole("group", { name: "Crawl mode" })).toHaveCount(0);
 
@@ -42,7 +43,9 @@ test("mobile planner maps and hides its route from the bottom sheet", async ({ p
     await expect(planner).toHaveCount(0, { timeout: 2_000 });
   }).toPass({ timeout: 30_000 });
 
-  await page.getByRole("button", { name: /Edit active \d+-stop plan/ }).click();
+  const layers = page.locator('.mobileSheetPortal[data-sheet-kind="layers"]');
+  await expect(layers).toBeVisible();
+  await layers.getByRole("button", { name: /Edit active \d+-stop plan/ }).click();
   await expect(planner).toHaveClass(/open/);
 
   const reopenedHideLine = planner.getByRole("button", { name: "Hide line" });

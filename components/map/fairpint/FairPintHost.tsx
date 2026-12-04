@@ -2,7 +2,7 @@
 
 import type { fairPence } from "@/lib/fairPintPricing";
 import FairPintGate from "./FairPintGate";
-import { MapConnection, type Bridge } from "./FairPintBridge";
+import { MapConnection, OpenFairPint, type Bridge } from "./FairPintBridge";
 import { dismissMapFirstVisitArrival } from "@/lib/mapFirstVisitArrival";
 import {
   useCallback,
@@ -18,6 +18,8 @@ import { boundsForOpeningView } from "@/lib/mapOpeningBounds";
 
 export function FairPintHost({ children, cityId, priceReader }: { children: ReactNode; cityId: CityId; priceReader: typeof fairPence }) {
   const [bridge, setBridge] = useState<Bridge | null>(null);
+  const [requested, setRequested] = useState(false);
+  const open = useCallback(() => setRequested(true), []);
   const queued = useRef<{ pounds?: number; route?: Parameters<Bridge["onRoute"]> }>({});
   const commit = useCallback((pounds: number) => {
     if (bridge) bridge.onCommit(pounds);
@@ -98,8 +100,8 @@ export function FairPintHost({ children, cityId, priceReader }: { children: Reac
   const bounds = bridge?.bounds ?? boundsForOpeningView(view);
   return (
     <MapConnection.Provider value={setBridge}>
-      {children}
-      {gateReady && supportsFairPint(cityId) ? (
+      <OpenFairPint.Provider value={supportsFairPint(cityId) ? open : null}>{children}</OpenFairPint.Provider>
+      {(gateReady || requested) && supportsFairPint(cityId) ? (
         <FairPintGate
           priceReader={priceReader}
           cityId={cityId}
@@ -107,6 +109,8 @@ export function FairPintHost({ children, cityId, priceReader }: { children: Reac
           venueDataReady={bridge?.venueDataReady ?? false}
           standDown={bridge?.standDown ?? false}
           mobile={mobile}
+          requested={requested}
+          onDismiss={() => setRequested(false)}
           bounds={bounds}
           center={bridge?.center ?? view.center}
           onCommit={commit}

@@ -15,7 +15,6 @@ vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ user: auth.u
 
 import MobileTabBar from "@/components/nav/MobileTabBar";
 import {
-  PalMapEdgeButton,
   PalSiteNavButton,
   PalTopBarButton,
   palForNav,
@@ -203,16 +202,6 @@ describe("the Pal's own door", () => {
     expect(link.classList.contains("isCheering")).toBe(true);
     await act(async () => { vi.advanceTimersByTime(1_300); });
     expect(link.classList.contains("isCheering")).toBe(false);
-  });
-
-  it("stands on the phone map's edge as the same door, on the edge's quiet surface", async () => {
-    await render(createElement(PalMapEdgeButton, { pathname: "/map" }));
-    const link = host.querySelector("a")!;
-    expect(link.getAttribute("href")).toBe("/pal");
-    expect(link.getAttribute("aria-label")).toBe("Pub Pal");
-    expect(link.classList.contains("mobileMapPalDoor")).toBe(true);
-    expect(link.classList.contains("uiButton--icon")).toBe(true);
-    expect(link.classList.contains("uiButton--secondary")).toBe(true);
   });
 
   it("names the Pal in the desktop bar", async () => {

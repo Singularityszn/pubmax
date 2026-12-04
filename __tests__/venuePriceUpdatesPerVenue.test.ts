@@ -9,7 +9,7 @@ import { resetVenueAliasesForTests } from "@/lib/venueAliases";
 import { resetUkPriceBundleForTests } from "@/lib/ukPriceBundle.server";
 import { resetVenuePriceUpdatesForTests } from "@/lib/priceUpdates.server";
 import { parseDrinkPriceUpdates } from "@/lib/drinkPriceUpdates";
-import { venueMenuLookupKeys } from "@/lib/venueMenu";
+import { venueMenuForInspector, venueMenuLookupKeys } from "@/lib/venueMenu";
 import { stableVenueIdFromKey, venueFromDetailPayload } from "@/lib/venues";
 import { venuePriceUpdatesOf, type VenuePriceUpdates } from "@/lib/venuePriceUpdates";
 
@@ -77,6 +77,16 @@ afterEach(() => {
 });
 
 describe("GET /api/venue/[id] carries this pub's own price updates", () => {
+  it("shows reviewed Bundobust prices without reading base shards", async () => {
+    const read = vi.spyOn(fsPromises, "readFile");
+    const { status, body } = await detail("venue-lds-1qq0i8s");
+    expect(status).toBe(200);
+    const venue = venueFromDetailPayload(body.venue);
+    const menu = venueMenuForInspector(venue, venuePriceUpdatesOf(venue).drink);
+    expect(menu.map((drink) => drink.name)).toContain("Rotating Cask Collaboration");
+    expect(menu.map((drink) => drink.name)).toContain("Python Premium Lager");
+    expect(read.mock.calls.some(([file]) => String(file).includes("/uk_base/"))).toBe(false);
+  });
   it("the overlay file holds rows, or this test says nothing", () => {
     expect(drinkRows.length).toBeGreaterThan(0);
   });
@@ -99,9 +109,11 @@ describe("GET /api/venue/[id] carries this pub's own price updates", () => {
   });
 
   it("publishes an empty pair for a pub the packs hold no row about", async () => {
+    const read = vi.spyOn(fsPromises, "readFile");
     const { status, body } = await detail(PUB_WITH_NO_ROWS);
     expect(status).toBe(200);
     expect(body.venue.priceUpdates).toEqual({ drink: [], food: [] });
+    expect(read.mock.calls.some(([file]) => String(file).includes("/uk_base/"))).toBe(false);
   });
 
   it("publishes null when a pack cannot be read, and reads again on the next open", async () => {

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openNearbyListFromMobileMap } from "./helpers/mobileMapShell";
 import { capturePage } from "./helpers/paintedFrame";
 
 // The city picker at /places: pick a city, set it, and prove the surfaces that
@@ -99,7 +100,7 @@ test.describe("places tab @390", () => {
     await capturePage(page, { path: testInfo.outputPath("places-city-390.png"), fullPage: true });
 
     await primaryNav(page).getByRole("link", { name: "Explore", exact: true }).click();
-    await page.getByRole("link", { name: "Nearby list", exact: true }).click();
+    await openNearbyListFromMobileMap(page);
     await expect(page.getByRole("combobox", { name: "City" })).toHaveValue("manchester");
 
     // Near follows: it reads the same stored city for its ranked pint list.

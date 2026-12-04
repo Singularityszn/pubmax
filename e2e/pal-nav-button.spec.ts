@@ -4,13 +4,13 @@ import { mkdir } from "node:fs/promises";
 import { DEFAULT_PAL_DRAFT } from "../lib/pubPal";
 import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
-import { mobileMapShellControl } from "./helpers/mobileMapShell";
+import { mobileMapShellControl, openMobileMapLayers } from "./helpers/mobileMapShell";
 
 // The Pub Pal's own door (components/nav/PalNavButton.tsx). The phone dock is
 // five tabs and nothing else (captain, 1 Nov 2026, launch plan decision 13),
 // so on a phone the door is an icon button in the top bar, and on the map,
-// whose own top bar has no room, it stands on the map edge above Near me. The
-// desktop bar keeps the named button. Shots land in artifacts/pal-nav-button/
+// which has no top bar, it is the Ask your Pub Pal row in More map controls.
+// The desktop bar keeps the named button. Shots land in artifacts/pal-nav-button/
 // (gitignored).
 
 const SHOTS = "artifacts/pal-nav-button";
@@ -134,40 +134,20 @@ for (const width of [320, 390]) {
   }
 }
 
-// The phone map draws its own top bar, measured at five slots, so the Pal's
-// door stands on the map edge, one gap above Near me, where the floating
-// create button used to stand.
 for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }] as const) {
-  test(`${viewport.width}x${viewport.height}: the map edge carries the Pal above Near me`, async ({ page }) => {
-    test.setTimeout(120_000);
+  test(`${viewport.width}px Explore keeps the Pub Pal link in Layers`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await seed(page, { theme: "light", withPal: false });
-    await page.addInitScript(() => {
-      window.localStorage.setItem("pubmax:map-first-visit-arrival:v1", "dismissed");
-    });
     await installDeterministicMapBasemap(page);
     await page.goto("/map");
     const nearMe = await mobileMapShellControl(page, "nearMe");
-    const corner = page.locator(".mobileMapUtilityCorner");
-    const door = corner.getByRole("link", { name: "Pub Pal", exact: true });
-    await expect(door).toBeVisible();
     await expect(nearMe).toBeVisible();
-    const doorBox = (await door.boundingBox())!;
-    const nearBox = (await nearMe.boundingBox())!;
-    expect(Math.min(doorBox.width, doorBox.height)).toBeGreaterThanOrEqual(44);
-    expect(doorBox.y + doorBox.height).toBeLessThanOrEqual(nearBox.y);
-    // Centred over Near me, inside the viewport.
-    expect(Math.abs(doorBox.x + doorBox.width / 2 - (nearBox.x + nearBox.width / 2))).toBeLessThanOrEqual(1);
-    expect(doorBox.x + doorBox.width).toBeLessThanOrEqual(viewport.width);
-    const owner = await door.evaluate((link) => {
-      const rect = link.getBoundingClientRect();
-      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-      return hit && link.contains(hit) ? "door" : (hit?.className.toString() ?? "nothing");
-    });
-    expect(owner).toBe("door");
-    await page.waitForTimeout(600);
-    await mkdir(SHOTS, { recursive: true });
-    await page.screenshot({ path: `${SHOTS}/map-edge-${viewport.width}x${viewport.height}.png` });
+    await expect(page.locator(".exploreMapEdge a")).toHaveCount(0);
+    const layers = await openMobileMapLayers(page);
+    const door = layers.getByRole("link", { name: "Ask your Pub Pal" });
+    await expect(door).toBeVisible();
+    const box = (await door.boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
     await door.click();
     await expect(page).toHaveURL(/\/pal$/);
   });

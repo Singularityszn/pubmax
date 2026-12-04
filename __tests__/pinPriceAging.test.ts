@@ -68,12 +68,12 @@ const signal = (over: Partial<VenueSignal> = {}): VenueSignal => ({
   ...over,
 }) as VenueSignal;
 
-function pinFor(venue: Venue, signals?: VenueSignal, lens = false) {
+function pinFor(venue: Venue, signals?: VenueSignal, lens = false, favoritePint: string | null = null) {
   const map = new Map<string, VenueSignal>(signals ? [[venue.id, signals]] : []);
   const fc = pubsToGeoJSON(
     [venue],
     map,
-    null,
+    favoritePint,
     null,
     null,
     null,
@@ -105,6 +105,15 @@ describe("a pin's printed price ages on its standing's window", () => {
 
   it("never lets a price with no read date look fresh", () => {
     expect(pinFor(makeVenue({ cheapestPrice: 4.85 })).aging).toBe(true);
+  });
+
+  it("uses the selected favourite pint's evidence for freshness", () => {
+    const venue = makeVenue({ cheapestPrice: 5.5, cheapestPint: "Guinness", measure: "pint" });
+    expect(pinFor(venue, undefined, false, "guinness").aging).toBe(true);
+    expect(pinFor({ ...venue, priceObservedAt: isoDay(14) }, undefined, false, "guinness").aging).toBeUndefined();
+    const drop = { ...venue, latestContributorPrice: 5.5, latestContributorAt: isoDay(40) };
+    expect(pinFor(drop, undefined, false, "guinness").aging).toBe(true);
+    expect(pinFor({ ...drop, latestContributorAt: isoDay(2) }, undefined, false, "guinness").aging).toBeUndefined();
   });
 
   it("ages a drinker's log on the 30-day clock", () => {

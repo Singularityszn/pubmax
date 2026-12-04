@@ -14,23 +14,16 @@ import type { MapReaderPosition } from "@/lib/mapReaderPosition";
  */
 export function useMapReaderPosition(
   onLocationExposure: () => void,
-  onPermissionState?: (state: PermissionState) => void,
 ): MapReaderPosition | null {
   const [position, setPosition] = useState<MapReaderPosition | null>(null);
 
   const exposureCallback = useRef(onLocationExposure);
-  const permissionCallback = useRef(onPermissionState);
   useEffect(() => { exposureCallback.current = onLocationExposure; }, [onLocationExposure]);
-  useEffect(() => { permissionCallback.current = onPermissionState; }, [onPermissionState]);
   useEffect(() => {
     const expose = () => exposureCallback.current();
     window.addEventListener(MAP_LOCATION_EXPOSURE_EVENT, expose);
     if (mapLocationWasExposed()) expose();
-    const detach = attachMapReaderPositionWatch(
-      setPosition,
-      markMapLocationExposure,
-      (state) => permissionCallback.current?.(state),
-    );
+    const detach = attachMapReaderPositionWatch(setPosition, markMapLocationExposure);
     return () => {
       detach();
       window.removeEventListener(MAP_LOCATION_EXPOSURE_EVENT, expose);
