@@ -196,6 +196,6 @@ historical source pages.
 The venue-menu reader adds eligible `site-harvest` rows to `priceUpdates` on
 `GET /api/venue/[id]`. Publisher-update rows already arrive through their own
 pack. The adapter preserves printed names, source dates and recorded serving
-sizes. Rows with price columns need an explicit serving for the menu to distinguish them.
+sizes. The menu excludes rows with price columns because their servings are unstated.
 An unavailable bundle makes this read return `null`. A successful read
 with no matching rows returns `{ drink: [], food: [] }`.
