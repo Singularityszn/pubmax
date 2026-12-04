@@ -111,6 +111,18 @@ describe("the account gate's first paint", () => {
     viewer.identityResolved = true;
     expect(firstPaint("ready")).toContain("Create your handle");
   });
+
+  it.each(["ready", "signed_out", "needs_handle", "unavailable", undefined] as const)(
+    "fails closed when identity is unavailable with server state %s",
+    (server) => {
+      Object.assign(viewer, { signedIn: true, identityUnavailable: true });
+      const html = firstPaint(server);
+
+      expect(html).toContain("We couldn&#x27;t check your account.");
+      expect(html).not.toContain("Tonight listings");
+      expect(html).toContain("Retry");
+    },
+  );
 });
 
 it("shows an error without reloading when session persistence fails", async () => {
