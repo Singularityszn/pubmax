@@ -306,7 +306,10 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
     }
     if (account === "pending" || account === "unavailable") return;
     if (account === "sign-in" || account === "claim") {
-      holdPlanInviteJoin(safeSessionStorage(), planId, inviteToken, userId, Date.now());
+      if (!holdPlanInviteJoin(safeSessionStorage(), planId, inviteToken, userId, Date.now())) {
+        setError("Your invite could not be saved. After signing in, reopen the invite link your host sent.");
+        return;
+      }
       const back = `/plan/${planId}`;
       window.location.assign(account === "sign-in" ? planSignInHref(back) : planHandleClaimHref(back));
       return;

@@ -35,12 +35,15 @@ export function holdPlanInviteJoin(
   token: string,
   accountId: string | null,
   now: number,
-): void {
+): boolean {
   const key = holdKey(planId);
-  if (!key || !isJoinToken(token)) return;
+  if (!key || !isJoinToken(token) || !storage) return false;
   try {
-    storage?.setItem(key, JSON.stringify({ token, accountId: accountId || null, at: now }));
+    const value = JSON.stringify({ token, accountId: accountId || null, at: now });
+    storage.setItem(key, value);
+    return storage.getItem(key) === value;
   } catch {
+    return false;
   }
 }
 
