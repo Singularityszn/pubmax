@@ -65,6 +65,15 @@ describe.skipIf(skip !== null)("0215 grounded proposal acceptance", () => {
     expect(db().sql(decisionSql(3))).toBe("forbidden");
     expect(revision(2)).toBe("1"); expect(revision(3)).toBe("1");
   });
+  it("refuses acceptance after the host changes the start, and accepts a current proposal", () => {
+    seed(80, false); seed(81, false);
+    db().sql(`update public.plans set start_time=start_time+interval '1 hour' where id='${id(1, 80)}'`);
+    expect(db().sql(decisionSql(80))).toBe("start_changed");
+    expect(revision(80)).toBe("1");
+    expect(db().sql(`select status from public.plan_route_proposals where id='${id(3, 80)}'`)).toBe("pending");
+    expect(db().sql(decisionSql(81))).toBe("decided");
+    expect(revision(81)).toBe("2");
+  });
   it("refuses a stale route and a newly completed stop", () => {
     seed(4); seed(5);
     db().sql(`update public.plans set route_revision=2 where id='${id(1, 4)}'`);
