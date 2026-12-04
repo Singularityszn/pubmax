@@ -12,6 +12,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { prerequisite, requestUrl } from "./helpers/planComposerHarness";
 
 vi.mock("server-only", () => ({}));
 
@@ -109,12 +110,6 @@ let posts: CapturedPost[] = [];
 let venueIndexReads = 0;
 let unexpectedFetches: string[] = [];
 
-function requestUrl(input: RequestInfo | URL): string {
-  if (typeof input === "string") return input;
-  if (input instanceof URL) return input.href;
-  return input.url;
-}
-
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   saveAccess.allowed = false;
@@ -206,11 +201,6 @@ function buttonByText(text: string, scope: ParentNode = document): HTMLButtonEle
   return buttons(scope).find((button) => button.textContent?.trim() === text) ?? null;
 }
 
-function prerequisite<T>(value: T | null | undefined, what: string): T {
-  if (value === null || value === undefined) throw new Error(`Prerequisite failure: ${what} is missing.`);
-  return value;
-}
-
 /** A fresh /plan with nothing to recover: no draft, no ask and no count in the address. */
 function expectFreshPlanState(): void {
   expect(window.location.pathname).toBe("/plan");
@@ -267,6 +257,44 @@ it("starts an empty crawl and finds a pub by area without location or generation
   });
   expect(getCurrentPosition).not.toHaveBeenCalled();
   expect(posts).toEqual([]);
+});
+
+it("saves an unnamed manual crawl using its first pub as the title", async () => {
+  saveAccess.allowed = true;
+  const fetchPlan = vi.fn<typeof fetch>(async (input) => {
+    if (requestUrl(input) === planComposerVenueIndexPath()) {
+      return Response.json([
+        { id: "pub-a", name: "The Anchor", borough: "Camden" },
+        { id: "pub-b", name: "The Crown", borough: "Camden" },
+      ]);
+    }
+    if (requestUrl(input) === "/api/plans") {
+      return Response.json({
+        plan: { plan: { id: "21cd142b-122f-4b38-9260-b056d9e55e17" } },
+        created: true,
+        grounded: false,
+      }, { status: 201 });
+    }
+    throw new Error(`Unexpected request to ${requestUrl(input)}`);
+  });
+  vi.stubGlobal("fetch", fetchPlan);
+  await mountComposer();
+  await press(prerequisite(buttonByText("Build a crawl"), "manual crawl action"));
+  await vi.waitFor(() => expect(document.querySelector('input[type="search"]')).not.toBeNull());
+  const search = prerequisite(document.querySelector<HTMLInputElement>('input[type="search"]'), "pub search");
+  for (const name of ["The Anchor", "The Crown"]) {
+    await typeInto(search, name);
+    await press(prerequisite(document.querySelector<HTMLButtonElement>(`[aria-label="Add ${name}"]`), name));
+  }
+  await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-name"), "host name"), "Test host");
+  await typeInto(prerequisite(document.querySelector<HTMLInputElement>("#plan-time"), "start time"), `${new Date().getUTCFullYear() + 1}-01-05T19:00`);
+  await press(prerequisite(buttonByText("Save crawl"), "save action"));
+  await vi.waitFor(() => {
+    const call = fetchPlan.mock.calls.find(([url]) => requestUrl(url) === "/api/plans");
+    expect(call).toBeDefined();
+    expect(JSON.parse(String(call![1]?.body)).title).toBe("The Anchor crawl");
+    expect(navigate).toHaveBeenCalledWith("/plan/21cd142b-122f-4b38-9260-b056d9e55e17#share");
+  });
 });
 
 it("saves the selected pubs in order through Plan creation", async () => {

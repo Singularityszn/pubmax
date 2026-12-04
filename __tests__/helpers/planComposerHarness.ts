@@ -1,5 +1,16 @@
 import { act } from "react";
 
+export function requestUrl(input: RequestInfo | URL): string {
+  if (typeof input === "string") return input;
+  if (input instanceof URL) return input.href;
+  return input.url;
+}
+
+export function prerequisite<T>(value: T | null | undefined, what: string): T {
+  if (value === null || value === undefined) throw new Error(`Prerequisite failure: ${what} is missing.`);
+  return value;
+}
+
 export async function openPlanSuggestions(root: ParentNode = document): Promise<void> {
   const button = root.querySelector<HTMLButtonElement>(".planOwnCrawl__entry .screenSecondary button");
   if (button) await act(async () => button.click());
