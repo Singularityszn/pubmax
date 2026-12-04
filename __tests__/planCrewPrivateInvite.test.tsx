@@ -206,6 +206,23 @@ describe("the crew panel and a guest's invite link", () => {
     expect(seams.joins).toEqual([]);
   });
 
+  it.each([
+    ["signed out", null, null],
+    ["signed in with no handle", "user-new", null],
+  ])("warns a guest who is %s when the invite cannot be saved", async (_label, userId, handle) => {
+    seams.account.userId = userId;
+    seams.account.handle = handle;
+    await openCrew(`#invite=${ONE_USE_TOKEN}`);
+    const blocked = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("blocked"); });
+    try {
+      expect(await tapAccountDoor()).toEqual([]);
+      expect(host.querySelector('[role="alert"]')?.textContent).toContain("reopen the invite link your host sent");
+      expect(seams.joins).toEqual([]);
+    } finally {
+      blocked.mockRestore();
+    }
+  });
+
   it("offers the held invite on the bare Plan page once the guest is back with a handle, then lets it go", async () => {
     seams.account.userId = null;
     seams.account.handle = null;
