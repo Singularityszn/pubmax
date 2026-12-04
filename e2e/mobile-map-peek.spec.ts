@@ -31,7 +31,7 @@ for (const theme of ["light", "dark"] as const) {
       await expect(async () => {
         if (await card.count()) return;
         const pins = await paintedPoints(page);
-        const pin = pins.find((mark) => mark.kind === "pin" && typeof mark.priceGbp === "number");
+        const pin = pins.find((mark) => mark.kind === "pin" && mark.freshPrice);
         const target = pin ?? pins.find((mark) => mark.kind === "cluster");
         expect(target).toBeDefined();
         if (!target) return;

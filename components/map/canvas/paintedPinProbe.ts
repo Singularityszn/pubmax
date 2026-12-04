@@ -39,6 +39,7 @@ export type PaintedMapTapPoint = {
   /** `pin` opens a venue sheet; `cluster` opens the pubs inside it. */
   kind: "pin" | "cluster";
   priceGbp?: number;
+  freshPrice?: boolean;
   id: string;
   x: number;
   y: number;
@@ -197,7 +198,11 @@ export function paintedMapTapPoints(
       }
 
       const price = kind === "cluster" ? readMinPrice(feature.properties) : feature.properties?.clusterPrice;
-      points.push({ kind, id, x, y, lng, lat, ...(typeof price === "number" && price > 0 ? { priceGbp: price } : {}) });
+      const properties = target.feature.properties;
+      const freshPrice = kind === "pin" && target.kind === "pub" && properties?.aging !== true &&
+        properties?.estimated !== true && typeof properties?.priceLabel === "string" &&
+        /^£\d+(?:\.\d{2})?(?: |$)/.test(properties.priceLabel);
+      points.push({ kind, id, x, y, lng, lat, ...(typeof price === "number" && price > 0 ? { priceGbp: price } : {}), ...(freshPrice ? { freshPrice } : {}) });
       if (firstOnly) return;
     }
   };
