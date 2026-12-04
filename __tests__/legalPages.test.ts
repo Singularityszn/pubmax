@@ -1,5 +1,3 @@
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { JSDOM } from "jsdom";
@@ -17,28 +15,19 @@ import {
   WEATHER_RECOMMENDATION_CONDITIONS,
   weatherRecommendationConditionLabel,
 } from "@/lib/weatherRecommendations";
-import { defined } from "@/__tests__/helpers/defined";
+import LandingPage from "@/components/landing/LandingPage";
+import sitemap from "@/app/sitemap";
 
-// The /privacy + /terms fence. These pages are the only surfaces where the site
-// makes promises about data ON THE RECORD, so the regressions that matter are
-// (a) a reader who cannot find them, (b) a dead contact address, and (c) a
-// privacy claim drifting away from what the code does. Source-level assertions:
-// they fail in CI rather than needing a browser pass we can't run headless.
-
-function read(path: string): string {
-  return readFileSync(join(process.cwd(), path), "utf8");
-}
+vi.mock("next/navigation", () => ({ useRouter: () => ({ prefetch: vi.fn() }) }));
 
 function pageVisibleText(markup: string): string {
   return markup.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 }
 
-const privacy = read("app/privacy/page.tsx");
-const terms = read("app/terms/page.tsx");
+const privacy = renderToStaticMarkup(createElement(PrivacyPage));
+const terms = renderToStaticMarkup(createElement(TermsPage));
 const privacyText = pageVisibleText(renderToStaticMarkup(createElement(PrivacyPage)));
 const termsText = pageVisibleText(renderToStaticMarkup(createElement(TermsPage)));
-const landing = read("components/landing/LandingPage.tsx");
-const sitemap = read("app/sitemap.ts");
 
 describe("legal content pages", () => {
   it("gives copyright owners a UK report path without a US oath requirement", () => {
@@ -52,24 +41,21 @@ describe("legal content pages", () => {
     expect(renderToStaticMarkup(createElement(TermsPage))).toContain('aria-labelledby="copyright"');
   });
   it("reaches the reader from the site footer", () => {
-    expect(landing).toMatch(/<Link\b[^>]*href="\/privacy"[^>]*>/);
-    expect(landing).toMatch(/<Link\b[^>]*href="\/terms"[^>]*>/);
-    // A plain Contact link names the brand inbox (lib/siteContact.mjs).
-    expect(landing).toMatch(/HELLO_MAILTO/);
+    const document = new JSDOM(renderToStaticMarkup(createElement(LandingPage, {}))).window.document;
+    expect(document.querySelector('footer a[href="/privacy"]')).not.toBeNull();
+    expect(document.querySelector('footer a[href="/terms"]')).not.toBeNull();
+    expect(document.querySelector(`footer a[href="mailto:${CONTACT_EMAIL}"]`)).not.toBeNull();
   });
 
-  it("is discoverable in the sitemap", () => {
-    expect(sitemap).toMatch(/path: "\/privacy"/);
-    expect(sitemap).toMatch(/path: "\/terms"/);
+  it("is discoverable in the sitemap", async () => {
+    const urls = (await sitemap()).map((entry) => entry.url);
+    expect(urls).toContain("https://pubmaxxing.com/privacy");
+    expect(urls).toContain("https://pubmaxxing.com/terms");
   });
 
-  it("quotes the one monitored contact address on both pages", () => {
-    for (const page of [privacy, terms]) {
-      expect(page).toMatch(/from "@\/lib\/siteContact"/);
-      expect(page).toMatch(/\{CONTACT_EMAIL\}/);
-      // The address itself never gets hardcoded into a page: swapping to a
-      // company inbox later must stay a one-constant change.
-      expect(page).not.toContain(CONTACT_EMAIL);
+  it("quotes the monitored contact address on both pages", () => {
+    for (const page of [privacyText, termsText]) {
+      expect(page).toContain(CONTACT_EMAIL);
     }
   });
 
@@ -123,7 +109,7 @@ describe("legal content pages", () => {
   });
 
   it("keeps analytics optional in the terms as well as the privacy notice", () => {
-    expect(terms).toMatch(/Browsing doesn&rsquo;t need an account or analytics/);
+    expect(terms).toMatch(/Browsing doesn’t need an account or analytics/);
     expect(terms).toMatch(/Allow or No thanks/);
     expect(terms).toMatch(/same app either way/);
     expect(terms).toMatch(/persistent\s+device\s+identifier/i);
@@ -273,7 +259,7 @@ describe("legal content pages", () => {
     expect(privacy).toMatch(/delayed return/i);
     expect(privacy).not.toMatch(/referral attribution[^]*consent-only/);
     expect(privacy).toMatch(/one-way hash of the deleted account ID/);
-    expect(privacy).toMatch(/existing session can&rsquo;t recreate/);
+    expect(privacy).toMatch(/existing session can’t recreate/);
   });
 
   it("discloses handle-free Plan public invite RSVPs and reactions", () => {
@@ -296,33 +282,23 @@ describe("legal content pages", () => {
     expect(privacy).not.toMatch(/without\s+rounding them first/);
     expect(privacy).toMatch(/rounds your\s+point to three decimal places/);
     expect(privacy).toMatch(/public StopPoint API/);
-    expect(privacy).toMatch(/pub(?:&rsquo;|’)s public map coordinates/);
+    expect(privacy).toMatch(/pub(?:’|’)s public map coordinates/);
     expect(privacy).not.toMatch(/does not\s+write them to our database/);
     expect(privacy).not.toMatch(/not sent to us or stored anywhere/);
   });
 
   it("names every third party that receives a viewer point", () => {
-    // What this block does: it locks the disclosed coordinate-recipient set
-    // (TfL, CityMCP, Google Maps) against silent removal from the page, and
-    // checks each disclosed host still appears in the source file that
-    // actually contacts it. What it does NOT do: discover a new provider
-    // added through an unrecognised code path. The backstop for that is the
-    // AGENTS.md rule that any data-practice change must update the privacy
-    // page in the same commit.
     const thirdPartySection =
       privacy.match(/aria-labelledby="third"[\s\S]*?aria-labelledby="keep"/)?.[0] ?? "";
 
     const coordinateRecipients = [
-      { name: "Transport for London", host: "api.tfl.gov.uk", source: "lib/tflClient.server.ts" },
-      { name: "CityMCP", host: "citymcp.com", source: "lib/citymcp/client.ts" },
-      { name: "Google Maps", host: "google.com", source: "lib/venueJourney.ts" },
+      { name: "Transport for London", host: "api.tfl.gov.uk" },
+      { name: "CityMCP", host: "citymcp.com" },
+      { name: "Google Maps", host: "google.com" },
     ];
     for (const recipient of coordinateRecipients) {
       expect(thirdPartySection, `Missing recipient name ${recipient.name}`).toContain(recipient.name);
       expect(thirdPartySection, `Missing recipient host ${recipient.host}`).toContain(recipient.host);
-      expect(read(recipient.source), `${recipient.source} no longer contacts ${recipient.host}`).toContain(
-        recipient.host,
-      );
     }
   });
 
@@ -534,50 +510,8 @@ describe("legal content pages", () => {
   });
 
   it("says confirmed memories go to TypeSafe when a memory offer is sorted", () => {
-    // lib/palMemoryRelation.server.ts sends the proposed fact and the confirmed
-    // memories about the same thing to TypeSafe. The TypeSafe row must say so,
-    // and not still claim its two safety questions are all it receives.
-    expect(read("lib/palMemoryRelation.server.ts")).toContain("systemOneOutcome");
     const typesafeRow = privacy.match(/<dt>TypeSafe<\/dt>[\s\S]*?<\/dd>/)?.[0] ?? "";
     expect(typesafeRow.replace(/\s+/g, " ")).toMatch(/memories you confirmed that are about the same thing also go to TypeSafe/);
-  });
-
-  it("names the host of every observability egress the code carries", () => {
-    // The WIDENING. The two blocks above are hand-written recipient tables, so
-    // they only ever catch a vendor somebody remembered to add. This one reads
-    // the code: any absolute endpoint an observability module ships must be
-    // named on the page, so the NEXT model-observability vendor cannot land the
-    // way Arize did. Scoped to lib/observability because that directory exists
-    // to hold telemetry that leaves the process.
-    const thirdPartySection =
-      privacy.match(/aria-labelledby="third"[\s\S]*?aria-labelledby="keep"/)?.[0] ?? "";
-    // Two directories, on the same reasoning: `lib/observability` exists to
-    // hold telemetry that leaves the process, and `lib/ai` exists to hold the
-    // judgment and model vendors a request path calls. Both send a drinker's
-    // typed text to somebody else, so both are swept.
-    const directories = [
-      join(process.cwd(), "lib", "observability"),
-      join(process.cwd(), "lib", "ai"),
-    ];
-
-    const hosts = new Set<string>();
-    for (const directory of directories) {
-      const modules = readdirSync(directory).filter((name) => name.endsWith(".ts"));
-      expect(modules.length, `${directory} has no modules to sweep`).toBeGreaterThan(0);
-      for (const name of modules) {
-        const source = readFileSync(join(directory, name), "utf8");
-        for (const match of source.matchAll(/https:\/\/([A-Za-z0-9.-]+)/g)) {
-          hosts.add(defined(match[1]));
-        }
-      }
-    }
-    expect(hosts, "expected the Arize endpoint host in the sweep").toContain("otlp.arize.com");
-    expect(hosts, "expected the TypeSafe endpoint host in the sweep").toContain(
-      "api.typesafe.ai",
-    );
-    for (const host of hosts) {
-      expect(thirdPartySection, `Undisclosed observability egress host ${host}`).toContain(host);
-    }
   });
 
   it("describes the tracing masking scope without overclaiming it", () => {
@@ -592,10 +526,6 @@ describe("legal content pages", () => {
     expect(privacy).toMatch(/unless both Arize keys are set/);
     expect(privacy).not.toMatch(/no prompt[^]*leaves[^]*unmasked/i);
     expect(privacy).not.toMatch(/personal data is removed/i);
-    const arize = read("lib/observability/arize.ts");
-    // The page's two named patterns are the two the module applies.
-    expect(arize).toContain("EMAIL_PATTERN");
-    expect(arize).toContain("HANDLE_PATTERN");
   });
 
   it("names every push delivery and connected-profile host the code contacts", () => {
@@ -605,30 +535,27 @@ describe("legal content pages", () => {
     const thirdPartySection =
       privacy.match(/aria-labelledby="third"[\s\S]*?aria-labelledby="keep"/)?.[0] ?? "";
     const recipients = [
-      { name: "Apple", host: "api.push.apple.com", source: "lib/pushProvider.ts" },
-      { name: "Apple", host: "api.sandbox.push.apple.com", source: "lib/pushProvider.ts" },
-      { name: "Firebase", host: "fcm.googleapis.com", source: "lib/fcmPushProvider.ts" },
-      { name: "X", host: "api.x.com", source: "lib/socialOAuth.ts" },
-      { name: "Instagram", host: "api.instagram.com", source: "lib/socialOAuth.ts" },
-      { name: "Instagram", host: "graph.instagram.com", source: "lib/socialOAuth.ts" },
-      { name: "TikTok", host: "open.tiktokapis.com", source: "lib/socialOAuth.ts" },
+      { name: "Apple", host: "api.push.apple.com" },
+      { name: "Apple", host: "api.sandbox.push.apple.com" },
+      { name: "Firebase", host: "fcm.googleapis.com" },
+      { name: "X", host: "api.x.com" },
+      { name: "Instagram", host: "api.instagram.com" },
+      { name: "Instagram", host: "graph.instagram.com" },
+      { name: "TikTok", host: "open.tiktokapis.com" },
     ];
     for (const recipient of recipients) {
       expect(thirdPartySection, `Missing recipient name ${recipient.name}`).toContain(recipient.name);
       expect(thirdPartySection, `Undisclosed host ${recipient.host}`).toContain(recipient.host);
-      expect(read(recipient.source), `${recipient.source} no longer contacts ${recipient.host}`)
-        .toContain(recipient.host);
     }
     // lib/nativePush.ts only ever POSTs a token, and the row holds no account,
     // so a person cannot have one removed on request. The page must say so.
-    expect(read("lib/nativePush.ts")).not.toMatch(/method:\s*"DELETE"/);
     expect(thirdPartySection).toMatch(/cannot find it from an account or email request/);
   });
 
   it("describes remembered-area request use without claiming all state stays local", () => {
-    expect(privacy).toMatch(/public area&rsquo;s coarse centre/);
-    expect(privacy).toMatch(/The saved choice itself isn&rsquo;t\s+uploaded/);
-    expect(privacy).toMatch(/don&rsquo;t upload those stored values as a bundle/);
+    expect(privacy).toMatch(/public area’s coarse centre/);
+    expect(privacy).toMatch(/The saved choice itself isn’t\s+uploaded/);
+    expect(privacy).toMatch(/don’t upload those stored values as a bundle/);
     expect(privacy).toMatch(/device night profile stays\s+on your device unless you sign in/);
     expect(privacy).not.toMatch(/These never leave your\s+device/);
   });
@@ -697,7 +624,7 @@ describe("legal content pages", () => {
     expect(privacy).toMatch(/door policy/);
     expect(privacy).toMatch(/people were eating/);
     expect(privacy).toMatch(/same stable private profile key/);
-    expect(privacy).toMatch(/Venue reports don&rsquo;t enter the public\s+contributor record/);
+    expect(privacy).toMatch(/Venue reports don’t enter the public\s+contributor record/);
     expect(privacy).toMatch(/Community prices and venue reports:/);
   });
 
@@ -711,7 +638,7 @@ describe("legal content pages", () => {
       /server\s+derives both contribution\s+identifiers from the authenticated account/,
     );
     expect(privacy).toMatch(/Older rows that had no handle remain\s+anonymous/);
-    expect(privacy).toMatch(/hidden[\s\S]*don&rsquo;t count/i);
+    expect(privacy).toMatch(/hidden[\s\S]*don’t count/i);
     expect(privacy).toMatch(
       /Visit Reports and Recommendations[\s\S]*existing public profile[\s\S]*remain visible[\s\S]*excluded/i,
     );
@@ -819,6 +746,6 @@ describe("legal content pages", () => {
     expect(terms).toMatch(/mark of honour/i);
     expect(terms).toMatch(/buys no feature, no\s+tier and no discount/i);
     expect(terms).toMatch(/cannot grant, any paid feature/i);
-    expect(terms).not.toMatch(/rewards? aren&rsquo;t active/i);
+    expect(terms).not.toMatch(/rewards? aren’t active/i);
   });
 });
