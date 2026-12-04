@@ -441,10 +441,8 @@ export default function PlanInviteRsvp({
           setRsvp(data.summary);
           setCommittedStatus(chosen);
           markDeviceRsvpCommitted(planId, deviceStorage(), chosen);
-          if (peekPendingPlanInviteRsvp(window.location.search, token, safeLocalStorage(), Date.now()) === chosen) {
-            takePendingPlanInviteRsvp(window.location.search, token, safeLocalStorage(), Date.now());
-            dropPendingReplyFromAddress();
-          }
+          takePendingPlanInviteRsvp(window.location.search, token, safeLocalStorage(), Date.now());
+          dropPendingReplyFromAddress();
           if (chosen !== "declined") trackEvent("invite_rsvp_submitted", { status: chosen, isUpdate: data.isUpdate === true });
           // The night, not the RSVP, is the unit: the server hands back a
           // receipt only for the seat that first takes the roster to the
