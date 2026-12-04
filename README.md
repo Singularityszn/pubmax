@@ -43,7 +43,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 - **Appearance** - open **More** in the shared header and choose **Switch to light theme** or **Switch to dark theme**. The menu works on desktop, mobile web and native layouts, with or without sign-in. You can also use **Appearance** on the You page or the theme control in the map's Layers sheet. The command palette's **Toggle theme** uses the same choice.
 
   Each control keeps your choice through in-app navigation, even when the browser cannot save it. The night clock does not override your choice. When the browser can save your choice, it survives reloads and updates other open tabs for this site in the same browser. Otherwise, a reload can reset it. Without a choice, the theme follows the [automatic night-theme rule](docs/DESIGN_SYSTEM.md#daynight-coherence). Day and Tonight select content independently of the visual theme.
-- **Landing** - the home page opens with **Plan the night. See the pint prices.** Its main content is the hero, one pub card, the city price list and three FAQ questions. **Plan a night** opens `/plan` for everyone, signed in or not. The crawl planner asks for sign-in only when you lock, save, send or book it. **Open the map** opens `/map` without starting a price contribution. **Cheapest pints near me** opens `/near?locate=1` and asks for location there. The homepage never checks or requests your location, even with permission already granted.
+- **Landing** - the home page opens with **Plan the night. See the pint prices.** Its main content is the hero, one pub card, the city price list and three FAQ questions. **Plan a night** opens `/plan` for everyone. [Sign in and claim a handle](#plan-sign-in) to open the crawl planner. **Open the map** opens `/map` without starting a price contribution. **Cheapest pints near me** opens `/near?locate=1` and asks for location there. The homepage never checks or requests your location, even with permission already granted.
 
   After you request nearby pints on `/near`, returning Home through in-app navigation can reuse that London result. The result expires when its location fix is 60 seconds old. A reload or an area choice clears it.
 
@@ -422,7 +422,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   After you save a classic Plan while signed in, **Plan saved. My crawls** opens your profile's Crawls section. Your own profile lists saved Plans that are not completed or abandoned beside your crawl stories, and they count toward **Crawls**.
 
-  On a classic Plan invite, **Can you make it?** appears before the stops on phones and beside them on wider screens.
+  On a classic Plan invite, **Can you make it?** appears before the stops on phones and beside them on wider screens. Sign in and claim a handle to reply. The invite remains available to read without an account.
 
   Sign in and turn on **Plan alerts** in account settings to receive updates on this device. A host can receive a web push when a guest replies Going. Members can receive a push when the start changes. The [push runbook](docs/WEB_PUSH.md#plan-alerts) explains delivery limits.
 
