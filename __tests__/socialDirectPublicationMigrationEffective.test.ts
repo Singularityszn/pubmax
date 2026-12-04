@@ -107,8 +107,9 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     const readerUser = db.sql("select gen_random_uuid();");
     db.sql(`insert into auth.users(id) values ('${moderatorUser}'),('${readerUser}');
       update public.profiles set user_id='${moderatorUser}' where id='${moderator}';`);
-    expect(db.sql(asBrowserRole("authenticated", moderatorUser, `select count(*) from public.profile_cover_illegal_evidence where cover_id='${photo}';`))).toBe("1");
-    expect(db.sql(asBrowserRole("authenticated", readerUser, `select count(*) from public.profile_cover_illegal_evidence where cover_id='${photo}';`))).toBe("0");
+    expect(db.expectRefusal(asBrowserRole("authenticated", moderatorUser, `select count(*) from public.profile_cover_illegal_evidence where cover_id='${photo}';`))).toMatch(/permission denied/);
+    expect(db.expectRefusal(asBrowserRole("authenticated", readerUser, `select count(*) from public.profile_cover_illegal_evidence where cover_id='${photo}';`))).toMatch(/permission denied/);
+    expect(service(`select count(*) from public.profile_cover_illegal_evidence where cover_id='${photo}';`)).toBe("1");
     expect(db.expectRefusal(asBrowserRole("anon", null, `select * from public.profile_cover_illegal_evidence;`))).toMatch(/permission denied/);
     expect(service(`select public.remove_profile_cover_for_owner('${profile}','${photo}')->>'preserve_object';`)).toBe("true");
     expect(db.sql(`select object_key from public.profile_cover_illegal_evidence where cover_id='${photo}';`)).toBe(key);

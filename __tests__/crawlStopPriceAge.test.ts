@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // A CRAWL STOP PRICE IS A PRICE SUBMISSION. Privacy and Terms say a price
-// submission needs a signed-in account, a claimed handle and an 18+ answer.
+// submission needs a signed-in account and a claimed handle.
 // POST /api/crawls took stop prices from anyone (review of PR 2517), so the
 // route now asks the price door's own question (`resolveContributionIdentity`)
 // whenever a stop carries a price, and answers with the price door's own body.
@@ -57,9 +57,7 @@ import {
   memoryAdultSelfAssertionStore,
 } from "@/lib/adultSelfAssertionStore";
 import {
-  CONTRIBUTION_ADULT_REFUSAL,
   CONTRIBUTION_HANDLE_REFUSAL,
-  CONTRIBUTION_UNDER_18_REFUSAL,
 } from "@/lib/contributionGateStatus";
 import { __resetCrawlStories, getCrawlStoryBySlug } from "@/lib/crawlStoryStore";
 import {
@@ -72,7 +70,7 @@ import {
   __resetMemoryPrivateIdentities,
   memoryPrivateIdentityStore,
 } from "@/lib/privateIdentityStore";
-import { __resetMemoryProfiles } from "@/lib/profileStore";
+import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
 
 const URL_BASE = "http://localhost/api/crawls";
 
@@ -124,47 +122,26 @@ beforeEach(() => {
   __resetMemoryAdultSelfAssertions();
 });
 
-describe("POST /api/crawls stop prices ask the price door's age question", () => {
-  it("refuses a priced crawl from an account with no 18+ answer, then takes it after the tap", async () => {
+describe("POST /api/crawls stop prices require a contribution identity", () => {
+  it("accepts a priced crawl without an age answer or date of birth", async () => {
     authState.userId = "user-unanswered";
     await claim("user-unanswered", "unanswered_drinker");
-
-    const refused = await post(PRICED, { authorHandle: "unanswered_drinker" });
-    expect(refused.status).toBe(409);
-    expect(refused.headers.get("cache-control")).toBe("no-store");
-    expect(await refused.json()).toEqual({
-      status: "adult_check_required",
-      error: CONTRIBUTION_ADULT_REFUSAL,
-    });
-    expect(storedCount()).toBe(0);
-
-    await memoryAdultSelfAssertionStore.record("user-unanswered");
     const accepted = await post(PRICED, { authorHandle: "unanswered_drinker" });
     expect(accepted.status).toBe(201);
     expect(storedCount()).toBe(1);
   });
 
-  it("refuses a priced crawl when the stored date of birth is under 18, whatever the tap says", async () => {
+  it("accepts a priced crawl from an account with an under-18 date of birth", async () => {
     authState.userId = "user-minor";
-    expect(
-      await memoryPrivateIdentityStore.completeOnboarding({
-        userId: "user-minor",
-        handle: "minor_drinker",
-        dateOfBirth: "2015-01-01",
-      }),
-    ).toMatchObject({ ok: true });
-    await memoryAdultSelfAssertionStore.record("user-minor");
-
-    const refused = await post(PRICED);
-    expect(refused.status).toBe(409);
-    expect(await refused.json()).toEqual({
-      status: "adult_check_failed",
-      error: CONTRIBUTION_UNDER_18_REFUSAL,
-    });
-    expect(storedCount()).toBe(0);
+    expect(await memoryPrivateIdentityStore.completeOnboarding({
+      userId: "user-minor", handle: "minor_drinker", dateOfBirth: "2015-01-01",
+    })).toMatchObject({ ok: true });
+    const accepted = await post(PRICED);
+    expect(accepted.status).toBe(201);
+    expect(storedCount()).toBe(1);
   });
 
-  it("refuses a priced crawl from a signed-out caller, so the age check has no anonymous way round", async () => {
+  it("refuses a priced crawl from a signed-out caller", async () => {
     const refused = await post(PRICED);
     expect(refused.status).toBe(401);
     expect(await refused.json()).toEqual({
@@ -190,7 +167,7 @@ describe("POST /api/crawls stop prices ask the price door's age question", () =>
   it("stores no priced crawl when the account cannot be read", async () => {
     authState.userId = "user-store-down";
     const read = vi
-      .spyOn(memoryPrivateIdentityStore, "read")
+      .spyOn(memoryProfileStore, "getByUserId")
       .mockRejectedValueOnce(new Error("store down"));
     try {
       const refused = await post(PRICED);
