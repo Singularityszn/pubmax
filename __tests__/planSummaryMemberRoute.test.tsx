@@ -223,7 +223,7 @@ describe("the route preview ask", () => {
     const initial = memberState(["The George", "The Swan", "The Crown"], 1);
     const saved = memberState(["The George", "The Lamb", "The Crown"], 2);
     let server = initial;
-    const fetchMock = vi.fn<typeof fetch>(async (_input, init) => jsonResponse(init?.method === "PATCH" ? saved : server));
+    const fetchMock = vi.fn<typeof fetch>(async (_input, init) => jsonResponse(init?.method === "PATCH" ? saved : server === initial || new Headers(init?.headers).get("authorization") === "Bearer member-token" ? server : preview));
     vi.stubGlobal("fetch", fetchMock);
     await mountWithMemberRead(initial);
     await act(async () => editControl().click());
@@ -243,6 +243,41 @@ describe("the route preview ask", () => {
     await act(async () => save!.click());
     const patch = fetchMock.mock.calls.find(([, init]) => init?.method === "PATCH");
     expect(JSON.parse(String(patch?.[1]?.body))).toMatchObject({ expectedRouteRevision: 2 });
+  });
+
+  it("keeps editing blocked when a refresh returns a public preview", async () => {
+    const initial = memberState(["The George", "The Swan", "The Crown"], 1);
+    let publicRead = false;
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>(async () => jsonResponse(publicRead ? preview : initial)));
+    await mountWithMemberRead(initial);
+    publicRead = true;
+    await act(async () => {
+      window.dispatchEvent(new StorageEvent("storage", { key: `${PLAN_PENDING_ROUTE_PREFIX}${PLAN}`, newValue: null, storageArea: localStorage }));
+    });
+    expect(renderedStops()).toEqual(["The George", "The Swan", "The Crown"]);
+    expect(editControl().disabled).toBe(true);
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("Could not refresh the saved route");
+  });
+
+  it("reads the member route after a save conflict", async () => {
+    const initial = memberState(["The George", "The Swan", "The Crown"], 1);
+    const saved = memberState(["The George", "The Lamb", "The Crown"], 2);
+    let conflict = false;
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>(async (_input, init) => {
+      if (init?.method === "PATCH") {
+        conflict = true;
+        return { ...jsonResponse({}), ok: false, status: 409 } as Response;
+      }
+      return jsonResponse(!conflict ? initial : new Headers(init?.headers).get("authorization") === "Bearer member-token" ? saved : preview);
+    }));
+    await mountWithMemberRead(initial);
+    await act(async () => editControl().click());
+    await vi.waitFor(() => expect(container.querySelector('button[aria-label="Remove The Swan"]')).not.toBeNull());
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Remove The Swan"]')!.click());
+    const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route changes")!;
+    await act(async () => save.click());
+    expect(renderedStops()).toEqual(["The George", "The Lamb", "The Crown"]);
+    expect(editControl().disabled).toBe(false);
   });
 
   it("discards a stale draft created during refresh without overwriting the saved route", async () => {

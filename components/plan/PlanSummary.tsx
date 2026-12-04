@@ -440,7 +440,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
         setRefreshingRoute(true);
         setLocalStops(canonicalStops);
         setLocalAuthority(null);
-        void fetch(`/api/plans/${planId}`, { cache: "no-store" }).then(async (response) => {
+        void fetch(`/api/plans/${planId}`, { cache: "no-store", headers: memberToken ? { authorization: `Bearer ${memberToken}` } : {} }).then(async (response) => {
           if (!response.ok) { discardBody(response); throw new Error(); }
           const canonical = canonicalStateFromBody(await response.json());
           const revision = routeRevisionFromPlanState(canonical);
@@ -464,7 +464,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
     }
     window.addEventListener("storage", onStorage);
     return () => { active = false; window.removeEventListener("storage", onStorage); };
-  }, [planId, canonicalStops, onAdoptCanonical]);
+  }, [planId, canonicalStops, onAdoptCanonical, memberToken]);
   // Exactly one line under the editor at a time: a status when something
   // landed, an error when it did not.
 
@@ -679,7 +679,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
 
   async function reseedFromCanonical(): Promise<boolean> {
     try {
-      const response = await fetch(`/api/plans/${planId}`, { cache: "no-store" });
+      const response = await fetch(`/api/plans/${planId}`, { cache: "no-store", headers: memberToken ? { authorization: `Bearer ${memberToken}` } : {} });
       if (!response.ok) {
         discardBody(response);
         return false;
