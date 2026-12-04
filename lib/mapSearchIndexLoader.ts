@@ -77,6 +77,7 @@ function isCompactIndex(
             (venue as { searchNames: unknown[] }).searchNames.every((name) => typeof name === "string"))) &&
         ((venue as { searchArea?: unknown }).searchArea === undefined ||
           typeof (venue as { searchArea?: unknown }).searchArea === "string") &&
+        ((venue as { hasPintPrice?: unknown }).hasPintPrice === undefined || typeof (venue as { hasPintPrice?: unknown }).hasPintPrice === "boolean") &&
         ((venue as { pintPrice?: unknown }).pintPrice === undefined ||
           (typeof (venue as { pintPrice?: unknown }).pintPrice === "number" &&
             Number.isFinite((venue as { pintPrice: number }).pintPrice) &&

@@ -24,7 +24,7 @@ async function main() {
         ...(venue.sourceName ? { sourceName: venue.sourceName } : {}),
         area: venueAreaLabel({ locality: venue.locality, primaryBorough: venue.borough }),
         ...(venue.kind !== undefined ? { venueKind: venue.kind } : {}),
-        ...(mapSearchPintRank(venue.kind, venue.cheapestPrice) === 0 ? { pintPrice: venue.cheapestPrice! } : {}),
+        ...(mapSearchPintRank(venue.kind, venue.cheapestPrice) === 0 ? { hasPintPrice: true } : {}),
         ...(venue.priceObservedAt ? { priceObservedAt: venue.priceObservedAt } : {}),
       })),
     };

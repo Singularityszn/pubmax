@@ -111,8 +111,8 @@ describe("map search index", () => {
 
   it("does not rank an expired prebuilt price as current", () => {
     const index = buildMapSearchIndex(cities, [{ cityId: "london", venues: [
-      { id: "old", name: "The Crown", area: "Camden", pintPrice: 4, priceObservedAt: "2000-01-01" },
-      { id: "current", name: "The Crown", area: "Soho", pintPrice: 5, priceObservedAt: "2099-01-01" },
+      { id: "old", name: "The Crown", area: "Camden", hasPintPrice: true, priceObservedAt: "2000-01-01" },
+      { id: "current", name: "The Crown", area: "Soho", hasPintPrice: true, priceObservedAt: "2099-01-01" },
     ] }]);
     expect(searchMapSearchIndex(index, "crown", 2, { preferPints: true }).map((row) => row.id))
       .toEqual(["current", "old"]);
