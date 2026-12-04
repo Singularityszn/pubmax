@@ -34,13 +34,7 @@ it("uses the product's 0.5 percent low-no ceiling without matching the fractiona
   expect(namedBundleMenuUpdates(low.map((drinkLabel) => ({ ...coffee, category: "alcohol-free", drinkLabel })), Date.parse("2026-10-25T12:00:00Z"))).toHaveLength(3);
   expect(namedBundleMenuUpdates([{ ...coffee, category: "alcohol-free", drinkLabel: "Alcohol-free example 0.6%" }], Date.parse("2026-10-25T12:00:00Z"))).toEqual([]);
 });
-it("shows each source-printed price without inventing a serving size", () => {
-  const column = { ...coffee, category: "wine", drinkLabel: "Picpoul de Pinet, Mirou, France", servingSize: "unknown", priceColumn: 1, priceGbp: 7.3 };
-  const rows = [column, { ...column, priceColumn: 2, priceGbp: 8.6 }, { ...column, priceColumn: 3, priceGbp: 11.1 }];
-  const menu = venueMenuForInspector({ id: coffee.venueId, prices: [] }, namedBundleMenuUpdates(rows, Date.parse("2026-10-25T12:00:00Z")));
-  expect(menu.map(({ priceGbp, servingSize }) => ({ priceGbp, servingSize }))).toEqual([
-    { priceGbp: 7.3, servingSize: "unknown" },
-    { priceGbp: 8.6, servingSize: "unknown" },
-    { priceGbp: 11.1, servingSize: "unknown" },
-  ]);
+it("keeps unmeasured price columns out of the menu instead of merging them into one drink", () => {
+  const column = { ...coffee, venueId: "venue-1137z1c", category: "whisky", drinkLabel: "Evan Williams Black Label", servingSize: "unknown", priceColumn: 1, priceGbp: 5.4 };
+  expect(namedBundleMenuUpdates([column, { ...column, priceColumn: 2, priceGbp: 9.4 }], Date.parse("2026-10-25T12:00:00Z"))).toEqual([]);
 });
