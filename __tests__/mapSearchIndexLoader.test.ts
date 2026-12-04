@@ -50,7 +50,27 @@ beforeEach(() => {
 });
 
 describe("loadMapSearchIndex", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it.each(["response", "body"])("falls back to city packs when the index %s stalls", async (stalled) => {
+    vi.useFakeTimers();
+    const never = new Promise<never>(() => {});
+    vi.stubGlobal("fetch", vi.fn(() => stalled === "response"
+      ? never
+      : Promise.resolve({ ok: true, json: () => never })));
+    loadSlimVenuesForCityResult.mockImplementation(async (cityId) => ({
+      rows: cityId === "london" ? LONDON_PACK : [],
+      status: "ready",
+    }));
+    const { loadMapSearchIndex } = await freshLoader();
+    const pending = loadMapSearchIndex();
+    await vi.advanceTimersByTimeAsync(4000);
+    const index = await pending;
+    expect(searchMapSearchIndex(index, "Blackfriar").map((result) => result.id)).toContain("venue-eltcmh");
+  });
 
   it("uses the prebuilt index to find same-name pubs without downloading venue packs", async () => {
     const cities = listEnabledCities().map(({ id, displayName }) => ({ id, name: displayName }));

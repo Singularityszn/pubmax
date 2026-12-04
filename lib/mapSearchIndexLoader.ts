@@ -28,6 +28,7 @@ import { venueAreaLabel } from "@/lib/venueDisplay";
 // v7 refreshes the venue identities and locations used to join the base map.
 const SEARCH_INDEX_CACHE_KEY = "map-search-index:v8";
 const SEARCH_INDEX_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const SEARCH_INDEX_TIMEOUT_MS = 4000;
 
 let cachedIndex: MapSearchIndex | null = null;
 let pendingIndex: Promise<MapSearchIndex> | null = null;
@@ -167,9 +168,19 @@ export function loadMapSearchIndex(
   }
 
   const pending = (async () => {
-    const prebuilt: unknown = await fetch(`/data/map-search-index.json?v=${encodeURIComponent(MAP_DATA_REVISION)}`)
-      .then((response) => response.ok ? response.json() : null)
-      .catch(() => null);
+    const controller = new AbortController();
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    const prebuilt: unknown = await Promise.race([
+      fetch(`/data/map-search-index.json?v=${encodeURIComponent(MAP_DATA_REVISION)}`, { signal: controller.signal })
+        .then((response) => response.ok ? response.json() : null)
+        .catch(() => null),
+      new Promise<null>((resolve) => {
+        timeout = setTimeout(() => {
+          controller.abort();
+          resolve(null);
+        }, SEARCH_INDEX_TIMEOUT_MS);
+      }),
+    ]).finally(() => clearTimeout(timeout));
     if (isCompactIndex(prebuilt, cities)) {
       const cityId = options.currentCityId;
       const current = cityId && options.currentVenues
