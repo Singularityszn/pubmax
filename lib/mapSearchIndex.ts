@@ -1,11 +1,13 @@
 import {
   mapSearchNameTierForQuery,
+  mapSearchPreparedNameTier,
   normaliseMapSearchText,
   prepareMapSearchQuery,
   type MapSearchQuery,
 } from "@/lib/mapSearchNameMatch";
 export { mapSearchNameTier } from "@/lib/mapSearchNameMatch";
 import type { CityId } from "@/lib/cities";
+import { listedPriceExpired } from "@/lib/priceTier";
 import type { VenueKind } from "@/lib/venues";
 import { isVerifiedClosedCuratedVenue } from "@/lib/verifiedClosedPubs";
 import { venueSearchNames } from "@/lib/venueSearchNames.mjs";
@@ -30,6 +32,9 @@ type MapSearchVenue = {
   venueKind?: VenueKind;
   /** A listed pint price, never a restaurant or cocktail anchor. */
   pintPrice?: number;
+  priceObservedAt?: string;
+  searchNames?: string[];
+  searchArea?: string;
 };
 
 export type MapSearchPack = {
@@ -63,11 +68,11 @@ type MapSearchVenueResult = MapSearchIndexVenue & {
 const DEFAULT_RESULT_LIMIT = 12;
 
 /** Lower score wins. */
-function matchScore(query: MapSearchQuery, names: readonly string[], area = ""): number | null {
-  const nameTier = mapSearchNameTierForQuery(names, query);
+function matchScore(query: MapSearchQuery, names: readonly string[], area = "", prepared = false): number | null {
+  const nameTier = prepared ? mapSearchPreparedNameTier(names, query) : mapSearchNameTierForQuery(names, query);
   if (nameTier !== null) return nameTier;
 
-  const normalisedArea = normaliseMapSearchText(area);
+  const normalisedArea = prepared ? area : normaliseMapSearchText(area);
   if (normalisedArea) {
     if (normalisedArea === query.text) return 5;
     if (normalisedArea.startsWith(query.text)) return 6;
@@ -83,9 +88,9 @@ export function mapSearchVenueScore(venue: MapSearchVenue, rawQuery: string): nu
   return matchScore(query, venueSearchNames(venue), venue.area);
 }
 
-export function mapSearchPintRank(kind: VenueKind | undefined, price: number | null | undefined): number {
+export function mapSearchPintRank(kind: VenueKind | undefined, price: number | null | undefined, observedAt?: string): number {
   if (!isPubVenueKind(kind)) return 2;
-  return typeof price === "number" && Number.isFinite(price) && price > 0 ? 0 : 1;
+  return typeof price === "number" && Number.isFinite(price) && price > 0 && !listedPriceExpired(observedAt) ? 0 : 1;
 }
 
 export function buildMapSearchIndex(
@@ -106,6 +111,7 @@ export function buildMapSearchIndex(
         area: venue.area ?? "",
         ...(venue.venueKind !== undefined ? { venueKind: venue.venueKind } : {}),
         ...(venue.pintPrice !== undefined ? { pintPrice: venue.pintPrice } : {}),
+        ...(venue.priceObservedAt ? { priceObservedAt: venue.priceObservedAt } : {}),
         cityId: pack.cityId,
       });
     }
@@ -134,7 +140,9 @@ export function searchMapSearchIndex(
     }
   }
   for (const venue of index.venues) {
-    const score = matchScore(query, venueSearchNames(venue), venue.area);
+    const score = venue.searchNames && venue.searchArea !== undefined
+      ? matchScore(query, venue.searchNames, venue.searchArea, true)
+      : matchScore(query, venueSearchNames(venue), venue.area);
     if (score !== null) {
       candidates.push({ result: { kind: "venue", ...venue }, score });
     }
@@ -148,9 +156,9 @@ export function searchMapSearchIndex(
       }
       if (options?.preferPints && left.result.kind === "venue" && right.result.kind === "venue") {
         const leftRank = options.pintRankByVenueId?.get(left.result.id) ??
-          mapSearchPintRank(left.result.venueKind, left.result.pintPrice);
+          mapSearchPintRank(left.result.venueKind, left.result.pintPrice, left.result.priceObservedAt);
         const rightRank = options.pintRankByVenueId?.get(right.result.id) ??
-          mapSearchPintRank(right.result.venueKind, right.result.pintPrice);
+          mapSearchPintRank(right.result.venueKind, right.result.pintPrice, right.result.priceObservedAt);
         const difference = leftRank - rightRank;
         if (difference !== 0) return difference;
       }

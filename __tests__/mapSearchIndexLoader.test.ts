@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { listEnabledCities, type CityId } from "@/lib/cities";
 import { searchMapSearchIndex } from "@/lib/mapSearchIndex";
@@ -50,6 +50,27 @@ beforeEach(() => {
 });
 
 describe("loadMapSearchIndex", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("uses the prebuilt index to find same-name pubs without downloading venue packs", async () => {
+    const cities = listEnabledCities().map(({ id, displayName }) => ({ id, name: displayName }));
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
+      cities,
+      venues: [
+        { id: "one", name: "The Crown", area: "Camden", cityId: "london", searchNames: ["the crown"], searchArea: "camden" },
+        { id: "two", name: "The Crown", area: "Soho", cityId: "london", searchNames: ["the crown"], searchArea: "soho" },
+        { id: "three", name: "Crown Tavern", area: "London", cityId: "london", searchNames: ["crown tavern"], searchArea: "london" },
+        { id: "alias", name: "The Lamb & Flag", area: "Covent Garden", cityId: "london", searchNames: ["the lamb and flag", "the lamb flag"], searchArea: "covent garden" },
+      ],
+    }), { status: 200 })));
+    const { loadMapSearchIndex } = await freshLoader();
+    const index = await loadMapSearchIndex();
+    expect(searchMapSearchIndex(index, "Crown").map(row => row.id)).toEqual(["one", "two", "three"]);
+    expect(searchMapSearchIndex(index, "lamb flag").map(row => row.id)).toEqual(["alias"]);
+    expect(searchMapSearchIndex(index, "covent garden").map(row => row.id)).toEqual(["alias"]);
+    expect(loadSlimVenuesForCityResult).not.toHaveBeenCalled();
+  });
+
   it("carries only supported pub pint prices into the compact index", async () => {
     loadSlimVenuesForCityResult.mockImplementation(async (cityId) => ({
       rows: cityId === "london" ? [

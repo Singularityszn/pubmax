@@ -16,6 +16,7 @@ import {
   type SlimVenue,
   type SlimVenueLoadResult,
 } from "@/lib/venuesSlim";
+import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
 import type { Venue } from "@/lib/venues";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 
@@ -25,7 +26,7 @@ import { venueAreaLabel } from "@/lib/venueDisplay";
 // v5: preserve venue kinds so an indexed bar or restaurant names itself.
 // v6 carries pint evidence so unloaded pubs use the same ranking as map shards.
 // v7 refreshes the venue identities and locations used to join the base map.
-const SEARCH_INDEX_CACHE_KEY = "map-search-index:v7";
+const SEARCH_INDEX_CACHE_KEY = "map-search-index:v8";
 const SEARCH_INDEX_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 let cachedIndex: MapSearchIndex | null = null;
@@ -71,6 +72,11 @@ function isCompactIndex(
         typeof (venue as { name?: unknown }).name === "string" &&
         typeof (venue as { area?: unknown }).area === "string" &&
         typeof (venue as { cityId?: unknown }).cityId === "string" &&
+        ((venue as { searchNames?: unknown }).searchNames === undefined ||
+          (Array.isArray((venue as { searchNames?: unknown }).searchNames) &&
+            (venue as { searchNames: unknown[] }).searchNames.every((name) => typeof name === "string"))) &&
+        ((venue as { searchArea?: unknown }).searchArea === undefined ||
+          typeof (venue as { searchArea?: unknown }).searchArea === "string") &&
         ((venue as { pintPrice?: unknown }).pintPrice === undefined ||
           (typeof (venue as { pintPrice?: unknown }).pintPrice === "number" &&
             Number.isFinite((venue as { pintPrice: number }).pintPrice) &&
@@ -88,6 +94,7 @@ function packFromSlim(cityId: CityId, venues: readonly SlimVenue[]): MapSearchPa
       ...(venue.sourceName ? { sourceName: venue.sourceName } : {}),
       area: venueAreaLabel({ locality: venue.locality, primaryBorough: venue.borough }),
       ...(venue.kind !== undefined ? { venueKind: venue.kind } : {}),
+      ...(venue.priceObservedAt ? { priceObservedAt: venue.priceObservedAt } : {}),
       ...(mapSearchPintRank(venue.kind, venue.cheapestPrice) === 0
         ? { pintPrice: venue.cheapestPrice! } : {}),
     })),
@@ -158,36 +165,48 @@ export function loadMapSearchIndex(
     return Promise.resolve(snapshot);
   }
 
-  const pending = Promise.all(
-    cities.map(async (city) => {
+  const pending = (async () => {
+    const prebuilt: unknown = await fetch(`/data/map-search-index.json?v=${encodeURIComponent(MAP_DATA_REVISION)}`)
+      .then((response) => response.ok ? response.json() : null)
+      .catch(() => null);
+    if (isCompactIndex(prebuilt, cities)) {
+      const cityId = options.currentCityId;
+      const current = cityId && options.currentVenues
+        ? packWithCurrentVenues({ cityId, venues: prebuilt.venues.filter((venue) => venue.cityId === cityId) }, options.currentVenues)
+        : null;
+      const knownIds = new Set(prebuilt.venues.map((venue) => venue.id));
+      const additions = current?.venues.filter((venue) => !knownIds.has(venue.id)) ?? [];
+      const index = current ? {
+        ...prebuilt,
+        venues: [...prebuilt.venues, ...additions.map((venue) => ({ ...venue, cityId: current.cityId }))],
+      } : prebuilt;
+      cachedIndex = index;
+      writeSurfaceSnapshot(SEARCH_INDEX_CACHE_KEY, index);
+      return index;
+    }
+
+    const loaded = await Promise.all(cities.map(async (city) => {
       const result = await loadCityPack(city.id);
       const pack = packFromSlim(city.id, result.rows);
       return {
         complete: result.status === "ready",
-        pack:
-          city.id === options.currentCityId && options.currentVenues
-            ? packWithCurrentVenues(pack, options.currentVenues)
-            : pack,
+        pack: city.id === options.currentCityId && options.currentVenues
+          ? packWithCurrentVenues(pack, options.currentVenues)
+          : pack,
       };
-    }),
-  )
-    .then((loaded) => {
-      const index = buildMapSearchIndex(
-        cities.map((city) => ({ id: city.id, displayName: city.displayName })),
-        loaded.map(({ pack }) => pack),
-      );
-      // A city whose pack did not load is answered for now and asked for again
-      // on the next search (isCompleteMapSearchIndex is false), never kept as
-      // the session's index.
-      if (loaded.every(({ complete }) => complete)) {
-        cachedIndex = index;
-        writeSurfaceSnapshot(SEARCH_INDEX_CACHE_KEY, index);
-      }
-      return index;
-    })
-    .finally(() => {
-      pendingIndex = null;
-    });
+    }));
+    const index = buildMapSearchIndex(
+      cities.map((city) => ({ id: city.id, displayName: city.displayName })),
+      loaded.map(({ pack }) => pack),
+    );
+    if (loaded.every(({ complete }) => complete)) {
+      cachedIndex = index;
+      writeSurfaceSnapshot(SEARCH_INDEX_CACHE_KEY, index);
+    }
+    return index;
+  })().finally(() => {
+    pendingIndex = null;
+  });
 
   pendingIndex = pending;
   return pending;

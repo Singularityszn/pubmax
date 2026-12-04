@@ -260,7 +260,7 @@ function isValidSlimVenue(value: unknown): value is SlimVenue {
 // dataset field ever rides along into the client render path. Applied to BOTH
 // the network payload and the IndexedDB fallback (a stored payload from an
 // older build gets the same distrust as fresh JSON).
-function normalizeRows(data: unknown): SlimVenue[] {
+export function normalizeRows(data: unknown): SlimVenue[] {
   if (!Array.isArray(data)) return [];
   return data.filter(isValidSlimVenue).map((venue) => ({
     id: venue.id,
