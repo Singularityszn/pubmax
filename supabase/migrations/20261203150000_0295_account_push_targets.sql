@@ -38,19 +38,19 @@ grant all on public.plan_start_alerts to service_role;
 create function public.claim_plan_start_alert(p_plan_id uuid, p_content_hash text, p_venue_id text, p_start_time timestamptz)
 returns boolean
 language plpgsql volatile security definer set search_path = '' as $$
+declare
+  claimed_count integer;
 begin
   perform 1 from public.plans p where p.id = p_plan_id and p.start_time = p_start_time for update;
   if not found or (select s.venue_id from public.plan_stops s where s.plan_id = p_plan_id order by s.position, s.venue_id limit 1) is distinct from p_venue_id then
     return false;
   end if;
-  return exists (with claimed as (
-    insert into public.plan_start_alerts as a (plan_id, content_hash)
-    values (p_plan_id, p_content_hash)
-    on conflict (plan_id) do update set content_hash = excluded.content_hash
-      where a.content_hash <> excluded.content_hash
-    returning 1
-  )
-  select 1 from claimed);
+  insert into public.plan_start_alerts as a (plan_id, content_hash)
+  values (p_plan_id, p_content_hash)
+  on conflict (plan_id) do update set content_hash = excluded.content_hash
+    where a.content_hash <> excluded.content_hash;
+  get diagnostics claimed_count = row_count;
+  return claimed_count = 1;
 end;
 $$;
 
