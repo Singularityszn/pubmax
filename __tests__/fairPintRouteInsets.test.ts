@@ -11,11 +11,10 @@ function rect(element: HTMLElement, top: number, bottom: number) {
 afterEach(() => { document.body.replaceChildren(); });
 
 it("keeps a usable route band between real chrome and the sheet in the 390x664 failure", () => {
-  document.body.innerHTML = '<div id="map"></div><header class="mobileMapTopbar"></header><div class="mobileMapChipRow"></div><div class="mobileSheetPortal"><section class="mobileSharedSheet"><form id="fair-pint-lock-form"></form></section></div>';
+  document.body.innerHTML = '<div id="map"></div><div class="mobileMapSearchRow"></div><div class="mobileSheetPortal"><section class="mobileSharedSheet"><form id="fair-pint-lock-form"></form></section></div>';
   const map = document.querySelector<HTMLElement>("#map")!;
   rect(map, 0, 664);
-  rect(document.querySelector(".mobileMapTopbar")!, 12, 62);
-  rect(document.querySelector(".mobileMapChipRow")!, 69, 112);
+  rect(document.querySelector(".mobileMapSearchRow")!, 12, 112);
   rect(document.querySelector(".mobileSheetPortal")!, 0, 593);
   const sheet = document.querySelector<HTMLElement>(".mobileSharedSheet")!;
   rect(sheet, 228, 593);
@@ -38,10 +37,10 @@ it("uses the actual sheet edge rather than an entrance-height estimate", () => {
 });
 
 it("requests peek only when the measured map band cannot hold the route", () => {
-  document.body.innerHTML = '<div id="map"></div><header class="mobileMapTopbar"></header><section class="mobileSharedSheet"><form id="fair-pint-lock-form"></form></section>';
+  document.body.innerHTML = '<div id="map"></div><div class="mobileMapSearchRow"></div><section class="mobileSharedSheet"><form id="fair-pint-lock-form"></form></section>';
   const map = document.querySelector<HTMLElement>("#map")!;
   rect(map, 0, 664);
-  rect(document.querySelector(".mobileMapTopbar")!, 12, 112);
+  rect(document.querySelector(".mobileMapSearchRow")!, 12, 112);
   const sheet = document.querySelector<HTMLElement>(".mobileSharedSheet")!;
   rect(sheet, 228, 593);
   expect(fairPintNeedsPeek(map)).toBe(false);

@@ -1,5 +1,6 @@
 import { wireFairPintPaint } from "@/components/map/fairpint/fairPintPaint";
 import type * as maplibregl from "maplibre-gl";
+import { viewportPricePillLabel } from "@/components/map/canvas/pricePillLabel";
 import { ROUTE_STOP_NAME_ANCHOR_OFFSET } from "@/lib/routeStopLabel";
 import { ROUTE_STOP_DISC_RADIUS, ROUTE_STOP_DISC_STROKE } from "@/lib/routeStopDiscs";
 import {
@@ -1399,6 +1400,7 @@ function buildUserLocation(ctx: SceneCtx) {
 
 export function buildPubs(ctx: SceneCtx) {
   const { map, tokens, dark, textFont, addLayerOnce, pubsData, bandMemberIds, bandColor, selectedId } = ctx;
+  const pillLabel = viewportPricePillLabel(map);
   // --- Pubs: clustered GeoJSON source + designed data-driven layers.
   // clusterRadius / clusterMaxZoom are create-time only (MapLibre does not
   // update them via setData). Theme setStyle clears sources, so rebuilds
@@ -1653,7 +1655,7 @@ export function buildPubs(ctx: SceneCtx) {
       "icon-ignore-placement": false,
       "icon-padding": 2,
       "symbol-sort-key": pinSortKeyExpr(selectedId),
-      "text-field": ["get", "priceLabel"],
+      "text-field": pillLabel,
       "text-font": textFont,
       "text-size": PIN_PRICE_PILL_TEXT_SIZE_EXPR,
       "text-letter-spacing": 0.01,
@@ -1749,7 +1751,7 @@ export function buildPubs(ctx: SceneCtx) {
       "icon-allow-overlap": true,
       "icon-ignore-placement": false,
       "icon-padding": 2,
-      "text-field": ["get", "priceLabel"],
+      "text-field": pillLabel,
       "text-font": textFont,
       "text-size": SELECTED_PRICE_PILL_TEXT_SIZE_EXPR,
       "text-letter-spacing": 0.01,
@@ -1847,16 +1849,8 @@ export function buildPubs(ctx: SceneCtx) {
     ],
     paint: confirmedBadgePaint(tokens, dark, pubIconOpacityExpr(selectedId)),
   });
-  // A cluster is a NEUTRAL paper disc with "from" and the cheapest price in it,
-  // that price in its own band's ink, and the count under it (owner decision
-  // 16 Oct 2026). The band used to be the fill, then a ring of the commonest
-  // band inside, and a ring could contradict its own figure: "£2.49" stood in
-  // the red "dear" ring of the pubs round it. Now the one colour on a disc is
-  // the figure's own band (Price Band law: the colour carries the band only).
-  //
-  // Three circles and two labels, in this order from the bottom: the casing
-  // (ink, so the edge against every basemap tone does not depend on a band),
-  // the disc (paper fill, a neutral hairline ring), the figure, and the count.
+  // A cluster is a neutral paper disc that reads "from" its cheapest price, in
+  // that price's band ink, with the count under it.
   const discRadius = (outer: number) => outer - CLUSTER_CASING_PX - CLUSTER_RING_PX;
   const clusterRadiusByZoom = (casing: boolean): maplibregl.ExpressionSpecification => [
     "step",
@@ -1949,9 +1943,6 @@ export function buildPubs(ctx: SceneCtx) {
     source: "pubs",
     filter: CLUSTER_FILTER,
     layout: {
-      // "from" over the cheapest price in the disc, that price in its own
-      // band's ink, or the count where no pub in it says a price. See
-      // CLUSTER_FIGURE_EXPR for why that figure is the pins' own.
       "text-field": clusterLabelExpr(dark ? tokens.ink : tokens.inkDeep, tokens.bandInk),
       "text-font": textFont,
       "text-size": [

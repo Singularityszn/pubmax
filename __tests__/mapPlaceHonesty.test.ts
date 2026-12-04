@@ -131,22 +131,14 @@ function shellProps(overrides: Record<string, unknown> = {}) {
     nearMeError: null,
     onDismissNearMeError: vi.fn(),
     nearbyCount: 0,
-    tflCount: 0,
-    tflStatus: "clear" as const,
+    onOpenControls: vi.fn(),
+    pricesTabOpen: false,
+    onDismissPin: vi.fn(),
     priceLabel: "Any price",
     drinkFiltersActive: false,
     drinkLaneLabel: "Pints",
-    drinkLaneSelected: false,
     drinkContent: null,
     priceCapActive: false,
-    areaPriceNoun: "pints",
-    planOpen: false,
-    planActive: false,
-    planStopCount: 0,
-    planInteractive: true,
-    venueListOpen: false,
-    bandNoticeOpen: false,
-    onPlan: vi.fn(),
     searchContent: null,
     filtersContent: null,
     tflContent: null,
@@ -169,22 +161,9 @@ function renderShell(overrides: Record<string, unknown> = {}) {
   return renderToStaticMarkup(createElement(MobileMapShell, shellProps(overrides)));
 }
 
-describe("Phone chip row", () => {
-  it("keeps the drink lane and nearby list available when tonight has events", () => {
-    for (const overrides of [{}, { tonightCount: 4 }, { tonightCount: 4, tonightNearReader: true }]) {
-      const html = renderShell(overrides);
-      expect(html).not.toContain("mobileMapTonightChip");
-      expect(html).not.toContain("On tonight");
-      expect(html).toContain('href="/nearby"');
-      expect(html.match(/class="mobileMapDrinkChip[" ]/g)).toHaveLength(2);
-    }
-  });
-});
-
 describe("Phone map area switcher", () => {
   it("labels the current map area and exposes city switching", () => {
     const html = renderShell();
-    expect(html).toContain('class="citySwitcherTrigger"');
     expect(html).toContain('aria-label="Map area: Camden. Change city"');
   });
 

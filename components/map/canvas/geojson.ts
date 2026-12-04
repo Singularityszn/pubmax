@@ -1,6 +1,6 @@
 import type { MapRouteStop } from "@/lib/curatedWalk";
 import { fairPence } from "@/lib/fairPintPricing";
-import { priceForBeer } from "@/lib/beers";
+import { favoritePintPriceEvidence } from "@/lib/beers";
 import { priceBucket } from "@/lib/communityPrice";
 import { priceBandAreaForVenue } from "@/lib/priceBand";
 import { POI_CATEGORY_META, poisWithoutLandmarkTwins, type Poi } from "@/lib/pois";
@@ -327,7 +327,8 @@ export function pubsToGeoJSON(
       const whatsOn = whatsOnByVenue?.get(venue.id) ?? null;
       // Beer favorite-pint path: re-price + dim non-servers. Other selected
       // drinks arrive through the trusted category lens below.
-      const beerPrice = favoritePint ? priceForBeer(venue, favoritePint) : null;
+      const beerEvidence = favoritePint ? favoritePintPriceEvidence(venue, favoritePint) : null;
+      const beerPrice = beerEvidence?.priceGbp ?? null;
       const serves = !favoritePint || beerPrice !== null;
       // Band price vs sayable price — the split is pinPriceStack's contract.
       const { price, sourcedPrice } = pinPriceStack(
@@ -349,13 +350,19 @@ export function pubsToGeoJSON(
       });
       const drinkKind = pinDrinkKind(venue, drinkCategory, lensPrice);
       const clusterPrice = clusterPriceFor(sourcedPrice, lensActive, spoonsValue);
-      const aging = pinPriceAging({
-        venue,
-        signals,
-        sourcedPrice,
-        ownsFigure: !lensActive && !spoonsValue && !favoritePint,
-        now,
-      });
+      const aging = favoritePint && !lensActive && !spoonsValue && beerEvidence
+        ? priceAgeFor(
+            beerEvidence.publisher?.label === "Corroborated Pint Drop" ? "drinker" : "published",
+            beerEvidence.observedAt,
+            now,
+          ) === "aging"
+        : pinPriceAging({
+            venue,
+            signals,
+            sourcedPrice,
+            ownsFigure: !lensActive && !spoonsValue && !favoritePint,
+            now,
+          });
       const scraped = Boolean(
         venue.filterHints?.scraped ||
         venue.sourceDatasets?.some((source) =>

@@ -1,7 +1,7 @@
 import { MIN_ROUTE_CONTENT_PX } from "@/components/map/canvas/bottomSheetGeometry";
 
 type Insets = { top: number; right: number; bottom: number; left: number };
-const CHROME_ROWS = ".mobileMapTopbar, .mobileMapChipRow, .mobileMapSearchRow, .mobileMapQueryRow";
+const CHROME_ROWS = ".mobileMapSearchRow";
 
 export function fairPintRouteInsets(container: HTMLElement, phone: boolean, padding: Insets): Insets {
   const form = document.querySelector("#fair-pint-lock-form, .fairPintResultFallback");

@@ -71,8 +71,8 @@ for (const host of [
   { name: "SiteNav", path: "/today", header: ".siteNavBar", map: false },
   { name: "Home", path: "/", header: ".siteNavBar", map: false },
   { name: "Plan", path: "/plan", header: ".siteNavBar", map: false },
-  { name: "Map", path: "/map", header: ".mobileMapTopbar", map: true },
-  { name: "town Map", path: "/map?place=Sheffield&lat=53.3800941&lng=-1.4789213", header: ".mobileMapTopbar", map: true },
+  { name: "Map", path: "/map", header: null, map: true },
+  { name: "town Map", path: "/map?place=Sheffield&lat=53.3800941&lng=-1.4789213", header: null, map: true },
 ]) {
   for (const theme of ["light", "dark"] as const) {
     test(`${host.name} phone picker follows the header in ${theme} with enlarged text`, async ({ page }, testInfo) => {
@@ -99,15 +99,14 @@ for (const host of [
       await page.evaluate(() => document.fonts.ready);
       await expect(select).toHaveValue("off");
       await expect(select.locator("option")).toHaveText(["Previews off", "Round Rota", "Borough Bingo"]);
-      const nav = page.locator(host.header);
-      const navBox = await nav.boundingBox();
+      const navBox = host.header ? await page.locator(host.header).boundingBox() : null;
       const selectBox = await select.boundingBox();
       const wrapper = page.locator(".wildNightPreviewMobile");
       const wrapperBox = await wrapper.boundingBox();
-      expect(navBox).not.toBeNull();
+      expect(navBox === null).toBe(host.header === null);
       expect(selectBox).not.toBeNull();
       expect(wrapperBox).not.toBeNull();
-      expect(wrapperBox!.y).toBeGreaterThanOrEqual(navBox!.y + navBox!.height - 1);
+      expect(wrapperBox!.y).toBeGreaterThanOrEqual(navBox ? navBox.y + navBox.height - 1 : 0);
       expect(selectBox!.x).toBeGreaterThanOrEqual(0);
       expect(selectBox!.x + selectBox!.width).toBeLessThanOrEqual(390);
       expect(await select.evaluate((element) => {
@@ -149,8 +148,7 @@ for (const host of [
         await page.keyboard.press("Enter");
         await expect(search).toHaveAttribute("aria-expanded", "true");
         await expect(select).toHaveValue("borough-bingo");
-        await search.focus();
-        await page.keyboard.press("Enter");
+        await page.getByRole("button", { name: "Close search", exact: true }).click();
         await expect(search).toHaveAttribute("aria-expanded", "false");
       }
 

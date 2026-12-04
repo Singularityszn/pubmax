@@ -163,7 +163,7 @@ function mapVenueListPintPrice(
  * figure. Any other lens figure wears the drink it is for, "<category> · £X",
  * and no anchor, because the anchor's label and source are not its evidence.
  */
-export function mapVenueListLensPrice(
+function mapVenueListLensPrice(
   lensPrice: MapLensPrice,
   anchor: CompactVenueAnchor | null,
 ): { priceLabel: string; anchor: CompactVenueAnchor | null } {

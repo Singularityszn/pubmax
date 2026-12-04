@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
+import { openMobileMapLayers } from "./helpers/mobileMapShell";
 import { uiUxChromiumProjectUse } from "../scripts/lib/uiUxBattleTestBrowser.mjs";
 
 test.use(uiUxChromiumProjectUse(process.env.UI_UX_BROWSER_CHANNEL));
@@ -97,7 +98,7 @@ for (const theme of ["light", "dark"] as const) {
         await expect(banner).toBeVisible();
       }
       const edit = width === 390
-        ? page.getByRole("button", { name: "Edit active 2-stop plan" })
+        ? (await openMobileMapLayers(page)).getByRole("button", { name: "Edit active 2-stop plan" })
         : page.locator(".mappedRouteChip").getByRole("button", { name: "Edit stops", exact: true });
       await expect(edit).toBeVisible({ timeout: 45_000 });
       await expect(async () => {

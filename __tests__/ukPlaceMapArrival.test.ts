@@ -133,36 +133,6 @@ describe("UK place map arrival", () => {
     );
   });
 
-  it("does not label uncovered-place controls as London price or transport tools", () => {
-    const pubMap = readFileSync(
-      join(process.cwd(), "components/PubMap.tsx"),
-      "utf8",
-    );
-    const mobileShell = readFileSync(
-      join(process.cwd(), "components/mobile/MobileMapShell.tsx"),
-      "utf8",
-    );
-
-    expect(pubMap).toContain("limitedCoverage={Boolean(ukPlaceArrival)}");
-    // Limited-coverage arrivals keep map search so UK places can fill the gap
-    // when venues/localities are emptied.
-    expect(pubMap).toContain("includeLocalResults: !limitedCoverageSearch");
-    expect(pubMap).toContain("onSelectPlace: selectPlaceFromSearch");
-    // The arrival's own place name still wins the bar. What follows it is now
-    // the claim the VIEW earned (lib/areaButton.areaClaimedByViewport), which
-    // answers null for a view over no single area, so the city name is the
-    // fallback rather than the nearest area to the centre.
-    expect(pubMap).toContain("const mapChipLabel =");
-    expect(pubMap).toContain(
-      ": ukPlaceArrival?.name ?? claimedArea?.name ?? mapContextName",
-    );
-    expect(pubMap).toContain("cityLabel={mapChipLabel}");
-    expect(mobileShell).toContain("limitedCoverage: boolean;");
-    expect(mobileShell).toContain("if (limitedCoverage)");
-    expect(mobileShell).toContain("mobileMapTopbar mobileMapTopbarLimited");
-    expect(mobileShell).toContain('aria-label="Search the map"');
-  });
-
   it("keeps route-level loading copy neutral before place query is available", () => {
     const loading = renderToStaticMarkup(createElement(MapLoading));
 

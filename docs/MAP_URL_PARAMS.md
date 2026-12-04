@@ -190,7 +190,7 @@ could-not-check notice, so a reload asks again (`ukBaseRestoreFor` and
 
 The [fair-pint arrival policy](rules/components-sheets-chrome-and-navigation.md#fair-pint-arrival)
 owns London's replacement card. The
-[location card policy](rules/components-sheets-chrome-and-navigation.md#the-phone-map-rests-on-three-layers-and-the-bottom-card-is-the-answer)
+[location card policy](rules/components-sheets-chrome-and-navigation.md#the-phone-map-rests-on-one-explore-dock-and-a-pin-tap-answers-with-one-card)
 owns `MapArrivalCard` elsewhere, including its timing, location conditions, and dismissal window.
 
 `searchSuppressesMapFirstVisitArrival` (`lib/mapFirstVisitArrival.ts`) holds
