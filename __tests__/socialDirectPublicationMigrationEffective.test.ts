@@ -608,7 +608,7 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     expect(db.expectRefusal(asServiceRole(edit(capped, 0, 11)))).toMatch(/invalid Social hashtags/);
     db.applyFile(forward);
   });
-  it("releases pending video stories, keeps flagged photo stories held and completes new stories without another hold", () => {
+  it("releases pending photo and video stories and completes new stories without another hold", () => {
     db.applyFile(rollback);
     db.sql(`insert into public.private_social_accounts(id,profile_id,clerk_user_id)
       values ('${alice}','${alice}','legacy-author'),('${bob}','${bob}','legacy-reader');
@@ -622,7 +622,7 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     );
     db.applyFile(forward);
     for (const { id, kind, initial } of stories) {
-      const expected = initial === "pending" && kind === "video" ? "approved" : initial;
+      const expected = initial === "pending" ? "approved" : initial;
       expect(db.sql(`select state from public.social_stories where id='${id}';`)).toBe(expected);
       expect(service(`select id from public.read_social_stories('${bob}','${id}');`)).toBe(expected === "approved" ? id : "");
       if (initial !== "uploading") continue;
