@@ -138,14 +138,7 @@ beforeEach(() => {
 });
 
 describe("Tonight's server photo composition", () => {
-  it("dates the prepared page separately from the older listing source", () => {
-    const document = new DOMParser().parseFromString(documentFor(answer), "text/html");
-    const stamp = document.querySelector('[data-testid="brief-prepared-at"]');
-    expect(stamp?.querySelector("time")?.dateTime).toBe("2026-10-22T17:00:00.000Z");
-    expect(stamp?.querySelector("time")?.dateTime).not.toBe(OBSERVED);
-  });
-
-  it("keeps the original preparation timestamp when browser listings replace the serialized answer", async () => {
+  it("keeps the prepared date hidden when browser listings replace the serialized answer", async () => {
     const target = document.createElement("div");
     document.body.append(target);
     const root = createRoot(target);
