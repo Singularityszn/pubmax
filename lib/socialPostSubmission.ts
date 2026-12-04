@@ -105,8 +105,8 @@ export function parseSocialCreateSubmission(
     return { ok: false, code: "INVALID_POST", error: "Post details are not valid." };
   }
   const tagHandles = tags(raw.tagHandles);
-  if (!tagHandles || (!hasPhoto && tagHandles.length > 0)) {
-    return { ok: false, code: "INVALID_TAGS", error: "Photo tags need an attached photo." };
+  if (!tagHandles) {
+    return { ok: false, code: "INVALID_TAGS", error: "Tags are not valid." };
   }
   const photoAltText = cleanAlt(raw.photoAltText);
   if (hasPhoto && !photoAltText) {

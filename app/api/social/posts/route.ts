@@ -290,7 +290,7 @@ export async function POST(request: Request): Promise<Response> {
   let uploaded: UploadedSocialPhoto | null = null;
   let reserved: UploadedSocialPhoto | null = null;
   let replayExistingMedia = false;
-  let requestDigest = socialPostRequestDigest(fields, null, [], validation.video?.uploadId);
+  let requestDigest = socialPostRequestDigest(fields, null, validation.tagHandles, validation.video?.uploadId);
   try {
     const video = validation.video && submitted.poster
       ? { uploadId: validation.video.uploadId, ...await socialPostVideoStore().prepareClip(access.actor, validation.video.uploadId, submitted.poster, submitted.frames) }
@@ -337,6 +337,7 @@ export async function POST(request: Request): Promise<Response> {
       : await socialPostStore().create(access.actor, fields, {
           idempotencyKey,
           requestDigest,
+          tagHandles: validation.tagHandles,
           video,
           ...(replayExistingMedia ? { replayExistingMedia: true } : {}),
         });

@@ -341,6 +341,15 @@ describe("/api/social/posts", () => {
     expect(await rejected.json()).toMatchObject({ code: "INVALID_VENUE" });
     expect(state.calls).toEqual([]);
   });
+  it("accepts person and pub tags on a text-only post", async () => {
+    const response = await POST(request("/api/social/posts", "POST", {
+      kind: "standard", visibility: "public", body: "At the pub", commentPolicy: "open",
+      venueId: "venue-alias", tagHandles: ["bob"],
+    }));
+    expect(response.status).toBe(201);
+    expect(state.calls[0]?.args[1]).toMatchObject({ venueId: "venue-canonical", photo: null });
+    expect(state.calls[0]?.args[2]).toMatchObject({ tagHandles: ["bob"] });
+  });
   it("accepts multipart photo create without caller media keys", async () => {
     const response = await POST(photoCreateRequest({
       kind: "standard",

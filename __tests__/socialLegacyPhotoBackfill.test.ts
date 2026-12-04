@@ -41,6 +41,23 @@ it("leaves an unavailable check pending for a later run", async () => {
     check: async () => { throw new SocialImageScreeningError("IMAGE_CHECK_UNAVAILABLE"); },
     finish,
   };
-  await expect(screenLegacyPhotos(deps, false)).rejects.toMatchObject({ code: "IMAGE_CHECK_UNAVAILABLE" });
+  expect(await screenLegacyPhotos(deps, false)).toMatchObject({ checked: 0, errors: [{ id: "three" }] });
   expect(finish).not.toHaveBeenCalled();
+});
+
+
+it("continues after download and check errors and counts later photos", async () => {
+  const photos = ["download", "check", "pass", "refused"].map((id) => ({ kind: "primary" as const, id, objectKey: id, sha256: id }));
+  const finish = vi.fn().mockResolvedValue(true);
+  const result = await screenLegacyPhotos({
+    list: async () => photos,
+    download: async (photo) => { if (photo.id === "download") throw new Error("unavailable"); return Buffer.from(photo.id); },
+    check: async (bytes) => {
+      if (bytes.toString() === "check") throw new Error("check unavailable");
+      if (bytes.toString() === "refused") throw new SocialImageScreeningError("IMAGE_REFUSED");
+    },
+    finish,
+  }, false);
+  expect(result).toMatchObject({ checked: 2, failed: 1, published: 1, hidden: 1, errors: [{ id: "download" }, { id: "check" }] });
+  expect(finish).toHaveBeenCalledTimes(2);
 });

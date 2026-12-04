@@ -429,11 +429,11 @@ function PlaceFields({ editing, nameHidden, draft, onDraft, venueEditor }: {
   );
 }
 
-function PolicyFields({ draft, hasPhoto, nameHidden, onDraft }: { draft: Draft; hasPhoto: boolean; nameHidden: boolean; onDraft: (draft: Draft) => void }) {
+function PolicyFields({ draft, nameHidden, canTag, onDraft }: { draft: Draft; nameHidden: boolean; canTag: boolean; onDraft: (draft: Draft) => void }) {
   return (
     <>
       <label>Hashtags<input value={draft.hashtags} onChange={(event) => onDraft({ ...draft, hashtags: event.currentTarget.value })} /></label>
-      {hasPhoto && !nameHidden ? <label>Photo tags<input value={draft.tagHandles} onChange={(event) => onDraft({ ...draft, tagHandles: event.currentTarget.value })} /></label> : null}
+      {canTag && !nameHidden ? <label>Person tags<input value={draft.tagHandles} onChange={(event) => onDraft({ ...draft, tagHandles: event.currentTarget.value })} /></label> : null}
       <label>Post type<select value={draft.kind} onChange={(event) => onDraft({ ...draft, kind: event.currentTarget.value as Draft["kind"] })}><option value="standard">Post</option><option value="feature_request">Feature request</option></select></label>
     </>
   );
@@ -780,9 +780,7 @@ export default function SocialComposer({
       ...(photo || (editing && basePost?.photo && !removePhoto)
         ? { photoAltText: draft.altText }
         : {}),
-      ...(photo
-        ? { tagHandles: draft.tagHandles.split(/[\s,]+/).filter(Boolean) }
-        : {}),
+      ...(!editing || photo ? { tagHandles: draft.tagHandles.split(/[\s,]+/).filter(Boolean) } : {}),
       ...(editing && removePhoto && !photo ? { removePhoto: true } : {}),
       ...(editing ? {} : newPostExtras(draft, media.video)),
     };
@@ -1005,7 +1003,7 @@ export default function SocialComposer({
               )}
             />
 
-            <PolicyFields draft={draft} hasPhoto={Boolean(photo)} nameHidden={nameHidden} onDraft={setDraft} />
+            <PolicyFields draft={draft} nameHidden={nameHidden} canTag={!editing || Boolean(photo)} onDraft={setDraft} />
 
             {concurrent ? (
               <p className="socialComposerConcurrent" role="status">

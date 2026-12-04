@@ -13,21 +13,26 @@ type Dependencies = {
 };
 
 export async function screenLegacyPhotos(deps: Dependencies, dryRun: boolean) {
-  const counts = { checked: 0, failed: 0, published: 0, hidden: 0 };
+  const counts = { checked: 0, failed: 0, published: 0, hidden: 0, errors: [] as { kind: LegacyPhoto["kind"]; id: string; message: string }[] };
   for (const photo of await deps.list()) {
-    const bytes = await deps.download(photo);
-    let outcome: "passed" | "hidden" = "passed";
     try {
-      await deps.check(bytes);
+      const bytes = await deps.download(photo);
+      let outcome: "passed" | "hidden" = "passed";
+      try {
+        await deps.check(bytes);
+      } catch (error) {
+        if (!(error instanceof SocialImageScreeningError) || error.code !== "IMAGE_REFUSED") throw error;
+        outcome = "hidden";
+        counts.failed += 1;
+      }
+      counts.checked += 1;
+      if (!dryRun) {
+        if (!await deps.finish(photo, outcome)) throw new Error("Photo changed before update");
+        if (outcome === "passed") counts.published += 1;
+        else counts.hidden += 1;
+      }
     } catch (error) {
-      if (!(error instanceof SocialImageScreeningError) || error.code !== "IMAGE_REFUSED") throw error;
-      outcome = "hidden";
-      counts.failed += 1;
-    }
-    counts.checked += 1;
-    if (!dryRun && await deps.finish(photo, outcome)) {
-      if (outcome === "passed") counts.published += 1;
-      else counts.hidden += 1;
+      counts.errors.push({ kind: photo.kind, id: photo.id, message: error instanceof Error ? error.message : "Photo check failed" });
     }
   }
   return counts;
@@ -83,6 +88,7 @@ async function main() {
   const dryRun = process.argv[2] === "--dry-run";
   const counts = await screenLegacyPhotos(productionDependencies(), dryRun);
   process.stdout.write(`${JSON.stringify({ dryRun, ...counts })}\n`);
+  if (counts.errors.length) process.exitCode = 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

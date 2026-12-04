@@ -68,7 +68,7 @@ declare
 begin
   if (p_media_id is null) <> (p_object_key is null)
     or (p_media_id is null and (p_sha256 is not null or p_width is not null or p_height is not null
-      or p_byte_size is not null or p_photo_alt_text is not null or cardinality(coalesce(p_tag_handles, '{}')) > 0))
+      or p_byte_size is not null or p_photo_alt_text is not null))
     or (p_media_id is not null and (p_sha256 is null or p_width is null or p_height is null
       or p_byte_size is null or p_photo_alt_text is null))
   then raise exception 'invalid Social photo';
