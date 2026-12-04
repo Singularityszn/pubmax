@@ -11,74 +11,86 @@ import { authedActionFetch, compositeActionSignal } from "@/lib/authedFetch";
 
 export default function PlanPushPref(): React.JSX.Element | null {
   const { user } = useAuth();
-  const deviceEnabled = useSyncExternalStore(subscribePlanPushBinding, () => user ? planPushEnabled(user.id) : false, () => false);
-  const [account, setAccount] = useState<{ userId: string; off: boolean; messageEnabled: boolean } | null>(null);
-  const currentAccount = account?.userId === user?.id ? account : null;
-  const enabled = currentAccount ? !currentAccount.off && (currentAccount.messageEnabled || deviceEnabled) : false;
+  const userId = user?.id;
+  const deviceEnabled = useSyncExternalStore(subscribePlanPushBinding, () => userId ? planPushEnabled(userId) : false, () => false);
+  const [account, setAccount] = useState<{ userId: string; off: boolean } | null>(null);
+  const currentAccount = account?.userId === userId ? account : null;
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
-  const registrationAbortRef = useRef<AbortController | null>(null);
-  useEffect(() => () => registrationAbortRef.current?.abort(), []);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadVersion, setLoadVersion] = useState(0);
+  const actionRef = useRef<AbortController | null>(null);
+  useEffect(() => () => actionRef.current?.abort(), [userId]);
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
     const controller = new AbortController();
+    setLoadFailed(false);
+    setBusy(false);
+    setNotice("");
     void authedActionFetch("/api/push-tokens", { signal: controller.signal }, { requiresIdentity: true })
       .then(async response => { if (!response.ok) throw new Error(); return response.json(); })
-      .then(value => { if (!controller.signal.aborted) setAccount({ ...value, userId: user.id }); })
-      .catch(() => { if (!controller.signal.aborted) setNotice("Could not load Plan alerts. Try again."); });
+      .then(value => { if (!controller.signal.aborted) setAccount({ off: value.off, userId }); })
+      .catch(() => { if (!controller.signal.aborted) { setLoadFailed(true); setNotice("Could not load Plan alerts. Try again."); } });
     return () => controller.abort();
-  }, [user]);
-  if (!user) return null;
-  async function toggle(registerDevice = false): Promise<void> {
-    if (!user || busy || !currentAccount) return;
+  }, [userId, loadVersion]);
+  if (!userId) return null;
+  async function updateAccount(): Promise<void> {
+    if (!userId || busy || !currentAccount) return;
     const controller = new AbortController();
-    registrationAbortRef.current = controller;
+    actionRef.current = controller;
     setBusy(true);
     setNotice("");
     try {
-      if (enabled && !registerDevice) {
-        await releasePlanPush(user.id, undefined, true);
-        setAccount(previous => ({ userId: user.id, off: true, messageEnabled: previous?.messageEnabled ?? false }));
+      const off = !currentAccount.off;
+      const response = await authedActionFetch("/api/push-tokens", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ optOut: off }), signal: controller.signal }, { requiresIdentity: true });
+      if (!response.ok) throw new Error("Could not update Plan alerts. Try again.");
+      if (!controller.signal.aborted) setAccount({ userId, off });
+    } catch {
+      if (!controller.signal.aborted) setNotice("Could not update Plan alerts. Try again.");
+    } finally {
+      if (!controller.signal.aborted) setBusy(false);
+    }
+  }
+  async function updateDevice(): Promise<void> {
+    if (!userId || busy || !currentAccount) return;
+    const controller = new AbortController();
+    actionRef.current = controller;
+    setBusy(true);
+    setNotice("");
+    try {
+      if (deviceEnabled) {
+        await releasePlanPush(userId);
       } else {
         let failureMessage = "";
         const save = async (token: string, platform: "web" | "ios" | "android", signal?: AbortSignal) => {
           if (controller.signal.aborted || signal?.aborted) return false;
           const requestSignal = signal ? compositeActionSignal([controller.signal, signal]) : controller.signal;
-          try { return await enablePlanPush(token, platform, user.id, requestSignal, true); }
+          try { return await enablePlanPush(token, platform, userId, requestSignal); }
           catch (error) { failureMessage = error instanceof Error ? error.message : ""; return false; }
         };
         const platform = nativePlatform();
-        if (platform) {
-          const registered = await registerNativePlanPush(value => save(value, platform));
-          if (controller.signal.aborted) return;
-          if (!registered) {
-            await releasePlanPush(user.id).catch(() => undefined);
-            throw new Error(failureMessage || "Could not turn on Plan alerts. Try again.");
-          }
-          setAccount(previous => ({ userId: user.id, off: false, messageEnabled: previous?.messageEnabled ?? false }));
-          return;
-        }
-        if (webPushSupport() !== "supported") throw new Error("Notifications are not available in this browser.");
-        const token = await registerWebPush(controller.signal, undefined, (value, signal) => save(value, "web", signal));
+        if (!platform && webPushSupport() !== "supported") throw new Error("Notifications are not available in this browser.");
+        const registered = platform ? await registerNativePlanPush(value => save(value, platform)) : await registerWebPush(controller.signal, undefined, (value, signal) => save(value, "web", signal));
         if (controller.signal.aborted) return;
-        if (!token) {
-          await releasePlanPush(user.id).catch(() => undefined);
-          throw new Error(failureMessage || "Could not turn on Plan alerts. Try again.");
+        if (!registered) {
+          await releasePlanPush(userId).catch(() => undefined);
+          throw new Error(failureMessage || "Could not enable alerts on this device. Try again.");
         }
-        setAccount(previous => ({ userId: user.id, off: false, messageEnabled: previous?.messageEnabled ?? false }));
       }
     } catch (error) {
-      if (!controller.signal.aborted) setNotice(error instanceof Error ? error.message : "Could not update Plan alerts. Try again.");
+      if (!controller.signal.aborted) setNotice(error instanceof Error ? error.message : "Could not update alerts. Try again.");
     } finally {
       if (!controller.signal.aborted) setBusy(false);
     }
   }
+  const device = nativePlatform() ? "phone" : "browser";
   return <div>
     <h3>Plan alerts</h3>
-    <p>Get updates about Plans you have joined on this device.</p>
+    <p>Get updates about Plans you have joined.</p>
     <div className="accountHubActions">
-      <Button type="button" variant="secondary" disabled={busy || !currentAccount} onClick={() => void toggle()}>{enabled ? "Turn off Plan alerts" : "Turn on Plan alerts"}</Button>
-      {enabled && !deviceEnabled ? <Button type="button" variant="secondary" disabled={busy || !currentAccount} onClick={() => void toggle(true)}>Turn on alerts on this device</Button> : null}
+      <Button type="button" variant="secondary" disabled={busy || !currentAccount} onClick={() => void updateAccount()}>{currentAccount?.off ? "Turn on Plan alerts" : "Turn off Plan alerts"}</Button>
+      <Button type="button" variant="secondary" disabled={busy || !currentAccount} onClick={() => void updateDevice()}>{deviceEnabled ? `Stop alerts on this ${device}` : `Get alerts on this ${device}`}</Button>
+      {loadFailed ? <Button type="button" variant="secondary" onClick={() => setLoadVersion(value => value + 1)}>Try again</Button> : null}
     </div>
     {notice ? <p role="status">{notice}</p> : null}
   </div>;

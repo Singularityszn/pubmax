@@ -417,6 +417,7 @@ describe("social alert targets", () => {
 
   it("skips message-bound phones after Plan alerts are turned off, and when message alerts are off", async () => {
     await bindMessagePhone("social-opted-out", "abc123");
+    await memoryPushTokenStore.writePlanOwner({ token: "abc123", platform: "ios" }, "social-opted-out", 1, undefined, undefined, 0);
     await memoryMessageNotificationStore.setPlanAlertsOff("social-opted-out", true);
     expect((await notifyAccount("social-opted-out", payloads)).targeted).toBe(0);
     await memoryMessageNotificationStore.setPlanAlertsOff("social-opted-out", false);

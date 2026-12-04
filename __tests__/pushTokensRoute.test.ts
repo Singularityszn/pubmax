@@ -284,27 +284,6 @@ describe("Plan push ordering", () => {
     expect(__listMemoryPushTokens()).toEqual([]);
   });
 
-  it("records a Plan alert opt-out only when the person turns alerts off, and clears it on opt-in", async () => {
-    const user = "55555555-5555-4555-8555-555555555555";
-    const session = "66666666-6666-4666-8666-666666666666";
-    const payload = Buffer.from(JSON.stringify({ sub: user, session_id: session })).toString("base64url");
-    const headers = { "content-type": "application/json", "x-user": user, authorization: `Bearer fake.${payload}.fake` };
-    const device = { token: "fake-opt-out-device", platform: "ios" };
-    const detach = (sequence: number, optOut?: true) => PATCH(new Request(URL_BASE, {
-      method: "PATCH", headers, body: JSON.stringify({ ...device, expectedUserId: user, expectedSessionId: session, sequence, ...(optOut ? { optOut } : {}) }),
-    }));
-
-    expect((await post({ ...device, planUpdates: true, sequence: 1, generation: 0 }, headers)).status).toBe(200);
-    expect((await detach(2)).status).toBe(200);
-    expect(await memoryMessageNotificationStore.planAlertsOff(user)).toBe(false);
-    expect((await post({ ...device, planUpdates: true, sequence: 3, generation: 1 }, headers)).status).toBe(200);
-    expect((await detach(4, true)).status).toBe(200);
-    expect(await memoryMessageNotificationStore.planAlertsOff(user)).toBe(true);
-    expect((await post({ ...device, planUpdates: true, sequence: 5, generation: 2 }, headers)).status).toBe(200);
-    expect(await memoryMessageNotificationStore.planAlertsOff(user)).toBe(true);
-    expect((await post({ ...device, planUpdates: true, sequence: 6, generation: 2, optIn: true }, headers)).status).toBe(200);
-    expect(await memoryMessageNotificationStore.planAlertsOff(user)).toBe(false);
-  });
 });
 
 it("lets a message-only account turn Plan alerts off", async () => {
@@ -319,32 +298,22 @@ it("lets a message-only account turn Plan alerts off", async () => {
   expect(await memoryMessageNotificationStore.planAlertTargets(user)).toEqual([]);
 });
 
-it("returns an error when an explicit opt-in cannot save consent", async () => {
+it("keeps consent independent of device registration and removal", async () => {
   const user = "99999999-9999-4999-8999-999999999999";
   const session = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
   const payload = Buffer.from(JSON.stringify({ sub: user, session_id: session })).toString("base64url");
-  const headers = { "x-user": user, authorization: `Bearer fake.${payload}.fake` };
-  await memoryMessageNotificationStore.setPlanAlertsOff(user, true);
+  const headers = { "content-type": "application/json", "x-user": user, authorization: `Bearer fake.${payload}.fake` };
+  const patch = (body: object) => PATCH(new Request(URL_BASE, { method: "PATCH", headers, body: JSON.stringify(body) }));
+  expect((await patch({ optOut: true })).status).toBe(200);
+  const device = { token: "consent-device", platform: "ios" };
+  expect((await post({ ...device, planUpdates: true, sequence: 1, generation: 0, optIn: true }, headers)).status).toBe(200);
+  expect(await memoryMessageNotificationStore.planAlertsOff(user)).toBe(true);
+  expect((await patch({ ...device, sequence: 2, expectedUserId: user, expectedSessionId: session, optOut: true })).status).toBe(200);
+  expect(await memoryMessageNotificationStore.planAlertsOff(user)).toBe(true);
+  expect((await patch({ optOut: false })).status).toBe(200);
+  expect(await memoryMessageNotificationStore.planAlertsOff(user)).toBe(false);
   const failure = vi.spyOn(memoryMessageNotificationStore, "setPlanAlertsOff").mockRejectedValueOnce(new Error("unavailable"));
-  try {
-    const response = await post({ token: "failure-device", platform: "ios", planUpdates: true, sequence: 1, generation: 0, optIn: true }, headers);
-    expect(response.status).toBe(503);
-    expect(await memoryMessageNotificationStore.planAlertsOff(user)).toBe(true);
-    expect(await memoryPushTokenStore.accountTargets([user])).toEqual([]);
-  } finally { failure.mockRestore(); }
-});
-
-it("detaches an existing binding when the legacy preference write is a no-op", async () => {
-  const user = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
-  const session = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
-  const payload = Buffer.from(JSON.stringify({ sub: user, session_id: session })).toString("base64url");
-  const headers = { "x-user": user, authorization: `Bearer fake.${payload}.fake` };
-  const device = { token: "legacy-device", platform: "ios" };
-  expect((await post({ ...device, planUpdates: true, sequence: 1, generation: 0 }, headers)).status).toBe(200);
-  const legacy = vi.spyOn(memoryMessageNotificationStore, "setPlanAlertsOff").mockResolvedValueOnce(undefined);
-  try {
-    const response = await PATCH(new Request(URL_BASE, { method: "PATCH", headers, body: JSON.stringify({ ...device, expectedUserId: user, expectedSessionId: session, sequence: 2, optOut: true }) }));
-    expect(response.status).toBe(200);
-    expect(await memoryPushTokenStore.accountTargets([user])).toEqual([]);
-  } finally { legacy.mockRestore(); }
+  try { expect((await patch({ optOut: true })).status).toBe(503); }
+  finally { failure.mockRestore(); }
+  expect(await memoryMessageNotificationStore.planAlertsOff(user)).toBe(false);
 });

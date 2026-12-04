@@ -338,9 +338,11 @@ async function resolveSocialPushTargets(
   const unique = [...new Set(userIds)];
   if (unique.length === 0) return [];
   const store = messageNotificationStore();
+  const allowed = (await Promise.all(unique.map(async userId => ({ userId, off: await store.planAlertsOff(userId).catch(() => true) })))).filter(row => !row.off).map(row => row.userId);
+  if (allowed.length === 0) return [];
   const [planBound, messageUsers] = await Promise.all([
-    planAlertTargets(unique),
-    eligibleMessageUsers ? eligibleMessageUsers(unique) : Promise.resolve(unique),
+    planAlertTargets(allowed),
+    eligibleMessageUsers ? eligibleMessageUsers(allowed) : Promise.resolve(allowed),
   ]);
   const messageBound = await Promise.all(messageUsers.map(async userId => ({ userId, tokens: await store.planAlertTargets(userId).catch(() => []) })));
   const devices = new Map<string, SocialPushTarget>();
