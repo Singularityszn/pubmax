@@ -1352,7 +1352,7 @@ where (quote.status = 'visible' and quote.moderation_state in ('pending', 'needs
 
 update public.social_stories
 set state = 'approved'
-where state = 'pending' and kind = 'video';
+where state = 'pending';
 
 update public.social_post_tag_proposals proposal
 set state = 'approved', decided_at = now(),
