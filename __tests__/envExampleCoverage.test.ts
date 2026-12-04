@@ -4,40 +4,7 @@ import { join } from "node:path";
 import { describe, it, expect } from "vitest";
 import { defined } from "@/__tests__/helpers/defined";
 
-const PLATFORM_OWNED: Record<string, string> = {
-  // Set by the Node runtime and by the test runners.
-  NODE_ENV: "Node runtime / test runner",
-  VITEST: "vitest",
-  VITEST_WORKER_ID: "vitest",
-  // Set by Next.js itself during build and at runtime.
-  NEXT_PHASE: "Next.js build phase marker",
-  NEXT_RUNTIME: "Next.js runtime target (nodejs / edge / client)",
-  NEXT_DEPLOYMENT_ID: "Next.js deployment marker",
-  NEXT_DIST_DIR: "Next.js build directory (npm scripts pass it)",
-  NEXT_PUBLIC_MAPLIBRE_VERSION: "next.config.mjs env, from the installed maplibre-gl package",
-  // Set by the Vercel platform on a deployment.
-  VERCEL: "Vercel platform",
-  VERCEL_ENV: "Vercel platform",
-  VERCEL_URL: "Vercel platform deployment hostname",
-  VERCEL_BRANCH_URL: "Vercel platform branch hostname",
-  VERCEL_DEPLOYMENT_ID: "Vercel platform",
-  // Injected by next.config.mjs from lib/buildInfo.mjs at build time.
-  PUBMAX_BUILD_COMMIT_SHA: "next.config.mjs env, from lib/buildInfo.mjs",
-  PUBMAX_BUILD_COMMIT_SHA_SOURCE: "next.config.mjs env, from lib/buildInfo.mjs",
-  PUBMAX_BUILD_TIME: "next.config.mjs env, from lib/buildInfo.mjs",
-  // Injected by next.config.mjs from lib/analyticsAttribution.mjs at build time.
-  PUBMAX_ANALYTICS_ENVIRONMENT: "next.config.mjs env, from lib/analyticsAttribution.mjs",
-  // Set by the Playwright harness (playwright.config.ts webServer.env).
-  PUBMAX_E2E_SOCIAL_FIXTURE: "playwright.config.ts webServer.env",
-  PUBMAX_E2E_SOCIAL_PROFILE_DIR: "playwright.config.ts webServer.env",
-  PW_NEXT_DIST_DIR: "playwright.config.ts",
-  PW_SCREENSHOTS: "playwright.config.ts (screenshot runs)",
-  NEXT_PUBLIC_POSTHOG_E2E_ALLOW_BOT: "playwright.config.ts webServer.env",
-  PUBMAX_E2E_RATE_LIMIT_MAX:
-    "playwright.config.ts webServer.env (test-only limiter allowance)",
-  // Test seam: redirects the generated venue-detail read at a fixture tree.
-  PUBMAX_VENUE_DETAIL_DIR: "test seam (lib/venueDetailArtifact.server.ts)",
-};
+import { PLATFORM_OWNED } from "@/lib/envCoverageLint.mjs";
 
 function documentedNames(): Set<string> {
   const source = readFileSync(join(process.cwd(), ".env.example"), "utf8");
@@ -83,5 +50,29 @@ describe("environment configuration declarations", () => {
       expect(name).toMatch(/^[A-Z][A-Z0-9_]*$/);
       expect(owner.trim().length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("environment coverage lint rule", () => {
+  it("rejects undocumented reads and accepts declared settings", async () => {
+    const { Linter } = await import("eslint");
+    const { envCoverageRule } = await import("@/lib/envCoverageLint.mjs");
+    const linter = new Linter();
+    const messages = linter.verify(
+      `process.env.DOCUMENTED; process.env.RUNTIME; process.env.MISSING;
+       process.env["MISSING_BRACKET"]; process.env[\`MISSING_TEMPLATE\`];
+       const { MISSING_DESTRUCTURED } = process.env;
+       // process.env.COMMENTED`,
+      {
+        plugins: { coverage: { rules: { documented: envCoverageRule(["DOCUMENTED"], { RUNTIME: "runtime" }) } } },
+        rules: { "coverage/documented": "error" },
+      },
+    );
+    expect(messages.map((message) => message.message)).toEqual([
+      "Document MISSING in .env.example or identify its platform owner.",
+      "Document MISSING_BRACKET in .env.example or identify its platform owner.",
+      "Document MISSING_TEMPLATE in .env.example or identify its platform owner.",
+      "Document MISSING_DESTRUCTURED in .env.example or identify its platform owner.",
+    ]);
   });
 });
