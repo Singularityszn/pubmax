@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
+import { expect, test } from "vitest";
 import { buildClock } from "../scripts/lib/buildClock.mjs";
 
 test("normal builds use the current clock", () => {
@@ -9,7 +8,8 @@ test("normal builds use the current clock", () => {
     const before = Math.floor(Date.now() / 1000) * 1000;
     const actual = buildClock().getTime();
     const after = Math.floor(Date.now() / 1000) * 1000;
-    assert.ok(actual >= before && actual <= after);
+    expect(actual).toBeGreaterThanOrEqual(before);
+    expect(actual).toBeLessThanOrEqual(after);
   } finally {
     if (previous !== undefined) process.env.SOURCE_DATE_EPOCH = previous;
   }
@@ -19,9 +19,9 @@ test("explicit build epochs are respected and invalid epochs rejected", () => {
   const previous = process.env.SOURCE_DATE_EPOCH;
   try {
     process.env.SOURCE_DATE_EPOCH = "1796392328";
-    assert.equal(buildClock().toISOString(), "2026-12-04T13:52:08.000Z");
+    expect(buildClock().toISOString()).toBe("2026-12-04T13:52:08.000Z");
     process.env.SOURCE_DATE_EPOCH = "invalid";
-    assert.throws(() => buildClock(), /non-negative integer/);
+    expect(() => buildClock()).toThrow(/non-negative integer/);
   } finally {
     if (previous === undefined) delete process.env.SOURCE_DATE_EPOCH;
     else process.env.SOURCE_DATE_EPOCH = previous;
