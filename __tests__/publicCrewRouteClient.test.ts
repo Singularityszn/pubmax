@@ -692,6 +692,35 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     expect(container.textContent).not.toContain("Pending");
   });
 
+  it.each(["signed-out", "handleless"] as const)("preserves an invitation through the %s gate", async (gate) => {
+    const invitationId = "60000000-0000-4000-8000-000000000001";
+    const share = "a".repeat(32);
+    state.providerAuthState = gate === "signed-out" ? "signed-out" : "authenticated";
+    if (gate === "signed-out") state.providerUserId = null;
+    else state.hasHandle = false;
+    state.shared = true;
+    await act(async () => root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId, share })));
+    await settle();
+    const ask = Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find(
+      (button) => button.textContent?.trim() === "Request to join",
+    );
+    expect(ask).not.toBeUndefined();
+    await act(async () => ask?.click());
+    const target = new URL(navigation.push.mock.lastCall![0], window.location.origin);
+    const returnTo = target.searchParams.get(gate === "signed-out" ? "from" : "returnTo");
+    expect(returnTo).toBe(`/social/crews/${CREW_A}?invitation=${invitationId}&share=${share}`);
+
+    window.history.replaceState({}, "", returnTo!);
+    state.providerAuthState = "authenticated";
+    state.providerUserId = "clerk-actor-a";
+    state.hasHandle = true;
+    state.accountRevision += 1;
+    await act(async () => root.render(createElement(PublicCrewRouteClient, { key: "returned", crewId: CREW_A, invitationId, share })));
+    await settle();
+    expect(container.querySelector('[data-testid="crew-detail"]')).not.toBeNull();
+    expect(state.actionCalls.filter((call) => call.includes("join-requests"))).toHaveLength(0);
+  });
+
   it.each([null, "a".repeat(32)])("replays a join after handle claim with share %s", async (share) => {
     state.hasHandle = false;
     state.shared = Boolean(share);

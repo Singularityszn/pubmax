@@ -171,6 +171,7 @@ export default function PublicCrewRouteClient({
   const scope = crewAuthScope(crewId, String(accountRevision), identityResolved);
   const apiPath = `/api/social/crews/${encodeURIComponent(crewId)}`;
   const { shareQuery, accessQuery } = crewAccessQueries(invitationId, share);
+  const joinReturnQuery = invitationId ? accessQuery.slice(1) : `there=1${share ? `&share=${share}` : ""}`;
   const [publicRevision, setPublicRevision] = useState(0);
   const [privateRevision, setPrivateRevision] = useState(0);
   const [publicState, setPublicState] = useState<LoadState>("idle");
@@ -367,7 +368,7 @@ export default function PublicCrewRouteClient({
       return;
     }
     if (signedOut && action === "request") {
-      const href = crawlJoinSignInHref(crewId, share ? `there=1&share=${share}` : "there=1");
+      const href = crawlJoinSignInHref(crewId, joinReturnQuery);
       if (!href) return;
       markDoorTaken(safeLocalStorage(), stillTrueDoorKey(crewId), Date.now());
       router.push<string>(href);
@@ -434,7 +435,7 @@ export default function PublicCrewRouteClient({
   function askToJoin(): void {
     if (signedIn && identityResolved && !handle) {
       markDoorTaken(safeLocalStorage(), stillTrueDoorKey(crewId), Date.now());
-      router.push<string>(socialHandleClaimHref(`/social/crews/${crewId}?there=1${share ? `&share=${share}` : ""}`));
+      router.push<string>(socialHandleClaimHref(`/social/crews/${crewId}?${joinReturnQuery}`));
       return;
     }
     void changeJoinRequest("request");
