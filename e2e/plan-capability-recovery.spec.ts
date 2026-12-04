@@ -49,7 +49,6 @@ async function lockInAPlan(
   await describeFirstQuery(page).fill("Quiet in Clapham for 4, not pricey");
   await describeFirstSubmit(page).click();
   await expect(page.getByText("Route ready. Review the preview")).toBeVisible();
-  await page.getByLabel("Your name").fill("Karan");
   // The Regenerate route button appears only once the First pint change marks
   // the route stale. A change event the composer consumed without the stale
   // mark would leave the button absent for good, so the fill itself retires:

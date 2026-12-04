@@ -128,7 +128,6 @@ test("held pub shows one describe box, names the area, and release un-anchors wh
     };
   }).toEqual({ planAnchor: null, groundingProof: null });
 
-  await page.getByLabel("Your name").fill("Karan");
   await page.getByLabel("First pint").fill(futureLondonFirstPint());
   await expect(page.getByRole("button", { name: "Lock it in" })).toBeEnabled();
   await page.getByRole("button", { name: "Lock it in" }).click();
