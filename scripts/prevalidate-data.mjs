@@ -11,6 +11,16 @@ import { environmentDataRevision } from "../lib/dataRevision.mjs";
 
 const npmCmd = process.platform === "win32" ? "npm.cmd" : "npm";
 const buildEnv = { ...process.env };
+if (buildEnv.SOURCE_DATE_EPOCH === undefined) {
+  try {
+    const manifest = JSON.parse(readFileSync("public/data/uk_prices/manifest.json", "utf8"));
+    if (manifest.sourceDateEpoch !== undefined) {
+      buildEnv.SOURCE_DATE_EPOCH = String(manifest.sourceDateEpoch);
+    }
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+}
 if (!environmentDataRevision(buildEnv)) {
   try {
     const manifest = JSON.parse(readFileSync("public/data/venues_slim.manifest.json", "utf8"));
