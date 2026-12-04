@@ -27,6 +27,19 @@ export function ukBasePriceRows(
   ];
 }
 
+export function curatedReviewedPriceKeys(pubs: readonly UkBasePriceIdentity[], rowsFor: (id: string) => readonly UkPriceBundleRow[]): Record<string, string[]> {
+  const owners = new Map<string, UkBasePriceIdentity[]>();
+  for (const pub of pubs) {
+    if (pub.curatedVenueId) owners.set(pub.curatedVenueId, [...(owners.get(pub.curatedVenueId) ?? []), pub]);
+  }
+  return Object.fromEntries([...owners].flatMap(([id, matches]) => {
+    if (matches.length !== 1) return [];
+    const keys = [...new Set(ukBasePriceRows(matches[0]!, rowsFor)
+      .filter((row) => row.lane === "drink-price-update").map((row) => row.venueId))];
+    return keys.length ? [[id, keys]] : [];
+  }));
+}
+
 export function currentBaseListedPint(rows: readonly UkPriceBundleRow[], now = Date.now()) {
   const currentPints = rows.filter((row) => row.category === BUNDLE_DEFAULT_CATEGORY &&
     isPintServingField(row.servingSize) && strongestBundleRow([row], now).standing === "listed");

@@ -77,13 +77,15 @@ afterEach(() => {
 });
 
 describe("GET /api/venue/[id] carries this pub's own price updates", () => {
-  it("shows reviewed Bundobust prices in the curated venue menu", async () => {
+  it("shows reviewed Bundobust prices without reading base shards", async () => {
+    const read = vi.spyOn(fsPromises, "readFile");
     const { status, body } = await detail("venue-lds-1qq0i8s");
     expect(status).toBe(200);
     const venue = venueFromDetailPayload(body.venue);
     const menu = venueMenuForInspector(venue, venuePriceUpdatesOf(venue).drink);
     expect(menu.map((drink) => drink.name)).toContain("Rotating Cask Collaboration");
     expect(menu.map((drink) => drink.name)).toContain("PYTHON Premium Lager");
+    expect(read.mock.calls.some(([file]) => String(file).includes("/uk_base/"))).toBe(false);
   });
   it("the overlay file holds rows, or this test says nothing", () => {
     expect(drinkRows.length).toBeGreaterThan(0);

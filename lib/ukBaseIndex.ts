@@ -152,13 +152,6 @@ export async function getUkBaseIdIndex(): Promise<UkBaseIdIndexResult> {
   return cached;
 }
 
-export async function lookupUkBasePubForCurated(id: string): Promise<UkBasePubLookupResult> {
-  const index = await ensureIdToShardUrl();
-  if (!index) return { status: "unavailable" };
-  const matches = [...shardPubCache.values()].flat().filter((pub) => pub.curatedVenueId === id);
-  return matches.length === 1 ? { status: "ready", pub: matches[0]! } : { status: "missing" };
-}
-
 /**
  * The id a `venue-uk-*` reference names now: the same pub's new id when a
  * refresh re-mapped it, else the id itself. `null` when the alias map cannot

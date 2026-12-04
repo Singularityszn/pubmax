@@ -285,7 +285,11 @@ function useBaseSheetEvidence(pubId: string) {
   useEffect(() => {
     const controller = new AbortController();
     void Promise.resolve().then(() => {
-      if (!controller.signal.aborted) setOverlay(null);
+      if (!controller.signal.aborted) {
+        setOverlay(null);
+        setListed(null);
+        setMenu(null);
+      }
     });
     (async () => {
       try {
@@ -306,7 +310,7 @@ function useBaseSheetEvidence(pubId: string) {
           status: body.listedPriceStatus === "ready" || body.listedPriceStatus === "empty" ? "ready" : "degraded",
         });
         if (body.placesContent && !controller.signal.aborted) setPlaces({ id: pubId, record: body.placesContent });
-        if (Array.isArray(body.drinkMenu) && !controller.signal.aborted) setMenu({ id: pubId, drinks: body.drinkMenu });
+        if (!controller.signal.aborted) setMenu({ id: pubId, drinks: Array.isArray(body.drinkMenu) ? body.drinkMenu : [] });
         const facts = osmPubFactsFromRow(body.osmFacts);
         if (facts && !controller.signal.aborted) setOsm({ id: pubId, facts });
         const parsed = parsePublicOverlay(body.overlay);

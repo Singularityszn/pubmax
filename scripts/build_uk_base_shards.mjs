@@ -83,7 +83,7 @@ import { indexUkBeerEstimates } from "./lib/ukEstimateProjection.mjs";
 import { birminghamMemberClubOsmIds } from "./lib/birminghamMemberClubs.mjs";
 
 const { bundleRowsByVenue, parseUkPriceBundleRows } = await tsImport("../lib/ukPriceBundle.ts", import.meta.url);
-const { currentBaseListedPint, ukBasePriceRows } = await tsImport("../lib/ukBasePublishedPrices.ts", import.meta.url);
+const { currentBaseListedPint, ukBasePriceRows, curatedReviewedPriceKeys } = await tsImport("../lib/ukBasePublishedPrices.ts", import.meta.url);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -533,6 +533,10 @@ async function main() {
       });
     }
 
+    const reviewedKeys = curatedReviewedPriceKeys(nextRows.map(([ref, sourceName, address, lat, lng, curatedVenueId]) => ({
+      id: `venue-uk-${ref}`, sourceName, address, lat, lng, curatedVenueId,
+    })), (id) => listedRows.get(id) ?? []);
+
     const manifestBody = JSON.stringify({
       version: UK_BASE_SHARD_VERSION,
       urlPrefix: `/data/${SHARD_DIR_NAME}/`,
@@ -561,6 +565,8 @@ async function main() {
           totalBudgetBytes: TOTAL_BUDGET_BYTES,
         }),
     });
+
+    await writeFile(path.join(OUT_DIR, "curated-reviewed-keys.json"), JSON.stringify(reviewedKeys));
 
     console.log(
       [
