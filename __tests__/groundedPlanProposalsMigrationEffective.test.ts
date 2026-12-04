@@ -39,7 +39,7 @@ beforeAll(async () => {
   try {
     db().applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
     for (const entry of readdirSync(migrations).filter((item) => item.endsWith(".sql") && item <= name).sort()) db().applyFile(join(migrations, entry));
-    db().applyFile(join(migrations, "20261204100000_0297_plan_proposal_start_baseline.sql"));
+    db().applyFile(join(migrations, "20261204100000_0299_plan_proposal_start_baseline.sql"));
   } catch (error) { await session.stop(); session = null; throw error; }
 }, 600_000);
 afterAll(async () => { await session?.stop(); session = null; });
@@ -200,7 +200,7 @@ describe.skipIf(skip !== null)("0215 grounded proposal acceptance", () => {
   });
 
   it("rolls back without changing saved routes", () => {
-    db().applyFile(join(migrations, "rollback", "20261204100000_0297_plan_proposal_start_baseline_rollback.sql"));
+    db().applyFile(join(migrations, "rollback", "20261204100000_0299_plan_proposal_start_baseline_rollback.sql"));
     expect(db().sql("select count(*) from information_schema.columns where table_schema='public' and table_name='plan_route_proposals' and column_name='baseline_start_time'")).toBe("0");
     db().applyFile(join(migrations, "rollback", name.replace(".sql", "_rollback.sql")));
     expect(revision(1)).toBe("2");
