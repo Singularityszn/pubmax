@@ -28,6 +28,7 @@ if (process.env.PUBMAX_VERIFY_COMMITTED_DATA === "1") {
 for (const script of [
   "build:slim",
   "build:city-slim",
+  "build:map-search",
   "build:pubmaxxing-seed",
   "build:uk-base",
 ]) {
