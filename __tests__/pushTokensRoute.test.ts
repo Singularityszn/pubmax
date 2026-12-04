@@ -255,7 +255,7 @@ describe("Plan push ordering", () => {
     const renewed = await post({ ...device, planUpdates: true, sequence: 3, generation: 0 }, headers);
     expect(renewed.status).toBe(200);
     expect(await renewed.json()).toEqual({ ok: true, generation: 1 });
-    expect(await memoryPushTokenStore.planTargets("fake-plan", [user])).toEqual([device]);
+    expect(await memoryPushTokenStore.accountTargets([user])).toEqual([device]);
     expect(__listMemoryPushTokens()).toEqual([]);
   });
 
@@ -278,8 +278,8 @@ describe("Plan push ordering", () => {
     expect((await delayed).status).toBe(409);
     const staleReload = await POST(new Request(URL_BASE, { method: "POST", headers, body: JSON.stringify({ ...device, planUpdates: true, sequence: 5, generation: 1 }) }));
     expect(staleReload.status).toBe(409);
-    expect(await memoryPushTokenStore.planTargets("fake-plan", [user])).toEqual([]);
-    expect(await memoryPushTokenStore.planTargets("fake-plan", [other])).toEqual([device]);
+    expect(await memoryPushTokenStore.accountTargets([user])).toEqual([]);
+    expect(await memoryPushTokenStore.accountTargets([other])).toEqual([device]);
     expect(__listMemoryPushTokens()).toEqual([]);
   });
 });
