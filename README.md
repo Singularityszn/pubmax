@@ -420,7 +420,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   On a classic Plan invite, **Can you make it?** appears before the stops on phones and beside them on wider screens.
 
-  Sign in and turn on **Plan alerts** in account settings to receive updates on this device. A host can receive a push in the browser or the app when a guest replies Going. Members can receive a push when the start changes. The [push runbook](docs/WEB_PUSH.md#plan-alerts) explains delivery limits.
+  Sign in and open **Plan alerts** in account settings to manage the account switch and this device separately. A host can receive a push in the browser or the app when a guest replies Going. Members can receive a push when the start changes. Eligible message alert devices can also receive these alerts. The [push runbook](docs/WEB_PUSH.md#plan-alerts) explains delivery limits.
 
   These invites offer **Add to calendar** before the Plan starts, unless it is completed or abandoned. The `.ics` download includes the start time and stops, requests a one-hour reminder and omits an unconfirmed end time. Import the file into your calendar app.
 
@@ -631,7 +631,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   A new crawl join request notifies the host, and an acceptance notifies the guest. Each notice links to the crawl page. Delivery uses Activity and, when [email is configured](.env.example), the recipient's account email. A decline, cancellation or replay sends no notice.
 
-  Delivery is best effort and does not block the join action. Missing email settings do not prevent in-app delivery. With **Plan alerts** on in a web browser or the app, a join request also reaches the host as a push, and a named crawl invitation reaches its recipient. An acceptance sends no push. The [push runbook](docs/WEB_PUSH.md#plan-alerts) explains the limits.
+  Delivery is best effort and does not block the join action. Missing email settings do not prevent in-app delivery. A join request can also reach the host as a push, and a named crawl invitation can reach its recipient. An acceptance sends no push. The [push runbook](docs/WEB_PUSH.md#plan-alerts) explains the alert controls and limits.
 
   With [migration 0292](supabase/migrations/20261202104500_0292_social_crew_invitation_inbox.sql) applied, named crawl invitations appear under **Crawl invitations** in `/activity` when you have verified Social access. Choose **Reply**, then **Join the crew** or **Decline invitation**. Declining returns you to Activity. The host can also send you the invitation link. That link works only for its named recipient.
 

@@ -5,7 +5,7 @@ VAPID Web Push uses the existing `PushProvider` seam. The public registry in
 can share it, but the manual daily brief targets only web registrations.
 Private messages and [follower alerts](#follower-alerts) share the account-bound registry described under
 [Message alerts](#message-alerts). [Price alerts](#price-alerts) also keep their
-own account-bound subscriptions. Plan alerts use separate, device-bound consent.
+own account-bound subscriptions. [Plan alerts](#plan-alerts) have account and device controls.
 
 ## Owner activation
 
@@ -247,8 +247,8 @@ that cannot safely retry in the legacy limiter before removing the outcome store
 
 ## Plan alerts
 
-Plan alerts are off until a signed-in person enables them for this device. A
-proposal decision targets only active account-linked members with an enabled
+Plan device bindings are off until a signed-in person enables them for the device.
+A proposal decision targets only active account-linked members with an enabled
 device and an active sign-in session. A first-stop edit, an accepted route
 proposal that changes the first stop, or confirmation of a changed start pub
 or time can alert the other members.
@@ -267,7 +267,9 @@ Host-edit, host RSVP and Crew pushes also reach a device bound for message
 alerts, unless the person turned Plan alerts off. Turning Plan alerts off
 stores the opt-out on the server, and turning them on clears it. Sign-out and
 account switches do not. A device in both registries gets one push. Migration
-0300 adds the opt-out. Without it, message-bound devices get none of these pushes.
+0300 adds the opt-out. Without it, message-bound devices get none of these pushes,
+while Plan alert bindings remain available. The account switch and device registration
+are separate controls. Removing a Plan device binding does not remove its message binding.
 A device sends an ordered detach before sign-out or account switch.
 The database keeps an ordering floor and advances the device generation on detach.
 A session keeps the generation from its start, so a stale tab cannot restore its
