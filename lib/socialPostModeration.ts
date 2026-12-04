@@ -6,7 +6,7 @@ type Fetcher = (input: string | URL | Request, init?: RequestInit) => Promise<Re
 const DEFAULT_MODERATION_TIMEOUT_MS = 10_000;
 const MODERATION_URL = "https://api.openai.com/v1/moderations";
 const MODEL = "omni-moderation-latest";
-const BLOCKED_IMAGE_CATEGORIES = ["sexual", "sexual/minors", "violence/graphic", "illicit/violent"] as const;
+const BLOCKED_IMAGE_CATEGORIES = ["sexual", "sexual/minors"] as const;
 
 export class SocialImageScreeningError extends Error {
   constructor(readonly code: "IMAGE_REFUSED" | "IMAGE_CHECK_UNAVAILABLE") {
@@ -44,7 +44,7 @@ export async function checkSocialImage(
       );
       const result = payload as { results?: { categories?: Record<string, unknown> }[] } | null;
       const categories = result?.results?.[0]?.categories;
-      if (typeof categories?.sexual !== "boolean" || typeof categories?.["violence/graphic"] !== "boolean"
+      if (typeof categories?.sexual !== "boolean"
         || BLOCKED_IMAGE_CATEGORIES.some((category) => category in (categories ?? {}) && typeof categories?.[category] !== "boolean")) throw unavailable();
       const flagged = BLOCKED_IMAGE_CATEGORIES.some((category) => categories?.[category] === true);
       span?.setOutput(JSON.stringify({ flagged }));

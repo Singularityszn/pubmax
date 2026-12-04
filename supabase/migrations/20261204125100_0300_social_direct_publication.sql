@@ -1202,10 +1202,19 @@ set moderation_state = 'approved', moderated_at = now()
 where post.status = 'visible'
   and post.moderation_state in ('pending', 'needs_review');
 
-alter table public.social_post_media add column if not exists legacy_screening_pending boolean not null default false;
-alter table public.social_post_extra_photos add column if not exists legacy_screening_pending boolean not null default false;
-update public.social_post_media set legacy_screening_pending = true where attachment_state = 'active' and moderation_state in ('pending', 'needs_review');
-update public.social_post_extra_photos set legacy_screening_pending = true where moderation_state in ('pending', 'needs_review');
+do $$
+begin
+  if not exists (select 1 from information_schema.columns where table_schema = 'public'
+    and table_name = 'social_post_media' and column_name = 'legacy_screening_pending') then
+    alter table public.social_post_media add column legacy_screening_pending boolean not null default false;
+    alter table public.social_post_extra_photos add column legacy_screening_pending boolean not null default false;
+    update public.social_post_media set legacy_screening_pending = true, moderation_state = 'approved'
+      where attachment_state = 'active' and moderation_state in ('pending', 'needs_review');
+    update public.social_post_extra_photos set legacy_screening_pending = true, moderation_state = 'approved'
+      where moderation_state in ('pending', 'needs_review');
+  end if;
+end;
+$$;
 
 update public.social_post_videos video
 set review_state = 'approved', reviewed_at = now()

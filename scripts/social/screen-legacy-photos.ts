@@ -74,7 +74,7 @@ function productionDependencies(): Dependencies {
         ? db.from("social_post_media").update(patch).eq("id", photo.id)
         : db.from("social_post_extra_photos").update(patch).eq("media_id", photo.id);
       const { data, error } = await query.eq("object_key", photo.objectKey).eq("sha256", photo.sha256)
-        .in("moderation_state", ["pending", "needs_review"]).eq("legacy_screening_pending", true).select();
+        .eq("moderation_state", "approved").eq("legacy_screening_pending", true).select();
       if (error) throw error;
       return (data?.length ?? 0) > 0;
     },

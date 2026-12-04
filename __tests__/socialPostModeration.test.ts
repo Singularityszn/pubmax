@@ -22,26 +22,31 @@ describe("Social image screening", () => {
     await expect(checkSocialImage(photo, { apiKey, fetcher })).resolves.toBeUndefined();
   });
 
-  it.each(["sexual", "sexual/minors", "violence/graphic", "illicit/violent"])("refuses a photo flagged as %s", async (category) => {
+  it.each(["sexual", "sexual/minors"])("refuses a photo flagged as %s", async (category) => {
     const fetcher = async () => Response.json({
       results: [{ categories: { ...clearCategories, [category]: true } }],
     });
     await expect(checkSocialImage(photo, { apiKey, fetcher })).rejects.toMatchObject({ code: "IMAGE_REFUSED" });
   });
 
+  it.each(["violence/graphic", "illicit/violent"])("accepts a photo flagged only as %s", async (category) => {
+    const fetcher = async () => Response.json({ results: [{ categories: { ...clearCategories, [category]: true } }] });
+    await expect(checkSocialImage(photo, { apiKey, fetcher })).resolves.toBeUndefined();
+  });
+
   it("refuses publication when the provider fails or its result is missing", async () => {
-    for (const response of [new Response(null, { status: 503 }), Response.json({ results: [{ flagged: false }] }), Response.json({ results: [{ categories: { sexual: false } }] })]) {
+    for (const response of [new Response(null, { status: 503 }), Response.json({ results: [{ flagged: false }] }), Response.json({ results: [{ categories: { sexual: "invalid" } }] })]) {
       await expect(checkSocialImage(photo, { apiKey, fetcher: async () => response }))
         .rejects.toMatchObject({ code: "IMAGE_CHECK_UNAVAILABLE" });
     }
   });
 
   it("accepts a clear result without text-only categories", async () => {
-    const fetcher = async () => Response.json({ results: [{ categories: { sexual: false, "violence/graphic": false } }] });
+    const fetcher = async () => Response.json({ results: [{ categories: { sexual: false } }] });
     await expect(checkSocialImage(photo, { apiKey, fetcher })).resolves.toBeUndefined();
   });
 
-  it.each(["sexual", "sexual/minors", "violence/graphic", "illicit/violent"])("rejects a malformed %s category", async (category) => {
+  it.each(["sexual", "sexual/minors"])("rejects a malformed %s category", async (category) => {
     const fetcher = async () => Response.json({ results: [{ categories: { ...clearCategories, [category]: null } }] });
     await expect(checkSocialImage(photo, { apiKey, fetcher })).rejects.toMatchObject({ code: "IMAGE_CHECK_UNAVAILABLE" });
   });

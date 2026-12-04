@@ -11,7 +11,6 @@ import { projectSocialVenueName, resolveSocialVenueId } from "@/lib/socialPostVe
 import { hashActor } from "@/lib/supabase";
 import { boundedFormData, boundedJson } from "@/lib/boundedRequest.server";
 import { SOCIAL_PHOTO_MAX_BYTES } from "@/lib/socialPostMedia.server";
-import { socialPostConsentStore } from "@/lib/socialPostConsentStore";
 import { isSocialPostId } from "@/lib/socialPostPermalink";
 import { projectSocialPostPage, projectSocialPostVideo, withApprovedTags, withExtraPhotos } from "@/lib/socialPostProjection.server";
 
@@ -86,14 +85,10 @@ export async function GET(request: Request, context: Context): Promise<Response>
       const [projected] = post ? await projectSocialPostPage([post], access.actor) : [];
       return projected ? privateJson({ post: projected }) : publicApiError("Post not found.", "NOT_FOUND", 404, { headers: { "Cache-Control": "private, no-store" } });
     }
-    const tags = post?.photo
-      ? (await socialPostConsentStore.approvedTags(access.actor, [post.id])).get(post.id) ?? []
-      : [];
     return post
       ? privateJson({
-          post: (await withExtraPhotos([await projectSocialPostVideo(await projectSocialVenueName(post.photo
-            ? { ...post, photo: { ...post.photo, tags } }
-            : post), access.actor)], access.actor))[0],
+          post: (await withExtraPhotos([await projectSocialPostVideo(await projectSocialVenueName(
+            (await withApprovedTags([post], access.actor))[0] ?? post), access.actor)], access.actor))[0],
         })
       : publicApiError("Post not found.", "NOT_FOUND", 404, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {

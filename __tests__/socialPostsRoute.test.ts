@@ -571,8 +571,16 @@ describe("/api/social/posts/[postId]", () => {
     const response = await read(request(`/api/social/posts/${postId}`), context);
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({
-      post: { photo: { tags: [{ handle: "bob" }] } },
+      post: { tags: [{ handle: "bob" }], photo: { tags: [{ handle: "bob" }] } },
     });
+  });
+
+  it("projects tags on a text-only direct post read", async () => {
+    state.read = { id: postId, body: "Hello", photo: null, venueId: null, venueName: null, venueProjected: false, ownedByViewer: false };
+    state.approvedTags = new Map([[postId, [{ handle: "bob" }]]]);
+    const response = await read(request(`/api/social/posts/${postId}`), context);
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({ post: { tags: [{ handle: "bob" }] } });
   });
 
   it("keeps private and held posts out of the shared link but lets the owner open the gallery", async () => {

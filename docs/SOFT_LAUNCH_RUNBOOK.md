@@ -414,7 +414,7 @@ Without that approval, do not apply it or proceed with a release that requires i
 
 Migration [0300](../supabase/migrations/20261204125100_0300_social_direct_publication.sql)
 depends on migration [0236](../supabase/migrations/20261111060000_0236_social_moderation_remainder.sql).
-If 0236 is not applied, apply 0236 first. Then apply 0300. Apply a migration only on the captain's word. Immediately after 0300 is applied, the operator runs `node --conditions=react-server --import tsx scripts/social/screen-legacy-photos.ts --dry-run` and then `node --conditions=react-server --import tsx scripts/social/screen-legacy-photos.ts --apply` to check and publish legacy photos. The script leaves failed checks hidden, preserves pending work on errors, and may be run again.
+If 0236 is not applied, apply 0236 first. Then apply 0300. Apply a migration only on the captain's word. Immediately after 0300 is applied, the operator runs `node --conditions=react-server --import tsx scripts/social/screen-legacy-photos.ts --dry-run` and then `node --conditions=react-server --import tsx scripts/social/screen-legacy-photos.ts --apply` to check legacy photos. The migration publishes the photos first. The script hides photos that fail the check. Errors leave photos published and pending for a later run. Record the published and failed counts in the PR body.
 
 The [gated API deploy](DEPLOYMENT.md#gated-api-deploy) owns the required migration check before Monday's release.
 

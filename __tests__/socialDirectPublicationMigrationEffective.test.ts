@@ -137,6 +137,13 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     } finally {
       db.applyFile(forward);
     }
+    expect(db.sql(`select moderation_state || ':' || legacy_screening_pending from public.social_post_media where id='${primary}';`)).toBe("approved:true");
+    expect(db.sql(`select moderation_state || ':' || legacy_screening_pending from public.social_post_extra_photos where media_id='${gallery}';`)).toBe("approved:true");
+    db.sql(`update public.social_post_media set moderation_state='needs_review', legacy_screening_pending=false where id='${primary}';
+      update public.social_post_extra_photos set moderation_state='needs_review', legacy_screening_pending=false where media_id='${gallery}';`);
+    db.applyFile(forward);
+    expect(db.sql(`select moderation_state from public.social_post_media where id='${primary}';`)).toBe("needs_review");
+    expect(db.sql(`select moderation_state from public.social_post_extra_photos where media_id='${gallery}';`)).toBe("needs_review");
   });
   it("allows attended Crew members to reconnect without age evidence while retaining safety checks", () => {
     const person = (handle: string) => {
