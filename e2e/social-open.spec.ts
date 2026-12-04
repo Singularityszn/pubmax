@@ -48,7 +48,6 @@ async function installSocialOpenBoundary(
   userId: string,
   access: SocialAccessMock,
   onboardingComplete: boolean,
-  realIdentity = false,
 ): Promise<void> {
   await page.route("https://pubmaxx-e2e.supabase.co/**", async (route) => {
     await route.fulfill({
@@ -63,47 +62,45 @@ async function installSocialOpenBoundary(
       }),
     });
   });
-  if (!realIdentity) {
-    await page.route("**/api/identity/handle/availability?**", async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ available: true }),
-      });
+  await page.route("**/api/identity/handle/availability?**", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ available: true }),
     });
-    await page.route("**/api/identity/onboarding", async (route) => {
-      if (route.request().method() === "POST") {
-        access.state = "verified";
-        access.handle = "night_owl";
-        await route.fulfill({
-          status: 201,
-          contentType: "application/json",
-          body: JSON.stringify({
-            complete: true,
-            handle: "night_owl",
-            dateOfBirth: "1995-03-21",
-          }),
-        });
-        return;
-      }
+  });
+  await page.route("**/api/identity/onboarding", async (route) => {
+    if (route.request().method() === "POST") {
+      access.state = "verified";
+      access.handle = "night_owl";
       await route.fulfill({
-        status: 200,
+        status: 201,
         contentType: "application/json",
-        body: JSON.stringify(
-          onboardingComplete
-            ? { complete: true, handle: access.handle ?? "night_owl" }
-            : { complete: false },
-        ),
+        body: JSON.stringify({
+          complete: true,
+          handle: "night_owl",
+          dateOfBirth: "1995-03-21",
+        }),
       });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(
+        onboardingComplete
+          ? { complete: true, handle: access.handle ?? "night_owl" }
+          : { complete: false },
+      ),
     });
-    await page.route("**/api/identity/handle/current", async (route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ handle: access.handle }),
-      });
+  });
+  await page.route("**/api/identity/handle/current", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ handle: access.handle }),
     });
-  }
+  });
   await page.route("**/api/social/access", async (route) => {
     const handle = access.handle;
     await route.fulfill({
@@ -173,9 +170,7 @@ test.describe("social open dress rehearsal", () => {
     await expect(page.getByRole("heading", { name: "Sign in to use Social", exact: true })).toBeVisible();
 
     await signInPerfAccount(page, { claimHandle: false });
-    access.state = "verified";
     access.handle = `night_${randomBytes(4).toString("hex")}`;
-    await installSocialOpenBoundary(page, E2E_AUTH_USER_ID, access, false, true);
 
     await page.goto("/social");
     await expect(
@@ -187,6 +182,7 @@ test.describe("social open dress rehearsal", () => {
     await page.getByRole("button", { name: "Claim handle" }).click();
 
     await expect(page.getByRole("link", { name: "Posts", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "I'm 18 or over" }).click();
     await expect(page.getByRole("button", { name: "Post", exact: true })).toBeEnabled();
   });
 
@@ -202,15 +198,8 @@ test.describe("social open dress rehearsal", () => {
       // Captain decision 2026-08-10: everybody who joins is taken to be an adult
       // on one recorded tap. The handle is already claimed, so the only thing
       // standing between this account and Social is the age question.
-      const access: SocialAccessMock = {
-        state: "age_verification_required",
-        handle: "night_owl",
-        adultPrompt: true,
-      };
-
       await page.setViewportSize({ width: size.width, height: size.height });
       await signInPerfAccount(page);
-      await installSocialOpenBoundary(page, E2E_AUTH_USER_ID, access, true);
 
       await page.goto("/social");
       const prompt = page.getByRole("status").getByText("Social is for over-18s.", { exact: true });
@@ -273,6 +262,7 @@ test.describe("social open dress rehearsal", () => {
         body,
         comment_policy: "open",
         moderation_state: "approved",
+        moderated_at: new Date().toISOString(),
       }).select("id").single();
       expect(post.error).toBeNull();
       if (!post.data) throw new Error("Disposable Social post missing.");
@@ -295,7 +285,10 @@ test.describe("social open dress rehearsal", () => {
         });
         await page.goto("/social");
         if (visible) await expect(page.getByText(body)).toBeVisible();
-        else await expect(page.getByText(body)).toHaveCount(0);
+        else {
+          await expect(page.getByText("No posts here yet.")).toBeVisible();
+          await expect(page.getByText(body)).toHaveCount(0);
+        }
       }
     } finally {
       if (postId) {

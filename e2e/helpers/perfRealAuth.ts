@@ -97,6 +97,8 @@ export async function signInPerfAccount(page: Page, options: { claimHandle?: boo
 export async function cleanupPerfAccount(page: Page): Promise<void> {
   const account = accounts.get(page);
   if (!account) return;
+  const social = await account.admin.from("private_social_accounts").delete().eq("supabase_user_id", account.userId);
+  if (social.error) throw new Error("Disposable Social account cleanup failed.");
   const profile = await account.admin.from("profiles").delete().eq("user_id", account.userId);
   if (profile.error) throw new Error("Disposable performance profile cleanup failed.");
   const result = await account.admin.auth.admin.deleteUser(account.userId);
