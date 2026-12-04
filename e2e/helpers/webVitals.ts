@@ -289,9 +289,9 @@ export const PRIMARY_INTERACTIONS: Record<string, PrimaryInteraction> = {
     label: "Find my pint",
   },
   "/pal": {
-    selector: "[data-primary-action] button",
+    selector: ".palMeetingInput",
     kind: "click",
-    label: "Meet your Pub Pal",
+    label: "Ask Pub Pal a question",
   },
   "/plan": {
     selector: ".planOwnCrawl__entry [data-primary-action] button",
@@ -394,6 +394,17 @@ export async function exercisePrimaryAction(page: Page, routePath: string): Prom
   const interactionPath = routePath === "/" && actualPath === "/map" ? "/map" : routePath;
   const interaction = PRIMARY_INTERACTIONS[interactionPath];
   if (!interaction) return false;
+  if (interactionPath === "/pal") {
+    await expect(page.locator(".palMeetingChips button").first()).toBeEnabled({ timeout: PRIMARY_ACTION_TIMEOUT_MS });
+    await page.locator(interaction.selector).fill("Find a quiet pub near Bank");
+    const ask = page.getByRole("button", { name: "Ask", exact: true });
+    await expect(ask).toBeEnabled({ timeout: PRIMARY_ACTION_TIMEOUT_MS });
+    const started = Date.now();
+    await ask.click({ timeout: PRIMARY_ACTION_TIMEOUT_MS });
+    await expect(page.locator(".palChatRow--user, .palChatBubble--pending").first()).toBeVisible({ timeout: PRODUCT_TIMING_CEILING_MS });
+    console.log(`[cwv][pal-question] ${Date.now() - started} ms from Ask to question or loading`);
+    return true;
+  }
   const phoneMap = interactionPath === "/map" && page.viewportSize()?.width === VITALS_DEVICES.mobile.viewport.width;
   const control = phoneMap
     ? await mobileMapShellControl(page, "more")

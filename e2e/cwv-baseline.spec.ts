@@ -102,8 +102,8 @@ const ROUTE_READY: Record<string, string> = {
 
 const ROUTE_READY_TIMEOUT_MS = 180_000;
 
-/** Vibes needs a claimed account, so its two pages are measured signed in. */
-const ACCOUNT_ROUTES: ReadonlySet<string> = new Set(["/tonight", "/today"]);
+/** These interactions need a claimed account. */
+const ACCOUNT_ROUTES: ReadonlySet<string> = new Set(["/tonight", "/today", "/pal"]);
 
 /**
  * The venue the sel-variant opens.
