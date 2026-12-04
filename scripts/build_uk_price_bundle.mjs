@@ -63,6 +63,7 @@ import {
 } from "@/lib/bundleDrinkFields";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
 import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
+import { PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID } from "@/lib/harvest/pubwatch";
 import {
   harvestSource,
   isHarvestableDrinkUpdateUrl,
@@ -108,6 +109,15 @@ const PUBLISHED_HARVEST_ROWS = path.join(
   "data/uk_prices/site_harvest.jsonl",
 );
 const GUINNDEX_ROWS = path.join(ROOT, "data/uk_prices/guinndex.json");
+const GUINNDEX_LISTING = { sourceId: GUINNDEX_SOURCE_ID, publisher: GUINNDEX_PUBLISHER };
+/** Each third party's price pack and the registry row that permits it. */
+const LISTING_PACKS = [
+  { file: GUINNDEX_ROWS, listing: GUINNDEX_LISTING },
+  {
+    file: path.join(ROOT, "data/uk_prices/pubwatch.json"),
+    listing: { sourceId: PUBWATCH_SOURCE_ID, publisher: PUBWATCH_PUBLISHER },
+  },
+];
 const OUT_DIR = path.join(ROOT, "public/data/uk_prices");
 
 const DRY_RUN = process.argv.includes("--dry-run");
@@ -291,11 +301,13 @@ export async function collectRows(report, computedAt) {
     notes.push(`drink-price-update: ${updates.length} row(s) considered`);
   }
 
-  // --- lane 3: a third party's price index, read under its own exception ---
-  if (existsSync(GUINNDEX_ROWS)) {
-    const pack = read(GUINNDEX_ROWS);
+  // --- lane 3: third parties' price listings, each under its own exception --
+  for (const { file, listing } of LISTING_PACKS) {
+    if (!existsSync(file)) continue;
+    const pack = read(file);
     const listingRows = Array.isArray(pack.rows) ? pack.rows : [];
     addListingSiteRows(listingRows, {
+      listing,
       owners,
       servedRefs: new Set(pubs.map((pub) => pub.ref)),
       venueAliases: existsSync(VENUE_ALIASES) ? read(VENUE_ALIASES).aliases ?? {} : {},
@@ -303,7 +315,7 @@ export async function collectRows(report, computedAt) {
       push,
       report,
     });
-    notes.push(`listing-site: ${listingRows.length} Guinndex row(s) considered`);
+    notes.push(`listing-site: ${listingRows.length} ${listing.publisher} row(s) considered`);
   }
 
   // --- lane 4: the modelled figures, labelled as modelled ------------------
@@ -460,19 +472,20 @@ function curatedBaselineDays() {
 }
 
 /**
- * Lane three: a third party's price index, today the Guinndex UK.
+ * Lane three: a third party's price listing, such as the Guinndex UK.
  *
- * THE REGISTRY STILL BINDS. A row reaches the bundle only while the
- * `guinndex-uk` row allows reading and its page sits on that row's own host.
+ * THE REGISTRY STILL BINDS. A row reaches the bundle only while the listing's
+ * registry row allows reading and its page sits on that row's own host. A row
+ * names its drink category, and a Guinndex row, which names none, is beer.
  * A PRICE ON RECORD THAT IS NEWER WINS. A row older than the day a curated
  * venue's own price was read is dropped, so an index snapshot never stands
  * over a fresher figure the sheet already states.
  */
 export function addListingSiteRows(
   listingRows,
-  { owners, servedRefs, venueAliases = {}, baselineDays = new Map(), push, report },
+  { listing = GUINNDEX_LISTING, owners, servedRefs, venueAliases = {}, baselineDays = new Map(), push, report },
 ) {
-  const source = harvestSource(GUINNDEX_SOURCE_ID);
+  const source = harvestSource(listing.sourceId);
   const host = source ? new URL(source.url).host : null;
   for (const row of listingRows) {
     let url = null;
@@ -497,6 +510,7 @@ export function addListingSiteRows(
       report.droppedUnresolvedVenue += 1;
       continue;
     }
+    const category = typeof row.category === "string" ? row.category : "beer";
     const baselineDay = baselineDays.get(venueId);
     if (baselineDay && typeof row.observedAt === "string" && baselineDay > row.observedAt.slice(0, 10)) {
       report.droppedOlderThanOnRecord += 1;
@@ -505,17 +519,17 @@ export function addListingSiteRows(
     push({
       venueId,
       name: typeof row.venueName === "string" ? row.venueName : null,
-      category: "beer",
+      category,
       priceGbp: row.priceGbp,
       lane: "listing-site",
       standing: "listed",
       sourceUrl: url.href,
-      publisher: GUINNDEX_PUBLISHER,
+      publisher: listing.publisher,
       observedAt: row.observedAt,
       basis: null,
       sampleSize: null,
       ...(typeof row.servingSize === "string" ? { servingSize: row.servingSize } : {}),
-      ...bundleDrinkFieldsFromPrintedName(row.drinkLabel ?? null, "beer"),
+      ...bundleDrinkFieldsFromPrintedName(row.drinkLabel ?? null, category),
     });
   }
 }

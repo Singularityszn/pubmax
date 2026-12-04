@@ -148,6 +148,9 @@ const QUIZ_CHECKED_ON = "2026-10-28";
 // The Guinndex price index, read against its live robots.txt, /terms,
 // /voice.txt and /llms.txt on this day.
 const GUINNDEX_CHECKED_ON = "2026-11-09";
+// The PubWatch UK price listing, read against its live robots.txt, /terms and
+// /sitemap.xml on this day.
+const PUBWATCH_CHECKED_ON = "2026-12-04";
 // The Fuller's and Stonegate terms of use, read live on this day under the
 // captain's 7 Nov 2026 ruling that a pub group whose terms forbid commercial
 // use or scraping is a refused source.
@@ -567,6 +570,24 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     disallowedPaths: ["/spoons", "/api/spoons"],
     notes:
       "Read by scripts/build_guinndex_prices.mjs into data/uk_prices/guinndex.json: one county list per county from /api/county/{name}, then /api/pub/{slug} for each priced pub the list places at a PubMaxx venue, the registry delay between requests, one session, a User-Agent naming PubMaxx, and redirects refused. County and pub responses are trimmed before caching in data-harvest/guinndex. Without --collect, the same command rebuilds from that cache. A 403, a 429 or a challenge page stops the run before data/uk_prices/guinndex.json is written, so the committed pack stays unchanged. Cache entries already read stay in the cache. A price without a dated record on the pub's own page is skipped, never dated by guess. scripts/build_uk_price_bundle.mjs carries the matched rows into the bundle as `listing-site` rows.",
+  },
+  {
+    id: "pubwatch-uk",
+    label: "PubWatch UK",
+    url: "https://pubwatchuk.co.uk/",
+    kind: "price-listing",
+    firstParty: false,
+    nonFirstPartyException:
+      "Captain decision, 4 Dec 2026: read public pub menus and prices regardless of robots.txt or site terms, and use public price aggregators, keeping each price's source URL and date. FACTS ONLY: a drink's price, the drink, the printed measure, the day PubWatch's own stamp dates it and the venue page. A row is a listed price reported by a third party, never a confirmed one. Food, offers, specials, reviews and ratings are never stored or shown.",
+    access: {
+      allowed: true,
+      evidence:
+        "Captain decision, 4 Dec 2026, relayed by Firstmate. Read live on 4 Dec 2026. robots.txt: `User-agent: *` with `Allow: /` and `Content-Signal: search=yes,ai-train=no,use=reference`, AI training crawlers (ClaudeBot, GPTBot and others) disallowed, and no Crawl-delay. /terms (effective 2 Nov 2026, EL Industries Pty Ltd) section 6(b) forbids access by automated means and scraping, and its licence clause forbids republishing the pricing record or using it for a commercial purpose without written consent, claiming copyright and database right in the compilation. The captain's decision reads past both. /sitemap.xml lists 1,608 London venue pages.",
+      checkedOn: PUBWATCH_CHECKED_ON,
+    },
+    crawlDelaySeconds: 1,
+    notes:
+      "Read by scripts/build_pubwatch_prices.mjs into data/uk_prices/pubwatch.json: the sitemap's London venue pages, one session, the registry delay between requests, a User-Agent naming PubMaxx and redirects refused. Each page's trailing OSM reference names the PubMaxx pub, so no name matching is done. The cache in data-harvest/pubwatch keeps only priced-row facts. A 403, a 429 or a challenge page stops the run before the price pack is written. scripts/build_uk_price_bundle.mjs carries the rows into the bundle as `listing-site` rows.",
   },
 ];
 

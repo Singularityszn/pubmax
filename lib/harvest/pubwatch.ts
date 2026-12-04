@@ -1,0 +1,134 @@
+// What one PubWatch UK venue page states that PubMaxx may take: a drink's
+// price, the drink, the measure, the day PubWatch dated the price and the page.
+//
+// The registry row `pubwatch-uk` (lib/harvest/sourceRegistry.ts) is the
+// permission and names the exception. This module is the reading rule: a price
+// is taken only when its own row carries a dated PubWatch stamp. The day the
+// page was read never dates a price. Food rows, offers and specials are left out.
+
+import { parseFragment, type DefaultTreeAdapterTypes as Html } from "parse5";
+
+import { CATEGORY_PRICE_BANDS } from "@/lib/harvest/ukPriceCrawl";
+
+export const PUBWATCH_SOURCE_ID = "pubwatch-uk";
+export const PUBWATCH_PUBLISHER = "PubWatch UK";
+
+/** A London venue page path. The trailing OSM reference names the pub. */
+const LONDON_VENUE_PATH = /^\/london\/venue\/london--[a-z0-9-]+--([nwr]\d+)$/;
+
+/** One priced row of a venue page, as printed. */
+export type PubWatchPriceRow = {
+  item: string;
+  beer: string | null;
+  heading: string;
+  detail: string | null;
+  price: string;
+  stamp: string | null;
+  date: string | null;
+};
+
+export type PubWatchObservation = {
+  category: "beer" | "wine";
+  drinkLabel: string;
+  servingSize: string;
+  priceGbp: number;
+  observedAt: string;
+};
+
+/** The base-layer reference (`n123`, `w123`, `r123`) a London venue path names, or null. */
+export function pubWatchVenueRef(pathname: string): string | null {
+  return LONDON_VENUE_PATH.exec(pathname)?.[1] ?? null;
+}
+
+function isElement(node: Html.ChildNode): node is Html.Element {
+  return "tagName" in node;
+}
+
+function attr(node: Html.Element, name: string): string | null {
+  return node.attrs.find((entry) => entry.name === name)?.value ?? null;
+}
+
+function hasClass(node: Html.Element, name: string): boolean {
+  return (attr(node, "class") ?? "").split(/\s+/).includes(name);
+}
+
+function descendants(node: Html.ParentNode): Html.Element[] {
+  return node.childNodes.flatMap((child) => (isElement(child) ? [child, ...descendants(child)] : []));
+}
+
+function text(node: Html.ParentNode): string {
+  return node.childNodes
+    .map((child) => ("value" in child ? child.value : isElement(child) ? text(child) : ""))
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** The priced rows of a venue page, trimmed to the facts the reading rule needs. */
+export function pubWatchPriceRows(html: string): PubWatchPriceRow[] {
+  return descendants(parseFragment(html))
+    .filter((node) => node.tagName === "tr" && hasClass(node, "price-row") && attr(node, "data-price") !== null)
+    .map((row) => {
+      const cells = row.childNodes.filter(isElement);
+      const heading = cells.find((cell) => cell.tagName === "th");
+      const detail = heading ? descendants(heading).find((node) => node.tagName === "span") : undefined;
+      const headingText = heading
+        ? text({ ...heading, childNodes: heading.childNodes.filter((child) => !isElement(child) || child.tagName !== "span") })
+        : "";
+      const price = cells.find((cell) => cell.tagName === "td" && hasClass(cell, "price"));
+      const stampCell = cells.find((cell) => cell.tagName === "td" && cell !== price);
+      const spans = stampCell ? descendants(stampCell).filter((node) => node.tagName === "span") : [];
+      const stamp = spans.find((node) => hasClass(node, "badge"));
+      const date = spans.find((node) => !hasClass(node, "badge") && /^\d{2}\/\d{2}\/\d{4}$/.test(text(node)));
+      return {
+        item: attr(row, "data-item") ?? "",
+        beer: attr(row, "data-beer"),
+        heading: headingText,
+        detail: detail ? text(detail) : null,
+        price: price ? text(price) : "",
+        stamp: stamp ? text(stamp) : null,
+        date: date ? text(date) : null,
+      };
+    });
+}
+
+/** `19/10/2026` as `2026-10-19`, or null for an impossible or future day. */
+function stampedDay(value: string | null, readAt: string): string | null {
+  const match = value ? /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value) : null;
+  if (!match) return null;
+  const day = `${match[3]}-${match[2]}-${match[1]}`;
+  const parsed = new Date(`${day}T00:00:00.000Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== day) return null;
+  return day <= readAt.slice(0, 10) ? day : null;
+}
+
+/**
+ * The drink observations one venue page supports.
+ *
+ * A PRICE NEEDS ITS OWN DATED STAMP. A row without a PubWatch stamp and a day
+ * is skipped. A beer row is a pint because the page prints its beer table
+ * under "Beer (Pint)". A wine row needs a printed measure, so a glass and a
+ * bottle are never confused. A figure outside the category's price band is
+ * skipped as a misprint.
+ */
+export function readPubWatchVenue(rows: readonly PubWatchPriceRow[], readAt: string): PubWatchObservation[] {
+  const observations: PubWatchObservation[] = [];
+  for (const row of rows) {
+    const observedAt = row.stamp ? stampedDay(row.date, readAt) : null;
+    const price = /^£(\d{1,3}(?:\.\d{2})?)$/.exec(row.price);
+    if (!observedAt || !price) continue;
+    const priceGbp = Number(price[1]);
+    let observation: PubWatchObservation | null = null;
+    if (row.item === "beer" && row.beer && row.heading) {
+      observation = { category: "beer", drinkLabel: row.heading, servingSize: "Pint", priceGbp, observedAt };
+    } else if ((row.item === "white_wine" || row.item === "red_wine") && row.detail) {
+      const [label, measure] = row.detail.split(" · ").map((part) => part.trim());
+      if (label && measure && /^\d{2,4}ml$/i.test(measure)) {
+        observation = { category: "wine", drinkLabel: label, servingSize: measure.toLowerCase(), priceGbp, observedAt };
+      }
+    }
+    const band = observation ? CATEGORY_PRICE_BANDS[observation.category] : undefined;
+    if (observation && band && priceGbp >= band.minGbp && priceGbp <= band.maxGbp) observations.push(observation);
+  }
+  return observations;
+}
