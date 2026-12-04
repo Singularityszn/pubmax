@@ -24,4 +24,3 @@ export function adminAlert(text: string): AdminNotice {
 export function adminStatus(text: string): AdminNotice {
   return { text, tone: "status" };
 }
-
