@@ -45,7 +45,8 @@ vi.mock("@playwright/test", async () => {
 
 vi.mock("../e2e/helpers/perfRealAuth", () => ({ signInPerfAccount: vi.fn(), cleanupPerfAccounts: vi.fn() }));
 
-vi.mock("../e2e/helpers/webVitals", () => ({
+vi.mock("../e2e/helpers/webVitals", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../e2e/helpers/webVitals")>(),
   PRIMARY_INTERACTIONS: {},
   PRODUCT_TIMING_CEILING_MS: 180_000,
   VITALS_DEVICES: {
