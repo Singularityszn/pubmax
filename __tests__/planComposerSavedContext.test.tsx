@@ -192,12 +192,12 @@ it("keeps an edited anchored route and its stop count after reload", async () =>
 
   const calls = vi.mocked(fetch).mock.calls;
   const post = calls.find(([input, init]) => requestUrl(input) === "/api/plans" && init?.method === "POST");
-  const patch = calls.find(([input, init]) => requestUrl(input) === `/api/plans/${PLAN_ID}` && init?.method === "PATCH");
+  const patches = calls.filter(([input, init]) => requestUrl(input) === `/api/plans/${PLAN_ID}` && init?.method === "PATCH");
   expect(post).toBeDefined();
   expect(JSON.parse(String(post?.[1]?.body)).context.stopCount).toBe(2);
   expect(JSON.parse(String(post?.[1]?.body)).anchor).toEqual({ venueId: "pub-a", source: "near", outcome: "route" });
-  expect(patch).toBeDefined();
-  expect(JSON.parse(String(patch?.[1]?.body)).context.stopCount).toBe(2);
+  expect(patches).toHaveLength(1);
+  expect(JSON.parse(String(patches[0][1]?.body)).context.stopCount).toBe(2);
 });
 
 it("saves an anchor-only draft after adding a pub and reloading", async () => {
