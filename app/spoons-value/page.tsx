@@ -8,12 +8,10 @@ import JsonLd from "@/components/seo/JsonLd";
 import EmptyState from "@/components/ui/empty-state";
 import Screen from "@/components/ui/screen";
 import {
-  SPOONS_VALUE_CREDIT_LEAD,
   SPOONS_VALUE_MAP_HREF,
   SPOONS_VALUE_NOT_AFFILIATED_LINE,
   SPOONS_VALUE_PAGE_TITLE,
   SPOONS_VALUE_ROUTE,
-  spoonsValueCreditLine,
   spoonsValueLede,
   spoonsValueCuts,
   toTableRow,
@@ -133,11 +131,7 @@ export default async function SpoonsValuePage() {
           <div className="spoonsCredit">
             <p>{`${pinned} of these pubs open on our map.`}</p>
             <p className="spoonsCreditLine">
-              {SPOONS_VALUE_CREDIT_LEAD}
-              <a href={pack.provenance.sourceUrl} rel="noopener noreferrer" target="_blank">
-                {spoonsValueCreditLine(pack.provenance)}
-              </a>
-              {`. ${SPOONS_VALUE_NOT_AFFILIATED_LINE}`}
+              {SPOONS_VALUE_NOT_AFFILIATED_LINE}
             </p>
           </div>
         </Screen>
