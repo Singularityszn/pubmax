@@ -97,7 +97,6 @@ import { answerEvidenceFor } from "@/lib/landingHero";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { namedLegacyPintPriceSource } from "@/lib/legacyPriceEvidence.mjs";
 import { listedPriceCohort } from "@/lib/pricedPubCount";
-import { priceStandingFor } from "@/lib/priceTier";
 import {
   authoritativeBundleRows,
   BUNDLE_DEFAULT_CATEGORY,
@@ -408,15 +407,13 @@ function huntPinGbp(
 
 type BundleFigure = Pick<HuntPint, "priceGbp" | "publisher" | "observedOn" | "standing" | "drinkLabel" | "servingSize">;
 
-/** The figure a pub's own venue sheet quotes, or a confirmed one, if it may win. */
-function bundleFigures(rows: readonly UkPriceBundleRow[], now: number): BundleFigure[] {
+function bundleFigures(rows: readonly UkPriceBundleRow[]): BundleFigure[] {
   const figures: BundleFigure[] = [];
   const listed = bundlePricesForCategory(rows, BUNDLE_DEFAULT_CATEGORY).listed;
   const listedDay = isoDay(listed?.observedAt);
-  const pinGbp = listed ? huntPinGbp({ cheapestPrice: null }, null, { listed }, now) : null;
-  if (listed?.publisher && listedDay && pinGbp !== null && priceStandingFor({ listed }, now).standing === "listed") {
+  if (listed?.publisher && listedDay) {
     figures.push({
-      priceGbp: pinGbp,
+      priceGbp: listed.priceGbp,
       drinkLabel: listed.drinkLabel?.trim() || null,
       servingSize: listed.servingSize ?? "pint",
       publisher: { label: listed.publisher, url: listed.sourceUrl },
@@ -429,8 +426,6 @@ function bundleFigures(rows: readonly UkPriceBundleRow[], now: number): BundleFi
     const publisher = row.publisher?.trim();
     const day = isoDay(row.observedAt);
     if (!publisher || !row.sourceUrl || !day) continue;
-    const confirmed = { priceGbp: row.priceGbp, observedAt: row.observedAt };
-    if (priceStandingFor({ confirmed }, now).standing !== "confirmed") continue;
     figures.push({
       priceGbp: row.priceGbp,
       drinkLabel: row.drinkLabel?.trim() || null,
@@ -452,9 +447,8 @@ function bundleFigures(rows: readonly UkPriceBundleRow[], now: number): BundleFi
 export function bundleHuntPints(
   byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]>,
   placeOf: HuntPlaceResolver,
-  now: number = Date.now(),
 ): HuntPint[] {
-  return bundlePubPints(byVenue, placeOf, now, true);
+  return bundlePubPints(byVenue, placeOf, true);
 }
 
 /**
@@ -465,10 +459,9 @@ export function bundleHuntPints(
 export function citiesWithUnnamedPints(
   byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]>,
   placeOf: HuntPlaceResolver,
-  now: number = Date.now(),
 ): Set<CityId> {
   const cities = new Set<CityId>();
-  for (const pint of bundlePubPints(byVenue, placeOf, now, false)) {
+  for (const pint of bundlePubPints(byVenue, placeOf, false)) {
     if (pint.cityId) cities.add(pint.cityId);
   }
   return cities;
@@ -477,7 +470,6 @@ export function citiesWithUnnamedPints(
 function bundlePubPints(
   byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]>,
   placeOf: HuntPlaceResolver,
-  now: number,
   namedOnly: boolean,
 ): HuntPint[] {
   const pints: HuntPint[] = [];
@@ -497,7 +489,7 @@ function bundlePubPints(
         (!namedOnly || huntRowNamesItsDrink(row)),
     );
     if (beer.length === 0) continue;
-    const figure = bundleFigures(beer, now).sort(
+    const figure = bundleFigures(beer).sort(
       (a, b) => a.priceGbp - b.priceGbp || b.observedOn.localeCompare(a.observedOn),
     )[0];
     if (!figure) continue;
