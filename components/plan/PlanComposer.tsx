@@ -1049,7 +1049,7 @@ function projectComposerRecovery(
           useSessionCandidateDate ? resolved.planDraft?.savedAt ?? undefined : routeRecovery.route?.savedAt,
           resolved.intent.explicitNightContext, handEditedContext),
         planAnchor: handEditedContext && !routeRecovery.ambiguous && !routeRecovery.conflicting
-          ? routeRecovery.route.planAnchor : null,
+          ? routeRecovery.route?.planAnchor ?? null : null,
       },
     } : routeRecovery;
   let handoff: ComposerHydration | null = null;
