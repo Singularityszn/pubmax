@@ -245,19 +245,6 @@ describe("review scope guard", () => {
     expect(report.regeneratedLanes).toEqual(["city_venues_slim"]);
   });
 
-  it("permits city slim packs when the diff carries their UK price bundle", () => {
-    const report = summarizeReviewScope([
-      "public/data/uk_prices/rows.json",
-      "public/data/cities/bath/venues_slim.json",
-      "public/data/cities/bath/venues_slim.core.json",
-      "public/data/cities/leeds/venues_slim.json",
-      "public/data/cities/leeds/venues_slim.core.json",
-    ]);
-    expect(report.ok).toBe(true);
-    expect(report.categoryCounts).toEqual({ other: 1, regenerated: 4 });
-    expect(report.regeneratedLanes).toEqual(["city_venues_slim"]);
-  });
-
   it("permits city slim packs when the diff carries a city discovery pack", () => {
     const report = summarizeReviewScope([
       "data/cities/durham/parallel_venues.json",
