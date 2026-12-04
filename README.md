@@ -268,7 +268,10 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
   You can type in the chat signed out. Pal asks you to sign in when you send, and your question comes back with you.
   Pal asks no age question. The chat, table requests and summons need no 18+ answer.
   Creating a Pal requires sign-in. Setup starts at the Pal's form and name.
-  A stored date of birth does not block the chat, Pal creation or voice.
+  If your stored date of birth says you are under 18, you cannot use the chat or start voice. You can still create a Pal.
+  If the account date cannot be checked, the chat and voice are temporarily unavailable.
+  The map's voice chip stays hidden until the server confirms that the account date does not block voice.
+  A failed check keeps the voice chip hidden.
 
   For a group table request, ask "A table for 8 near Soho on Friday".
   When Pal recognises one supported group size, known pub cards offer **Ask for a table**.

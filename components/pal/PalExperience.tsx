@@ -245,14 +245,22 @@ export function PalMeetingScreen({
   appearance,
   onMeet,
   pending = false,
+  chatFirst = true,
 }: {
   appearance: PubPalAppearance;
   onMeet: () => void;
   pending?: boolean;
+  /** The written ask is the primary. Only an account known to be under 18 loses it. */
+  chatFirst?: boolean;
 }) {
   const clientReady = useClientReady();
   const yearDoor = useYearDoor();
-  const speech = yearDoor ? "There you are. Shall we read your year back?" : "There you are. What kind of night are we making?";
+  const speech = palMeetingSpeech(chatFirst, yearDoor);
+  const meet = (
+    <button type="button" onClick={onMeet} disabled={!clientReady || pending} aria-busy={pending || undefined}>
+      Meet your Pub Pal
+    </button>
+  );
   return (
     <main id="main" className="palExperience palMeeting">
       <Screen
@@ -264,19 +272,23 @@ export function PalMeetingScreen({
         lede={yearDoor
           ? "Your Year in Pints lives here. Your Pal reads back the nights you kept, the stops you walked and the prices you mapped. Free, always."
           : "Find a pub or plan a route. You choose its look, voice and what it can remember."}
-        answer={
+        answer={chatFirst ? (
           <>
             <PalMeetingAsk question={speech} />
             {pending ? <p role="status">Opening your Pub Pal…</p> : null}
           </>
-        }
-        // This is a form screen: its one painted control is the chat box's own
-        // send, under the question it answers (#3363).
+        ) : null}
+        // Chat first, this is a form screen: its one painted control is the
+        // chat box's own send, under the question it answers (#3363).
+        primary={chatFirst ? undefined : (
+          <>
+          {meet}
+          {pending ? <p role="status">Opening your Pub Pal…</p> : null}
+          </>
+        )}
         secondary={
           <>
-            <button type="button" onClick={onMeet} disabled={!clientReady || pending} aria-busy={pending || undefined}>
-              Meet your Pub Pal
-            </button>
+            {chatFirst ? meet : null}
             <Link href="/map">Back to the map</Link>
           </>
         }
@@ -285,12 +297,18 @@ export function PalMeetingScreen({
           {/* The meeting screen's LCP element on a desktop: measured at 403 CSS
               px square against a 288 px heading block. */}
           <PalPortrait appearance={appearance} name="Unclaimed Pub Pal" state="noticing" priority />
+          {!chatFirst ? <p className="palSpeech" aria-live="polite">{speech}</p> : null}
         </div>
       </Screen>
     </main>
   );
 }
 
+/** The Pal asks only what the screen gives a way to answer. */
+function palMeetingSpeech(chatFirst: boolean, yearDoor: boolean): string {
+  if (!chatFirst) return "There you are. Meet me and set me up your way.";
+  return yearDoor ? "There you are. Shall we read your year back?" : "There you are. What kind of night are we making?";
+}
 
 const PAL_SETUP_STEPS = [1, 2, 3, 4] as const;
 const PAL_FIRST_STEP = PAL_SETUP_STEPS[0];
@@ -462,7 +480,9 @@ function PalOnboardingScreen({
   signedIn,
   saving,
   createPal,
+  askInWriting,
 }: {
+  askInWriting: boolean;
   step: number;
   setMode: Dispatch<SetStateAction<"meeting" | "onboarding" | "home">>;
   setStep: Dispatch<SetStateAction<number>>;
@@ -484,7 +504,9 @@ function PalOnboardingScreen({
       <div className="palTopbar">
         <button type="button" onClick={() => step <= PAL_FIRST_STEP ? setMode("meeting") : setStep((current) => current - 1)}><ArrowLeft size={16} /> Back</button>
         <span>{step + 1 - PAL_FIRST_STEP} of {PAL_STEP_COUNT}</span>
-        <Link<string> href={PAL_WRITTEN_ASK_HREF} prefetch={false}>Ask in writing</Link>
+        {askInWriting
+          ? <Link<string> href={PAL_WRITTEN_ASK_HREF} prefetch={false}>Ask in writing</Link>
+          : <Link href="/map">Skip Pal</Link>}
       </div>
       <div className="palProgress" aria-hidden="true"><span style={{ width: `${((step + 1 - PAL_FIRST_STEP) / PAL_STEP_COUNT) * 100}%` }} /></div>
       <div className="palOnboardingLayout">
@@ -591,6 +613,9 @@ export default function PalExperience() {
   const [privacy, setPrivacy] = useState<PrivacyState>(DEFAULT_PRIVACY);
   const [pal, setPal] = useState<PubPal | null>(null);
   const [ready, setReady] = useState(false);
+  // Only a stored date of birth under 18 closes the chat door. The chat route
+  // refuses that account too, so an unknown answer may still open the chat.
+  const [under18, setUnder18] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [memories, setMemories] = useState<PubPalMemory[]>([]);
@@ -699,6 +724,7 @@ export default function PalExperience() {
     queueMicrotask(() => {
       if (activeOwnerRef.current !== ownerId) return;
       setActiveOwnerId(ownerId);
+      setUnder18(false);
       setPal(null);
       setMemories([]);
       setEditingMemoryId("");
@@ -715,8 +741,9 @@ export default function PalExperience() {
 
     void authedActionFetch("/api/pub-pal", { signal: controller.signal }, { requiresIdentity: true })
       .then(async (response) => {
-        const body = await response.json().catch(() => ({})) as { pal?: PubPal | null };
+        const body = await response.json().catch(() => ({})) as { pal?: PubPal | null; under18?: boolean };
         if (controller.signal.aborted || activeOwnerRef.current !== ownerId) return;
+        setUnder18(response.ok && body.under18 === true);
         const next = response.ok ? body.pal ?? null : readStoredPal(getCurrentUserId());
         if (next?.ownerId === ownerId) {
           setActivePlanPalContext({ id: next.id, name: next.name }, getCurrentUserId());
@@ -1041,6 +1068,10 @@ export default function PalExperience() {
     }
   };
 
+  // Chat first (ADR 0006): setup never stands between a person and the chat.
+  // A send asks a guest to sign in. Only a stored under-18 date of birth closes it.
+  const askInWriting = !under18;
+
   const ownerTransitioning = !loading && (
     activeOwnerId !== (user?.id ?? "") ||
     draftOwner !== (user?.id ?? anonymousOwner)
@@ -1093,12 +1124,14 @@ export default function PalExperience() {
       <PalMeetingScreen
         appearance={draft.appearance}
         onMeet={() => setMode("onboarding")}
+        chatFirst={askInWriting}
       />
     );
   }
 
   return (
     <PalOnboardingScreen
+      askInWriting={askInWriting}
       step={step}
       setMode={setMode}
       setStep={setStep}

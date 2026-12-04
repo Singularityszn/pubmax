@@ -143,7 +143,8 @@ export type PubPal = {
   id: string;
   ownerId: string;
   name: string;
-  adultAttestedAt: string;
+  /** Set only on Pals made while setup asked for 18+. A new Pal has none. */
+  adultAttestedAt: string | null;
   appearance: PubPalAppearance;
   personality: PubPalPersonality;
   voice: PubPalVoice;

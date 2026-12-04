@@ -1,3 +1,4 @@
+import { accountUnder18ForPal } from "@/lib/adultOnFile.server";
 import { callerUserId } from "@/lib/authServer";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { isLimited } from "@/lib/pintDrops";
@@ -17,7 +18,9 @@ export async function GET(request: Request): Promise<Response> {
   if (!result.ok) {
     return publicApiError("Pub Pal is temporarily unavailable.", "PUB_PAL_STORE_UNAVAILABLE", 503, { retryable: true });
   }
-  return jsonNoStore({ pal: result.value });
+  // `under18` is the stored date of birth rule chat and voice enforce, so the
+  // map chip and the written ask offer nothing to it.
+  return jsonNoStore({ pal: result.value, under18: await accountUnder18ForPal(id) });
 }
 
 export async function POST(request: Request): Promise<Response> {
