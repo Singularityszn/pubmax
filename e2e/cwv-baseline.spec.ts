@@ -307,7 +307,7 @@ test.describe("Core Web Vitals baseline", () => {
         let ms: number;
         try {
           for (let run = 0; run < RUNS; run += 1) {
-            await coolBrowser(page);
+            await coolBrowser(page, key === "plan-acknowledged-save");
             runs.push(await take());
           }
           ms = medianProductSamples(runs);
