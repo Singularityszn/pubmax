@@ -236,6 +236,7 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
     "lib/planGroupPrefsStore.ts",
     "lib/planInviteRsvpStore.ts",
     "lib/planLiveLocationStore.ts",
+    "lib/planPoints.server.ts",
     "lib/planPresentationStore.ts",
     "lib/planShortlistStore.ts",
     "lib/planStore.ts",

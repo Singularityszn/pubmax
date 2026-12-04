@@ -12581,6 +12581,1638 @@
         "rowCount": 49160,
         "siteHarvestRows": 6976
       }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-pemburytavern-co-uk-wp-content-uploads-sites-2-2025-09-pt-a4-menu-0825-01-pdf.json",
+      "sourceEvidenceSha256": "7899635af19440af6cd294eec00b72fe0a71c70418eee5c2b11276a0fc76d40f",
+      "sourceUrl": "https://pemburytavern.co.uk/wp-content/uploads/sites/2/2025/09/pt-a4-menu-0825-01.pdf",
+      "sourceObservedAt": "2026-12-02T23:49:20.809Z",
+      "addedRows": 46,
+      "currentLedger": {
+        "sha256": "9553fe08dceb558ec0bae6df4952c33244d5694342eae148585d8760bd18c3aa",
+        "rowCount": 7333,
+        "rowIdentitySetSha256": "748117bc5d607018559ecd4478adcc1643380867b76cf04c59a51035a2729117"
+      },
+      "currentBundle": {
+        "rowCount": 49196,
+        "siteHarvestRows": 7012
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-thejollysailorsouthnorwood-co-uk-drinks.json",
+      "sourceEvidenceSha256": "63d0ceac38bde12daedbf73b70c559a06337ef979d36c44d1787723734875e91",
+      "sourceUrl": "https://www.thejollysailorsouthnorwood.co.uk/drinks",
+      "sourceObservedAt": "2026-12-02T23:51:20.737Z",
+      "addedRows": 83,
+      "currentLedger": {
+        "sha256": "5bdac4569159f7593926f6e0ec57366c66b0c32064648700adcd9f5085a719fe",
+        "rowCount": 7416,
+        "rowIdentitySetSha256": "37684ae13c51110c28b6c998846e61931caf3b2f2cae1cfbeabefcfe65cb6d04"
+      },
+      "currentBundle": {
+        "rowCount": 49279,
+        "siteHarvestRows": 7095
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-thechequersbarkingside-co-uk-drinks.json",
+      "sourceEvidenceSha256": "a1c2b06f4b9fd3f3d8bf989c0b8c7f7cdce88d4ae95dee9db32907f7122571bc",
+      "sourceUrl": "https://www.thechequersbarkingside.co.uk/drinks",
+      "sourceObservedAt": "2026-12-02T23:51:20.757Z",
+      "addedRows": 73,
+      "currentLedger": {
+        "sha256": "c7a806de42a15f3bdc40db03d735922ec3f439d0187df993ff26018f51484110",
+        "rowCount": 7489,
+        "rowIdentitySetSha256": "db335bb57e4b4d2d91ce8aa01dfb5599b082fbbd47b86bb48cff7a50a6e4ce0a"
+      },
+      "currentBundle": {
+        "rowCount": 49352,
+        "siteHarvestRows": 7168
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-theappletreehaslemere-co-uk-drinks.json",
+      "sourceEvidenceSha256": "538d00a2d400ff1ca53332d6f427c7ea44b9172cce788852c0212fa2e82190fc",
+      "sourceUrl": "https://www.theappletreehaslemere.co.uk/drinks",
+      "sourceObservedAt": "2026-12-02T23:57:05.248Z",
+      "addedRows": 85,
+      "currentLedger": {
+        "sha256": "e88c20be42e4eb2aa16264f64ee28f56d9887da937ee1cd1d27b757d79e3a4ce",
+        "rowCount": 7574,
+        "rowIdentitySetSha256": "3526f79d9986e24586a7ebecad36822d907cd640df6507935926c87c6f8b90c7"
+      },
+      "currentBundle": {
+        "rowCount": 49437,
+        "siteHarvestRows": 7253
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-blackhorsewhitwick-co-uk-drinks.json",
+      "sourceEvidenceSha256": "b7e1438e7265decf6fe6ba54281747c76c95ae7a632b00c8a13bbf34b12613af",
+      "sourceUrl": "https://www.blackhorsewhitwick.co.uk/drinks",
+      "sourceObservedAt": "2026-12-02T23:57:05.288Z",
+      "addedRows": 73,
+      "currentLedger": {
+        "sha256": "ce67927f2dd347b7581f48c0717761b604f8fdbd89e010f5901eb00ae3283e15",
+        "rowCount": 7647,
+        "rowIdentitySetSha256": "9d49f3d553c78679545286efc0b9e7cbd4ab27103a3290bdf36a32fae8d40163"
+      },
+      "currentBundle": {
+        "rowCount": 49510,
+        "siteHarvestRows": 7326
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-thedevonshirepub-co-uk-drinks.json",
+      "sourceEvidenceSha256": "860332f45c71f4a1c75006d238da30274124ae7aa5fe81d8c12d719c57ac7ca9",
+      "sourceUrl": "https://www.thedevonshirepub.co.uk/drinks",
+      "sourceObservedAt": "2026-12-02T23:59:38.794Z",
+      "addedRows": 83,
+      "currentLedger": {
+        "sha256": "951383ee6066016d582ae48f6de014318e4f1f03106e0585bb16a1bd5d328272",
+        "rowCount": 7730,
+        "rowIdentitySetSha256": "b2a922ed68251d392e91fcfbb639df69aa295cdfef9185d8a8458293c1179f71"
+      },
+      "currentBundle": {
+        "rowCount": 49593,
+        "siteHarvestRows": 7409
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-constitutionpimlico-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "1442b7e16edbf622a81650bce4ef9d8510c712065a75e8f2db078199811c308a",
+      "sourceUrl": "https://www.constitutionpimlico.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:25:02.003Z",
+      "addedRows": 139,
+      "currentLedger": {
+        "sha256": "f77f2911b340470676f3eedcefe9419351abb9a5289675cf1d4060b4c4b955ba",
+        "rowCount": 7869,
+        "rowIdentitySetSha256": "3b344fc52588b2478fd5c0bb77a46f006e1551f02a3b5c63383ab7bbe5d0d182"
+      },
+      "currentBundle": {
+        "rowCount": 49732,
+        "siteHarvestRows": 7548
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thelightermanbarking-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "5f887e5682f77c46cfa6985108faf29f701f81679c10e06f556ec845dd7d6a5a",
+      "sourceUrl": "https://www.thelightermanbarking.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:25:10.623Z",
+      "addedRows": 125,
+      "currentLedger": {
+        "sha256": "de27662b328cbb1deb259b16a2c3424251c96379240ab2f50428810c2ad42f0e",
+        "rowCount": 7994,
+        "rowIdentitySetSha256": "596d84e1c0e22e1aeb9aa4134669b4b815dbd773cdaedce96fbc55beb88813f6"
+      },
+      "currentBundle": {
+        "rowCount": 49857,
+        "siteHarvestRows": 7673
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-oldhalltavernchingford-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "4ca601d0ad5b5367dfd4e239b015b594e4dc3aa7d515868008c03d464141a8d3",
+      "sourceUrl": "https://www.oldhalltavernchingford.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:25:19.523Z",
+      "addedRows": 125,
+      "currentLedger": {
+        "sha256": "1d7c13d03240c0950cf777d4af709a02c0cedb08f49e9acbf5176e86662d92e1",
+        "rowCount": 8119,
+        "rowIdentitySetSha256": "485108bd03d8060228286e14c6c932904833c76f19b16bbc3d28a9806edca084"
+      },
+      "currentBundle": {
+        "rowCount": 49982,
+        "siteHarvestRows": 7798
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-02-thecambrialondon-co-uk-wp-content-uploads-2026-09-nomad-drinks-2026-v1-pdf.json",
+      "sourceEvidenceSha256": "aab47a88f0b15f3fde170ddf9a2c88adf94ba1c785de6c2aab55be416040ccc2",
+      "sourceUrl": "https://thecambrialondon.co.uk/wp-content/uploads/2026/09/NOMAD-Drinks-2026-v1.pdf",
+      "sourceObservedAt": "2026-12-02T23:57:31.095Z",
+      "addedRows": 17,
+      "currentLedger": {
+        "sha256": "ef07832a03f71e30d80dfa063ec72873bb98ba82088eff6b9a18ba05f0b8e0bd",
+        "rowCount": 8136,
+        "rowIdentitySetSha256": "4665acfdeb94eb0d7725a2f17b2b258be9fa7d48fc5b7ef9072a3fa98e90aee9"
+      },
+      "currentBundle": {
+        "rowCount": 49999,
+        "siteHarvestRows": 7815
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-coachandhorsesashbourne-co-uk-drinks.json",
+      "sourceEvidenceSha256": "8c42a61d788fe30ac10bc5f4d7f3b927cada15b9036e3dabf3bdac3e189170c2",
+      "sourceUrl": "https://www.coachandhorsesashbourne.co.uk/drinks",
+      "sourceObservedAt": "2026-12-03T01:39:47.416Z",
+      "addedRows": 73,
+      "currentLedger": {
+        "sha256": "cceee13620c19259bd45debc1acc63fca417ef9a78c84e91e32a2865bc958b86",
+        "rowCount": 8209,
+        "rowIdentitySetSha256": "768a3de4d8e85ad03983372a70f463c21d0b7bcab43dc0ee06e3d59972f9c3c6"
+      },
+      "currentBundle": {
+        "rowCount": 50072,
+        "siteHarvestRows": 7888
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-oaklandslittleover-co-uk-drinks.json",
+      "sourceEvidenceSha256": "a27e41ef9f405d927e41ef37af4925fc10e24563e2f62e9ac626dc240a48c3ef",
+      "sourceUrl": "https://www.oaklandslittleover.co.uk/drinks",
+      "sourceObservedAt": "2026-12-03T01:39:47.458Z",
+      "addedRows": 73,
+      "currentLedger": {
+        "sha256": "039116fbb2510bca4e981addbd1d11fb30b1924aefd02b99221b0b6527e3330d",
+        "rowCount": 8282,
+        "rowIdentitySetSha256": "0e94bbdbf29fa8b82d74b5b0a0af51cc7d4f852f804de5b082b6c13fe57b296f"
+      },
+      "currentBundle": {
+        "rowCount": 50145,
+        "siteHarvestRows": 7961
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-boldprivateer-co-uk-drinks.json",
+      "sourceEvidenceSha256": "c5dcca1dee9f49961ca3fefd373d7e1bb8c5052c4c40e73e1d3ad7cb3728f418",
+      "sourceUrl": "https://www.boldprivateer.co.uk/drinks",
+      "sourceObservedAt": "2026-12-03T01:39:47.467Z",
+      "addedRows": 73,
+      "currentLedger": {
+        "sha256": "18d0f16c31b2481fed99ad09840c8bbb7145057265ffb8985a3e58ffc125695a",
+        "rowCount": 8355,
+        "rowIdentitySetSha256": "87a3fcd1170a1a4deac51866be5107bd47fe5ac93c60dc9936625aba9e2a8870"
+      },
+      "currentBundle": {
+        "rowCount": 50218,
+        "siteHarvestRows": 8034
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-highburypub-co-uk-drinks.json",
+      "sourceEvidenceSha256": "504ae6b506ac0e00c622c3389eaef3f8d5ab3673760f1d5a58a1a1203732c92d",
+      "sourceUrl": "https://www.highburypub.co.uk/drinks",
+      "sourceObservedAt": "2026-12-03T01:39:47.473Z",
+      "addedRows": 73,
+      "currentLedger": {
+        "sha256": "2d283d881b9180bd56257df1619984e18715304e781d7a86c5804cbcb244b141",
+        "rowCount": 8428,
+        "rowIdentitySetSha256": "ca46465570d8ae77f2f3569c9d623aded24603030accfefbe6f63679426e5cdd"
+      },
+      "currentBundle": {
+        "rowCount": 50291,
+        "siteHarvestRows": 8107
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-redberetchelmsford-co-uk-drinks.json",
+      "sourceEvidenceSha256": "981e79be5a8aaffcdd2ef1ec9b8b2c0c9e1d69ea790e957ea3f3dac9e70b1c53",
+      "sourceUrl": "https://www.redberetchelmsford.co.uk/drinks",
+      "sourceObservedAt": "2026-12-03T01:39:47.479Z",
+      "addedRows": 73,
+      "currentLedger": {
+        "sha256": "956caaff82004bd842df2a26ce0f8ca00827db0fc92ec51c5ee078847b80fda5",
+        "rowCount": 8501,
+        "rowIdentitySetSha256": "db497dcb0933ff2fa46187ee6111911b0bb9098862ecbedc380a9c437ac3fe04"
+      },
+      "currentBundle": {
+        "rowCount": 50364,
+        "siteHarvestRows": 8180
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-gaerinn-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "9a69d49dd35efaeeed96b3828178125223be58a196eae837077427ca5c636a88",
+      "sourceUrl": "https://www.gaerinn.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:39:56.738Z",
+      "addedRows": 125,
+      "currentLedger": {
+        "sha256": "a535eb62381e3719e2ac4bb8923379066f0f86b9f76c2a470b385171151db4c4",
+        "rowCount": 8626,
+        "rowIdentitySetSha256": "2de6ce6819ecf65ee69bb1b47eb6258361f6d46d40f7f3c9b1e9213392c135e2"
+      },
+      "currentBundle": {
+        "rowCount": 50489,
+        "siteHarvestRows": 8305
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-josephpearceedinburgh-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "dceb7a70908e13ce940c9ba4524e510e7b3d510a6f3d3616075f6c1f952eaa64",
+      "sourceUrl": "https://www.josephpearceedinburgh.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:40:05.550Z",
+      "addedRows": 83,
+      "currentLedger": {
+        "sha256": "8877ef596c2b003c0ec286a02696c09ac1e57d4247fcbc2b118aae0a4fc85b47",
+        "rowCount": 8709,
+        "rowIdentitySetSha256": "5315f481b4ae8d8ea0d3b7482431e2ba759fe760d47d10b719b5cc62d0802653"
+      },
+      "currentBundle": {
+        "rowCount": 50572,
+        "siteHarvestRows": 8388
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-themanversradcliffe-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "f89560b290262e750bae9c606a9bec6d579ccb812dd01002647f9554eb7b35f5",
+      "sourceUrl": "https://www.themanversradcliffe.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:40:14.081Z",
+      "addedRows": 124,
+      "currentLedger": {
+        "sha256": "657c82c86cb8fd725a9c8119aaa2759218961456508c174cdc0a8547888b7a30",
+        "rowCount": 8833,
+        "rowIdentitySetSha256": "62272c4c3b246ce11f3c655e8b87dc832be3b380baf1a5f8dca07086cdce7962"
+      },
+      "currentBundle": {
+        "rowCount": 50696,
+        "siteHarvestRows": 8512
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-theblackhorsewindsor-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "bbe111156396ca763ef678e27f04c729e6bc5cb0bc5f739a60969be135f036da",
+      "sourceUrl": "https://www.theblackhorsewindsor.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:40:22.468Z",
+      "addedRows": 125,
+      "currentLedger": {
+        "sha256": "abbec03f87e434ff1d04841be0353b1d806ac1c5f90a35fd943ba5cb8583ec3e",
+        "rowCount": 8958,
+        "rowIdentitySetSha256": "220c673cebaaa2acca0041bcfadc4139e26404f7e10ac5818c133006a3ed5af0"
+      },
+      "currentBundle": {
+        "rowCount": 50821,
+        "siteHarvestRows": 8637
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-cherrytreewitham-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "9a35d88f5089608dfa83fe182236f5b61e888cb9f25a0214cdab914f467ce9da",
+      "sourceUrl": "https://www.cherrytreewitham.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:41:17.038Z",
+      "addedRows": 127,
+      "currentLedger": {
+        "sha256": "fc3e0a551e18d2ec3ca331189ee84fa10767edd37613f61390aed6d2e417aa42",
+        "rowCount": 9085,
+        "rowIdentitySetSha256": "593c5cba91ea8111e3998dd41eccc28f70b58bc8588d0ad364abccd89bdb57da"
+      },
+      "currentBundle": {
+        "rowCount": 50948,
+        "siteHarvestRows": 8764
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-theclaypipepub-com-food-drink.json",
+      "sourceEvidenceSha256": "ae6a74571f47b47eeac0c01a5fcb17ed913c7807e4edb94a743351d947a661ee",
+      "sourceUrl": "https://www.theclaypipepub.com/food-drink",
+      "sourceObservedAt": "2026-12-03T01:41:25.919Z",
+      "addedRows": 125,
+      "currentLedger": {
+        "sha256": "9f09487b5338ed4969bb576bde826b442af05c054494b0c4ca63c67c851872a6",
+        "rowCount": 9210,
+        "rowIdentitySetSha256": "11657cfff81d186f6193e117eec55eb639dbc695163006fa62cf88736676b215"
+      },
+      "currentBundle": {
+        "rowCount": 51073,
+        "siteHarvestRows": 8889
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thecrusadernottingham-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "459d64de0ba73054cee69b76841d296920bab37d57b6d05730de8978cb74a9a9",
+      "sourceUrl": "https://www.thecrusadernottingham.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:41:34.585Z",
+      "addedRows": 125,
+      "currentLedger": {
+        "sha256": "bfb081744a7999d76907d002ac0f9e3436bfa88ea7ac56c5d7f742881f9e0cde",
+        "rowCount": 9335,
+        "rowIdentitySetSha256": "19e095386bc31033f27bd37066fc8e1b013357d43b09c534ef424c057e57220b"
+      },
+      "currentBundle": {
+        "rowCount": 51198,
+        "siteHarvestRows": 9014
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-theloggerheadspub-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "d9d97cb3440bb8d9d49a21677a752a36369cf453c67e61cf08d45843c209aab5",
+      "sourceUrl": "https://www.theloggerheadspub.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:41:43.106Z",
+      "addedRows": 125,
+      "currentLedger": {
+        "sha256": "8aeb547a9fc6ca738381175c3718c60446242264b7669352d198c45ccd20625a",
+        "rowCount": 9460,
+        "rowIdentitySetSha256": "1df1f05b4f58fe663d46a5ffc6594996dc29597da6aaaf37790658182d467608"
+      },
+      "currentBundle": {
+        "rowCount": 51323,
+        "siteHarvestRows": 9139
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-newpinchellaston-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "92a2cbe108dced71c267038eb0439993a45ed314d3dfd820440cf1891e4ec8bf",
+      "sourceUrl": "https://www.newpinchellaston.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:42:00.925Z",
+      "addedRows": 124,
+      "currentLedger": {
+        "sha256": "e87104d3eee203e47a791289bab176fd4c93f2187d5a5b654a93f66b58a83b18",
+        "rowCount": 9584,
+        "rowIdentitySetSha256": "65362e41f3eb0a5b602f50cbeb7d0e1f05913c17aa61518ca411af49a6b42219"
+      },
+      "currentBundle": {
+        "rowCount": 51447,
+        "siteHarvestRows": 9263
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-theploughandharrow-uk-food-drink.json",
+      "sourceEvidenceSha256": "e56268261426f194da3827d6f8fc12534325eb587b2bdd3a286c34239e085b26",
+      "sourceUrl": "https://www.theploughandharrow.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:42:09.712Z",
+      "addedRows": 125,
+      "currentLedger": {
+        "sha256": "776769f326ac3b83e0bd47b169699205dd8056b7b3a812401db88f59814766a5",
+        "rowCount": 9709,
+        "rowIdentitySetSha256": "e06c7d35f1c71125600bdec993209581f9e57f3837662401b67b2516103a1fec"
+      },
+      "currentBundle": {
+        "rowCount": 51572,
+        "siteHarvestRows": 9388
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-railwayinn-westbury-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "87eff1cb9aa43f9ae75f202c210fecc195eba7559c72fba45a8b3ba7d6d9d341",
+      "sourceUrl": "https://www.railwayinn-westbury.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:42:18.566Z",
+      "addedRows": 124,
+      "currentLedger": {
+        "sha256": "61ed8c36be85923bb6b0a89a90dde389b694d0f9335a6a88431183e76a8847ef",
+        "rowCount": 9833,
+        "rowIdentitySetSha256": "73a008331d932ac4cca0f0b11fd1442a12e4df9633bea9ddfcac80fdeeaebd20"
+      },
+      "currentBundle": {
+        "rowCount": 51696,
+        "siteHarvestRows": 9512
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-therunninghorseslydiate-pub-food-drink.json",
+      "sourceEvidenceSha256": "e7e9a39eb08d7a7737bbba701d0e82e96ad9171542179efcb6f6b97c0b7ccb74",
+      "sourceUrl": "https://www.therunninghorseslydiate.pub/food-drink",
+      "sourceObservedAt": "2026-12-03T01:42:27.559Z",
+      "addedRows": 139,
+      "currentLedger": {
+        "sha256": "aba1c97d94a6207980ab2d90bf3540bf212baf717f4b0526087e60712890716c",
+        "rowCount": 9972,
+        "rowIdentitySetSha256": "a84eff2d9c4f4df906f1ea4deb772ec6044e3bd87bb790df7af2aeeb9e88884c"
+      },
+      "currentBundle": {
+        "rowCount": 51835,
+        "siteHarvestRows": 9651
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-therumblingwell-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "372aa7c6152779b370f58b3129575b2b9fb7c64b180053bebe4d83aa5bf936b5",
+      "sourceUrl": "https://www.therumblingwell.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:42:36.111Z",
+      "addedRows": 127,
+      "currentLedger": {
+        "sha256": "1aacb578963f3bb087bd1832ec363fce8aafc0e56d0361aa5efeeb67ef5322ae",
+        "rowCount": 10099,
+        "rowIdentitySetSha256": "9d5db5eb6a6a79e86d1e41f8a39ce56bf8d3b186c3b211a4da3e31657e4570a9"
+      },
+      "currentBundle": {
+        "rowCount": 51962,
+        "siteHarvestRows": 9778
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thesouthlodgeripon-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "305f8448d3d439eb4b7731f2b9bcc6ce7b0c2342211cea7dfc3036a7dcf2244f",
+      "sourceUrl": "https://www.thesouthlodgeripon.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:42:45.370Z",
+      "addedRows": 125,
+      "currentLedger": {
+        "sha256": "e02917caa85befa00979c99af19e0cb5c76b97841d7d11cc5276edb7d8c5f7ad",
+        "rowCount": 10224,
+        "rowIdentitySetSha256": "38345085f337e0d5ed3e11768b2e0a5cadcb146aa63a7c986395d22fdfa5a991"
+      },
+      "currentBundle": {
+        "rowCount": 52087,
+        "siteHarvestRows": 9903
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thevinederby-co-uk-drinks.json",
+      "sourceEvidenceSha256": "efc6548f2fc9753333552b8fbae0ab8c9e7086b8110c11ed93cc113efc0a08d8",
+      "sourceUrl": "https://www.thevinederby.co.uk/drinks",
+      "sourceObservedAt": "2026-12-03T01:45:50.964Z",
+      "addedRows": 73,
+      "currentLedger": {
+        "sha256": "36da1b8a95a15797f9e208993f704c40ca025ced1e4cc8a9c8d29402f65b477a",
+        "rowCount": 10297,
+        "rowIdentitySetSha256": "b6e4aea22c7af4f3baf89d9168452290e1bc0caad1da89dc667221e7b827f49e"
+      },
+      "currentBundle": {
+        "rowCount": 52160,
+        "siteHarvestRows": 9976
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thethistleberry-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "8ff50ef1cd8e36d9539735400aace1bc494e913de908565e4f99839ad42271e6",
+      "sourceUrl": "https://www.thethistleberry.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:46:00.349Z",
+      "addedRows": 125,
+      "currentLedger": {
+        "sha256": "e2337ea7914bfbcbf9d62170374467323a278b7a4eb517a4f33c5e14489a0e02",
+        "rowCount": 10422,
+        "rowIdentitySetSha256": "afac7d551df71c6094977f75efbba847a720d1c8097005f0b02ee9cdcf40629a"
+      },
+      "currentBundle": {
+        "rowCount": 52285,
+        "siteHarvestRows": 10101
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thetweseldown-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "e7868a89be4e372f9ab300df9625207678008427e8b63a5ff4933fe407df10a5",
+      "sourceUrl": "https://www.thetweseldown.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:46:09.102Z",
+      "addedRows": 139,
+      "currentLedger": {
+        "sha256": "520f76f93e7e9ef4fda3c7ab72d6566cdd9a2c1b96b5bfa5c3ff2eb0d66ffcc2",
+        "rowCount": 10561,
+        "rowIdentitySetSha256": "96cc50a548c60e4a1540e84aad2ceb156797c241766f8fdbb7dd408f2879aa74"
+      },
+      "currentBundle": {
+        "rowCount": 52424,
+        "siteHarvestRows": 10240
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-welcomeinnperth-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "e009cd4a2e365a1d934d6d0098e3ec5b21f4624340001b17e06b0f897e38d9fd",
+      "sourceUrl": "https://www.welcomeinnperth.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:46:17.819Z",
+      "addedRows": 127,
+      "currentLedger": {
+        "sha256": "955f795f30ebd98dcb0d3bc880575ccb137afa0357205f308bcea3a3a1e9e19c",
+        "rowCount": 10688,
+        "rowIdentitySetSha256": "624f4aafac88acac3d867e642778360ef5744cd5d5f6861a8633ac732e82ff68"
+      },
+      "currentBundle": {
+        "rowCount": 52551,
+        "siteHarvestRows": 10367
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thewhitakersarms-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "2bb6f45728b1004a76a0fd84187f8fe559e6eb4e58d55d1f4fde30d0bb398e6a",
+      "sourceUrl": "https://www.thewhitakersarms.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:46:26.646Z",
+      "addedRows": 125,
+      "currentLedger": {
+        "sha256": "6091c9cbf8897b70903f41bf7c169e3c9e95018a59c47dbbe36c6caf0d7900ce",
+        "rowCount": 10813,
+        "rowIdentitySetSha256": "f1816059886647ca97487d92998bdf240f3e406dbeb5b700c3ff98ccf0985d43"
+      },
+      "currentBundle": {
+        "rowCount": 52676,
+        "siteHarvestRows": 10492
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-whitebullgreateccleston-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "010a1abd718de6f21ec0a12c8cc2793b47f85b2a61ae461311884d3c95d609ca",
+      "sourceUrl": "https://www.whitebullgreateccleston.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:46:35.734Z",
+      "addedRows": 85,
+      "currentLedger": {
+        "sha256": "5b5a300e0a1cfdcecd95ce85aebedb037c9b5cc37b7feda1d41a0eefb86d0064",
+        "rowCount": 10898,
+        "rowIdentitySetSha256": "7ef57e5abb7bfc2414b35ecc49931244e7a1b6b0abf553fad9df245d9772f1f8"
+      },
+      "currentBundle": {
+        "rowCount": 52761,
+        "siteHarvestRows": 10577
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thewindmillkeyworth-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "fe01eaba7578fc5ee32ab376711d02aff2340cae9833692e15a1c36edcecf5dd",
+      "sourceUrl": "https://www.thewindmillkeyworth.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:46:44.503Z",
+      "addedRows": 139,
+      "currentLedger": {
+        "sha256": "ac30ddc1ef641bd0f37468afde181f99d68b11cb33a305c6ebff9ad39590343c",
+        "rowCount": 11037,
+        "rowIdentitySetSha256": "4e5b773b57fc1b3b22fcb725361d01b9e3b14ac61e9378aa05a6f57ad8d6b17f"
+      },
+      "currentBundle": {
+        "rowCount": 52900,
+        "siteHarvestRows": 10716
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thewheatsheafbexhill-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "d392107e780abc4189cf3b2a3b903408b00ee5057d0a09e1b83a8153bc76cc48",
+      "sourceUrl": "https://www.thewheatsheafbexhill.co.uk/food-drink",
+      "sourceObservedAt": "2026-12-03T01:46:53.323Z",
+      "addedRows": 125,
+      "currentLedger": {
+        "sha256": "00ac50654c349d3b9e3dfe92828dc26d6a97552f23268ff4264945f31457921f",
+        "rowCount": 11162,
+        "rowIdentitySetSha256": "218629f8421493bb0406866c8dc6be01fcac90b92165c79581396c47bb041343"
+      },
+      "currentBundle": {
+        "rowCount": 53025,
+        "siteHarvestRows": 10841
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thebullandbutcher-com-wp-content-uploads-bull-and-butcher-drinks-menu-pdf.json",
+      "sourceEvidenceSha256": "7b051345edac0d321f167e534e1bedd40d72ae0c1abcb5101d974104c3c9cabe",
+      "sourceUrl": "https://thebullandbutcher.com/wp-content/uploads/Bull-and-Butcher-Drinks-Menu.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.726Z",
+      "addedRows": 13,
+      "currentLedger": {
+        "sha256": "74229f5c6ce8f2dd7f390c507c3a725b131f25385171489e02851f0a94ba56a3",
+        "rowCount": 11175,
+        "rowIdentitySetSha256": "3c2672bf91b16998f3e3d164d44ad4637f20dbb249f1084bcf0204d7fa31dbd1"
+      },
+      "currentBundle": {
+        "rowCount": 53038,
+        "siteHarvestRows": 10854
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-bundobust-com-wp-content-uploads-2026-11-bundobust-xmas-dec-2026-drinks-menu-pdf.json",
+      "sourceEvidenceSha256": "f0c6fcb993fa43d1015c9706a5bd45d7ac61b79251371e76f12dd5bf908f975f",
+      "sourceUrl": "https://bundobust.com/wp-content/uploads/2026/11/Bundobust-XMAS-DEC-2026-DRINKS-MENU.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.751Z",
+      "addedRows": 17,
+      "currentLedger": {
+        "sha256": "c6d256d150d649661b0cf33b882caef957b8bcf195a1649c3d383bf91dcc526a",
+        "rowCount": 11192,
+        "rowIdentitySetSha256": "e7d3519904099cae16bb830d94ebd9349dec9da97cc18a3af21d67752ca3c5d0"
+      },
+      "currentBundle": {
+        "rowCount": 53055,
+        "siteHarvestRows": 10871
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-courtscardiff-co-uk-wp-content-uploads-2026-02-new-wine-list-march-pdf.json",
+      "sourceEvidenceSha256": "8965855ac29bf82b93658c9078f5e017749eb321e0c7e44705aaca7f416bf077",
+      "sourceUrl": "https://courtscardiff.co.uk/wp-content/uploads/2026/02/NEW-WINE-LIST-MARCH.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.754Z",
+      "addedRows": 48,
+      "currentLedger": {
+        "sha256": "766b9274c9e1abec0a67a006fff7b30e05964b63df28abe1cce545a8cccff3a7",
+        "rowCount": 11240,
+        "rowIdentitySetSha256": "8257007567d5c6463661811d051fbe55c2bc6993632ef91d05289768c8c80dfc"
+      },
+      "currentBundle": {
+        "rowCount": 53103,
+        "siteHarvestRows": 10919
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-darrys-co-uk-app-uploads-2025-09-darrys-drinks-menu-ss26-v5-pdf.json",
+      "sourceEvidenceSha256": "ae138bde459549a6569298cae535a29a745142abc1f4daabd53402fe0d46e545",
+      "sourceUrl": "https://www.darrys.co.uk/app/uploads/2025/09/dArrys-DRINKS-MENU-SS26-V5.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.759Z",
+      "addedRows": 5,
+      "currentLedger": {
+        "sha256": "727d9ffca145f5bea44fe2fa2677c12937b47067f3e773171c03a4d4b61d038f",
+        "rowCount": 11245,
+        "rowIdentitySetSha256": "567b26334d88221056d65448ceea51618119d2d54b0c89ddc92fa6b6947f06a5"
+      },
+      "currentBundle": {
+        "rowCount": 53108,
+        "siteHarvestRows": 10924
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-leithdepot-com-assets-images-drinks-full-drinks-menu-pdf.json",
+      "sourceEvidenceSha256": "d1fc62b4d5a99abc6f6de65dc83df9f477884cb080237560db7a4db657fba477",
+      "sourceUrl": "https://leithdepot.com/assets/images/Drinks/full-drinks-menu.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.772Z",
+      "addedRows": 121,
+      "currentLedger": {
+        "sha256": "c3ba1f7f8bc6d48ba609002b982145b60cf722d76ab09143f972e611c23df584",
+        "rowCount": 11366,
+        "rowIdentitySetSha256": "29f799306ef3993fb3cb8d5d8cec9fda9d981da21c1a3b618fa48d7e4b2ce4c2"
+      },
+      "currentBundle": {
+        "rowCount": 53229,
+        "siteHarvestRows": 11045
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-theparrarms-co-uk-wp-content-uploads-drinks-menupa-26-27-web-pdf.json",
+      "sourceEvidenceSha256": "7674fd59c32e2a128d138087011daa587f8123c12e86111fd2c70bc02cefbefa",
+      "sourceUrl": "https://theparrarms.co.uk/wp-content/uploads/Drinks-MenuPA_26_27_Web.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.781Z",
+      "addedRows": 134,
+      "currentLedger": {
+        "sha256": "461bccdc6543405b5bca6565b90d1fa3f2c33e7fb61ff3c57cd9814e4e9cff93",
+        "rowCount": 11500,
+        "rowIdentitySetSha256": "fde1f5189abafb77dd0e690e74a7857747f1eb80e458b1a4899aaa0e1b36fe3d"
+      },
+      "currentBundle": {
+        "rowCount": 53363,
+        "siteHarvestRows": 11179
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-theolivebranchpub-com-files-ww-spring-20drinks-20list-20-20june-202026-pdf.json",
+      "sourceEvidenceSha256": "6601f802032d690d8492062819d10bcc622b169b51098331f1b6ec85fceeab8e",
+      "sourceUrl": "https://www.theolivebranchpub.com/files/ww/Spring%20Drinks%20List%20-%20June%202026.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.785Z",
+      "addedRows": 51,
+      "currentLedger": {
+        "sha256": "0fbef981b097fc5267a270f2460b6260f7d3448dd76fe56d51e67c96686db025",
+        "rowCount": 11551,
+        "rowIdentitySetSha256": "fbd682999c5f6106346d173819d15555eede50df12fbc2b69ab0755e064298c7"
+      },
+      "currentBundle": {
+        "rowCount": 53414,
+        "siteHarvestRows": 11230
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-plumandpartridge-co-uk-wp-content-uploads-2025-02-pp-drinks-menu-8pp-compressed-1-pdf.json",
+      "sourceEvidenceSha256": "bd1d293b8f92ecf350a506597377b9efb69eac9e0c5e1f90479322230aa630fe",
+      "sourceUrl": "https://plumandpartridge.co.uk/wp-content/uploads/2025/02/PP-DRINKS-MENU-8pp-compressed-1.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.790Z",
+      "addedRows": 58,
+      "currentLedger": {
+        "sha256": "22d014f492c254b856552edd384318f98b05d0bc204c1baf594230f523f3a67c",
+        "rowCount": 11609,
+        "rowIdentitySetSha256": "50aa49f5ac0113746a9a2030de9228aa0c51c1995e393763caf9fe6fde417e41"
+      },
+      "currentBundle": {
+        "rowCount": 53472,
+        "siteHarvestRows": 11288
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-recruitingsergeant-co-uk-media-rs-cocktail-menu-pdf.json",
+      "sourceEvidenceSha256": "0a52b3552ba7f7ead2248a7f0ef1a3918096aabbd174b329e329d30430d00667",
+      "sourceUrl": "https://www.recruitingsergeant.co.uk/media/rs_cocktail_menu.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.794Z",
+      "addedRows": 8,
+      "currentLedger": {
+        "sha256": "860f93eafde4bde965fb1e8c6a1a371e2b25d0c01f225a9f7de20c59f0397c4d",
+        "rowCount": 11617,
+        "rowIdentitySetSha256": "1563fc3c42fedaa83798d7fbbafecc2cddc4a06cd9d32364fd3b6e42f69efc62"
+      },
+      "currentBundle": {
+        "rowCount": 53480,
+        "siteHarvestRows": 11296
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-redlionhinxton-co-uk-wp-content-uploads-2026-06-wine-list-red-lion-hinxton-june-2026-pdf.json",
+      "sourceEvidenceSha256": "259e7f202103fb75bd535af57fbb97390695f7c95bb8ce7f69a312e8e93c9ae6",
+      "sourceUrl": "https://redlionhinxton.co.uk/wp-content/uploads/2026/06/Wine-List-Red-Lion-Hinxton-June-2026.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.795Z",
+      "addedRows": 54,
+      "currentLedger": {
+        "sha256": "134482cd90a8f3b206f02244f69f9a35aed9bef38546c5b518de6e82fe242704",
+        "rowCount": 11671,
+        "rowIdentitySetSha256": "138df9ec83daeaea914ec0f5b64a1fba6f045de68eb62fbbe7cb640fa7cb5638"
+      },
+      "currentBundle": {
+        "rowCount": 53534,
+        "siteHarvestRows": 11350
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-theriflemans-co-uk-wp-content-uploads-2026-11-riflemans-arms-drinks-menu-pdf.json",
+      "sourceEvidenceSha256": "c8c2e88f4382bd4323ea29cd9e16506ebae961fd09be0e48323c7d0cb35db96d",
+      "sourceUrl": "https://theriflemans.co.uk/wp-content/uploads/2026/11/Riflemans-Arms-Drinks-Menu.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.801Z",
+      "addedRows": 6,
+      "currentLedger": {
+        "sha256": "6a9e8636db5904772ff59cd56cad6e60e9414122a356dc70fd94162d503cd0b9",
+        "rowCount": 11677,
+        "rowIdentitySetSha256": "3eede74325d651c6818c44944a502390bb904fbb7f97694c3b24bf394d3a4b67"
+      },
+      "currentBundle": {
+        "rowCount": 53540,
+        "siteHarvestRows": 11356
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-romneyskendal-co-uk-wp-content-uploads-2026-11-romneys-wine-list-2026-pdf.json",
+      "sourceEvidenceSha256": "249c576536214e50f75f46f2123576af69177c69b89f5658b8db4c31ae78a1c3",
+      "sourceUrl": "https://www.romneyskendal.co.uk/wp-content/uploads/2026/11/Romneys_Wine_List_2026.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.802Z",
+      "addedRows": 65,
+      "currentLedger": {
+        "sha256": "12413a5a428f786250d615522f807f08f1330da6c52c7d183fd00948bdc42067",
+        "rowCount": 11742,
+        "rowIdentitySetSha256": "1accb9a5e10a387a7cb2dcd2197f06d4b90217c0980bb8921a11745ca4025d91"
+      },
+      "currentBundle": {
+        "rowCount": 53605,
+        "siteHarvestRows": 11421
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-rylesarms-com-wp-content-uploads-2026-01-wine-menu-26-pdf.json",
+      "sourceEvidenceSha256": "7f1e55f4e0bad082ea6362f7c12cad9ea598bb3037f25d1968674052303c8d50",
+      "sourceUrl": "https://www.rylesarms.com/wp-content/uploads/2026/01/WINE_MENU_26.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.806Z",
+      "addedRows": 31,
+      "currentLedger": {
+        "sha256": "64a538e5b52ca1ccc09f60c1bf4d8a4ae9530141ba56b43e63b95fcc2a64397b",
+        "rowCount": 11773,
+        "rowIdentitySetSha256": "a607fad46aded6d3640d56f187c27dfb9d65fc06c3210d00bc6983088d716882"
+      },
+      "currentBundle": {
+        "rowCount": 53636,
+        "siteHarvestRows": 11452
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thebridgeshoreham-com-uploads-1fa9f2a8-11bf-4fc8-8d00-beabc064f3d1-menu-pdfs-wine-26-5-1778590350857-pdf.json",
+      "sourceEvidenceSha256": "b0798dec2d355b91e19833e6f6179cebf32347a9c7bc3155ba02f1b99ddc59d7",
+      "sourceUrl": "https://www.thebridgeshoreham.com/uploads/1fa9f2a8-11bf-4fc8-8d00-beabc064f3d1/menu-pdfs/wine-26-5-1778590350857.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.815Z",
+      "addedRows": 42,
+      "currentLedger": {
+        "sha256": "85e6b4fd5fd5ef46bc405ad924f3f5897f315e4ae4a5d0bd319e456d4019b5f7",
+        "rowCount": 11815,
+        "rowIdentitySetSha256": "fc2b3576bcea0789fd4941c5fc6e73212792fa07d684d20fce3be02c3c03cc2d"
+      },
+      "currentBundle": {
+        "rowCount": 53678,
+        "siteHarvestRows": 11494
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thechurchhouseinn-pub-wp-content-uploads-2026-03-wine-list-2026-pdf.json",
+      "sourceEvidenceSha256": "cf43848174f7e861148e8fc1b816420e3d1b349ca903ab25a2f77f251071ddfe",
+      "sourceUrl": "https://thechurchhouseinn.pub/wp-content/uploads/2026/03/wine-list-2026.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.817Z",
+      "addedRows": 17,
+      "currentLedger": {
+        "sha256": "201045e8aa7a4e0d7cf6455eee8574284a4693aa8a618a9336cb768b712296a3",
+        "rowCount": 11832,
+        "rowIdentitySetSha256": "144a500e925d73ba75b3a323da20c10187c8e358ea631aefd5259c0541b15546"
+      },
+      "currentBundle": {
+        "rowCount": 53695,
+        "siteHarvestRows": 11511
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thecricketersweston-co-uk-media-24thavp2-the-cricketers-weston-drinks-menu-pdf.json",
+      "sourceEvidenceSha256": "53c09af467788af34ddee9acdebaf1d5ff4d2431b616a297e32e79dea0e64f9a",
+      "sourceUrl": "https://www.thecricketersweston.co.uk/media/24thavp2/the-cricketers-weston-drinks-menu.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.820Z",
+      "addedRows": 114,
+      "currentLedger": {
+        "sha256": "e408189c63cba00b6bceb0415b6348081c3ce839f2f0266bde740051be742e1e",
+        "rowCount": 11946,
+        "rowIdentitySetSha256": "3b524840a0f32c855753a0dc619e52d73e7c3c938a81485aebc834e72b3d473e"
+      },
+      "currentBundle": {
+        "rowCount": 53809,
+        "siteHarvestRows": 11625
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-crownhotelnorfolk-co-uk-wp-content-uploads-2026-11-2026-nov-wine-beer-drinks-menu-pdf.json",
+      "sourceEvidenceSha256": "a626bf45300b34aa81b637de197fde55c5a5e1348152d04f89336a461ecc35df",
+      "sourceUrl": "https://www.crownhotelnorfolk.co.uk/wp-content/uploads/2026/11/2026-nov-wine-beer-drinks-menu.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.830Z",
+      "addedRows": 84,
+      "currentLedger": {
+        "sha256": "81151025c8d0a0f7830be00d7cc41a340dbe0585f9686a2cc2105514990587ea",
+        "rowCount": 12030,
+        "rowIdentitySetSha256": "b9bbbdef32782cae817ea919828addcebc035e893c6c2f8344de5dfe47e159a7"
+      },
+      "currentBundle": {
+        "rowCount": 53893,
+        "siteHarvestRows": 11709
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-crownhotelnorfolk-co-uk-wp-content-uploads-2026-11-2026-nov-cocktail-menu-pdf.json",
+      "sourceEvidenceSha256": "08e70cc6f769c2738f5663cc3a33f3e03af5a8a428071d6a129217d403cda441",
+      "sourceUrl": "https://www.crownhotelnorfolk.co.uk/wp-content/uploads/2026/11/2026-nov-cocktail-menu.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.834Z",
+      "addedRows": 15,
+      "currentLedger": {
+        "sha256": "f5913520a628c71404819b8bd97bd81028ede964ec7973842763ffc927f149d7",
+        "rowCount": 12045,
+        "rowIdentitySetSha256": "0f24dd964f831c2e156ff41e559e1a3cde37b77842319c46b5557ee003ef6b07"
+      },
+      "currentBundle": {
+        "rowCount": 53908,
+        "siteHarvestRows": 11724
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thedabblingduck-co-uk-wp-content-uploads-2026-10-dabbling-duck-wine-list-2026-pdf.json",
+      "sourceEvidenceSha256": "c35dcd38d97cc16d13b458b07a843cdca6c07c314c79b733a636e5ce74231974",
+      "sourceUrl": "https://www.thedabblingduck.co.uk/wp-content/uploads/2026/10/Dabbling-Duck-Wine-List-2026.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.835Z",
+      "addedRows": 73,
+      "currentLedger": {
+        "sha256": "e64e6d6384ac36232c08e0ad783fe370c5fcf1b365d70f6e358c5a9b700b1d49",
+        "rowCount": 12118,
+        "rowIdentitySetSha256": "1a8442fa494a1bc9170ecc6739ca3f692014fd74d8546e7b01ce30fbc9fe7c19"
+      },
+      "currentBundle": {
+        "rowCount": 53981,
+        "siteHarvestRows": 11797
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thecrownatwrinehill-co-uk-wp-content-uploads-2026-01-wine-list-2-pdf.json",
+      "sourceEvidenceSha256": "cda8fcc8bfe7d6cd204a0bad9be3c0a3cb6f22b32206f51439dcfece2cdd623e",
+      "sourceUrl": "https://thecrownatwrinehill.co.uk/wp-content/uploads/2026/01/Wine-list-2.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.839Z",
+      "addedRows": 4,
+      "currentLedger": {
+        "sha256": "2233c7ae9a3c3444be4b796a6f4da015967033f974bc4dd70889adcd6c3f7a93",
+        "rowCount": 12122,
+        "rowIdentitySetSha256": "cce462390f98aa73fd78066f093a9b0ef6c7b9a938052f43857689e1b26a078f"
+      },
+      "currentBundle": {
+        "rowCount": 53985,
+        "siteHarvestRows": 11801
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-devonshirebelper-co-uk-wp-content-uploads-2026-11-devonshire-drinks-menu-pdf.json",
+      "sourceEvidenceSha256": "e1125292966b403e25f1f7df315f159b523ed2f86ec42fa9da93fefe55d1bc13",
+      "sourceUrl": "https://devonshirebelper.co.uk/wp-content/uploads/2026/11/Devonshire-Drinks-Menu.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.842Z",
+      "addedRows": 13,
+      "currentLedger": {
+        "sha256": "08ebe80f1bb7b0194f4bd753154e943326eeb2297ef79bceeb0e4fe4de23ac48",
+        "rowCount": 12135,
+        "rowIdentitySetSha256": "f8ff5698c7e28e9a79c80f0b15d0623c8d976b86680cc648493ac4efe863b1ec"
+      },
+      "currentBundle": {
+        "rowCount": 53998,
+        "siteHarvestRows": 11814
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-foresters-dining-co-uk-app-uploads-2025-10-the-foresters-drinks-menu-ss26-pdf.json",
+      "sourceEvidenceSha256": "90453ded4bedb4e707a1254621ee22d355092da0dd290cf452f9e517fc52449f",
+      "sourceUrl": "https://www.foresters-dining.co.uk/app/uploads/2025/10/The-Foresters-DRINKS-MENU-SS26.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.848Z",
+      "addedRows": 5,
+      "currentLedger": {
+        "sha256": "e22356ec17b2cca338d79ff1a97df79c1467eb58c15efc889a83682140d176a2",
+        "rowCount": 12140,
+        "rowIdentitySetSha256": "9662c83adbd60ed43e19ce785d24bf7d9ae4712ecf2f0ea86b24ac5fea80d99e"
+      },
+      "currentBundle": {
+        "rowCount": 54003,
+        "siteHarvestRows": 11819
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-theploughcoton-co-uk-wp-content-uploads-2025-11-the-plough-wine-menu-october25-v2-pdf.json",
+      "sourceEvidenceSha256": "3d4c65a1305fb4459f35ea70f35fa908536ba232debb874f28f34c5663354fe1",
+      "sourceUrl": "https://theploughcoton.co.uk/wp-content/uploads/2025/11/The-Plough-Wine-Menu-October25-v2.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.862Z",
+      "addedRows": 72,
+      "currentLedger": {
+        "sha256": "6ea1def5c52e7ebe8400bf72622bb1ec75d50b796d3d2a998b02f02f61340d58",
+        "rowCount": 12212,
+        "rowIdentitySetSha256": "c8d11f45e5fe9196a33e6f9c4abb30ede1f215bbd43e190ade00be0bdba23146"
+      },
+      "currentBundle": {
+        "rowCount": 54075,
+        "siteHarvestRows": 11891
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-therabbitrooms-com-wp-content-uploads-2025-01-rabbit-rooms-cocktail-menus-1-2-web-pdf.json",
+      "sourceEvidenceSha256": "87d5105a2679ab973e6c22999bc712c5339c1e2ff4ad4569563eb9a811a9d0c7",
+      "sourceUrl": "https://therabbitrooms.com/wp-content/uploads/2025/01/Rabbit-Rooms-Cocktail-Menus-1.2-Web.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.868Z",
+      "addedRows": 3,
+      "currentLedger": {
+        "sha256": "bfcb7c40ccf5c5227bfdce2c2eb96f40aefff701100544e3ad994e91d5aa244f",
+        "rowCount": 12215,
+        "rowIdentitySetSha256": "695099b547504cfd33322b4adb3578dda7c2f0107a9ca009503e14f116552c82"
+      },
+      "currentBundle": {
+        "rowCount": 54078,
+        "siteHarvestRows": 11894
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-theringanglesey-co-uk-content-files-winter-cocktail-menu-2026-pdf.json",
+      "sourceEvidenceSha256": "bd3ad1cc41ce82411a7ce0a12c241d4c60bfe5cb2e8d9788e2c757b26c1b4470",
+      "sourceUrl": "https://theringanglesey.co.uk/content/files/Winter-Cocktail-Menu-2026.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.871Z",
+      "addedRows": 9,
+      "currentLedger": {
+        "sha256": "cdfc4ddfbe05c7646c3255fa95fedace819c32bd0519c876b2d2281cc738eb7a",
+        "rowCount": 12224,
+        "rowIdentitySetSha256": "bea2305800447d1177832b8c37fbf9048ae53e18ed7868b1698731574fd5d664"
+      },
+      "currentBundle": {
+        "rowCount": 54087,
+        "siteHarvestRows": 11903
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-therustygun-co-uk-app-uploads-2026-05-rusty-gun-drinks-menu-fd-2-pdf.json",
+      "sourceEvidenceSha256": "4fa0ba40b2d5aacb381818cb5f3d03ac195a6a99455470dfb4c34fcacb1e2028",
+      "sourceUrl": "https://www.therustygun.co.uk/app/uploads/2026/05/Rusty-Gun-DRINKS-MENU-FD-2.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.879Z",
+      "addedRows": 6,
+      "currentLedger": {
+        "sha256": "68c612325ec99e3742198b4d98a5c599096c56cf4b1b38d989e6c14a203c7edd",
+        "rowCount": 12230,
+        "rowIdentitySetSha256": "e50939000002d501a5e015c7583899f2b3f7601c05cc4a2a83c7fc747aa250ab"
+      },
+      "currentBundle": {
+        "rowCount": 54093,
+        "siteHarvestRows": 11909
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-sevenstarsledbury-co-uk-wp-content-uploads-may-26-cocktails-and-bar-nibbles-pdf.json",
+      "sourceEvidenceSha256": "35c84015e3646898067d6a83e02ba340a788e09dc35f6d1063403f71685b4909",
+      "sourceUrl": "https://sevenstarsledbury.co.uk/wp-content/uploads/May-26-Cocktails-and-Bar-Nibbles.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.882Z",
+      "addedRows": 17,
+      "currentLedger": {
+        "sha256": "9fc3197d45389d7132fdc8cbb1705e3d4d1fbb1fe33a47dceb9182b1c5a06df5",
+        "rowCount": 12247,
+        "rowIdentitySetSha256": "b5e8a7df9e9c4767f3828528e0ac783807f981171bcb6ceb07bb4c9d10960cb3"
+      },
+      "currentBundle": {
+        "rowCount": 54110,
+        "siteHarvestRows": 11926
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-spicemerchantcrookhamvillage-com-wp-content-uploads-2025-03-cocktail-menu-2025-pdf.json",
+      "sourceEvidenceSha256": "6178c3695a40aefdb0ebcc8982138aa617fa432aa1df6e2b4e41f6e0b7c224fd",
+      "sourceUrl": "https://www.spicemerchantcrookhamvillage.com/wp-content/uploads/2025/03/Cocktail-Menu-2025.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.885Z",
+      "addedRows": 7,
+      "currentLedger": {
+        "sha256": "094b2482310e1b56a2c2ac30433417a641406e63776ad7e3e254d912e97fc36d",
+        "rowCount": 12254,
+        "rowIdentitySetSha256": "1ae17e3260c7d7e3573842c1b7c03571da6acb0ad73ca4b595f10196b586ca3a"
+      },
+      "currentBundle": {
+        "rowCount": 54117,
+        "siteHarvestRows": 11933
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-threehorseshoeshelions-co-uk-wp-content-uploads-2026-02-a4-three-horseshoes-wine-menu-2026-pdf.json",
+      "sourceEvidenceSha256": "90de3970fae1da15187359077a4710daf082ed56f6d6d446ea538c5341667e40",
+      "sourceUrl": "https://threehorseshoeshelions.co.uk/wp-content/uploads/2026/02/A4_Three_Horseshoes_Wine_Menu_2026.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.888Z",
+      "addedRows": 52,
+      "currentLedger": {
+        "sha256": "80bdf5ea2c4552e6e96a3c02ee31daabf6a61edbfe877f68adad9f449ec763cc",
+        "rowCount": 12306,
+        "rowIdentitySetSha256": "5ac1a26c15c115f412a3e5ae292669f2857d4ce7c07e92ca1d597b98fab553c9"
+      },
+      "currentBundle": {
+        "rowCount": 54169,
+        "siteHarvestRows": 11985
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-crouchend-mccaffertysbars-com-wp-content-uploads-sites-31-2025-07-wine-menu-crouch-end-pdf.json",
+      "sourceEvidenceSha256": "677cc3e92b6fcec237fcd5bb529d49c7cc45c91d5aba2af870bbba2a0e577246",
+      "sourceUrl": "https://crouchend.mccaffertysbars.com/wp-content/uploads/sites/31/2025/07/Wine-Menu-Crouch-End.pdf",
+      "sourceObservedAt": "2026-12-03T01:54:49.895Z",
+      "addedRows": 38,
+      "currentLedger": {
+        "sha256": "4c28dcc378910ef5319328e5119241adb5c2d73ac2b651d2db92d5b37b657cab",
+        "rowCount": 12344,
+        "rowIdentitySetSha256": "c685fec0cedfa7e9053e51f0dadfec5f501f2d8856540786b9296ff374cd70f2"
+      },
+      "currentBundle": {
+        "rowCount": 54207,
+        "siteHarvestRows": 12023
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thefarriersarms-com-eat-drink.json",
+      "sourceEvidenceSha256": "0a09ea21b20bc967a1e7f8e109cc74b4b18c4571bc86e0c17896dcef9db9d3f7",
+      "sourceUrl": "https://thefarriersarms.com/eat-drink",
+      "sourceObservedAt": "2026-12-03T01:56:49.749Z",
+      "addedRows": 10,
+      "currentLedger": {
+        "sha256": "7171797e40459e42fd043effc2902642216e0894d63564f29338084b0b9d6def",
+        "rowCount": 12354,
+        "rowIdentitySetSha256": "e3dd684b4f7a3bd602b99e464309aa7a1abafbcfa29e0189a43872dead9f54fb"
+      },
+      "currentBundle": {
+        "rowCount": 54217,
+        "siteHarvestRows": 12033
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-horseandfarrier-com-bar-wine-list.json",
+      "sourceEvidenceSha256": "1f5a8f0f2c33ee97e027dfb5e7ed990d83d346004f3bf344cfa9737e67f5158f",
+      "sourceUrl": "https://www.horseandfarrier.com/bar/wine-list",
+      "sourceObservedAt": "2026-12-03T01:56:49.756Z",
+      "addedRows": 50,
+      "currentLedger": {
+        "sha256": "d6d223bd97720cddde079bfb5448ea00ab3f71d191f7098bdd5326e42ccfe965",
+        "rowCount": 12404,
+        "rowIdentitySetSha256": "df6a9ade96c99995d2d1fe334c87dac4ca2da31560232f563c416fe0a95cce92"
+      },
+      "currentBundle": {
+        "rowCount": 54267,
+        "siteHarvestRows": 12083
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thesalutation-co-uk-bar-wine-list.json",
+      "sourceEvidenceSha256": "d2dc99316ea676801ab831d2f63efc5b212482fac2c9e64d98edbf6c19e5992a",
+      "sourceUrl": "https://www.thesalutation.co.uk/bar/wine-list",
+      "sourceObservedAt": "2026-12-03T01:56:49.774Z",
+      "addedRows": 23,
+      "currentLedger": {
+        "sha256": "7c83927107ba8bec40ab2da07beb410e82ab6a0eba02f9139ff1d7b0dd0a73cf",
+        "rowCount": 12427,
+        "rowIdentitySetSha256": "be776416176404bc6e7fb5d8a284e7c4622c323e786ebf3e4e6c1c1cee37a998"
+      },
+      "currentBundle": {
+        "rowCount": 54290,
+        "siteHarvestRows": 12106
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-abbeybar-co-uk-drinks-menu.json",
+      "sourceEvidenceSha256": "58b9ef5b1e2537fa651d5bbe0c4b7652e73e83b4f71375629ec797056b824db3",
+      "sourceUrl": "https://www.abbeybar.co.uk/drinks-menu/",
+      "sourceObservedAt": "2026-12-03T01:56:49.777Z",
+      "addedRows": 11,
+      "currentLedger": {
+        "sha256": "286c2d63e062406178a36eb8017639134bc7c34a5452c26608355ef9b86ab498",
+        "rowCount": 12438,
+        "rowIdentitySetSha256": "05891a1f0cac45e879bd33edf5f2dfe6a95a54b4386886ddb9372c98f03ea3b5"
+      },
+      "currentBundle": {
+        "rowCount": 54301,
+        "siteHarvestRows": 12117
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-abbeybar-co-uk-wine-list.json",
+      "sourceEvidenceSha256": "ee2770722fbbf8426fc7ef6725bfc1491d8a92342b9f182826185818c263ea9f",
+      "sourceUrl": "https://www.abbeybar.co.uk/wine-list/",
+      "sourceObservedAt": "2026-12-03T01:56:49.778Z",
+      "addedRows": 32,
+      "currentLedger": {
+        "sha256": "3f24002a1f31a38aa65a8f9fc4d4a8a841685acdf7f04a585bac217521030499",
+        "rowCount": 12470,
+        "rowIdentitySetSha256": "716761383e35ecfa1f938d8b2dcfbdce96e16462ceead24d1d2f7216daf03183"
+      },
+      "currentBundle": {
+        "rowCount": 54333,
+        "siteHarvestRows": 12149
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-abbeybar-co-uk-cocktail-list.json",
+      "sourceEvidenceSha256": "60eea0edcd0ee8c9008117a6c22d04fa2f21fc9b82ef63ea015885a18f072505",
+      "sourceUrl": "https://www.abbeybar.co.uk/cocktail-list/",
+      "sourceObservedAt": "2026-12-03T01:56:49.782Z",
+      "addedRows": 15,
+      "currentLedger": {
+        "sha256": "b31b5c44280fed62c23b1492a5c42cadf29b1008093ebaec78b6caf3ce209998",
+        "rowCount": 12485,
+        "rowIdentitySetSha256": "507bddf2ed78e7f9b2c231b868c11bcd0fe7ae14a33d3e22d6d3bc6847b489d4"
+      },
+      "currentBundle": {
+        "rowCount": 54348,
+        "siteHarvestRows": 12164
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-theblueanchorfeering-co-uk-wine-list.json",
+      "sourceEvidenceSha256": "9a136789ddf805bc9d804442609a45569962cf5ca534ceff5ab7a54a7bf657bd",
+      "sourceUrl": "https://www.theblueanchorfeering.co.uk/wine-list/",
+      "sourceObservedAt": "2026-12-03T01:56:49.789Z",
+      "addedRows": 78,
+      "currentLedger": {
+        "sha256": "b3abec884f1d9e896a8b65b7ccd36e3e89f09963bfcd905c951a4126bd4034bf",
+        "rowCount": 12563,
+        "rowIdentitySetSha256": "63cc0ca61b33a7d71993ba78f30bc0d6e3b9e0e950695247ec9acd967229249f"
+      },
+      "currentBundle": {
+        "rowCount": 54426,
+        "siteHarvestRows": 12242
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thecambridgebar-co-uk-full-menus.json",
+      "sourceEvidenceSha256": "06350fb2eb1e722b80ed17f231c80654b4bab4e0de8e23576a39a01b06e8b001",
+      "sourceUrl": "https://thecambridgebar.co.uk/full-menus/",
+      "sourceObservedAt": "2026-12-03T01:56:49.793Z",
+      "addedRows": 8,
+      "currentLedger": {
+        "sha256": "1c80fa6fe5fe936b5fc543cd5edcc911114e9c9ebc8ead1b4c0bce3c210ce725",
+        "rowCount": 12571,
+        "rowIdentitySetSha256": "7df47b4d43e08781d51115f4395b4ded4d5e77ba98f997d6ada862d2cd13ad58"
+      },
+      "currentBundle": {
+        "rowCount": 54434,
+        "siteHarvestRows": 12250
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thedeadpigeon-com-drinks-2.json",
+      "sourceEvidenceSha256": "71d61785238ccfdadfff853dd56b12e4c3699fdc9c27c8b96147ee72cdd8307c",
+      "sourceUrl": "https://www.thedeadpigeon.com/drinks-2/",
+      "sourceObservedAt": "2026-12-03T01:56:49.799Z",
+      "addedRows": 21,
+      "currentLedger": {
+        "sha256": "cb611b7cfe556b0386842fdc4c79744fa9f21227898d7478926459db14ced490",
+        "rowCount": 12592,
+        "rowIdentitySetSha256": "ed73dde4f45343d171ada42715f393d7a110c86058d8cceef09d84c92b4830c0"
+      },
+      "currentBundle": {
+        "rowCount": 54455,
+        "siteHarvestRows": 12271
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-engineinnwalbottle-co-uk-food-drink.json",
+      "sourceEvidenceSha256": "db31c97c0396c287e6499bb9c9feed67fa460f2dda03bca967761ed6a3dcbcac",
+      "sourceUrl": "https://www.engineinnwalbottle.co.uk/food-drink/",
+      "sourceObservedAt": "2026-12-03T01:56:49.807Z",
+      "addedRows": 69,
+      "currentLedger": {
+        "sha256": "b3912bc66918f8c298f41d757d59c921c26b48615fbe5608f1548964fcece5f3",
+        "rowCount": 12661,
+        "rowIdentitySetSha256": "4093e013818fc4a07f8e34e04d09e393508accdecfb967aa861d809824e13545"
+      },
+      "currentBundle": {
+        "rowCount": 54524,
+        "siteHarvestRows": 12340
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-galleyoflorne-co-uk-drink-wine-list.json",
+      "sourceEvidenceSha256": "4bbebd3723c9c871fb6d67291311e5e6e31571de2f524449a53a082b01549aaa",
+      "sourceUrl": "https://www.galleyoflorne.co.uk/drink/wine-list",
+      "sourceObservedAt": "2026-12-03T01:56:49.819Z",
+      "addedRows": 43,
+      "currentLedger": {
+        "sha256": "787c40d25b0bf48eb4f1096c80014e24944af7b2282d2a065883b7f8abc78ec8",
+        "rowCount": 12704,
+        "rowIdentitySetSha256": "5ee7e2f43d0fd098fa84ec2f998af79e2da7ca0fa06c674a27f744b2dae18cb2"
+      },
+      "currentBundle": {
+        "rowCount": 54567,
+        "siteHarvestRows": 12383
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-galleyoflorne-co-uk-drink-whisky-collection.json",
+      "sourceEvidenceSha256": "1fbd3845815e9edd10ce07a5fcbade0d0ceb2bed223cf488d0f3fd7a70318b2e",
+      "sourceUrl": "https://www.galleyoflorne.co.uk/drink/whisky-collection",
+      "sourceObservedAt": "2026-12-03T01:56:49.823Z",
+      "addedRows": 43,
+      "currentLedger": {
+        "sha256": "5ac8f6e502de19b8e26a09b95353ff0f376aa7a3377d769d0fe36b03703a6c11",
+        "rowCount": 12747,
+        "rowIdentitySetSha256": "2f25967d4a9bc0332ea8f3bd967a6b6354f92c24273737a490529ae6369d766a"
+      },
+      "currentBundle": {
+        "rowCount": 54610,
+        "siteHarvestRows": 12426
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-themaltshoveleynsford-co-uk-bar-html.json",
+      "sourceEvidenceSha256": "2b3b0a947f02b46d3fcb352df89df04f297d2354e72ff49c60fda8bc670bc92a",
+      "sourceUrl": "https://www.themaltshoveleynsford.co.uk/bar.html",
+      "sourceObservedAt": "2026-12-03T01:56:49.835Z",
+      "addedRows": 6,
+      "currentLedger": {
+        "sha256": "268ea81a26658e2e194b07592808561b33022c03b09b6f7912cc45aa149bd4b7",
+        "rowCount": 12753,
+        "rowIdentitySetSha256": "032d47e770ef36ae47e89c83786a0b6cc5fa1d17ee58ca64be19ac1b8281039a"
+      },
+      "currentBundle": {
+        "rowCount": 54616,
+        "siteHarvestRows": 12432
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-queensheadpub-co-uk-drinks.json",
+      "sourceEvidenceSha256": "e3fdfeae3021832ebc3dbdd0fad5f1e5aba30d06c94961dd54d2d679a0877f24",
+      "sourceUrl": "https://queensheadpub.co.uk/drinks",
+      "sourceObservedAt": "2026-12-03T01:56:49.843Z",
+      "addedRows": 60,
+      "currentLedger": {
+        "sha256": "d6d0424f6a7c25e33dae8b8312d29e4eb078191b4122072b30e2952cb81dd081",
+        "rowCount": 12813,
+        "rowIdentitySetSha256": "652568b1d7e28e51ae13de9d85042db3bbbdb3d089473fe4d66a990c57f8d555"
+      },
+      "currentBundle": {
+        "rowCount": 54676,
+        "siteHarvestRows": 12492
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-redlionlongwick-co-uk-wine-menu.json",
+      "sourceEvidenceSha256": "ce9a2bf3860ea7b75753c6cb732681b9dc952c9834d66e573fe5bb13be7901b0",
+      "sourceUrl": "https://redlionlongwick.co.uk/wine-menu/",
+      "sourceObservedAt": "2026-12-03T01:56:49.847Z",
+      "addedRows": 38,
+      "currentLedger": {
+        "sha256": "9eb4136e9f8d68ed73f17a75147c0ccf2c3ce49e23844bc0cde6e93e4a4a5727",
+        "rowCount": 12851,
+        "rowIdentitySetSha256": "be46ce4fff64d6b002d39ef8f0f9fae51d260cb9f90fe43645994d45faca04e3"
+      },
+      "currentBundle": {
+        "rowCount": 54714,
+        "siteHarvestRows": 12530
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-ruddyduckpeakirk-co-uk-drinks-menu-html.json",
+      "sourceEvidenceSha256": "6ebe6d4291ca9d90a8ce09f6364d082ab1ce25a339b1f2afa58235ad7db16cb8",
+      "sourceUrl": "https://ruddyduckpeakirk.co.uk/drinks-menu.html",
+      "sourceObservedAt": "2026-12-03T01:56:49.851Z",
+      "addedRows": 2,
+      "currentLedger": {
+        "sha256": "adf7d04a7924743cff02782c8594c461276f7f7cfcb465f382da9c11c6a08873",
+        "rowCount": 12853,
+        "rowIdentitySetSha256": "d033be4ed25b3ceca7bcac2b632ff987a31dd1621877240d87c20660a504706a"
+      },
+      "currentBundle": {
+        "rowCount": 54716,
+        "siteHarvestRows": 12532
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thewaggoninn-co-uk-menus-drinks-menu.json",
+      "sourceEvidenceSha256": "e4523c45f5ae026542fd75923b0e7886cde3c7dc094bc51ae0fdba380f721a72",
+      "sourceUrl": "https://www.thewaggoninn.co.uk/menus/drinks-menu/",
+      "sourceObservedAt": "2026-12-03T01:56:49.854Z",
+      "addedRows": 180,
+      "currentLedger": {
+        "sha256": "9fcc7752db87f3225d6da5bdd33254f41090f9aa0e59b20ae79a968c0dcc35ce",
+        "rowCount": 13033,
+        "rowIdentitySetSha256": "cf58ac227438fc3e50b29a956533dd68f11c26743921445a661405dd0aa6c1cc"
+      },
+      "currentBundle": {
+        "rowCount": 54896,
+        "siteHarvestRows": 12712
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-white-eagle-co-uk-wine-menu.json",
+      "sourceEvidenceSha256": "70cc165ed03bca92f467cc68b8a2040a8fd0fdd675a9208fae5e1291597b84af",
+      "sourceUrl": "https://www.white-eagle.co.uk/wine-menu/",
+      "sourceObservedAt": "2026-12-03T01:56:49.865Z",
+      "addedRows": 108,
+      "currentLedger": {
+        "sha256": "b66c6662bf703ffb2fc5230ef0f8a0bc330fc1b3454c42a25891213837b18afa",
+        "rowCount": 13141,
+        "rowIdentitySetSha256": "41c3d610a11140431f811553ec1a11bd29ce802458e74876bad92569312a86a4"
+      },
+      "currentBundle": {
+        "rowCount": 55004,
+        "siteHarvestRows": 12820
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-tomstap-co-uk-cocktails-wine-whisky-gin.json",
+      "sourceEvidenceSha256": "130055c9c36c9cd125692331495dafa970324adb63f023a3c3095c88bdc1dcc4",
+      "sourceUrl": "https://www.tomstap.co.uk/cocktails-wine-whisky-gin/",
+      "sourceObservedAt": "2026-12-03T01:56:49.872Z",
+      "addedRows": 33,
+      "currentLedger": {
+        "sha256": "575f1ef23eb742b384d18c21b875599b24eafb8a2823efb96fc720ef5f817677",
+        "rowCount": 13174,
+        "rowIdentitySetSha256": "b7748e49dab2d5b11e8c0a535e0adbe2d5d6da2bb359bfa6710d3c701f381501"
+      },
+      "currentBundle": {
+        "rowCount": 55037,
+        "siteHarvestRows": 12853
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thevicinn-com-menus-wine-drinks.json",
+      "sourceEvidenceSha256": "2000e219419c4e928f6cc514269ea7483badb6502653d118a13f9608dce3716f",
+      "sourceUrl": "https://thevicinn.com/menus/wine-drinks/",
+      "sourceObservedAt": "2026-12-03T01:56:49.873Z",
+      "addedRows": 40,
+      "currentLedger": {
+        "sha256": "588dfd8ef42f1d3a347ef13c66bef34147a3ec63819f683339912aa38343f02d",
+        "rowCount": 13214,
+        "rowIdentitySetSha256": "a14400e636206dc6a890800fe22e57c0ae74dc03763cdaf8e213076d18085de9"
+      },
+      "currentBundle": {
+        "rowCount": 55077,
+        "siteHarvestRows": 12893
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-jollysailorsbrancaster-co-uk-media-eyomlole-536771-rum-menu-single-pages-pdf.json",
+      "sourceEvidenceSha256": "c983c48cbeaaa08389a06147e7b53015a10db411105c77bd7fc6b577a452e7cf",
+      "sourceUrl": "https://www.jollysailorsbrancaster.co.uk/media/eyomlole/536771-rum-menu-single-pages.pdf",
+      "sourceObservedAt": "2026-12-03T02:09:21.730Z",
+      "addedRows": 45,
+      "currentLedger": {
+        "sha256": "de3b3a5f819b6fe94d3a6ecd34a74752759f725a908d4a7a1b2d7b4d9414f654",
+        "rowCount": 13259,
+        "rowIdentitySetSha256": "306283228bbb93132b93281a774c9bc85e245e0c6684204ba80affa39d03ae46"
+      },
+      "currentBundle": {
+        "rowCount": 55122,
+        "siteHarvestRows": 12938
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-risingsuncoltishall-co-uk-media-rising-sun-menu-august-2026-pdf.json",
+      "sourceEvidenceSha256": "2ad4ce51a362964fff6299802a798a15ba73b3dc9fb54efc9603bd320c972773",
+      "sourceUrl": "https://www.risingsuncoltishall.co.uk/media/Rising-Sun-Menu-August-2026.pdf",
+      "sourceObservedAt": "2026-12-03T03:17:32.383Z",
+      "addedRows": 55,
+      "currentLedger": {
+        "sha256": "ca7bada82b02115c7d77f7024b25d30fbeec7f5122c1c63d2fe1e0431e217e0e",
+        "rowCount": 13314,
+        "rowIdentitySetSha256": "083dc4fea4e1e818845c01737b0c3d28b243b03f35bcbe7db4585b9b5b2d94e6"
+      },
+      "currentBundle": {
+        "rowCount": 55177,
+        "siteHarvestRows": 12993
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thebullsheadmonyash-co-uk-wp-content-uploads-2026-04-bulls-head-menu-2026-proof-1-pdf.json",
+      "sourceEvidenceSha256": "12979511045d1b377892576660452423af4fbb44f04e21b31d6c4e568e8e948a",
+      "sourceUrl": "https://www.thebullsheadmonyash.co.uk/wp-content/uploads/2026/04/Bulls-Head-Menu-2026-PROOF-1.pdf",
+      "sourceObservedAt": "2026-12-03T03:17:32.420Z",
+      "addedRows": 8,
+      "currentLedger": {
+        "sha256": "fd01dae8e4613f92487cf81d165caf48e93088e86b4b5b33e49a3bddfccfbf65",
+        "rowCount": 13322,
+        "rowIdentitySetSha256": "7584644438b4c495c9828c722ebe893f9d10565f4c0f9c58d09388a26a812bad"
+      },
+      "currentBundle": {
+        "rowCount": 55185,
+        "siteHarvestRows": 13001
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-peatspadeinn-co-uk-files-documents-autumn-20main-20menu-202026-pdf.json",
+      "sourceEvidenceSha256": "fa666e74d48e4c9a770ca705e78299735fbfefa9c6f318b9789aaccd09b4335a",
+      "sourceUrl": "https://www.peatspadeinn.co.uk/files/documents/autumn%20main%20menu%202026.pdf",
+      "sourceObservedAt": "2026-12-03T03:17:32.427Z",
+      "addedRows": 4,
+      "currentLedger": {
+        "sha256": "76df743463cf3e472d1be3d3eef9c7f17521bfd2b015b3b7a717d88861d47333",
+        "rowCount": 13326,
+        "rowIdentitySetSha256": "558209556ecef4a6626eac2413d8b3e4bd266b3aabbcb9f7e1d5debcd71d4dba"
+      },
+      "currentBundle": {
+        "rowCount": 55189,
+        "siteHarvestRows": 13005
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-piltdownman-co-uk-wp-content-uploads-2026-02-dessert-menu-november-2026-pdf.json",
+      "sourceEvidenceSha256": "3cdf737fa0d1d269dd5c2cb7b126fdd631ffcb4dbaa64d3ab49f260d2641e08c",
+      "sourceUrl": "https://piltdownman.co.uk/wp-content/uploads/2026/02/Dessert-menu-November-2026.pdf",
+      "sourceObservedAt": "2026-12-03T03:17:32.431Z",
+      "addedRows": 16,
+      "currentLedger": {
+        "sha256": "44c4d81588ecc60d6afe347177c0f4a038fb109802c250aa20d664695dd651cc",
+        "rowCount": 13342,
+        "rowIdentitySetSha256": "9695c7c20c25ff30d30a6400d7d623206c292283a518ed5b2f576b01de850978"
+      },
+      "currentBundle": {
+        "rowCount": 55205,
+        "siteHarvestRows": 13021
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-oldbellandcrown-co-uk-menus.json",
+      "sourceEvidenceSha256": "940d248bf3d0b28467c63cc5462ea5cccf775fc8b58a1caa0f1f8696beb027d8",
+      "sourceUrl": "https://www.oldbellandcrown.co.uk/menus/",
+      "sourceObservedAt": "2026-12-03T03:20:35.188Z",
+      "addedRows": 63,
+      "currentLedger": {
+        "sha256": "8a88198e45aee0b58b8ae31db1088dccce2d6921a921c135e2ae866b973e6df9",
+        "rowCount": 13405,
+        "rowIdentitySetSha256": "fedef0062b31f3840fc223c261160829b334c30b40e2bf7cd54432c8b9076fb3"
+      },
+      "currentBundle": {
+        "rowCount": 55268,
+        "siteHarvestRows": 13084
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thegreenroomedinburgh-co-uk-wine.json",
+      "sourceEvidenceSha256": "bc08cc5951bddfbcfb8395444cda1de14d182b1852a8bdf92a7fba1fcb2974a8",
+      "sourceUrl": "https://www.thegreenroomedinburgh.co.uk/wine?location=William+Street&menu=wine-by-the-glass",
+      "sourceObservedAt": "2026-12-03T03:20:35.217Z",
+      "addedRows": 1,
+      "currentLedger": {
+        "sha256": "5d23f64e549e51278b4db0d8ed95b5ca76cbbce489ffaa2ba434995f37d4e9f1",
+        "rowCount": 13406,
+        "rowIdentitySetSha256": "33c17d728f08d17e1b1a74a2a196442d6050df0167140549c2e095489d82e70f"
+      },
+      "currentBundle": {
+        "rowCount": 55269,
+        "siteHarvestRows": 13085
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-sun-inn-info-menu-2.json",
+      "sourceEvidenceSha256": "03a1c9598692c5ff160f6e4e5fe5b6543e64ead12162397e63afeccf04a33583",
+      "sourceUrl": "https://sun-inn.info/menu-2/",
+      "sourceObservedAt": "2026-12-03T03:20:35.222Z",
+      "addedRows": 3,
+      "currentLedger": {
+        "sha256": "5e5abf8a31c58377374ff2ea1906de0576bf9597e8bf1625b9653e67e1e9d70f",
+        "rowCount": 13409,
+        "rowIdentitySetSha256": "192d881a298db3ec7f10581caeb23670602d2f85a5c2ca6edef51da69d7a79c2"
+      },
+      "currentBundle": {
+        "rowCount": 55272,
+        "siteHarvestRows": 13088
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-theroyalstandardlymeregis-co-uk-menu-wine-list.json",
+      "sourceEvidenceSha256": "50bbeb6d968d641d74e35f552eb16c7cbfdd91c83204043f16f4dc801ab98f2a",
+      "sourceUrl": "https://www.theroyalstandardlymeregis.co.uk/menu/wine-list/",
+      "sourceObservedAt": "2026-12-03T03:20:35.253Z",
+      "addedRows": 26,
+      "currentLedger": {
+        "sha256": "42387fecb99570f514b2a77f7a73ba7d00d65ee71054f57cfbd0924b1cc2d5a6",
+        "rowCount": 13435,
+        "rowIdentitySetSha256": "ec0f5935ad7a6223a5d52a5558b3626a97d2fd43ba4858287722ef32d0b4fbdb"
+      },
+      "currentBundle": {
+        "rowCount": 55298,
+        "siteHarvestRows": 13114
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-theshoulderofmuttonfulford-com-menu.json",
+      "sourceEvidenceSha256": "5e07bd066660e1a8e1450fc72681e5f560b9205b50bfe29ef30427141e4f4bc3",
+      "sourceUrl": "https://www.theshoulderofmuttonfulford.com/menu",
+      "sourceObservedAt": "2026-12-03T03:20:35.278Z",
+      "addedRows": 6,
+      "currentLedger": {
+        "sha256": "89dc1d0f810d1eae96950aea1436438035713378e56eba7a01abe2d53f47d714",
+        "rowCount": 13441,
+        "rowIdentitySetSha256": "1e120f94c3147bd5c4fb5bb76a31ce7496e4ebe7a9b96934e82516d306a17885"
+      },
+      "currentBundle": {
+        "rowCount": 55304,
+        "siteHarvestRows": 13120
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-lord-crewe-co-uk-wine-dine-cocktail-menu.json",
+      "sourceEvidenceSha256": "aa649db1916d4864c81138b4429ca3f56cbf53df2397c2c4e7ee69f80a54a934",
+      "sourceUrl": "https://www.lord-crewe.co.uk/wine-dine/cocktail-menu/",
+      "sourceObservedAt": "2026-12-03T03:20:35.305Z",
+      "addedRows": 10,
+      "currentLedger": {
+        "sha256": "efbe38378965f7f02e462b0a266f7d1642b61d4dfdbaa89063497f94acd02213",
+        "rowCount": 13451,
+        "rowIdentitySetSha256": "ea2ea4c067dc2e7642083cc463e321f5dbfbeb3a3646c8f7c6f2b558290d5f08"
+      },
+      "currentBundle": {
+        "rowCount": 55314,
+        "siteHarvestRows": 13130
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thewaggoners-co-uk-menus.json",
+      "sourceEvidenceSha256": "3b767bf447709bd5c2d7b7b36ceea94cc63461c3002e616e280a3a64901c98da",
+      "sourceUrl": "https://www.thewaggoners.co.uk/menus",
+      "sourceObservedAt": "2026-12-03T03:20:35.316Z",
+      "addedRows": 6,
+      "currentLedger": {
+        "sha256": "4fc3e36aac6486e3480c77616b41f5d0747e4cbbe915a8b5324813e19f290b67",
+        "rowCount": 13457,
+        "rowIdentitySetSha256": "9c3c2c5ac9cc85f9cba8899a137fa0d1a410ecbac8813cb44e676f18cb0fac7c"
+      },
+      "currentBundle": {
+        "rowCount": 55320,
+        "siteHarvestRows": 13136
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-thecockhemingford-co-uk-menus.json",
+      "sourceEvidenceSha256": "95e3f74dd58aa440a5dabe39f398aa9275dfb6c3a007a3e43982c06eef7424f7",
+      "sourceUrl": "https://thecockhemingford.co.uk/menus",
+      "sourceObservedAt": "2026-12-03T03:24:36.278Z",
+      "addedRows": 3,
+      "currentLedger": {
+        "sha256": "d401cd106362c31eae0571e51d55d9cd061e04d4a5de1aedfb19912ede97b2fc",
+        "rowCount": 13460,
+        "rowIdentitySetSha256": "197f72836e59f45eafa3afc5d06b12080fef3c9e5ccac90a99f7905055d22080"
+      },
+      "currentBundle": {
+        "rowCount": 55323,
+        "siteHarvestRows": 13139
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-03-foxblidworth-co-uk-winter-menu-html.json",
+      "sourceEvidenceSha256": "4ffee9e6433bda4393e9e7aca00d9788234dd9717a95fbce8f249286480b7869",
+      "sourceUrl": "https://www.foxblidworth.co.uk/winter-menu.html",
+      "sourceObservedAt": "2026-12-03T03:24:36.291Z",
+      "addedRows": 15,
+      "currentLedger": {
+        "sha256": "8ecfd1175f5144eafa9abbcd25e88f3046a1c980672534c0b5b3dd3478886004",
+        "rowCount": 13475,
+        "rowIdentitySetSha256": "aeda5637700fb14e5ce211f26e5711930b9b14c94045938e5822f3e8d5ad1950"
+      },
+      "currentBundle": {
+        "rowCount": 55338,
+        "siteHarvestRows": 13154
+      }
+    },
+    {
+      "sourceEvidencePath": "data/uk_prices/later_publications/2026-12-04-white-eagle-co-uk-wine-menu.json",
+      "sourceEvidenceSha256": "8d8527f1c2b5cb26fed33564e23b5c55c00aca14e71014aeb04ddcc3e78229e1",
+      "sourceUrl": "https://www.white-eagle.co.uk/wine-menu/",
+      "sourceObservedAt": "2026-12-04T08:13:34.965Z",
+      "addedRows": 7,
+      "currentLedger": {
+        "sha256": "4560950193a8fa3b3d875813dc950cdaa0e5b569094210882eaf59b0ceaa5f12",
+        "rowCount": 13482,
+        "rowIdentitySetSha256": "5b1f701801793adbcf414a34be5b5abdaa8aa52873fa7b7c516ff82b2f8038d7"
+      },
+      "currentBundle": {
+        "rowCount": 55347,
+        "siteHarvestRows": 13163
+      }
     }
   ],
   "bundleWithdrawals": [
