@@ -656,13 +656,15 @@ describe("Plan public HTTP contract", () => {
     __setMemoryPlanOwnerUserId(id, "plan-host-user");
     await memoryPlanStore.join(id, guest.handle, { userId: guest.userId! });
 
-    const response = await PATCH(new Request(`${URL}/${id}`, {
-      method: "PATCH",
-      headers: { authorization: `Bearer ${body.memberToken}` },
-      body: JSON.stringify({ expectedRouteRevision: 1, stops: [{ venueId: "venue-1f5ygjb" }] }),
-    }), ctx(id));
-    expect(response.status).toBe(200);
-    await finishPlanAlerts();
+    for (const [index, venueId] of ["venue-1f5ygjb", "venue-3h52h", "venue-xjf3n0", "venue-16pnwmm", "venue-1f5ygjb"].entries()) {
+      const response = await PATCH(new Request(`${URL}/${id}`, {
+        method: "PATCH",
+        headers: { authorization: `Bearer ${body.memberToken}` },
+        body: JSON.stringify({ expectedRouteRevision: index + 1, stops: [{ venueId }] }),
+      }), ctx(id));
+      expect(response.status).toBe(200);
+      await finishPlanAlerts();
+    }
     expect(planEffects.send).not.toHaveBeenCalled();
 
     await memoryPushTokenStore.writePlanOwner({ token: guest.handle, platform: "web" }, guest.userId!, 1, guest.handle, undefined, 0);
