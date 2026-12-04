@@ -19,6 +19,8 @@ import {
 import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
 import type { Venue } from "@/lib/venues";
 import { venueAreaLabel } from "@/lib/venueDisplay";
+import { normaliseMapSearchText, prepareMapSearchNames } from "@/lib/mapSearchNameMatch";
+import { venueSearchNames } from "@/lib/venueSearchNames.mjs";
 
 // v3: venue names lost their operator suffix and carry `sourceName` for search.
 // v4: a v3 snapshot could hold the current city as only the shards the map had
@@ -85,6 +87,30 @@ function isCompactIndex(
             (venue as { pintPrice: number }).pintPrice > 0)),
     )
   );
+}
+
+export function unpackPrebuilt(value: unknown): unknown {
+  if (!value || typeof value !== "object" || (value as { version?: unknown }).version !== 1) return value;
+  const compact = value as { cities?: unknown; venues?: unknown };
+  if (!Array.isArray(compact.venues)) return null;
+  const venues = [];
+  for (const row of compact.venues) {
+    if (!Array.isArray(row) || row.length < 4 || row.length > 8 ||
+      !row.slice(0, 4).every((field) => typeof field === "string") ||
+      (row[4] != null && typeof row[4] !== "string") ||
+      (row[5] != null && typeof row[5] !== "string") ||
+      (row[6] != null && typeof row[6] !== "boolean") ||
+      (row[7] != null && typeof row[7] !== "string")) return null;
+    const [id, name, area, cityId, sourceName, venueKind, hasPintPrice, priceObservedAt] = row;
+    const venue = { id, name, area, cityId,
+      ...(sourceName ? { sourceName } : {}),
+      ...(venueKind ? { venueKind } : {}),
+      ...(hasPintPrice ? { hasPintPrice } : {}),
+      ...(priceObservedAt ? { priceObservedAt } : {}),
+    };
+    venues.push({ ...venue, searchNames: prepareMapSearchNames(venueSearchNames(venue)), searchArea: normaliseMapSearchText(area) });
+  }
+  return { cities: compact.cities, venues };
 }
 
 function packFromSlim(cityId: CityId, venues: readonly SlimVenue[]): MapSearchPack {
@@ -185,7 +211,7 @@ export function loadMapSearchIndex(
       timeout = setTimeout(expire, SEARCH_INDEX_TIMEOUT_MS);
     };
     resetTimeout();
-    const prebuilt: unknown = await Promise.race([
+    const downloaded: unknown = await Promise.race([
       fetch(`/data/map-search-index.json?v=${encodeURIComponent(MAP_DATA_REVISION)}`, { signal: controller.signal })
         .then(async (response) => {
           if (!response.ok || !response.body) return null;
@@ -204,6 +230,7 @@ export function loadMapSearchIndex(
         .catch(() => null),
       stalled,
     ]).finally(() => clearTimeout(timeout));
+    const prebuilt = unpackPrebuilt(downloaded);
     if (isCompactIndex(prebuilt, cities)) {
       const cityId = options.currentCityId;
       const current = cityId && options.currentVenues

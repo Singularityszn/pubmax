@@ -41,7 +41,7 @@ import type { UkBasePub } from "@/lib/ukBasePubs";
 import { kebabSlug, normalizeSearchText } from "@/lib/textSlug";
 import { venueSearchNames } from "@/lib/venueSearchNames.mjs";
 import { mapSearchNameTier, mapSearchPintRank, mapSearchVenueScore, type MapSearchIndexResult } from "@/lib/mapSearchIndex";
-import { mapSearchNameTierForQuery, prepareMapSearchQuery } from "@/lib/mapSearchNameMatch";
+import { mapSearchPreparedNameTier, prepareMapSearchNames, prepareMapSearchQuery } from "@/lib/mapSearchNameMatch";
 
 export type { UkBasePubSuggestion };
 export { UK_BASE_SEARCH_GROUP_LABEL } from "@/lib/ukBasePubSearch";
@@ -460,6 +460,23 @@ function buildPubSuggestion(
  * a pub with a verified price ranks above an unpriced pub, and both rank above
  * other venues, within one match tier.
  */
+const preparedVenueNames = new WeakMap<Venue, {
+  id: string;
+  name: string;
+  sourceName: string | undefined;
+  names: string[];
+}>();
+
+function searchNamesForVenue(venue: Venue): string[] {
+  const previous = preparedVenueNames.get(venue);
+  if (previous && previous.id === venue.id && previous.name === venue.name && previous.sourceName === venue.sourceName) {
+    return previous.names;
+  }
+  const names = prepareMapSearchNames(venueSearchNames(venue));
+  preparedVenueNames.set(venue, { id: venue.id, name: venue.name, sourceName: venue.sourceName, names });
+  return names;
+}
+
 function rankPubSuggestions(input: {
   venues: readonly Venue[];
   query: string;
@@ -476,7 +493,7 @@ function rankPubSuggestions(input: {
   const seen = new Set<string>();
   for (const venue of venues) {
     if (!venue.name || seen.has(venue.id)) continue;
-    const tier = mapSearchNameTierForQuery(venueSearchNames(venue), prepared);
+    const tier = mapSearchPreparedNameTier(searchNamesForVenue(venue), prepared);
     if (tier === null) continue;
     seen.add(venue.id);
     pubMatches.push({

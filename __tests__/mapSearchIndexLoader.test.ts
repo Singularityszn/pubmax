@@ -114,6 +114,31 @@ describe("loadMapSearchIndex", () => {
     expect(loadSlimVenuesForCityResult).not.toHaveBeenCalled();
   });
 
+  it("finds names, aliases, areas and priced venues from the compact download", async () => {
+    loadSlimVenuesForCityResult.mockResolvedValue({ rows: [], status: "ready" });
+    const cities = listEnabledCities().map(({ id, displayName }) => ({ id, name: displayName }));
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({
+      version: 1, cities,
+      venues: [
+        ["alias", "The Lamb & Flag", "Covent Garden", "london", "Lamb & Flag - Operator", null, true, "2026-12-01"],
+        ["other", "Grove Alehouse", "Manchester", "manchester"],
+      ],
+    }))));
+    const { loadMapSearchIndex } = await freshLoader();
+    const index = await loadMapSearchIndex();
+    expect(searchMapSearchIndex(index, "lamb flag").map(row => row.id)).toContain("alias");
+    expect(searchMapSearchIndex(index, "operator").map(row => row.id)).toContain("alias");
+    expect(searchMapSearchIndex(index, "covent garden").map(row => row.id)).toContain("alias");
+    expect(searchMapSearchIndex(index, "Grove Alehouse").map(row => row.id)).toContain("other");
+    expect(index.venues.find(row => row.id === "alias")).toEqual({
+      id: "alias", name: "The Lamb & Flag", area: "Covent Garden", cityId: "london",
+      sourceName: "Lamb & Flag - Operator", hasPintPrice: true, priceObservedAt: "2026-12-01",
+      searchNames: ["the lamb and flag", "the lamb flag", "lamb and flag operator", "lamb flag operator"],
+      searchArea: "covent garden",
+    });
+    expect(loadSlimVenuesForCityResult).not.toHaveBeenCalled();
+  });
+
   it("carries only supported pub pint prices into the compact index", async () => {
     loadSlimVenuesForCityResult.mockImplementation(async (cityId) => ({
       rows: cityId === "london" ? [

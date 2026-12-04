@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { Ellipsis, LocateOff, X } from "lucide-react";
 
 import CitySwitcher from "@/components/map/CitySwitcher";
@@ -171,6 +171,17 @@ export default function MobileMapShell({
    */
   sheetsEnabled?: boolean;
 }) {
+  const prefetchedCity = useRef<CityId | null>(null);
+  useEffect(() => {
+    if (!searchProps || prefetchedCity.current === searchProps.cityId) return;
+    prefetchedCity.current = searchProps.cityId;
+    void import("@/lib/mapSearchIndexLoader")
+      .then(({ loadMapSearchIndex }) => loadMapSearchIndex({
+        currentCityId: searchProps.cityId,
+        currentVenues: searchProps.venues,
+      }))
+      .catch(() => { prefetchedCity.current = null; });
+  }, [searchProps]);
   const chromeRef = useRef<HTMLDivElement>(null);
   const restoredSearch = useRef(false);
   const wild = useWildMode();
