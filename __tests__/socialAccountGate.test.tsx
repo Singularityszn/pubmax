@@ -1,4 +1,6 @@
-import { createElement, type ReactNode } from "react";
+// @vitest-environment jsdom
+import { act, createElement, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,6 +13,8 @@ const viewer = vi.hoisted(() => ({
   identityUnavailable: false,
   handle: null as string | null,
 }));
+const persist = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/authResumePersistence", () => ({ browserResumePersistence: { persist } }));
 
 vi.mock("@/components/auth/useViewerSession", () => ({
   useViewerSession: () => ({
@@ -107,4 +111,20 @@ describe("the account gate's first paint", () => {
     viewer.identityResolved = true;
     expect(firstPaint("ready")).toContain("Create your handle");
   });
+});
+
+it("shows an error without reloading when session persistence fails", async () => {
+  Object.assign(viewer, { signedIn: true, identityResolved: true, handle: "alice" });
+  persist.mockResolvedValue(false);
+  sessionStorage.clear();
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  await act(async () => {
+    root.render(createElement(SocialAccountGate, { returnTo: "/social", server: "signed_out" }));
+  });
+  expect(host.textContent).toContain("We couldn't check your account.");
+  expect(sessionStorage.getItem("pubmax:account-gate-reloaded-at")).toBeNull();
+  await act(async () => root.unmount());
+  host.remove();
 });

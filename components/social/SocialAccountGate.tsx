@@ -70,8 +70,8 @@ export default function SocialAccountGate({
   useEffect(() => {
     if (!staleServer || !session) return;
     let live = true;
-    void browserResumePersistence.persist(session, storage("localStorage")).then(() => {
-      if (live && !reloadOnce()) setStuck(true);
+    void browserResumePersistence.persist(session, storage("localStorage")).then((stored) => {
+      if (live && (!stored || !reloadOnce())) setStuck(true);
     });
     return () => {
       live = false;
