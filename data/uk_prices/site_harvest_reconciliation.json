@@ -17624,6 +17624,39 @@
         "siteHarvestRows": 14997
       },
       "bundleSha256": "88b4a1cce6497c527d75913923e053ac14ea9eb2806be688b2f7e8d3d6e770b8"
+    },
+    {
+      "afterLaterPublications": 419,
+      "afterBundleWithdrawals": 13,
+      "currentLedger": {
+        "sha256": "1ec9ab100b06c84af56242d80b2389dceee6b1f368cf814999c6e9189c4d59e7",
+        "rowCount": 15316,
+        "rowIdentitySetSha256": "44f3300cf08374052c35db2d7238af7e8c216f094963510f36d045e3d6ef68fc"
+      },
+      "previousBundle": {
+        "rowCount": 57181,
+        "siteHarvestRows": 14997
+      },
+      "currentBundle": {
+        "rowCount": 57180,
+        "siteHarvestRows": 14997
+      },
+      "bundleSha256": "e8b829b652eaf88feef1b15ef570deb854aabdc98249979feabeb3ec6f85c20d",
+      "previousBundleSha256": "88b4a1cce6497c527d75913923e053ac14ea9eb2806be688b2f7e8d3d6e770b8",
+      "reason": "The base branch removed this drink-price-update input before the rebase. All site-harvest bundle rows remain unchanged.",
+      "removedRows": [
+        {
+          "venueId": "venue-fla5g9",
+          "drinkLabel": "NIMBU PANI RADLER",
+          "category": "beer",
+          "priceGbp": 3.25,
+          "servingSize": "pint",
+          "lane": "drink-price-update",
+          "standing": "listed",
+          "sourceUrl": "https://bundobust.com/wp-content/uploads/2026/04/Bundobust-Drinks-Menu-MARCH-2026-DIGITAL-1.pdf",
+          "observedAt": "2026-07-26T07:12:24.229Z"
+        }
+      ]
     }
   ]
 }
