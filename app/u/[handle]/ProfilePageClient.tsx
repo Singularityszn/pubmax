@@ -6,7 +6,6 @@ import { notFound, useRouter, useSearchParams } from "next/navigation";
 import { use, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import ClaimMomentWelcome from "@/components/profile/ClaimMomentWelcome";
-import MyCrawls from "@/components/plan/MyCrawls";
 import ContributionLanesCard from "@/components/profile/ContributionLanesCard";
 import FirstActionsRow from "@/components/profile/FirstActionsRow";
 import FollowButton from "@/components/profile/FollowButton";
@@ -1644,7 +1643,7 @@ export default function ProfilePageClient({ params }: { params: Promise<{ handle
             </div>
           </div>
 
-          {showProfileSections ? <><ProfileSectionNav showPosts={showProfilePosts} /><MyCrawls /></> : null}
+          {showProfileSections ? <ProfileSectionNav showPosts={showProfilePosts} /> : null}
 
           <div className={`profileContentPane${isOwnProfile ? " profileContentPaneOwn" : ""}`}>
             {isOwnProfile ? (

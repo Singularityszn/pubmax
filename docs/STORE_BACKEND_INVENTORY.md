@@ -230,7 +230,6 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
     "lib/pintDropWithTagsStore.ts",
     "lib/pintDrops.ts",
     "lib/pintDropsStore.ts",
-    "lib/planAccountCrawls.server.ts",
     "lib/planBeaconStore.ts",
     "lib/planCollaborationStore.ts",
     "lib/planCrewIdentity.ts",
