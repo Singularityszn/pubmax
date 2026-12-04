@@ -1,10 +1,11 @@
-import { createElement, type ReactNode } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+// @vitest-environment jsdom
+import { act, createElement, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const reads = vi.hoisted(() => ({
-  rivalry: vi.fn(async () => [{ city: "London" }]),
-  heritage: vi.fn(async () => [{ id: "crawl-1" }]),
+  rivalry: vi.fn(async () => []),
+  heritage: vi.fn(async () => []),
 }));
 
 const viewer = vi.hoisted(() => ({
@@ -16,9 +17,11 @@ const viewer = vi.hoisted(() => ({
 
 vi.mock("next/navigation", () => ({
   redirect: vi.fn(),
+  useRouter: () => ({ prefetch: () => Promise.resolve() }),
 }));
 
 vi.mock("next/link", () => ({
+  useLinkStatus: () => ({ pending: false }),
   default: ({ href, children }: { href: string; children?: ReactNode }) => createElement("a", { href }, children),
 }));
 
@@ -57,11 +60,6 @@ vi.mock("@/lib/socialAlternatives.server", () => ({
   loadSocialAlternatives: async () => undefined,
 }));
 
-vi.mock("@/app/social/SocialPageClient", () => ({
-  default: ({ rivalry, heritageCrawls }: { rivalry: unknown[]; heritageCrawls: unknown[] }) =>
-    createElement("output", null, JSON.stringify({ rivalry, heritageCrawls })),
-}));
-
 import SocialPage from "@/app/social/page";
 
 beforeEach(() => {
@@ -72,46 +70,38 @@ beforeEach(() => {
   reads.heritage.mockClear();
 });
 
-async function renderPage(search: Record<string, string> = {}): Promise<string> {
-  const element = await SocialPage({ searchParams: Promise.resolve(search) });
-  return renderToStaticMarkup(element);
+async function renderPage(): Promise<string> {
+  const element = await SocialPage({ searchParams: Promise.resolve({ tab: "discover" }) });
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  await act(async () => {
+    root.render(element);
+    await import("@/app/discover/DiscoverPageClient");
+  });
+  const html = container.innerHTML;
+  await act(async () => root.unmount());
+  container.remove();
+  return html;
 }
 
-describe("Social server rollback boundary", () => {
-  it("loads public discovery data when rollback is active", async () => {
-    const html = await renderPage({ tab: "discover" });
-
-    expect(html).toContain("London");
-    expect(html).toContain("crawl-1");
-    expect(html).not.toContain("Sign in to use Social");
-  });
-});
-
-describe("Social discover access", () => {
-  beforeEach(() => {
-    vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "1");
-  });
-
-  it("shows Pubs and pints to a signed-out visitor", async () => {
-    const html = await renderPage({ tab: "discover" });
-
-    expect(html).not.toContain("Sign in to use Social");
-    expect(html).toContain("crawl-1");
-  });
-
-  it("shows Pubs and pints to an account without a handle", async () => {
-    Object.assign(viewer, { signedIn: true, signedOut: false, handle: null, server: "needs_handle" });
-    const html = await renderPage({ tab: "discover" });
-
-    expect(html).not.toContain("Create your handle");
-    expect(html).toContain("crawl-1");
-  });
-
-  it("shows Pubs and pints to a claimed account", async () => {
-    Object.assign(viewer, { signedIn: true, signedOut: false, handle: "pintfan", server: "ready" });
-    const html = await renderPage({ tab: "discover" });
-
-    expect(html).not.toContain("Sign in to use Social");
-    expect(html).toContain("crawl-1");
+describe("public discovery access", () => {
+  it.each(["0", "1"])("renders discovery for every account state with launch flag %s", async (flag) => {
+    vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", flag);
+    for (const account of [
+      { signedIn: false, signedOut: true, handle: null, server: "signed_out" },
+      { signedIn: true, signedOut: false, handle: null, server: "needs_handle" },
+      { signedIn: true, signedOut: false, handle: "pintfan", server: "ready" },
+    ]) {
+      Object.assign(viewer, account);
+      const html = await renderPage();
+      expect(html).toContain("Pubs and pints");
+      expect(html).toContain("Browse");
+      expect(html).toContain("socialDiscoverBody");
+      expect(html).not.toContain("Sign in to use Social");
+      expect(html).not.toContain("Create your handle");
+    }
+    expect(reads.rivalry).toHaveBeenCalledTimes(3);
+    expect(reads.heritage).toHaveBeenCalledTimes(3);
   });
 });
