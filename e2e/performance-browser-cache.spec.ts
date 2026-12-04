@@ -35,3 +35,28 @@ test("the performance page keeps the browser cache when the route list includes 
     await once(server, "close");
   }
 });
+
+test("the home measurement uses the map control after a redirect", async ({ page }) => {
+  const { exercisePrimaryAction } = await import("./helpers/webVitals");
+  const server = createServer((request, response) => {
+    if (request.url === "/") {
+      response.writeHead(302, { location: "/map" });
+      response.end();
+      return;
+    }
+    response.writeHead(200, { "content-type": "text/html" });
+    response.end('<main><button class="mapLayersFab">Layers</button></main>');
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("Local redirect server did not start");
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`http://127.0.0.1:${address.port}/`);
+    expect(await exercisePrimaryAction(page, "/")).toBe(true);
+  } finally {
+    server.close();
+    await once(server, "close");
+  }
+});
