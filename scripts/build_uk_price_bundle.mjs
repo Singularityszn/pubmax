@@ -302,6 +302,7 @@ export async function collectRows(report, computedAt) {
   }
 
   // --- lane 3: third parties' price listings, each under its own exception --
+  const baselineDays = ownReadingDays(held.values(), curatedBaselineDays());
   for (const { file, listing } of LISTING_PACKS) {
     if (!existsSync(file)) continue;
     const pack = read(file);
@@ -311,7 +312,7 @@ export async function collectRows(report, computedAt) {
       owners,
       servedRefs: new Set(pubs.map((pub) => pub.ref)),
       venueAliases: existsSync(VENUE_ALIASES) ? read(VENUE_ALIASES).aliases ?? {} : {},
-      baselineDays: curatedBaselineDays(),
+      baselineDays,
       push,
       report,
     });
@@ -459,6 +460,20 @@ export function addSiteHarvestRows(
   }
 }
 
+/**
+ * The newest day each venue's own prices were read: the curated price on
+ * record, or any listed row the pub's own site or a reviewed publish gave.
+ */
+export function ownReadingDays(heldRows, curatedDays) {
+  const days = new Map(curatedDays);
+  for (const row of heldRows) {
+    if (row.standing !== "listed" || (row.lane !== "site-harvest" && row.lane !== "drink-price-update")) continue;
+    const day = typeof row.observedAt === "string" ? row.observedAt.slice(0, 10) : "";
+    if (day && !(days.get(row.venueId) >= day)) days.set(row.venueId, day);
+  }
+  return days;
+}
+
 /** The day each curated venue's own price on record was read, keyed by venue. */
 function curatedBaselineDays() {
   const slim = existsSync(LONDON_SLIM) ? read(LONDON_SLIM) : null;
@@ -477,9 +492,9 @@ function curatedBaselineDays() {
  * THE REGISTRY STILL BINDS. A row reaches the bundle only while the listing's
  * registry row allows reading and its page sits on that row's own host. A row
  * names its drink category, and a Guinndex row, which names none, is beer.
- * A PRICE ON RECORD THAT IS NEWER WINS. A row older than the day a curated
- * venue's own price was read is dropped, so an index snapshot never stands
- * over a fresher figure the sheet already states.
+ * A PRICE ON RECORD THAT IS NEWER WINS. A row older than the day the pub's own
+ * prices were last read (`ownReadingDays`) is dropped, so a listing snapshot
+ * never stands beside a fresher menu from the pub itself.
  */
 export function addListingSiteRows(
   listingRows,

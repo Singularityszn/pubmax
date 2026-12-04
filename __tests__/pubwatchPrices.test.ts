@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { pubWatchPriceRows, pubWatchVenueRef, readPubWatchVenue } from "@/lib/harvest/pubwatch";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { buildPubWatchPack } from "../scripts/build_pubwatch_prices.mjs";
-import { addListingSiteRows } from "../scripts/build_uk_price_bundle.mjs";
+import { addListingSiteRows, ownReadingDays } from "../scripts/build_uk_price_bundle.mjs";
 
 const stamp = (day: string) =>
   `<td class="num small"><span class="badge badge-yellow">PubWatch UK Sourced</span> <span class="muted">${day}</span></td>`;
@@ -56,19 +56,20 @@ describe("buildPubWatchPack", () => {
     );
     expect(pack.counts).toEqual({ pagesRead: 2, pricedPages: 1, rows: 2 });
     expect(new Set(pack.rows.map((row) => row.venueId))).toEqual(new Set(["venue-uk-w257334015"]));
-    expect(pack.rows[0].sourceUrl).toBe("https://pubwatchuk.co.uk/london/venue/london--the-brown-bear--w257334015");
+    expect(pack.rows[0]?.sourceUrl).toBe("https://pubwatchuk.co.uk/london/venue/london--the-brown-bear--w257334015");
   });
 });
 
 describe("addListingSiteRows for PubWatch UK", () => {
-  function run(rows: Record<string, unknown>[]) {
+  function run(rows: Record<string, unknown>[], baselineDays = new Map<string, string>()) {
     const pushed: UkPriceBundleRow[] = [];
     const report = { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0 };
     addListingSiteRows(rows, {
       listing: { sourceId: "pubwatch-uk", publisher: "PubWatch UK" },
       owners: new Map([["n9", "venue-curated-nine"]]),
       servedRefs: new Set(["n9"]),
-      push: (row: UkPriceBundleRow) => pushed.push(row),
+      baselineDays,
+      push: (row) => pushed.push(row),
       report,
     });
     return { pushed, report };
@@ -97,5 +98,24 @@ describe("addListingSiteRows for PubWatch UK", () => {
       observedAt: "2026-11-02",
     });
     expect(report.droppedRefusedHost).toBe(1);
+  });
+
+  it("drops a listing older than the pub's own newest menu read, whatever that menu priced", () => {
+    const ownMenu = {
+      venueId: "venue-curated-nine", category: "wine", priceGbp: 5, lane: "site-harvest", standing: "listed",
+      sourceUrl: "https://pub.example/drinks", publisher: "pub.example", observedAt: "2026-12-02T20:03:24.944Z",
+      basis: null, sampleSize: null,
+    } as UkPriceBundleRow;
+    const days = ownReadingDays([ownMenu], new Map([["venue-other", "2026-10-01"]]));
+    expect(days).toEqual(new Map([["venue-other", "2026-10-01"], ["venue-curated-nine", "2026-12-02"]]));
+    const { pushed, report } = run(
+      [{
+        venueId: "venue-uk-n9", sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--the-pub--n9",
+        category: "beer", drinkLabel: "Lager", servingSize: "Pint", priceGbp: 6.5, observedAt: "2026-08-08",
+      }],
+      days,
+    );
+    expect(pushed).toEqual([]);
+    expect(report.droppedOlderThanOnRecord).toBe(1);
   });
 });

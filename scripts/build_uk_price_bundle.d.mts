@@ -33,6 +33,7 @@ export declare function addSiteHarvestRows(
 export declare function addListingSiteRows(
   listingRows: ReadonlyArray<Record<string, unknown>>,
   options: {
+    listing?: { sourceId: string; publisher: string };
     owners: ReadonlyMap<string, string>;
     servedRefs: ReadonlySet<string>;
     venueAliases?: Record<string, string>;
@@ -41,3 +42,8 @@ export declare function addListingSiteRows(
     report: { droppedRefusedHost: number; droppedUnresolvedVenue: number; droppedOlderThanOnRecord: number };
   },
 ): void;
+
+export declare function ownReadingDays(
+  heldRows: Iterable<UkPriceBundleRow>,
+  curatedDays: ReadonlyMap<string, string>,
+): Map<string, string>;
