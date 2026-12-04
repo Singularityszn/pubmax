@@ -63,7 +63,7 @@ async function paintedPinPrice(page: Page, id: string): Promise<number | null> {
 // the sheet, the pin and its card must agree with whichever it names.
 test("Manchester landing, pub sheet, pin and pin card agree on the landing's listed pint", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/#cheapest-pint-by-city", { waitUntil: "domcontentloaded" });
   const row = page.locator('[data-city="manchester"]');
   await expect(row).not.toContainText("Source read");
   const link = row.locator(".lpHuntCityPub a");
