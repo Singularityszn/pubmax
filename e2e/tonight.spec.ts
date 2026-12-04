@@ -4,10 +4,7 @@ import { storeThemeChoice } from "./helpers/themeClock";
 import { mockReadyEmptyOut, mockTonightSpine, openQuietNight } from "./helpers/tonightFixtures";
 import { TONIGHT_SOURCE_EXPLANATION } from "./helpers/tonightSourceCopy";
 
-// First-class /tonight screen E2E. WebGL-agnostic. Fed by the PRIMARY What's-On
-// spine (/api/whats-on) — same source as the map Tonight lane. Tolerant of a
-// quiet upstream: always assert mount + heading; only exercise filter → map
-// deep-link when rows actually returned.
+// /tonight uses the same What's-On spine as the map Tonight lane.
 
 function watchPageErrors(page: Page): string[] {
   const errors: string[] = [];
