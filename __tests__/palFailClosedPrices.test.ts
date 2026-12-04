@@ -31,7 +31,7 @@ const recordedZoneMedians: Record<string, typeof zoneOne> = {
   "venue-1kt3p9o": zoneOne,
   "venue-1wgngrf": zoneOne,
   "venue-14mrz2z": zoneOne,
-  "venue-4zg2be": zoneTwo,
+  "venue-xwevxs": zoneTwo,
 };
 
 function ask(query: string) {

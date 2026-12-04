@@ -186,6 +186,8 @@ Remove `--dry-run` to write the replay. The date must select the complete final
 sequence of recorded publications. Replay refuses a changed preceding ledger prefix.
 Replay also refuses unrecorded ledger rows before any evidence write, including in
 dry runs. Record the crawl before replaying its captures.
+If replay changes the ledger, rebuild the UK price bundle and run the recorder
+again without `--replay-saved` to audit the rebuilt bundle.
 
 Each candidate JSONL row supplies `sourceUrl` and `drinkLabel` as search terms.
 Prices come from saved text under recognised drinks headings, with explicit servings

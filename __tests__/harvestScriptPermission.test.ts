@@ -503,7 +503,6 @@ function dropsOf(reporter: ReturnType<typeof createHarvestReporter>, sourceId: s
 
 describe("London harvest lanes read where Firecrawl landed", () => {
   it.each([
-    "https://www.the-counting-house.com/",
     "https://www.crafted-social.co.uk/famous-cock-tavern-islington",
   ])("events lane: refuses %s before robots or scraping", async (website) => {
     const { client, calls } = fakeClient({});

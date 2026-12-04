@@ -6,13 +6,26 @@
 // This prevents generator changes from silently replacing the data under review.
 
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { environmentDataRevision } from "../lib/dataRevision.mjs";
 
 const npmCmd = process.platform === "win32" ? "npm.cmd" : "npm";
+const buildEnv = { ...process.env };
+if (!environmentDataRevision(buildEnv)) {
+  try {
+    const manifest = JSON.parse(readFileSync("public/data/venues_slim.manifest.json", "utf8"));
+    if (typeof manifest.revision === "string" && manifest.revision.trim()) {
+      buildEnv.DEPLOYMENT_VERSION = manifest.revision;
+    }
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+}
 
 function runBuild(script) {
   const result = spawnSync(npmCmd, ["run", script], {
     stdio: "inherit",
-    env: process.env,
+    env: buildEnv,
   });
   if (result.error) throw result.error;
   if (result.status !== 0) process.exit(result.status ?? 1);
