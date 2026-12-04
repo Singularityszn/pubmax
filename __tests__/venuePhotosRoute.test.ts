@@ -14,15 +14,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 
+const limitState = vi.hoisted(() => ({ limited: false, unavailable: false }));
+
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
-  return { ...actual, isSupabaseConfigured: () => false, requiresSupabaseStore: () => false };
+  return { ...actual, isSupabaseConfigured: () => limitState.unavailable, requiresSupabaseStore: () => false,
+    checkRateLimitDurableDetailed: async () => ({ verdict: null, reason: "error" }) };
 });
 
-const limitState = vi.hoisted(() => ({ limited: false }));
 vi.mock("@/lib/pintDrops", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/pintDrops")>();
-  return { ...actual, isLimited: async () => limitState.limited };
+  return { ...actual, isLimited: async (...args: Parameters<typeof actual.isLimited>) =>
+    limitState.unavailable ? actual.isLimited(...args) : limitState.limited };
 });
 
 const identityState = vi.hoisted(() => ({
@@ -208,6 +211,7 @@ beforeEach(async () => {
   __resetPintDrops();
   __setVenuePhotoRouteDepsForTest(null);
   limitState.limited = false;
+  limitState.unavailable = false;
   moderatorState.moderator = false;
   dobState.dateOfBirth = "1990-05-04";
   identityState.ok = true;
@@ -364,10 +368,11 @@ describe("posting a photo to a wall", () => {
     expect(response.status).toBe(429);
     expect(storage.uploads).toHaveLength(0);
 
-    const source = await import("node:fs").then(({ readFileSync }) =>
-      readFileSync(`${process.cwd()}/app/api/venue-photos/route.ts`, "utf8"),
-    );
-    expect(source).toContain("failClosed: true");
+    limitState.limited = false;
+    limitState.unavailable = true;
+    const unavailable = await POST(upload(await jpeg()));
+    expect(unavailable.status).toBe(429);
+    expect(storage.uploads).toHaveLength(0);
   });
 });
 

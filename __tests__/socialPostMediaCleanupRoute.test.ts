@@ -4,6 +4,15 @@ import { join } from "node:path";
 
 const state = vi.hoisted(() => ({ detached: 0, orphaned: 0 }));
 const stories = vi.hoisted(() => ({ fail: false }));
+const videos = vi.hoisted(() => ({ calls: 0, fail: false }));
+
+vi.mock("@/lib/socialPostVideoStore", () => ({
+  socialPostVideoStore: () => ({ sweepExpiredUploads: async () => {
+    videos.calls += 1;
+    if (videos.fail) throw new Error("video storage offline");
+    return 0;
+  } }),
+}));
 
 vi.mock("@/lib/socialStoryStore.server", () => ({
   purgeSocialStories: async () => {
@@ -24,6 +33,8 @@ beforeEach(() => {
   state.detached = 0;
   state.orphaned = 0;
   stories.fail = false;
+  videos.calls = 0;
+  videos.fail = false;
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -72,7 +83,7 @@ describe("Social photo cleanup worker", () => {
     expect(state).toEqual({ detached: 0, orphaned: 0 });
   });
 
-  it("still cleans up expired stories during emergency rollback", async () => {
+  it("still cleans up expired stories and videos during emergency rollback", async () => {
     vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "0");
 
     const response = await GET(new Request("http://localhost/api/cron/purge-social-media", {
@@ -81,7 +92,18 @@ describe("Social photo cleanup worker", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true, stories: 0, skipped: "social_rollback" });
+    expect(videos.calls).toBe(1);
     expect(state).toEqual({ detached: 0, orphaned: 0 });
+  });
+
+  it("reports video cleanup failure during emergency rollback", async () => {
+    vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "0");
+    videos.fail = true;
+    const response = await GET(new Request("http://localhost/api/cron/purge-social-media", {
+      headers: { Authorization: "Bearer cron-secret" },
+    }));
+    expect(response.status).toBe(503);
+    expect(videos.calls).toBe(1);
   });
 
   it("has an independent production schedule", () => {

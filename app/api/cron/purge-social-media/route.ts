@@ -35,8 +35,14 @@ export async function GET(request: Request): Promise<Response> {
   if (denied) return denied;
   const stories = await purgeStories();
   if (!isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV])) {
-    if (stories === null) return cleanupUnavailable();
-    return jsonNoStore({ ok: true, stories, skipped: "social_rollback" });
+    try {
+      await socialPostVideoStore().sweepExpiredUploads(20);
+      if (stories === null) return cleanupUnavailable();
+      return jsonNoStore({ ok: true, stories, skipped: "social_rollback" });
+    } catch (error) {
+      log("error", "social_media.cleanup_failed", { detail: reason(error) });
+      return cleanupUnavailable();
+    }
   }
   try {
     const [detached, orphaned, expiredVideoUploads] = await Promise.all([
