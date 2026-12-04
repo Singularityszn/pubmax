@@ -65,3 +65,8 @@ c7354856c41b28f43636502474a1092bad3717ed:__tests__/rateLimitRefusalsUnchargedMig
 
 # launch-video README env template: every value is an empty string
 d35fb69c6d4626fe4cb02df4cfdc52cf6443d26d:video/launch/README.md:generic-api-key:148
+
+# variable assignment, not a secret value
+196a24e8e605948571686452dd15992737a9f148:playwright.config.ts:generic-api-key:80
+c2925b6c4a01a1d932d054e9d468aa5b97d6ec2a:playwright.config.ts:generic-api-key:80
+5d75c8119198ed5ae2ee9164bf32165e80903cf6:playwright.config.ts:generic-api-key:80
