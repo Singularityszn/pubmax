@@ -170,16 +170,39 @@ export function loadMapSearchIndex(
   const pending = (async () => {
     const controller = new AbortController();
     let timeout: ReturnType<typeof setTimeout> | undefined;
+    let expired = false;
+    let expire: () => void = () => {};
+    const stalled = new Promise<null>((resolve) => {
+      expire = () => {
+        expired = true;
+        controller.abort();
+        resolve(null);
+      };
+    });
+    const resetTimeout = () => {
+      if (expired) return;
+      clearTimeout(timeout);
+      timeout = setTimeout(expire, SEARCH_INDEX_TIMEOUT_MS);
+    };
+    resetTimeout();
     const prebuilt: unknown = await Promise.race([
       fetch(`/data/map-search-index.json?v=${encodeURIComponent(MAP_DATA_REVISION)}`, { signal: controller.signal })
-        .then((response) => response.ok ? response.json() : null)
+        .then(async (response) => {
+          if (!response.ok || !response.body) return null;
+          resetTimeout();
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder();
+          let body = "";
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (value.length > 0) resetTimeout();
+            body += decoder.decode(value, { stream: true });
+          }
+          return JSON.parse(body + decoder.decode());
+        })
         .catch(() => null),
-      new Promise<null>((resolve) => {
-        timeout = setTimeout(() => {
-          controller.abort();
-          resolve(null);
-        }, SEARCH_INDEX_TIMEOUT_MS);
-      }),
+      stalled,
     ]).finally(() => clearTimeout(timeout));
     if (isCompactIndex(prebuilt, cities)) {
       const cityId = options.currentCityId;

@@ -18,7 +18,7 @@ for (const width of [1280, 390]) {
         cities,
         venues: [{ id: "venue-review-index-exact", name: "The", area: "Fixture", cityId: "london", venueKind: "pub", pintPrice: 4.7 }],
       };
-      sessionStorage.setItem("pubmax.surface.v1:map-search-index:v7", JSON.stringify({ value, storedAt: Date.now() }));
+      sessionStorage.setItem("pubmax.surface.v1:map-search-index:v8", JSON.stringify({ value, storedAt: Date.now() }));
     }, listEnabledCities().map((city) => ({ id: city.id, name: city.displayName })));
     await page.goto("/map");
     await expectMapLoadingFrameReleased(page);
@@ -58,7 +58,7 @@ for (const width of [1280, 390]) {
       localStorage.setItem("pubmax-tour-v1-done", "1");
       localStorage.setItem("pubmax_onboarding_dismissed", "1");
       sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
-      sessionStorage.setItem("pubmax.surface.v1:map-search-index:v7", JSON.stringify({
+      sessionStorage.setItem("pubmax.surface.v1:map-search-index:v8", JSON.stringify({
         storedAt: Date.now(), value: { cities, venues: rows.map((row) => ({
           id: row.id, name: row.name, cityId: "london", area: "Reviewland", venueKind: "pub",
         })) },

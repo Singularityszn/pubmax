@@ -60,7 +60,7 @@ describe("loadMapSearchIndex", () => {
     const never = new Promise<never>(() => {});
     vi.stubGlobal("fetch", vi.fn(() => stalled === "response"
       ? never
-      : Promise.resolve({ ok: true, json: () => never })));
+      : Promise.resolve(new Response(new ReadableStream({ pull: () => never })))));
     loadSlimVenuesForCityResult.mockImplementation(async (cityId) => ({
       rows: cityId === "london" ? LONDON_PACK : [],
       status: "ready",
@@ -70,6 +70,29 @@ describe("loadMapSearchIndex", () => {
     await vi.advanceTimersByTimeAsync(4000);
     const index = await pending;
     expect(searchMapSearchIndex(index, "Blackfriar").map((result) => result.id)).toContain("venue-eltcmh");
+  });
+
+  it("keeps a progressing index download beyond the idle deadline", async () => {
+    vi.useFakeTimers();
+    const cities = listEnabledCities().map(({ id, displayName }) => ({ id, name: displayName }));
+    const encoded = new TextEncoder().encode(JSON.stringify({
+      cities,
+      venues: [{ id: "slow-pub", name: "Slow Arms", area: "Camden", cityId: "london" }],
+    }));
+    let stream: ReadableStreamDefaultController<Uint8Array>;
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(new ReadableStream<Uint8Array>({
+      start(controller) { stream = controller; },
+    }))));
+    const { loadMapSearchIndex } = await freshLoader();
+    const pending = loadMapSearchIndex();
+    await vi.advanceTimersByTimeAsync(3000);
+    stream!.enqueue(encoded.slice(0, 10));
+    await vi.advanceTimersByTimeAsync(3000);
+    stream!.enqueue(encoded.slice(10));
+    stream!.close();
+    const index = await pending;
+    expect(searchMapSearchIndex(index, "Slow Arms").map((result) => result.id)).toContain("slow-pub");
+    expect(loadSlimVenuesForCityResult).not.toHaveBeenCalled();
   });
 
   it("uses the prebuilt index to find same-name pubs without downloading venue packs", async () => {
