@@ -30,9 +30,6 @@ create trigger social_posts_queue_moderation_update
   for each row when (old.revision is distinct from new.revision)
   execute function public.queue_social_post_moderation();
 
-alter table public.social_posts add constraint social_posts_hashtag_count_check
-  check (cardinality(hashtags) <= 10) not valid;
-
 create or replace function public.create_social_post(
   p_author_profile_id uuid,
   p_author_handle text,

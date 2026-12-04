@@ -8,7 +8,6 @@ language sql stable security definer set search_path='' as $$
     where a.id=p_account and a.ownership_state='active' and p.handle is not null);
 $$;
 
-alter table public.social_posts drop constraint social_posts_hashtag_count_check;
 alter table public.social_posts alter column moderation_state set default 'approved';
 alter table public.social_post_media alter column moderation_state set default 'approved';
 alter table public.social_post_extra_photos alter column moderation_state set default 'approved';
@@ -57,6 +56,7 @@ begin
       or p_byte_size is null or p_photo_alt_text is null))
   then raise exception 'invalid Social photo';
   end if;
+  if cardinality(coalesce(p_tag_handles, '{}')) > 10 then raise exception 'invalid Social tags'; end if;
   if p_media_id is not null then
     select * into v_upload from public.social_post_media_uploads upload
       where upload.media_id=p_media_id and upload.owner_profile_id=p_author_profile_id
@@ -210,7 +210,8 @@ returns setof public.social_posts language plpgsql security definer set search_p
 declare v_post public.social_posts; v_target record; v_upload public.social_post_media_uploads;
 begin
   if p_photo_media_id is null or p_object_key is null or p_sha256 is null
-    or p_width is null or p_height is null or p_byte_size is null or p_photo_alt_text is null then raise exception 'invalid Social photo edit'; end if;
+    or p_width is null or p_height is null or p_byte_size is null or p_photo_alt_text is null
+    or cardinality(coalesce(p_tag_handles,'{}')) > 10 then raise exception 'invalid Social photo edit'; end if;
   select * into v_upload from public.social_post_media_uploads upload
     where upload.media_id=p_photo_media_id and upload.owner_profile_id=p_author_profile_id
       and upload.object_key=p_object_key and upload.sha256=p_sha256 and upload.width=p_width

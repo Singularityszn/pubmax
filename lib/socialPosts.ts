@@ -154,7 +154,7 @@ function parseArea(value: unknown): NightAreaSlug | null | undefined {
 
 function parseHashtags(value: unknown): string[] | null {
   if (value === undefined) return [];
-  if (!Array.isArray(value)) return null;
+  if (!Array.isArray(value) || value.length > 10) return null;
   const tags: string[] = [];
   const seen = new Set<string>();
   for (const raw of value) {
