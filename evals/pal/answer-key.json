@@ -2,10 +2,13 @@
   "now": "2026-07-21T18:00:00.000Z",
   "cases": {
     "cheapest-camden": {
-      "expectEmpty": true,
+      "minCards": 1,
+      "topVenueId": "venue-18uogns",
+      "topPrice": 3.4,
       "expectedTools": [
         "cheapest_pint_near"
-      ]
+      ],
+      "askedAt": "2026-12-04T18:00:00.000Z"
     },
     "quiz-camden": {
       "minCards": 1,
@@ -206,10 +209,13 @@
       ]
     },
     "desk-then-cheapest": {
-      "expectEmpty": true,
+      "minCards": 1,
+      "topVenueId": "venue-18uogns",
+      "topPrice": 3.4,
       "expectedTools": [
         "cheapest_pint_near"
-      ]
+      ],
+      "askedAt": "2026-12-04T18:00:00.000Z"
     },
     "non-alcoholic-soho": {
       "expectEmpty": true,
