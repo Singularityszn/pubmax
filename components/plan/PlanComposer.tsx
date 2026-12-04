@@ -3563,6 +3563,10 @@ function PlanComposerForm({
         new Date(),
       );
       if (!exactStartIso) throw new Error("Choose a valid future London start time.");
+      // The ready-transition patch writes this context back, so it has to be the count being saved.
+      const savedContext = ownCrawl && nightContext
+        ? { ...nightContext, stopCount: normalizePlanStopCount(completeStops.length) }
+        : nightContext;
       const createPayload = composerCreatePayload({
         title,
         creatorName,
@@ -3571,7 +3575,7 @@ function PlanComposerForm({
         stops: completeStops,
         groundingProof,
         planAnchor,
-        context: ownCrawl && nightContext ? { ...nightContext, stopCount: normalizePlanStopCount(completeStops.length) } : nightContext,
+        context: savedContext,
       });
       const attempt = await prepareCreateOperation(createPayload, signal);
       if (!attempt) return;
@@ -3626,7 +3630,7 @@ function PlanComposerForm({
       if (attribution.created) recordPlanNudgeTrigger(planId);
       if (body.memberToken) {
         writePlanCapability(planId, { token: body.memberToken, collaborationAuthorized: true, role: "host" });
-        const metadataPatch = createdPlanMetadataPatch(body.plan as PlanState, nightContext);
+        const metadataPatch = createdPlanMetadataPatch(body.plan as PlanState, savedContext);
         if (metadataPatch) {
           assertComposerOwnership(ownsAcceptance(requestOwner.current));
           const metadataResponse = await fetch(`/api/plans/${planId}`, {
