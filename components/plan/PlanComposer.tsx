@@ -1044,9 +1044,13 @@ function projectComposerRecovery(
     : needsPreview && previewStops?.length ? {
       ...routeRecovery,
       envelope: null,
-      route: composerRoutePreview(previewStops,
-        useSessionCandidateDate ? resolved.planDraft?.savedAt ?? undefined : routeRecovery.route?.savedAt,
-        resolved.intent.explicitNightContext, handEditedContext),
+      route: {
+        ...composerRoutePreview(previewStops,
+          useSessionCandidateDate ? resolved.planDraft?.savedAt ?? undefined : routeRecovery.route?.savedAt,
+          resolved.intent.explicitNightContext, handEditedContext),
+        planAnchor: handEditedContext && !routeRecovery.ambiguous && !routeRecovery.conflicting
+          ? routeRecovery.route.planAnchor : null,
+      },
     } : routeRecovery;
   let handoff: ComposerHydration | null = null;
   try {
@@ -4290,7 +4294,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null }: {
     } catch { return null; }
   }, [records, accountGeneration]);
   const acceptedOwner = useMemo(() => records
-    ? { ...records, identity: recovery?.handoff?.acceptedAnchor ?? null } : null, [records, recovery]);
+    ? { ...records, identity: recovery?.routeWins ? null : recovery?.handoff?.acceptedAnchor ?? null } : null, [records, recovery]);
   const recoveredDraft = recovery?.recoveredDraft ?? null;
   const recoveredRouteDraft = recovery?.route.route ?? null;
   const handoff = recovery?.handoff ?? null;
