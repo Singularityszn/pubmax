@@ -279,6 +279,7 @@ export default function PlanInviteRsvp({
   const [committedStatus, setCommittedStatus] = useState<RsvpStatus | null>(null);
   const [pendingReaction, setPendingReaction] = useState<ReactionKey | null>(null);
   const [reactionError, setReactionError] = useState<string | null>(null);
+  const viewerId = useRef<string | null>(user?.id ?? null);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
 
@@ -314,6 +315,7 @@ export default function PlanInviteRsvp({
   }, [memberToken, planId]);
 
   useEffect(() => {
+    viewerId.current = user?.id ?? null;
     let cancelled = false;
     setReactions((current) => ({ ...current, mine: [] }));
     if (!accountReady) return;
@@ -508,6 +510,7 @@ export default function PlanInviteRsvp({
         return;
       }
       if (!accountReady) return;
+      const started = viewerId.current;
       setPendingReaction(reaction);
       setReactionError(null);
 
@@ -517,17 +520,23 @@ export default function PlanInviteRsvp({
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ reaction }),
         });
+        if (viewerId.current !== started) {
+          discardBody(res);
+          return;
+        }
         if (!res.ok) {
           discardBody(res);
           setReactionError(res.status === 429 ? "Slow down a moment." : "Couldn't save that reaction.");
           return;
         }
         const data = (await res.json()) as { summary?: ReactionSummary };
+        if (viewerId.current !== started) return;
         if (data.summary) {
           setReactions(data.summary);
           trackEvent("invite_reaction_toggled", { reaction, active: data.summary.mine.includes(reaction) });
         }
       } catch {
+        if (viewerId.current !== started) return;
         setReactionError("Couldn't save that reaction.");
       } finally {
         setPendingReaction(null);
