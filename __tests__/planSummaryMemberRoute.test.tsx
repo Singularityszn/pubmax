@@ -245,7 +245,7 @@ describe("the route preview ask", () => {
     expect(JSON.parse(String(patch?.[1]?.body))).toMatchObject({ expectedRouteRevision: 2 });
   });
 
-  it("blocks edits during refresh and keeps a draft created while it waits", async () => {
+  it("discards a stale draft created during refresh without overwriting the saved route", async () => {
     const initial = memberState(["The George", "The Swan", "The Crown"], 1);
     const saved = memberState(["The George", "The Lamb", "The Crown"], 2);
     let resolveRefresh!: (response: Response) => void;
@@ -273,11 +273,45 @@ describe("the route preview ask", () => {
       window.dispatchEvent(new StorageEvent("storage", { key, oldValue: null, newValue: oldValue, storageArea: localStorage }));
       resolveRefresh(jsonResponse(saved));
     });
-    expect([...container.querySelectorAll(".planStop__name")].map((stop) => stop.textContent)).toEqual(["The George", "The Crown"]);
+    expect([...container.querySelectorAll(".planStop__name")].map((stop) => stop.textContent)).toEqual(["The George", "The Lamb", "The Crown"]);
     const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route changes");
-    await act(async () => save!.click());
-    const patch = fetchMock.mock.calls.find(([, init]) => init?.method === "PATCH");
-    expect(JSON.parse(String(patch?.[1]?.body))).toMatchObject({ expectedRouteRevision: 2 });
+    if (save && !save.disabled) await act(async () => save.click());
+    expect(fetchMock.mock.calls.some(([, init]) => init?.method === "PATCH")).toBe(false);
+    expect(localStorage.getItem(key)).toBeNull();
+  });
+
+  it("unblocks editing when a save finishes before a cross-tab refresh", async () => {
+    const initial = memberState(["The George", "The Swan", "The Crown"], 1);
+    const saved = memberState(["The George", "The Crown"], 2);
+    let resolveRefresh!: (response: Response) => void;
+    let resolveSave!: (response: Response) => void;
+    const refresh = new Promise<Response>((resolve) => { resolveRefresh = resolve; });
+    const saveResponse = new Promise<Response>((resolve) => { resolveSave = resolve; });
+    let refreshing = false;
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>(async (_input, init) => {
+      if (init?.method === "PATCH") return saveResponse;
+      return refreshing ? refresh : jsonResponse(initial);
+    }));
+    await mountWithMemberRead(initial);
+    await act(async () => editControl().click());
+    await vi.waitFor(() => expect(container.querySelector('button[aria-label="Remove The Swan"]')).not.toBeNull());
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Remove The Swan"]')!.click());
+    const save = [...container.querySelectorAll("button")].find((button) => button.textContent === "Save route changes")!;
+    await act(async () => save.click());
+    const key = `${PLAN_PENDING_ROUTE_PREFIX}${PLAN}`;
+    const oldValue = localStorage.getItem(key);
+    refreshing = true;
+    await act(async () => {
+      localStorage.removeItem(key);
+      window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue: null, storageArea: localStorage }));
+    });
+    await act(async () => resolveSave(jsonResponse(saved)));
+    expect(editControl().disabled).toBe(false);
+    await act(async () => resolveRefresh(jsonResponse(initial)));
+    expect(renderedStops()).toEqual(["The George", "The Crown"]);
+    expect(editControl().disabled).toBe(false);
+    await act(async () => editControl().click());
+    expect(container.querySelector('button[aria-label="Remove The Crown"]')).not.toBeNull();
   });
 
   it("warns and keeps editing blocked when the route refresh fails", async () => {

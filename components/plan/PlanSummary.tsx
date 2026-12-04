@@ -435,6 +435,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
       if (event.storageArea === window.localStorage && (event.key === pendingRouteKey(planId) || event.key === null) && event.newValue === null && readPendingRoute(planId) === null) {
         const currentRequest = ++request;
         routeRefreshVersion.current += 1;
+        const refreshVersion = routeRefreshVersion.current;
         routeRefreshBlocked.current = true;
         setRefreshingRoute(true);
         setLocalStops(canonicalStops);
@@ -444,10 +445,9 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
           const canonical = canonicalStateFromBody(await response.json());
           const revision = routeRevisionFromPlanState(canonical);
           if (!canonical || revision === null) throw new Error();
-          if (!active || currentRequest !== request) return;
+          if (!active || currentRequest !== request || refreshVersion !== routeRefreshVersion.current) return;
           const stops = orderedRouteStops(cleanStops(canonical.stops));
-          const draft = parsePendingRoute(readPendingRoute(planId));
-          if (draft) writePendingRoute(planId, { ...draft, expectedRouteRevision: revision });
+          const draft = livePendingRoute(parsePendingRoute(readPendingRoute(planId)), revision);
           onAdoptCanonical(canonical);
           setSavedRevision(revision);
           setCanonicalStops(stops);
@@ -457,7 +457,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
           setRefreshingRoute(false);
           setNotice(null);
         }).catch(() => {
-          if (!active || currentRequest !== request) return;
+          if (!active || currentRequest !== request || refreshVersion !== routeRefreshVersion.current) return;
           setNotice({ tone: "error", text: "Could not refresh the saved route. Refresh the plan before editing." });
         });
       }
@@ -545,6 +545,9 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
 
   function adoptCanonical(canonical: PlanState): void {
     const savedStops = orderedRouteStops(cleanStops(canonical.stops));
+    routeRefreshVersion.current += 1;
+    routeRefreshBlocked.current = false;
+    setRefreshingRoute(false);
     onAdoptCanonical(canonical);
     setSavedRevision(routeRevisionFromPlanState(canonical) ?? routeRevision);
     setCanonicalStops(savedStops);
