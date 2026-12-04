@@ -99,7 +99,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   If you logged a qualifying public pint, the card includes your cheapest one across all cities, with its receipt and logged day. Anonymous and friends-only drops are excluded. A hidden, deleted or restricted drop loses its receipt from the card. The dated count stays. Old links follow a handle rename. Withdrawn or deleted accounts no longer show a card. Sharing opens the device's share sheet or copies the text and link. If sharing fails after preparing the link, tap again to share the retained link.
 
-  Your own profile also shows **Points**, your level, and the points needed for the next level. Open **How points work** for the scoring summary. Only you can read your breakdown. If some records fail to load, the card warns that the total may be low.
+  Your own profile also shows **Points**, your level, and the points needed for the next level. Your account, profile details, approved memories, pub ratings and eligible Plans can earn points. Open **Profile** in the card to see your profile points, and **How points work** for the scoring summary. Only you can read your breakdown. If some records fail to load, the card warns that the total may be low.
 
   Both the price form and Pint Drop form show positive price awards after saving. The [price points rule](docs/rules/lib-prices-trust-and-drinks.md#price-points) explains bonuses, limits, moderation, and historical scoring.
 
@@ -113,11 +113,11 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   Each challenge earns points when you finish it with proven visits. One rotation through all sets selects the challenge of the month, using London time. Finishing a challenge during its selected month doubles its points. The last target's first proof date sets the finish date. Missing proof dates prevent the monthly bonus. The Pint Drop and venue alias reads must both succeed for the bonus. District and letter-area bonuses also use proven visits.
 
-  Open **See you and your mates** from your points card or Social to reach `/social/leaderboard`. The board ranks you and your mutual follows by all-time points and shows each person's level. Equal totals share a place. Blocks, mutes and withdrawn handles exclude mates. A private profile can appear to its mutual mates.
+  Open **See you and your mates** from your points card or Social to reach `/social/leaderboard`. The board ranks you and your mutual follows by points and shows each person's level. Other people's standings exclude Plan points and count only approved memories visible to you with the author's name shown. Your own standing includes your eligible Plan points and approved memories. Equal totals share a place. Blocks, mutes and withdrawn handles exclude mates. A private profile can appear to its mutual mates.
 
   The board checks your first 50 mutual follows by handle and says when that limit applies. If some records fail to load, it warns that totals may be low. A failed relationship or moderation check makes the board unavailable. **Back to Social** returns to Social.
 
-  Open **Your leagues** from the mates' board to reach `/social/leagues`. Start a league or join one with an invite code. A league holds up to 20 people, and you can be in up to 10. Each league page ranks visible members by points and shows the invite code and a link to copy. To invite someone through Messages, choose **Invite a mate**. Select a mutual mate and choose **Send invite**.
+  Open **Your leagues** from the mates' board to reach `/social/leagues`. Start a league or join one with an invite code. A league holds up to 20 people, and you can be in up to 10. Each league page ranks visible members by points using the same standing rules as the mates' board. It shows the invite code and a link to copy. To invite someone through Messages, choose **Invite a mate**. Select a mutual mate and choose **Send invite**.
 
   Blocks and mutes either way prevent invitation delivery, and the app checks them again when you send. An invitation link keeps its destination through sign-in, signup and handle claiming. The owner can swap the code, which stops the old code and link, or delete the league. Other members can leave. Blocks and mutes either way hide a member, and a private profile shows only to its mates.
 

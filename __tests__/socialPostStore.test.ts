@@ -29,6 +29,34 @@ function fields(overrides: Record<string, unknown> = {}) {
 }
 
 describe("Social post store visibility and feeds", () => {
+  it("counts only memories visible and attributable to each viewer", async () => {
+    const store = createMemorySocialPostStore();
+    const publicPost = await store.create(alice, fields({ visibility: "public" }));
+    const friendsPost = await store.create(alice, fields({ visibility: "friends" }));
+    const privatePost = await store.create(alice, fields({ visibility: "private" }));
+    await store.create(alice, fields({ visibility: "public", nameHidden: true }));
+    await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
+    expect(await store.approvedMemoryDates(alice.profileId, "other")).toEqual([publicPost.createdAt]);
+    expect(await store.approvedMemoryDates(alice.profileId, "mutual")).toEqual([publicPost.createdAt, friendsPost.createdAt]);
+    expect(await store.approvedMemoryDates(alice.profileId, "self")).toHaveLength(4);
+    expect(privatePost.visibility).toBe("private");
+  });
+
+  it("dates an author's memories only once moderation approves them", async () => {
+    const store = createMemorySocialPostStore();
+    const post = await store.create(alice, fields());
+    await store.create(alice, fields({ kind: "feature_request" }));
+    const flagged = await store.create(bob, fields({ body: "Flag me" }));
+    expect(await store.approvedMemoryDates(alice.profileId)).toEqual([]);
+    await store.processModerationQueue({
+      moderate: async ({ postId }) => ({ decision: postId === flagged.id ? "needs_review" : "approved" }),
+    });
+    expect(await store.approvedMemoryDates(alice.profileId)).toEqual([post.createdAt]);
+    expect(await store.approvedMemoryDates(bob.profileId)).toEqual([]);
+    expect(await store.remove(post.id, alice, 0, "remove-memory-1234")).toBe(true);
+    expect(await store.approvedMemoryDates(alice.profileId)).toEqual([]);
+  });
+
   it("preserves legacy dual media on edits but refuses a new photo beside a video", async () => {
     const post = await createMemorySocialPostStore().create(alice, fields());
     const photo = { mediaId: "legacy-photo", altText: "A pub" };

@@ -392,7 +392,7 @@ describe("which price a reader is handed for one pub and one drink", () => {
     const published = parseUkPriceBundleRows(JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8")));
     const tonicHalf = { ...listed, priceGbp: 2.6, drinkLabel: "~ 1/2 pint Tonic, Slim Tonic, Ginger Ale / Beer" };
     const bottle = defined(published.find((row) => row.drinkLabel === "Efes (33cl)"));
-    const pint = defined(published.find((row) => row.drinkLabel === "Inches Cider" && row.servingSize === "pint"));
+    const pint = defined(published.find((row) => row.drinkLabel === "White Eagle Lager" && row.servingSize === "pint"));
     // One reading of one pub. The lager half is Lore of the Land's printed line.
     const reading = { venueId: tonicHalf.venueId, sourceUrl: tonicHalf.sourceUrl, publisher: tonicHalf.publisher, observedAt: tonicHalf.observedAt };
     const lagerHalf = { ...tonicHalf, priceGbp: 4.05, drinkLabel: "Paulaner Lager Helles 4.9% 1/2 Pint" };
@@ -401,7 +401,7 @@ describe("which price a reader is handed for one pub and one drink", () => {
     const rows = [...notPints, { ...pint, ...reading }];
     for (const order of [rows, [...rows].reverse()]) {
       expect(bundlePricesForCategory(order, "beer").listed).toMatchObject({
-        priceGbp: 5.95, drinkLabel: "Inches Cider", servingSize: "pint",
+        priceGbp: 5.9, drinkLabel: "White Eagle Lager", servingSize: "pint",
       });
     }
     expect(bundlePricesForCategory(notPints, "beer").listed).toBeNull();

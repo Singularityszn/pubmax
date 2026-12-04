@@ -601,7 +601,25 @@ describe("site-harvest withdrawal reconciliation", () => {
 
   it("accounts for each later publication without replacing the historical ledger", () => {
     const lines = ledgerText.trimEnd().split("\n");
+    // One row per line, so the rows parsed from a prefix of lines are that prefix of `rows`.
+    expect(lines).toHaveLength(rows.length);
+    const prefixEntries = lines.map((line) => ({
+      line,
+      identity: rowIdentitySha256(JSON.parse(line) as SiteHarvestLedgerRow),
+    }));
     let previousCount = reconciliation.postReconciliationPublication.currentLedger.rowCount;
+    const prefixHash = createHash("sha256");
+    const sortedPrefixIdentities: string[] = [];
+    let prefixCount = 0;
+    const extendPrefix = (count: number) => {
+      for (const { line, identity } of prefixEntries.slice(prefixCount, count)) {
+        prefixHash.update(`${line}\n`);
+        const at = sortedPrefixIdentities.findIndex((known) => known > identity);
+        sortedPrefixIdentities.splice(at === -1 ? sortedPrefixIdentities.length : at, 0, identity);
+        prefixCount += 1;
+      }
+    };
+    extendPrefix(previousCount);
     for (const publication of reconciliation.laterPublications) {
       const evidenceText = readFileSync(join(ROOT, publication.sourceEvidencePath), "utf8");
       const evidence = JSON.parse(evidenceText) as { rows: SiteHarvestLedgerRow[] };
@@ -613,11 +631,11 @@ describe("site-harvest withdrawal reconciliation", () => {
       expect(additions.every((row) =>
         row.sourceUrl === publication.sourceUrl && row.observedAt === publication.sourceObservedAt,
       )).toBe(true);
-      const publicationText = `${lines.slice(0, publication.currentLedger.rowCount).join("\n")}\n`;
+      extendPrefix(publication.currentLedger.rowCount);
       expect(publication.currentLedger).toEqual({
-        sha256: sha256(publicationText),
-        rowCount: parseSiteHarvestLedgerText(publicationText).length,
-        rowIdentitySetSha256: identitySetSha256(parseSiteHarvestLedgerText(publicationText)),
+        sha256: prefixHash.copy().digest("hex"),
+        rowCount: prefixCount,
+        rowIdentitySetSha256: sha256(`${sortedPrefixIdentities.join("\n")}\n`),
       });
       previousCount = publication.currentLedger.rowCount;
     }
