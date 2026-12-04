@@ -34,6 +34,19 @@ export const metadata: Metadata = {
   description: "Check sourced London pub listings for tonight on PUBMAXX, with map links when available.",
   alternates: { canonical: "/tonight" },
   robots: { index: false, follow: false },
+  openGraph: {
+    title: "Tonight in London",
+    description: "Join your friends on PUBMAXX tonight.",
+    type: "website",
+    url: "/tonight",
+    images: [{ url: "/tonight/opengraph-image", width: 1200, height: 630, alt: "Tonight in London on PUBMAXX" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Tonight in London",
+    description: "Join your friends on PUBMAXX tonight.",
+    images: ["/tonight/opengraph-image"],
+  },
 };
 
 export const runtime = "nodejs";
