@@ -1,4 +1,4 @@
--- Rollback of 0296. Drops the two rating handle indexes.
+-- Rollback of 0297. Drops the two rating handle indexes.
 --
 -- Costs only the speed of the points read: counting one person's drink and pub
 -- ratings goes back to walking the primary key or scanning the table. No row
