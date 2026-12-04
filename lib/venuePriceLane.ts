@@ -259,7 +259,9 @@ export function venuePriceLane(
   // AND A MODELLED FIGURE IS LAST, below every price somebody observed. It is
   // still a lane rather than nothing, because a pub we can say something honest
   // about is better than a blank.
-  const old = venueOldListedPrice(venue, bundle, now);
+  const old = sourcedPrice && !sourced && cheapestPrice !== null
+    ? { priceGbp: cheapestPrice, observedAt: sourcedPrice.observedAt, publisher: sourcedPrice.sourceLabel, sourceUrl: sourcedPrice.sourceUrl }
+    : venueOldListedPrice(venue, bundle, now);
   if (old) return { lane: "old", old };
   if (bundle.estimate) return { lane: "estimate", estimate: bundle.estimate };
   return null;

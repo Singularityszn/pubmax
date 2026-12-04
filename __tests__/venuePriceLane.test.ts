@@ -24,7 +24,7 @@ import {
   type VenuePriceLane,
   type VenuePriceLaneName,
 } from "@/lib/venuePriceLane";
-import type { PricedVenue } from "@/lib/priceUpdates";
+import { mergePriceUpdates, type PricedVenue } from "@/lib/priceUpdates";
 import { NO_PINT_PRICE_CAP, type Venue } from "@/lib/venues";
 import { priceStandingFigure, priceStandingFor } from "@/lib/priceTier";
 import { mapSplitListPrice } from "@/lib/mapSplitList";
@@ -396,6 +396,22 @@ describe("the bundle lanes", () => {
     expect(
       venuePriceLane(sourcedVenue, null, venueSourcedPrice(sourcedVenue), { listed: LISTED })?.lane,
     ).toBe("sourced");
+  });
+
+  it("keeps an expired price update ahead of older listings and estimates", () => {
+    const now = Date.parse("2026-11-23T12:00:00Z");
+    const venue = mergePriceUpdates([makeVenue({ cheapestPrice: 4 })], [{
+      venueKey: "pub", price: 5.75, source: { label: "Pub", url: "https://pub.example" }, observedAt: "2026-04-11",
+    }], () => "pub")[0]!;
+    const listed = { priceGbp: 4.5, sourceUrl: "https://pub.example/old", observedAt: "2026-03-01" };
+    const estimate = { ...ESTIMATE, computedAt: "2026-11-23T07:45:21Z" };
+    for (const bundle of [{}, { estimate }, { listed, estimate }]) {
+      const lane = venuePriceLane(venue, null, venue.sourcedPrice, bundle, null, null, null, now);
+      expect(lane).toMatchObject({ lane: "old", old: { priceGbp: 5.75, observedAt: "2026-04-11" } });
+      expect(peekPriceChip(lane, bundle)?.figure).toBe("£5.75");
+    }
+    expect(venuePriceLane(venue, 6.2, venue.sourcedPrice, {}, null, null, null, now))
+      .toMatchObject({ lane: "contributor", contributorPrice: 6.2 });
   });
 
   it("puts a modelled figure below everything anybody observed", () => {
