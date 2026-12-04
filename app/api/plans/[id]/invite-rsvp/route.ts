@@ -93,6 +93,7 @@ export async function POST(request: Request, context: Context): Promise<Response
       displayName,
       status,
       { memberToken: memberToken!, identity },
+      caller.account.userId,
     );
     if (statusChanged) deferPlanRsvpNotice(planId, status);
     const response = jsonNoStore({ summary, isUpdate, ...(membership ?? {}) }, { status: 200 });
