@@ -25,6 +25,7 @@ import {
 } from "@/lib/nightProfileDeviceProvenance";
 import { PINT_DROP_SIGN_IN_HANDOFF_KEY } from "@/lib/pintDropSignInKeys";
 import { PLAN_INVITE_JOIN_HOLD_PREFIX } from "@/lib/planInviteJoinHold";
+import { INVITE_RSVP_DEVICE_PREFIX } from "@/lib/planInvite";
 import { PLAN_INVITE_RSVP_DOOR_PREFIX } from "@/lib/planInviteRsvpReturn";
 import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
@@ -160,10 +161,11 @@ function writeKey(
  * replaces it, and doing that inside this function would hide which happened.
  */
 export function clearDeviceAccountArtifacts(
-  local: WritableStorage | null,
+  local: SweepableStorage | null,
   session: SweepableStorage | null = null,
 ): void {
   for (const key of DEVICE_IDENTITY_LOCAL_KEYS) removeKey(local, key);
+  removePrefixed(local, [INVITE_RSVP_DEVICE_PREFIX]);
   forgetOutingSteps();
   clearDeviceAccountSessionArtifacts(session);
   // A Night Profile mirrored off an account is that account's answer wearing a

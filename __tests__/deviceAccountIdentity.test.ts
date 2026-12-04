@@ -19,6 +19,7 @@ import {
 import { LOCAL_PAL_KEY } from "@/lib/localPal";
 import { OPTIMISTIC_SPILL_STORAGE_KEY } from "@/lib/optimisticSpillPost";
 import { NIGHT_PROFILE_DEVICE_KEY } from "@/lib/nightProfileDeviceProvenance";
+import { markDeviceRsvpCommitted, readDeviceRsvpCommitment } from "@/lib/planInvite";
 import { readLegRouteOnMap, showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { bindPlanActionToSavedPlan, consumePlanActionReturn, finishPlanActionShare, keepGuestPlanForSignIn, planActionDefersHandleClaim, PLAN_ACTION_RETURN_PARAM, PLAN_SIGN_IN_KEY, preparePlanActionReturn, safePlanActionReturnTo, subscribePlanAction } from "@/lib/planSignIn";
 
@@ -74,6 +75,25 @@ describe("device account identity", () => {
 
   beforeEach(() => {
     device = deviceAfterAccountA();
+  });
+
+  it.each(["switch", "sign-out", "unstamped"])("clears saved invite replies on %s", (transition) => {
+    const local = sweepableStorage(transition === "unstamped" ? {} : { [DEVICE_ACCOUNT_OWNER_KEY]: "user-a" });
+    markDeviceRsvpCommitted("plan-a", local, "declined");
+    markDeviceRsvpCommitted("plan-b", local, "going");
+    local.setItem("unrelated", "keep");
+    if (transition === "sign-out") releaseDeviceAccountOwner(local);
+    else bindDeviceAccountOwner("user-b", local);
+    expect(readDeviceRsvpCommitment("plan-a", local)).toBeNull();
+    expect(readDeviceRsvpCommitment("plan-b", local)).toBeNull();
+    expect(local.getItem("unrelated")).toBe("keep");
+  });
+
+  it("keeps saved invite replies for the same account", () => {
+    const local = sweepableStorage({ [DEVICE_ACCOUNT_OWNER_KEY]: "user-a" });
+    markDeviceRsvpCommitted("plan-a", local, "declined");
+    bindDeviceAccountOwner("user-a", local);
+    expect(readDeviceRsvpCommitment("plan-a", local)).toBe("declined");
   });
 
   it("clears a held Plan invite when an account leaves this tab", () => {
