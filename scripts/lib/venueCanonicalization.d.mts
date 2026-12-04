@@ -33,6 +33,8 @@ export interface CanonicalizationResult<T> {
   stats: CanonicalizationStats;
 }
 
+export const VERIFIED_FAMOUS_VENUE_ALIASES: Readonly<Record<string, string>>;
+
 export const VERIFIED_MISPLACED_RECORDS: ReadonlyArray<
   Readonly<{ from: string; to: string }>
 >;

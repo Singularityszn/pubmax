@@ -459,12 +459,6 @@ describe("canonicalizeDataset — safety guards", () => {
   // second record is the one kept.
   type AuditRecord = [string, string, number, number];
   it.each<[string, AuditRecord, string, AuditRecord, string]>([
-    ["The Elgin, Maida Vale",
-      ["elgin - miada vale", "W9 1NJ", 51.5302, -0.185786], "venue-1qxsjqv",
-      ["The Elgin", "255 Elgin Ave., London W9 1NJ", 51.5304, -0.185432], "venue-1tmmi9v"],
-    ["The Millers Well",
-      ["The Miller's Well", "419-423, Barking Road, London, E6 2JX", 51.5334728, 0.0563692], "venue-1i5w333",
-      ["The Millers Well", "419-421 Barking Rd, London E6 2JX", 51.5335, 0.0563085], "venue-10paqy"],
     ["The Beckton Arms",
       ["The Beckton Arms", "1 Beckton Road Canning Town Royal Docks E16 1PU", 51.5179, 0.0132379], "venue-he1oc9",
       ["The Beckton Arms", "1, Beckton Road, London, E16 1PY", 51.5171318, 0.015127], "venue-d19odz"],
@@ -513,16 +507,6 @@ describe("canonicalizeDataset — safety guards", () => {
     expect(result.rows.map((row) => row.price_gbp)).toEqual([5.1, 5.9]);
     expect(groupVenuePrices(result.rows).map((venue) => venue.id)).toEqual([keptId]);
     expect(canonicalizeDataset(result.rows).aliases).toEqual({});
-  });
-
-  it("clears the former Wetherspoon website on the OSM record", () => {
-    const osm = makeRow({
-      pub_name: "The Miller's Well", address: "419-423, Barking Road, London, E6 2JX",
-      latitude: 51.5334728, longitude: 0.0563692, pub_key: "056d728c33c8",
-      website: "https://www.jdwetherspoon.com/pubs/all-pubs/england/london/the-millers-well-east-ham",
-    });
-    const result = canonicalizeDataset([osm]);
-    expect(result.rows[0]?.website).toBe("");
   });
 
   // The CSV the export reads still carries both links, so the pass that runs

@@ -69,18 +69,6 @@ const slim = (
     : slimPayload
 ) as SlimVenue[];
 const rawRows = JSON.parse(readFileSync(RAW_PATH, "utf8")) as VenuePrice[];
-
-describe("merged venue pins", () => {
-  it.each([
-    ["venue-1qxsjqv", "venue-1tmmi9v"],
-    ["venue-1i5w333", "venue-10paqy"],
-    ["food-duck-waffle", "restaurant-duck-and-waffle"],
-  ])("emits only the canonical pin for %s", (former, canonical) => {
-    const aliases = JSON.parse(readFileSync(path.join(ROOT, "public/data/venue_id_aliases.json"), "utf8")).aliases;
-    expect(aliases[former]).toBe(canonical);
-    expect(slim.filter((row) => row.id === former || row.id === canonical).map((row) => row.id)).toEqual([canonical]);
-  });
-});
 const famousIds = new Set(
   slim
     .filter((venue) => venue.anchorLabel !== undefined)

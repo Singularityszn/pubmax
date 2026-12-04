@@ -42,6 +42,8 @@ export function assertCurrentFamousVenueRows<
   },
 >(rows: T[], now: Date | number): T[];
 
+export function canonicalFamousRows<T extends { id: string }>(rows: T[], aliases: Record<string, string>): T[];
+
 export function famousRowsForRebuild<
   T extends {
     id: string;
