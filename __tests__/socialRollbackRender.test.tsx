@@ -1,4 +1,6 @@
-import { createElement, type ReactNode } from "react";
+// @vitest-environment jsdom
+import { act, createElement, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -107,11 +109,20 @@ describe("Social emergency rollback rendering", () => {
     expect(html).not.toContain("Crews panel");
   });
 
-  it("shows public discovery when Social is rolled back", () => {
-    const html = renderRollback(discoverState);
-
-    expect(html).toContain("Discover body");
-    expect(html).not.toContain("Social preview is invite-only for now.");
+  it("shows public discovery when Social is rolled back", async () => {
+    const container = document.createElement("div");
+    document.body.append(container);
+    const root = createRoot(container);
+    try {
+      await act(async () => { root.render(createElement(SocialPageClient, {
+        initialState: discoverState, rivalry: [], heritageCrawls: [], friendsLaunchEnabled: false,
+      })); });
+      await vi.waitFor(() => expect(container.textContent).toContain("Discover body"));
+      expect(container.textContent).not.toContain("Social preview is invite-only for now.");
+    } finally {
+      await act(async () => root.unmount());
+      container.remove();
+    }
   });
 
   it.each([postsState, discoverState])(

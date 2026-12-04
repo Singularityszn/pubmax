@@ -6,6 +6,7 @@ import { isAbsolute, join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 
+import { performanceBrowserArgs } from "./performance-browser-command.mjs";
 import { removeSupabaseProjectLeftovers } from "./supabase-project-cleanup.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -206,8 +207,9 @@ async function runDisposableProject(shortlistProject) {
         `--project=${shortlistProject}`, `--output=test-results/${shortlistProject}`, "--workers=1", "--trace=off",
       ], { env: { ...env, PW_DISPOSABLE_PLAN_SHORTLIST: "1" } });
     } else if (mode === "--perf-budget" || mode === "--perf-ux" || mode === "--perf-gate-z") {
-      const spec = mode === "--perf-budget" ? "e2e/performance-budget.spec.ts" : mode === "--perf-ux" ? "e2e/ux-lane-perf-verification.spec.ts" : "e2e/gate-z-performance.spec.ts";
-      await playwright([spec], ".*", { PUBMAX_PERF_BUDGET: "1", PUBMAX_GATE_Z_PERF: mode === "--perf-gate-z" ? "1" : "" });
+      await command(process.execPath, [join(ROOT, "node_modules/@playwright/test/cli.js"), ...performanceBrowserArgs(mode)], {
+        env: { ...env, PUBMAX_PERF_BUDGET: "1", PUBMAX_GATE_Z_PERF: mode === "--perf-gate-z" ? "1" : "" },
+      });
     } else if (mode === "--social-open") {
       await playwright(["e2e/social-open.spec.ts"], "social open dress rehearsal", {
         PW_SOCIAL_OPEN: "1", PUBMAX_SOCIAL_FRIENDS_LAUNCH: "1",

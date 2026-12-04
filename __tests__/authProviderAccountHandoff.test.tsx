@@ -27,6 +27,7 @@ const h = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
   usePathname: () => window.location.pathname,
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 vi.mock("@/components/auth/ArrivalWelcome", () => ({ default: () => null }));
 vi.mock("@/components/identity/IdentityNudge", () => ({ default: () => null }));
@@ -251,6 +252,7 @@ describe("remembered-account refusal feedback", () => {
   });
 
   it("keeps ban feedback and its controls inside the active onboarding modal", async () => {
+    window.history.replaceState(null, "", "/social");
     h.refusal = "user_banned";
     h.onboardingComplete = false;
     await mountProvider();

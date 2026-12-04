@@ -60,7 +60,7 @@ export function lintWorkflows(workflows, actions = []) {
     }
     for (const [id, job] of Object.entries(parsed.jobs)) {
       const where = `${file} / ${id}`;
-      if ((job.steps ?? []).some((step) => /\bplaywright test\b/.test(step.run ?? ""))) {
+      if ((job.steps ?? []).some((step) => /\bplaywright test\b|node scripts\/e2e\/run-disposable-plan-auth\.mjs --perf-(?:budget|ux)\b/.test(step.run ?? ""))) {
         browserJobs.push(where);
         check(where, "browser jobs do not share a concurrency group", () => assert.equal(job.concurrency, undefined));
       }

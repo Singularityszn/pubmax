@@ -1,21 +1,15 @@
 // @vitest-environment jsdom
-
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean })
   .IS_REACT_ACT_ENVIRONMENT = true;
-
 const CREW_A = "50000000-0000-4000-8000-000000000001";
 const CREW_B = "50000000-0000-4000-8000-000000000002";
-
 const responseBody = vi.hoisted(() => ({
   discardBody: vi.fn(),
 }));
-
 const navigation = vi.hoisted(() => ({ push: vi.fn() }));
-
 const state = vi.hoisted(() => ({
   identityResolved: true,
   identityUnavailable: false,
@@ -49,7 +43,6 @@ const state = vi.hoisted(() => ({
   writes: [] as RequestInit[],
   analyticsPayloads: [] as Array<{ name: string; props: Record<string, unknown>; analyticsConsent: boolean }>,
 }));
-
 function preview(crewId: string, title = crewId === CREW_A ? "Friday in Camden" : "Saturday in Soho") {
   return {
     kind: "public" as const,
@@ -69,7 +62,6 @@ function preview(crewId: string, title = crewId === CREW_A ? "Friday in Camden" 
     ...(state.stillTrue ? { stillTrue: state.stillTrue } : {}),
   };
 }
-
 function privatePreview(crewId: string) {
   return {
     kind: "preview",
@@ -80,7 +72,6 @@ function privatePreview(crewId: string) {
     joinRequestState: state.privateState === "pending" ? "pending" : "none",
   };
 }
-
 function privateMember(crewId: string) {
   return {
     kind: "member",
@@ -102,7 +93,6 @@ function privateMember(crewId: string) {
     members: [],
   };
 }
-
 function publicResponse(crewId: string): Response {
   if (state.publicStatus !== 200) {
     const status = state.publicStatus;
@@ -111,7 +101,6 @@ function publicResponse(crewId: string): Response {
   if (state.shared) return Response.json({ ...privatePreview(crewId), crewId, acceptsRequests: true });
   return Response.json(preview(crewId));
 }
-
 function actionResponse(crewId: string): Response {
   if (state.privateStatus !== 200) {
     const status = state.privateStatus;
@@ -120,16 +109,13 @@ function actionResponse(crewId: string): Response {
   if (state.privateState === "member") return Response.json(privateMember(crewId));
   return Response.json(privatePreview(crewId));
 }
-
 vi.mock("next/navigation", () => ({
   useRouter: () => navigation,
 }));
-
 vi.mock("next/link", () => ({
   default: ({ href, children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) =>
     createElement("a", { href: String(href), ...props }, children),
 }));
-
 vi.mock("@/components/auth/AuthProvider", () => ({
   useAuth: () => ({
     // Clerk-backed Social identity has no Supabase session. The component
@@ -149,33 +135,26 @@ vi.mock("@/components/auth/AuthProvider", () => ({
         : null,
   }),
 }));
-
 vi.mock("@/components/auth/authContext", async () => {
   const { useAuth } = await import("@/components/auth/AuthProvider");
   return { useAuth };
 });
-
 vi.mock("@/lib/responseBody", () => responseBody);
-
 vi.mock("@/lib/posthogClient", () => ({
   capturePosthogPageview: vi.fn(),
   posthogSessionId: () => null,
   syncPosthogConsent: vi.fn(),
 }));
-
 vi.mock("@/lib/useSocialFriendsLaunch", () => ({
   useSocialFriendsLaunch: () => state.socialLaunchEnabled,
 }));
-
 vi.mock("@/components/nav/SiteNav", () => ({
   default: () => createElement("nav", null, "Navigation"),
 }));
-
 vi.mock("@/app/social/crews/[crewId]/CrewDetailClient", () => ({
   default: ({ crewId }: { crewId: string }) =>
     createElement("div", { "data-testid": "crew-detail" }, `Member detail ${crewId}`),
 }));
-
 vi.mock("@/lib/authedFetch", () => ({
   authedFetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, init),
   authedActionFetch: vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
@@ -192,15 +171,12 @@ vi.mock("@/lib/authedFetch", () => ({
     return Promise.resolve(actionResponse(crewId));
   }),
 }));
-
 import { stillTrueDoorKey } from "@/lib/accountClaimReturnTo";
 import { markDoorTaken } from "@/lib/doorMarker";
 import PublicCrewRouteClient from "@/components/social/PublicCrewRouteClient";
 import { setAnalyticsConsent } from "@/lib/analytics";
-
 let container: HTMLDivElement;
 let root: Root;
-
 async function settle(): Promise<void> {
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -208,13 +184,11 @@ async function settle(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 15));
   });
 }
-
 async function renderCrew(): Promise<void> {
   await act(async () => {
     root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null }));
   });
 }
-
 beforeEach(() => {
   state.identityResolved = true;
   state.identityUnavailable = false;
@@ -272,7 +246,6 @@ beforeEach(() => {
   document.body.append(container);
   root = createRoot(container);
 });
-
 afterEach(async () => {
   await act(async () => root.unmount());
   container.remove();
@@ -280,7 +253,6 @@ afterEach(async () => {
   localStorage.clear();
   vi.unstubAllGlobals();
 });
-
 describe("public open-crawl request analytics", () => {
   // P0 item 7 counts a first successful request only, with analytics consent.
   // Driving the rendered button rejects instrumentation on the wrong page.
@@ -293,7 +265,6 @@ describe("public open-crawl request analytics", () => {
     setAnalyticsConsent(consent);
     await renderCrew();
     await settle();
-
     const ask = Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find(
       (button) => button.textContent?.trim() === "Request to join",
     );
@@ -306,7 +277,6 @@ describe("public open-crawl request analytics", () => {
       { status },
     )));
     await settle();
-
     if (status === 200) expect(container.textContent).toContain("Pending");
     else expect(container.textContent).not.toContain("Pending");
     expect(state.analyticsPayloads).toHaveLength(expected);
@@ -317,7 +287,6 @@ describe("public open-crawl request analytics", () => {
     });
   });
 });
-
 describe("PublicCrewRouteClient identity and crew boundaries", () => {
   it("does not offer invitation sign-in when a live user precedes the provider answer", async () => {
     state.provider = "supabase";
@@ -331,11 +300,9 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
         invitationId: "60000000-0000-4000-8000-000000000001",
       }));
     });
-
     expect(container.querySelector('a[href^="/login"]')).toBeNull();
     expect(container.textContent).toContain("This crew isn't open to you.");
   });
-
   it.each(["unresolved", "unavailable", "authenticated", "signed-out"] as const)(
     "offers invitation sign-in only after a signed-out answer: %s",
     async (providerAuthState) => {
@@ -348,7 +315,6 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
       await act(async () => {
         root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId }));
       });
-
       const signIn = container.querySelector<HTMLAnchorElement>('a[href^="/login"]');
       if (providerAuthState === "signed-out") {
         expect(signIn).not.toBeNull();
@@ -360,7 +326,6 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
       }
     },
   );
-
   it.each([200, 404])("recovers from adult verification with public status %i without showing crawl data", async (publicStatus) => {
     state.publicStatus = publicStatus;
     state.privateStatus = 403;
@@ -370,7 +335,6 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     expect(container.querySelector('a.crews__button[href="/social"]')?.textContent).toBe("Set up Social");
     expect(container.textContent).not.toContain("Friday in Camden");
     expect(container.textContent).not.toContain("Request to join");
-
     state.privateStatus = 200;
     state.publicStatus = 200;
     state.accountRevision += 1;
@@ -378,7 +342,6 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     expect(container.textContent).toContain(publicStatus === 200 ? "Friday in Camden" : `Member detail ${CREW_A}`);
     expect(container.textContent).not.toContain("Set up Social");
   });
-
   it("keeps a failed cancellation pending and retries with the same command key", async () => {
     state.privateState = "pending";
     await act(async () => root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null })));
@@ -398,7 +361,6 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     expect(container.textContent).not.toContain("Cancellation unavailable");
     expect(container.querySelector<HTMLButtonElement>(".crews__button--primary")?.disabled).toBe(false);
   });
-
   it.each([200, 503])("ignores a late cancellation answer after an account change: %i", async (status) => {
     state.privateState = "pending";
     await act(async () => root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null })));
@@ -413,7 +375,6 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     expect(container.textContent).not.toContain("Old account error");
     expect(container.querySelector<HTMLButtonElement>(".crews__button--primary")?.disabled).toBe(false);
   });
-
   it("keeps a suspended reader behind the protected refusal", async () => {
     state.privateStatus = 403;
     state.privateCode = "SOCIAL_ACCOUNT_SUSPENDED";
@@ -422,7 +383,6 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
     expect(container.textContent).not.toContain("Set up Social");
     expect(container.textContent).not.toContain("Friday in Camden");
   });
-
   it("keeps a crawl hidden when the signed-in reader is refused access", async () => {
     state.privateStatus = 404;
     await renderCrew();
