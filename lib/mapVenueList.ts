@@ -228,11 +228,10 @@ export function mapVenueListSortPrice(
   }
   const lane = mapVenuePintLane(venue, venueSignals, zoneIndex);
   if (lane?.lane === "estimate" && isPubVenueKind(venue.kind) && mapVenueListPintPrice(venue, venueSignals) === null) return null;
-  const listed = lane?.lane === "listed" ? lane.listed
-    : lane?.lane === "old" && !venue.oldListedPrice ? venueBundlePrices(venue, zoneIndex).listed : null;
+  const listed = lane?.lane === "listed" ? lane.listed : lane?.lane === "old" ? lane.old : null;
   const comparable = lane?.lane === "contributor" || (listed
     ? (listed.servingSize == null || isPintServingField(listed.servingSize)) &&
-      isComparablePintServing({ cheapestPint: listed.drinkLabel })
+      isComparablePintServing({ cheapestPint: listed.drinkLabel, measure: "measure" in listed ? listed.measure : undefined })
     : (lane?.lane === "sourced" || lane?.lane === "old" || measureNamedInDrinkText(venue.anchorLabel) === null) &&
       isComparablePintServing(selectedVenuePintEvidence(venue)));
   return comparable ? mapVenueListPintFigure(venue, venueSignals, zoneIndex, maxPrice) : null;

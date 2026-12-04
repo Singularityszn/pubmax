@@ -12,6 +12,7 @@
 import type { PintPriceSplit } from "@/lib/pintDropAgreement";
 import type { AnswerPublisher } from "@/lib/landingHero";
 import { heldPriceEvidence, type HeldPrice } from "@/lib/heldPriceEvidence";
+import { selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
 import type { PricedVenue } from "@/lib/priceUpdates";
 import {
   listedPriceExpired,
@@ -178,7 +179,7 @@ export function venuePriceFallbackPending(
  */
 export function venuePriceLane(
   venue: Pick<Venue, "cheapestPrice"> &
-    Partial<Pick<Venue, "kind" | "anchorLabel" | "prices" | "priceSource" | "priceObservedAt" | "oldListedPrice">>,
+    Partial<Pick<Venue, "kind" | "anchorLabel" | "prices" | "priceSource" | "priceObservedAt" | "oldListedPrice" | "cheapestPint" | "measure">>,
   latestContributorPrice: number | null | undefined,
   sourcedPrice: PricedVenue["sourcedPrice"],
   bundle: VenueBundlePrices = {},
@@ -288,24 +289,27 @@ function currentBaseline(
  * sheet and peek show it as the pub's price when the lane holds no price.
  */
 export function venueOldListedPrice(
-  venue: Partial<Pick<Venue, "cheapestPrice" | "anchorLabel" | "prices" | "priceSource" | "priceObservedAt" | "oldListedPrice">>,
+  venue: Partial<Pick<Venue, "cheapestPrice" | "anchorLabel" | "prices" | "priceSource" | "priceObservedAt" | "oldListedPrice" | "cheapestPint" | "measure">>,
   bundle: VenueBundlePrices,
   now: number = Date.now(),
 ): OldListedPrice | null {
   if (venue.oldListedPrice) return venue.oldListedPrice;
   const listed = bundle.listed;
   if (listed && listedPriceExpired(listed.observedAt, now)) {
-    return { priceGbp: listed.priceGbp, observedAt: listed.observedAt, publisher: listed.publisher ?? null, sourceUrl: listed.sourceUrl };
+    return { priceGbp: listed.priceGbp, observedAt: listed.observedAt, publisher: listed.publisher ?? null, sourceUrl: listed.sourceUrl, ...(listed.drinkLabel !== undefined && { drinkLabel: listed.drinkLabel }), ...(listed.servingSize !== undefined && { servingSize: listed.servingSize }) };
   }
   const figure = venue.cheapestPrice;
   if (typeof figure !== "number" || venue.anchorLabel) return null;
   const held = heldPriceEvidence(venue, figure, now);
   if (!held.observedOn || !listedPriceExpired(held.observedOn, now)) return null;
+  const evidence = selectedVenuePintEvidence({ ...venue, cheapestPrice: figure }, now);
   return {
     priceGbp: figure,
     observedAt: held.observedOn,
     publisher: held.publisher?.label ?? held.listedIndex?.label ?? venue.priceSource?.trim() ?? null,
     sourceUrl: held.publisher?.url ?? null,
+    ...(evidence.cheapestPint !== undefined && { drinkLabel: evidence.cheapestPint }),
+    ...(evidence.measure !== undefined && { measure: evidence.measure }),
   };
 }
 

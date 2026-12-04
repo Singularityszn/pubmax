@@ -73,6 +73,9 @@ export type OldListedPrice = {
   observedAt: string;
   publisher: string | null;
   sourceUrl?: string | null;
+  drinkLabel?: string;
+  servingSize?: string;
+  measure?: string;
 };
 
 /**
