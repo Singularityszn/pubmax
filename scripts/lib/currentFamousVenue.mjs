@@ -11,3 +11,7 @@ export function isCurrentFamousVenue(row, now) {
     row.anchor !== null
   );
 }
+
+export function canonicalFamousRows(rows, aliases) {
+  return rows.filter((row) => !aliases[row.id]);
+}

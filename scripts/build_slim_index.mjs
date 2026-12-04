@@ -23,7 +23,7 @@ import {
   spatialShardFile,
 } from "./lib/slimShards.mjs";
 import { loadStationZones, nearestStationZone } from "./lib/stationZones.mjs";
-import { isCurrentFamousVenue } from "./lib/currentFamousVenue.mjs";
+import { canonicalFamousRows, isCurrentFamousVenue } from "./lib/currentFamousVenue.mjs";
 import { nightOutPlaceRowValidationErrors } from "../lib/nightOutPlaceContract.mjs";
 import { legacyCheapestPriceEvidence, legacyCheapestPriceReadDay } from "../lib/legacyPriceEvidence.mjs";
 import { isComparablePintServing } from "../lib/comparablePint.mjs";
@@ -185,10 +185,6 @@ function shippedFamousVenueIds(payload) {
  * data/famous_venues/removed.json, fails before a shorter index is written.
  * A shipped seed row whose anchor was removed is withheld, not a failure.
  */
-function canonicalFamousRows(rows, aliases) {
-  return rows.filter((row) => !aliases[row.id]);
-}
-
 function famousRowsForRebuild(seedRows, { lastSlim, removedIds, refreshAt }) {
   let at = refreshAt;
   if (!at) {
