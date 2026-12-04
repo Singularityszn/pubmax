@@ -240,6 +240,116 @@ begin
 end;
 $$;
 
+create function public.edit_social_post_with_tags(
+  p_post_id uuid, p_author_profile_id uuid, p_expected_mutation_version integer,
+  p_kind text, p_visibility text, p_body text, p_area_slug text, p_venue_id text,
+  p_hashtags text[], p_comment_policy text, p_photo_media_id uuid, p_photo_alt_text text,
+  p_content_changed boolean, p_tag_handles text[]
+) returns setof public.social_posts language plpgsql security definer set search_path=public as $$
+declare
+  v_old public.social_posts;
+  v_post public.social_posts;
+  v_target record;
+  v_proposal uuid;
+  v_count integer;
+  v_changed boolean;
+begin
+  select * into v_old from public.social_posts where id=p_post_id and author_profile_id=p_author_profile_id
+    and status='visible' and mutation_version=p_expected_mutation_version for update;
+  if v_old.id is null then return; end if;
+  p_tag_handles := coalesce(p_tag_handles,'{}');
+  select count(distinct profile.id)::integer into v_count from public.profiles profile
+    where lower(profile.handle)=any(p_tag_handles) and profile.id<>p_author_profile_id
+      and not public.social_interaction_blocked(p_author_profile_id,profile.id);
+  if v_count<>cardinality(p_tag_handles) or (v_old.author_name_hidden and v_count>0)
+    or exists (select 1 from unnest(p_tag_handles) handle where handle !~ '^[a-z0-9_]{1,30}$')
+  then raise exception 'invalid Social tags'; end if;
+  select coalesce(array_agg(lower(profile.handle) order by lower(profile.handle)), '{}'::text[])
+    is distinct from (select coalesce(array_agg(handle order by handle), '{}'::text[]) from unnest(p_tag_handles) handle)
+    into v_changed from public.social_post_tag_proposals proposal
+    join public.profiles profile on profile.id=proposal.target_profile_id
+    where proposal.post_id=p_post_id and proposal.media_id is not distinct from p_photo_media_id
+      and proposal.state='approved';
+  select * into v_post from public.edit_social_post(p_post_id,p_author_profile_id,p_expected_mutation_version,
+    p_kind,p_visibility,p_body,p_area_slug,p_venue_id,p_hashtags,p_comment_policy,
+    p_photo_media_id,p_photo_alt_text,p_content_changed);
+  if v_post.id is null then return; end if;
+  if v_changed and v_post.mutation_version=v_old.mutation_version then
+    update public.social_posts set mutation_version=mutation_version+1, updated_at=now()
+      where id=p_post_id returning * into v_post;
+    insert into public.social_post_edit_audit(post_id,actor_profile_id,from_mutation_version,to_mutation_version,changed_fields,previous_digest,next_digest)
+      values(p_post_id,p_author_profile_id,v_old.mutation_version,v_post.mutation_version,array['tags'],
+        public.social_post_digest(v_old),public.social_post_digest(v_post));
+  end if;
+  insert into public.social_post_tag_events(proposal_id,actor_profile_id,action)
+    select proposal.id,p_author_profile_id,'cancel' from public.social_post_tag_proposals proposal
+    join public.profiles profile on profile.id=proposal.target_profile_id
+    where proposal.post_id=p_post_id and proposal.media_id is not distinct from p_photo_media_id
+      and proposal.state='approved' and not (lower(profile.handle)=any(p_tag_handles));
+  update public.social_post_tag_proposals proposal set state='cancelled',decided_at=now()
+    from public.profiles profile where proposal.target_profile_id=profile.id and proposal.post_id=p_post_id
+      and proposal.media_id is not distinct from p_photo_media_id and proposal.state='approved'
+      and not (lower(profile.handle)=any(p_tag_handles));
+  for v_target in select profile.id from public.profiles profile where lower(profile.handle)=any(p_tag_handles) loop
+    select proposal.id into v_proposal from public.social_post_tag_proposals proposal
+      where proposal.post_id=p_post_id and proposal.media_id is not distinct from p_photo_media_id
+        and proposal.target_profile_id=v_target.id order by proposal.created_at desc limit 1;
+    if v_proposal is null then
+      insert into public.social_post_tag_proposals(post_id,media_id,author_profile_id,target_profile_id,state,decided_at,audience_visibility,audience_revision)
+        values(p_post_id,p_photo_media_id,p_author_profile_id,v_target.id,'approved',now(),v_post.visibility,v_post.revision)
+        returning id into v_proposal;
+      insert into public.social_post_tag_events(proposal_id,actor_profile_id,action) values(v_proposal,p_author_profile_id,'propose');
+      insert into public.social_notifications(recipient_profile_id,actor_profile_id,kind,source_post_id,source_content_id)
+        values(v_target.id,p_author_profile_id,'tag_proposal',p_post_id,v_proposal) on conflict do nothing;
+    else
+      update public.social_post_tag_proposals set state='approved',decided_at=now(),audience_visibility=v_post.visibility,
+        audience_revision=v_post.revision where id=v_proposal;
+    end if;
+  end loop;
+  return next v_post;
+end; $$;
+revoke all on function public.edit_social_post_with_tags(uuid,uuid,integer,text,text,text,text,text,text[],text,uuid,text,boolean,text[]) from public,anon,authenticated;
+grant execute on function public.edit_social_post_with_tags(uuid,uuid,integer,text,text,text,text,text,text[],text,uuid,text,boolean,text[]) to service_role;
+
+create or replace function public.read_social_post_tags(p_viewer uuid,p_post_id uuid)
+returns table(proposal_id uuid,handle text)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select proposal.id,profile.handle from public.social_post_tag_proposals proposal
+  join public.social_posts post on post.id=proposal.post_id
+  join public.profiles profile on profile.id=proposal.target_profile_id
+  where proposal.post_id=p_post_id and proposal.state='approved'
+    and post.photo_media_id is not distinct from proposal.media_id
+    and proposal.audience_visibility=post.visibility
+    and public.social_post_readable(post,p_viewer)
+    and not public.social_interaction_blocked(p_viewer,post.author_profile_id)
+    and not public.social_interaction_blocked(p_viewer,proposal.target_profile_id)
+    and not public.social_interaction_blocked(post.author_profile_id,proposal.target_profile_id);
+$$;
+
+create or replace function public.read_social_post_tags_many(p_viewer uuid,p_post_ids uuid[])
+returns table(post_id uuid,proposal_id uuid,handle text)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select proposal.post_id,proposal.id,profile.handle
+  from public.social_post_tag_proposals proposal
+  join public.social_posts post on post.id=proposal.post_id
+  join public.profiles profile on profile.id=proposal.target_profile_id
+  where proposal.post_id=any(p_post_ids) and proposal.state='approved'
+    and post.photo_media_id is not distinct from proposal.media_id
+    and proposal.audience_visibility=post.visibility
+    and public.social_post_readable(post,p_viewer)
+    and not public.social_interaction_blocked(p_viewer,post.author_profile_id)
+    and not public.social_interaction_blocked(p_viewer,proposal.target_profile_id)
+    and not public.social_interaction_blocked(post.author_profile_id,proposal.target_profile_id);
+$$;
+
 create or replace function public.edit_social_post_with_media(
   p_post_id uuid, p_author_profile_id uuid, p_expected_mutation_version integer,
   p_kind text, p_visibility text, p_body text, p_area_slug text, p_venue_id text,

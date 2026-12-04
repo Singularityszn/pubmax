@@ -13,7 +13,7 @@ import { boundedFormData, boundedJson } from "@/lib/boundedRequest.server";
 import { SOCIAL_PHOTO_MAX_BYTES } from "@/lib/socialPostMedia.server";
 import { socialPostConsentStore } from "@/lib/socialPostConsentStore";
 import { isSocialPostId } from "@/lib/socialPostPermalink";
-import { projectSocialPostPage, projectSocialPostVideo, withExtraPhotos } from "@/lib/socialPostProjection.server";
+import { projectSocialPostPage, projectSocialPostVideo, withApprovedTags, withExtraPhotos } from "@/lib/socialPostProjection.server";
 
 assertServerEnv();
 
@@ -170,18 +170,20 @@ export async function PATCH(request: Request, context: Context): Promise<Respons
       );
       changes = { ...changes, photo: { mediaId: uploaded.mediaId, altText: validation.photoAltText! } };
     } else if (validation.removePhoto) changes = { ...changes, photo: null };
-    const editOptions = uploaded
-      ? { media: uploaded, tagHandles: validation.tagHandles }
-      : validation.photoAltText
-        ? { existingPhotoAltText: validation.photoAltText }
-        : undefined;
+    const editOptions = uploaded || validation.photoAltText || validation.tagsProvided
+      ? {
+          ...(uploaded ? { media: uploaded } : {}),
+          ...(validation.photoAltText && !uploaded ? { existingPhotoAltText: validation.photoAltText } : {}),
+          ...(validation.tagsProvided ? { tagHandles: validation.tagHandles } : {}),
+        }
+      : undefined;
     const post = editOptions
       ? await socialPostStore().edit(postId, access.actor, validation.expectedMutationVersion, changes,
           validation.moderationSensitive, editOptions)
       : await socialPostStore().edit(postId, access.actor, validation.expectedMutationVersion, changes,
           validation.moderationSensitive);
     return privateJson({
-      post: await projectSocialPostVideo(await projectSocialVenueName(post), access.actor),
+      post: await projectSocialPostVideo(await projectSocialVenueName((await withApprovedTags([post], access.actor))[0] ?? post), access.actor),
       audit: { fromMutationVersion: validation.expectedMutationVersion, toMutationVersion: post.mutationVersion },
     });
   } catch (error) {

@@ -835,4 +835,46 @@ alter table public.social_post_media drop column if exists legacy_screening_pend
 alter table public.social_post_extra_photos drop column if exists legacy_screening_pending;
 alter table public.social_video_uploads drop column if exists video_screened_at;
 
+drop function if exists public.edit_social_post_with_tags(uuid,uuid,integer,text,text,text,text,text,text[],text,uuid,text,boolean,text[]);
+
+create or replace function public.read_social_post_tags(p_viewer uuid,p_post_id uuid)
+returns table(proposal_id uuid,handle text)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select proposal.id,profile.handle from public.social_post_tag_proposals proposal
+  join public.social_posts post on post.id=proposal.post_id
+  join public.profiles profile on profile.id=proposal.target_profile_id
+  where proposal.post_id=p_post_id and proposal.state='approved'
+    and post.photo_media_id=proposal.media_id
+    and proposal.audience_visibility=post.visibility
+    and public.social_post_readable(post,p_viewer)
+    and not public.social_interaction_blocked(p_viewer,post.author_profile_id)
+    and not public.social_interaction_blocked(p_viewer,proposal.target_profile_id)
+    and not public.social_interaction_blocked(post.author_profile_id,proposal.target_profile_id);
+$$;
+
+create or replace function public.read_social_post_tags_many(p_viewer uuid,p_post_ids uuid[])
+returns table(post_id uuid,proposal_id uuid,handle text)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select proposal.post_id,proposal.id,profile.handle
+  from public.social_post_tag_proposals proposal
+  join public.social_posts post on post.id=proposal.post_id
+  join public.profiles profile on profile.id=proposal.target_profile_id
+  where proposal.post_id=any(p_post_ids) and proposal.state='approved'
+    and post.photo_media_id=proposal.media_id
+    and proposal.audience_visibility=post.visibility
+    and public.social_post_readable(post,p_viewer)
+    and not public.social_interaction_blocked(p_viewer,post.author_profile_id)
+    and not public.social_interaction_blocked(p_viewer,proposal.target_profile_id)
+    and not public.social_interaction_blocked(post.author_profile_id,proposal.target_profile_id);
+$$;
+
+
 commit;

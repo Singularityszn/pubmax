@@ -57,7 +57,7 @@ export type SocialPostCardPost = Pick<
   author: { handle: string | null; avatarUrl?: string };
 } & Partial<Pick<
   SocialPostDTO,
-  "ownedByViewer" | "venueId" | "venueName" | "venueProjected" | "review" | "video" | "extraPhotos" | "commentPolicy" | "moderationState"
+  "tags" | "ownedByViewer" | "venueId" | "venueName" | "venueProjected" | "review" | "video" | "extraPhotos" | "commentPolicy" | "moderationState"
 >>;
 
 /** The post's media: a carousel, one photo, or a reel, edge to edge. */
@@ -116,6 +116,7 @@ function PostMedia({ post, onOpenVideo, onPhotoCheer }: {
           ) : null}
         </figure>
       ) : null}
+      {!post.photo && post.tags?.length ? <p>{post.tags.map((tag) => `@${tag.handle}`).join(" ")}</p> : null}
       {post.video ? mediaHeld ? <SocialMediaReview kind="Video" /> : (
         <SocialPostVideoPlayer video={post.video} caption={post.body} onOpen={onOpenVideo ? (opener) => onOpenVideo(post.id, opener) : undefined} />
       ) : null}

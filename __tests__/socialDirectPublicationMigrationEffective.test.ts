@@ -1,9 +1,6 @@
 import { join } from "node:path";
-
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-
 import { asBrowserRole, asServiceRole, postgresSkipReason, startMigratedPostgres, type PostgresSession } from "./helpers/postgres";
-
 const migrations = join(process.cwd(), "supabase/migrations");
 const name = "20261204125100_0300_social_direct_publication";
 const forward = join(migrations, name + ".sql");
@@ -14,9 +11,7 @@ const bob = "a2910000-0000-4000-8000-000000000002";
 const staff = "a2910000-0000-4000-8000-000000000003";
 const moderator = "a2910000-0000-4000-8000-000000000004";
 const photoId = "a2910000-0000-4000-8000-000000000005";
-
 let db: PostgresSession;
-
 beforeAll(async () => {
   if (skipReason) return;
   db = await startMigratedPostgres({ label: "social-direct-publication" });
@@ -27,25 +22,39 @@ beforeAll(async () => {
     values ('${staff}', '${moderator}', 'Example moderator', 'moderator', true);
   `);
 }, 300_000);
-
 afterAll(async () => db?.stop());
-
 function service(statement: string): string {
   return db.sql(asServiceRole(statement));
 }
-
 function textPost(body: string): string {
   return service(`select id from public.create_social_post(
     '${alice}','pubalice','standard','public','${body}',null,null,'{}','open',
     null,null,null,null,null,null,null,'{}'
   );`);
 }
-
 function state(id: string): string {
   return db.sql(`select moderation_state from public.social_posts where id='${id}';`);
 }
-
 describe.skipIf(skipReason !== null)("Social direct publication", () => {
+  it.each(["text", "photo"])("edits person tags on a %s post without replacing its media", (kind) => {
+    const target = db.sql("select gen_random_uuid();");
+    const handle = `tag${kind}`;
+    db.sql(`insert into public.profiles(id, handle) values ('${target}', '${handle}');`);
+    let post: string;
+    let media: string | null = null;
+    if (kind === "photo") {
+      media = db.sql("select gen_random_uuid();");
+      const key = service(`select object_key from public.reserve_social_post_media_upload('${alice}','${media}',repeat('a',64),800,800,100);`);
+      db.sql(`update public.social_post_media_uploads set screened=true where media_id='${media}';`);
+      post = service(`select id from public.create_social_post('${alice}','pubalice','standard','public','Original',null,null,'{}','open',
+        '${media}','${key}',repeat('a',64),800,800,100,'Pub photo','{}');`);
+    } else post = textPost("Original");
+    const edited = service(`select id from public.edit_social_post_with_tags('${post}','${alice}',0,'standard','public','Original',
+      null,null,'{}','open',${media ? `'${media}'` : "null"},${media ? "'Pub photo'" : "null"},false,array['${handle}']);`);
+    expect(edited).toBe(post);
+    expect(service(`select handle from public.read_social_post_tags_many('${target}',array['${post}']::uuid[]);`)).toBe(handle);
+    expect(db.sql(`select coalesce(photo_media_id::text,'none') from public.social_posts where id='${post}';`)).toBe(media ?? "none");
+  });
   it("requires an open report and illegal category for a durable cover takedown", () => {
     const profile = db.sql("select gen_random_uuid();");
     const generation = db.sql("select gen_random_uuid();");
@@ -86,7 +95,6 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     expect(service(`select '${key}' = any(public.detach_profile_covers_for_purge('${profile}'));`)).toBe("t");
     expect(db.sql(`select count(*) from public.profile_cover_photos where profile_id='${profile}';`)).toBe("0");
   });
-
   it("removes a reported mirror-only cover and records its object key", () => {
     const profile = db.sql("select gen_random_uuid();");
     const generation = db.sql("select gen_random_uuid();");
@@ -97,7 +105,6 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     expect(db.sql(`select cover_moderation_state from public.profiles where id='${profile}';`)).toBe("hidden");
     expect(db.sql(`select object_key || '|' || decision_category || '|' || report_reason from public.profile_cover_illegal_evidence where profile_id='${profile}';`)).toBe(`${key}|terrorism|other`);
   });
-
   it("keeps held photo metadata private after rollback", () => {
     const primary = db.sql("select gen_random_uuid();");
     const gallery = db.sql("select gen_random_uuid();");
@@ -114,7 +121,6 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     );`);
     db.sql(`update public.social_post_media set moderation_state='needs_review' where id='${primary}';
       update public.social_post_extra_photos set moderation_state='needs_review' where media_id='${gallery}';`);
-
     db.applyFile(rollback);
     try {
       expect(service(`select body from public.read_social_post('${post}','${bob}');`)).toBe("Visible text");
@@ -132,7 +138,6 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
       db.applyFile(forward);
     }
   });
-
   it("allows attended Crew members to reconnect without age evidence while retaining safety checks", () => {
     const person = (handle: string) => {
       const user = db.sql(`select gen_random_uuid();`);
@@ -182,13 +187,11 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
       '${who.account}','${who.profile}','${crew}');`) || "null");
     const choose = (who: typeof member, target: string) => JSON.parse(service(`select public.write_social_crew_see_again(
       '${who.account}','${who.profile}','${crew}','${target}','friendship','choose',true);`));
-
     db.applyFile(rollback);
     expect(read(member)).toBeNull();
     expect(read(mate)).toBeNull();
     expect(choose(member, members[1]!)).toEqual({ ok: true });
     expect(db.sql(`select count(*) from public.social_crew_see_again_choices where crew_id='${crew}';`)).toBe("0");
-
     db.applyFile(forward);
     expect(read(member).items).toEqual([{ memberId: members[1], handle: "agefreemate", choice: "none", mutual: false }]);
     expect(read(mate).items).toEqual([{ memberId: members[0], handle: "agefreemember", choice: "none", mutual: false }]);
@@ -208,13 +211,11 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     expect(read(member).items).toEqual([]);
     expect(read(mate).items).toEqual([]);
     expect(JSON.parse(service(`select public.export_visible_crew_see_again('${member.user}',10);`))).toEqual([]);
-
     db.applyFile(rollback);
     expect(read(member)).toBeNull();
     expect(read(mate)).toBeNull();
     db.applyFile(forward);
   });
-
   it("publishes legacy photo, Pint Drop and diary proposals without restoring removed tags", () => {
     db.applyFile(rollback);
     db.sql(`insert into auth.users(id) values ('${alice}') on conflict do nothing;`);
@@ -258,9 +259,7 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     });
     expect(service(`select count(*) from public.read_social_tag_inbox('${bob}','approved');`)).toBe("1");
     expect(db.sql(`select count(*) from public.pint_drop_with_tags where state='proposed';`)).toBe("2");
-
     db.applyFile(forward);
-
     for (const { initial, expected, post, photo, withTags } of tags) {
       expect(db.sql(`select state from public.social_post_tag_proposals where id='${photo}';`)).toBe(expected);
       for (const id of withTags) {
@@ -290,7 +289,6 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     }
     db.applyFile(forward);
   });
-
   it("publishes old unreported text and new posts, replies and videos without losing the report gate", () => {
     db.applyFile(rollback);
     const pending = textPost("Pending under the old rules");
@@ -742,7 +740,7 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     }
     db.applyFile(forward);
     const hiddenPhoto = mediaState !== "approved" && (hold === "primary" || hold === "photo-only-primary" || hold === "gallery" || hold === "photo-only-gallery");
-    const primaryHidden = hold === "needs_review" || hold === "photo-only-gallery" || ((hold === "primary" || hold === "photo-only-primary") && mediaState !== "approved");
+    const primaryHidden = hold === "needs_review" || hold === "photo-only" || hold === "photo-only-gallery" || ((hold === "primary" || hold === "photo-only-primary") && mediaState !== "approved");
     const stillHeld = false;
     const checkPrimary = hold === "needs_review" || hold.startsWith("photo-only") || hold === "primary";
     expect(state(post)).toBe(stillHeld ? parentState : "approved");

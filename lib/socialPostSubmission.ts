@@ -41,6 +41,7 @@ export type SocialEditSubmission =
       removePhoto: boolean;
       photoAltText: string | null;
       tagHandles: string[];
+      tagsProvided: boolean;
     }
   | SubmissionError;
 
@@ -179,8 +180,8 @@ export function parseSocialEditSubmission(
     return { ok: false, code: "INVALID_POST", error: "Post changes are not valid." };
   }
   const tagHandles = tags(raw.tagHandles);
-  if (!tagHandles || (!hasPhoto && tagHandles.length > 0)) {
-    return { ok: false, code: "INVALID_TAGS", error: "Photo tags need an attached photo." };
+  if (!tagHandles) {
+    return { ok: false, code: "INVALID_TAGS", error: "Person tags are not valid." };
   }
   const photoAltText = cleanAlt(raw.photoAltText);
   if (hasPhoto && !photoAltText) {
@@ -191,7 +192,7 @@ export function parseSocialEditSubmission(
   }
   const baseInput = base(raw, EDIT_KEYS);
   const validation = validateSocialPostEdit(baseInput);
-  const altOnly = !hasPhoto && Boolean(photoAltText) && Object.keys(baseInput).every((key) => key === "expectedMutationVersion") &&
+  const altOnly = !hasPhoto && (Boolean(photoAltText) || raw.tagHandles !== undefined) && Object.keys(baseInput).every((key) => key === "expectedMutationVersion") &&
     Number.isInteger(raw.expectedMutationVersion) && Number(raw.expectedMutationVersion) >= 0;
   if (!validation.ok && !altOnly) return validation;
   return {
@@ -202,5 +203,6 @@ export function parseSocialEditSubmission(
     removePhoto,
     photoAltText,
     tagHandles,
+    tagsProvided: raw.tagHandles !== undefined,
   };
 }

@@ -60,6 +60,7 @@ export type SocialLondonLanePost = {
   body: string;
   area: SocialPostDTO["area"];
   hashtags: string[];
+  tags?: Array<{ handle: string }>;
   photo: { mediaId: string; altText: string; tags: Array<{ handle: string }> } | null;
   extraPhotos?: NonNullable<SocialPostDTO["extraPhotos"]>;
   video?: NonNullable<SocialPostDTO["video"]>;
@@ -92,6 +93,7 @@ export function londonLanePost(post: SocialPostDTO): SocialLondonLanePost {
     body: post.body,
     area: post.area,
     hashtags: [...post.hashtags],
+    ...(post.tags?.length ? { tags: post.tags.map((tag) => ({ handle: tag.handle })) } : {}),
     photo: post.photo
       ? {
           mediaId: post.photo.mediaId,
@@ -178,6 +180,8 @@ function parsePost(value: unknown): SocialLondonLanePost | null {
     typeof value.createdAt !== "string" ||
     (value.editedAt !== null && typeof value.editedAt !== "string")
   ) return null;
+  const tags = value.tags === undefined ? [] : parseTags(value.tags);
+  if (!tags) return null;
   const extraPhotos = parseExtraPhotos(value.extraPhotos);
   const video = parseVideo(value.video, value.id);
   if (extraPhotos === null || video === null) return null;
@@ -188,6 +192,7 @@ function parsePost(value: unknown): SocialLondonLanePost | null {
     body: value.body,
     area: value.area as SocialLondonLanePost["area"],
     hashtags: value.hashtags as string[],
+    ...(tags.length ? { tags } : {}),
     photo,
     ...(extraPhotos.length ? { extraPhotos } : {}),
     ...(video ? { video } : {}),

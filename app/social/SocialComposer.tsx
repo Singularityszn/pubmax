@@ -74,7 +74,7 @@ function initialDraft(post?: SocialPostDTO): Draft {
     visibility: post?.visibility ?? "friends",
     kind: post?.kind ?? "standard",
     hashtags: post?.hashtags.join(" ") ?? "",
-    tagHandles: "",
+    tagHandles: (post?.tags ?? post?.photo?.tags ?? []).map((tag) => tag.handle).join(" "),
     rating: null,
     nameHidden: false,
   };
@@ -780,7 +780,7 @@ export default function SocialComposer({
       ...(photo || (editing && basePost?.photo && !removePhoto)
         ? { photoAltText: draft.altText }
         : {}),
-      ...(!editing || photo ? { tagHandles: draft.tagHandles.split(/[\s,]+/).filter(Boolean) } : {}),
+      tagHandles: draft.tagHandles.split(/[\s,]+/).filter(Boolean),
       ...(editing && removePhoto && !photo ? { removePhoto: true } : {}),
       ...(editing ? {} : newPostExtras(draft, media.video)),
     };
@@ -1003,7 +1003,7 @@ export default function SocialComposer({
               )}
             />
 
-            <PolicyFields draft={draft} nameHidden={nameHidden} canTag={!editing || Boolean(photo)} onDraft={setDraft} />
+            <PolicyFields draft={draft} nameHidden={nameHidden} canTag onDraft={setDraft} />
 
             {concurrent ? (
               <p className="socialComposerConcurrent" role="status">

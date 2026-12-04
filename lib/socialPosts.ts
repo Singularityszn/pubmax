@@ -84,6 +84,7 @@ export type SocialPostDTO = Omit<
    * (avatar, profile link) is sent in its place.
    */
   author: { handle: string | null; avatarUrl?: string };
+  tags?: Array<{ handle: string }>;
   ownedByViewer: boolean;
   venueName: string | null;
   venueProjected: boolean;

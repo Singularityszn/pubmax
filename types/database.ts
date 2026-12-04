@@ -10064,6 +10064,31 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      edit_social_post_with_tags: {
+        Args: {
+          p_post_id: string | null;
+          p_author_profile_id: string | null;
+          p_expected_mutation_version: number | null;
+          p_kind: string | null;
+          p_visibility: string | null;
+          p_body: string | null;
+          p_area_slug: string | null;
+          p_venue_id: string | null;
+          p_hashtags: string[] | null;
+          p_comment_policy: string | null;
+          p_photo_media_id: string | null;
+          p_photo_alt_text: string | null;
+          p_content_changed: boolean | null;
+          p_tag_handles: string[] | null;
+        };
+        Returns: Database["public"]["Tables"]["social_posts"]["Row"][];
+        SetofOptions: {
+          from: "*";
+          to: "social_posts";
+          isOneToOne: false;
+          isSetofReturn: true;
+        };
+      };
       enqueue_price_trust_reconciliation: {
         Args: {
           p_venue_id: string | null;

@@ -341,7 +341,8 @@ export async function POST(request: Request): Promise<Response> {
           video,
           ...(replayExistingMedia ? { replayExistingMedia: true } : {}),
         });
-    let projected: SocialPostDTO = await projectSocialVenueName(post, resolvedVenue);
+    const [tagged] = await withApprovedTags([post], access.actor);
+    let projected: SocialPostDTO = await projectSocialVenueName(tagged ?? post, resolvedVenue);
     if (video) projected = await projectSocialPostVideo(projected, access.actor);
     if (validation.reviewRating !== null && fields.venueId) {
       const review = await socialPostReviewStore().attach(access.actor, { id: post.id, venueId: fields.venueId }, validation.reviewRating);

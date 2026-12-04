@@ -920,7 +920,7 @@ export const supabaseSocialPostStore: SocialPostStore = {
       }
       const actualContentChange = moderationSensitive && contentActuallyChanged(current, merged);
       const media = options?.media;
-      const { data, error } = await requireSupabaseAdmin().rpc(media ? "edit_social_post_with_media" : "edit_social_post", {
+      const { data, error } = await requireSupabaseAdmin().rpc(media ? "edit_social_post_with_media" : options?.tagHandles !== undefined ? "edit_social_post_with_tags" : "edit_social_post", {
         p_post_id: id,
         p_author_profile_id: actor.profileId,
         p_expected_mutation_version: expectedMutationVersion,
@@ -934,6 +934,7 @@ export const supabaseSocialPostStore: SocialPostStore = {
         p_photo_media_id: merged.photo?.mediaId ?? null,
         p_photo_alt_text: merged.photo?.altText ?? null,
         p_content_changed: actualContentChange,
+        ...(!media && options?.tagHandles !== undefined ? { p_tag_handles: options.tagHandles } : {}),
         ...(media ? {
           p_object_key: media.objectKey, p_sha256: media.sha256, p_width: media.width,
           p_height: media.height, p_byte_size: media.byteSize,

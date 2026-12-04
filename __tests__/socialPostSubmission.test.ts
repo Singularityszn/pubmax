@@ -34,14 +34,14 @@ describe("Social post submission boundary", () => {
     });
   });
 
-  it("rejects tags without a photo, missing alt text, and client media keys", () => {
+  it("accepts tags without a photo and rejects missing alt text and client media keys", () => {
     expect(parseSocialCreateSubmission({
       kind: "standard",
       visibility: "friends",
       body: "Words",
       commentPolicy: "friends",
       tagHandles: ["bob"],
-    }, false)).toMatchObject({ ok: false, code: "INVALID_TAGS" });
+    }, false)).toMatchObject({ ok: true, tagHandles: ["bob"] });
     expect(parseSocialCreateSubmission({
       kind: "standard",
       visibility: "friends",
@@ -81,6 +81,7 @@ describe("Social post submission boundary", () => {
       removePhoto: true,
       photoAltText: null,
       tagHandles: [],
+      tagsProvided: false,
     });
     expect(parseSocialEditSubmission({
       expectedMutationVersion: 7,
@@ -90,7 +91,7 @@ describe("Social post submission boundary", () => {
       expectedMutationVersion: 7,
       body: "Words",
       tagHandles: ["bob"],
-    }, false)).toMatchObject({ ok: false, code: "INVALID_TAGS" });
+    }, false)).toMatchObject({ ok: true, tagHandles: ["bob"], tagsProvided: true });
     expect(parseSocialEditSubmission({
       expectedMutationVersion: 7,
       photoAltText: "  Corrected description  ",
@@ -102,6 +103,7 @@ describe("Social post submission boundary", () => {
       removePhoto: false,
       photoAltText: "Corrected description",
       tagHandles: [],
+      tagsProvided: false,
     });
   });
 });

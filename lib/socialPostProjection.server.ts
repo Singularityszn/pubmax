@@ -44,18 +44,14 @@ async function withReviews(posts: SocialPostDTO[]): Promise<SocialPostDTO[]> {
   });
 }
 
-/**
- * A photo's tags are the ones the tagged person approved for the post's current
- * audience, read for this viewer, or for nobody (null) on the signed-out lane.
- * ONE step for every read, so the consent rule has one owner.
- */
+/** Project tags that are visible to this viewer. */
 export async function withApprovedTags(posts: SocialPostDTO[], viewer: SocialPostActor | null): Promise<SocialPostDTO[]> {
-  const photoPostIds = posts.filter((post) => post.photo).map((post) => post.id);
-  if (photoPostIds.length === 0) return posts;
-  const tags = await socialPostConsentStore.approvedTags(viewer, photoPostIds);
-  return posts.map((post) => post.photo
-    ? { ...post, photo: { ...post.photo, tags: tags.get(post.id) ?? [] } }
-    : post);
+  if (posts.length === 0) return posts;
+  const tags = await socialPostConsentStore.approvedTags(viewer, posts.map((post) => post.id));
+  return posts.map((post) => {
+    const visibleTags = tags.get(post.id) ?? [];
+    return { ...post, tags: visibleTags, ...(post.photo ? { photo: { ...post.photo, tags: visibleTags } } : {}) };
+  });
 }
 
 /** Everything a page of posts carries beyond the row, the same for every read. */
