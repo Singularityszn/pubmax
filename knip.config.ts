@@ -63,6 +63,8 @@ const config: KnipConfig = {
     "scripts/record_concierge_intent_probabilities.ts",
     // Standalone disposable Plan browser proof; traces its database helper too.
     "scripts/e2e/run-disposable-plan-browser.mjs",
+    // run-disposable-plan-auth.mjs --perf-ab spawns this script by path.
+    "scripts/perf-ab.mjs",
     // Forked by e2e/web-first-run-journey.spec.ts for real fixture-clock HTTP.
     "scripts/e2e/canonical-price-server.ts",
     // Run by the nightly "Build the browser servers" job in e2e.yml.

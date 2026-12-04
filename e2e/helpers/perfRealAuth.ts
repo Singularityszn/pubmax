@@ -94,7 +94,7 @@ export async function signInPerfAccount(page: Page, options: { claimHandle?: boo
   return account;
 }
 
-export async function cleanupPerfAccount(page: Page): Promise<void> {
+async function cleanupPerfAccount(page: Page): Promise<void> {
   const account = accounts.get(page);
   if (!account) return;
   const social = await account.admin.from("private_social_accounts").delete().eq("supabase_user_id", account.userId);
