@@ -91,7 +91,7 @@ describe("one priced-pub count", () => {
     expect(pricedPubsSentence(fixtures.read.count)).toBe(sentence);
     for (const page of [AboutPage, PintIndexPage]) {
       const callsBefore = fixtures.calls;
-      const output = text(renderToStaticMarkup(await page()));
+      const output = text(renderToStaticMarkup(await page({})));
       expect(fixtures.calls).toBe(callsBefore + 1);
       expect(output).toContain(sentence);
     }
@@ -107,7 +107,7 @@ describe("one priced-pub count", () => {
   it("shows the unavailable league on both pages for a controlled empty snapshot", async () => {
     expect(pintIndexLeagueReady(fixtures.snapshot)).toBe(false);
     for (const page of [AboutPage, PintIndexPage]) {
-      const output = text(renderToStaticMarkup(await page()));
+      const output = text(renderToStaticMarkup(await page({})));
       expect(output).toContain(PINT_INDEX_NOT_READY_LINE);
       expect(output).not.toContain("No borough league yet");
       expect(output).not.toContain("The Pint Index currently ranks");

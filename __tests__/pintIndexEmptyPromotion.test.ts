@@ -153,7 +153,7 @@ describe("/pint-index indexing while the Index is held", () => {
       loadPublicPintIndexSnapshotOrThrow: async () => snapshot,
     }));
     const { generateMetadata } = await import("@/app/pint-index/page");
-    return (await generateMetadata()).robots;
+    return (await generateMetadata({})).robots;
   }
 
   it("tells a crawler not to index an empty month, while still following its links", async () => {
@@ -196,7 +196,7 @@ describe("/pint-index snapshot failure", () => {
       loadGroupedVenues: async () => [],
     }));
     const { default: page, generateMetadata } = await import("@/app/pint-index/page");
-    await expect(generateMetadata()).rejects.toBe(failure);
-    await expect(page()).rejects.toBe(failure);
+    await expect(generateMetadata({})).rejects.toBe(failure);
+    await expect(page({})).rejects.toBe(failure);
   });
 });

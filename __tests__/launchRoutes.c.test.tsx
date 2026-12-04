@@ -257,7 +257,7 @@ describe("launch routes (group c) carry one primary action", () => {
   });
 
   it("/pint-index carries one primary action", async () => {
-    const rendered = renderToStaticMarkup(await PintIndexPage());
+    const rendered = renderToStaticMarkup(await PintIndexPage({}));
     expect(primaryCount(rendered)).toBe(1);
     expect(rendered).toMatch(
       /class="screenPrimary" data-primary-action=""><a[^>]*href="\/map"[^>]*>Open the map<\/a>/,
