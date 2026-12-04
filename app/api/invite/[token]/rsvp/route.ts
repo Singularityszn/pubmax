@@ -64,8 +64,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
       submitterHash,
       displayName,
       status,
-      undefined,
-      caller.account.userId,
     );
     if (statusChanged) deferPlanRsvpNotice(resolved.planId, status);
     // A Going RSVP seats the guest in the crew, so the seat that crosses the
