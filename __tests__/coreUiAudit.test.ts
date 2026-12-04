@@ -200,4 +200,3 @@ describe("launch routes carry one primary action", () => {
     expect(rendered.match(/data-primary-action/g)).toHaveLength(1);
   });
 });
-
