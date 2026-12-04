@@ -13,9 +13,14 @@ vi.mock("@/lib/storeBackend", () => ({
 }));
 import { messageNotificationStore } from "@/lib/messageNotificationStore";
 
-it("preserves settings while blocking message delivery before migration", async () => {
+it("reads alerts as on but blocks message delivery before migration", async () => {
   const store = messageNotificationStore();
   expect(await store.planAlertsOff("user")).toBe(false);
-  await expect(store.setPlanAlertsOff("user", true)).resolves.toBeUndefined();
   expect(await store.planAlertTargets("user")).toEqual([]);
+});
+
+it("refuses to acknowledge an opt-out it could not store before migration", async () => {
+  const store = messageNotificationStore();
+  await expect(store.setPlanAlertsOff("user", true)).rejects.toMatchObject({ code: "42703" });
+  await expect(store.setPlanAlertsOff("user", false)).resolves.toBeUndefined();
 });

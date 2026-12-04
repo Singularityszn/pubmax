@@ -314,6 +314,26 @@ it("sends Plan updates only to opted-in current members", async () => {
   expect((await notifyPlanUpdate(payload)).targeted).toBe(0);
 });
 
+it("skips a member who turned Plan alerts off in a proposal decision push", async () => {
+  const created = await memoryPlanStore.create({ title: "Fake Plan", startTime: new Date(Date.now() + 3600000).toISOString(), creatorName: "Host", stops: [{ venueId: "fake-pub", venueName: "Fake pub", position: 0 }] });
+  if (!created.ok) throw new Error("Plan setup failed");
+  const id = created.plan.plan.id;
+  __setMemoryPlanOwnerUserId(id, "decision-host");
+  const guest = await memoryPlanStore.join(id, "Guest", { userId: "decision-guest", collaborationAuthorized: true });
+  if (!guest.ok) throw new Error("Guest setup failed");
+  await memoryPushTokenStore.writePlanOwner({ token: "decision-host-device", platform: "ios" }, "decision-host", 1, undefined, undefined, 0);
+  await memoryPushTokenStore.writePlanOwner({ token: "decision-guest-device", platform: "ios" }, "decision-guest", 1, undefined, undefined, 0);
+  await memoryMessageNotificationStore.savePreferences("decision-host", { enabled: true, preview: false });
+  await memoryMessageNotificationStore.saveToken("decision-host", "ios:dec1510abc", "10000000-0000-4000-8000-000000000009", 1);
+  await memoryMessageNotificationStore.setPlanAlertsOff("decision-guest", true);
+  try {
+    expect((await notifyPlanUpdate({ planId: id, reason: "proposal_rejected", title: "Plan", body: "Updated" })).targeted).toBe(1);
+    expect(sendMock.mock.calls[0]?.[0]).toEqual(["decision-host-device"]);
+  } finally {
+    await memoryMessageNotificationStore.setPlanAlertsOff("decision-guest", false);
+  }
+});
+
 it("excludes removed and blocked members from a start-change push", async () => {
   const created = await memoryPlanStore.create({ title: "Plan", startTime: new Date(Date.now() + 3600000).toISOString(), creatorName: "Host", stops: [{ venueId: "pub", venueName: "Pub", position: 0 }] });
   if (!created.ok) throw new Error("Plan setup failed");

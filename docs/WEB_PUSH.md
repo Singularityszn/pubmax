@@ -249,7 +249,7 @@ that cannot safely retry in the legacy limiter before removing the outcome store
 
 Plan device bindings are off until a signed-in person enables them for the device.
 A proposal decision targets only active account-linked members with an enabled
-device and an active sign-in session. A first-stop edit, an accepted route
+Plan device, an active sign-in session and no Plan alert opt-out. A first-stop edit, an accepted route
 proposal that changes the first stop, or confirmation of a changed start pub
 or time can alert the other members.
 Crew invitations and join requests use the same opt-in for pushes to the
@@ -268,7 +268,8 @@ alerts, unless the person turned Plan alerts off. Turning Plan alerts off
 stores the opt-out on the server, and turning them on clears it. Sign-out and
 account switches do not. A device in both registries gets one push. Migration
 0300 adds the opt-out. Without it, message-bound devices get none of these pushes,
-while Plan alert bindings remain available. The account switch and device registration
+while Plan alert bindings remain available, and turning Plan alerts off returns
+an error instead of claiming success. The account switch and device registration
 are separate controls. Removing a Plan device binding does not remove its message binding.
 A device sends an ordered detach before sign-out or account switch.
 The database keeps an ordering floor and advances the device generation on detach.

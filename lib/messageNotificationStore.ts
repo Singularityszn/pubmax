@@ -84,7 +84,8 @@ const durableMessageNotificationStore: Store = {
   },
   async setPlanAlertsOff(userId, off) {
     const { error } = await admin().from(prefsTable).upsert({ user_id: userId, plan_alerts_off: off }, { onConflict: "user_id" });
-    if (error && !missingPlanAlertsOff(error)) throw error;
+    // Before migration 0300 an opt-out cannot be stored, so it must not be acknowledged.
+    if (error && (off || !missingPlanAlertsOff(error))) throw error;
   },
   async muted(userId, conversationId) {
     const { data, error } = await admin().from(mutesTable).select("conversation_id").eq("user_id", userId).eq("conversation_id", conversationId).maybeSingle();

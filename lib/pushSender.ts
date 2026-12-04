@@ -388,11 +388,13 @@ async function resolvePlanTokens(
   planId: string,
   recipients?: (userIds: string[]) => Promise<string[]>,
 ): Promise<PushTokenInput[]> {
-  if (!recipients) return pushTokenStore().planTargets(planId);
   const members = await planCrewUserIds(planId);
   if (!members.ok) return [];
   const userIds = members.value.map(member => member.userId);
-  return resolveSocialPushTargets(await recipients(userIds), (ids) => pushTokenStore().planTargets(planId, ids), async ids => {
+  // Without a recipient filter (proposal decisions) only Plan alert devices are
+  // reached, but the account opt-out still applies.
+  return resolveSocialPushTargets(recipients ? await recipients(userIds) : userIds, (ids) => pushTokenStore().planTargets(planId, ids), async ids => {
+    if (!recipients) return [];
     const current = await planCrewUserIds(planId);
     if (!current.ok) return [];
     const active = new Set(current.value.map(member => member.userId));
