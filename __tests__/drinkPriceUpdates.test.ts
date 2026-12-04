@@ -335,6 +335,18 @@ describe("drink menu materialisation from updates", () => {
     expect(menu.some((d) => d.name === "Ignored")).toBe(false);
   });
 
+  it("appends the newest price for a stated serving across reads", () => {
+    const venueKey = "the test arms|1 test street|51.50000|-0.10000";
+    const menu = applyDrinkPriceUpdatesToMenu(venueKey, [], [
+      makeUpdate({ drinkName: "Python Premium Lager", servingSize: "pint", priceGbp: 6.7, observedAt: "2026-07-02T00:00:00.000Z" }),
+      makeUpdate({ drinkName: "Python Premium Lager", servingSize: "pint", priceGbp: 6.5, observedAt: "2026-07-01T00:00:00.000Z" }),
+    ]);
+
+    expect(menu.map((drink) => [drink.name, drink.priceGbp, drink.provenance?.observedAt])).toEqual([
+      ["Python Premium Lager", 6.7, "2026-07-02T00:00:00.000Z"],
+    ]);
+  });
+
   it("lists a drink once when two reads state the same serving at the same price", () => {
     const venueKey = "the test arms|1 test street|51.50000|-0.10000";
     const menu = applyDrinkPriceUpdatesToMenu(venueKey, [], [
