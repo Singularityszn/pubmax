@@ -4,6 +4,7 @@ const site = "https://pubmaxxing.com";
 const routes = [
   { path: "/map", title: "London pub map", image: "/api/city-map-card?city=london" },
   { path: "/pal", title: "Plan your night with Pub Pal", image: "/pal/circuit-robin-512.png" },
+  { path: "/tonight", title: "Tonight in London", image: "/tonight/opengraph-image" },
 ];
 
 test("the sitemap advertises Pub Pal's public introduction once", async ({ request }) => {
@@ -12,6 +13,20 @@ test("the sitemap advertises Pub Pal's public introduction once", async ({ reque
   const xml = await response.text();
   expect(xml.match(/<loc>https:\/\/pubmaxxing\.com\/pal<\/loc>/g)).toHaveLength(1);
   expect(xml).not.toContain("/pal/chat");
+});
+
+test("Tonight's generic share card serves a full-sized PNG", async ({ request }) => {
+  const response = await request.get("/tonight/opengraph-image");
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toContain("image/png");
+  expect(response.headers()["cache-control"]).toBe("public, max-age=0, s-maxage=300");
+  const png = await response.body();
+  expect(png.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  expect(png.readUInt32BE(16)).toBe(1200);
+  expect(png.readUInt32BE(20)).toBe(630);
+  const head = await request.head("/tonight/opengraph-image");
+  expect(head.status()).toBe(200);
+  expect(head.headers()["cache-control"]).toBe("public, max-age=0, s-maxage=300");
 });
 
 for (const route of routes) {
