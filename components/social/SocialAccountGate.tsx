@@ -68,6 +68,13 @@ export default function SocialAccountGate({
   const [stuck, setStuck] = useState(false);
 
   useEffect(() => {
+    if (server !== "ready") return;
+    try {
+      storage("sessionStorage")?.removeItem(RELOADED_AT_KEY);
+    } catch {}
+  }, [server]);
+
+  useEffect(() => {
     if (!staleServer || !session) return;
     let live = true;
     void browserResumePersistence.persist(session, storage("localStorage")).then((stored) => {

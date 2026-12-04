@@ -128,3 +128,17 @@ it("shows an error without reloading when session persistence fails", async () =
   await act(async () => root.unmount());
   host.remove();
 });
+
+it("clears the recovery guard when the server sends the page", async () => {
+  sessionStorage.setItem("pubmax:account-gate-reloaded-at", String(Date.now()));
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  await act(async () => {
+    root.render(createElement(SocialAccountGate, { returnTo: "/today", server: "ready" }, "Vibes"));
+  });
+  expect(host.textContent).toContain("Vibes");
+  expect(sessionStorage.getItem("pubmax:account-gate-reloaded-at")).toBeNull();
+  await act(async () => root.unmount());
+  host.remove();
+});
