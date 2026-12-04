@@ -38,24 +38,11 @@ const authFixture = vi.hoisted(() => ({
   handle: null as string | null,
   identityResolved: true,
 }));
-vi.mock("@/lib/authClient", async (original) => ({
-  ...await original<typeof import("@/lib/authClient")>(),
-  getAccessToken: async () => authFixture.user ? "fixture-token" : null,
-}));
-vi.mock("@/lib/abortableDelay", async (original) => ({
-  ...await original<typeof import("@/lib/abortableDelay")>(),
-  waitUnlessAborted: async (_delay: number, signal: AbortSignal) => !signal.aborted,
-}));
-vi.mock("@/lib/authedFetch", async (original) => {
-  const actual = await original<typeof import("@/lib/authedFetch")>();
-  return {
-    ...actual,
-    authedActionFetch: (...args: Parameters<typeof actual.authedActionFetch>) => {
-      actual.publishAuthActionState({ status: authFixture.user ? "signed-in" : "signed-out", identityResolved: authFixture.identityResolved });
-      return actual.authedActionFetch(...args);
-    },
-  };
-});
+vi.mock("@/lib/authClient", async (original) => (await import("./helpers/planComposerHarness")).composerAuthClientMock(await original<typeof import("@/lib/authClient")>(), () => !!authFixture.user));
+vi.mock("@/lib/abortableDelay", async (original) => (await import("./helpers/planComposerHarness")).composerDelayMock(await original<typeof import("@/lib/abortableDelay")>()));
+vi.mock("@/lib/authedFetch", async (original) => (await import("./helpers/planComposerHarness")).composerAuthMocks(
+  await original<typeof import("@/lib/authedFetch")>(), () => ({ signedIn: !!authFixture.user, identityResolved: authFixture.identityResolved }),
+));
 vi.mock("@/components/auth/AuthProvider", () => ({
   useAuth: () => ({ ...authFixture, session: null, loading: false, providerAuthState: "signed-out" }),
 }));

@@ -32,28 +32,14 @@ const authSeedFixture = vi.hoisted(() => ({
   handle: null as string | null,
   identityResolved: true,
 }));
-vi.mock("@/lib/authClient", async (original) => ({
-  ...await original<typeof import("@/lib/authClient")>(),
-  getAccessToken: async () => authSeedFixture.user ? "fixture-token" : null,
-}));
-vi.mock("@/lib/abortableDelay", async (original) => ({
-  ...await original<typeof import("@/lib/abortableDelay")>(),
-  waitUnlessAborted: async (_delay: number, signal: AbortSignal) => !signal.aborted,
-}));
-vi.mock("@/lib/authedFetch", async (original) => {
-  const actual = await original<typeof import("@/lib/authedFetch")>();
-  return {
-    ...actual,
-    authedActionFetch: (...args: Parameters<typeof actual.authedActionFetch>) => {
-      actual.publishAuthActionState({ status: authSeedFixture.user ? "signed-in" : "signed-out", identityResolved: authSeedFixture.identityResolved });
-      return actual.authedActionFetch(...args);
-    },
-  };
-});
+vi.mock("@/lib/authClient", async (original) => (await import("./helpers/planComposerHarness")).composerAuthClientMock(await original<typeof import("@/lib/authClient")>(), () => !!authSeedFixture.user));
+vi.mock("@/lib/abortableDelay", async (original) => (await import("./helpers/planComposerHarness")).composerDelayMock(await original<typeof import("@/lib/abortableDelay")>()));
+vi.mock("@/lib/authedFetch", async (original) => (await import("./helpers/planComposerHarness")).composerAuthMocks(
+  await original<typeof import("@/lib/authedFetch")>(), () => ({ signedIn: !!authSeedFixture.user, identityResolved: authSeedFixture.identityResolved }),
+));
 vi.mock("@/components/auth/AuthProvider", () => ({
   useAuth: () => ({ ...authSeedFixture, session: null, loading: false }),
 }));
-
 vi.mock("@/components/plan/PlanCultureOpener", () => ({ default: () => null }));
 vi.mock("@/components/wanted/WantedPlanChips", () => ({ default: () => null }));
 vi.mock("@/components/plan/PlanRouteMiniMap", () => ({ default: () => null }));
