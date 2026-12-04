@@ -57,6 +57,7 @@ vi.mock("@/lib/analyticsErrorShown", async (importOriginal) => {
 });
 
 import PlanComposer from "@/components/plan/PlanComposer";
+import { writePlanningIntent } from "@/lib/planningIntent";
 
 const PLAN_ID = "21cd142b-122f-4b38-9260-b056d9e55e17";
 const STOPS = [
@@ -87,6 +88,7 @@ beforeEach(() => {
   sessionStorage.clear();
   window.history.replaceState(null, "", "/plan");
   localStorage.setItem("pubmaxx:plan-route-draft:v1", JSON.stringify({
+    savedAt: new Date().toISOString(),
     stops: STOPS,
     planAnchor: { venueId: "pub-a", source: "near", outcome: "route" },
     nightContext: {
@@ -141,7 +143,11 @@ async function typeInto(input: HTMLInputElement, value: string): Promise<void> {
   await settle();
 }
 
-it("keeps the edited stop count on the post-create metadata patch", async () => {
+it("keeps an edited anchored route and its stop count after reload", async () => {
+  expect(writePlanningIntent({
+    source: "near", cityId: "london", acceptedVenueId: "pub-a", acceptedArea: null,
+    startsAt: null, displayEvidence: { kind: "directory", observedAt: null },
+  })).not.toBeNull();
   host = document.createElement("div");
   document.body.append(host);
   await act(async () => {
@@ -158,6 +164,16 @@ it("keeps the edited stop count on the post-create metadata patch", async () => 
   const remove = document.querySelector<HTMLButtonElement>('[aria-label="Remove The George"]');
   expect(remove).not.toBeNull();
   await press(remove!);
+
+  await act(async () => { root?.unmount(); });
+  await act(async () => {
+    root = createRoot(host!);
+    root.render(createElement(PlanComposer));
+  });
+  await settle();
+  expect(document.querySelector<HTMLButtonElement>('[aria-label="Remove The Anchor"]')?.disabled ?? true).toBe(true);
+  expect(document.querySelector<HTMLButtonElement>('[aria-label="Swap The Anchor"]')?.disabled ?? true).toBe(true);
+  expect(document.body.textContent).not.toContain("The George");
 
   const start = `${new Date().getUTCFullYear() + 1}-01-05T19:00`;
   await typeInto(document.querySelector<HTMLInputElement>("#plan-title")!, "Clapham with mates");
