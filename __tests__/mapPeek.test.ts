@@ -129,7 +129,7 @@ describe("buildMapPeek", () => {
     anchorSourceUrl: "https://example.com/menu",
   };
 
-  it("leaves non-pint anchors out of the default pint answer", () => {
+  it("shows priced anchors and leaves bare non-pub figures out", () => {
     const bare = buildMapPeek({
       ready: true,
       venues: [
@@ -145,7 +145,7 @@ describe("buildMapPeek", () => {
         pub({ id: "p", cheapestPrice: 5.2 }),
       ],
     });
-    expect(anchored).toMatchObject({ answer: { venueId: "p", priceLabel: "£5.20" } });
+    expect(anchored).toMatchObject({ answer: { venueId: "anchor", priceLabel: "£4.00" } });
   });
 
   describe("agrees with the first row of List view's cheapest sort", () => {

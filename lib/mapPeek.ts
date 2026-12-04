@@ -7,6 +7,7 @@ import { isPubVenueKind } from "@/lib/venueKindFilters";
 import type { Venue } from "@/lib/venues";
 import { walkMinutesFromKm } from "@/lib/walkMinutes";
 import type { MapBounds } from "@/lib/slimShards";
+import type { ZonePintIndex } from "@/lib/zones";
 
 // The phone map's resting answer: the cheapest listed price among the venues
 // the reader can see, one line under the map. A pure leaf so the peek card, its
@@ -118,6 +119,8 @@ export function buildMapPeek(input: {
   /** How far the active lens's cross-venue index has read. */
   lensStatus?: CategoryPriceIndexStatus;
   venueSignals?: ReadonlyMap<string, { latestContributorPrice: number | null; latestContributorAt?: number | null }> | null;
+  zoneIndex?: ZonePintIndex | null;
+  maxPrice?: number;
   /** The reader's own fix. A map centre is not where they stand. */
   reader?: { lat: number; lng: number } | null;
 }): MapPeekModel {
@@ -129,6 +132,8 @@ export function buildMapPeek(input: {
     input.venues,
     input.lensPrices ?? null,
     input.venueSignals ?? null,
+    input.zoneIndex ?? null,
+    input.maxPrice,
   );
   if (!cheapest) {
     if (lensStatus === "degraded") return { status: "unread" };

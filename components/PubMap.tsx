@@ -3061,7 +3061,7 @@ export default function PubMap({
     venues: mapVenueListVenues,
     lensPrices: activeLensPrices,
     lensStatus: drinkIndexStatus,
-    venueSignals,
+    venueSignals, zoneIndex, maxPrice: effectiveMapFilters.maxPrice,
     reader: userLocation,
   });
   const [renderedBasePubs, setRenderedBasePubs] = useState<UkBasePub[]>([]);
