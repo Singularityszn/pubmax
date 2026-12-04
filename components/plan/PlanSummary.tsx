@@ -98,18 +98,6 @@ function pendingRouteAuthority(pending: PendingRoute | null): RouteGenerationAut
   return pending?.groundingProof && pending.operationKey ? { groundingProof: pending.groundingProof, operationKey: pending.operationKey } : null;
 }
 
-function routeGenerationAuthority(value: unknown): RouteGenerationAuthority | null {
-  if (!value || typeof value !== "object") return null;
-  const row = value as { groundingProof?: unknown; operationKey?: unknown };
-  const groundingProof = typeof row.groundingProof === "string" && row.groundingProof.length <= 8_000
-    ? row.groundingProof
-    : "";
-  const operationKey = typeof row.operationKey === "string" ? row.operationKey.trim() : "";
-  return groundingProof && operationKey.length >= 8 && operationKey.length <= 120
-    ? { groundingProof, operationKey }
-    : null;
-}
-
 export function planSummaryGenerationBody(state: PlanState): Record<string, unknown> {
   const anchor = state.plan.anchorVenueId && state.plan.anchorSource
     ? {
@@ -485,31 +473,13 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
       }));
       const rejection = refreshedRouteRejection(body, generated, requestedStopCount);
       if (rejection) throw new Error(rejection);
-      if (!anchoredPlan) {
-        // The STORED route is the draft, in its stored order; the fresh
-        // generation only supplies the swap candidates (D02).
-        setLocalStops(seedRouteDraft(canonicalStops, generated));
-        setLocalAuthority(null);
-        if (canEditByHand) setShowSuggestions(true);
-        announce(`Your saved route, with a backup for each stop. Swap one, then ${isHost ? "save it" : "send it to the host"}.`);
-        return;
-      }
-      if (state.plan.anchorVenueId && generated[0]?.venueId !== state.plan.anchorVenueId) {
+      if (anchoredPlan && generated[0]?.venueId !== state.plan.anchorVenueId) {
         throw new Error("The refreshed route did not keep Stop 1. Nothing changed.");
       }
-      const authority = routeGenerationAuthority(body);
-      if (!authority) {
-        throw new Error("The refreshed route could not be verified. Nothing changed.");
-      }
-      setLocalStops(generated);
-      setLocalAuthority(authority);
-      writePendingRoute(planId, {
-        stops: generated,
-        expectedRouteRevision: routeRevision,
-        groundingProof: authority.groundingProof,
-        operationKey: authority.operationKey,
-      });
-      announce(`Fresh route preview ready with Stop 1 kept. ${isHost ? "Save it" : "Send it to the host"} when it looks right.`);
+      setLocalStops(seedRouteDraft(canonicalStops, generated));
+      setLocalAuthority(null);
+      if (canEditByHand) setShowSuggestions(true);
+      announce(`Your saved route, with a backup for each stop. Swap one, then ${isHost ? "save it" : "send it to the host"}.`);
     } catch (caught) {
       if (!canEditByHand) setEditing(false);
       refuse(`${caught instanceof Error ? caught.message : "Could not find a replacement route."} The current route is unchanged.`);
@@ -541,7 +511,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   }
 
   function swapStop(index: number) {
-    if (!memberToken || routeRefreshBlocked.current) return;
+    if (!memberToken || routeRefreshBlocked.current || (anchoredPlan && index === 0)) return;
     const current = draftStops[index];
     if (!current?.alternatives?.length) return;
     const usedByOtherStops = new Set(draftStops.filter((_, stopIndex) => stopIndex !== index).map((stop) => stop.venueId));
@@ -662,7 +632,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
                 <strong>{stop.venueName}</strong>
                 {stop.alternatives?.length ? <small>{stop.alternatives.length} backup{stop.alternatives.length === 1 ? "" : "s"} ready</small> : null}
               </span>
-              {!anchoredPlan ? (
+              {(!anchoredPlan || index > 0) ? (
                 <button
                   type="button"
                   className="planSummary__swap"

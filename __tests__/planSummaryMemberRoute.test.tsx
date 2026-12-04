@@ -463,6 +463,29 @@ describe("the route preview ask", () => {
     expect(JSON.parse(String(patch?.[1]?.body)).stops.map((stop: { venueId: string }) => stop.venueId)).toEqual(["v-the-george", "v-the-crown"]);
   });
 
+  it("keeps saved anchored stops until the host chooses a swap", async () => {
+    const initial = memberState(["The George", "The Swan", "The Crown"], 1);
+    const state = { ...initial, plan: { ...initial.plan, anchorVenueId: "v-the-george", anchorSource: "near", outcome: "route" } };
+    const saved = { ...state, plan: { ...state.plan, routeRevision: 2 }, stops: [state.stops[0], { venueId: "v-the-bell", venueName: "The Bell", position: 2 }, state.stops[2]] };
+    const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
+      if (String(input).includes("/api/plans/generate")) return jsonResponse({ stops: [state.stops[0], saved.stops[1], { venueId: "v-the-lamb", venueName: "The Lamb" }] });
+      return jsonResponse(init?.method === "PATCH" ? saved : state);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    await mountWithMemberRead(state);
+    await act(async () => editControl().click());
+    await act(async () => [...container.querySelectorAll("button")].find((button) => button.textContent === "Suggest swaps")!.click());
+    expect([...container.querySelectorAll(".planSummary__editStops strong")].map((node) => node.textContent)).toEqual(["The George", "The Swan", "The Crown"]);
+    expect(container.querySelector('button[aria-label^="Swap stop 1"]')).toBeNull();
+    expect(container.querySelector<HTMLButtonElement>("button.planSummary__save")?.disabled).toBe(true);
+    expect(localStorage.getItem(`${PLAN_PENDING_ROUTE_PREFIX}${PLAN}`)).toBeNull();
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-label="Swap stop 2, currently The Swan"]')!.click());
+    await act(async () => container.querySelector<HTMLButtonElement>("button.planSummary__save")!.click());
+    const patch = fetchMock.mock.calls.find(([, init]) => init?.method === "PATCH");
+    expect(JSON.parse(String(patch?.[1]?.body)).stops.map((stop: { venueId: string }) => stop.venueId)).toEqual(["v-the-george", "v-the-bell", "v-the-crown"]);
+    expect(renderedStops()).toEqual(["The George", "The Bell", "The Crown"]);
+  });
+
   it("lets the host change a saved crawl without generating a new route", async () => {
     const state = memberState(["The George", "The Swan", "The Crown"], 1);
     const fetchMock = vi.fn<typeof fetch>(async () => jsonResponse(state));
