@@ -391,9 +391,9 @@ type PubMapCanvasProps = {
   provisionalVenueIds?: ReadonlySet<string> | null;
   /** Dedicated no-alcohol or food figures, separate from pint signals. */
   lensPrices?: ReadonlyMap<string, MapLensPrice> | null;
-  /** Modelled standings for pins with no recorded price (lib/zonePriceEstimate.ts). */
   priceStandings?: ReadonlyMap<string, PriceStandingDecision> | null;
   ukBaseSuspended?: boolean;
+  maxUkBasePrice?: number | null;
   /**
    * A non-null lane means the Spoons value lens owns the map: the pins in the
    * ranking wear a value band and print the units the best £10 round holds.
@@ -816,6 +816,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     lensPrices,
     priceStandings,
     ukBaseSuspended,
+    maxUkBasePrice,
     spoonsValue,
     lensNoun,
     lensIndexStatus,
@@ -4082,11 +4083,10 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     ukBaseOverviewDataRef,
     drawableVenueIds,
     provisionalVenueIds, venueSignals, showEstimates: priceStandings != null,
+    maxListedPrice: maxUkBasePrice,
+    drinkCategory, favoritePint,
     spoonsValue,
     suspended: lensPrices !== null || ukBaseSuspended === true,
-    // HELD is not SUSPENDED: a suspended layer is emptied and answers so, while
-    // a held one has simply not been asked for yet and starts the moment the
-    // priced pins are on screen.
     held: secondaryStreamsHeld,
     scopeKey: cityId,
     restoreId: ukBaseRestore?.id ?? null,

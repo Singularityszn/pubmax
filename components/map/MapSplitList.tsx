@@ -233,7 +233,7 @@ function listStatusLine(
 
 const GROUP_TITLES = {
   venue: "Listed pubs and venues",
-  base: "Other pubs and bars · prices not checked",
+  base: "Other pubs and bars",
   restaurant: "Restaurants · no listed price",
 } as const;
 
