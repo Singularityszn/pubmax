@@ -98,13 +98,11 @@ async function publish(request: Request, actor: Parameters<typeof createSocialSt
     const venueId = form.get("venueId");
     const uploadId = form.get("uploadId");
     const photo = form.get("photo");
-    const frames = form.getAll("frame");
-    if (frames.some((frame) => !(frame instanceof File) || frame.size > 600_000)) return invalid();
     if (!isSocialPostId(id) || typeof caption !== "string" || caption.length > SOCIAL_STORY_CAPTION_MAX ||
         (venueId !== null && (typeof venueId !== "string" || venueId.length > 120))) return invalid();
-    const media = photo instanceof File && uploadId === null ? { photo, uploadId: null, frames: [] as [] }
-      : photo === null && isSocialPostId(uploadId) && frames.length === 5 ? { photo: null, uploadId, frames: frames as File[] } : null;
-    if (!media || (photo instanceof File && frames.length > 0)) return invalid();
+    const media = photo instanceof File && uploadId === null ? { photo, uploadId: null }
+      : photo === null && isSocialPostId(uploadId) ? { photo: null, uploadId } : null;
+    if (!media) return invalid();
     const story = await createSocialStory(actor, { id, caption: caption.trim(), venueId, ...media });
     return story ? Response.json({ story }, { status: 201, headers }) : missing();
   } catch (error) {

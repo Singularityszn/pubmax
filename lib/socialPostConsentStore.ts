@@ -11,6 +11,7 @@ import {
 import type { Database } from "@/types/database";
 import { requireSupabaseAdmin } from "@/lib/supabase";
 import { trustedSigningKey } from "@/lib/trustedSigningKey.server";
+import { selectStore } from "@/lib/storeBackend";
 
 type SocialPostTag = { handle: string };
 type SocialPostTagProposal = {
@@ -145,7 +146,7 @@ export type SocialPostConsentStore = {
 export function createSocialPostConsentStore(): SocialPostConsentStore {
   return {
     async approvedTags(viewer, postIds) {
-      if (postIds.length === 0) return new Map();
+      if (postIds.length === 0 || selectStore(true, false)) return new Map();
       const result = new Map<string, SocialPostTag[]>();
       for (const item of rows(await rpc("read_social_post_tags_many", {
         p_viewer: viewer?.profileId ?? null,

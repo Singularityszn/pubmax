@@ -1,12 +1,12 @@
 import { SOCIAL_VIDEO_FORMAT_ERROR, SOCIAL_VIDEO_LENGTH_ERROR, SOCIAL_VIDEO_MAX_SECONDS } from "@/lib/socialPostVideos";
 
-export async function captureSocialVideoFrames(file: File): Promise<File[]> {
+export async function captureSocialVideoPoster(file: File): Promise<File> {
   const source = URL.createObjectURL(file);
   const video = document.createElement("video");
   video.preload = "auto";
   video.muted = true;
   video.playsInline = true;
-  const waitFor = (event: "loadeddata" | "seeked", action: () => void) => new Promise<void>((resolve, reject) => {
+  const waitFor = (event: "loadeddata", action: () => void) => new Promise<void>((resolve, reject) => {
     const finish = (error?: Error) => {
       window.clearTimeout(timeout);
       video.removeEventListener(event, loaded);
@@ -33,15 +33,10 @@ export async function captureSocialVideoFrames(file: File): Promise<File[]> {
     canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
     const context = canvas.getContext("2d");
     if (!context) throw new Error("The video cover could not be made.");
-    const frames: File[] = [];
-    for (let index = 0; index < 5; index += 1) {
-      if (index > 0) await waitFor("seeked", () => { video.currentTime = video.duration * index / 5; });
-      context.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const image = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.72));
-      if (!image || image.size > 600_000) throw new Error("The video cover could not be made.");
-      frames.push(new File([image], `frame-${index}.jpg`, { type: "image/jpeg" }));
-    }
-    return frames;
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const image = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.72));
+    if (!image || image.size > 600_000) throw new Error("The video cover could not be made.");
+    return new File([image], "poster.jpg", { type: "image/jpeg" });
   } finally {
     video.removeAttribute("src");
     video.load();

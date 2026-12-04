@@ -7684,7 +7684,6 @@ export type Database = {
           created_at: string;
           expires_at: string;
           source_cleanup_due: boolean;
-          video_screened_at: string | null;
         };
         Insert: {
           id?: string;
@@ -7696,7 +7695,6 @@ export type Database = {
           created_at?: string;
           expires_at?: string;
           source_cleanup_due?: boolean;
-          video_screened_at?: string | null;
         };
         Update: {
           id?: string;
@@ -7708,7 +7706,6 @@ export type Database = {
           created_at?: string;
           expires_at?: string;
           source_cleanup_due?: boolean;
-          video_screened_at?: string | null;
         };
         Relationships: [
           {

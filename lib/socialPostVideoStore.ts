@@ -17,7 +17,6 @@ import {
 } from "@/lib/socialPostVideos";
 import { SocialPostStoreError } from "@/lib/socialPostWriteRules";
 import { InvalidSocialVideo, prepareSocialVideo } from "@/lib/socialVideoPreparation.server";
-import { checkSocialVideo } from "@/lib/socialVideoScreening.server";
 import { isMissingTableSchema, onMissingDurableWrite, selectStore } from "@/lib/storeBackend";
 import { requireSupabaseAdmin, requiresSupabaseStore, STORAGE_BUCKET } from "@/lib/supabase";
 import { uploadUploadedImageObject } from "@/lib/uploadedImage.server";
@@ -50,7 +49,7 @@ type StoredSocialVideoClip = SocialVideoClip & { bytes: Uint8Array<ArrayBuffer>;
 
 export type SocialPostVideoStore = {
   createUpload(actor: VideoActor, contentType: SocialVideoUploadType, declaredBytes: number): Promise<SocialVideoUploadTicket>;
-  prepareClip(actor: VideoActor, uploadId: string, poster: File, frames: File[]): Promise<SocialVideoClip>;
+  prepareClip(actor: VideoActor, uploadId: string, poster: File): Promise<SocialVideoClip>;
   /** Videos on posts the viewer may already read: approved, or the viewer's own. */
   forPosts(postIds: readonly string[], viewer: VideoViewer): Promise<Map<string, SocialPostVideo>>;
   /** Where the bytes of a readable video can be fetched from right now. */
@@ -73,10 +72,9 @@ function missingUpload(): SocialPostVideoError {
   return new SocialPostVideoError("VIDEO_NOT_FOUND", "That video has not finished uploading or has expired.");
 }
 
-async function prepareClipBytes(bytes: Uint8Array<ArrayBuffer>, poster: File, frames: File[]): Promise<StoredSocialVideoClip> {
+async function prepareClipBytes(bytes: Uint8Array<ArrayBuffer>, poster: File): Promise<StoredSocialVideoClip> {
   try {
     const [clip, image] = await Promise.all([prepareSocialVideo(new Blob([bytes])), prepareSocialPhoto(poster)]);
-    await checkSocialVideo([poster, ...frames]);
     return {
       bytes: new Uint8Array(clip.bytes),
       poster: new Uint8Array(image.bytes).buffer,
@@ -132,12 +130,12 @@ export function createMemorySocialPostVideoStore(options: { now?: () => Date } =
       upload.bytes = new Uint8Array(bytes);
       return true;
     },
-    async prepareClip(actor, uploadId, poster, frames) {
+    async prepareClip(actor, uploadId, poster) {
       const upload = uploads.get(uploadId);
       if (!upload || upload.owner !== actor.profileId || (!upload.claimedPostId && upload.expiresAt <= now().getTime())) throw missingUpload();
       if (upload.clip) return upload.clip;
       if (!upload.bytes) throw missingUpload();
-      const clip = await prepareClipBytes(upload.bytes, poster, frames);
+      const clip = await prepareClipBytes(upload.bytes, poster);
       return upload.clip ??= clip;
     },
     attach(actor, postId, uploadId, byteSize, durationSeconds) {
@@ -239,22 +237,11 @@ async function readVideoUploadBytes(upload: Awaited<ReturnType<typeof readVideoU
   }
 }
 
-export async function markSocialVideoScreened(actor: VideoActor, uploadId: string): Promise<void> {
-  const { data, error } = await requireSupabaseAdmin().from("social_video_uploads")
-    .update({ video_screened_at: new Date().toISOString() })
-    .eq("id", uploadId).eq("owner_profile_id", actor.profileId)
-    .is("claimed_post_id", null).eq("source_cleanup_due", false)
-    .gt("expires_at", new Date().toISOString()).select("id").maybeSingle();
-  if (error) throw error;
-  if (!data) throw missingUpload();
-}
-
-export async function prepareSocialStoryClip(actor: VideoActor, uploadId: string, frames: File[]) {
+export async function prepareSocialStoryClip(actor: VideoActor, uploadId: string) {
   const upload = await readVideoUpload(actor, uploadId);
   if (upload.claimed_post_id) throw missingUpload();
   try {
     const clip = await prepareSocialVideo(new Blob([await readVideoUploadBytes(upload)]));
-    await checkSocialVideo(frames);
     return clip;
   } catch (error) {
     if (error instanceof InvalidSocialVideo) throw new SocialPostVideoError("INVALID_VIDEO", error.message);
@@ -292,7 +279,7 @@ const supabaseSocialPostVideoStore: SocialPostVideoStore = {
       return { uploadId: row.upload_id, uploadUrl: signed.data.signedUrl };
     }, () => memorySocialPostVideoStore.createUpload(actor, contentType, declaredBytes), true);
   },
-  async prepareClip(actor, uploadId, poster, frames) {
+  async prepareClip(actor, uploadId, poster) {
     return durableOrMemory(async () => {
       const admin = requireSupabaseAdmin();
       const bucket = admin.storage.from(STORAGE_BUCKET);
@@ -306,7 +293,7 @@ const supabaseSocialPostVideoStore: SocialPostVideoStore = {
         if (!video?.duration_seconds) throw missingUpload();
         return { sourceBytes: Number(data.declared_bytes), byteSize: Number(video.byte_size), durationSeconds: Number(video.duration_seconds) };
       }
-      const clip = await prepareClipBytes(await readVideoUploadBytes(data), poster, frames);
+      const clip = await prepareClipBytes(await readVideoUploadBytes(data), poster);
       const [videoWrite, photoWrite] = await Promise.all([
         bucket.upload(keys.clip, new Blob([clip.bytes], { type: "video/mp4" }), { contentType: "video/mp4", upsert: true }),
         uploadUploadedImageObject(keys.poster, Buffer.from(clip.poster), "image/jpeg", { upsert: true }),
@@ -314,9 +301,8 @@ const supabaseSocialPostVideoStore: SocialPostVideoStore = {
       if (videoWrite.error || photoWrite) {
         throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video storage is unavailable right now.");
       }
-      await markSocialVideoScreened(actor, uploadId);
       return { sourceBytes: clip.sourceBytes, byteSize: clip.byteSize, durationSeconds: clip.durationSeconds };
-    }, () => memorySocialPostVideoStore.prepareClip(actor, uploadId, poster, frames), true);
+    }, () => memorySocialPostVideoStore.prepareClip(actor, uploadId, poster), true);
   },
   async forPosts(postIds, viewer) {
     if (postIds.length === 0) return new Map();

@@ -17,7 +17,7 @@ import type { SocialPostDTO } from "@/lib/socialPosts";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { SOCIAL_REVIEW_MAX, SOCIAL_REVIEW_MIN, SOCIAL_REVIEW_STEP } from "@/lib/socialPostReviews";
-import { captureSocialVideoFrames } from "@/lib/captureSocialVideoPoster";
+import { captureSocialVideoPoster } from "@/lib/captureSocialVideoPoster";
 import { uploadSocialVideo } from "@/lib/uploadSocialVideo.client";
 import {
   isSocialVideoUploadType,
@@ -259,7 +259,7 @@ function ReviewEditor({ draft, onDraft }: { draft: Draft; onDraft: (draft: Draft
   );
 }
 
-type StagedVideo = { file: File; uploadId: string; poster: File; frames: File[] };
+type StagedVideo = { file: File; uploadId: string; poster: File };
 
 async function prepareVideo(
   video: File,
@@ -267,9 +267,9 @@ async function prepareVideo(
 ): Promise<StagedVideo | { error: string }> {
   if (duration !== null && duration > SOCIAL_VIDEO_MAX_SECONDS) return { error: SOCIAL_VIDEO_LENGTH_ERROR };
   try {
-    const [poster, ...frames] = await captureSocialVideoFrames(video);
+    const poster = await captureSocialVideoPoster(video);
     if (!poster) throw new Error("The video cover could not be made.");
-    return { file: video, poster, frames, uploadId: await uploadSocialVideo(video) };
+    return { file: video, poster, uploadId: await uploadSocialVideo(video) };
   } catch (cause) {
     return { error: cause instanceof Error ? cause.message : "That video did not finish uploading. Try again." };
   }
@@ -333,7 +333,6 @@ function socialPostRequestBody(data: unknown, photo: File | null, video: StagedV
   if (photo) form.set("photo", photo);
   if (video) {
     form.set("poster", video.poster);
-    for (const frame of video.frames) form.append("frame", frame);
   }
   return form;
 }

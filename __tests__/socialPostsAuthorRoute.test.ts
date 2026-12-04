@@ -28,7 +28,6 @@ import { setSocialMemoryBlock } from "@/lib/socialBlockMemory";
 import { socialPostStore } from "@/lib/socialPostStore";
 import { socialPostExtraPhotoStore } from "@/lib/socialPostExtraPhotoStore";
 import { memoryVideoUploadReceiver, socialPostVideoStore } from "@/lib/socialPostVideoStore";
-import * as imageCheck from "@/lib/socialPostModeration";
 import { validateSocialPostCreate, type SocialPostDTO } from "@/lib/socialPosts";
 
 const people: Record<string, ProfileRecord> = {};
@@ -263,13 +262,12 @@ describe("author count and media readability before pagination", () => {
     const clips: string[] = [];
     const bytes = readFileSync(new URL("./fixtures/social-video/tagged.mp4", import.meta.url));
     const poster = new File([readFileSync(new URL("./fixtures/social-video/poster.jpg", import.meta.url))], "poster.jpg", { type: "image/jpeg" });
-    const check = vi.spyOn(imageCheck, "checkSocialImage").mockResolvedValue();
     const receiver = memoryVideoUploadReceiver();
     if (!receiver) throw new Error("Missing video upload receiver");
     for (const body of ["", "", "A caption remains readable"]) {
       const upload = await videos.createUpload(owner, "video/mp4", bytes.length);
       await receiver.receiveUpload(owner, upload.uploadId, bytes);
-      const clip = await videos.prepareClip(owner, upload.uploadId, poster, [poster, poster, poster, poster]);
+      const clip = await videos.prepareClip(owner, upload.uploadId, poster);
       const post = await store.create(owner, { ...fields({}), body }, {
         idempotencyKey: upload.uploadId,
         requestDigest: upload.uploadId,
@@ -277,7 +275,6 @@ describe("author count and media readability before pagination", () => {
       });
       clips.push(post.id);
     }
-    check.mockRestore();
     access.viewer = actor("strangerpa");
     const first = await read("author=mediapa&limit=2");
     expect(first.body.totalCount).toBe(3);

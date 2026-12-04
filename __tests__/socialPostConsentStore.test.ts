@@ -12,7 +12,7 @@ vi.mock("@/lib/supabase", () => {
       return { data: state.rows.get(name) ?? [], error: null };
     },
   });
-  return { requireSupabaseAdmin: admin, requireDynamicSupabaseAdmin: admin };
+  return { requireSupabaseAdmin: admin, requireDynamicSupabaseAdmin: admin, isSupabaseConfigured: () => true };
 });
 
 import { createSocialPostConsentStore } from "@/lib/socialPostConsentStore";

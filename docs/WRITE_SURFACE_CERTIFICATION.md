@@ -325,7 +325,7 @@ owns the access rules for `POST`, `PUT`, and `DELETE /api/message-notifications`
   rejected. Photo references use the ownership-checked upload path.
   Video submissions use the [video upload contract](#appapisocialvideosuploads---social-video-upload-intents-route-96).
 - **Publication:** Text and video posts publish as soon as the write succeeds.
-  The server screens new photos for sexually explicit content and graphic violence
+  The server screens new photos for nudity and clearly illegal sexual content
   before attaching them. A refused photo returns 422. An unavailable check returns 503.
 - **Freeze:** The Social freeze guard runs before identity, limiter or storage
   work and pauses creation while reads stay available.
@@ -1974,8 +1974,7 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
 - **Publication:** multipart fields are a UUID `id`, an optional caption of up
   to 180 characters, an optional `venueId`, and exactly one `photo` or `uploadId`.
   The server resolves the pub and prepares the media before publication.
-  Photos receive a synchronous OpenAI image check for explicit sexual content
-  and graphic violence. A refused or unavailable check prevents publication.
+  Photos receive a synchronous OpenAI image check for nudity and clearly illegal sexual content. A refused or unavailable check prevents publication.
   Accepted photos and all videos publish immediately. Videos receive no
   automatic check or staff review.
   The [story guide](../README.md#social-stories) owns the user instructions.
@@ -2017,7 +2016,7 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
   metadata dropped), a description of 1 to 300 characters, and a slot of 2, 3
   or 4 that is not already taken.
 - **Image check:** each photo receives the synchronous OpenAI image check for
-  explicit sexual content and graphic violence before storage. A refused or
+  nudity and clearly illegal sexual content before storage. A refused or
   unavailable check rejects the upload. Accepted photos publish immediately.
   There is no pending queue or scheduled moderation job.
 

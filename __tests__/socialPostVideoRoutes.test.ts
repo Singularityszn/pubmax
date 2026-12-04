@@ -31,7 +31,7 @@ vi.mock("@/lib/socialPostStore", async (importOriginal) => {
 
 vi.mock("@/lib/socialPostConsentStore", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/socialPostConsentStore")>(),
-  socialPostConsentStore: { outbox: async () => ({ posts: state.outbox, nextCursor: null }) },
+  socialPostConsentStore: { outbox: async () => ({ posts: state.outbox, nextCursor: null }), approvedTags: async () => new Map() },
 }));
 
 import { POST as reviewVideo } from "@/app/api/admin/social-videos/route";
@@ -53,7 +53,6 @@ function videoRequest(uploadId: string): Request {
     videoUploadId: uploadId, videoDurationSeconds: 8,
   }));
   form.set("poster", new File([fixture("poster.jpg")], "poster.jpg", { type: "image/jpeg" }));
-  for (let i = 0; i < 4; i += 1) form.append("frame", new File([fixture("poster.jpg")], `frame-${i}.jpg`, { type: "image/jpeg" }));
   return new Request("http://localhost/api/social/posts", {
     method: "POST",
     headers: { "Idempotency-Key": "test-social-video-post-key" },

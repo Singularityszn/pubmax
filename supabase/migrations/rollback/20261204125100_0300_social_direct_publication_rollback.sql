@@ -840,7 +840,6 @@ alter table public.social_post_media drop column if exists legacy_screening_coho
 alter table public.social_post_extra_photos drop column if exists legacy_screening_cohort;
 alter table public.social_post_media drop column if exists legacy_screening_pending;
 alter table public.social_post_extra_photos drop column if exists legacy_screening_pending;
-alter table public.social_video_uploads drop column if exists video_screened_at;
 
 drop function if exists public.edit_social_post_with_tags(uuid,uuid,integer,text,text,text,text,text,text[],text,uuid,text,boolean,text[]);
 

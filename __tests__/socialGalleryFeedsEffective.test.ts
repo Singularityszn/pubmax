@@ -146,8 +146,8 @@ describe.skipIf(skipReason !== null)("migrated gallery-only posts in durable fee
         'a2920000-0000-4000-8000-000000000013','Held','approved',now());
       insert into public.social_post_extra_photos(media_id,post_id,owner_profile_id,position,object_key,sha256,width,height,byte_size,alt_text,moderation_state)
       values ('a2920000-0000-4000-8000-000000000011','a2920000-0000-4000-8000-000000000010','${owner}',2,'social-extra/a2920000-0000-4000-8000-000000000011/image.jpg',repeat('d',64),800,800,100,'Gallery only','approved');
-      insert into public.social_video_uploads(id,owner_profile_id,object_key,content_type,declared_bytes,expires_at,video_screened_at)
-      values ('a2920000-0000-4000-8000-000000000012','${owner}','social-video/a2920000-0000-4000-8000-000000000012/video.mp4','video/mp4',100,now()+interval '1 hour',now());
+      insert into public.social_video_uploads(id,owner_profile_id,object_key,content_type,declared_bytes,expires_at)
+      values ('a2920000-0000-4000-8000-000000000012','${owner}','social-video/a2920000-0000-4000-8000-000000000012/video.mp4','video/mp4',100,now()+interval '1 hour');
       select id from public.create_social_short_video_post('${owner}','galleryproof','standard','public','','camden',null,'{}','open',false,
         'gallery-video-proof',repeat('f',64),'a2920000-0000-4000-8000-000000000012',100,98,1);
     `);

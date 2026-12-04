@@ -51,25 +51,22 @@ async function submissionBody(request: Request): Promise<{
   input: unknown;
   photo: File | null;
   poster: File | null;
-  frames: File[];
 } | null> {
   try {
     const contentType = request.headers.get("Content-Type") ?? "";
     if (!contentType.toLowerCase().startsWith("multipart/form-data")) {
-      return { input: await boundedJson(request), photo: null, poster: null, frames: [] };
+      return { input: await boundedJson(request), photo: null, poster: null };
     }
     const form = await boundedFormData(request, SOCIAL_PHOTO_MAX_BYTES + 64 * 1024);
     if ([...form.keys()].some((key) => key !== "post" && key !== "photo" && key !== "poster" && key !== "frame")) return null;
     const postParts = form.getAll("post");
     const photoParts = form.getAll("photo");
     const posterParts = form.getAll("poster");
-    const frameParts = form.getAll("frame");
-    if (frameParts.length > 4 || frameParts.some((frame) => !(frame instanceof File) || frame.size > 600_000)) return null;
     if (postParts.length !== 1 || typeof postParts[0] !== "string" || photoParts.length > 1 || posterParts.length > 1) return null;
     const photo = photoParts[0] ?? null;
     const poster = posterParts[0] ?? null;
     if ((photo !== null && !(photo instanceof File)) || (poster !== null && !(poster instanceof File))) return null;
-    return { input: JSON.parse(postParts[0]), photo, poster, frames: frameParts as File[] };
+    return { input: JSON.parse(postParts[0]), photo, poster };
   } catch {
     return null;
   }
@@ -268,7 +265,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!validation.ok) {
     return publicApiError(validation.error, validation.code, 400, { headers: { "Cache-Control": "private, no-store" } });
   }
-  if (Boolean(validation.video) !== Boolean(submitted.poster) || (validation.video ? submitted.frames.length !== 4 : submitted.frames.length !== 0)) {
+  if (Boolean(validation.video) !== Boolean(submitted.poster)) {
     return publicApiError("A video needs a cover image.", "INVALID_VIDEO", 400, { headers: { "Cache-Control": "private, no-store" } });
   }
   const limitKey = `social-post-create:${hashActor(access.actor.profileId)}`;
@@ -293,7 +290,7 @@ export async function POST(request: Request): Promise<Response> {
   let requestDigest = socialPostRequestDigest(fields, null, validation.tagHandles, validation.video?.uploadId);
   try {
     const video = validation.video && submitted.poster
-      ? { uploadId: validation.video.uploadId, ...await socialPostVideoStore().prepareClip(access.actor, validation.video.uploadId, submitted.poster, submitted.frames) }
+      ? { uploadId: validation.video.uploadId, ...await socialPostVideoStore().prepareClip(access.actor, validation.video.uploadId, submitted.poster) }
       : undefined;
     if (submitted.photo) {
       const prepared = await prepareSocialPhoto(submitted.photo);

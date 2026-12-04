@@ -560,7 +560,6 @@ begin
 end;
 $$;
 
-alter table public.social_video_uploads add column if not exists video_screened_at timestamptz;
 
 drop function if exists public.create_social_short_video_post(uuid,text,text,text,text,text,text,text[],text,boolean,text,text,uuid,bigint,bigint,numeric);
 drop function if exists public.create_social_short_video_post(uuid,text,text,text,text,text,text,text[],text,boolean,text,text,uuid,bigint,bigint,numeric,text[]);
@@ -606,7 +605,6 @@ begin
   select * into v_upload from public.social_video_uploads where id = p_upload_id for update;
   if not found or v_upload.owner_profile_id <> p_author_profile_id
     or v_upload.claimed_post_id is not null or v_upload.expires_at <= now()
-    or v_upload.video_screened_at is null
   then raise exception 'Social video upload not found'; end if;
   if v_upload.content_type not in ('video/mp4', 'video/quicktime') then
     raise exception 'invalid Social video type';
@@ -715,7 +713,7 @@ begin
   end if;
   if not found or v_upload.owner_profile_id <> p_owner_profile_id
      or v_upload.claimed_post_id is not null or v_upload.source_cleanup_due or v_upload.expires_at <= now()
-     or v_upload.video_screened_at is null then
+     then
     raise exception 'Social video upload not found';
   end if;
   if p_byte_size is null or p_byte_size < 1 or p_byte_size > v_upload.declared_bytes then
@@ -748,7 +746,7 @@ begin
     if p_upload is null then return false; end if;
     update public.social_video_uploads set source_cleanup_due = true
       where id = p_upload and owner_profile_id = p_author and claimed_post_id is null
-        and not source_cleanup_due and expires_at > now() and video_screened_at is not null;
+        and not source_cleanup_due and expires_at > now();
     if not found then raise exception 'Social video upload not found'; end if;
   elsif p_upload is not null then
     return false;

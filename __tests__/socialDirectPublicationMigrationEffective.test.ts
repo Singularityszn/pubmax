@@ -46,7 +46,6 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     expect(service(`select count(*) from public.read_social_notifications('${target}',null,null,20) where source_post_id='${post}' and kind='tag_proposal';`)).toBe('1');
     expect(service(`select id from public.edit_social_post_with_tags('${post}','${author}',0,'standard','public','Updated',null,'venue-1','{}','open',null,null,true,array['hiddentagtarget']);`)).toBe(post);
     const upload = service(`select upload_id from public.create_social_video_upload('${author}','video/mp4',100);`);
-    service(`update public.social_video_uploads set video_screened_at=now() where id='${upload}';`);
     const video = service(`select id from public.create_social_short_video_post('${author}','hiddenpubauthor','standard','public','',null,'venue-1','{}','open',true,'hidden-video-key',repeat('e',64),'${upload}',100,98,1,array['hiddentagtarget']);`);
     expect(service(`select coalesce(author_handle,'anonymous') from public.read_social_tag_inbox('${target}','approved',null,null,20) where post_id='${video}';`)).toBe('anonymous');
     db.applyFile(rollback);
@@ -328,12 +327,6 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     );`)).toBe(reply);
     expect(db.sql(`select count(*) from public.social_interaction_moderation_jobs where content_id in ('${root}','${reply}');`)).toBe("0");
     const upload = service(`select upload_id from public.create_social_video_upload('${alice}','video/mp4',100);`);
-    const unchecked = `select id from public.create_social_short_video_post(
-      '${alice}','pubalice','standard','public','',null,null,'{}','open',false,
-      'social-video-proof-key',repeat('a',64),'${upload}',100,98,1
-    );`;
-    expect(db.expectRefusal(asServiceRole(unchecked))).toMatch(/upload not found/);
-    service(`update public.social_video_uploads set video_screened_at = now() where id = '${upload}';`);
     const video = service(`select id from public.create_social_short_video_post(
       '${alice}','pubalice','standard','public','',null,null,'{}','open',false,
       'social-video-proof-key',repeat('a',64),'${upload}',100,98,1,array['pubbob']
@@ -629,10 +622,6 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
         '${alice}','${id}','${state}',${upload ? `'${upload}'` : "null"}
       );`;
       expect(service(complete("pending"))).toBe("f");
-      if (upload) {
-        expect(db.expectRefusal(asServiceRole(complete("approved")))).toMatch(/upload not found/);
-        service(`update public.social_video_uploads set video_screened_at = now() where id = '${upload}';`);
-      }
       expect(service(complete("approved"))).toBe("t");
       expect(service(`select id from public.read_social_stories('${bob}','${id}');`)).toBe(id);
       expect(service(`select id from public.social_stories_for_review() where id='${id}';`)).toBe("");
@@ -656,8 +645,6 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     expect(db.expectRefusal(attach(otherPost!, owner!, ownerUpload))).toMatch(/post not found/);
     expect(db.expectRefusal(attach(ownerPost!, other!, ownerUpload))).toMatch(/post not found/);
     expect(db.expectRefusal(attach(otherPost!, other!, ownerUpload))).toMatch(/upload not found/);
-    expect(db.expectRefusal(attach(ownerPost!, owner!, ownerUpload))).toMatch(/upload not found/);
-    service(`update public.social_video_uploads set video_screened_at = now() where id = '${ownerUpload}';`);
     expect(db.sql(attach(ownerPost!, owner!, ownerUpload))).toBe("approved");
     expect(db.expectRefusal(attach(otherPost!, other!, ownerUpload))).toMatch(/upload not found/);
     const story = service(`insert into public.social_stories(author_profile_id,kind,request_digest,duration_seconds)
@@ -669,8 +656,6 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     expect(db.expectRefusal(complete(owner!, otherUpload))).toMatch(/upload not found/);
     expect(db.sql(`select state from public.social_stories where id='${story}';`)).toBe("uploading");
     const screenedUpload = upload(owner!);
-    expect(db.expectRefusal(complete(owner!, screenedUpload))).toMatch(/upload not found/);
-    service(`update public.social_video_uploads set video_screened_at = now() where id = '${screenedUpload}';`);
     expect(db.sql(complete(owner!, screenedUpload))).toBe("t");
 
     const review = (revision: number) => service(`select public.review_social_story('${story}','rejected',${revision});`);

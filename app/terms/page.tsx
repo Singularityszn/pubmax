@@ -180,9 +180,9 @@ export default function TermsPage() {
       <section className="legalSection" aria-labelledby="posts">
         <h2 id="posts" className="legalH2">What you post</h2>
         <p className="legalBody">
-          We send resized Social photos and frames captured from Social videos to OpenAI
-          to check for sexual content and graphic violence before publication.
-          We refuse the upload if an image or frame is flagged or the check fails.
+          We send resized Social photos to OpenAI to check for nudity and clearly
+          illegal sexual content before publication. We refuse a photo if it is flagged
+          or the check fails. Social videos are not checked.
           Text, captions, comments and tags publish without screening. Profile pictures, primary and gallery
           covers, private-message photos, venue photos and drink-wall photos use
           an advisory OpenAI moderation check. When OpenAI is not set up, an AI

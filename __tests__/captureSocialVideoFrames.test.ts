@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { captureSocialVideoFrames } from "@/lib/captureSocialVideoPoster";
+import { captureSocialVideoPoster } from "@/lib/captureSocialVideoPoster";
 
 afterEach(() => vi.restoreAllMocks());
 
-it("captures the poster and four evenly spaced frames, then releases the video", async () => {
+it("captures a poster, then releases the video", async () => {
   const video = document.createElement("video");
   const canvas = document.createElement("canvas");
   let position = 0;
@@ -21,9 +21,9 @@ it("captures the poster and four evenly spaced frames, then releases the video",
   vi.spyOn(document, "createElement").mockImplementation(((name: string) => name === "video" ? video : name === "canvas" ? canvas : create(name)) as typeof document.createElement);
   vi.stubGlobal("URL", { createObjectURL: () => "blob:video", revokeObjectURL: vi.fn() });
 
-  const frames = await captureSocialVideoFrames(new File(["video"], "clip.mp4", { type: "video/mp4" }));
-  expect(frames).toHaveLength(5);
-  expect(captured).toEqual([0, 2, 4, 6, 8]);
+  const poster = await captureSocialVideoPoster(new File(["video"], "clip.mp4", { type: "video/mp4" }));
+  expect(poster).toBeInstanceOf(File);
+  expect(captured).toEqual([0]);
   expect([canvas.width, canvas.height]).toEqual([640, 360]);
   expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:video");
   vi.unstubAllGlobals();

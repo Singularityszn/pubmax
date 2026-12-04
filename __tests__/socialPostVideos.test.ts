@@ -13,7 +13,6 @@ import { rangedVideoResponse } from "@/lib/socialVideoRange";
 import { prepareSocialVideo } from "@/lib/socialVideoPreparation.server";
 import * as videoPreparation from "@/lib/socialVideoPreparation.server";
 import * as screening from "@/lib/socialPostModeration";
-import * as videoScreening from "@/lib/socialVideoScreening.server";
 
 const durable = vi.hoisted(() => ({ admin: null as SupabaseClient | null }));
 vi.mock("@/lib/supabase", async (importOriginal) => ({
@@ -35,7 +34,6 @@ const UPLOAD = "33333333-3333-4333-8333-333333333333";
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/social-video/${name}`, import.meta.url));
 const mp4 = fixture("tagged.mp4");
 const poster = new File([fixture("poster.jpg")], "poster.jpg", { type: "image/jpeg" });
-const frames = [poster, poster, poster, poster];
 
 describe("Social video rules", () => {
   it("removes location metadata from an AVC clip and rejects a long or forged clip", async () => {
@@ -72,37 +70,14 @@ describe("Social video rules", () => {
 });
 
 describe("memory Social video store", () => {
-  it("checks the poster and submitted video frames before preparing a clip", async () => {
+  it("prepares a video without screening its poster or frames", async () => {
     const check = vi.spyOn(screening, "checkSocialImage").mockResolvedValue();
     const store = createMemorySocialPostVideoStore();
     const actor = { profileId: "alice" };
     const ticket = await store.createUpload(actor, "video/mp4", mp4.byteLength);
     await store.receiveUpload(actor, ticket.uploadId, mp4);
-    await store.prepareClip(actor, ticket.uploadId, poster, frames);
-    expect(check).toHaveBeenCalledTimes(5);
-    for (const [image] of check.mock.calls) expect(image.subarray(0, 3)).toEqual(Buffer.from([255, 216, 255]));
-  });
-
-  it("starts all video frame checks without waiting for another check to finish", async () => {
-    let release!: () => void;
-    const pending = new Promise<void>((resolve) => { release = resolve; });
-    const check = vi.spyOn(screening, "checkSocialImage").mockImplementation(() => pending);
-    const result = videoScreening.checkSocialVideo([poster, ...frames]);
-    try {
-      await vi.waitFor(() => expect(check).toHaveBeenCalledTimes(5));
-    } finally {
-      release();
-      await result;
-    }
-  });
-
-  it("rejects a clip when a submitted frame fails the image check", async () => {
-    vi.spyOn(screening, "checkSocialImage").mockResolvedValueOnce().mockRejectedValueOnce(new screening.SocialImageScreeningError("IMAGE_REFUSED"));
-    const store = createMemorySocialPostVideoStore();
-    const actor = { profileId: "alice" };
-    const ticket = await store.createUpload(actor, "video/mp4", mp4.byteLength);
-    await store.receiveUpload(actor, ticket.uploadId, mp4);
-    await expect(store.prepareClip(actor, ticket.uploadId, poster, frames)).rejects.toMatchObject({ code: "IMAGE_REFUSED" });
+    await store.prepareClip(actor, ticket.uploadId, poster);
+    expect(check).not.toHaveBeenCalled();
   });
 
   it("receives only the owner's bytes, binds once, and makes the video immediately readable", async () => {
@@ -113,12 +88,12 @@ describe("memory Social video store", () => {
     const ticket = await store.createUpload(alice, "video/mp4", mp4.byteLength);
     expect(ticket.uploadUrl).toBe(`/api/social/videos/uploads/${ticket.uploadId}`);
     expect(await store.receiveUpload(bob, ticket.uploadId, mp4)).toBe(false);
-    await expect(store.prepareClip(alice, ticket.uploadId, poster, frames)).rejects.toThrow(/not finished/);
+    await expect(store.prepareClip(alice, ticket.uploadId, poster)).rejects.toThrow(/not finished/);
     expect(await store.receiveUpload(alice, ticket.uploadId, new Uint8Array(mp4.byteLength + 1))).toBe(false);
     expect(await store.receiveUpload(alice, ticket.uploadId, mp4)).toBe(true);
     expect(await store.receiveUpload(alice, ticket.uploadId, mp4)).toBe(false);
-    await expect(store.prepareClip(bob, ticket.uploadId, poster, frames)).rejects.toThrow(/not finished/);
-    const clip = await store.prepareClip(alice, ticket.uploadId, poster, frames);
+    await expect(store.prepareClip(bob, ticket.uploadId, poster)).rejects.toThrow(/not finished/);
+    const clip = await store.prepareClip(alice, ticket.uploadId, poster);
     expect(clip.sourceBytes).toBe(mp4.byteLength);
 
     const video = await store.attach(alice, "post-1", ticket.uploadId, clip.sourceBytes, clip.durationSeconds);
@@ -126,7 +101,7 @@ describe("memory Social video store", () => {
     expect(() => store.attach(alice, "post-2", ticket.uploadId, 10, null)).toThrow(/expired/);
     // A retried post that lost its answer gets the same video back (Codex review on #2186).
     expect(await store.attach(alice, "post-1", ticket.uploadId, mp4.byteLength, 12)).toMatchObject({ url: "/api/social/videos/post-1" });
-    expect((await store.prepareClip(alice, ticket.uploadId, poster, frames)).byteSize).toBe(clip.byteSize);
+    expect((await store.prepareClip(alice, ticket.uploadId, poster)).byteSize).toBe(clip.byteSize);
 
     expect((await store.forPosts(["post-1"], bob)).get("post-1")?.reviewState).toBe("approved");
     expect(await store.playback("post-1", bob)).toMatchObject({ contentType: "video/mp4" });
@@ -141,7 +116,7 @@ describe("memory Social video store", () => {
     vi.spyOn(screening, "checkSocialImage").mockResolvedValue();
     const posted = await store.createUpload(dave, "video/mp4", mp4.byteLength);
     await store.receiveUpload(dave, posted.uploadId, mp4);
-    await store.prepareClip(dave, posted.uploadId, poster, frames);
+    await store.prepareClip(dave, posted.uploadId, poster);
     await store.attach(dave, "post-d", posted.uploadId, mp4.byteLength, null);
     expect(await store.sweepExpiredUploads(10)).toBe(0);
     clock += 3 * 60 * 60 * 1000;
@@ -182,7 +157,7 @@ describe("ranged video answers", () => {
 
 
 describe("durable Social video boundaries", () => {
-  it("checks submitted story frames and rejects a failed frame", async () => {
+  it("prepares story video without screening frames", async () => {
     const check = vi.spyOn(screening, "checkSocialImage").mockResolvedValue();
     const transport = vi.fn<typeof fetch>(async (input, init) => {
       const url = String(input);
@@ -197,14 +172,11 @@ describe("durable Social video boundaries", () => {
     durable.admin = createClient("https://storage.test", "test-service-key", {
       global: { fetch: transport }, auth: { persistSession: false, autoRefreshToken: false },
     });
-    expect((await prepareSocialStoryClip({ profileId: "alice" }, UPLOAD, [poster, ...frames])).durationSeconds).toBeCloseTo(1, 1);
-    expect(check).toHaveBeenCalledTimes(5);
-    check.mockRejectedValueOnce(new screening.SocialImageScreeningError("IMAGE_REFUSED"));
-    await expect(prepareSocialStoryClip({ profileId: "alice" }, UPLOAD, [poster, ...frames])).rejects.toMatchObject({ code: "IMAGE_REFUSED" });
+    expect((await prepareSocialStoryClip({ profileId: "alice" }, UPLOAD)).durationSeconds).toBeCloseTo(1, 1);
+    expect(check).not.toHaveBeenCalled();
   });
 
   it("sends validated binary bytes through the real storage client's multipart upload", async () => {
-    vi.spyOn(videoScreening, "checkSocialVideo").mockResolvedValue();
     const validatedBytes = new Uint8Array([0, 255, 128, 254, 1]);
     vi.spyOn(videoPreparation, "prepareSocialVideo").mockResolvedValueOnce({
       bytes: validatedBytes.buffer, durationSeconds: 1,
@@ -235,7 +207,7 @@ describe("durable Social video boundaries", () => {
     durable.admin = createClient("https://storage.test", "test-service-key", {
       global: { fetch: transport }, auth: { persistSession: false, autoRefreshToken: false },
     });
-    const clip = await socialPostVideoStore().prepareClip({ profileId: "alice" }, UPLOAD, poster, frames);
+    const clip = await socialPostVideoStore().prepareClip({ profileId: "alice" }, UPLOAD, poster);
     expect(clip.byteSize).toBe(5);
     expect(stored.get("clip")).toEqual({ bytes: validatedBytes, contentType: "video/mp4" });
     expect(stored.get("poster")?.contentType).toBe("image/jpeg");

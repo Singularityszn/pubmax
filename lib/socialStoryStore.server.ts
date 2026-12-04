@@ -6,7 +6,7 @@ import { prepareSocialPhoto } from "@/lib/socialPostMedia.server";
 import { checkSocialImage } from "@/lib/socialPostModeration";
 import type { SocialPostActor } from "@/lib/socialPostStore";
 import { resolveSocialVenueId } from "@/lib/socialPostVenue.server";
-import { markSocialVideoScreened, prepareSocialStoryClip } from "@/lib/socialPostVideoStore";
+import { prepareSocialStoryClip } from "@/lib/socialPostVideoStore";
 import { socialStoryStorageKey, type SocialStory, type StoryAction, type StoryKind, type StoryState } from "@/lib/socialStories";
 import { admin } from "@/lib/storeBackend";
 import { isSupabaseConfigured, STORAGE_BUCKET } from "@/lib/supabase";
@@ -30,7 +30,7 @@ type StoryRow = {
 };
 
 type StoryInput = { id: string; caption: string; venueId: string | null } & (
-  { photo: File; uploadId: null; frames?: [] } | { photo: null; uploadId: string; frames: File[] }
+  { photo: File; uploadId: null } | { photo: null; uploadId: string }
 );
 
 export class StoryWriteError extends Error {
@@ -105,7 +105,7 @@ export async function createSocialStory(actor: SocialPostActor, input: StoryInpu
     if (venue.unavailable) throw new Error("Venue search is unavailable.");
     throw new StoryWriteError("Choose a pub from the search results.", "INVALID_VENUE");
   }
-  const video = uploadId ? await prepareSocialStoryClip(actor, uploadId, input.frames) : null;
+  const video = uploadId ? await prepareSocialStoryClip(actor, uploadId) : null;
   if (photo) await checkSocialImage(photo.bytes);
   const db = admin();
   const { error: reservationError } = await db.from("social_stories").upsert({
@@ -126,7 +126,6 @@ export async function createSocialStory(actor: SocialPostActor, input: StoryInpu
   } else if (video) {
     const { error } = await bucket.upload(key, new Blob([video.bytes], { type: "video/mp4" }), { contentType: "video/mp4", upsert: true });
     if (error) throw error;
-    if (uploadId) await markSocialVideoScreened(actor, uploadId);
   }
   const completion = { p_author: actor.profileId, p_story: id, p_state: "approved", p_upload: uploadId };
   const { error } = await db.rpc("complete_social_story_upload", completion);
