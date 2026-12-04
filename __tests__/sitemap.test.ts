@@ -53,7 +53,7 @@ const DAY_AFTER_NEWEST_UPDATE = new Date(Date.parse(`${NEWEST_UPDATE}T00:00:00Z`
 // row returning is a conscious test edit, the same as a change to the list
 // above; the gate itself is proved in both directions by the fixture-driven
 // describe at the foot of this file. The ROUTE is unaffected either way.
-const STATIC_HUB_COUNT = 24;
+const STATIC_HUB_COUNT = 25;
 
 // Wave S1.2 — sitemap sanity. Runs the real generator against the bundled
 // dataset (process.cwd() is the repo root in tests, so public/data/*.json is
@@ -216,7 +216,7 @@ describe("sitemap()", () => {
   });
 
   it("lists the brand-relevant discovery routes a stranger can be sent to", () => {
-    for (const hub of ["/", "/map", "/about", "/how-we-estimate", "/feedback", "/updates"]) {
+    for (const hub of ["/", "/map", "/social?tab=discover", "/about", "/how-we-estimate", "/feedback", "/updates"]) {
       expect(urls).toContain(`${SITE}${hub}`);
     }
   });
@@ -384,10 +384,10 @@ describe("sitemap()", () => {
     }
   });
 
-  it("emits absolute, query-free canonical URLs only", () => {
+  it("emits absolute canonical URLs without unexpected query parameters", () => {
     for (const url of urls) {
       expect(url.startsWith(`${SITE}/`)).toBe(true);
-      expect(url).not.toContain("?");
+      if (url !== `${SITE}/social?tab=discover`) expect(url).not.toContain("?");
       expect(url).not.toContain("#");
     }
   });

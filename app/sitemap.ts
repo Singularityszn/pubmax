@@ -191,6 +191,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ),
     },
     { path: "/pubs", priority: 0.7, changeFrequency: "weekly", lastModified: pricesModified },
+    { path: "/social?tab=discover", priority: 0.7, changeFrequency: "daily" },
     { path: "/pal", priority: 0.5, changeFrequency: "monthly" },
     {
       path: "/how-we-estimate",

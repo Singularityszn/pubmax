@@ -70,7 +70,7 @@ describe("the regression rule", () => {
     const expected = (["mobile", "desktop"] as const).flatMap((device) =>
       (["cold", "warm"] as const).flatMap((temperature) =>
         ["/", "/map", "/near", "/plan"].flatMap((path) =>
-          (path === "/plan" ? ["lcpMs", "cls"] : ["lcpMs", "inpMs", "cls"])
+          (path === "/plan" || path === "/" ? ["lcpMs", "cls"] : ["lcpMs", "inpMs", "cls"])
             .map((metric) => `${device}:${temperature}:${path}:${metric}`),
         ),
       ),

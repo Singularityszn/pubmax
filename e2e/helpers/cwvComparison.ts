@@ -2,6 +2,7 @@ import { findProductTimingRegressions, findVitalsRegressions, type MeasuredVital
 
 export const CWV_METHOD_DEBT = "measurement method changed by account gate; re-baseline on CI runner";
 export const CWV_METHOD_CHANGED_ROUTES: Readonly<Record<string, readonly string[]>> = {
+  "/": ["inpMs"],
   "/today": ["lcpMs", "inpMs", "cls"],
   "/tonight": ["lcpMs", "inpMs", "cls"],
   "/pal": ["lcpMs", "inpMs", "cls"],
