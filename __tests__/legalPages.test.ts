@@ -250,10 +250,10 @@ describe("legal content pages", () => {
   });
 
   it("discloses the private Social media removal audit", () => {
-    expect(privacy).toMatch(
+    expect(privacyText).toMatch(
       /media ID, post, actor, detachment action and retention\s+deadline/i,
     );
-    expect(privacy).toMatch(/private removal\s+audit/i);
+    expect(privacyText).toMatch(/private removal\s+audit/i);
   });
 
   it("states both 12-month analytics retention clocks on both legal pages", () => {
