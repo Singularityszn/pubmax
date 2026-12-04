@@ -6,7 +6,7 @@ import { normaliseMapSearchText, prepareMapSearchNames } from "@/lib/mapSearchNa
 import { venueSearchNames } from "@/lib/venueSearchNames.mjs";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { venueAreaLabel } from "@/lib/venueDisplay";
-import { normalizeRows } from "@/lib/venuesSlim";
+import { normalizeRows } from "@/lib/normalizeSlimVenues";
 
 async function main() {
   const cities = listEnabledCities();

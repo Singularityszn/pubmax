@@ -235,7 +235,7 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "scoreVenue", "count": 1, "reason": "Preserves other drink lens scoring while beer uses the policy."},
     {"owner": "crawlSummary", "count": 1, "reason": "Totals reader-selected route stops without choosing winners."},
   ],
-  "lib/venuesSlim.ts": [
+  "lib/normalizeSlimVenues.ts": [
     {"owner": "hasValidAnchor", "count": 4, "reason": "Validates ordinary non-pint anchors."},
     {"owner": "isValidSlimVenue", "count": 1, "reason": "Validates the slim transport shape."},
     {"owner": "normalizeRows", "count": 1, "reason": "Transports ordinary prices with evidence."},
