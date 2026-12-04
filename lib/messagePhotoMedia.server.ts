@@ -7,17 +7,6 @@ import { log } from "@/lib/log";
 // The bytes half of a message photo: the same journey an owned profile image
 // and a pub wall photo take, pointed at a conversation-scoped key.
 //
-// staging -> signed URL -> safety scan -> promote unless the scan REFUSED ->
-// prove the write. Refused bytes never reach the serving key, so nothing a
-// scanner turned down is one request away from being readable.
-//
-// The preparation itself is `lib/uploadedImage.server.ts`, shared with the
-// profile slots and the pub wall, so the asserted EXIF strip cannot drift
-// between the surfaces. The scan is the SAME advisory policy
-// (`lib/uploadedImageScan.server.ts`): a VERDICT is honoured, everything else
-// is a fact about us rather than about the photo, and the report lane is the
-// net.
-
 import {
   isMessagePhotoServingKey,
   MESSAGE_PHOTO_NOUN,

@@ -3,18 +3,6 @@ import "server-only";
 // The owner's add / remove / reorder handlers for the cover ROTATION, plus the
 // reader flag lane for one cover.
 //
-// Every photo here takes the SAME journey the single cover already takes
-// (`lib/profileImageRoute.server.ts`): own the handle, stay inside the
-// per-actor budget, strip metadata, stage the bytes privately, sign a
-// short-lived URL, let the moderation adapter look at it, promote unless it
-// REFUSED, and prove the write before anybody is told the photo is theirs. What
-// is new is the LIST: a row per photo, a cap of five counted against live rows,
-// and an order the owner chooses.
-//
-// The scan stays ADVISORY (`lib/uploadedImageScan.server.ts`): a refusal
-// refuses, but a scanner we cannot reach is a fact about us, not about the
-// photo, so it never costs an owner their own backdrop.
-//
 // EVERY reply carries the WHOLE public profile AND the whole rotation, because
 // the composer replaces what it holds with the reply. A reply that named only
 // the photo that changed is how a founding member's brass mark fell off an

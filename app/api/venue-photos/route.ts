@@ -9,13 +9,6 @@
 //
 // WHO MAY POST: a signed-in account with a claimed public handle.
 //
-// WHAT A PHOTO COSTS: one safety scan, which is a paid call to a provider that
-// can be spent by anyone with an upload button. So the per-account budget is
-// `failClosed` (a limiter we cannot reach refuses rather than waves through),
-// and nothing reaches the scan before the cap has been counted. The scan itself
-// is ADVISORY (`lib/uploadedImageScan.server.ts`): it still refuses what it
-// refuses, but a provider we cannot reach never closes the wall.
-//
 // WHAT THE CAP IS: 100 photos per account per venue, counted in the store
 // against that account's own live rows. The composer hides its button at the
 // cap as a courtesy; this is the fence.

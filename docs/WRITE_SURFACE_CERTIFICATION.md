@@ -675,9 +675,6 @@ owns receipt counting and deduplication rules.
   freezes that handle against the account that later claims it. A follow
   no longer shares it: both follow lanes refuse a caller with no bearer (401
   `UNAUTHENTICATED`), because an add link needs an account.
-  Signed-in POST callers also pass `accountAdultWriteRefusal`, which uses the
-  [contribution access rule](rules/lib-identity-accounts-and-sessions.md#contributing-asks-two-questions-and-the-age-one-is-the-10-aug-rule-s).
-  An unavailable age read returns a retryable 503 rather than admitting the write.
 - **DELETE stance:** deliberately skips `socialFreezeResponse()` — turning off is
   safety-reducing, so a solo-operator emergency freeze of social writes must
   never block it. It hard-deletes every check-in the caller authored
@@ -706,8 +703,7 @@ owns receipt counting and deduplication rules.
 - **Methods:** POST marks the caller at a pub. DELETE removes the caller's marks
   across venues. The venue sheet's Leave control uses DELETE.
 - **Authority:** both methods use `resolveMessageHandle` and `gateHandleAction`.
-  POST uses the same adult-write gate described for check-ins above.
-  DELETE has no adult gate or social freeze check.
+  DELETE has no social freeze check.
 - **Rate limit:** both methods use `isPresenceLimited`, which calls `isLimited`
   with the handle and a durable handle-plus-hashed-IP key. A refusal returns 429.
 - **Deletion:** `leavePresence` removes rows by the caller's actor hash and owned
@@ -798,7 +794,7 @@ owns receipt counting and deduplication rules.
   account, so another account's entry answers 404 exactly as a missing one
   does, and a correction that lands on a pub and day already logged answers 409
   `DIARY_ENTRY_EXISTS`. The route also exports an owner-only `GET` list, which
-  is not a mutating verb, and which answers an unmet age or handle gate as
+  is not a mutating verb, and which answers an unmet handle gate as
   `{ status, error }` at 200 rather than a 409. Entries are PRIVATE: the only
   visibility is `private`, and no route reads another account's entries.
 - **Validation:** `validateDiaryEntryCreate` (`lib/diary.ts`). The venue name
@@ -895,8 +891,7 @@ owns receipt counting and deduplication rules.
   hour per account (`venue-correction-actor:${actor}`). The moderator verdict
   is metered at 60 a minute per hashed IP.
 - **Auth stance:** `resolveContributionIdentity` derives the owner from the
-  session (sign_in_required, onboarding_required and the adult check answer
-  first); a body owner is ignored. The 0203 table keys to `auth.users` with ON
+  session (sign_in_required and onboarding_required answer first); a body owner is ignored. The 0203 table keys to `auth.users` with ON
   DELETE CASCADE and no browser grant. Both admin verbs are `isModerator`-gated,
   and `resolved_by` records the named moderator role or `admin`. A hard store
   failure answers 503, never a fake success.
@@ -932,8 +927,7 @@ owns receipt counting and deduplication rules.
   hour per account. The moderator verdict is metered at 60 a minute per hashed
   IP, and the public read at 60 a minute per hashed IP.
 - **Auth stance:** `resolveContributionIdentity` derives the reporter from the
-  session (sign_in_required, onboarding_required and the adult check answer
-  first); a body owner is ignored. Both 0206 tables key to `auth.users` with
+  session (sign_in_required and onboarding_required answer first); a body owner is ignored. Both 0206 tables key to `auth.users` with
   ON DELETE CASCADE and no browser grant, and account deletion walks the
   reporter's board-photo folder (`lib/accountOwnedObjects.ts`). Both admin
   verbs are `isModerator`-gated. A hard store failure answers 503, never a
@@ -964,8 +958,7 @@ owns receipt counting and deduplication rules.
   per account (`kitchen-report-actor:${actor}`). The public read is metered at
   60 a minute per hashed IP.
 - **Auth stance:** `resolveContributionIdentity` derives the reporter from the
-  session (sign_in_required, onboarding_required and the adult check answer
-  first); a body owner is ignored. The 0209 table keys the reporter to
+  session (sign_in_required and onboarding_required answer first); a body owner is ignored. The 0209 table keys the reporter to
   `auth.users` with ON DELETE CASCADE and the confirmer with ON DELETE SET
   NULL, and has no browser grant. A hard store failure answers 503, never a
   fake success. No admin verb: a report is two fixed words and no free text.
@@ -1010,8 +1003,7 @@ Regression coverage lives in `__tests__/summonRoute.test.ts`.
   ten a day per account, both failing CLOSED, then twenty an hour per pub. The
   operator read is metered at 30 a minute per account.
 - **Auth stance:** `resolveContributionIdentity` derives the requester from the
-  session (sign_in_required, onboarding_required and the adult check answer
-  first, in the house envelope with their `status`); a body owner is ignored.
+  session (sign_in_required and onboarding_required answer first, in the house envelope with their `status`); a body owner is ignored.
   The operator is found through `venueOperatorsStore().verifiedOperatorAccountIds`
   and their address is read from Supabase Auth on the service role
   (`lib/operatorAccountAddress.server.ts`), never from a body or a venue
@@ -1375,7 +1367,7 @@ commit.
 ### `app/api/deal-prices` - timed deal submissions and reports
 
 - **Read:** `GET` requires a venue ID and returns public deal fields only. It allows 120 requests per derived reader per minute. There is no cross-venue index. Store failures return retryable 503, without an empty deals array. [Timed-deal rules](rules/lib-prices-trust-and-drinks.md#timed-deal-prices) own timing, aliases and price authority.
-- **Submission:** `POST` uses `resolveContributionIdentity` for account, handle and adult checks. It validates the deal and rejects a past end date. `resolveWritableVenueId` admits only a known writable pub. The account-derived contribution actor receives 30 submissions per hour. The store derives a private venue-specific owner key from the verified account ID. Request fields cannot set ownership or moderation state.
+- **Submission:** `POST` uses `resolveContributionIdentity` for account and handle checks. It validates the deal and rejects a past end date. `resolveWritableVenueId` admits only a known writable pub. The account-derived contribution actor receives 30 submissions per hour. The store derives a private venue-specific owner key from the verified account ID. Request fields cannot set ownership or moderation state.
 - **Reporting:** `POST { action: "report", id }` uses a reader actor derived from the request IP and allows 30 reports per hour. The actor contains no raw IP address. Sign-in is not required for this action. Reports are deduplicated per deal and actor until review. Reporting never auto-hides a deal.
 - **Storage:** Migration `0254` adds `deal_prices`, `deal_price_reports` and their report and moderation functions. Browser roles have no table grants or function execution rights. The service-role path handles reads and writes. Missing storage fails rather than selecting memory in production.
 - **Export:** `lib/accountExport.ts` owns the `deals` lane. `listForAccount` verifies ownership using the stored venue ID and the requesting account ID. It exposes no private actor key.
@@ -1715,9 +1707,7 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
 - **Identity and attribution:** creation requires `resolveContributionIdentity`,
   which derives the public handle and a profile-based actor
   (`profile:${profile.id}`) from the authenticated account's immutable profile
-  id, plus an 18-or-over check through the one shared gate (`accountIsAdult`):
-  the account's own stored date of birth, or its recorded one-tap assertion
-  (migration 0103). Body handles and body ages are ignored. The stored row
+  id. Body handles and body ages are ignored. The stored row
   carries the stable actor, so a public handle rename never strands a photo; the
   public wall projects the handle, avatar and founding number through the ONE
   shared projection (`publicProfileFromRecord`), never a second field list.
@@ -1737,8 +1727,7 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
   [photo orientation and metadata policy](rules/lib-images-uploads-and-photo-walls.md#photo-orientation-and-metadata)
   owns orientation preservation and metadata removal.
   Bytes are staged privately and signed for a short window.
-  Scan and promotion decisions follow the
-  [owned-image scan policy](rules/lib-images-uploads-and-photo-walls.md#the-safety-scan-on-an-owned-image-is-advisory-and-the-moderator-lane-is-the-net).
+  Publication follows the [photo policy](rules/lib-images-uploads-and-photo-walls.md#social-image-checks).
   Failed inserts after promotion follow the shared
   [storage cleanup rule](rules/lib-images-uploads-and-photo-walls.md#storage-takes-a-blob-and-a-write-proves-itself).
 - **Moderation (boundary):** `report` records a per-actor-deduped flag for the
@@ -1753,7 +1742,7 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
 - **Crosspost honesty:** "Also share to your feed" is a request, never a
   guarantee. The feed write uses the existing Social post flow through
   `requireVerifiedSocialActor` and retains Social's account, audience, block
-  and image checks. The reply carries a three-state
+  checks. The reply carries a three-state
   `crosspost` answer (`off`, `posted`, `unavailable`); a feed failure is
   reported and never fails the wall, because the photo is already approved and
   stored by then.
@@ -1791,20 +1780,17 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
   city photo needs no venue lookup.
 - **Identity and attribution:** the same as the pub walls:
   `resolveContributionIdentity` derives the handle and the profile-based actor
-  from the authenticated account, and the one shared 18-or-over gate
-  (`accountIsAdult`) runs before any bytes are read. Body handles and body ages
-  are ignored.
+  from the authenticated account. Body handles and body ages are ignored.
 - **Rate limit (boundary):** the pub walls' own per-account durable budget
-  (`venue-photo:${actor}`), `failClosed`, so the two walls share one scan bill
-  and one limit. It is counted BEFORE any bytes are prepared, staged or scanned.
+  (`venue-photo:${actor}`), `failClosed`, so the two walls share one limit.
+  It is counted before any bytes are prepared or staged.
   The GET listing also takes address admission before querying the wall store.
 - **Cap (boundary):** a city photo (no pub) counts against 100 city photos per
   account (`countCityPhotosForAuthor`); a pub-linked photo counts against that
   pub's own 100 (`countForAuthorAtVenue`). Both are counted before staging.
 - **Media path:** the pub walls' journey: bytes are prepared, staged privately
   under `drink-wall/` or the venue's prefix and signed for a short window.
-  The scan uses `surface: "drink-wall"`. Scan and promotion decisions follow the
-  [owned-image scan policy](rules/lib-images-uploads-and-photo-walls.md#the-safety-scan-on-an-owned-image-is-advisory-and-the-moderator-lane-is-the-net).
+  Publication follows the [photo policy](rules/lib-images-uploads-and-photo-walls.md#social-image-checks).
 - **Moderation and removal:** new rows join the one admin photo queue.
   Reports, moderator hides and author deletes follow the
   [shared wall policy](rules/lib-images-uploads-and-photo-walls.md#a-pub-photo-wall-is-a-photo-wall-and-a-crosspost-is-a-promise).
@@ -1972,9 +1958,7 @@ npx vitest run __tests__/writeSurfaceCertification.test.ts __tests__/rateLimit.t
 - **Publication:** multipart fields are a UUID `id`, an optional caption of up
   to 180 characters, an optional `venueId`, and exactly one `photo` or `uploadId`.
   The server resolves the pub and prepares the media before publication.
-  Photos receive a synchronous OpenAI image check for nudity and clearly illegal sexual content. A refused or unavailable check prevents publication.
-  Accepted photos and all videos publish immediately. Videos receive no
-  automatic check or staff review.
+  Photos and videos publish immediately without automatic content screening.
   The [story guide](../README.md#social-stories) owns the user instructions.
 - **Retries:** the author and request ID identify one reservation.
   A digest binds the media, caption, and pub. Changed content returns
