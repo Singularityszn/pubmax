@@ -61,6 +61,9 @@ function createEventTokens(input: {
       grounded: input.grounded,
     });
   }
+  if (!input.grounded) {
+    return { planDraftSaved: "", planAccepted: "", meaningfulCoreAction: "" };
+  }
   if (input.anchor.outcome === "anchor-only") {
     return {
       planDraftSaved: planDraftSavedEventToken({

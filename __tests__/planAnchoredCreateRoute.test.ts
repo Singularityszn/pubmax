@@ -118,6 +118,8 @@ describe("POST /api/plans — anchored lock", () => {
     const created = await response.json();
     expect(created.grounded).toBe(false);
     expect(created.plan.plan.anchorVenueId).toBe("venue-a");
+    expect(created.plan.stops.map((stop: { venueId: string }) => stop.venueId)).toEqual(["venue-a", "venue-b"]);
+    expect(created.eventTokens).toMatchObject({ planDraftSaved: "", planAccepted: "", meaningfulCoreAction: "" });
     const planId = created.plan.plan.id;
     const update = (stops: { venueId: string }[], revision: number) => PATCH(new Request(`${URL}/${planId}`, {
       method: "PATCH",
@@ -131,6 +133,15 @@ describe("POST /api/plans — anchored lock", () => {
     expect(saved.stops.map((stop: { venueId: string }) => stop.venueId)).toEqual(["venue-a", "venue-c"]);
     expect((await update([{ venueId: "venue-b" }, { venueId: "venue-c" }], 2)).status).toBe(403);
     expect((await create({ stops: [{ venueId: "venue-b" }], anchor }, "op-wrong-anchor")).status).toBe(422);
+  });
+
+  it("does not issue grounded draft telemetry without a proof", async () => {
+    const response = await create({ stops: [{ venueId: "venue-a" }], anchor: ANCHOR });
+    expect(response.status).toBe(201);
+    const body = await response.json();
+    expect(body.grounded).toBe(false);
+    expect(body.plan.plan.anchorVenueId).toBe("venue-a");
+    expect(body.eventTokens).toMatchObject({ planDraftSaved: "", planAccepted: "", meaningfulCoreAction: "" });
   });
 
   it("accepts an edited route with an earlier proof without claiming grounding", async () => {
