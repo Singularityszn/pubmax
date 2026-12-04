@@ -278,6 +278,17 @@ describe("the headline bar: a winner names its drink", () => {
     expect(hunt.cities.find((city) => city.cityId === "bath")).toMatchObject({ pint: null, unnamedPricesHeld: false });
   });
 
+  it("keeps an old London price visible", () => {
+    const pub = londonVenue("venue-lon1", "The Listed Lion", 4.5, { readAt: "2026-04-12T10:00:00Z" });
+    expect(londonHuntPints([pub], NOW)).toMatchObject([{ priceGbp: 4.5 }]);
+  });
+
+  it("uses the displayed listing instead of a cheaper old confirmation", () => {
+    const listed = row({ priceGbp: 6, observedAt: "2026-11-11" });
+    const confirmed = row({ standing: "confirmed", priceGbp: 4, observedAt: "2026-04-12" });
+    expect(bundle([confirmed, listed])).toMatchObject([{ priceGbp: 6 }]);
+  });
+
   it("keeps recorded city prices visible when they are old", () => {
     const expired = row({ venueId: "venue-dur-13qgu6k", name: "The Bishops' Mill", priceGbp: 4.02, publisher: "Guinndex", observedAt: "2026-04-12" });
     const current = row({ venueId: "venue-dur-18i38pg", name: "Market Tavern", priceGbp: 5.85, publisher: "Guinndex", observedAt: "2026-11-11" });

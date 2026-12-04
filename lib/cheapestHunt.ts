@@ -108,6 +108,7 @@ import {
   venueBundlePrices,
   venuePriceLane,
   venuePriceLaneObservedGbp,
+  venueOldListedPrice,
   venueSourcedPrice,
   type VenueBundlePrices,
 } from "@/lib/venuePriceLane";
@@ -364,13 +365,16 @@ export function londonHuntPints(venues: readonly Venue[], now: number = Date.now
   for (const venue of listedPriceCohort(venues)) {
     if (!isPublicRankablePub(venue)) continue;
     const priceGbp = venue.cheapestPrice as number;
-    if (huntPinGbp(venue, venueSourcedPrice(venue), venueBundlePrices(venue), now) !== priceGbp) continue;
+    const bundle = venueBundlePrices(venue);
+    const displayed = huntPinGbp(venue, venueSourcedPrice(venue), bundle, now)
+      ?? venueOldListedPrice(venue, bundle, now)?.priceGbp;
+    if (displayed !== priceGbp) continue;
     const rows = londonFigureRows(venue, priceGbp);
     if (rows.length === 0) continue;
     // The publisher and the day come from the corroborated row itself.
     const evidence = answerEvidenceFor({ priceGbp, prices: rows }, now);
     const observedOn = isoDay(evidence.observedOn);
-    if (evidence.standing !== "listed" || !evidence.publisher || !observedOn) continue;
+    if (!evidence.publisher || !observedOn || (evidence.standing !== "listed" && !venueOldListedPrice(venue, bundle, now))) continue;
     const selected = rows.find((row) => namedLegacyPintPriceSource(row)?.url === evidence.publisher?.url);
     pints.push({
       venueId: venue.id,
@@ -489,9 +493,11 @@ function bundlePubPints(
         (!namedOnly || huntRowNamesItsDrink(row)),
     );
     if (beer.length === 0) continue;
-    const figure = bundleFigures(beer).sort(
-      (a, b) => a.priceGbp - b.priceGbp || b.observedOn.localeCompare(a.observedOn),
-    )[0];
+    const displayedListed = bundlePricesForCategory(pintRows, BUNDLE_DEFAULT_CATEGORY).listed;
+    const figures = bundleFigures(beer);
+    const figure = displayedListed
+      ? figures.find((candidate) => candidate.standing === "listed" && candidate.priceGbp === displayedListed.priceGbp && candidate.publisher.url === displayedListed.sourceUrl && candidate.observedOn === isoDay(displayedListed.observedAt))
+      : figures.sort((a, b) => a.priceGbp - b.priceGbp || b.observedOn.localeCompare(a.observedOn))[0];
     if (!figure) continue;
     // A base pub opens from its own point (`at=`, lib/mapSelectionHistory.ts),
     // the way the map's own share of a base pub does.
