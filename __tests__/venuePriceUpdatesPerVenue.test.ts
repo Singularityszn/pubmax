@@ -84,7 +84,7 @@ describe("GET /api/venue/[id] carries this pub's own price updates", () => {
     const venue = venueFromDetailPayload(body.venue);
     const menu = venueMenuForInspector(venue, venuePriceUpdatesOf(venue).drink);
     expect(menu.map((drink) => drink.name)).toContain("Rotating Cask Collaboration");
-    expect(menu.map((drink) => drink.name)).toContain("PYTHON Premium Lager");
+    expect(menu.map((drink) => drink.name)).toContain("Python Premium Lager");
     expect(read.mock.calls.some(([file]) => String(file).includes("/uk_base/"))).toBe(false);
   });
   it("the overlay file holds rows, or this test says nothing", () => {
