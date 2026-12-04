@@ -20,7 +20,7 @@
 // measure, the PubWatch page and the venue. A price without its own dated stamp
 // is skipped (lib/harvest/pubwatch.ts).
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -95,20 +95,28 @@ async function collect(log) {
   const venues = londonVenuePaths((await session.get("/sitemap.xml")) ?? "");
   if (venues.size === 0) throw new StopRun("The sitemap listed no London venue pages: stopping");
   mkdirSync(CACHE_DIR, { recursive: true });
+  const progressFile = path.join(CACHE_DIR, "progress.json");
+  const completed = new Set(existsSync(progressFile) ? JSON.parse(readFileSync(progressFile, "utf8")) : []);
   let read = 0;
   let missing = 0;
   for (const [ref, pathname] of venues) {
-    if (existsSync(cacheFile(ref))) continue;
+    if (completed.has(ref)) continue;
     const html = await session.get(pathname);
     if (html === null) {
       missing += 1;
+      if (existsSync(cacheFile(ref))) unlinkSync(cacheFile(ref));
+      completed.add(ref);
+      writeFileSync(progressFile, JSON.stringify([...completed]));
       continue;
     }
     const facts = { path: pathname, readAt: new Date().toISOString(), rows: pubWatchPriceRows(html) };
     writeFileSync(cacheFile(ref), `${JSON.stringify(facts)}\n`);
+    completed.add(ref);
+    writeFileSync(progressFile, JSON.stringify([...completed]));
     read += 1;
     if (read % 100 === 0) log(`${read} venue page(s) read (${session.requests} requests so far)`);
   }
+  unlinkSync(progressFile);
   return { listed: venues.size, read, missing, requests: session.requests };
 }
 
@@ -151,7 +159,7 @@ async function main() {
   }
   if (!existsSync(CACHE_DIR)) throw new Error(`No cache at ${path.relative(ROOT, CACHE_DIR)}: run with --collect first`);
   const cached = readdirSync(CACHE_DIR)
-    .filter((file) => file.endsWith(".json"))
+    .filter((file) => file.endsWith(".json") && file !== "progress.json")
     .map((file) => ({ ref: file.slice(0, -".json".length), facts: JSON.parse(readFileSync(path.join(CACHE_DIR, file), "utf8")) }));
   const pack = buildPubWatchPack(cached, openDataSourceUrl(PUBWATCH_SOURCE_ID, "/").origin);
   if (pack.rows.length === 0) throw new Error("The cache supports no dated price: the price pack was left unchanged");

@@ -15,7 +15,7 @@ const PAGE = `
 <section><h2>Beer (Pint)</h2><table class="venue-prices"><tbody>
 <tr class="price-row" data-item="beer" data-beer="lager" data-price="6.50"><th>Lager</th><td class="price">£6.50</td>${stamp("02/11/2026")}</tr>
 <tr class="price-row" data-item="beer" data-beer="guinness" data-price="7.20"><th>Guinness</th><td class="price">£7.20</td><td class="num small"></td></tr>
-<tr class="price-row" data-item="beer" data-beer="cider" data-price="6.00"><th>Cider</th><td class="price">£6.00</td>${stamp("05/01/2027")}</tr>
+<tr class="price-row" data-item="beer" data-beer="cider" data-price="6.00"><th>Cider</th><td class="price">£6.00</td>${stamp("05/11/2026")}</tr>
 <tr class="price-row" data-item="beer" data-beer="stout" data-price="65.00"><th>Stout</th><td class="price">£65.00</td>${stamp("02/11/2026")}</tr>
 <tr class="price-row" data-item="beer" data-beer="ale_bitter"><th>Ale &amp; Bitter</th><td colspan="2" class="muted">No pint price yet</td></tr>
 </tbody></table></section>
@@ -28,6 +28,7 @@ describe("readPubWatchVenue", () => {
   it("takes only drinks with their own dated stamp, a printed measure and a plausible price", () => {
     expect(readPubWatchVenue(pubWatchPriceRows(PAGE), "2026-12-04T10:00:00.000Z")).toEqual([
       { category: "beer", drinkLabel: "Lager", servingSize: "Pint", priceGbp: 6.5, observedAt: "2026-11-02" },
+      { category: "other", drinkLabel: "Cider", servingSize: "Pint", priceGbp: 6, observedAt: "2026-11-05" },
       {
         category: "wine",
         drinkLabel: "Rebeland Swartland Chenin Blanc",
@@ -54,7 +55,7 @@ describe("buildPubWatchPack", () => {
       ],
       "https://pubwatchuk.co.uk",
     );
-    expect(pack.counts).toEqual({ pagesRead: 2, pricedPages: 1, rows: 2 });
+    expect(pack.counts).toEqual({ pagesRead: 2, pricedPages: 1, rows: 3 });
     expect(new Set(pack.rows.map((row) => row.venueId))).toEqual(new Set(["venue-uk-w257334015"]));
     expect(pack.rows[0]?.sourceUrl).toBe("https://pubwatchuk.co.uk/london/venue/london--the-brown-bear--w257334015");
   });
@@ -98,6 +99,14 @@ describe("addListingSiteRows for PubWatch UK", () => {
       observedAt: "2026-11-02",
     });
     expect(report.droppedRefusedHost).toBe(1);
+  });
+
+  it("classifies a cached cider as other before publishing", () => {
+    const { pushed } = run([{
+      venueId: "venue-uk-n9", sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--the-pub--n9",
+      category: "beer", drinkLabel: "Cider", servingSize: "Pint", priceGbp: 6, observedAt: "2026-11-05",
+    }]);
+    expect(pushed[0]).toMatchObject({ category: "other", priceGbp: 6 });
   });
 
   it("drops a listing older than the pub's own newest menu read, whatever that menu priced", () => {

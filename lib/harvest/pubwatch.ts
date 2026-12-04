@@ -9,6 +9,7 @@
 import { parseFragment, type DefaultTreeAdapterTypes as Html } from "parse5";
 
 import { CATEGORY_PRICE_BANDS } from "@/lib/harvest/ukPriceCrawl";
+import { normalizeSiteHarvestLedgerRow } from "@/lib/siteHarvestLedgerCore";
 
 export const PUBWATCH_SOURCE_ID = "pubwatch-uk";
 export const PUBWATCH_PUBLISHER = "PubWatch UK";
@@ -28,7 +29,7 @@ export type PubWatchPriceRow = {
 };
 
 export type PubWatchObservation = {
-  category: "beer" | "wine";
+  category: "beer" | "wine" | "other";
   drinkLabel: string;
   servingSize: string;
   priceGbp: number;
@@ -120,14 +121,15 @@ export function readPubWatchVenue(rows: readonly PubWatchPriceRow[], readAt: str
     const priceGbp = Number(price[1]);
     let observation: PubWatchObservation | null = null;
     if (row.item === "beer" && row.beer && row.heading) {
-      observation = { category: "beer", drinkLabel: row.heading, servingSize: "Pint", priceGbp, observedAt };
+      const category = row.beer === "cider" ? "other" : normalizeSiteHarvestLedgerRow({ category: "beer", drinkLabel: row.heading }).category;
+      observation = { category: category === "other" ? "other" : "beer", drinkLabel: row.heading, servingSize: "Pint", priceGbp, observedAt };
     } else if ((row.item === "white_wine" || row.item === "red_wine") && row.detail) {
       const [label, measure] = row.detail.split(" · ").map((part) => part.trim());
       if (label && measure && /^\d{2,4}ml$/i.test(measure)) {
         observation = { category: "wine", drinkLabel: label, servingSize: measure.toLowerCase(), priceGbp, observedAt };
       }
     }
-    const band = observation ? CATEGORY_PRICE_BANDS[observation.category] : undefined;
+    const band = observation ? CATEGORY_PRICE_BANDS[observation.category === "other" ? "beer" : observation.category] : undefined;
     if (observation && band && priceGbp >= band.minGbp && priceGbp <= band.maxGbp) observations.push(observation);
   }
   return observations;

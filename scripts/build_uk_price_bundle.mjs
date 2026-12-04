@@ -525,7 +525,7 @@ export function addListingSiteRows(
       report.droppedUnresolvedVenue += 1;
       continue;
     }
-    const category = typeof row.category === "string" ? row.category : "beer";
+    const category = normalizeSiteHarvestLedgerRow({ category: typeof row.category === "string" ? row.category : "beer", drinkLabel: row.drinkLabel }).category;
     const baselineDay = baselineDays.get(venueId);
     if (baselineDay && typeof row.observedAt === "string" && baselineDay > row.observedAt.slice(0, 10)) {
       report.droppedOlderThanOnRecord += 1;
