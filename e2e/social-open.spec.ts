@@ -5,30 +5,8 @@ import { cleanupPerfAccounts, signInPerfAccount } from "./helpers/perfRealAuth";
 const VIEWPORT = { width: 390, height: 844 };
 const E2E_AUTH_USER_ID = "00000000-0000-4000-8000-000000000001";
 const E2E_AUTH_STORAGE_KEY = "sb-pubmaxx-e2e-auth-token";
-const FRIENDS_POST_ID = "11111111-1111-4111-8111-111111111111";
 // 43 url-safe characters, the exact shape parseDraftScope accepts.
 const DRAFT_SCOPE = "abcdefghijklmnopqrstuvwxyz0123456789abcdefg";
-
-const friendsOnlyPost = {
-  id: FRIENDS_POST_ID,
-  kind: "standard",
-  visibility: "friends",
-  body: "Friends-only rehearsal pint",
-  area: "camden",
-  venueId: null,
-  venueName: null,
-  hashtags: [],
-  commentPolicy: "open",
-  photo: null,
-  moderationState: "approved",
-  featureRequest: null,
-  revision: 0,
-  editedAt: null,
-  createdAt: "2026-08-05T19:00:00.000Z",
-  updatedAt: "2026-08-05T19:00:00.000Z",
-  ownedByViewer: false,
-  author: { handle: "night_owl" },
-};
 
 type SocialAccessMock = {
   state: "sign_in_required" | "age_verification_required" | "verified";
@@ -254,58 +232,78 @@ test.describe("social open dress rehearsal", () => {
     browser,
     baseURL,
   }) => {
+    const authorContext = await browser.newContext({ baseURL });
     const mutualContext = await browser.newContext({ baseURL });
     const strangerContext = await browser.newContext({ baseURL });
-
+    const authorPage = await authorContext.newPage();
     const mutualPage = await mutualContext.newPage();
     const strangerPage = await strangerContext.newPage();
+    const author = await signInPerfAccount(authorPage);
+    const mutual = await signInPerfAccount(mutualPage);
+    const stranger = await signInPerfAccount(strangerPage);
+    const admin = author.admin;
+    const users = [author.userId, mutual.userId, stranger.userId];
+    const profiles = await admin.from("profiles").select("id, user_id, handle").in("user_id", users);
+    expect(profiles.error).toBeNull();
+    expect(profiles.data).toHaveLength(3);
+    const profile = (userId: string) => {
+      const row = profiles.data!.find((item) => item.user_id === userId);
+      if (!row) throw new Error("Disposable Social profile missing.");
+      return row;
+    };
+    const authorProfile = profile(author.userId);
+    const mutualProfile = profile(mutual.userId);
+    const strangerProfile = profile(stranger.userId);
+    const body = `Friends-only rehearsal pint ${randomBytes(8).toString("hex")}`;
+    let postId: string | undefined;
+    try {
+      const adults = await admin.from("adult_self_assertions").insert(users.map((user_id) => ({ user_id })));
+      expect(adults.error).toBeNull();
+      const follows = await admin.from("follows").insert([
+        { follower_id: mutualProfile.id, followee_id: authorProfile.id },
+        { follower_id: authorProfile.id, followee_id: mutualProfile.id },
+        { follower_id: strangerProfile.id, followee_id: authorProfile.id },
+      ]);
+      expect(follows.error).toBeNull();
+      const post = await admin.from("social_posts").insert({
+        author_profile_id: authorProfile.id,
+        author_handle: authorProfile.handle,
+        kind: "standard",
+        visibility: "friends",
+        body,
+        comment_policy: "open",
+        moderation_state: "approved",
+      }).select("id").single();
+      expect(post.error).toBeNull();
+      if (!post.data) throw new Error("Disposable Social post missing.");
+      postId = post.data.id;
 
-    for (const page of [mutualPage, strangerPage]) {
-      await page.setViewportSize(VIEWPORT);
-      await page.addInitScript(() => {
-        window.localStorage.setItem("pubmax-tour-v1-done", "1");
-        window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
-      });
+      for (const [page, account, visible] of [
+        [mutualPage, mutual, true],
+        [strangerPage, stranger, false],
+      ] as const) {
+        const response = await page.request.get("/api/social/posts?lane=following", {
+          headers: { authorization: `Bearer ${account.session!.access_token}` },
+        });
+        expect(response.status()).toBe(200);
+        const result = await response.json() as { posts: Array<{ id: string }> };
+        expect(result.posts.some((item) => item.id === postId)).toBe(visible);
+        await page.setViewportSize(VIEWPORT);
+        await page.addInitScript(() => {
+          localStorage.setItem("pubmax-tour-v1-done", "1");
+          sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
+        });
+        await page.goto("/social");
+        if (visible) await expect(page.getByText(body)).toBeVisible();
+        else await expect(page.getByText(body)).toHaveCount(0);
+      }
+    } finally {
+      if (postId) {
+        const deleted = await admin.from("social_posts").delete().eq("id", postId);
+        if (deleted.error) throw new Error("Disposable Social post cleanup failed.");
+      }
+      await Promise.all([authorContext.close(), mutualContext.close(), strangerContext.close()]);
     }
-
-    const mutualAccess: SocialAccessMock = {
-      state: "verified",
-      handle: "mutual_viewer",
-    };
-    const strangerAccess: SocialAccessMock = {
-      state: "verified",
-      handle: "stranger_viewer",
-    };
-
-    await signInPerfAccount(mutualPage);
-    await signInPerfAccount(strangerPage);
-    await installSocialOpenBoundary(mutualPage, E2E_AUTH_USER_ID, mutualAccess, true);
-    await installSocialOpenBoundary(strangerPage, E2E_AUTH_USER_ID, strangerAccess, true);
-
-    const mutualPosts = async (route: import("@playwright/test").Route) => {
-      await route.fulfill({
-        contentType: "application/json",
-        body: JSON.stringify({ posts: [friendsOnlyPost], nextCursor: null }),
-      });
-    };
-    const emptyPosts = async (route: import("@playwright/test").Route) => {
-      await route.fulfill({
-        contentType: "application/json",
-        body: JSON.stringify({ posts: [], nextCursor: null }),
-      });
-    };
-
-    await mutualPage.route("**/api/social/posts**", mutualPosts);
-    await strangerPage.route("**/api/social/posts**", emptyPosts);
-
-    await mutualPage.goto("/social");
-    await expect(mutualPage.getByText("Friends-only rehearsal pint")).toBeVisible();
-
-    await strangerPage.goto("/social");
-    await expect(strangerPage.getByText("Friends-only rehearsal pint")).toHaveCount(0);
-
-    await mutualContext.close();
-    await strangerContext.close();
   });
 });
 

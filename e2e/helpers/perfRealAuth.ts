@@ -48,7 +48,7 @@ async function createPerfAccount(claimHandle = true): Promise<PerfAccount> {
   }
 }
 
-export async function signInPerfAccount(page: Page, options: { claimHandle?: boolean } = {}): Promise<void> {
+export async function signInPerfAccount(page: Page, options: { claimHandle?: boolean } = {}): Promise<PerfAccount> {
   let account = accounts.get(page);
   if (!account) {
     account = await createPerfAccount(options.claimHandle !== false);
@@ -69,7 +69,7 @@ export async function signInPerfAccount(page: Page, options: { claimHandle?: boo
   const storedUser = await page.evaluate((key) => {
     try { return JSON.parse(localStorage.getItem(key) ?? "null")?.user?.id; } catch { return null; }
   }, storageKey).catch(() => null);
-  if (!refreshed && hasCookies && storedUser === account.userId) return;
+  if (!refreshed && hasCookies && storedUser === account.userId) return account;
   await page.goto("/");
   const app = new URL(page.url());
   if (app.protocol !== "http:" || !["localhost", "127.0.0.1"].includes(app.hostname)) {
@@ -91,6 +91,7 @@ export async function signInPerfAccount(page: Page, options: { claimHandle?: boo
     throw new Error(`Disposable performance session persistence failed (${persisted.status}, ${persisted.code}).`);
   }
   await page.evaluate(({ storageKey, session }) => localStorage.setItem(storageKey, JSON.stringify(session)), { storageKey, session });
+  return account;
 }
 
 export async function cleanupPerfAccount(page: Page): Promise<void> {
