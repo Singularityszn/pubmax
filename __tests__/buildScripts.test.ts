@@ -125,6 +125,7 @@ describe("build scripts", () => {
       "build:places-enrichment",
       "build:slim",
       "build:city-slim",
+      "build:map-search",
       "build:pubmaxxing-seed",
       "build:uk-base",
       "build:discover-board",
