@@ -58,6 +58,7 @@ vi.mock("../e2e/helpers/webVitals", () => ({
   exercisePrimaryAction: boundary.exercisePrimaryAction,
   installVitalsProbe: vi.fn(),
   readVitals: boundary.readVitals,
+  serveMapInitScript: vi.fn(),
   timeMapUsableVenues: boundary.timeMapUsableVenues,
   timePlanEditable: vi.fn().mockResolvedValue(100),
   timeVenueSheet: vi.fn().mockResolvedValue(100),
