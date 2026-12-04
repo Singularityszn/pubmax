@@ -1,5 +1,7 @@
 import { randomBytes } from "node:crypto";
-import { isAbsolute, resolve } from "node:path";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { isAbsolute, join, resolve } from "node:path";
 import { loadEnvConfig } from "@next/env";
 import { defineConfig, devices } from "@playwright/test";
 
@@ -78,6 +80,12 @@ const E2E_PLAN_SIGNING_SECRET = DISPOSABLE_PLAN_AUTH
   ? process.env.PW_DISPOSABLE_PLAN_SIGNING_SECRET ?? ""
   : process.env.PW_E2E_SOCIAL_SIGNING_SECRET ?? randomBytes(32).toString("base64url");
 process.env.PUBMAX_E2E_SOCIAL_SIGNING_SECRET = E2E_PLAN_SIGNING_SECRET;
+const inheritedProfileDirectory = process.env.PUBMAX_E2E_SOCIAL_PROFILE_DIR;
+const E2E_SOCIAL_PROFILE_DIR = inheritedProfileDirectory ?? mkdtempSync(join(tmpdir(), "pubmax-social-profile-"));
+process.env.PUBMAX_E2E_SOCIAL_PROFILE_DIR = E2E_SOCIAL_PROFILE_DIR;
+if (!inheritedProfileDirectory) {
+  process.once("exit", () => rmSync(E2E_SOCIAL_PROFILE_DIR, { recursive: true, force: true }));
+}
 if (DISPOSABLE_PLAN_AUTH && Buffer.byteLength(E2E_PLAN_SIGNING_SECRET, "utf8") < 32) {
   throw new Error("Disposable Plan authentication requires one run-owned signing key.");
 }
@@ -164,6 +172,7 @@ export const E2E_SERVER_ENV = {
   PUBMAX_E2E_LOGIN: "0",
   PUBMAX_E2E_KEYLESS: DISPOSABLE_PLAN_DB ? "0" : "1",
   PUBMAX_E2E_SOCIAL_FIXTURE: DISPOSABLE_PLAN_DB ? "0" : "1",
+  PUBMAX_E2E_SOCIAL_PROFILE_DIR: E2E_SOCIAL_PROFILE_DIR,
   // Auth regressions may opt into the real public Supabase project.
   // Keep these as pass-throughs: browser tests must not fake auth over
   // the wire, and ordinary keyless runs remain network-independent.
