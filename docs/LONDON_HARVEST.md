@@ -35,7 +35,7 @@ results without writing files. The durable pass produces files for review.
 | Question | File |
 |---|---|
 | Registered sources and permission evidence | `lib/harvest/sourceRegistry.ts` |
-| Stonegate and Fuller's additional refused estate hosts | `lib/harvest/termsRefusedEstateHosts.ts` |
+| Stonegate additional refused estate hosts | `lib/harvest/termsRefusedEstateHosts.ts` |
 | Source lookup and URL permission checks | `lib/harvest/sourcePolicy.ts` |
 | Key, retries, and the per-run request budget | `lib/harvest/firecrawl.ts` |
 | What makes a chain offer a deal day | `lib/harvest/chainDeals.ts` |
