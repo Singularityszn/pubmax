@@ -88,6 +88,7 @@ export default function SocialAccountGate({
   let screen: SocialAccountState | "checking" =
     server === undefined ? "checking" : sendsSocialPage(server) ? "ready" : server;
   if (signedOut) screen = "signed_out";
+  else if (signedIn && identityUnavailable) screen = "unavailable";
   else if (signedIn && identityResolved && !handle) screen = "needs_handle";
   else if (ready) screen = pageSent ? "ready" : staleServer && !stuck ? "checking" : "unavailable";
   else if (screen === "checking" || (signedIn && server === "signed_out")) {
