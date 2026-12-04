@@ -716,6 +716,7 @@ const NAME_SUBTYPE_HINTS: ReadonlyArray<[string, DrinkSubtypeId]> = [
   ["strongbow", "beer-cider"],
   ["stowford press", "beer-cider"],
   ["rekorderlig", "beer-cider"],
+  ["kopparberg", "beer-cider"],
   ["old mout", "beer-cider"],
   ["henry weston", "beer-cider"],
   ["inch s", "beer-cider"],
