@@ -92,21 +92,19 @@ describe("Social discover access", () => {
     vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "1");
   });
 
-  it("asks a signed-out visitor to sign in and return to Pubs and pints", async () => {
+  it("shows Pubs and pints to a signed-out visitor", async () => {
     const html = await renderPage({ tab: "discover" });
 
-    expect(html).toContain("Sign in to use Social");
-    expect(html).toContain('href="/login?mode=signin&amp;from=%2Fsocial%3Ftab%3Ddiscover"');
-    expect(html).not.toContain("crawl-1");
+    expect(html).not.toContain("Sign in to use Social");
+    expect(html).toContain("crawl-1");
   });
 
-  it("asks a signed-in account without a handle to create one first", async () => {
+  it("shows Pubs and pints to an account without a handle", async () => {
     Object.assign(viewer, { signedIn: true, signedOut: false, handle: null, server: "needs_handle" });
     const html = await renderPage({ tab: "discover" });
 
-    expect(html).toContain("Create your handle");
-    expect(html).toContain('href="/u/you?returnTo=%2Fsocial%3Ftab%3Ddiscover"');
-    expect(html).not.toContain("crawl-1");
+    expect(html).not.toContain("Create your handle");
+    expect(html).toContain("crawl-1");
   });
 
   it("shows Pubs and pints to a claimed account", async () => {

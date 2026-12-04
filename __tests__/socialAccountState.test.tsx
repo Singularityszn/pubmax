@@ -169,11 +169,11 @@ describe("the account-only pages", () => {
     const page = gate(await TonightPage({ searchParams: Promise.resolve({ day: "weekend", occasion: "coffee", mode: "last-orders", next: "https://evil.test" }) }));
     expect(page.props.returnTo).toBe("/tonight?day=weekend&occasion=coffee&mode=last-orders");
   });
-  it.each(["social", "discover", "today", "tonight"])("withholds %s from a fabricated resume cookie", async (surface) => {
+  it.each(["social", "today", "tonight"])("withholds %s from a fabricated resume cookie", async (surface) => {
     request.cookie = `${AUTH_RESUME_COOKIE}=fabricated`;
     const result = surface === "today" ? await TodayPage()
       : surface === "tonight" ? await TonightPage()
-      : await SocialPage({ searchParams: Promise.resolve(surface === "discover" ? { tab: "discover" } : {}) });
+      : await SocialPage({ searchParams: Promise.resolve({}) });
     const page = gate(result);
 
     expect(page.props.server).toBe("signed_out");
@@ -217,8 +217,8 @@ describe("the account-only pages", () => {
     expect(loads.pricedVenues).not.toHaveBeenCalled();
   });
 
-  it.each([{}, { tab: "discover" }])("sends a signed-out visitor the Social gate for %j without loading it", async (search) => {
-    const page = gate(await SocialPage({ searchParams: Promise.resolve(search) }));
+  it("sends a signed-out visitor the Social gate without loading it", async () => {
+    const page = gate(await SocialPage({ searchParams: Promise.resolve({}) }));
 
     expect(page.props.server).toBe("signed_out");
     expect(page.props.children).toBeUndefined();
@@ -230,11 +230,10 @@ describe("the account-only pages", () => {
   it("renders Social Discover for a claimed account with no browser check first", async () => {
     __seedMemoryOwnedProfile("karan", USER_ID);
     request.cookie = signedInCookie();
-    const page = gate(await SocialPage({ searchParams: Promise.resolve({ tab: "discover" }) }));
+    const page = await SocialPage({ searchParams: Promise.resolve({ tab: "discover" }) });
 
-    expect(page.props.server).toBe("ready");
-    expect(isValidElement(page.props.children)).toBe(true);
-    expect((page.props.children as ReactElement).type).toBe(SocialPageClient);
+    expect(isValidElement(page)).toBe(true);
+    expect((page as ReactElement).type).toBe(SocialPageClient);
     expect(loads.rivalry).toHaveBeenCalledOnce();
   });
 
