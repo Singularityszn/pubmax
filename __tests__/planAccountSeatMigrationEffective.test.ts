@@ -58,6 +58,20 @@ describe.skipIf(skip !== null)("account RSVP and Join share a seat", () => {
       on m.id=r.member_id where r.plan_id='${plan}' and m.user_id='${user}' and m.membership_revoked_at is null`)).toBe("1");
   });
 
+  it.each(["going", "maybe", "declined"] as const)("accepts a first %s reply from an existing member", (status) => {
+    expect(session.sql(joinSql(joined, "1"))).toBe("joined");
+    const result = JSON.parse(session.sql(`select public.save_plan_account_invite_reply(
+      '${plan}',repeat('b',64),'Guest','${status}','${guest}','${joined}',
+      'Guest',repeat('c',64),repeat('d',64),repeat('e',64),now(),200,'${user}')`));
+    expect(result.outcome).toBe("saved");
+    expect(result.is_update).toBe(false);
+    expect(session.sql(`select status from public.plan_invite_rsvps where plan_id='${plan}'`)).toBe(status);
+    expect(seats()).toBe(status === "going" ? "1" : "0");
+    if (status === "going") {
+      expect(session.sql(`select member_id from public.plan_invite_rsvps where plan_id='${plan}'`)).toBe(joined);
+    }
+  });
+
   it("serializes concurrent joins and rejects changed replays", async () => {
     const results = await session.concurrentResults([joinSql(guest, "1"), joinSql(joined, "2")]);
     expect(results).toEqual(["joined", "joined"]);

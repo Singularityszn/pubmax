@@ -251,7 +251,9 @@ const memoryRsvpStore: PlanInviteRsvpStore = {
     const byPlan = memoryRsvps.get(planId) ?? new Map();
     memoryRsvps.set(planId, byPlan);
     const existing = byPlan.get(submitterHash);
-    if (existingMembership && (!existing || existing.memberId !== existingMembership.identity.memberId)) {
+    if (existingMembership && (existing
+      ? existing.memberId !== existingMembership.identity.memberId
+      : !userId || existingMembership.memberToken !== planAccountMemberToken(planId, userId))) {
       throw new PlanInviteMembershipMismatchError(planId);
     }
     if (!existing && byPlan.size >= RSVP_PLAN_CEILING) throw new RsvpCapExceededError(planId);
@@ -264,8 +266,9 @@ const memoryRsvpStore: PlanInviteRsvpStore = {
       if (joinedMembership.error === "full") throw new PlanCrewFullError(planId);
       throw new Error(`Could not create RSVP membership: ${joinedMembership.error}`);
     }
-    if (status !== "going" && existing?.memberId) {
-      if (!removeMemoryPlanInviteRsvpMember(planId, existing.memberId)) {
+    const departingMemberId = existing?.memberId ?? (!existing ? existingMembership?.identity.memberId : undefined);
+    if (status !== "going" && departingMemberId) {
+      if (!removeMemoryPlanInviteRsvpMember(planId, departingMemberId)) {
         throw new Error("Refused to remove the host membership from an RSVP");
       }
     }
