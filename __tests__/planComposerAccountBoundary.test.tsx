@@ -37,12 +37,13 @@ const authFixture = vi.hoisted(() => ({
   user: null as { id: string; user_metadata?: Record<string, unknown> } | null,
   handle: null as string | null,
   identityResolved: true,
+  providerAuthState: "signed-out" as "signed-out" | "unavailable",
 }));
 vi.mock("@/components/auth/AuthProvider", () => ({
-  useAuth: () => ({ ...authFixture, session: null, loading: false, providerAuthState: "signed-out" }),
+  useAuth: () => ({ ...authFixture, session: null, loading: false }),
 }));
 vi.mock("@/components/auth/authContext", () => ({
-  useAuth: () => ({ ...authFixture, session: null, loading: false, providerAuthState: "signed-out" }),
+  useAuth: () => ({ ...authFixture, session: null, loading: false }),
 }));
 
 const provider = vi.hoisted(() => ({
@@ -112,6 +113,7 @@ beforeEach(() => {
   authFixture.user = null;
   authFixture.handle = null;
   authFixture.identityResolved = true;
+  authFixture.providerAuthState = "signed-out";
   vi.stubGlobal("fetch", vi.fn<typeof fetch>(async () => new Response("[]", {
     status: 200,
     headers: { "content-type": "application/json" },
@@ -743,6 +745,34 @@ describe("a mounted Plan composer at the live-account boundary (#2539)", () => {
     await rerender();
     expect(queryValue()).toBe(next === "same" ? A_REQUEST : "");
     expect(storedRequest()).toBe(next === "same" ? A_REQUEST : null);
+  });
+
+  it("opens sign-in from an expired owner's retained Plan", async () => {
+    authFixture.user = ACCOUNT_A;
+    authFixture.handle = "account_a";
+    bindDeviceAccountOwner(ACCOUNT_A.id, localStorage, sessionStorage);
+    setProviderIdentity("supabase", ACCOUNT_A.id);
+    const fetchMock = vi.fn<typeof fetch>(async (input) => Response.json(
+      String(input).includes("/api/plans/generate") ? GENERATED : [],
+    ));
+    vi.stubGlobal("fetch", fetchMock);
+    await mountComposer();
+    await editInput(QUERY, "Three pubs in Soho");
+    await act(async () => { [...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Plan it")!.click(); });
+    await vi.waitFor(() => expect(document.querySelectorAll(".planStop")).toHaveLength(3));
+
+    clearDepartedTabSession(sessionStorage, true);
+    setProviderAuthState("supabase", "unavailable");
+    setProviderIdentity("supabase", null);
+    authFixture.user = null;
+    authFixture.providerAuthState = "unavailable";
+    await rerender();
+    await act(async () => { document.querySelector<HTMLButtonElement>(".planComposer__submit")!.click(); });
+
+    expect(navigation.push).toHaveBeenCalledWith(expect.stringMatching(/^\/login\?from=/));
+    expect(document.body.textContent).not.toContain("Add your name");
+    expect(fetchMock.mock.calls.some(([input, init]) => String(input) === "/api/plans" && init?.method === "POST")).toBe(false);
+    expect(storedRequest()).toBe("Three pubs in Soho");
   });
 
   it("keeps the request through a re-render that stays on account A", async () => {

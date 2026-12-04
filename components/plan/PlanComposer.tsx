@@ -2172,7 +2172,13 @@ function PlanComposerForm({
     formLifetime.current = lifetime;
     return () => lifetime.abort();
   }, []);
-  const { user, session, identityResolved } = useAuth();
+  const { user, session, identityResolved, providerAuthState } = useAuth();
+  const lastOwner = useRef(user?.id ?? null);
+  useLayoutEffect(() => {
+    if (user?.id) lastOwner.current = user.id;
+  }, [user?.id]);
+  const recoveringOwner = !user && providerAuthState === "unavailable" && !!lastOwner.current
+    && deviceAccountOwner(safeLocalStorage()) === lastOwner.current;
   const accessToken = user?.id === session?.user.id ? session?.access_token : undefined;
   const viewerHandle = useViewerHandle();
   const areaGroups = nightAreaSelectorGroups();
@@ -2482,7 +2488,7 @@ function PlanComposerForm({
     setMeasured((current) => new Map([...current, ...measuredLegMinutes(venueIds, legs)]));
   }, []);
   const [error, setError] = useState("");
-  const { requireAccount, dialog: signInDialog } = usePlanActionSignIn("save", setError);
+  const { requireAccount, dialog: signInDialog } = usePlanActionSignIn("save", setError, recoveringOwner);
   const [routeCheckNoticeText, setRouteCheckNoticeText] = useState(
     recoveredRouteDraft?.stops.length || recoveredDraft?.stops.length
       ? "Opening and travel checks are unavailable for this restored draft." : "",
@@ -2562,7 +2568,7 @@ function PlanComposerForm({
   );
   const lockValidation = planLockValidationError({
     title,
-    creatorName,
+    creatorName: recoveringOwner ? "owner" : creatorName,
     startTime,
     completeStopCount: completeStops.length,
     visibleStopCount: stops.length,
@@ -3502,6 +3508,7 @@ function PlanComposerForm({
     if (!lifetimeSignal) return;
     const signal = compositeActionSignal([lifetimeSignal, readProviderAccountSignal()]);
     if (signal.aborted || activityRef.current !== "idle") return;
+    if (!user && !requireAccount()) return;
     if (!validatePlanSubmission()) return;
     if (!requireAccount()) return;
     beginActivity("locking");
