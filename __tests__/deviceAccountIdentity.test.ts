@@ -154,7 +154,7 @@ describe("device account identity", () => {
     expect(consumePlanActionReturn(session, "new-account", "/plan", id)).toBe(true);
   });
 
-  it.each(["/plan", "/plan/6a7d6f2e-0c1a-4c4b-9c3d-1f2a3b4c5d6e"])("expires automatic resume independently of handle deferral for %s", (path) => {
+  it.each(["/plan", "/plan/6a7d6f2e-0c1a-4c4b-9c3d-1f2a3b4c5d6e"])("expires both automatic resume and handle deferral for %s", (path) => {
     vi.useFakeTimers();
     try {
       const local = fakeStorage();
@@ -163,10 +163,10 @@ describe("device account identity", () => {
       bindDeviceAccountOwner("new-account", local, session);
       vi.advanceTimersByTime(31 * 60_000);
       expect(consumePlanActionReturn(session, "new-account", path, returned.searchParams.get(PLAN_ACTION_RETURN_PARAM)!)).toBe(false);
-      expect(planActionDefersHandleClaim(session, "new-account")).toBe(true);
+      expect(planActionDefersHandleClaim(session, "new-account")).toBe(false);
       const planId = "6a7d6f2e-0c1a-4c4b-9c3d-1f2a3b4c5d6e";
       if (path === "/plan") bindPlanActionToSavedPlan(session, "new-account", planId);
-      expect(finishPlanActionShare(session, "new-account", planId)).toBe(true);
+      expect(finishPlanActionShare(session, "new-account", planId)).toBe(false);
       expect(planActionDefersHandleClaim(session, "new-account")).toBe(false);
     } finally {
       vi.useRealTimers();

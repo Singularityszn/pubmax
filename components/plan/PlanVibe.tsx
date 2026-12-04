@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
+import { usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
 import { useAuth } from "@/components/auth/authContext";
 import { finishPlanActionShare } from "@/lib/planSignIn";
 import { safeSessionStorage } from "@/lib/safeStorage";
@@ -184,17 +185,21 @@ export function PlanInviteShareBar({ planId, title, text, inviteToken }: {
   inviteToken: string | null;
 }) {
   const requireAccount = usePlanActionAccount();
+  const [signInError, setSignInError] = useState("");
+  const { requireAccount: requireSendAccount, dialog } = usePlanActionSignIn("send", setSignInError);
   const { user } = useAuth();
   // Without an invite token, omit the bar rather than share a bare plan UUID
   // that can no longer join after invite-only enforcement.
   const url = planInviteSharePath(inviteToken);
   if (!url) return null;
-  return <div onClickCapture={(event) => {
-    if (requireAccount()) return;
+  return <>{dialog}{signInError ? <p role="alert">{signInError}</p> : null}<div onClickCapture={(event) => {
+    const target = event.target as Element;
+    const isWhatsApp = Boolean(target.closest('a[aria-label="Share on WhatsApp"]'));
+    if ((isWhatsApp ? requireSendAccount : requireAccount)()) return;
     event.preventDefault();
     event.stopPropagation();
   }}><ShareBar url={url} title={title} text={text} onShare={(channel) => {
     trackEvent("plan_invite_sent", { channel });
     finishPlanActionShare(safeSessionStorage(), user?.id, planId);
-  }} /></div>;
+  }} /></div></>;
 }
