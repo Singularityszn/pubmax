@@ -36,6 +36,43 @@ test("the performance page keeps the browser cache when the route list includes 
   }
 });
 
+test("cold account samples clear cache and unrelated state while retaining the signed-in session", async ({ page }) => {
+  const { coolBrowser } = await import("./helpers/webVitals");
+  let assetRequests = 0;
+  const server = createServer((request, response) => {
+    if (request.url === "/asset.js") {
+      assetRequests += 1;
+      response.writeHead(200, { "content-type": "application/javascript", "cache-control": "public, max-age=3600" });
+      response.end("window.cacheProof = true;");
+      return;
+    }
+    response.writeHead(200, { "content-type": "text/html", "cache-control": "no-store" });
+    response.end('<main>Ready</main><script src="/asset.js"></script>');
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("Local cache server did not start");
+  const origin = `http://127.0.0.1:${address.port}`;
+  try {
+    await page.goto(origin);
+    await page.evaluate(() => {
+      localStorage.setItem("sb-127-auth-token", "session");
+      localStorage.setItem("pubmax:resume-persisted:v2", "marker");
+      localStorage.setItem("other", "residue");
+    });
+    await page.context().addCookies(["pubmax_session_resume", "pubmax_session_read", "other"].map((name) => ({ name, value: "test", url: origin })));
+    await coolBrowser(page, true);
+    expect(await page.evaluate(() => ({ session: localStorage.getItem("sb-127-auth-token"), marker: localStorage.getItem("pubmax:resume-persisted:v2"), other: localStorage.getItem("other") }))).toEqual({ session: "session", marker: "marker", other: null });
+    expect((await page.context().cookies()).map((cookie) => cookie.name).sort()).toEqual(["pubmax_session_read", "pubmax_session_resume"]);
+    await page.reload();
+    expect(assetRequests).toBe(2);
+  } finally {
+    server.close();
+    await once(server, "close");
+  }
+});
+
 test("the home measurement uses the map control after a redirect", async ({ page }) => {
   const { exercisePrimaryAction, closeMapControlsAfterMeasurement } = await import("./helpers/webVitals");
   const server = createServer((request, response) => {
