@@ -248,14 +248,16 @@ that cannot safely retry in the legacy limiter before removing the outcome store
 
 Plan alerts are off until a signed-in person enables them for this device. A
 proposal decision targets only active account-linked members with an enabled
-device and an active sign-in session. When the host changes the first stop or
-confirms the start pub and time, the same path alerts the other members.
+device and an active sign-in session. A first-stop edit, an accepted route
+proposal that changes the first stop, or confirmation of a changed start pub
+or time can alert the other members.
 Crew invitations and join requests use the same opt-in for web pushes to the
 invitee or host. These host-edit and Crew pushes
-use the message block and mute rule. A host edit sends at once and names the
-host, the start pub and the start time. A Plan skips a push whose start pub ID
-and start time repeat the last one it tried to send, so two pubs with the same
-name still alert. A Plan sends at most five in an hour. A Crew push names the
+use the message block and mute rule when both profiles are available. A host
+edit push names the host when their profile is available, the start pub and
+the start time. A Plan skips a push whose start pub ID and start time repeat
+the last claimed delivery attempt, so two pubs with the same name still alert.
+If no delivery is attempted, the claim is released. A Plan sends at most five in an hour. A Crew push names the
 person who acted. It goes only to a recipient who passes the Social check
 that Activity uses, so an account under 18 gets none. Each Crew sends at most one push to a person in five minutes.
 A Plan push opens Plans and a Crew push opens the Crew. Public push
@@ -270,8 +272,7 @@ A guest reply that becomes Going also alerts the host on web Plan alert devices
 only. The [permission matrix](security/PERMISSION_MATRIX.md) owns that rule.
 Migration 0294 adds the reply status check and the host target read, and has
 a rollback. Without it, the reply saves and the host gets no alert.
-A proposal decision is claimed once before delivery. Migration 0282 stores the
-device binding. Migration 0295 adds the account target read for host-edit
+Migration 0282 stores the device binding. Migration 0295 adds the account target read for host-edit
 and Crew pushes, and stores the last host-edit push of each Plan. Both migrations have
 rollbacks. Applying a migration and deploying require separate captain
 instructions.
