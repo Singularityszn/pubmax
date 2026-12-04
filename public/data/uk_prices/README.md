@@ -182,8 +182,9 @@ to `data/uk_prices/site_harvest.jsonl`, so the bundle rebuilds from the tree.
 `venueId`, `category` and `observedAt`. It includes one eligible Listed row per
 pub and category for coffee and alcohol-free drinks. It never includes estimates.
 The browser intersects the rows with loaded pub identities and checks their age.
-The displayed source-read date is the newest date in that loaded category.
-It does not establish freshness for every listing or drinker confirmation.
+The newest source-read date in that loaded category does not establish freshness
+for every listing or drinker confirmation. Price copy follows the
+[voice rule](../../../docs/VOICE.md#the-mission-said-plainly).
 
 `namedBundleMenuUpdates` in `lib/venuePriceUpdates.ts` checks named, unexpired Listed
 observations with a source URL and publisher. This index uses coffee and alcohol-free rows.
