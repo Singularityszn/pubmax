@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { resolvedColour } from "./helpers/hitArea";
+import { openPlanFromMobileMap } from "./helpers/mobileMapShell";
 
 // Starting a crawl printed "Walking · 0/3 stops" flush against the "Check last
 // train" button above it, with nothing between them.
@@ -17,11 +18,9 @@ test("the crawl progress line has its own space under the last-train button", as
   const response = await page.goto("/map?mode=build&pubs=venue-149rmv7,venue-1vle947");
   expect(response?.status()).toBe(200);
 
-  const pill = page.getByRole("button", { name: /stop plan/ });
-  await expect(async () => {
-    if (!(await page.locator(".mapDrawer .routePanel").isVisible())) await pill.first().click();
-    await expect(page.locator(".mapDrawer .routePanel")).toBeVisible({ timeout: 1_000 });
-  }).toPass({ timeout: 30_000 });
+  await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 45_000 });
+  if ((await page.locator('.mobileSheetPortal[data-sheet-kind="planner"]').count()) === 0) await openPlanFromMobileMap(page);
+  await expect(page.locator(".mapDrawer .routePanel")).toBeVisible({ timeout: 30_000 });
 
   await page.getByRole("button", { name: "Start this crawl", exact: true }).click();
   const row = page.getByTestId("crawl-progress");

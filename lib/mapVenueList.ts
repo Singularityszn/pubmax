@@ -1,11 +1,11 @@
 import type { MapListPriceEvidence } from "@/lib/mapVenueListPrice";
 import { pintCapQualification, type PintCapQualification } from "@/lib/pintCapMatches";
 import { hasPintPriceCap, NO_PINT_PRICE_CAP } from "@/lib/pintPriceCapValue";
-import { formatGbp } from "@/lib/formatGbp";
+import { formatGbp, formatPence } from "@/lib/formatGbp";
 import { buildLogNearbyCandidates, type LogNearbyCandidate } from "@/lib/mapLogIntent";
 import { haversineKm } from "@/lib/haversine";
 import type { LondonVenue } from "@/lib/londonVenueShards";
-import type { UkBasePub } from "@/lib/ukBasePubs";
+import { activeUkBaseListedPint, type UkBasePub } from "@/lib/ukBasePubs";
 import { hasPintPriceSemantics, type Venue } from "@/lib/venues";
 import {
   drinkLensCoverageNote,
@@ -75,18 +75,10 @@ export type MapVenueListModel = {
   coverageNote: string | null;
 };
 
-/**
- * The list is the DOM parallel to the unpriced pins, so it names what OSM
- * states: a bar reads as a bar. Neither kind carries a price.
- */
-type UkBasePubListLabel =
-  | "Other pub"
-  | "Other bar";
-
 type UkBasePubListRow = {
   id: string;
   name: string;
-  priceLabel: UkBasePubListLabel;
+  priceLabel: string;
   distanceKm?: number;
   pub: UkBasePub;
 };
@@ -165,7 +157,7 @@ function mapVenueListPintPrice(
  * figure. Any other lens figure wears the drink it is for, "<category> · £X",
  * and no anchor, because the anchor's label and source are not its evidence.
  */
-export function mapVenueListLensPrice(
+function mapVenueListLensPrice(
   lensPrice: MapLensPrice,
   anchor: CompactVenueAnchor | null,
 ): { priceLabel: string; anchor: CompactVenueAnchor | null } {
@@ -437,18 +429,17 @@ export function buildUkBasePubListModel(
   // An unnamed pub is a bare pin, not a row: a list of "Pub" repeated down a
   // street says nothing a reader can act on.
   const listed = pubs.filter((pub) => !pub.unnamed);
-  const rows = listed.map<UkBasePubListRow>((pub) => ({
-    id: pub.id,
-    name: pub.name,
-    priceLabel:
-      pub.kind === "bar"
-        ? "Other bar"
-        : "Other pub",
-    ...(origin
-      ? { distanceKm: haversineKm([origin.lng, origin.lat], [pub.lng, pub.lat]) }
-      : {}),
-    pub,
-  }));
+  const now = Date.now();
+  const rows = listed.map<UkBasePubListRow>((pub) => {
+    const pint = activeUkBaseListedPint(pub, now);
+    return {
+      id: pub.id,
+      name: pub.name,
+      priceLabel: pint ? formatPence(pint[0]) : `Other ${pub.kind === "bar" ? "bar" : "pub"}`,
+      ...(origin ? { distanceKm: haversineKm([origin.lng, origin.lat], [pub.lng, pub.lat]) } : {}),
+      pub,
+    };
+  });
   if (origin) {
     rows.sort(
       (left, right) =>

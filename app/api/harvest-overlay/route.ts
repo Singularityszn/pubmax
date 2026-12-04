@@ -12,8 +12,7 @@ import { isLimited } from "@/lib/pintDrops";
 import { osmFactsForOsmIds } from "@/lib/osmPubFacts.server";
 import { placesRecordForVenue } from "@/lib/placesEnrichment.server";
 import { clientIp, hashIp } from "@/lib/supabase";
-import { BUNDLE_DEFAULT_CATEGORY, bundlePricesForCategory } from "@/lib/ukPriceBundle";
-import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
+import { readHarvestOverlayPrices } from "@/lib/harvestOverlayPrices.server";
 
 export async function GET(request: Request): Promise<Response> {
   // Per address only. A read route has no global budget: a shared 1,200 a
@@ -33,17 +32,15 @@ export async function GET(request: Request): Promise<Response> {
   try {
     const resolution = await resolveHarvestOverlayVenue(venueId);
     const osmIds = resolution.status === "resolved" ? resolution.venueIds : [];
-    const [placesContent, osmFacts, bundle] = await Promise.all([
+    const [placesContent, osmFacts, prices] = await Promise.all([
       placesRecordForVenue(venueId, osmIds),
       osmFactsForOsmIds(osmIds),
-      ukPriceBundleRowsFor(venueId),
+      readHarvestOverlayPrices(venueId),
     ]);
-    const listedPrice = bundlePricesForCategory(bundle.rows, BUNDLE_DEFAULT_CATEGORY).listed;
     const sources = {
-      listedPriceStatus: bundle.status,
+      ...prices,
       ...(placesContent ? { placesContent } : {}),
       ...(osmFacts ? { osmFacts } : {}),
-      ...(listedPrice ? { listedPrice } : {}),
     };
     if (resolution.status === "unavailable") {
       return jsonNoStore({ status: "degraded", overlay: null, ...sources }, { status: 200 });
@@ -56,7 +53,7 @@ export async function GET(request: Request): Promise<Response> {
             ),
           )
         : [{ status: "ready" as const, overlay: null }];
-    if (bundle.status === "unavailable" || reads.some((read) => read.status === "degraded")) {
+    if (prices.listedPriceStatus === "unavailable" || reads.some((read) => read.status === "degraded")) {
       return jsonNoStore({ status: "degraded", overlay: null, ...sources }, { status: 200 });
     }
     const publicOverlays = reads.flatMap((read) =>

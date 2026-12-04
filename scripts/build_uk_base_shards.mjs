@@ -58,6 +58,7 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { tsImport } from "tsx/esm/api";
 
 import {
   SHARD_DIR_NAME,
@@ -80,6 +81,9 @@ import { cityVenueIdForPub } from "../lib/cityVenueId.mjs";
 import { CITIES } from "./fetch_city_osm_pubs.mjs";
 import { indexUkBeerEstimates } from "./lib/ukEstimateProjection.mjs";
 import { birminghamMemberClubOsmIds } from "./lib/birminghamMemberClubs.mjs";
+
+const { bundleRowsByVenue, parseUkPriceBundleRows } = await tsImport("../lib/ukPriceBundle.ts", import.meta.url);
+const { currentBaseListedPint, ukBasePriceRows, curatedReviewedPriceKeys } = await tsImport("../lib/ukBasePublishedPrices.ts", import.meta.url);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -346,6 +350,8 @@ async function main() {
   const bundle = JSON.parse(await readFile(path.join(ROOT, "public/data/uk_prices/rows.json"), "utf8"));
   const { generatedAt: computedAt } = JSON.parse(await readFile(path.join(ROOT, "public/data/uk_prices/manifest.json"), "utf8"));
   const estimates = indexUkBeerEstimates(bundle);
+  const listedRows = bundleRowsByVenue(parseUkPriceBundleRows(bundle));
+  const priceClock = Date.parse(computedAt);
   const pack = JSON.parse(await readFile(PACK_PATH, "utf8"));
   const pubs = Array.isArray(pack?.pubs) ? pack.pubs : [];
   if (pubs.length === 0) {
@@ -481,11 +487,20 @@ async function main() {
         if (estimate.computedAt !== computedAt) value.push(estimate.computedAt.slice(0, 10));
         return value;
       });
+      const listedPints = Object.fromEntries(cell.rows.flatMap(([ref, sourceName, address, lat, lng, curatedVenueId]) => {
+        const prices = ukBasePriceRows(
+          { id: `venue-uk-${ref}`, sourceName, address, lat, lng, curatedVenueId },
+          (venueId) => listedRows.get(venueId) ?? [],
+        );
+        const pint = currentBaseListedPint(prices, priceClock);
+        return pint ? [[ref, [Math.round(pint.priceGbp * 100), pint.observedAt]]] : [];
+      }));
       const body = JSON.stringify({
         version: UK_BASE_SHARD_VERSION,
         cell: key,
         estimateComputedAt: computedAt,
         ...(cellEstimates.some(Boolean) ? { estimateBases, estimates: cellEstimates } : {}),
+        ...(Object.keys(listedPints).length ? { listedPints } : {}),
         pubs: cell.rows,
       });
       const bytes = Buffer.byteLength(body);
@@ -518,6 +533,11 @@ async function main() {
       });
     }
 
+    const reviewedKeys = curatedReviewedPriceKeys(nextRows.map(([ref, sourceName, address, lat, lng, curatedVenueId]) => ({
+      id: `venue-uk-${ref}`, sourceName, address, lat, lng, curatedVenueId,
+    })), (id) => listedRows.get(id) ?? []);
+    await writeFile(path.join(stagedDir, "curated-reviewed-keys.json"), JSON.stringify(reviewedKeys));
+
     const manifestBody = JSON.stringify({
       version: UK_BASE_SHARD_VERSION,
       urlPrefix: `/data/${SHARD_DIR_NAME}/`,
@@ -541,7 +561,7 @@ async function main() {
         publishStagedDirectory({
           stagedDir,
           targetDir: OUT_DIR,
-          requiredFiles: ["manifest.json"],
+          requiredFiles: ["manifest.json", "curated-reviewed-keys.json"],
           manifestBudgetBytes: MANIFEST_BUDGET_BYTES,
           totalBudgetBytes: TOTAL_BUDGET_BYTES,
         }),

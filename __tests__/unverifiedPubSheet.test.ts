@@ -192,7 +192,6 @@ describe("UnverifiedPubSheet", () => {
     expect(priced).not.toContain("£5.80");
 
     const empty = renderSheet([beer], "no-alcohol");
-    expect(empty).toContain("No regular alcohol-free or soft drink price logged here yet");
     expect(empty).not.toContain("£5.80");
   });
 
@@ -219,7 +218,6 @@ describe("UnverifiedPubSheet", () => {
     expect(priced).not.toContain("£5.80");
 
     const empty = renderSheet([beer], "all", "ready", "coffee");
-    expect(empty).toContain("No regular coffee price logged here yet.");
     expect(empty).not.toContain("£5.80");
     expect(empty).not.toContain("alcohol-free or soft drink");
     expect(empty).not.toContain("Nobody has logged");

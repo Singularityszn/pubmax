@@ -68,6 +68,23 @@ describe("memory store — rate() upsert semantics", () => {
     expect(await memoryRatingsStore.countDrinkReviews("another_reviewer")).toBe(1);
   });
 
+  it("counts each pub rating once across a handle rename", async () => {
+    expect((await memoryIdentityHandleStore.claim("owner", "old_reviewer")).ok).toBe(true);
+    await cast("pub-a", "old_reviewer", 4);
+    expect((await memoryIdentityHandleStore.rename("owner", "new_reviewer")).ok).toBe(true);
+    await cast("pub-a", "new_reviewer", 5);
+    await cast("pub-b", "new_reviewer", 4);
+    await cast("drink-a", "new_reviewer", 4, "drink");
+    expect(await memoryRatingsStore.countPubReviews("new_reviewer")).toBe(2);
+    expect(await memoryRatingsStore.countPubReviews("someone_else")).toBe(0);
+  });
+
+  it("counts an old and current venue id as one pub rating", async () => {
+    await cast("venue-7dqmn6", "review_owner", 4);
+    await cast("venue-cnzol4", "review_owner", 5);
+    expect(await memoryRatingsStore.countPubReviews("review_owner")).toBe(1);
+  });
+
   it("a handle's re-rating REPLACES its old vote (count stays 1)", async () => {
     await cast("venue-1", "ken", 2);
     const after = await cast("venue-1", "ken", 5);

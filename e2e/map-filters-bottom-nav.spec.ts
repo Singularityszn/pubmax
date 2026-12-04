@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { expectMobileMapShellReady, mobileMapShellControl } from "./helpers/mobileMapShell";
+import { expectMobileMapShellReady, mobileMapShellControl, openNearbyListFromMobileMap } from "./helpers/mobileMapShell";
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -41,7 +41,7 @@ test.describe("map filters sheet and bottom navigation", () => {
     await expect(map).toHaveAttribute("aria-current", "page");
     await map.click();
     await expect(sheet).toHaveCount(0);
-    await page.getByRole("link", { name: "Nearby list" }).click();
+    await openNearbyListFromMobileMap(page);
     await expect(page).toHaveURL(/\/nearby$/);
     const input = page.getByRole("searchbox", { name: "Search pubs or areas" });
     await expect(input).toBeVisible();
@@ -49,11 +49,7 @@ test.describe("map filters sheet and bottom navigation", () => {
     await expect(input).toHaveValue("White");
   });
 
-  // Once the reader has been answered, the consent card takes the outing pill's
-  // slot on the phone map (components/mobile/mobileMapShell.css), and an open
-  // filters sheet still covers it. e2e/first-run-chrome-share.spec.ts owns the
-  // stranger's first paint and the pill coming back.
-  test("analytics consent takes the pill's slot and hides behind an open filters sheet", async ({ page }) => {
+  test("Explore keeps consent reachable until filters opens", async ({ page }) => {
     await page.addInitScript(() => {
       window.localStorage.removeItem("pubmaxx:analytics-consent:v1");
       window.sessionStorage.setItem("pubmax:consent-answer-moment:v1", "venue-sheet");
@@ -61,11 +57,9 @@ test.describe("map filters sheet and bottom navigation", () => {
     await page.goto("/map");
 
     const consent = page.locator(".analyticsConsentPrompt");
-    const pill = page.locator(".mobilePlanActivation");
     await expect(consent).toBeVisible({ timeout: 30_000 });
     await expectMobileMapShellReady(page);
-    await expect(pill).toHaveCount(1, { timeout: 30_000 });
-    await expect(pill).toBeHidden();
+    await expect(consent.getByRole("button", { name: "No thanks" })).toBeEnabled();
 
     await (await mobileMapShellControl(page, "filters")).click();
     await expect(page.locator('.mobileSheetPortal[data-sheet-kind="filters"]')).toBeVisible();

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   requireVerifiedSocialActor,
   resolveSocialAccess,
+  socialAccountVerified,
   type SocialAccessServerDependencies,
 } from "@/lib/socialAccessServer";
 
@@ -61,6 +62,23 @@ describe("server Social access resolution", () => {
       actor: { accountId: "account-1", profileId: "profile-1", handle: "alice" },
       authUserId: USER_ID,
     });
+  });
+
+  it.each([
+    ["1990-01-01", true],
+    ["2010-01-01", false],
+  ] as const)("checks another account by its user id, with date of birth %s", async (dateOfBirth, verified) => {
+    const RECIPIENT = "55555555-5555-4555-8555-555555555555";
+    const readAccess = vi.fn<SocialAccessServerDependencies["readFriendsLaunchAccess"]>(async () => ({
+      account: { id: "account-2", ownershipState: "active" },
+      profile: { id: "profile-2", handle: "bob" },
+      dateOfBirth,
+    }));
+    await expect(socialAccountVerified(RECIPIENT, dependencies({
+      verifySupabaseSession: async () => ({ status: "absent" }),
+      readFriendsLaunchAccess: readAccess,
+    }))).resolves.toBe(verified);
+    expect(readAccess).toHaveBeenCalledExactlyOnceWith(RECIPIENT);
   });
 
   it("fails closed when Supabase session checking is unavailable", async () => {

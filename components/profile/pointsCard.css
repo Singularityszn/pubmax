@@ -98,6 +98,41 @@
   text-align: end;
 }
 
+/* The one-time profile points fold into one row that opens to its fields. */
+.pointsProfile > details > summary {
+  min-height: var(--control-height);
+  align-content: center;
+  cursor: pointer;
+  list-style: none;
+}
+
+.pointsProfile > details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.pointsProfile > details > summary .pointsLineLabel {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pointsProfile > details > summary .pointsLineLabel::before {
+  content: "\25B6" / "";
+  display: inline-block;
+  margin-inline-end: var(--space-2);
+  font-size: 0.75em;
+  text-decoration: none;
+}
+
+.pointsProfile > details[open] > summary .pointsLineLabel::before {
+  content: "\25BC" / "";
+}
+
+.pointsProfileLines {
+  margin: 0;
+  padding-inline-start: var(--space-4);
+}
+
 @container (max-width: 18em) {
   .pointsLine {
     grid-template-columns: minmax(0, 1fr) max-content;

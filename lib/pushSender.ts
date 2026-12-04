@@ -40,7 +40,7 @@ export type NightSignalHighlight = {
 };
 
 /** Reason a Plan changed. */
-type PlanUpdateReason = "proposal_accepted" | "proposal_rejected" | "getin_changed";
+type PlanUpdateReason = "proposal_accepted" | "proposal_rejected" | "getin_changed" | "start_changed";
 
 /** Plan-scoped notification input. */
 export type PlanUpdatePayload = {
@@ -48,6 +48,7 @@ export type PlanUpdatePayload = {
   reason: PlanUpdateReason;
   title: string;
   body: string;
+  useCallerCopy?: true;
 };
 
 /** Outcome of one fan-out, aggregated across tokens. */
@@ -296,10 +297,25 @@ export function __resetNightSignalBroadcasts(): void {
   broadcastedVersions.clear();
 }
 
-async function resolvePlanTokens(planId: string): Promise<PushTokenInput[]> {
+export async function notifyAccountOnWeb(
+  userId: string,
+  payload: PushPayload,
+  beforeDelivery?: () => Promise<boolean>,
+): Promise<PushDispatchSummary> {
+  const targets = (await pushTokenStore().accountTargets([userId])).filter(({ platform }) => platform === "web");
+  if (targets.length === 0 || (beforeDelivery && !await beforeDelivery())) return { ...EMPTY_SUMMARY };
+  return sendPushToTokens(targets, payload);
+}
+
+async function resolvePlanTokens(
+  planId: string,
+  recipients?: (userIds: string[]) => Promise<string[]>,
+): Promise<PushTokenInput[]> {
+  if (!recipients) return pushTokenStore().planTargets(planId);
   const members = await planCrewUserIds(planId);
   if (!members.ok) return [];
-  return pushTokenStore().planTargets(planId, members.value.map(member => member.userId));
+  const userIds = members.value.map(member => member.userId);
+  return pushTokenStore().planTargets(planId, await recipients(userIds));
 }
 
 export async function notifyHostRsvpPush(
@@ -321,12 +337,15 @@ export async function notifyHostRsvpPush(
 
 export async function notifyPlanUpdate(
   payload: PlanUpdatePayload,
+  recipients?: (userIds: string[]) => Promise<string[]>,
+  beforeDelivery?: () => Promise<boolean>,
 ): Promise<PushDispatchSummary> {
-  const targets = await resolvePlanTokens(payload.planId);
+  const targets = await resolvePlanTokens(payload.planId, recipients);
   if (targets.length === 0) return { ...EMPTY_SUMMARY };
+  if (beforeDelivery && !await beforeDelivery()) return { ...EMPTY_SUMMARY };
   return sendPushToTokens(targets, {
-    title: "Plan update",
-    body: "Open your Plans to see what changed.",
+    title: payload.useCallerCopy ? payload.title : "Plan update",
+    body: payload.useCallerCopy ? payload.body : "Open your Plans to see what changed.",
     threadId: "plans",
     data: { kind: "plan_update", url: "/plan" },
   });

@@ -27,7 +27,7 @@ function subscribeStage(onChange: () => void): () => void {
 }
 
 function stageSnapshot(): Element | null {
-  return document.querySelector(".mapStage");
+  return document.querySelector(".exploreMapNotice") ?? document.querySelector(".mapStage");
 }
 
 function serverStageSnapshot(): Element | null {

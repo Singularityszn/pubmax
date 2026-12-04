@@ -65,12 +65,12 @@ const signal = (over: Partial<VenueSignal> = {}): VenueSignal => ({
   ...over,
 }) as VenueSignal;
 
-function pinFor(venue: Venue, signals?: VenueSignal, lens = false) {
+function pinFor(venue: Venue, signals?: VenueSignal, lens = false, favoritePint: string | null = null) {
   const map = new Map<string, VenueSignal>(signals ? [[venue.id, signals]] : []);
   const fc = pubsToGeoJSON(
     [venue],
     map,
-    null,
+    favoritePint,
     null,
     null,
     null,

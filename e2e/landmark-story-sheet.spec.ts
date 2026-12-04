@@ -222,11 +222,6 @@ for (const width of PHONE_WIDTHS) {
     const tabBar = await boxOf(page, ".mobileTabBar");
     expect(lastBox.bottom).toBeLessThanOrEqual(tabBar.top + 0.5);
 
-    // The story is a surface the reader is ON, so the planning pill is not
-    // painted under it (verify-preview-4, section 6: the pill's box lay inside
-    // the sheet's band, beneath the opaque sheet).
-    await expect(page.locator(".mobilePlanActivation")).toHaveCount(0);
-
     // Home leaves the story for the map, and the URL drops the landmark.
     await page.getByRole("button", { name: "Close the story" }).click();
     await expect(portal).toHaveCount(0);

@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
 import { buildMapVenueListModel, mapVenueListCheapest } from "@/lib/mapVenueList";
-import { buildMapPeek } from "@/lib/mapPeek";
 import { buildPhoneMapVenueListModel } from "@/lib/mapPhoneVenueList";
 import { pubsToGeoJSON } from "@/components/map/canvas/geojson";
 import { zoneEstimatePinStandings } from "@/lib/zonePriceEstimate";
@@ -68,7 +67,7 @@ describe("phone list price evidence", () => {
     const venues = [half, pint];
     expect(buildPhoneMapVenueListModel(venues, null, undefined, null, "this view", "ready", "cheapest").rows.map(row => row.id)).toEqual(["pint", "half"]);
     expect(buildMapVenueListModel(venues, null, undefined, null, "this view", "ready", "cheapest").rows.map(row => row.id)).toEqual(["pint", "half"]);
-    expect(buildMapPeek({ ready: true, venues })).toMatchObject({ status: "answer", answer: { venueId: "pint", priceGbp: 5 } });
+    expect(mapVenueListCheapest(venues)).toMatchObject({ venue: { id: "pint" }, priceGbp: 5 });
   });
   it("does not attach an anchor to a contributor price", () => {
     const bar = venue({ id: "bar", kind: "bar", cheapestPrice: 3.4, anchorLabel: "Half pint lager", anchorObservedAt: "2026-11-20", anchorSourceUrl: "https://example.com/menu" });
@@ -79,7 +78,7 @@ describe("phone list price evidence", () => {
     const venues = [other, bar];
     expect(buildPhoneMapVenueListModel(venues, null, undefined, null, "this view", "ready", "cheapest", signals).rows.map(row => row.id)).toEqual(["bar", "other"]);
     expect(buildMapVenueListModel(venues, null, undefined, null, "this view", "ready", "cheapest", signals).rows.map(row => row.id)).toEqual(["bar", "other"]);
-    expect(buildMapPeek({ ready: true, venues, venueSignals: signals })).toMatchObject({ status: "answer", answer: { venueId: "bar", priceGbp: 5, anchor: null, lineLabel: null } });
+    expect(mapVenueListCheapest(venues, null, signals)).toMatchObject({ venue: { id: "bar" }, priceGbp: 5 });
   });
   it("ranks a listed pint using its own price despite a half-pint anchor", () => {
     const bar = { ...venue({ id: "bar-listed", kind: "bar", cheapestPrice: 3.4, anchorLabel: "Half pint lager", anchorObservedAt: "2026-11-20", anchorSourceUrl: "https://example.com/menu" }), bundlePrices: { listed: { priceGbp: 4, sourceUrl: "https://example.com/menu", publisher: "Pub menu", observedAt: RECENT_READ } } };
@@ -87,7 +86,7 @@ describe("phone list price evidence", () => {
     const venues = [other, bar];
     expect(buildPhoneMapVenueListModel(venues, null, undefined, null, "this view", "ready", "cheapest").rows.map(row => row.id)).toEqual(["bar-listed", "other-pint"]);
     expect(buildMapVenueListModel(venues, null, undefined, null, "this view", "ready", "cheapest").rows.map(row => row.id)).toEqual(["bar-listed", "other-pint"]);
-    expect(buildMapPeek({ ready: true, venues })).toMatchObject({ status: "answer", answer: { venueId: "bar-listed", priceGbp: 4 } });
+    expect(mapVenueListCheapest(venues)).toMatchObject({ venue: { id: "bar-listed" }, priceGbp: 4 });
   });
   it("orders phone prices by the figure shown", () => {
     const pubs = [venue({ id: "undated", cheapestPrice: 2, prices: [], priceObservedAt: undefined }), venue({ id: "near", cheapestPrice: 5, prices: [] }),

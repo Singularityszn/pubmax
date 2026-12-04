@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { paintedPoints } from "./helpers/mapCameraProbe";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { expectMapLoadingFrameReleased, expectMobileMapShellReady } from "./helpers/mobileMapShell";
 
@@ -59,8 +60,8 @@ async function paintedPinPrice(page: Page, id: string): Promise<number | null> {
 
 // A listed price stops being current after LISTED_MAX_AGE_DAYS, so the pub
 // that leads Manchester moves with the calendar. The landing row is the oracle:
-// the sheet, the pin and the cheapest answer must agree with whichever it names.
-test("Manchester landing, pub sheet, pin and cheapest answer agree on the landing's listed pint", async ({ page }) => {
+// the sheet, the pin and its card must agree with whichever it names.
+test("Manchester landing, pub sheet, pin and pin card agree on the landing's listed pint", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/", { waitUntil: "domcontentloaded" });
   const row = page.locator('[data-city="manchester"]');
@@ -79,13 +80,22 @@ test("Manchester landing, pub sheet, pin and cheapest answer agree on the landin
   await closePub(page);
   await expectMobileMapShellReady(page);
   await paintedPin(page, id, Number(price.replace("£", "")));
-  await expect(page.getByRole("region", { name: "Cheapest in this view", exact: true })).toContainText(price);
+  const card = page.locator(".explorePinCard");
+  await expect(async () => {
+    if (await card.count()) return;
+    const pin = (await paintedPoints(page)).find((mark) => mark.kind === "pin" && mark.id === id);
+    expect(pin).toBeDefined();
+    if (!pin) return;
+    await page.mouse.click(pin.x, pin.y);
+    await expect(card).toHaveCount(1, { timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
+  await expect(card.locator(".explorePinPrice")).toContainText(price);
   await test.info().attach("landing-price-oracle", {
     body: JSON.stringify({ name, id, price }),
     contentType: "application/json",
   });
   await expect(page.locator(".cityPubsOnlyNote")).toContainText("Few prices here yet.");
-  await capture(page, "manchester-priced-pin-and-cheapest");
+  await capture(page, "manchester-priced-pin-card");
 });
 
 for (const city of ["bath", "birmingham", "bristol", "cambridge", "durham", "glasgow", "leeds", "liverpool", "llandudno", "oxford"]) {

@@ -71,6 +71,23 @@ it("shows a timed price without claiming the pub has no prices", async () => {
   }
 });
 
+it("counts a soft drink with no ABV as a no-alcohol menu price", async () => {
+  const cola = { id: "cola", category: "soft-drink", name: "Coca-Cola", alcoholType: "unknown", servingSize: "330ml", priceGbp: 3.5, provenance: { source: "The Test Arms menu", licence: "publisher", observedAt: new Date().toISOString(), lane: "drink-price-update" } };
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(url.startsWith("/api/harvest-overlay?")
+    ? { overlay: null, listedPriceStatus: "ready", drinkMenu: [cola] } : {}))));
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => root.render(createElement(UnverifiedPubSheet, { pub, communityPrices, experienceLens: "no-alcohol" })));
+    const toggle = [...container.querySelectorAll("button")].find((button) => button.textContent === "Drinks menu");
+    expect(toggle).toBeDefined();
+    expect(container.querySelector(".unverifiedPubLead")).toBeNull();
+    expect(container.textContent).not.toContain("alcohol-free or soft drink price");
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
 async function lead(placesContent: unknown) {
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ overlay: null, placesContent, listedPriceStatus: "empty" }), { status: 200 })));
   const container = document.createElement("div");
@@ -153,5 +170,33 @@ it("keeps known identity, directions and sharing available without an account or
   } finally {
     await act(async () => root.unmount());
     auth.user = { id: "signed-in-drinker" };
+  }
+});
+
+
+it.each(["empty", "failure"])("clears the previous menu and price when revisiting a pub after %s", async (result) => {
+  const cola = { id: "cola", category: "soft-drink", name: "Coca-Cola", alcoholType: "unknown", servingSize: "330ml", priceGbp: 3.5 };
+  const listedPrice = { priceGbp: 6.5, publisher: "Menu", sourceUrl: "https://example.com", observedAt: new Date().toISOString() };
+  let visits = 0;
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    if (!url.startsWith("/api/harvest-overlay?")) return new Response("{}");
+    if (url.includes(encodeURIComponent(pub.id)) && ++visits === 1) return new Response(JSON.stringify({ listedPriceStatus: "ready", listedPrice, drinkMenu: [cola] }));
+    if (url.includes(encodeURIComponent(pub.id)) && result === "failure") return new Response("{}", { status: 503 });
+    return new Response(JSON.stringify({ listedPriceStatus: "empty" }));
+  }));
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => root.render(createElement(UnverifiedPubSheet, { pub, communityPrices })));
+    expect(container.textContent).toContain("£6.50");
+    expect(container.textContent).toContain("Drinks menu");
+    const other = { ...pub, id: "venue-osm-n2" };
+    await act(async () => root.render(createElement(UnverifiedPubSheet, { pub: other, communityPrices })));
+    await act(async () => root.render(createElement(UnverifiedPubSheet, { pub, communityPrices })));
+    expect(container.textContent).not.toContain("£6.50");
+    expect(container.textContent).not.toContain("Drinks menu");
+    expect(container.textContent).toContain(result === "empty" ? "No regular price yet" : "Prices unread");
+  } finally {
+    await act(async () => root.unmount());
   }
 });

@@ -536,10 +536,11 @@ function addDrinkPriceUpdateRows(updates, push, report) {
       report.droppedRefusedHost += 1;
       continue;
     }
+    const category = normalizeSiteHarvestLedgerRow(update).category;
     push({
       venueId: stableVenueIdFromKey(update.venueKey),
       name: null,
-      category: update.category,
+      category,
       priceGbp: update.priceGbp,
       lane: "drink-price-update",
       standing: "listed",
@@ -549,7 +550,7 @@ function addDrinkPriceUpdateRows(updates, push, report) {
       basis: null,
       sampleSize: null,
       ...(update.servingSize !== undefined ? { servingSize: update.servingSize } : {}),
-      ...bundleDrinkFieldsFromPrintedName(update.drinkName, update.category),
+      ...bundleDrinkFieldsFromPrintedName(update.drinkName, category),
     });
   }
 }

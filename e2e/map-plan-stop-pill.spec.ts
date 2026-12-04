@@ -4,7 +4,7 @@ import {
   COMMUNITY_SHEET_FIXTURE_VENUE_ID,
   COMMUNITY_SHEET_FIXTURE_VENUE_NAME,
 } from "./helpers/communitySheetFixture";
-import { MOBILE_MAP_SHELL_READY_MS } from "./helpers/mobileMapShell";
+import { openMobileMapLayers } from "./helpers/mobileMapShell";
 
 // ONE PLAN DOOR, AND IT FOLLOWS THE CRAWL (owner decision option C, 16 Oct
 // 2026; lib/venuePlanDoor.ts). The phone pub sheet carries one plan door
@@ -72,8 +72,9 @@ test("phone 390: in a crawl in progress, Add to crawl adds the pub and In crawl 
   // Close the sheet: the pill names ONE picked stop, never the suggested six.
   await venuePortal.locator(".surfaceNavHome").click();
   await expect(venuePortal).toHaveCount(0);
-  const pill = page.locator(".mobilePlanActivation");
-  await expect(pill).toBeVisible({ timeout: MOBILE_MAP_SHELL_READY_MS });
+  const layers = await openMobileMapLayers(page);
+  const pill = layers.locator(".mobilePlannerLaunch");
+  await expect(pill).toBeVisible();
   await expect(pill).toContainText("1 stop picked");
   await expect(pill).toHaveAttribute("aria-label", "Edit your crawl, 1 stop picked");
 
