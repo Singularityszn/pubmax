@@ -8,7 +8,7 @@
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -341,36 +341,25 @@ describe("saved publication replay ledger preservation", () => {
     }
   });
 
-  it("rebuilds identical price and venue packs from clean inputs", () => {
+  it("validation preserves committed data without clock or revision overrides", () => {
     const root = mkdtempSync(join(process.cwd(), ".reproducible-packs-"));
-    const epoch = "1796391885";
-    const build = (name: string) => {
-      const copy = join(root, name);
-      mkdirSync(copy);
-      for (const directory of ["scripts", "lib", "data", "public"]) {
-        cpSync(join(process.cwd(), directory), join(copy, directory), { recursive: true });
-      }
-      for (const file of ["package.json", "tsconfig.json"]) cpSync(join(process.cwd(), file), join(copy, file));
-      symlinkSync(join(process.cwd(), "node_modules"), join(copy, "node_modules"), "dir");
-      for (const script of ["build_uk_price_bundle.mjs", "build_slim_index.mjs", "build_city_slim_index.mjs", "build_uk_base_shards.mjs", "build_uk_base_overview.mjs"]) {
-        const result = spawnSync(process.execPath, ["--import", join(process.cwd(), "node_modules/tsx/dist/loader.mjs"), join(copy, "scripts", script)], {
-          cwd: copy, encoding: "utf8", env: { ...process.env, SOURCE_DATE_EPOCH: epoch, TSX_TSCONFIG_PATH: join(copy, "tsconfig.json") },
-        });
-        expect(result.status, `${script}: ${result.stderr}`).toBe(0);
-      }
-      const data = join(copy, "public/data");
-      const manifest = JSON.parse(readFileSync(join(data, "uk_base/manifest.json"), "utf8"));
-      const files = ["uk_prices/rows.json", "uk_prices/manifest.json", "uk_prices/listed_coverage.json", "uk_base/manifest.json", "uk_base/overview.json"];
-      files.push(...readdirSync(data).filter((file) => /^venues_slim.*\.json$/.test(file)));
-      for (const city of Object.values(CITIES).filter((item) => item.enabled)) {
-        files.push(...readdirSync(join(data, "cities", city.id)).filter((file) => /^venues_slim.*\.json$/.test(file)).map((file) => `cities/${city.id}/${file}`));
-      }
-      files.push(...manifest.shards.map((shard: { id: string }) => `${manifest.urlPrefix.replace(/^\/data\//, "")}${shard.id}.json`));
-      return Object.fromEntries(files.sort().map((file) => [file, createHash("sha256").update(readFileSync(join(data, file))).digest("hex")]));
-    };
     try {
-      const first = build("first");
-      expect(build("second")).toEqual(first);
+      for (const directory of ["scripts", "lib", "data", "public"]) {
+        cpSync(join(process.cwd(), directory), join(root, directory), { recursive: true });
+      }
+      for (const file of ["package.json", "tsconfig.json"]) cpSync(join(process.cwd(), file), join(root, file));
+      symlinkSync(join(process.cwd(), "node_modules"), join(root, "node_modules"), "dir");
+      const tracked = spawnSync("git", ["ls-files", "-z", "public/data"], { encoding: "utf8" });
+      expect(tracked.status).toBe(0);
+      const files = tracked.stdout.split("\0").filter(Boolean);
+      expect(files.length).toBeGreaterThan(0);
+      const hashes = () => files.map((file) => createHash("sha256").update(readFileSync(join(root, file))).digest("hex"));
+      const before = hashes();
+      const env = { ...process.env };
+      for (const key of ["SOURCE_DATE_EPOCH", "NEXT_PUBLIC_SW_VERSION", "DEPLOYMENT_VERSION", "VERCEL_DEPLOYMENT_ID", "VERCEL_GIT_COMMIT_SHA", "GITHUB_SHA", "PUBMAX_VERIFY_COMMITTED_DATA"]) delete env[key];
+      const result = spawnSync("npm", ["run", "validate-data"], { cwd: root, encoding: "utf8", env });
+      expect(result.status, result.stderr).toBe(0);
+      expect(hashes()).toEqual(before);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
