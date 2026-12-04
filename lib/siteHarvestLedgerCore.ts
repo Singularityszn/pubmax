@@ -66,9 +66,12 @@ function withoutHeadingMarks(row: SiteHarvestLedgerRow): SiteHarvestLedgerRow {
 export function normalizeSiteHarvestLedgerRow(input: SiteHarvestLedgerRow): SiteHarvestLedgerRow {
   const unmarked = withoutHeadingMarks(input);
   const label = unmarked.drinkLabel ?? unmarked.drinkName;
-  const cider = unmarked.category === "beer" && typeof label === "string" && (
-    CIDER_LABELS.has(label.trim().toLowerCase()) ||
-    (!/\b(?:cocktail|shandy)\b/i.test(label) && drinkSubtypeFromText(label, "beer")?.id === "beer-cider")
+  const drink = typeof label === "string"
+    ? label.replace(/^.*?\b(?:beer\s*(?:and|&)\s*cider|cider\s*(?:and|&)\s*beer)\b\s*/i, "").trim()
+    : label;
+  const cider = unmarked.category === "beer" && typeof drink === "string" && (
+    CIDER_LABELS.has(drink.toLowerCase()) ||
+    (!/\b(?:cocktail|shandy)\b/i.test(drink) && drinkSubtypeFromText(drink, "beer")?.id === "beer-cider")
   );
   const row = cider
     ? { ...unmarked, category: "other" }

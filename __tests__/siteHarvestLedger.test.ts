@@ -55,6 +55,17 @@ describe("site harvest ledger", () => {
     expect(normalizeSiteHarvestLedgerRow({ category: "beer", drinkLabel: "Strongbow cocktail" }).category).toBe("beer");
   });
 
+  it("classifies the drink rather than a mixed beer and cider heading", () => {
+    for (const heading of ["Draught Beer and Cider", "Draught Beer & Cider", "Cider and Beer", "Cider & Beer"]) {
+      for (const field of ["drinkLabel", "drinkName"] as const) {
+        for (const [name, category] of [["Madri Pint:", "beer"], ["Strongbow Pint", "other"]] as const) {
+          const row = { category: "beer", [field]: `Menu ${heading} ${name}` };
+          expect(normalizeSiteHarvestLedgerRow(row).category).toBe(category);
+        }
+      }
+    }
+  });
+
   it("keeps unmeasured price columns separate when a later reading replaces one column", () => {
     const first = {
       venueId: "venue-test", category: "whisky", drinkLabel: "Evan Williams Black Label",
