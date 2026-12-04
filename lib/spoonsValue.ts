@@ -72,7 +72,7 @@ export type SpoonsValueRow = Readonly<{
   checkedAt: string;
 }>;
 
-export type SpoonsValueCredit = Readonly<{
+type SpoonsValueCredit = Readonly<{
   title: string;
   author: string;
   publisher: string;

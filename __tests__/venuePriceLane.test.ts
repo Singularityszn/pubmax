@@ -730,6 +730,7 @@ describe("the baseline lane's index stamp", () => {
       observedAt: "2020-01-01",
       publisher: "Pint Prices",
       sourceUrl: null,
+      drinkLabel: "",
     } });
   });
 
