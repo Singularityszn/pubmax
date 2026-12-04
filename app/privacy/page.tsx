@@ -124,7 +124,7 @@ export default function PrivacyPage() {
           Full name, gender and sex are optional. We collect and store date
           of birth, full name, gender and sex as private details for existing
           account tools.
-          Social adult access does not use full name, gender or sex. They are never shown on prices,
+          We do not show these details on prices,
           reports, signals, Recommendations, leaderboards or the public
           contributor record.
         </p>
@@ -143,13 +143,9 @@ export default function PrivacyPage() {
           handle or anything typed into a form.
         </p>
         <p className="legalBody">
-          Full Social access is for signed-in accounts with a claimed handle and
-          an 18+ answer. The <a href="#age" className="legalLink">Age and access</a>{" "}
-          section explains how we use age answers.
-          Social is live by default and may return
-          to preview during an emergency rollback. We do not run a separate hosted
-          age check. None of that private data appears on your profile as an age or
-          verification badge.
+          Full Social access needs a signed-in account and a claimed handle.
+          Social is live by default and may return to preview during an emergency
+          rollback.
         </p>
         <p className="legalBody">
           Your public profile may also contain a display name, home city and
@@ -223,8 +219,7 @@ export default function PrivacyPage() {
         <p id="presence" className="legalBody">
           An &ldquo;I&rsquo;m here&rdquo; tap records your handle, selected pub
           and time. A check-in stops appearing after two hours.
-          Readers must be signed in, have a claimed handle and pass the adult
-          check. They can see their own check-ins and those of mutual follows,
+          Readers must be signed in and have a claimed handle. They can see their own check-ins and those of mutual follows,
           where both people follow each other. A block in either direction
           hides the other person&rsquo;s check-ins. The app never tracks your
           location in the background.
@@ -1109,9 +1104,9 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Social account records:</strong>{" "}the private product account
-            link stays with the Social account until deletion. The date of birth
-            used for the 18+ gate stays in your private identity record until you
-            delete your profile.
+            link stays with the Social account until deletion. A date of birth you
+            add stays in your private identity record until you delete your
+            profile.
           </li>
           <li>
             <strong>Social Crews:</strong>{" "}the Crew, membership history,
@@ -1278,13 +1273,12 @@ export default function PrivacyPage() {
         <h2 id="age" className="legalH2">Age and access</h2>
         <p className="legalBody">
           The public map can be read without an age check. Price submissions and
-          posting to pub photo walls require a signed-in account, a claimed handle and an 18+ answer.
+          posting to pub photo walls require a signed-in account and a claimed
+          handle. They do not ask your age.
           Public pub photos can be read without an age check or account.
           Social is live by default and may return to preview during an
-          emergency rollback. Full access needs a signed-in account, a claimed
-          handle and an 18+ answer. The date of birth you add in your profile
-          decides when it is present. Otherwise, one recorded self-assertion can answer the
-          access question. We do not run a separate hosted age check.
+          emergency rollback. Full Social access needs a signed-in account
+          and a claimed handle.
           Pubs remain responsible for deciding who they serve.
         </p>
       </section>

@@ -49,7 +49,6 @@ import { __resetMemoryMessages, memoryMessagesStore } from "@/lib/messagesStore"
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { __resetMemoryProfiles, __seedMemoryOwnedProfile } from "@/lib/profileStore";
 // Messaging asks the one adult gate, so every seeded account has answered it.
-import { memoryAdultSelfAssertionStore } from "@/lib/adultSelfAssertionStore";
 import { treatEveryoneAsMates } from "@/__tests__/helpers/messageMates";
 
 const BASE = "http://localhost/api/messages";
@@ -111,7 +110,7 @@ beforeEach(() => {
     ["jen", "user-jen"],
     ["ali", "user-ali"],
   ] as const) {
-    __seedMemoryOwnedProfile(handle, userId); void memoryAdultSelfAssertionStore.record(userId);
+    __seedMemoryOwnedProfile(handle, userId);
   }
 });
 
@@ -193,7 +192,7 @@ describe("a group thread carries every member on its signal", () => {
   it("refuses a stranger the thread, exactly as a DM does", async () => {
     const opened = await openGroup(["sam", "jen"]);
     const { conversationId } = (await opened.json()) as { conversationId: string };
-    __seedMemoryOwnedProfile("mallory", "user-mal"); void memoryAdultSelfAssertionStore.record("user-mal");
+    __seedMemoryOwnedProfile("mallory", "user-mal");
     asUser("user-mal");
     const read = await getThread(conversationId, "mallory");
     expect(read.status).toBe(404);
@@ -230,7 +229,7 @@ describe("leaving a group", () => {
   it("refuses a stranger the way it refuses an unknown thread", async () => {
     const opened = await openGroup(["sam", "jen"]);
     const { conversationId } = (await opened.json()) as { conversationId: string };
-    __seedMemoryOwnedProfile("mallory", "user-mal"); void memoryAdultSelfAssertionStore.record("user-mal");
+    __seedMemoryOwnedProfile("mallory", "user-mal");
     asUser("user-mal");
     const res = await postThread(conversationId, { action: "leave", handle: "mallory" });
     expect(res.status).toBe(404);
@@ -311,7 +310,7 @@ describe("unsending a message", () => {
     const theirs = await postThread(conversationId, { action: "unsend", handle: "sam", messageId });
     expect(theirs.status).toBe(404);
 
-    __seedMemoryOwnedProfile("mallory", "user-mal"); void memoryAdultSelfAssertionStore.record("user-mal");
+    __seedMemoryOwnedProfile("mallory", "user-mal");
     asUser("user-mal");
     const stranger = await postThread(conversationId, {
       action: "unsend",
@@ -434,7 +433,7 @@ describe("deleting a chat", () => {
 
   it("refuses a stranger the way it refuses an unknown thread", async () => {
     const id = await openDirect();
-    __seedMemoryOwnedProfile("mallory", "user-mal"); void memoryAdultSelfAssertionStore.record("user-mal");
+    __seedMemoryOwnedProfile("mallory", "user-mal");
     asUser("user-mal");
     expect((await postThread(id, { action: "delete", handle: "mallory" })).status).toBe(404);
     expect((await postThread("c999", { action: "delete", handle: "mallory" })).status).toBe(404);

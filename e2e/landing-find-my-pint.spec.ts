@@ -342,7 +342,7 @@ async function prepareClearanceLanding(page: Page, theme: "light" | "dark", with
   };
   if (withPal) {
     await installAuthDoubles(page);
-    await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal, adultOnFile: true } }));
+    await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal } }));
     await page.route("**/api/pub-pal/memories", (route) => route.fulfill({ json: { memories: [] } }));
   }
   await page.addInitScript(({ theme, withPal, pal }) => {

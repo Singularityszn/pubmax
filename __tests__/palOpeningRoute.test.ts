@@ -55,7 +55,7 @@ beforeEach(async () => {
   vi.stubGlobal("fetch", offlineFetch);
   vi.stubEnv("ELEVENLABS_API_KEY", "");
   vi.stubEnv("ELEVENLABS_PUB_PAL_AGENT_ID", "");
-  expect((await createPubPalResult("owner-a", { ...DEFAULT_PAL_DRAFT, name: "Ripley", adultConfirmed: true })).ok).toBe(true);
+  expect((await createPubPalResult("owner-a", { ...DEFAULT_PAL_DRAFT, name: "Ripley" })).ok).toBe(true);
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 

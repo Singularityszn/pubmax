@@ -288,7 +288,6 @@ export default function WantedListBody(): React.JSX.Element {
         <ContributionGateDoor
           status={door}
           subject="keep a list of pubs to try"
-          onAsserted={() => void refresh()}
         />
       ) : (
         <WantedCapture
