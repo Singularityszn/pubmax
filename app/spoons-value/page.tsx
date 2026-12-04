@@ -81,7 +81,7 @@ export default async function SpoonsValuePage({ searchParams }: { searchParams?:
   const cuts = spoonsValueCuts(rows);
   const params = await searchParams;
   const cut = cuts.find((option) => option.id === params?.cut)?.id ?? "all";
-  const query = typeof params?.q === "string" ? params.q.slice(0, 100) : "";
+  const query = typeof params?.q === "string" ? params.q : "";
   const best = rows[0];
   const worst = rows.at(-1);
   const pinned = rows.filter((row) => row.venueId).length;

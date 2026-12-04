@@ -225,6 +225,15 @@ describe("the ranking table", () => {
 });
 
 describe("the ranking page", () => {
+  it("filters by the full search shown in the input", async () => {
+    const { pack } = await readSpoonsValue();
+    const name = defined(pack?.rows[0]).name;
+    const query = `${name}${" ".repeat(100)}unrelated`;
+    const page = rendered(renderToStaticMarkup(await SpoonsValuePage({ searchParams: Promise.resolve({ q: query }) })));
+    expect(page.querySelector<HTMLInputElement>('input[type="search"]')?.value).toBe(query);
+    expect(page.querySelector("table")?.textContent).toContain("No pubs match this search.");
+  });
+
   it("is canonical, has its own card, and never says most drunk", () => {
     expect(metadata.alternates?.canonical).toBe("/spoons-value");
     expect(metadata.openGraph?.title).toBe("What a tenner buys in a Wetherspoon");
