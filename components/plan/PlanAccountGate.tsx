@@ -60,7 +60,7 @@ export default function PlanAccountGate({ children }: { children: ReactNode }) {
   const [openedOwner, setOpenedOwner] = useState<string | null>(null);
   if (state === "planner" && !opened) setOpened(true);
   if (state === "planner" && user?.id && openedOwner !== user.id) setOpenedOwner(user.id);
-  if (state === "planner" || (state === "pending" && opened) || (state === "sign-in" && opened && !!openedOwner && openedOwner === deviceOwner)) return <>{children}</>;
+  if (state === "planner" || (state === "pending" && opened) || ((state === "sign-in" || state === "unavailable") && opened && !!openedOwner && openedOwner === deviceOwner && (!user || user.id === openedOwner))) return <>{children}</>;
   if (state === "pending") return <div className="planAccountGate" aria-busy="true" />;
   return (
     <div className="planAccountGate" role="status">
