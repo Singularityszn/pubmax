@@ -39,6 +39,7 @@ beforeAll(async () => {
   try {
     db().applyFile(join(process.cwd(), "scripts/rls/session-fixture.sql"));
     for (const entry of readdirSync(migrations).filter((item) => item.endsWith(".sql") && item <= name).sort()) db().applyFile(join(migrations, entry));
+    db().applyFile(join(migrations, "20261204100000_0299_plan_proposal_start_baseline.sql"));
   } catch (error) { await session.stop(); session = null; throw error; }
 }, 600_000);
 afterAll(async () => { await session?.stop(); session = null; });
@@ -64,6 +65,28 @@ describe.skipIf(skip !== null)("0215 grounded proposal acceptance", () => {
     db().sql(`update public.plan_route_proposals set grounding_anchor_venue_id='venue-other' where id='${id(3, 3)}'`);
     expect(db().sql(decisionSql(3))).toBe("forbidden");
     expect(revision(2)).toBe("1"); expect(revision(3)).toBe("1");
+  });
+  it("refuses acceptance after the host changes the start", () => {
+    seed(80, false);
+    expect(db().sql(`select baseline_first_stop_id from public.plan_route_proposals where id='${id(3, 80)}'`)).toBe("venue-a");
+    expect(db().sql(`select (p.baseline_start_time = plan.start_time)::text from public.plan_route_proposals p join public.plans plan on plan.id=p.plan_id where p.id='${id(3, 80)}'`)).toBe("true");
+    db().sql(`update public.plans set start_time=start_time+interval '1 hour' where id='${id(1, 80)}'`);
+    expect(db().sql(decisionSql(80))).toBe("start_changed");
+    expect(revision(80)).toBe("1");
+    expect(db().sql(`select status from public.plan_route_proposals where id='${id(3, 80)}'`)).toBe("pending");
+  });
+  it("accepts a proposal when the start still matches", () => {
+    seed(81, false);
+    expect(db().sql(decisionSql(81))).toBe("decided");
+    expect(revision(81)).toBe("2");
+  });
+  it("checks the first stop and preserves legacy proposals", () => {
+    seed(82, false); seed(83, false);
+    db().sql(`update public.plan_stops set venue_id='venue-other' where plan_id='${id(1, 82)}' and position=0`);
+    expect(db().sql(decisionSql(82))).toBe("start_changed");
+    db().sql(`update public.plan_route_proposals set baseline_start_time=null,baseline_first_stop_id=null where id='${id(3, 83)}'`);
+    db().sql(`update public.plans set start_time=start_time+interval '1 hour' where id='${id(1, 83)}'`);
+    expect(db().sql(decisionSql(83))).toBe("decided");
   });
   it("refuses a stale route and a newly completed stop", () => {
     seed(4); seed(5);
@@ -177,6 +200,8 @@ describe.skipIf(skip !== null)("0215 grounded proposal acceptance", () => {
   });
 
   it("rolls back without changing saved routes", () => {
+    db().applyFile(join(migrations, "rollback", "20261204100000_0299_plan_proposal_start_baseline_rollback.sql"));
+    expect(db().sql("select count(*) from information_schema.columns where table_schema='public' and table_name='plan_route_proposals' and column_name='baseline_start_time'")).toBe("0");
     db().applyFile(join(migrations, "rollback", name.replace(".sql", "_rollback.sql")));
     expect(revision(1)).toBe("2");
     expect(db().sql("select count(*) from information_schema.columns where table_schema='public' and table_name='plan_route_proposals' and column_name='grounding_proof'")).toBe("0");
