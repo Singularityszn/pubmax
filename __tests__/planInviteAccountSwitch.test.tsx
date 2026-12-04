@@ -118,6 +118,16 @@ it("clears a failed replay when a different reply succeeds", async () => {
   expect(pending.filter((call) => call.method === "POST")).toHaveLength(2);
 });
 
+function inviteElement() {
+  return createElement(PlanInviteRsvp, {
+    token,
+    planId: "plan-1",
+    initialRsvp: { counts: { going: 0, maybe: 0 }, guests: [] },
+    initialReactions: { counts: {}, mine: [] },
+    venueIds: [],
+  } as never);
+}
+
 async function render(node: ReturnType<typeof createElement>) {
   container = document.createElement("div");
   document.body.append(container);
@@ -157,6 +167,78 @@ it("drops a shortlist vote when the account changes before the response", async 
   expect(container!.textContent).not.toContain("Vote saved");
   expect(container!.textContent).toContain("Pub B");
   expect(container!.querySelector('[aria-pressed="true"]')).toBeNull();
+});
+
+it("keeps a replay until the server accepts it", async () => {
+  window.history.replaceState(null, "", `/invite/${token}?rsvp=going`);
+  markPlanInviteRsvpDoorTaken(localStorage, token, "going", Date.now());
+  const pending = installFetch();
+  await render(inviteElement());
+  const post = pending.find((call) => call.method === "POST");
+  expect(post).toBeDefined();
+  expect(window.location.search).toBe("?rsvp=going");
+  expect(peekPendingPlanInviteRsvp(window.location.search, token, localStorage, Date.now())).toBe("going");
+  await act(async () => post!.resolve(json({
+    summary: { counts: { going: 1, maybe: 0, declined: 0 }, guests: [] },
+    memberToken: "a".repeat(64),
+    role: "guest",
+    collaborationAuthorized: false,
+  })));
+  expect(window.location.search).toBe("");
+  expect(peekPendingPlanInviteRsvp("?rsvp=going", token, localStorage, Date.now())).toBeNull();
+});
+
+it("clears the selected reply when the account changes", async () => {
+  const pending = installFetch();
+  await render(inviteElement());
+  await act(async () => {
+    pending.filter((call) => call.method === "GET" && !call.settled).forEach((call) => call.resolve(json({ summary: { counts: {}, mine: [] } })));
+  });
+  const going = () => [...container!.querySelectorAll("button")].find((button) => button.textContent === "Going");
+  await act(async () => going()!.click());
+  await act(async () => container!.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+  await act(async () => {
+    pending.find((call) => call.method === "POST")!.resolve(json({
+      summary: { counts: { going: 1, maybe: 0, declined: 0 }, guests: [] },
+      memberToken: "a".repeat(64),
+      role: "guest",
+      collaborationAuthorized: false,
+    }));
+  });
+  expect(going()!.getAttribute("aria-pressed")).toBe("true");
+  expect(container!.textContent).toContain("RSVP saved.");
+
+  auth.userId = "account-b";
+  await act(async () => root!.render(inviteElement()));
+  expect(going()!.getAttribute("aria-pressed")).toBe("false");
+  const submit = [...container!.querySelectorAll("button")].find((button) => button.textContent === "RSVP") as HTMLButtonElement;
+  expect(submit.disabled).toBe(true);
+  expect(container!.textContent).not.toContain("RSVP saved.");
+});
+
+it("drops an RSVP result when the account changes before it completes", async () => {
+  const pending = installFetch();
+  await render(inviteElement());
+  await act(async () => {
+    pending.filter((call) => call.method === "GET" && !call.settled).forEach((call) => call.resolve(json({ summary: { counts: {}, mine: [] } })));
+  });
+  await act(async () => [...container!.querySelectorAll("button")].find((button) => button.textContent === "Going")!.click());
+  await act(async () => container!.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+  const post = pending.filter((call) => call.method === "POST" && !call.settled);
+  expect(post).toHaveLength(1);
+
+  auth.userId = "account-b";
+  await act(async () => root!.render(inviteElement()));
+  await act(async () => post[0]!.resolve(json({
+    summary: { counts: { going: 1, maybe: 0, declined: 0 }, guests: [] },
+    memberToken: "a".repeat(64),
+    role: "guest",
+    collaborationAuthorized: false,
+  })));
+
+  expect(container!.textContent).not.toContain("RSVP saved.");
+  expect([...container!.querySelectorAll("button")].find((button) => button.textContent === "Going")!.getAttribute("aria-pressed")).toBe("false");
+  expect(container!.querySelector(".inviteRsvp__count")!.textContent).toBe("0");
 });
 
 it("drops a reaction when the account changes before the response", async () => {
