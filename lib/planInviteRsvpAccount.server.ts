@@ -7,7 +7,7 @@ import { profileStore } from "@/lib/profileStore";
 import { hashActor } from "@/lib/supabase";
 
 /** Who an invite reply is from: the row key and the name the guest list shows. */
-export type InviteRsvpAccount = { submitterHash: string; displayName: string };
+export type InviteRsvpAccount = { userId: string; submitterHash: string; displayName: string };
 
 /**
  * The RSVP row key for an account. It comes from the verified user id, never
@@ -43,5 +43,5 @@ export async function inviteRsvpAccount(
   if (!handle) {
     return { response: publicApiError("Choose a handle to reply.", "HANDLE_REQUIRED", 403) };
   }
-  return { account: { submitterHash: inviteRsvpSubmitterHash(userId), displayName: displayHandle(handle) } };
+  return { account: { userId, submitterHash: inviteRsvpSubmitterHash(userId), displayName: displayHandle(handle) } };
 }

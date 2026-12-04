@@ -4,6 +4,7 @@ import {
   bindDeviceAccountOwner,
   clearDeviceAccountArtifacts,
   clearDeviceAccountSessionArtifacts,
+  clearDepartedTabSession,
   deviceAccountOwner,
   DEVICE_ACCOUNT_OWNER_KEY,
   DEVICE_IDENTITY_CHANGED_EVENT,
@@ -73,6 +74,13 @@ describe("device account identity", () => {
 
   beforeEach(() => {
     device = deviceAfterAccountA();
+  });
+
+  it("clears a held Plan invite when an account leaves this tab", () => {
+    const key = "pubmax:plan-invite-join:v1:plan-a";
+    const session = sweepableStorage({ [key]: "private invite" });
+    clearDepartedTabSession(session);
+    expect(session.getItem(key)).toBeNull();
   });
 
   it("keeps only an explicitly handed-off guest Plan through first sign-in, as the composer last wrote it", () => {

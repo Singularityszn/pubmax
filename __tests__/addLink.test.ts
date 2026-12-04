@@ -148,6 +148,7 @@ describe("the add link survives account creation", () => {
     "/invite/0123456789abcdef0123456789abcdef",
     "/invite/0123456789abcdef0123456789abcdef?rsvp=going",
     "/invite/0123456789abcdef0123456789abcdef?rsvp=maybe",
+    "/invite/0123456789abcdef0123456789abcdef?rsvp=declined",
   ])("keeps a crawl invite reply through both login doors and the handle claim: %s", (door) => {
     expect(loginDestination("signin", door)).toBe(door);
     const destination = loginDestination("signup", door);
@@ -156,7 +157,6 @@ describe("the add link survives account creation", () => {
   });
 
   it.each([
-    "/invite/0123456789abcdef0123456789abcdef?rsvp=declined",
     "/invite/0123456789abcdef0123456789abcdef?rsvp=going&next=/login",
     "/invite/0123456789abcdef0123456789abcdef#rsvp",
     "/invite/not-a-token?rsvp=going",
