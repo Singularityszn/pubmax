@@ -39,14 +39,14 @@ export async function expectMapLoadingFrameReleased(page: Page): Promise<void> {
 }
 
 /**
- * Wait for the Explore dock or the limited-coverage map bar before using its
- * controls. A slower test can pass a longer budget.
+ * Wait for the phone shell to mount, including when a sheet hides its dock.
+ * A slower test can pass a longer budget.
  */
 export async function expectMobileMapShellReady(
   page: Page,
   timeout: number = MOBILE_MAP_SHELL_READY_MS,
 ): Promise<void> {
-  await expect(page.locator(".exploreMapDock")).toBeVisible({
+  await expect(page.locator(".exploreMapDock")).toBeAttached({
     timeout: Math.max(timeout, MOBILE_MAP_SHELL_READY_MS),
   });
 }
@@ -85,6 +85,9 @@ export async function mobileMapShellControl(
   timeout?: number,
 ): Promise<Locator> {
   await expectMobileMapShellReady(page, timeout);
+  await expect(page.locator(".exploreMapDock")).toBeVisible({
+    timeout: Math.max(timeout ?? MOBILE_MAP_SHELL_READY_MS, MOBILE_MAP_SHELL_READY_MS),
+  });
   return shellControlLocator(page, control);
 }
 
