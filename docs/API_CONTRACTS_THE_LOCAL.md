@@ -51,7 +51,7 @@ These are the places where Codex's implementation diverges from #252 or `docs/pl
 
 ### 1.1 Auth model — keyless-first + member-token
 
-THE LOCAL follows the existing plans pattern: **value before sign-in.** There is no API key and no required account for the core loop.
+Public discovery and Plan previews are available without sign-in. The [Plan guide](../README.md#plan-sign-in) describes account access to planning.
 
 - **Plan reads** (`GET /api/plans/:id` and Plan pages): a Plan id alone returns a redacted preview. Full state requires a valid host or guest capability. The projection owner is [`lib/planPrivacy.ts`](../lib/planPrivacy.ts), selected by [`resolvePlanProjection`](../lib/planPrivacyBoundary.server.ts). Night Area and late-food reads remain public.
 - **Own saved Plans** (`GET /api/plans?offset=<n>`): a verified Supabase Auth bearer session lists the caller's own non-terminal Plans, newest first, as `{ plans: [{ id, title, startTime }], total }`. Pages hold [`SAVED_PLAN_PAGE_SIZE`](../lib/authorCrawlList.ts) rows. A signed-out caller gets `401`, and responses are `private, no-store`.
@@ -594,8 +594,8 @@ The [permission matrix](security/PERMISSION_MATRIX.md#cells) owns organiser and 
 | `POST /api/plans` with `shortlist` | `{ startTime, shortlist: { filters, venueIds, budgetLimitPence } }` | `201 { planId, created }` and the Plan member cookie |
 | `GET /api/plans/:id/shortlist` | Plan member cookie or member bearer token | `{ shortlist, token, budgetLimitPence, expired }` |
 | `POST /api/plans/:id/shortlist` | `{ venueId, startTime }` and Plan member authority | `{ shortlist, changed }` |
-| `GET /api/invite/:token/vote` | Optional `x-invite-voter` browser identity | `{ shortlist }` |
-| `POST /api/invite/:token/vote` | `{ venueId }` and required `x-invite-voter` | `{ shortlist, changed }` |
+| `GET /api/invite/:token/vote` | Verified account bearer with a claimed handle | `{ shortlist }` |
+| `POST /api/invite/:token/vote` | `{ venueId }` and verified account bearer with a claimed handle | `{ shortlist, changed }` |
 
 `filters` is the candidate query string. Creation accepts one to three distinct candidate ids and an optional integer outing budget in pence.
 Creation requires the existing `Idempotency-Key` header or body `idempotencyKey`.
@@ -605,7 +605,7 @@ The creation timestamp is provisional. Only confirmation sets the meeting time, 
 
 The [shortlist model](../lib/planShortlist.ts) owns view and mutation types.
 Guest views return vote totals and the caller's choice, without voter hashes or organiser fields.
-The server hashes `x-invite-voter`, which must contain 16 to 100 letters, digits or hyphens.
+The server hashes the verified account identity to identify its vote. Missing authentication returns `401`, a missing handle returns `403`, and an unavailable identity check returns retryable `503`.
 An unchanged vote or confirmation returns `changed: false`.
 Expired links return `410`. Missing or revoked links return `404`. Votes after confirmation return `409`.
 Malformed input returns `400`, refused organiser authority returns `403`, and backend failures return retryable `503`.

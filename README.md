@@ -366,12 +366,12 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
   1. Choose a London area and a vibe. Optionally enter **Maximum per pint** and **Whole outing budget per person**.
   2. Select **Find pubs**. Review each pub's reasons and prices. Choose up to three pubs, then select **Create shortlist**.
   3. Select **Send on WhatsApp** or **Copy invite link**. If copying fails, select the displayed link and copy it manually.
-  4. Friends open that link and vote without an account or app installation. They can change their choice in the same browser.
+  4. Friends open that link, sign in and claim a handle to vote. They can change their choice before confirmation.
   5. Select **Refresh votes** on the organiser page. Choose a pub and a future London time, then select **Confirm pub and time**.
 
   The per-pint limit checks an available current listed pint. An unknown or expired price does not establish that a pub meets the limit. The whole-outing budget is a private reference, not a checked total. Shared pages do not show participants' starting locations.
 
-  Votes use browser storage. Refreshing or retrying keeps one choice, but clearing storage or using another browser creates another voter identity. Only the organiser can confirm, including when nobody votes. The same invite URL then shows the chosen pub, London time and **Open directions**. Confirmation closes voting.
+  Each account has one vote per shortlist, including across devices. Only the organiser can confirm, including when nobody votes. The same invite URL then shows the chosen pub, London time and **Open directions**. Confirmation closes voting.
 
   Unconfirmed invites expire after seven days. Confirmation keeps the invite available until the [scheduled night end](lib/inviteExpiry.ts). **Make new invite link** revokes the old URL but does not extend expiry. Ask the organiser for a replacement after revocation, or a new shortlist after expiry.
 
