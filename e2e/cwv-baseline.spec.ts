@@ -35,6 +35,7 @@ import {
   VITALS_DEVICES,
   applyVitalsDevice,
   clearSampleResidue,
+  closeMapControlsAfterMeasurement,
   coolBrowser,
   exercisePrimaryAction,
   installVitalsProbe,
@@ -191,7 +192,9 @@ async function sampleRoute(
   await clearSampleResidue(page, routePath);
   await loadAndSettle(page, routePath);
   const interacted = await exercisePrimaryAction(page, routePath);
-  return { ...(await readVitals(page)), interacted };
+  const sample = { ...(await readVitals(page)), interacted };
+  await closeMapControlsAfterMeasurement(page);
+  return sample;
 }
 
 /**

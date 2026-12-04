@@ -53,6 +53,7 @@ vi.mock("../e2e/helpers/webVitals", () => ({
   },
   applyVitalsDevice: vi.fn(),
   clearSampleResidue: vi.fn(),
+  closeMapControlsAfterMeasurement: vi.fn(),
   coolBrowser: vi.fn(),
   exercisePrimaryAction: boundary.exercisePrimaryAction,
   installVitalsProbe: vi.fn(),
