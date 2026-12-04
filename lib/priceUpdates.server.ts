@@ -13,6 +13,8 @@ import {
 } from "@/lib/foodPriceUpdates";
 import { namedBundleMenuUpdates, type VenuePriceUpdates } from "@/lib/venuePriceUpdates";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
+import { lookupUkBasePubForCurated } from "@/lib/ukBaseIndex";
+import { ukBasePriceRows } from "@/lib/ukBasePublishedPrices";
 
 // The two observed price-update packs, read once per process and indexed by the
 // venue key each row is about.
@@ -114,6 +116,7 @@ export async function allDrinkPriceUpdates(): Promise<DrinkPriceUpdate[]> {
  */
 export async function venuePriceUpdatesFor(
   keys: readonly string[],
+  curatedVenueId?: string,
 ): Promise<VenuePriceUpdates | null> {
   const index = await readPriceUpdates();
   if (!index) return null;
@@ -127,6 +130,15 @@ export async function venuePriceUpdatesFor(
   if (bundle.status === "unavailable") return null;
   for (const key of new Set(keys)) {
     drink.push(...namedBundleMenuUpdates((bundle.byVenue.get(key) ?? []).filter((row) => row.lane === "site-harvest")));
+  }
+  if (curatedVenueId && keys[0]) {
+    const lookup = await lookupUkBasePubForCurated(curatedVenueId);
+    if (lookup.status === "unavailable") return null;
+    if (lookup.status === "ready") {
+      const pub = lookup.pub;
+      const rows = ukBasePriceRows({ ...pub, sourceName: pub.unnamed ? "" : pub.sourceName ?? pub.name }, (id) => bundle.byVenue.get(id) ?? []);
+      drink.push(...namedBundleMenuUpdates(rows.filter((row) => row.lane === "drink-price-update").map((row) => ({ ...row, venueId: keys[0]! }))));
+    }
   }
   return { drink, food };
 }

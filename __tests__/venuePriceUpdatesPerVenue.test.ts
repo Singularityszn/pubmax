@@ -9,7 +9,7 @@ import { resetVenueAliasesForTests } from "@/lib/venueAliases";
 import { resetUkPriceBundleForTests } from "@/lib/ukPriceBundle.server";
 import { resetVenuePriceUpdatesForTests } from "@/lib/priceUpdates.server";
 import { parseDrinkPriceUpdates } from "@/lib/drinkPriceUpdates";
-import { venueMenuLookupKeys } from "@/lib/venueMenu";
+import { venueMenuForInspector, venueMenuLookupKeys } from "@/lib/venueMenu";
 import { stableVenueIdFromKey, venueFromDetailPayload } from "@/lib/venues";
 import { venuePriceUpdatesOf, type VenuePriceUpdates } from "@/lib/venuePriceUpdates";
 
@@ -77,6 +77,14 @@ afterEach(() => {
 });
 
 describe("GET /api/venue/[id] carries this pub's own price updates", () => {
+  it("shows reviewed Bundobust prices in the curated venue menu", async () => {
+    const { status, body } = await detail("venue-lds-1qq0i8s");
+    expect(status).toBe(200);
+    const venue = venueFromDetailPayload(body.venue);
+    const menu = venueMenuForInspector(venue, venuePriceUpdatesOf(venue).drink);
+    expect(menu.map((drink) => drink.name)).toContain("Rotating Cask Collaboration");
+    expect(menu.map((drink) => drink.name)).toContain("PYTHON Premium Lager");
+  });
   it("the overlay file holds rows, or this test says nothing", () => {
     expect(drinkRows.length).toBeGreaterThan(0);
   });
