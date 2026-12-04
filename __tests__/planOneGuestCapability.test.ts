@@ -47,6 +47,7 @@ import { POST as PUBLIC_RSVP } from "@/app/api/invite/[token]/rsvp/route";
 import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { __resetMemoryRsvps } from "@/lib/planInviteRsvpStore";
 import { __resetMemoryPlans, memoryPlanStore, planMemberIdentity } from "@/lib/planStore";
+import { planCrewUserIds } from "@/lib/planCrewIdentity";
 import { __resetMemoryProfiles } from "@/lib/profileStore";
 import { accountWithHandle } from "./helpers/inviteRsvpAccount";
 
@@ -249,6 +250,7 @@ describe("one guest capability through the host's classic link", () => {
       body: JSON.stringify({ status: "going" }),
     }), tokenCtx(inviteToken));
     expect(rsvp.status).toBe(200);
+    expect(await planCrewUserIds(planId)).toMatchObject({ ok: true, value: [{ userId: "user-sam_guest" }] });
     expect(rsvp.headers.get("set-cookie")).toContain(`Path=/api/plans/${planId}`);
     const body = await rsvp.json() as {
       memberToken: string;

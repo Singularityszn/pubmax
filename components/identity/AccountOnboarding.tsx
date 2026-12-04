@@ -38,7 +38,7 @@ import { normalizeHandle } from "@/lib/profiles";
 import { assessPubmaxxHandle } from "@/lib/pubmaxxIdentity";
 import { useReconnectRecovery } from "@/lib/useReconnectRecovery";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
-import { PLAN_ACTION_SHARE_OPENED, planActionDefersHandleClaim } from "@/lib/planSignIn";
+import { planActionDefersHandleClaim, subscribePlanAction } from "@/lib/planSignIn";
 import { safeSessionStorage } from "@/lib/safeStorage";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 
@@ -560,18 +560,15 @@ function AccountOnboardingForUser({
   );
 }
 
-function subscribeToPlanShare(onChange: () => void) {
-  window.addEventListener(PLAN_ACTION_SHARE_OPENED, onChange);
-  return () => window.removeEventListener(PLAN_ACTION_SHARE_OPENED, onChange);
-}
-
 export default function AccountOnboarding({
   authBannedNotice = false,
   onDismissAuthBannedNotice,
 }: AccountOnboardingProps = {}): React.JSX.Element | null {
   const { user, loading, session, identityResolved } = useAuth();
+  const subscribe = useCallback((onChange: () => void) =>
+    subscribePlanAction(safeSessionStorage(), user?.id ?? "", onChange), [user?.id]);
   const planInProgress = useSyncExternalStore(
-    subscribeToPlanShare,
+    subscribe,
     () => Boolean(user && planActionDefersHandleClaim(safeSessionStorage(), user.id)),
     () => false,
   );
