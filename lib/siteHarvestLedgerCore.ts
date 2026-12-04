@@ -31,6 +31,12 @@ const PRINTED_MEASURE_SUFFIX = /^(.*?)\s*(\d{2,3})\s*ml$/i;
 
 const MARKDOWN_HEADING_PREFIX = /^\s*#{1,6}\s+/;
 
+const CIDER_LABELS = new Set([
+  "aspall cyder", "aspall suffolk cyder", "blush cider", "draught cyder",
+  "inch’s cider", "inch's cider", "lilley’s pina colada cider",
+  "lilley’s rhubarb cider", "saxby cider", "saxby flavoured cider",
+]);
+
 /**
  * A row read from a rendered page before the reader treated Markdown as layout
  * carries the heading's marks in its name ("## Margarita ..."): 284 Greene King
@@ -53,11 +59,15 @@ function withoutHeadingMarks(row: SiteHarvestLedgerRow): SiteHarvestLedgerRow {
  * row instead of standing beside it.
  */
 export function normalizeSiteHarvestLedgerRow(input: SiteHarvestLedgerRow): SiteHarvestLedgerRow {
-  const row = withoutHeadingMarks(input);
+  const unmarked = withoutHeadingMarks(input);
+  const label = unmarked.drinkLabel ?? unmarked.drinkName;
+  const row = unmarked.category === "beer" && typeof label === "string" && CIDER_LABELS.has(label.trim().toLowerCase())
+    ? { ...unmarked, category: "other" }
+    : unmarked;
   if (row.category !== "wine" || row.servingSize !== undefined) return row;
-  const label = row.drinkLabel ?? row.drinkName;
-  if (typeof label !== "string") return row;
-  const match = PRINTED_MEASURE_SUFFIX.exec(label.trim());
+  const wineLabel = row.drinkLabel ?? row.drinkName;
+  if (typeof wineLabel !== "string") return row;
+  const match = PRINTED_MEASURE_SUFFIX.exec(wineLabel.trim());
   const name = match?.[1]?.replace(/^[/|\s\u2013\u2014-]+/, "").trim();
   if (!match || !name) return row;
   return {

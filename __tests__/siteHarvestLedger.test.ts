@@ -17,6 +17,20 @@ import { defined } from "@/__tests__/helpers/defined";
 describe("site harvest ledger", () => {
   const owners = loadCuratedUkBaseOwners();
 
+  it("classifies recorded cider servings as other without changing their evidence", () => {
+    const cider = {
+      venueId: "venue-uk-n1", category: "beer", drinkLabel: "Blush Cider",
+      servingSize: "pint", priceGbp: 6.5, sourceUrl: "https://example.com/menu",
+      observedAt: "2026-12-03T01:54:49.751Z",
+    };
+    const bottle = { ...cider, drinkLabel: undefined, drinkName: "Aspall Cyder", servingSize: "bottle" };
+    expect(dedupeSiteHarvestLedgerRows([cider, bottle], owners)).toEqual([
+      { ...bottle, category: "other" }, { ...cider, category: "other" },
+    ]);
+    expect(normalizeSiteHarvestLedgerRow({ ...cider, drinkLabel: "Beer and Cider Lager" }).category).toBe("beer");
+    expect(cider.category).toBe("beer");
+  });
+
   it("keeps unmeasured price columns separate when a later reading replaces one column", () => {
     const first = {
       venueId: "venue-test", category: "whisky", drinkLabel: "Evan Williams Black Label",
