@@ -18,8 +18,9 @@ export async function readHarvestOverlayPrices(venueId: string) {
   const rows = lookup?.status === "ready"
     ? ukBasePriceRows({ ...lookup.pub, sourceName: lookup.pub.unnamed ? "" : lookup.pub.sourceName ?? lookup.pub.name }, bundle.rowsFor)
     : direct;
-  const listedPrice = (isBase ? currentBaseListedPint(rows) : null)
-    ?? bundlePricesForCategory(direct, BUNDLE_DEFAULT_CATEGORY).listed;
+  const listedPrice = isBase
+    ? currentBaseListedPint(rows)
+    : bundlePricesForCategory(direct, BUNDLE_DEFAULT_CATEGORY).listed;
   const updates = isBase ? namedBundleMenuUpdates(rows) : [];
   const drinkMenu = applyDrinkPriceUpdatesToMenu(venueId, [], updates, updates.map((update) => update.venueKey));
   return {

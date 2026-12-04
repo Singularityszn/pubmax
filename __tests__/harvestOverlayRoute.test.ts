@@ -217,7 +217,7 @@ describe("GET /api/harvest-overlay listed pint", () => {
   });
 
   it("preserves a read price when the overlay store fails", async () => {
-    bundleRows.rows = [row("listing-site", "listed")];
+    bundleRows.rows = [row("listing-site", "listed", { servingSize: "Pint", observedAt: new Date().toISOString() })];
     vi.spyOn(harvestOverlayStore(), "getByVenueId").mockResolvedValue({ status: "degraded", overlay: null });
     const response = await get("venueId=venue-uk-n1720298837");
     expect(response.headers.get("cache-control")).toContain("no-store");
@@ -229,12 +229,13 @@ describe("GET /api/harvest-overlay listed pint", () => {
   });
 
   it("carries a base pub's listed pint with its page, day and drink", async () => {
-    bundleRows.rows = [row("listing-site", "listed", { drinkLabel: "Guinness", servingSize: "Pint" })];
+    const observedAt = new Date().toISOString();
+    bundleRows.rows = [row("listing-site", "listed", { drinkLabel: "Guinness", servingSize: "Pint", observedAt })];
     const body = await (await get("venueId=venue-uk-n1720298837")).json();
     expect(body.listedPrice).toEqual({
       priceGbp: 6.75,
       sourceUrl: "https://guinndex.co.uk/pub/the-eagle-ale-house-london",
-      observedAt: "2026-04-23T10:00:00.000Z",
+      observedAt,
       publisher: "Guinndex",
       drinkLabel: "Guinness",
       servingSize: "Pint",
@@ -244,6 +245,12 @@ describe("GET /api/harvest-overlay listed pint", () => {
 
   it("never carries a modelled figure as a listed pint", async () => {
     bundleRows.rows = [row("estimate", "estimate")];
+    const body = await (await get("venueId=venue-uk-n1720298837")).json();
+    expect(body.listedPrice).toBeUndefined();
+  });
+
+  it("does not present an unsized base pub beer as a pint", async () => {
+    bundleRows.rows = [row("listing-site", "listed", { observedAt: new Date().toISOString() })];
     const body = await (await get("venueId=venue-uk-n1720298837")).json();
     expect(body.listedPrice).toBeUndefined();
   });
