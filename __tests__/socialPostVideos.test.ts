@@ -157,6 +157,51 @@ describe("ranged video answers", () => {
 
 
 describe("durable Social video boundaries", () => {
+  it("preserves both published objects when another preparation finishes later", async () => {
+    let release!: () => void;
+    const delayed = new Promise<void>((resolve) => { release = resolve; });
+    let started!: () => void;
+    const secondStarted = new Promise<void>((resolve) => { started = resolve; });
+    let calls = 0;
+    vi.spyOn(videoPreparation, "prepareSocialVideo").mockImplementation(async () => {
+      calls += 1;
+      if (calls === 2) { started(); await delayed; }
+      return { bytes: new Uint8Array([calls]).buffer, durationSeconds: 1 };
+    });
+    const stored = new Map<string, Uint8Array>();
+    const transport = vi.fn<typeof fetch>(async (input, init) => {
+      const url = String(input);
+      if (url.includes("/rest/v1/social_video_uploads")) return Response.json({
+        object_key: "source.mp4", declared_bytes: mp4.byteLength,
+        claimed_post_id: null, source_cleanup_due: false, expires_at: "2099-01-01T00:00:00Z",
+      });
+      if (init?.method === "POST" && url.includes("/object/sign/")) return Response.json({ signedURL: "/object/sign/source.mp4?token=test" });
+      if (init?.method === "POST" && url.includes("/storage/v1/object/")) {
+        const body = (init.body as FormData).get("") as Blob;
+        const bytes = new Uint8Array(await body.arrayBuffer());
+        const headers = new Headers(init.headers);
+        if (stored.has(url) && headers.get("x-upsert") !== "true") return Response.json({ message: "Duplicate" }, { status: 409 });
+        stored.set(url, bytes);
+        return Response.json({ Key: "stored" });
+      }
+      return new Response(mp4);
+    });
+    vi.stubGlobal("fetch", transport);
+    durable.admin = createClient("https://storage.test", "test-service-key", {
+      global: { fetch: transport }, auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const store = socialPostVideoStore();
+    const first = store.prepareClip({ profileId: "alice" }, UPLOAD, poster);
+    await first;
+    const second = store.prepareClip({ profileId: "alice" }, UPLOAD, poster);
+    await secondStarted;
+    const published = new Map(stored);
+    release();
+    await expect(second).rejects.toThrow("Video storage is unavailable");
+    expect(stored).toEqual(published);
+    expect(stored.size).toBe(2);
+  });
+
   it("prepares story video without screening frames", async () => {
     const check = vi.spyOn(screening, "checkSocialImage").mockResolvedValue();
     const transport = vi.fn<typeof fetch>(async (input, init) => {

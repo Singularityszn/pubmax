@@ -295,8 +295,8 @@ const supabaseSocialPostVideoStore: SocialPostVideoStore = {
       }
       const clip = await prepareClipBytes(await readVideoUploadBytes(data), poster);
       const [videoWrite, photoWrite] = await Promise.all([
-        bucket.upload(keys.clip, new Blob([clip.bytes], { type: "video/mp4" }), { contentType: "video/mp4", upsert: true }),
-        uploadUploadedImageObject(keys.poster, Buffer.from(clip.poster), "image/jpeg", { upsert: true }),
+        bucket.upload(keys.clip, new Blob([clip.bytes], { type: "video/mp4" }), { contentType: "video/mp4", upsert: false }),
+        uploadUploadedImageObject(keys.poster, Buffer.from(clip.poster), "image/jpeg", { upsert: false }),
       ]);
       if (videoWrite.error || photoWrite) {
         throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video storage is unavailable right now.");
