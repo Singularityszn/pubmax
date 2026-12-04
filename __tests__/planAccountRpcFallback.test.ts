@@ -25,6 +25,7 @@ function chainBuilder(): Record<string, unknown> {
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase", () => ({
+  hashActor: (value: string) => value,
   isSupabaseConfigured: () => true,
   requireSupabaseAdmin: () => ({ rpc: supabase.rpc, from: () => chainBuilder() }),
 }));
@@ -85,7 +86,7 @@ describe("account claim RPC fallbacks", () => {
   it("refuses a signed-in join when the account join function is unavailable", async () => {
     supabase.maybeSingleResults.push({ data: { id: PLAN_ID }, error: null });
     supabase.rpc.mockImplementation(async (fn: string) =>
-      fn === "join_plan_account_idempotent_atomic"
+      fn === "join_plan_account_seat_atomic"
         ? missingFunction(fn)
         : { data: "joined", error: null });
 
@@ -96,7 +97,7 @@ describe("account claim RPC fallbacks", () => {
 
     expect(result).toEqual({ ok: false, error: "error" });
     expect(supabase.rpc).toHaveBeenCalledOnce();
-    expect(defined(supabase.rpc.mock.calls[0])[0]).toBe("join_plan_account_idempotent_atomic");
+    expect(defined(supabase.rpc.mock.calls[0])[0]).toBe("join_plan_account_seat_atomic");
     expect(supabase.rpc).not.toHaveBeenCalledWith("join_plan_idempotent_atomic", expect.anything());
   });
 
@@ -115,7 +116,7 @@ describe("account claim RPC fallbacks", () => {
 
   it("does not pre-read or mutate an account seat when the account join function is unavailable", async () => {
     supabase.maybeSingleResults.push({ data: { id: PLAN_ID }, error: null });
-    supabase.rpc.mockResolvedValue(missingFunction("join_plan_account_idempotent_atomic"));
+    supabase.rpc.mockResolvedValue(missingFunction("join_plan_account_seat_atomic"));
 
     const result = await supabasePlanStore.join(PLAN_ID, "Priya", {
       idempotencyKey: "account-join-second-seat",
@@ -124,13 +125,13 @@ describe("account claim RPC fallbacks", () => {
 
     expect(result).toEqual({ ok: false, error: "error" });
     expect(supabase.rpc).toHaveBeenCalledOnce();
-    expect(defined(supabase.rpc.mock.calls[0])[0]).toBe("join_plan_account_idempotent_atomic");
+    expect(defined(supabase.rpc.mock.calls[0])[0]).toBe("join_plan_account_seat_atomic");
     expect(supabase.queryCalls).not.toContainEqual(["eq", "user_id", USER_ID]);
   });
 
   it("refuses a signed-in invite redemption when the account function is unavailable", async () => {
     supabase.rpc.mockImplementation(async (fn: string) =>
-      fn === "redeem_plan_invite_account_idempotent_atomic"
+      fn === "redeem_plan_account_invite_seat_atomic"
         ? missingFunction(fn)
         : { data: "joined", error: null });
 
@@ -144,12 +145,12 @@ describe("account claim RPC fallbacks", () => {
 
     expect(result).toEqual({ ok: false, error: "error" });
     expect(supabase.rpc).toHaveBeenCalledOnce();
-    expect(defined(supabase.rpc.mock.calls[0])[0]).toBe("redeem_plan_invite_account_idempotent_atomic");
+    expect(defined(supabase.rpc.mock.calls[0])[0]).toBe("redeem_plan_account_invite_seat_atomic");
     expect(supabase.rpc).not.toHaveBeenCalledWith("redeem_plan_invite_idempotent_atomic", expect.anything());
   });
 
   it("does not pre-read or consume an invite when the account function is unavailable", async () => {
-    supabase.rpc.mockResolvedValue(missingFunction("redeem_plan_invite_account_idempotent_atomic"));
+    supabase.rpc.mockResolvedValue(missingFunction("redeem_plan_account_invite_seat_atomic"));
 
     const result = await planCollaborationStore().redeemInviteAndJoin(
       PLAN_ID,
@@ -161,7 +162,7 @@ describe("account claim RPC fallbacks", () => {
 
     expect(result).toEqual({ ok: false, error: "error" });
     expect(supabase.rpc).toHaveBeenCalledOnce();
-    expect(defined(supabase.rpc.mock.calls[0])[0]).toBe("redeem_plan_invite_account_idempotent_atomic");
+    expect(defined(supabase.rpc.mock.calls[0])[0]).toBe("redeem_plan_account_invite_seat_atomic");
     expect(supabase.rpc).not.toHaveBeenCalledWith("redeem_plan_invite_idempotent_atomic", expect.anything());
     expect(supabase.queryCalls).not.toContainEqual(["eq", "user_id", USER_ID]);
   });

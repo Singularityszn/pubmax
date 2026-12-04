@@ -165,7 +165,7 @@ describe("POST /api/plans/[id]/invite-rotate", () => {
     const joined = await JOIN(
       new Request(`${PLANS_URL}/${host.plan.plan.id}/join`, {
         method: "POST",
-        headers: { "idempotency-key": "invite-hardening-guest-join" },
+        headers: { ...await accountWithHandle("guest"), "idempotency-key": "invite-hardening-guest-join" },
         body: JSON.stringify({ name: "Guest", inviteToken: collabInvite.token }),
       }),
       ctx(host.plan.plan.id),
@@ -557,8 +557,10 @@ describe("public invite writes with generated bodies", () => {
     const host = await createPlan();
     const planId = host.plan.plan.id;
     const inviteToken = await ownInviteToken(planId, host.memberToken);
+    const headers = await accountWithHandle("guest");
     const reply = (status: unknown) => RSVP(new Request(`http://localhost/api/invite/${inviteToken}/rsvp`, {
       method: "POST",
+      headers,
       body: JSON.stringify({ displayName: "Guest", submitterId: "generated-status-device", status }),
     }), tokenCtx(inviteToken));
 
@@ -570,7 +572,7 @@ describe("public invite writes with generated bodies", () => {
 
     expect((await reply("going")).status).toBe(200);
     expect((await rsvpStore().summarize(planId)).guests).toEqual([
-      expect.objectContaining({ displayName: "Guest", status: "going" }),
+      expect.objectContaining({ displayName: "@guest", status: "going" }),
     ]);
   });
 });
