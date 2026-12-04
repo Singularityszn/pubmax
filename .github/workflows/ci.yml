@@ -420,6 +420,7 @@ jobs:
         run: |
           npm run build:slim
           npx vitest run __tests__/fairPint.test.ts
+          git restore --worktree -- public/data
 
       # Postgres/PostgREST proofs live in rls-session.yml, the one job that
       # installs a cluster. `--without-postgres` excludes exactly the suites
