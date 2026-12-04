@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { LONDON_BOROUGHS } from "../lib/boroughs";
-import { ACCOUNTS, accessJwt, installAuthDoubles, expectBothAccountsRemembered, readDeviceIdentity, seedSignedIn, switchRememberedAccount } from "./helpers/authDoubles";
+import { ACCOUNTS, accessJwt, addSessionHint, installAuthDoubles, expectBothAccountsRemembered, readDeviceIdentity, seedSignedIn, switchRememberedAccount } from "./helpers/authDoubles";
 import { expectMapLoadingFrameReleased } from "./helpers/mobileMapShell";
 
 test.use({ serviceWorkers: "block" });
@@ -28,9 +28,11 @@ test("failed route presentation chunks leave the map link usable", async ({ page
   await expectMapLoadingFrameReleased(page);
 });
 
-test("cancelled touch drag permits keyboard activation and a completed drag does not navigate", async ({ page, context }) => {
+test("cancelled touch drag permits keyboard activation and a completed drag does not navigate", async ({ page, context, baseURL }) => {
   await installAuthDoubles(page);
-  await seedSignedIn(page, "A");
+  await page.goto("/nearby");
+  await page.evaluate(() => localStorage.setItem("__e2e_signed_in_account", "A"));
+  await addSessionHint(page, baseURL!);
   await page.setViewportSize({ width: 641, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/tonight?wild=0");

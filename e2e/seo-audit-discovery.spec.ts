@@ -1,14 +1,16 @@
 import { expect, test } from "@playwright/test";
 
-import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { addSessionHint, installAuthDoubles } from "./helpers/authDoubles";
 import { openHeaderThemeControl } from "./helpers/headerThemeControl";
 
 test.describe("prepared briefs after hydration", () => {
   test.use({ timezoneId: "America/New_York" });
 
-  test("/today keeps its serialized London preparation label after hydration", async ({ page }) => {
+  test("/today keeps its serialized London preparation label after hydration", async ({ page, baseURL }) => {
     await installAuthDoubles(page);
-    await seedSignedIn(page, "A");
+    await page.goto("/nearby");
+    await page.evaluate(() => localStorage.setItem("__e2e_signed_in_account", "A"));
+    await addSessionHint(page, baseURL!);
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     const response = await page.goto("/today");
