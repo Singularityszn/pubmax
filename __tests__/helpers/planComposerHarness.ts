@@ -30,5 +30,5 @@ export function composerAuthClientMock(actual: typeof import("@/lib/authClient")
 }
 
 export function composerDelayMock(actual: typeof import("@/lib/abortableDelay")): typeof import("@/lib/abortableDelay") {
-  return { ...actual, waitUnlessAborted: async (_delay, signal) => !signal.aborted };
+  return { ...actual, waitUnlessAborted: async (_delay, signal) => !signal?.aborted };
 }

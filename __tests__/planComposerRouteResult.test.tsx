@@ -34,9 +34,7 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/lib/authClient", async (original) => ({ ...await original<typeof import("@/lib/authClient")>(), getAccessToken: async () => viewer.signedIn ? "fixture-token" : null }));
 vi.mock("@/lib/abortableDelay", async (original) => (await import("./helpers/planComposerHarness")).composerDelayMock(await original<typeof import("@/lib/abortableDelay")>()));
-vi.mock("@/lib/authedFetch", async (original) => (await import("./helpers/planComposerHarness")).composerAuthMocks(
-  await original<typeof import("@/lib/authedFetch")>(), () => ({ signedIn: viewer.signedIn, identityResolved: true }),
-));
+vi.mock("@/lib/authedFetch", async (original) => (await import("./helpers/planComposerHarness")).composerAuthMocks(await original<typeof import("@/lib/authedFetch")>(), () => ({ signedIn: viewer.signedIn, identityResolved: true })));
 
 vi.mock("@/components/auth/AuthProvider", () => ({
   useAuth: () => ({ user: viewer.signedIn ? viewer.user : null, session: null, loading: false, identityResolved: true }),
