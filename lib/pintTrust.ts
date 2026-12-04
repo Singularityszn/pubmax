@@ -262,8 +262,7 @@ export type PintTrustSignalFields = {
   /**
    * The public handle behind the provisional or aged figure when that figure
    * is unchecked under lib/pintDropReceipt.ts, or null. It accompanies the
-   * figure, so a surface prints "Logged by @handle, not checked" and keeps the
-   * band off without reading the drops again.
+   * figure so a surface can keep the band off without reading the drops again.
    */
   uncheckedBy: string | null;
   /** The disagreeing figures and how many drinkers reported them, or null. */
