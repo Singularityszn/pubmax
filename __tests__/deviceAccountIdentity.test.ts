@@ -308,6 +308,20 @@ describe("device account identity", () => {
     expect(device.local.getItem("pubmax_handle")).toBe("karan");
   });
 
+  it.each(["user-a", "user-b"])("keeps an expired tab draft only for its owner when %s signs in", (returningUser) => {
+    const local = sweepableStorage();
+    const expiredTab = sweepableStorage();
+    const otherTab = sweepableStorage();
+    bindDeviceAccountOwner("user-a", local, expiredTab);
+    expiredTab.setItem("pubmax:plan-draft:v2", "A's private draft");
+    clearDepartedTabSession(expiredTab, true);
+
+    if (returningUser === "user-b") bindDeviceAccountOwner("user-b", local, otherTab);
+    bindDeviceAccountOwner(returningUser, local, expiredTab);
+
+    expect(expiredTab.getItem("pubmax:plan-draft:v2")).toBe(returningUser === "user-a" ? "A's private draft" : null);
+  });
+
   it.each(["switch", "sign-out"])("retires personal Plan drafts after %s", (transition) => {
     const localKeys = ["pubmaxx:plan-route-draft:v1", "pubmax:plan-route-draft:v2", "pubmax:plan-intake:v1"];
     const sessionKeys = ["pubmaxx:plan-draft:v1", "pubmax:plan-draft:v2"];

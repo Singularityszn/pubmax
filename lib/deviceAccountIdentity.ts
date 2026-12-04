@@ -33,6 +33,7 @@ import { PLAN_ACTION_RETURN_KEY, PLAN_SIGN_IN_KEY, PUB_IMPORT_REVIEW_KEY, takeGu
 
 /** Which account the device-cached identity artifacts below belong to. */
 export const DEVICE_ACCOUNT_OWNER_KEY = "pubmax_account_owner";
+const TAB_ACCOUNT_OWNER_KEY = "pubmax:tab-account-owner:v1";
 
 /** Same-tab notice that the device identity set changed under a reader. */
 export const DEVICE_IDENTITY_CHANGED_EVENT = "pubmax:device-identity-changed";
@@ -175,6 +176,7 @@ export function clearDeviceAccountArtifacts(
 /** Clear this tab's private artifacts without changing another tab's shared owner. */
 export function clearDeviceAccountSessionArtifacts(session: SweepableStorage | null, preservePlan = false): void {
   showLegRouteOnMap(null);
+  if (!preservePlan) removeKey(session, TAB_ACCOUNT_OWNER_KEY);
   for (const key of DEVICE_IDENTITY_SESSION_KEYS) {
     if (preservePlan && [PUB_IMPORT_REVIEW_KEY, "pubmaxx:plan-draft:v1", "pubmax:plan-draft:v2", PLAN_ONBOARDING_ALTERNATIVE_KEY, "pubmax:ask-plan-draft:v1"].includes(key)) continue;
     removeKey(session, key);
@@ -218,9 +220,13 @@ export function bindDeviceAccountOwner(
 ): boolean {
   if (!userId) return false;
   const previousOwner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);
+  const tabOwner = readKey(session, TAB_ACCOUNT_OWNER_KEY);
   if (previousOwner === userId) {
+    const tabOwnerChanged = tabOwner !== null && tabOwner !== userId;
+    if (tabOwnerChanged) clearDepartedTabSession(session);
+    writeKey(session, TAB_ACCOUNT_OWNER_KEY, userId);
     restoreGuestPlanAfterSignIn(takeGuestPlanForSignIn(local, session, userId), local, session, userId);
-    return false;
+    return tabOwnerChanged;
   }
   const guestPlan = previousOwner === null ? takeGuestPlanForSignIn(local, session) : null;
   if (previousOwner !== null) {
@@ -230,6 +236,7 @@ export function bindDeviceAccountOwner(
   clearDeviceAccountArtifacts(local, session);
   writeKey(local, DEVICE_ACCOUNT_OWNER_KEY, userId);
   restoreGuestPlanAfterSignIn(guestPlan, local, session, userId);
+  writeKey(session, TAB_ACCOUNT_OWNER_KEY, userId);
   return true;
 }
 
