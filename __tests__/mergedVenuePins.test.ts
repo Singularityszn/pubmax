@@ -26,4 +26,9 @@ describe("merged venue pins", () => {
     };
     expect(canonicalizeDataset([osm]).rows[0]?.website).toBe("");
   });
+
+  it.each(["venues_slim.json", "venues_slim.cell.51.525_0.050.json"])("retains Miller's Well outdoor evidence in %s", (file) => {
+    const venue = read(file).rows.find((row: { id: string }) => row.id === "venue-10paqy");
+    expect(venue?.filterHints.outdoorSeating).toEqual([true, "OpenStreetMap", "2026-10-05"]);
+  });
 });

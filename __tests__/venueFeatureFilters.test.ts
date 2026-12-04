@@ -109,6 +109,13 @@ describe("feature hint source join", () => {
     const conflicting = [...pubs, { osmId: "node/2", curatedRef: defined(formerPubs[0], "former pub").curatedRef }];
     expect(buildVenueFeatureHints(venues, conflicting, [...facts, { ...facts[0], osmId: "node/2", liveSport: "no" }], [], [], aliases).size).toBe(0);
   });
+  it("retains outdoor evidence when an outer London venue is merged", () => {
+    const venue = { id: "venue-10paqy", name: "The Millers Well", lat: 51.5335, lng: 0.0563085 };
+    const pub = { osmId: "node/333279289", name: "The Miller's Well", address: "419-423, Barking Road, London, E6 2JX", lat: 51.5334728, lng: 0.0563692, curatedRef: { source: "outer-london-osm-seed", id: "node/333279289" } };
+    const facts = [{ osmId: pub.osmId, readOn: "2026-10-05", outdoorSeating: "yes" }];
+    const hints = buildVenueFeatureHints([venue], [pub], facts, [], [], { "venue-1i5w333": venue.id });
+    expect(hints.get(venue.id)?.outdoorSeating).toEqual([true, "OpenStreetMap", "2026-10-05"]);
+  });
   it("reads verified Places identities through the existing OSM identity parser", () => {
     const records = [{ venueId: "venue-osm-n1", googlePlaceId: "place-one", outdoorSeating: { value: true, source: "google_places", observedAt: "2026-10-06T12:00:00Z" } }];
     expect(buildVenueFeatureHints(venues, pubs, [], records).get("venue-a")?.outdoorSeating).toEqual([true, "Google Places", "2026-10-06T12:00:00Z"]);

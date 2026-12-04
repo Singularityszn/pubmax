@@ -8,11 +8,12 @@ const validDate = (value) => typeof value === "string" && Number.isFinite(Date.p
 /** Mirrors the existing detail identity join. Ambiguous identities state no feature. */
 export function buildVenueFeatureHints(venues, pubs, facts, places, siteFacts = [], venueAliases = {}) {
   const aliases = flattenVenueAliasChains(Object.entries(venueAliases));
+  const resolvedAliases = Object.fromEntries(aliases);
   const ids = new Set(venues.map((venue) => venue.id));
   const osmIdsByVenue = new Map();
   for (const pub of pubs) {
     const owner = pub.curatedRef?.source === "curated-london-slim" ? pub.curatedRef.id
-      : pub.curatedRef?.source === "outer-london-osm-seed" ? outerLondonOwnerForPub(pub, venues) : null;
+      : pub.curatedRef?.source === "outer-london-osm-seed" ? outerLondonOwnerForPub(pub, venues, resolvedAliases) : null;
     const id = aliases.get(owner) ?? owner;
     const key = canonicalOsmId(pub.osmId ?? "");
     if (!ids.has(id) || !key) continue;
