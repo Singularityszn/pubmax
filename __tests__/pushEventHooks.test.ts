@@ -13,11 +13,15 @@ vi.mock("@/lib/planCrewIdentity", () => ({ planCrewUserIds: async () => ({ ok: t
 vi.mock("@/lib/planCollaborationStore", () => ({ planCollaborationStore: () => ({ decideProposal: decide }) }));
 vi.mock("@/lib/planStore", async original => ({ ...await original<typeof import("@/lib/planStore")>(), planStore: () => ({ update }), planStateResult: state }));
 vi.mock("@/lib/planCrewAlerts.server", () => ({ deferPlanEditNotice: notice }));
-vi.mock("@/lib/pushSender", async original => ({ ...await original<typeof import("@/lib/pushSender")>(), maybeBroadcastNightSignalLive: maybeBroadcast }));
+vi.mock("@/lib/pushSender", async original => {
+  const actual = await original<typeof import("@/lib/pushSender")>();
+  return { ...actual, fireAndForgetPush: vi.fn(actual.fireAndForgetPush), maybeBroadcastNightSignalLive: maybeBroadcast };
+});
 
 import { POST } from "@/app/api/plans/[id]/proposals/[proposalId]/decision/route";
 import { GET } from "@/app/api/night-signals/route";
 import { __resetMemoryPushTokens, memoryPushTokenStore } from "@/lib/pushTokenStore";
+import { fireAndForgetPush } from "@/lib/pushSender";
 import { __resetMemoryPlans, __setMemoryPlanOwnerUserId, memoryPlanStore } from "@/lib/planStore";
 
 let planId: string;
@@ -27,7 +31,7 @@ beforeEach(async () => {
   if (!created.ok) throw new Error("Could not create the test Plan");
   planId = created.plan.plan.id;
   __setMemoryPlanOwnerUserId(planId, "fake-user");
-  __resetMemoryPushTokens(); send.mockClear(); maybeBroadcast.mockClear(); notice.mockClear();
+  __resetMemoryPushTokens(); vi.mocked(fireAndForgetPush).mockClear(); send.mockClear(); maybeBroadcast.mockClear(); notice.mockClear();
   let current = "old";
   state.mockImplementation(async () => ({ ok: true, plan: { stops: [{ venueId: current }] } }));
   update.mockResolvedValue({ ok: true, plan: { stops: [{ venueId: "new" }] } });
@@ -49,7 +53,7 @@ describe("Plan proposal updates", () => {
     }), { params: Promise.resolve({ id: planId, proposalId: "fake-proposal" }) });
     expect(response.status).toBe(409);
     expect(await response.json()).toMatchObject({ code: "PLAN_COLLAB_START_CHANGED" });
-    expect(send).not.toHaveBeenCalled();
+    expect(fireAndForgetPush).not.toHaveBeenCalled();
   });
   it("delivers to the opted-in member once when a decision is retried", async () => {
     await memoryPushTokenStore.writePlanOwner({ token: "fake-device", platform: "ios" }, "fake-user", 1, undefined, undefined, 0);
