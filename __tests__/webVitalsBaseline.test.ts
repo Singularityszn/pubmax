@@ -29,7 +29,7 @@ import {
   type VitalsRecord,
 } from "@/lib/webVitalsBaseline";
 import { defined } from "@/__tests__/helpers/defined";
-import { findComparableProductTimingRegressions } from "@/e2e/helpers/cwvComparison";
+import { findComparableProductTimingRegressions, findComparableVitalsRegressions } from "@/e2e/helpers/cwvComparison";
 
 // The always-on half of the speed rating.
 //
@@ -54,6 +54,29 @@ const invalidNumbers = [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_IN
 const validSample = { lcpMs: 1000, inpMs: 40, cls: 0, interacted: true };
 
 describe("the regression rule", () => {
+  it("fences only route metrics measured by the baseline method", () => {
+    const paths = ["/", "/map", "/near", "/pal", "/plan", "/today", "/tonight"];
+    const baseline: VitalsRecord[] = (["mobile", "desktop"] as const).flatMap((device) =>
+      (["cold", "warm"] as const).flatMap((temperature) =>
+        paths.map((path) => record({ path, device, temperature })),
+      ),
+    );
+    const measured = new Map(baseline.map((row) => [
+      vitalsRecordKey(row.path, row.device, row.temperature),
+      { lcpMs: 10000, inpMs: 10000, cls: 10 },
+    ]));
+    const actual = findComparableVitalsRegressions(baseline, measured)
+      .map(({ key, metric }) => `${key}:${metric}`).sort();
+    const expected = (["mobile", "desktop"] as const).flatMap((device) =>
+      (["cold", "warm"] as const).flatMap((temperature) =>
+        ["/", "/map", "/near", "/plan"].flatMap((path) =>
+          (path === "/plan" ? ["lcpMs", "cls"] : ["lcpMs", "inpMs", "cls"])
+            .map((metric) => `${device}:${temperature}:${path}:${metric}`),
+        ),
+      ),
+    ).sort();
+    expect(actual).toEqual(expected);
+  });
   it("fences every comparable product timing on both devices", () => {
     const baseline: ProductTimingRecord[] = ["mobile", "desktop"].flatMap((device) =>
       ["map-usable-venues", "map-venue-sheet", "plan-editable", "plan-acknowledged-save"].map((key) => ({
