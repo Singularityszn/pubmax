@@ -1,18 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
-
-// Social Launch WP5 dress rehearsal (opt-in). Export both:
-//   PW_SOCIAL_OPEN=1 PUBMAX_SOCIAL_FRIENDS_LAUNCH=1 npx playwright test e2e/social-open.spec.ts
-//
-// The flag-on server must match the launch switch; browser route doubles stand in
-// for Supabase auth while the real /api/social/access route stays dark in the
-// default chromium project. This rehearses the captain demo: sign in, claim a
-// handle, pass the adult date-of-birth gate, land in verified Social, and prove
-// friends-only posts stay invisible to a non-mutual third account.
+import { randomBytes } from "node:crypto";
+import { cleanupPerfAccounts, signInPerfAccount } from "./helpers/perfRealAuth";
 
 const VIEWPORT = { width: 390, height: 844 };
 const E2E_AUTH_USER_ID = "00000000-0000-4000-8000-000000000001";
-const MUTUAL_USER_ID = "00000000-0000-4000-8000-000000000002";
-const STRANGER_USER_ID = "00000000-0000-4000-8000-000000000003";
 const E2E_AUTH_STORAGE_KEY = "sb-pubmaxx-e2e-auth-token";
 const FRIENDS_POST_ID = "11111111-1111-4111-8111-111111111111";
 // 43 url-safe characters, the exact shape parseDraftScope accepts.
@@ -79,6 +70,7 @@ async function installSocialOpenBoundary(
   userId: string,
   access: SocialAccessMock,
   onboardingComplete: boolean,
+  realIdentity = false,
 ): Promise<void> {
   await page.route("https://pubmaxx-e2e.supabase.co/**", async (route) => {
     await route.fulfill({
@@ -93,45 +85,47 @@ async function installSocialOpenBoundary(
       }),
     });
   });
-  await page.route("**/api/identity/handle/availability?**", async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ available: true }),
-    });
-  });
-  await page.route("**/api/identity/onboarding", async (route) => {
-    if (route.request().method() === "POST") {
-      access.state = "verified";
-      access.handle = "night_owl";
+  if (!realIdentity) {
+    await page.route("**/api/identity/handle/availability?**", async (route) => {
       await route.fulfill({
-        status: 201,
+        status: 200,
         contentType: "application/json",
-        body: JSON.stringify({
-          complete: true,
-          handle: "night_owl",
-          dateOfBirth: "1995-03-21",
-        }),
+        body: JSON.stringify({ available: true }),
       });
-      return;
-    }
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify(
-        onboardingComplete
-          ? { complete: true, handle: access.handle ?? "night_owl" }
-          : { complete: false },
-      ),
     });
-  });
-  await page.route("**/api/identity/handle/current", async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ handle: access.handle }),
+    await page.route("**/api/identity/onboarding", async (route) => {
+      if (route.request().method() === "POST") {
+        access.state = "verified";
+        access.handle = "night_owl";
+        await route.fulfill({
+          status: 201,
+          contentType: "application/json",
+          body: JSON.stringify({
+            complete: true,
+            handle: "night_owl",
+            dateOfBirth: "1995-03-21",
+          }),
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(
+          onboardingComplete
+            ? { complete: true, handle: access.handle ?? "night_owl" }
+            : { complete: false },
+        ),
+      });
     });
-  });
+    await page.route("**/api/identity/handle/current", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ handle: access.handle }),
+      });
+    });
+  }
   await page.route("**/api/social/access", async (route) => {
     const handle = access.handle;
     await route.fulfill({
@@ -177,6 +171,10 @@ test.describe("social open dress rehearsal", () => {
     testInfo.setTimeout(60_000);
   });
 
+  test.afterEach(async () => {
+    await cleanupPerfAccounts();
+  });
+
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize(VIEWPORT);
     await page.addInitScript(() => {
@@ -196,16 +194,17 @@ test.describe("social open dress rehearsal", () => {
     await page.goto("/social");
     await expect(page.getByRole("heading", { name: "Sign in to use Social", exact: true })).toBeVisible();
 
-    await seedSession(page, E2E_AUTH_USER_ID, "social-open@example.test");
-    access.state = "age_verification_required";
-    await installSocialOpenBoundary(page, E2E_AUTH_USER_ID, access, false);
+    await signInPerfAccount(page, { claimHandle: false });
+    access.state = "verified";
+    access.handle = `night_${randomBytes(4).toString("hex")}`;
+    await installSocialOpenBoundary(page, E2E_AUTH_USER_ID, access, false, true);
 
     await page.goto("/social");
     await expect(
       page.getByRole("heading", { name: "Let's get you in" }),
     ).toBeVisible();
 
-    await page.getByLabel("Your handle").fill("night_owl");
+    await page.getByLabel("Your handle").fill(access.handle!);
     await expect(page.getByText("Handle available.")).toBeVisible();
     await page.getByRole("button", { name: "Claim handle" }).click();
 
@@ -232,7 +231,7 @@ test.describe("social open dress rehearsal", () => {
       };
 
       await page.setViewportSize({ width: size.width, height: size.height });
-      await seedSession(page, E2E_AUTH_USER_ID, "social-open@example.test");
+      await signInPerfAccount(page);
       await installSocialOpenBoundary(page, E2E_AUTH_USER_ID, access, true);
 
       await page.goto("/social");
@@ -278,10 +277,10 @@ test.describe("social open dress rehearsal", () => {
       handle: "stranger_viewer",
     };
 
-    await seedSession(mutualPage, MUTUAL_USER_ID, "mutual@example.test");
-    await seedSession(strangerPage, STRANGER_USER_ID, "stranger@example.test");
-    await installSocialOpenBoundary(mutualPage, MUTUAL_USER_ID, mutualAccess, true);
-    await installSocialOpenBoundary(strangerPage, STRANGER_USER_ID, strangerAccess, true);
+    await signInPerfAccount(mutualPage);
+    await signInPerfAccount(strangerPage);
+    await installSocialOpenBoundary(mutualPage, E2E_AUTH_USER_ID, mutualAccess, true);
+    await installSocialOpenBoundary(strangerPage, E2E_AUTH_USER_ID, strangerAccess, true);
 
     const mutualPosts = async (route: import("@playwright/test").Route) => {
       await route.fulfill({

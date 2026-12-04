@@ -16,7 +16,7 @@ type PerfAccount = {
 const accounts = new Map<Page, PerfAccount>();
 const options = { auth: { persistSession: false, autoRefreshToken: false } };
 
-async function createPerfAccount(): Promise<PerfAccount> {
+async function createPerfAccount(claimHandle = true): Promise<PerfAccount> {
   const url = process.env.PW_DISPOSABLE_SUPABASE_URL;
   const publicKey = process.env.PW_DISPOSABLE_PUBLISHABLE_KEY;
   const serviceKey = process.env.PW_DISPOSABLE_SERVICE_ROLE_KEY;
@@ -35,6 +35,7 @@ async function createPerfAccount(): Promise<PerfAccount> {
   if (created.error || !created.data.user) throw new Error("Disposable performance account creation failed.");
   const userId = created.data.user.id;
   try {
+    if (!claimHandle) return { userId, email, password, url, publicKey, admin };
     const claim = await admin.rpc("claim_pubmaxx_handle", { p_user_id: userId, p_handle: `perf_${nonce}` });
     const row = Array.isArray(claim.data) ? claim.data[0] : claim.data;
     if (claim.error || !row || typeof row !== "object" || Array.isArray(row) || row.ok !== true) {
@@ -47,10 +48,10 @@ async function createPerfAccount(): Promise<PerfAccount> {
   }
 }
 
-export async function signInPerfAccount(page: Page): Promise<void> {
+export async function signInPerfAccount(page: Page, options: { claimHandle?: boolean } = {}): Promise<void> {
   let account = accounts.get(page);
   if (!account) {
-    account = await createPerfAccount();
+    account = await createPerfAccount(options.claimHandle !== false);
     accounts.set(page, account);
   }
   let refreshed = false;
