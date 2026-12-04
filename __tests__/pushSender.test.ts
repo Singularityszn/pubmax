@@ -31,6 +31,7 @@ import {
   broadcastDailyBrief,
   maybeBroadcastNightSignalLive,
   notifyPlanUpdate,
+  notifyAccountOnWeb,
   notifyHostRsvpPush,
   __resetNightSignalBroadcasts,
 } from "@/lib/pushSender";
@@ -364,3 +365,14 @@ describe("notifyHostRsvpPush", () => {
     }));
   });
 });
+
+  it("reserves a web alert only when an eligible target exists", async () => {
+    const reserve = vi.fn(async () => true);
+    const payload = { title: "Join request", body: "Open your crawl" };
+    await memoryPushTokenStore.writePlanOwner({ token: "native", platform: "ios" }, "crew-user", 1, undefined, undefined, 0);
+    expect((await notifyAccountOnWeb("crew-user", payload, reserve)).targeted).toBe(0);
+    expect(reserve).not.toHaveBeenCalled();
+    await memoryPushTokenStore.writePlanOwner({ token: "web", platform: "web" }, "crew-user", 1, undefined, undefined, 0);
+    expect((await notifyAccountOnWeb("crew-user", payload, reserve)).targeted).toBe(1);
+    expect(sendMock.mock.calls[0]?.[0]).toEqual(["web"]);
+  });

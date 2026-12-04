@@ -190,8 +190,7 @@ async function crewPushRecipient(
 }
 
 async function pushCrewAlert(crewId: string, userId: string, payload: PushPayload): Promise<PushDispatchSummary | null> {
-  if (await alertPushLimited(`crew-push:${crewId}:${userId}`)) return null;
-  return notifyAccountOnWeb(userId, payload);
+  return notifyAccountOnWeb(userId, payload, async () => !await alertPushLimited(`crew-push:${crewId}:${userId}`));
 }
 
 async function pushCrewJoinNotice(notice: CrewJoinNotice): Promise<void> {

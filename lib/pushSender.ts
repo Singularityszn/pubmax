@@ -300,9 +300,11 @@ export function __resetNightSignalBroadcasts(): void {
 export async function notifyAccountOnWeb(
   userId: string,
   payload: PushPayload,
+  beforeDelivery?: () => Promise<boolean>,
 ): Promise<PushDispatchSummary> {
-  const targets = await pushTokenStore().accountTargets([userId]);
-  return sendPushToTokens(targets.filter(({ platform }) => platform === "web"), payload);
+  const targets = (await pushTokenStore().accountTargets([userId])).filter(({ platform }) => platform === "web");
+  if (targets.length === 0 || (beforeDelivery && !await beforeDelivery())) return { ...EMPTY_SUMMARY };
+  return sendPushToTokens(targets, payload);
 }
 
 async function resolvePlanTokens(

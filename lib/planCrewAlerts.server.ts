@@ -38,27 +38,33 @@ async function sendPlanEditNotice(planId: string): Promise<void> {
     .update(`${canonicalBundledVenueId(start.venueId)}\n${state.plan.plan.startTime}`)
     .digest("hex");
   if (!await pushTokenStore().claimPlanStartAlert(planId, contentHash, start.venueId, state.plan.plan.startTime)) return;
-  const result = await notifyPlanUpdate(
-    { planId, reason: "start_changed", title, body, useCallerCopy: true },
-    async (userIds) => {
-      const allowed = await Promise.all([...new Set(userIds)].map(async (userId) => {
-        if (userId === host.userId) return null;
-        const recipient = await profiles.getByUserId(userId);
-        if (!hostProfile || !recipient) return userId;
-        return await messageNotificationSenderAllowed(hostProfile, recipient).catch(() => false) ? userId : null;
-      }));
-      return allowed.filter((userId): userId is string => userId !== null);
-    },
-    async () => {
-      const current = await planStateResult(planId);
-      const currentStart = current.ok && current.plan?.stops[0];
-      const matches = Boolean(currentStart && current.ok && current.plan &&
-        canonicalBundledVenueId(currentStart.venueId) === canonicalBundledVenueId(start.venueId) &&
-        current.plan.plan.startTime === state.plan!.plan.startTime);
-      return matches && !await alertPushLimited(`plan-edit-push:${planId}`, PLAN_EDIT_PUSH_LIMIT, PLAN_EDIT_PUSH_WINDOW_MS);
-    },
-  );
-  if (result.targeted === 0) await pushTokenStore().releasePlanStartAlert(planId, contentHash);
+  let deliveryAttempted = false;
+  try {
+    await notifyPlanUpdate(
+      { planId, reason: "start_changed", title, body, useCallerCopy: true },
+      async (userIds) => {
+        const allowed = await Promise.all([...new Set(userIds)].map(async (userId) => {
+          if (userId === host.userId) return null;
+          const recipient = await profiles.getByUserId(userId);
+          if (!hostProfile || !recipient) return userId;
+          return await messageNotificationSenderAllowed(hostProfile, recipient).catch(() => false) ? userId : null;
+        }));
+        return allowed.filter((userId): userId is string => userId !== null);
+      },
+      async () => {
+        const current = await planStateResult(planId);
+        const currentStart = current.ok && current.plan?.stops[0];
+        const matches = Boolean(currentStart && current.ok && current.plan &&
+          canonicalBundledVenueId(currentStart.venueId) === canonicalBundledVenueId(start.venueId) &&
+          current.plan.plan.startTime === state.plan!.plan.startTime);
+        if (!matches || await alertPushLimited(`plan-edit-push:${planId}`, PLAN_EDIT_PUSH_LIMIT, PLAN_EDIT_PUSH_WINDOW_MS)) return false;
+        deliveryAttempted = true;
+        return true;
+      },
+    );
+  } finally {
+    if (!deliveryAttempted) await pushTokenStore().releasePlanStartAlert(planId, contentHash);
+  }
 }
 
 export function deferPlanEditNotice(planId: string): void {

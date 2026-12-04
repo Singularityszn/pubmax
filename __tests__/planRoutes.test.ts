@@ -674,6 +674,27 @@ describe("Plan public HTTP contract", () => {
     expect(planEffects.send.mock.calls[0]![0]).toEqual([guest.handle]);
   });
 
+  it("releases a start claim when target lookup fails", async () => {
+    const { body } = await createPlan();
+    const id = body.plan.plan.id;
+    __seedMemoryOwnedProfile("plan_host", "plan-host-user");
+    const guest = __seedMemoryOwnedProfile("plan_guest", "plan-guest-user");
+    __setMemoryPlanOwnerUserId(id, "plan-host-user");
+    await memoryPlanStore.join(id, guest.handle, { userId: guest.userId! });
+    await memoryPushTokenStore.writePlanOwner({ token: guest.handle, platform: "web" }, guest.userId!, 1, guest.handle, undefined, 0);
+    const targetSpy = vi.spyOn(memoryPushTokenStore, "planTargets").mockRejectedValueOnce(new Error("lookup failed"));
+    try {
+      deferPlanEditNotice(id);
+      await finishPlanAlerts();
+      expect(planEffects.send).not.toHaveBeenCalled();
+      deferPlanEditNotice(id);
+      await finishPlanAlerts();
+      expect(planEffects.send).toHaveBeenCalledOnce();
+    } finally {
+      targetSpy.mockRestore();
+    }
+  });
+
   it("releases a rate-limited start so it can be sent later", async () => {
     const { body } = await createPlan();
     const id = body.plan.plan.id;
