@@ -88,6 +88,7 @@ beforeEach(() => {
   window.history.replaceState(null, "", "/plan");
   localStorage.setItem("pubmaxx:plan-route-draft:v1", JSON.stringify({
     stops: STOPS,
+    planAnchor: { venueId: "pub-a", source: "near", outcome: "route" },
     nightContext: {
       nightArea: "clapham",
       daypart: "evening",
@@ -152,6 +153,8 @@ it("keeps the edited stop count on the post-create metadata patch", async () => 
   const edit = buttonByText("Edit stops");
   expect(edit, document.body.textContent?.slice(0, 400)).not.toBeNull();
   await press(edit!);
+  expect(document.querySelector<HTMLButtonElement>('[aria-label="Remove The Anchor"]')?.disabled ?? true).toBe(true);
+  expect(document.querySelector<HTMLButtonElement>('[aria-label="Swap The Anchor"]')?.disabled ?? true).toBe(true);
   const remove = document.querySelector<HTMLButtonElement>('[aria-label="Remove The George"]');
   expect(remove).not.toBeNull();
   await press(remove!);
@@ -167,6 +170,7 @@ it("keeps the edited stop count on the post-create metadata patch", async () => 
   const patch = calls.find(([input, init]) => requestUrl(input) === `/api/plans/${PLAN_ID}` && init?.method === "PATCH");
   expect(post).toBeDefined();
   expect(JSON.parse(String(post?.[1]?.body)).context.stopCount).toBe(2);
+  expect(JSON.parse(String(post?.[1]?.body)).anchor).toEqual({ venueId: "pub-a", source: "near", outcome: "route" });
   expect(patch).toBeDefined();
   expect(JSON.parse(String(patch?.[1]?.body)).context.stopCount).toBe(2);
 });

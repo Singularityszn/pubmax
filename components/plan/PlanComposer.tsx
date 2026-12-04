@@ -3576,7 +3576,7 @@ function PlanComposerForm({
         cityId: acceptedCityId,
         stops: completeStops,
         groundingProof,
-        planAnchor: groundingProof ? planAnchor : null,
+        planAnchor,
         context: savedContext,
       });
       const attempt = await prepareCreateOperation(createPayload, signal);

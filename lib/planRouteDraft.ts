@@ -344,7 +344,7 @@ type CleanedRouteFields = Pick<
 type CleanedRouteIdentity = Pick<
   ParsedPlanRouteDraft["value"],
   "anchorVenueId" | "anchorSource" | "outcome"
-> & { anchored: boolean };
+>;
 
 function cleanRouteFields(
   value: Record<string, unknown>,
@@ -408,7 +408,7 @@ function cleanRouteIdentity(
     || (anchored && (!anchorVenueId || !anchorSource || stops[0]?.venueId !== anchorVenueId))
     || (!anchored && (anchorVenueId !== null || anchorSource !== null))
   ) return null;
-  return { anchorVenueId, anchorSource, outcome, anchored };
+  return { anchorVenueId, anchorSource, outcome };
 }
 
 function cleanEnvelopeValue(
@@ -444,9 +444,7 @@ function cleanEnvelopeValue(
     outcome: identity.outcome,
     ...fields,
     groundingProof: inspectedProof.groundingProof,
-    routeStale: value.routeStale === true
-      || inspectedProof.stale
-      || (identity.anchored && inspectedProof.groundingProof === null),
+    routeStale: value.routeStale === true || inspectedProof.stale,
   };
 }
 

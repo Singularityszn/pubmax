@@ -88,13 +88,6 @@ describe("POST /api/plans — anchored lock", () => {
   it("maps each proof failure to an explicit 422", async () => {
     const [encoded, signature] = anchorOnlyProof().split(".");
 
-    const missing = await create({ stops: [{ venueId: "venue-a", venueName: "A" }], anchor: ANCHOR });
-    expect(missing.status).toBe(422);
-    expect(await missing.json()).toMatchObject({
-      code: "PLAN_ANCHOR_PROOF_MISSING",
-      error: "We couldn't check this route. Draft it again and save.",
-    });
-
     const tampered = await create({
       stops: [{ venueId: "venue-a", venueName: "A" }],
       groundingProof: `${encoded}.${signature}x`,
@@ -112,14 +105,42 @@ describe("POST /api/plans — anchored lock", () => {
     expect(wrongOp.status).toBe(422);
     expect((await wrongOp.json()).code).toBe("PLAN_ANCHOR_PROOF_OPERATION_MISMATCH");
 
-    // Route-order mismatch: proof covers only venue-a, Plan submits a different set.
-    const mismatch = await create({
-      stops: [{ venueId: "venue-b", venueName: "B" }],
-      groundingProof: anchorOnlyProof(),
-      anchor: { venueId: "venue-b", source: "near", outcome: "anchor-only" },
+
+  });
+
+  it("persists an edited anchor and enforces it on later route updates", async () => {
+    const anchor = { venueId: "venue-a", source: "near", outcome: "route" };
+    const response = await create({
+      stops: [{ venueId: "venue-a" }, { venueId: "venue-b" }],
+      anchor,
     });
-    expect(mismatch.status).toBe(422);
-    expect((await mismatch.json()).code).toBe("PLAN_ANCHOR_PROOF_ROUTE_MISMATCH");
+    expect(response.status).toBe(201);
+    const created = await response.json();
+    expect(created.grounded).toBe(false);
+    expect(created.plan.plan.anchorVenueId).toBe("venue-a");
+    const planId = created.plan.plan.id;
+    const update = (stops: { venueId: string }[], revision: number) => PATCH(new Request(`${URL}/${planId}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ memberToken: created.memberToken, stops, expectedRouteRevision: revision }),
+    }), { params: Promise.resolve({ id: planId }) });
+    const accepted = await update([{ venueId: "venue-a" }, { venueId: "venue-c" }], 1);
+    expect(accepted.status).toBe(200);
+    const saved = await accepted.json();
+    expect(saved.plan.anchorVenueId).toBe("venue-a");
+    expect(saved.stops.map((stop: { venueId: string }) => stop.venueId)).toEqual(["venue-a", "venue-c"]);
+    expect((await update([{ venueId: "venue-b" }, { venueId: "venue-c" }], 2)).status).toBe(403);
+    expect((await create({ stops: [{ venueId: "venue-b" }], anchor }, "op-wrong-anchor")).status).toBe(422);
+  });
+
+  it("accepts an edited route with an earlier proof without claiming grounding", async () => {
+    const response = await create({
+      stops: [{ venueId: "venue-a" }, { venueId: "venue-b" }],
+      groundingProof: anchorOnlyProof(),
+      anchor: { venueId: "venue-a", source: "near", outcome: "route" },
+    });
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({ grounded: false, plan: { plan: { anchorVenueId: "venue-a" } } });
   });
 
   it("rejects malformed submitted anchor metadata instead of creating a generic Plan", async () => {

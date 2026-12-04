@@ -392,7 +392,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   For suggestions, choose **Suggest pubs**. A priced starter route appears when available. Choose **Plan it** to plan that night for your own date. To plan a different night, describe it first, such as "Quiet wine in Clapham for 2", and then choose **Plan it**. **Options** holds the stop picker, **£20 crawl**, **Dry round**, **Tonight near me** and the example nights. If no priced route is available, **Plan it** requires a description. **Step by step** opens the guided questions. Before adding a pub or description, **Make your own crawl** returns to manual planning.
 
-  To change a suggested route, choose **Edit stops**. You can then add, remove, reorder or swap pubs as in your own crawl. A route built around a pub you chose does not offer **Edit stops**.
+  To change a suggested route, choose **Edit stops**. You can then add, remove, reorder or swap pubs as in your own crawl. A route built around a pub you chose keeps Stop 1 fixed while you edit the other stops.
 
   On a saved crawl, the host chooses **Edit route** to add, remove, reorder or swap pubs. **Suggest swaps** offers alternatives when the crawl came from a description. Choose **Save route changes** to update the crawl for the crew. A crawl built around a chosen first pub keeps Stop 1 fixed while the host edits the other stops.
 
