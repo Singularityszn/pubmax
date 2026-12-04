@@ -59,7 +59,7 @@ beforeEach(() => {
   startPlanPushSession(null);
   startPlanPushSession("fake-a", "fake-session-a");
   fixture.user = "fake-a";
-  fixture.fetch.mockReset().mockImplementation(async (_url: string, init: RequestInit) => init.method ? Response.json({ ok: true, generation: init.method === "POST" ? 0 : 1 }) : Response.json({ off: false, messageEnabled: false }));
+  fixture.fetch.mockReset().mockImplementation(async (_url: string, init: RequestInit) => init.method ? Response.json({ ok: true, generation: init.method === "POST" ? 0 : 1 }) : Response.json({ off: false }));
   fixture.nativeToken = undefined;
   subscription = Promise.withResolvers<PushSubscription>();
   setupStarted = Promise.withResolvers<void>();
@@ -141,7 +141,7 @@ it("retries a failed settings load", async () => {
 it.each(([null, "ios", "android"] as const).flatMap(platform => [false, true].map(rejectOnAbort => ({ platform, rejectOnAbort }))))("detaches committed $platform ownership when settings closes, rejected response: $rejectOnAbort", async ({ platform, rejectOnAbort }) => {
   const response = Promise.withResolvers<Response>();
   fixture.fetch.mockImplementation(async (_url: string, init: RequestInit) => {
-    if (!init.method) return Response.json({ off: false, messageEnabled: false });
+    if (!init.method) return Response.json({ off: false });
     const body = JSON.parse(String(init.body));
     const input = { token: body.token, platform: body.platform };
     if (init.method === "POST") {

@@ -293,7 +293,14 @@ it("lets a message-only account turn Plan alerts off", async () => {
   const headers = { "content-type": "application/json", "x-user": user, authorization: `Bearer fake.${payload}.fake` };
   await memoryMessageNotificationStore.savePreferences(user, { enabled: true, preview: false });
   await memoryMessageNotificationStore.saveToken(user, "ios:abcd", session, 1);
-  expect(await (await GET(new Request(URL_BASE, { headers }))).json()).toEqual({ off: false, messageEnabled: true });
+  const followerFailure = vi.spyOn(memoryMessageNotificationStore, "followerTargets").mockRejectedValueOnce(new Error("unavailable"));
+  try {
+    const response = await GET(new Request(URL_BASE, { headers }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ off: false });
+  } finally {
+    followerFailure.mockRestore();
+  }
   expect((await PATCH(new Request(URL_BASE, { method: "PATCH", headers, body: JSON.stringify({ optOut: true }) }))).status).toBe(200);
   expect(await memoryMessageNotificationStore.planAlertTargets(user)).toEqual([]);
 });

@@ -89,9 +89,10 @@ export default function PlanPushPref(): React.JSX.Element | null {
     <p>Get updates about Plans you have joined.</p>
     <div className="accountHubActions">
       <Button type="button" variant="secondary" disabled={busy || !currentAccount} onClick={() => void updateAccount()}>{currentAccount?.off ? "Turn on Plan alerts" : "Turn off Plan alerts"}</Button>
-      <Button type="button" variant="secondary" disabled={busy || !currentAccount} onClick={() => void updateDevice()}>{deviceEnabled ? `Stop alerts on this ${device}` : `Get alerts on this ${device}`}</Button>
+      <Button type="button" variant="secondary" disabled={busy || !currentAccount} onClick={() => void updateDevice()}>{deviceEnabled ? `Remove this ${device} from Plan alerts` : `Add this ${device} to Plan alerts`}</Button>
       {loadFailed ? <Button type="button" variant="secondary" onClick={() => setLoadVersion(value => value + 1)}>Try again</Button> : null}
     </div>
+    <p>Phones with message alerts on also get Plan alerts. Use the Plan alerts switch to stop them everywhere.</p>
     {notice ? <p role="status">{notice}</p> : null}
   </div>;
 }

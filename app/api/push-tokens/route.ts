@@ -44,9 +44,8 @@ export async function GET(request: Request): Promise<Response> {
   const userId = await callerUserId(request);
   if (!userId || !messageNotificationSessionId(request, userId)) return publicApiError("Sign in to manage Plan alerts.", "UNAUTHENTICATED", 401);
   try {
-    const store = messageNotificationStore();
-    const [off, targets] = await Promise.all([store.planAlertsOff(userId), store.followerTargets(userId)]);
-    return jsonNoStore({ off, messageEnabled: targets.length > 0 });
+    const off = await messageNotificationStore().planAlertsOff(userId);
+    return jsonNoStore({ off });
   } catch {
     return publicApiError("Could not load Plan alerts.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
