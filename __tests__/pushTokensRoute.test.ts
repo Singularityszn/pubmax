@@ -34,6 +34,7 @@ vi.mock("@/lib/pintDrops", async (importOriginal) => {
 });
 
 import { DELETE, PATCH, POST } from "@/app/api/push-tokens/route";
+import { memoryMessageNotificationStore } from "@/lib/messageNotificationStore";
 import { __listMemoryPushTokens, __resetMemoryPushTokens, memoryPushTokenStore } from "@/lib/pushTokenStore";
 import { encodeWebPushSubscription } from "@/lib/webPushSubscription";
 
@@ -281,5 +282,25 @@ describe("Plan push ordering", () => {
     expect(await memoryPushTokenStore.accountTargets([user])).toEqual([]);
     expect(await memoryPushTokenStore.accountTargets([other])).toEqual([device]);
     expect(__listMemoryPushTokens()).toEqual([]);
+  });
+
+  it("records a Plan alert opt-out only when the person turns alerts off, and clears it on opt-in", async () => {
+    const user = "55555555-5555-4555-8555-555555555555";
+    const session = "66666666-6666-4666-8666-666666666666";
+    const payload = Buffer.from(JSON.stringify({ sub: user, session_id: session })).toString("base64url");
+    const headers = { "content-type": "application/json", "x-user": user, authorization: `Bearer fake.${payload}.fake` };
+    const device = { token: "fake-opt-out-device", platform: "ios" };
+    const detach = (sequence: number, optOut?: true) => PATCH(new Request(URL_BASE, {
+      method: "PATCH", headers, body: JSON.stringify({ ...device, expectedUserId: user, expectedSessionId: session, sequence, ...(optOut ? { optOut } : {}) }),
+    }));
+
+    expect((await post({ ...device, planUpdates: true, sequence: 1, generation: 0 }, headers)).status).toBe(200);
+    expect((await detach(2)).status).toBe(200);
+    expect(await memoryMessageNotificationStore.planAlertsOff(user)).toBe(false);
+    expect((await post({ ...device, planUpdates: true, sequence: 3, generation: 1 }, headers)).status).toBe(200);
+    expect((await detach(4, true)).status).toBe(200);
+    expect(await memoryMessageNotificationStore.planAlertsOff(user)).toBe(true);
+    expect((await post({ ...device, planUpdates: true, sequence: 5, generation: 2 }, headers)).status).toBe(200);
+    expect(await memoryMessageNotificationStore.planAlertsOff(user)).toBe(false);
   });
 });

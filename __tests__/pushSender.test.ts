@@ -41,6 +41,7 @@ import {
   __resetMemoryPushTokens,
 } from "@/lib/pushTokenStore";
 import { encodeWebPushSubscription } from "@/lib/webPushSubscription";
+import { memoryMessageNotificationStore } from "@/lib/messageNotificationStore";
 // The durable broadcast claim uses the real in-memory limiter (Supabase is
 // unconfigured in tests) — reset its bucket state between cases so a version
 // key never leaks across tests.
@@ -389,3 +390,38 @@ describe("notifyHostRsvpPush", () => {
     expect(sendMock).toHaveBeenCalledWith(["web"], payloads.web);
     expect(sendMock).toHaveBeenCalledWith(["native"], payloads.native);
   });
+
+describe("social alert targets", () => {
+  const session = "10000000-0000-4000-8000-000000000009";
+  const payloads = {
+    web: { title: "Join request", body: "Open your crawl" },
+    native: { title: "@crew_host", body: "Join request" },
+  };
+  async function bindMessagePhone(userId: string, token: string, enabled = true) {
+    await memoryMessageNotificationStore.savePreferences(userId, { enabled, preview: false });
+    await memoryMessageNotificationStore.saveToken(userId, `ios:${token}`, session, 1);
+  }
+
+  it("reaches a phone bound only for message alerts", async () => {
+    await bindMessagePhone("social-message-only", "a1b2c3");
+    expect((await notifyAccount("social-message-only", payloads)).targeted).toBe(1);
+    expect(sendMock).toHaveBeenCalledExactlyOnceWith(["a1b2c3"], payloads.native);
+  });
+
+  it("sends one alert to a phone bound in both registries", async () => {
+    await bindMessagePhone("social-both", "d4e5f6");
+    await memoryPushTokenStore.writePlanOwner({ token: "d4e5f6", platform: "ios" }, "social-both", 1, undefined, undefined, 0);
+    expect((await notifyAccount("social-both", payloads)).targeted).toBe(1);
+    expect(sendMock).toHaveBeenCalledExactlyOnceWith(["d4e5f6"], payloads.native);
+  });
+
+  it("skips message-bound phones after Plan alerts are turned off, and when message alerts are off", async () => {
+    await bindMessagePhone("social-opted-out", "abc123");
+    await memoryMessageNotificationStore.setPlanAlertsOff("social-opted-out", true);
+    expect((await notifyAccount("social-opted-out", payloads)).targeted).toBe(0);
+    await memoryMessageNotificationStore.setPlanAlertsOff("social-opted-out", false);
+    expect((await notifyAccount("social-opted-out", payloads)).targeted).toBe(1);
+    await bindMessagePhone("social-alerts-off", "def456", false);
+    expect((await notifyAccount("social-alerts-off", payloads)).targeted).toBe(0);
+  });
+});
