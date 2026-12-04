@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type APIRequestContext } from "@playwright/test";
+import type { APIRequestContext } from "@playwright/test";
+import { expect, test } from "./helpers/ownClientIp";
 import { assertPrivateResponses } from "./helpers/privacyResponse";
 
 const anchorId = "venue-11e0hkh";
