@@ -1,3 +1,5 @@
+import { createHmac } from "node:crypto";
+
 import { expect, type Page } from "@playwright/test";
 import type { DeviceAccountRecord } from "../../lib/deviceAccountSessions";
 
@@ -47,6 +49,15 @@ const WHICH_ACCOUNT_KEY = "__e2e_signed_in_account";
 const DEVICE_HANDLE_KEY = "pubmax_handle";
 const RESUME_COOKIE = "pubmax_session_resume";
 const SESSION_HINT = "e2e-session-hint";
+const READ_COOKIE = "pubmax_session_read";
+
+function signedReadCredential(account: Account): string {
+  const secret = process.env.PUBMAX_E2E_SOCIAL_SIGNING_SECRET;
+  if (!secret || Buffer.byteLength(secret) < 32) throw new Error("The browser fixture needs its test signing secret.");
+  const claims = base64url(JSON.stringify({ v: 1, uid: account.id, exp: Date.now() + 60 * 60 * 1000 }));
+  const signature = createHmac("sha256", secret).update(`auth-read:v1:${claims}`).digest("base64url");
+  return `${claims}.${signature}`;
+}
 
 export type Stub = {
   /** Whose session the init script installs on the next document. */
@@ -178,6 +189,13 @@ export async function installAuthDoubles(
           ? ((request.postDataJSON() ?? {}) as { action?: string })
           : null;
       if (body?.action === "persist") {
+        const account = accountForBearer(request.headers().authorization);
+        if (account) {
+          await page.context().addCookies([{
+            name: READ_COOKIE, value: signedReadCredential(account),
+            domain: new URL(request.url()).hostname, path: "/", httpOnly: true,
+          }]);
+        }
         await route.fulfill({
           status: 200,
           contentType: "application/json",
@@ -429,19 +447,18 @@ export async function gotoUnstoredProfile(page: Page, path: string): Promise<voi
 
 /**
  * A signed-in browser carries the durable session cookie on its next document.
- * The keyless server cannot verify it, so the account gate defers to the
- * browser. Opaque, so a spec reading the real cookie still waits for it.
+ * The keyless server verifies the fixture credential with the test signing key.
  */
-export async function addSessionHint(page: Page, url: string): Promise<void> {
+export async function addSessionHint(page: Page, url: string, key: AccountKey = "A"): Promise<void> {
   await page.context().addCookies([
-    { name: RESUME_COOKIE, value: SESSION_HINT, domain: new URL(url).hostname, path: "/" },
+    { name: READ_COOKIE, value: signedReadCredential(ACCOUNTS[key]), domain: new URL(url).hostname, path: "/", httpOnly: true },
   ]);
 }
 
 /** Seed the browser as if the account key had signed in before the first load. */
 export async function seedSignedIn(page: Page, key: AccountKey): Promise<void> {
   await page.goto("/today");
-  await addSessionHint(page, page.url());
+  await addSessionHint(page, page.url(), key);
   await page.evaluate(
     ({ whichKey, value }) => window.localStorage.setItem(whichKey, value),
     { whichKey: WHICH_ACCOUNT_KEY, value: key },

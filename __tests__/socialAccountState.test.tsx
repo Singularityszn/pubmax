@@ -88,6 +88,39 @@ describe("the server's account answer for Vibes and Social", () => {
     expect(await readSocialAccountState()).toBe("ready");
   });
 
+  it("seeds the browser fixture only in the isolated keyless test environment", async () => {
+    vi.stubEnv("PUBMAX_E2E_KEYLESS", "1");
+    vi.stubEnv("PUBMAX_E2E_SOCIAL_FIXTURE", "1");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://pubmaxx-e2e.supabase.co");
+    vi.stubEnv("SUPABASE_URL", "");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    vi.stubEnv("VERCEL_ENV", "");
+    vi.stubEnv("VERCEL", "");
+    request.cookie = signedInCookie();
+    expect(await readSocialAccountState()).toBe("ready");
+  });
+
+  it.each([
+    ["PUBMAX_E2E_SOCIAL_FIXTURE", "0"],
+    ["PUBMAX_E2E_KEYLESS", "0"],
+    ["NEXT_PUBLIC_SUPABASE_URL", "https://production.supabase.co"],
+    ["SUPABASE_URL", "https://production.supabase.co"],
+    ["SUPABASE_SERVICE_ROLE_KEY", "service-key"],
+    ["VERCEL_ENV", "production"],
+    ["VERCEL", "1"],
+  ])("does not seed the browser profile when %s is %s", async (key, value) => {
+    vi.stubEnv("PUBMAX_E2E_KEYLESS", "1");
+    vi.stubEnv("PUBMAX_E2E_SOCIAL_FIXTURE", "1");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://pubmaxx-e2e.supabase.co");
+    vi.stubEnv("SUPABASE_URL", "");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+    vi.stubEnv("VERCEL_ENV", "");
+    vi.stubEnv("VERCEL", "");
+    vi.stubEnv(key, value);
+    request.cookie = signedInCookie();
+    expect(await readSocialAccountState()).not.toBe("ready");
+  });
+
   it("says it could not check when the profile read fails", async () => {
     request.cookie = signedInCookie();
     vi.spyOn(profileStore(), "getByUserId").mockRejectedValue(new Error("storage down"));
