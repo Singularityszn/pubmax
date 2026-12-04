@@ -1,5 +1,5 @@
 
-import { CLASSIC_PLAN_INVITE_TOKEN_PATTERN, ONE_USE_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
+import { isClassicPlanInviteToken, ONE_USE_PLAN_INVITE_TOKEN_PATTERN } from "@/lib/planCrewInviteUrl";
 import { safeStorageGet, safeStorageRemove } from "@/lib/safeStorage";
 
 export const PLAN_INVITE_JOIN_HOLD_PREFIX = "pubmax:plan-invite-join:v1:";
@@ -14,16 +14,19 @@ function holdKey(planId: string): string | null {
   return planId ? `${PLAN_INVITE_JOIN_HOLD_PREFIX}${planId}` : null;
 }
 
-function isJoinToken(token: unknown): token is string {
-  return typeof token === "string" && (CLASSIC_PLAN_INVITE_TOKEN_PATTERN.test(token) || ONE_USE_PLAN_INVITE_TOKEN_PATTERN.test(token));
+function canonicalJoinToken(token: unknown): string | null {
+  if (isClassicPlanInviteToken(token)) return token.trim().toLowerCase();
+  if (typeof token === "string" && ONE_USE_PLAN_INVITE_TOKEN_PATTERN.test(token.trim())) return token.trim();
+  return null;
 }
 
 function parseHold(raw: string): Hold | null {
   try {
     const hold = JSON.parse(raw) as Partial<Hold> | null;
-    if (!hold || !isJoinToken(hold.token) || typeof hold.at !== "number") return null;
+    const token = hold ? canonicalJoinToken(hold.token) : null;
+    if (!hold || !token || typeof hold.at !== "number") return null;
     if (hold.accountId !== null && (typeof hold.accountId !== "string" || !hold.accountId)) return null;
-    return { token: hold.token, accountId: hold.accountId, at: hold.at };
+    return { token, accountId: hold.accountId, at: hold.at };
   } catch {
     return null;
   }
@@ -37,9 +40,10 @@ export function holdPlanInviteJoin(
   now: number,
 ): boolean {
   const key = holdKey(planId);
-  if (!key || !isJoinToken(token) || !storage) return false;
+  const canonical = canonicalJoinToken(token);
+  if (!key || !canonical || !storage) return false;
   try {
-    const value = JSON.stringify({ token, accountId: accountId || null, at: now });
+    const value = JSON.stringify({ token: canonical, accountId: accountId || null, at: now });
     storage.setItem(key, value);
     return storage.getItem(key) === value;
   } catch {
