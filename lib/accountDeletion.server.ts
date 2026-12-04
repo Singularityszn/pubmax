@@ -351,6 +351,17 @@ export async function deleteOwnAccount(
   }
   const hasApple = await appleIdentityBeforeDelete(id, deps);
 
+  try {
+    if (profile) {
+      const evidence = new Set(await deps.evidenceCoverKeys(profile.id));
+      keys = keys.filter((key) => !evidence.has(key));
+    }
+    for (const batch of removalBatches(keys)) await deps.removeObjects(batch);
+  } catch (err) {
+    log("error", "account.delete_failed", { stage: "objects_not_removed", reason: failureReason(err) });
+    return "unavailable";
+  }
+
   let outcome: AccountDeletionOutcome;
   try {
     const { error } = await deps.deleteAuthUser(id);
@@ -366,32 +377,6 @@ export async function deleteOwnAccount(
       log("error", "account.delete_failed", { stage: "auth", reason: failureReason(err) });
       return "unavailable";
     }
-  }
-
-  try {
-    if (profile) {
-      const evidence = new Set(await deps.evidenceCoverKeys(profile.id));
-      keys = keys.filter((key) => !evidence.has(key));
-    }
-    const batches = removalBatches(keys);
-    for (const [index, batch] of batches.entries()) {
-      try {
-        await deps.removeObjects(batch);
-      } catch (err) {
-        log("error", "account.delete_objects_orphaned", {
-          stage: "objects_not_removed",
-          objectPaths: batches.slice(index).flat(),
-          reason: failureReason(err),
-        });
-        break;
-      }
-    }
-  } catch (err) {
-    log("error", "account.delete_objects_orphaned", {
-      stage: "evidence_unreadable",
-      objectPaths: keys,
-      reason: failureReason(err),
-    });
   }
 
   if (outcome === "deleted" && hasApple) await revokeAppleAfterDelete(options.appleToken ?? null, deps);
