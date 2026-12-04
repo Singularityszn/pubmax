@@ -197,7 +197,10 @@ it("keeps an edited anchored route and its stop count after reload", async () =>
   expect(JSON.parse(String(post?.[1]?.body)).context.stopCount).toBe(2);
   expect(JSON.parse(String(post?.[1]?.body)).anchor).toEqual({ venueId: "pub-a", source: "near", outcome: "route" });
   expect(patches).toHaveLength(1);
-  expect(JSON.parse(String(patches[0][1]?.body)).context.stopCount).toBe(2);
+  const patch = patches.at(0);
+  expect(patch).toBeDefined();
+  if (!patch) throw new Error("The metadata patch was not sent");
+  expect(JSON.parse(String(patch[1]?.body)).context.stopCount).toBe(2);
 });
 
 it("saves an anchor-only draft after adding a pub and reloading", async () => {

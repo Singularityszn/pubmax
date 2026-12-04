@@ -4294,7 +4294,8 @@ export default function PlanComposer({ starter = null, areaTimeFits = null }: {
     } catch { return null; }
   }, [records, accountGeneration]);
   const acceptedOwner = useMemo(() => records
-    ? { ...records, identity: recovery?.routeWins ? null : recovery?.handoff?.acceptedAnchor ?? null } : null, [records, recovery]);
+    ? { ...records, identity: recovery?.routeWins && !recovery.route.route?.groundingProof
+      ? null : recovery?.handoff?.acceptedAnchor ?? null } : null, [records, recovery]);
   const recoveredDraft = recovery?.recoveredDraft ?? null;
   const recoveredRouteDraft = recovery?.route.route ?? null;
   const handoff = recovery?.handoff ?? null;
