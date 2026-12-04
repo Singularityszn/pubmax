@@ -272,7 +272,7 @@ A guest reply that becomes Going also alerts the host on web Plan alert devices
 only. The [permission matrix](security/PERMISSION_MATRIX.md) owns that rule.
 Migration 0294 adds the reply status check and the host target read, and has
 a rollback. Without it, the reply saves and the host gets no alert.
-Migration 0282 stores the device binding. Migration 0295 adds the account target read for host-edit
+Migration 0282 stores the device binding. Migration 0298 adds the account target read for host-edit
 and Crew pushes, and stores the last host-edit push of each Plan. Both migrations have
 rollbacks. Applying a migration and deploying require separate captain
 instructions.

@@ -77,7 +77,7 @@ describe.skipIf(postgresSkipReason() !== null)("host RSVP delivery storage", () 
         expect(db().sql(`select has_function_privilege('${role}', 'public.${signature}', 'EXECUTE')`)).toBe("f");
       }
     }
-    const accountTargets = "20261203150000_0295_account_push_targets.sql";
+    const accountTargets = "20261203150000_0298_account_push_targets.sql";
     db().applyFile(join(migrations, accountTargets));
     expect(db().sql(`select token from public.plan_push_account_web_targets('${host}')`)).toBe("host-web");
     db().applyFile(join(migrations, "rollback", accountTargets.replace(".sql", "_rollback.sql")));
