@@ -248,7 +248,7 @@ begin
     end if;
   end if;
   v_member := pubmax_private.reconcile_account_invite_seat(p_plan_id,p_user_id,p_submitter_hash,p_joined_at);
-  if p_status = 'going' and v_member is not null and not v_was_update then
+  if v_member is not null and not v_was_update and (p_status = 'going' or p_existing_member_id is not null) then
     insert into public.plan_invite_rsvps(plan_id,submitter_hash,display_name,status,member_id,updated_at)
       values(p_plan_id,p_submitter_hash,p_display_name,p_status,v_member,p_joined_at);
   end if;

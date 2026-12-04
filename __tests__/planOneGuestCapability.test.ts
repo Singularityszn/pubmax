@@ -42,7 +42,7 @@ import { POST as DECIDE } from "@/app/api/plans/[id]/proposals/[proposalId]/deci
 import { POST as VOTE } from "@/app/api/plans/[id]/proposals/[proposalId]/votes/route";
 import { POST as REDEEM } from "@/app/api/plans/[id]/invites/redeem/route";
 import { POST as ROTATE } from "@/app/api/plans/[id]/invite-rotate/route";
-import { DELETE as REMOVE_RSVP } from "@/app/api/plans/[id]/invite-rsvp/route";
+import { POST as MEMBER_RSVP, DELETE as REMOVE_RSVP } from "@/app/api/plans/[id]/invite-rsvp/route";
 import { POST as PUBLIC_RSVP } from "@/app/api/invite/[token]/rsvp/route";
 import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { __resetMemoryRsvps } from "@/lib/planInviteRsvpStore";
@@ -119,6 +119,28 @@ describe("one guest capability through the host's classic link", () => {
     const secondMember = await planMemberIdentity(planId, secondBody.memberToken);
     expect(secondMember?.memberId).toBe(firstMember?.memberId);
     expect((await memoryPlanStore.get(planId))?.crew).toHaveLength(2);
+  });
+
+  it.each(["going", "maybe", "declined"] as const)("accepts a first %s reply after joining", async (status) => {
+    const { planId, inviteToken } = await hostWithClassicLink();
+    const headers = await accountWithHandle("first_reply_guest");
+    const joined = await JOIN(new Request(`${URL}/${planId}/join`, {
+      method: "POST", headers: { ...headers, "idempotency-key": `first-reply-${crypto.randomUUID()}` },
+      body: JSON.stringify({ inviteToken }),
+    }), ctx(planId));
+    expect(joined.status).toBe(200);
+    const { memberToken } = await joined.json() as { memberToken: string };
+    const response = await MEMBER_RSVP(new Request(`${URL}/${planId}/invite-rsvp`, {
+      method: "POST", headers, body: JSON.stringify({ inviteToken, memberToken, status }),
+    }), ctx(planId));
+    expect(response.status).toBe(200);
+    const body = await response.json() as { isUpdate: boolean; memberToken?: string };
+    expect(body.isUpdate).toBe(false);
+    expect((await memoryPlanStore.get(planId))?.crew).toHaveLength(status === "going" ? 2 : 1);
+    if (status === "going") {
+      expect((await planMemberIdentity(planId, body.memberToken))?.memberId)
+        .toBe((await planMemberIdentity(planId, memberToken))?.memberId);
+    }
   });
 
   it("keeps one account seat when two joins arrive together", async () => {
