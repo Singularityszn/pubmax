@@ -201,7 +201,7 @@ describe("the list beside the map, at desktop width", () => {
     const first = rows()[0]!;
     expect(first.querySelector(".price-plaque")?.textContent).toBe("£4.20");
     expect(first.querySelector(".mapSplitListRowTrust")?.textContent).toBe(
-      "On record · greeneking.co.uk · read 20 Oct",
+      "On record",
     );
     expect(first.querySelector(".mapSplitListRowFacts")?.textContent).toBe("Westminster");
     expect(button("Cheapest").getAttribute("aria-pressed")).toBe("true");

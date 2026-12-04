@@ -132,7 +132,7 @@ export async function publishStagedDirectory({
         })),
       };
   if (extraFiles.includes("curated-reviewed-keys.json")) {
-    nextManifest.curatedReviewedKeysHash = createHash("sha256")
+    nextManifest.curatedReviewedLookupDigest = createHash("sha256")
       .update(await readFile(path.join(stagedDir, "curated-reviewed-keys.json")))
       .digest("hex");
   }

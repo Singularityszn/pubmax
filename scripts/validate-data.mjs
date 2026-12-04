@@ -1,3 +1,4 @@
+import { validateCuratedReviewedLookup } from "./lib/validateCuratedReviewedLookup.mjs";
 import { legacyOsmVenueKind, venueKindCorrectionKey } from "../lib/legacyOsmVenueKind.mjs";
 import { cleanVenueName, curatedVenueNameErrors } from "../lib/curatedVenueName.mjs";
 import { applySlimListingPrices, expandFairPintPin } from "../lib/slimListingPrices.mjs";
@@ -2371,23 +2372,13 @@ function validateUkBaseShards() {
     console.log(`FAIL ${name}: missing/broken manifest (${e.message})`);
     return { ok: false, count: 0 };
   }
-
   const {
     errors: manifestErrors,
     shards,
     urlPrefix,
   } = validateUkBaseManifestShape(manifest);
   addUkBaseErrors(errs, manifestErrors);
-  try {
-    const lookup = readFileSync(join(UK_BASE_DIR, "curated-reviewed-keys.json"));
-    const digest = createHash("sha256").update(lookup).digest("hex");
-    if (manifest.curatedReviewedKeysHash !== digest) {
-      errs.add("curated reviewed lookup does not match the manifest");
-    }
-  } catch (e) {
-    errs.add(`curated reviewed lookup could not be read (${e.message})`);
-  }
-
+  addUkBaseErrors(errs, validateCuratedReviewedLookup(UK_BASE_DIR, manifest));
   // Files on disk must match the manifest exactly: an orphan is dead weight in
   // the repo, and a missing one is a 404 mid-pan.
   const jsonFiles = listUkBaseJsonFiles(UK_BASE_DIR);

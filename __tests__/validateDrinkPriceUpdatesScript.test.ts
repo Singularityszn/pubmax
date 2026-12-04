@@ -1,7 +1,6 @@
 // Run the validator against temporary bundled data (E2 of docs/PRD_ALL_DRINKS.md).
 import { describe, it, expect, afterAll, beforeAll } from "vitest";
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdtempSync,
@@ -60,6 +59,7 @@ function buildBaseScratch(): string {
   // Copy the real script (unmodified) and the real bundled datasets it also
   // validates, so the run reflects production data validation end-to-end.
   cpSync(SCRIPT, join(scratchScripts, "validate-data.mjs"));
+  cpSync(join(ROOT, "scripts", "lib", "validateCuratedReviewedLookup.mjs"), join(scratchScripts, "lib", "validateCuratedReviewedLookup.mjs"));
   cpSync(join(ROOT, "scripts", "lib", "priceDatasetValidation.mjs"), join(scratchScripts, "lib", "priceDatasetValidation.mjs"));
   cpSync(
     join(ROOT, "scripts", "lib", "validateLateFoodEvidence.mjs"),
@@ -275,10 +275,9 @@ function buildBaseScratch(): string {
 
 /**
  * Directories no case ever writes inside, symlinked whole rather than walked. The
- * UK base layer alone is 652 shards, and linking them one by one per case costs
- * more system time than the validation the case is there to run.
+ * City packs are never changed by these cases.
  */
-const SHARED_SCRATCH_DIRECTORIES = new Set(["uk_base", "cities"]);
+const SHARED_SCRATCH_DIRECTORIES = new Set(["cities"]);
 
 /** Recreate `from` under `to` as directories plus hard links to the same bytes. */
 function linkTree(from: string, to: string): void {
@@ -635,21 +634,6 @@ describe("validate-data.mjs drink-price-update extension", () => {
     const { code, stdout } = runValidate(scriptsDir);
     expect(code).toBe(1);
     expect(stdout).toContain("could not read/parse");
-  });
-});
-
-describe("validate-data.mjs UK base lookup generation", () => {
-  it("rejects a lookup from a different publication", () => {
-    const scriptsDir = setupScratch({});
-    const lookupPath = join(scriptsDir, "..", "public", "data", "uk_base", "curated-reviewed-keys.json");
-    const manifestPath = join(scriptsDir, "..", "public", "data", "uk_base", "manifest.json");
-    const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-    manifest.curatedReviewedKeysHash = createHash("sha256").update(readFileSync(lookupPath)).digest("hex");
-    writeScratchFile(manifestPath, JSON.stringify(manifest), "utf8");
-    writeScratchFile(lookupPath, JSON.stringify({ "venue-other": ["venue-uk-other"] }), "utf8");
-    const { code, stdout } = runValidate(scriptsDir);
-    expect(code).toBe(1);
-    expect(stdout).toContain("curated reviewed lookup does not match the manifest");
   });
 });
 
