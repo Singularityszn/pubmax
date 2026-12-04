@@ -20,7 +20,6 @@
 
 import { admin, isForeignKeyViolation, isMissingDatabaseFunction, isUniqueViolation, selectStore } from "@/lib/storeBackend";
 import { cleanCrewName } from "@/lib/crew";
-import { claimPlanMembership } from "@/lib/planCrewIdentity";
 import { GUEST_LIST_DISPLAY_CAP, isPublicRsvpStatus, RSVP_PLAN_CEILING, type PlanInviteGuest, type PlanInviteRsvpSummary, type RsvpStatus } from "@/lib/planInvite";
 import {
   grantMemoryPlanCollaboration,
@@ -119,7 +118,7 @@ export type PlanInviteRsvpStore = {
    * a brand-new guest, sourced from the existence check the write already
    * makes rather than a second query.
    */
-  upsert(planId: string, submitterHash: string, displayName: string, status: RsvpStatus, existingMembership?: ExistingPlanInviteMembership, userId?: string): Promise<PlanInviteRsvpUpsertResult>;
+  upsert(planId: string, submitterHash: string, displayName: string, status: RsvpStatus, existingMembership?: ExistingPlanInviteMembership): Promise<PlanInviteRsvpUpsertResult>;
   /** Current RSVP summary for a plan's invite page. */
   summarize(planId: string): Promise<PlanInviteRsvpSummary>;
   /** Host-only removal of one guest's RSVP row. No-op if already gone. */
@@ -151,7 +150,7 @@ async function grantInviteSeatCollaboration(planId: string, memberId: string): P
 }
 
 export const supabaseRsvpStore: PlanInviteRsvpStore = {
-  async upsert(planId, submitterHash, displayName, status, existingMembership, userId) {
+  async upsert(planId, submitterHash, displayName, status, existingMembership) {
     if (existingMembership?.identity.role === "host") throw new PlanHostCannotRsvpError(planId);
     const membershipKey = `invite-rsvp:${submitterHash}`;
     const memberToken = planIdempotencyDigest(`plan-join-token:${planId}`, membershipKey);
@@ -187,10 +186,6 @@ export const supabaseRsvpStore: PlanInviteRsvpStore = {
     if (outcome === "forbidden") throw new PlanInviteMembershipMismatchError(planId);
     if (outcome !== "saved") throw new Error("Invite RSVP membership write failed");
     const seatId = typeof result.member_id === "string" ? result.member_id : null;
-    if (status === "going" && seatId && userId) {
-      const claim = await claimPlanMembership(planId, seatId, userId);
-      if (claim !== "claimed" && claim !== "already_claimed") throw new PlanInviteMembershipMismatchError(planId);
-    }
     const collaborationAuthorized = status === "going" && seatId
       ? existingMembership?.identity.collaborationAuthorized === true
         || await grantInviteSeatCollaboration(planId, seatId)
@@ -247,7 +242,7 @@ inviteRsvpMemory.rsvps ??= new Map();
 const memoryRsvps = inviteRsvpMemory.rsvps;
 
 const memoryRsvpStore: PlanInviteRsvpStore = {
-  async upsert(planId, submitterHash, displayName, status, existingMembership, userId) {
+  async upsert(planId, submitterHash, displayName, status, existingMembership) {
     if (existingMembership?.identity.role === "host") throw new PlanHostCannotRsvpError(planId);
     const byPlan = memoryRsvps.get(planId) ?? new Map();
     memoryRsvps.set(planId, byPlan);
@@ -264,11 +259,6 @@ const memoryRsvpStore: PlanInviteRsvpStore = {
       if (joinedMembership.error === "not_found") throw new UnknownPlanError(planId);
       if (joinedMembership.error === "full") throw new PlanCrewFullError(planId);
       throw new Error(`Could not create RSVP membership: ${joinedMembership.error}`);
-    }
-    const seatId = existingMembership?.identity.memberId ?? (joinedMembership?.ok ? joinedMembership.memberId : undefined);
-    if (status === "going" && seatId && userId) {
-      const claim = await claimPlanMembership(planId, seatId, userId);
-      if (claim !== "claimed" && claim !== "already_claimed") throw new PlanInviteMembershipMismatchError(planId);
     }
     if (status !== "going" && existing?.memberId) {
       if (!removeMemoryPlanInviteRsvpMember(planId, existing.memberId)) {
