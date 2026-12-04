@@ -8,9 +8,10 @@ const authState = vi.hoisted(() => ({
   current: {} as Record<string, unknown>,
 }));
 
-const navigationState = vi.hoisted(() => ({ pathname: "/login" }));
+const navigationState = vi.hoisted(() => ({ pathname: "/login", search: "" }));
 vi.mock("next/navigation", () => ({
   usePathname: () => navigationState.pathname,
+  useSearchParams: () => new URLSearchParams(navigationState.search),
 }));
 
 const deviceState = vi.hoisted(() => ({
@@ -75,6 +76,7 @@ function settleOnboarding(): Promise<void> {
 
 beforeEach(() => {
   navigationState.pathname = "/login";
+  navigationState.search = "";
   authState.current = {
     user: { id: "user-a" },
     session: { user: { id: "user-a" }, access_token: "token-a" },
@@ -107,6 +109,28 @@ afterEach(async () => {
 });
 
 describe("AccountOnboarding cold-open identity race", () => {
+  it("keeps public discovery open and asks for a handle on Social", async () => {
+    requestState.responses = [Response.json({ complete: false })];
+    authState.current.identityResolved = true;
+    navigationState.pathname = "/social";
+    navigationState.search = "tab=discover";
+
+    await commit(() => root?.render(createElement(AccountOnboarding)));
+    await settleOnboarding();
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+
+    for (const pathname of ["/discover", "/drinks"]) {
+      navigationState.pathname = pathname;
+      await commit(() => root?.render(createElement(AccountOnboarding)));
+      expect(container.querySelector('[role="dialog"]')).toBeNull();
+    }
+
+    navigationState.pathname = "/social";
+    navigationState.search = "";
+    await commit(() => root?.render(createElement(AccountOnboarding)));
+    expect(container.querySelector('[role="dialog"]')).not.toBeNull();
+  });
+
   it("claims with the keyboard submit action and returns the search question", async () => {
     vi.useFakeTimers();
     const question = "quiet pub with a fire near soho";

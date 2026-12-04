@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -37,6 +37,7 @@ import { normalizeHandle } from "@/lib/profiles";
 import { assessPubmaxxHandle } from "@/lib/pubmaxxIdentity";
 import { useReconnectRecovery } from "@/lib/useReconnectRecovery";
 import { accountClaimReturnToFromUrl, isCrewPagePath } from "@/lib/accountClaimReturnTo";
+import { parseSocialShellSearch } from "@/lib/socialShell";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 
 import "./accountOnboarding.css";
@@ -226,8 +227,11 @@ function AccountOnboardingForUser({
   identityResolved: boolean;
 } & AccountOnboardingProps): React.JSX.Element | null {
   const pathname = usePathname();
-  // A crew preview sends the visitor to claim a handle only when they ask to join.
-  const claimDeferred = pathname === AUTH_ACCOUNT_BANNED_TERMS_PATH || isCrewPagePath(pathname);
+  const searchParams = useSearchParams();
+  const socialState = pathname === "/social" ? parseSocialShellSearch(searchParams.toString()) : null;
+  const claimDeferred = pathname === AUTH_ACCOUNT_BANNED_TERMS_PATH || isCrewPagePath(pathname)
+    || pathname === "/discover" || pathname === "/drinks"
+    || (socialState?.valid === true && socialState.tab === "discover");
   const { user, signOut, switchAccount } = useAuth();
   const deviceAccounts = useDeviceAccounts();
   const [status, setStatus] = useState<
