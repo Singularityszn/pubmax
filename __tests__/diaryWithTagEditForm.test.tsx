@@ -7,11 +7,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // untag control, and a new @handle goes in one field. Save sends the ids taken
 // off and the raw field, and nothing when neither changed.
 
+const navigate = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: navigate }) }));
 const authedActionFetch = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/authedFetch", () => ({ authedFetch: vi.fn(), authedActionFetch }));
 vi.mock("@/lib/venueMapUrl", () => ({ venueMapUrl: (id: string) => `/map/${id}` }));
 
 import { DiaryEntryRow } from "@/components/diary/DiaryList";
+import { readPlanDraftEnvelope } from "@/lib/planDraft";
 import type { DiaryEntryDTO } from "@/lib/diary";
 
 const SAM_TAG = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
@@ -45,6 +48,9 @@ beforeEach(() => {
   document.body.append(container);
   root = createRoot(container);
   authedActionFetch.mockReset();
+  navigate.mockReset();
+  sessionStorage.clear();
+  localStorage.clear();
 });
 
 afterEach(() => {
@@ -104,4 +110,17 @@ describe("Who you were with, on the diary edit form", () => {
     expect(sent).not.toHaveProperty("withRemove");
     expect(onChanged).toHaveBeenCalledWith(expect.anything(), false);
   });
+});
+
+
+it("starts a manual Plan with only the diary pub", async () => {
+  const privateEntry = { ...ENTRY, review: "Owner only", rating: 5 as const };
+  await act(async () => root.render(createElement(DiaryEntryRow, { entry: privateEntry, onChanged: () => {}, onRemoved: () => {} })));
+  await act(async () => button("Plan another visit to The Dove").click());
+  expect(navigate).toHaveBeenCalledWith("/plan");
+  expect(readPlanDraftEnvelope(sessionStorage)?.draft).toEqual({
+    title: "", creatorName: "", startTime: "", conciergeQuery: "", entryMode: "manual",
+    stops: [{ key: 1, venueId: "venue-1", venueName: "The Dove" }],
+  });
+  expect(authedActionFetch).not.toHaveBeenCalled();
 });
