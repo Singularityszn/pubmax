@@ -29,6 +29,10 @@ An agent sets one lifecycle label on its own pull request and moves it as the wo
 - `pr:needs-captain`: the pull request needs the captain's decision, or it is blocked.
 - `pr:in-merge-queue`: the pull request is in the merge queue.
 - `needs-deploy-step`: a migration must be applied at deploy. Set it beside `migration`.
+- `security`: the pull request changes security.
+- `performance`: the pull request changes performance.
+- `dependencies`: the pull request changes dependencies.
+- `needs-tests`: the pull request needs additional tests.
 
 Area labels say which part of the product a pull request touches. Set every one that applies.
 
@@ -47,4 +51,10 @@ and description of a label that exists and creates one that does not.
 
 ```sh
 node scripts/ci/pr-labels.mjs sync Singularityszn/pubmax
+```
+
+To apply automatic labels to every open pull request, run:
+
+```sh
+node scripts/ci/pr-labels.mjs backfill Singularityszn/pubmax
 ```

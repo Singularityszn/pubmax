@@ -27,6 +27,10 @@ export const LABELS = [
   { name: "pr:ready", color: "0E8A16", description: "Every gate passed. Waits for the captain to merge" },
   { name: "pr:needs-captain", color: "D93F0B", description: "Needs the captain's decision, or is blocked" },
   { name: "pr:in-merge-queue", color: "1D76DB", description: "In the merge queue" },
+  { name: "security", color: "B60205", description: "Security-related change" },
+  { name: "performance", color: "D4C5F9", description: "Performance-related change" },
+  { name: "dependencies", color: "0366D6", description: "Dependency-related change" },
+  { name: "needs-tests", color: "FBCA04", description: "Needs additional tests" },
   { name: "social", color: "C5DEF5", description: "Area: friends, crews and sharing" },
   { name: "plans", color: "C5DEF5", description: "Area: Plan and nights out" },
   { name: "prices", color: "C5DEF5", description: "Area: prices, Pint Drops and price data" },
@@ -82,12 +86,19 @@ function sync(repo) {
   }
 }
 
+function backfill(repo) {
+  const numbers = gh(["api", "--paginate", `repos/${repo}/pulls?state=open&per_page=100`, "--jq", ".[].number"])
+    .split("\n").filter(Boolean);
+  for (const number of numbers) apply(repo, number);
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [command, repo, number] = process.argv.slice(2);
   if (command === "apply" && repo && /^\d+$/.test(number ?? "")) apply(repo, number);
   else if (command === "sync" && repo) sync(repo);
+  else if (command === "backfill" && repo) backfill(repo);
   else {
-    console.error("Usage: node scripts/ci/pr-labels.mjs sync <owner/repo>\n       node scripts/ci/pr-labels.mjs apply <owner/repo> <pr-number>");
+    console.error("Usage: node scripts/ci/pr-labels.mjs sync <owner/repo>\n       node scripts/ci/pr-labels.mjs apply <owner/repo> <pr-number>\n       node scripts/ci/pr-labels.mjs backfill <owner/repo>");
     process.exitCode = 2;
   }
 }
