@@ -14,7 +14,7 @@ Each file is one self-contained HTML page, 390 px wide, with no external font or
 | [`v2-night-table.html`](./v2-night-table.html) | V2. The night table | A face row in the sheet head ("Sam paid £5.80 here on Friday"), open plans first on Tonight, faces and 64 px night mode taps on the plan, and "your lot" first on the profile. |
 | [`v3-field-guide.html`](./v3-field-guide.html) | V3. The field guide | Been, Pubs to try and Rank it as a bar at the foot of the sheet with Share in the overflow, "Try one of these" on Tonight, "Keep these four as a list" on the plan, and the passport book in sections with the pairwise rank card. |
 
-Screenshots, taken with Playwright at 390 by 844, full page: `v1-answer-card-light.png`, `v1-answer-card-dark.png`, `v2-night-table-light.png`, `v2-night-table-dark.png`, `v3-field-guide-light.png`, `v3-field-guide-dark.png`.
+Open a mockup in a browser to see it.
 
 ### What is real today
 
