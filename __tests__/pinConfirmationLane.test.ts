@@ -258,12 +258,25 @@ describe("what the confirmation lane still refuses", () => {
     expect(authoritativePriceDrop(drops, NOW)).toBeNull();
   });
 
+  it("selects the newest observation even when an older price was confirmed later", () => {
+    const oldConfirmation = { ...confirmation(1), confirmationId: "old" };
+    const newConfirmation = { ...confirmation(2), confirmationId: "new" };
+    const drops = [
+      drop({ id: "old-a", priceGbp: 5, createdAt: new Date(NOW - 10 * DAY_MS).toISOString(), confirmation: oldConfirmation }),
+      drop({ id: "old-b", priceGbp: 5, createdAt: new Date(NOW - 9 * DAY_MS).toISOString(), confirmation: oldConfirmation }),
+      drop({ id: "new-a", priceGbp: 7, createdAt: new Date(NOW - 4 * DAY_MS).toISOString(), confirmation: newConfirmation }),
+      drop({ id: "new-b", priceGbp: 7, createdAt: new Date(NOW - 3 * DAY_MS).toISOString(), confirmation: newConfirmation }),
+    ];
+    expect(confirmedPriceDrop(drops, NOW)?.id).toBe("new-b");
+    expect(authoritativePriceDrop(drops, NOW)?.priceGbp).toBe(7);
+  });
+
   it("takes the freshest confirmation when a pub holds two", () => {
     const older = confirmation(10, "drop-a2");
     const newer = { ...confirmation(1, "drop-b2"), confirmationId: "conf-2" };
     const drops = [
-      drop({ id: "drop-a1", priceGbp: 4.5, confirmation: older }),
-      drop({ id: "drop-a2", priceGbp: 4.5, confirmation: older }),
+      drop({ id: "drop-a1", priceGbp: 4.5, createdAt: new Date(NOW - 4 * DAY_MS).toISOString(), confirmation: older }),
+      drop({ id: "drop-a2", priceGbp: 4.5, createdAt: new Date(NOW - 4 * DAY_MS).toISOString(), confirmation: older }),
       drop({
         id: "drop-b1",
         priceGbp: 5.2,

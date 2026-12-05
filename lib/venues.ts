@@ -938,12 +938,12 @@ export function confirmedPriceDrop<D extends SummaryDrop>(
 ): D | null {
   const standing = standingConfirmation(drops, now);
   if (!standing) return null;
-  return (
-    drops.find(
-      (drop) =>
-        isPintPricedDrop(drop) && drop.confirmation?.confirmationId === standing.confirmationId,
-    ) ?? null
-  );
+  return drops.reduce<D | null>((best, drop) => {
+    const at = Date.parse(drop.createdAt);
+    if (!isPintPricedDrop(drop) || drop.confirmation?.confirmationId !== standing.confirmationId ||
+        !Number.isFinite(at) || at > now) return best;
+    return !best || at > Date.parse(best.createdAt) ? drop : best;
+  }, null);
 }
 
 export function authoritativePriceDrop<D extends SummaryDrop>(
@@ -954,11 +954,7 @@ export function authoritativePriceDrop<D extends SummaryDrop>(
   const corroborated = corroboratedPriceDrop(drops);
   if (!confirmed) return corroborated;
   if (!corroborated) return confirmed;
-  const confirmedAt = Math.max(...drops
-    .filter((drop) => drop.confirmation?.confirmationId === confirmed.confirmation?.confirmationId && isPintPricedDrop(drop))
-    .map((drop) => Date.parse(drop.createdAt))
-    .filter(Number.isFinite));
-  return Date.parse(corroborated.createdAt) > confirmedAt ? corroborated : confirmed;
+  return Date.parse(corroborated.createdAt) > Date.parse(confirmed.createdAt) ? corroborated : confirmed;
 }
 
 // The in-window pint report a venue holds that has NOT earned the map, or null.

@@ -53,6 +53,7 @@ export function confirmationIsLive(
 
 type ConfirmationDrop = {
   id?: string;
+  createdAt: string;
   priceGbp: number | null;
   measure?: DrinkMeasure;
   provenance?: string;
@@ -101,8 +102,8 @@ export function standingConfirmation(
   for (const drop of drops) {
     if (!isPintPriced(drop) || !confirmationIsLive(drop.confirmation, now)) continue;
     if (!confirmationPairPresent(drop, drops)) continue;
-    const at = Date.parse((drop.confirmation as PintDropConfirmation).confirmedAt);
-    if (at <= bestAt) continue;
+    const at = Date.parse(drop.createdAt);
+    if (!Number.isFinite(at) || at > now || at <= bestAt) continue;
     best = drop.confirmation as PintDropConfirmation;
     bestAt = at;
   }
