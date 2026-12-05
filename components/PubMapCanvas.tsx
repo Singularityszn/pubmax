@@ -14,7 +14,7 @@ import "./map/mapCameraControls.css";
 
 import * as maplibregl from "maplibre-gl";
 
-import { startMapWorkersOnMapRoute } from "@/components/map/canvas/mapWorkers";
+import { releaseMapWorkers, startMapWorkersOnMapRoute } from "@/components/map/canvas/mapWorkers";
 import { followMapPixelRatio, mapPixelRatio, probeWebGl2 } from "@/components/map/canvas/webgl";
 import { createPalMapMarker, palPinIsCheap, type PalMapMarker } from "@/components/map/canvas/palMarker";
 import { legRouteToLines } from "@/components/map/canvas/legRouteScene";
@@ -3927,6 +3927,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       }
       onMapInstanceRef.current?.(null);
       map.remove();
+      releaseMapWorkers();
       mapRef.current = null;
       styleStructureReadyRef.current = false;
       publishMapReady(false);
