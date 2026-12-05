@@ -6,7 +6,9 @@ import {
   supabaseSocialPostStore,
   type SocialPostActor,
 } from "@/lib/socialPostStore";
+import { socialPostConsentStore } from "@/lib/socialPostConsentStore";
 import { mergedEditFields } from "@/lib/socialPostWriteRules";
+import { profileStore } from "@/lib/profileStore";
 import { validateSocialPostCreate } from "@/lib/socialPosts";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -310,5 +312,24 @@ describe("Social post owner list (the account export's read)", () => {
     expect(rest.map((post) => post.body)).toEqual(["Third", "First"]);
     expect(rest.map((post) => post.id)).not.toContain(second.id);
     expect(rest.map((post) => post.id)).toContain(first.id);
+  });
+});
+
+describe("Social person tags without keys", () => {
+  it("keeps the person tags a post is created and edited with, as the durable store does", async () => {
+    const [author, friend, other] = await Promise.all(["keyless_tagger", "keyless_friend", "keyless_other"]
+      .map((handle) => profileStore().createOwned(handle, `${handle}-user`)));
+    const tagger: SocialPostActor = { accountId: "account-tagger", profileId: author!.id, handle: author!.handle };
+    const tagsOn = (postId: string) => socialPostConsentStore.approvedTags(tagger, [postId]);
+
+    const post = await socialPostStore().create(tagger, fields(), { tagHandles: [friend!.handle] });
+    await expect(tagsOn(post.id)).resolves.toEqual(new Map([[post.id, [{ handle: friend!.handle }]]]));
+
+    const edited = await socialPostStore().edit(post.id, tagger, 0, {}, false, { tagHandles: [other!.handle] });
+    expect(edited.mutationVersion).toBe(1);
+    await expect(tagsOn(post.id)).resolves.toEqual(new Map([[post.id, [{ handle: other!.handle }]]]));
+
+    await expect(socialPostStore().create(tagger, fields(), { tagHandles: ["nobody_by_this_name"] }))
+      .rejects.toThrow("invalid Social tags");
   });
 });
