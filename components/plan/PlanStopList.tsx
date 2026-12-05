@@ -4,15 +4,13 @@ import Link from "next/link";
 import { ArrowLeftRight, Ellipsis, X } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
+import { planStopPrice } from "@/components/plan/planStopPrice";
 import type { DraftStop } from "@/components/plan/PlanComposer";
 import { useStopGestures } from "@/components/plan/useStopGestures";
-import { stopZoneEstimate, type StopZoneEstimate } from "@/components/plan/usePlanPriceAbsence";
+import { stopZoneEstimate } from "@/components/plan/usePlanPriceAbsence";
 import { categoryLabel } from "@/lib/drinks";
-import { formatPence } from "@/lib/formatGbp";
 import { haversineKm } from "@/lib/haversine";
 import { UNRESOLVED_ACCEPTED_STOP_LABEL } from "@/lib/planComposerHandoff";
-import { matchingPlanPintPriceEvidence, planStopListedPintFallback } from "@/lib/planPintPrice";
-import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBand";
 import { priceStandingLabel } from "@/lib/priceTier";
 import { legMinutes } from "@/lib/routeLegs";
 import {
@@ -25,39 +23,6 @@ import {
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import type { ZonePintIndex } from "@/lib/zones";
-
-type StopPrice = {
-  text: string;
-  bandClass: string;
-  pence: number;
-  pint: boolean;
-};
-
-function stampFor(
-  stop: DraftStop,
-  venue: PlanVenueOption | undefined,
-  estimate: StopZoneEstimate,
-  allowPintPrices: boolean,
-): StopPrice | null {
-  const drink = stop.selectedDrinkPriceEvidence;
-  if (drink) return { text: formatPence(drink.pence), bandClass: "", pence: drink.pence, pint: false };
-  const pence = stop.estimatedPintPricePence;
-  if (typeof pence !== "number" || pence <= 0) {
-    if (estimate) return { ...estimate.stamp, pence: estimate.pence, pint: true };
-    const listed = allowPintPrices ? planStopListedPintFallback(stop, venue, false) : null;
-    return listed ? {
-      text: formatPence(listed.pence),
-      bandClass: priceBandClass(priceBand(listed.pence / 100, priceBandAreaForVenue(stop.venueId))),
-      pence: listed.pence,
-      pint: true,
-    } : null;
-  }
-  const evidence = matchingPlanPintPriceEvidence(stop.venueId, pence, stop.priceKind, stop.pintPriceEvidence);
-  const pint = evidence?.serving === "pint";
-  const band = pint ? priceBand(pence / 100, priceBandAreaForVenue(stop.venueId)) : null;
-  const figure = formatPence(pence);
-  return { text: figure, bandClass: priceBandClass(band), pence, pint };
-}
 
 /**
  * The keys a card answers and the sentence that says so. A card moves only
@@ -299,7 +264,7 @@ export default function PlanStopList({
   const prices = stops.map((stop) => {
     const venue = venueById.get(stop.venueId);
     const estimate = publicPriceAbsent.has(stop.venueId) ? stopZoneEstimate(stop, venue, zoneIndex) : null;
-    return stampFor(stop, venue, estimate, allowPintPrices);
+    return planStopPrice(stop, venue, estimate, allowPintPrices);
   });
   const legs = stops.slice(1).map((stop, previousIndex) => {
     const previous = stops[previousIndex]!;

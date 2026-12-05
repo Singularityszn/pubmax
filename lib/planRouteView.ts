@@ -16,6 +16,7 @@ import type { WalkLegDistance } from "@/lib/walkRoute";
 export type RouteViewStop = PlanPintPriceFields & {
   venueId: string;
   venueName: string;
+  displayPrice?: { pence: number; pint: boolean } | null;
   selectedDrinkPriceEvidence?: Pick<SelectedDrinkPriceEvidence, "pence"> | null;
   /** Minutes from the stop before it, as the generator timed them. */
   walkingMinutesFromPrevious?: number | null;
@@ -117,7 +118,9 @@ export function routeTotals(
   measured?: MeasuredLegMinutes,
 ): ReturnType<typeof routePriceTotals> & { walkMinutes: number | null } {
   const prices = routePriceTotals(stops.map((stop) =>
-    stop.selectedDrinkPriceEvidence?.pence ?? stop.estimatedPintPricePence,
+    stop.displayPrice === undefined
+      ? stop.selectedDrinkPriceEvidence?.pence ?? stop.estimatedPintPricePence
+      : stop.displayPrice?.pence,
   ));
   let walkMinutes = 0;
   for (let index = 1; index < stops.length; index += 1) {
@@ -130,9 +133,11 @@ export function routeTotals(
 
 export function routeHasKnownPintServings(stops: readonly RouteViewStop[]): boolean {
   return stops.length > 0 && stops.every((stop) =>
-    !stop.selectedDrinkPriceEvidence && matchingPlanPintPriceEvidence(
-      stop.venueId, stop.estimatedPintPricePence, stop.priceKind, stop.pintPriceEvidence,
-    )?.serving === "pint",
+    stop.displayPrice === undefined
+      ? !stop.selectedDrinkPriceEvidence && matchingPlanPintPriceEvidence(
+        stop.venueId, stop.estimatedPintPricePence, stop.priceKind, stop.pintPriceEvidence,
+      )?.serving === "pint"
+      : stop.displayPrice?.pint === true,
   );
 }
 

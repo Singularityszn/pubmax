@@ -30,6 +30,7 @@ import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import PourLine from "@/components/plan/PourLine";
 import { composerEntryMode, composerRouteStaleForSave, recoveredComposerRequest } from "@/components/plan/composerDraftSaveFields";
+import { planStopPrice } from "@/components/plan/planStopPrice";
 import { stopZoneEstimate, usePlanPriceAbsence } from "@/components/plan/usePlanPriceAbsence";
 import dynamic from "next/dynamic";
 import { SlidersHorizontal } from "lucide-react";
@@ -3885,7 +3886,13 @@ function PlanComposerForm({
   const routeArea = routeNight?.nightArea ? getNightArea(routeNight.nightArea) : null;
   const areaName = routeArea ? planAreaName(routeArea.name, routeNight?.areaFocus) : null;
   const viewStops = priceStops.filter((stop) => stop.venueName.trim() && stop.venueId.trim());
-  const summaryLine = routeSummaryLine(viewStops, measured, startTime);
+  const allowPintPrices = !nightContext || planUsesPintPrices(nightContext);
+  const summaryStops = viewStops.map((stop) => {
+    const venue = venueById.get(stop.venueId);
+    const estimate = publicPriceAbsent.has(stop.venueId) ? stopZoneEstimate(stop, venue, displayZoneIndex) : null;
+    return { ...stop, displayPrice: planStopPrice(stop, venue, estimate, allowPintPrices) };
+  });
+  const summaryLine = routeSummaryLine(summaryStops, measured, startTime);
   const stripStops = viewStops.map(({ venueId, venueName }, position) => {
     const venue = venueById.get(venueId);
     const location = venue?.lat !== undefined && venue.lng !== undefined
@@ -3918,7 +3925,7 @@ function PlanComposerForm({
         measured={measured}
         venues={venues}
         zoneIndex={displayZoneIndex}
-        allowPintPrices={!nightContext || planUsesPintPrices(nightContext)}
+        allowPintPrices={allowPintPrices}
         canAdd={stops.length < MAX_PLAN_STOP_COUNT}
         refreshKey={routeRevealTick}
         removable={stops.length > 1}
@@ -4033,7 +4040,7 @@ function PlanComposerForm({
             setVenueIndexStatus("reading");
             setVenueIndexRead((read) => read + 1);
           }}
-          prices={{ zoneIndex: displayZoneIndex, publicPriceAbsent, allowPintPrices: !nightContext || planUsesPintPrices(nightContext) }}
+          prices={{ zoneIndex: displayZoneIndex, publicPriceAbsent, allowPintPrices }}
         />
       </fieldset>
       <p className="planComposer__srOnly" role="status">{routeStatus}</p>
