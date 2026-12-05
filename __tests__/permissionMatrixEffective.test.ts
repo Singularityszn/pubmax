@@ -3879,31 +3879,15 @@ describe("the whole public schema: row level security is never off", () => {
   });
 });
 
-describe("payday pint consent records", () => {
-  it("denies browser roles access to records and confirmation", () => {
+describe("payday pint consent records and the price snapshot archive (0307)", () => {
+  it("denies browser roles access to records, the archive and confirmation", () => {
     for (const [role, sub] of [["anon", null], ["authenticated", ALICE], ["authenticated", BOB]] as const) {
-      for (const table of ["payday_pint_pending", "payday_pint_subscribers"]) {
+      for (const table of ["payday_pint_pending", "payday_pint_subscribers", "price_snapshots", "price_snapshot_rows"]) {
         expect(attemptAsRole(role, sub, `select * from public.${table}`).ok).toBe(false);
         expect(attemptAsRole(role, sub, `delete from public.${table}`).ok).toBe(false);
       }
       expect(attemptAsRole(role, sub, "select public.confirm_payday_pint('invalid', now())").ok).toBe(false);
       expect(attemptAsRole(role, sub, "select public.unsubscribe_payday_pint('invalid', now())").ok).toBe(false);
-    }
-  });
-});
-
-describe("price snapshot archive (0307)", () => {
-  it("denies browser roles and keeps a stored snapshot unchangeable", () => {
-    for (const table of ["public.price_snapshots", "public.price_snapshot_rows"]) {
-      expect(truth(`select relrowsecurity::text from pg_class where oid='${table}'::regclass`)).toBe("true");
-      for (const [role, sub] of [["anon", null], ["authenticated", ALICE]] as const) {
-        expect(attemptAsRole(role, sub, `select * from ${table}`).ok, `${role} reads ${table}`).toBe(false);
-        expect(attemptAsRole(role, sub, `delete from ${table}`).ok, `${role} deletes ${table}`).toBe(false);
-      }
-      for (const [privilege, held] of [["select", true], ["insert", true], ["delete", true], ["update", false], ["truncate", false]] as const) {
-        expect(truth(`select has_table_privilege('service_role','${table}','${privilege}')::text`), `service_role ${privilege} ${table}`)
-          .toBe(String(held));
-      }
     }
   });
 });

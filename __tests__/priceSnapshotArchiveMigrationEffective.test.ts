@@ -78,6 +78,14 @@ describe.skipIf(postgresSkipReason() !== null)("dated price snapshot archive", (
     expect(db().sql(`set role service_role; select count(*) from public.price_snapshot_rows`)).toBe("3");
   });
 
+  it("lets the service role read, add and remove a snapshot but never change one", () => {
+    for (const table of ["price_snapshots", "price_snapshot_rows"]) {
+      const held = ["select", "insert", "delete", "update", "truncate"]
+        .map((privilege) => `${privilege}=${db().sql(`select has_table_privilege('service_role', 'public.${table}', '${privilege}')`)}`);
+      expect(held, table).toEqual(["select=t", "insert=t", "delete=t", "update=f", "truncate=f"]);
+    }
+  });
+
   it("rolls back", () => {
     db().applyFile(join(migrations, "rollback", migration.replace(".sql", "_rollback.sql")));
     expect(db().sql(`select to_regclass('public.price_snapshots') is null and to_regclass('public.price_snapshot_rows') is null`)).toBe("t");
