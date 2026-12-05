@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useId, useMemo } from "react";
+import { useId, useMemo } from "react";
 
 import PriceBadge from "@/components/PriceBadge";
-import { cheaperNearbyFor, lensCheaperEvidence, pintCheaperEvidence } from "@/lib/cheaperNearby";
+import { cheaperNearbyFor, laneEvidenceFor } from "@/lib/cheaperNearby";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { formatPrice, type Venue } from "@/lib/venues";
@@ -36,10 +36,7 @@ export default function VenueCheaperNearby({
   zoneIndex: ZonePintIndex | null;
   onSelectVenue: (id: string) => void;
 }) {
-  const evidenceFor = useCallback(
-    (pub: Venue) => (lensPrices ? lensCheaperEvidence(lensPrices.get(pub.id)) : pintCheaperEvidence(pub, signals, zoneIndex)),
-    [lensPrices, signals, zoneIndex],
-  );
+  const evidenceFor = useMemo(() => laneEvidenceFor(lensPrices, signals, zoneIndex), [lensPrices, signals, zoneIndex]);
   const answer = useMemo(() => cheaperNearbyFor(venue, venues, evidenceFor), [venue, venues, evidenceFor]);
   const detailId = useId();
   if (!answer) return null;

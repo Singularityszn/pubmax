@@ -7,6 +7,7 @@ import { useNearMeRequests, type PendingNearMeRequest } from "@/components/map/p
 import { useTypedSearchCamera } from "@/components/map/pubmap/useTypedSearchCamera";
 
 import { useMapPinVenues } from "@/components/map/pubmap/useMapPinVenues";
+import { useMapSearchView } from "@/components/map/pubmap/useMapSearchView";
 
 import { warmMapEngine } from "@/lib/mapEngineWarm";
 import { resetMapRefinements } from "@/lib/mapFilterReset";
@@ -545,8 +546,10 @@ import {
   applyDrinkLane,
   DEFAULT_DRINK_LANE,
   drinkLaneLabel,
+  filtersForSearchView,
   venueDrinkPriceView,
 } from "@/lib/drinkLanes";
+import { searchMovesCamera, withoutSearchDrinkWords } from "@/lib/mapSearchView";
 import {
   bandChipHasResolvedBand,
   bandChipDismissedKey,
@@ -708,6 +711,7 @@ import VenuePeekPlanDoor from "@/components/map/inspector/VenuePeekPlanDoor";
 import { phoneVenuePlanDoor } from "@/lib/venuePlanDoor";
 import VenueActionSummary, { VenueActionFavoritePintPrice, VenueActionLensPrice } from "@/components/map/inspector/VenueActionSummary";
 import VenueCheaperNearby from "@/components/map/VenueCheaperNearby";
+import MapSearchPriceResults from "@/components/map/MapSearchPriceResults";
 import { venueActionCardWalk } from "@/lib/venueActionCard";
 import { useLastOrdersVenueIds } from "@/components/map/pubmap/useLastOrdersVenueIds";
 import { lastOrdersMapRequested } from "@/lib/lastOrdersList";
@@ -1527,11 +1531,11 @@ export default function PubMap({
   const [gettingHomeRequestId, setGettingHomeRequestId] = useState(0);
   // `/map?lastOrders=1` (the door off Tonight's Last orders) arrives with that
   // filter on, over whatever the restored session held.
-  const [filters, setFilters] = useState<Filters>(() =>
-    lastOrdersMapRequested(currentSearch())
-      ? { ...restoredSession.filters, lastOrders: true }
-      : restoredSession.filters,
+  const [storedFilters, setFilters] = useState<Filters>(() =>
+    lastOrdersMapRequested(currentSearch()) ? { ...restoredSession.filters, lastOrders: true } : restoredSession.filters,
   );
+  // A search is a view: a drink word in it borrows that lane, never writes it.
+  const filters = useMemo(() => filtersForSearchView(storedFilters), [storedFilters]);
   const { ids: lastOrdersIds, reading: lastOrdersReading, failed: lastOrdersFailed } = useLastOrdersVenueIds(
     filters.lastOrders === true,
   );
@@ -2893,21 +2897,11 @@ export default function PubMap({
   const mapResultsFailed = useMemo(() => venueIndexFailed || lastOrdersFailed, [venueIndexFailed, lastOrdersFailed]);
   const { queryVenues, pintCapMatched, resultCount: queryResultCount } = useMapQueryResults({ canvasVenues, filteredVenues, maxPrice: effectiveMapFilters.maxPrice, venueSignals, settled: mapResultsSettled, failed: mapResultsFailed });
   const experienceLensPrices = useMemo(
-    () =>
-      experienceLens === "all"
-        ? null
-        : lensPricesForVenues(
-            canvasVenues,
-            experienceLens,
-            noAlcoholLensPrices,
-          ),
+    () => (experienceLens === "all" ? null : lensPricesForVenues(canvasVenues, experienceLens, noAlcoholLensPrices)),
     [canvasVenues, experienceLens, noAlcoholLensPrices],
   );
-  const activeLensPrices = activeLensPricesFor(
-    experienceLens,
-    drinkLensPrices,
-    experienceLensPrices,
-  );
+  const activeLensPrices = activeLensPricesFor(experienceLens, drinkLensPrices, experienceLensPrices);
+  const searchView = useMapSearchView({ query: filters.query, matches: filteredVenues, queryVenues, lensPrices: activeLensPrices, signals: venueSignals, zoneIndex });
   const favoriteBeer = favoriteBeerForMapPrice(favoritePint, {
     drinkLens: activeLensPrices !== null, spoonsValue: Boolean(spoonsValueLane),
   });
@@ -3223,7 +3217,7 @@ export default function PubMap({
     useMemo(
       () => ({
         mode,
-        filters,
+        filters: storedFilters,
         builtIds,
         selectedVenueId,
         bandId: activeBandId,
@@ -3233,7 +3227,7 @@ export default function PubMap({
       }),
       [
         mode,
-        filters,
+        storedFilters,
         builtIds,
         selectedVenueId,
         activeBandId,
@@ -3662,7 +3656,7 @@ export default function PubMap({
   // clears the favourite too rather than leaving it set and inert.
   const changeDrinkLane = useCallback(
     (lane: DrinkCategory) => {
-      setFilters((current) => applyDrinkLane(current, lane));
+      setFilters((current) => applyDrinkLane({ ...current, query: withoutSearchDrinkWords(current.query) }, lane));
       if (lane !== DEFAULT_DRINK_LANE) changeFavoritePint(null);
     },
     [changeFavoritePint, setFilters],
@@ -4019,7 +4013,7 @@ export default function PubMap({
   const trimmedMapQuery = filters.query.trim();
   useTypedSearchCamera({
     disabled: Boolean(ukPlaceArrival),
-    query: trimmedMapQuery,
+    query: searchMovesCamera(searchView.view) ? trimmedMapQuery : "",
     searchFieldFocused: mapSearchFieldFocused,
     searchOverlayOpen: mapOverlay === "search",
     venuesRef: filteredVenuesRef,
@@ -4637,6 +4631,7 @@ export default function PubMap({
       userLocation,
       mapCenter: mapViewport.center,
       onSelectVenue: selectVenueFromSearch,
+      priceResults: searchView.priceRows && <MapSearchPriceResults rows={searchView.priceRows} laneLabel={drinkLaneLabel(activeMapDrinkLane)} underGbp={searchView.view.underGbp} banded={activeLensPrices === null} onSelectVenue={selectVenueFromSearch} />,
       onSelectUkBasePub: selectUkBasePubFromSearch,
       onSelectPlace: selectPlaceFromSearch,
       onSelectCity: selectCityFromSearch,
@@ -6348,7 +6343,8 @@ export default function PubMap({
         fitQueryOnArrival={shouldFitQueryVenuesOnArrival(arrivalSearch)}
         searchFitToken={searchFitToken}
         searchRecoveryToken={searchRecoveryToken}
-        queryVenues={queryVenues}
+        queryVenues={searchView.frameVenues}
+        searchMatchIds={searchView.matchIds}
         userLocation={userLocation}
         nearbyRequestToken={nearbyRequestToken}
         nearMePending={nearbyLoading}

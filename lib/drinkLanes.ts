@@ -10,6 +10,7 @@ import {
   type CategoryPriceIndexStatus,
   type MapExperienceLens,
 } from "@/lib/mapExperienceLens";
+import { readMapSearchView } from "@/lib/mapSearchView";
 import type { Filters } from "@/lib/venues";
 
 // A drink LANE is one drink the map can be put under, and this module owns the
@@ -141,6 +142,16 @@ export function applyDrinkLane(
     topShelfOnly: false,
     requireCocktails: next === "cocktail",
   };
+}
+
+/**
+ * The filters a search shows. A drink word in the query borrows its lane for
+ * as long as it is there. The stored filters never change, so clearing the
+ * query gives the reader's own lane back.
+ */
+export function filtersForSearchView(filters: Filters): Filters {
+  const { drink } = readMapSearchView(filters.query);
+  return drink ? applyDrinkLane(filters, drink) : filters;
 }
 
 /** One pub's freshest community price for one drink, with its own tag. */

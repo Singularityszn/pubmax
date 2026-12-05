@@ -68,7 +68,7 @@ export function pintLaneEvidence(
 }
 
 /** The pint figure the map paints for one pub, through the sheet's one precedence. */
-export function pintCheaperEvidence(
+function pintCheaperEvidence(
   venue: Venue,
   signals: Signals,
   zoneIndex: ZonePintIndex | null,
@@ -85,6 +85,16 @@ export function lensCheaperEvidence(price: MapLensPrice | null | undefined, now:
   return price.source === "community"
     ? evidence(price.priceGbp, "drinker report", formatFreshness(price.submittedAt ?? null, now))
     : evidence(price.priceGbp, "listed price", formatSourceReadAge(price.observedAt ?? null, now));
+}
+
+/** One reader for the figure a pin prints: the drink lens's when it is on, else the pint lane's. */
+export function laneEvidenceFor(
+  lensPrices: ReadonlyMap<string, MapLensPrice> | null,
+  signals: Signals,
+  zoneIndex: ZonePintIndex | null,
+): (venue: Venue) => CheaperNearbyEvidence | null {
+  const now = new Date();
+  return (venue) => (lensPrices ? lensCheaperEvidence(lensPrices.get(venue.id), now) : pintCheaperEvidence(venue, signals, zoneIndex, now));
 }
 
 /**
