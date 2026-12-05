@@ -75,7 +75,7 @@ import {
   hashPlanMemberToken,
   memoryPlanStore,
 } from "@/lib/planStore";
-import { claimPlanMembership, linkPlanMemberUser } from "@/lib/planCrewIdentity";
+import { claimPlanMembership } from "@/lib/planCrewIdentity";
 import type { PlanState } from "@/lib/plan";
 
 const PLAN_URL = "http://localhost/api/plans";
@@ -359,8 +359,8 @@ describe("guest Plan account claim", () => {
     expect(secondMember).toBeDefined();
 
     expect(
-      await linkPlanMemberUser(guest.id, secondMember!.id, auth.userId),
-    ).toBe(false);
+      await claimPlanMembership(guest.id, secondMember!.id, auth.userId),
+    ).toBe("conflict");
     expect(__listMemoryPlanMemberUserIds(guest.id)).toHaveLength(1);
   });
 
