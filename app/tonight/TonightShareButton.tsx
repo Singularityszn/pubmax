@@ -60,7 +60,7 @@ export default function TonightShareButton(): React.JSX.Element {
           type="button"
           className="tonightShare pressable"
           onClick={onShare}
-          aria-label="Invite a friend for tonight"
+          aria-label={copied ? "Link copied" : "Share tonight with a friend"}
         >
           {copied ? (
             <>

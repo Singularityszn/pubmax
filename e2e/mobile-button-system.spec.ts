@@ -703,8 +703,8 @@ test("1440px: /activity starts its sign-in action on the heading's edge", async 
   await expect(action).toHaveAttribute("href", "/login?mode=signin&from=%2Factivity");
   await expect(action).toBeVisible();
   const delta = await page.evaluate(() => {
-    const title = document.querySelector(".emptyState .emptyStateTitle")!.getBoundingClientRect();
-    const field = document.querySelector(".emptyState .emptyStateAction")!.getBoundingClientRect();
+    const title = document.querySelector("main .screenTitle")!.getBoundingClientRect();
+    const field = document.querySelector("main .screenPrimary a")!.getBoundingClientRect();
     return field.left - title.left;
   });
   expect(Math.abs(delta)).toBeLessThanOrEqual(1);
