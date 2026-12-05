@@ -110,6 +110,28 @@ describe("London places and pubs that carry the word Oxford", () => {
     }
   });
   it.each([
+    "pubs in Soho, not in Oxford",
+    "Plan a pub crawl in London, not in Bristol",
+    "pubs in Soho except Oxford",
+    "a crawl in Soho, avoid Bristol",
+    "pubs outside of Oxford, in Soho",
+  ])("does not refuse a city the ask rules out: %s", async (query) => {
+    for (const tool of ["search_venues", "propose_plan"] as const) {
+      const result = await runAskTool(tool, { query }, ctx("london", query));
+      expect(result.answerHint, tool).not.toContain("can't answer for");
+    }
+  });
+  it.each([
+    ["pubs in Oxford, not in Soho", "Oxford"],
+    ["Plan a pub crawl in Bristol, not in London", "Bristol"],
+  ])("still refuses the city the ask names when it rules out another place: %s", async (query, city) => {
+    for (const tool of ["search_venues", "propose_plan"] as const) {
+      const result = await runAskTool(tool, { query }, ctx("london", query));
+      expect(result, tool).toMatchObject({ cards: [], proposals: [] });
+      expect(result.answerHint, tool).toContain(`can't answer for ${city}.`);
+    }
+  });
+  it.each([
     ["propose_plan", "crawl around Bath Street"],
     ["search_venues", "pubs on Manchester Road"],
     ["search_venues", "pubs near Oxford Circus"],
