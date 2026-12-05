@@ -156,11 +156,11 @@ Light theme uses warm paper-lift shadows. Dark theme uses neutral drop shadows a
 
 ### Named Rules
 
-**The Flat-Chrome-On-Map Rule.** Floating map controls are solid `--panel-raised`, not glassmorphism.
-
-**The Sheet-Material Exception.** Movable sheets and drawers may use the shared
-neutral translucent material because it communicates depth over the map. They
-must use the solid reduced-transparency and increased-contrast fallback.
+**The Liquid-Glass Chrome Rule.** Liquid glass is the chrome's signature material: the
+top bars, the dock, the map chips and edge controls, the map's bottom card and the sheets
+read the `--glass-*` tokens in `app/glass.css`. Content cards, prices and the coral action
+stay solid. The tokens turn solid under reduced transparency, increased contrast or no
+backdrop-filter support, so every surface keeps the fallback.
 
 ## 5. Components
 

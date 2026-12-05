@@ -1537,11 +1537,7 @@ input[type="range"] {
   gap: 8px;
   max-width: calc(100vw - 32px);
   padding: 7px 8px;
-  border: 1px solid color-mix(in srgb, var(--line) 72%, var(--river) 28%);
   border-radius: var(--radius-pill);
-  /* Wave J2 — solid raised panel + soft shadow; less frosted glass over the map. */
-  background: var(--color-surface-raised);
-  box-shadow: var(--map-overlay-shadow);
 }
 
 .mapToolbarSearch {
@@ -1663,8 +1659,8 @@ input[type="range"] {
      lines, pins and the map's own place labels read straight through a panel
      of prices. Tailwind's own backdrop utilities in the same bundle survive
      because they are written in this order. */
-  -webkit-backdrop-filter: blur(20px) saturate(1.08);
-  backdrop-filter: blur(20px) saturate(1.08);
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
   overflow-y: auto;
   scrollbar-width: thin;
   /* iOS-like drawer travel — a sheet sliding in from the edge reads best on the

@@ -28,10 +28,13 @@
     display: grid;
     gap: 8px;
     padding: 10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
-    border: 1px solid var(--hairline);
+    border: 1px solid var(--glass-edge);
     border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    background: var(--paper);
-    box-shadow: var(--topbar-shadow);
+    /* Liquid glass (app/glass.css), which also owns the solid fallback. */
+    background: var(--glass-fill-dense);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
   }
 
   .exploreMapSearch {
@@ -39,7 +42,7 @@
     min-width: 0;
     border: 1px solid var(--hairline);
     border-radius: var(--radius-sm);
-    background: var(--panel-raised);
+    background: var(--glass-fill);
     color: var(--color-text-muted);
   }
 
@@ -136,6 +139,8 @@
     padding: 0 8px;
     border: 1px solid var(--hairline-strong);
     border-radius: var(--radius-pill);
+    background: var(--glass-fill);
+    box-shadow: var(--glass-shadow);
     font-size: var(--text-sm);
     font-weight: 650;
     white-space: nowrap;
@@ -157,10 +162,12 @@
     grid-row: 2;
     display: flex;
     width: 100%;
-    background: var(--panel-raised);
-    border: 1px solid var(--hairline);
+    background: var(--glass-fill-dense);
+    border: 1px solid var(--glass-edge);
     border-radius: var(--radius-lg);
-    box-shadow: var(--topbar-shadow);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
   }
 
   .explorePinOpen {
