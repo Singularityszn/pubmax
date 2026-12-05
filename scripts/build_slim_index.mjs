@@ -1,3 +1,16 @@
+// Build the SLIM venue index the map needs to render pins + labels + price
+// colour + neighbourhood, WITHOUT shipping the ~6 MB raw price dataset to every visitor.
+//
+// The map only needs, per venue: a stable id (to deep-link + fetch heavy detail
+// on open), name, lat/lng, the cheapest numeric price (for the label + colour),
+// and a borough plus any existing locality. This script groups the raw rows the SAME way
+// lib/venues.ts#groupVenuePrices does — same FNV-1a stable id, same grouping
+// key — so every slim id is byte-identical to the "venue-…" id the rest of the
+// app links by. The heavy detail (all prices, amenities, curation) is fetched
+// lazily per-id via /api/venue/[id].
+//
+// Run once at build/refresh:  node scripts/build_slim_index.mjs
+//
 // The grouping/id logic below is a plain-JS MIRROR of lib/venues.ts (importing
 // TS from a .mjs is awkward); __tests__/venuesSlim.test.ts asserts a sample of
 // the ids this produces equals stableVenueIdFromKey(venueGroupingKey(...)) from
