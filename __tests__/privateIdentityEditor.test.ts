@@ -190,6 +190,45 @@ describe("private identity editor", () => {
     }
   });
 
+  it("preserves a name edited while a save is pending", async () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    let finishSave!: (response: Response) => void;
+    const request = vi.fn((_input: RequestInfo | URL, init?: RequestInit) =>
+      init?.method === "PATCH"
+        ? new Promise<Response>((resolve) => { finishSave = resolve; })
+        : Promise.resolve(Response.json({ fullName: "Original" })),
+    );
+    vi.stubGlobal("fetch", request);
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
+    const change = async (input: HTMLInputElement, value: string) => {
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    };
+    try {
+      await act(async () => root.render(createElement(PrivateIdentityEditor)));
+      const name = host.querySelector('input[autocomplete="name"]') as HTMLInputElement;
+      await change(name, "Submitted");
+      await act(async () => {
+        host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      });
+      await change(name, "New edit");
+      await act(async () => finishSave(Response.json({})));
+      expect(name.value).toBe("New edit");
+      await act(async () => {
+        host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      });
+      expect(JSON.parse(request.mock.calls.at(-1)![1]!.body as string)).toEqual({ fullName: "New edit" });
+      await act(async () => finishSave(Response.json({})));
+    } finally {
+      await act(async () => root.unmount());
+      host.remove();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("keeps save disabled and offers retry after a failed load", async () => {
     const auth = { userId: "user-a", accessToken: "token-a" };
     const result = await loadPrivateIdentity(

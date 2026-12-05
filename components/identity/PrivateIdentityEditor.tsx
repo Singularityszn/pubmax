@@ -234,7 +234,7 @@ function PrivateIdentityEditorForAccount({
       };
       if (response.ok) {
         const savedName = nameChanged ? fullName.trim() : loaded.fullName;
-        setFullName(savedName);
+        setFullName((current) => current === fullName ? savedName : current);
         setLoaded({ fullName: savedName, dateOfBirth, gender, genderSelfDescribed });
       }
       setMessage(
