@@ -190,6 +190,10 @@ describe("an old listed price in a slim payload", () => {
   it.each(["invalid", "2999-01-01"])("retains the estimate for a price dated %s", (date) => {
     const [row] = rowsFromSlimPayload([listedRow("invalid-date", 6.2, date)]) as Record<string, unknown>[];
     expect(row.estimate).toEqual(estimate);
+    expect(row.cheapestPrice).toBeNull();
+    expect(row).not.toHaveProperty("priceObservedAt");
+    expect(row).not.toHaveProperty("priceSource");
+    expect(slimVenueToPin(row as unknown as SlimVenue).cheapestPrice).toBeNull();
   });
 
   it("reaches every reader priced however old the figure is, and drops the estimate", () => {

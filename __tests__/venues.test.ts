@@ -1148,6 +1148,16 @@ describe("mergeVenueDrops", () => {
       expect(candidate?.priceGbp).toBe(4.5);
     });
 
+    it("selects the newest corroborated report in a large history", () => {
+      const history = Array.from({ length: 20_000 }, (_, index) => makeSummaryDrop({
+        drink: index === 19_999 ? "Beer" : "Guinness",
+        priceGbp: 4.5,
+        authorityKey: index === 19_999 ? "second" : "first",
+        createdAt: index === 19_999 ? "2026-05-31T10:00:00.000Z" : "2026-05-30T10:00:00.000Z",
+      }));
+      expect(corroboratedPriceDrop(history, NOW)).toBe(history[19_999]);
+    });
+
     it("returns null for a single drop, however fresh", () => {
       expect(corroboratedPriceDrop([makeSummaryDrop({ priceGbp: 4.5 })])).toBeNull();
     });

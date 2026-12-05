@@ -8,9 +8,17 @@ import { expandFairPintPin } from "@/lib/slimListingPrices.mjs";
 export function withoutPricedEstimate(value: unknown): unknown {
   if (typeof value !== "object" || value === null) return value;
   const row = value as Record<string, unknown>;
-  if (typeof row.cheapestPrice !== "number" || row.anchorLabel !== undefined) return value;
+  if (typeof row.cheapestPrice !== "number") return value;
   if (row.priceObservedAt !== undefined &&
-    (typeof row.priceObservedAt !== "string" || !isValidObservationDate(row.priceObservedAt))) return value;
+    (typeof row.priceObservedAt !== "string" || !isValidObservationDate(row.priceObservedAt))) {
+    const out = { ...row, cheapestPrice: null };
+    delete out.cheapestPint;
+    delete out.measure;
+    delete out.priceSource;
+    delete out.priceObservedAt;
+    return out;
+  }
+  if (row.anchorLabel !== undefined) return value;
   const out = { ...row };
   delete out.estimate;
   return out;

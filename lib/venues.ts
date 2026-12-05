@@ -15,7 +15,7 @@ import { displayVenueAddress, venueSourceNameField } from "@/lib/venueDisplay";
 import { venueSearchNames } from "@/lib/venueSearchNames.mjs";
 import {
   drinksMayBeOne,
-  pintDropsAgree,
+  drinkAgreementKey,
   pintPriceSplitOf,
   type PintPriceSplit,
 } from "@/lib/pintDropAgreement";
@@ -880,35 +880,40 @@ export function corroboratedPriceDrop<D extends SummaryDrop>(
   drops: readonly D[],
   now: number = Date.now(),
 ): D | null {
-  const inWindow = drops.filter(
-    (drop) =>
-      isPintPricedDrop(drop) &&
-      hasReportDate({ submittedAt: Date.parse(drop.createdAt) }, now),
-  );
-  if (inWindow.length < COMMUNITY_PRICE_CORROBORATION_THRESHOLD) return null;
+  const groups = new Map<number, { all: Set<string>; unnamed: Set<string>; named: Map<string, Set<string>> }>();
+  const eligible: D[] = [];
+  for (const drop of drops) {
+    const authority = drop.authorityKey?.trim();
+    if (!authority || !isPintPricedDrop(drop) ||
+        !hasReportDate({ submittedAt: Date.parse(drop.createdAt) }, now)) continue;
+    eligible.push(drop);
+    const pennies = Math.round(drop.priceGbp! * 100);
+    let group = groups.get(pennies);
+    if (!group) {
+      group = { all: new Set(), unnamed: new Set(), named: new Map() };
+      groups.set(pennies, group);
+    }
+    const drink = drinkAgreementKey(drop);
+    let keys = group.unnamed;
+    if (drink !== null) {
+      keys = group.named.get(drink) ?? new Set();
+      group.named.set(drink, keys);
+    }
+    if (group.all.size < COMMUNITY_PRICE_CORROBORATION_THRESHOLD) group.all.add(authority);
+    if (keys.size < COMMUNITY_PRICE_CORROBORATION_THRESHOLD) keys.add(authority);
+  }
   let best: D | null = null;
-  let bestBackers = 0;
-  for (const candidate of inWindow) {
-    if (!candidate.authorityKey?.trim()) continue;
-    const backers = new Set<string>();
-    for (const other of inWindow) {
-      const authorityKey = other.authorityKey?.trim();
-      if (!authorityKey) continue;
-      // EXACT, AND ABOUT ONE DRINK (captain 7 Sept 2026, over Grok's reading of
-      // the 08:37 deploy). This asked `agreesWithinTolerance`, whose floor is
-      // 50p, so Hatton's £4.50 and £4.70 counted as one backed figure and the
-      // pub published a price neither drinker paid. `lib/pintDropAgreement.ts`
-      // is the one bar now: same drink, same measure, same pennies.
-      if (!pintDropsAgree(candidate, other)) continue;
-      backers.add(authorityKey);
+  for (const candidate of eligible) {
+    const group = groups.get(Math.round(candidate.priceGbp! * 100))!;
+    const drink = drinkAgreementKey(candidate);
+    const backers = new Set(drink === null ? group.all : group.unnamed);
+    if (drink !== null) {
+      for (const key of group.named.get(drink) ?? []) backers.add(key);
     }
     if (backers.size >= COMMUNITY_PRICE_CORROBORATION_THRESHOLD &&
-        (!best || Date.parse(candidate.createdAt) > Date.parse(best.createdAt))) {
-      best = candidate;
-      bestBackers = backers.size;
-    }
+        (!best || Date.parse(candidate.createdAt) > Date.parse(best.createdAt))) best = candidate;
   }
-  return bestBackers >= COMMUNITY_PRICE_CORROBORATION_THRESHOLD ? best : null;
+  return best;
 }
 
 // The priced drop the SERVER confirmed, or null.
