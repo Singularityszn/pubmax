@@ -38,8 +38,9 @@ export declare function addListingSiteRows(
     servedRefs: ReadonlySet<string>;
     venueAliases?: Record<string, string>;
     baselineDays?: ReadonlyMap<string, string>;
+    pubIdentities?: ReadonlyMap<string, BranchIdentity>;
     push: (row: UkPriceBundleRow) => void;
-    report: { droppedRefusedHost: number; droppedUnresolvedVenue: number; droppedOlderThanOnRecord: number };
+    report: { droppedRefusedHost: number; droppedUnresolvedVenue: number; droppedOlderThanOnRecord: number; droppedOtherBranch: number };
   },
 ): void;
 

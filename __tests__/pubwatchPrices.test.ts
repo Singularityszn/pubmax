@@ -43,8 +43,6 @@ describe("readPubWatchVenue", () => {
     expect(pubWatchVenueRef("/london/venue/london--brewdog-paddington--n2492718707")).toBe("n2492718707");
     expect(pubWatchVenueRef("/manchester/venue/manchester--the-pub--w12")).toBeNull();
     expect(pubWatchVenueRef("/yorkshire/venue/leeds--the-pub--w12")).toBeNull();
-    expect(pubWatchVenueRef("/yorkshire/venue/leeds--the-pub--w12", "north-midlands")).toBe("w12");
-    expect(pubWatchVenueRef("/london/venue/london--brewdog-paddington--n2492718707", "north-midlands")).toBeNull();
     expect(pubWatchVenueRef("/scotland/venue/edinburgh--the-pub--n7", "south-scotland-wales")).toBe("n7");
     expect(pubWatchVenueRef("/yorkshire/venue/leeds--the-pub--w12", "south-scotland-wales")).toBeNull();
   });
@@ -70,11 +68,11 @@ describe("buildPubWatchPack", () => {
     const readAt = "2026-12-04T10:00:00.000Z";
     const pack = buildPubWatchPack(
       [
-        { ref: "w12", facts: { path: "/north-west/venue/manchester--the-pub--w12", readAt, rows } },
+        { ref: "w12", facts: { path: "/scotland/venue/edinburgh--the-pub--w12", readAt, rows } },
         { ref: "n3", facts: { path: "/london/venue/london--the-other--n3", readAt, rows } },
       ],
       "https://pubwatchuk.co.uk",
-      "north-midlands",
+      "south-scotland-wales",
     );
     expect(new Set(pack.rows.map((row) => row.venueId))).toEqual(new Set(["venue-uk-w12"]));
     expect(pack.counts.pagesRead).toBe(1);
@@ -83,7 +81,7 @@ describe("buildPubWatchPack", () => {
   it("skips a page whose pub name shares no distinctive word with the OSM name at its reference", () => {
     const rows = pubWatchPriceRows(PAGE);
     const readAt = "2026-12-04T10:00:00.000Z";
-    const page = (ref: string, slug: string) => ({ ref, facts: { path: `/yorkshire/venue/leeds--${slug}--${ref}`, readAt, rows } });
+    const page = (ref: string, slug: string) => ({ ref, facts: { path: `/scotland/venue/edinburgh--${slug}--${ref}`, readAt, rows } });
     const pack = buildPubWatchPack(
       [
         page("n1", "walkabout"),
@@ -96,7 +94,7 @@ describe("buildPubWatchPack", () => {
         page("n8", "the-white-horse"),
       ],
       "https://pubwatchuk.co.uk",
-      "north-midlands",
+      "south-scotland-wales",
       new Map([
         ["n1", "Bar Home"],
         ["n2", "Dolce & Blush Kitchen & Bar"],
@@ -114,12 +112,13 @@ describe("buildPubWatchPack", () => {
 describe("addListingSiteRows for PubWatch UK", () => {
   function run(rows: Record<string, unknown>[], baselineDays = new Map<string, string>()) {
     const pushed: UkPriceBundleRow[] = [];
-    const report = { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0 };
+    const report = { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0, droppedOtherBranch: 0 };
     addListingSiteRows(rows, {
       listing: { sourceId: "pubwatch-uk", publisher: "PubWatch UK" },
       owners: new Map([["n9", "venue-curated-nine"]]),
       servedRefs: new Set(["n9"]),
       baselineDays,
+      pubIdentities: new Map([["n9", { name: "The Pub" }]]),
       push: (row) => pushed.push(row),
       report,
     });
@@ -149,6 +148,28 @@ describe("addListingSiteRows for PubWatch UK", () => {
       observedAt: "2026-11-02",
     });
     expect(report.droppedRefusedHost).toBe(1);
+  });
+
+  it("rejects a different pub name and a mismatched reference in every pack", () => {
+    const row = { venueId: "venue-uk-n9", category: "beer", drinkLabel: "Lager", priceGbp: 5, observedAt: "2026-11-02" };
+    const { pushed, report } = run([
+      { ...row, sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--the-white-pub--n9" },
+      { ...row, sourceUrl: "https://pubwatchuk.co.uk/scotland/venue/edinburgh--the-pub--n8" },
+      { ...row, sourceUrl: "https://pubwatchuk.co.uk/scotland/venue/edinburgh--the-pub--n9" },
+    ]);
+    expect(pushed).toHaveLength(1);
+    expect(report.droppedOtherBranch).toBe(2);
+  });
+
+  it("rejects White Swan for The Wild Swan at bundle ingestion", () => {
+    const pushed: UkPriceBundleRow[] = [];
+    const report = { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0, droppedOtherBranch: 0 };
+    addListingSiteRows([{ venueId: "venue-uk-n9", sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--white-swan--n9", category: "beer", priceGbp: 5, observedAt: "2026-11-02" }], {
+      listing: { sourceId: "pubwatch-uk", publisher: "PubWatch UK" }, owners: new Map(), servedRefs: new Set(["n9"]),
+      pubIdentities: new Map([["n9", { name: "The Wild Swan" }]]), push: (row) => pushed.push(row), report,
+    });
+    expect(pushed).toHaveLength(0);
+    expect(report.droppedOtherBranch).toBe(1);
   });
 
   it("classifies a cached cider as other before publishing", () => {
