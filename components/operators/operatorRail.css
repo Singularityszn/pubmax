@@ -117,12 +117,14 @@
   cursor: default;
 }
 
-/* No green or red word token reads at text size on both themes, so the
-   answer reads in ink. Its role="status" is what announces it. */
-.operatorRailOk,
-.operatorRailError {
+.operatorRailOk {
   font-size: var(--text-sm);
   color: var(--ink);
+}
+
+.operatorRailError {
+  font-size: var(--text-sm);
+  color: var(--color-negative);
 }
 
 /* The verified operator's table requests (OperatorTableRequests.tsx): a plain
