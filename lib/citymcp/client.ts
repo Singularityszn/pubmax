@@ -105,13 +105,13 @@ export type CityMcpToolName =
   | "things_to_do";
 
 export type CityMcpCallOptions = {
-  /** Abort after this many ms (default 10s). */
+  /** Per-attempt deadline through the response body (default 10s). */
   timeoutMs?: number;
   /** Override endpoint (test injection; default is the live URL). */
   endpoint?: string;
   /** Override the fetch implementation (test injection). */
   fetchImpl?: typeof fetch;
-  /** Override AbortSignal (advanced; usually leave alone). */
+  /** Cancel the request without retrying. */
   signal?: AbortSignal;
   /**
    * Extra attempts on a *transient* failure (timeout / network / HTTP
