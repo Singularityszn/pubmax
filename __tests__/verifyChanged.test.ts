@@ -1,10 +1,9 @@
 // THE LOCAL NO-MISTAKES GATE IS CHANGE-SCOPED; THE FULL SUITE RUNS ONCE, IN CI.
 //
 // `scripts/verify-changed.mjs` plans the local run from the diff against the
-// merge-base with origin/main. It runs the full `npm run verify` only when
-// PUBMAX_VERIFY_FULL=1 is set or no merge-base exists. These cases pin that
-// plan: what is linted, typechecked and tested, and that CI still runs every
-// unit test on every PR.
+// merge-base with origin/main. It never runs the whole unit suite or the
+// PostgreSQL RLS suites: the CI unit shards and RLS session tests own those.
+// These cases pin that plan: what is linted, typechecked and tested.
 
 import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
@@ -35,7 +34,9 @@ function plan(changed: ChangedFile[], options: Partial<Parameters<typeof planChe
   });
 }
 
-describe("the whole suite runs locally only on request", () => {
+const commands = (steps: ReturnType<typeof checkSteps>) => steps.map((step) => [step.command, ...step.args].join(" "));
+
+describe("the whole suite and the RLS suites never run locally", () => {
   it.each([
     "package.json",
     "vitest.config.mts",
@@ -45,9 +46,9 @@ describe("the whole suite runs locally only on request", () => {
     "scripts/verify-changed.mjs",
     "scripts/run-with-restored-bundled-data.mjs",
   ])("keeps a change to %s scoped and leaves the whole suite to CI", (path) => {
-    const scoped = plan(modified(path));
-    expect(scoped.full).toBeNull();
-    expect(checkSteps(scoped).map((step) => step.label)).not.toContain("full merge bar");
+    const run = commands(checkSteps(plan(modified(path))));
+    expect(run).not.toContain("npm run verify");
+    expect(run).not.toContain("npm run test:rls");
   });
 
   it.each(["package.json", "vitest.config.mts"])("executes only related tests for a change to %s", (path) => {
@@ -164,7 +165,7 @@ describe("the whole suite runs locally only on request", () => {
       writeFileSync(join(fixture, "package.json"), JSON.stringify({ ...pkg, version: "2.0.0" }));
       const result = spawnSync(process.execPath, ["scripts/verify-changed.mjs"], {
         cwd: fixture,
-        env: { ...process.env, PUBMAX_VERIFY_BASE: base, PUBMAX_VERIFY_FULL: "0" },
+        env: { ...process.env, PUBMAX_VERIFY_BASE: base },
         encoding: "utf8",
       });
       const diagnostics = `${result.stdout}\n${result.stderr}`;
@@ -184,7 +185,6 @@ describe("the whole suite runs locally only on request", () => {
     const hub = "lib/supabase.ts";
     const importers = new Map([[hub, new Set(Array.from({ length: 500 }, (_, i) => `app/r${i}/page.tsx`))]]);
     const scoped = plan(modified(hub), { importers });
-    expect(scoped.full).toBeNull();
     expect(scoped.tests).toEqual([hub]);
   });
 
@@ -215,18 +215,20 @@ describe("the whole suite runs locally only on request", () => {
       testFiles: Object.keys(sources),
       readText,
     });
-    expect(scoped.full).toBeNull();
     expect(scoped.typecheck).toEqual(["__tests__/oldThing.test.ts", "components/Thing.tsx"]);
     expect(scoped.tests).toEqual(["__tests__/oldThing.test.ts", "components/Thing.tsx", "scripts/thing.mjs"]);
-    expect(scoped.rls).toBe(true);
   });
 
-  it("runs npm run verify and nothing else when PUBMAX_VERIFY_FULL=1 is set", () => {
-    const full = plan(modified("lib/x.ts"), { env: { PUBMAX_VERIFY_FULL: "1" } });
-    expect(full.full).toContain("PUBMAX_VERIFY_FULL");
-    expect(checkSteps(full).map((step) => [step.command, ...step.args].join(" "))).toEqual([
-      "npm run verify",
-    ]);
+  it("leaves the PostgreSQL suites to CI, even when the database layer or a suite changes", () => {
+    const suite = defined(POSTGRES_BACKED_SUITES[0]);
+    const importers = new Map([["lib/accountGate.ts", new Set([suite])]]);
+    for (const path of ["supabase/migrations/0200_x.sql", "scripts/rls/postgresHost.mjs", "lib/accountGate.ts", suite]) {
+      const scoped = plan(modified(path), { importers });
+      expect(scoped.tests, path).not.toContain(suite);
+      const run = commands(checkSteps(scoped));
+      expect(run, path).not.toContain("npm run test:rls");
+      expect(run, path).not.toContain("npm run verify");
+    }
   });
 });
 
@@ -237,7 +239,6 @@ describe("a change-scoped plan", () => {
     ]);
     const scoped = plan(modified("lib/priceLabel.ts", "docs/VOICE.md"), { importers });
 
-    expect(scoped.full).toBeNull();
     expect(scoped.lint).toEqual(["lib/priceLabel.ts"]);
     // allowJs is off, so only TypeScript files go to the compiler.
     expect(scoped.typecheck).toEqual(["components/PriceBadge.tsx", "lib/priceLabel.ts"]);
@@ -276,26 +277,6 @@ describe("a change-scoped plan", () => {
     const importers = new Map([["scripts/lib/geo.mjs", new Set(["lib/venues.ts"])]]);
     const scoped = plan(modified("scripts/lib/geo.d.mts"), { importers });
     expect(scoped.typecheck).toEqual(["lib/venues.ts", "scripts/lib/geo.d.mts"]);
-  });
-
-  it("runs test:rls when a PostgreSQL suite depends on the change, directly or through other modules", () => {
-    const suite = defined(POSTGRES_BACKED_SUITES[0]);
-    const importers = new Map([
-      ["lib/accountGate.ts", new Set(["app/api/account/route.ts"])],
-      ["app/api/account/route.ts", new Set([suite])],
-    ]);
-    expect(plan(modified("app/api/account/route.ts"), { importers }).rls).toBe(true);
-    expect(plan(modified("lib/accountGate.ts"), { importers }).rls).toBe(true);
-    expect(plan(modified("lib/unrelated.ts"), { importers }).rls).toBe(false);
-  });
-
-  it("leaves the PostgreSQL suites to npm run test:rls, and runs it when the database layer changes", () => {
-    const suite = defined(POSTGRES_BACKED_SUITES[0]);
-    expect(plan(modified("lib/x.ts")).rls).toBe(false);
-    for (const path of ["supabase/migrations/0200_x.sql", "scripts/rls/postgresHost.mjs", suite]) {
-      expect(plan(modified(path)).rls, path).toBe(true);
-    }
-    expect(plan(modified(suite)).tests).not.toContain(suite);
   });
 
   it("validates data, database types, e2e skips and the ChatGPT map only when their inputs change", () => {

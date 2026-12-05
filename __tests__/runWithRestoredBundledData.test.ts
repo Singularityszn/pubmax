@@ -81,7 +81,7 @@ describe("committed bundled data restore", () => {
     const probe = `JSON.stringify({ clean: ${JSON.stringify(credentials)}.every(key => !process.env[key]),
       heap: process.env.NODE_OPTIONS, workers: process.env.VITEST_MAX_WORKERS,
       heapLimitMiB: Math.round(getHeapStatistics().heap_size_limit / 1024 / 1024),
-      full: process.env.PUBMAX_VERIFY_FULL, base: process.env.PUBMAX_VERIFY_BASE,
+      base: process.env.PUBMAX_VERIFY_BASE,
       committed: process.env.PUBMAX_VERIFY_COMMITTED_DATA, deployment: process.env.DEPLOYMENT_VERSION,
       pgSlots: process.env.PUBMAX_PG_MAX_CLUSTERS, knipBase: process.env.PUBMAX_KNIP_BASE_REF,
       pathPresent: Boolean(process.env.PATH), homePresent: Boolean(process.env.HOME) })`;
@@ -94,7 +94,7 @@ describe("committed bundled data restore", () => {
       console.log(JSON.stringify({ beforeSetup: JSON.parse(beforeSetup), grandchild: JSON.parse(grandchild.stdout) }));
     `);
     const env: NodeJS.ProcessEnv = { ...process.env, ...Object.fromEntries(credentials.map(key => [key, "fake-sentinel"])),
-      PUBMAX_VERIFY_FULL: "1", PUBMAX_VERIFY_BASE: "HEAD~1", PUBMAX_VERIFY_COMMITTED_DATA: "1",
+      PUBMAX_VERIFY_BASE: "HEAD~1", PUBMAX_VERIFY_COMMITTED_DATA: "1",
       DEPLOYMENT_VERSION: "local", PUBMAX_PG_MAX_CLUSTERS: "2", PUBMAX_KNIP_BASE_REF: "origin/main",
       NODE_OPTIONS: inheritedHeap,
       VITEST_MAX_WORKERS: inheritedWorkers };
@@ -102,7 +102,7 @@ describe("committed bundled data restore", () => {
     expect(result.status, result.stderr).toBe(0);
     const expected = { clean: true, heap: `--max-old-space-size=${expectedHeap}`,
       heapLimitMiB: expect.any(Number),
-      workers: "1", full: "1", base: "HEAD~1", committed: "1", deployment: "local",
+      workers: "1", base: "HEAD~1", committed: "1", deployment: "local",
       pgSlots: "2", knipBase: "origin/main", pathPresent: true, homePresent: true };
     const observed = JSON.parse(result.stdout);
     expect(observed).toEqual({ beforeSetup: expected, grandchild: expected });

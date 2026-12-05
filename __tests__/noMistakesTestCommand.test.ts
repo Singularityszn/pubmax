@@ -6,11 +6,11 @@
 // plain shell baseline with no agent cap, so the evidence agent that follows
 // never has to walk the suite itself.
 //
-// Since 16 October 2026 that command is CHANGE-SCOPED (`verify:no-mistakes:changed`,
-// scripts/verify-changed.mjs): the full unit suite runs once, in the CI unit
-// shards, and the local step runs the full `npm run verify` only when
-// PUBMAX_VERIFY_FULL=1 is set or no merge-base exists. __tests__/verifyChanged.test.ts pins
-// the plan; this file pins how the pipeline reaches it.
+// That command is CHANGE-SCOPED (`verify:no-mistakes:changed`,
+// scripts/verify-changed.mjs): the full unit suite and the RLS session tests
+// run once, in CI, and never in the local step (owner, 5 December 2026).
+// __tests__/verifyChanged.test.ts pins the plan; this file pins how the
+// pipeline reaches it.
 //
 // THREE facts about the tool shape this fence. (1) A run worktree holds tracked
 // files only, so `node_modules` is absent until `commands.prepare` installs it.
@@ -33,7 +33,6 @@ import { requireDataRevision } from "@/lib/dataRevision.mjs";
 
 import { POSTGRES_BACKED_SUITES, SERIAL_SHM_RUN } from "../scripts/rls/postgresSuites.mjs";
 import { WITHOUT_POSTGRES, coverageRuns } from "../scripts/run-coverage.mjs";
-import { checkSteps } from "../scripts/verify-changed.mjs";
 import { defined } from "@/__tests__/helpers/defined";
 
 const ROOT = process.cwd();
@@ -84,22 +83,8 @@ describe("the no-mistakes repository test command", () => {
     expect(expanded).not.toContain("node scripts/run-coverage.mjs");
   });
 
-  it("runs the pre-push merge bar on request, which reaches the unit suite and never the browser suite", () => {
-    const fallback = checkSteps({
-      full: "PUBMAX_VERIFY_FULL=1 is set",
-      lint: [],
-      workflowLint: false,
-      typecheck: [],
-      tests: [],
-      rls: false,
-      validateData: false,
-      dbTypes: false,
-      e2eSkips: false,
-      e2eWaits: false,
-      chatgptMap: false,
-    });
-    expect(fallback.map((step) => [step.command, ...step.args].join(" "))).toEqual(["npm run verify"]);
-    // The full fallback runs inside the same wrapper, so verify:no-mistakes stays its twin.
+  it("keeps npm run verify as the pre-push merge bar, which never reaches the browser suite", () => {
+    // The full bar runs inside the same wrapper, so verify:no-mistakes stays its twin.
     expect(packageScripts()["verify:no-mistakes"]).toBe(
       defined(packageScripts()["verify:no-mistakes:changed"]).replace(
         "node scripts/verify-changed.mjs",
