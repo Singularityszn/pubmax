@@ -267,7 +267,7 @@ Host-edit, host RSVP and Crew pushes also reach a device bound for message
 alerts, unless the person turned Plan alerts off. Turning Plan alerts off
 stores the opt-out on the server, and turning them on clears it. Sign-out and
 account switches do not. A device in both registries gets one push. Migration
-0300 adds the opt-out. Without it, message-bound devices get none of these pushes,
+0302 adds the opt-out. Without it, message-bound devices get none of these pushes,
 while Plan alert bindings remain available, and turning Plan alerts off returns
 an error instead of claiming success. The account switch and device registration
 are separate controls. Removing a Plan device binding does not remove its message binding.

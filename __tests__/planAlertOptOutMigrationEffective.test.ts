@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { postgresSkipReason, startPostgres, type PostgresSession } from "./helpers/postgres";
 
 const migrations = join(process.cwd(), "supabase/migrations");
-const migration = "20261204170000_0300_plan_alert_opt_out.sql";
+const migration = "20261205120000_0302_plan_alert_opt_out.sql";
 const user = "20000000-0000-4000-8000-000000000301";
 let session: PostgresSession | undefined;
 

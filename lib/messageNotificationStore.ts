@@ -43,7 +43,7 @@ const tokensTable = "message_push_subscriptions";
 const mutesTable = "message_notification_mutes";
 const claimsTable = "message_notification_claims";
 
-// Before migration 0300 the opt-out column is missing. Reads then fail closed,
+// Before migration 0302 the opt-out column is missing. Reads then fail closed,
 // so message-bound devices get no Plan alerts, and writes have nothing to keep.
 function missingPlanAlertsOff(error: { code?: string; message?: string }): boolean {
   return (error.code === "42703" || error.code === "PGRST204") && (error.message ?? "").includes("plan_alerts_off");
@@ -84,7 +84,7 @@ const durableMessageNotificationStore: Store = {
   },
   async setPlanAlertsOff(userId, off) {
     const { error } = await admin().from(prefsTable).upsert({ user_id: userId, plan_alerts_off: off }, { onConflict: "user_id" });
-    // Before migration 0300 an opt-out cannot be stored, so it must not be acknowledged.
+    // Before migration 0302 an opt-out cannot be stored, so it must not be acknowledged.
     if (error && (off || !missingPlanAlertsOff(error))) throw error;
   },
   async muted(userId, conversationId) {
