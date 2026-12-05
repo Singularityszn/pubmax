@@ -105,13 +105,13 @@ export type CityMcpToolName =
   | "things_to_do";
 
 export type CityMcpCallOptions = {
-  /** Abort after this many ms (default 10s). */
+  /** Per-attempt deadline through the response body (default 10s). */
   timeoutMs?: number;
   /** Override endpoint (test injection; default is the live URL). */
   endpoint?: string;
   /** Override the fetch implementation (test injection). */
   fetchImpl?: typeof fetch;
-  /** Override AbortSignal (advanced; usually leave alone). */
+  /** Cancel the request without retrying. */
   signal?: AbortSignal;
   /**
    * Extra attempts on a *transient* failure (timeout / network / HTTP
@@ -145,6 +145,7 @@ function isTransientCityMcpError(err: unknown): boolean {
 
 export class CityMcpError extends Error {
   readonly kind:
+    | "cancelled"
     | "network"
     | "timeout"
     | "http"
@@ -298,20 +299,15 @@ async function postJsonRpc(
   endpoint: string,
   payload: unknown,
   opts: CityMcpCallOptions,
-): Promise<Response> {
+): Promise<string> {
   const fetchImpl = opts.fetchImpl ?? fetch;
-  const controller = new AbortController();
-  const timer = setTimeout(
-    () => controller.abort(),
-    opts.timeoutMs ?? DEFAULT_TIMEOUT_MS,
-  );
-  // Combine caller signal + our timeout signal.
-  const abortHandler = () => controller.abort();
-  if (opts.signal) opts.signal.addEventListener("abort", abortHandler);
+  const deadline = AbortSignal.timeout(opts.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+  const signal = opts.signal ? AbortSignal.any([opts.signal, deadline]) : deadline;
   try {
-    return await fetchImpl(endpoint, {
+    signal.throwIfAborted();
+    const response = await fetchImpl(endpoint, {
       method: "POST",
-      signal: controller.signal,
+      signal,
       headers: {
         "content-type": "application/json",
         // The upstream requires BOTH JSON and event-stream to be advertised.
@@ -321,19 +317,19 @@ async function postJsonRpc(
       },
       body: JSON.stringify(payload),
     });
-  } catch (err) {
-    // AbortError → timeout; anything else → generic network failure.
-    const asErr = err as Error & { name?: string };
-    if (asErr?.name === "AbortError") {
-      throw new CityMcpError("CityMCP request timed out", "timeout");
+    if (!response.ok) {
+      await response.body?.cancel();
+      throw new CityMcpError(`CityMCP HTTP ${response.status}`, "http", { httpStatus: response.status });
     }
+    return await response.text();
+  } catch (error) {
+    if (opts.signal?.aborted) throw new CityMcpError("CityMCP request cancelled", "cancelled");
+    if (deadline.aborted) throw new CityMcpError("CityMCP request timed out", "timeout");
+    if (error instanceof CityMcpError) throw error;
     throw new CityMcpError(
-      `CityMCP network error: ${asErr?.message ?? String(err)}`,
+      `CityMCP network error: ${error instanceof Error ? error.message : String(error)}`,
       "network",
     );
-  } finally {
-    clearTimeout(timer);
-    if (opts.signal) opts.signal.removeEventListener("abort", abortHandler);
   }
 }
 
@@ -394,15 +390,7 @@ async function callCityMcpToolOnce<T = unknown>(
     },
   };
 
-  const res = await postJsonRpc(endpoint, payload, opts);
-  if (!res.ok) {
-    throw new CityMcpError(
-      `CityMCP HTTP ${res.status}`,
-      "http",
-      { httpStatus: res.status },
-    );
-  }
-  const text = await res.text();
+  const text = await postJsonRpc(endpoint, payload, opts);
   const envelope = parseSseJsonRpcBody(text);
   if (envelope.error) {
     throw new CityMcpError(
