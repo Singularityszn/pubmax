@@ -482,8 +482,9 @@ async function toolVenuePrices(
   const bundle = bundlePricesForCategory(bundleRead.rows, BUNDLE_DEFAULT_CATEGORY);
   const lane = venuePriceLane({ cheapestPrice: venue.cheapestPrice }, null, null, bundle, null, null, null, ctx.now);
   const recordedPrice = lane ? venuePriceLaneObservedGbp(lane) : null;
-  const recordedVenue = lane?.lane === "listed"
-    ? { ...venue, cheapestPrice: recordedPrice, priceSource: lane.listed.publisher ?? "Published menu", priceObservedAt: lane.listed.observedAt }
+  const listing = lane?.lane === "listed" ? lane.listed : lane?.lane === "old" ? lane.old : null;
+  const recordedVenue = listing
+    ? { ...venue, cheapestPrice: recordedPrice, priceSource: listing.publisher ?? "Published menu", priceObservedAt: listing.observedAt }
     : venue;
   const intent = resolveAskPriceIntent(ctx.query);
   const trusted = await palCommunityPrices(communityRead.prices, recordedVenue, { pintOnly: intent.kind === "pint", cityId: ctx.cityId, now: ctx.now });

@@ -211,6 +211,20 @@ describe("Pal fail-closed price eval", () => {
     expect(body.priceEvidence).toMatchObject([{ kind: "listed-pint", priceGbp: expected, serving: "pint" }]);
   });
 
+  it("prints an expired bundle listing on the card it speaks", async () => {
+    vi.spyOn(ukPriceBundle, "ukPriceBundleRowsFor").mockResolvedValue({ status: "ready", rows: [{
+      venueId: "venue-60y3sa", name: "The Coronet", category: "beer", priceGbp: 4.8, lane: "site-harvest", standing: "listed",
+      sourceUrl: "https://example.com/menu", publisher: "Coronet menu", observedAt: "2026-01-10", basis: null, sampleSize: null,
+    }] });
+    const body = await runAskTool("venue_prices", { venueId: "venue-60y3sa" }, {
+      cityId: "london", query: "How much is a pint at The Coronet?", now, skipModel: true,
+    });
+    expect(body.answerHint).toContain("pint £4.80");
+    expect(body.cards.find((card) => card.venueId === "venue-60y3sa")).toMatchObject({
+      price: 4.8, note: "", provenance: { kind: "directory", label: "Coronet menu. Source read 10 January 2026." },
+    });
+  });
+
   it("rejects an invented price in the answer even when the card leaves it unknown", async () => {
     const body = await ask("How much is a pint at The Coronet?");
     const estimateGbp = recordedZoneMedians["venue-60y3sa"]!.priceGbp;

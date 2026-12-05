@@ -55,7 +55,7 @@ const STEPS: readonly TourStep[] = [
   {
     eyebrow: "Log a pint",
     title: "Paid for a pint? Log it",
-    body: "Open a pub and log what you paid. A bill that matches your price puts a mark on the pin. At a pub with no other price, yours goes on the map. Where a price is listed, it shows once a second drinker agrees.",
+    body: "Open a pub and log what you paid. A bill that matches your price puts a mark on the pin. At a pub with no other price, yours goes on the map.",
   },
   {
     eyebrow: "Been here",

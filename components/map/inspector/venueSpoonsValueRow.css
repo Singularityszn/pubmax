@@ -62,14 +62,6 @@
   font-size: var(--text-xs);
 }
 
-.venueSpoonsValueStanding {
-  padding: 1px 7px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  color: var(--ink-soft);
-  font-weight: 700;
-}
-
 .venueSpoonsValueBand {
   font-weight: 700;
 }
