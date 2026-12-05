@@ -36,7 +36,6 @@ export async function installNativeShell(
   }, platform);
 }
 
-
 export async function installNativeOnboardingResume(page: Page): Promise<void> {
   await installNativeShell(page);
   await page.addInitScript(({ done, step }) => {

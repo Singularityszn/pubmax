@@ -13,11 +13,7 @@ import {
   markSessionEntryConsumed,
   readEntryContext,
 } from "@/lib/entryDecision";
-import {
-  clearNativeFirstRunHandoff,
-  beginNativeFirstRun,
-  issueNativeFirstRunHandoff,
-} from "@/lib/nativeFirstRun";
+import { clearNativeFirstRunHandoff, issueNativeFirstRunHandoff } from "@/lib/nativeFirstRun";
 
 export default function AppEntryRoute(): null {
   const router = useRouter();
@@ -48,9 +44,7 @@ export default function AppEntryRoute(): null {
     resetConsentWaitForEntryRewrite(new URL(decision.href, href).pathname);
     if (decision.reason === "native-first-run") {
       // Eligibility is carried out-of-URL and consumed by the guarded route.
-      // Persist the unfinished journey before navigating, so a relaunch resumes it.
       issueNativeFirstRunHandoff();
-      beginNativeFirstRun();
     } else {
       clearNativeFirstRunHandoff();
     }

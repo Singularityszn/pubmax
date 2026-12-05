@@ -15,7 +15,7 @@ export {
   consumeDeepLinkBootEntry,
 } from "@/lib/sessionEntry";
 
-/** The native shell's first-run surface, resumed until Skip or Plan my night (owner-locked, issue #441).
+/** The native shell's resume route, open until Skip or Plan my night.
  *  Held in a leaf so proxy.ts can read the path without this module's imports. */
 export { ONBOARDING_PATH };
 

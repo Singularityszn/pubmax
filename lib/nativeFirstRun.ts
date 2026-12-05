@@ -1,6 +1,4 @@
-// Native first launches open onboarding. Interrupted journeys resume until
-// the reader taps Skip or Plan my night. Returning launches open Explore.
-// An existing city choice bypasses onboarding unless a journey is unfinished.
+// Native launches resume an unfinished journey until the reader skips or starts a Plan.
 //
 // Storage mirrors the lib/firstRunTour.ts idiom: localStorage-backed,
 // SSR-safe, no-op when storage is unavailable. Never routes on the web — the
@@ -143,11 +141,6 @@ export function rememberNativeFirstRunPatch(id: string | null): void {
   } catch {
     // Storage unavailable. The patch still counts for this session.
   }
-}
-
-/** Start a journey without overwriting the step an interrupted launch left behind. */
-export function beginNativeFirstRun(): void {
-  if (readNativeFirstRunStep() === null) rememberNativeFirstRunStep("london");
 }
 
 /**

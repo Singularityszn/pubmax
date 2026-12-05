@@ -526,11 +526,10 @@ iPhone simulator, or takes one by name (`PUBMAX_IOS_SIMULATOR="iPhone 17"`), and
 finishes by printing the `xcrun simctl io <udid> screenshot shot.png` line for
 the device it used.
 
-*Done when:* `** BUILD SUCCEEDED **`, and the launched app lands on the native
-first-run onboarding, which only the shell shows. That screen is the proof the
-WKWebView reached `https://pubmaxxing.com` and that `isNativeApp()` answers true
-inside it. With no network the shell serves the bundled `offline.html` instead,
-which is the wrap working rather than a build fault.
+*Done when:* `** BUILD SUCCEEDED **`, and a fresh app opens London Explore in
+the WebView with Explore selected in the bottom navigation. The launch opens
+without a location prompt. With no network the shell serves its bundled
+`offline.html`.
 
 Three things this check cannot prove, each of them a device step in section 8:
 the entitlements (a team-less build signs to run locally and writes an EMPTY
@@ -729,9 +728,9 @@ xcodebuild -project ios/App/App.xcodeproj -scheme App \
 
 *Done when:* `** BUILD SUCCEEDED **`, and the app opens pubmaxxing.com after
 `xcrun simctl install booted <path>/App.app` and
-`xcrun simctl launch booted com.pubmaxx.app`. It opens on the native first-run
-onboarding, which only the shell shows, so seeing it proves `isNativeApp()` is
-true inside the WebView.
+`xcrun simctl launch booted com.pubmaxx.app`. A fresh install opens London
+Explore. A returning install opens Explore in its saved city unless it has
+unfinished onboarding.
 
 **A GREEN SIMULATOR BUILD DOES NOT PROVE THE ENTITLEMENTS.** With no team set,
 Xcode signs to run locally and writes an EMPTY entitlements file, so the built
