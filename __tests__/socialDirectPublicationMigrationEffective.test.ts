@@ -292,6 +292,25 @@ describe.skipIf(skipReason !== null)("Social direct publication", () => {
     );`);
     expect(db.sql(`select audience_visibility from public.social_post_tag_proposals where post_id='${post}';`)).toBe("friends");
   });
+  it("keeps a withdrawn or declined tag off when the author edits, and restores a cancelled one", () => {
+    const tagged = () => textPost("Tag edit");
+    const edit = (post: string, version: number, handles: string) => service(`select id from public.edit_social_post_with_tags(
+      '${post}','${alice}',${version},'standard','public','Tag edit ${version}',null,null,'{}','open',null,null,true,${handles});`);
+    const tagState = (post: string) => db.sql(`select state from public.social_post_tag_proposals where post_id='${post}';`);
+    for (const refused of ["withdrawn", "declined"]) {
+      const post = tagged();
+      edit(post, 0, "array['pubbob']");
+      db.sql(`update public.social_post_tag_proposals set state='${refused}' where post_id='${post}';`);
+      expect(edit(post, 1, "array['pubbob']")).toBe(post);
+      expect(tagState(post)).toBe(refused);
+    }
+    const post = tagged();
+    edit(post, 0, "array['pubbob']");
+    edit(post, 1, "'{}'::text[]");
+    expect(tagState(post)).toBe("cancelled");
+    edit(post, 2, "array['pubbob']");
+    expect(tagState(post)).toBe("approved");
+  });
   it("publishes photos without a content check", () => {
     const args = `'${alice}','${photoId}',repeat('a',64),800,800,100`;
     const key = service(`select object_key from public.reserve_social_post_media_upload(${args});`);
