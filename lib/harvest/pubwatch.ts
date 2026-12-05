@@ -76,8 +76,15 @@ function nameWords(slug: string): string[] {
  */
 export function pubWatchPageNamesPub(pathname: string, osmName: string): boolean {
   const pageWords = nameWords(pathname.split("/").pop()?.split("--")[1] ?? "");
-  const osmWords = nameWords(pubNameSlug(osmName));
-  if (pageWords.join("") === osmWords.join("")) return true;
+  const osmWords = nameWords(pubNameSlug(osmName.normalize("NFKD").replace(/\p{M}/gu, "")));
+  const pageJoined = pageWords.join("");
+  const osmJoined = osmWords.join("");
+  if (pageJoined === osmJoined) return true;
+  if (pageWords.length > osmWords.length && osmJoined.length === pageJoined.length + 1) {
+    for (let i = 0; i < osmJoined.length; i += 1) {
+      if (osmJoined.slice(0, i) + osmJoined.slice(i + 1) === pageJoined) return true;
+    }
+  }
   const page = new Set(pageWords.filter((word) => !COMMON_NAME_WORDS.has(word)));
   const osm = new Set(osmWords.filter((word) => !COMMON_NAME_WORDS.has(word)));
   const shared = [...page].filter((word) => osm.has(word)).length;

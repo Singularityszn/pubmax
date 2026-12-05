@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { pubWatchPriceRows, pubWatchVenueRef, readPubWatchVenue } from "@/lib/harvest/pubwatch";
+import { pubWatchPageNamesPub, pubWatchPriceRows, pubWatchVenueRef, readPubWatchVenue } from "@/lib/harvest/pubwatch";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { buildPubWatchPack } from "../scripts/build_pubwatch_prices.mjs";
 import { addListingSiteRows, osmPubIdentities, ownReadingDays, ownReadingKey } from "../scripts/build_uk_price_bundle.mjs";
@@ -25,6 +25,13 @@ const PAGE = `
 </tbody></table></section>`;
 
 describe("readPubWatchVenue", () => {
+  it("matches venue names across apostrophes and accents without accepting a different pub", () => {
+    const path = (slug: string) => `/london/venue/london--${slug}--n1`;
+    expect(pubWatchPageNamesPub(path("o-malley-s-irish-bar-kitchen"), "O'Malley's Irish Bar & Kitchen")).toBe(true);
+    expect(pubWatchPageNamesPub(path("bar-am-ricain"), "Bar Américain")).toBe(true);
+    expect(pubWatchPageNamesPub(path("c-page-s"), "Cépages")).toBe(true);
+    expect(pubWatchPageNamesPub(path("the-white-swan"), "The Wild Swan")).toBe(false);
+  });
   it("takes only drinks with their own dated stamp, a printed measure and a plausible price", () => {
     expect(readPubWatchVenue(pubWatchPriceRows(PAGE), "2026-12-04T10:00:00.000Z")).toEqual([
       { category: "beer", drinkLabel: "Lager", servingSize: "Pint", priceGbp: 6.5, observedAt: "2026-11-02" },
