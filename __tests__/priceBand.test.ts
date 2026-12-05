@@ -175,10 +175,10 @@ describe("the shipped thresholds table", () => {
     expect(thresholdsTable).toEqual(rebuilt);
   });
 
-  it("holds London's own basis and no other city's, ALARMING when a second city qualifies", () => {
-    // A city earning its own terciles is good news, and the copy that says
-    // "prices compared across London" has to be revisited in the same commit.
-    expect(Object.keys(thresholdsTable.cities)).toEqual(["london"]);
+  it("holds London's and Glasgow's own bases and no other city's, ALARMING when another city qualifies", () => {
+    // A city earning its own terciles is good news, and the copy that names the
+    // comparison has to be revisited in the same commit.
+    expect(Object.keys(thresholdsTable.cities).sort()).toEqual(["glasgow", "london"]);
     expect(thresholdsTable.all.sampleSize).toBeGreaterThan(thresholdsTable.cities.london.sampleSize);
     expect(thresholdsTable.minSample).toBe(MIN_PRICE_BAND_SAMPLE);
     expect(thresholdsTable.all.sampleSize).toBeGreaterThanOrEqual(MIN_PRICE_BAND_SAMPLE);
