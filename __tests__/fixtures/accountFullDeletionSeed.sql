@@ -75,6 +75,16 @@ insert into public.deal_prices (venue_id, drink_category, drink, measure, measur
   values ('venue-1', 'beer', 'Lager', 'pint', '', 400, array[1,2]::smallint[], '17:00', '19:00', 'profile:a0000000-0000-4000-8000-000000000002');
 insert into public.venue_ratings (venue_id, handle, rating) values ('venue-1', 'leaver305', 4);
 insert into public.drink_ratings (drink_ref, handle, rating) values ('drink-1', 'leaver305', 4);
+-- The same person under the old handle: these keys collide once both handles become one pseudonym.
+insert into public.venue_ratings (venue_id, handle, rating, created_at) values ('venue-1', 'oldleaver305', 2, now() - interval '40 days');
+insert into public.drink_ratings (drink_ref, handle, rating, created_at) values ('drink-1', 'oldleaver305', 2, now() - interval '40 days');
+insert into public.weather_recommendations (id, venue_id, condition, reason, contributor_handle, actor_hash, submitted_at) values
+  ('d0000000-0000-4000-8000-00000000002a', 'venue-1', 'warm', 'an older tip', 'oldleaver305', 'hash-3', now() - interval '40 days');
+insert into public.structured_visit_reports (id, venue_id, handle, visited_at) values
+  ('d0000000-0000-4000-8000-00000000002b', 'venue-1', 'oldleaver305', '2026-11-01');
+insert into public.pint_drops (id, venue_id, handle, price_gbp, price_day, created_at) values
+  ('d0000000-0000-4000-8000-00000000002c', 'venue-2', 'leaver305', 5.10, '2026-11-02', now()),
+  ('d0000000-0000-4000-8000-00000000002d', 'venue-2', 'oldleaver305', 5.20, '2026-11-02', now() - interval '40 days');
 insert into public.kitchen_reports (venue_id, state, reporter_user_id) values ('venue-1', 'open', 'a0000000-0000-4000-8000-000000000001');
 insert into public.venue_occupancy_reports (id, venue_id, level, reporter_user_id) values ('d0000000-0000-4000-8000-000000000026', 'venue-1', 'full', 'a0000000-0000-4000-8000-000000000001');
 insert into public.regular_night_reports (id, venue_id, kind, weekday, photo_key, reporter_user_id, expires_at)
