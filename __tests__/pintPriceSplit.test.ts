@@ -256,6 +256,14 @@ describe("the agreement bar is exact, and about one drink", () => {
 });
 
 describe("the split reading", () => {
+  it("does not create a dispute from a future observation", () => {
+    const reports = [
+      drop({ priceGbp: 4.7, handle: "first", authorityKey: "key-a" }),
+      drop({ priceGbp: 5.5, handle: "second", authorityKey: "key-b", createdAt: new Date(NOW + DAY_MS).toISOString() }),
+    ];
+    expect(disputedPintPrices(reports, NOW)).toBeNull();
+  });
+
   it("finds the two figures, cheapest first, and counts the drinkers behind them", () => {
     expect(pintPriceSplitOf(hattonDrops())).toEqual({ prices: [4.5, 4.7], reporters: 2 });
     expect(disputedPintPrices(hattonDrops(), NOW)?.split).toEqual({

@@ -240,6 +240,16 @@ describe("communityPriceStore (memory backend)", () => {
     });
   });
 
+  it("keeps valid account prices when a newer report is in the future", async () => {
+    const now = Date.now();
+    await submitCommunityPrice({ venueId: "future-test", drinkCategory: "beer", priceGbp: 4.2, actor: "profile:valid" }, now - 1000);
+    await submitCommunityPrice({ venueId: "future-test", drinkCategory: "beer", priceGbp: 6, actor: "other" }, now + DAY);
+
+    expect(await readCommunityPrices("future-test", now)).toMatchObject([{ priceGbp: 4.2 }]);
+    expect((await readCommunityPriceCategoryIndex(["beer"], now)).prices).toMatchObject([{ venueId: "future-test", priceGbp: 4.2 }]);
+    expect(await readProvisionalCommunityPriceVenueIds(["future-test"], now)).toEqual({ venueIds: ["future-test"], degraded: false });
+  });
+
   it("indexes only requested categories across venues with trust metadata intact", async () => {
     await submitCommunityPrice(
       { venueId: "v1", drinkCategory: "soft-drink", priceGbp: 3.2, actor: "a" },

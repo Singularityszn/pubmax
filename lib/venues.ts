@@ -1043,6 +1043,7 @@ export function disputedPintPrices<D extends SummaryDrop>(
   const group = drops.filter(
     (drop) =>
       isPintPricedDrop(drop) &&
+      hasReportDate({ submittedAt: Date.parse(drop.createdAt) }, now) &&
       Math.abs(Date.parse(drop.createdAt) - leadAt) <= PRICE_ASK_WINDOW_MS &&
       drinksMayBeOne(lead, drop),
   );

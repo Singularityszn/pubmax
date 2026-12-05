@@ -625,12 +625,12 @@ function bestCorroboratedCandidate(
  * should trust it. Actor tokens are counted here and dropped here; they never
  * leave the store (see `published`).
  */
-function freshestPerCategory(allRows: StoredPrice[]): CommunityPrice[] {
+function freshestPerCategory(allRows: StoredPrice[], now: number): CommunityPrice[] {
   // THE one place a hidden observation leaves the public world. Filtering here
   // rather than at each call site means a hidden row cannot show on the sheet,
   // cannot corroborate a figure, and cannot become the map candidate - the
   // three questions this function answers all read the same filtered set.
-  const rows = allRows.filter((row) => !row.hidden);
+  const rows = allRows.filter((row) => !row.hidden && hasReportDate(row, now));
   const byCategory = new Map<DrinkCategory, StoredPrice>();
   for (const row of rows) {
     const held = byCategory.get(row.drinkCategory);
@@ -708,13 +708,13 @@ function categoryIndexFromRows(
   const wanted = new Set(categories);
   const groups = new Map<string, StoredPrice[]>();
   for (const row of underCurrentIds(storedRows, canonical)) {
-    if (!wanted.has(row.drinkCategory) || !hasReportDate(row)) continue;
+    if (!wanted.has(row.drinkCategory)) continue;
     const held = groups.get(row.venueId);
     if (held) held.push(row);
     else groups.set(row.venueId, [row]);
   }
   const prices = [...groups.values()]
-    .flatMap((rows) => freshestPerCategory(rows))
+    .flatMap((rows) => freshestPerCategory(rows, now))
     .sort((left, right) => right.submittedAt - left.submittedAt);
   return { prices, truncated, degraded };
 }
@@ -722,6 +722,7 @@ function categoryIndexFromRows(
 function provisionalVenueIdsFromRows(
   allRows: StoredPrice[],
   venueIds: readonly string[],
+  now: number,
 ): string[] {
   const grouped = new Map<string, StoredPrice[]>();
   for (const row of allRows) {
@@ -731,7 +732,7 @@ function provisionalVenueIdsFromRows(
   }
   const provisional: string[] = [];
   for (const venueId of venueIds) {
-    const beer = freshestPerCategory(grouped.get(venueId) ?? []).find(
+    const beer = freshestPerCategory(grouped.get(venueId) ?? [], now).find(
       (row) => row.drinkCategory === "beer",
     );
     if (beer && marksMapProvisionally(beer)) provisional.push(venueId);
@@ -1098,11 +1099,11 @@ export const memoryCommunityPriceStore: CommunityPriceStore = {
     return { signal: publishedVenueSignal(stored) };
   },
 
-  async latestForVenue(storedIds) {
+  async latestForVenue(storedIds, now = Date.now()) {
     const keys = storedKeys(storedIds);
     if (!keys) return { prices: [], degraded: false };
     return {
-      prices: freshestPerCategory(rowsUnder(venues, keys)),
+      prices: freshestPerCategory(rowsUnder(venues, keys), now),
       degraded: false,
     };
   },
@@ -1148,13 +1149,14 @@ export const memoryCommunityPriceStore: CommunityPriceStore = {
     );
   },
 
-  async latestProvisionalVenueIds(storedIdGroups) {
+  async latestProvisionalVenueIds(storedIdGroups, now = Date.now()) {
     const groups = storedKeyGroups(storedIdGroups);
     if (groups.length === 0) return { venueIds: [], degraded: false };
     return {
       venueIds: provisionalVenueIdsFromRows(
         groups.flatMap((keys) => rowsUnder(venues, keys)),
         groups.map(([current]) => current),
+        now,
       ),
       degraded: false,
     };
@@ -1375,7 +1377,7 @@ function rowsToCountableRows(rows: unknown): StoredPrice[] {
   return out;
 }
 
-async function selectVenuePrices(keys: StoredKeys): Promise<CommunityPrice[]> {
+async function selectVenuePrices(keys: StoredKeys, now: number): Promise<CommunityPrice[]> {
   const rows: unknown[] = [];
   let cursor: string | null = null;
   while (true) {
@@ -1394,7 +1396,7 @@ async function selectVenuePrices(keys: StoredKeys): Promise<CommunityPrice[]> {
     if (page.length < CORROBORATION_SCAN_PAGE) break;
     cursor = page[page.length - 1].id;
   }
-  return freshestPerCategory(rowsToPrices(rows, keys[0]));
+  return freshestPerCategory(rowsToPrices(rows, keys[0]), now);
 }
 
 async function selectVenueSignals(
@@ -1593,7 +1595,7 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
     });
   },
 
-  async latestForVenue(storedIds) {
+  async latestForVenue(storedIds, now = Date.now()) {
     const keys = storedKeys(storedIds);
     if (!keys) return { prices: [], degraded: false };
     // Explicit, like the write guard above: without it the result type is
@@ -1602,13 +1604,13 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
     return guard<CommunityPriceReadResult>({
       context: "read",
       onSchemaMiss: async () => ({
-        prices: (await memoryCommunityPriceStore.latestForVenue(keys)).prices,
+        prices: (await memoryCommunityPriceStore.latestForVenue(keys, now)).prices,
         degraded: true,
       }),
       message: "read failed - returning no community prices",
       onError: () => ({ prices: [], degraded: true }),
       run: async () => ({
-        prices: await selectVenuePrices(keys),
+        prices: await selectVenuePrices(keys, now),
         degraded: false,
       }),
     });
@@ -1716,7 +1718,7 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
     });
   },
 
-  async latestProvisionalVenueIds(storedIdGroups) {
+  async latestProvisionalVenueIds(storedIdGroups, now = Date.now()) {
     const groups = storedKeyGroups(storedIdGroups);
     if (groups.length === 0) return { venueIds: [], degraded: false };
     const currentOf = new Map(
@@ -1725,7 +1727,7 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
     return guard<ProvisionalVenueIdReadResult>({
       context: "provisional-venue-index",
       onSchemaMiss: async () => ({
-        ...await memoryCommunityPriceStore.latestProvisionalVenueIds(groups),
+        ...await memoryCommunityPriceStore.latestProvisionalVenueIds(groups, now),
         degraded: true,
       }),
       message: "provisional venue read failed - returning no marks",
@@ -1756,6 +1758,7 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
               venueId: currentOf.get(row.venueId) ?? row.venueId,
             })),
             groups.map(([current]) => current),
+            now,
           ),
           degraded: false,
         };
