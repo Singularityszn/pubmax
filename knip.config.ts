@@ -191,10 +191,6 @@ const config: KnipConfig = {
 
     // Signed-in QA helper documented in docs/QA_SIGNED_IN_JOURNEYS.md.
     "scripts/qa/mint-signin-link.mjs",
-
-    // MCP server entry named by .cursor/mcp.json, started by the agent
-    // harness rather than imported.
-    "scripts/run-browser-mcp.mjs",
   ],
   rules: {
     files: "error",
