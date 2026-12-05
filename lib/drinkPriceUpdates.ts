@@ -144,7 +144,7 @@ export function isValidDrinkPriceUpdate(value: unknown, now: number = Date.now()
 
 // A stated serving is part of the price identity. An unknown serving never
 // overwrites a stated glass, bottle or pint.
-export function rowKey(venueKey: string, drinkName: string, category: string, servingSize?: string): string {
+function rowKey(venueKey: string, drinkName: string, category: string, servingSize?: string): string {
   return JSON.stringify([venueKey, drinkName.toLowerCase(), category.toLowerCase(), servingSize?.trim().toLowerCase() ?? ""]);
 }
 
