@@ -597,6 +597,8 @@ jobs:
     env:
       DOCKER_HOST: unix:///var/run/docker.sock
       CI: "1"
+      # The required Typecheck job checks the same commit.
+      PUBMAX_CI_SKIP_BUILD_TYPECHECK: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

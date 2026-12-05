@@ -102,7 +102,6 @@ test("a host and guest complete the dogfood night with real local persistence", 
         stops: expect.any(Array),
       });
       await expect(page.getByText("Route ready. Review the preview")).toBeVisible();
-      await page.getByLabel("Your name").fill("Smoke host");
       await setFirstPintIn(page, 120);
       await page.getByRole("button", { name: "Regenerate route" }).click();
       await expect(page.getByText("Route refreshed. Review the preview")).toBeVisible();
@@ -127,21 +126,31 @@ test("a host and guest complete the dogfood night with real local persistence", 
       return state.inviteToken as string;
     });
 
-    await test.step("A signed-out guest RSVPs and the host sees the persisted answer", async () => {
+    await test.step("A signed-out visitor is asked to sign in before replying", async () => {
       const anonymous = await browser.newContext({ ...info.project.use, baseURL: info.project.use.baseURL, viewport: { width: 390, height: 844 },
         extraHTTPHeaders: { "x-real-ip": ownClientIp } });
       try {
         const visitor = await anonymous.newPage();
+        const writes: string[] = [];
+        visitor.on("request", request => { if (request.method() === "POST" && request.url().includes("/rsvp")) writes.push(request.url()); });
         await visitor.goto(`/invite/${invite}`);
-        await visitor.getByRole("textbox", { name: "Your name", exact: true }).fill("Smoke visitor");
         await visitor.getByRole("button", { name: "Going", exact: true }).click();
-        await contract(await action(visitor, `/api/invite/${invite}/rsvp`, "POST", () =>
-          visitor.getByRole("button", { name: "RSVP", exact: true }).click()), 200, { summary: { guests: expect.any(Array) }, isUpdate: false });
-        await visitor.reload();
-        await expect(visitor.locator(".inviteRsvp__guest", { hasText: "Smoke visitor" })).toBeVisible();
-        await page.reload();
-        await expect(page.getByRole("region", { name: /Who.s in/ }).getByText("Smoke visitor", { exact: true })).toBeVisible();
+        await expect(visitor.getByRole("button", { name: "Sign in to RSVP", exact: true })).toBeVisible();
+        expect(writes).toEqual([]);
+        await contract(await visitor.request.post(`/api/invite/${invite}/rsvp`, { data: { status: "going" } }), 401,
+          { error: expect.any(String), code: "UNAUTHENTICATED", retryable: false });
       } finally { await anonymous.close(); }
+    });
+
+    await test.step("The signed-in guest RSVPs and the host sees the persisted answer", async () => {
+      await guest.goto(`/invite/${invite}`);
+      await guest.getByRole("button", { name: "Going", exact: true }).click();
+      await contract(await action(guest, `/api/invite/${invite}/rsvp`, "POST", () =>
+        guest.getByRole("button", { name: "RSVP", exact: true }).click()), 200, { summary: { guests: expect.any(Array) }, isUpdate: false });
+      await guest.reload();
+      await expect(guest.locator(".inviteRsvp__guest", { hasText: `@${guestHandle}` })).toBeVisible();
+      await page.reload();
+      await expect(page.getByRole("region", { name: /Who.s in/ }).getByText(`@${guestHandle}`, { exact: false })).toBeVisible();
     });
 
     await test.step("The host opens the saved crawl", async () => {
@@ -204,8 +213,8 @@ test("a host and guest complete the dogfood night with real local persistence", 
 test("public journey routes preserve refusal status and error shape", async ({ request }) => {
   const error = { error: expect.any(String), code: expect.any(String), retryable: expect.any(Boolean) };
   await contract(await request.get("/api/plans/not-a-plan"), 404, error);
-  await contract(await request.post("/api/invite/not-an-invite/rsvp", { data: { displayName: "Visitor", status: "going" } }), 404, error);
-  await contract(await request.post("/api/plans", { data: {} }), 400, error);
+  await contract(await request.post("/api/invite/not-an-invite/rsvp", { data: { status: "going" } }), 401, { ...error, code: "UNAUTHENTICATED" });
+  await contract(await request.post("/api/plans", { data: {} }), 401, { ...error, code: "UNAUTHENTICATED" });
   await contract(await request.post(`/api/plans/${randomUUID()}/open-crew`, {
     headers: { "idempotency-key": randomUUID() }, data: {},
   }), 401, error);
