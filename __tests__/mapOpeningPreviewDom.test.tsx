@@ -58,14 +58,20 @@ beforeEach(() => {
 });
 
 describe("the pre-paint gate in public/theme-init.js", () => {
-  it("turns the preview on for a cold first visit to /map", () => {
-    runThemeInit("/map");
+  it.each([
+    ["/map", "/map", ""],
+    ["/map/london", "/map/london", ""],
+    ["a shared pub link", "/map", "?sel=venue-1"],
+  ])("turns the preview on for a cold first visit to %s", (_label, pathname, search) => {
+    runThemeInit(pathname, search);
     expect(document.documentElement.dataset.mapPreview).toBe("on");
   });
 
   it.each([
     ["another route", "/near", ""],
-    ["a query naming another view", "/map", "?sel=venue-1"],
+    ["another city", "/map/manchester", ""],
+    ["a query naming another view", "/map", "?lens=wine"],
+    ["a shared pub link that names another view", "/map", "?sel=venue-1&lens=wine"],
   ])("leaves it off for %s", (_label, pathname, search) => {
     runThemeInit(pathname, search);
     expect(document.documentElement.dataset.mapPreview).toBeUndefined();

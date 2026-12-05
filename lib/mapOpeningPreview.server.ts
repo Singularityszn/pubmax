@@ -41,7 +41,7 @@ export async function loadMapOpeningPreview(): Promise<OpeningPreviewDisc[]> {
   }
 }
 
-export async function loadOpeningPricedVenues(): Promise<(OpeningPricedVenue & NonNullable<ReturnType<typeof openingPriceEvidence>>)[]> {
+async function loadOpeningPricedVenues(): Promise<(OpeningPricedVenue & NonNullable<ReturnType<typeof openingPriceEvidence>>)[]> {
   try {
     const payload = JSON.parse(await readFile(join(process.cwd(), "public", "data", "venues_slim.core.json"), "utf8"));
     if (EXPECTED_MAP_DATA_REVISION && payload.revision !== EXPECTED_MAP_DATA_REVISION) return [];
@@ -71,11 +71,39 @@ export async function loadOpeningPricedVenues(): Promise<(OpeningPricedVenue & N
  * cold first visit opens on. Read from the committed metadata at build, like
  * the discs, so the document names only the picture for its own theme's rule.
  */
-export function loadMapOpeningGround(): OpeningGround | null {
+function loadMapOpeningGround(): OpeningGround | null {
   // JSON widens the centre to number[]; __tests__/mapOpeningSnapshot.test.ts
   // holds the file to the shape.
   return resolveOpeningGround(
     mapOpeningSnapshot as unknown as MapOpeningSnapshotMeta,
     MAP_OPENING_PREVIEW_CAMERA,
   );
+}
+
+export type MapOpeningLayers = {
+  discs: OpeningPreviewDisc[];
+  ground: OpeningGround | null;
+  earlyVenues: Awaited<ReturnType<typeof loadOpeningPricedVenues>>;
+};
+
+let openingLayers: Promise<MapOpeningLayers> | null = null;
+
+/**
+ * Everything a London map document draws before the engine. Prerendered /map
+ * reads it at build. /map/london renders per request, so the answer is held
+ * for the life of the server: its inputs are shipped files that change only
+ * on deploy, and reading every opening pub's detail per request would delay
+ * the document it is meant to speed up.
+ */
+export function loadMapOpeningLayers(): Promise<MapOpeningLayers> {
+  openingLayers ??= (async () => {
+    const ground = loadMapOpeningGround();
+    const earlyEnabled = process.env.PUBMAX_EARLY_MAP_ENABLED?.trim() !== "0";
+    const [discs, earlyVenues] = await Promise.all([
+      loadMapOpeningPreview(),
+      earlyEnabled && ground ? loadOpeningPricedVenues() : Promise.resolve([]),
+    ]);
+    return { discs, ground, earlyVenues };
+  })();
+  return openingLayers;
 }
