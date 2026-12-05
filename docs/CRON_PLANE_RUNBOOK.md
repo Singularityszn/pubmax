@@ -104,7 +104,7 @@ own observation times and bundled files remain the fallback.
 |---|---|---|---|
 | **Weather** | Open-Meteo | **none** (keyless) | Always runs. No skip branch. |
 | What's-On — bounded lanes | Question One, OpenFootball, existing first-party definitions and bundled venue inputs | Keyless baseline. Optional sport keys are in [`.env.example`](../.env.example). | Cron refreshes quiz, music, and sport into `whats_on_listings`. It clears stored deal rows because it reads no deal source. A failed lane leaves its prior rows unchanged. Broader Exa / Firecrawl harvest remains a separate recovery path. |
-| What's-On — events vertical | Ticketmaster / Skiddle | `TICKETMASTER_API_KEY`, `SKIDDLE_API_KEY` | Cron persists live rows to `whats_on_listings`. Without an official provider key, that event lane is skipped while bounded lanes can still refresh. Skiddle also needs **written commercial approval** (email dev@skiddle.com) and `SKIDDLE_BRAND_ASSET_PRESENT`. |
+| What's-On — events vertical | Ticketmaster | `TICKETMASTER_API_KEY` | Cron persists live rows to `whats_on_listings`. Without an official provider key, that event lane is skipped while bounded lanes can still refresh. |
 | **Night Signals — candidates** | Exa | `EXA_API_KEY` | Cron logs the absent key and no-op skips; candidates stay wherever the last sweep left them. |
 | **UK city pub enrichment** | Exa through Vercel AI Gateway, with Tavily fallback (discovery only - never provenance; see `data/price_sources.json`) | `SEARCH_PROVIDER`, `AI_GATEWAY_API_KEY` or automatic Vercel OIDC, `SEARCH_GATEWAY_MAX_CALLS`, `TAVILY_API_KEY` | Defaults to Exa. Missing Gateway credentials or a failed Gateway request fall back loudly when Tavily is configured. Explicit Tavily selection requires `TAVILY_API_KEY` and does not use Exa. When the selection has no configured provider or fallback, the cron is an honest no-op. Set server-only values as Vercel secrets. |
 
@@ -170,8 +170,7 @@ standing one), a candidate whose own `expiresAt` has passed
 `authority: "automated"` (`400 INVALID_REQUEST`, because this door exists to
 record that a person decided).
 
-An approved, in-window candidate joins `GET /api/night-signals` beside the
-committed snapshot. The policy lives in `lib/nightSignalReview.ts`; the store is
+The policy lives in `lib/nightSignalReview.ts`; the store is
 `lib/nightSignalStore.server.ts`.
 
 Snapshot push delivery is a separate authenticated action. The
@@ -217,8 +216,8 @@ The **full** generic What's-On ingest still cannot run inside a serverless cron:
   in the tree so it can resume when Actions billing returns. It is not the
   live path; Vercel Cron is the reliable refresh path.
 
-The events vertical **does** run in this function: Ticketmaster and Skiddle
-already have an in-function provider (`lib/events/liveProvider.ts`). The cron
+The events vertical **does** run in this function: Ticketmaster already has an
+in-function provider (`lib/events/liveProvider.ts`). The cron
 writes those rows to `whats_on_listings` (migration `0119`). Readers prefer
 that store and fall back to bundled `public/data/whats_on` files. The cron does
 not stamp combined `feed_freshness`; each durable row carries its own observed

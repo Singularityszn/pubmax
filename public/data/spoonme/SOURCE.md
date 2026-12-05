@@ -26,8 +26,9 @@ If the author asks us to take it down, we take it down.
 
 Wetherspoon publishes no per-drink prices on its website. The probe found
 that the `/pub-menus/{slug}/` pages link to one chain-wide PDF poster with
-no extractable prices, the WordPress REST `acf` payload is empty, and live per-pub prices exist only inside the Order & Pay
-mobile app, which is a private backend we do not read.
+no extractable prices, the WordPress REST `acf` payload is empty, and live
+per-pub prices exist only inside the Order & Pay mobile app, which is a
+private backend we do not read.
 
 Measured on this tree the day of the import:
 
