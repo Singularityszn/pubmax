@@ -73,6 +73,16 @@ function memoryStore(): WhatsOnListingStore & { kinds: string[] } {
 }
 
 describe("refreshOfficialWhatsOnListings", () => {
+  it("uses only Ticketmaster by default", async () => {
+    vi.stubEnv("TICKETMASTER_API_KEY", "");
+    try {
+      const result = await refreshOfficialWhatsOnListings({ now: NOW, store: memoryStore() });
+      expect(result.providers.map((provider) => provider.name)).toEqual(["ticketmaster"]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("writes live event rows to the durable store", async () => {
     const store = memoryStore();
     let fetchContext: Parameters<NonNullable<OutLiveProvider["fetchTonight"]>>[0] | undefined;

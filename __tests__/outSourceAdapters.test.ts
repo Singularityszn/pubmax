@@ -19,9 +19,9 @@
 // title, a place, a time, a kind, and a credit that opens the source's own
 // event page.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { createTicketmasterProvider } from "@/lib/events/ticketmaster";
+import { buildOutResponse } from "@/lib/out/loadOut";
 import { harvestSource } from "@/lib/harvest/sourcePolicy";
 import { outRowSourceCredit } from "@/lib/out/attribution";
 import { outListingKind } from "@/lib/out/listingKind";
@@ -110,10 +110,17 @@ describe("the allow-list is what decides a source, and it is the record", () => 
     expect(common?.nonFirstPartyException).toBeTruthy();
   });
 
-  it("builds no adapter for a source the allow-list refused", () => {
-    const providers = [createTicketmasterProvider()];
-    expect(providers.map((provider) => provider.name)).toEqual(["ticketmaster"]);
-    expect(providers.map((provider) => provider.name)).not.toContain("dice");
+  it("uses only Ticketmaster for live listings", async () => {
+    vi.stubEnv("TICKETMASTER_API_KEY", "");
+    try {
+      const result = await buildOutResponse(
+        { city: "london", day: "today" },
+        { now: NOW, loadBaseline: () => [], loadVenueMatchIndex: async () => null },
+      );
+      expect(result.providers.map((provider) => provider.name)).toEqual(["ticketmaster"]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 
