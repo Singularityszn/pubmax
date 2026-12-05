@@ -166,18 +166,21 @@ describe("POST /api/plans/generate — anchored", () => {
     expect(resolvePlanningAnchorMock).not.toHaveBeenCalled();
   });
 
-  it("routes only the imported cluster and signs its exact ordered stops", async () => {
+  it.each([
+    [["anchor-venue", "listed-1", "listed-2"]],
+    [["anchor-venue", "listed-1"]],
+  ])("routes only the imported cluster %j and signs its exact ordered stops", async (venueIds) => {
     resolvePlanningAnchorMock.mockResolvedValue(resolved("anchor-venue"));
     loadConciergeVenuesMock.mockResolvedValueOnce([
       claphamVenue("anchor-venue", 0), claphamVenue("listed-1", 1), claphamVenue("listed-2", 2),
       claphamVenue("outside-list", 1, { cheapestPrice: 1 }),
     ]);
-    const response = await generate({ intake: intake(),
-      anchor: { ...ANCHOR, venueIds: ["anchor-venue", "listed-1", "listed-2"] } });
+    const response = await generate({ intake: intake(), context: { stopCount: venueIds.length },
+      anchor: { ...ANCHOR, venueIds } });
     const body = await response.json();
     expect(response.status).toBe(200);
     const ids = body.stops.map((stop: { venueId: string }) => stop.venueId);
-    expect(new Set(ids)).toEqual(new Set(["anchor-venue", "listed-1", "listed-2"]));
+    expect(new Set(ids)).toEqual(new Set(venueIds));
     expect(ids[0]).toBe("anchor-venue");
     expect(verifyAnchoredPlanGroundingProofV2(body.groundingProof, ids, body.operationKey).ok).toBe(true);
     expect(verifyAnchoredPlanGroundingProofV2(body.groundingProof, [...ids].reverse(), body.operationKey).ok).toBe(false);

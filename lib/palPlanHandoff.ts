@@ -6,6 +6,7 @@
 // Pure: no storage, no fetch, no clock.
 
 import type { PlanGenerationAnchorInput } from "@/lib/planIntake";
+import type { PlanningIntentSource } from "@/lib/planningIntent";
 import { MAX_PLAN_STOP_COUNT, MIN_PLAN_STOP_COUNT, normalizePlanStopCount, type PlanStopCount } from "@/lib/planStopCount";
 
 /** A crawl drafted by an ask, as Plan reads it back from the session draft. */
@@ -29,6 +30,8 @@ export type PalDraftAttempt = {
 
 /** Pub Pal proposes crawls with at least three stops. Plan can request fewer. */
 const MIN_DRAFT_STOPS = 3;
+/** The fewest stops a generation request can keep as a fixed list (lib/planGenerationRequest.ts). */
+const MIN_KEPT_STOPS = 2;
 const VENUE_ID = /^[A-Za-z0-9:_-]{1,128}$/;
 
 function sameAsk(left: string, right: string): boolean {
@@ -81,7 +84,23 @@ export function palDraftAttempts(
   draft: PalPlanDraft | null,
   fallbackAnchor: PlanGenerationAnchorInput | null | undefined,
   requestedStopCount: number | null = null,
+  handPicked: { stopIds: readonly string[]; addedVenueId: string | null; source: PlanningIntentSource } | null = null,
 ): PalDraftAttempt[] {
+  // A pub the drinker added by hand stays through the refresh. The generator
+  // only orders and checks the stops they have, and a refusal leaves them.
+  const kept = handPicked?.stopIds ?? [];
+  if (handPicked?.addedVenueId && kept.includes(handPicked.addedVenueId)
+    && kept.length >= MIN_KEPT_STOPS && kept.length <= MAX_PLAN_STOP_COUNT) {
+    const first = kept[0]!;
+    const anchor = fallbackAnchor?.venueId === first
+      ? fallbackAnchor
+      : { venueId: first, source: handPicked.source, acceptedArea: null, startsAt: null };
+    return [{
+      keeps: "held",
+      anchor: { ...anchor, venueIds: [...kept] },
+      context: { stopCount: normalizePlanStopCount(kept.length) },
+    }];
+  }
   const plain: PalDraftAttempt = { keeps: draft && fallbackAnchor ? "held" : "none", anchor: fallbackAnchor ?? null, context: {} };
   if (!draft) return [plain];
   const source = draft.origin === "map" ? "map-search" : "pal";

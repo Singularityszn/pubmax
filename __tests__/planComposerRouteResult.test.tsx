@@ -3581,7 +3581,7 @@ describe("an accepted place the venue index has no name for", () => {
     }, { timeout: 4000 });
   }
 
-  it("adds an event pub after the saved first stop and preserves the meeting time", async () => {
+  it("adds an event pub after the saved first stop, preserves the meeting time and keeps the pub through the refresh", async () => {
     const existing = { id: "venue-existing", name: "The Existing Arms" };
     const accepted = { id: HELD, name: "The Accepted Arms" };
     const held = writePlanningIntent({
@@ -3590,7 +3590,7 @@ describe("an accepted place the venue index has no name for", () => {
       displayEvidence: { kind: "directory", observedAt: null },
     });
     sessionStorage.setItem(PLAN_DRAFT_KEY, JSON.stringify({
-      title: "Saved night", creatorName: "K", startTime: "", conciergeQuery: "",
+      title: "Saved night", creatorName: "K", startTime: "", conciergeQuery: "Soho",
       acceptedAnchor: { venueId: existing.id, source: held?.source, cityId: held?.cityId, acceptedArea: null, startsAt: null, expiresAt: held?.expiresAt },
       stops: [{ key: 1, venueId: existing.id, venueName: existing.name }],
     }));
@@ -3609,6 +3609,14 @@ describe("an accepted place the venue index has no name for", () => {
       startTime: "", acceptedAnchor: { venueId: existing.id },
       stops: [{ venueId: existing.id }, { venueId: accepted.id }],
     });
+
+    await click([...document.querySelectorAll("button")].find((node) => node.textContent === "Regenerate route")!);
+    const sent = vi.mocked(fetch).mock.calls.find(([input]) => String(input).includes("/api/plans/generate"));
+    expect(JSON.parse(String(sent?.[1]?.body))).toMatchObject({
+      anchor: { venueId: existing.id, venueIds: [existing.id, accepted.id] },
+      context: { stopCount: 2 },
+    });
+    expect(stopNames()).toEqual([existing.name, accepted.name]);
   });
 
   it("shows a held place that is not a pub as a card, and Swap releases it for a pub of the reader's choosing", async () => {

@@ -2148,6 +2148,7 @@ function PlanComposerForm({
   // an acceptance in the same beat.
   const [acceptanceReleased, setAcceptanceReleased] = useState(false);
   const [eventResolved, setEventResolved] = useState(false);
+  const addedEventVenueId = useRef<string | null>(null);
   const handoff = acceptanceReleased ? null : hydratedHandoff;
   const eventConflict = eventResolved ? undefined : handoff?.conflicts.find(
     (conflict) => conflict.code === "intent-preserved-existing" && conflict.setAside?.venueId,
@@ -3090,6 +3091,7 @@ function PlanComposerForm({
     setEventResolved(true);
     if (!add || !suggestedVenue) return;
 
+    addedEventVenueId.current = suggestedVenue.id;
     applyStopIdentityMutation(
       [...stops, pickedPlanStop({
         key: Math.max(0, ...stops.map((stop) => stop.key)) + 1,
@@ -3295,7 +3297,9 @@ function PlanComposerForm({
       const baseContext = { ...submittedContext };
       const { response, body: rawBody, attempt: taken } = await requestPlanGeneration(
         palDraft,
-        palDraftAttempts(palDraft, handoff?.acceptedAnchor, intake.answers.stopCount ?? null),
+        palDraftAttempts(palDraft, handoff?.acceptedAnchor, intake.answers.stopCount ?? null, {
+          stopIds: completeStops.map((stop) => stop.venueId), addedVenueId: addedEventVenueId.current, source: "tonight",
+        }),
         (attempt) => buildPlanGenerationIntakeBody(
           intake,
           query,
