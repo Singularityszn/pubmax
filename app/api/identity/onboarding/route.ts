@@ -4,7 +4,6 @@ import { jsonNoStore } from "@/lib/apiResponses";
 import { callerUserId } from "@/lib/authServer";
 import { isHandleClaimLimited } from "@/lib/identityHandleClaimRateLimit";
 import { isLimited } from "@/lib/pintDrops";
-import { isValidBirthDate } from "@/lib/privateIdentity";
 import { privateIdentityStore } from "@/lib/privateIdentityStore";
 import { profileStore } from "@/lib/profileStore";
 import { assertServerEnv } from "@/lib/serverEnv";
@@ -21,7 +20,6 @@ const DETAILS_WINDOW_MS = 60_000;
 // nowhere public. Public profile payloads must never carry them —
 // __tests__/profilesRoutePrivacy.test.ts pins that.
 type PrivateIdentityView = {
-  dateOfBirth?: string;
   fullName?: string;
   sex?: string;
   gender?: string;
@@ -33,7 +31,6 @@ function privateDetails(
 ): Record<string, string> {
   if (!privateIdentity) return {};
   return {
-    ...(privateIdentity.dateOfBirth ? { dateOfBirth: privateIdentity.dateOfBirth } : {}),
     ...(privateIdentity.fullName ? { fullName: privateIdentity.fullName } : {}),
     ...(privateIdentity.sex ? { sex: privateIdentity.sex } : {}),
     ...(privateIdentity.gender ? { gender: privateIdentity.gender } : {}),
@@ -122,14 +119,10 @@ export async function PATCH(request: Request): Promise<Response> {
   } catch {
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   }
-  if ("dateOfBirth" in body && body.dateOfBirth !== "" && !isValidBirthDate(body.dateOfBirth)) {
-    return publicApiError("Enter a valid date of birth.", "INVALID", 400);
-  }
   try {
     const [profile, privateIdentity] = await Promise.all([
       profileStore().getByUserId(userId),
       privateIdentityStore().updateDetails(userId, {
-        ...("dateOfBirth" in body ? { dateOfBirth: body.dateOfBirth as string || null } : {}),
         ...("fullName" in body ? { fullName: body.fullName } : {}),
         ...("sex" in body ? { sex: body.sex } : {}),
         ...("gender" in body

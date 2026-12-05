@@ -120,16 +120,17 @@ export default function PrivacyPage() {
           if you sign in with a text code. We use the phone number only to send
           sign-in codes. It is never shown to anybody. You must choose one public handle, which is linked to your
           authenticated account and is the only identity shown with contributions.
-          You need a handle to finish signup. Full name, gender, sex and date of birth are optional private details.
-          You can add, change or clear your date of birth in your private account details.
-          Your date of birth stays private and never limits or changes what you
-          can do in PUBMAXX.
+          You need a handle to finish signup. We do not ask your date of birth.
+          Full name, gender and sex are optional. We store full name, gender
+          and sex as private details for existing account tools, and a date of
+          birth only where an earlier version of the app stored one.
           We do not show these details on prices,
           reports, signals, Recommendations, leaderboards or the public
           contributor record.
         </p>
         <p className="legalBody">
-          These details stay until you change them or delete your profile.
+          We keep a stored date of birth until you delete your profile. Full name, gender
+          and sex stay until you edit or clear them, or delete your profile.
           Deleting your profile removes these private identity fields and clears its
           editable public details. That action keeps your authentication account,
           public handle and handle-keyed contribution history. You can
@@ -1068,7 +1069,9 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Social account records:</strong>{" "}the private product account
-            link stays with the Social account until deletion. Your private date of birth stays until you clear it or delete your profile.
+            link stays with the Social account until deletion. A date of birth an
+            earlier version of the app stored stays in your private identity
+            record until you delete your profile.
           </li>
           <li>
             <strong>Social Crews:</strong>{" "}the Crew, membership history,
@@ -1234,7 +1237,8 @@ export default function PrivacyPage() {
       <section className="legalSection" aria-labelledby="age">
         <h2 id="age" className="legalH2">Age and access</h2>
         <p className="legalBody">
-          We do not check your age, and your date of birth never changes your access. The public map and public pub photos can be
+          We do not ask your age, we do not check it, and no feature reads a
+          stored date of birth. The public map and public pub photos can be
           read without an account. Price submissions and posting to pub photo
           walls require a signed-in account and a claimed handle.
           Social is live by default and may return to preview during an
