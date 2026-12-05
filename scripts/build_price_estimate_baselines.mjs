@@ -85,6 +85,10 @@ const REFUSED_HOSTS = [
   "browns-restaurants.co.uk",
 ];
 
+export function isRefusedEstimateHost(host) {
+  return REFUSED_HOSTS.includes(host);
+}
+
 // A chain's identity: the id, the OSM `operator` spellings that name it, and
 // the hosts it publishes on. Operators are matched after normalisation, so
 // "Greene King" and "greene king plc" land on the same row.
@@ -139,7 +143,7 @@ function permittedHosts() {
     if (source.permissible === false) continue;
     if (typeof source.note === "string" && source.note.startsWith("PLACEHOLDER")) continue;
     const host = hostOf(source.url ?? "");
-    if (host && !REFUSED_HOSTS.includes(host)) allowed.add(host);
+    if (host && !isRefusedEstimateHost(host)) allowed.add(host);
   }
   return allowed;
 }
@@ -159,7 +163,7 @@ function buildChains(updates, allowedHosts, report) {
   for (const row of updates) {
     const host = hostOf(row?.source?.url ?? "");
     if (!host) { report.droppedNoHost += 1; continue; }
-    if (REFUSED_HOSTS.includes(host)) { report.droppedRefusedHost += 1; continue; }
+    if (isRefusedEstimateHost(host)) { report.droppedRefusedHost += 1; continue; }
     if (!allowedHosts.has(host)) { report.droppedNotPermitted += 1; continue; }
     if (!isPintRow(row)) { report.droppedNotAPint += 1; continue; }
     const identity = CHAIN_IDENTITY.find((chain) =>
@@ -239,7 +243,7 @@ function buildPostcodeRegions(updates, allowedHosts, report) {
   const byArea = new Map();
   for (const row of updates) {
     const host = hostOf(row?.source?.url ?? "");
-    if (!host || REFUSED_HOSTS.includes(host) || !allowedHosts.has(host)) continue;
+    if (!host || isRefusedEstimateHost(host) || !allowedHosts.has(host)) continue;
     if (!isPintRow(row)) continue;
     const match = /\b([A-Z]{1,2})\d[A-Z\d]?\s*\d[A-Z]{2}\b/i.exec(String(row.venueKey ?? ""));
     if (!match) { report.postcodeRowsNoArea += 1; continue; }
@@ -306,7 +310,7 @@ export function buildDrinkBaselines(updates, allowedHosts, boundaries, model, re
     if (row?.category !== model.category) continue;
     const host = hostOf(row?.source?.url ?? "");
     if (!host) { drops.droppedNoHost += 1; continue; }
-    if (REFUSED_HOSTS.includes(host) || !allowedHosts.has(host)) { drops.droppedNotPermitted += 1; continue; }
+    if (isRefusedEstimateHost(host) || !allowedHosts.has(host)) { drops.droppedNotPermitted += 1; continue; }
     if (!Number.isFinite(row.priceGbp) || row.priceGbp < model.minGbp || row.priceGbp > model.maxGbp) {
       drops.droppedOutOfBand += 1;
       continue;

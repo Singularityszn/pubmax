@@ -241,7 +241,7 @@ function siteHarvestRows() {
 }
 
 /** Every region scrape pack's rows, in file order. */
-function regionHarvestRows() {
+export function regionHarvestRows() {
   return REGION_HARVEST_FILES.filter((file) => existsSync(file)).flatMap((file) => jsonLines(file));
 }
 

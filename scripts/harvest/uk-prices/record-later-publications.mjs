@@ -17,7 +17,7 @@ import { harvestRedirectLanding, isHarvestableOperatorUrl } from "../../../lib/h
 import { loadCuratedUkBaseOwners, parseSiteHarvestLedgerText, siteHarvestLedgerCollectKey } from "../../../lib/siteHarvestLedgerCore.ts";
 import { categoryFor, findUkPriceCandidates, hasFoodWords, readVenueDrinkPrices } from "../../../lib/harvest/ukPriceCrawl.ts";
 import { COFFEE_PILOT_NAMED_DRINKS } from "../../../lib/coffeePricePilot.ts";
-import { addSiteHarvestRows, basePubs, curatedOwners, osmPubIdentities, regionHarvestBundleRowTest, siteHarvestOwners } from "../../build_uk_price_bundle.mjs";
+import { addSiteHarvestRows, basePubs, curatedOwners, osmPubIdentities, regionHarvestBundleRowTest, regionHarvestRows, siteHarvestOwners } from "../../build_uk_price_bundle.mjs";
 import { bundleRowSupersedes, isCategoryQuarantined, isValidUkPriceBundleRow, ukPriceBundleCollectKey } from "../../../lib/ukPriceBundle.ts";
 import { readPdfText } from "../../../lib/harvest/pdfText.ts";
 
@@ -447,8 +447,9 @@ function reconcileRecordedBundle(report, head) {
   const fromRegionPack = regionHarvestBundleRowTest();
   const siteRows = bundle.filter((row) => row.lane === "site-harvest" && !fromRegionPack(row));
   const ledger = parseSiteHarvestLedgerText(`${head.join("\n")}\n`);
+  const laneRows = [...ledger, ...regionHarvestRows()];
   const pubs = basePubs();
-  const owners = siteHarvestOwners(ledger, pubs, curatedOwners(pubs));
+  const owners = siteHarvestOwners(laneRows, pubs, curatedOwners(pubs));
   const aliasPath = path.join(ROOT, "public/data/venue_id_aliases.json");
   const aliases = existsSync(aliasPath) ? JSON.parse(readFileSync(aliasPath, "utf8")).aliases ?? {} : {};
   const identity = (row) => JSON.stringify(Object.fromEntries(Object.entries(row).sort(([a], [b]) => a.localeCompare(b))));
@@ -457,7 +458,7 @@ function reconcileRecordedBundle(report, head) {
   const snapshot = existsSync(snapshotPath) ? JSON.parse(readFileSync(snapshotPath, "utf8")) : [];
   const boundariesPath = path.join(ROOT, "data/london_boroughs_simplified.json");
   const reportDrops = {};
-  addSiteHarvestRows(ledger, {
+  addSiteHarvestRows(laneRows, {
     owners, servedRefs: new Set(pubs.map((pub) => pub.ref)), venueAliases: aliases,
     boundaries: existsSync(boundariesPath) ? JSON.parse(readFileSync(boundariesPath, "utf8")) : null,
     pubIdentities: osmPubIdentities(Array.isArray(snapshot) ? snapshot : snapshot.pubs ?? []),
@@ -468,7 +469,7 @@ function reconcileRecordedBundle(report, head) {
       if (bundleRowSupersedes(row, selected.get(key))) selected.set(key, row);
     },
   });
-  const ledgerIdentities = new Set([...selected.values()].map(identity));
+  const ledgerIdentities = new Set([...selected.values()].filter((row) => !fromRegionPack(row)).map(identity));
   for (const row of siteRows) {
     if (!ledgerIdentities.delete(identity(row))) {
       throw new Error("site-harvest bundle contains a row without a matching ledger identity");
