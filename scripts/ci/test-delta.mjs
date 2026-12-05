@@ -7,15 +7,18 @@ import { appendFileSync } from "node:fs";
 
 const NET_DECLARATIONS_TO_FLAG = 8;
 const NET_LINES_TO_FLAG = 150;
-const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 const NOT_A_CASE = "describe|beforeEach|afterEach|beforeAll|afterAll|use|step|extend|info|setTimeout|slow|configure";
 const TEST_CASE = new RegExp(`^\\s*(?:it|test)(?:\\.(?!(?:${NOT_A_CASE})\\b)\\w+)*\\s*[(<]`);
 const CONDITIONAL_SKIP = /^\s*(?:it|test)\.(?:skip|fixme)\s*\(\s*(?!["'`])/;
 
-const kindOf = (path) => (path.startsWith("e2e/") ? "browser" : path.startsWith("__tests__/") ? "unit" : "other");
+const kindOf = (path) => {
+  if (/^__tests__\/.*\.test\.tsx?$/.test(path)) return "unit";
+  if (/^e2e\/.*\.spec\.ts$/.test(path)) return "browser";
+  return null;
+};
 
 function countTestDelta(base, head) {
-  const kinds = { unit: 0, browser: 0, other: 0 };
+  const kinds = { unit: 0, browser: 0 };
   const newTestFiles = [];
   let netLines = 0;
   const git = (...args) => execFileSync("git", args, {
@@ -32,8 +35,8 @@ function countTestDelta(base, head) {
     const status = entries[i++];
     const source = entries[i++];
     const target = status.startsWith("R") ? entries[i++] : source;
-    const wasTest = status !== "A" && TEST_FILE.test(source);
-    const isTest = status !== "D" && TEST_FILE.test(target);
+    const wasTest = status !== "A" && kindOf(source) !== null;
+    const isTest = status !== "D" && kindOf(target) !== null;
     if (!wasTest && !isTest) continue;
     if (!wasTest && isTest) newTestFiles.push(target);
     if (wasTest !== isTest) {
@@ -52,7 +55,7 @@ function countTestDelta(base, head) {
       else if (inHunk && line[0] === "-") countLine(line.slice(1), source, -1);
     }
   }
-  return { kinds, net: kinds.unit + kinds.browser + kinds.other, netLines, newTestFiles };
+  return { kinds, net: kinds.unit + kinds.browser, netLines, newTestFiles };
 }
 
 function render(delta) {
@@ -63,7 +66,7 @@ function render(delta) {
     "",
     "| Measure | This PR | Flag above |",
     "| --- | --- | --- |",
-    `| Net new test declarations | ${signed(delta.net)} (unit ${signed(delta.kinds.unit)}, browser ${signed(delta.kinds.browser)}, other ${signed(delta.kinds.other)}) | ${NET_DECLARATIONS_TO_FLAG} |`,
+    `| Net new test declarations | ${signed(delta.net)} (unit ${signed(delta.kinds.unit)}, browser ${signed(delta.kinds.browser)}) | ${NET_DECLARATIONS_TO_FLAG} |`,
     `| Net test lines | ${signed(delta.netLines)} | ${NET_LINES_TO_FLAG} |`,
     `| New test files | ${delta.newTestFiles.length} | - |`,
   ];
