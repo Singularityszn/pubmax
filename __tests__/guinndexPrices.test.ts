@@ -10,7 +10,7 @@ import path from "node:path";
 import { readGuinndexObservation } from "@/lib/harvest/guinndex";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { indexCandidates, matchGuinndexPub, venueCandidates, writeGuinndexCache } from "../scripts/build_guinndex_prices.mjs";
-import { addListingSiteRows } from "../scripts/build_uk_price_bundle.mjs";
+import { addListingSiteRows, ownReadingKey } from "../scripts/build_uk_price_bundle.mjs";
 
 const NOW = Date.parse("2026-11-09T12:00:00Z");
 
@@ -369,7 +369,7 @@ describe("addListingSiteRows", () => {
   it("drops a row off the registered host, a pub that left the base layer, and one older than the price on record", () => {
     const { pushed, report } = run(
       [row("venue-uk-n1", undefined, "https://example.com/pub/x"), row("venue-uk-n404"), row("venue-curated", "2026-06-01T09:00:00.000Z")],
-      new Map([["venue-curated", "2026-10-02"]]),
+      new Map([[ownReadingKey("venue-curated", "beer"), "2026-10-02"]]),
     );
     expect(pushed).toEqual([]);
     expect(report).toEqual({ droppedRefusedHost: 1, droppedUnresolvedVenue: 1, droppedOlderThanOnRecord: 1 });

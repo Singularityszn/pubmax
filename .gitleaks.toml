@@ -76,10 +76,12 @@ regexTarget = "match"
 regexes = ['''^linkedin"\s*:\s*"[a-z0-9]{16}"$''']
 
 [[allowlists]]
-description = "The counting placeholder for a plan crew invite token in the Pal's Who's coming? tests. The crew link takes exactly 32 hex characters (isClassicPlanInviteToken), so it cannot carry a fixture- prefix. Only this one sequence matches, never another hex value."
+description = "Synthetic 32-hex plan invite tokens. isClassicPlanInviteToken requires exactly 32 hex characters, so these fixtures cannot carry a fixture- prefix. Only these three sequences match. Any other hex value still fails."
 regexTarget = "secret"
 regexes = [
   '''^0123456789abcdef0123456789abcdef$''',
+  '''^fedcba9876543210fedcba9876543210$''',
+  '''^693fb655a1c34e7d8b0f2a1c4d5e6f70$''',
 ]
 
 [[allowlists]]

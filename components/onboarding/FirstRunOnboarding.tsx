@@ -121,7 +121,7 @@ function primaryActionLabel(
   if (step === "budget") return "Continue";
   if (step === "location") return locateState === "requesting" ? "Finding your location…" : "Use my location";
   if (step === "companion") return "Plan my night";
-  if (answer.status === "loading") return "Checking prices…";
+  if (answer.status === "loading") return "Loading prices…";
   if (answer.status === "unavailable") return "Try again";
   if (answer.status === "empty" || !hasBest) return "Pick a patch";
   return "Keep this pub";

@@ -47,6 +47,8 @@ export type RouteBudget = {
   expectedStatus?: 200 | 404;
   /** Optional loading affordance that must be gone before measuring. */
   settledSelectorHidden?: string;
+  /** An account-only page is measured as a signed-in account with a handle. */
+  account?: "claimed";
   /** Why this route is on the list, in one sentence. */
   why: string;
   /**
@@ -354,9 +356,7 @@ export type BudgetVerdict = {
  */
 const CLOCK_METRICS: readonly BudgetMetric[] = ["serverRenderMs", "lcpMs"];
 
-function metricKey(path: string, metric: BudgetMetric): string {
-  return `${path}\u0000${metric}`;
-}
+const metricKey = (path: string, metric: BudgetMetric): string => `${path}\u0000${metric}`;
 
 /**
  * A VERDICT IS UNANIMOUS OR IT IS NOT A VERDICT.

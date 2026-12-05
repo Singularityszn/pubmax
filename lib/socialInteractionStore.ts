@@ -25,7 +25,6 @@ import type { SocialPostCommentPolicy, SocialPostDTO, SocialPostVisibility } fro
 import {
   cleanSocialText,
   emptyInteractionSummary,
-  interactionModerationOutcome,
   SOCIAL_REPORT_KINDS,
   SOCIAL_REPORT_REASONS,
   validIdempotencyKey,
@@ -45,13 +44,11 @@ import {
   type SocialReportKind,
   type SocialReportReason,
 } from "@/lib/socialInteractions";
-import { moderationJobShouldRetry, moderationRetryBackoffMs } from "@/lib/moderationRetry";
 import {
   durableCursor, durablePage, limit, makePage, oldest, SocialInteractionStoreError, type Page, type PageInput,
 } from "@/lib/socialInteractionPaging.server";
 import { requireSupabaseAdmin, requiresSupabaseStore, hashActor } from "@/lib/supabase";
 import { isMissingTableSchema, onMissingDurableWrite, selectStore } from "@/lib/storeBackend";
-import type { Database } from "@/types/database";
 
 function payloadDigest(value: unknown): string {
   return createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -68,16 +65,6 @@ function commentScope(postId: string, parentId?: string): string {
 export type { SocialInteractionActor } from "@/lib/socialInteractions";
 
 type CommentPageInput = PageInput & { parentId?: string };
-type ModerationAdapter = {
-  moderate(input: { postId: string; text: string }): Promise<{ decision: "approved" | "needs_review" }>;
-};
-type ModerationResult = {
-  processed: number;
-  approved: number;
-  needsReview: number;
-  retried: number;
-  terminalErrors: number;
-};
 type StaffIdentity = {
   id: string;
   profileId: string;
@@ -99,7 +86,6 @@ export type SocialInteractionStore = {
   setCommentPolicy(actor: SocialInteractionActor, postId: string, policy: SocialPostCommentPolicy): Promise<void>;
   createQuote(actor: SocialInteractionActor, postId: string, input: SocialQuoteInput): Promise<SocialDerivativeDTO>;
   listDerivatives(viewer: SocialInteractionActor, page: PageInput): Promise<Page<SocialDerivativeDTO>>;
-  processModerationQueue(adapter: ModerationAdapter, limit?: number): Promise<ModerationResult>;
   setBlock(actor: SocialInteractionActor, targetProfileId: string, active: boolean): Promise<void>;
   setMute(actor: SocialInteractionActor, targetProfileId: string, active: boolean): Promise<void>;
   /** What this actor has set against one account: their own block and mute, never the other side's. */
@@ -118,14 +104,6 @@ export type SocialInteractionStore = {
 type DesiredRow = { postId: string; actor: SocialInteractionActor; kind: SocialDesiredInteraction; createdAt: string };
 type CommentRow = Omit<SocialCommentDTO, "ownedByViewer"> & { authorProfileId: string; status: "visible" | "hidden" | "removed" };
 type QuoteRow = SocialDerivativeDTO & { authorProfileId: string; sourceAuthorProfileId: string; status: "visible" | "hidden" | "removed" };
-type Job = {
-  kind: "comment" | "quote";
-  id: string;
-  text: string;
-  sourceAuthorProfileId: string;
-  attempts: number;
-  nextAttemptAt: number;
-};
 type NotificationRow = SocialNotificationDTO & { recipientProfileId: string; actorProfileId: string };
 type FeatureRow = SocialFeatureUpdateDTO & { postId: string; staffId: string; staffDisplayName: string };
 type ReportRow = Omit<SocialContentReportDTO, "state"> & {
@@ -187,7 +165,6 @@ export function createMemorySocialInteractionStore(options: {
   const desired = new Map<string, DesiredRow>();
   const comments = new Map<string, CommentRow>();
   const quotes = new Map<string, QuoteRow>();
-  const jobs = new Map<string, Job>();
   const notificationRows = new Map<string, NotificationRow>();
   const featureRows = new Map<string, FeatureRow>();
   const reports = new Map<string, ReportRow>();
@@ -407,19 +384,12 @@ export function createMemorySocialInteractionStore(options: {
         body,
         author: { handle: actor.handle },
         authorProfileId: actor.profileId,
-        moderationState: "pending",
+        moderationState: "approved",
         status: "visible",
         createdAt: now().toISOString(),
       };
       comments.set(id, row);
-      jobs.set(`comment:${id}`, {
-        kind: "comment",
-        id,
-        text: body,
-        sourceAuthorProfileId: source.authorProfileId,
-        attempts: 0,
-        nextAttemptAt: now().getTime(),
-      });
+      addNotification(source.authorProfileId, actor.profileId, "comment", postId);
       return commentDTO(row, actor);
     },
 
@@ -440,7 +410,6 @@ export function createMemorySocialInteractionStore(options: {
       }
       comment.status = "removed";
       comment.body = "Removed";
-      jobs.delete(`comment:${commentId}`);
     },
 
     async setCommentPolicy(actor, postId, policy) {
@@ -470,19 +439,12 @@ export function createMemorySocialInteractionStore(options: {
         visibility: input.visibility,
         author: { handle: actor.handle },
         authorProfileId: actor.profileId,
-        moderationState: "pending",
+        moderationState: "approved",
         status: "visible",
         createdAt: now().toISOString(),
       };
       quotes.set(id, row);
-      jobs.set(`quote:${id}`, {
-        kind: "quote",
-        id,
-        text: body,
-        sourceAuthorProfileId: source.authorProfileId,
-        attempts: 0,
-        nextAttemptAt: now().getTime(),
-      });
+      addNotification(source.authorProfileId, actor.profileId, "quote", postId);
       return row;
     },
 
@@ -512,41 +474,6 @@ export function createMemorySocialInteractionStore(options: {
       }
       const shown = await dropWithdrawnInteractionAuthors(rows, (row) => [row.sourceAuthorHandle, row.derivative.author.handle]);
       return makePage(shown.map((row) => row.derivative), viewer, "derivatives", input);
-    },
-
-    async processModerationQueue(adapter, requestedLimit = 20) {
-      const result: ModerationResult = { processed: 0, approved: 0, needsReview: 0, retried: 0, terminalErrors: 0 };
-      const eligible = [...jobs.values()]
-        .filter((job) => job.nextAttemptAt <= now().getTime())
-        .slice(0, Math.min(Math.max(requestedLimit, 1), 50));
-      for (const job of eligible) {
-        result.processed += 1;
-        try {
-          const moderation = await adapter.moderate({ postId: job.id, text: job.text });
-          const outcome = interactionModerationOutcome(moderation.decision);
-          const row = job.kind === "comment" ? comments.get(job.id) : quotes.get(job.id);
-          if (row) {
-            row.moderationState = outcome.moderationState;
-            if (outcome.hidden) row.status = "hidden";
-            else if ("postId" in row) addNotification(job.sourceAuthorProfileId, row.authorProfileId, "comment", row.postId);
-            else addNotification(row.sourceAuthorProfileId, row.authorProfileId, "quote", row.sourcePost.id);
-          }
-          jobs.delete(`${job.kind}:${job.id}`);
-          if (moderation.decision === "approved") result.approved += 1;
-          else result.needsReview += 1;
-        } catch (error) {
-          job.attempts += 1;
-          const retryable = moderationJobShouldRetry(error, job.attempts);
-          if (retryable) {
-            job.nextAttemptAt = now().getTime() + moderationRetryBackoffMs(job.attempts);
-            result.retried += 1;
-          } else {
-            job.nextAttemptAt = Number.POSITIVE_INFINITY;
-            result.terminalErrors += 1;
-          }
-        }
-      }
-      return result;
     },
 
     async setBlock(actor, targetProfileId, active) {
@@ -712,7 +639,10 @@ export function createMemorySocialInteractionStore(options: {
       if (![...reports.values()].some((report) => report.kind === input.kind && report.contentId === input.id)) {
         throw new SocialInteractionStoreError("FORBIDDEN", "A queued report is required for moderation.");
       }
-      target.status = input.action === "hide" ? "hidden" : "visible";
+      if (input.action === "hide") {
+        throw new SocialInteractionStoreError("FORBIDDEN", "Remove reported content through the safety queue.");
+      }
+      target.status = "visible";
     },
 
     async featureQueue(actor, input) {
@@ -740,37 +670,6 @@ function row(value: unknown): Record<string, unknown> {
     throw new Error("Invalid Social interaction row.");
   }
   return value as Record<string, unknown>;
-}
-
-/** PostgREST's "no such function" (PGRST202) or PostgreSQL's 42883. */
-function isMissingFunction(error: { code?: string }): boolean {
-  return error.code === "PGRST202" || error.code === "42883";
-}
-
-/**
- * 0236 adds the claim that returns a lease token. Before it is applied, or after its rollback, the tokenless claim
- * is the only door. Its lease is settled only by the tokenless completion, so the two doors never mix.
- */
-async function claimInteractionModerationJobs(limit: number): Promise<unknown[]> {
-  const admin = requireSupabaseAdmin();
-  const leased = await admin.rpc("claim_social_interaction_moderation_leases", { p_limit: limit });
-  if (!leased.error) return leased.data ?? [];
-  if (!isMissingFunction(leased.error)) throw leased.error;
-  const legacy = await admin.rpc("claim_social_interaction_moderation_jobs", { p_limit: limit });
-  if (legacy.error) throw legacy.error;
-  return legacy.data ?? [];
-}
-
-/** A claim's token selects the lease-bound completion. A tokenless claim needs the tokenless completion. */
-type InteractionJobCompletion = Database["public"]["Functions"]["complete_social_interaction_moderation_job"]["Args"];
-
-function interactionJobCompletion(
-  claim: Record<string, unknown>,
-  outcome: Pick<InteractionJobCompletion, "p_decision" | "p_error_code" | "p_retry_at">,
-): InteractionJobCompletion {
-  const lease = typeof claim.lease_token === "string" ? { p_lease_token: claim.lease_token } : {};
-  // Before 0236 the key must be absent: PostgREST matches a function by its argument names.
-  return { p_kind: String(claim.content_kind), p_content_id: String(claim.content_id), ...lease, ...outcome } as InteractionJobCompletion;
 }
 
 function commentFromRow(value: unknown, viewer: SocialInteractionActor): SocialCommentDTO {
@@ -1092,48 +991,6 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
       const shown = await dropWithdrawnInteractionAuthors(pageResult.items, (item) => [item.sourceAuthorHandle, item.derivative.author.handle]);
       return { items: shown.map((item) => item.derivative), nextCursor: pageResult.nextCursor };
     }, () => memorySocialInteractionStore.listDerivatives(viewer, input), false);
-  },
-
-  async processModerationQueue(adapter, requestedLimit = 20) {
-    return durableOrMemory(async () => {
-      const claimed = await claimInteractionModerationJobs(Math.min(Math.max(requestedLimit, 1), 50));
-      const result: ModerationResult = { processed: 0, approved: 0, needsReview: 0, retried: 0, terminalErrors: 0 };
-      const settlements = await Promise.allSettled(claimed.map(async (value: unknown) => {
-        const valueRow = row(value);
-        result.processed += 1;
-        try {
-          const moderation = await adapter.moderate({ postId: String(valueRow.content_id), text: String(valueRow.moderation_claim) });
-          const completion = await requireSupabaseAdmin().rpc("complete_social_interaction_moderation_job", interactionJobCompletion(valueRow, {
-            p_decision: moderation.decision,
-            p_error_code: null,
-            p_retry_at: null,
-          }));
-          if (completion.error) throw completion.error;
-          if (completion.data !== true) return;
-          if (moderation.decision === "approved") result.approved += 1;
-          else result.needsReview += 1;
-        } catch (moderationError) {
-          const attempts = Number(valueRow.attempts ?? 1);
-          const retryable = moderationJobShouldRetry(moderationError, attempts);
-          const retryAt = retryable
-            ? new Date(Date.now() + moderationRetryBackoffMs(attempts)).toISOString()
-            : null;
-          const completion = await requireSupabaseAdmin().rpc("complete_social_interaction_moderation_job", interactionJobCompletion(valueRow, {
-            p_decision: null,
-            p_error_code: moderationError instanceof Error ? moderationError.name.slice(0, 120) : "provider_error",
-            p_retry_at: retryAt,
-          }));
-          if (completion.error) throw completion.error;
-          if (completion.data !== true) return;
-          if (retryable) result.retried += 1;
-          else result.terminalErrors += 1;
-        }
-      }));
-      if (settlements.some((settlement) => settlement.status === "rejected")) {
-        throw new Error("Social interaction moderation completion failed.");
-      }
-      return result;
-    }, () => memorySocialInteractionStore.processModerationQueue(adapter, requestedLimit), true);
   },
 
   async setBlock(actor, targetProfileId, active) {

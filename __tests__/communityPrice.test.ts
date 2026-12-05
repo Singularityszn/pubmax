@@ -21,7 +21,6 @@ import {
   type CommunityPrice,
 } from "@/lib/communityPrice";
 import {
-  CATEGORY_META,
   isMapLensDrinkCategory,
   MAP_LENS_DRINK_CATEGORIES,
 } from "@/lib/drinks";
@@ -329,19 +328,9 @@ describe("paintsMap", () => {
 });
 
 describe("communityReachNote", () => {
-  it("promises the default pint map only for beer", () => {
-    expect(communityReachNote("beer")).toMatch(/moves the map/i);
-  });
-
-  it("promises a drink-lens colour for map-lens categories other than beer", () => {
+  it("adds no reach sentence for a map-lens drink on a curated pin", () => {
     for (const category of MAP_LENS_DRINK_CATEGORIES) {
-      if (category === "beer") continue;
-      const note = communityReachNote(category);
-      const lens = CATEGORY_META[category].label.toLocaleLowerCase("en-GB");
-      expect(note).toMatch(/colours the map/i);
-      expect(note).toContain(`${lens} lens`);
-      expect(note).not.toMatch(/moves the map/i);
-      expect(note).not.toMatch(/pub's page/i);
+      expect(communityReachNote(category, "paint")).toBe("");
     }
   });
 

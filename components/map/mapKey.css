@@ -257,13 +257,6 @@
   border-color: var(--brass);
 }
 
-/* The aging price: a glass whose rim is broken, never a new colour. */
-.mapKeyMarker--aging-price::before {
-  width: 15px;
-  height: 15px;
-  border: 2px dashed var(--ink);
-}
-
 /* A selection reads in ink on the canvas, never coral (buildScene.ts), so its
    key does too. */
 .mapKeyMarker--base-selected::before {

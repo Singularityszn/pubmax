@@ -225,3 +225,13 @@ it.each([null, "hosthandle"])("keeps an entered organiser name through time reva
     factory.mockRestore(); viewer.mockRestore(); diagram.mockRestore(); fetcher.mockRestore(); localStorage.clear();
   }
 });
+it("shows the server's sign-in words and keeps the plan editable when the save is refused", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: "Sign in to save your Plan.", code: "UNAUTHENTICATED" }, { status: 401 })));
+  let hook: ReturnType<typeof useFairPintSave>;
+  function Host() { hook = useFairPintSave(last); return null; }
+  const root = createRoot(document.createElement("div"));
+  act(() => root.render(createElement(Host)));
+  await act(async () => { await hook.save("Alex", "london"); });
+  expect(hook!.state).toMatchObject({ phase: "editing", notice: "Sign in to save your Plan." });
+  act(() => root.unmount());
+});

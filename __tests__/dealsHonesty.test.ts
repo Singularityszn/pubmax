@@ -9,9 +9,7 @@ import DealsTonightLane from "@/components/discovery/DealsTonightLane";
 import TonightOnTonightSummary from "@/app/tonight/TonightOnTonightSummary";
 import {
   DEAL_ENDING_SOON_MS,
-  DEAL_LISTING_STALE_DAYS,
   dealEndsCaption,
-  dealListingAgeCaption,
   dealProximityAnchor,
   dealsEndingSoon,
   liveDeals,
@@ -211,31 +209,6 @@ describe("ends caption", () => {
   });
 });
 
-describe("listing age caption", () => {
-  it("stays quiet while the listing is still fresh", () => {
-    const fresh = deal({
-      id: "fresh",
-      observedAt: new Date(NOW - (DEAL_LISTING_STALE_DAYS - 1) * DAY).toISOString(),
-    });
-    expect(dealListingAgeCaption(fresh, NOW)).toBeNull();
-  });
-
-  it("says the listing's age and hands the reader the only real check", () => {
-    const stale = deal({ id: "stale", observedAt: new Date(NOW - 22 * DAY).toISOString() });
-    expect(dealListingAgeCaption(stale, NOW)).toBe("Listed 3 weeks ago - check at the bar");
-  });
-
-  it("counts in weeks at the threshold and in months once weeks stop reading", () => {
-    const twoWeeks = deal({ id: "two-weeks", observedAt: new Date(NOW - 14 * DAY).toISOString() });
-    const oneMonth = deal({ id: "one-month", observedAt: new Date(NOW - 62 * DAY).toISOString() });
-    const threeMonths = deal({ id: "three-months", observedAt: new Date(NOW - 95 * DAY).toISOString() });
-
-    expect(dealListingAgeCaption(twoWeeks, NOW)).toBe("Listed 2 weeks ago - check at the bar");
-    expect(dealListingAgeCaption(oneMonth, NOW)).toBe("Listed 2 months ago - check at the bar");
-    expect(dealListingAgeCaption(threeMonths, NOW)).toBe("Listed 3 months ago - check at the bar");
-  });
-});
-
 describe("live deals and ending soon", () => {
   it("drops a closed deal, because deal grace is zero", () => {
     const closed = deal({ id: "closed", endsAt: new Date(NOW - 1).toISOString() });
@@ -281,14 +254,16 @@ describe("DealsTonightLane", () => {
     expect(html).toContain('class="dealsTonightEnds">Ends 9:00 pm</span>');
   });
 
-  it("states a stale listing's age beside the card", () => {
+  it("keeps a deal visible without its source or age caption", () => {
     const html = renderToStaticMarkup(
       createElement(DealsTonightLane, {
         rows: [deal({ id: "stale", observedAt: new Date(NOW - 22 * DAY).toISOString() })],
         now: NOW,
       }),
     );
-    expect(html).toContain("Listed 3 weeks ago - check at the bar");
+    expect(html).toContain("Curry Club");
+    expect(html).not.toContain("check at the bar");
+    expect(html).not.toContain("J D Wetherspoon");
   });
 
   it("says nothing about age when the listing is fresh", () => {

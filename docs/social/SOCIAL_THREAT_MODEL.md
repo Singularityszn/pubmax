@@ -127,9 +127,8 @@ Controls:
 
 - Validate file type from bytes, size, dimensions, ownership, and moderation state before use.
 - Store originals privately, strip unsafe metadata from published derivatives, and deliver through short-lived grants.
-- Keep tag proposals private until the named product owner approves.
-- Removing approval removes the identity link from every derivative surface.
-- Hold media from publication while moderation is unavailable or unresolved.
+- Publish tags immediately.
+- Publish photos and videos without an automatic content check. Reports allow staff to remove reported illegal content.
 - Revoke delivery and queue durable deletion when content or account is erased.
 - Escalate non-consensual intimate media and child-safety reports immediately.
 

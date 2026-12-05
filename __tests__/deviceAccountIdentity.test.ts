@@ -4,6 +4,7 @@ import {
   bindDeviceAccountOwner,
   clearDeviceAccountArtifacts,
   clearDeviceAccountSessionArtifacts,
+  clearDepartedTabSession,
   deviceAccountOwner,
   DEVICE_ACCOUNT_OWNER_KEY,
   DEVICE_IDENTITY_CHANGED_EVENT,
@@ -18,8 +19,9 @@ import {
 import { LOCAL_PAL_KEY } from "@/lib/localPal";
 import { OPTIMISTIC_SPILL_STORAGE_KEY } from "@/lib/optimisticSpillPost";
 import { NIGHT_PROFILE_DEVICE_KEY } from "@/lib/nightProfileDeviceProvenance";
+import { markDeviceRsvpCommitted, readDeviceRsvpCommitment } from "@/lib/planInvite";
 import { readLegRouteOnMap, showLegRouteOnMap } from "@/lib/legRouteOnMap";
-import { keepGuestPlanForSignIn, PLAN_SIGN_IN_KEY } from "@/lib/planSignIn";
+import { bindPlanActionToSavedPlan, consumePlanActionReturn, finishPlanActionShare, keepGuestPlanForSignIn, ownedPlanActionReturn, planActionDefersHandleClaim, PLAN_ACTION_RETURN_PARAM, PLAN_SIGN_IN_KEY, preparePlanActionReturn, safePlanActionReturnTo, subscribePlanAction } from "@/lib/planSignIn";
 
 function fakeStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
@@ -75,9 +77,39 @@ describe("device account identity", () => {
     device = deviceAfterAccountA();
   });
 
+  it.each(["switch", "sign-out", "unstamped"])("clears saved invite replies on %s", (transition) => {
+    const local = sweepableStorage(transition === "unstamped" ? {} : { [DEVICE_ACCOUNT_OWNER_KEY]: "user-a" });
+    markDeviceRsvpCommitted("plan-a", local, "declined");
+    markDeviceRsvpCommitted("plan-b", local, "going");
+    local.setItem("unrelated", "keep");
+    if (transition === "sign-out") releaseDeviceAccountOwner(local);
+    else bindDeviceAccountOwner("user-b", local);
+    expect(readDeviceRsvpCommitment("plan-a", local)).toBeNull();
+    expect(readDeviceRsvpCommitment("plan-b", local)).toBeNull();
+    expect(local.getItem("unrelated")).toBe("keep");
+  });
+
+  it("keeps saved invite replies for the same account", () => {
+    const local = sweepableStorage({ [DEVICE_ACCOUNT_OWNER_KEY]: "user-a" });
+    markDeviceRsvpCommitted("plan-a", local, "declined");
+    bindDeviceAccountOwner("user-a", local);
+    expect(readDeviceRsvpCommitment("plan-a", local)).toBe("declined");
+  });
+
+  it("clears a held Plan invite when an account leaves this tab", () => {
+    const key = "pubmax:plan-invite-join:v1:plan-a";
+    const session = sweepableStorage({ [key]: "private invite" });
+    clearDepartedTabSession(session);
+    expect(session.getItem(key)).toBeNull();
+  });
+
   it("keeps only an explicitly handed-off guest Plan through first sign-in, as the composer last wrote it", () => {
     const local = fakeStorage({ "pubmax:plan-route-draft:v2": "guest route", pubmax_handle: "stale" });
-    const session = fakeStorage({ "pubmax:plan-draft:v2": "guest request", "pubmax:plan-draft:v1": "legacy request" });
+    const session = fakeStorage({
+      "pubmax:plan-draft:v2": "guest request",
+      "pubmax:plan-draft:v1": "legacy request",
+      "pubmax:ask-plan-draft:v1": '{"query":"soho"}',
+    });
     expect(keepGuestPlanForSignIn(local, session)).toBe(true);
     // The Plan page mounts again before sign-in resolves and saves its draft.
     session.setItem("pubmax:plan-draft:v2", "guest request, saved again");
@@ -86,8 +118,132 @@ describe("device account identity", () => {
     expect(local.getItem("pubmax:plan-route-draft:v2")).toBe("guest route");
     expect(session.getItem("pubmax:plan-draft:v2")).toBe("guest request, saved again");
     expect(session.getItem("pubmax:plan-draft:v1")).toBeNull();
+    expect(session.getItem("pubmax:ask-plan-draft:v1")).toBe('{"query":"soho"}');
     expect(local.getItem("pubmax_handle")).toBeNull();
     expect(session.getItem("pubmax:plan-sign-in:v1")).toBeNull();
+  });
+
+  it("resumes the Plan action only for the intended tab, account and destination", () => {
+    const local = fakeStorage();
+    const session = fakeStorage();
+    const original = new URL("https://pubmaxxing.com/plan?src=lane");
+    const result = preparePlanActionReturn(local, session, original);
+    const returned = new URL(result!, original.origin);
+    const id = returned.searchParams.get(PLAN_ACTION_RETURN_PARAM)!;
+    bindDeviceAccountOwner("new-account", local, session);
+
+    expect(consumePlanActionReturn(fakeStorage(), "new-account", "/plan", id)).toBe(false);
+    expect(consumePlanActionReturn(session, "other-account", "/plan", id)).toBe(false);
+    expect(consumePlanActionReturn(session, "new-account", "/plan/other", id)).toBe(false);
+    expect(consumePlanActionReturn(session, "new-account", "/plan", "unrelated")).toBe(false);
+    expect(consumePlanActionReturn(session, "new-account", "/plan", id)).toBe(true);
+    expect(consumePlanActionReturn(session, "new-account", "/plan", id)).toBe(false);
+  });
+
+  it("sends only the tapping tab back to its Plan when the emailed link signs in from a new tab", () => {
+    const local = fakeStorage({ [DEVICE_ACCOUNT_OWNER_KEY]: "user-a", "pubmax:plan-route-draft:v2": "private route" });
+    const original = fakeStorage({ "pubmax:plan-draft:v2": "private request" });
+    const from = preparePlanActionReturn(local, original, new URL("https://pubmaxxing.com/plan#share"))!;
+    const fresh = fakeStorage();
+    bindDeviceAccountOwner("user-a", local, fresh);
+    bindDeviceAccountOwner("user-a", local, original);
+
+    expect(ownedPlanActionReturn(fresh, "user-a", from)).toBeNull();
+    expect(ownedPlanActionReturn(original, "user-b", from)).toBeNull();
+    expect(ownedPlanActionReturn(original, "user-a", from.replace(/resumePlanAction=[^&#]+/, `resumePlanAction=${crypto.randomUUID()}`))).toBeNull();
+    expect(ownedPlanActionReturn(original, "user-a", from)).toBe(from);
+    expect(local.getItem("pubmax:plan-route-draft:v2")).toBe("private route");
+    expect(original.getItem("pubmax:plan-draft:v2")).toBe("private request");
+    const id = new URL(from, "https://pubmaxxing.com").searchParams.get(PLAN_ACTION_RETURN_PARAM)!;
+    expect(consumePlanActionReturn(original, "user-a", "/plan", id)).toBe(true);
+    expect(ownedPlanActionReturn(original, "user-a", from)).toBeNull();
+  });
+
+  it.each(["same", "different"])("handles an expired session returning as the %s account", (account) => {
+    const local = fakeStorage({ [DEVICE_ACCOUNT_OWNER_KEY]: "user-a", "pubmax:plan-route-draft:v2": "private route" });
+    const session = fakeStorage({ "pubmax:plan-draft:v2": "private request" });
+    const result = preparePlanActionReturn(local, session, new URL("https://pubmaxxing.com/plan#share"));
+    expect(result).not.toBeNull();
+    const id = new URL(result!, "https://pubmaxxing.com").searchParams.get(PLAN_ACTION_RETURN_PARAM)!;
+    const userId = account === "same" ? "user-a" : "user-b";
+    bindDeviceAccountOwner(userId, local, session);
+    expect(consumePlanActionReturn(session, userId, "/plan", id)).toBe(account === "same");
+    expect(local.getItem("pubmax:plan-route-draft:v2")).toBe(account === "same" ? "private route" : null);
+    expect(session.getItem("pubmax:plan-draft:v2")).toBe(account === "same" ? "private request" : null);
+  });
+
+  it("defers the owned account's handle independently of the consumed resume destination", () => {
+    const local = fakeStorage();
+    const session = fakeStorage();
+    const returned = new URL(preparePlanActionReturn(local, session, new URL("https://pubmaxxing.com/plan"))!, "https://pubmaxxing.com");
+    bindDeviceAccountOwner("new-account", local, session);
+    expect(planActionDefersHandleClaim(session, "new-account")).toBe(true);
+    expect(planActionDefersHandleClaim(session, "other-account")).toBe(false);
+    expect(consumePlanActionReturn(session, "new-account", "/plan", returned.searchParams.get(PLAN_ACTION_RETURN_PARAM)!)).toBe(true);
+    const planId = "6a7d6f2e-0c1a-4c4b-9c3d-1f2a3b4c5d6e";
+    bindPlanActionToSavedPlan(session, "other-account", planId);
+    expect(finishPlanActionShare(session, "new-account", planId)).toBe(false);
+    bindPlanActionToSavedPlan(session, "new-account", planId);
+    expect(planActionDefersHandleClaim(session, "new-account")).toBe(true);
+    expect(finishPlanActionShare(session, "other-account", planId)).toBe(false);
+    expect(finishPlanActionShare(session, "new-account", "another-plan")).toBe(false);
+    expect(planActionDefersHandleClaim(session, "new-account")).toBe(true);
+    expect(finishPlanActionShare(session, "new-account", planId)).toBe(true);
+    expect(planActionDefersHandleClaim(session, "new-account")).toBe(false);
+  });
+
+  it.each(["occasion=quiet", "query=Three+pubs+in+Soho", "describe=Quiet+in+Clapham+for+4%2C+not+pricey"])("keeps the restored route ahead of %s on sign-in returns", (input) => {
+    const local = fakeStorage({ "pubmax:plan-route-draft:v2": "ordered guest route" });
+    const session = fakeStorage();
+    const returned = new URL(preparePlanActionReturn(local, session, new URL(`https://pubmaxxing.com/plan?${input}&src=lane#share`))!, "https://pubmaxxing.com");
+    expect([...returned.searchParams.keys()].sort()).toEqual([PLAN_ACTION_RETURN_PARAM, "src"].sort());
+    expect(returned.searchParams.get("src")).toBe("lane");
+    expect(returned.hash).toBe("#share");
+    const id = returned.searchParams.get(PLAN_ACTION_RETURN_PARAM)!;
+    expect(safePlanActionReturnTo(`/plan?${input}&src=lane&${PLAN_ACTION_RETURN_PARAM}=${id}#share`)).toBe(`${returned.pathname}${returned.search}${returned.hash}`);
+    bindDeviceAccountOwner("new-account", local, session);
+    expect(local.getItem("pubmax:plan-route-draft:v2")).toBe("ordered guest route");
+    expect(consumePlanActionReturn(session, "new-account", "/plan", id)).toBe(true);
+  });
+
+  it.each(["/plan", "/plan/6a7d6f2e-0c1a-4c4b-9c3d-1f2a3b4c5d6e"])("expires both automatic resume and handle deferral for %s", (path) => {
+    vi.useFakeTimers();
+    try {
+      const local = fakeStorage();
+      const session = fakeStorage();
+      const returned = new URL(preparePlanActionReturn(local, session, new URL(path, "https://pubmaxxing.com"))!, "https://pubmaxxing.com");
+      bindDeviceAccountOwner("new-account", local, session);
+      vi.advanceTimersByTime(31 * 60_000);
+      expect(consumePlanActionReturn(session, "new-account", path, returned.searchParams.get(PLAN_ACTION_RETURN_PARAM)!)).toBe(false);
+      expect(planActionDefersHandleClaim(session, "new-account")).toBe(false);
+      const planId = "6a7d6f2e-0c1a-4c4b-9c3d-1f2a3b4c5d6e";
+      if (path === "/plan") bindPlanActionToSavedPlan(session, "new-account", planId);
+      expect(finishPlanActionShare(session, "new-account", planId)).toBe(false);
+      expect(planActionDefersHandleClaim(session, "new-account")).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("notifies an open tab when its pending action expires", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("window", new EventTarget());
+    try {
+      const local = fakeStorage();
+      const session = fakeStorage();
+      preparePlanActionReturn(local, session, new URL("https://pubmaxxing.com/plan"));
+      bindDeviceAccountOwner("new-account", local, session);
+      const changes: boolean[] = [];
+      const unsubscribe = subscribePlanAction(session, "new-account", () => {
+        changes.push(planActionDefersHandleClaim(session, "new-account"));
+      });
+      vi.advanceTimersByTime(30 * 60_000 + 1);
+      expect(changes).toEqual([false]);
+      unsubscribe();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
   });
 
   it.each(["expired", "sign-out", "account-change"])("does not recover the guest handoff after %s", (reason) => {
@@ -189,6 +345,20 @@ describe("device account identity", () => {
       false,
     );
     expect(device.local.getItem("pubmax_handle")).toBe("karan");
+  });
+
+  it.each(["user-a", "user-b"])("keeps an expired tab draft only for its owner when %s signs in", (returningUser) => {
+    const local = sweepableStorage();
+    const expiredTab = sweepableStorage();
+    const otherTab = sweepableStorage();
+    bindDeviceAccountOwner("user-a", local, expiredTab);
+    expiredTab.setItem("pubmax:plan-draft:v2", "A's private draft");
+    clearDepartedTabSession(expiredTab, true);
+
+    if (returningUser === "user-b") bindDeviceAccountOwner("user-b", local, otherTab);
+    bindDeviceAccountOwner(returningUser, local, expiredTab);
+
+    expect(expiredTab.getItem("pubmax:plan-draft:v2")).toBe(returningUser === "user-a" ? "A's private draft" : null);
   });
 
   it.each(["switch", "sign-out"])("retires personal Plan drafts after %s", (transition) => {

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { addSessionHint } from "./helpers/authDoubles";
 import { runnerShotDir } from "./helpers/runnerShotDir";
 
 // Arrival is the moment of togetherness, never an admin form.
@@ -35,6 +36,7 @@ async function installSession(
   onboarding: OnboardingBody,
   options: SessionOptions = {},
 ): Promise<void> {
+  await addSessionHint(page, String(test.info().project.use.baseURL));
   await page.addInitScript(
     ({ authStorageKey, userId, deviceHandle, arrival }) => {
       window.localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");

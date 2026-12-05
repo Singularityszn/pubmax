@@ -193,5 +193,5 @@ it("sends an honest empty email when a station has no sourced pint prices", asyn
   const send = vi.fn(async (messages: readonly { to: string; text: string }[]) => messages.map(({ to }) => ({ to, status: "sent" as const })));
   const result = await runPaydayPintJob({ enabled: true, store, provider: { send }, stations: [{ name: "Bank", lat: 51.5, lng: -0.1 }], venues: [], postalAddress: "Example sender", now: new Date("2026-11-20T09:00:00Z") });
   expect(result.sent).toBe(1);
-  expect(send.mock.calls[0]![0][0]!.text).toContain("could not find a listed pint price");
+  expect(send.mock.calls[0]![0][0]!.text).toContain("could not find a pint price");
 });

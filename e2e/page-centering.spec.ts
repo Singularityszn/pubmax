@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { DEFAULT_PAL_DRAFT } from "../lib/pubPal";
-import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { ACCOUNTS, installAuthDoubles, seedSignedIn, signInForPlanner } from "./helpers/authDoubles";
 import { expectLayoutSettled } from "./helpers/layoutSettled";
 import { openPlanSuggestions, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
 import { expectStreamedPageSettled } from "./helpers/streamedPage";
@@ -64,6 +64,7 @@ for (const { width, planWidth, pageWidth } of [
 ]) {
   test(`Plan keeps its import, field and guide in one centred column at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });
+    await signInForPlanner(page);
     await page.goto("/plan");
     await expectStreamedPageSettled(page);
     await openPlanSuggestions(page);
@@ -112,6 +113,11 @@ for (const { width, planWidth, pageWidth } of [
   ]) {
     test(`${path} keeps its main content balanced without horizontal overflow at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 1000 });
+      if (path === "/tonight" || path === "/today") {
+        // Vibes needs a claimed account to draw its page.
+        await installAuthDoubles(page);
+        await seedSignedIn(page, "A");
+      }
       await page.goto(path);
       await expectStreamedPageSettled(page);
       await page.evaluate(() => document.fonts.ready);

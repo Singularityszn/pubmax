@@ -11,6 +11,15 @@ afterEach(() => {
 });
 
 describe("provider identity revision", () => {
+  it("keeps an action invalid after an account changes and changes back", () => {
+    const store = createProviderIdentityRevisionStore();
+    store.set("supabase", "account-a");
+    const action = store.captureAccount();
+    store.set("supabase", "account-b");
+    store.set("supabase", "account-a");
+    expect(action.same()).toBe(false);
+  });
+
   it("increments only when the combined provider identity changes", () => {
     const store = createProviderIdentityRevisionStore();
 

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn, signInForPlanner } from "./helpers/authDoubles";
 import { expectStreamedPageSettled } from "./helpers/streamedPage";
 
 for (const width of [320, 390, 768, 1440]) {
@@ -12,6 +13,12 @@ for (const width of [320, 390, 768, 1440]) {
         localStorage.setItem("pubmax-tour-v1-done", "1");
         localStorage.setItem("pubmax_onboarding_dismissed", "1");
       });
+      if (path === "/tonight" || path === "/today") {
+        // Vibes needs a claimed account to draw its page.
+        await installAuthDoubles(page);
+        await seedSignedIn(page, "A");
+      }
+      if (path === "/plan") await signInForPlanner(page);
       const cdp = await page.context().newCDPSession(page);
       await cdp.send("Emulation.setSafeAreaInsetsOverride", {
         insets: { top: 0, right: 0, bottom: 0, left: 0 },

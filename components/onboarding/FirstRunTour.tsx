@@ -49,7 +49,7 @@ const STEPS: readonly TourStep[] = [
   {
     eyebrow: "The map",
     title: ORIENTATION_LEGEND_TITLE,
-    body: "Pin colour is the listed pint band. Grey means nobody has logged a price the map can trust yet.",
+    body: "Pin colour is the pint price band. Grey means there is no pint price on the map yet.",
     legend: true,
   },
   {

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { WhatsOnRow } from "../lib/whatsOn";
 import { TONIGHT_SOURCE_EXPLANATION } from "./helpers/tonightSourceCopy";
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
 const NOW = "2026-10-25T12:00:00Z";
 const FRESH = "2026-10-25T11:00:00Z";
@@ -33,6 +34,9 @@ for (const width of [1440, 390]) {
         if (url.hostname !== "localhost" || request.method() !== "GET") return route.abort();
         return route.continue();
       });
+      // Registered after the loopback fence, so the doubles answer the account reads first.
+      await installAuthDoubles(page);
+      await seedSignedIn(page, "A");
       let rows: WhatsOnRow[] = [cask];
       let kindObservedAt: Record<string, string> = { music: STALE };
       let out: Record<string, unknown> = { ...outReady };

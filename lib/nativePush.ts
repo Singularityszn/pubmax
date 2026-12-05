@@ -130,6 +130,9 @@ export async function registerNativePushWithPermissionRequest(
   }
 }
 
+const ACCOUNT_PUSH_KINDS: ReadonlySet<unknown> = new Set(["message", "follow", "host_rsvp", "plan_update", "crew_join_request", "crew_invitation"]);
+
+/** Without a conversation, clears every account alert, as on sign-out. */
 export async function clearDeliveredNativeMessagePush(signal: AbortSignal, conversationId?: string): Promise<void> {
   if (!nativePushRegistrationSupported()) return;
   const { PushNotifications } = await import("@capacitor/push-notifications");
@@ -137,7 +140,7 @@ export async function clearDeliveredNativeMessagePush(signal: AbortSignal, conve
   const { notifications } = await PushNotifications.getDeliveredNotifications();
   const messages = notifications.filter(item => conversationId
     ? item.tag === `message:${conversationId}` || item.data?.url === `/messages/${encodeURIComponent(conversationId)}`
-    : item.data?.kind === "message" || item.tag?.startsWith("message:"));
+    : ACCOUNT_PUSH_KINDS.has(item.data?.kind) || item.tag?.startsWith("message:"));
   if (!signal.aborted && messages.length) await PushNotifications.removeDeliveredNotifications({ notifications: messages });
 }
 

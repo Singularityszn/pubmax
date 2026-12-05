@@ -41,8 +41,8 @@ function db(): PostgresSession {
 }
 
 function post(id: string, author: string, handle: string, venue: string | null, at: string): string {
-  return "insert into public.social_posts (id, author_profile_id, author_handle, kind, visibility, body, venue_id, comment_policy, created_at) " +
-    `values ('${id}', '${author}', '${handle}', 'standard', 'friends', 'A night', ${venue ? `'${venue}'` : "null"}, 'open', '${at}');`;
+  return "insert into public.social_posts (id, author_profile_id, author_handle, kind, visibility, body, venue_id, comment_policy, created_at, moderation_state, moderated_at) " +
+    `values ('${id}', '${author}', '${handle}', 'standard', 'friends', 'A night', ${venue ? `'${venue}'` : "null"}, 'open', '${at}', 'approved', now());`;
 }
 
 function attach(postId: string, author: string, rating: string): string {

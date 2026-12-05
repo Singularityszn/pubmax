@@ -164,11 +164,10 @@ describe("the daytime builders invent nothing", () => {
     expect(buildTodayLunchIndex([noFood], menus)).toEqual({});
   });
 
-  it("compares one named coffee and dates every row", () => {
+  it("compares one named coffee", () => {
     const coffee = buildTodayCoffee(loadTodayCoffeePilot(), "Shoreditch");
     expect(coffee?.rows.length).toBeGreaterThan(0);
     expect(coffee?.rows.every((row) => row.drinkLabel === "Flat white")).toBe(true);
-    expect(coffee?.rows.every((row) => /, \d{1,2} \w+ \d{4}$/.test(row.sourceLine))).toBe(true);
     expect(buildTodayCoffee([], "Shoreditch")).toBeNull();
   });
 

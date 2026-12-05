@@ -88,7 +88,6 @@ function restoreAnswer(entry: Record<string, unknown>, id: string, query: string
       place: text(card?.place, 300), note: text(card?.note, 3000), price: card?.price,
       provenance: { label: text(provenance?.label, 500), kind: provenance?.kind, ...(url ? { url } : {}) },
       ...(evidence ? { menuEvidence: evidence } : {}),
-      ...(typeof card?.priceAging === "boolean" ? { priceAging: card.priceAging } : {}),
       ...(card?.priceContext === true ? { priceContext: true } : {}),
       ...(typeof card?.when === "string" ? { when: card.when } : {}),
       ...(typeof card?.confidence === "string" ? { confidence: card.confidence } : {}),

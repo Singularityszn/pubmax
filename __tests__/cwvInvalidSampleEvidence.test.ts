@@ -31,6 +31,7 @@ vi.mock("@playwright/test", async () => {
       describe: (_name: string, register: () => void) => register(),
       setTimeout: vi.fn(),
       skip: vi.fn(),
+      afterEach: vi.fn(),
     }),
     expect: (value: unknown, message?: string) => {
       if (typeof value === "function") return { toPass: value };
@@ -42,17 +43,18 @@ vi.mock("@playwright/test", async () => {
   };
 });
 
-vi.mock("../e2e/helpers/authDoubles", () => ({ installAuthDoubles: vi.fn(), seedSignedIn: vi.fn() }));
+vi.mock("../e2e/helpers/perfRealAuth", () => ({ signInPerfAccount: vi.fn(), cleanupPerfAccounts: vi.fn() }));
 
-vi.mock("../e2e/helpers/webVitals", () => ({
+vi.mock("../e2e/helpers/webVitals", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../e2e/helpers/webVitals")>(),
   PRIMARY_INTERACTIONS: {},
   PRODUCT_TIMING_CEILING_MS: 180_000,
   VITALS_DEVICES: {
     mobile: { viewport: { width: 390, height: 844 }, cpuThrottleRate: 4, network: { label: "chrome-slow-4g" } },
   },
-  SHIPPED_MAP_INIT_SCRIPT: "public/map-first-paint-init.js",
   applyVitalsDevice: vi.fn(),
   clearSampleResidue: vi.fn(),
+  closeMapControlsAfterMeasurement: vi.fn(),
   coolBrowser: vi.fn(),
   exercisePrimaryAction: boundary.exercisePrimaryAction,
   installVitalsProbe: vi.fn(),
@@ -85,6 +87,7 @@ async function runSweep() {
     locator: () => ({ ...locator, first: () => locator }),
     getByLabel: () => locator,
     getByRole: () => locator,
+    context: () => ({ newCDPSession: () => Promise.resolve({ send: noop, detach: noop }) }),
   } as unknown as Page;
   await defined(boundary.sweep, "registered CWV sweep")({ page }, { outputDir });
 }

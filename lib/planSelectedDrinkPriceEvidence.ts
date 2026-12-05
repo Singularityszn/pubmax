@@ -45,8 +45,5 @@ export function selectedDrinkPriceEvidenceForPrice(
 
 export function selectedDrinkPriceDescription(evidence: SelectedDrinkPriceEvidence | undefined): string | null {
   if (!evidence) return null;
-  const reported = new Date(evidence.reportedAt).toLocaleDateString("en-GB", {
-    day: "numeric", month: "short", year: "numeric", timeZone: "Europe/London",
-  });
-  return `${categoryLabel(evidence.category)} £${(evidence.pence / 100).toFixed(2)}, community report ${reported}. Serving size not recorded.`;
+  return `${categoryLabel(evidence.category)} £${(evidence.pence / 100).toFixed(2)}.`;
 }

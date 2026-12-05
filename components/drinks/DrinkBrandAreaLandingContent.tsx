@@ -15,8 +15,6 @@ import {
   type PricedLandingRow,
 } from "@/lib/pricedLanding";
 import {
-  HOW_WE_ESTIMATE_HREF,
-  HOW_WE_ESTIMATE_LABEL,
   priceStandingFigure,
   priceStandingFor,
 } from "@/lib/priceTier";
@@ -72,10 +70,8 @@ export default function DrinkBrandAreaLandingContent({
     >
         {landing.areaEstimate ? (
           <p className="drinkBrandDirectory__estimate">
-            No listed price at a pub here? Expect about{" "}
+            Area pint price:{" "}
             <strong>{priceStandingFigure(priceStandingFor({ estimate: landing.areaEstimate }))}</strong>
-            , the middle of the {landing.areaEstimate.sampleSize} listed prices.{" "}
-            <Link<string> href={HOW_WE_ESTIMATE_HREF}>{HOW_WE_ESTIMATE_LABEL}</Link>
           </p>
         ) : null}
         <LandingPhoto

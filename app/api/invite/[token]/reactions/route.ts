@@ -1,25 +1,16 @@
-// Emoji reactions on a plan's public invite page. Same closed allowlist as
-// pint-drop reactions (lib/reactions.ts REACTION_KEYS) and the same toggle
-// shape as app/api/pint-drops/reactions/route.ts, keyed to a plan instead of
-// a drop. GET hydrates "mine" for the device's anon id after SSR (which has
-// no device id and therefore ships empty mine).
-
 import { publicApiError } from "@/lib/apiError";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/boundedRequest.server";
 import { socialFreezeResponse } from "@/lib/opsFreeze";
 import { isLimited } from "@/lib/pintDrops";
+import { inviteRsvpAccount } from "@/lib/planInviteRsvpAccount.server";
 import { resolveClassicInvitePlan } from "@/lib/planInviteResolve";
 import { UnknownPlanError, reactionStore } from "@/lib/planInviteRsvpStore";
 import { isReactionKey } from "@/lib/reactions";
 import { clientIp, hashActor, hashIp } from "@/lib/supabase";
-import { readString } from "@/lib/textClean";
 
 const REACTION_LIMIT = 40;
 const REACTION_WINDOW_MS = 60_000;
-// submitterId comes from the body, so rotating it is a fresh submitter budget
-// every time. Like the RSVP route, an IP budget and a per-invite budget sit
-// beside it, so one caller cannot inflate one plan's counts without bound.
 const REACTION_IP_LIMIT = 60;
 const REACTION_TOKEN_LIMIT = REACTION_LIMIT * 4;
 const REACTION_READ_IP_LIMIT = 120;
@@ -36,11 +27,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
   const resolved = await resolveClassicInvitePlan(token);
   if ("response" in resolved) return resolved.response;
 
-  const submitterId = new URL(request.url).searchParams.get("submitterId")?.trim() ?? "";
-  if (!submitterId) return publicApiError("Missing submitter.", "INVALID_REQUEST", 400);
+  const caller = await inviteRsvpAccount(request);
+  if ("response" in caller) return caller.response;
 
   try {
-    const summary = await reactionStore().summarize(resolved.planId, hashActor(submitterId));
+    const summary = await reactionStore().summarize(resolved.planId, caller.account.submitterHash);
     return jsonNoStore({ summary }, { status: 200 });
   } catch (err) {
     console.error("[invite-reactions] GET failed:", err instanceof Error ? err.stack || err.message : err);
@@ -70,9 +61,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   const reaction = body.reaction;
   if (!isReactionKey(reaction)) return publicApiError("Unknown reaction.", "INVALID_REQUEST", 400);
 
-  const submitterId = readString(body.submitterId);
-  if (!submitterId) return publicApiError("Couldn't save that reaction.", "INVALID_REQUEST", 400);
-  const submitterHash = hashActor(submitterId);
+  const caller = await inviteRsvpAccount(request);
+  if ("response" in caller) return caller.response;
+  const submitterHash = caller.account.submitterHash;
   const tokenHash = hashActor(token);
   if (
     (await isLimited(`invite-reaction:${submitterHash}`, `invite-reaction:${submitterHash}`, REACTION_LIMIT, REACTION_WINDOW_MS)) ||

@@ -59,7 +59,6 @@ async function approvedPost(
   overrides: Record<string, unknown> = {},
 ) {
   const post = await posts.create(actor, fields(overrides));
-  await posts.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
   return post;
 }
 
@@ -68,13 +67,10 @@ describe("Social desired-state interactions", () => {
     const { posts, store } = harness();
     const post = await approvedPost(posts);
     const otherPost = await approvedPost(posts);
-    const approve = () => store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
     const root = await store.createComment(bob, post.id, { body: "First round", idempotencyKey: "root-comment-key-1" });
-    await approve();
     const input = { body: "Next round", parentId: root.id, idempotencyKey: "reply-comment-key-1" };
     await expect(store.createComment(alice, otherPost.id, input)).rejects.toMatchObject({ code: "NOT_FOUND" });
     const reply = await store.createComment(alice, post.id, input);
-    await approve();
     await expect(store.createComment(alice, post.id, input)).resolves.toMatchObject({ id: reply.id });
     await expect(store.createComment(alice, post.id, { ...input, parentId: reply.id, idempotencyKey: "nested-reply-key-1" }))
       .rejects.toMatchObject({ code: "NOT_FOUND" });
@@ -176,7 +172,7 @@ describe("Social desired-state interactions", () => {
 });
 
 describe("Social comments, quotes, visibility, and moderation", () => {
-  it("holds comments and quotes until moderation approves each exact payload", async () => {
+  it("publishes comments and quotes and notifies the author immediately", async () => {
     const { posts, store } = harness();
     const post = await approvedPost(posts);
     const comment = await store.createComment(bob, post.id, {
@@ -189,21 +185,11 @@ describe("Social comments, quotes, visibility, and moderation", () => {
       idempotencyKey: "quote-1",
     });
 
-    expect(comment.moderationState).toBe("pending");
-    expect(quote.moderationState).toBe("pending");
-    expect(await store.listComments(alice, post.id, { limit: 20 })).toEqual({ items: [], nextCursor: null });
-    expect(await store.listDerivatives(alice, { limit: 20 })).toEqual({ items: [], nextCursor: null });
-
-    const claims: string[] = [];
-    expect(await store.processModerationQueue({
-      moderate: async ({ text }) => {
-        claims.push(text);
-        return { decision: "approved" };
-      },
-    })).toEqual({ processed: 2, approved: 2, needsReview: 0, retried: 0, terminalErrors: 0 });
-    expect(claims).toEqual(["Good shout", "Putting this on Friday's list"]);
-    expect((await store.listComments(alice, post.id, { limit: 20 })).items).toHaveLength(1);
-    expect((await store.listDerivatives(alice, { limit: 20 })).items).toHaveLength(1);
+    expect((await store.listComments(alice, post.id, { limit: 20 })).items).toMatchObject([{ id: comment.id }]);
+    expect((await store.listDerivatives(alice, { limit: 20 })).items).toMatchObject([{ id: quote.id }]);
+    expect(await store.notifications(alice, { limit: 20 })).toMatchObject({
+      items: [{ kind: "quote" }, { kind: "comment" }],
+    });
   });
 
   it("returns the original result for a matching idempotency retry and rejects key reuse", async () => {
@@ -287,7 +273,6 @@ describe("Social comments, quotes, visibility, and moderation", () => {
       visibility: "public",
       idempotencyKey: "friend-quote",
     });
-    await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
 
     await store.setBlock(alice, bob.profileId, true);
     expect(await store.summary(bob, post.id)).toEqual({
@@ -320,14 +305,6 @@ describe("Social comments, quotes, visibility, and moderation", () => {
     await expect(store.setMute(bob, bob.profileId, true)).rejects.toMatchObject({ code: "INVALID_INTERACTION" });
   });
 
-  it("never publishes held content when moderation fails", async () => {
-    const { posts, store } = harness();
-    const post = await approvedPost(posts);
-    await store.createComment(bob, post.id, { body: "Held", idempotencyKey: "held" });
-    expect(await store.processModerationQueue({ moderate: async () => { throw new Error("offline"); } }))
-      .toEqual({ processed: 1, approved: 0, needsReview: 0, retried: 1, terminalErrors: 0 });
-    expect(await store.listComments(alice, post.id, { limit: 20 })).toEqual({ items: [], nextCursor: null });
-  });
 });
 
 describe("Social governance, reports, and notifications", () => {
@@ -416,15 +393,13 @@ describe("Social governance, reports, and notifications", () => {
     const { posts, store } = harness();
     const post = await approvedPost(posts);
     const comment = await store.createComment(bob, post.id, { body: "Review me", idempotencyKey: "review-me" });
-    await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
     await expect(store.moderate(bob, { kind: "comment", id: comment.id, action: "hide" }))
       .rejects.toMatchObject({ code: "STAFF_REQUIRED" });
     await expect(store.moderate(carol, { kind: "comment", id: comment.id, action: "hide" }))
       .rejects.toMatchObject({ code: "FORBIDDEN" });
     await store.report(alice, { kind: "comment", id: comment.id, reason: "harassment" });
-    await store.moderate(carol, { kind: "comment", id: comment.id, action: "hide" });
-    expect(await store.listComments(alice, post.id, { limit: 20 })).toEqual({ items: [], nextCursor: null });
-    await store.moderate(carol, { kind: "comment", id: comment.id, action: "restore" });
+    await expect(store.moderate(carol, { kind: "comment", id: comment.id, action: "hide" }))
+      .rejects.toMatchObject({ code: "FORBIDDEN" });
     expect((await store.listComments(alice, post.id, { limit: 20 })).items).toHaveLength(1);
   });
 
@@ -441,7 +416,6 @@ describe("Social governance, reports, and notifications", () => {
     const { posts, store } = harness({ friends: true });
     const post = await approvedPost(posts, alice, { visibility: "friends" });
     await store.createComment(bob, post.id, { body: "Visible now", idempotencyKey: "notify" });
-    await store.processModerationQueue({ moderate: async () => ({ decision: "approved" }) });
     expect((await store.notifications(alice, { limit: 20 })).items).toMatchObject([
       { kind: "comment", sourcePostId: post.id },
     ]);

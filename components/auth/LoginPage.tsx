@@ -21,6 +21,7 @@ import { useAuth, type SignOutScope } from "@/components/auth/AuthProvider";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { hasSocialAuthProviders, type AuthStartResult } from "@/lib/authProviderAvailability";
 import { useDeviceAccounts } from "@/components/auth/useDeviceAccounts";
+import { usePlanActionLoginReturn } from "@/components/auth/usePlanActionLoginReturn";
 import MagicLinkForm from "@/components/auth/MagicLinkForm";
 import HandlePasswordSignIn from "@/components/auth/HandlePasswordSignIn";
 import PhoneSignIn from "@/components/auth/PhoneSignIn";
@@ -504,6 +505,7 @@ export default function LoginPage({
     resumeSignIn,
     handle: accountHandle,
   } = useAuth();
+  usePlanActionLoginReturn(user, from);
   // ONE live read of the remembered-account lane on this page.
   const deviceAccounts = useDeviceAccounts();
   const [busy, setBusy] = useState<"google" | "apple" | "microsoft" | "out" | null>(null);

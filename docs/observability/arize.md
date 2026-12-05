@@ -46,7 +46,6 @@ environment reads and nothing else.
 | `api/board-reads`, `api/bill-checks`, `api/pub-list-import` | `lib/claudeJson.server.ts`, shared by Board Reader, bill checks and pub-list imports | one LLM span with model, token counts and fixed errors, without photos, pasted text or model answers |
 | `search-gateway` | `lib/searchProvider.server.ts` AI SDK `generateText` via the gateway | AI SDK spans (`gen_ai.agent.name = search-gateway`) |
 | `moderation/avatar` | `lib/profileAvatarModeration.ts` (OpenAI, or Claude through `lib/claudeJson.server.ts`) | one LLM span per moderation call |
-| `moderation/social-post` | `lib/socialPostModeration.ts` | one LLM span |
 
 Every span the helpers write carries `llm.model_name`, the route tag under `metadata.route`, the
 provider under `metadata.provider`, token counts

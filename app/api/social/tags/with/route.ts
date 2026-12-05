@@ -1,8 +1,7 @@
 // "With" handle tags on a Pint Drop (lib/pintDropWithTagsStore.ts).
 //
-// POST proposes: the drop's author names up to six claimed handles. Each one
-// becomes a proposal in that person's tag inbox, never a fact on the drop. A
-// pair with a block between them is refused silently, so the answer is the
+// POST adds tags through the shared Pint Drop tag store. A blocked pair is
+// refused silently, so the answer is the
 // same `{ ok: true }` whether the tag was written or not.
 //
 // GET reads what a drop may print: approved handles and a count of the rest.
@@ -11,7 +10,6 @@
 import { publicApiError } from "@/lib/apiError";
 import { boundedJson } from "@/lib/boundedRequest.server";
 import { isLimited } from "@/lib/pintDrops";
-import { WITH_TAG_MAX } from "@/lib/pintDropWithTags";
 import {
   MAX_SUMMARY_DROPS,
   pintDropWithTagsStore,
@@ -59,7 +57,6 @@ export async function POST(request: Request): Promise<Response> {
     typeof value.dropId !== "string" ||
     !Array.isArray(value.handles) ||
     value.handles.length === 0 ||
-    value.handles.length > WITH_TAG_MAX ||
     value.handles.some((handle) => typeof handle !== "string" || handle.length > 40)
   ) {
     return publicApiError("Tag request is not valid.", "MALFORMED_REQUEST", 400, { headers: PRIVATE });

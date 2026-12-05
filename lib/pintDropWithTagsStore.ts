@@ -7,8 +7,7 @@ import "server-only";
 // backend (keyless dev and tests) and the Supabase backend cannot answer the
 // same question two ways.
 //
-// FOUR RULES, each the photo tags' rule (migration 0074) restated for a drop.
-// (1) ONLY THE AUTHOR PROPOSES. The drop's stored handle must be a handle the
+// (1) ONLY THE AUTHOR TAGS. The drop's stored handle must be a handle the
 //     verified actor's ACCOUNT holds or once held, so a rename keeps the
 //     author the author; an anonymous drop takes no tags, because the inbox
 //     would name its author to the person tagged.
@@ -17,11 +16,8 @@ import "server-only";
 // (3) A BLOCK REFUSES SILENTLY. If either of the pair has blocked the other,
 //     or the relationship cannot be read, nothing is written and the answer is
 //     the same as for a tag that was written, so the tagger learns nothing.
-// (4) CONSENT DECIDES. The person tagged approves or declines; they may later
-//     withdraw an approval; the tagger may cancel. Every one of those is a
-//     state on the row rather than a delete, so a declined pair cannot be
-//     proposed again. Readers see an approved handle and a count of proposals,
-//     never a proposed handle.
+// (4) TAGS APPEAR IMMEDIATELY. The tagged person can withdraw the tag and the
+//     author can cancel it. The store retains these decisions as row states.
 //
 // A HANDLE IS READ, NEVER KEPT. A row keys both people on their profile id.
 // The handle columns record what was typed at tag time and are never printed:
@@ -44,7 +40,6 @@ import { findPintDropsByIds } from "@/lib/pintDrops";
 import type { PintDropStatus, Visibility } from "@/lib/pintDropShared";
 import { PINT_DROPS_TABLE } from "@/lib/pintDropTable";
 import {
-  WITH_TAG_MAX,
   type DiaryWithTag,
   type PintDropWithSummary,
   type WithTagState,
@@ -195,12 +190,8 @@ export type PintDropWithTagsStore = {
    * handle the owner typed, which tells them nothing they did not write.
    */
   diaryTagList(ownerUserId: string, entryIds: readonly string[]): Promise<Map<string, DiaryWithTag[]>>;
-  /**
-   * Change who is tagged on a diary entry after it was saved. A new handle is
-   * proposed exactly as at creation (rules 2 to 4); a removed tag is the
-   * tagger's own cancel. A pair the owner cancelled may be asked again; a
-   * declined one may not.
-   */
+  /** Change a saved diary entry's tags. A new handle is added as at creation
+   *  (rules 2 to 4). A removed tag is the tagger's cancel and may be added again. */
   editDiaryTags(
     actor: WithTagActor,
     entryId: string,
@@ -212,6 +203,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export const MAX_SUMMARY_DROPS = 60;
 /** A diary is read whole by its owner, so its cap is higher than one pub's drops. */
 const MAX_DIARY_SUMMARY_ENTRIES = 500;
+const BLOCK_READ_BATCH = 8;
 
 function isWithTagId(value: unknown): value is string {
   return typeof value === "string" && UUID_RE.test(value);
@@ -280,7 +272,7 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
     handles: readonly string[],
     revive = false,
   ): Promise<void> {
-    const wanted = [...new Set(handles.map(normalizeHandle).filter(Boolean))].slice(0, WITH_TAG_MAX);
+    const wanted = [...new Set(handles.map(normalizeHandle).filter(Boolean))];
     for (const handle of wanted) {
       if (handle === actorHandle) continue;
       const profile = await deps.claimedProfile(handle);
@@ -295,15 +287,15 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
         taggerHandle: actorHandle,
         targetProfileId: profile.id,
         targetHandle: normalizeHandle(profile.handle),
-        state: "proposed",
+        state: "approved",
         createdAt: deps.now().toISOString(),
-        decidedAt: null,
+        decidedAt: deps.now().toISOString(),
       });
       if (written || !revive || !subject.diaryEntryId) continue;
       const [cancelled] = (await deps.rows.listForDiaryEntries([subject.diaryEntryId], ["cancelled"])).filter(
         (row) => row.targetProfileId === profile.id && row.taggerProfileId === actor.profileId,
       );
-      if (cancelled) await deps.rows.setState(cancelled.id, ["cancelled"], "proposed", deps.now().toISOString());
+      if (cancelled) await deps.rows.setState(cancelled.id, ["cancelled"], "approved", deps.now().toISOString());
     }
   }
 
@@ -318,6 +310,18 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
     return actorHandle;
   }
 
+  async function blockedAmong(pairs: ReadonlyArray<readonly [string, string]>) {
+    const pairKey = (first: string, second: string) => (first < second ? `${first} ${second}` : `${second} ${first}`);
+    const distinct = [...new Map(pairs.map(([first, second]) => [pairKey(first, second), [first, second] as const])).values()];
+    const blocked = new Set<string>();
+    for (let start = 0; start < distinct.length; start += BLOCK_READ_BATCH) {
+      const batch = distinct.slice(start, start + BLOCK_READ_BATCH);
+      const answers = await Promise.all(batch.map(([first, second]) => deps.blocked(first, second)));
+      batch.forEach(([first, second], index) => answers[index] && blocked.add(pairKey(first, second)));
+    }
+    return (first: string, second: string) => blocked.has(pairKey(first, second));
+  }
+
   // Fold rows into one summary per subject. An approved tag prints the
   // person's CURRENT handle, and nothing when it cannot be resolved, is
   // withdrawn from public view, or sits across a block from `readerOf(row)`.
@@ -330,19 +334,20 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
     const approvedIds = rows.filter((row) => row.state === "approved").map((row) => row.targetProfileId);
     const current = await deps.currentHandles([...new Set(approvedIds)]);
     const hidden = await deps.hiddenHandles([...current.values()]);
+    const isBlocked = await blockedAmong(rows.filter(keyOf).flatMap((row) => {
+      const reader = readerOf(row);
+      const readerPair = row.state === "approved" && reader && reader !== row.targetProfileId ? [[reader, row.targetProfileId] as const] : [];
+      return [[row.taggerProfileId, row.targetProfileId] as const, ...readerPair];
+    }));
     for (const row of rows) {
       const key = keyOf(row);
-      if (!key) continue;
+      if (!key || isBlocked(row.taggerProfileId, row.targetProfileId)) continue;
       const summary = out.get(key) ?? { approved: [], pending: 0 };
       if (row.state === "proposed") {
         summary.pending += 1;
       } else {
         const handle = normalizeHandle(current.get(row.targetProfileId) ?? "");
-        const reader = readerOf(row);
-        const readerBlocked =
-          handle && reader && reader !== row.targetProfileId
-            ? await deps.blocked(reader, row.targetProfileId)
-            : false;
+        const readerBlocked = isBlocked(readerOf(row) ?? row.targetProfileId, row.targetProfileId);
         if (handle && !hidden.has(handle) && !readerBlocked) summary.approved.push(handle);
       }
       if (summary.pending > 0 || summary.approved.length > 0) out.set(key, summary);
@@ -375,7 +380,7 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
     async editDiaryTags(actor, entryId, change) {
       const actorHandle = await ownDiaryEntry(actor, entryId);
       const removeIds = [...new Set(change.remove)];
-      if (removeIds.length > WITH_TAG_MAX || !removeIds.every(isWithTagId)) {
+      if (!removeIds.every(isWithTagId)) {
         throw new WithTagError("That tag change is not valid.", "invalid");
       }
       for (const id of removeIds) {
@@ -388,14 +393,10 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
         await deps.rows.setState(row.id, step.from, step.to, deps.now().toISOString());
       }
       if (change.add.length === 0) return;
-      // An entry holds at most WITH_TAG_MAX live tags, however many edits
-      // it has seen. A handle already tagged costs nothing.
       const live = await deps.rows.listForDiaryEntries([entryId], ["proposed", "approved"]);
       const liveHandles = new Set(live.map((row) => normalizeHandle(row.targetHandle)));
-      const room = Math.max(0, WITH_TAG_MAX - live.length);
       const fresh = [...new Set(change.add.map(normalizeHandle).filter(Boolean))]
-        .filter((handle) => !liveHandles.has(handle))
-        .slice(0, room);
+        .filter((handle) => !liveHandles.has(handle));
       if (fresh.length > 0) {
         await proposeTo(actor, actorHandle, { dropId: null, diaryEntryId: entryId }, fresh, true);
       }
@@ -515,14 +516,12 @@ export function createPintDropWithTagsStore(deps: WithTagDependencies): PintDrop
       const approvedIds = rows.filter((row) => row.state === "approved").map((row) => row.targetProfileId);
       const current = await deps.currentHandles([...new Set(approvedIds)]);
       const hidden = await deps.hiddenHandles([...current.values()]);
+      const isBlocked = await blockedAmong(rows.map((row) => [row.taggerProfileId, row.targetProfileId] as const));
       for (const row of rows) {
         if (!row.diaryEntryId) continue;
         // The same block rule as the summary: across a block, no name.
-        if (await deps.blocked(row.taggerProfileId, row.targetProfileId)) continue;
-        const handle =
-          row.state === "approved"
-            ? normalizeHandle(current.get(row.targetProfileId) ?? "")
-            : normalizeHandle(row.targetHandle);
+        if (isBlocked(row.taggerProfileId, row.targetProfileId)) continue;
+        const handle = normalizeHandle(row.state === "approved" ? current.get(row.targetProfileId) ?? "" : row.targetHandle);
         if (!handle || (row.state === "approved" && hidden.has(handle))) continue;
         const list = out.get(row.diaryEntryId) ?? [];
         list.push({ id: row.id, handle, state: row.state === "approved" ? "approved" : "proposed" });

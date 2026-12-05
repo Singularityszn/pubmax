@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { priceBand, priceBandAreaForVenue } from "../lib/priceBand";
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 
 async function setTheme(page: Page, theme: "light" | "dark"): Promise<void> {
   await page.addInitScript((nextTheme) => {
@@ -100,6 +101,9 @@ test.describe("desktop taste wave 1", () => {
       await setTheme(page, theme);
       await page.setViewportSize({ width: 1440, height: 900 });
       await mockTonightMusic(page);
+      // Vibes opens only for a claimed account.
+      await installAuthDoubles(page);
+      await seedSignedIn(page, "A");
       await page.goto("/today");
 
       // The small eyebrow over every /today card went in the taste pass (18 Oct
@@ -159,39 +163,18 @@ test.describe("desktop taste wave 1", () => {
       await setTheme(page, theme);
       await page.setViewportSize({ width: 1440, height: 900 });
 
-      // The open crawl card and prices stay available while public posts load.
-      // The header retains the sign-in door when the lane is empty.
-      //
-      // Count the PAINTED primaries. /social streams its body behind
-      // loading.tsx, and when the auth answer reaches that still-pending
-      // boundary React renders it on the client. The server's copy (its
-      // pre-auth "Post") then lands late as a hidden orphan nobody sees.
-      let releaseLane!: () => void;
-      const laneReady = new Promise<void>((resolve) => { releaseLane = resolve; });
-      await page.route("**/api/social/posts?lane=london**", async (route) => {
-        await laneReady;
-        await route.fulfill({ json: { posts: [], nextCursor: null } });
-      });
       await page.goto("/social");
-      await expect(page).toHaveURL(/\/social\/?$/);
-      const storiesPrimary = page.locator("[data-primary-action]").filter({ visible: true });
+      const storiesPrimary = page.getByRole("main").locator("[data-primary-action]");
       await expect(storiesPrimary).toHaveCount(1);
-      await expect(storiesPrimary.getByRole("link", { name: "Sign in" })).toBeVisible();
-      await expect(page.locator(".socialLondonEmpty")).toBeVisible();
-      // The body is the read-only London lane (captain decision 7, 1 Nov 2026).
-      await expect(page.getByRole("heading", { name: "Across London", exact: true })).toBeVisible();
-      await expect(page.getByRole("status").getByRole("link", { name: "Sign in" })).toHaveCount(0);
-      releaseLane();
-      await expect(page.locator(".socialLondonLane")).toHaveCount(0);
       await expect(storiesPrimary.getByRole("link", { name: "Sign in", exact: true })).toBeVisible();
-      const alternatives = page.locator(".socialLondonEmpty");
-      await expect(alternatives.getByRole("link", { name: "Explore open crawls", exact: true })).toHaveAttribute("href", "/crawls");
-      await expect(alternatives.getByRole("heading", { name: "Latest pint prices we hold", exact: true })).toBeVisible();
       const boundaryStyle = await storiesPrimary.evaluate(
         (element) => getComputedStyle(element).borderStyle,
       );
       expect(boundaryStyle).not.toContain("dashed");
 
+      // Discover opens only for a claimed account.
+      await installAuthDoubles(page);
+      await seedSignedIn(page, "A");
       await page.goto("/social?tab=discover");
       await expect(page.getByRole("heading", { name: "Historic London" })).toBeVisible();
       const actions = page.locator(".socialDiscoverBody .editorialLink").filter({ visible: true });

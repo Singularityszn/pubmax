@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { cleanDrinkMeasure, drinkMeasureName } from "@/lib/drinkMeasure";
 import { formatGbp } from "@/lib/formatGbp";
 import { pintDropDoorHref } from "@/lib/landingHero";
-import { priceAgeFor } from "@/lib/priceTier";
 import type { PintDrop } from "@/lib/pintDropShared";
 import type { PintDropServing } from "@/lib/pintDropServing";
 import type { ShortlistOption } from "@/lib/planShortlist";
@@ -67,17 +66,16 @@ export default function PlanShortlistPrice({ option }: { option: ShortlistOption
     <div className="planShortlist__price">
       {listedPint?.observedOn && pintName ? (
         <div>
-          <p><PintPriceBadge priceGbp={listedPint.priceGbp} venueId={venueId} aging={priceAgeFor("published", listedPint.observedOn) === "aging"} /> {pintName} · Pint</p>
+          <p><PintPriceBadge priceGbp={listedPint.priceGbp} venueId={venueId} /> {pintName} · Pint</p>
 
         </div>
       ) : null}
       {report ? (
         <div>
-          <p><PriceBadge aging={priceAgeFor("drinker", report.createdAt) === "aging"}>{formatGbp(report.priceGbp)}</PriceBadge> {report.drink} · {drinkMeasureName(report.measure, report.measureLabel)}</p>
+          <p><PriceBadge>{formatGbp(report.priceGbp)}</PriceBadge> {report.drink} · {drinkMeasureName(report.measure, report.measureLabel)}</p>
 
         </div>
       ) : null}
-      {listedPint || report ? <p className="planShortlist__note">Prices at the bar may differ.</p> : null}
       <div className="planShortlist__actions">
         <Button asChild>
           <Link<string> href={pintDropDoorHref(venueId, undefined, serving)} prefetch={false}>Log what you paid</Link>

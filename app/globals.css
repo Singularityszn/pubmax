@@ -219,8 +219,7 @@
      chosen segment say so in ink: a quiet ink tint, an ink edge and the page's
      own ink, never coral. Coral FILL is spent on the one primary action per
      screen and the floating create disc (docs/DESIGN_SYSTEM.md "Coral is
-     spent twice"); a selection painted in it read as a second primary.
-     __tests__/visualDiscipline.test.ts holds the selection rules to these. */
+     spent twice"); a selection painted in it read as a second primary. */
   --state-selected-surface: color-mix(in srgb, var(--ink) 9%, var(--panel-raised));
   --state-selected-border: color-mix(in srgb, var(--ink) 55%, var(--line));
   --state-selected-ink: var(--ink);
@@ -619,15 +618,6 @@ html:not([data-theme="dark"]) body {
   /* No bevel and no shine. The two inset shadows WERE the engraved reading,
      and a figure a drinker has to trust does not need a texture. */
   box-shadow: none;
-}
-
-/* AN AGING PRICE LOOKS AGING, NEVER FRESH (owner decision 16 Oct 2026): the
-   plaque keeps its band, and its edge breaks, the same broken rim an aging pin
-   wears on the map. The line beside it says why (`priceAgeNote`,
-   lib/priceTier.ts), so the shape is never the only thing saying it. */
-.priceBadge.priceBadge--aging {
-  border-style: dashed;
-  border-width: 1.5px;
 }
 
 /* THE ONE CLASS FAMILY a band paints with (`priceBandClass` in
@@ -3539,18 +3529,6 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
      line above it, and it would push the first figure away from the second. */
   margin-left: 0;
   font-variant-numeric: tabular-nums;
-}
-
-/* The line and the door share one row where the row can hold both, the way
-   the eyebrow and the plaque share the block's first row: the claim on the
-   left, the thing to do about it on the right. The standing line ("Logged
-   once, needs a second drinker") and the provenance note ("Dataset price
-   from...") both take this seat. Where the row cannot hold both (a 390 phone)
-   the door wraps under the line and keeps the left edge, the thumb side every
-   other action on this sheet starts from. */
-.contributorPrice .communityPriceStanding:has(+ .priceDoor),
-.contributorPrice .communityPriceNote:has(+ .priceDoor) {
-  flex: 1 1 auto;
 }
 
 .contributorPrice .priceDoor,

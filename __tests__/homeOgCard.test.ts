@@ -128,8 +128,8 @@ describe("home card figures are derived, never typed in", () => {
 });
 
 describe("home card copy", () => {
-  it("keeps the price-aware share card and the landing distinct", () => {
-    const landing = renderToStaticMarkup(createElement(LandingHero, { card: null, archive: {}, rail: [] }));
+  it("keeps the price-aware share card and the Pal-first landing distinct", () => {
+    const landing = renderToStaticMarkup(createElement(LandingHero, { card: null, rail: [] }));
     const hero = `${HOME_CARD_HERO_LEAD} ${HOME_CARD_HERO_TAIL} ${HOME_CARD_HERO_ACCENT}`;
     expect(hero).toBe("What a pint costs, pub by pub.");
     expect(landing).toMatch(/<h1[^>]*>Find your next pub<\/h1>/u);

@@ -8,12 +8,12 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 const viewer = vi.hoisted(() => ({
-  signedIn: false,
+  signedIn: true,
   user: { id: "11111111-1111-4111-8111-111111111111" },
 }));
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/components/plan/usePlanActionAccount", () => ({ usePlanActionAccount: () => () => true }));
+vi.mock("@/components/plan/usePlanActionAccount", () => ({ usePlanActionAccount: () => () => true, usePlanActionRecovery: () => false }));
 
 vi.mock("next/link", () => ({
   default: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) =>
@@ -22,6 +22,7 @@ vi.mock("next/link", () => ({
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/plan",
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({
     back: () => undefined,
     forward: () => undefined,
@@ -37,12 +38,13 @@ vi.mock("@/lib/abortableDelay", async (original) => (await import("./helpers/pla
 vi.mock("@/lib/authedFetch", async (original) => (await import("./helpers/planComposerHarness")).composerAuthMocks(await original<typeof import("@/lib/authedFetch")>(), () => ({ signedIn: viewer.signedIn, identityResolved: true })));
 
 vi.mock("@/components/auth/AuthProvider", () => ({
-  useAuth: () => ({ user: viewer.signedIn ? viewer.user : null, session: null, loading: false, identityResolved: true }),
+  useAuth: () => ({ user: viewer.signedIn ? viewer.user : null, handle: viewer.signedIn ? "captain" : null, session: null, loading: false, identityResolved: true }),
 }));
 
 vi.mock("@/components/auth/authContext", () => ({
   useAuth: () => ({
     user: viewer.signedIn ? viewer.user : null,
+    handle: viewer.signedIn ? "captain" : null,
     session: null,
     identityResolved: true,
     providerAuthState: viewer.signedIn ? "authenticated" : "signed-out",
@@ -111,7 +113,7 @@ let host: HTMLElement | null = null;
 let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
 
 beforeEach(() => {
-  viewer.signedIn = false;
+  viewer.signedIn = true;
   testProof = clientProof("test");
   oldProof = clientProof("old");
   newProof = clientProof("new");
@@ -186,11 +188,11 @@ describe("restored Plan price estimates", () => {
     await act(async () => {
       resolvePresence({ "venue-a": first, "venue-b": second });
     });
+    expect(summary()).not.toContain("Estimated");
     if (first === "absent" && second === "absent") {
-      expect(summary()).toContain("Estimated £12 each for drinks");
+      expect(summary()).toContain("£12 each for drinks");
       expect(document.querySelector(".planStops")?.textContent).toContain("£6.00");
     } else {
-      expect(summary()).not.toContain("Estimated");
       expect(summary()).not.toContain("£12");
     }
   });
@@ -376,7 +378,7 @@ describe("onboarding after a kept pub", () => {
       expect(document.querySelector<HTMLInputElement>("#plan-describe-first-query")?.value).toContain("Camden");
       expect(document.querySelector<HTMLInputElement>("#plan-describe-first-query")?.value).toContain("£5 per pint");
     }
-    expect(readOnboardingAlternative(sessionStorage, null)?.archived).toHaveLength(1);
+    expect(readOnboardingAlternative(sessionStorage, viewer.user.id)?.archived).toHaveLength(1);
     expect(document.body.textContent).toContain("Restore saved plan 1");
     await act(async () => {
       [...document.querySelectorAll("button")].find((button) => button.textContent === "Restore previous plan")!.click();
@@ -423,8 +425,8 @@ describe("onboarding after a kept pub", () => {
       removeItem: (key: string) => { localStorage.setItem(key, "other tab change"); throw new Error("conflict"); },
       clear: () => localStorage.clear(),
     } satisfies Storage;
-    expect(switchOnboardingPlan(sessionStorage, racing, null)).toBe(false);
-    const before = readOnboardingAlternative(sessionStorage, null);
+    expect(switchOnboardingPlan(sessionStorage, racing, viewer.user.id)).toBe(false);
+    const before = readOnboardingAlternative(sessionStorage, viewer.user.id);
     expect(before?.phase).toBe("pending");
     const shared = localStorage.getItem(PLAN_INTAKE_STORAGE_KEY);
     await mountComposer();
@@ -433,18 +435,18 @@ describe("onboarding after a kept pub", () => {
     await act(async () => { exit!.click(); });
     await settle();
     expect(document.querySelector("#plan-composer")).not.toBeNull();
-    expect(readOnboardingAlternative(sessionStorage, null)).toMatchObject({ phase: "deferred", other: before?.other, target: before?.phase === "pending" ? before.target : null });
+    expect(readOnboardingAlternative(sessionStorage, viewer.user.id)).toMatchObject({ phase: "deferred", other: before?.other, target: before?.phase === "pending" ? before.target : null });
     expect(localStorage.getItem(PLAN_INTAKE_STORAGE_KEY)).toBe(shared);
     await remountComposer();
     expect(document.querySelector("#plan-composer")).not.toBeNull();
     expect(document.querySelector("#plan-composer")?.parentElement?.hasAttribute("inert")).toBe(true);
-    expect(readOnboardingAlternative(sessionStorage, null)).toMatchObject({ phase: "deferred", other: before?.other, target: before?.phase === "pending" ? before.target : null });
+    expect(readOnboardingAlternative(sessionStorage, viewer.user.id)).toMatchObject({ phase: "deferred", other: before?.other, target: before?.phase === "pending" ? before.target : null });
     expect(localStorage.getItem(PLAN_INTAKE_STORAGE_KEY)).toBe(shared);
     await act(async () => {
       [...document.querySelectorAll("button")].find((button) => button.textContent === "Review saved plans")!.click();
     });
     await settle();
-    expect(readOnboardingAlternative(sessionStorage, null)).toMatchObject({ phase: "pending", other: before?.other, target: before?.phase === "pending" ? before.target : null });
+    expect(readOnboardingAlternative(sessionStorage, viewer.user.id)).toMatchObject({ phase: "pending", other: before?.other, target: before?.phase === "pending" ? before.target : null });
   });
 });
 
@@ -583,11 +585,8 @@ function expectDisplayedRoute(names: string[], ids: string[]): void {
     .map((node) => new URL(node.href).searchParams.get("sel"))).toEqual(ids);
 }
 
-async function nameRouteCreator(): Promise<void> {
+async function ensureRouteStartTime(): Promise<void> {
   await act(async () => {
-    const name = document.querySelector<HTMLInputElement>("#plan-name")!;
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(name, "Captain");
-    name.dispatchEvent(new Event("input", { bubbles: true }));
     const time = document.querySelector<HTMLInputElement>("#plan-time")!;
     if (!time.value) {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(time, new Date(Date.now() + 86_400_000).toISOString().slice(0, 16));
@@ -608,7 +607,7 @@ async function submitAndReadCreation(): Promise<Parameters<typeof fetch>> {
 }
 
 async function submitRecoveredRoute(): Promise<Record<string, unknown>> {
-  await nameRouteCreator();
+  await ensureRouteStartTime();
   const creation = await submitAndReadCreation();
   return JSON.parse(String(creation[1]?.body));
 }
@@ -781,7 +780,7 @@ describe("the Plan result", () => {
       nightContext: null, routeNight: null, routeRevision: null, routeStale: true,
       groundingProof: null, createOperationKey: null, planAnchor: null,
     });
-    await nameRouteCreator();
+    await ensureRouteStartTime();
     await openTune();
     await typeTuneQuery("Clapham tonight");
     await sortAgainFromTune();
@@ -864,7 +863,7 @@ describe("the Plan result", () => {
         sameIds ? ["venue-a", "venue-b"] : ["session-a", "session-b"]);
       expect(document.querySelector('[aria-label="Accepted plan context"]')).not.toBeNull();
     }
-    await nameRouteCreator();
+    await ensureRouteStartTime();
     if (preview) {
       await act(async () => document.querySelector<HTMLFormElement>("#plan-composer")!.requestSubmit());
       expect(fetchMock.mock.calls.filter(([input]) => String(input) === "/api/plans")).toHaveLength(0);
@@ -920,7 +919,7 @@ describe("the Plan result", () => {
     expect(sent.intake.stopCount).toBe(1);
     expect(sent.anchor).toBeUndefined();
     expect(readPlanDraftEnvelope(sessionStorage)?.draft.requestedStopCount).toBe(1);
-    await nameRouteCreator();
+    await ensureRouteStartTime();
     await openTune();
     await sortAgainFromTune();
     const saved = await submitRecoveredRoute();
@@ -1156,7 +1155,7 @@ describe("the Plan result", () => {
     expect(document.querySelector('input[aria-label="Find a pub for stop 3"]')).not.toBeNull();
     expect(JSON.parse(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)!)).toEqual(preview);
     expect(readPlanIntakeDraft()?.answers.stopCount).toBe(3);
-    await nameRouteCreator();
+    await ensureRouteStartTime();
     await act(async () => document.querySelector<HTMLFormElement>("#plan-composer")!.requestSubmit());
     expect(fetchMock.mock.calls.filter(([input]) => String(input) === "/api/plans")).toHaveLength(0);
     await openTune();
@@ -1201,7 +1200,7 @@ describe("the Plan result", () => {
     expectTuneDescriptionAndCount("", undefined);
     await remountComposer();
     expectDisplayedRoute(["Pub A", "Pub B"], ["venue-a", "venue-b"]);
-    await nameRouteCreator();
+    await ensureRouteStartTime();
     expect(document.querySelector("#plan-lock-hint")?.textContent).toBe("Refresh the route before locking it in.");
     await act(async () => document.querySelector<HTMLFormElement>("#plan-composer")!.requestSubmit());
     expect(fetchMock.mock.calls.filter(([input]) => String(input) === "/api/plans")).toHaveLength(0);
@@ -1357,7 +1356,7 @@ describe("the Plan result", () => {
     expect(document.body.textContent).toContain("Opening and travel checks are unavailable for this restored draft.");
     expect(localStorage.getItem(PLAN_ROUTE_DRAFT_KEY)).toBe(originalV1);
     expect(localStorage.getItem(PLAN_ROUTE_DRAFT_V2_KEY)).toBe(written === "V1" ? previousV2 : writtenV2);
-    await nameRouteCreator();
+    await ensureRouteStartTime();
     expect(document.querySelector("#plan-lock-hint")?.textContent).toBe("Refresh the route before locking it in.");
     await act(async () => document.querySelector<HTMLFormElement>("#plan-composer")!.requestSubmit());
     expect(fetchMock.mock.calls.filter(([input]) => String(input) === "/api/plans")).toHaveLength(0);
@@ -1416,7 +1415,7 @@ describe("the Plan result", () => {
     await remountComposer();
     expectDisplayedRoute(["Handoff A", "Handoff B"], ["handoff-a", "handoff-b"]);
     expect(document.body.textContent).toContain("Opening and travel checks are unavailable for this restored draft.");
-    await nameRouteCreator();
+    await ensureRouteStartTime();
     expect(document.querySelector("#plan-lock-hint")?.textContent).toBe("Refresh the route before locking it in.");
     expect(document.querySelector(".planBudgetLedger")).toBeNull();
     await act(async () => document.querySelector<HTMLFormElement>("#plan-composer")!.requestSubmit());
@@ -1628,11 +1627,6 @@ describe("the Plan result", () => {
     expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))?.stops.map((stop) => stop.venueId)).toEqual(newIds);
     expect([...document.querySelectorAll<HTMLAnchorElement>(".planStop__open")].map((node) => new URL(node.href).searchParams.get("sel"))).toEqual(newIds);
     expect(document.body.textContent).toContain("Opening and travel checks are unavailable for this restored draft.");
-    await act(async () => {
-      const name = document.querySelector<HTMLInputElement>("#plan-name")!;
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(name, "Captain");
-      name.dispatchEvent(new Event("input", { bubbles: true }));
-    });
     expect(document.querySelector("#plan-lock-hint")?.textContent).toBe("Refresh the route before locking it in.");
     await act(async () => document.querySelector<HTMLFormElement>("#plan-composer")!.requestSubmit());
     expect(fetchMock.mock.calls.filter(([input]) => String(input) === "/api/plans")).toHaveLength(0);
@@ -1776,11 +1770,6 @@ describe("the Plan result", () => {
       routeStale: false, groundingProof: newProof, createOperationKey: "new-operation", planAnchor: null,
     });
     expect(restoredRoute.savedAt).toBe(readPlanDraftEnvelope(sessionStorage)?.savedAt);
-    await act(async () => {
-      const name = document.querySelector<HTMLInputElement>("#plan-name")!;
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(name, "Captain");
-      name.dispatchEvent(new Event("input", { bubbles: true }));
-    });
     if (quota) {
       expect(document.querySelector(".planBudgetLedger")).toBeNull();
       expect(document.querySelector("#plan-lock-hint")?.textContent).toBe("Refresh the route before locking it in.");

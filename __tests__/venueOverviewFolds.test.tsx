@@ -205,10 +205,11 @@ describe("the rendered Overview", () => {
 });
 
 
-it.each(["contributor", "sourced", "listed", "baseline"] as const)("keeps the %s summary's accessible age cue", (lane) => {
+it.each(["contributor", "sourced", "listed", "baseline"] as const)("prints the %s summary the same whatever its age", (lane) => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-10-20T12:00:00Z"));
   try {
+    const classes: (string | undefined)[] = [];
     for (const observedAt of ["2026-10-19", ""]) {
       const input = props();
       Object.assign(input.venue, { cheapestPrice: 4.7, cheapestPint: "Guinness", prices: [], priceSource: "Evidence publisher", priceObservedAt: observedAt });
@@ -223,9 +224,10 @@ it.each(["contributor", "sourced", "listed", "baseline"] as const)("keeps the %s
       const host = render(input);
       const badge = host.querySelector(".contributorPrice .priceBadge");
       expect(badge?.textContent).toContain("£4.70");
-      expect(badge?.classList.contains("priceBadge--aging")).toBe(observedAt === "");
-      expect(badge?.textContent?.includes("may have changed")).toBe(observedAt === "");
+      classes.push(badge?.className);
+      expect(badge?.textContent?.includes("may have changed")).toBe(false);
       expect(host.querySelector(".contributorPrice")?.textContent).not.toMatch(/Evidence publisher|2026-10-19/);
     }
+    expect(classes[1]).toBe(classes[0]);
   } finally { vi.useRealTimers(); }
 });

@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
 import { runAccessibilityGate } from "./accessibilityGate";
+import { installAuthDoubles, seedSignedIn, signInForPlanner } from "./helpers/authDoubles";
 
 /**
  * Captain's audit J37, section 5.5: the essential journeys must work with a
@@ -113,15 +114,37 @@ test.describe("axe: the core journeys carry no serious or critical violation", (
   });
 
   test("discover: tonight", async ({ page }, testInfo) => {
-    await gateRoute({ page, testInfo, path: "/tonight" });
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
+    await gateRoute({
+      page,
+      testInfo,
+      path: "/tonight",
+      prepare: (target) => expect(target.getByTestId("tonight-screen")).toBeVisible(),
+    });
   });
 
   test("discover: today", async ({ page }, testInfo) => {
-    await gateRoute({ page, testInfo, path: "/today" });
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
+    await gateRoute({
+      page,
+      testInfo,
+      path: "/today",
+      prepare: (target) => expect(target.getByTestId("today-screen")).toBeVisible(),
+    });
   });
 
   test("plan: the composer opens on describe-first", async ({ page }, testInfo) => {
-    await gateRoute({ page, testInfo, path: "/plan" });
+    await signInForPlanner(page);
+    await gateRoute({
+      page,
+      testInfo,
+      path: "/plan",
+      prepare: async (target) => {
+        await expect(target.getByRole("heading", { level: 1, name: "Plan a pub crawl" })).toBeVisible();
+      },
+    });
   });
 
   test("contribute: the Moment composer", async ({ page }, testInfo) => {

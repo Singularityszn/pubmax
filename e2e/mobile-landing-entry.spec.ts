@@ -2,6 +2,7 @@ import { tapMapLogPrice } from "./helpers/mobileMapShell";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { LANDING_PRIMARY_NAME, LANDING_NEAR_NAME, LANDING_MAP_NAME } from "./helpers/landingHero";
 
 const MOBILE = { width: 390, height: 844 };
@@ -69,6 +70,12 @@ async function expectNoHorizontalOverflow(page: Page, width = MOBILE.width): Pro
 // box at the four phone widths the shell is held to elsewhere, because a link
 // that exists and is 0x0 is what the old nav was.
 test.describe("Plan a crawl opens from Tonight on a phone", () => {
+  // Vibes needs a claimed account.
+  test.beforeEach(async ({ page }) => {
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
+  });
+
   for (const { width, height } of [
     { width: 320, height: 844 },
     { width: 360, height: 800 },

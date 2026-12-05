@@ -406,7 +406,7 @@ export async function DELETE(
     if (prior?.id) {
       for (const slot of PROFILE_IMAGE_SLOTS) {
         const state = profileImageState(prior, slot);
-        if (!state.objectKey && !state.generation) continue;
+        if (slot === "avatar" && !state.objectKey && !state.generation) continue;
         try {
           const { purgeProfileImageObjects, supabaseProfileImageStorage } = await import(
             "@/lib/profileImageMedia.server"

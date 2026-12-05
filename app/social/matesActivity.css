@@ -18,16 +18,11 @@
   line-height: var(--leading-tight);
 }
 
-.matesActivityLine,
-.matesActivityBill {
+.matesActivityLine {
   margin: var(--space-2) 0 0;
   color: var(--ink-soft);
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
-}
-
-.matesActivityBill {
-  margin: 0;
 }
 
 .matesActivityMore {

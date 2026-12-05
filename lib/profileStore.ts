@@ -1,5 +1,4 @@
 import "server-only";
-
 // Durable profile identity. ONE interface (ProfileStore), TWO implementations —
 // process-memory (dev/demo/test) and Supabase (public.profiles) — chosen at a
 // single seam by the API route (isSupabaseConfigured), exactly like
@@ -27,6 +26,7 @@ import {
   type ProfileImageSlot,
 } from "@/lib/profileImageSlots";
 import { isReservedContributorHandle } from "@/lib/pubmaxxIdentity";
+import { withE2eSocialFixture } from "@/lib/socialE2eProfileFixture";
 import { admin, isUniqueViolation, selectStore } from "@/lib/storeBackend";
 import { cleanHttpUrl, cleanText } from "@/lib/textClean";
 
@@ -240,23 +240,6 @@ export function profileImageState(
     moderatedAt: profile[fields.moderatedAt],
     moderatorNote: profile[fields.moderatorNote],
   };
-}
-
-function ownerImageWritePreservesHidden(slot: ProfileImageSlot): boolean {
-  return slot === "cover";
-}
-
-export const PROFILE_COVER_OWNER_WRITE_BLOCKED_LINE =
-  "A moderator hid this cover. Owner changes are unavailable until it is restored.";
-
-export function profileOwnerImageWriteBlocked(
-  profile: ProfileRecord,
-  slot: ProfileImageSlot,
-): boolean {
-  return (
-    ownerImageWritePreservesHidden(slot) &&
-    profileImageState(profile, slot).moderationState === "hidden"
-  );
 }
 
 /** Overlay one slot's state onto a record. Undefined values clear the field. */
@@ -505,6 +488,7 @@ export type ProfileStore = {
     slot: ProfileImageSlot,
     action: "hide" | "restore",
     note?: string,
+    reportedCoverGeneration?: string,
   ): Promise<boolean>;
   /** Reported, approved owned images awaiting a moderator decision. */
   listReportedImages(
@@ -1139,9 +1123,9 @@ export const supabaseProfileStore: ProfileStore = {
       .from(TABLE)
       .update(row)
       .eq("handle", key);
-    if (ownerImageWritePreservesHidden(slot)) {
+    if (slot === "cover" && image) {
       query = query.or(
-        `${columns.moderationState}.is.null,${columns.moderationState}.neq.hidden`,
+        `${columns.moderationState}.is.null,${columns.moderationState}.neq.hidden,${columns.generation}.neq.${image.generation}`,
       );
     }
     const { data, error } = await query.select("*")
@@ -1187,7 +1171,7 @@ export const supabaseProfileStore: ProfileStore = {
       // A fresh flag after "keep visible" re-opens the reported lane.
       [columns.moderatedAt]: null,
     };
-    if (cleanedReason) row[columns.reportReason] = cleanedReason;
+    if (cleanedReason && !(slot === "cover" && actors.length > 0 && !state.moderatedAt && state.reportReason !== "spam" && state.reportReason !== "other" && (cleanedReason === "spam" || cleanedReason === "other"))) row[columns.reportReason] = cleanedReason;
     const { data, error } = await admin()
       .from(TABLE)
       .update(row)
@@ -1199,7 +1183,7 @@ export const supabaseProfileStore: ProfileStore = {
     return Boolean((data ?? [])[0]);
   },
 
-  async moderateOwnedImage(handle, slot, action, note) {
+  async moderateOwnedImage(handle, slot, action, note, reportedCoverGeneration) {
     const key = normalizeHandle(handle);
     if (!key) return false;
     const existing = await this.getByHandle(key);
@@ -1210,6 +1194,8 @@ export const supabaseProfileStore: ProfileStore = {
       return false;
     }
 
+    if (action === "hide" && ((note !== "child_abuse_imagery" && note !== "terrorism")
+      || (!(slot === "cover" && state.generation === reportedCoverGeneration) && (!state.reportCount || state.moderatedAt)))) return false;
     const cleanedNote = cleanAvatarReportReason(note);
     const columns = IMAGE_COLUMNS[slot];
     const row: Record<string, unknown> = {
@@ -1218,12 +1204,9 @@ export const supabaseProfileStore: ProfileStore = {
       updated_at: new Date().toISOString(),
     };
     if (cleanedNote) row[columns.moderatorNote] = cleanedNote;
-    const { data, error } = await admin()
-      .from(TABLE)
-      .update(row)
-      .eq("handle", key)
-      .select("id")
-      .limit(1);
+    let query = admin().from(TABLE).update(row).eq("handle", key);
+    if (action === "hide" && !reportedCoverGeneration) query = query.gt(columns.reportCount, 0).is(columns.moderatedAt, null).eq(columns.moderationState, "approved");
+    const { data, error } = await query.select("id").limit(1);
     if (error) throw new Error(error.message);
     return Boolean((data ?? [])[0]);
   },
@@ -1556,7 +1539,7 @@ export const memoryProfileStore: ProfileStore = {
     const key = normalizeHandle(handle);
     const existing = memoryProfiles.get(key);
     if (!existing) return null;
-    if (profileOwnerImageWriteBlocked(existing, slot)) {
+    if (slot === "cover" && image && existing.coverModerationState === "hidden" && existing.coverGeneration === image.generation) {
       return null;
     }
     // A new generation is a different image; old flags must not travel with it.
@@ -1598,14 +1581,14 @@ export const memoryProfileStore: ProfileStore = {
         reportCount: nextActors.length,
         reportedAt: new Date().toISOString(),
         moderatedAt: undefined,
-        ...(cleanedReason ? { reportReason: cleanedReason } : {}),
+        ...(cleanedReason && !(slot === "cover" && actors.length > 0 && !state.moderatedAt && state.reportReason !== "spam" && state.reportReason !== "other" && (cleanedReason === "spam" || cleanedReason === "other")) ? { reportReason: cleanedReason } : {}),
       },
     );
     memoryProfiles.set(key, next);
     return true;
   },
 
-  async moderateOwnedImage(handle, slot, action, note) {
+  async moderateOwnedImage(handle, slot, action, note, reportedCoverGeneration) {
     const key = normalizeHandle(handle);
     if (!key) return false;
     const existing = memoryProfiles.get(key);
@@ -1615,6 +1598,8 @@ export const memoryProfileStore: ProfileStore = {
     if (state.moderationState !== "approved" && state.moderationState !== "hidden") {
       return false;
     }
+    if (action === "hide" && ((note !== "child_abuse_imagery" && note !== "terrorism")
+      || (!(slot === "cover" && state.generation === reportedCoverGeneration) && (!state.reportCount || state.moderatedAt)))) return false;
     const cleanedNote = cleanAvatarReportReason(note);
     const next = withProfileImageState(
       { ...existing, updatedAt: new Date().toISOString() },
@@ -1702,7 +1687,7 @@ export const memoryProfileStore: ProfileStore = {
 
 /** The single backend selection point (mirrors commentsStore / roundsStore). */
 export function profileStore(): ProfileStore {
-  return selectStore(memoryProfileStore, supabaseProfileStore);
+  return withE2eSocialFixture(selectStore(memoryProfileStore, supabaseProfileStore), memoryProfileStore, memoryProfiles.has("karan"), __seedMemoryOwnedProfile);
 }
 
 /** Test-only: clear the in-memory profile map between cases. */

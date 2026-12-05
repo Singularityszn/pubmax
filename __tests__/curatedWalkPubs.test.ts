@@ -77,7 +77,7 @@ describe("pubs on a curated walk", () => {
     const unknown = pub({ id: "unknown", longitude: -0.1298 });
     const rows = curatedWalkPubs(walk, [priced, estimated, unknown], null, zoneIndex).byStop.get("start")!.rows;
     expect(rows.map((row) => [row.id, row.priceLabel])).toEqual([
-      ["priced", "£5.40"], ["estimated", "est. £6.40"], ["unknown", "Price TBD"],
+      ["priced", "£5.40"], ["estimated", "£6.40"], ["unknown", "Price TBD"],
     ]);
   });
 

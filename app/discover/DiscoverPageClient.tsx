@@ -628,10 +628,10 @@ export function DiscoverBody({
           aria-labelledby="tonight-title"
         >
           <h2 id="tonight-title" className="discoverSectionTitle">
-            Recently logged cheap pints
+            Cheap pints
           </h2>
           <p className="discoverSectionDek">
-            Community prices logged in the last 24 hours, cheapest first.
+            Pint prices, cheapest first.
           </p>
           {status === "idle" ? (
             <p className="discoverEmpty" role="status">
@@ -710,11 +710,10 @@ export function DiscoverBody({
             Then vs now
           </h2>
           <p className="discoverSectionDek">
-            Latest community-reported pint against the earlier price on
-            record. The biggest movers first.
+            Compare pint prices then and now. The biggest movers first.
           </p>
           <p className="discoverSectionNote">
-            Then is the price on record. Now is the latest one someone logged.
+            See how each pub’s pint price has changed.
           </p>
           {status === "idle" ? (
             <p className="discoverEmpty" role="status">

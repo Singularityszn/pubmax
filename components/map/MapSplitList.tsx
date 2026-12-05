@@ -42,7 +42,6 @@ import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBan
 import type { UkBasePub, UkBaseStreamStatus } from "@/lib/ukBasePubs";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
 import { FOCUS_TRAP_EXEMPT_ATTRIBUTE } from "@/lib/useFocusTrap";
-import { PEEK_AGING_SUFFIX } from "@/lib/venuePriceLane";
 import type { Venue } from "@/lib/venues";
 import type { ZonePintIndex } from "@/lib/zones";
 
@@ -156,7 +155,7 @@ function RowPrice({ row }: { row: MapSplitListRow }) {
   if (!price?.figure || price.anchor) return null;
   const band = priceBand(price.bandGbp, priceBandAreaForVenue(row.id));
   return price.observed ? (
-    <PriceBadge band={band} className={price.aging ? "priceBadge--aging" : undefined}>
+    <PriceBadge band={band}>
       {price.figure}
     </PriceBadge>
   ) : (
@@ -166,8 +165,7 @@ function RowPrice({ row }: { row: MapSplitListRow }) {
 
 function rowTrustLine(row: MapSplitListRow): string {
   if (!row.price) return row.unpricedLabel ?? "";
-  const { caption, day, aging } = row.price;
-  return `${caption}${day ? ` · ${day}` : ""}${aging ? PEEK_AGING_SUFFIX : ""}`;
+  return row.price.caption;
 }
 
 /**

@@ -3,7 +3,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { profileImageServePath } from "@/lib/profileImageSlots";
 import { prepareSocialPhoto } from "@/lib/socialPostMedia.server";
-import type { SocialPostActor, SocialPostModerationAdapter } from "@/lib/socialPostStore";
+import type { SocialPostActor } from "@/lib/socialPostStore";
 import { resolveSocialVenueId } from "@/lib/socialPostVenue.server";
 import { prepareSocialStoryClip } from "@/lib/socialPostVideoStore";
 import { socialStoryStorageKey, type SocialStory, type StoryAction, type StoryKind, type StoryState } from "@/lib/socialStories";
@@ -91,7 +91,7 @@ async function storyReservation(requestId: string, actor: SocialPostActor, diges
   return data;
 }
 
-export async function createSocialStory(actor: SocialPostActor, input: StoryInput, moderatePhoto: SocialPostModerationAdapter["moderate"]) {
+export async function createSocialStory(actor: SocialPostActor, input: StoryInput) {
   const { id: requestId, caption, venueId, uploadId } = input;
   const photo = input.photo ? await prepareSocialPhoto(input.photo) : null;
   const media = uploadId ?? photo?.sha256;
@@ -118,19 +118,14 @@ export async function createSocialStory(actor: SocialPostActor, input: StoryInpu
 
   const key = socialStoryStorageKey(id, kind);
   const bucket = db.storage.from(STORAGE_BUCKET);
-  let state: StoryState = "pending";
   if (photo) {
-    const moderation = await moderatePhoto({
-      postId: id, text: caption || "Photo story", imageUrl: `data:image/jpeg;base64,${photo.bytes.toString("base64")}`,
-    });
-    if (moderation.decision === "approved") state = "approved";
     const error = await uploadUploadedImageObject(key, photo.bytes, "image/jpeg", { upsert: false });
     if (error && !(await bucket.exists(key)).data) throw new Error(error);
   } else if (video) {
-    const { error } = await bucket.upload(key, new Blob([video.bytes], { type: "video/mp4" }), { contentType: "video/mp4", upsert: false });
-    if (error && !(await bucket.exists(key)).data) throw error;
+    const { error } = await bucket.upload(key, new Blob([video.bytes], { type: "video/mp4" }), { contentType: "video/mp4", upsert: true });
+    if (error) throw error;
   }
-  const completion = { p_author: actor.profileId, p_story: id, p_state: state, p_upload: uploadId };
+  const completion = { p_author: actor.profileId, p_story: id, p_state: "approved", p_upload: uploadId };
   const { error } = await db.rpc("complete_social_story_upload", completion);
   if (error) throw error;
   return readSocialStory(actor, id);
@@ -166,8 +161,8 @@ export async function storiesForReview(): Promise<StoryReview[]> {
   return data as StoryReview[];
 }
 
-export async function reviewStory(id: string, decision: "approved" | "rejected", expectedRevision: number): Promise<boolean> {
-  const { data, error } = await admin().rpc("review_social_story", { p_story: id, p_decision: decision, p_expected_revision: expectedRevision });
+export async function reviewStory(id: string, decision: "approved" | "rejected", expectedRevision: number, category: "child_abuse_imagery" | "terrorism" | null): Promise<boolean> {
+  const { data, error } = await admin().rpc("review_social_story", { p_story: id, p_decision: decision, p_expected_revision: expectedRevision, p_category: category });
   if (error) throw error;
   return data === true;
 }

@@ -42,13 +42,12 @@ const CANONICAL_HOST = "pubmaxxing.com";
 // one would be handed to the next stranger).
 //
 // The list opened with `/` and `/map`. Captain 2026-09-05 ("Widen") extended
-// the same trade to the other logged-out pages, `/tonight`, `/today` and
-// `/near`, on the same terms: each page declares `force-static`, reads no
-// cookie, no header and no search param in its document, and takes an ISR
-// window sized to the clock it reads (a page that composes off the London hour
-// is regenerated every few minutes; a page that reads only bundled data takes
-// an hour). Scout #1356 found no way to keep a nonce on a cached document, so
-// the inline slot is the price, and it is the ONLY thing that differs.
+// the same trade to the other logged-out pages on the same terms: each page
+// declares `force-static`, reads no cookie, no header and no search param in
+// its document, and takes an ISR window sized to the clock it reads. Vibes
+// (`/tonight` and `/today`) left the list when it began to need an account.
+// Scout #1356 found no way to keep a nonce on a cached document, so the inline
+// slot is the price, and it is the ONLY thing that differs.
 //
 // Every other route - identity, social, profile, admin and every API - keeps
 // the strict per-request nonce exactly as before. A route that resolves a
@@ -82,8 +81,6 @@ const CANONICAL_HOST = "pubmaxxing.com";
 export const CDN_CACHED_DOCUMENT_PATHS: ReadonlySet<string> = new Set([
   "/",
   "/map",
-  "/tonight",
-  "/today",
   "/near",
   "/nearby",
   "/plan",
@@ -702,7 +699,7 @@ export const config = {
     // fence refuses a prefix that collides with an app route.
     {
       source:
-        "/((?!api|ingest|_next/static|_next/image|_next/hmr|favicon.ico|data/|brand/|fonts/|landing/|night-signals/|store-assets/|vendor/|(?:pal/)?[^/?]*\\.(?:js|json|geojson|webmanifest|png|jpg|jpeg|webp|avif|svg|ico|ttf|woff|woff2|txt)$|$|map$|tonight$|today$|near$|nearby$|plan$|pal$).*)",
+        "/((?!api|ingest|_next/static|_next/image|_next/hmr|favicon.ico|data/|brand/|fonts/|landing/|night-signals/|store-assets/|vendor/|(?:pal/)?[^/?]*\\.(?:js|json|geojson|webmanifest|png|jpg|jpeg|webp|avif|svg|ico|ttf|woff|woff2|txt)$|$|map$|near$|nearby$|plan$|pal$).*)",
       // Other Next router prefetches (RSC fetches) are kept out. The browser's own
       // `Purpose: prefetch` is NOT: it marks a document prefetch or a
       // speculation-rules prerender, which the reader is then shown, so it

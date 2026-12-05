@@ -308,7 +308,11 @@ describe("rendering — honest, email-safe", () => {
     }
   });
 
-  it("limits footer source copy when a price has no source", () => {
+  it.each([
+    [0, SOURCE], [1, SOURCE], [3, SOURCE],
+    [0, undefined], [1, undefined], [3, undefined],
+  ])("keeps price evidence internal at age %i with source %j", (age, source) => {
+    const observedAt = inWindow(age);
     const digest = generateWeeklyDigest(
       baseInput({
         priceObservations: [
@@ -317,17 +321,25 @@ describe("rendering — honest, email-safe", () => {
             venueName: "The Local",
             borough: "Camden",
             priceGbp: 5,
-            observedAt: inWindow(1),
+            observedAt,
+            source,
           },
         ],
       }),
     );
+    expect(digest.sections.cheapest?.[0]).toMatchObject({ observedAt, source });
     for (const rendered of [
       renderWeeklyDigestHtml(digest),
       renderWeeklyDigestText(digest),
     ]) {
+      expect(rendered).toContain("£5.00");
+      expect(rendered).toContain("The Local");
+      expect(rendered).toContain("Camden");
+      expect(rendered).not.toContain(SOURCE.label);
+      expect(rendered).not.toContain(SOURCE.url);
+      expect(rendered).not.toMatch(/logged (?:today|yesterday|\d+ days ago)/);
       expect(rendered).toContain(
-        "We link the source beside a price or event when we have one.",
+        "We link event details when we have them.",
       );
       expect(rendered).not.toContain(
         "Every price and event names where it came from.",

@@ -5,6 +5,8 @@ import {
   accountClaimReturnToFromUrl,
   safePlanReturnTo,
   crawlJoinSignInHref,
+  safeSocialReturnTo,
+  socialHandleClaimHref,
 } from "@/lib/accountClaimReturnTo";
 import {
   inviteReturnToFromUrl,
@@ -12,6 +14,16 @@ import {
 } from "@/lib/inviteReturnTo";
 
 describe("invite return navigation", () => {
+  it("preserves valid Tonight selections through sign-in and handle claim", () => {
+    const target = "/tonight?day=weekend&occasion=coffee&mode=last-orders";
+    expect(safeSocialReturnTo(target)).toBe(target);
+    const claim = socialHandleClaimHref(target);
+    expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${claim}`)).toBe(target);
+    expect(defaultEmailAuthNext(`https://pubmaxxing.com${claim}`)).toBe(claim);
+    for (const invalid of ["/tonight?day=weekend&day=tomorrow", "/tonight?occasion=unknown", "/tonight?next=https://evil.test"]) {
+      expect(safeSocialReturnTo(invalid)).toBeNull();
+    }
+  });
   const planId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 
   it.each([
@@ -125,8 +137,11 @@ describe("invite return navigation", () => {
     expect(crawlJoinSignInHref(crew)).toBe(
       `/login?mode=signin&from=${encodeURIComponent(target)}`,
     );
+    // The bare crew page is the handle door's own return target.
+    expect(accountClaimReturnToFromUrl(
+      `https://pubmaxxing.com/u/you?returnTo=${encodeURIComponent(`/social/crews/${crew}`)}`,
+    )).toBe(`/social/crews/${crew}`);
     for (const unsafe of [
-      `/social/crews/${crew}`,
       `/social/crews/${crew}?there=1&next=/map`,
       `/social/crews/${crew}?there=0`,
       "/social/crews/not-a-crew?there=1",
