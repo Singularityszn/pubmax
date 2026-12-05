@@ -42,8 +42,8 @@ export function socialBoundaryCopy(
       return `${surface} is invite-only for now. It opens more widely soon.`;
     case "sign_in_required":
       return `Sign in to use ${surface}.`;
-    case "age_verification_required":
-      return `Adult check needed for ${surface}.`;
+    case "onboarding_required":
+      return `Choose a handle to use ${surface}.`;
     case "suspended":
       return `${surface} access is suspended.`;
     case "unavailable":
@@ -64,14 +64,10 @@ export function socialBoundaryCopy(
  * (e2e/consent-after-first-answer.spec.ts).
  */
 export const SOCIAL_SIGNED_OUT_VALUE_LINE =
-  "See friends’ posts and plans. Invite only, 18+.";
+  "Nights your lot post land here, in the order they went up, with crews for a regular round.";
 
 export function socialInviteMessage(friendsLaunchEnabled = true): string {
   return `Use ${socialSurfaceName(friendsLaunchEnabled)}.`;
-}
-
-export function adultSelfAssertionLine(friendsLaunchEnabled = true): string {
-  return `${socialSurfaceName(friendsLaunchEnabled)} is for over-18s.`;
 }
 
 /** Body dataset written by root layout (`data-social-friends-launch`). */
@@ -95,9 +91,7 @@ export function subscribeSocialFriendsLaunchFromDocument(): () => void {
  * directly in new code.
  */
 export {
-  ADULT_SELF_ASSERTION_ACTION,
   accountIsAdult,
   isAdultDateOfBirth,
   isRecordedAdultAssertion,
-  needsAdultSelfAssertion,
 } from "@/lib/adultGate";

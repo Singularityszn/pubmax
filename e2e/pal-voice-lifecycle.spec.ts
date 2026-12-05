@@ -118,7 +118,7 @@ async function setup(page: Page, native = false, deferMicrophone = false, clock 
     personality: DEFAULT_PAL_DRAFT.personality, voice: DEFAULT_PAL_DRAFT.voice,
     muted: false, hidden: false, masteryPoints: 0, createdAt: stamp, updatedAt: stamp,
   };
-  await page.route("**/api/pub-pal", route => route.fulfill({ json: { pal, adultOnFile: true } }));
+  await page.route("**/api/pub-pal", route => route.fulfill({ json: { pal } }));
   await page.route("**/api/pub-pal/memories", route => route.fulfill({ json: { memories: [] } }));
   await page.route("**/api/pub-pal/tool-turn", route => route.fulfill({ status: 204 }));
   const events: unknown[] = [];

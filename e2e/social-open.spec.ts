@@ -9,10 +9,8 @@ const E2E_AUTH_STORAGE_KEY = "sb-pubmaxx-e2e-auth-token";
 const DRAFT_SCOPE = "abcdefghijklmnopqrstuvwxyz0123456789abcdefg";
 
 type SocialAccessMock = {
-  state: "sign_in_required" | "age_verification_required" | "verified";
+  state: "sign_in_required" | "onboarding_required" | "verified";
   handle: string | null;
-  /** The account has neither a stored date of birth nor a recorded assertion. */
-  adultPrompt?: boolean;
 };
 
 async function seedSession(page: Page, userId: string, email: string): Promise<void> {
@@ -79,7 +77,6 @@ async function installSocialOpenBoundary(
         body: JSON.stringify({
           complete: true,
           handle: "night_owl",
-          dateOfBirth: "1995-03-21",
         }),
       });
       return;
@@ -115,18 +112,8 @@ async function installSocialOpenBoundary(
             }
           : {
               state: access.state,
-              ...(access.adultPrompt ? { adultPrompt: true } : {}),
             },
       ),
-    });
-  });
-  await page.route("**/api/identity/adult-assertion", async (route) => {
-    access.adultPrompt = false;
-    access.state = "verified";
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ assertedAt: "2026-08-10T18:00:00.000Z" }),
     });
   });
   await page.route("**/api/social/interactions?**", async (route) => {
@@ -182,38 +169,19 @@ test.describe("social open dress rehearsal", () => {
     await page.getByRole("button", { name: "Claim handle" }).click();
 
     await expect(page.getByRole("link", { name: "Posts", exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "I'm 18 or over" }).click();
     await expect(page.getByRole("button", { name: "Post", exact: true })).toBeEnabled();
   });
 
-  // One line and one button, at both sizes. The prompt lives in the ordinary
-  // empty-state idiom, so a phone and a desktop meet the same surface.
   for (const size of [
     { name: "phone", width: 390, height: 844 },
     { name: "desktop", width: 1440, height: 900 },
   ]) {
-    test(`an account with a handle and no date of birth taps its way in (${size.name})`, async ({
-      page,
-    }) => {
-      // Captain decision 2026-08-10: everybody who joins is taken to be an adult
-      // on one recorded tap. The handle is already claimed, so the only thing
-      // standing between this account and Social is the age question.
+    test(`a signed-in account with a handle can post without age checks (${size.name})`, async ({ page }) => {
       await page.setViewportSize({ width: size.width, height: size.height });
       await signInPerfAccount(page);
-
       await page.goto("/social");
-      const prompt = page.getByRole("status").getByText("Social is for over-18s.", { exact: true });
-      await expect(prompt).toBeVisible();
-
-      const tap = page.getByRole("button", { name: "I'm 18 or over" });
-      // A tap target a thumb can hit, at either size.
-      const box = await tap.boundingBox();
-      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-
-      await tap.click();
-
       await expect(page.getByRole("button", { name: "Post", exact: true })).toBeEnabled();
-      await expect(prompt).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "I'm 18 or over", exact: true })).toHaveCount(0);
     });
   }
 
@@ -248,8 +216,6 @@ test.describe("social open dress rehearsal", () => {
     let postId: string | undefined;
     let publicPostId: string | undefined;
     try {
-      const adults = await admin.from("adult_self_assertions").insert(users.map((user_id) => ({ user_id })));
-      expect(adults.error).toBeNull();
       const follows = await admin.from("follows").insert([
         { follower_id: mutualProfile.id, followee_id: authorProfile.id },
         { follower_id: authorProfile.id, followee_id: mutualProfile.id },
@@ -387,25 +353,27 @@ test.describe("crawl preview journeys", () => {
   });
 
   for (const publicStatus of [200, 404]) {
-    test(`a protected adult refusal leads to Social setup and recovers with public status ${publicStatus}`, async ({ page }) => {
-      const access: SocialAccessMock = { state: "age_verification_required", handle: "night_owl", adultPrompt: true };
-      await installSocialOpenBoundary(page, E2E_AUTH_USER_ID, access, true);
+    test(`a missing handle leads to Social setup and recovers with public status ${publicStatus}`, async ({ page }) => {
+      const access: SocialAccessMock = { state: "onboarding_required", handle: null };
+      await installSocialOpenBoundary(page, E2E_AUTH_USER_ID, access, false);
       await page.route(`${api}/public*`, (route) => route.fulfill({ status: publicStatus,
         json: publicStatus === 200 ? preview : { code: "SOCIAL_CREW_NOT_FOUND" } }));
       await page.route(`${api}?*`, (route) => route.fulfill(access.state === "verified"
         ? { json: preview }
-        : { status: 403, json: { code: "SOCIAL_ADULT_VERIFICATION_REQUIRED" } }));
+        : { status: 403, json: { code: "SOCIAL_ONBOARDING_REQUIRED" } }));
       const destination = publicStatus === 404
         ? `/social/crews/${crewId}?invitation=60000000-0000-4000-8000-000000000081`
         : path;
       await page.goto(destination);
-      await expect(page.getByRole("heading", { name: "Adult check needed for Social." })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Choose a handle to use Social." })).toBeVisible();
       await expect(page.getByRole("heading", { name: preview.title })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Request to join", exact: true })).toHaveCount(0);
       await page.getByRole("link", { name: "Set up Social", exact: true }).click();
       await expect(page).toHaveURL(/\/social$/);
-      await page.getByRole("button", { name: "I'm 18 or over", exact: true }).click();
-      await expect(page.getByRole("button", { name: "I'm 18 or over", exact: true })).toHaveCount(0);
+      await page.getByLabel("Your handle").fill("night_owl");
+      await expect(page.getByText("Handle available.")).toBeVisible();
+      await page.getByRole("button", { name: "Claim handle", exact: true }).click();
+      await expect(page.getByRole("button", { name: "Post", exact: true })).toBeEnabled();
       await page.goBack();
       await expect(page.getByRole("heading", { name: preview.title })).toBeVisible();
       await expect(page.getByRole("button", { name: "Request to join", exact: true })).toBeVisible();

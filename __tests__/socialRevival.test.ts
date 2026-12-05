@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  adultSelfAssertionLine,
   socialBoundaryCopy,
   socialInviteMessage,
   socialLoadingLabel,
@@ -17,6 +16,5 @@ describe("Social stable launch", () => {
     expect(socialBoundaryCopy("sign_in_required")).toBe("Sign in to use Social.");
     expect(socialInviteMessage()).toBe("Use Social.");
     expect(socialLoadingLabel()).toBe("Loading Social");
-    expect(adultSelfAssertionLine()).toBe("Social is for over-18s.");
   });
 });

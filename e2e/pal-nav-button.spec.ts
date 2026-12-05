@@ -29,7 +29,7 @@ async function seed(
       adultAttestedAt: now, ...DEFAULT_PAL_DRAFT, name, muted: false, hidden: false,
       proposalPreferences: {}, masteryPoints: 0, createdAt: now, updatedAt: now,
     };
-    await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal: serverPal, adultOnFile: true } }));
+    await page.route("**/api/pub-pal", (route) => route.fulfill({ json: { pal: serverPal } }));
     await page.route("**/api/pub-pal/memories", (route) => route.fulfill({ json: { memories: [] } }));
   }
   await page.addInitScript(({ theme: chosen, withPal: seeded, ownerId, name: palName, appearance, personality, voice }) => {

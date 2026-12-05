@@ -143,7 +143,8 @@ export type PubPal = {
   id: string;
   ownerId: string;
   name: string;
-  adultAttestedAt: string;
+  /** Set only on Pals made while setup asked for 18+. A new Pal has none. */
+  adultAttestedAt: string | null;
   appearance: PubPalAppearance;
   personality: PubPalPersonality;
   voice: PubPalVoice;
@@ -181,7 +182,6 @@ export type PalUnlock = {
 };
 
 export type PubPalDraft = {
-  adultConfirmed: boolean;
   name: string;
   appearance: PubPalAppearance;
   personality: PubPalPersonality;
@@ -197,7 +197,7 @@ export type PalOnboardingPrivacy = {
 export type PalOnboardingDraftV1 = {
   version: 1;
   savedAt: string;
-  step: 0 | 1 | 2 | 3 | 4;
+  step: 1 | 2 | 3 | 4;
   draft: PubPalDraft;
   privacy: PalOnboardingPrivacy;
 };
@@ -246,7 +246,6 @@ export function hasPalRouteActivation(): boolean {
 }
 
 export const DEFAULT_PAL_DRAFT: PubPalDraft = {
-  adultConfirmed: false,
   name: "",
   appearance: { species: "robin", signalAffinity: "beer", material: "hologram", accessory: "none" },
   personality: { playfulness: 62, energy: 54, storytelling: 58, relationship: "sidekick" },
@@ -259,7 +258,6 @@ function parsePalOnboardingDraft(serialized: string | null): PalOnboardingDraftV
     if (!raw || raw.version !== 1 || !raw.draft || !raw.privacy) return null;
     const draft = raw.draft as PubPalDraft;
     if (
-      typeof draft.adultConfirmed !== "boolean" ||
       typeof draft.name !== "string" || draft.name.length > 32 ||
       !compatiblePalSpecies(draft.appearance?.species) ||
       !SIGNAL_FAMILIES.includes(draft.appearance?.signalAffinity) ||
@@ -268,9 +266,9 @@ function parsePalOnboardingDraft(serialized: string | null): PalOnboardingDraftV
       !PAL_VOICES.includes(draft.voice?.id) ||
       !["guide", "sidekick", "confidant"].includes(draft.personality?.relationship)
     ) return null;
-    const step = Number.isInteger(raw.step) && Number(raw.step) >= 0 && Number(raw.step) <= 4
+    const step = Number.isInteger(raw.step) && Number(raw.step) >= 1 && Number(raw.step) <= 4
       ? raw.step as PalOnboardingDraftV1["step"]
-      : 0;
+      : 1;
     const species = compatiblePalSpecies(draft.appearance.species);
     if (!species) return null;
     return {
@@ -312,12 +310,12 @@ export function migrateLegacyPalOnboardingDraft(ownerId: string): PalOnboardingD
     const legacy = parsePalOnboardingDraft(window.localStorage.getItem(PAL_ONBOARDING_DRAFT_KEY));
     if (!legacy) return null;
     // The old key was shared by every browser user. Preserve creative choices,
-    // but force a fresh adult attestation before the migrated draft can finish.
+    // but start the migrated draft from the first step.
     const migrated: PalOnboardingDraftV1 = {
       ...legacy,
       savedAt: new Date().toISOString(),
-      step: 0,
-      draft: { ...legacy.draft, adultConfirmed: false },
+      step: 1,
+      draft: legacy.draft,
       privacy: { proposeMemories: true, visible: true, muted: false },
     };
     writePalOnboardingDraft(ownerId, { step: migrated.step, draft: migrated.draft, privacy: migrated.privacy });
@@ -359,7 +357,7 @@ export function cleanPalDraft(value: unknown): PubPalDraft | null {
   const personality = raw.personality as Record<string, unknown> | undefined;
   const voice = raw.voice as Record<string, unknown> | undefined;
   const name = cleanText(raw.name, 32);
-  if (!name || raw.adultConfirmed !== true || !appearance || !personality || !voice) return null;
+  if (!name || !appearance || !personality || !voice) return null;
   const species = compatiblePalSpecies(appearance.species);
   if (!species) return null;
   if (!SIGNAL_FAMILIES.includes(appearance.signalAffinity as SignalFamily)) return null;
@@ -368,7 +366,6 @@ export function cleanPalDraft(value: unknown): PubPalDraft | null {
   const relationship = ["guide", "sidekick", "confidant"].includes(String(personality.relationship))
     ? personality.relationship as PubPalPersonality["relationship"] : "sidekick";
   return {
-    adultConfirmed: true,
     name,
     appearance: {
       species,

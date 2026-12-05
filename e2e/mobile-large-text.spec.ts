@@ -270,14 +270,14 @@ test("Android chrome and checkbox labels have 48px touch targets", async ({ page
   await expect(async () => {
     const welcome = page.getByRole("button", { name: "Meet your Pub Pal" });
     if (await welcome.isVisible()) await welcome.click();
-    await expect(page.getByRole("checkbox", { name: /^I confirm I'm 18 or over/ })).toBeVisible({ timeout: 1_000 });
+    await expect(page.getByRole("heading", { name: "Choose your Pub Pal" })).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 20_000 });
-  const adult = page.locator(".palToggleRow").filter({ hasText: "I confirm" });
-  const adultBox = await adult.boundingBox();
-  expect(adultBox!.width).toBeGreaterThanOrEqual(48);
-  expect(adultBox!.height).toBeGreaterThanOrEqual(48);
-  await adult.click();
-  await expect(adult.locator("input")).toBeChecked();
+  const species = page.getByRole("button", { name: /^Greyhound/ });
+  const speciesBox = await species.boundingBox();
+  expect(speciesBox!.width).toBeGreaterThanOrEqual(48);
+  expect(speciesBox!.height).toBeGreaterThanOrEqual(48);
+  await species.click();
+  await expect(species).toHaveAttribute("aria-pressed", "true");
 });
 
 for (const route of ["/map", "/pubs", "/discover", "/pint-index", "/onboarding"]) {

@@ -93,11 +93,7 @@ export default function VenuePintsTab({
                 <PlusCircle size={16} /> Log what you paid
               </button>
               {dropMsg ? (
-                <PintDropMessage
-                  msg={dropMsg}
-                  onAgeAsserted={pintDrops.ageAsserted}
-                  block
-                />
+                <PintDropMessage msg={dropMsg} block />
               ) : null}
             </div>
           )}

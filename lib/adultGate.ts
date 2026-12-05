@@ -1,26 +1,13 @@
 /**
- * THE ONE ADULT GATE, and it is nobody's feature.
+ * THE ONE ADULT GATE. Only opt-in dating asks the 18+ question. Prices, photo
+ * walls, check-ins, table requests, Social and Pal ask no age question.
  *
- * Social's launch flag is a rollback expected to be removed once the first
- * production window settles; the 18+ check is the one piece of logic here with a
- * regulatory consequence, and it may not be edited by whoever deletes that flag.
- * So it owns this module, which imports one pure leaf (`londonCalendarDate`) and
- * nothing else: Social, the pub photo walls and every contribution route ask the
- * same question through it. `lib/socialLaunch.ts` re-exports each name so a
- * caller that already reached for it keeps working, and it is the flag module
- * that depends on the gate, never the other way round.
+ * It imports one pure leaf (`londonCalendarDate`) and nothing else.
+ * `lib/socialLaunch.ts` re-exports each name, and it is the flag module that
+ * depends on the gate, never the other way round.
  */
 
 import { londonCalendarDate } from "@/lib/privateIdentity";
-
-/**
- * What the product may say when it asks the age question. The line itself is
- * `adultSelfAssertionLine`, because the surface name follows the launch flag;
- * the button is flag-blind and lives here. One place each, because the prompt,
- * the button and the refusal are read together and a second copy of any of
- * them would drift from the others.
- */
-export const ADULT_SELF_ASSERTION_ACTION = "I'm 18 or over";
 
 /** Self-asserted 18+ from a stored date of birth (London calendar day). */
 export function isAdultDateOfBirth(
@@ -95,17 +82,4 @@ export function dateOfBirthEditOverturnsMinor(
   const current = stored?.trim() ?? "";
   if (!current) return false;
   return !isAdultDateOfBirth(current, now) && isAdultDateOfBirth(next, now);
-}
-
-/**
- * Whether the one-tap prompt is the way through for this account. False once
- * either answer exists, so an account whose stored date of birth says under 18
- * is never offered a tap that would not be honoured, and an account that
- * already tapped is never asked twice.
- */
-export function needsAdultSelfAssertion(
-  evidence: AccountAdultEvidence,
-): boolean {
-  const dateOfBirth = evidence.dateOfBirth?.trim() ?? "";
-  return !dateOfBirth && !isRecordedAdultAssertion(evidence.adultSelfAssertedAt);
 }

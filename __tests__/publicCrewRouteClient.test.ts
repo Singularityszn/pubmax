@@ -326,12 +326,12 @@ describe("PublicCrewRouteClient identity and crew boundaries", () => {
       }
     },
   );
-  it.each([200, 404])("recovers from adult verification with public status %i without showing crawl data", async (publicStatus) => {
+  it.each([200, 404])("recovers after handle setup with public status %i without showing crawl data", async (publicStatus) => {
     state.publicStatus = publicStatus;
     state.privateStatus = 403;
-    state.privateCode = "SOCIAL_ADULT_VERIFICATION_REQUIRED";
+    state.privateCode = "SOCIAL_ONBOARDING_REQUIRED";
     await act(async () => root.render(createElement(PublicCrewRouteClient, { crewId: CREW_A, invitationId: null })));
-    expect(container.textContent).toContain("Adult check needed for Social.");
+    expect(container.textContent).toContain("Choose a handle to use Social.");
     expect(container.querySelector('a.crews__button[href="/social"]')?.textContent).toBe("Set up Social");
     expect(container.textContent).not.toContain("Friday in Camden");
     expect(container.textContent).not.toContain("Request to join");

@@ -97,11 +97,6 @@
       "count": 1
     },
     {
-      "file": "e2e/compliance-pint-drop-age.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
       "file": "e2e/consent-after-first-answer.spec.ts",
       "kind": "testTimeout",
       "count": 5
@@ -112,7 +107,7 @@
       "count": 2
     },
     {
-      "file": "e2e/contribution-age-door.spec.ts",
+      "file": "e2e/contribution-handle-door.spec.ts",
       "kind": "testTimeout",
       "count": 1
     },
@@ -945,6 +940,11 @@
       "file": "e2e/pint-compass.spec.ts",
       "kind": "waitForTimeout",
       "count": 4
+    },
+    {
+      "file": "e2e/pint-drop-no-age-prompt.spec.ts",
+      "kind": "testTimeout",
+      "count": 1
     },
     {
       "file": "e2e/pint-share.spec.ts",
