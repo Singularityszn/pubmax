@@ -45,12 +45,23 @@ export function lintWorkflows(workflows, actions = []) {
       assert(!String(parsed.concurrency?.group ?? "").includes("pubmax-mac"));
       assert.equal(parsed.concurrency?.queue, undefined);
     });
-    if (triggers.includes("pull_request") && file !== "e2e.yml") {
+    if (triggers.includes("pull_request") && file !== "e2e.yml" && !LABEL_ONLY_PULL_REQUEST.includes(file)) {
       check(file, "pull requests only replace their own older heads", () => {
         assert.deepEqual(parsed.concurrency, {
           group: OWN_RUN_GROUP,
           "cancel-in-progress": "${{ github.event_name == 'pull_request' }}",
         });
+      });
+    }
+    if (LABEL_ONLY_PULL_REQUEST.includes(file)) {
+      check(file, "a skipped edited run never cancels a labelling run", () => {
+        assert.equal(parsed.concurrency, undefined);
+        for (const job of Object.values(parsed.jobs)) {
+          assert.deepEqual(job.concurrency, {
+            group: "${{ github.workflow }}-pr-${{ github.event.pull_request.number }}",
+            "cancel-in-progress": true,
+          });
+        }
       });
     }
     if (REQUIRED.includes(file)) {
