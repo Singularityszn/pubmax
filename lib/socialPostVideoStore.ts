@@ -18,7 +18,7 @@ import {
 } from "@/lib/socialPostVideos";
 import { SocialPostStoreError } from "@/lib/socialPostWriteRules";
 import { InvalidSocialVideo, prepareSocialVideo } from "@/lib/socialVideoPreparation.server";
-import { isMissingDatabaseFunction, isMissingTableSchema, onMissingDurableWrite, selectStore } from "@/lib/storeBackend";
+import { isMissingTableSchema, onMissingDurableWrite, selectStore } from "@/lib/storeBackend";
 import { requireSupabaseAdmin, requiresSupabaseStore, STORAGE_BUCKET } from "@/lib/supabase";
 import { uploadUploadedImageObject } from "@/lib/uploadedImage.server";
 
@@ -450,9 +450,6 @@ export async function createDurableShortVideoPost(
   const { data, error } = await requireSupabaseAdmin().rpc("create_social_short_video_post", args);
   if (error?.message.includes("idempotency conflict")) {
     throw new SocialPostStoreError("IDEMPOTENCY_CONFLICT", "That post request key was already used for different content.");
-  }
-  if (error && isMissingDatabaseFunction(error)) {
-    throw new SocialPostVideoError("VIDEO_UNAVAILABLE", "Video posts are not ready yet. Nothing was posted.");
   }
   if (error) mapError(error);
   const row = data?.[0];

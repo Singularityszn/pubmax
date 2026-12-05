@@ -35,20 +35,6 @@ function state(id: string): string {
   return db.sql(`select moderation_state from public.social_posts where id='${id}';`);
 }
 describe.skipIf(skipReason !== null)("Migration 0303 and the deployed app", () => {
-  it("shows the legacy video completion remains private until review", () => {
-    db.applyFile(rollback);
-    try {
-      const upload = service(`select upload_id from public.create_social_video_upload('${alice}','video/mp4',100);`);
-      const story = service(`insert into public.social_stories(author_profile_id,kind,request_digest)
-        values ('${alice}','video',repeat('d',64)) returning id;`);
-      expect(service(`select public.complete_social_story_upload('${alice}','${story}','approved','${upload}');`)).toBe("f");
-      expect(service(`select public.complete_social_story_upload('${alice}','${story}','pending','${upload}');`)).toBe("t");
-      expect(db.sql(`select state from public.social_stories where id='${story}';`)).toBe("pending");
-      expect(service(`select count(*) from public.read_social_stories('${bob}','${story}');`)).toBe("0");
-    } finally {
-      db.applyFile(forward);
-    }
-  });
   it("keeps every call that the deployed app makes working once 0303 is applied", () => {
     const oldVideoPost = (upload: string, key: string) => service(`select id from public.create_social_short_video_post(
       '${alice}','pubalice','standard','public','Old app video',null,null,'{}','open',false,

@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   calls: [] as string[],
-  reportReasons: [] as string[],
   postStoreEdits: [] as unknown[][],
   postRow: {
     id: "11111111-1111-4111-8111-111111111111",
@@ -62,16 +61,8 @@ vi.mock("@/lib/supabase", () => ({
   isSupabaseConfigured: () => false,
   requiresSupabaseStore: () => true,
   requireSupabaseAdmin: () => ({
-    rpc: async (name: string, args: { p_reason?: string }) => {
+    rpc: async (name: string) => {
       state.calls.push(name);
-      if (name === "report_social_content") {
-        state.reportReasons.push(String(args.p_reason));
-        if (args.p_reason === "child_abuse_imagery" || args.p_reason === "terrorism") return { data: null, error: {
-          code: "23514",
-          message: 'new row for relation "social_content_reports" violates check constraint "social_content_reports_reason_check"',
-        } };
-        return { data: [{ id: "44444444-4444-4444-8444-444444444444", created_at: state.postRow.created_at }], error: null };
-      }
       if (name === "read_social_saves") {
         return {
           data: [{ post_id: state.postRow.id, saved_at: state.postRow.created_at, source_post: state.postRow }],
@@ -113,7 +104,6 @@ const viewer = { accountId: "account-c", profileId: "profile-c", handle: "carol"
 
 beforeEach(() => {
   state.calls = [];
-  state.reportReasons = [];
   state.postStoreEdits = [];
 });
 
@@ -138,11 +128,6 @@ describe("durable Social interaction projections", () => {
       "read_social_derivatives",
       "read_social_feature_queue",
     ]);
-  });
-
-  it.each(["child_abuse_imagery", "terrorism"] as const)("rejects %s when the database cannot preserve it", async (reason) => {
-    await expect(supabaseSocialInteractionStore.report(viewer, { kind: "post", id: state.postRow.id, reason })).rejects.toBeDefined();
-    expect(state.reportReasons).toEqual([reason]);
   });
 
   it("refuses to hide a reply outside the reported-content removal", async () => {

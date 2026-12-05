@@ -1131,13 +1131,12 @@ export const supabaseSocialInteractionStore: SocialInteractionStore = {
 
   async report(actor, input) {
     return durableOrMemory(async () => {
-      const file = (reason: string) => requireSupabaseAdmin().rpc("report_social_content", {
+      const { data, error } = await requireSupabaseAdmin().rpc("report_social_content", {
         p_actor: actor.profileId,
         p_kind: input.kind,
         p_content_id: input.id,
-        p_reason: reason,
+        p_reason: input.reason,
       });
-      const { data, error } = await file(input.reason);
       if (error) throw error;
       const value = row((data ?? [])[0]);
       return { id: String(value.id), createdAt: String(value.created_at) };

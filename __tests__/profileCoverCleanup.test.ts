@@ -58,12 +58,6 @@ describe("cover evidence keys", () => {
     state.from.mockReturnValue(query);
   };
 
-  it("finds no evidence before migration 0303 creates the evidence table", async () => {
-    evidenceRead({ data: null, error: { code: "PGRST205", message: "Could not find the table 'public.profile_cover_illegal_evidence' in the schema cache" } });
-
-    await expect(evidenceCoverKeys("profile-id")).resolves.toEqual([]);
-  });
-
   it("refuses when the evidence table exists but cannot be read", async () => {
     evidenceRead({ data: null, error: { code: "57014", message: "canceling statement due to statement timeout" } });
 

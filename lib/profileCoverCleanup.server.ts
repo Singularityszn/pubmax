@@ -2,7 +2,7 @@ import "server-only";
 
 import { memoryCoverEvidenceKeys, profileCoverPhotoStore } from "@/lib/profileCoverPhotoStore";
 import { profileStore, type ProfileRecord } from "@/lib/profileStore";
-import { admin, isMissingTableSchema } from "@/lib/storeBackend";
+import { admin } from "@/lib/storeBackend";
 import { isSupabaseConfigured } from "@/lib/supabase";
 
 type CoverReplacement = { objectKey: string; generation: string; moderationState: "approved" } | null;
@@ -37,11 +37,7 @@ export async function evidenceCoverKeys(profileId: string): Promise<string[]> {
   for (let offset = 0; ; offset += 1000) {
     const { data, error } = await admin().from("profile_cover_illegal_evidence").select("object_key")
       .eq("profile_id", profileId).order("id").range(offset, offset + 999);
-    if (error) {
-      const failure = new Error(error.message);
-      if (isMissingTableSchema(failure, "profile_cover_illegal_evidence")) return keys;
-      throw failure;
-    }
+    if (error) throw new Error(error.message);
     const rows = data ?? [];
     keys.push(...rows.map((row: { object_key: string }) => row.object_key));
     if (rows.length < 1000) return keys;

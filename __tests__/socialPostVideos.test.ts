@@ -255,21 +255,6 @@ describe("durable Social video boundaries", () => {
     }
   });
 
-  it("refuses a video post with a retryable error before migration 0303 is applied", async () => {
-    const transport = vi.fn<typeof fetch>(async (input) => String(input).includes("/rest/v1/rpc/create_social_short_video_post")
-      ? Response.json({ code: "PGRST202", message: "Could not find the function public.create_social_short_video_post in the schema cache" }, { status: 404 })
-      : Response.json({ message: "Unexpected request" }, { status: 500 }));
-    durable.admin = createClient("https://storage.test", "test-service-key", {
-      global: { fetch: transport }, auth: { persistSession: false, autoRefreshToken: false },
-    });
-    const validation = validateSocialPostCreate({ kind: "standard", visibility: "public", body: "A video", hashtags: [], commentPolicy: "open" });
-    if (!validation.ok) throw new Error(validation.error);
-    const clip = { uploadId: UPLOAD, sourceBytes: 100, byteSize: 98, durationSeconds: 1, objectKey: `social-video/alice/videos/${UPLOAD}/generation/clip.mp4` };
-
-    await expect(createDurableShortVideoPost({ profileId: "alice", handle: "alice" }, validation.value, clip, {}))
-      .rejects.toMatchObject({ code: "VIDEO_UNAVAILABLE" });
-  });
-
   it("removes expired abandoned generations while preserving the published pair", async () => {
     const prefix = `social-video/alice/videos/${UPLOAD}`;
     const published = `${prefix}/published/clip.mp4`;
