@@ -82,9 +82,10 @@ On pull requests and merge groups, `CI check` merges coverage after successful
 unit shards even though `Merge queue proof` is skipped.
 
 Security CI blocks merging through `Security CI check` and runs in the queue.
-See [Security CI is blocking](#security-ci-is-blocking). A retried test still fails its gate:
-`scripts/assert-playwright-gate.mjs` counts a pass on retry as a failure, so
-fix a flaky spec rather than re-running it (captain, 7 Nov 2026).
+See [Security CI is blocking](#security-ci-is-blocking). Playwright runs with
+`retries: 0` in CI too: `scripts/assert-playwright-gate.mjs` counts a pass on
+retry as a failure (captain, 7 Nov 2026), so a retry only ran a failing test a
+second time. Fix a flaky spec rather than re-running it.
 
 ### The ruleset
 
@@ -352,6 +353,14 @@ It runs on pull requests, merge groups, pushes to `main`, Mondays, and manual di
 The main ruleset requires `Security CI check`. Each scanner is a step of that one job. Every scanner step runs even after an earlier one failed, and the job fails if any step fails.
 zizmor uses `github.token`, the job token, rather than a repository secret.
 
+osv-scanner fails a pull request only on an advisory that the pull request's
+lockfile diff adds or changes (`scripts/ci/osv-gate.mjs`). It scans the base
+copy of each affected lockfile too. A finding with the same lockfile, package,
+version and advisory there is a warning. A merge group, a push to `main`, the
+weekly run and a dispatch fail on every advisory. So a new advisory on a
+package `main` already ships fails `main` once, not every open pull request. A
+scanner error fails every event.
+
 The workflow-level `env` block defines Git's HTTP low-speed limits for every job.
 Git aborts an HTTP transfer when its speed stays below the configured threshold for longer than the configured duration.
 These limits do not establish the cause of a checkout stall or prove that a scanner ran.
@@ -585,6 +594,23 @@ copy; see [Build cache and type check](#build-cache-and-type-check).
 Next.js 16 keeps Turbopack's build work in `.next/cache` (`turbopackFileSystemCacheForBuild`, on by default). A hosted runner starts empty, so before 2 Nov 2026 every `Production build` was cold and wrote a cache that no run read. The job now restores `.next/cache` before `Build` with `actions/cache/restore`, keyed on the runner OS, the `package-lock.json` hash and the UTC date. A pull request restores the newest cache that a push to `main` saved for the same lockfile. Only a push to `main` saves one, with `actions/cache/save` after `Build`, and only when no cache for that day exists yet, so `main` saves at most one a day. A cache is about 500 MB, and the repository has 10 GB of cache space, emptied least recently used first; a cache per push (12 to 32 a day) could have pushed out the nightly Tavily cursor that `tavily-london-nightly.yml` reads once a day. A pull request never writes a cache that `main` reads. A lockfile change starts a new cache line, and the first build after it is cold. `__tests__/ciReleaseGateWorkflow.test.ts` holds the two steps. The measured gain and the next levers are in [`docs/plans/CI_SPEED_PLAN.md`](plans/CI_SPEED_PLAN.md).
 
 `next build` also type-checks `tsconfig.build.json` with TypeScript 6. That took 3.0 of the 4:16 `Build` step in run 41450554289, and the `Typecheck (TypeScript 6)` step already checks `tsconfig.json`, which covers every file `tsconfig.build.json` does, with the same compiler options. So the CI `Build` step sets `PUBMAX_CI_SKIP_BUILD_TYPECHECK=1`, and `next.config.mjs` then sets `typescript.ignoreBuildErrors`, which skips the build's check entirely (captain, 2 Nov 2026). `next.config.mjs` ignores the variable when `VERCEL` is set, because a Vercel dashboard variable reaches Vercel builds too, so a deploy build always type-checks. A type error fails `Typecheck (TypeScript 6)` and its summary, `CI check`. See [The required checks and the merge queue](#the-required-checks-and-the-merge-queue) for merge enforcement. Measured on a dev container: the whole `next build` took 377 seconds with the check and 83 seconds without it. `__tests__/ciReleaseGateWorkflow.test.ts` holds the variable, the wider check, the tsconfig coverage and the Vercel refusal. The browser jobs in `e2e.yml` and `performance.yml` build the app too, through the Playwright web server, so their build steps set the same variable: on a macOS runner the build's own type check took more than 6 minutes and pushed the web server past its 10 minute start limit on pull request 2468. `__tests__/e2eWorkflow.test.ts` holds that.
+
+### ESLint cache
+
+ESLint took about 3 minutes of `Lint and typecheck` on every run. The `Lint`
+step now runs `eslint --cache --cache-strategy content` with its cache in
+`node_modules/.cache/eslint`. A pull request restores the newest cache that a
+push to `main` saved. Only a push to `main` saves one, so a pull request never
+writes a cache that `main` reads. A proved `main` push skips the type checks
+and data validation but still runs `Lint`, to save the cache.
+
+The cache stores one result per file, keyed on the file's content and the
+config. Two fences read other files. The router cache fence follows every
+module a page imports, and the env fence reads `.env.example`. So the cache key
+also hashes the lockfile, `eslint.config.mjs`, `lib/**/*.mjs` and
+`.env.example`, and the step lints the pages under `app/` again without the
+cache. Measured locally on 5 Dec 2026: 137 s with no cache, 131 s cold and
+8 s warm. The uncached page pass adds 20 s. Local `npm run lint` stays uncached.
 
 ### What a pull request runs
 

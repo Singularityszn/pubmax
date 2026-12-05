@@ -101,7 +101,7 @@ describe("Playwright project registration", () => {
     vi.resetModules();
     const onCi = (await import("../playwright.config")).default;
     expect(onCi.workers).toBeUndefined();
-    expect(onCi.retries).toBe(1);
+    expect(onCi.retries).toBe(0);
     expect(onCi.timeout).toBe(30_000);
     expect(onCi.expect).toMatchObject({ timeout: 10_000 });
 

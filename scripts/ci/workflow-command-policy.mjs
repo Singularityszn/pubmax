@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { runInNewContext } from "node:vm";
 
 function downloadPolicy(workflows, check) {
   for (const file of ["security-ci.yml", "rls-session.yml"]) check(file, "active pinned installers use verified sources and content-addressed caches", () => {

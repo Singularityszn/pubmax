@@ -71,7 +71,8 @@ export function scopePolicy(workflows, check) {
           // A required check's summary step reports for every scope.
           else if (entry.name === "Fail when a needed job failed or was cancelled") expected = true;
           // Every scope installs to validate data; lint and both type checks read code and data packs.
-          else if (where === "ci.yml / lint-and-types") expected = ["Lint", "Typecheck", "Typecheck e2e"].includes(entry.name) ? types : true;
+          else if (where === "ci.yml / lint-and-types" && entry.name === "Save the ESLint cache") expected = false;
+          else if (where === "ci.yml / lint-and-types") expected = ["Restore the ESLint cache", "Lint", "Typecheck", "Typecheck e2e"].includes(entry.name) ? types : true;
           else if (where === "ci.yml / reliability-smoke") expected = types;
           else if (where === "ci.yml / production-build" && ["Restore job-local caches", "Setup Node", "Fetch the full history for the review scope", "Check changed-file scope"].includes(entry.name)) expected = true;
           else if (where === "ci.yml / production-build" && ["Install dependencies", "Generate the route types", "Typecheck (TypeScript 6)"].includes(entry.name)) expected = types;
@@ -98,7 +99,7 @@ export function scopePolicy(workflows, check) {
       for (const entry of steps) assert.equal(scopeCondition(entry.if, scope), true, entry.name);
     }
   });
-  const mainOnly = { "ci.yml": ["production-build"], "e2e.yml": [], "rls-session.yml": [], "security-ci.yml": [] };
+  const mainOnly = { "ci.yml": ["lint-and-types", "production-build"], "e2e.yml": [], "rls-session.yml": [], "security-ci.yml": [] };
   for (const [file, kept] of Object.entries(mainOnly)) check(file, "main skips only work proved by a green merge queue run", () => {
     const jobs = all[file].jobs;
     assert.deepEqual(jobsThatRun(jobs, "push", { result: "success", passed: "true" }), ["check", "queue-proof", ...kept].sort());

@@ -43,7 +43,33 @@ export function releasePolicy(workflows, check) {
       assert.equal(validate?.env?.PUBMAX_VERIFY_COMMITTED_DATA, "1");
       assert(runs.indexOf("npm run build:venue-details") >= 0);
       assert(runs.indexOf("npm run build:venue-details") < runs.indexOf("npm run validate-data"));
-      for (const entry of [details, validate]) assert.equal(entry.if, "${{ !cancelled() }}");
+      for (const entry of [details, validate]) assert.equal(entry.if, "${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}");
+      // A proved main push runs Lint alone, to save the ESLint cache.
+      assert.equal(job.if, "${{ !cancelled() }}");
+      for (const name of ["Typecheck", "Typecheck e2e"]) {
+        assert.equal(step(job, name).if, "steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true'");
+      }
+    });
+    check("ci.yml / lint-and-types", "restore the ESLint cache everywhere, save it only on main, and lint cross-file fences uncached", () => {
+      const job = ci["lint-and-types"];
+      const restore = step(job, "Restore the ESLint cache");
+      const save = step(job, "Save the ESLint cache");
+      const lint = step(job, "Lint");
+      assert(job.steps.indexOf(step(job, "Install dependencies")) < job.steps.indexOf(restore));
+      assert(job.steps.indexOf(restore) < job.steps.indexOf(lint));
+      assert(job.steps.indexOf(save) > job.steps.indexOf(lint));
+      assert.match(restore.uses, /^actions\/cache\/restore@[0-9a-f]{40}$/);
+      assert.match(save.uses, /^actions\/cache\/save@[0-9a-f]{40}$/);
+      for (const entry of [restore, save]) assert.equal(entry.with?.path, "node_modules/.cache/eslint");
+      assert.equal(save.with?.key, restore.with?.key);
+      for (const input of ["package-lock.json", "eslint.config.mjs", "lib/**/*.mjs", ".env.example"]) assert(String(restore.with?.key).includes(`'${input}'`), input);
+      assert(String(restore.with?.["restore-keys"]).trim().length > 0);
+      assert(String(restore.with?.key).startsWith(String(restore.with?.["restore-keys"]).trim()));
+      assert.equal(save.if, "steps.scope.outputs.scope != 'docs' && github.event_name == 'push' && github.ref == 'refs/heads/main'");
+      const commands = lint.run.trim().split("\n").map((line) => line.trim());
+      assert(commands.includes("npx eslint . --cache --cache-strategy content --cache-location node_modules/.cache/eslint/"));
+      assert(commands.some((line) => line.startsWith("git ls-files -z -- 'app/*.ts' 'app/*.tsx' ':!app/api/'") && line.endsWith("xargs -0 npx eslint --no-cache")));
+      assert(commands.includes("npm run lint:workflows"));
     });
     check("ci.yml / production-build", "restore the build cache and save only the first main build each day", () => {
       const job = ci["production-build"];
@@ -99,7 +125,8 @@ export function releasePolicy(workflows, check) {
   const summarySteps = Object.keys(REQUIRED_CHECKS).flatMap((file) => {
     const steps = all[file]?.jobs?.check?.steps ?? [];
     if (steps.length === 0 || needsOf(all[file].jobs.check).length === 0) return [];
-    const { if: _condition, ...last } = steps.at(-1);
+    const last = { ...steps.at(-1) };
+    delete last.if;
     return [last];
   });
   const names = Object.keys(REQUIRED_CHECKS).flatMap((file) => Object.values(all[file]?.jobs ?? {}).map((job) => browserJobName(job.name)));

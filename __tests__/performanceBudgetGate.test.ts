@@ -20,7 +20,7 @@ import { defined } from "@/__tests__/helpers/defined";
 
 // A CEILING A RETRY CAN LAUNDER IS NOT A CEILING.
 //
-// playwright.config.ts retries once on CI. Playwright calls a test that fails
+// playwright.config.ts once retried on CI. Playwright calls a test that fails
 // and then passes FLAKY, and a flaky run exits 0, so the Performance budget job
 // reported GREEN on main's own head (6 September 2026) over a printed breach
 // table: /pubs measured 1275 KB against a 1200 ceiling and 73 requests against
@@ -29,8 +29,8 @@ import { defined } from "@/__tests__/helpers/defined";
 // request difference when it was a coin flip.
 //
 // No browser run reproduces that here, so the fence is the source: the sweep
-// declares its own zero-retry policy, and the shared retry setting it opts out
-// of is still in the config it opts out of.
+// declares its own zero-retry policy, so it stays measured once whatever the
+// shared config says.
 
 const ROOT = process.cwd();
 
@@ -41,11 +41,6 @@ describe("the performance budget sweep is measured once", () => {
       "utf8",
     );
     expect(spec).toContain("test.describe.configure({ retries: 0 })");
-  });
-
-  it("still runs under a config that retries the ordinary browser suite", () => {
-    const config = readFileSync(path.join(ROOT, "playwright.config.ts"), "utf8");
-    expect(config).toContain("retries: process.env.CI ? 1 : 0");
   });
 
   it.each(["theme-test-nonce", undefined])("emits canonical pre-paint work at the existing head position with nonce %s", async (nonce) => {

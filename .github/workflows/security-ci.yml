@@ -84,6 +84,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Two commits: a pull request's merge and its base, for osv-scanner.
+          fetch-depth: 2
 
       # A pinned, checksummed tool: the cached release download, else the
       # release download with retries, else a source that is not a GitHub
@@ -165,10 +167,20 @@ jobs:
       # Recursive, so scripts/chatgpt-map, the iOS Package.resolved and any
       # lockfile added later are scanned without editing this line. It exits
       # non-zero when it finds no lockfile at all, so it cannot pass empty.
+      # A pull request fails only on an advisory its lockfile diff adds or
+      # changes; one main already ships is a warning there, and fails the next
+      # push to main and the weekly run (scripts/ci/osv-gate.mjs).
       - name: osv-scanner
         if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
         timeout-minutes: 15
-        run: osv-scanner scan source --recursive .
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = pull_request ]; then
+            node scripts/ci/osv-gate.mjs --base HEAD^1
+          else
+            node scripts/ci/osv-gate.mjs
+          fi
 
       - name: Restore the pinned gitleaks download
         if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}

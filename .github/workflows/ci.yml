@@ -62,9 +62,11 @@ jobs:
   lint-and-types:
     name: Lint and typecheck
     # Data validation rides in this job: on its own it took a runner for
-    # under a minute of work. It runs for every change scope.
+    # under a minute of work. It runs for every change scope. A main push
+    # that a green merge queue run proved runs only Lint, to save the ESLint
+    # cache that pull requests restore.
     needs: [queue-proof]
-    if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+    if: ${{ !cancelled() }}
     runs-on: >-
       ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
       && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
@@ -118,19 +120,48 @@ jobs:
           npm ci
           npm run deps:install-scripts
 
+      # ESLINT CACHE (docs/CI_RUNBOOK.md, "ESLint cache"). A pull request
+      # restores the newest cache a push to main saved; only main saves one.
+      # The cache is per file, keyed on its content and the config, so the key
+      # also names every lint input outside the file: the lockfile, the
+      # config, the fence modules in lib/ and .env.example.
+      - name: Restore the ESLint cache
+        id: eslint-cache
+        if: steps.scope.outputs.scope != 'docs'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache/eslint
+          key: eslint-${{ runner.os }}-${{ hashFiles('package-lock.json', 'eslint.config.mjs', 'lib/**/*.mjs', '.env.example') }}-${{ github.sha }}
+          restore-keys: |
+            eslint-${{ runner.os }}-${{ hashFiles('package-lock.json', 'eslint.config.mjs', 'lib/**/*.mjs', '.env.example') }}-
+
+      # The router cache fence reads every module a page imports, which a
+      # per-file cache cannot see, so the pages it covers are linted again
+      # without the cache.
       - name: Lint
         if: steps.scope.outputs.scope != 'docs'
-        run: npm run lint
+        run: |
+          set -euo pipefail
+          npx eslint . --cache --cache-strategy content --cache-location node_modules/.cache/eslint/
+          git ls-files -z -- 'app/*.ts' 'app/*.tsx' ':!app/api/' | xargs -0 npx eslint --no-cache
+          npm run lint:workflows
+
+      - name: Save the ESLint cache
+        if: steps.scope.outputs.scope != 'docs' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache/eslint
+          key: eslint-${{ runner.os }}-${{ hashFiles('package-lock.json', 'eslint.config.mjs', 'lib/**/*.mjs', '.env.example') }}-${{ github.sha }}
 
       - name: Typecheck
-        if: steps.scope.outputs.scope != 'docs'
+        if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true'
         env:
           NODE_OPTIONS: "--max-old-space-size=6144"
         # Generates the typedRoutes link types before the native tsc pass.
         run: npm run typecheck
 
       - name: Typecheck e2e
-        if: steps.scope.outputs.scope != 'docs'
+        if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true'
         env:
           NODE_OPTIONS: "--max-old-space-size=6144"
         run: npm run typecheck:e2e
@@ -141,11 +172,11 @@ jobs:
       # the gitignored venue detail files are generated. These steps run even
       # when lint failed, so one run reports both.
       - name: Generate the gitignored venue detail files
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
         run: npm run build:venue-details
 
       - name: Validate every bundled dataset
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
         env:
           PUBMAX_VERIFY_COMMITTED_DATA: "1"
         run: npm run validate-data
