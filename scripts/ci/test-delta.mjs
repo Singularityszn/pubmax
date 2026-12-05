@@ -10,51 +10,48 @@ const NET_LINES_TO_FLAG = 150;
 const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 const NOT_A_CASE = "describe|beforeEach|afterEach|beforeAll|afterAll|use|step|extend|info|setTimeout|slow|configure";
 const TEST_CASE = new RegExp(`^\\s*(?:it|test)(?:\\.(?!(?:${NOT_A_CASE})\\b)\\w+)*\\s*[(<]`);
+const CONDITIONAL_SKIP = /^\s*(?:it|test)\.(?:skip|fixme)\s*\(\s*(?!["'`])/;
 
 const kindOf = (path) => (path.startsWith("e2e/") ? "browser" : path.startsWith("__tests__/") ? "unit" : "other");
 
-/** @param {string} diff output of `git diff -U0 --no-renames base...head` */
-function countTestDelta(diff) {
+function countTestDelta(base, head) {
   const kinds = { unit: 0, browser: 0, other: 0 };
   const newTestFiles = [];
   let netLines = 0;
-  let path = null;
-  let file = null;
-  let inHunk = false;
-  const flush = () => {
-    if (file?.isNew && TEST_FILE.test(file.target)) newTestFiles.push(file.target);
-  };
-  for (const line of diff.split("\n")) {
-    if (line.startsWith("diff --git ")) {
-      flush();
-      path = null;
-      inHunk = false;
-      file = { target: line.replace(/^diff --git a\/.+? b\//, ""), isNew: false };
-      continue;
-    }
-    if (line.startsWith("@@")) {
-      inHunk = true;
-      continue;
-    }
-    if (!inHunk && line.startsWith("new file mode") && file) file.isNew = true;
-    if (!inHunk && line.startsWith("--- ")) {
-      const source = line.slice(4).replace(/^a\//, "");
-      path = TEST_FILE.test(source) ? source : null;
-      continue;
-    }
-    if (!inHunk && line.startsWith("+++ ")) {
-      const target = line.slice(4).replace(/^b\//, "");
-      if (TEST_FILE.test(target)) path = target;
-      else if (target !== "/dev/null") path = null;
-      continue;
-    }
-    if (!path) continue;
-    const sign = line[0] === "+" ? 1 : line[0] === "-" ? -1 : 0;
-    if (sign === 0) continue;
+  const git = (...args) => execFileSync("git", args, {
+    encoding: "utf8",
+    maxBuffer: 256 * 1024 * 1024,
+  });
+  const mergeBase = git("merge-base", base, head).trim();
+  const entries = git("diff", "--name-status", "-z", "-M", mergeBase, head).split("\0");
+  const countLine = (line, path, sign) => {
     netLines += sign;
-    if (TEST_CASE.test(line.slice(1))) kinds[kindOf(path)] += sign;
+    if (TEST_CASE.test(line) && !CONDITIONAL_SKIP.test(line)) kinds[kindOf(path)] += sign;
+  };
+  for (let i = 0; i < entries.length - 1;) {
+    const status = entries[i++];
+    const source = entries[i++];
+    const target = status.startsWith("R") ? entries[i++] : source;
+    const wasTest = status !== "A" && TEST_FILE.test(source);
+    const isTest = status !== "D" && TEST_FILE.test(target);
+    if (!wasTest && !isTest) continue;
+    if (!wasTest && isTest) newTestFiles.push(target);
+    if (wasTest !== isTest) {
+      const path = isTest ? target : source;
+      const content = git("show", `${isTest ? head : mergeBase}:${path}`);
+      const lines = content.split("\n");
+      if (lines.at(-1) === "") lines.pop();
+      for (const line of lines) countLine(line, path, isTest ? 1 : -1);
+      continue;
+    }
+    const diff = git("diff", "-U0", "--no-color", "--no-ext-diff", "-M", mergeBase, head, "--", `:(literal)${source}`, `:(literal)${target}`);
+    let inHunk = false;
+    for (const line of diff.split("\n")) {
+      if (line.startsWith("@@")) inHunk = true;
+      else if (inHunk && line[0] === "+") countLine(line.slice(1), target, 1);
+      else if (inHunk && line[0] === "-") countLine(line.slice(1), source, -1);
+    }
   }
-  flush();
   return { kinds, net: kinds.unit + kinds.browser + kinds.other, netLines, newTestFiles };
 }
 
@@ -92,11 +89,7 @@ function readArg(name) {
 try {
   const base = readArg("--base");
   const head = readArg("--head");
-  const diff = execFileSync("git", ["diff", "-U0", "--no-color", "--no-ext-diff", "--no-renames", `${base}...${head}`], {
-    encoding: "utf8",
-    maxBuffer: 256 * 1024 * 1024,
-  });
-  const delta = countTestDelta(diff);
+  const delta = countTestDelta(base, head);
   const { markdown, flagged } = render(delta);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown);
   process.stdout.write(markdown);
