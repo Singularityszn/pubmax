@@ -275,17 +275,21 @@ A device sends an ordered detach before sign-out or account switch.
 The database keeps an ordering floor and advances the device generation on detach.
 A session keeps the generation from its start, so a stale tab cannot restore its
 owner even if it issues a later request. Failed detach blocks the account transition until retry.
-A decision is claimed once before delivery. Migration 0278 is required and has
-a rollback. Applying it and deploying require separate captain instructions.
+A decision is claimed once before delivery.
 A guest reply that becomes Going also alerts the host on their Plan alert
 browsers and phones. A phone alert shows only the Plan name and opens the Plan.
 The [permission matrix](security/PERMISSION_MATRIX.md) owns that rule.
-Migration 0294 adds the reply status check, and migration 0298 adds the host
-target read. Without both, the reply saves and the host gets no alert.
-Migration 0282 stores the device binding. Migration 0298 adds the account target read for host-edit
-and Crew pushes, and stores the last host-edit push of each Plan. Both migrations have
-rollbacks. Applying a migration and deploying require separate captain
-instructions.
+
+Each alert needs the migrations below. Each migration has a rollback. Applying a
+migration and deploying require separate captain instructions.
+
+| Alert | Migrations |
+| --- | --- |
+| Proposal decision | 0278 claims the decision. 0282 stores the device binding and reads its targets. 0298 adds the read that skips a member who turned Plan alerts off. Before 0298 the alert uses the 0282 read. If a member turned Plan alerts off, it sends nothing. |
+| Host edit and start change | 0282 stores the device binding. 0298 reads the permitted targets and stores the last host-edit push of each Plan. |
+| Host RSVP | 0294 adds the reply status check. 0298 reads the host's targets. Without both, the reply saves and the host gets no alert. |
+| Crew join request and invitation | 0298 reads the account's targets. |
+| Any of these on a message-bound device | 0293 reads the message-bound devices. 0302 adds the Plan alert opt-out. |
 
 
 ## Step Out weekly nudge
