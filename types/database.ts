@@ -3399,7 +3399,7 @@ export type Database = {
           proposed_by_member_id: string;
           expected_route_revision: number;
           stops: Json;
-          reason: string;
+          reason: string | null;
           resolved_constraint_ids: Json;
           unresolved_constraint_ids: Json;
           status: string;
@@ -3421,7 +3421,7 @@ export type Database = {
           proposed_by_member_id: string;
           expected_route_revision: number;
           stops: Json;
-          reason: string;
+          reason?: string | null;
           resolved_constraint_ids?: Json;
           unresolved_constraint_ids?: Json;
           status?: string;
@@ -3443,7 +3443,7 @@ export type Database = {
           proposed_by_member_id?: string;
           expected_route_revision?: number;
           stops?: Json;
-          reason?: string;
+          reason?: string | null;
           resolved_constraint_ids?: Json;
           unresolved_constraint_ids?: Json;
           status?: string;
