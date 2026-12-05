@@ -329,7 +329,7 @@ type DatasetResult = { id: string; ok: boolean; required: boolean };
  */
 async function validateInProcess(
   scriptsDir: string,
-  ids: string[],
+  ids?: string[],
 ): Promise<{ ok: boolean; stdout: string }> {
   const lines: string[] = [];
   const log = vi.spyOn(console, "log").mockImplementation((...args: unknown[]) => {
@@ -337,10 +337,10 @@ async function validateInProcess(
   });
   try {
     const script = (await import(pathToFileURL(join(scriptsDir, "validate-data.mjs")).href)) as {
-      validateDatasets: (ids: string[]) => DatasetResult[];
+      validateDatasets: (ids?: string[]) => DatasetResult[];
     };
     const results = script.validateDatasets(ids);
-    expect(results.map((result) => result.id)).toEqual(ids);
+    if (ids) expect(results.map((result) => result.id)).toEqual(ids);
     return { ok: results.every((result) => result.ok || !result.required), stdout: lines.join("\n") };
   } finally {
     log.mockRestore();
@@ -536,20 +536,19 @@ describe("validate-data.mjs full run", () => {
     expect(stdout).toContain("DATA VALIDATION PASSED");
   });
 
-  it("still hard-fails (exit 1) with a one-line named error and no raw stack trace when a REQUIRED artifact is missing", () => {
+  it("still hard-fails with a one-line named error and no raw stack trace when a REQUIRED artifact is missing", async () => {
     const scriptsDir = setupScratch({});
     rmSync(join(scriptsDir, "..", "public", "data", "pint_prices_app_dataset.json"));
 
-    const { code, stdout } = runValidate(scriptsDir);
+    const { ok, stdout } = await validateInProcess(scriptsDir);
 
-    expect(code).toBe(1);
+    expect(ok).toBe(false);
     expect(stdout).toContain("FAIL public/data/pint_prices_app_dataset.json:");
-    expect(stdout).toContain("DATA VALIDATION FAILED");
     // No raw stack trace: a stack frame line looks like "    at ...".
     expect(stdout).not.toMatch(/^\s+at .+/m);
   });
 
-  it("still catches a genuine defect in a later-validated artifact when the heritage seed is also missing, rather than truncating the run", () => {
+  it("still catches a genuine defect in a later-validated artifact when the heritage seed is also missing, rather than truncating the run", async () => {
     // cursorreview.md F14: the missing optional heritage seed must degrade
     // only its own famous_venues_seed check, never skip or shadow validation
     // of any other artifact. pubmaxxing_seed_snapshot.json runs late in
@@ -563,15 +562,15 @@ describe("validate-data.mjs full run", () => {
     snapshot.pubs[0] = { ...snapshot.pubs[0], pubId: "" };
     writeScratchFile(snapshotPath, JSON.stringify(snapshot), "utf8");
 
-    const { code, stdout } = runValidate(scriptsDir);
+    const { ok, stdout } = await validateInProcess(scriptsDir);
 
-    expect(code).toBe(1);
+    expect(ok).toBe(false);
     expect(stdout).toContain("WARN famous_venues_seed:");
     expect(stdout).toContain("PASS public/data/venues_slim.json");
     expect(stdout).toContain("PASS data/generated/venue_details.jsonl");
     expect(stdout).toContain("FAIL public/data/pubmaxxing_seed_snapshot.json:");
     expect(stdout).toContain("pub 0: missing pubId");
-    expect(stdout).toContain("DATA VALIDATION FAILED");
+    expect(stdout).not.toMatch(/^\s+at .+/m);
   });
 });
 

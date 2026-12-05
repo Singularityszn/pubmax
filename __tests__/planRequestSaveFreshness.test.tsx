@@ -587,10 +587,13 @@ it.each([
   { id: "area", value: "piccadilly-soho" },
   { id: "time", value: "daytime" },
   { id: "group", value: "solo" },
+  { id: "people", value: "6" },
   { id: "people", value: "" },
   { id: "budget", value: "value" },
   { id: "budget-limit", value: "35" },
+  { id: "budget-limit", value: "" },
   { id: "zero-proof", value: "cocktail" },
+  { id: "zero-proof", value: "zero-proof" },
   { id: "stops", value: "5" },
 ].flatMap((choice) => (["url", "session"] as const).map((channel) => ({ ...choice, channel }))))(
   "replaces earlier Tune $id=$value with a fresh $channel Ask",
