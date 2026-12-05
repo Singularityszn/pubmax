@@ -42,6 +42,8 @@ export type PlanCreateOptions = {
   groundingProofDigest?: string;
   /** Canonical submitted intent before mutable server price evidence is resolved. */
   idempotencyStops?: CleanPlanInput["stops"];
+  /** Who saves the Plan, in place of the creator name, which a handle rename changes between a retry and its first try. */
+  idempotencyCreator?: string;
   /** Grounded anchor metadata (§3.3). Present only for anchored generation. */
   anchor?: PlanAnchorMetadata;
   shortlist?: { options: ShortlistOption[]; requestHash: string };
@@ -132,12 +134,13 @@ function validatedCreateAnchor(
 function createRequestHash(clean: CleanPlanInput, options: PlanCreateOptions): string {
   if (options.shortlist) return options.shortlist.requestHash;
   const stableStops = options.idempotencyStops ?? clean.stops;
+  const creatorName = options.idempotencyCreator ?? clean.creatorName;
   const plan = clean.context
-    ? { ...clean, stops: stableStops }
+    ? { ...clean, creatorName, stops: stableStops }
     : {
         title: clean.title,
         startTime: clean.startTime,
-        creatorName: clean.creatorName,
+        creatorName,
         stops: stableStops,
       };
   if (!options.groundingProofDigest && !options.anchor) return planRequestDigest(plan);

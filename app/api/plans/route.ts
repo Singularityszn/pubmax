@@ -263,7 +263,7 @@ async function createClassicPlan(
   }
   const result = await planStore().create(
     { ...body, stops, creatorName: host.displayName },
-    { idempotencyKey, idempotencyStops, ...(groundingProofDigest ? { groundingProofDigest } : {}), ...(anchor ? { anchor } : {}) },
+    { idempotencyKey, idempotencyStops, idempotencyCreator: host.userId, ...(groundingProofDigest ? { groundingProofDigest } : {}), ...(anchor ? { anchor } : {}) },
   );
   if (!result.ok) {
     return publicApiError(
