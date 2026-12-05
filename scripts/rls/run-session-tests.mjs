@@ -71,24 +71,13 @@ if (missing) {
   process.exit(skipAdmitted ? 0 : 1);
 }
 
-// `--shard=i/n` splits the suites across CI runners. The serial run is one
-// file that must run alone, so only the last shard runs it.
-const shardArg = process.argv.slice(2).find((arg) => arg.startsWith("--shard="));
-const shardMatch = shardArg?.match(/^--shard=(\d+)\/(\d+)$/);
-if (shardArg && (!shardMatch || +shardMatch[1] < 1 || +shardMatch[1] > +shardMatch[2])) {
-  console.error(`Expected --shard=<index>/<count>, got ${shardArg}`);
-  process.exit(2);
-}
-const lastShard = !shardMatch || shardMatch[1] === shardMatch[2];
-
 const vitestBin = join(REPO_ROOT, "node_modules/.bin/vitest");
-function runSuites(suites, extraEnv = {}, extraArgs = []) {
+function runSuites(suites, extraEnv = {}) {
   return spawnSync(
     vitestBin,
     [
       "run",
       ...suites,
-      ...extraArgs,
       // Verbose + no silent: each test name and any skip reason stays in the log.
       "--reporter=verbose",
       "--silent=false",
@@ -101,9 +90,7 @@ function runSuites(suites, extraEnv = {}, extraArgs = []) {
   );
 }
 
-for (const [index, run] of POSTGRES_SUITE_RUNS.entries()) {
-  const serial = index > 0;
-  if (serial && !lastShard) continue;
-  const result = runSuites(run.suites, run.env, shardArg && !serial ? [shardArg] : []);
+for (const run of POSTGRES_SUITE_RUNS) {
+  const result = runSuites(run.suites, run.env);
   if (result.status !== 0) process.exit(result.status ?? 1);
 }

@@ -536,14 +536,6 @@ then `npm run test:rls`, so each PostgreSQL suite runs once. The suites
 `--without-postgres` excludes are the closed list in
 `scripts/rls/postgresSuites.mjs`.
 
-The PostgreSQL proofs run on two runners. On one runner they took about six
-and a half minutes and set the merge wait. Each runner calls
-`npm run test:rls -- --shard=<index>/2`, which splits the parallel suites
-between the two. The serial suite must run alone, so only the last shard runs
-it. Both runners report to the one `RLS session check`, so the ruleset does not
-change. `npm run lint:workflows` holds the matrix and the shard argument
-together.
-
 The Data validation job also runs on its own. It runs `npm run validate-data`,
 the same data gate `npm run verify` starts with, with
 `PUBMAX_VERIFY_COMMITTED_DATA=1`. No builder rewrites a committed pack, so the

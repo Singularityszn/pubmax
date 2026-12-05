@@ -58,7 +58,7 @@ jobs:
           echo "Merge queue proof for $path at $SHA: $passed"
 
   rls-session:
-    name: Effective RLS (Postgres 16 + PostgREST 14) (${{ matrix.shard }}/2)
+    name: Effective RLS (Postgres 16 + PostgREST 14)
     needs: [queue-proof]
     if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
     # ubuntu-26.04 has no postgresql-16 package. The workflow runner lint
@@ -67,13 +67,6 @@ jobs:
       ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
       && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-24.04' }}
     timeout-minutes: 30
-    # Two runners split the PostgreSQL proofs. One runner took about six
-    # minutes and was the slowest required job. `RLS session check` is the
-    # required check, so the shard names do not matter to the ruleset.
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2]
 
     steps:
       - name: Checkout
@@ -175,7 +168,7 @@ jobs:
 
       - name: Run effective RLS session tests
         if: steps.scope.outputs.scope == 'code'
-        run: npm run test:rls -- --shard=${{ matrix.shard }}/2
+        run: npm run test:rls
         env:
           # Fail the job if any test is unexpectedly skipped (binaries present).
           # Vitest still reports intentional skips only when binaries are missing;

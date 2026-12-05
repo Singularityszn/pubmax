@@ -117,12 +117,4 @@ export function opsPolicy(workflows, check) {
     assert(runs.includes("postgresql-16"));
     assert(runs.includes("npm run test:rls"));
   });
-  check("rls-session.yml / rls-session", "every PostgreSQL shard runs once", () => {
-    const job = all["rls-session.yml"].jobs["rls-session"];
-    const count = job.strategy?.matrix?.shard?.length;
-    assert.deepEqual(job.strategy?.matrix?.shard, Array.from({ length: count }, (_, index) => index + 1));
-    assert.equal(job.strategy?.["fail-fast"], false);
-    const run = job.steps.find((step) => /npm run test:rls/.test(step.run ?? "")).run.trim();
-    assert.equal(run, `npm run test:rls -- --shard=\${{ matrix.shard }}/${count}`);
-  });
 }
