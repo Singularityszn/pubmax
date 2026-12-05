@@ -33,11 +33,10 @@ import {
 import { diaryVisitedOnLabel, type DiaryEntryDTO } from "@/lib/diary";
 import type { RatingValue } from "@/lib/ratings";
 import { venueMapUrl } from "@/lib/venueMapUrl";
-import { readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
-import { readPlanIntakeDraft } from "@/lib/planIntake";
-import { readPlanRouteDraftEnvelope } from "@/lib/planRouteDraft";
-import { readPlanningIntent } from "@/lib/planningIntent";
-import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
+import { venueIdMatchesCity, isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { writePlanDraftEnvelope } from "@/lib/planDraft";
+import { planInProgress } from "@/lib/planInProgress";
+import { safeSessionStorage } from "@/lib/safeStorage";
 
 import { deleteDiaryEntry, updateDiaryEntry } from "./diaryClient";
 import MonthlyWrapped from "./MonthlyWrapped";
@@ -265,17 +264,19 @@ export function DiaryEntryRow({
 
   function planAnotherVisit() {
     if (!navigate) return;
-    const session = safeSessionStorage();
-    const local = safeLocalStorage();
-    if (!session || !local || readPlanDraftEnvelope(session) || readPlanningIntent({ storage: session })
-      || readPlanIntakeDraft(local) || readPlanRouteDraftEnvelope(local)) {
+    if (planInProgress()) {
+      navigate("/plan");
+      return;
+    }
+    // The manual planner holds London's pubs. Any other pub plans from its own map door.
+    if (!venueIdMatchesCity(entry.venueId, "london") || isNationalBaseVenueId(entry.venueId)) {
       navigate(venueMapUrl(entry.venueId));
       return;
     }
     const draft = writePlanDraftEnvelope({
       title: "", creatorName: "", startTime: "", conciergeQuery: "", entryMode: "manual",
       stops: [{ key: 1, venueId: entry.venueId, venueName: entry.venueName }],
-    }, "manual", session);
+    }, "manual", safeSessionStorage());
     navigate(draft.v2 ? "/plan" : venueMapUrl(entry.venueId));
   }
 
