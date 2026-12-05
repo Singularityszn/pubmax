@@ -266,15 +266,12 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   `/pal` asks what kind of night you want and takes the answer there: four vibe chips and a chat box under them. A chip or a typed ask opens the chat with it sent. Setup is optional and sits beside it as **Meet your Pub Pal**.
   You can type in the chat signed out. Pal asks you to sign in when you send, and your question comes back with you.
-  The chat needs no 18+ answer. Pal asks it at your first table request or summon.
-  Creating a Pal requires sign-in and confirmation that you are 18 or over.
-  If your stored date of birth says you are under 18, you cannot use the chat, create a Pal or start voice.
-  An adult confirmation cannot override that date.
-  If the account date cannot be checked, both actions are temporarily unavailable.
+  Pal asks no age question. The chat, table requests and summons need no 18+ answer.
+  Creating a Pal requires sign-in. Setup starts at the Pal's form and name.
+  If your stored date of birth says you are under 18, you cannot use the chat or start voice. You can still create a Pal.
+  If the account date cannot be checked, the chat and voice are temporarily unavailable.
   The map's voice chip stays hidden until the server confirms that the account date does not block voice.
   A failed check keeps the voice chip hidden.
-  Adults and accounts without a stored date keep the same setup requirements.
-  Pal setup records the adult confirmation time without storing a birth date in the Pal record.
 
   For a group table request, ask "A table for 8 near Soho on Friday".
   When Pal recognises one supported group size, known pub cards offer **Ask for a table**.
@@ -398,6 +395,10 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   For suggestions, choose **Suggest pubs**. A priced starter route appears when available. Choose **Plan it** to plan that night for your own date. To plan a different night, describe it first, such as "Quiet wine in Clapham for 2", and then choose **Plan it**. **Options** holds the stop picker, **£20 crawl**, **Dry round**, **Tonight near me** and the example nights. If no priced route is available, **Plan it** requires a description. **Step by step** opens the guided questions. Before adding a pub or description, **Make your own crawl** returns to manual planning.
 
+  To change a suggested route, choose **Edit stops**. You can then add, remove, reorder or swap pubs as in your own crawl. A route built around a pub you chose keeps Stop 1 fixed while you edit the other stops.
+
+  On a saved crawl, the host chooses **Edit route** to add, remove, reorder or swap pubs. **Suggest swaps** offers alternatives when the crawl came from a description. Choose **Save route changes** to update the crawl for the crew. A crawl built around a chosen first pub keeps Stop 1 fixed while the host edits the other stops.
+
   With native popover support, a clean visit to `/plan` lets you open suggestions and type before the page script is ready. Your description remains when the page becomes interactive. Planning actions wait for the script. Address parameters, saved planning state or unavailable browser storage make suggestions wait until the page is ready.
 
   **Already have a list of pubs?** and **Import a pub list** follow the planner. Import opens a dialog and requires sign-in. Closing the dialog returns focus to **Import a pub list**. Before saving a generated route, [review the result, including incomplete routes, and check **Drinks** in **Tune details**](docs/rules/components-venue-plan-and-message-surfaces.md#the-plan-result-is-a-route-and-the-settings-sit-behind-it). You can choose an alcoholic drink category or the existing no-alcohol option. A non-beer selection leaves unavailable prices and route budgets unknown. For these nights or the no-alcohol option, leave **Max per person** unset: generation cannot prove that ceiling from the available reports. Saved community reports say when serving size is missing. First-run **Plan my night** opens the same planner with your selected area and budget. See the [generation limits](docs/API_CONTRACTS_THE_LOCAL.md#3-post-apiplansgenerate--grounded-plan-generation) for meal constraints and pint ceilings. The [budget search limits](docs/API_CONTRACTS_THE_LOCAL.md#budget-route-search) explain refusals for **Max per person**. The map also offers Suggest mode or Build mode. The [map URL guide](docs/MAP_URL_PARAMS.md#history-and-filter-synchronisation) explains planner closure, reload, and saved filters. Developer details and current persistence limits live in the [Plan price contract](docs/API_CONTRACTS_THE_LOCAL.md#selected-drink-price-evidence).
@@ -422,7 +423,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   Classic Plan invite link previews show the meeting pub, the date and first-pint time, and the invite's listed price band per pint. The preview image and page metadata omit the other stops, the organiser's name, the custom Plan title and RSVP counts. Opening the invite shows the full route, price band and RSVP controls.
 
-  After you save a classic Plan while signed in, **Plan saved. My crawls** opens your profile's Crawls section. Your own profile lists saved Plans that are not completed or abandoned beside your crawl stories, and they count toward **Crawls**.
+  After you save a classic Plan while signed in, **Plan saved. My crawls** opens your profile's Crawls section. **My crawls** lists Plans you host or join that are not completed or abandoned, newest first. Select a crawl to open it. These Plans appear beside your crawl stories and count toward **Crawls**.
 
   On a classic Plan invite, **Can you make it?** appears before the stops on phones and beside them on wider screens. Sign in and claim a handle to reply. The invite remains available to read without an account.
 
@@ -511,6 +512,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 - **Cheapest pints of one beer** - `/drink/{brand}` lists the cheapest listed pints of a named beer in London. Its area-specific pages appear under the [publication contract](docs/specs/governed-priced-landings/PRODUCT.md#which-pages-exist). Each ranked figure comes from its own price row. Those area pages can also show a separate estimate. A combination without enough priced pubs is a 404 rather than a thin page. Nothing here is a community submission and nothing here moves the map, the cheapest-pint buckets or the Pint Index.
 - **Guinness index** - open `/guinness-index` directly or follow **Explore the London Guinness index** from `/drink/guinness`. The index compares each pub's cheapest eligible listed Guinness pint, with London and borough medians and the cheapest and dearest listed pubs. Prices need a publisher and a valid observation date. Alcohol-free Guinness, half pints, bottles and cans are excluded. Each pub counts once. London and borough medians each need at least ten pubs. Smaller samples keep their counts without a median. Sources and dates accompany the figures, including the London median on the share image. Listed prices may have changed. **See listed Guinness pints** returns to `/drink/guinness`.
 - **Shareable URLs** - the URL preserves the whole crawl state. **Copy link** shares it. Shared `/map`, `/pal` and `/tonight` links use their own page titles and artwork.
+- **Help** - choose **Help** in the home footer or open `/help` for contact, safety, reporting and account deletion guidance.
 - **Rounds** - a shared beer mat for the buying rotation: whose turn is up, who bought last, what each round cost, and an immutable night diary. A map route or member-only active Plan can start one with its title and ordered stops already queued. While the Round is open, anyone with the code can add diary lines. The current composer keeps drink lines in the diary. The [Round contribution rules](docs/rules/lib-saves-nudges-rounds-reports-and-pub-pal.md#a-round-records-spend-never-debt) govern community-price promotion and its evidence requirements. No balances, IOUs, or settling up.
 
   If starting a Round fails, try again in the same form without changing its details. The attempt reuses any Round already created.
@@ -633,7 +635,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   Choose **Share post** on an approved public or friends-only post. **Share via…** opens your device's sharing options when available. **Copy link** copies its `/social?post=<postId>` link. **Send to chat** lets you select an existing conversation, then choose **Send link**. Sharing keeps the post's audience restrictions.
 
-  Recipients must sign in and complete account setup and the Social adult check when required. Sign-in and new-account setup return shared and gallery links to the same post. An unavailable post shows no content. **Back to Social** returns to the feed. Choose **Watch full screen** on a shared video for playback and sound controls.
+  Recipients must sign in and claim a handle. Sign-in and new-account setup return shared and gallery links to the same post. An unavailable post shows no content. **Back to Social** returns to the feed. Choose **Watch full screen** on a shared video for playback and sound controls.
 
   A new crawl join request notifies the host, and an acceptance notifies the guest. Each notice links to the crawl page. Delivery uses Activity and, when [email is configured](.env.example), the recipient's account email. A decline, cancellation or replay sends no notice.
 
@@ -709,7 +711,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
 - **Summon mates** - open **Summon mates** from the [venue sheet actions](#venue-sheet-actions). Pick a London time, select mates, and choose **Send**. Each recipient gets a direct message with the pub attached. The receipt names successful recipients and shows any delivery failures.
 
-  Sending requires sign-in, a claimed handle, and the Social adult check. Complete handle setup or the adult check when prompted to reload your mates. Only people you follow who follow you back can receive a summon. Blocks and mutes in either direction prevent delivery. Changing accounts clears the form's mates, selections, and receipt.
+  Sending requires sign-in and a claimed handle. Complete handle setup when prompted to reload your mates. Only people you follow who follow you back can receive a summon. Blocks and mutes in either direction prevent delivery. Changing accounts clears the form's mates, selections, and receipt.
 
   Anyone can choose **Share a link**, including signed-out readers. The link opens the selected pub with its meeting time. It carries no date or attendance confirmation. The [map URL contract](docs/MAP_URL_PARAMS.md#parameter-table) owns the `meet` parameter.
 

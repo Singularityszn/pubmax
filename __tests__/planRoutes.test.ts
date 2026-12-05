@@ -45,11 +45,11 @@ import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
 import { __resetMemoryPlans, memoryPlanStore } from "@/lib/planStore";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import type { PlanState } from "@/lib/plan";
-import { __resetMemoryProfiles } from "@/lib/profileStore";
+import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
 import { __resetMemoryPushTokens } from "@/lib/pushTokenStore";
 import { clearSocialMemoryBlocks } from "@/lib/socialBlockMemory";
 import { parsePlanDraft } from "@/lib/planDraft";
-import { accountWithHandle } from "./helpers/inviteRsvpAccount";
+import { accountWithHandle, signedInAs } from "./helpers/inviteRsvpAccount";
 
 const URL = "http://localhost/api/plans";
 const ctx = (id: string) => ({ params: Promise.resolve({ id }) });
@@ -108,6 +108,47 @@ describe("Plan public HTTP contract", () => {
       total: 1,
     });
     expect((await LIST(new Request(`${URL}?owner=fixture-owner`))).status).toBe(401);
+  });
+
+  it("lists a crawl the account joined next to one it hosted, newest first", async () => {
+    const hosted = await createPlan("Bearer fixture-owner");
+    expect(hosted.response.status).toBe(201);
+    const joined = await createPlan("Bearer fixture-visitor");
+    expect(joined.response.status).toBe(201);
+    const memberGet = await GET(
+      new Request(`${URL}/${joined.body.plan.plan.id}`, {
+        headers: { authorization: `Bearer ${joined.body.memberToken}` },
+      }),
+      ctx(joined.body.plan.plan.id),
+    );
+    const projection = await memberGet.json() as { inviteToken?: string };
+    await memoryProfileStore.createOwned("rowan", "fixture-owner");
+    const joinedIn = await JOIN(new Request(`${URL}/${joined.body.plan.plan.id}/join`, {
+      method: "POST",
+      headers: {
+        authorization: "Bearer fixture-owner",
+        "idempotency-key": "plan-routes-owner-joins",
+        ...signedInAs("fixture-owner"),
+      },
+      body: JSON.stringify({ name: "Karan", inviteToken: projection.inviteToken }),
+    }), ctx(joined.body.plan.plan.id));
+    expect(joinedIn.status).toBe(200);
+
+    const owner = await LIST(new Request(`${URL}?offset=0`, {
+      headers: { authorization: "Bearer fixture-owner" },
+    }));
+    expect(await owner.json()).toEqual({
+      plans: [
+        { id: joined.body.plan.plan.id, title: "Friday near Bank", startTime: joined.body.plan.plan.startTime },
+        { id: hosted.body.plan.plan.id, title: "Friday near Bank", startTime: hosted.body.plan.plan.startTime },
+      ],
+      total: 2,
+    });
+    const visitor = await LIST(new Request(URL, { headers: { authorization: "Bearer fixture-visitor" } }));
+    expect(await visitor.json()).toEqual({
+      plans: [{ id: joined.body.plan.plan.id, title: "Friday near Bank", startTime: joined.body.plan.plan.startTime }],
+      total: 1,
+    });
   });
 
   it("limits shortlist confirmation to 30 requests per IP before organiser lookup", async () => {

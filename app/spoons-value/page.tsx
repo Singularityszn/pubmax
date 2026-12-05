@@ -30,8 +30,7 @@ import "./spoons-value.css";
 const SITE_URL = "https://pubmaxxing.com";
 
 // A PUBLIC READING SURFACE, gated exactly as a price surface is: that is, not
-// at all. lib/adultGate.ts governs CONTRIBUTING (a price, a photo, a Social
-// post), and this page takes nothing from anybody. It reports each published
+// at all. This page takes nothing from anybody. It reports each published
 // round cost on its source date, without claiming a complete current menu.
 export const metadata: Metadata = {
   title: SPOONS_VALUE_PAGE_TITLE,
@@ -44,15 +43,17 @@ export const metadata: Metadata = {
       "Every UK Wetherspoon ranked by what a tenner actually buys, with the round beside each pub.",
     type: "website",
     url: SPOONS_VALUE_ROUTE,
+    images: [{ url: "/og.png?v=20260715-coral", width: 1200, height: 630, alt: "PUBMAXX nightlife map and planner" }],
   },
   twitter: {
     card: "summary_large_image",
+    images: ["/og.png?v=20260715-coral"],
     title: SPOONS_VALUE_PAGE_TITLE,
     description: "Every UK Wetherspoon ranked by what a tenner actually buys.",
   },
 };
 
-export default async function SpoonsValuePage() {
+export default async function SpoonsValuePage({ searchParams }: { searchParams?: Promise<{ cut?: string; q?: string }> } = {}) {
   // Per-request CSP nonce (proxy.ts) for the JSON-LD block, as every other
   // JsonLd call site passes: see components/seo/JsonLd.tsx for why a data
   // block takes one.
@@ -77,6 +78,9 @@ export default async function SpoonsValuePage() {
   const { pack, modalMilliunits } = read;
   const rows = pack.rows.map(toTableRow);
   const cuts = spoonsValueCuts(rows);
+  const params = await searchParams;
+  const cut = cuts.find((option) => option.id === params?.cut)?.id ?? "all";
+  const query = typeof params?.q === "string" ? params.q : "";
   const best = rows[0];
   const worst = rows.at(-1);
   const pinned = rows.filter((row) => row.venueId).length;
@@ -135,7 +139,7 @@ export default async function SpoonsValuePage() {
             Prices may have changed.
             {" "}<Link<string> prefetch={false} href={SPOONS_VALUE_MAP_HREF}>Open the Spoons map</Link>
           </p>
-          <SpoonsValueTable rows={rows} cuts={cuts} />
+          <SpoonsValueTable rows={rows} cuts={cuts} cut={cut} query={query} />
 
           <SpoonsValueHistogram rows={rows} />
 

@@ -15,14 +15,8 @@ vi.mock("next/link", () => ({
 vi.mock("next/navigation", () => ({
   usePathname: () => "/plan",
   useSearchParams: () => new URLSearchParams(location.search),
-  useRouter: () => ({
-    back: () => undefined,
-    forward: () => undefined,
-    refresh: () => undefined,
-    push: navigation.push,
-    replace: () => undefined,
-    prefetch: () => Promise.resolve(),
-  }),
+  useRouter: () => ({ back: () => undefined, forward: () => undefined, refresh: () => undefined,
+    push: navigation.push, replace: () => undefined, prefetch: () => Promise.resolve() }),
 }));
 const navigation = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("@/lib/planSignIn", async (original) => ({ ...await original<typeof import("@/lib/planSignIn")>(), openPlanSignIn: navigation.push }));
@@ -32,6 +26,11 @@ const authFixture = vi.hoisted(() => ({
   identityResolved: true,
   providerAuthState: "signed-out" as "signed-out" | "unavailable",
 }));
+vi.mock("@/lib/authClient", async (original) => (await import("./helpers/planComposerHarness")).composerAuthClientMock(await original<typeof import("@/lib/authClient")>(), () => !!authFixture.user));
+vi.mock("@/lib/abortableDelay", async (original) => (await import("./helpers/planComposerHarness")).composerDelayMock(await original<typeof import("@/lib/abortableDelay")>()));
+vi.mock("@/lib/authedFetch", async (original) => (await import("./helpers/planComposerHarness")).composerAuthMocks(
+  await original<typeof import("@/lib/authedFetch")>(), () => ({ signedIn: !!authFixture.user, identityResolved: authFixture.identityResolved }),
+));
 vi.mock("@/components/auth/AuthProvider", () => ({
   useAuth: () => ({ ...authFixture, session: null, loading: false }),
 }));

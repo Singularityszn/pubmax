@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { storeThemeChoice } from "./helpers/themeClock";
 
 import { openPlanSuggestions } from "./helpers/planDescribeFirst";
@@ -313,6 +314,45 @@ test.describe("the lock fields at 1440px", () => {
 // emulated touch alone leaves the page reading (hover: hover).
 test.describe("the stop cards under a thumb", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("the generated crawl keeps hand-picked stops through a reload", async ({ page }, testInfo) => {
+    await storeThemeChoice(page, "light");
+    await installAuthDoubles(page);
+    await seedSignedIn(page, "A");
+    await sortARoute(page);
+    await page.getByRole("button", { name: "Edit stops", exact: true }).tap();
+    await page.getByRole("button", { name: "Remove The Bohemia", exact: true }).tap();
+    await expect(page.locator(".planOwnCrawl__summary")).toContainText("£12.20");
+
+    await page.getByRole("button", { name: "Swap The Elephant Inn", exact: true }).tap();
+    await page.getByRole("searchbox", { name: "Find a replacement pub" }).fill("The Oxford Arms");
+    await page.getByRole("button", { name: "Swap to The Oxford Arms", exact: true }).tap();
+    await page.getByRole("searchbox", { name: "Find a pub" }).fill("The Black Heart");
+    await page.getByRole("button", { name: "Add The Black Heart", exact: true }).tap();
+    await page.getByRole("link", { name: "The Black Heart", exact: true }).press("Alt+ArrowUp");
+
+    const order = ["Arnos Arms", "The Black Heart", "The Oxford Arms"];
+    await expect(page.locator(".planStop__name")).toHaveText(order);
+    await page.getByRole("textbox", { name: "Your name" }).fill("Crawl host");
+    await page.reload();
+
+    await expect(page.locator(".planStop__name")).toHaveText(order);
+    await expect(page.getByRole("button", { name: "Save crawl", exact: true })).toBeEnabled();
+    await expect(page.locator(".planComposer__routeStale")).toHaveCount(0);
+    await expect(page.getByText("Recovered a route that needs refreshing before it can be locked.")).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath("after-generated-crawl.png"), fullPage: true });
+    await expect(page.getByRole("link", { name: "You", exact: true }).first()).toBeVisible();
+    const created = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === "/api/plans" && response.request().method() === "POST");
+    await page.getByRole("button", { name: "Save crawl", exact: true }).tap();
+    const response = await created;
+    expect(response.status()).toBe(201);
+    expect(response.request().postDataJSON().context).toMatchObject({
+      nightArea: "clapham", groupSize: 4, budget: "value", stopCount: order.length,
+    });
+    const { plan } = await response.json() as { plan: { stops: Array<{ venueName: string }> } };
+    expect(plan.stops.map(({ venueName }) => venueName)).toEqual(order);
+  });
 
   async function touchPage(page: Page, prepare = sortARoute) {
     const cdp = await page.context().newCDPSession(page);

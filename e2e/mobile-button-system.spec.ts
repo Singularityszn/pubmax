@@ -1,4 +1,4 @@
-import { expectMobileMapShellReady } from "./helpers/mobileMapShell";
+import { expectMobileMapShellReady, mobileMapShellControl } from "./helpers/mobileMapShell";
 import { expect, test, type Page } from "@playwright/test";
 
 import type { OverviewFoldKey } from "@/lib/venueOverviewFolds";
@@ -27,7 +27,7 @@ for (const width of [390, 1440]) {
         await page.goto(route);
         if (route === "/pal") {
           await page.getByRole("button", { name: /Meet your Pub Pal/i }).click();
-          await expect(page.getByRole("heading", { name: "Before you start" })).toBeVisible();
+          await expect(page.getByRole("heading", { name: "Choose your Pub Pal" })).toBeVisible();
         }
         if (route === "/u/you") {
           await expect(page.getByRole("button", { name: "Create private Memory", exact: true })).toBeAttached();
@@ -104,14 +104,14 @@ for (const viewport of DEVICES) {
       await page.setViewportSize(viewport);
       await page.emulateMedia({ reducedMotion: "reduce" });
       await setTheme(page, theme);
-      await page.goto("/");
+      await page.goto("/#main");
 
       const heroActions = page.locator(".lpHero .screenActions a");
       await expect(heroActions).toHaveCount(3);
       await expect(page.getByRole("link", { name: LANDING_PRIMARY_NAME }).first()).toBeVisible();
       const quietDoors = page.locator(".lpHero .screenSecondary > a");
       await expect(quietDoors).toHaveCount(2);
-      await expect(quietDoors.nth(0)).toHaveAttribute("href", "/map?log=1");
+      await expect(quietDoors.nth(0)).toHaveAttribute("href", "/map");
       await expect(quietDoors.nth(1)).toHaveAttribute("href", "/near?locate=1");
 
       const actionGeometry = await heroActions.evaluateAll((elements) =>
@@ -133,10 +133,10 @@ for (const viewport of DEVICES) {
       // therefore not a wait for hydration: retry the tap itself until the
       // first onboarding step opens (same idiom as e2e/plan-invite.spec.ts).
       const meetPal = page.getByRole("button", { name: /Meet your Pub Pal/i });
-      const eligibility = page.getByRole("heading", { name: "Before you start" });
+      const firstStep = page.getByRole("heading", { name: "Choose your Pub Pal" });
       await expect(async () => {
         await meetPal.click();
-        await expect(eligibility).toBeVisible({ timeout: 1_000 });
+        await expect(firstStep).toBeVisible({ timeout: 1_000 });
       }).toPass({ timeout: 20_000 });
 
       const palGeometry = await page.evaluate(() => {
@@ -170,7 +170,7 @@ for (const viewport of DEVICES) {
 // the five-tab dock (captain, 1 Nov 2026); this is the rendered proof that
 // nothing floats over the cells a reader sees at rest.
 const RIGHT_CELL_SURFACES = [
-  { route: "/", row: ".lpHuntCityRow" },
+  { route: "/#main", row: ".lpHuntCityRow" },
   // Tonight's soft-plans rows are time-gated; e2e/tonight.spec.ts owns that surface on the quiet night.
   { route: "/today", row: ".todayCardFootRow" },
 ] as const;
@@ -534,7 +534,7 @@ test("768px: the map zoom pair is pressable and the status banner keeps its widt
 const FAMILY_SURFACES = [
   { route: "/today", width: 1440, selector: ".todayTextButton", firstVisitMap: false },
   { route: "/today", width: 390, selector: ".todayTextButton", firstVisitMap: false },
-  { route: "/", width: 390, selector: ".authCompactTrigger", firstVisitMap: false },
+  { route: "/#main", width: 390, selector: ".authCompactTrigger", firstVisitMap: false },
   // London opens on the Fair Pint card. The First visit card runs in every other city.
   {
     route: "/map/manchester",
@@ -542,9 +542,6 @@ const FAMILY_SURFACES = [
     selector: ".mapArrivalCardActions button, .mapVenueKindFilterBtn, .mapToolbarDrinkLaneBtn, .planBtn",
     firstVisitMap: true,
   },
-  { route: "/map/manchester", width: 390, selector: ".exploreMapDock button", firstVisitMap: true },
-  // The narrowest phone: the pair wrapped to two and three lines in halves.
-  { route: "/map/manchester", width: 320, selector: ".exploreMapDock button", firstVisitMap: true },
 ] as const;
 
 for (const surface of FAMILY_SURFACES) {
@@ -612,6 +609,37 @@ for (const surface of FAMILY_SURFACES) {
   });
 }
 
+for (const width of [320, 390]) {
+  test(`${width}px: the Explore dock keeps its search and filters usable`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await setTheme(page, "light");
+    await page.addInitScript(() => localStorage.removeItem("pubmax:map-first-visit-arrival:v1"));
+    await page.goto("/map/manchester");
+
+    const search = await mobileMapShellControl(page, "search");
+    const dock = page.getByRole("region", { name: "Explore controls" });
+    await expect(search).toBeVisible();
+    await expect(dock.locator(".exploreMapSearch")).toHaveCSS("border-top-left-radius", "6px");
+    await expect(search).toHaveCSS("border-top-left-radius", "0px");
+    await expect(search).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+
+    const controls = dock.getByRole("button");
+    const dimensions = await controls.evaluateAll((elements) => elements.map((element) => {
+      const box = element.getBoundingClientRect();
+      return { width: box.width, height: box.height };
+    }));
+    expect(dimensions.length).toBeGreaterThan(1);
+    expect(dimensions.every(({ width: w, height }) => w >= 44 && height >= 44)).toBe(true);
+    const filters = dock.locator(".exploreFilter");
+    await expect(filters.first()).toBeVisible();
+    for (const filter of await filters.all()) {
+      await expect(filter).toHaveCSS("font-weight", "650");
+      await expect(filter).toHaveCSS("text-decoration-line", "none");
+    }
+  });
+}
+
 // The toolbar's Plan control is desktop chrome: a phone plans from its own
 // stack pill, so no phone width may paint a toolbar Plan outside the family
 // measurement above, which runs at 1440.
@@ -651,19 +679,17 @@ for (const width of [390, 1440] as const) {
   });
 }
 
-// (8) /activity at 1440: the sign-in form sat 112px in from the heading it
-// answers (heading x 180, form x 292), because the form's own column centres
-// itself inside the empty state.
-test("1440px: /activity starts its sign-in form on the heading's edge", async ({ page }) => {
+test("1440px: /activity starts its sign-in action on the heading's edge", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await setTheme(page, "light");
   await page.goto("/activity");
-  const form = page.locator(".emptyState .authMagicLink");
-  await expect(form).toBeVisible();
+  const action = page.getByRole("link", { name: "Sign in", exact: true });
+  await expect(action).toHaveAttribute("href", "/login?mode=signin&from=%2Factivity");
+  await expect(action).toBeVisible();
   const delta = await page.evaluate(() => {
     const title = document.querySelector(".emptyState .emptyStateTitle")!.getBoundingClientRect();
-    const field = document.querySelector(".emptyState .authMagicLink")!.getBoundingClientRect();
+    const field = document.querySelector(".emptyState .emptyStateAction")!.getBoundingClientRect();
     return field.left - title.left;
   });
   expect(Math.abs(delta)).toBeLessThanOrEqual(1);

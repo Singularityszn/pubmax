@@ -12,6 +12,8 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { prerequisite, requestUrl } from "./helpers/planComposerHarness";
+
 vi.mock("server-only", () => ({}));
 const saveAccess = vi.hoisted(() => ({ allowed: false }));
 const navigate = vi.hoisted(() => vi.fn());
@@ -43,6 +45,11 @@ vi.mock("next/navigation", () => {
     useSearchParams: () => new URLSearchParams(),
   };
 });
+
+vi.mock("@/lib/abortableDelay", async (original) => (await import("./helpers/planComposerHarness")).composerDelayMock(await original<typeof import("@/lib/abortableDelay")>()));
+vi.mock("@/lib/authedFetch", async (original) => (await import("./helpers/planComposerHarness")).composerAuthMocks(
+  await original<typeof import("@/lib/authedFetch")>(), () => ({ signedIn: false, identityResolved: true }),
+));
 
 // An anonymous viewer whose identity has settled.
 vi.mock("@/components/auth/AuthProvider", async (importOriginal) => {
@@ -105,12 +112,6 @@ let originalGeolocation: PropertyDescriptor | undefined;
 let posts: CapturedPost[] = [];
 let venueIndexReads = 0;
 let unexpectedFetches: string[] = [];
-
-function requestUrl(input: RequestInfo | URL): string {
-  if (typeof input === "string") return input;
-  if (input instanceof URL) return input.href;
-  return input.url;
-}
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -203,11 +204,6 @@ function buttonByText(text: string, scope: ParentNode = document): HTMLButtonEle
   return buttons(scope).find((button) => button.textContent?.trim() === text) ?? null;
 }
 
-function prerequisite<T>(value: T | null | undefined, what: string): T {
-  if (value === null || value === undefined) throw new Error(`Prerequisite failure: ${what} is missing.`);
-  return value;
-}
-
 /** A fresh /plan with nothing to recover: no draft, no ask and no count in the address. */
 function expectFreshPlanState(): void {
   expect(window.location.pathname).toBe("/plan");
@@ -287,7 +283,8 @@ it("saves an unnamed manual crawl using its first pub as the title", async () =>
   vi.stubGlobal("fetch", fetchPlan);
   await mountComposer();
   await press(prerequisite(buttonByText("Build a crawl"), "manual crawl action"));
-  const search = prerequisite(document.querySelector<HTMLInputElement>("#plan-own-crawl-search"), "pub search");
+  await vi.waitFor(() => expect(document.querySelector('input[type="search"]')).not.toBeNull());
+  const search = prerequisite(document.querySelector<HTMLInputElement>('input[type="search"]'), "pub search");
   for (const name of ["The Anchor", "The Crown"]) {
     await typeInto(search, name);
     await press(prerequisite(document.querySelector<HTMLButtonElement>(`[aria-label="Add ${name}"]`), name));
@@ -324,7 +321,8 @@ it("saves the selected pubs in order through Plan creation", async () => {
   vi.stubGlobal("fetch", fetchPlan);
   await mountComposer();
   await press(prerequisite(buttonByText("Build a crawl"), "manual crawl action"));
-  const search = prerequisite(document.querySelector<HTMLInputElement>("#plan-own-crawl-search"), "pub search");
+  await vi.waitFor(() => expect(document.querySelector('input[type="search"]')).not.toBeNull());
+  const search = prerequisite(document.querySelector<HTMLInputElement>('input[type="search"]'), "pub search");
   for (const name of ["The Anchor", "The Crown"]) {
     await typeInto(search, name);
     await press(prerequisite(document.querySelector<HTMLButtonElement>(`[aria-label="Add ${name}"]`), name));

@@ -84,6 +84,8 @@ test("an active Plan starts a Round with its ordered stops", async ({ page }) =>
 
   const route = page.getByRole("region", { name: "The route" });
   await expect(route).toBeVisible();
+  await expect(page.locator(".planRoute__stopsTrack .planSummary__stops > li")).toHaveCount(stops.length);
+  await expect(page.locator(".planCollab")).toBeVisible();
   const collabRailOverlap = await page.evaluate(() => {
     const railRects = Array.from(document.querySelectorAll<HTMLElement>(".planRoute__stopsTrack .planSummary__stops > li"))
       .flatMap((row) => {
@@ -126,7 +128,7 @@ test("an active Plan starts a Round with its ordered stops", async ({ page }) =>
   // The editor opens on the STORED stops in their stored order; the
   // generator's answer only supplies the backups (D02, 5 Sep 2026).
   await page.getByRole("button", { name: "Edit route" }).click();
-  await expect(page.locator(".planSummary__editStops strong")).toHaveText(
+  await expect(page.locator(".planSummary__editor .planStop__name")).toHaveText(
     stops.map((stop) => stop.venueName),
   );
   await page.getByRole("button", { name: "Close editor" }).click();

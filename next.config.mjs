@@ -60,7 +60,7 @@ const ukBaseGeneration =
 // those requests - and every other /data request behind it - paid a Node
 // function. It is a routing rule with no per-request input, so it belongs here:
 // Vercel applies it at the edge and the CDN keeps serving the packs.
-const LEGACY_UK_BASE_GENERATION = "e229e760f3e7a2fd";
+const LEGACY_UK_BASE_GENERATIONS = ["e229e760f3e7a2fd", "ac5c2f9df58b1e55", "ff603943b50329e4", "1312bc897c8c1f9c"];
 
 // The freshness spine reads each dataset's artifact by a path taken from
 // data/freshness_registry.json AT RUNTIME (join(process.cwd(), dataset.artifact)).
@@ -343,12 +343,10 @@ const nextConfig = {
           source: `/${route}/:id`,
           destination: `/pubs/:id?${LEGACY_VENUE_SECTION_PARAM}=${section}`,
         })),
-        ...(ukBaseGeneration ? [
-            {
-              source: `/data/uk_base/packs/${LEGACY_UK_BASE_GENERATION}/:shard(\\d+\\.\\d+_-?\\d+\\.\\d+\\.json)`,
+        ...(ukBaseGeneration ? LEGACY_UK_BASE_GENERATIONS.map((generation) => ({
+              source: `/data/uk_base/packs/${generation}/:shard(\\d+\\.\\d+_-?\\d+\\.\\d+\\.json)`,
               destination: `/data/uk_base/packs/${ukBaseGeneration}/:shard`,
-            },
-          ] : []),
+            })) : []),
       ],
       afterFiles: [],
       fallback: [],
@@ -362,6 +360,9 @@ const nextConfig = {
       // before rendering so service-worker navigation receives one destination.
       ...ledgerAliasRedirects,
       { source: "/index", destination: "/", permanent: true },
+      { source: "/contact", destination: "/help", permanent: true },
+      { source: "/faq", destination: "/help", permanent: true },
+      { source: "/safety", destination: "/help", permanent: true },
       { source: "/map/uk", destination: "/map?uk=1", permanent: true },
       { source: "/map/uk/1", destination: "/map?uk=1", permanent: true },
       { source: "/webmcp", destination: "/pal", permanent: true },

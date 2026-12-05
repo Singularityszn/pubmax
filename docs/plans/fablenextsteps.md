@@ -19,7 +19,7 @@
 - A first price report can mark a venue. It cannot colour a pin until a second independent, fresh report corroborates it.
 - Estimates can never become verified prices, Pint Index observations, history, or publisher claims.
 - No account is required to browse, view the Map, inspect a draft Plan, or view a public Open Crew preview.
-- A verified account and adult assertion are required for Social host and join actions.
+- Social host and join actions use the [Social account rules](../rules/lib-identity-accounts-and-sessions.md#everybody-who-joins-is-taken-to-be-an-adult-on-one-recorded-tap).
 - Social is live by default. Set `PUBMAX_SOCIAL_FRIENDS_LAUNCH=0` only for a full emergency rollback; Social then stays in static preview and its reads and writes are unavailable.
 - Do not add LangChain, LangGraph, Langfuse, Sentry, or Depot without evidence that PostHog, Vercel, Supabase, and the existing trace adapter leave a measured gap.
 - Do not add a database table unless a named task requires it and an existing table or event cannot carry the contract safely.
@@ -242,7 +242,7 @@ Production evidence:
 
 Status: **LIVE BY DEFAULT, ROLLBACK-GATED**
 
-- Verified Social access boundary and adult assertion.
+- The [Social account rules](../rules/lib-identity-accounts-and-sessions.md#everybody-who-joins-is-taken-to-be-an-adult-on-one-recorded-tap) govern access.
 - Social Posts, media, privacy, moderation, interactions, reports, and audit tables.
 - Open Crew visibility selection.
 - Open Crew host join-request queue with accept and decline.

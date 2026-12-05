@@ -50,7 +50,7 @@ for (const control of [
       if (control.name === "More pages") {
         await expect(page.getByRole("menu", { name: control.result, exact: true })).toBeVisible();
       } else if (control.result === "pal-setup") {
-        await expect(page.getByRole("checkbox", { name: /18 or over/ })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Choose your Pub Pal" })).toBeVisible();
       } else if (control.result === "near-patch") {
         await expect(page.getByRole("heading", { name: "Cheapest listed around Soho" })).toBeVisible();
       } else if (control.result === "train-area") {

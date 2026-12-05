@@ -23,7 +23,6 @@ vi.mock("@/lib/socialAccessServer", async (importOriginal) => {
   const { profileStore } = await import("@/lib/profileStore");
   const dependencies: import("@/lib/socialAccessServer").SocialAccessServerDependencies = {
     friendsLaunchEnabled: true,
-    now: () => new Date(Date.UTC(2026, 9, 30, 21, 0, 0)),
     verifySupabaseSession: async (request?: Request) => {
       const userId = request?.headers.get("x-test-auth-user") ?? "";
       return userId ? { status: "verified", userId } : { status: "absent" };
