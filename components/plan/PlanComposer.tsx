@@ -126,6 +126,12 @@ import {
 } from "@/lib/planningIntent";
 import {
   composerCreatePayload,
+  COMPOSER_OWNERSHIP_CHANGED,
+  assertComposerOwnership,
+  composerAcceptanceStorage,
+  ownsAcceptance,
+  readComposerAcceptanceRecords,
+  type ComposerRequestOwner,
   clearPersistedPlanDrafts,
   composerLockErrorFromResponse,
   lockRefusal,
@@ -777,74 +783,7 @@ export function parsePlanRouteDraft(raw: string | null): StoredRouteDraft | null
   }
 }
 
-const COMPOSER_OWNERSHIP_CHANGED = "The saved planning request changed. Reload the plan before continuing.";
-
-function assertComposerOwnership(owned: boolean): void {
-  if (!owned) throw new Error(COMPOSER_OWNERSHIP_CHANGED);
-}
-
 type ComposerDraftPair = { v1: string | null; v2: string | null };
-type ComposerRequestOwner = {
-  identity: ComposerHydration["acceptedAnchor"];
-  session: Record<string, string | null | undefined> | null;
-  local: Record<string, string | null | undefined> | null;
-};
-
-function readComposerAcceptanceRecords(): Omit<ComposerRequestOwner, "identity"> {
-  function read(storage: Storage | null, keys: string[]): Record<string, string | null | undefined> | null {
-    if (!storage) return null;
-    return Object.fromEntries(keys.map((key) => {
-      try { return [key, storage.getItem(key)]; } catch { return [key, undefined]; }
-    }));
-  }
-  return {
-    session: read(safeSessionStorage(), [PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, PLANNING_INTENT_STORAGE_KEY]),
-    local: read(safeLocalStorage(), [PLAN_INTAKE_STORAGE_KEY, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY]),
-  };
-}
-
-function ownsAcceptance(owner: ComposerRequestOwner | null, pendingIntent?: string): boolean {
-  if (!owner) return true;
-  const current = readComposerAcceptanceRecords();
-  const rawIntent = current.session?.[PLANNING_INTENT_STORAGE_KEY];
-  const intent = rawIntent ? parsePlanningIntent(rawIntent) : null;
-  if (intent && owner.identity && rawIntent !== pendingIntent) {
-    const anchor = owner.identity;
-    if (anchor.venueId !== intent.acceptedVenueId || anchor.source !== intent.source
-      || anchor.cityId !== intent.cityId || anchor.startsAt !== intent.startsAt
-      || anchor.expiresAt !== intent.expiresAt
-      || JSON.stringify(anchor.acceptedArea) !== JSON.stringify(intent.acceptedArea)) return false;
-  }
-  return (["session", "local"] as const).every((scope) => {
-    const expected = owner[scope];
-    const stored = current[scope];
-    return expected === null || stored !== null
-      && Object.entries(expected).every(([key, value]) => stored[key] === value);
-  });
-}
-
-function composerAcceptanceStorage(
-  storage: Storage | null,
-  owner: ComposerRequestOwner | null,
-  scope: "session" | "local",
-): Storage | null {
-  if (!storage || !owner) return storage;
-  function write(key: string, value: string | null) {
-    if (!ownsAcceptance(owner)) throw new Error(COMPOSER_OWNERSHIP_CHANGED);
-    if (value === null) storage!.removeItem(key);
-    else storage!.setItem(key, value);
-    const expected = owner![scope];
-    if (expected && Object.hasOwn(expected, key) && storage!.getItem(key) === value) expected[key] = value;
-  }
-  return {
-    getItem: (key) => storage.getItem(key),
-    setItem: (key, value) => write(key, value),
-    removeItem: (key) => write(key, null),
-    key: (index) => storage.key(index),
-    get length() { return storage.length; },
-    clear: () => { throw new Error("Clear individual planning records instead."); },
-  };
-}
 type ComposerGeneratedRelease = {
   operationKey: string;
   provisionalSavedAt: string;
@@ -3180,13 +3119,13 @@ function PlanComposerForm({
     if (!canPersist || activityRef.current !== "idle" || !pendingEvent || !owner?.session || !session) return;
     if (owner.session[PLANNING_INTENT_STORAGE_KEY] !== pendingEvent) return;
     if (!parsePlanningIntent(pendingEvent) || !ownsAcceptance(owner, pendingEvent)) {
-      setDraftSaveMessage("This suggestion changed. Reopen Plan to see the latest draft.");
+      setError("This suggestion changed. Reopen Plan to see the latest draft.");
       return;
     }
     if (add && !canAddEvent) return;
     settlePlanningIntent("dismissed", { storage: session });
     if (readComposerAcceptanceRecords().session?.[PLANNING_INTENT_STORAGE_KEY] !== null) {
-      setDraftSaveMessage("We could not save that choice. Try again.");
+      setError("We could not save that choice. Try again.");
       return;
     }
     owner.session[PLANNING_INTENT_STORAGE_KEY] = null;

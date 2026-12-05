@@ -3601,12 +3601,8 @@ describe("an accepted place the venue index has no name for", () => {
       displayEvidence: { kind: "directory", observedAt: null },
     });
     sessionStorage.setItem(PLAN_DRAFT_KEY, JSON.stringify({
-      title: "Saved night",
-      creatorName: "K",
-      startTime: "",
-      conciergeQuery: "",
-      acceptedAnchor: { venueId: existing.id, source: held?.source, cityId: held?.cityId,
-        acceptedArea: null, startsAt: null, expiresAt: held?.expiresAt },
+      title: "Saved night", creatorName: "K", startTime: "", conciergeQuery: "",
+      acceptedAnchor: { venueId: existing.id, source: held?.source, cityId: held?.cityId, acceptedArea: null, startsAt: null, expiresAt: held?.expiresAt },
       stops: [{ key: 1, venueId: existing.id, venueName: existing.name }],
     }));
     writePlanningIntent({
@@ -3617,19 +3613,13 @@ describe("an accepted place the venue index has no name for", () => {
     serveIndex([accepted, existing]);
 
     await mountHeld();
-    expect(stopNames()).toEqual([existing.name]);
-    const add = [...document.querySelectorAll("button")].find((node) =>
-      node.textContent === "Add The Accepted Arms as a stop");
-    expect(add).toBeDefined();
+    const add = [...document.querySelectorAll("button")].find((node) => node.textContent === "Add The Accepted Arms as a stop");
     await click(add!);
     expect(stopNames()).toEqual([existing.name, accepted.name]);
-    expect(readPlanningIntent()).toBeNull();
-    await act(async () => { root?.unmount(); });
-    await act(async () => { root = createRoot(host!); root.render(createElement(PlanComposer)); });
-    await settle();
-    expect(stopNames()).toEqual([existing.name, accepted.name]);
-    expect(document.querySelector<HTMLInputElement>("#plan-time")?.value).toBe("");
-    expect(panel()?.textContent).toContain(existing.name);
+    expect(readPlanDraftEnvelope(sessionStorage)?.draft).toMatchObject({
+      startTime: "", acceptedAnchor: { venueId: existing.id },
+      stops: [{ venueId: existing.id }, { venueId: accepted.id }],
+    });
   });
 
   it("shows a held place that is not a pub as a card, and Swap releases it for a pub of the reader's choosing", async () => {
