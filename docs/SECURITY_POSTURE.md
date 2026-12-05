@@ -59,6 +59,32 @@ paths.
 
 ---
 
+### Invite and Capability Codes: Leagues and Plan Invites
+
+**Risk:** A league invite code and a Plan invite link are capabilities. Knowing one is access. The only defences are the size of the code space, the join rate limits and the scope of what a code opens.
+
+**League invite codes:**
+- **Format:** 8 characters from `INVITE_CODE_ALPHABET` in `lib/leagueInvite.ts`. That is 32 symbols with no 0, O, 1 or I. The space is 32^8 = 2^40, about 1.1 x 10^12 codes. `lib/leagues.server.ts` draws each character with `crypto.randomInt`. The `leagues_invite_code_check` constraint in migration 0239 holds the shape.
+- **Storage:** Plaintext in `public.leagues.invite_code`, on purpose. Every member is shown the code to pass on. The table is service-role only, with RLS on and no browser grant.
+- **Join limit:** `app/api/leagues/join/route.ts` allows 10 attempts per 10 minutes per verified account, through `leagueDoor` in `lib/leagueHttp.server.ts`. A signed-out caller gets 401. One account can make about 1,440 guesses a day. With 10,000 live leagues, one account needs about 200 years on average for one hit.
+- **Limiter outage:** If the durable limiter cannot answer, `lib/pintDrops.ts` falls back to 3 attempts per window per server instance. `RATE_LIMIT_STRICT=1` refuses instead.
+- **Blast radius:** One league only. A joiner sees the board: member handles, points and the district map. Blocks, mutes and private profiles still apply. The board does not disclose auth user ids or profile ids. A league holds at most 20 members and one account joins at most 10.
+- **Repair:** The owner can issue a new code (`POST /api/leagues/[id]/code`). The old code stops working at once.
+
+**Plan invite links (#3597):**
+- **Format:** A 64-character hex token. `lib/planCollaborationStore.ts` derives it on the server, with 256 bits of output.
+- **Storage:** Never plaintext. The app stores a salted SHA-256 digest (`PLAN_INVITE_TOKEN_SALT`). Migration 0279 then HMACs that digest with a 32-byte salt in `pubmax_private.plan_invite_salt`, which no API role can read.
+- **Join limit:** 30 requests per minute per IP on the invite, redeem, rotate and RSVP routes. RSVPs also have a per-submitter limit and a per-token limit.
+- **Blast radius:** One Plan only. A link expires at the Plan's end or after its TTL (5 minutes to 7 days), whichever comes first. The host can rotate it, and the old link stops working.
+
+**Tests:** `__tests__/permissionMatrixEffective.test.ts` ("private leagues (0239)") proves that an unknown code gets 404 `INVALID_CODE` and changes nothing. `__tests__/leaguesMigrationEffective.test.ts` proves the code shape and the membership limits. `__tests__/leagueInvites.test.ts` covers the 429 path of the shared league door. `__tests__/planInviteHardening.test.ts` proves that the IP limit runs before the invite lookup. `__tests__/planInvitePrivateSaltMigrationEffective.test.ts` proves the salted storage. No test pins the numbers 10 per 10 minutes on the league join route.
+
+**Rule:** Do not shrink the alphabet, the code length, the token length or a join rate limit, and do not store a Plan invite token unhashed, without updating this section and its math.
+
+**Decision:** Accepted. The code space and the per-account limit make guessing impractical, and a leak exposes one league or one Plan.
+
+---
+
 ### CSP `style-src 'unsafe-inline'`
 
 **Risk:** Content-Security-Policy allows `style-src 'unsafe-inline'`. This is required because MapLibre GL injects inline styles at runtime (canvas controls, marker positioning). An XSS vulnerability could inject arbitrary CSS.
