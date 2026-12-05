@@ -1,5 +1,7 @@
 import type { Route } from "next";
 import { enabledCityContainingPoint } from "@/lib/cities";
+import { haversineKm } from "@/lib/haversine";
+import type { UkBasePub } from "@/lib/ukBasePubs";
 import {
   displayUkPlaceName,
   isPublishableUkPlaceName,
@@ -41,6 +43,19 @@ export type UkPlaceMapArrival = {
 };
 
 export const UK_PLACE_MAP_ZOOM = 12.5;
+
+/** About the ground a phone shows at UK_PLACE_MAP_ZOOM. */
+const UK_PLACE_PRICE_RADIUS_KM = 4;
+
+/**
+ * Whether the arrival note may say the place has no prices: the pubs around
+ * the place are loaded and none of them carries a listed price.
+ */
+export function ukPlaceArrivalHasNoPrices(arrival: UkPlaceMapArrival, pubs: readonly UkBasePub[]): boolean {
+  const centre: [number, number] = [arrival.lng, arrival.lat];
+  const nearby = pubs.filter((pub) => haversineKm(centre, [pub.lng, pub.lat]) <= UK_PLACE_PRICE_RADIUS_KM);
+  return nearby.length > 0 && nearby.every((pub) => !pub.listedPint);
+}
 
 const UK_LNG_MIN = -8.7;
 const UK_LNG_MAX = 1.9;

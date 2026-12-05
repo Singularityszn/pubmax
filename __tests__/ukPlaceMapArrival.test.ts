@@ -12,7 +12,6 @@ import { CITIES } from "@/lib/cities";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import {
   parseUkPlaceMapArrival,
-  ukPlaceArrivalHasNoPrices,
   ukPlaceMapView,
 } from "@/lib/ukPlaceSearch";
 
@@ -102,7 +101,7 @@ describe("UK place map arrival", () => {
       id, name: id, address: "", lat, lng, curatedVenueId: "", kind: "pub", ...(listedPint ? { listedPint } : {}),
     });
     const banner = (pubs: UkBasePub[]) => renderToStaticMarkup(
-      createElement(UkPlaceArrivalBanner, { arrival: sheffield, noPricesNearby: ukPlaceArrivalHasNoPrices(sheffield, pubs) }),
+      createElement(UkPlaceArrivalBanner, { arrival: sheffield, pubs }),
     );
     const unpriced = pub("venue-uk-n1", 53.381, -1.47);
     const priced = pub("venue-uk-n2", 53.383, -1.475, [550, "2026-11-20"]);
