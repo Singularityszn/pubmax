@@ -302,7 +302,7 @@ it("lets a message-only account turn Plan alerts off", async () => {
     followerFailure.mockRestore();
   }
   expect((await PATCH(new Request(URL_BASE, { method: "PATCH", headers, body: JSON.stringify({ optOut: true }) }))).status).toBe(200);
-  expect(await memoryMessageNotificationStore.planAlertTargets(user)).toEqual([]);
+  expect(await memoryMessageNotificationStore.planAlertsOff(user)).toBe(true);
 });
 
 it("keeps consent independent of device registration and removal", async () => {
