@@ -131,6 +131,9 @@ export async function registerNativePushWithPermissionRequest(
 }
 
 const ACCOUNT_PUSH_KINDS: ReadonlySet<unknown> = new Set(["message", "follow", "host_rsvp", "plan_update", "crew_join_request", "crew_invitation"]);
+// Android's tray reports a delivered alert's tag (its thread id) and not its
+// data, so each account alert is also known by the thread id it is sent with.
+const ACCOUNT_PUSH_TAG = /^(?:follows|plans|(?:message|host-rsvp|crew|crew-invite):.*)$/;
 
 /** Without a conversation, clears every account alert, as on sign-out. */
 export async function clearDeliveredNativeMessagePush(signal: AbortSignal, conversationId?: string): Promise<void> {
@@ -140,7 +143,7 @@ export async function clearDeliveredNativeMessagePush(signal: AbortSignal, conve
   const { notifications } = await PushNotifications.getDeliveredNotifications();
   const messages = notifications.filter(item => conversationId
     ? item.tag === `message:${conversationId}` || item.data?.url === `/messages/${encodeURIComponent(conversationId)}`
-    : ACCOUNT_PUSH_KINDS.has(item.data?.kind) || item.tag?.startsWith("message:"));
+    : ACCOUNT_PUSH_KINDS.has(item.data?.kind) || (typeof item.tag === "string" && ACCOUNT_PUSH_TAG.test(item.tag)));
   if (!signal.aborted && messages.length) await PushNotifications.removeDeliveredNotifications({ notifications: messages });
 }
 

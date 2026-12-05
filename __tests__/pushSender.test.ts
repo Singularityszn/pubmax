@@ -361,6 +361,32 @@ it("delivers a proposal decision through the migration 0282 read before 0298 is 
   }
 });
 
+it("reaches only Plan alert devices before the opt-out exists, and nobody when its read fails", async () => {
+  const created = await memoryPlanStore.create({ title: "Plan", startTime: new Date(Date.now() + 3600000).toISOString(), creatorName: "Host", stops: [{ venueId: "pub", venueName: "Pub", position: 0 }] });
+  if (!created.ok) throw new Error("Plan setup failed");
+  const id = created.plan.plan.id;
+  __setMemoryPlanOwnerUserId(id, "unread-host");
+  const joined = await memoryPlanStore.join(id, "Guest", { userId: "unread-guest", collaborationAuthorized: true });
+  if (!joined.ok) throw new Error("Guest setup failed");
+  await memoryPushTokenStore.writePlanOwner({ token: "unread-plan-device", platform: "android" }, "unread-guest", 1, undefined, undefined, 0);
+  await memoryMessageNotificationStore.savePreferences("unread-guest", { enabled: true, preview: false });
+  await memoryMessageNotificationStore.saveToken("unread-guest", "ios:0bad1", "10000000-0000-4000-8000-000000000008", 1);
+  const change = { planId: id, reason: "start_changed" as const, title: "Host", body: "Start moved" };
+  const optOuts = vi.spyOn(memoryMessageNotificationStore, "planAlertOptOuts");
+  try {
+    optOuts.mockResolvedValueOnce(null);
+    sendMock.mockClear();
+    expect((await notifyPlanUpdate(change, async ids => ids)).targeted).toBe(1);
+    expect(sendMock.mock.calls[0]?.[0]).toEqual(["unread-plan-device"]);
+    optOuts.mockRejectedValueOnce(new Error("preferences unavailable"));
+    sendMock.mockClear();
+    expect((await notifyPlanUpdate(change, async ids => ids)).targeted).toBe(0);
+    expect(sendMock).not.toHaveBeenCalled();
+  } finally {
+    optOuts.mockRestore();
+  }
+});
+
 it("reads the Plan alert opt-out once for a whole Plan", async () => {
   const created = await memoryPlanStore.create({ title: "Plan", startTime: new Date(Date.now() + 3600000).toISOString(), creatorName: "Host", stops: [{ venueId: "pub", venueName: "Pub", position: 0 }] });
   if (!created.ok) throw new Error("Plan setup failed");
