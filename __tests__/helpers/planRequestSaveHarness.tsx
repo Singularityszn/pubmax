@@ -293,12 +293,6 @@ export const TIME_EDITS = [
   { from: "evening", input: START, daypart: "get_home", window: null, output: START },
 ] as const;
 
-// A blocked store takes the same path for every edit, so it runs once with a
-// window and once without one. The restored start differs only for those two.
-export const BLOCKED_TIME_EDITS = [
-  { ...TIME_EDITS[0], blocked: "session" }, { ...TIME_EDITS[0], blocked: "route" }, { ...TIME_EDITS[6], blocked: "session" },
-] as const;
-
 export function generatedProofFixture(stopCount: 1 | 3 = 1) {
   const payload = btoa(JSON.stringify({ v: 1, expiresAt: T0 + CLIENT_PROOF_LIFETIME }));
   return {
@@ -433,6 +427,8 @@ export function rejectSessionRecordWrites(keys: string[]): void {
 export const cosmeticContextChoices = [
   { id: "area", value: "piccadilly-soho", context: { nightArea: "piccadilly-soho" } },
   { id: "time", value: "late_night", context: { daypart: "late_night" } },
+  { id: "time", value: "daytime", context: { daypart: "daytime" } },
+  { id: "time", value: "get_home", context: { daypart: "get_home" } },
   { id: "group", value: "work", context: { partyType: "work" } },
   { id: "people", value: "6", context: { groupSize: 6 } },
   { id: "people", value: "", context: { groupSize: null } },

@@ -47,7 +47,7 @@ import { PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY } from "@/lib/planRouteDr
 import { transferGeneratedRouteToDraft } from "@/lib/mapRouteTransfer";
 import { parsePlanGenerationIntake } from "@/lib/planGenerationIntake";
 import { reconcilePlanContext } from "@/lib/planGenerationContext";
-import { registerPlanSaveSuite, BLOCKED_TIME_EDITS, GENERATED, START, T0, TIME_EDITS, blockStorageWrites, competingProof, confirmFreshAsk, editInput, editTuneControl, fetchMock, generateFromDescription, generateWithServerContext, mountComposer, newProof, oldProof, openTune, pinClock, reconciledGenerationContext, regenerate, rejectRouteWrites, remountComposer, saveRoute, seedCurrentRouteBeforeFailedGeneration, seedStaleRoute, seedTimedRoute, seedTuneRoute, sortAgainFromTune } from "./helpers/planRequestSaveHarness";
+import { registerPlanSaveSuite, GENERATED, START, T0, TIME_EDITS, blockStorageWrites, competingProof, confirmFreshAsk, editInput, editTuneControl, fetchMock, generateFromDescription, generateWithServerContext, mountComposer, newProof, oldProof, openTune, pinClock, reconciledGenerationContext, regenerate, rejectRouteWrites, remountComposer, saveRoute, seedCurrentRouteBeforeFailedGeneration, seedStaleRoute, seedTimedRoute, seedTuneRoute, sortAgainFromTune } from "./helpers/planRequestSaveHarness";
 
 registerPlanSaveSuite(authSeedFixture);
 
@@ -431,6 +431,7 @@ it("retains an explicit Tune budget edit after restoring paired route records", 
 it.each([
   { id: "area", value: "piccadilly-soho", context: { nightArea: "piccadilly-soho" } },
   { id: "time", value: "late_night", context: { daypart: "late_night" } },
+  { id: "time", value: "daytime", context: { daypart: "daytime" } },
   { id: "group", value: "work", context: { partyType: "work" } },
   { id: "people", value: "6", context: { groupSize: 6 } },
   { id: "people", value: "", context: { groupSize: null } },
@@ -586,6 +587,7 @@ it("gives a fresh confirmed URL Ask priority over recovered Tune authority", asy
 it.each([
   { id: "area", value: "piccadilly-soho" },
   { id: "time", value: "daytime" },
+  { id: "time", value: "get_home" },
   { id: "group", value: "solo" },
   { id: "people", value: "6" },
   { id: "people", value: "" },
@@ -712,7 +714,8 @@ it("sends a valid time window when Tune changes an earlier exact evening to Late
   expect(reconcilePlanContext(request.query ?? "", request.context, parsed.value, new Date(T0)).context.daypart).toBe("late_night");
 });
 
-it.each([...TIME_EDITS.map((edit) => ({ ...edit, blocked: "none" as const })), ...BLOCKED_TIME_EDITS])(
+it.each(TIME_EDITS.flatMap((edit) => (edit.window ? ["none", "session", "route"] as const : ["none", "session"] as const)
+  .map((blocked) => ({ ...edit, blocked }))))(
   "keeps $from $input coherent with Tune $daypart when $blocked writes fail",
   async ({ from, input, daypart, window, output, blocked }) => {
     const advance = pinClock();
