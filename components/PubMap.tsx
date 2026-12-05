@@ -5318,7 +5318,7 @@ export default function PubMap({
       filters={filters}
       phonePlanArea={phonePlanArea}
       mapDisplayName={mapDisplayName}
-      onExit={exitPlanning}
+      onExit={mobileViewport ? () => setPlannerSheetSnap("peek") : exitPlanning}
       phone={{
         crawls: cityCuratedCrawls,
         onLoadCrawl: loadCuratedCrawl,
