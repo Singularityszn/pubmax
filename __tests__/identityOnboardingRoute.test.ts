@@ -247,19 +247,25 @@ describe("/api/identity/onboarding", () => {
     });
   });
 
-  it("ignores a date of birth sent with a details save", async () => {
+  it("lets the owner set, change and clear a private date of birth", async () => {
     authState.userId = "user-1";
     await POST(request("POST", { handle: "night_person" }));
-
-    const saved = await PATCH(
-      request("PATCH", { dateOfBirth: "2015-02-03", fullName: "Night Person" }),
-    );
-    expect(saved.status).toBe(200);
-    expect(await saved.json()).toEqual({
-      complete: true,
-      handle: "night_person",
-      fullName: "Night Person",
-    });
+    for (const dateOfBirth of ["2015-02-03", "1990-01-01"]) {
+      const saved = await PATCH(request("PATCH", { dateOfBirth }));
+      expect(saved.status).toBe(200);
+      expect(await saved.json()).toMatchObject({ dateOfBirth });
+      expect(await (await GET(request())).json()).toMatchObject({ dateOfBirth });
+    }
+    const unchanged = await PATCH(request("PATCH", { fullName: "Night Person" }));
+    expect(await unchanged.json()).toMatchObject({ dateOfBirth: "1990-01-01" });
+    for (const dateOfBirth of ["2023-02-29", "9999-01-01", null]) {
+      const invalid = await PATCH(request("PATCH", { dateOfBirth }));
+      expect(invalid.status).toBe(400);
+    }
+    const cleared = await PATCH(request("PATCH", { dateOfBirth: "" }));
+    expect(cleared.status).toBe(200);
+    expect(await cleared.json()).not.toHaveProperty("dateOfBirth");
+    expect(await (await GET(request())).json()).not.toHaveProperty("dateOfBirth");
   });
 
   it("lets a claim-path account with no identity row save details with no date of birth", async () => {

@@ -65,7 +65,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   <a id="handle-setup"></a>
 
-  Account setup asks a new account for an available public handle. [Plan sign-in](#plan-sign-in) requires this step before the planner opens. Select **Claim handle** or use the keyboard submit action. You can add private details later under **Private account details** in your profile.
+  Account setup asks a new account for an available public handle. [Plan sign-in](#plan-sign-in) requires this step before the planner opens. Select **Claim handle** or use the keyboard submit action. You can add private details later under **Private account details** in your profile. Your date of birth is optional. You can add, change or clear it. It stays private and never changes access.
 
   When email sign-in is available, you can select its button before you enter an address. An empty or invalid submission shows an error without sending a link.
 
@@ -1005,3 +1005,4 @@ time, so a change needs a fresh deployment.
 ### Walking-route refund rollout
 
 See the [walking-route refund prerequisites and rollback](docs/SOFT_LAUNCH_RUNBOOK.md#walking-route-refunds) before production rollout.
+

@@ -13,6 +13,7 @@ import {
 type PrivateIdentityLoadResult =
   | {
       status: "ready";
+      dateOfBirth: string;
       fullName: string;
       sex: "" | PrivateIdentitySex;
       gender: "" | PrivateIdentityGender;
@@ -33,6 +34,7 @@ export async function loadPrivateIdentity(
       request,
     );
     const body = (await response.json().catch(() => ({}))) as {
+      dateOfBirth?: unknown;
       fullName?: unknown;
       sex?: unknown;
       gender?: unknown;
@@ -50,6 +52,7 @@ export async function loadPrivateIdentity(
     }
     return {
       status: "ready",
+      dateOfBirth: typeof body.dateOfBirth === "string" ? body.dateOfBirth : "",
       fullName: typeof body.fullName === "string" ? body.fullName : "",
       sex:
         typeof body.sex === "string" &&
