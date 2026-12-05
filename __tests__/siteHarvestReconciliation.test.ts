@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { normalizeUkPriceBundleDrinkLabel } from "@/lib/bundleDrinkFields";
 import { defined } from "@/__tests__/helpers/defined";
-import { latestAuditedBundle, ledgerSiteHarvestRows, type BundleReconciliation } from "@/__tests__/helpers/siteHarvestBundleAudit";
+import { expectRegionHarvestRows, latestAuditedBundle, ledgerSiteHarvestRows, type BundleReconciliation } from "@/__tests__/helpers/siteHarvestBundleAudit";
 import {
   normalizeSiteHarvestLedgerRow,
   parseSiteHarvestLedgerText,
@@ -598,7 +598,7 @@ describe("site-harvest withdrawal reconciliation", () => {
     ).toHaveLength(1);
   });
 
-  it("accounts for each later publication without replacing the historical ledger", () => {
+  it("accounts for each later publication without replacing the historical ledger", async () => {
     const lines = ledgerText.trimEnd().split("\n");
     // One row per line, so the rows parsed from a prefix of lines are that prefix of `rows`.
     expect(lines).toHaveLength(rows.length);
@@ -648,6 +648,7 @@ describe("site-harvest withdrawal reconciliation", () => {
       ? withdrawal.currentBundle : latest?.currentBundle;
     const bundleText = readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8");
     const bundleRows = JSON.parse(bundleText) as Array<{ lane: string; sourceUrl: string | null; observedAt: string }>;
+    await expectRegionHarvestRows(bundleRows);
     const latestBundle = latestAuditedBundle(reconciliation.bundleReconciliations, reconciliation.laterPublications.length,
       reconciliation.bundleWithdrawals?.length ?? 0, latest?.currentLedger, priorBundle, bundleText);
     // Only the site-harvest count is this audit's to hold. The modelled

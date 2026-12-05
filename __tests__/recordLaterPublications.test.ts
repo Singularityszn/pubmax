@@ -394,6 +394,14 @@ describe("saved publication replay ledger preservation", () => {
         const bundle = JSON.parse(readFileSync(join(root, "public/data/uk_prices/rows.json"), "utf8"));
         expect(bundle.find((row: { drinkLabel: string }) => row.drinkLabel === "Negroni").priceGbp)
           .toBe(observedAt.startsWith("2026-11-23") ? 15 : 12);
+        if (observedAt.startsWith("2026-11-23")) {
+          const reportPath = join(root, "data/uk_prices/site_harvest_reconciliation.json");
+          const recorded = readFileSync(reportPath, "utf8");
+          writeFileSync(join(root, "data/uk_prices/london_scrape.jsonl"), `${JSON.stringify({ ...region, priceGbp: 16 })}\n`);
+          const stale = runScript("scripts/harvest/uk-prices/record-later-publications.mjs");
+          expect(stale.status).toBe(1);
+          expect(readFileSync(reportPath, "utf8")).toBe(recorded);
+        }
       } finally {
         rmSync(root, { recursive: true, force: true });
       }

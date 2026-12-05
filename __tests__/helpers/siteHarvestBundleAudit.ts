@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { expect } from "vitest";
-import { regionHarvestBundleRowTest } from "../../scripts/build_uk_price_bundle.mjs";
+import { collectRows, regionHarvestBundleRowTest } from "../../scripts/build_uk_price_bundle.mjs";
 
 type Bundle = { rowCount: number; siteHarvestRows: number };
 type Ledger = { sha256: string; rowCount: number; rowIdentitySetSha256: string };
@@ -40,4 +40,13 @@ type BundleRow = { lane: string; sourceUrl?: string | null; observedAt?: string 
 export function ledgerSiteHarvestRows<Row extends BundleRow>(rows: readonly Row[]): Row[] {
   const fromRegionPack = regionHarvestBundleRowTest();
   return rows.filter((row) => row.lane === "site-harvest" && !fromRegionPack(row));
+}
+
+export async function expectRegionHarvestRows(rows: readonly BundleRow[]): Promise<void> {
+  const fromRegionPack = regionHarvestBundleRowTest();
+  const selected = await collectRows({}, new Date().toISOString());
+  const identities = (items: readonly BundleRow[]) => items.filter(fromRegionPack)
+    .map((row) => JSON.stringify(Object.fromEntries(Object.entries(row).sort(([a], [b]) => a.localeCompare(b)))))
+    .sort();
+  expect(identities(rows)).toEqual(identities(selected.rows));
 }

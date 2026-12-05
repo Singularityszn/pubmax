@@ -469,8 +469,8 @@ function reconcileRecordedBundle(report, head) {
       if (bundleRowSupersedes(row, selected.get(key))) selected.set(key, row);
     },
   });
-  const ledgerIdentities = new Set([...selected.values()].filter((row) => !fromRegionPack(row)).map(identity));
-  for (const row of siteRows) {
+  const ledgerIdentities = new Set([...selected.values()].map(identity));
+  for (const row of bundle.filter((row) => row.lane === "site-harvest")) {
     if (!ledgerIdentities.delete(identity(row))) {
       throw new Error("site-harvest bundle contains a row without a matching ledger identity");
     }
