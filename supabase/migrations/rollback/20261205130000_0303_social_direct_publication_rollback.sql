@@ -919,4 +919,67 @@ as $$
     );
 $$;
 
+create or replace function public.read_social_report_queue_admin(p_staff_role_id uuid, p_limit integer)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare v_staff public.private_social_staff_roles;
+begin
+  if p_limit is null or p_limit < 1 or p_limit > 50 then raise exception 'invalid queue size'; end if;
+  select * into v_staff from public.private_social_staff_roles
+  where id = p_staff_role_id and active and revoked_at is null and role = 'moderator';
+  if v_staff.id is null then raise exception 'staff required'; end if;
+  return coalesce((
+    select jsonb_agg(item.row_obj order by item.urgent desc, item.created_at, item.id)
+    from (
+      select
+        report.id,
+        report.created_at,
+        report.reason in ('threat', 'doxxing') as urgent,
+        jsonb_build_object(
+          'reportId', report.id,
+          'kind', report.content_kind,
+          'contentId', report.content_id,
+          'reason', report.reason,
+          'state', report.state,
+          'createdAt', to_char(report.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+          'reporterHandle', reporter.handle,
+          'targetProfileId', target.profile_id,
+          'targetHandle', target_profile.handle,
+          'targetAccountState', target_account.ownership_state,
+          'excerpt', target.excerpt
+        ) as row_obj
+      from public.social_content_reports report
+      join public.profiles reporter on reporter.id = report.reporter_profile_id
+      left join lateral (
+        select post.author_profile_id as profile_id, left(post.body, 280) as excerpt
+        from public.social_posts post
+        where report.content_kind = 'post' and post.id = report.content_id
+        union all
+        select comment.author_profile_id, left(comment.body, 280)
+        from public.social_comments comment
+        where report.content_kind = 'comment' and comment.id = report.content_id
+        union all
+        select quote.author_profile_id, left(quote.body, 280)
+        from public.social_quotes quote
+        where report.content_kind = 'quote' and quote.id = report.content_id
+        union all
+        select profile.id, null::text
+        from public.profiles profile
+        where report.content_kind = 'profile' and profile.id = report.content_id
+        limit 1
+      ) target on true
+      left join public.profiles target_profile on target_profile.id = target.profile_id
+      left join public.private_social_accounts target_account on target_account.profile_id = target.profile_id
+      where report.state in ('queued', 'reviewing')
+      order by report.reason in ('threat', 'doxxing') desc, report.created_at, report.id
+      limit p_limit
+    ) item
+  ), '[]'::jsonb);
+end;
+$$;
+
 commit;
