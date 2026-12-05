@@ -106,7 +106,8 @@ export function listedMenuDrinkFor(
     // The serving must be STATED as the measure the choice names. Wine reads
     // 175 ml rows only; a row with no stated size is size not stated.
     if (measure !== null && measureFromServingSize(row.servingSize) !== measure) continue;
-    const key = rowKey("", row.drinkName, row.category, row.servingSize);
+    const serving = measureFromServingSize(row.servingSize) ?? row.servingSize?.toLowerCase().replace(/\s+/g, "");
+    const key = rowKey("", row.drinkName, row.category, serving);
     const current = newest.get(key);
     if (!current || observationOrderOf(row.observedAt) > observationOrderOf(current.observedAt)) newest.set(key, row);
   }

@@ -192,14 +192,14 @@ describe("the round forecast", () => {
       menuRow({ priceGbp: 4, servingSize: "175 ml", lane: "demo" }),
       menuRow({ priceGbp: 5, servingSize: "175ml", observedAt: LONG_AGO }),
       menuRow({ priceGbp: 8.2, servingSize: "175ml" }),
-      menuRow({ priceGbp: 7.9, servingSize: "175 ml" }),
+      menuRow({ drinkName: "House red", priceGbp: 7.9, servingSize: "175 ml" }),
     ];
     expect(listedMenuDrinkFor(rows, "wine")?.priceGbp).toBe(7.9);
   });
 
   it("uses the newest observation of each drink and serving before comparing prices", () => {
     const older = menuRow({ priceGbp: 5, servingSize: "175ml", observedAt: LONG_AGO });
-    const newer = menuRow({ priceGbp: 8, servingSize: "175ml" });
+    const newer = menuRow({ priceGbp: 8, servingSize: "175 ml" });
     for (const rows of [[older, newer], [newer, older]]) {
       const pub = venue({ priceUpdates: { drink: rows, food: [] } });
       expect(stopRound(pub, [{ id: "m", name: "Ali", usualDrink: "wine" }]).listedTotalPence).toBe(800);
