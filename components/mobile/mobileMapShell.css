@@ -366,8 +366,8 @@ html:has(.appShell) {
   .mobileMapCredits a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
   /* Near me leads on place, not on weight or the accent: coral belongs to the
-     one primary alone (design judgement 2026-08-01, finding 2.1). It wears the same quiet surface as the bar and the drink
-     chip: the raised panel, a hairline edge and the tight map shadow. */
+     one primary alone (design judgement 2026-08-01, finding 2.1). It wears the
+     chrome's liquid glass (app/glass.css). */
   .mobileMapLocateFab {
     position: relative;
     flex: 0 0 auto;
@@ -378,11 +378,13 @@ html:has(.appShell) {
     place-items: center;
     width: var(--map-corner-locate-size);
     height: var(--map-corner-locate-size);
-    border: 1px solid var(--hairline);
+    border: 1px solid var(--glass-edge);
     border-radius: 50%;
-    background: var(--color-surface-raised);
+    background: var(--glass-fill);
     color: var(--color-text);
-    box-shadow: var(--map-overlay-shadow-tight);
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
     pointer-events: auto;
     cursor: pointer;
   }
@@ -541,8 +543,8 @@ html:has(.appShell) {
     /* Prefix first, standard last: the minifier keeps only the LAST of the
        pair, so the other order shipped this sheet with a dead `-webkit-` alias
        and no blur at all (see the same note on `.mapDrawer` in globals.css). */
-    -webkit-backdrop-filter: blur(20px) saturate(1.08);
-    backdrop-filter: blur(20px) saturate(1.08);
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
     overflow: hidden;
     contain: layout paint;
     /* Override the legacy .mapDrawer bottom-sheet transform (globals.css @768:
