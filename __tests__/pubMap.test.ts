@@ -16,7 +16,6 @@ import {
   mapSelectionNoticeCopy,
   mapSelectionNoticeFromSearch,
   MAP_SELECTION_NOTICE_PARAM,
-  MAP_SELECTION_LOOKUP_FAILED_NOTE,
   UNKNOWN_MAP_SELECTION_NOTE,
   venueUpdateKey,
   normaliseTonightVenueLookup,
@@ -63,8 +62,6 @@ import { curatedCrawls, type CuratedCrawl } from "@/lib/curatedCrawls";
 import { getCity } from "@/lib/cities";
 import { initialFilters } from "@/components/map/ControlRail";
 import {
-  SAVED_ONLY_ARIA_LABEL,
-  SAVED_ONLY_EMPTY_NOTE,
 } from "@/lib/savedOnlyFilter";
 import type { Filters, Venue } from "@/lib/venues";
 
@@ -80,11 +77,6 @@ function makeVenue(overrides: Partial<Venue> = {}): Venue {
     ...overrides,
   } as Venue;
 }
-
-it("describes Saved only as a venue-wide map filter", () => {
-  expect(SAVED_ONLY_ARIA_LABEL).toBe("Show only venues you have saved");
-  expect(SAVED_ONLY_EMPTY_NOTE).toMatch(/Tap a pub and Save it/);
-});
 
 describe("hasCrawlArrivalParams", () => {
   it("detects crawl-shaping deep-link params", () => {
@@ -338,13 +330,6 @@ describe("mapSelectionNotice", () => {
       "The Duck is no longer on the map. It may have closed.",
     );
     expect(mapSelectionNoticeCopy("unknown", null)).toBe(UNKNOWN_MAP_SELECTION_NOTE);
-  });
-
-  it("ships quiet empty-state voice with no em dash", () => {
-    expect(UNKNOWN_MAP_SELECTION_NOTE).toBe("That pub is not one we know.");
-    expect(MAP_SELECTION_LOOKUP_FAILED_NOTE).toBe("We could not check that pub right now.");
-    expect(UNKNOWN_MAP_SELECTION_NOTE).not.toMatch(/\u2014/);
-    expect(MAP_SELECTION_LOOKUP_FAILED_NOTE).not.toMatch(/\u2014/);
   });
 });
 

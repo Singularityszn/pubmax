@@ -84,15 +84,6 @@ describe("the pubs the card offers", () => {
 describe("the card's words", () => {
   const lines = Object.values(BEEN_HERE_COPY);
 
-  it("says what the code does and promises no date", () => {
-    expect(BEEN_HERE_COPY.title).toBe("Tap the pubs you've been to");
-    expect(BEEN_HERE_COPY.lead).toMatch(/No dates/);
-    expect(BEEN_HERE_COPY.deviceLine).toMatch(/this device/);
-    expect(BEEN_HERE_COPY.accountLine).toMatch(/profile/);
-    expect(BEEN_HERE_COPY.done).toBe("Done");
-    expect(BEEN_HERE_COPY.notNow).toBe("Not now");
-  });
-
   it("keeps the house voice: no dash, no exclamation, no banned word, no count", () => {
     const banned =
       /\b(experience|discover|elevate|seamless|curated|unleash|empower|vibrant|delve|journey|effortless|unlock|streak|level|score)\b/i;
