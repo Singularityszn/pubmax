@@ -135,12 +135,14 @@ describe("the phone browser's pre-render entry decision", () => {
 });
 
 describe("the native shell's pre-render entry decision", () => {
-  it("routes a fresh install from the lightweight entry document with a handoff", () => {
-    const { replaced, session, local } = runEntryInit({ pathname: "/app-entry" });
-    expect(replaced).toEqual([ONBOARDING_PATH]);
-    expect(session.getItem(NATIVE_FIRST_RUN_HANDOFF_KEY)).toMatch(/^\d+$/);
+  it.each(["/", "/app-entry"])("opens London Explore on a fresh native launch from %s", (pathname) => {
+    const { replaced, session, local } = runEntryInit({ pathname });
+
+    expect(replaced).toEqual(["/map#explore"]);
+    expect(session.getItem(SESSION_ENTRY_CONSUMED_KEY)).toBe("1");
+    expect(session.getItem(NATIVE_FIRST_RUN_HANDOFF_KEY)).toBeNull();
     expect(local.getItem(NATIVE_FIRST_RUN_DONE_KEY)).toBeNull();
-    expect(local.getItem(NATIVE_FIRST_RUN_STEP_KEY)).toBe("london");
+    expect(local.getItem(NATIVE_FIRST_RUN_STEP_KEY)).toBeNull();
   });
 
   it("opens Explore on a returning app-entry boot even if the session stamp survives", () => {
@@ -167,7 +169,7 @@ describe("the native shell's pre-render entry decision", () => {
     const { replaced, local } = runEntryInit({
       pathname: "/app-entry", local: { [PREFERRED_CITY_KEY]: stored },
     });
-    expect(replaced).toEqual(["/onboarding"]);
+    expect(replaced).toEqual(["/map#explore"]);
     expect(local.getItem(NATIVE_FIRST_RUN_DONE_KEY)).toBeNull();
     expect(runEntryInit({
       pathname: "/app-entry",
@@ -238,28 +240,6 @@ describe("the native shell's pre-render entry decision", () => {
     });
 
     expect(replaced).toEqual([]);
-  });
-
-  it("takes the genuine first run to onboarding, with its eligibility already issued", () => {
-    // A GENUINE FIRST LAUNCH IS THE ONE LAUNCH THE READER JUDGES THE APP ON,
-    // and it was the launch that still painted the landing page first. Measured
-    // on the iPhone 17 Pro simulator against a local production build on
-    // 7 September 2026: the landing painted at 2951ms and the first-run screen
-    // replaced it at 4403ms (docs/proof/mobile-shells-refresh/).
-    //
-    // The branch is decidable here after all. It needs `readPreferredCity()`
-    // to answer null, and with NO stored city value at all that answer is null
-    // under every possible enabled-city table — so this reads the ABSENCE of
-    // the key, never its contents, and forks no table.
-    const { replaced, session, local } = runEntryInit({ local: {} });
-
-    expect(replaced).toEqual([ONBOARDING_PATH]);
-    expect(session.getItem(SESSION_ENTRY_CONSUMED_KEY)).toBe("1");
-    // The onboarding route is guarded by a session handoff, so the script has
-    // to issue the same eligibility AppEntryRoute would have issued.
-    expect(session.getItem(NATIVE_FIRST_RUN_HANDOFF_KEY)).toMatch(/^\d+$/);
-    expect(local.getItem(NATIVE_FIRST_RUN_DONE_KEY)).toBeNull();
-    expect(local.getItem(NATIVE_FIRST_RUN_STEP_KEY)).toBe("london");
   });
 
   it("uses the same canonical entry bytes for inline root and external app-entry boots", () => {

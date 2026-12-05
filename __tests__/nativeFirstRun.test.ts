@@ -35,14 +35,14 @@ describe("shouldRouteNativeFirstRun", () => {
     ).toBe(false);
   });
 
-  it("routes on a genuine first native launch with no city preference", () => {
+  it("opens without onboarding on a fresh native launch", () => {
     expect(
       shouldRouteNativeFirstRun({
         isNative: true,
         alreadyRouted: false,
         hasCityPreference: false,
       }),
-    ).toBe(true);
+    ).toBe(false);
   });
 
   it("does not route again once it has already fired", () => {
