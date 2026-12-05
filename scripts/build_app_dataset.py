@@ -322,10 +322,6 @@ def assemble_records(
                 "pint_position_for_pub": first_nonblank(
                     values(preferred, "pint_position_for_pub")
                 ),
-                "phone_number": first_nonblank(
-                    values(preferred, "phone_number")
-                ),
-                "email": first_nonblank(values(preferred, "email")),
                 "website": first_nonblank(values(preferred, "website")),
                 "booking_link": first_nonblank(
                     values(preferred, "booking_link")

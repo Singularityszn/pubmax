@@ -72,12 +72,9 @@ export async function GET(
   // rather than an empty answer.
   const priceUpdates = await venuePriceUpdatesFor(venueMenuLookupKeys(venue));
 
-  // THE CONTACT CONTRACT IS THE ONLY CONTACT ON THE WIRE. The source rows hold
-  // four free-text columns nobody validated, and one of them shipped
-  // "\u{1F310} https://www.lsesu.com/social/three-tuns/" as a phone number
-  // (finding F03). `venueContacts` publishes a field only when the value parses
-  // as the thing its column claims to be, and the raw columns are stripped here
-  // so no caller can build a `tel:` out of one behind our back.
+  // THE CONTACT CONTRACT IS THE ONLY CONTACT ON THE WIRE. `venueContacts`
+  // publishes a field only when the value parses as the thing it claims to be,
+  // and the raw columns are stripped here so no caller reads an unchecked one.
   const contacts = venueContacts(venue);
   // THE STATUS IS THE ONLY AMENITY ANSWER ON THE WIRE. The ten amenity columns
   // carry yes-shaped values and blanks over 3,760 rows, so `Venue.amenities`
@@ -140,7 +137,7 @@ export async function GET(
 }
 
 /**
- * The four free-text columns nobody validated. Named once, so the strip and the
+ * The two free-text contact columns nobody validated. Named once, so the strip and the
  * `Omit` below cannot drift apart.
  *
  * The row's other free-text URLs (`pub_url`, `constructed_pub_url`,
@@ -151,7 +148,7 @@ export async function GET(
  * allow-list in `lib/venueImageHosts.server.ts`. Stripping them would take the
  * pub's own menu link off the sheet.
  */
-const RAW_CONTACT_COLUMNS = ["phone_number", "email", "website", "booking_link"] as const;
+const RAW_CONTACT_COLUMNS = ["website", "booking_link"] as const;
 
 /**
  * One source row with its contact columns removed. They are duplicated by the

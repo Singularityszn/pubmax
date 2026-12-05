@@ -90,8 +90,6 @@ function main() {
       borough_urls: "",
       pub_key: createHash("sha1").update(key).digest("hex").slice(0, 12),
       pint_position_for_pub: "1",
-      phone_number: "",
-      email: "",
       website: "",
       booking_link: "",
       image_url: "",

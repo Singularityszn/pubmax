@@ -49,8 +49,6 @@ function venue(): Venue {
         scraped_at_values: "2026-09-20T11:15:56+00:00",
         constructed_pub_url: "",
         borough_urls: "",
-        phone_number: "",
-        email: "",
         website: "",
         booking_link: "",
         image_url: "",

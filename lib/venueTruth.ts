@@ -19,7 +19,7 @@
 // Each of those is one of the distinctions below, published the wrong way round.
 
 import { haversineKm } from "@/lib/haversine";
-import { firstHttp, firstHttps, isHttpUrl } from "@/lib/httpUrl";
+import { firstHttp, firstHttps } from "@/lib/httpUrl";
 
 /* ------------------------------------------------------------------ *
  * The distinctions, named once                                        *
@@ -94,15 +94,12 @@ export type VenueContactContract = {
   phoneHref: string | null;
   /** The venue's own site, https preferred, or null. */
   websiteHref: string | null;
-  /** `mailto:` href, or null. */
-  emailHref: string | null;
   /** A table-booking page, or null. Never a search link: lib/venueExternalActions owns that fallback. */
   bookingHref: string | null;
 };
 
 export type VenueContactSource = {
   phone?: string | null;
-  email?: string | null;
   website?: string | null;
   bookingLink?: string | null;
 };
@@ -131,14 +128,6 @@ export function parsePhoneNumber(raw: string | null | undefined): string | null 
   return `${plus}${digits}`;
 }
 
-/** An email address, or null. One `@`, no spaces, a dotted domain. */
-export function parseEmailAddress(raw: string | null | undefined): string | null {
-  const value = String(raw ?? "").trim().replace(/^mailto:/i, "").trim();
-  if (!value || /\s/.test(value)) return null;
-  if (!/^[^@]+@[^@]+\.[^@.]{2,}$/.test(value)) return null;
-  return value;
-}
-
 /**
  * The sanitized contact contract for one venue. Takes raw column values, so the
  * caller may hand it a grouped venue or a single source row without either
@@ -146,23 +135,14 @@ export function parseEmailAddress(raw: string | null | undefined): string | null
  */
 export function venueContactContract(source: VenueContactSource): VenueContactContract {
   const phoneNumber = parsePhoneNumber(source.phone);
-  const email = parseEmailAddress(source.email);
   const website = firstHttps(source.website ?? "") || firstHttp(source.website ?? "");
   const booking = firstHttps(source.bookingLink ?? "") || firstHttp(source.bookingLink ?? "");
   return {
     phoneNumber,
     phoneHref: phoneNumber ? `tel:${phoneNumber}` : null,
     websiteHref: website || null,
-    emailHref: email ? `mailto:${email}` : null,
     bookingHref: booking || null,
   };
-}
-
-/** Whether a raw value is safe to publish as a contact of its own column's kind. */
-export function contactValueIsPublishable(kind: "phone" | "email" | "url", raw: string): boolean {
-  if (kind === "phone") return parsePhoneNumber(raw) !== null;
-  if (kind === "email") return parseEmailAddress(raw) !== null;
-  return isHttpUrl(raw.trim());
 }
 
 /* ------------------------------------------------------------------ *

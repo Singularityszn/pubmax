@@ -68,8 +68,6 @@ function price(pubUrl: string): VenuePrice {
     pub_url: pubUrl,
     constructed_pub_url: "",
     borough_urls: "",
-    phone_number: "",
-    email: "",
     website: "",
     booking_link: "",
     image_url: "",

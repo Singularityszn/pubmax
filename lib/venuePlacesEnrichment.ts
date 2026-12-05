@@ -15,7 +15,7 @@ export function applyPlacesEnrichment(venue: Venue, record: PlacesEnrichmentReco
   const contacts = venueContactContract({
     phone: usablePlacesObservation(record.nationalPhoneNumber, now) && typeof record.nationalPhoneNumber.value === "string"
       ? record.nationalPhoneNumber.value : existing.phoneNumber,
-    website, email: existing.emailHref, bookingLink: existing.bookingHref,
+    website, bookingLink: existing.bookingHref,
   });
   if (!contacts.phoneNumber) {
     contacts.phoneNumber = existing.phoneNumber;

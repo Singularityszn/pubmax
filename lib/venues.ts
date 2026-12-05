@@ -58,7 +58,6 @@ import type { VenueMenuCategoryTile } from "@/lib/venueMenuEnrichment";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 import {
   amenityStatusFromValues,
-  contactValueIsPublishable,
   derivedAmenityStatus,
   venueContactContract,
   type AmenityStatus,
@@ -105,8 +104,6 @@ export type VenuePrice = {
   pub_url: string;
   constructed_pub_url: string;
   borough_urls: string;
-  phone_number: string;
-  email: string;
   website: string;
   booking_link: string;
   image_url: string;
@@ -563,39 +560,16 @@ function amenityBooleansFromStatus(status: VenueAmenityStatus): Venue["amenities
 
 /**
  * The sanitized contacts for one venue. Prefers a contract already stamped on
- * the record (the API stamps one and strips the raw columns), otherwise reads
- * the source rows. A phone column holding anything but a telephone number
- * answers null here, so no reader can build a `tel:` from it.
+ * the record: the Places overlay stamps one with the pub's phone number, and the
+ * API stamps one and strips the raw columns. Otherwise the record holds only a
+ * website and a booking page, because the bundled rows are a public file and
+ * carry no phone number or email address.
  */
 export function venueContacts(
-  venue: Pick<Venue, "website" | "bookingLink"> & {
-    contacts?: VenueContactContract;
-    prices?: readonly VenuePrice[];
-  },
+  venue: Pick<Venue, "website" | "bookingLink"> & { contacts?: VenueContactContract },
 ): VenueContactContract {
   if (venue.contacts) return venue.contacts;
-  const rows = venue.prices ?? [];
-  // THE FIRST VALUE THAT PARSES, not the first non-blank one. A pub's rows are
-  // one pub, and 478 of the 852 pubs holding any phone value at all lead with
-  // something that is not a number ("\u{1F310} https://…", "\u{1F37D} Food
-  // available"); six of them carry a clean, dialable number in a later row, and
-  // taking the first non-blank value threw it away and answered null. Nothing
-  // is loosened: `venueContactContract` still refuses whatever it is handed
-  // unless the value parses as the thing its column claims to be.
-  return venueContactContract({
-    phone: rows.map((row) => row.phone_number).find(contactPhoneParses) ?? "",
-    email: rows.map((row) => row.email).find(contactEmailParses) ?? "",
-    website: venue.website,
-    bookingLink: venue.bookingLink,
-  });
-}
-
-function contactPhoneParses(value: string | null | undefined): boolean {
-  return contactValueIsPublishable("phone", String(value ?? ""));
-}
-
-function contactEmailParses(value: string | null | undefined): boolean {
-  return contactValueIsPublishable("email", String(value ?? ""));
+  return venueContactContract({ website: venue.website, bookingLink: venue.bookingLink });
 }
 
 function truthyFlag(value: string): boolean {

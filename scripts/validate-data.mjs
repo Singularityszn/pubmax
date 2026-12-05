@@ -385,6 +385,7 @@ const LAT_MAX = 51.72;
 // A healthy pint dataset is ~3k rows; anything well below that means the export
 // truncated. Fail hard so we never ship a gutted map.
 const PINT_ROW_FLOOR = 2500;
+const PRIVATE_CONTACT_COLUMNS = ["email", "phone_number"];
 // Venue-count floors are MINIMUMS, not targets. The D1 canonicalization step
 // (scripts/canonicalize_venue_dataset.mjs) collapses duplicate identities of
 // the same physical pub across dataset lineages, so the London venue count
@@ -1121,6 +1122,11 @@ function validatePintPrices() {
     }
     if (typeof row.pub_name !== "string" || row.pub_name.length === 0) {
       errs.add(`${where}: missing/empty pub_name`);
+    }
+    for (const column of PRIVATE_CONTACT_COLUMNS) {
+      if (Object.hasOwn(row, column)) {
+        errs.add(`${where} (${row.pub_name}): carries "${column}", and a public file holds no email or phone number`);
+      }
     }
     for (const error of priceSupersededErrors(row)) {
       errs.add(`${where} (${row.pub_name}): ${error}`);

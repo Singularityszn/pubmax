@@ -172,11 +172,9 @@ export const TABLE_REQUEST_FREE_LINE =
 export const TABLE_REQUEST_SENT_LINE =
   "Sent to the pub. They reply to you, not to us. A reply is not promised.";
 export const TABLE_REQUEST_NOT_SENT_LINE = "PUBMAXX did not send this.";
-export const TABLE_REQUEST_EMAIL_FALLBACK_LINE =
-  "Email the pub yourself. The message is written for you.";
 export const TABLE_REQUEST_PHONE_FALLBACK_LINE = "Ring the pub and ask. Your request is below.";
 export const TABLE_REQUEST_NO_CONTACT_LINE =
-  "We have no published email or phone for this pub, so ask at the bar.";
+  "We have no phone number for this pub, so ask at the bar.";
 export const TABLE_REQUEST_OPERATOR_HEADING = "Table requests";
 
 // ── Validation ───────────────────────────────────────────────────────────────
@@ -366,21 +364,6 @@ export function tableRequestOperatorEmail(
       .map((line) => `<p style="margin:0 0 12px;font-family:Arial,sans-serif;font-size:15px;line-height:1.4">${escapeHtml(line)}</p>`)
       .join(""),
   };
-}
-
-/**
- * The person's own prefilled email to the pub's published address. Built in
- * the browser from the venue record, and sent by the person, never by us.
- */
-export function tableRequestMailtoHref(
-  pubEmailHref: string,
-  venueName: string,
-  request: MessageInput,
-): string {
-  const address = pubEmailHref.replace(/^mailto:/i, "");
-  const subject = encodeURIComponent(tableRequestSubject(venueName, request));
-  const body = encodeURIComponent(tableRequestLines(venueName, request).join("\n\n"));
-  return `mailto:${address}?subject=${subject}&body=${body}`;
 }
 
 /** The days the date field offers: today through the last day a request may ask for. */

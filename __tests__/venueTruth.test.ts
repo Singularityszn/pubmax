@@ -16,11 +16,9 @@ import {
   amenityStatusFromValue,
   amenityStatusFromValues,
   areaClaimLabel,
-  contactValueIsPublishable,
   derivedAmenityStatus,
   getInConfidence,
   getInMayClaimLikely,
-  parseEmailAddress,
   parsePhoneNumber,
   venueAreaClaim,
   venueContactContract,
@@ -91,35 +89,12 @@ describe("contacts: a column is published only when it parses", () => {
     expect(contract.phoneHref).toBe("tel:02071234567");
   });
 
-  const EMAIL_CASES: Array<[raw: string, expected: string | null]> = [
-    ["bar@example.com", "bar@example.com"],
-    ["mailto:bar@example.com", "bar@example.com"],
-    ["bar@example", null],
-    ["not an email", null],
-    ["two@@example.com", null],
-    ["", null],
-  ];
-  it.each(EMAIL_CASES)("reads %s as an address or refuses it", (raw, expected) => {
-    expect(parseEmailAddress(raw)).toBe(expected);
-    expect(venueContactContract({ email: raw }).emailHref).toBe(
-      expected === null ? null : `mailto:${expected}`,
-    );
-  });
-
   it("prefers https for a site and refuses a non-URL", () => {
     expect(venueContactContract({ website: "https://pub.example" }).websiteHref).toBe(
       "https://pub.example",
     );
     expect(venueContactContract({ website: "pub.example" }).websiteHref).toBeNull();
     expect(venueContactContract({ bookingLink: "" }).bookingHref).toBeNull();
-  });
-
-  it("answers whether one raw value may be published as its own kind", () => {
-    expect(contactValueIsPublishable("phone", "020 7123 4567")).toBe(true);
-    expect(contactValueIsPublishable("phone", "https://example.com")).toBe(false);
-    expect(contactValueIsPublishable("email", "bar@example.com")).toBe(true);
-    expect(contactValueIsPublishable("url", "https://example.com")).toBe(true);
-    expect(contactValueIsPublishable("url", "020 7123 4567")).toBe(false);
   });
 });
 

@@ -29,7 +29,6 @@ import {
   type ContributionGateStatus,
 } from "@/lib/contributionGateStatus";
 import {
-  TABLE_REQUEST_EMAIL_FALLBACK_LINE,
   TABLE_REQUEST_FREE_LINE,
   TABLE_REQUEST_MAX_PARTY,
   TABLE_REQUEST_MIN_PARTY,
@@ -40,7 +39,6 @@ import {
   TABLE_REQUEST_SENT_LINE,
   tableRequestDateBounds,
   tableRequestLines,
-  tableRequestMailtoHref,
   parseTableRequestPartySize,
   validateTableRequest,
   type TableRequestContactKind,
@@ -85,14 +83,7 @@ function NotSent({ venue, request }: { venue: Venue; request: TableRequestFields
       <p className="tableRequestOutcomeLead" role="status">
         {TABLE_REQUEST_NOT_SENT_LINE}
       </p>
-      {contacts.emailHref ? (
-        <>
-          <p className="tableRequestHint">{TABLE_REQUEST_EMAIL_FALLBACK_LINE}</p>
-          <Button asChild variant="primary" className="tableRequestPrimary">
-            <a href={tableRequestMailtoHref(contacts.emailHref, venue.name, request)}>Email {venue.name}</a>
-          </Button>
-        </>
-      ) : contacts.phoneHref ? (
+      {contacts.phoneHref ? (
         <>
           <p className="tableRequestHint">{TABLE_REQUEST_PHONE_FALLBACK_LINE}</p>
           <Button asChild variant="primary" className="tableRequestPrimary">
@@ -102,13 +93,11 @@ function NotSent({ venue, request }: { venue: Venue; request: TableRequestFields
       ) : (
         <p className="tableRequestHint">{TABLE_REQUEST_NO_CONTACT_LINE}</p>
       )}
-      {contacts.emailHref ? null : (
-        <div className="tableRequestScript" aria-label="Your request">
-          {lines.map((line) => (
-            <p key={line}>{line}</p>
-          ))}
-        </div>
-      )}
+      <div className="tableRequestScript" aria-label="Your request">
+        {lines.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+      </div>
     </div>
   );
 }

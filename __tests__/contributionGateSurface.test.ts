@@ -32,7 +32,6 @@ describe("contribution identity gate", () => {
           venueName: "The Crown",
           contacts: {
             bookingHref: "https://thecrown.example/book",
-            emailHref: null,
             phoneHref: null,
             phoneNumber: null,
             websiteHref: null,

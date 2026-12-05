@@ -56,8 +56,6 @@ function priceRow(venueId: string, pintName: string, price: number): VenuePrice 
     scraped_at_values: "2026-07-03",
     constructed_pub_url: "",
     borough_urls: "",
-    phone_number: "",
-    email: "",
     website: "",
     booking_link: "",
     image_url: "",

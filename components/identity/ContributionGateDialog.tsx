@@ -64,15 +64,13 @@ function TableRequestAlternatives({
           <Button variant="secondary" asChild><a href={contacts.bookingHref}>Open {venueName}&apos;s booking page</a></Button>
         </p>
       ) : null}
-      {contacts.emailHref || contacts.phoneHref ? (
+      {contacts.phoneHref ? (
         <p>
           Contact the pub directly:{" "}
-          {contacts.emailHref ? <Button variant="secondary" asChild><a href={contacts.emailHref}>Email {venueName}</a></Button> : null}
-          {contacts.emailHref && contacts.phoneHref ? ", " : null}
-          {contacts.phoneHref ? <Button variant="secondary" asChild><a href={contacts.phoneHref}>Call {venueName}</a></Button> : null}
+          <Button variant="secondary" asChild><a href={contacts.phoneHref}>Call {venueName}</a></Button>
         </p>
       ) : null}
-      {!contacts.bookingHref && !contacts.emailHref && !contacts.phoneHref && contacts.websiteHref ? (
+      {!contacts.bookingHref && !contacts.phoneHref && contacts.websiteHref ? (
         <p>
           <Button variant="secondary" asChild><a href={contacts.websiteHref}>Visit {venueName}&apos;s website</a></Button> for contact details.
         </p>
