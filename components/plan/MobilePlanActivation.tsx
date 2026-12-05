@@ -61,6 +61,7 @@ export function MobilePlanActivation({
   venuesById,
   defaultDrinkSelection,
   onGenerated,
+  onBrowseMap,
 }: {
   cityId: CityId;
   /** Null when no area is crawl-ready, so the reader picks one. */
@@ -68,6 +69,7 @@ export function MobilePlanActivation({
   venuesById?: ReadonlyMap<string, Venue>;
   defaultDrinkSelection?: MapPlanDrinkSelection;
   onGenerated: (plan: GeneratedMobilePlan) => void;
+  onBrowseMap?: () => void;
 }) {
   const { user } = useAuth();
   const areas = getNightAreasForCity(cityId);
@@ -289,7 +291,7 @@ export function MobilePlanActivation({
         <Chip aria-pressed={zeroProof} onClick={() => setZeroProof((current) => !current)}>Alcohol-free</Chip>
       </div>
       <Button type="submit" size="large" className="w-full" disabled={loading} aria-busy={loading}>{loading ? <span className="mobilePlannerIntentPending"><PubmaxxLoadingEmber size={15} />Planning…</span> : "Make a plan"}</Button>
-      {error ? <><p className="mobilePlannerIntentError" role="alert">{error}</p><PlanMapRecoveryLink /></> : null}
+      {error ? <><p className="mobilePlannerIntentError" role="alert">{error}</p><PlanMapRecoveryLink onBrowseMap={onBrowseMap} /></> : null}
       {result ? (
         <div className="mobilePlannerResult" role="status">
           <div className="mobilePlannerConfidence" data-level={result.confidence.level}>
