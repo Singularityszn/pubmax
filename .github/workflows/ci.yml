@@ -59,47 +59,16 @@ jobs:
           echo "passed=$passed" >> "$GITHUB_OUTPUT"
           echo "Merge queue proof for $path at $SHA: $passed"
 
-  review-scope:
-    name: Review scope
-    runs-on: ubuntu-latest
-    timeout-minutes: 11
-    if: github.event_name == 'pull_request' || github.event_name == 'push'
-    steps:
-      - name: Checkout full diff
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-
-      - name: Restore job-local caches
-        uses: ./.github/actions/pubmax-job-local-caches
-
-      - name: Setup Node
-        timeout-minutes: 5
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 22
-
-      - name: Check changed-file scope
-        env:
-          REVIEW_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-          REVIEW_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          REVIEW_TARGET_REF: ${{ github.event.pull_request.base.ref }}
-        # A merged commit on main cannot be rewritten, so only a pull request
-        # reads its CI-step fix commits.
-        run: |
-          args=(--base "$REVIEW_BASE_SHA" --head "$REVIEW_HEAD_SHA")
-          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then args+=(--ci-commits --target "refs/remotes/origin/$REVIEW_TARGET_REF"); fi
-          node scripts/check_review_scope.mjs "${args[@]}"
-
   lint-and-types:
     name: Lint and typecheck
+    # Data validation rides in this job: on its own it took a runner for
+    # under a minute of work. It runs for every change scope.
     needs: [queue-proof]
     if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
     runs-on: >-
       ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
       && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
-    timeout-minutes: 31
+    timeout-minutes: 41
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -136,18 +105,15 @@ jobs:
           echo "Change scope: $scope"
 
       - name: Restore job-local caches
-        if: steps.scope.outputs.scope != 'docs'
         uses: ./.github/actions/pubmax-job-local-caches
 
       - name: Setup Node
-        if: steps.scope.outputs.scope != 'docs'
         timeout-minutes: 5
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
 
       - name: Install dependencies
-        if: steps.scope.outputs.scope != 'docs'
         run: |
           npm ci
           npm run deps:install-scripts
@@ -169,91 +135,35 @@ jobs:
           NODE_OPTIONS: "--max-old-space-size=6144"
         run: npm run typecheck:e2e
 
+      # The bundled datasets and city packs, held to scripts/validate-data.mjs
+      # on every pull request and every push to main. PUBMAX_VERIFY_COMMITTED_DATA=1
+      # skips the rebuild, so the committed packs are checked as they ship. Only
+      # the gitignored venue detail files are generated. These steps run even
+      # when lint failed, so one run reports both.
+      - name: Generate the gitignored venue detail files
+        if: ${{ !cancelled() }}
+        run: npm run build:venue-details
 
-  # The TypeScript 6 check runs in a job of its own, beside lint (captain,
-  # 2 Nov 2026): it took 2:15 to 5:38 on hosted runners, and inside the lint
-  # job it put lint and both compilers end to end on the slowest chain. It is
-  # the bridge compiler Next builds with, over the full tsconfig; `next
-  # typegen` writes the route types it reads. `npx tsc` is TypeScript 7.
-  typecheck-ts6:
-    name: Typecheck (TypeScript 6)
-    needs: [queue-proof]
-    if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
-    timeout-minutes: 16
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          # Two commits: the merge and its base, for the change scope below.
-          fetch-depth: 2
-
-      # CHANGE SCOPE (docs/CI_RUNBOOK.md, "What a pull request runs"). A pull
-      # request is checked out as its merge commit, whose first parent is the
-      # base, so one diff names every file the merge would change. Only every
-      # changed file being docs (docs/**, *.md) or data (data/**/*.json,
-      # public/data/**) makes it "docs" or "data"; anything else, an empty diff
-      # and every event other than a pull request is "code" and runs in full.
-      # The job always runs and reports, so a required check never waits on a
-      # job that was skipped. Every copy of this step is identical
-      # (__tests__/ciChangeScope.test.ts).
-      - name: Classify the change
-        id: scope
+      - name: Validate every bundled dataset
+        if: ${{ !cancelled() }}
         env:
-          EVENT_NAME: ${{ github.event_name }}
-        run: |
-          set -euo pipefail
-          scope=code
-          if [ "$EVENT_NAME" = pull_request ]; then
-            scope="$(git diff --no-renames --name-only HEAD^1 HEAD | awk '
-              NF == 0 { next }
-              /^docs\// || /\.md$/ { docs++; next }
-              /^data\/.*\.json$/ || /^public\/data\// { data++; next }
-              { code++ }
-              END { if (code || !(docs + data)) print "code"; else if (data) print "data"; else print "docs" }')"
-          fi
-          echo "scope=$scope" >> "$GITHUB_OUTPUT"
-          echo "Change scope: $scope"
-
-      - name: Restore job-local caches
-        if: steps.scope.outputs.scope != 'docs'
-        uses: ./.github/actions/pubmax-job-local-caches
-
-      - name: Setup Node
-        if: steps.scope.outputs.scope != 'docs'
-        timeout-minutes: 5
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 22
-
-      - name: Install dependencies
-        if: steps.scope.outputs.scope != 'docs'
-        run: |
-          npm ci
-          npm run deps:install-scripts
-
-      - name: Generate the route types
-        if: steps.scope.outputs.scope != 'docs'
-        run: npx next typegen
-
-      - name: Typecheck (TypeScript 6)
-        if: steps.scope.outputs.scope != 'docs'
-        env:
-          NODE_OPTIONS: "--max-old-space-size=8192"
-        run: node node_modules/typescript/bin/tsc --noEmit
+          PUBMAX_VERIFY_COMMITTED_DATA: "1"
+        run: npm run validate-data
 
   # The production build starts beside lint (captain, 2 Nov 2026): it reads
   # nothing lint makes, and waiting on lint put the two end to end on the
   # slowest chain a pull request waits for. docs/plans/CI_SPEED_PLAN.md.
+  # The review scope check and the TypeScript 6 check ride in this job. Each
+  # was a job of its own, and every job waits for one of the free plan's 20
+  # runners. Together they still finish before the unit shards.
   production-build:
     name: Production build
+    needs: [queue-proof]
+    if: ${{ !cancelled() }}
     runs-on: >-
       ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
       && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
-    timeout-minutes: 28
+    timeout-minutes: 44
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -290,21 +200,55 @@ jobs:
           echo "Change scope: $scope"
 
       - name: Restore job-local caches
-        if: steps.scope.outputs.scope == 'code'
         uses: ./.github/actions/pubmax-job-local-caches
 
       - name: Setup Node
-        if: steps.scope.outputs.scope == 'code'
         timeout-minutes: 5
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
 
+      # REVIEW SCOPE. A merged commit on main cannot be rewritten, so only a
+      # pull request reads its CI-step fix commits. The merge queue does not
+      # run it. It reads the full history and the target branch, so it
+      # fetches every branch here, as `fetch-depth: 0` did.
+      - name: Fetch the full history for the review scope
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        timeout-minutes: 6
+        run: git fetch --no-tags --quiet --unshallow origin '+refs/heads/*:refs/remotes/origin/*'
+
+      - name: Check changed-file scope
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        timeout-minutes: 5
+        env:
+          REVIEW_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          REVIEW_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          REVIEW_TARGET_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          args=(--base "$REVIEW_BASE_SHA" --head "$REVIEW_HEAD_SHA")
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then args+=(--ci-commits --target "refs/remotes/origin/$REVIEW_TARGET_REF"); fi
+          node scripts/check_review_scope.mjs "${args[@]}"
+
       - name: Install dependencies
-        if: steps.scope.outputs.scope == 'code'
+        if: steps.scope.outputs.scope != 'docs'
         run: |
           npm ci
           npm run deps:install-scripts
+
+      # TYPESCRIPT 6 (captain, 2 Nov 2026). It is the bridge compiler Next
+      # builds with, over the full tsconfig; `next typegen` writes the route
+      # types it reads. `npx tsc` is TypeScript 7. A data pack can be imported
+      # by TypeScript, so a data change runs it too. A main push that a green
+      # merge queue run proved skips it.
+      - name: Generate the route types
+        if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true'
+        run: npx next typegen
+
+      - name: Typecheck (TypeScript 6)
+        if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true'
+        env:
+          NODE_OPTIONS: "--max-old-space-size=8192"
+        run: node node_modules/typescript/bin/tsc --noEmit
 
       # BUILD CACHE (docs/CI_RUNBOOK.md, "Build cache and type check"). Next keeps Turbopack's
       # build work in .next/cache, and a hosted runner starts empty, so every
@@ -329,7 +273,7 @@ jobs:
           restore-keys: |
             next-build-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
-      # The Typecheck (TypeScript 6) job checks tsconfig.json, which covers
+      # The Typecheck (TypeScript 6) step checks tsconfig.json, which covers
       # every file tsconfig.build.json does, with the same compiler, so this
       # build skips its own copy of that check (captain, 2 Nov 2026;
       # docs/CI_RUNBOOK.md, "Build cache and type check"). next.config.mjs
@@ -480,14 +424,17 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  coverage:
-    name: Coverage
-    needs: [unit-tests]
-    if: ${{ !cancelled() && needs.unit-tests.result == 'success' }}
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
-    timeout-minutes: 30
+  reliability-smoke:
+    name: Local Supabase dogfood smoke
+    needs: [queue-proof]
+    if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DOCKER_HOST: unix:///var/run/docker.sock
+      CI: "1"
+      # The Typecheck (TypeScript 6) step of Production build checks the same commit.
+      PUBMAX_CI_SKIP_BUILD_TYPECHECK: "1"
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -522,102 +469,31 @@ jobs:
           fi
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
           echo "Change scope: $scope"
-      - name: Restore job-local caches
-        if: steps.scope.outputs.scope == 'code'
-        uses: ./.github/actions/pubmax-job-local-caches
 
+      - name: Restore job-local caches
+        if: steps.scope.outputs.scope != 'docs'
+        uses: ./.github/actions/pubmax-job-local-caches
       - name: Setup Node
-        if: steps.scope.outputs.scope == 'code'
-        timeout-minutes: 5
+        if: steps.scope.outputs.scope != 'docs'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
       - name: Install dependencies
-        if: steps.scope.outputs.scope == 'code'
+        if: steps.scope.outputs.scope != 'docs'
         run: |
           npm ci
           npm run deps:install-scripts
-      - name: Download coverage blobs
-        if: steps.scope.outputs.scope == 'code'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: unit-blob-*
-          path: blob-reports
-          merge-multiple: true
-      - name: Enforce coverage
-        if: steps.scope.outputs.scope == 'code'
-        env:
-          NODE_OPTIONS: "--max-old-space-size=6144"
-        run: npx vitest --merge-reports=blob-reports --coverage
-
-  # The bundled datasets and city packs, held to scripts/validate-data.mjs on
-  # every pull request and every push to main. Before this job the validator
-  # ran only inside a local `npm run verify`, so a pack change that skipped it
-  # reached main unchecked. It runs on its own.
-  # PUBMAX_VERIFY_COMMITTED_DATA=1 skips the rebuild, so the committed packs are
-  # checked as they ship. Only the gitignored venue detail files are generated.
-  validate-data:
-    name: Data validation
-    needs: [queue-proof]
-    if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Restore job-local caches
-        uses: ./.github/actions/pubmax-job-local-caches
-
-      - name: Setup Node
-        timeout-minutes: 5
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 22
-      - name: Install dependencies
-        run: |
-          npm ci
-          npm run deps:install-scripts
-      - name: Generate the gitignored venue detail files
-        run: npm run build:venue-details
-      - name: Validate every bundled dataset
-        env:
-          PUBMAX_VERIFY_COMMITTED_DATA: "1"
-        run: npm run validate-data
-
-  reliability-smoke:
-    name: Local Supabase dogfood smoke
-    needs: [queue-proof]
-    if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    env:
-      DOCKER_HOST: unix:///var/run/docker.sock
-      CI: "1"
-      # The required Typecheck job checks the same commit.
-      PUBMAX_CI_SKIP_BUILD_TYPECHECK: "1"
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/pubmax-job-local-caches
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 22
-      - name: Install dependencies
-        run: |
-          npm ci
-          npm run deps:install-scripts
-      - uses: ./.github/actions/pubmax-playwright-browsers
+      - name: Restore Playwright's browsers
+        if: steps.scope.outputs.scope != 'docs'
+        uses: ./.github/actions/pubmax-playwright-browsers
       - name: Install Chromium
+        if: steps.scope.outputs.scope != 'docs'
         run: npx playwright install --with-deps chromium
       - name: Run local production journeys and API contracts
+        if: steps.scope.outputs.scope != 'docs'
         run: npm exec --yes --package=supabase@3.5.0 -- node scripts/e2e/run-disposable-plan-auth.mjs --reliability
       - name: Upload failure evidence
-        if: failure()
+        if: failure() && steps.scope.outputs.scope != 'docs'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: reliability-smoke-${{ github.run_id }}
@@ -627,20 +503,91 @@ jobs:
   # THE REQUIRED CHECK (docs/CI_RUNBOOK.md, "The required checks and the merge
   # queue"). The main ruleset requires this one check by name, not each job,
   # so a job can be added, split or resharded with no settings change. It needs
-  # every other job in this workflow (__tests__/ciSummaryCheck.test.ts) and is
-  # red when any of them failed or was cancelled. `always()` makes it report
-  # even then: a summary that was skipped would count as passed. A job skipped
-  # by its own `if` (Review scope outside a pull request or a main push) passes.
+  # every other job in this workflow and is red when any of them failed or was
+  # cancelled. `always()` makes it report even then: a summary that was skipped
+  # would count as passed. A job skipped by its own `if` passes.
+  # COVERAGE rides in this job. Each unit shard collects coverage for its
+  # third of the suite into a blob report, and these steps merge the blobs
+  # and enforce the thresholds in vitest.config.mts once the shards passed. A
+  # job of its own added a second wait for a free runner after the shards.
   check:
     name: CI check
     if: ${{ always() }}
-    needs: [queue-proof, review-scope, lint-and-types, typecheck-ts6, production-build, unit-tests, coverage, validate-data, reliability-smoke]
+    needs: [queue-proof, lint-and-types, production-build, unit-tests, reliability-smoke]
     runs-on: >-
       ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
       && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
-    timeout-minutes: 5
+    timeout-minutes: 30
     steps:
+      - name: Checkout
+        if: ${{ !cancelled() && needs.unit-tests.result == 'success' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Two commits: the merge and its base, for the change scope below.
+          fetch-depth: 2
+
+      # CHANGE SCOPE (docs/CI_RUNBOOK.md, "What a pull request runs"). A pull
+      # request is checked out as its merge commit, whose first parent is the
+      # base, so one diff names every file the merge would change. Only every
+      # changed file being docs (docs/**, *.md) or data (data/**/*.json,
+      # public/data/**) makes it "docs" or "data"; anything else, an empty diff
+      # and every event other than a pull request is "code" and runs in full.
+      # The job always runs and reports, so a required check never waits on a
+      # job that was skipped. Every copy of this step is identical
+      # (__tests__/ciChangeScope.test.ts).
+      - name: Classify the change
+        if: ${{ !cancelled() && needs.unit-tests.result == 'success' }}
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          scope=code
+          if [ "$EVENT_NAME" = pull_request ]; then
+            scope="$(git diff --no-renames --name-only HEAD^1 HEAD | awk '
+              NF == 0 { next }
+              /^docs\// || /\.md$/ { docs++; next }
+              /^data\/.*\.json$/ || /^public\/data\// { data++; next }
+              { code++ }
+              END { if (code || !(docs + data)) print "code"; else if (data) print "data"; else print "docs" }')"
+          fi
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "Change scope: $scope"
+
+      - name: Restore job-local caches
+        if: ${{ !cancelled() && needs.unit-tests.result == 'success' && steps.scope.outputs.scope == 'code' }}
+        uses: ./.github/actions/pubmax-job-local-caches
+
+      - name: Setup Node
+        if: ${{ !cancelled() && needs.unit-tests.result == 'success' && steps.scope.outputs.scope == 'code' }}
+        timeout-minutes: 5
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        if: ${{ !cancelled() && needs.unit-tests.result == 'success' && steps.scope.outputs.scope == 'code' }}
+        run: |
+          npm ci
+          npm run deps:install-scripts
+
+      - name: Download coverage blobs
+        if: ${{ !cancelled() && needs.unit-tests.result == 'success' && steps.scope.outputs.scope == 'code' }}
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: unit-blob-*
+          path: blob-reports
+          merge-multiple: true
+
+      - name: Enforce coverage
+        if: ${{ !cancelled() && needs.unit-tests.result == 'success' && steps.scope.outputs.scope == 'code' }}
+        env:
+          NODE_OPTIONS: "--max-old-space-size=6144"
+        run: npx vitest --merge-reports=blob-reports --coverage
+
       - name: Fail when a needed job failed or was cancelled
+        if: ${{ always() }}
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |

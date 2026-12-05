@@ -57,10 +57,15 @@ jobs:
           echo "passed=$passed" >> "$GITHUB_OUTPUT"
           echo "Merge queue proof for $path at $SHA: $passed"
 
-  rls-session:
-    name: Effective RLS (Postgres 16 + PostgREST 14)
+  # THE REQUIRED CHECK, AND THE RLS SESSION TESTS IN ONE JOB. A separate
+  # summary job took a second runner from the free plan's 20 for every pull
+  # request and merge group. `always()` makes the job report even when Merge
+  # queue proof failed; the last step then fails it. On a push whose commit a
+  # green merge queue run already proved, every step but the last is skipped.
+  check:
+    name: RLS session check
     needs: [queue-proof]
-    if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+    if: ${{ always() }}
     # ubuntu-26.04 has no postgresql-16 package. The workflow runner lint
     # owns the Ubuntu 24.04 fallback pin.
     runs-on: >-
@@ -70,6 +75,7 @@ jobs:
 
     steps:
       - name: Checkout
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -86,6 +92,7 @@ jobs:
       # job that was skipped. Every copy of this step is identical
       # (__tests__/ciChangeScope.test.ts).
       - name: Classify the change
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
         id: scope
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -104,18 +111,18 @@ jobs:
           echo "Change scope: $scope"
 
       - name: Restore job-local caches
-        if: steps.scope.outputs.scope == 'code'
+        if: ${{ !cancelled() && steps.scope.outputs.scope == 'code' }}
         uses: ./.github/actions/pubmax-job-local-caches
 
       - name: Setup Node
-        if: steps.scope.outputs.scope == 'code'
+        if: ${{ !cancelled() && steps.scope.outputs.scope == 'code' }}
         timeout-minutes: 5
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
 
       - name: Install dependencies
-        if: steps.scope.outputs.scope == 'code'
+        if: ${{ !cancelled() && steps.scope.outputs.scope == 'code' }}
         run: |
           npm ci
           npm run deps:install-scripts
@@ -125,7 +132,7 @@ jobs:
       # image ships them, so apt runs only when they are missing. A stalled
       # apt mirror once held this step until the job limit.
       - name: Install PostgreSQL 16
-        if: steps.scope.outputs.scope == 'code'
+        if: ${{ !cancelled() && steps.scope.outputs.scope == 'code' }}
         timeout-minutes: 8
         env:
           PG_BIN: /usr/lib/postgresql/16/bin
@@ -145,14 +152,14 @@ jobs:
           psql --version
 
       - name: Restore the pinned PostgREST download
-        if: steps.scope.outputs.scope == 'code'
+        if: ${{ !cancelled() && steps.scope.outputs.scope == 'code' }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/pubmax-tools/postgrest-14.16-36b8ae140f188cfcd6003494805bf35a41e895f88c12be9183d60f91782145c6
           key: pubmax-tool-postgrest-14.16-36b8ae140f188cfcd6003494805bf35a41e895f88c12be9183d60f91782145c6
 
       - name: Install PostgREST 14
-        if: steps.scope.outputs.scope == 'code'
+        if: ${{ !cancelled() && steps.scope.outputs.scope == 'code' }}
         env:
           TOOL_NAME: postgrest
           TOOL_VERSION: '14.16'
@@ -168,7 +175,7 @@ jobs:
           postgrest --version
 
       - name: Run effective RLS session tests
-        if: steps.scope.outputs.scope == 'code'
+        if: ${{ !cancelled() && steps.scope.outputs.scope == 'code' }}
         run: npm run test:rls
         env:
           # Fail the job if any test is unexpectedly skipped (binaries present).
@@ -176,16 +183,8 @@ jobs:
           # with postgresql-16 on PATH they must all run and pass.
           CI: true
 
-  check:
-    name: RLS session check
-    if: ${{ always() }}
-    needs: [queue-proof, rls-session]
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
-    timeout-minutes: 5
-    steps:
       - name: Fail when a needed job failed or was cancelled
+        if: ${{ always() }}
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |

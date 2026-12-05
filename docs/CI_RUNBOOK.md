@@ -17,17 +17,25 @@ failed its browser tests. So a merge now needs four green checks:
 
 | Required check | Workflow | What it is |
 | --- | --- | --- |
-| `CI check` | `ci.yml` | The summary job. It needs every other job in the workflow. |
-| `RLS session check` | `rls-session.yml` | The summary job. It needs `Merge queue proof` and the RLS session job. |
-| `Security CI check` | `security-ci.yml` | The summary job. It needs `Merge queue proof` and all four security jobs. |
-| `Freshness check` | `freshness.yml` | The summary job. It needs change detection and the freshness job. |
+| `CI check` | `ci.yml` | The summary job. It needs every other job in the workflow and enforces coverage after the unit shards. |
+| `RLS session check` | `rls-session.yml` | One job. It runs the RLS session tests. It needs only `Merge queue proof`. |
+| `Security CI check` | `security-ci.yml` | One job. It runs zizmor, the npm audit guard, osv-scanner, gitleaks and Semgrep. It needs only `Merge queue proof`. |
+| `Freshness check` | `freshness.yml` | One job. It detects a data change and then runs the freshness gate. |
+
+Each required check is one job where the work fits in one job (owner decision,
+5 Dec 2026). The free plan runs 20 hosted jobs at once for the organization.
+With about ten pull requests open, each job waited 8 to 22 minutes for a runner
+and then ran for 1 to 8 minutes. So small jobs ride in a larger job:
+`Review scope` and `Typecheck (TypeScript 6)` in `Production build`,
+`Data validation` in `Lint and typecheck` and `Coverage` in `CI check`. A
+merged job ends with the same summary step as the other required checks. That
+step runs after a failed step, so the job reports every result.
 
 A summary job uses `always()` to report even when a job it needs failed or
 was cancelled. The browser workflow excludes unrelated label events, as
 described below. A summary fails when a job it needs failed or was cancelled.
-A job that its own `if` skipped passes, for example
-`Review scope` in the merge queue or a layout pin for a change with no screen
-code. The ruleset names only these checks, so a job can be added, split or
+A job that its own `if` skipped passes, for example a layout pin for a
+change with no screen code. The ruleset names only these checks, so a job can be added, split or
 resharded with no settings change. A new pull-request job must be added to its
 summary's `needs`. `__tests__/ciSummaryCheck.test.ts` holds each summary to
 every pull-request job in its workflow and runs its script.
@@ -64,13 +72,14 @@ The queue also runs a production build. The main push keeps `Production build`
 only to save the Next.js build cache for later pull requests. GitHub scopes
 caches to their ref. Pull requests can restore caches from their own ref and
 the base branch, but cannot restore caches from temporary merge queue refs.
-`Review scope` still runs because the queue does not run it. The layout pins
+The review scope step in `Production build` still runs because the queue does
+not run it. The layout pins
 skip the queue and every `main` push. When the proof finds no run, or the API
 call fails, the proof-gated jobs run.
 `__tests__/ciSummaryCheck.test.ts` holds which jobs run for each event.
 
-On pull requests and merge groups, `Coverage` runs after successful unit
-shards even though `Merge queue proof` is skipped.
+On pull requests and merge groups, `CI check` merges coverage after successful
+unit shards even though `Merge queue proof` is skipped.
 
 Security CI blocks merging through `Security CI check` and runs in the queue.
 See [Security CI is blocking](#security-ci-is-blocking). A retried test still fails its gate:
@@ -163,7 +172,7 @@ macOS exceptions and their reasons. They run on the self-hosted `pubmax-mac` poo
 - `prod-smoke.yml`. It runs once per production deploy.
 
 The `PINNED_LINUX` list in the same file owns hosted Ubuntu image pins. The
-Effective RLS job uses `ubuntu-24.04` on GitHub because that image has PostgreSQL 16.
+`RLS session check` job uses `ubuntu-24.04` on GitHub because that image has PostgreSQL 16.
 
 The CI, RLS session tests, Security CI and Freshness release gate workflows use
 `pubmax-linux` for merge groups. Set the repository variable
@@ -183,7 +192,7 @@ not on the pull-request path.
 runs-on: ubuntu-latest
 # the MACOS_JOBS list only
 runs-on: pubmax-mac
-# hosted fallback for the Effective RLS job
+# hosted fallback for the RLS session check job
 runs-on: ubuntu-24.04
 ```
 
@@ -340,7 +349,7 @@ each hosted Linux job is its own machine.
 The npm guard runs before OSV.
 The [audit exception policy](rules/scripts-ci-gates-and-audits.md#an-audit-waiver-is-a-documented-exception-not-a-mute-button) defines when the guard requires a separate production-only audit.
 It runs on pull requests, merge groups, pushes to `main`, Mondays, and manual dispatches.
-The main ruleset requires `Security CI check`, which fails if any security job fails or is cancelled.
+The main ruleset requires `Security CI check`. Each scanner is a step of that one job. Every scanner step runs even after an earlier one failed, and the job fails if any step fails.
 zizmor uses `github.token`, the job token, rather than a repository secret.
 
 The workflow-level `env` block defines Git's HTTP low-speed limits for every job.
@@ -351,10 +360,16 @@ gitleaks scans a different range for each event:
 
 | Event | Range |
 | --- | --- |
-| Pull request or merge group | The complete history reachable from the checkout (`HEAD`). |
-| Push to `main` | Only the pushed commits (`before..after`), including after a force push. When the previous head is all zeros or missing from the clone, it scans the complete history of the new head. |
+| Pull request | Only the pull request's commits (`base..head`). |
+| Merge group | Only the queue's commits (`base_sha..head_sha`). |
+| Push to `main` | Only the pushed commits (`before..after`), including after a force push. When the previous head is all zeros or cannot be fetched, it scans the complete history of the new head. |
 | Weekly run and manual dispatch | Every ref (`--all`), so a secret on any branch is still found. |
 
+Every commit older than the range was scanned when it arrived, so a range
+scan misses nothing. Reading all of history took about four minutes of every
+run. The step fetches both ends of the range at a depth of 100. When the shallow
+edge falls inside the range, it fetches the whole history first.
+`__tests__/securityCiGitleaksRange.test.ts` runs the step in a shallow clone.
 A push to `main` once scanned every ref. A finding on an unmerged branch then
 turned `main` red on every push, so the colour of `main` meant nothing. The
 allowlists and their reasons are in `.gitleaks.toml`. One exact historical
@@ -362,7 +377,7 @@ finding that fits no allowlist shape goes in `.gitleaksignore`.
 
 ### Timeouts and job shape
 
-Job `timeout-minutes` values in `ci.yml`, `e2e.yml`, `freshness.yml`, `rls-session.yml`, and the Playwright jobs in `performance.yml` stay at the ceilings already set for those jobs (about 2× the p95 measured on the previous runners), with floors on the freshness gate (20 minutes) and Coverage (30 minutes). Each summary check stops after 5 minutes, because it only reads results. Do not raise one to hide a slow hosted run; see `perf/AGENTS.md`. `security-ci.yml` uses fixed ceilings (10, 15, and 45 minutes for zizmor, osv-scanner, and Semgrep).
+Job `timeout-minutes` values in `ci.yml`, `e2e.yml`, `freshness.yml`, `rls-session.yml`, and the Playwright jobs in `performance.yml` stay at the ceilings already set for those jobs (about 2× the p95 measured on the previous runners), with floors on the freshness gate (20 minutes) and `CI check` (30 minutes, because it merges coverage). A summary check that only reads results stops after 5 minutes. Do not raise one to hide a slow hosted run; see `perf/AGENTS.md`. `security-ci.yml` uses fixed step ceilings (10, 15, and 45 minutes for zizmor, osv-scanner, and Semgrep) inside a 45-minute job.
 
 Browser law pins keep `--workers=1`. [Self-hosted Mac runners](#self-hosted-mac-runners)
 defines the worker limit for Mac jobs. [The required checks and the merge queue](#the-required-checks-and-the-merge-queue)
@@ -400,13 +415,13 @@ Each workflow has its own concurrency group. A newer pull request head supersede
 
 Main pushes of Browser tests (`e2e.yml`) share one group, `main-push` (owner decision, 19 Oct 2026). The run in progress always finishes. Only the newest push waits behind it, and GitHub cancels an older waiting push. The group was set when each main push started three layout-pin jobs. Since 9 Nov 2026 a main push starts no Mac job. The newest main commit holds every older one, so main is still tested. When a main run fails, it can cover several merges: read the merges since the last green main run. The nightly full suite still runs on its own group.
 
-`ci.yml` starts lint, the TypeScript 6 check, `production-build` and the
+`ci.yml` starts lint, `production-build` (with the TypeScript 6 check) and the
 three unit shards at once (captain, 2 Nov 2026). None of them reads what another makes: the build and
 the unit shards build their own data. Before that day the build waited for
 lint, which put the two end to end on the slowest chain, and the suite ran in
 two shards that finished up to 3 minutes apart. Each shard runs
 `npm run coverage -- --without-postgres` on its third of the suite with
-coverage thresholds off and writes a Vitest blob report. The Coverage job runs
+coverage thresholds off and writes a Vitest blob report. `CI check` runs
 after all three shards: it merges the blobs with
 `npx vitest --merge-reports=blob-reports --coverage` and enforces the
 thresholds in `vitest.config.mts` over the whole suite. So CI runs the unit
@@ -544,19 +559,21 @@ then `npm run test:rls`, so each PostgreSQL suite runs once. The suites
 `--without-postgres` excludes are the closed list in
 `scripts/rls/postgresSuites.mjs`.
 
-The Data validation job also runs on its own. It runs `npm run validate-data`,
+Data validation runs as the last two steps of `Lint and typecheck`, for every
+change scope and even after a lint failure. It runs `npm run validate-data`,
 the same data gate `npm run verify` starts with, with
 `PUBMAX_VERIFY_COMMITTED_DATA=1`. No builder rewrites a committed pack, so the
-job checks the packs as they ship. It first runs `npm run build:venue-details`,
+step checks the packs as they ship. It first runs `npm run build:venue-details`,
 which writes only the gitignored venue detail files.
 
 The lint-and-types job and `npm run verify` both run
 [`npm run typecheck`](../package.json). It runs `next typegen` first, so the
-`typedRoutes` link types exist, then the TypeScript 7 native `tsc`. A
-separate job, `Typecheck (TypeScript 6)` (captain, 2 Nov 2026), runs
+`typedRoutes` link types exist, then the TypeScript 7 native `tsc`. The
+`Typecheck (TypeScript 6)` step of `Production build` (captain, 2 Nov 2026) runs
 `next typegen` and then checks the same full tsconfig with the TypeScript 6
 bridge compiler, `node node_modules/typescript/bin/tsc --noEmit`. It took 2:15
-to 5:38 on hosted runners, so it runs beside lint rather than after it. Next resolves
+to 5:38 on hosted runners, so it runs beside lint rather than after it, before
+the build. Next resolves
 that TypeScript 6 compiler API at build time; see
 [`next.config.mjs`](../next.config.mjs) for why both exist. `npx tsc` resolves
 to TypeScript 7, so call the TypeScript 6 compiler by its path. Because this
@@ -567,7 +584,7 @@ copy; see [Build cache and type check](#build-cache-and-type-check).
 
 Next.js 16 keeps Turbopack's build work in `.next/cache` (`turbopackFileSystemCacheForBuild`, on by default). A hosted runner starts empty, so before 2 Nov 2026 every `Production build` was cold and wrote a cache that no run read. The job now restores `.next/cache` before `Build` with `actions/cache/restore`, keyed on the runner OS, the `package-lock.json` hash and the UTC date. A pull request restores the newest cache that a push to `main` saved for the same lockfile. Only a push to `main` saves one, with `actions/cache/save` after `Build`, and only when no cache for that day exists yet, so `main` saves at most one a day. A cache is about 500 MB, and the repository has 10 GB of cache space, emptied least recently used first; a cache per push (12 to 32 a day) could have pushed out the nightly Tavily cursor that `tavily-london-nightly.yml` reads once a day. A pull request never writes a cache that `main` reads. A lockfile change starts a new cache line, and the first build after it is cold. `__tests__/ciReleaseGateWorkflow.test.ts` holds the two steps. The measured gain and the next levers are in [`docs/plans/CI_SPEED_PLAN.md`](plans/CI_SPEED_PLAN.md).
 
-`next build` also type-checks `tsconfig.build.json` with TypeScript 6. That took 3.0 of the 4:16 `Build` step in run 41450554289, and the `Typecheck (TypeScript 6)` job already checks `tsconfig.json`, which covers every file `tsconfig.build.json` does, with the same compiler options. So the CI `Build` step sets `PUBMAX_CI_SKIP_BUILD_TYPECHECK=1`, and `next.config.mjs` then sets `typescript.ignoreBuildErrors`, which skips the build's check entirely (captain, 2 Nov 2026). `next.config.mjs` ignores the variable when `VERCEL` is set, because a Vercel dashboard variable reaches Vercel builds too, so a deploy build always type-checks. A type error fails `Typecheck (TypeScript 6)` and its summary, `CI check`. See [The required checks and the merge queue](#the-required-checks-and-the-merge-queue) for merge enforcement. Measured on a dev container: the whole `next build` took 377 seconds with the check and 83 seconds without it. `__tests__/ciReleaseGateWorkflow.test.ts` holds the variable, the wider check, the tsconfig coverage and the Vercel refusal. The browser jobs in `e2e.yml` and `performance.yml` build the app too, through the Playwright web server, so their build steps set the same variable: on a macOS runner the build's own type check took more than 6 minutes and pushed the web server past its 10 minute start limit on pull request 2468. `__tests__/e2eWorkflow.test.ts` holds that.
+`next build` also type-checks `tsconfig.build.json` with TypeScript 6. That took 3.0 of the 4:16 `Build` step in run 41450554289, and the `Typecheck (TypeScript 6)` step already checks `tsconfig.json`, which covers every file `tsconfig.build.json` does, with the same compiler options. So the CI `Build` step sets `PUBMAX_CI_SKIP_BUILD_TYPECHECK=1`, and `next.config.mjs` then sets `typescript.ignoreBuildErrors`, which skips the build's check entirely (captain, 2 Nov 2026). `next.config.mjs` ignores the variable when `VERCEL` is set, because a Vercel dashboard variable reaches Vercel builds too, so a deploy build always type-checks. A type error fails `Typecheck (TypeScript 6)` and its summary, `CI check`. See [The required checks and the merge queue](#the-required-checks-and-the-merge-queue) for merge enforcement. Measured on a dev container: the whole `next build` took 377 seconds with the check and 83 seconds without it. `__tests__/ciReleaseGateWorkflow.test.ts` holds the variable, the wider check, the tsconfig coverage and the Vercel refusal. The browser jobs in `e2e.yml` and `performance.yml` build the app too, through the Playwright web server, so their build steps set the same variable: on a macOS runner the build's own type check took more than 6 minutes and pushed the web server past its 10 minute start limit on pull request 2468. `__tests__/e2eWorkflow.test.ts` holds that.
 
 ### What a pull request runs
 
@@ -579,7 +596,7 @@ A pull request that changes only docs or only data skips the heavy jobs (owner d
 
 The diff runs with `--no-renames`, so a file moved counts under both its old and its new path. A pull request that moves `lib/` code into `docs/` reads as code, not docs.
 
-The job still starts and reports. Only its steps are skipped, so it shows green under its real name. A matrix job skipped at the job level reports one check under its unexpanded name, `Unit tests (${{ matrix.shard }}/3)`, and a required `Unit tests (1/3)` would then wait for ever. These heavy jobs therefore skip individual steps. Since 7 Nov 2026 the ruleset requires only the summary checks, which accept a skipped job, so this limit no longer binds, but these heavy jobs retain their step gates. The freshness job skips whole when no data changed. The gated checkouts fetch two commits, the merge and its base. Every copy of the classifier is identical, and `__tests__/ciChangeScope.test.ts` holds them to that and runs them.
+The job still starts and reports. Only its steps are skipped, so it shows green under its real name. A matrix job skipped at the job level reports one check under its unexpanded name, `Unit tests (${{ matrix.shard }}/3)`, and a required `Unit tests (1/3)` would then wait for ever. These heavy jobs therefore skip individual steps. Since 7 Nov 2026 the ruleset requires only the summary checks, which accept a skipped job, so this limit no longer binds, but these heavy jobs retain their step gates. The freshness gate steps skip when no data changed. The gated checkouts fetch two commits, the merge and its base. Every copy of the classifier is identical, and `__tests__/ciChangeScope.test.ts` holds them to that and runs them.
 
 The macOS layout pins also skip whole to avoid holding a runner (owner decision, 17 Oct 2026). A job that starts only to skip its steps still holds a runner. Before the Mac pool migration, three layout shards per pull request filled the hosted macOS queue. Docs-only pull requests waited up to 53 minutes for a job that then ran for 1 minute. In `e2e.yml` one Linux job, `Change scope`, runs the classifiers. `Browser layout pins (1/3)`, `(2/3)` and `(3/3)` are three named jobs that need it. When `Change scope` succeeds and `Classify the layout change` outputs `none`, GitHub skips all three jobs without starting a Mac job. If `Change scope` fails, the layout jobs run for events eligible under [The required checks and the merge queue](#the-required-checks-and-the-merge-queue). This preserves layout checks when classification fails, because a skipped job passes its summary. The three jobs share one step list through a YAML anchor and differ only in `LAYOUT_SHARD`.
 
@@ -598,31 +615,27 @@ An empty diff and every event other than a pull request read `ui`. The [browser 
 
 | Check | docs only | data only | code |
 | --- | --- | --- | --- |
-| CI / Review scope | runs | runs | runs |
-| CI / Lint and typecheck | green, steps skipped (ESLint reads no `.md`) | runs (a JSON pack can be imported by TypeScript) | runs |
-| CI / Typecheck (TypeScript 6) | green, steps skipped | runs (a JSON pack can be imported by TypeScript) | runs |
-| CI / Production build | green, steps skipped | green, steps skipped | runs |
+| CI / Lint and typecheck: lint and both TypeScript 7 checks | skipped (ESLint reads no `.md`) | run (a JSON pack can be imported by TypeScript) | run |
+| CI / Lint and typecheck: data validation | runs | runs | runs |
+| CI / Production build: review scope | runs | runs | runs |
+| CI / Production build: Typecheck (TypeScript 6) | skipped | runs (a JSON pack can be imported by TypeScript) | runs |
+| CI / Production build: build | skipped | skipped | runs |
 | CI / Unit tests (1/3) | unit tests whose source names a changed file, PostgreSQL suites aside | same | whole third, with coverage |
 | CI / Unit tests (2/3) | green, steps skipped | green, steps skipped | whole third, with coverage |
 | CI / Unit tests (3/3) | green, steps skipped | green, steps skipped | whole third, with coverage |
-| CI / Coverage | green, steps skipped | green, steps skipped | merges and enforces thresholds |
-| CI / Local Supabase dogfood smoke | runs | runs | runs |
-| CI / CI check (required) | runs | runs | runs |
-| CI / Data validation | runs | runs | runs |
+| CI / Local Supabase dogfood smoke | green, steps skipped | runs | runs |
+| CI / CI check (required) | reports | reports | merges coverage, enforces thresholds and reports |
 | Browser tests / law pins | green, steps skipped | green, steps skipped | runs |
 | Browser tests / law-pin failure evidence | skipped | skipped | uploads the JSON report, traces and error contexts only after failure, retained for 14 days |
-| Browser tests / Change scope | runs (Linux, classifier only) | runs | runs |
+| Browser tests / Change scope | runs only with the `layout-pins` label (Linux, classifier only) | same | same |
 | Browser tests / layout pins (1-3/3) | skipped, no Mac place | skipped, no Mac place | follows the [layout-job schedule](#the-required-checks-and-the-merge-queue) and layout scope above |
 | Browser tests / full suite | not run on pull requests (nightly and dispatch only) | same | same |
 | Browser tests / nightly failure report | not run on pull requests (nightly dispatch on `main` only) | same | same |
 | Browser tests / Browser tests check | runs | runs | runs |
-| RLS session tests | green, steps skipped | green, steps skipped | runs |
-| RLS session tests / RLS session check (required) | runs | runs | runs |
-| Security CI (zizmor, osv-scanner, Semgrep, gitleaks) | runs | runs | runs |
-| Security CI / Security CI check (required) | runs | runs | runs |
-| Freshness release gate / change detection | runs | runs | runs |
-| Freshness release gate / data checks | runs only if a Markdown file under `data/` or `public/data/` changed | runs | runs only if a file under `data/` or `public/data/` changed |
-| Freshness release gate / Freshness check (required) | runs | runs | runs |
+| RLS session tests / RLS session check (required) | reports, test steps skipped | reports, test steps skipped | runs the tests |
+| Security CI / Security CI check (required: zizmor, osv-scanner, gitleaks, Semgrep) | runs | runs | runs |
+| Freshness release gate / Freshness check (required): change detection | runs | runs | runs |
+| Freshness release gate / Freshness check (required): data checks | run only if a Markdown file under `data/` or `public/data/` changed | run | run only if a file under `data/` or `public/data/` changed |
 
 For unrelated label events, the [browser workflow exception](#the-required-checks-and-the-merge-queue) overrides the Browser tests rows in this table.
 

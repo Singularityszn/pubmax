@@ -1,11 +1,13 @@
 // WHICH COMMITS GITLEAKS READS, BY EVENT (docs/CI_RUNBOOK.md, "Security CI is
 // blocking").
 //
+// A pull request, a merge group and a push read only their new commits
+// (base..head). Reading all of history took about four minutes of every run.
 // A push to main once scanned every ref, so a finding on an unmerged branch
-// turned main red on every push and the colour of main meant nothing. A push
-// now reads only the commits it added, and the weekly and manual runs still
-// read every ref. The step is EXECUTED here, in a real git repository, with a
-// stand-in `gitleaks` that prints the range it was given.
+// turned main red on every push. The weekly and manual runs still read every
+// ref. The step is EXECUTED here, in a shallow clone of a real repository as
+// actions/checkout leaves it, with a stand-in `gitleaks` that prints the range
+// it was given and how many commits that range holds.
 
 import { spawnSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -24,93 +26,116 @@ const workflow = parse(
   readFileSync(join(process.cwd(), ".github/workflows/security-ci.yml"), "utf8"),
 ) as Workflow;
 const gitleaksStep = defined(
-  defined(workflow.jobs.gitleaks, "gitleaks job").steps.find((step) => step.name === "gitleaks"),
+  defined(workflow.jobs.check, "security check job").steps.find((step) => step.name === "gitleaks"),
   "gitleaks step",
 );
 const RUN = defined(gitleaksStep.run, "gitleaks run");
 
 const scratch = mkdtempSync(join(tmpdir(), "pubmax-gitleaks-range-"));
-const repo = join(scratch, "repo");
+const upstream = join(scratch, "upstream");
 const bin = join(scratch, "bin");
-const commits: Record<"base" | "pushed" | "sibling", string> = { base: "", pushed: "", sibling: "" };
+const commits = { base: "", pushed: "", sibling: "", longHead: "" };
 
-function git(...args: string[]): string {
-  const result = spawnSync("git", args, { cwd: repo, encoding: "utf8" });
+function git(cwd: string, ...args: string[]): string {
+  const result = spawnSync("git", ["-c", "core.hooksPath=/dev/null", ...args], { cwd, encoding: "utf8" });
   if (result.status !== 0) throw new Error(`git ${args.join(" ")}: ${result.stderr}`);
   return result.stdout.trim();
 }
 
 function commit(message: string): string {
-  writeFileSync(join(repo, "file.txt"), `${message}\n`);
-  git("add", "file.txt");
-  git("-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "-q", "-m", message);
-  return git("rev-parse", "HEAD");
+  writeFileSync(join(upstream, "file.txt"), `${message}\n`);
+  git(upstream, "add", "file.txt");
+  git(upstream, "-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "commit", "-q", "-m", message);
+  return git(upstream, "rev-parse", "HEAD");
 }
 
 beforeAll(() => {
-  mkdirSync(repo, { recursive: true });
+  mkdirSync(upstream, { recursive: true });
   mkdirSync(bin, { recursive: true });
-  git("init", "-q", "-b", "main");
-  commits.base = commit("base");
+  git(upstream, "init", "-q", "-b", "main");
+  git(upstream, "config", "uploadpack.allowReachableSHA1InWant", "true");
+  for (let index = 0; index < 5; index += 1) commits.base = commit(`history ${index}`);
   commits.pushed = commit("pushed");
   // A commit that is not an ancestor of the pushed head, as a force push leaves.
-  git("checkout", "-q", "-b", "other", commits.base);
+  git(upstream, "checkout", "-q", "-b", "other", commits.base);
   commits.sibling = commit("sibling");
-  git("checkout", "-q", "main");
-  writeFileSync(join(bin, "gitleaks"), '#!/bin/sh\nfor arg in "$@"; do printf "%s\\n" "$arg"; done\n');
+  // A branch longer than the fetch depth, so the shallow edge falls inside its range.
+  git(upstream, "checkout", "-q", "-b", "long", commits.base);
+  for (let index = 0; index < 105; index += 1) commits.longHead = commit(`long ${index}`);
+  git(upstream, "checkout", "-q", "main");
+  writeFileSync(
+    join(bin, "gitleaks"),
+    '#!/bin/sh\nfor arg in "$@"; do printf "%s\\n" "$arg"; done\n' +
+      'range="$(printf "%s\\n" "$@" | sed -n "s/^--log-opts=--full-history //p")"\n' +
+      'printf "count=%s\\n" "$(git rev-list --count $range)"\n',
+  );
   chmodSync(join(bin, "gitleaks"), 0o755);
 });
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
-function logOptsFor(env: { EVENT_NAME: string; PUSH_BEFORE?: string; PUSH_AFTER?: string }): string {
+/** A depth-1 clone of `checkout`, as actions/checkout leaves the workspace. */
+function shallowClone(checkout: string): string {
+  const clone = mkdtempSync(join(scratch, "clone-"));
+  git(clone, "init", "-q");
+  git(clone, "remote", "add", "origin", `file://${upstream}`);
+  git(clone, "fetch", "-q", "--no-tags", "--depth=1", "origin", checkout);
+  git(clone, "checkout", "-q", "FETCH_HEAD");
+  return clone;
+}
+
+function scan(env: { EVENT_NAME: string; BASE_SHA?: string; HEAD_SHA: string }) {
+  const clone = shallowClone(env.HEAD_SHA);
   const result = spawnSync("bash", ["-c", RUN], {
-    cwd: repo,
+    cwd: clone,
     encoding: "utf8",
-    env: {
-      ...process.env,
-      PATH: `${bin}:${process.env.PATH ?? ""}`,
-      PUSH_BEFORE: "",
-      PUSH_AFTER: commits.pushed,
-      ...env,
-    },
+    env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ""}`, BASE_SHA: "", ...env },
   });
   expect(result.status, result.stderr).toBe(0);
   const args = result.stdout.split("\n");
   expect(args).toContain("--redact");
-  const configIndex = args.indexOf("--config");
-  expect(configIndex).toBeGreaterThanOrEqual(0);
-  expect(args[configIndex + 1]).toBe(".gitleaks.toml");
-  const opts = args.find((line) => line.startsWith("--log-opts="));
-  return defined(opts, `log opts in ${result.stdout}`).slice("--log-opts=".length);
+  expect(args[args.indexOf("--config") + 1]).toBe(".gitleaks.toml");
+  const opts = defined(args.find((line) => line.startsWith("--log-opts=")), `log opts in ${result.stdout}`);
+  const count = Number(defined(args.find((line) => line.startsWith("count="))).slice("count=".length));
+  return { opts: opts.slice("--log-opts=".length), count };
 }
 
 describe("the gitleaks step", () => {
-  it.each(["pull_request", "merge_group"])("scans the %s head's complete history", (event) => {
-    expect(logOptsFor({ EVENT_NAME: event })).toBe("--full-history HEAD");
+  it.each(["pull_request", "merge_group", "push"])("scans only the commits a %s added", (event) => {
+    expect(scan({ EVENT_NAME: event, BASE_SHA: commits.base, HEAD_SHA: commits.pushed })).toEqual({
+      opts: `--full-history ${commits.base}..${commits.pushed}`,
+      count: 1,
+    });
   });
 
-  it("scans only the commits a push to main added", () => {
-    expect(logOptsFor({ EVENT_NAME: "push", PUSH_BEFORE: commits.base })).toBe(
-      `--full-history ${commits.base}..${commits.pushed}`,
-    );
+  it("reads the whole range when it is longer than the fetch depth", () => {
+    expect(scan({ EVENT_NAME: "pull_request", BASE_SHA: commits.base, HEAD_SHA: commits.longHead })).toEqual({
+      opts: `--full-history ${commits.base}..${commits.longHead}`,
+      count: 105,
+    });
   });
 
   it.each([
     ["the branch is new", "0000000000000000000000000000000000000000"],
-    ["the previous head is not in the clone", "1234567890abcdef1234567890abcdef12345678"],
-  ])("scans the pushed head's complete history when %s", (_, before) => {
-    expect(logOptsFor({ EVENT_NAME: "push", PUSH_BEFORE: before })).toBe(
-      `--full-history ${commits.pushed}`,
-    );
+    ["the base is missing", ""],
+    ["the previous head cannot be fetched", "1234567890abcdef1234567890abcdef12345678"],
+  ])("scans the head's complete history when %s", (_, before) => {
+    expect(scan({ EVENT_NAME: "push", BASE_SHA: before, HEAD_SHA: commits.pushed })).toEqual({
+      opts: `--full-history ${commits.pushed}`,
+      count: 6,
+    });
   });
 
   it("scans only the pushed range after a force push", () => {
-    expect(logOptsFor({ EVENT_NAME: "push", PUSH_BEFORE: commits.sibling })).toBe(
-      `--full-history ${commits.sibling}..${commits.pushed}`,
-    );
+    expect(scan({ EVENT_NAME: "push", BASE_SHA: commits.sibling, HEAD_SHA: commits.pushed })).toEqual({
+      opts: `--full-history ${commits.sibling}..${commits.pushed}`,
+      count: 1,
+    });
   });
 
   it.each(["schedule", "workflow_dispatch"])("scans every ref on a %s run", (event) => {
-    expect(logOptsFor({ EVENT_NAME: event })).toBe("--full-history --all");
+    const { opts, count } = scan({ EVENT_NAME: event, HEAD_SHA: commits.pushed });
+    expect(opts).toBe("--full-history --all");
+    // main, other and long: every commit in the repository.
+    expect(count).toBe(5 + 1 + 1 + 105);
   });
 });

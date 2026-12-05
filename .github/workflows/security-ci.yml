@@ -2,8 +2,7 @@ name: Security CI
 
 # zizmor (workflow lint), osv-scanner (lockfile CVEs), Semgrep CE (SAST),
 # gitleaks (secrets in git history; the range each event scans is set at the
-# gitleaks step).
-# Each job installs its CLI on ubuntu-latest.
+# gitleaks step). One job installs each CLI on ubuntu-latest and runs them all.
 # The weekly run catches a new advisory against a lockfile or a pinned action
 # when no pull request is open. The zizmor token is the job token, not a
 # repository secret.
@@ -64,16 +63,24 @@ jobs:
           echo "passed=$passed" >> "$GITHUB_OUTPUT"
           echo "Merge queue proof for $path at $SHA: $passed"
 
-  zizmor:
-    name: zizmor (.github)
+  # THE REQUIRED CHECK, AND THE SCANNERS IN ONE JOB. Each scanner needs less
+  # than two minutes, so four jobs spent more time waiting for a free runner
+  # (the free plan runs 20 jobs at once for every pull request) and starting
+  # up than scanning. Every scanner step runs even when an earlier one failed,
+  # so one run reports every finding, and any failed step turns the check red.
+  # `always()` makes the job report even when Merge queue proof failed; the
+  # last step then fails it.
+  check:
+    name: Security CI check
     needs: [queue-proof]
-    if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+    if: ${{ always() }}
     runs-on: >-
       ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
       && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
-    timeout-minutes: 10
+    timeout-minutes: 45
     steps:
       - name: Checkout
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -83,12 +90,15 @@ jobs:
       # release (scripts/ci/install-pinned-tool.sh; docs/CI_RUNBOOK.md,
       # "What a job installs"). The cache key is the version and checksum.
       - name: Restore the pinned zizmor download
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/pubmax-tools/zizmor-1.30.1-e65324f4430c2717591937edcec90ccbefaf14c174f8ec9415e03ca875b46e1a
           key: pubmax-tool-zizmor-1.30.1-e65324f4430c2717591937edcec90ccbefaf14c174f8ec9415e03ca875b46e1a
 
       - name: Install zizmor
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+        timeout-minutes: 10
         env:
           TOOL_NAME: zizmor
           TOOL_VERSION: 1.30.1
@@ -105,37 +115,22 @@ jobs:
       # (impostor commits, known-vulnerable actions, ref confusion) run too.
       # The job token is read-only and is passed to this step alone.
       - name: zizmor
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+        timeout-minutes: 10
         env:
           GH_TOKEN: ${{ github.token }}
         run: zizmor --min-severity low .github
 
-  osv-scanner:
-    name: osv-scanner (lockfiles)
-    needs: [queue-proof]
-    if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
-    timeout-minutes: 15
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env:
-          GIT_TRACE2_PERF: '1'
-        with:
-          persist-credentials: false
-
-      # A pinned, checksummed tool: the cached release download, else the
-      # release download with retries, else a source that is not a GitHub
-      # release (scripts/ci/install-pinned-tool.sh; docs/CI_RUNBOOK.md,
-      # "What a job installs"). The cache key is the version and checksum.
       - name: Restore the pinned osv-scanner download
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/pubmax-tools/osv-scanner-2.6.0-ca69b3d3cd08f889a49dc0a383122f71cc528b83803671df5fd874d97485b108
           key: pubmax-tool-osv-scanner-2.6.0-ca69b3d3cd08f889a49dc0a383122f71cc528b83803671df5fd874d97485b108
 
       - name: Install osv-scanner
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+        timeout-minutes: 15
         env:
           TOOL_NAME: osv-scanner
           TOOL_VERSION: 2.6.0
@@ -149,12 +144,15 @@ jobs:
           osv-scanner --version
 
       - name: Setup Node
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
         timeout-minutes: 5
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
 
       - name: Audit npm lockfiles and prove exceptions are development-only
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+        timeout-minutes: 15
         run: |
           set -euo pipefail
           git ls-files -z -- '*package-lock.json' > "$RUNNER_TEMP/npm-audit-lockfiles"
@@ -168,38 +166,20 @@ jobs:
       # lockfile added later are scanned without editing this line. It exits
       # non-zero when it finds no lockfile at all, so it cannot pass empty.
       - name: osv-scanner
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+        timeout-minutes: 15
         run: osv-scanner scan source --recursive .
 
-  gitleaks:
-    name: gitleaks (secrets)
-    needs: [queue-proof]
-    if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
-    timeout-minutes: 15
-    steps:
-      # Full history, because a secret removed in a later commit is still
-      # readable in the one that added it.
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        env:
-          GIT_TRACE2_PERF: '1'
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      # A pinned, checksummed tool: the cached release download, else the
-      # release download with retries, else a source that is not a GitHub
-      # release (scripts/ci/install-pinned-tool.sh; docs/CI_RUNBOOK.md,
-      # "What a job installs"). The cache key is the version and checksum.
       - name: Restore the pinned gitleaks download
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/pubmax-tools/gitleaks-8.30.0-79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e
           key: pubmax-tool-gitleaks-8.30.0-79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e
 
       - name: Install gitleaks
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+        timeout-minutes: 15
         env:
           TOOL_NAME: gitleaks
           TOOL_VERSION: 8.30.0
@@ -213,53 +193,49 @@ jobs:
           gitleaks version
 
       # --redact keeps a found value out of the job log. The allowlists and
-      # their reasons are in .gitleaks.toml.
-      # A PR scans its complete history. A push to main scans only the commits
-      # that push added: with --all it also read every other branch, so a
-      # finding on an unmerged branch turned main red on every push. When the
-      # previous head is all zeros or missing from the clone, the push scans
-      # the new head's complete history instead. The weekly and manual runs
-      # still read every ref, so a secret on any branch is still found.
+      # their reasons are in .gitleaks.toml. A pull request, a merge group and
+      # a push scan only their new commits (base..head): every older commit on
+      # main was scanned when it arrived, and reading all of history took
+      # about four minutes of each run. The step fetches the two ends at a
+      # depth of 100. When the shallow edge falls inside the range, or the
+      # base is all zeros or cannot be fetched, it fetches the whole history
+      # and scans everything the head reaches. The weekly and manual runs
+      # read every ref, so a secret on any branch is still found.
       - name: gitleaks
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+        timeout-minutes: 15
         env:
           EVENT_NAME: ${{ github.event_name }}
-          PUSH_BEFORE: ${{ github.event.before }}
-          PUSH_AFTER: ${{ github.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
         run: |
           set -euo pipefail
+          shallow="$(git rev-parse --git-path shallow)"
           case "$EVENT_NAME" in
-            pull_request|merge_group)
-              log_opts="--full-history HEAD"
-              ;;
-            push)
-              if [[ "$PUSH_BEFORE" =~ ^0+$ ]] || ! git cat-file -e "${PUSH_BEFORE}^{commit}" 2>/dev/null; then
-                log_opts="--full-history $PUSH_AFTER"
-              else
-                log_opts="--full-history $PUSH_BEFORE..$PUSH_AFTER"
+            pull_request|merge_group|push)
+              git fetch --no-tags --quiet --depth=100 origin "$HEAD_SHA"
+              range="$HEAD_SHA"
+              if [[ ! "$BASE_SHA" =~ ^0*$ ]] && git fetch --no-tags --quiet --depth=100 origin "$BASE_SHA"; then
+                range="$BASE_SHA..$HEAD_SHA"
+              fi
+              if [ -s "$shallow" ] && grep -qxFf "$shallow" < <(git rev-list "$range"); then
+                git fetch --no-tags --quiet --unshallow origin
               fi
               ;;
             *)
-              log_opts="--full-history --all"
+              unshallow=()
+              if [ -s "$shallow" ]; then unshallow=(--unshallow); fi
+              git fetch --quiet "${unshallow[@]}" origin '+refs/heads/*:refs/remotes/origin/*' '+refs/tags/*:refs/tags/*'
+              range=--all
               ;;
           esac
-          echo "gitleaks log range: $log_opts"
+          log_opts="--full-history $range"
+          echo "gitleaks log range: $log_opts ($(git rev-list --count "$range") commits)"
           gitleaks git --redact --verbose --no-banner --config .gitleaks.toml --log-opts="$log_opts" .
 
-  semgrep:
-    name: Semgrep CE (SAST)
-    needs: [queue-proof]
-    if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
-    timeout-minutes: 45
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
       - name: Install Semgrep
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+        timeout-minutes: 10
         run: |
           set -euo pipefail
           pipx install semgrep==1.179.0
@@ -268,6 +244,8 @@ jobs:
           semgrep --version
 
       - name: Semgrep
+        if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
+        timeout-minutes: 45
         env:
           SEMGREP_SEND_METRICS: "off"
         run: |
@@ -283,16 +261,8 @@ jobs:
             --exclude uk_base/public/data \
             app lib components scripts proxy.ts next.config.mjs
 
-  check:
-    name: Security CI check
-    if: ${{ always() }}
-    needs: [queue-proof, zizmor, osv-scanner, gitleaks, semgrep]
-    runs-on: >-
-      ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
-      && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
-    timeout-minutes: 5
-    steps:
       - name: Fail when a needed job failed or was cancelled
+        if: ${{ always() }}
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |

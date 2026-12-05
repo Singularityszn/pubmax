@@ -41,12 +41,11 @@ describe("GitHub job status conditions", () => {
 });
 
 describe("the required summary command", () => {
-  const run = defined(defined(workflow("ci.yml").jobs.check).steps?.[0]?.run, "summary run");
+  const run = defined(defined(workflow("ci.yml").jobs.check).steps?.at(-1)?.run, "summary run");
   it.each<{ results: Record<string, string>; status: number }>([
     { results: { lint: "success", build: "success" }, status: 0 },
-    // A job its own `if` skipped (Review scope in the queue, a layout pin
-    // with no screen code) is not a failure.
-    { results: { lint: "success", "review-scope": "skipped" }, status: 0 },
+    // A job its own `if` skipped (a layout pin with no screen code) is not a failure.
+    { results: { lint: "success", "layout-pins-1": "skipped" }, status: 0 },
     { results: { lint: "success", build: "failure" }, status: 1 },
     { results: { lint: "cancelled", build: "success" }, status: 1 },
     { results: { lint: "failure", coverage: "skipped" }, status: 1 },
@@ -102,9 +101,9 @@ describe("the freshness gate commands", () => {
   const expectedCommands = ["node scripts/check_freshness.mjs --artifacts-only", "node scripts/check-production-store-freshness.mjs"];
   const scratch = mkdtempSync(join(tmpdir(), "pubmax-freshness-ci-"));
   afterAll(() => rmSync(scratch, { recursive: true, force: true }));
-  const detection = defined(parsed.jobs["change-scope"]);
+  const detection = defined(parsed.jobs.check);
   const classify = defined(detection.steps?.find((step) => step.id === "scope"));
-  const freshness = defined(parsed.jobs.freshness);
+  const gateSteps = (detection.steps ?? []).slice((detection.steps ?? []).indexOf(classify) + 1);
 
   function git(repo: string, ...args: string[]): string {
     const result = spawnSync("git", args, { cwd: repo, encoding: "utf8" });
@@ -185,7 +184,7 @@ describe("the freshness gate commands", () => {
     const log = join(bin, "calls");
     writeFileSync(join(bin, "node"), '#!/bin/sh\nprintf "node %s\\n" "$*" >> "$COMMAND_LOG"\n[ "$1" != "$FAIL_SCRIPT" ]\n');
     chmodSync(join(bin, "node"), 0o755);
-    const script = (freshness.steps ?? []).flatMap((step) => step.run ? [step.run] : []).join("\n");
+    const script = gateSteps.flatMap((step) => step.run ? [step.run] : []).join("\n");
     const result = spawnSync("bash", ["-e", "-c", script], {
       encoding: "utf8", env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ""}`, COMMAND_LOG: log, FAIL_SCRIPT: failedScript ?? "" },
     });

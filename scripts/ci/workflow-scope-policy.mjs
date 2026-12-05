@@ -44,7 +44,7 @@ export function scopePolicy(workflows, check) {
     .filter(([, job]) => job.steps?.some((entry) => entry.name === "Classify the change"))
     .map(([id, job]) => ({ where: `${file} / ${id}`, job })));
   check(".github/workflows", "heavy jobs use one identical change classifier", () => {
-    assert.deepEqual(gated.map(({ where }) => where).sort(), ["ci.yml / coverage", "ci.yml / lint-and-types", "ci.yml / production-build", "ci.yml / typecheck-ts6", "ci.yml / unit-tests", "e2e.yml / change-scope", "e2e.yml / law-pins", "rls-session.yml / rls-session"]);
+    assert.deepEqual(gated.map(({ where }) => where).sort(), ["ci.yml / check", "ci.yml / lint-and-types", "ci.yml / production-build", "ci.yml / reliability-smoke", "ci.yml / unit-tests", "e2e.yml / change-scope", "e2e.yml / law-pins", "rls-session.yml / check"]);
     const canonical = gated[0].job.steps.find((entry) => entry.name === "Classify the change").run;
     for (const { where, job } of gated) {
       const classify = job.steps.find((entry) => entry.name === "Classify the change");
@@ -58,17 +58,23 @@ export function scopePolicy(workflows, check) {
   for (const { where, job } of gated) check(where, "pull request step conditions preserve the docs, data and code scopes", () => {
     for (const [scope, heavy, types, named] of [["code", true, true, false], ["data", false, true, true], ["docs", false, false, true]]) {
       for (const shard of [1, 2, 3]) {
-        assert.equal(where.startsWith("e2e.yml") ? browserJobCondition(job.if) : scopeCondition(job.if, scope, shard), true);
+        assert.equal(where.startsWith("e2e.yml") ? browserJobCondition(job.if, { labels: ["layout-pins"] }) : scopeCondition(job.if, scope, shard), true);
         const classifier = job.steps.findIndex((entry) => entry.name === "Classify the change");
         for (const [index, entry] of job.steps.entries()) {
-          if (where === "e2e.yml / law-pins" && entry.uses?.startsWith("actions/upload-artifact@")) {
+          if (["e2e.yml / law-pins", "ci.yml / reliability-smoke"].includes(where) && entry.uses?.startsWith("actions/upload-artifact@")) {
             assert.equal(scopeCondition(entry.if, scope, shard), false);
-            assert.equal(scopeCondition(entry.if, scope, shard, true), heavy);
+            assert.equal(scopeCondition(entry.if, scope, shard, true), where === "ci.yml / reliability-smoke" ? types : heavy);
             continue;
           }
           let expected = heavy;
           if (where === "e2e.yml / change-scope" || index <= classifier) expected = true;
-          else if (["ci.yml / lint-and-types", "ci.yml / typecheck-ts6"].includes(where)) expected = types;
+          // A required check's summary step reports for every scope.
+          else if (entry.name === "Fail when a needed job failed or was cancelled") expected = true;
+          // Every scope installs to validate data; lint and both type checks read code and data packs.
+          else if (where === "ci.yml / lint-and-types") expected = ["Lint", "Typecheck", "Typecheck e2e"].includes(entry.name) ? types : true;
+          else if (where === "ci.yml / reliability-smoke") expected = types;
+          else if (where === "ci.yml / production-build" && ["Restore job-local caches", "Setup Node", "Fetch the full history for the review scope", "Check changed-file scope"].includes(entry.name)) expected = true;
+          else if (where === "ci.yml / production-build" && ["Install dependencies", "Generate the route types", "Typecheck (TypeScript 6)"].includes(entry.name)) expected = types;
           else if (where === "ci.yml / unit-tests") {
             if (["Setup Node", "Install dependencies", "Build slim venue artifacts"].includes(entry.name)) expected = heavy || shard === 1;
             else if (entry.name === "Unit tests that name a changed file") expected = named && shard === 1;
@@ -79,16 +85,20 @@ export function scopePolicy(workflows, check) {
     }
   });
   check("ci.yml / security-ci.yml", "data validation, review scope and security remain eligible for every scope", () => {
+    const ci = all["ci.yml"].jobs;
+    const named = (job, names) => job.steps.filter((entry) => names.includes(entry.name));
     for (const scope of ["code", "data", "docs"]) {
-      const jobs = [...["validate-data", "review-scope"].map((id) => all["ci.yml"].jobs[id]),
-        ...Object.entries(all["security-ci.yml"].jobs).filter(([id]) => id !== "queue-proof").map(([, job]) => job)];
-      for (const job of jobs) {
-        assert.equal(scopeCondition(job.if, scope), true);
-        for (const entry of job.steps) assert.equal(scopeCondition(entry.if, scope), true, entry.name);
-      }
+      const steps = [
+        ...named(ci["lint-and-types"], ["Generate the gitignored venue detail files", "Validate every bundled dataset"]),
+        ...named(ci["production-build"], ["Fetch the full history for the review scope", "Check changed-file scope"]),
+        ...all["security-ci.yml"].jobs.check.steps,
+      ];
+      assert.equal(steps.length, 4 + all["security-ci.yml"].jobs.check.steps.length);
+      for (const job of [ci["lint-and-types"], ci["production-build"], all["security-ci.yml"].jobs.check]) assert.equal(scopeCondition(job.if, scope), true);
+      for (const entry of steps) assert.equal(scopeCondition(entry.if, scope), true, entry.name);
     }
   });
-  const mainOnly = { "ci.yml": ["production-build", "review-scope"], "e2e.yml": ["change-scope"], "rls-session.yml": [], "security-ci.yml": [] };
+  const mainOnly = { "ci.yml": ["production-build"], "e2e.yml": [], "rls-session.yml": [], "security-ci.yml": [] };
   for (const [file, kept] of Object.entries(mainOnly)) check(file, "main skips only work proved by a green merge queue run", () => {
     const jobs = all[file].jobs;
     assert.deepEqual(jobsThatRun(jobs, "push", { result: "success", passed: "true" }), ["check", "queue-proof", ...kept].sort());
@@ -98,16 +108,14 @@ export function scopePolicy(workflows, check) {
       const running = jobsThatRun(jobs, event, proof);
       for (const id of proved) assert(running.includes(id), `${event} / ${id}`);
       assert.equal(running.includes("queue-proof"), event === "push");
-      if (file === "ci.yml") assert(running.includes("coverage"));
     }
     if (file === "ci.yml") {
       for (const event of ["pull_request", "merge_group"]) {
         const running = jobsThatRun(jobs, event, { result: "success" });
         assert(!running.includes("queue-proof"));
         assert(running.includes("unit-tests"));
-        assert(running.includes("coverage"));
+        assert(running.includes("check"));
       }
-      for (const result of ["failure", "cancelled", "skipped"]) assert(!jobsThatRun(jobs, "pull_request", { result: "success" }, { "unit-tests": result }).includes("coverage"));
     }
   });
 }

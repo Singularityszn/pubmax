@@ -18,29 +18,32 @@ export function releasePolicy(workflows, check) {
   const ci = all["ci.yml"]?.jobs;
   if (ci) {
     check("ci.yml", "release build and independent checks", () => {
-      assert.equal(ci["production-build"].name, "Production build");
-      assert.equal(step(ci["production-build"], "Build").run.trim(), "npm run build");
-      assert.deepEqual(needsOf(ci["production-build"]), []);
-      assert.deepEqual(needsOf(ci.coverage), ["unit-tests"]);
-      for (const id of ["validate-data", "typecheck-ts6", "unit-tests"]) assert.deepEqual(needsOf(ci[id]), ["queue-proof"]);
+      const build = ci["production-build"];
+      assert.equal(build.name, "Production build");
+      assert.equal(step(build, "Build").run.trim(), "npm run build");
+      // The build starts beside lint and still runs on a proved main push, to save the build cache.
+      assert.deepEqual(needsOf(build), ["queue-proof"]);
+      assert.equal(build.if, "${{ !cancelled() }}");
+      for (const id of ["lint-and-types", "unit-tests"]) assert.deepEqual(needsOf(ci[id]), ["queue-proof"]);
       assert.equal(ci["unit-tests"].strategy?.["max-parallel"], undefined);
-      assert.equal(step(ci["production-build"], "Build").env?.PUBMAX_CI_SKIP_BUILD_TYPECHECK, "1");
-      assert.equal(ci["typecheck-ts6"].name, "Typecheck (TypeScript 6)");
-      const ts6 = ci["typecheck-ts6"];
-      assert(ts6.steps.indexOf(step(ts6, "Generate the route types")) < ts6.steps.indexOf(step(ts6, "Typecheck (TypeScript 6)")));
-      assert.equal(step(ts6, "Generate the route types").run.trim(), "npx next typegen");
-      assert.equal(step(ts6, "Typecheck (TypeScript 6)").run.trim(), "node node_modules/typescript/bin/tsc --noEmit");
-      assert.equal(step(ts6, "Typecheck (TypeScript 6)").if, "steps.scope.outputs.scope != 'docs'");
+      assert.equal(step(build, "Build").env?.PUBMAX_CI_SKIP_BUILD_TYPECHECK, "1");
+      assert(build.steps.indexOf(step(build, "Generate the route types")) < build.steps.indexOf(step(build, "Typecheck (TypeScript 6)")));
+      assert.equal(step(build, "Generate the route types").run.trim(), "npx next typegen");
+      assert.equal(step(build, "Typecheck (TypeScript 6)").run.trim(), "node node_modules/typescript/bin/tsc --noEmit");
+      for (const name of ["Generate the route types", "Typecheck (TypeScript 6)"]) {
+        assert.equal(step(build, name).if, "steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true'");
+      }
       assert(!ci["lint-and-types"].steps.some((entry) => entry.name === "Typecheck (TypeScript 6)"));
     });
-    check("ci.yml / validate-data", "build details before validating committed data", () => {
-      const job = ci["validate-data"];
+    check("ci.yml / lint-and-types", "build details before validating committed data, even after a lint failure", () => {
+      const job = ci["lint-and-types"];
       const runs = job.steps.map((entry) => entry.run);
       const validate = job.steps.find((entry) => entry.run === "npm run validate-data");
+      const details = job.steps.find((entry) => entry.run === "npm run build:venue-details");
       assert.equal(validate?.env?.PUBMAX_VERIFY_COMMITTED_DATA, "1");
       assert(runs.indexOf("npm run build:venue-details") >= 0);
       assert(runs.indexOf("npm run build:venue-details") < runs.indexOf("npm run validate-data"));
-      assert.equal(job.name, "Data validation");
+      for (const entry of [details, validate]) assert.equal(entry.if, "${{ !cancelled() }}");
     });
     check("ci.yml / production-build", "restore the build cache and save only the first main build each day", () => {
       const job = ci["production-build"];
@@ -72,10 +75,14 @@ export function releasePolicy(workflows, check) {
         for (const word of [`--shard=${shard}/3`, "--coverage.thresholds.statements=0", "--coverage.thresholds.branches=0", "--coverage.thresholds.functions=0", "--coverage.thresholds.lines=0", "--reporter=blob", `--outputFile.blob=blob-reports/blob-${shard}.json`]) assert(words.includes(word));
         assert.equal(run.env?.PUBMAX_RLS_NO_PG, "1");
       }
-      assert.equal(ci.coverage.name, "Coverage");
-      assert.equal(step(ci.coverage, "Download coverage blobs").with?.path, "blob-reports");
-      assert.deepEqual(step(ci.coverage, "Enforce coverage").run.trim().split(/\s+/), ["npx", "vitest", "--merge-reports=blob-reports", "--coverage"]);
-      assert(!ci.coverage.steps.some((entry) => /--coverage\.thresholds/.test(entry.run ?? "")));
+      // The CI check merges the blobs and enforces the thresholds once every shard passed.
+      const summary = ci.check;
+      assert.equal(step(summary, "Download coverage blobs").with?.path, "blob-reports");
+      assert.deepEqual(step(summary, "Enforce coverage").run.trim().split(/\s+/), ["npx", "vitest", "--merge-reports=blob-reports", "--coverage"]);
+      for (const name of ["Download coverage blobs", "Enforce coverage"]) {
+        assert.equal(step(summary, name).if, "${{ !cancelled() && needs.unit-tests.result == 'success' && steps.scope.outputs.scope == 'code' }}");
+      }
+      assert(!summary.steps.some((entry) => /--coverage\.thresholds/.test(entry.run ?? "")));
     });
   }
   const heapSteps = ["ci.yml", "performance.yml"].flatMap((file) => Object.entries(all[file]?.jobs ?? {}).flatMap(([job, value]) =>
@@ -88,6 +95,12 @@ export function releasePolicy(workflows, check) {
     const wall = all["performance.yml"].jobs["performance-budget"]["timeout-minutes"];
     assert.equal(wall * 60_000, PERF_AB_JOB_WALL_MS);
     assert.equal(heapSteps.find((entry) => entry.name === "Tell a red route apart from a slow box")?.env?.PUBMAX_PERF_AB_JOB_WALL_MS, String(wall * 60_000));
+  });
+  const summarySteps = Object.keys(REQUIRED_CHECKS).flatMap((file) => {
+    const steps = all[file]?.jobs?.check?.steps ?? [];
+    if (steps.length === 0 || needsOf(all[file].jobs.check).length === 0) return [];
+    const { if: _condition, ...last } = steps.at(-1);
+    return [last];
   });
   const names = Object.keys(REQUIRED_CHECKS).flatMap((file) => Object.values(all[file]?.jobs ?? {}).map((job) => browserJobName(job.name)));
   for (const [file, name] of Object.entries(REQUIRED_CHECKS)) {
@@ -105,9 +118,17 @@ export function releasePolicy(workflows, check) {
           assert.equal(browserJobCondition(summary.if, { results: needs.map((id) => id === dependency ? result : "success"), cancelled: result === "cancelled" }), true);
         }
       }
-      assert.equal(summary["timeout-minutes"], 5);
-      assert.deepEqual(summary.steps?.map((entry) => entry.uses).filter(Boolean), []);
-      assert.deepEqual(summary.steps, all["ci.yml"].jobs.check.steps);
+      // A summary that only reads results stops after 5 minutes. A required
+      // check that also does its workflow's work ends with the same summary
+      // step as every other required check, and that step runs even after a
+      // failed step.
+      if (summary.steps.length === 1) assert.equal(summary["timeout-minutes"], 5);
+      if (needs.length > 0 && summary.steps.length > 0) {
+        const { if: condition, ...last } = summary.steps.at(-1);
+        if (summary.steps.length > 1) assert.equal(condition, "${{ always() }}");
+        else assert.equal(condition, undefined);
+        for (const other of summarySteps) assert.deepEqual(last, other);
+      }
     });
     if (file !== "freshness.yml") {
       check(file, "queue proof is read-only and runs on pushes only", () => {

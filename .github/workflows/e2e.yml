@@ -202,7 +202,9 @@ jobs:
           retention-days: 14
 
   change-scope:
-    if: ${{ (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'layout-pins') }}
+    # Only the layout pins read it, so it starts only where they can run: a
+    # dispatch, or a pull request that carries the layout-pins label.
+    if: ${{ (github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'layout-pins') && (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'layout-pins'))) }}
     name: ${{ github.event_name == 'pull_request' && github.event.action == 'labeled' && github.event.label.name != 'layout-pins' && 'Not run for label - ' || '' }}Change scope
     # Decides once, on Linux, whether this change needs the macOS layout
     # pins. A docs-only pull request used to hold Mac runners even when

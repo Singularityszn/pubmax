@@ -37,7 +37,8 @@ export function commandPolicy(workflows, check) {
   const all = Object.fromEntries(workflows.map(({ file, parsed }) => [file, parsed]));
   check("freshness.yml", "freshness detects data changes and fails closed", () => {
     const workflow = all["freshness.yml"];
-    const detection = workflow.jobs["change-scope"];
+    assert.deepEqual(Object.keys(workflow.jobs), ["check"]);
+    const detection = workflow.jobs.check;
     const classify = detection.steps.find((entry) => entry.id === "scope");
     const fetch = detection.steps.find((entry) => entry.name === "Fetch the queue range");
     assert(!Object.hasOwn(all["ci.yml"].jobs, "freshness"));
@@ -45,23 +46,28 @@ export function commandPolicy(workflows, check) {
     assert.equal(workflow.on.pull_request, null);
     assert.equal(workflow.on.merge_group, null);
     assert.deepEqual(workflow.on.schedule, [{ cron: "47 7 * * *" }]);
-    assert.deepEqual(detection.outputs, { run: "${{ steps.scope.outputs.run }}" });
+    // A failed classifier fails the check: it never reads as "no data changed".
+    assert.equal(classify.if, undefined);
+    assert.equal(classify["continue-on-error"], undefined);
     assert.equal(detection.steps[0].with?.["fetch-depth"], 2);
     const range = { BASE_SHA: "${{ github.event.merge_group.base_sha }}", HEAD_SHA: "${{ github.event.merge_group.head_sha }}" };
     assert.deepEqual(classify.env, { EVENT_NAME: "${{ github.event_name }}", ...range });
     assert.equal(fetch.if, "github.event_name == 'merge_group'");
     assert.deepEqual(fetch.env, range);
-    const freshness = workflow.jobs.freshness;
-    assert.deepEqual(Array.isArray(freshness.needs) ? freshness.needs : [freshness.needs], ["change-scope"]);
-    const expression = freshness.if.replace(/^\$\{\{([\s\S]*)\}\}$/, "$1").replaceAll("needs.change-scope", 'needs["change-scope"]');
-    for (const [result, run, expected] of [["success", "true", true], ["success", "false", false], ["failure", "", true], ["cancelled", "", true], ["skipped", "", true]]) {
-      assert.equal(runInNewContext(`(${expression})`, { always: () => true, needs: { "change-scope": { result, outputs: { run } } } }, { timeout: 1000 }), expected);
-    }
-    assert.deepEqual(freshness.steps.filter((entry) => entry.uses).map((entry) => entry.uses.split("@")[0]), ["actions/checkout", "actions/setup-node"]);
+    assert.equal(detection.if, undefined);
+    assert.equal(detection.needs, undefined);
+    const gated = detection.steps.slice(detection.steps.indexOf(classify) + 1);
+    assert.deepEqual(gated.map((entry) => entry.name), ["Setup Node", "Check every tracked feed"]);
+    for (const entry of gated) assert.equal(entry.if, "steps.scope.outputs.run == 'true'");
+    assert.deepEqual(detection.steps.filter((entry) => entry.uses).map((entry) => entry.uses.split("@")[0]), ["actions/checkout", "actions/setup-node"]);
   });
-  check("security-ci.yml / gitleaks", "gitleaks receives the event and exact push range", () => {
-    const step = all["security-ci.yml"].jobs.gitleaks.steps.find((entry) => entry.name === "gitleaks");
-    assert.deepEqual(step.env, { EVENT_NAME: "${{ github.event_name }}", PUSH_BEFORE: "${{ github.event.before }}", PUSH_AFTER: "${{ github.sha }}" });
+  check("security-ci.yml / check", "gitleaks receives the event and the exact range of each event", () => {
+    const step = all["security-ci.yml"].jobs.check.steps.find((entry) => entry.name === "gitleaks");
+    assert.deepEqual(step.env, {
+      EVENT_NAME: "${{ github.event_name }}",
+      BASE_SHA: "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}",
+      HEAD_SHA: "${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}",
+    });
   });
   check("weather-refresh.yml", "weather refresh runs with temporary credentials and no branch condition", () => {
     const steps = all["weather-refresh.yml"].jobs.refresh.steps.filter((entry) => ["Configure review commit identity", "Refresh cache and open review PR"].includes(entry.name));
