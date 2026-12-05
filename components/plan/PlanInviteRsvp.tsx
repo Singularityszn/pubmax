@@ -435,7 +435,7 @@ export default function PlanInviteRsvp({
         }
         const res = submitted.response;
         if (!res.ok) {
-          const failure = res.status === 403 ? await res.clone().json().catch(() => null) as { code?: unknown } | null : null;
+          const failure = res.status === 403 || res.status === 409 ? await res.clone().json().catch(() => null) as { code?: unknown } | null : null;
           const recoverOnPlan = submitted.capability?.role === "guest" && failure?.code === "PLAN_INVITE_RSVP_FORBIDDEN";
           setRsvpPlanRecovery(recoverOnPlan);
           discardBody(res);
@@ -450,7 +450,7 @@ export default function PlanInviteRsvp({
               ? "That's a lot of RSVPs. Give it a moment."
               : res.status === 404
                 ? "This invite link isn't valid."
-                : res.status === 409 && submitted.capability?.role === "host"
+                : res.status === 409 && (submitted.capability?.role === "host" || failure?.code === "PLAN_HOST_CANNOT_RSVP")
                   ? "Host is already in this Plan."
                   : res.status === 409
                   ? "This guest list is full."
