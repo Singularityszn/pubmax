@@ -76,6 +76,30 @@ describe("buildPubWatchPack", () => {
     );
     expect(new Set(pack.rows.map((row) => row.venueId))).toEqual(new Set(["venue-uk-w12"]));
   });
+
+  it("skips a page whose pub name shares no distinctive word with the OSM name at its reference", () => {
+    const rows = pubWatchPriceRows(PAGE);
+    const readAt = "2026-12-04T10:00:00.000Z";
+    const page = (ref: string, slug: string) => ({ ref, facts: { path: `/yorkshire/venue/leeds--${slug}--${ref}`, readAt, rows } });
+    const pack = buildPubWatchPack(
+      [
+        page("n1", "walkabout"),
+        page("n2", "anatolia-bar-kitchen"),
+        page("n3", "the-corkscrew-wine-cheese-bar"),
+        page("n4", "the-king-s-head"),
+        page("n5", "the-plough"),
+      ],
+      "https://pubwatchuk.co.uk",
+      "north-midlands",
+      new Map([
+        ["n1", "Bar Home"],
+        ["n2", "Dolce & Blush Kitchen & Bar"],
+        ["n3", "Cookscrew Cheese & Wine Company"],
+        ["n4", "The Kings Head"],
+      ]),
+    );
+    expect(new Set(pack.rows.map((row) => row.venueId))).toEqual(new Set(["venue-uk-n3", "venue-uk-n4", "venue-uk-n5"]));
+  });
 });
 
 describe("addListingSiteRows for PubWatch UK", () => {
