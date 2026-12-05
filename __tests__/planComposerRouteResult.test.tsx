@@ -16,8 +16,8 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/components/plan/usePlanActionAccount", () => ({ usePlanActionAccount: () => () => true, usePlanActionRecovery: () => false }));
 
 vi.mock("next/link", () => ({
-  default: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) =>
-    createElement("a", { href, className }, children),
+  default: ({ href, children, className, target, rel, "data-plan-recovery": recovery }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { "data-plan-recovery"?: string }) =>
+    createElement("a", { href, className, target, rel, "data-plan-recovery": recovery }, children),
 }));
 
 vi.mock("next/navigation", () => ({
