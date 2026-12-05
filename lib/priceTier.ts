@@ -10,7 +10,6 @@
 // This module imports one leaf formatter and nothing else, so a surface that
 // needs a standing does not pull the venue index in behind it.
 
-import { isPastObservation } from "@/lib/priceObservationDate";
 import { formatGbp } from "@/lib/formatGbp";
 
 /**
@@ -82,11 +81,6 @@ function isFinitePrice(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value > 0;
 }
 
-export function isValidObservationDate(value: string): boolean {
-  const timestamp = Date.parse(value);
-  return isPastObservation(timestamp);
-}
-
 function isPublicHttpUrl(value: unknown): value is string {
   if (typeof value !== "string") return false;
   try {
@@ -116,7 +110,7 @@ const NOTHING: PriceStandingDecision = {
  */
 export function priceStandingFor(input: PriceStandingInput): PriceStandingDecision {
   const confirmed = input.confirmed;
-  if (confirmed && isFinitePrice(confirmed.priceGbp) && isValidObservationDate(confirmed.observedAt)) {
+  if (confirmed && isFinitePrice(confirmed.priceGbp)) {
     return {
       standing: "confirmed",
       reason: "confirmed",
@@ -129,7 +123,7 @@ export function priceStandingFor(input: PriceStandingInput): PriceStandingDecisi
   }
 
   const listed = input.listed;
-  if (listed && isFinitePrice(listed.priceGbp) && isPublicHttpUrl(listed.sourceUrl) && isValidObservationDate(listed.observedAt)) {
+  if (listed && isFinitePrice(listed.priceGbp) && isPublicHttpUrl(listed.sourceUrl)) {
     return {
       standing: "listed",
       reason: "listed_with_source",

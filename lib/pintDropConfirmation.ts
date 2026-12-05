@@ -40,7 +40,7 @@
 // reaches for and no importer had to move.
 
 import type { Provenance } from "@/lib/curation";
-import { hasReportDate } from "@/lib/communityPrice";
+import { observationOrderOf } from "@/lib/priceObservationDate";
 import { measureIsPint } from "@/lib/drinkMeasure";
 import { pintDropsAgree } from "@/lib/pintDropAgreement";
 import {
@@ -164,14 +164,13 @@ function agreeingPair(
   for (const drop of drops) {
     if (drop.id === confirmed.id) continue;
     if (!isPricedObservation(drop)) continue;
-    if (!hasReportDate({ submittedAt: Date.parse(drop.createdAt) }, now)) continue;
     const key = drop.authorityKey?.trim();
     if (!key || key === confirmedKey) continue;
     // EXACT, AND ABOUT ONE DRINK (captain 7 Sept 2026). This asked
     // `agreesWithinTolerance`, whose 50p floor let a £4.70 report mint a
     // confirmation over a £4.50 one. A different price is a third drop.
     if (!pintDropsAgree(confirmed, drop)) continue;
-    if (!peer || Date.parse(drop.createdAt) > Date.parse(peer.createdAt)) peer = drop;
+    if (!peer || observationOrderOf(drop.createdAt, now) > observationOrderOf(peer.createdAt, now)) peer = drop;
   }
 
   return peer ? { confirmed, peer } : null;
@@ -223,7 +222,6 @@ export function readSecondReporter(
   const keyed = drops.filter(
     (drop) =>
       isPricedObservation(drop) &&
-      hasReportDate({ submittedAt: Date.parse(drop.createdAt) }, now) &&
       Boolean(drop.authorityKey?.trim()),
   );
   // The answer compares the caller's submitted drop with their earlier report.

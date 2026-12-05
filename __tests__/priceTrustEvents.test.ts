@@ -174,6 +174,6 @@ describe("categoryIsTrusted", () => {
       observation({ id: "obs-b", actor: "profile:bbb" }),
     ];
     expect(categoryIsTrusted(live)).toBe(true);
-    expect(categoryIsTrusted(live.map((row) => ({ ...row, submittedAt: Number.NaN })))).toBe(false);
+    expect(categoryIsTrusted(live.map((row) => ({ ...row, submittedAt: Number.NaN })))).toBe(true);
   });
 });

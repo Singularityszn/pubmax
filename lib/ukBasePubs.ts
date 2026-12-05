@@ -41,7 +41,7 @@ import { spoonsValuePinFor, type SpoonsValuePinLane } from "@/lib/spoonsValue";
 import { discardBody } from "@/lib/responseBody";
 import { offlineCache } from "@/lib/offlineCache";
 import { isVerifiedClosedPub, omitVerifiedClosedPubs } from "@/lib/verifiedClosedPubs";
-import { priceStandingFor, priceStandingFigure, isValidObservationDate } from "@/lib/priceTier";
+import { priceStandingFor, priceStandingFigure } from "@/lib/priceTier";
 import { priceBandAreaForVenue, priceBandBucket } from "@/lib/priceBand";
 import { formatPence } from "@/lib/formatGbp";
 import { isUkBaseListedPint } from "@/lib/ukBaseListedPrice.mjs";
@@ -610,7 +610,7 @@ export function ukBasePubsToGeoJSON(
     features: pubs.map((pub) => {
       const spoons = spoonsValue ? spoonsValuePinFor(spoonsValue, pub.id) : null;
       const estimate = pub.estimate;
-      const listed = !spoonsValue && pub.listedPint && isValidObservationDate(pub.listedPint[1]) ? pub.listedPint : null;
+      const listed = spoonsValue ? null : pub.listedPint;
       const estimateLabel = estimate && !listed && !spoonsValue && !provisionalVenueIds?.has(pub.id) && presence?.get(pub.id) === "absent"
         ? priceStandingFigure(priceStandingFor({ estimate })) : null;
       return {
@@ -655,7 +655,7 @@ export function ukBasePubsForDrawableVenues(
   const drawable = pubs.filter((pub) => {
     if (pub.curatedVenueId && drawableVenueIds.has(pub.curatedVenueId)) return false;
     if (!showListedPints || maxPence === null) return true;
-    return !pub.listedPint || !isValidObservationDate(pub.listedPint[1]) || pub.listedPint[0] <= maxPence;
+    return !pub.listedPint || pub.listedPint[0] <= maxPence;
   });
   return showListedPints ? drawable : drawable.map((pub) => pub.listedPint ? { ...pub, listedPint: undefined } : pub);
 }

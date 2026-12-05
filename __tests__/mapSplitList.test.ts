@@ -15,20 +15,13 @@ import {
 } from "@/lib/mapSplitList";
 import { floatingMapListOpen, splitListShown } from "@/lib/mapSplitListFocus";
 import { transitionMapSplitListInspection, type MapSplitListInspection } from "@/lib/mapSplitListInspection";
-import { buildUkBasePubListModel, projectedItemIdsInViewport } from "@/lib/mapVenueList";
+import { projectedItemIdsInViewport } from "@/lib/mapVenueList";
 import { peekPriceChip } from "@/lib/pubMap";
 import { desktopSelectCameraOffset, restingRightDrawerLeft } from "@/lib/sheetSnap";
 import { venuePriceLane } from "@/lib/venuePriceLane";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import type { Venue } from "@/lib/venues";
 
-
-describe("UK base list prices", () => {
-  it("does not show a future listing as a price", () => {
-    const pub = { id: "pub", name: "The Pub", kind: "pub", lat: 51.5, lng: 0, listedPint: [500, "2999-01-01"] } as UkBasePub;
-    expect(buildUkBasePubListModel([pub], null).rows[0].priceLabel).toBe("Other pub");
-  });
-});
 
 describe("inspection return lifecycle", () => {
   const following: MapSplitListInspection<string> = { phase: "following" };

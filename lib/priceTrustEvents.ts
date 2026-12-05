@@ -14,7 +14,6 @@ import {
   bestCorroboratedRow,
   COMMUNITY_PRICE_CORROBORATION_THRESHOLD,
   isCorroborated,
-  hasReportDate,
   submitterBucket,
 } from "@/lib/communityPrice";
 import type { DrinkCategory } from "@/lib/drinks";
@@ -49,17 +48,11 @@ export function firstQualifyingCluster(
   const best = bestCorroboratedRow(rows);
   if (!best) return null;
   const candidate = best.row;
-  if (
-    !isCorroborated({ corroborations: best.corroborations }) ||
-    !hasReportDate(candidate)
-  ) {
-    return null;
-  }
+  if (!isCorroborated({ corroborations: best.corroborations })) return null;
 
   const agreeing = [...rows]
     .filter(
       (row) =>
-        hasReportDate(row) &&
         row.drinkCategory === candidate.drinkCategory &&
         agreesWithinTolerance(candidate.priceGbp, row.priceGbp),
     )

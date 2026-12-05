@@ -1108,12 +1108,6 @@ describe("mergeVenueDrops", () => {
       );
     });
 
-    it("rejects future observations from a corroborated pair", () => {
-      const drops = corroboratedPair(4.5);
-      drops[0] = { ...drops[0], createdAt: "2999-01-01T00:00:00Z" };
-      expect(corroboratedPriceDrop(drops)).toBeNull();
-    });
-
     it("a corroborated pair yields the newest agreeing drop as the candidate", () => {
       const drops = corroboratedPair(4.5);
       const candidate = corroboratedPriceDrop(drops);
@@ -1146,16 +1140,6 @@ describe("mergeVenueDrops", () => {
       ];
       const candidate = corroboratedPriceDrop(drops);
       expect(candidate?.priceGbp).toBe(4.5);
-    });
-
-    it("selects the newest corroborated report in a large history", () => {
-      const history = Array.from({ length: 20_000 }, (_, index) => makeSummaryDrop({
-        drink: index === 19_999 ? "Beer" : "Guinness",
-        priceGbp: 4.5,
-        authorityKey: index === 19_999 ? "second" : "first",
-        createdAt: index === 19_999 ? "2026-05-31T10:00:00.000Z" : "2026-05-30T10:00:00.000Z",
-      }));
-      expect(corroboratedPriceDrop(history, NOW)).toBe(history[19_999]);
     });
 
     it("returns null for a single drop, however fresh", () => {

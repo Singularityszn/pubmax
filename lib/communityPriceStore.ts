@@ -43,6 +43,7 @@
 // live in lib/communityPrice.ts.
 
 import "server-only";
+import { observationOrder } from "@/lib/priceObservationDate";
 
 import { randomUUID } from "node:crypto";
 
@@ -52,7 +53,6 @@ import {
   bestCorroboratedRow,
   countCorroborations,
   isCorroborated,
-  hasReportDate,
   marksMapProvisionally,
   roundToPennies,
   SUBMITTABLE_DRINK_CATEGORIES,
@@ -538,11 +538,11 @@ function freshestVenueSignals(
   // filter freshestPerCategory uses for prices: a hidden report cannot show on
   // the sheet, cannot corroborate an answer, and cannot be the established
   // candidate, because all three questions below read this filtered set.
-  const rows = allRows.filter((row) => !row.hidden && hasReportDate(row));
+  const rows = allRows.filter((row) => !row.hidden);
   const byKey = new Map<CommunityVenueSignalKey, StoredVenueSignal>();
   for (const row of rows) {
     const held = byKey.get(row.signalKey);
-    if (!held || row.submittedAt >= held.submittedAt) {
+    if (!held || observationOrder(row.submittedAt, now) >= observationOrder(held.submittedAt, now)) {
       byKey.set(row.signalKey, row);
     }
   }
@@ -606,8 +606,9 @@ function contributorCountsFromRows(
  */
 function bestCorroboratedCandidate(
   categoryRows: StoredPrice[],
+  now: number = Date.now(),
 ): CommunityPriceMapCandidate | null {
-  const best = bestCorroboratedRow(categoryRows);
+  const best = bestCorroboratedRow(categoryRows, now);
   if (!best) return null;
   return {
     priceGbp: best.row.priceGbp,
@@ -630,7 +631,7 @@ function freshestPerCategory(allRows: StoredPrice[], now: number): CommunityPric
   // rather than at each call site means a hidden row cannot show on the sheet,
   // cannot corroborate a figure, and cannot become the map candidate - the
   // three questions this function answers all read the same filtered set.
-  const rows = allRows.filter((row) => !row.hidden && hasReportDate(row, now));
+  const rows = allRows.filter((row) => !row.hidden);
   const byCategory = new Map<DrinkCategory, StoredPrice>();
   for (const row of rows) {
     const held = byCategory.get(row.drinkCategory);
@@ -642,12 +643,14 @@ function freshestPerCategory(allRows: StoredPrice[], now: number): CommunityPric
     // arrive submitted_at desc, so a tied group's order is Postgres's, not
     // ours). Either answer is defensible for a true tie; being deterministic
     // and preferring the later write is the one that matches the contract.
-    if (!held || row.submittedAt >= held.submittedAt) byCategory.set(row.drinkCategory, row);
+    if (!held || observationOrder(row.submittedAt, now) >= observationOrder(held.submittedAt, now)) {
+      byCategory.set(row.drinkCategory, row);
+    }
   }
   return [...byCategory.entries()]
     .map(([category, row]) => {
       const categoryRows = rows.filter((r) => r.drinkCategory === category);
-      const candidate = bestCorroboratedCandidate(categoryRows);
+      const candidate = bestCorroboratedCandidate(categoryRows, now);
       return {
         ...published(row),
         corroborations: countCorroborations(categoryRows, row),
@@ -1394,7 +1397,7 @@ async function selectVenuePrices(keys: StoredKeys, now: number): Promise<Communi
     const page = Array.isArray(data) ? data : [];
     rows.push(...page);
     if (page.length < CORROBORATION_SCAN_PAGE) break;
-    cursor = page[page.length - 1].id;
+    cursor = page[page.length - 1]!.id;
   }
   return freshestPerCategory(rowsToPrices(rows, keys[0]), now);
 }
@@ -1704,7 +1707,7 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
           const page = Array.isArray(data) ? data : [];
           scanned.push(...page);
           if (page.length < CORROBORATION_SCAN_PAGE) break;
-          cursor = page[page.length - 1].id;
+          cursor = page[page.length - 1]!.id;
         }
         return categoryIndexFromRows(
           rowsToCountableRows(scanned),
@@ -1749,7 +1752,7 @@ export const supabaseCommunityPriceStore: CommunityPriceStore = {
           const page = Array.isArray(data) ? data : [];
           scanned.push(...page);
           if (page.length < CORROBORATION_SCAN_PAGE) break;
-          cursor = page[page.length - 1].id;
+          cursor = page[page.length - 1]!.id;
         }
         return {
           venueIds: provisionalVenueIdsFromRows(

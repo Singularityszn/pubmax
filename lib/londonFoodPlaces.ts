@@ -24,7 +24,6 @@
 
 import {
   drivesMap,
-  hasReportDate,
   mapCandidateOf,
   type CommunityPrice,
 } from "@/lib/communityPrice";
@@ -186,10 +185,7 @@ export function foodPlacePriceStanding(
       corroborations: candidate.corroborations ?? 1,
     };
   }
-  if (hasReportDate(row)) {
-    return { kind: "logged-once", priceGbp: row.priceGbp, submittedAt: row.submittedAt };
-  }
-  return { kind: "none" };
+  return { kind: "logged-once", priceGbp: row.priceGbp, submittedAt: row.submittedAt };
 }
 
 /** One London McDonald's as the Lucia 🐐 list prints it. */

@@ -1,7 +1,6 @@
 import {
   drivesMap,
   isCorroborated,
-  hasReportDate,
   type CommunityPrice,
 } from "@/lib/communityPrice";
 import type { DrinkCategory } from "@/lib/drinks";
@@ -49,7 +48,7 @@ export function venuePriceRevealMotion(
   const lead = input.communityLead;
   if (!lead) return "static";
   if (drivesMap(lead)) return "drop";
-  if (hasReportDate(lead) && !isCorroborated(lead)) return "slide";
+  if (!isCorroborated(lead)) return "slide";
   return "static";
 }
 

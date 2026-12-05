@@ -11,7 +11,6 @@ import {
   drivesMap,
   formatPriceDay,
   isCorroborated,
-  hasReportDate,
   mapCandidateOf,
   paintsMap,
   submitCategoryLabel,
@@ -215,17 +214,11 @@ describe("community price map gates", () => {
     expect(isCorroborated({})).toBe(false);
   });
 
-  it("keeps a report on the map however old it is, and refuses a missing date", () => {
-    expect(hasReportDate({ submittedAt: now })).toBe(true);
-    expect(hasReportDate({ submittedAt: now - 400 * 86_400_000 })).toBe(true);
-    expect(hasReportDate({ submittedAt: Number.NaN })).toBe(false);
-  });
-
-  it("only drives the map when BOTH gates pass", () => {
+  it("drives the map when corroborated, whatever its date", () => {
     expect(drivesMap({ corroborations: 2, submittedAt: now })).toBe(true);
     expect(drivesMap({ corroborations: 1, submittedAt: now })).toBe(false);
     expect(drivesMap({ corroborations: 9, submittedAt: now - 400 * 86_400_000 })).toBe(true);
-    expect(drivesMap({ corroborations: 9, submittedAt: Number.NaN })).toBe(false);
+    expect(drivesMap({ corroborations: 9, submittedAt: Number.NaN })).toBe(true);
   });
 });
 
@@ -306,10 +299,10 @@ describe("paintsMap", () => {
     expect(paintsMap(contradiction, null)).toBe(false);
   });
 
-  it("applies both map gates to the figure itself", () => {
+  it("paints a corroborated figure whatever its date", () => {
     expect(paintsMap(beer({ corroborations: 1 }), null)).toBe(false);
     expect(paintsMap(beer({ submittedAt: now - 400 * 86_400_000 }), null)).toBe(true);
-    expect(paintsMap(beer({ submittedAt: Number.NaN }), null)).toBe(false);
+    expect(paintsMap(beer({ submittedAt: Number.NaN }), null)).toBe(true);
   });
 
   it("claims the map for a lone account report only where it replaces an estimate", () => {
@@ -379,6 +372,14 @@ describe("generated submitted prices", () => {
   });
 });
 
+
+it("ranks a price with an invalid or future date last, and never drops it", () => {
+  const rows = [
+    { drinkCategory: "beer" as const, priceGbp: 7, submittedAt: Number.NaN, actor: "a" },
+    { drinkCategory: "beer" as const, priceGbp: 7, submittedAt: Date.now() + 86_400_000, actor: "b" },
+  ];
+  expect(bestCorroboratedRow(rows)).toMatchObject({ row: { priceGbp: 7 }, corroborations: 2 });
+});
 
 it("chooses the newest independently corroborated price over an older majority", () => {
   const rows = [5, 5, 5, 7, 7].map((priceGbp, index) => ({

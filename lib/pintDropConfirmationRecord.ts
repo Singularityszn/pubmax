@@ -8,7 +8,7 @@
 // lives in ONE leaf module", the same shape `lib/handleNormalize.ts` has.
 
 import { measureIsPint, type DrinkMeasure } from "@/lib/drinkMeasure";
-import { isPastObservation } from "@/lib/priceObservationDate";
+import { observationOrderOf } from "@/lib/priceObservationDate";
 
 /** How a confirmation came about. Closed: nothing else may mint one. */
 const PINT_DROP_CONFIRMATION_BASES = ["second_reporter", "moderator"] as const;
@@ -74,14 +74,13 @@ function isPintPriced(drop: ConfirmationDrop): boolean {
 
 export function confirmationPartnerIndex(
   drops: readonly ConfirmationDrop[],
-  now: number = Date.now(),
 ): Map<string, ConfirmationDrop[]> {
   const index = new Map<string, ConfirmationDrop[]>();
   for (const drop of drops) {
     const id = drop.confirmation?.confirmationId;
-    if (id === undefined || !isPintPriced(drop) || !isPastObservation(Date.parse(drop.createdAt), now)) continue;
+    if (id === undefined || !isPintPriced(drop)) continue;
     const candidates = index.get(id) ?? [];
-    if (candidates.length === 0 || (candidates.length === 1 && candidates[0] !== drop && (drop.id === undefined || candidates[0].id !== drop.id))) {
+    if (candidates.length === 0 || (candidates.length === 1 && candidates[0] !== drop && (drop.id === undefined || candidates[0]!.id !== drop.id))) {
       candidates.push(drop);
       index.set(id, candidates);
     }
@@ -92,11 +91,10 @@ export function confirmationPartnerIndex(
 export function confirmationPairPresent(
   drop: ConfirmationDrop,
   drops: readonly ConfirmationDrop[],
-  now: number = Date.now(),
-  index = confirmationPartnerIndex(drops, now),
+  index = confirmationPartnerIndex(drops),
 ): boolean {
   const confirmation = drop.confirmation;
-  if (!confirmation || !isPastObservation(Date.parse(drop.createdAt), now)) return false;
+  if (!confirmation) return false;
   if (confirmation.basis !== "second_reporter") return true;
   return (index.get(confirmation.confirmationId) ?? []).some(
     (other) => other !== drop && (drop.id === undefined || other.id !== drop.id),
@@ -113,14 +111,15 @@ export function standingConfirmation(
   drops: readonly ConfirmationDrop[],
   now: number = Date.now(),
 ): PintDropConfirmation | null {
-  const index = confirmationPartnerIndex(drops, now);
+  const index = confirmationPartnerIndex(drops);
   let best: PintDropConfirmation | null = null;
   let bestAt = Number.NEGATIVE_INFINITY;
   for (const drop of drops) {
     if (!isPintPriced(drop) || !confirmationIsLive(drop.confirmation, now)) continue;
-    if (!confirmationPairPresent(drop, drops, now, index)) continue;
-    const at = Date.parse(drop.createdAt);
-    if (!Number.isFinite(at) || at > now || at <= bestAt) continue;
+    if (!confirmationPairPresent(drop, drops, index)) continue;
+    const at = observationOrderOf(drop.createdAt, now);
+    if (best && (at < bestAt || (at === bestAt &&
+      observationOrderOf(drop.confirmation!.confirmedAt, now) <= observationOrderOf(best.confirmedAt, now)))) continue;
     best = drop.confirmation as PintDropConfirmation;
     bestAt = at;
   }

@@ -456,12 +456,12 @@ describe("a confirmed pair with one drop withdrawn (F13)", () => {
   });
 
   it.each(["invalid", new Date(NOW + DAY_MS).toISOString()])(
-    "does not retain confirmation when the partner date is %s",
+    "keeps the confirmation when the partner date is %s",
     (createdAt) => {
       const [a, b] = pairAt450();
       const rows = [a, { ...b, createdAt }];
-      expect(confirmedPriceInputFor(candidates(...rows), NOW)).toBeNull();
-      expect(confirmedPriceDrop(rows, NOW)).toBeNull();
+      expect(confirmedPriceInputFor(candidates(...rows), NOW)).not.toBeNull();
+      expect(confirmedPriceDrop(rows, NOW)).toBe(a);
     },
   );
 

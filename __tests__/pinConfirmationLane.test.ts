@@ -368,3 +368,21 @@ describe("a verified submission and the held figure it supersedes (#3550)", () =
     expect(defined(merged).cheapestPrice).toBe(4.2);
   });
 });
+
+describe("corroborated price selection", () => {
+  it("keeps a corroborated pair when one report has a future date, and ranks that report last", () => {
+    const future = drop({ id: "a", authorityKey: "key-a", createdAt: "2999-01-01T00:00:00Z" });
+    const valid = drop({ id: "b", authorityKey: "key-b" });
+    expect(corroboratedPriceDrop([future, valid], NOW)).toBe(valid);
+  });
+
+  it("selects the newest corroborated report in a large history", () => {
+    const history = Array.from({ length: 20_000 }, (_, index) => drop({
+      id: `drop-${index}`,
+      drink: index === 19_999 ? "Beer" : "Guinness",
+      authorityKey: index === 19_999 ? "second" : "first",
+      createdAt: new Date(NOW - (index === 19_999 ? 1 : 2) * DAY_MS).toISOString(),
+    }));
+    expect(corroboratedPriceDrop(history, NOW)).toBe(history[19_999]);
+  });
+});

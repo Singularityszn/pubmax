@@ -155,7 +155,7 @@ export function buildPintIndexSnapshotFromConfirmations(
     dropsByVenue.set(drop.venueId, venueDrops);
   }
 
-  const partners = confirmationPartnerIndex(input.drops, now);
+  const partners = confirmationPartnerIndex(input.drops);
   const standingByVenue = new Map(
     Array.from(dropsByVenue, ([venueId, drops]) => [venueId, standingConfirmation(drops, now)]),
   );
@@ -179,7 +179,7 @@ export function buildPintIndexSnapshotFromConfirmations(
       count("price_not_recorded");
       continue;
     }
-    if (!confirmationPairPresent(drop, input.drops, now, partners)) {
+    if (!confirmationPairPresent(drop, input.drops, partners)) {
       count("confirmation_not_live");
       continue;
     }

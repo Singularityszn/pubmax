@@ -6,9 +6,9 @@ import { comparableVenuePint, pintCapQualification, type PintCapSignals } from "
 import { legacyCheapestPriceEvidence, legacyCheapestPriceReadDay } from "@/lib/legacyPriceEvidence.mjs";
 import {
   COMMUNITY_PRICE_CORROBORATION_THRESHOLD,
-  hasReportDate,
 } from "@/lib/communityPrice";
 import { PRICE_ASK_WINDOW_MS } from "@/lib/priceAskWindow";
+import { observationOrderOf } from "@/lib/priceObservationDate";
 import { getVenueCuration, type Provenance, type VenueCuration } from "@/lib/curation";
 import { cleanVenueName } from "@/lib/curatedVenueName.mjs";
 import { displayVenueAddress, venueSourceNameField } from "@/lib/venueDisplay";
@@ -884,8 +884,7 @@ export function corroboratedPriceDrop<D extends SummaryDrop>(
   const eligible: D[] = [];
   for (const drop of drops) {
     const authority = drop.authorityKey?.trim();
-    if (!authority || !isPintPricedDrop(drop) ||
-        !hasReportDate({ submittedAt: Date.parse(drop.createdAt) }, now)) continue;
+    if (!authority || !isPintPricedDrop(drop)) continue;
     eligible.push(drop);
     const pennies = Math.round(drop.priceGbp! * 100);
     let group = groups.get(pennies);
@@ -911,7 +910,7 @@ export function corroboratedPriceDrop<D extends SummaryDrop>(
       for (const key of group.named.get(drink) ?? []) backers.add(key);
     }
     if (backers.size >= COMMUNITY_PRICE_CORROBORATION_THRESHOLD &&
-        (!best || Date.parse(candidate.createdAt) > Date.parse(best.createdAt))) best = candidate;
+        (!best || observationOrderOf(candidate.createdAt, now) > observationOrderOf(best.createdAt, now))) best = candidate;
   }
   return best;
 }
@@ -945,10 +944,8 @@ export function confirmedPriceDrop<D extends SummaryDrop>(
   const standing = standingConfirmation(drops, now);
   if (!standing) return null;
   return drops.reduce<D | null>((best, drop) => {
-    const at = Date.parse(drop.createdAt);
-    if (!isPintPricedDrop(drop) || drop.confirmation?.confirmationId !== standing.confirmationId ||
-        !Number.isFinite(at) || at > now) return best;
-    return !best || at > Date.parse(best.createdAt) ? drop : best;
+    if (!isPintPricedDrop(drop) || drop.confirmation?.confirmationId !== standing.confirmationId) return best;
+    return !best || observationOrderOf(drop.createdAt, now) > observationOrderOf(best.createdAt, now) ? drop : best;
   }, null);
 }
 
@@ -960,7 +957,7 @@ export function authoritativePriceDrop<D extends SummaryDrop>(
   const corroborated = corroboratedPriceDrop(drops, now);
   if (!confirmed) return corroborated;
   if (!corroborated) return confirmed;
-  return Date.parse(corroborated.createdAt) > Date.parse(confirmed.createdAt) ? corroborated : confirmed;
+  return observationOrderOf(corroborated.createdAt, now) > observationOrderOf(confirmed.createdAt, now) ? corroborated : confirmed;
 }
 
 // The in-window pint report a venue holds that has NOT earned the map, or null.
@@ -1000,9 +997,8 @@ export function provisionalPriceDrop<D extends SummaryDrop>(
   for (const drop of drops) {
     if (!isPintPricedDrop(drop)) continue;
     if (isUncheckedPrice(drop)) continue;
-    const at = Date.parse(drop.createdAt);
-    if (!hasReportDate({ submittedAt: at }, now)) continue;
-    if (at <= bestAt) continue;
+    const at = observationOrderOf(drop.createdAt, now);
+    if (best && at <= bestAt) continue;
     best = drop;
     bestAt = at;
   }
@@ -1048,8 +1044,7 @@ export function disputedPintPrices<D extends SummaryDrop>(
   const group = drops.filter(
     (drop) =>
       isPintPricedDrop(drop) &&
-      hasReportDate({ submittedAt: Date.parse(drop.createdAt) }, now) &&
-      Math.abs(Date.parse(drop.createdAt) - leadAt) <= PRICE_ASK_WINDOW_MS &&
+      Math.abs(observationOrderOf(drop.createdAt, now) - leadAt) <= PRICE_ASK_WINDOW_MS &&
       drinksMayBeOne(lead, drop),
   );
   const split = pintPriceSplitOf(group);
@@ -1084,9 +1079,8 @@ export function uncheckedPriceDrop<D extends SummaryDrop>(
   let bestAt = Number.NEGATIVE_INFINITY;
   for (const drop of drops) {
     if (!isPintPricedDrop(drop) || !isUncheckedPrice(drop)) continue;
-    const at = Date.parse(drop.createdAt);
-    if (!hasReportDate({ submittedAt: at }, now)) continue;
-    if (at <= bestAt) continue;
+    const at = observationOrderOf(drop.createdAt, now);
+    if (best && at <= bestAt) continue;
     best = drop;
     bestAt = at;
   }
@@ -1132,9 +1126,8 @@ export function agedPriceDrop<D extends SummaryDrop>(
   let bestAt = Number.NEGATIVE_INFINITY;
   for (const drop of drops) {
     if (!isPintPricedDrop(drop)) continue;
-    const at = Date.parse(drop.createdAt);
-    // A drop dated in the future is a bad row, not an old one.
-    if (!Number.isFinite(at) || at > now || at <= bestAt) continue;
+    const at = observationOrderOf(drop.createdAt, now);
+    if (best && at <= bestAt) continue;
     best = drop;
     bestAt = at;
   }

@@ -24,6 +24,7 @@
 // nothing else, so a surface that needs to read the bundle does not pull the
 // venue index in behind it.
 
+import { observationOrderOf } from "@/lib/priceObservationDate";
 import {
   UK_PRICE_BUNDLE_DRINK_LABEL_MAX,
   bundleRowDedupeDrinkKey,
@@ -39,7 +40,6 @@ import {
 } from "@/lib/priceTier";
 import { isLivePintBundleRow } from "@/lib/priceRowEligibility.mjs";
 import { isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
-import { isPastObservation } from "@/lib/priceObservationDate";
 
 export const UK_PRICE_BUNDLE_VERSION = 1;
 
@@ -553,9 +553,8 @@ function bundlePriceInputs(rows: readonly UkPriceBundleRow[]): {
 } {
   let listed: UkPriceBundleRow | undefined;
   let estimate: UkPriceBundleRow | undefined;
-  const now = Date.now();
   for (const row of rows) {
-    if (isCategoryQuarantined(row) || !isPastObservation(Date.parse(row.observedAt), now)) continue;
+    if (isCategoryQuarantined(row)) continue;
     if (row.standing === "listed" && row.sourceUrl) {
       if (bundleRowSupersedes(row, listed)) listed = row;
       continue;
@@ -632,8 +631,12 @@ export const BUNDLE_DEFAULT_CATEGORY = "beer";
 export function bundleRowSupersedes(
   candidate: UkPriceBundleRow,
   held: UkPriceBundleRow | undefined,
+  now: number = Date.now(),
 ): boolean {
   if (!held) return true;
+  const candidateDated = observationOrderOf(candidate.observedAt, now) !== Number.NEGATIVE_INFINITY;
+  const heldDated = observationOrderOf(held.observedAt, now) !== Number.NEGATIVE_INFINITY;
+  if (candidateDated !== heldDated) return candidateDated;
   if (candidate.observedAt !== held.observedAt) return candidate.observedAt > held.observedAt;
   return candidate.priceGbp < held.priceGbp;
 }

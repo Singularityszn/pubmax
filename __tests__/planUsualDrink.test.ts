@@ -163,23 +163,6 @@ describe("the round forecast", () => {
     { id: "m4", name: "Viv" },
   ];
 
-  it("uses valid lower price lanes when higher observation dates are invalid", () => {
-    const listed = { priceGbp: 5.4, sourceUrl: "https://example.com", observedAt: RECENT };
-    const futureSource = venue({
-      cheapestPrice: 6.2,
-      sourcedPrice: { provenance: "sourced", sourceLabel: "Pub", sourceUrl: "https://example.com", observedAt: "2999-01-01" },
-      bundlePrices: { listed },
-    });
-    expect(defined(stopRound(futureSource, crew).lines[0]).price?.priceGbp).toBe(5.4);
-
-    const invalidBundle = venue({
-      cheapestPrice: 4.8,
-      prices: [{ price_gbp: 4.8, pint_name: "FOSTERS", pub_url: "https://www.pint-prices.com/pub/example/The%20Boot", scraped_at_values: "2020-01-01T13:07:13+00:00" }],
-      bundlePrices: { listed: { ...listed, observedAt: "invalid" } },
-    });
-    expect(defined(stopRound(invalidBundle, crew).lines[0]).price?.priceGbp).toBe(4.8);
-  });
-
   it("reads a listed pint and a stated 175 ml glass, says not listed for the rest, and totals what it read", () => {
     const pub = venue({
       cheapestPrice: 5.4,
@@ -210,15 +193,6 @@ describe("the round forecast", () => {
       menuRow({ priceGbp: 5, servingSize: "175ml", observedAt: LONG_AGO }),
       menuRow({ priceGbp: 8.2, servingSize: "175ml" }),
       menuRow({ priceGbp: 7.9, servingSize: "175 ml" }),
-    ];
-    expect(listedMenuDrinkFor(rows, "wine")?.priceGbp).toBe(5);
-  });
-
-  it("rejects invalid and future dates while retaining old menu prices", () => {
-    const rows = [
-      menuRow({ priceGbp: 1, servingSize: "175ml", observedAt: "invalid" }),
-      menuRow({ priceGbp: 2, servingSize: "175ml", observedAt: "2999-01-01" }),
-      menuRow({ priceGbp: 5, servingSize: "175ml", observedAt: LONG_AGO }),
     ];
     expect(listedMenuDrinkFor(rows, "wine")?.priceGbp).toBe(5);
   });

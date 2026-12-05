@@ -50,7 +50,7 @@ describe("durable venue price history", () => {
       { id: "a", venue_id: "venue-a", drink_category: "beer", price_pennies: 500, submitted_at: "2024-01-01T00:00:00Z", actor: "profile:alice" },
       { id: "b", venue_id: "venue-a", drink_category: "beer", price_pennies: 700, submitted_at: "2999-01-01T00:00:00Z", actor: "person" },
     ];
-    expect((await supabaseCommunityPriceStore.latestForVenue(["venue-a"])).prices[0].priceGbp).toBe(5);
+    expect((await supabaseCommunityPriceStore.latestForVenue(["venue-a"])).prices[0]?.priceGbp).toBe(5);
     expect((await supabaseCommunityPriceStore.latestProvisionalVenueIds([["venue-a"]])).venueIds).toEqual(["venue-a"]);
   });
 

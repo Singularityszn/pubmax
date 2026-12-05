@@ -24,7 +24,6 @@
 // 4. A FORECAST, NOTHING MORE. No payment, settlement or per-person split is
 //    derived from it.
 
-import { isValidObservationDate } from "@/lib/priceTier";
 import { measureFromServingSize } from "@/lib/drinkMeasure";
 import type { DrinkCategory } from "@/lib/drinks";
 import { visibleDrinkPriceUpdates, type DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
@@ -80,7 +79,7 @@ function listedPintFor(venue: Venue): RoundListedPrice | null {
       : null;
   }
   if (lane.lane === "baseline" && lane.standing === "listed" && lane.publisher && lane.observedOn) {
-    return positiveFigure(lane.cheapestPrice) && isValidObservationDate(lane.observedOn)
+    return positiveFigure(lane.cheapestPrice)
       ? { priceGbp: lane.cheapestPrice, observedAt: lane.observedOn, drinkName: null }
       : null;
   }
@@ -102,7 +101,7 @@ export function listedMenuDrinkFor(
   const measure = PLAN_USUAL_DRINK_MEASURE[drink];
   let best: DrinkPriceUpdate | null = null;
   for (const row of visibleDrinkPriceUpdates(rows)) {
-    if (row.category !== category || !positiveFigure(row.priceGbp) || !isValidObservationDate(row.observedAt)) continue;
+    if (row.category !== category || !positiveFigure(row.priceGbp)) continue;
     // The serving must be STATED as the measure the choice names. Wine reads
     // 175 ml rows only; a row with no stated size is size not stated.
     if (measure !== null && measureFromServingSize(row.servingSize) !== measure) continue;
