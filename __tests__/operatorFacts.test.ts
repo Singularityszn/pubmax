@@ -93,6 +93,12 @@ describe("the proposal's one-night date", () => {
       ok: true, fields: { payload: { ...offer, onDate: TONIGHT } },
     });
     expect(submit(offer).ok).toBe(true);
+    expect(submit({ ...offer, oneDay: true, onDate: "2026-02-30" })).toEqual({
+      ok: false, error: "Pick a real date, or leave the date empty.",
+    });
+    expect(submit({ body: offer.body, oneDay: true, onDate: TONIGHT })).toEqual({
+      ok: false, error: "An offer needs a title and the details.",
+    });
   });
 
   it("drops a date sent with a correction or a response", () => {
