@@ -435,6 +435,17 @@ describe("social alert targets", () => {
     expect(sendMock).toHaveBeenCalledExactlyOnceWith(["d4e5f6"], payloads.native);
   });
 
+  it("sends one alert to an iPhone whose registries store its token in different cases", async () => {
+    await bindMessagePhone("social-case", "abcdef0123");
+    await memoryPushTokenStore.writePlanOwner({ token: "ABCDEF0123", platform: "ios" }, "social-case", 1, undefined, undefined, 0);
+    expect((await notifyAccount("social-case", payloads)).targeted).toBe(1);
+    expect(sendMock).toHaveBeenCalledOnce();
+    const [tokens] = defined(sendMock.mock.calls[0]);
+    expect(tokens).toHaveLength(1);
+    expect(tokens[0]).toMatch(/^[0-9a-f]+$/i);
+    expect(tokens[0]!.toLowerCase()).toBe("abcdef0123");
+  });
+
   it("skips message-bound phones after Plan alerts are turned off, and when message alerts are off", async () => {
     await bindMessagePhone("social-opted-out", "abc123");
     await memoryPushTokenStore.writePlanOwner({ token: "abc123", platform: "ios" }, "social-opted-out", 1, undefined, undefined, 0);
