@@ -34,13 +34,17 @@ export async function replaceOwnerCover(profile: ProfileRecord, image: CoverRepl
 export async function evidenceCoverKeys(profileId: string): Promise<string[]> {
   if (!isSupabaseConfigured()) return memoryCoverEvidenceKeys(profileId);
   const keys: string[] = [];
-  for (let offset = 0; ; offset += 1000) {
-    const { data, error } = await admin().from("profile_cover_illegal_evidence").select("object_key")
-      .eq("profile_id", profileId).order("id").range(offset, offset + 999);
+  let cursor: string | undefined;
+  for (;;) {
+    let query = admin().from("profile_cover_illegal_evidence").select("id, object_key")
+      .eq("profile_id", profileId).order("id").limit(1000);
+    if (cursor) query = query.gt("id", cursor);
+    const { data, error } = await query;
     if (error) throw new Error(error.message);
     const rows = data ?? [];
     keys.push(...rows.map((row: { object_key: string }) => row.object_key));
     if (rows.length < 1000) return keys;
+    cursor = rows[rows.length - 1].id;
   }
 }
 

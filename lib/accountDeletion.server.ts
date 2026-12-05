@@ -171,34 +171,41 @@ function supabaseDeps(): AccountDeletionDeps {
     },
     async wallPhotoKeys(profileId) {
       const keys: string[] = [];
-      for (let offset = 0; ; offset += LIST_PAGE) {
-        const { data, error } = await admin().from("venue_photos")
-          .select("object_key").eq("author_profile_id", profileId)
-          .order("id").range(offset, offset + LIST_PAGE - 1);
+      let cursor: string | undefined;
+      for (;;) {
+        let query = admin().from("venue_photos")
+          .select("id, object_key").eq("author_profile_id", profileId)
+          .order("id").limit(LIST_PAGE);
+        if (cursor) query = query.gt("id", cursor);
+        const { data, error } = await query;
         if (error) throw new Error(error.message);
         const page = data ?? [];
         for (const row of page) {
           if (typeof row.object_key === "string") keys.push(row.object_key);
         }
         if (page.length < LIST_PAGE) return keys;
+        cursor = page[page.length - 1].id;
       }
     },
     async messagePhotoKeys(profileId, handle) {
       const read = async (legacy: boolean): Promise<string[]> => {
         const keys: string[] = [];
-        for (let offset = 0; ; offset += LIST_PAGE) {
-          const attached = admin().from("messages").select("attachment_object_key")
+        let cursor: string | undefined;
+        for (;;) {
+          const attached = admin().from("messages").select("id, attachment_object_key")
             .not("attachment_object_key", "is", null);
           const query = legacy
             ? attached.eq("sender_handle", handle)
             : attached.or(`sender_profile_id.eq.${profileId},sender_handle.eq.${handle}`);
-          const { data, error } = await query.order("id").range(offset, offset + LIST_PAGE - 1);
+          const ordered = query.order("id").limit(LIST_PAGE);
+          const { data, error } = await (cursor ? ordered.gt("id", cursor) : ordered);
           if (error) throw error;
           const page = data ?? [];
           for (const row of page) {
             if (typeof row.attachment_object_key === "string") keys.push(row.attachment_object_key);
           }
           if (page.length < LIST_PAGE) return keys;
+          cursor = page[page.length - 1].id;
         }
       };
       try {
@@ -217,13 +224,16 @@ function supabaseDeps(): AccountDeletionDeps {
         "social_video_uploads",
         "social_post_extra_photos",
       ] as const) {
-        for (let offset = 0; ; offset += LIST_PAGE) {
-          const { data, error } = await admin()
+        let cursor: string | undefined;
+        for (;;) {
+          let query = admin()
             .from(table)
             .select("object_key")
             .eq("owner_profile_id", profileId)
             .order("object_key", { ascending: true })
-            .range(offset, offset + LIST_PAGE - 1);
+            .limit(LIST_PAGE);
+          if (cursor) query = query.gt("object_key", cursor);
+          const { data, error } = await query;
           if (error) {
             if (isMissingTableSchema(error, [table])) break;
             throw new Error(error.message);
@@ -234,11 +244,15 @@ function supabaseDeps(): AccountDeletionDeps {
             if (typeof key === "string") keys.push(key);
           }
           if (page.length < LIST_PAGE) break;
+          cursor = page[page.length - 1].object_key;
         }
       }
-      for (let offset = 0; ; offset += LIST_PAGE) {
-        const { data, error } = await admin().from("social_stories").select("id, kind")
-          .eq("author_profile_id", profileId).order("id").range(offset, offset + LIST_PAGE - 1);
+      let cursor: string | undefined;
+      for (;;) {
+        let query = admin().from("social_stories").select("id, kind")
+          .eq("author_profile_id", profileId).order("id").limit(LIST_PAGE);
+        if (cursor) query = query.gt("id", cursor);
+        const { data, error } = await query;
         if (error) {
           if (isMissingTableSchema(error, "social_stories")) break;
           throw new Error(error.message);
@@ -247,6 +261,7 @@ function supabaseDeps(): AccountDeletionDeps {
           if (story.kind === "video" || story.kind === "photo") keys.push(socialStoryStorageKey(story.id, story.kind));
         }
         if (data.length < LIST_PAGE) break;
+        cursor = data[data.length - 1].id;
       }
       return keys;
     },

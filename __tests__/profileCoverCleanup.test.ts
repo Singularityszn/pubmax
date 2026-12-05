@@ -54,7 +54,7 @@ describe("cover replacement", () => {
 
 describe("cover evidence keys", () => {
   const evidenceRead = (result: { data: unknown; error: unknown }) => {
-    const query = { select: () => query, eq: () => query, order: () => query, range: async () => result };
+    const query = { select: () => query, eq: () => query, order: () => query, limit: async () => result };
     state.from.mockReturnValue(query);
   };
 

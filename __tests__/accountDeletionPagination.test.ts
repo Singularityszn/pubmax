@@ -35,19 +35,27 @@ describe("account deletion object pagination", () => {
       rpc: async () => ({ data: { ok: true, crews: 0, released: 0 }, error: null }),
       from: (table: string) => {
         let primary = false;
+        let cursor = "";
         const query = {
           select: () => query,
           eq: () => query,
           not: () => query,
           or: () => { primary = true; return query; },
           order: () => query,
-          range: async (start: number, end: number) => {
+          gt: (_column: string, value: string) => { cursor = value; return query; },
+          limit: () => query,
+          then: (resolve: (value: unknown) => void) => {
             if (table === "messages" && primary && legacy) {
-              return { data: null, error: { code: "42703", message: "sender_profile_id does not exist" } };
+              return resolve({ data: null, error: { code: "42703", message: "sender_profile_id does not exist" } });
             }
-            const rows = table === "venue_photos" ? wall.map((object_key) => ({ object_key }))
-              : table === "messages" ? messages.map((attachment_object_key) => ({ attachment_object_key })) : [];
-            return { data: rows.slice(start, end + 1), error: null };
+            const rows = table === "venue_photos" ? wall.map((object_key) => ({ id: object_key.split("/").pop()!.split(".")[0].padStart(5, "0"), object_key }))
+              : table === "messages" ? messages.map((attachment_object_key) => ({ id: attachment_object_key.split("/").pop()!.split(".")[0].padStart(5, "0"), attachment_object_key })) : [];
+            const page = rows.filter((row) => row.id > cursor).slice(0, 1000);
+            if (!cursor && page.length === 1000) {
+              if (table === "venue_photos") wall.shift();
+              if (table === "messages") messages.shift();
+            }
+            return resolve({ data: page, error: null });
           },
         };
         return query;
