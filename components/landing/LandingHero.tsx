@@ -165,7 +165,7 @@ export default function LandingHero({
 function AnswerCard({ answer }: { answer: Answer }) {
   const resolved = landingPhotoFor({ venueId: answer.id });
   const photo = resolved?.scope === "pub" ? resolved : null;
-  const contextLabel = answer.scope === "anchor" && answer.station ? null : answerKicker(answer.scope);
+  const contextLabel = answerKicker(answer.scope);
   const walk = answer.walkMinutes != null ? `${answer.walkMinutes} min walk` : null;
   return (
     <article
@@ -202,12 +202,10 @@ function AnswerCard({ answer }: { answer: Answer }) {
         )}
       </p>
       <div className="lpAnswerContext">
-        {contextLabel ? (
-          <p className="lpNearLine">
-            {contextLabel}
-            {walk ? <span className="lpAnswerWalk"> · {walk}</span> : null}
-          </p>
-        ) : null}
+        <p className="lpNearLine">
+          {contextLabel}
+          {walk ? <span className="lpAnswerWalk"> · {walk}</span> : null}
+        </p>
         {answer.station ? <LandingZoneChip station={answer.station} /> : null}
       </div>
       {answer.saving ? (

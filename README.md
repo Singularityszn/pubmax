@@ -47,9 +47,9 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   After you request nearby pints on `/near`, returning Home through in-app navigation can reuse that London result. The result expires when its location fix is 60 seconds old. A reload or an area choice clears it.
 
-  The London card selects a qualifying Zone 1 pint at build time. It favours a listed price, then lager, then the lower price, with pub name as the tie-breaker. The pub card shows its name and price. Its zone chip names the nearest station when that is known. That station's fare zone approximates the pub's zone. If no Zone 1 pub qualifies, the London card stays hidden.
+  The London card selects a qualifying Zone 1 pint at build time. It favours a listed price, then lager, then the lower price, with pub name as the tie-breaker. The pub name and price precede the label **A pint in central London**, because the card is not always the cheapest pint. Its zone chip names the nearest station. That station's fare zone approximates the pub's zone. If no Zone 1 pub qualifies, the London card stays hidden.
 
-  **Cheapest pints by city** follows the hero. Each covered city shows its cheapest pint's price and pub. Cities without prices show **No prices yet. Log the first one.** with a price-recording link. Cities whose prices do not name the pint show **Prices listed, but none says which pint. Log yours.** A failed hunt read omits the list.
+  **Cheapest pints we found, by city** follows the hero. Each covered city shows the lowest qualifying pint price we found and the pub where we found it. Cities without prices show **No prices yet. Log the first one.** with a price-recording link. Cities whose prices do not name the pint show **Prices listed, but none says which pint. Log yours.** A failed hunt read omits the list.
 
   About uses the London hunt minimum and omits it when no eligible pint is available or the hunt read fails. Its average and pub count follow the [price population contract](docs/rules/lib-prices-trust-and-drinks.md#comparable-pint-rankings).
 
