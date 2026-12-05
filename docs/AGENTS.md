@@ -4,7 +4,7 @@ What the documentation governs: how copy reads, and what a number means. Repo-wi
 
 ## Traps
 
-- **Live docs and dated records are different.** Live docs are `docs/rules/`, `docs/*.md` without a date in the name, and the area `AGENTS.md` files. A doc with a `2026-MM-DD` date in its name, and everything under `docs/superpowers/`, `docs/handoffs/` and `docs/archive/`, is a record of its day. Never cite it as current behaviour.
+- **Live docs and dated records are different.** Live docs are `docs/rules/`, `docs/*.md` without a date in the name, and the area `AGENTS.md` files. A doc with a `2026-MM-DD` date in its name, and everything under `docs/handoffs/` and `docs/archive/`, is a record of its day. Never cite it as current behaviour.
 - **`docs/VOICE.md` governs copy.** It owns the banned words, the no-em-dash law, British spelling, no exclamation marks and the price disclosure lines. A copy rule is held by a fence over the tree, never by a list of files.
 - **Jokes live in empty states, loading lines and the 404.** Never put one beside a figure, a date, a source, a legal term or an accessible name.
 - **`lib/analyticsEvents.ts` owns the event names.** `docs/analytics/TRACKING_PLAN.md` owns what each one answers. `docs/analytics/METRICS.md` owns what each number means.

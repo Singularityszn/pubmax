@@ -522,7 +522,6 @@ git worktree add -b feat/desktop-parity-d1-messages \
 - `docs/PERSONA_DRINKS_AND_DESKTOP_PRD.md` — D1/D2  
 - `docs/MOBILE_FLOW_SPEC.md` — mobile IA + vocabulary  
 - `docs/MAP_CHROME_TIERS.md` — mobile chip hierarchy  
-- `docs/PRD_UI_NEXT.md` — superseded but N1–N4 history  
 - `docs/archive/PRD_MAP_FIRST_REDESIGN.md` — full-bleed + drawers  
 - `docs/handoffs/FABLE_HANDOFF.md` — live verification + open tickets  
 - `lib/breakpoints.ts`  
