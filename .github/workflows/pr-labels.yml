@@ -4,31 +4,34 @@ name: PR labels
 # generated data changes and `migration` when a Supabase migration changes.
 # docs/agents/pr-labels.md lists every label.
 #
-# pull_request_target gives the job token write access on fork pull requests
-# too. The job checks out the base branch only and never runs pull request
-# code: it reads the changed file list from the API. A label added with the
-# job token starts no other workflow.
+# GitHub blocks pull_request_target in public repositories by default, so the
+# job runs on pull_request. A fork pull request gets a read-only token there,
+# so the job skips forks. A label added with the job token starts no other
+# workflow.
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize, ready_for_review, edited]
 
 permissions: {}
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   label:
     name: Label the pull request
-    if: github.event.action != 'edited' || github.event.changes.base
-    concurrency:
-      group: ${{ github.workflow }}-pr-${{ github.event.pull_request.number }}
-      cancel-in-progress: true
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action != 'edited' || github.event.changes.base)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
       pull-requests: write
     steps:
-      - name: Checkout the labeller from the base branch
+      - name: Checkout the labeller
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

@@ -13,6 +13,7 @@ import { opsPolicy } from "./workflow-ops-policy.mjs";
 
 const OWN_RUN_GROUP = "${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}";
 const REQUIRED = Object.keys(REQUIRED_CHECKS);
+const LABEL_ONLY_PULL_REQUEST = ["pr-labels.yml"];
 const BROWSER_JOBS = [
   "e2e.yml / full-suite", "e2e.yml / full-suite-gl", "e2e.yml / law-pins",
   "e2e.yml / layout-pins-1", "e2e.yml / layout-pins-2", "e2e.yml / layout-pins-3",
@@ -102,7 +103,7 @@ export function lintWorkflows(workflows, actions = []) {
   check(".github/workflows", "pull request workflow inventory", () => {
     const actual = workflows.filter(({ parsed }) =>
       (typeof parsed?.on === "string" ? [parsed.on] : Object.keys(parsed?.on ?? {})).includes("pull_request"));
-    assert.deepEqual(actual.map(({ file }) => file).sort(), [...REQUIRED].sort());
+    assert.deepEqual(actual.map(({ file }) => file).sort(), [...REQUIRED, ...LABEL_ONLY_PULL_REQUEST].sort());
   });
   releasePolicy(workflows, check);
   runnerPolicy(workflows, actions, check);
