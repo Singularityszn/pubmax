@@ -117,6 +117,7 @@ type RawPayload = {
   field?: unknown;
   startsAt?: unknown;
   onDate?: unknown;
+  oneDay?: unknown;
 };
 
 /** The two kinds that can be on one night. */
@@ -210,6 +211,9 @@ export function validateOperatorProposal(
   const rawPayload =
     raw.payload && typeof raw.payload === "object" ? (raw.payload as RawPayload) : {};
   const payload = cleanPayload(rawPayload, type);
+  if (type === "offer" && rawPayload.oneDay === true && !payload.onDate) {
+    return { ok: false, error: "Choose the day this deal runs." };
+  }
   if (!payloadComplete(type, payload)) {
     return { ok: false, error: INCOMPLETE_MESSAGE[type] };
   }
