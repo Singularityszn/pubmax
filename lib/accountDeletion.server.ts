@@ -184,7 +184,9 @@ function supabaseDeps(): AccountDeletionDeps {
           if (typeof row.object_key === "string") keys.push(row.object_key);
         }
         if (page.length < LIST_PAGE) return keys;
-        cursor = page[page.length - 1].id;
+        const last = page.at(-1);
+        if (!last) return keys;
+        cursor = last.id;
       }
     },
     async messagePhotoKeys(profileId, handle) {
@@ -205,7 +207,9 @@ function supabaseDeps(): AccountDeletionDeps {
             if (typeof row.attachment_object_key === "string") keys.push(row.attachment_object_key);
           }
           if (page.length < LIST_PAGE) return keys;
-          cursor = page[page.length - 1].id;
+          const last = page.at(-1);
+          if (!last) return keys;
+          cursor = last.id;
         }
       };
       try {
@@ -244,7 +248,9 @@ function supabaseDeps(): AccountDeletionDeps {
             if (typeof key === "string") keys.push(key);
           }
           if (page.length < LIST_PAGE) break;
-          cursor = page[page.length - 1].object_key;
+          const last = page.at(-1);
+          if (!last) break;
+          cursor = last.object_key;
         }
       }
       let cursor: string | undefined;
@@ -261,7 +267,9 @@ function supabaseDeps(): AccountDeletionDeps {
           if (story.kind === "video" || story.kind === "photo") keys.push(socialStoryStorageKey(story.id, story.kind));
         }
         if (data.length < LIST_PAGE) break;
-        cursor = data[data.length - 1].id;
+        const last = data.at(-1);
+        if (!last) break;
+        cursor = last.id;
       }
       return keys;
     },

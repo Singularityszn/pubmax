@@ -44,7 +44,9 @@ export async function evidenceCoverKeys(profileId: string): Promise<string[]> {
     const rows = data ?? [];
     keys.push(...rows.map((row: { object_key: string }) => row.object_key));
     if (rows.length < 1000) return keys;
-    cursor = rows[rows.length - 1].id;
+    const last = rows.at(-1);
+    if (!last) return keys;
+    cursor = last.id;
   }
 }
 
