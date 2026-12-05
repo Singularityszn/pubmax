@@ -12,7 +12,7 @@
 
 Tests kept: none
 
-<!-- A temporary proof test is deleted before commit. List a new permanent test only when it clears the keep bar in AGENTS.md (Tests): it catches a realistic regression that types, schemas, lint and existing tests miss, AND users would hit it or it guards a high-consequence area. For each kept test, name that regression. -->
+<!-- A temporary proof test is deleted before commit. List a new permanent test only when it clears the keep bar in AGENTS.md (Tests): it catches a realistic regression that existing checks miss AND (users would hit it and we would drop work to hotfix it, or it guards a high-consequence area). For each kept test, name that regression. -->
 
 ## What I could not check
 

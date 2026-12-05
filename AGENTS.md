@@ -74,9 +74,8 @@ of these applied:
 
 - A fix needs proof in the PR's Verification section: a repro, a temporary test, a trace or captures. Proof
   is not a permanent test. "Tests kept: none" is normal.
-- Keep a new test only if it catches a realistic regression that types, lint and existing tests miss, AND
-  users would hit it or it guards RLS and auth, account and data deletion, migrations, money, price and venue
-  identity, push delivery or a performance budget. Full rule: `docs/rules/tests-harness-and-fences.md`.
+- Keep a new test only if it catches a realistic regression that existing checks miss AND (users would hit it
+  and we would drop work to hotfix it, or it guards a high-consequence area). Full rule: `docs/rules/tests-harness-and-fences.md`.
 - Extend an existing test before you add one. Test at one layer: the lowest one that fails on main.
 - No fixed sleeps, manual polling loops, per-test timeouts or test-runner retries. Wait for the event.
   Web-first auto-retrying assertions (`expect(...).toPass()`) and auto-waiting locators are allowed. A skip names its tracking issue.

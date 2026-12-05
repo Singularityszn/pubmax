@@ -5,7 +5,7 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 
-const NET_CASES_TO_FLAG = 8;
+const NET_DECLARATIONS_TO_FLAG = 8;
 const NET_LINES_TO_FLAG = 150;
 const TEST_FILE = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
 const NOT_A_CASE = "describe|beforeEach|afterEach|beforeAll|afterAll|use|step|extend|info|setTimeout|slow|configure";
@@ -13,7 +13,7 @@ const TEST_CASE = new RegExp(`^\\s*(?:it|test)(?:\\.(?!(?:${NOT_A_CASE})\\b)\\w+
 
 const kindOf = (path) => (path.startsWith("e2e/") ? "browser" : path.startsWith("__tests__/") ? "unit" : "other");
 
-/** @param {string} diff output of `git diff -U0 --find-renames base...head` */
+/** @param {string} diff output of `git diff -U0 --no-renames base...head` */
 function countTestDelta(diff) {
   const kinds = { unit: 0, browser: 0, other: 0 };
   const newTestFiles = [];
@@ -37,7 +37,6 @@ function countTestDelta(diff) {
       continue;
     }
     if (!inHunk && line.startsWith("new file mode") && file) file.isNew = true;
-    if (!inHunk && line.startsWith("rename from ") && file) file.isNew = !TEST_FILE.test(line.slice(12));
     if (!inHunk && line.startsWith("--- ")) {
       const source = line.slice(4).replace(/^a\//, "");
       path = TEST_FILE.test(source) ? source : null;
@@ -61,13 +60,13 @@ function countTestDelta(diff) {
 
 function render(delta) {
   const signed = (n) => (n > 0 ? `+${n}` : String(n));
-  const flagged = delta.net > NET_CASES_TO_FLAG || delta.netLines > NET_LINES_TO_FLAG;
+  const flagged = delta.net > NET_DECLARATIONS_TO_FLAG || delta.netLines > NET_LINES_TO_FLAG;
   const lines = [
     "### Test growth",
     "",
     "| Measure | This PR | Flag above |",
     "| --- | --- | --- |",
-    `| Net new test cases | ${signed(delta.net)} (unit ${signed(delta.kinds.unit)}, browser ${signed(delta.kinds.browser)}, other ${signed(delta.kinds.other)}) | ${NET_CASES_TO_FLAG} |`,
+    `| Net new test declarations | ${signed(delta.net)} (unit ${signed(delta.kinds.unit)}, browser ${signed(delta.kinds.browser)}, other ${signed(delta.kinds.other)}) | ${NET_DECLARATIONS_TO_FLAG} |`,
     `| Net test lines | ${signed(delta.netLines)} | ${NET_LINES_TO_FLAG} |`,
     `| New test files | ${delta.newTestFiles.length} | - |`,
   ];
@@ -90,20 +89,25 @@ function readArg(name) {
   return value;
 }
 
-const base = readArg("--base");
-const head = readArg("--head");
-const diff = execFileSync("git", ["diff", "-U0", "--no-color", "--no-ext-diff", "--find-renames", `${base}...${head}`], {
-  encoding: "utf8",
-  maxBuffer: 256 * 1024 * 1024,
-});
-const delta = countTestDelta(diff);
-const { markdown, flagged } = render(delta);
-if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown);
-process.stdout.write(markdown);
-if (flagged) {
-  const files = delta.newTestFiles.length > 0 ? ` and ${delta.newTestFiles.length} new test file(s)` : "";
-  console.log(
-    `::warning title=Test growth::This PR adds ${delta.net} net test cases and ${delta.netLines} net test lines${files}. ` +
-      `Flag: above ${NET_CASES_TO_FLAG} cases or ${NET_LINES_TO_FLAG} lines. Keep a new test only if it clears the keep bar in AGENTS.md.`,
-  );
+try {
+  const base = readArg("--base");
+  const head = readArg("--head");
+  const diff = execFileSync("git", ["diff", "-U0", "--no-color", "--no-ext-diff", "--no-renames", `${base}...${head}`], {
+    encoding: "utf8",
+    maxBuffer: 256 * 1024 * 1024,
+  });
+  const delta = countTestDelta(diff);
+  const { markdown, flagged } = render(delta);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown);
+  process.stdout.write(markdown);
+  if (flagged) {
+    const files = delta.newTestFiles.length > 0 ? ` and ${delta.newTestFiles.length} new test file(s)` : "";
+    console.log(
+      `::warning title=Test growth::This PR adds ${delta.net} net test declarations and ${delta.netLines} net test lines${files}. ` +
+        `Flag: above ${NET_DECLARATIONS_TO_FLAG} declarations or ${NET_LINES_TO_FLAG} lines. Keep a new test only if it clears the keep bar in AGENTS.md.`,
+    );
+  }
+
+} catch (error) {
+  console.warn(`Test growth report unavailable: ${error.message}`);
 }
