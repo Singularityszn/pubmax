@@ -361,6 +361,39 @@ it("delivers a proposal decision through the migration 0282 read before 0298 is 
   }
 });
 
+it("reads the Plan alert opt-out once for a whole Plan", async () => {
+  const created = await memoryPlanStore.create({ title: "Plan", startTime: new Date(Date.now() + 3600000).toISOString(), creatorName: "Host", stops: [{ venueId: "pub", venueName: "Pub", position: 0 }] });
+  if (!created.ok) throw new Error("Plan setup failed");
+  const id = created.plan.plan.id;
+  __setMemoryPlanOwnerUserId(id, "batch-host");
+  const members = ["batch-a", "batch-b", "batch-off"];
+  for (const [index, userId] of members.entries()) {
+    const joined = await memoryPlanStore.join(id, userId, { userId, collaborationAuthorized: true });
+    if (!joined.ok) throw new Error("Guest setup failed");
+    await memoryMessageNotificationStore.savePreferences(userId, { enabled: true, preview: false });
+    await memoryMessageNotificationStore.saveToken(userId, `ios:ba7c${index}`, "10000000-0000-4000-8000-000000000009", 1);
+  }
+  await memoryMessageNotificationStore.setPlanAlertsOff("batch-off", true);
+  const reads: string[] = [];
+  const store = memoryMessageNotificationStore as unknown as Record<string, (...args: unknown[]) => unknown>;
+  const spies = Object.keys(store).filter(name => name.startsWith("planAlert")).map(name => {
+    const original = store[name]!;
+    return vi.spyOn(store, name).mockImplementation(function (this: unknown, ...args: unknown[]) {
+      reads.push(name);
+      return original.apply(this, args);
+    });
+  });
+  try {
+    const result = await notifyPlanUpdate({ planId: id, reason: "start_changed", title: "Host", body: "Start moved" }, async ids => ids);
+    expect(result.targeted).toBe(2);
+    expect(sendMock.mock.calls[0]?.[0]).toEqual(["ba7c0", "ba7c1"]);
+    expect(reads).toHaveLength(1);
+  } finally {
+    spies.forEach(spy => spy.mockRestore());
+    await memoryMessageNotificationStore.setPlanAlertsOff("batch-off", false);
+  }
+});
+
 it("excludes removed and blocked members from a start-change push", async () => {
   const created = await memoryPlanStore.create({ title: "Plan", startTime: new Date(Date.now() + 3600000).toISOString(), creatorName: "Host", stops: [{ venueId: "pub", venueName: "Pub", position: 0 }] });
   if (!created.ok) throw new Error("Plan setup failed");
