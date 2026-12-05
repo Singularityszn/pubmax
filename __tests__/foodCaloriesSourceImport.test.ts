@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -20,7 +21,8 @@ function snapshot(filename: string): { generatedAt: string; updates: SourceRow[]
 const venue = defined(receipt.rows[0]);
 const expectedByName = new Map(venue.sourceNutritionObservations.map((fact) => [fact.itemName, fact]));
 const expectedIds = new Map(receipt.sourceInputImport.itemIds.map((item) => [item.itemName, item]));
-const original = snapshot("prices_20260711.json");
+// SHA-256 of the 2,530 rows in the 11 July snapshot, now archived in public.price_snapshot_rows.
+const ORIGINAL_ROWS_SHA256 = "de52564044f26384ba8d44bb57138e9b406c139ab54840ccbe716872a85635af";
 
 describe("committed Eagle menu receipt", () => {
   it("keeps every candidate free of publisher descriptions", () => {
@@ -45,9 +47,10 @@ describe("committed Eagle menu receipt", () => {
   });
 });
 
-describe.each(["latest.json", "prices_20261013.json"])("Eagle calorie source import in %s", (filename) => {
+describe.each(["latest.json"])("Eagle calorie source import in %s", (filename) => {
   it("preserves all 2,530 prior rows exactly", () => {
-    expect(snapshot(filename).updates.slice(0, 2530)).toEqual(original.updates);
+    const prior = snapshot(filename).updates.slice(0, 2530);
+    expect(createHash("sha256").update(JSON.stringify(prior)).digest("hex")).toBe(ORIGINAL_ROWS_SHA256);
   });
 
   it("attaches only the 42 exact item-local calorie observations to their existing price rows", () => {

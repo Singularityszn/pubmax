@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import { createHash } from "node:crypto";
 import {
   applyDrinkPriceUpdatesToMenu,
   drinkFromPriceUpdate,
@@ -11,11 +9,9 @@ import {
 } from "@/lib/drinkPriceUpdates";
 import { alcoholTypeForDrink } from "@/lib/drinks";
 import fixture from "@/__tests__/fixtures/harvest/eagle-reviewed-drinks-20261013.json";
-import baseline from "@/__tests__/fixtures/harvest/drink-legacy-baseline-a3a21996f.json";
 
 const NOW = Date.parse("2026-10-13T12:00:00.000Z");
 const reviewed = fixture.updates.map((row) => ({ ...row, itemId: reviewedDrinkItemId(row) }));
-const sha = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 
 describe("reviewed Eagle serving promotion", () => {
   it("retains both publisher wine servings and all 22 priced atoms", () => {
@@ -107,27 +103,5 @@ describe("reviewed Eagle serving promotion", () => {
     ]) {
       expect(isValidDrinkPriceUpdate({ ...changed, itemId: reviewedDrinkItemId(changed) }, NOW)).toBe(false);
     }
-  });
-
-  // The 13 October edition is the import as written. latest.json has since lost
-  // the wrong-pub Greene King rows, which __tests__/reviewedDrinkSourceImport.test.ts pins.
-  it("preserves all 1563 legacy rows, observation dates and rating references", () => {
-    const raw = JSON.parse(readFileSync("public/data/drink_price_updates/prices_20261013.json", "utf8")) as {
-      updates: Array<{ itemId?: unknown }>;
-    };
-    const legacy = raw.updates.filter((row) => row.itemId === undefined);
-    const parsed = parseDrinkPriceUpdates(legacy, NOW);
-
-    expect(legacy).toHaveLength(baseline.rawCount);
-    expect(sha(legacy)).toBe(baseline.sourceRowsSha256);
-    expect(parsed).toHaveLength(baseline.parsedCount);
-    expect(sha(parsed.map((row) => drinkFromPriceUpdate(row).id))).toBe(baseline.ratingIdsSha256);
-    expect(parsed.filter((row) => row.servingSize).map((row) => ({
-      venueKey: row.venueKey,
-      drinkName: row.drinkName,
-      category: row.category,
-      servingSize: row.servingSize,
-      id: drinkFromPriceUpdate(row).id,
-    }))).toEqual(baseline.statedServingRows);
   });
 });

@@ -1,0 +1,187 @@
+#!/usr/bin/env node
+/**
+ * Load the dated drink and food price snapshots into price_snapshots and
+ * price_snapshot_rows (migration 0307).
+ *
+ *   node scripts/import_price_snapshots.mjs --db-url "$DATABASE_URL"
+ *   node scripts/import_price_snapshots.mjs --sql-out /tmp/snapshots.sql
+ *
+ * The files no longer ship in public/data, so the script reads them from git at
+ * --ref (default: the last commit that held them). Run it again at any time: a
+ * row already stored is kept, and the run fails if a stored row differs from
+ * the file. It prints the rows per file in the file and in the table.
+ */
+
+import { execFileSync } from "node:child_process";
+import { writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+export const SNAPSHOT_REF = "2b43cf86913b304c89875e7594acf7330d9c676f";
+const DIRS = ["drink_price_updates", "food_price_updates"];
+const FILE = /^(drink|food)_price_updates\/prices_(\d{4})(\d{2})(\d{2})\.json$/;
+
+const literal = (value) => `'${String(value).replaceAll("'", "''")}'`;
+const json = (value) => `${literal(JSON.stringify(value))}::jsonb`;
+
+/** One snapshot file as the rows the tables hold. */
+export function snapshotRecord(sourceFile, text) {
+  const match = FILE.exec(sourceFile);
+  if (!match) throw new Error(`not a dated snapshot path: ${sourceFile}`);
+  const body = JSON.parse(text);
+  if (!body || typeof body !== "object" || !Array.isArray(body.updates)) {
+    throw new Error(`${sourceFile}: no updates array`);
+  }
+  const { updates, ...envelope } = body;
+  updates.forEach((row, index) => {
+    if (!row || typeof row !== "object" || Array.isArray(row)) throw new Error(`${sourceFile}: row ${index} is not an object`);
+  });
+  return {
+    sourceFile,
+    kind: match[1],
+    snapshotDate: `${match[2]}-${match[3]}-${match[4]}`,
+    generatedAt: typeof body.generatedAt === "string" ? body.generatedAt : null,
+    envelope,
+    rows: updates,
+  };
+}
+
+/** One transaction that stores every record once and fails on any difference. */
+export function snapshotImportSql(records) {
+  const out = [
+    "\\set ON_ERROR_STOP on",
+    "begin;",
+    "create temp table stage_snapshots (like public.price_snapshots including defaults) on commit drop;",
+    "create temp table stage_rows (like public.price_snapshot_rows) on commit drop;",
+  ];
+  for (const record of records) {
+    out.push(
+      "insert into stage_snapshots (source_file, kind, snapshot_date, generated_at, envelope, row_count) values (" +
+        [
+          literal(record.sourceFile),
+          literal(record.kind),
+          `${literal(record.snapshotDate)}::date`,
+          record.generatedAt === null ? "null" : `${literal(record.generatedAt)}::timestamptz`,
+          json(record.envelope),
+          record.rows.length,
+        ].join(", ") +
+        ");",
+    );
+    for (let start = 0; start < record.rows.length; start += 500) {
+      const values = record.rows
+        .slice(start, start + 500)
+        .map((row, offset) => `(${literal(record.sourceFile)}, ${start + offset}, ${json(row)})`);
+      out.push(`insert into stage_rows (source_file, row_index, row_data) values\n${values.join(",\n")};`);
+    }
+  }
+  out.push(`
+insert into public.price_snapshots (source_file, kind, snapshot_date, generated_at, envelope, row_count)
+select source_file, kind, snapshot_date, generated_at, envelope, row_count from stage_snapshots
+on conflict (source_file) do nothing;
+
+insert into public.price_snapshot_rows (source_file, row_index, row_data)
+select source_file, row_index, row_data from stage_rows
+on conflict (source_file, row_index) do nothing;
+
+do $$
+declare differing integer;
+begin
+  select count(*) into differing
+  from stage_snapshots s
+  join public.price_snapshots t using (source_file)
+  where (t.kind, t.snapshot_date, t.generated_at, t.envelope, t.row_count)
+    is distinct from (s.kind, s.snapshot_date, s.generated_at, s.envelope, s.row_count);
+  if differing > 0 then
+    raise exception 'price snapshot import: % stored snapshot(s) differ from the files', differing;
+  end if;
+
+  select count(*) into differing
+  from stage_rows s
+  join public.price_snapshot_rows t using (source_file, row_index)
+  where t.row_data is distinct from s.row_data;
+  if differing > 0 then
+    raise exception 'price snapshot import: % stored row(s) differ from the files', differing;
+  end if;
+
+  select count(*) into differing
+  from public.price_snapshots t
+  join stage_snapshots s using (source_file)
+  where t.row_count <> (select count(*) from public.price_snapshot_rows r where r.source_file = t.source_file);
+  if differing > 0 then
+    raise exception 'price snapshot import: % snapshot(s) hold a different number of rows than the file', differing;
+  end if;
+end $$;
+
+commit;
+
+select s.source_file || '|' || s.row_count || '|' || count(r.row_index)
+from public.price_snapshots s
+left join public.price_snapshot_rows r using (source_file)
+group by s.source_file, s.row_count
+order by s.source_file;`);
+  return `${out.join("\n")}\n`;
+}
+
+function git(args) {
+  return execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+}
+
+/** Every dated snapshot file at a git ref. */
+export function snapshotRecordsAt(ref) {
+  const paths = git(["ls-tree", "-r", "--name-only", ref, "--", ...DIRS.map((dir) => `public/data/${dir}/`)])
+    .split("\n")
+    .map((path) => path.replace(/^public\/data\//, ""))
+    .filter((path) => FILE.test(path))
+    .sort();
+  return paths.map((path) => snapshotRecord(path, git(["show", `${ref}:public/data/${path}`])));
+}
+
+function option(name) {
+  const index = process.argv.indexOf(name);
+  return index >= 0 ? process.argv[index + 1] : undefined;
+}
+
+function main() {
+  const ref = option("--ref") ?? SNAPSHOT_REF;
+  const records = snapshotRecordsAt(ref);
+  if (records.length === 0) throw new Error(`no dated price snapshots at ${ref}`);
+  const sql = snapshotImportSql(records);
+  const sqlOut = option("--sql-out");
+  if (sqlOut) {
+    writeFileSync(sqlOut, sql);
+    console.log(`wrote ${records.length} snapshot(s) to ${sqlOut}`);
+    return;
+  }
+  const dbUrl = option("--db-url") ?? process.env.PRICE_SNAPSHOT_DATABASE_URL;
+  if (!dbUrl) throw new Error("pass --db-url, set PRICE_SNAPSHOT_DATABASE_URL, or pass --sql-out");
+  const stored = execFileSync(option("--psql") ?? "psql", [dbUrl, "-X", "-q", "-t", "-A", "-f", "-"], {
+    input: sql,
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  const inTable = new Map(
+    stored.trim().split("\n").filter(Boolean).map((line) => {
+      const [file, , count] = line.split("|");
+      return [file, Number(count)];
+    }),
+  );
+  console.log("source_file\tfile_rows\ttable_rows");
+  let mismatch = false;
+  for (const record of records) {
+    const count = inTable.get(record.sourceFile) ?? 0;
+    if (count !== record.rows.length) mismatch = true;
+    console.log(`${record.sourceFile}\t${record.rows.length}\t${count}`);
+  }
+  if (mismatch) throw new Error("a snapshot holds a different number of rows in the table than in its file");
+}
+
+const isDirectRun = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+if (isDirectRun) {
+  try {
+    main();
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+  }
+}
