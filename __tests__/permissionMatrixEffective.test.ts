@@ -3891,3 +3891,19 @@ describe("payday pint consent records", () => {
     }
   });
 });
+
+describe("price snapshot archive (0307)", () => {
+  it("denies browser roles and keeps a stored snapshot unchangeable", () => {
+    for (const table of ["public.price_snapshots", "public.price_snapshot_rows"]) {
+      expect(truth(`select relrowsecurity::text from pg_class where oid='${table}'::regclass`)).toBe("true");
+      for (const [role, sub] of [["anon", null], ["authenticated", ALICE]] as const) {
+        expect(attemptAsRole(role, sub, `select * from ${table}`).ok, `${role} reads ${table}`).toBe(false);
+        expect(attemptAsRole(role, sub, `delete from ${table}`).ok, `${role} deletes ${table}`).toBe(false);
+      }
+      for (const [privilege, held] of [["select", true], ["insert", true], ["delete", true], ["update", false], ["truncate", false]] as const) {
+        expect(truth(`select has_table_privilege('service_role','${table}','${privilege}')::text`), `service_role ${privilege} ${table}`)
+          .toBe(String(held));
+      }
+    }
+  });
+});

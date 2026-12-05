@@ -25,7 +25,7 @@ create table public.price_snapshot_rows (
 
 alter table public.price_snapshots enable row level security;
 alter table public.price_snapshot_rows enable row level security;
-revoke all on public.price_snapshots, public.price_snapshot_rows from public, anon, authenticated;
+revoke all on public.price_snapshots, public.price_snapshot_rows from public, anon, authenticated, service_role;
 grant select, insert, delete on public.price_snapshots, public.price_snapshot_rows to service_role;
 
 commit;
