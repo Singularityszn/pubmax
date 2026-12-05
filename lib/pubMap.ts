@@ -277,7 +277,7 @@ export function ukBaseRestoreFailureNotice(
 
 /** Visible copy for an unknown `?sel=` - empty-state voice, no plumbing. */
 export { UNKNOWN_MAP_SELECTION_NOTE } from "@/lib/mapSelectionNotice";
-export const MAP_SELECTION_LOOKUP_FAILED_NOTE = "We could not check that pub right now.";
+const MAP_SELECTION_LOOKUP_FAILED_NOTE = "We could not check that pub right now.";
 
 /**
  * Visible copy for a `?sel=` naming a pub that left OpenStreetMap. A saved pub,
