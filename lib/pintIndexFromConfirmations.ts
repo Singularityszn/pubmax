@@ -38,7 +38,7 @@ import {
   confirmationIsLive,
   type PintDropConfirmation,
 } from "@/lib/pintDropConfirmation";
-import { confirmationPairPresent, standingConfirmation } from "@/lib/pintDropConfirmationRecord";
+import { confirmationPairPresent, confirmationPartnerIndex, standingConfirmation } from "@/lib/pintDropConfirmationRecord";
 import {
   boroughCode,
   LONDON_BOROUGH_NAMES,
@@ -150,9 +150,15 @@ export function buildPintIndexSnapshotFromConfirmations(
 
   const dropsByVenue = new Map<string, ConfirmedDropRow[]>();
   for (const drop of input.drops) {
-    dropsByVenue.set(drop.venueId, [...(dropsByVenue.get(drop.venueId) ?? []), drop]);
+    const venueDrops = dropsByVenue.get(drop.venueId) ?? [];
+    venueDrops.push(drop);
+    dropsByVenue.set(drop.venueId, venueDrops);
   }
 
+  const partners = confirmationPartnerIndex(input.drops, now);
+  const standingByVenue = new Map(
+    Array.from(dropsByVenue, ([venueId, drops]) => [venueId, standingConfirmation(drops, now)]),
+  );
   for (const drop of input.drops) {
     const confirmation = drop.confirmation;
     if (!confirmation || !confirmationIsLive(confirmation, now)) {
@@ -173,11 +179,11 @@ export function buildPintIndexSnapshotFromConfirmations(
       count("price_not_recorded");
       continue;
     }
-    if (!confirmationPairPresent(drop, input.drops, now)) {
+    if (!confirmationPairPresent(drop, input.drops, now, partners)) {
       count("confirmation_not_live");
       continue;
     }
-    const standing = standingConfirmation(dropsByVenue.get(drop.venueId) ?? [], now);
+    const standing = standingByVenue.get(drop.venueId);
     if (standing?.confirmationId !== confirmation.confirmationId) {
       count("confirmation_replaced");
       continue;

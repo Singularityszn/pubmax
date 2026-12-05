@@ -386,3 +386,14 @@ it("chooses the newest independently corroborated price over an older majority",
   }));
   expect(bestCorroboratedRow(rows)?.row.priceGbp).toBe(7);
 });
+
+
+it("selects the latest corroborated price across a large history", () => {
+  const rows = Array.from({ length: 20_000 }, (_, index) => ({
+    drinkCategory: "beer" as const,
+    priceGbp: index < 19_998 ? 5 : 7,
+    submittedAt: index + 1,
+    actor: `person-${index}`,
+  }));
+  expect(bestCorroboratedRow(rows)).toMatchObject({ row: { priceGbp: 7 }, corroborations: 2 });
+});

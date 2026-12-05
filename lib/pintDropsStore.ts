@@ -45,7 +45,7 @@ import {
   isPintDropConfirmationBasis,
   type PintDropConfirmation,
 } from "@/lib/pintDropConfirmation";
-import { confirmationPairPresent } from "@/lib/pintDropConfirmationRecord";
+import { confirmationPairPresent, confirmationPartnerIndex } from "@/lib/pintDropConfirmationRecord";
 import { menuPricesFrom } from "@/lib/menuCheck";
 import { cleanPriceEvidence, priceEvidenceFor } from "@/lib/pintDropReceipt";
 import {
@@ -125,7 +125,8 @@ function publicConfirmedDrops(drops: readonly PintDrop[], now: number): PintDrop
       measureIsPint(drop.measure) &&
       confirmationIsLive(drop.confirmation, now),
   );
-  return publicPints.filter((drop) => confirmationPairPresent(drop, publicPints, now));
+  const index = confirmationPartnerIndex(publicPints, now);
+  return publicPints.filter((drop) => confirmationPairPresent(drop, publicPints, now, index));
 }
 
 /**

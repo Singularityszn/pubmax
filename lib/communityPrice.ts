@@ -346,13 +346,40 @@ export function countCorroborations(
 export function bestCorroboratedRow<T extends CommunityPriceAgreementRow>(
   rows: readonly T[],
 ): { row: T; corroborations: number } | null {
+  const counts = new Map<T, number>();
+  const categories = new Map<CommunityPriceAgreementRow["drinkCategory"], T[]>();
+  for (const row of rows) {
+    if (!hasReportDate(row) || !Number.isFinite(row.priceGbp)) continue;
+    const category = categories.get(row.drinkCategory) ?? [];
+    category.push(row);
+    categories.set(row.drinkCategory, category);
+  }
+  for (const category of categories.values()) {
+    category.sort((a, b) => pennies(a.priceGbp) - pennies(b.priceGbp));
+    const actors = new Map<string, number>();
+    let left = 0;
+    let right = 0;
+    for (const row of category) {
+      const price = pennies(row.priceGbp);
+      const window = Math.max(pennies(COMMUNITY_PRICE_AGREEMENT_FLOOR_GBP), Math.round(price * COMMUNITY_PRICE_AGREEMENT_FRACTION));
+      while (right < category.length && pennies(category[right].priceGbp) <= price + window) {
+        const actor = submitterBucket(category[right++].actor);
+        actors.set(actor, (actors.get(actor) ?? 0) + 1);
+      }
+      while (left < right && pennies(category[left].priceGbp) < price - window) {
+        const actor = submitterBucket(category[left++].actor);
+        const count = actors.get(actor)! - 1;
+        if (count === 0) actors.delete(actor);
+        else actors.set(actor, count);
+      }
+      counts.set(row, actors.size);
+    }
+  }
   let best: T | null = null;
   let bestCount = 0;
   for (const row of rows) {
     if (!hasReportDate(row)) continue;
-    const count = countCorroborations(rows, row);
-    // `>=` on the freshness tie for the same reason the freshest-wins reduction
-    // uses it: a same-millisecond tie prefers the later row in the scan.
+    const count = counts.get(row) ?? 0;
     if (
       !best ||
       (count >= COMMUNITY_PRICE_CORROBORATION_THRESHOLD && bestCount < COMMUNITY_PRICE_CORROBORATION_THRESHOLD) ||
