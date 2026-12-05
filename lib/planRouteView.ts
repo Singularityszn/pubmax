@@ -88,19 +88,29 @@ function stopCountLabel(count: number): string {
 export function routeTotals(
   stops: readonly RouteViewStop[],
   measured?: MeasuredLegMinutes,
-): { pricePence: number | null; walkMinutes: number | null } {
-  const priced = stops.length > 0
-    && stops.every((stop) => typeof stop.estimatedPintPricePence === "number" && stop.estimatedPintPricePence > 0);
-  const pricePence = priced
-    ? stops.reduce((total, stop) => total + (stop.estimatedPintPricePence as number), 0)
-    : null;
+): {
+  pricePence: number | null;
+  subtotalPence: number | null;
+  pricedStops: number;
+  walkMinutes: number | null;
+} {
+  let sum = 0;
+  let pricedStops = 0;
+  for (const { estimatedPintPricePence: pence } of stops) {
+    if (typeof pence !== "number" || !Number.isSafeInteger(pence) || pence <= 0) continue;
+    sum += pence;
+    pricedStops += 1;
+  }
+  const subtotalPence = pricedStops > 0 ? sum : null;
+  const pricePence = pricedStops === stops.length ? subtotalPence : null;
+  const prices = { pricePence, subtotalPence, pricedStops };
   let walkMinutes = 0;
   for (let index = 1; index < stops.length; index += 1) {
     const leg = walkMinutesBetween(stops[index - 1]!, stops[index]!, measured);
-    if (leg === null) return { pricePence, walkMinutes: null };
+    if (leg === null) return { ...prices, walkMinutes: null };
     walkMinutes += leg;
   }
-  return { pricePence, walkMinutes: stops.length > 1 ? walkMinutes : null };
+  return { ...prices, walkMinutes: stops.length > 1 ? walkMinutes : null };
 }
 
 export function routeHasKnownPintServings(stops: readonly RouteViewStop[]): boolean {
@@ -124,15 +134,12 @@ export function routeSummaryLine(
   startInput?: string,
 ): string {
   const totals = routeTotals(stops, measured);
-  const drinks = routeHasKnownPintServings(stops) ? "pints" : "drinks";
-  let price = totals.pricePence === null ? null : `${formatPence(totals.pricePence)} each for ${drinks}`;
-  if (price === null) {
-    const listed = stops.flatMap(({ estimatedPintPricePence: pence, priceKind }) =>
-      priceKind === "listed" && typeof pence === "number" && Number.isSafeInteger(pence) && pence > 0 ? [pence] : []);
-    if (listed.length) {
-      const missing = stops.length - listed.length;
-      price = `${formatPence(listed.reduce((sum, pence) => sum + pence, 0))} known + ${missing} unpriced ${missing === 1 ? "stop" : "stops"}`;
-    }
+  let price: string | null = null;
+  if (totals.pricePence !== null) {
+    const drinks = routeHasKnownPintServings(stops) ? "pints" : "drinks";
+    price = `${formatPence(totals.pricePence)} each for ${drinks}`;
+  } else if (totals.subtotalPence !== null) {
+    price = `${formatPence(totals.subtotalPence)}, ${totals.pricedStops} of ${stops.length} priced`;
   }
   return [
     startInput ? routeStartLabel(startInput) : null,
