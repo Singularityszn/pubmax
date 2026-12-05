@@ -236,6 +236,20 @@ describe.skipIf(skipReason)("0306: deleting an account deletes the profile and e
       expect(count(`select count(*) from public.conversations where kind = 'direct' and handle_a < handle_b and (handle_a = '${marker}' or handle_b = '${marker}')`)).toBe(1);
     });
 
+    it("preserves other members and archives cleared shared text", () => {
+      expect(count(`select count(*) from public.conversations where id = 'd0000000-0000-4000-8000-0000000000a1' and title is null`)).toBe(1);
+      expect(count(`select count(*) from public.conversation_members where conversation_id = 'd0000000-0000-4000-8000-0000000000a1' and handle like 'x%'`)).toBe(1);
+      expect(count(`select count(*) from public.round_members where round_id = 'd0000000-0000-4000-8000-0000000000b0' and handle like 'x%'`)).toBe(1);
+      expect(count(`select count(distinct case when handle_a = 'stayer305' then handle_b else handle_a end) from public.conversations where id in ('d0000000-0000-4000-8000-0000000000a0', 'd0000000-0000-4000-8000-0000000000a7')`)).toBe(2);
+      expect(count(`select count(*) from public.plan_constraints where id = 'd0000000-0000-4000-8000-0000000000c0' and value is null`)).toBe(1);
+      expect(count(`select count(*) from public.plan_route_proposals where id = 'd0000000-0000-4000-8000-0000000000c1' and reason is null`)).toBe(1);
+      expect(count(`select count(*) from public.plan_votes where id = 'd0000000-0000-4000-8000-0000000000c2'`)).toBe(1);
+      expect(count(`select count(*) from public.deleted_account_records where source_table = 'plan_votes' and source_id = 'd0000000-0000-4000-8000-0000000000c2'`)).toBe(0);
+      expect(scalar(`select row_data->>'value' from public.deleted_account_records where source_table = 'plan_constraints' and source_id = 'd0000000-0000-4000-8000-0000000000c0'`)).toBe('private constraint');
+      expect(scalar(`select row_data->>'reason' from public.deleted_account_records where source_table = 'plan_route_proposals' and source_id = 'd0000000-0000-4000-8000-0000000000c1'`)).toBe('private reason');
+      expect(scalar(`select row_data->>'title' from public.deleted_account_records where source_table = 'conversations' and source_id = 'd0000000-0000-4000-8000-0000000000a1'`)).toBe('Crew');
+    });
+
     it("a shared plan stays with a deleted-user seat; a plan they ran alone is gone", () => {
       expect(count(`select count(*) from public.plans where id = 'd0000000-0000-4000-8000-000000000081'`)).toBe(0);
       expect(scalar(`select title from public.plans where id = 'd0000000-0000-4000-8000-000000000080'`)).toBe("Deleted user");

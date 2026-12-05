@@ -9,7 +9,6 @@ insert into public.profiles (id, user_id, handle, display_name, bio, founding_me
   ('c0000000-0000-4000-8000-000000000002', 'c0000000-0000-4000-8000-000000000001', 'third305', 'Tia Third', 'bio', 9);
 insert into public.profile_handle_aliases (profile_id, handle, is_current, retired_at) values
   ('a0000000-0000-4000-8000-000000000002', 'leaver305', true, null),
-  ('a0000000-0000-4000-8000-000000000002', 'oldleaver305', false, now() - interval '30 days'),
   ('b0000000-0000-4000-8000-000000000002', 'stayer305', true, null);
 
 -- Account and profile lanes keyed on the auth user.
@@ -208,6 +207,13 @@ insert into public.plan_crew_members (id, plan_id, name, token_hash, user_id, us
 insert into public.plan_account_join_requests (plan_id, key_hash, request_hash, user_id, member_id)
   values ('d0000000-0000-4000-8000-000000000082', repeat('6', 64), repeat('7', 64), 'a0000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000087');
 
+insert into public.plan_constraints (id, plan_id, member_id, kind, value, priority, idempotency_key, created_at) values
+  ('d0000000-0000-4000-8000-0000000000c0', 'd0000000-0000-4000-8000-000000000080', 'd0000000-0000-4000-8000-000000000083', 'other', 'private constraint', 'preference', 'constraint', now());
+insert into public.plan_route_proposals (id, plan_id, proposed_by_member_id, expected_route_revision, stops, reason, idempotency_key, created_at) values
+  ('d0000000-0000-4000-8000-0000000000c1', 'd0000000-0000-4000-8000-000000000080', 'd0000000-0000-4000-8000-000000000083', 1, '[]', 'private reason', 'proposal', now());
+insert into public.plan_votes (id, plan_id, proposal_id, member_id, value, idempotency_key, created_at) values
+  ('d0000000-0000-4000-8000-0000000000c2', 'd0000000-0000-4000-8000-000000000080', 'd0000000-0000-4000-8000-0000000000c1', 'd0000000-0000-4000-8000-000000000084', 'approve', 'vote', now());
+
 -- A crew on the stayer's plan that the leaver belongs to.
 insert into public.social_crews (id, plan_id, owner_account_id) values ('d0000000-0000-4000-8000-000000000090', 'd0000000-0000-4000-8000-000000000082', 'e0000000-0000-4000-8000-000000000002');
 insert into public.social_crew_members (crew_id, social_account_id, plan_member_id, role) values
@@ -216,10 +222,12 @@ insert into public.social_crew_members (crew_id, social_account_id, plan_member_
 
 -- Messages: a DM with the stayer and a group, with a photo, a poll, a reported message and a vote.
 insert into public.conversations (id, kind, handle_a, handle_b) values ('d0000000-0000-4000-8000-0000000000a0', 'direct', 'leaver305', 'stayer305');
+insert into public.conversations (id, kind, handle_a, handle_b) values ('d0000000-0000-4000-8000-0000000000a7', 'direct', 'oldleaver305', 'stayer305');
 insert into public.conversations (id, kind, title, created_by_handle) values ('d0000000-0000-4000-8000-0000000000a1', 'group', 'Crew', 'leaver305');
 insert into public.conversation_members (conversation_id, handle, role) values
   ('d0000000-0000-4000-8000-0000000000a1', 'leaver305', 'owner'),
-  ('d0000000-0000-4000-8000-0000000000a1', 'stayer305', 'member');
+  ('d0000000-0000-4000-8000-0000000000a1', 'stayer305', 'member'),
+  ('d0000000-0000-4000-8000-0000000000a1', 'oldleaver305', 'member');
 insert into public.messages (id, conversation_id, sender_handle, sender_user_id, body) values
   ('d0000000-0000-4000-8000-0000000000a2', 'd0000000-0000-4000-8000-0000000000a0', 'leaver305', 'a0000000-0000-4000-8000-000000000001', 'hello from lee'),
   ('d0000000-0000-4000-8000-0000000000a3', 'd0000000-0000-4000-8000-0000000000a0', 'stayer305', 'b0000000-0000-4000-8000-000000000001', 'hello back');
@@ -237,7 +245,7 @@ insert into public.message_notification_claims (user_id, message_id) values ('a0
 
 -- A round with the stayer that the leaver paid into.
 insert into public.rounds (id, code, title, created_by_handle) values ('d0000000-0000-4000-8000-0000000000b0', 'RND305', 'Round', 'leaver305');
-insert into public.round_members (round_id, handle) values ('d0000000-0000-4000-8000-0000000000b0', 'leaver305'), ('d0000000-0000-4000-8000-0000000000b0', 'stayer305');
+insert into public.round_members (round_id, handle) values ('d0000000-0000-4000-8000-0000000000b0', 'leaver305'), ('d0000000-0000-4000-8000-0000000000b0', 'stayer305'), ('d0000000-0000-4000-8000-0000000000b0', 'oldleaver305');
 insert into public.round_spends (round_id, client_ref, payer_handle, recorded_by_handle, venue_id, venue_name, total_pence)
   values ('d0000000-0000-4000-8000-0000000000b0', 'ref-1', 'leaver305', 'leaver305', 'venue-1', 'The Pub', 1200);
 
@@ -254,3 +262,5 @@ insert into public.private_social_crew_write_receipts (actor_account_id, operati
   values ('e0000000-0000-4000-8000-000000000002', 'attendance:mark', 'receipt-key-0000001', repeat('a', 64), '{}', 'a0000000-0000-4000-8000-000000000001', now() + interval '1 day');
 insert into public.kitchen_reports (venue_id, state, reporter_user_id, confirmed_by, confirmed_at)
   values ('venue-2', 'open', 'b0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', now());
+
+insert into public.profile_handle_aliases (profile_id, handle, is_current, retired_at) values ('a0000000-0000-4000-8000-000000000002', 'oldleaver305', false, now() - interval '30 days');

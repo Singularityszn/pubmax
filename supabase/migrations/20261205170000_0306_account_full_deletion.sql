@@ -112,6 +112,9 @@ alter table public.regular_night_reports drop constraint regular_night_reports_r
 alter table public.regular_night_reports add constraint regular_night_reports_reporter_user_id_fkey
   foreign key (reporter_user_id) references auth.users(id) on delete set null;
 
+alter table public.plan_constraints alter column value drop not null;
+alter table public.plan_route_proposals alter column reason drop not null;
+
 -- The category a copied row is filed under, by its table.
 create or replace function pubmax_private.deleted_record_category(p_table text, p_default text)
 returns text
@@ -192,7 +195,7 @@ begin
   if v_name in ('pint_drops', 'structured_visit_reports', 'weather_recommendations',
     'community_prices', 'venue_ratings', 'drink_ratings', 'messages', 'conversations',
     'conversation_members', 'rounds', 'round_members', 'round_stops', 'round_spends',
-    'leagues') then return; end if;
+    'leagues', 'plan_crew_members', 'plan_route_proposals', 'plan_constraints') then return; end if;
   if v_name = 'plans' then
     p_where := format('(%s) and not exists (select 1 from public.plan_crew_members cm where cm.plan_id = t.id and cm.user_id is distinct from %L::uuid and cm.membership_revoked_at is null)', p_where, p_account);
   end if;
@@ -303,9 +306,11 @@ declare
   v_display_name text;
   v_handles text[];
   v_alias text := 'x' || substr(md5(random()::text || clock_timestamp()::text || old.id::text), 1, 20);
-  v_marker text := 'x' || substr(md5(random()::text || clock_timestamp()::text || old.id::text), 1, 20);
+  v_marker text;
   v_actor text;
   v_member_ids uuid[];
+  v_shared record;
+  v_archive record;
 begin
   select p.id, p.handle, p.display_name
     into v_profile_id, v_handle, v_display_name
@@ -423,9 +428,31 @@ begin
                              union select %1$L::uuid)', v_profile_id));
   end if;
 
+  select coalesce(array_agg(cm.id), '{}') into v_member_ids
+    from public.plan_crew_members cm where cm.user_id = old.id;
+  if cardinality(v_member_ids) > 0 then
+    for v_archive in select * from (values
+      ('public.plan_votes'::regclass, 'member_id'),
+      ('public.plan_vote_requests'::regclass, 'member_id'),
+      ('public.plan_vibe_votes'::regclass, 'member_id'),
+      ('public.plan_vibe_vote_requests'::regclass, 'member_id'),
+      ('public.plan_member_group_prefs'::regclass, 'member_id'),
+      ('public.plan_member_group_pref_requests'::regclass, 'member_id'),
+      ('public.plan_invite_rsvps'::regclass, 'member_id'),
+      ('public.plan_live_location_stops'::regclass, 'member_id'),
+      ('public.plan_live_locations'::regclass, 'member_id'),
+      ('public.plan_account_join_requests'::regclass, 'member_id'),
+      ('public.plan_constraints'::regclass, 'member_id'),
+      ('public.plan_route_proposals'::regclass, 'proposed_by_member_id')
+    ) as x(tbl, col) loop
+      perform pubmax_private.archive_account_rows(old.id, 'personal', v_archive.tbl,
+        format('%I = any(%L::uuid[])', v_archive.col, v_member_ids), 6);
+    end loop;
+  end if;
+
   -- 2. Prices and visit reports stay, under one pseudonym per account.
   insert into public.retired_handles (handle)
-  select h from unnest(v_handles || array[v_alias, v_marker]) h
+  select h from unnest(v_handles || array[v_alias]) h
    where h = lower(h)
   on conflict (handle) do nothing;
 
@@ -467,59 +494,64 @@ begin
    where supabase_user_id = old.id;
 
   -- 4. What they shared with other people.
-  if cardinality(v_handles) > 0 then
-    update public.conversation_members
-       set handle = v_marker, left_at = coalesce(left_at, now())
-     where lower(handle) = any(v_handles);
-    update public.conversations
-       set handle_a = least(case when lower(handle_a) = any(v_handles) then v_marker else handle_a end,
-                            case when lower(handle_b) = any(v_handles) then v_marker else handle_b end),
-           handle_b = greatest(case when lower(handle_a) = any(v_handles) then v_marker else handle_a end,
-                               case when lower(handle_b) = any(v_handles) then v_marker else handle_b end),
-           user_id_a = case when (case when lower(handle_a) = any(v_handles) then v_marker else handle_a end) <
-                                      (case when lower(handle_b) = any(v_handles) then v_marker else handle_b end)
-                            then case when lower(handle_a) = any(v_handles) then null else user_id_a end
-                            else case when lower(handle_b) = any(v_handles) then null else user_id_b end end,
-           user_id_b = case when (case when lower(handle_a) = any(v_handles) then v_marker else handle_a end) <
-                                      (case when lower(handle_b) = any(v_handles) then v_marker else handle_b end)
-                            then case when lower(handle_b) = any(v_handles) then null else user_id_b end
-                            else case when lower(handle_a) = any(v_handles) then null else user_id_a end end,
-           created_by_handle = case when lower(created_by_handle) = any(v_handles) then v_marker else created_by_handle end
-     where lower(handle_a) = any(v_handles) or lower(handle_b) = any(v_handles) or lower(created_by_handle) = any(v_handles);
-    update public.rounds set created_by_handle = v_marker where lower(created_by_handle) = any(v_handles);
-    update public.round_members set handle = v_marker where lower(handle) = any(v_handles);
-    update public.round_stops set added_by_handle = v_marker where lower(added_by_handle) = any(v_handles);
-    update public.round_spends
-       set payer_handle = case when lower(payer_handle) = any(v_handles) then v_marker else payer_handle end,
-           recorded_by_handle = case when lower(recorded_by_handle) = any(v_handles) then v_marker else recorded_by_handle end
-     where lower(payer_handle) = any(v_handles) or lower(recorded_by_handle) = any(v_handles);
+    for v_shared in
+      select c.id from public.conversations c
+       where lower(c.handle_a) = any(v_handles) or lower(c.handle_b) = any(v_handles)
+          or lower(c.created_by_handle) = any(v_handles)
+          or exists (select 1 from public.conversation_members cm where cm.conversation_id = c.id and lower(cm.handle) = any(v_handles))
+          or exists (select 1 from public.messages m where m.conversation_id = c.id and (lower(m.sender_handle) = any(v_handles) or m.sender_user_id = old.id or m.sender_profile_id = v_profile_id))
+    loop
+      v_marker := 'x' || substr(md5(random()::text || clock_timestamp()::text || v_shared.id::text), 1, 20);
+      insert into public.retired_handles(handle) values (v_marker);
+      delete from public.conversation_members cm
+       where cm.conversation_id = v_shared.id and lower(cm.handle) = any(v_handles)
+         and cm.handle <> (select cm2.handle from public.conversation_members cm2
+           where cm2.conversation_id = v_shared.id and lower(cm2.handle) = any(v_handles)
+           order by cm2.joined_at, cm2.handle limit 1);
+      update public.conversation_members set handle = v_marker, left_at = coalesce(left_at, now())
+       where conversation_id = v_shared.id and lower(handle) = any(v_handles);
+      update public.conversations
+         set handle_a = case when kind = 'direct' then least(case when lower(handle_a) = any(v_handles) then v_marker else handle_a end, case when lower(handle_b) = any(v_handles) then v_marker else handle_b end) end,
+             handle_b = case when kind = 'direct' then greatest(case when lower(handle_a) = any(v_handles) then v_marker else handle_a end, case when lower(handle_b) = any(v_handles) then v_marker else handle_b end) end,
+             user_id_a = case when kind = 'direct' and (case when lower(handle_a) = any(v_handles) then v_marker else handle_a end) < (case when lower(handle_b) = any(v_handles) then v_marker else handle_b end) then case when lower(handle_a) = any(v_handles) then null else user_id_a end else case when lower(handle_b) = any(v_handles) then null else user_id_b end end,
+             user_id_b = case when kind = 'direct' and (case when lower(handle_a) = any(v_handles) then v_marker else handle_a end) < (case when lower(handle_b) = any(v_handles) then v_marker else handle_b end) then case when lower(handle_b) = any(v_handles) then null else user_id_b end else case when lower(handle_a) = any(v_handles) then null else user_id_a end end,
+             title = case when kind = 'group' and lower(created_by_handle) = any(v_handles) then null else title end,
+             created_by_handle = case when lower(created_by_handle) = any(v_handles) then v_marker else created_by_handle end
+       where id = v_shared.id;
+      update public.messages m
+         set sender_handle = v_marker,
+             body = case when m.flagged_at is not null then m.body else '' end,
+             attachment_kind = null, attachment_object_key = null, attachment_width = null,
+             attachment_height = null, attachment_venue_id = null, attachment_contact_handle = null,
+             attachment_plan_id = null, attachment_poll_question = null, attachment_poll_options = null,
+             unsent_at = coalesce(m.unsent_at, now()), sender_user_id = null, sender_profile_id = null
+       where m.conversation_id = v_shared.id and (m.sender_user_id = old.id
+          or (v_profile_id is not null and m.sender_profile_id = v_profile_id)
+          or lower(m.sender_handle) = any(v_handles));
+    end loop;
+    for v_shared in
+      select r.id from public.rounds r where lower(r.created_by_handle) = any(v_handles)
+        or exists (select 1 from public.round_members m where m.round_id = r.id and lower(m.handle) = any(v_handles))
+        or exists (select 1 from public.round_stops s where s.round_id = r.id and lower(s.added_by_handle) = any(v_handles))
+        or exists (select 1 from public.round_spends s where s.round_id = r.id and (lower(s.payer_handle) = any(v_handles) or lower(s.recorded_by_handle) = any(v_handles)))
+    loop
+      v_marker := 'x' || substr(md5(random()::text || clock_timestamp()::text || v_shared.id::text), 1, 20);
+      insert into public.retired_handles(handle) values (v_marker);
+      delete from public.round_members m where m.round_id = v_shared.id and lower(m.handle) = any(v_handles)
+        and m.id <> (select m2.id from public.round_members m2 where m2.round_id = v_shared.id and lower(m2.handle) = any(v_handles) order by m2.joined_at, m2.id limit 1);
+      update public.rounds set created_by_handle = v_marker where id = v_shared.id and lower(created_by_handle) = any(v_handles);
+      update public.round_members set handle = v_marker where round_id = v_shared.id and lower(handle) = any(v_handles);
+      update public.round_stops set added_by_handle = v_marker where round_id = v_shared.id and lower(added_by_handle) = any(v_handles);
+      update public.round_spends set payer_handle = case when lower(payer_handle) = any(v_handles) then v_marker else payer_handle end,
+        recorded_by_handle = case when lower(recorded_by_handle) = any(v_handles) then v_marker else recorded_by_handle end
+       where round_id = v_shared.id and (lower(payer_handle) = any(v_handles) or lower(recorded_by_handle) = any(v_handles));
+    end loop;
     delete from public.message_poll_votes where lower(voter_handle) = any(v_handles);
     delete from public.conversation_deletions where lower(handle) = any(v_handles);
     delete from pubmax_private.conversation_message_reads where lower(handle) = any(v_handles);
     delete from public.pub_presence where lower(handle) = any(v_handles);
     delete from public.notifications
      where lower(recipient_handle) = any(v_handles) or lower(actor_handle) = any(v_handles);
-  end if;
-
-  -- Their messages read as removed. A reported message keeps its words for review.
-  update public.messages m
-     set sender_handle = v_marker,
-         body = case when m.flagged_at is not null then m.body else '' end,
-         attachment_kind = null,
-         attachment_object_key = null,
-         attachment_width = null,
-         attachment_height = null,
-         attachment_venue_id = null,
-         attachment_contact_handle = null,
-         attachment_plan_id = null,
-         attachment_poll_question = null,
-         attachment_poll_options = null,
-         unsent_at = coalesce(m.unsent_at, now()),
-         sender_user_id = null,
-         sender_profile_id = null
-   where m.sender_user_id = old.id
-      or (v_profile_id is not null and m.sender_profile_id = v_profile_id)
-      or lower(m.sender_handle) = any(v_handles);
 
   -- A plan they ran alone goes. A shared plan stays, and their seat reads as a deleted user.
   delete from public.plans pl
@@ -538,6 +570,8 @@ begin
   select coalesce(array_agg(cm.id), '{}') into v_member_ids
     from public.plan_crew_members cm where cm.user_id = old.id;
   if cardinality(v_member_ids) > 0 then
+    update public.plan_constraints set value = null where member_id = any(v_member_ids);
+    update public.plan_route_proposals set reason = null where proposed_by_member_id = any(v_member_ids);
     delete from public.plan_votes where member_id = any(v_member_ids);
     delete from public.plan_vote_requests where member_id = any(v_member_ids);
     delete from public.plan_vibe_votes where member_id = any(v_member_ids);
