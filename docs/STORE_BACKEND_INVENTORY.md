@@ -194,7 +194,6 @@ Every production file with an inline `selectStore` or `isSupabaseConfigured` bra
     "lib/contributorLeaderboardStore.ts",
     "lib/crawlStoryStore.ts",
     "lib/creatorListDiscoveryRoute.server.ts",
-    "lib/crewFriendEdges.ts",
     "lib/crewJoinNotice.server.ts",
     "lib/dealPriceStore.ts",
     "lib/dutyCensusStore.server.ts",

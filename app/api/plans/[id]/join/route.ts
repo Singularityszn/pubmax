@@ -1,7 +1,6 @@
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/boundedRequest.server";
 import { publicApiError } from "@/lib/apiError";
-import { formFriendEdgesForPlanJoin } from "@/lib/crewFriendEdges";
 import { cleanCrewName } from "@/lib/crew";
 import { inviteRsvpAccount } from "@/lib/planInviteRsvpAccount.server";
 import { isLimited } from "@/lib/pintDrops";
@@ -9,7 +8,6 @@ import { isPlanId } from "@/lib/plan";
 import { planCrewCommittedToken } from "@/lib/planCrewCommitted.server";
 import { isClassicPlanInviteToken } from "@/lib/planCrewInviteUrl";
 import {
-  planMemberIdentity,
   planStateResult,
   planStore,
   resolvePlanIdByInviteToken,
@@ -20,26 +18,6 @@ import { attachPlanMemberSession } from "@/lib/planMemberCapability";
 import { PLAN_IDEMPOTENCY_ERROR, planMutationIdempotencyKey } from "@/lib/planMutationHttp";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
-
-/** Best-effort friend-graph byproduct after a committed join. Never fails the join. */
-async function maybeFormCrewFriendEdges(
-  planId: string,
-  memberToken: string,
-  userId: string,
-): Promise<number> {
-  try {
-    const identity = await planMemberIdentity(planId, memberToken);
-    if (!identity?.memberId) return 0;
-    const result = await formFriendEdgesForPlanJoin({
-      planId,
-      joinerUserId: userId,
-      joinerMemberId: identity.memberId,
-    });
-    return result.formed;
-  } catch {
-    return 0;
-  }
-}
 
 assertServerEnv();
 type Context = { params: Promise<{ id: string }> };
@@ -127,11 +105,6 @@ export async function POST(request: Request, context: Context): Promise<Response
         { retryable: result.error === "error" },
       );
     }
-    const friendEdgesFormed = await maybeFormCrewFriendEdges(
-      id,
-      result.memberToken,
-      userId,
-    );
     return attachPlanMemberSession(
       jsonNoStore(
         {
@@ -140,7 +113,6 @@ export async function POST(request: Request, context: Context): Promise<Response
           role: result.role,
           collaborationAuthorized: result.collaborationAuthorized,
           crewCommitted: crewCommittedToken(result.plan),
-          friendEdgesFormed,
         },
         { status: 200 },
       ),
@@ -170,17 +142,11 @@ export async function POST(request: Request, context: Context): Promise<Response
     }
     return collaborationErrorResponse(joined.error);
   }
-  const friendEdgesFormed = await maybeFormCrewFriendEdges(
-    id,
-    joined.memberToken,
-    userId,
-  );
   return attachPlanMemberSession(
     jsonNoStore(
       {
         ...joined,
         crewCommitted: crewCommittedToken(joined.plan),
-        friendEdgesFormed,
       },
       { status: 200 },
     ),
