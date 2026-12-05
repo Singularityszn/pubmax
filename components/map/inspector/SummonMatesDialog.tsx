@@ -78,7 +78,7 @@ function readClock(): number {
 function accessGate(body: unknown): ContributionGateStatus | null {
   const error = body as { code?: unknown; details?: { gate?: unknown } } | null;
   if (error?.code === "SOCIAL_SIGN_IN_REQUIRED") return "sign_in_required";
-  if (error?.code !== "SOCIAL_ADULT_VERIFICATION_REQUIRED") return null;
+  if (error?.code !== "SOCIAL_ONBOARDING_REQUIRED") return null;
   return readContributionGateStatus(error.details?.gate) ?? null;
 }
 
@@ -100,7 +100,6 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
   const [error, setError] = useState<string | null>(null);
   const [shareNote, setShareNote] = useState<string | null>(null);
   const [gate, setGate] = useState<ContributionGateStatus | null>(null);
-  const [reload, setReload] = useState(0);
   // Only a live public detail read. A saved device copy never lends a price.
   const [detail, setDetail] = useState<Venue | null>(() => getWarmedVenue(venue.id));
   const [checkedAt, setCheckedAt] = useState(() => Date.now());
@@ -198,7 +197,7 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
       accountSignal.removeEventListener("abort", abort);
       controller.abort();
     };
-  }, [signedOut, identityResolved, accountRevision, reload]);
+  }, [signedOut, identityResolved, accountRevision]);
 
   const listed: Mates = signedOut ? { kind: "signed-out" } : mates;
   const validTime = parseSummonTime(time);
@@ -423,14 +422,6 @@ function SummonMatesForm({ venue, onClose, signedOut, accountRevision }: Props &
           mode={gate}
           error={null}
           onClose={() => setGate(null)}
-          onAsserted={() => {
-            if (readProviderAccountRevision() !== accountRevision) return;
-            setGate(null);
-            setError(null);
-            setPicked(new Set());
-            setMates({ kind: "loading" });
-            setReload((current) => current + 1);
-          }}
           returnTo={venueMapUrl(venue.id)}
         />
       ) : null}

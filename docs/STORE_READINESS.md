@@ -208,7 +208,7 @@ Answer as follows. Everything not listed is None / No.
 | **Capability: Messaging and Chat** | **Yes** (`/messages`, a one-to-one thread with photo and pub attachments) |
 | **Capability: Advertising** | No |
 | In-app control: Parental Controls | None |
-| In-app control: Age Assurance | The app takes every account to be an adult on one recorded tap (`accountIsAdult`, `lib/socialLaunch.ts`). Declare it as the self-assertion it is, not as verification. |
+| In-app control: Age Assurance | Only opt-in dating asks for a self-declared 18+ confirmation. Sign-up, Social, messaging, crawl hosting, price submissions, pub photo walls, check-ins, table requests and Pub Pal have no age-confirmation step. |
 | Made for Kids | No |
 
 **Expected result: 18+.** Frequent alcohol references alone produce 18+.

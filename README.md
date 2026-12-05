@@ -266,15 +266,12 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   `/pal` asks what kind of night you want and takes the answer there: four vibe chips and a chat box under them. A chip or a typed ask opens the chat with it sent. Setup is optional and sits beside it as **Meet your Pub Pal**.
   You can type in the chat signed out. Pal asks you to sign in when you send, and your question comes back with you.
-  The chat needs no 18+ answer. Pal asks it at your first table request or summon.
-  Creating a Pal requires sign-in and confirmation that you are 18 or over.
-  If your stored date of birth says you are under 18, you cannot use the chat, create a Pal or start voice.
-  An adult confirmation cannot override that date.
-  If the account date cannot be checked, both actions are temporarily unavailable.
+  Pal asks no age question. The chat, table requests and summons need no 18+ answer.
+  Creating a Pal requires sign-in. Setup starts at the Pal's form and name.
+  If your stored date of birth says you are under 18, you cannot use the chat or start voice. You can still create a Pal.
+  If the account date cannot be checked, the chat and voice are temporarily unavailable.
   The map's voice chip stays hidden until the server confirms that the account date does not block voice.
   A failed check keeps the voice chip hidden.
-  Adults and accounts without a stored date keep the same setup requirements.
-  Pal setup records the adult confirmation time without storing a birth date in the Pal record.
 
   For a group table request, ask "A table for 8 near Soho on Friday".
   When Pal recognises one supported group size, known pub cards offer **Ask for a table**.
@@ -382,7 +379,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   1. Choose **Make your own crawl**. Search by pub name or area and add each pub.
   2. Hold and drag a stop to reorder it. With the keyboard, use Alt and the arrow keys. Use **Remove** to delete a stop.
-  3. Enter the crawl name, your name and a future London date and time. Choose **Save crawl** and sign in if prompted.
+  3. Enter your name and a future London date and time. If you leave **Name the crawl** blank, the planner uses the first pub's name followed by "crawl". Choose **Save crawl** and sign in if prompted.
 
   Exact and prefix name matches appear first. Within each match tier, pubs nearest your last stop appear first when coordinates are available, using straight-line distance. Results show an address, locality or borough when available.
 
@@ -627,7 +624,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   Choose **Share post** on an approved public or friends-only post. **Share via…** opens your device's sharing options when available. **Copy link** copies its `/social?post=<postId>` link. **Send to chat** lets you select an existing conversation, then choose **Send link**. Sharing keeps the post's audience restrictions.
 
-  Recipients must sign in and complete account setup and the Social adult check when required. Sign-in and new-account setup return shared and gallery links to the same post. An unavailable post shows no content. **Back to Social** returns to the feed. Choose **Watch full screen** on a shared video for playback and sound controls.
+  Recipients must sign in and claim a handle. Sign-in and new-account setup return shared and gallery links to the same post. An unavailable post shows no content. **Back to Social** returns to the feed. Choose **Watch full screen** on a shared video for playback and sound controls.
 
   A new crawl join request notifies the host, and an acceptance notifies the guest. Each notice links to the crawl page. Delivery uses Activity and, when [email is configured](.env.example), the recipient's account email. A decline, cancellation or replay sends no notice.
 
@@ -703,7 +700,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
 - **Summon mates** - open **Summon mates** from the [venue sheet actions](#venue-sheet-actions). Pick a London time, select mates, and choose **Send**. Each recipient gets a direct message with the pub attached. The receipt names successful recipients and shows any delivery failures.
 
-  Sending requires sign-in, a claimed handle, and the Social adult check. Complete handle setup or the adult check when prompted to reload your mates. Only people you follow who follow you back can receive a summon. Blocks and mutes in either direction prevent delivery. Changing accounts clears the form's mates, selections, and receipt.
+  Sending requires sign-in and a claimed handle. Complete handle setup when prompted to reload your mates. Only people you follow who follow you back can receive a summon. Blocks and mutes in either direction prevent delivery. Changing accounts clears the form's mates, selections, and receipt.
 
   Anyone can choose **Share a link**, including signed-out readers. The link opens the selected pub with its meeting time. It carries no date or attendance confirmation. The [map URL contract](docs/MAP_URL_PARAMS.md#parameter-table) owns the `meet` parameter.
 

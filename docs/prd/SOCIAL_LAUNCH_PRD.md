@@ -53,12 +53,10 @@ is ported to serve the Supabase-identity stack; the Clerk+Yoti beta
 machinery is not enabled. This closes both panel hold keys
 (`social-launch-identity-authority`, `social-stack-choice`).
 
-### D2 - Age assurance: recorded 18+ answer
+### D2 - Social account access
 
-Social requires an 18+ answer. An existing date of birth decides the answer;
-when it is absent, one recorded self-assertion can answer it. The unwired Yoti
-promise on `/terms` and `/privacy` is removed honestly in the same PR that
-opens the gate. Yoti may return later as a stronger assurance tier.
+The original age requirement is superseded by the
+[Social account rules](../rules/lib-identity-accounts-and-sessions.md#everybody-who-joins-is-taken-to-be-an-adult-on-one-recorded-tap).
 
 ### D3 - Friends definition: unify on mutuals
 
@@ -68,9 +66,7 @@ account see nothing personal.
 
 ### Earlier same-day locked context
 
-- Social launches friends-only for eligible signed-in users: a Supabase session,
-  claimed handle, and 18+ answer are required. It is live by default;
-  `PUBMAX_SOCIAL_FRIENDS_LAUNCH=0` is the explicit emergency rollback.
+- The [Social account rules](../rules/lib-identity-accounts-and-sessions.md#everybody-who-joins-is-taken-to-be-an-adult-on-one-recorded-tap) own access and emergency rollback.
 - Profile pictures: user-uploaded, public on profile.
 - Moderation uses owned storage bytes, never hotlinked URLs.
   A report/takedown lane remains available.
@@ -84,15 +80,13 @@ Builder sizing: S/M/L. Sequencing is in its own section below.
 
 ### WP1 - Open the gate: friends-only social for all signed-in users (L)
 
-**Goal:** every signed-in Supabase account with a claimed handle and an 18+
-answer reaches `verified` Social access; the whole surface returns to preview
-only when `PUBMAX_SOCIAL_FRIENDS_LAUNCH=0`.
+**Goal:** use the [Social account rules](../rules/lib-identity-accounts-and-sessions.md#everybody-who-joins-is-taken-to-be-an-adult-on-one-recorded-tap) for protected access and rollback.
 
 **Files to touch:**
 - `lib/socialAccess.ts` - replace the beta+Yoti decision branch
   (`lib/socialAccess.ts:47-75`) with: flag off -> `preview`; no Supabase
   session -> `sign_in_required`; suspended -> `suspended`; no claimed
-  handle or no adult answer -> the honest blocking state; else `verified`.
+  handle -> `onboarding_required`; else `verified`.
 - `lib/socialAccessServer.ts` - fix the module-scope env read at
   `lib/socialAccessServer.ts:205-208` to a call-time read per the
   `lib/opsFreeze.ts:10-12` doctrine (pre-existing defect; fix it
@@ -106,8 +100,7 @@ only when `PUBMAX_SOCIAL_FRIENDS_LAUNCH=0`.
 - `app/page.tsx` + `components/landing/LandingPage.tsx`,
   `app/we-are-out/page.tsx` + `WeAreOutClient.tsx` - the honesty ternaries
   read the new flag.
-- `app/terms/page.tsx` + `app/privacy/page.tsx` - replace the Yoti promise
-  with the self-asserted 18+ posture (D2) in this same PR.
+- `app/terms/page.tsx` + `app/privacy/page.tsx` - describe the current account rules without promising Yoti or an age check.
 - SQL: new migration for the auto-provision RPC (SQL only; see deploy notes).
 
 **New files:** the migration; `lib/socialLaunch.ts` only if the decision
@@ -122,9 +115,8 @@ auto-provision.
 
 **Demo gate:** with `PUBMAX_SOCIAL_FRIENDS_LAUNCH=0`, `/social` shows the
 preview state and every CTA says Open Memories. With the live default, a fresh
-Supabase sign-in + handle claim + 18+ answer lands in `verified` and sees the
-friends-only feed; an under-18 answer is refused honestly; mutual-follow
-visibility is spot-checked with two accounts.
+Supabase sign-in and handle claim reach `verified` without an age answer.
+Check mutual-follow visibility with two accounts.
 
 ### WP2 - Avatar upload pipeline (server) with inline pre-publish moderation (L)
 
@@ -310,7 +302,7 @@ default proves the launch path, and `PUBMAX_SOCIAL_FRIENDS_LAUNCH=0` proves
 the rollback preview.
 
 **Demo gate (the captain demo script):** rollback state equals the safe preview.
-Live default = sign in, claim handle, answer the adult check, upload avatar,
+Live default = sign in, claim handle, upload avatar,
 join a plan crew and gain a mutual, friends-only post visible to the mutual
 and invisible to a third account, with a flagged upload refused live.
 
@@ -418,10 +410,7 @@ empty; search finds a handle and follow works from it.
    fences must keep passing), and a missing or hidden avatar
    always renders the initials fallback - never a broken image, never a
    placeholder that implies the user chose it.
-4. **Age gate:** Social requires a signed-in account, claimed handle, and 18+
-   answer. An existing date of birth decides when present; otherwise one
-   recorded self-assertion can answer the question. The legal pages describe
-   this current policy and do not promise a hosted Yoti check.
+4. **Account access:** The [Social account rules](../rules/lib-identity-accounts-and-sessions.md#everybody-who-joins-is-taken-to-be-an-adult-on-one-recorded-tap) own eligibility. The legal pages must describe that policy.
 
 ## Sequencing
 

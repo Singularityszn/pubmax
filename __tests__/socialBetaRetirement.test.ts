@@ -135,7 +135,6 @@ function dependencies(
 ): SocialAccessServerDependencies {
   return {
     friendsLaunchEnabled: true,
-    now: () => new Date("2026-08-30T20:00:00.000Z"),
     verifySupabaseSession: async () => ({
       status: "verified" as const,
       userId: USER_ID,

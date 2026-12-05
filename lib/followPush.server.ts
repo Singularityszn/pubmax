@@ -5,7 +5,6 @@ import { followStore } from "@/lib/followStore";
 import { messageNotificationStore } from "@/lib/messageNotificationStore";
 import { messageNotificationSenderAllowed } from "@/lib/messageNotifications.server";
 import { readNativeMessagePushToken } from "@/lib/messagePushToken";
-import { messageAdultRefusal } from "@/lib/messageSafety.server";
 import { isLimited } from "@/lib/pintDrops";
 import type { ProfileRecord } from "@/lib/profileStore";
 import { sendPushToTokens } from "@/lib/pushSender";
@@ -18,15 +17,13 @@ export async function notifyNewFollower(actor: ProfileRecord, recipient: Profile
   if (!actor.userId || !recipient.userId) return;
   const recipientId = recipient.userId;
   const store = messageNotificationStore();
-  const [permitted, following, actorRefusal, recipientRefusal, actorWithdrawn, recipientWithdrawn] = await Promise.all([
+  const [permitted, following, actorWithdrawn, recipientWithdrawn] = await Promise.all([
     messageNotificationSenderAllowed(actor, recipient),
     followStore().isFollowing(actor.handle, recipient.handle),
-    messageAdultRefusal(actor.userId),
-    messageAdultRefusal(recipientId),
     isProfileWithdrawnFromPublic(actor),
     isProfileWithdrawnFromPublic(recipient),
   ]);
-  if (!permitted || !following || actorRefusal || recipientRefusal || actorWithdrawn || recipientWithdrawn) return;
+  if (!permitted || !following || actorWithdrawn || recipientWithdrawn) return;
 
   const pairKey = `follow-push:${actor.id}:${recipient.id}`;
   if (await isLimited(pairKey, pairKey, 1, 24 * HOUR, { failClosed: true })) return;
